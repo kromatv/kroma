@@ -20,8 +20,15 @@ Recoverable compiler bailouts keep valid unoptimized code, matching upstream's
 normal behavior; `bun run kit:compiler` reports them and exits unsuccessfully
 until they are fixed. `"use no memo"` remains an explicit upstream directive.
 
-The compiler also runs in the `audit` Vitest project. The allocation scanner
-reads Oxc output; Babel remains only as its AST visitor and TypeScript parser.
+The compiler also runs in every Vitest project, so a test runs a component as
+the apps ship it. `compiledForTests()` leaves as written what no app compiles
+either: a test's own components, the modules' pages and the phone widgets'
+layouts. It keeps the compiler's caches out of the coverage report. Vitest
+stores what it transformed, so after a change to this plugin run once with
+`--fsModuleCache=false`.
+
+The allocation scanner reads Oxc output; Babel remains only as its AST visitor
+and TypeScript parser.
 The old bundler dependencies on `@rolldown/plugin-babel` and
 `babel-plugin-react-compiler` are removed. Expo owns its native compiler dependency.
 

@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { SubjectId } from '@kromatv/client/media';
 import type { Reaction } from '@kromatv/client/playback';
 import { useRequiredContext } from '@kromatv/ui/kit';
-import { createContext, type ReactNode, useCallback, useMemo } from 'react';
+import { createContext, type ReactNode } from 'react';
 import { useRecommend } from '#tv/shared/providers/recommend';
 import { useSignedInState } from '#tv/shared/providers/signed-in-state.hook';
 
@@ -40,21 +40,18 @@ function withReaction(held: Held, id: SubjectId, reaction: Reaction | null): Hel
 function useHeldReactions(onChange: () => void): Reactions {
   const { state: held, setState: setHeld, client } = useSignedInState(load, NONE);
 
-  const set = useCallback(
-    (id: SubjectId, reaction: Reaction | null) => {
-      if (!client) {
-        return;
-      }
-      const before = held.get(id) ?? null;
-      setHeld((prev) => withReaction(prev, id, reaction));
-      send(client, id, reaction).then(onChange, () =>
-        setHeld((prev) => withReaction(prev, id, before)),
-      );
-    },
-    [client, held, onChange, setHeld],
-  );
+  const set = (id: SubjectId, reaction: Reaction | null) => {
+    if (!client) {
+      return;
+    }
+    const before = held.get(id) ?? null;
+    setHeld((prev) => withReaction(prev, id, reaction));
+    send(client, id, reaction).then(onChange, () =>
+      setHeld((prev) => withReaction(prev, id, before)),
+    );
+  };
 
-  return useMemo(() => ({ of: (id) => held.get(id) ?? null, set }), [held, set]);
+  return { of: (id) => held.get(id) ?? null, set };
 }
 
 /** What the viewer said of titles, held for the signed-in viewer. A change

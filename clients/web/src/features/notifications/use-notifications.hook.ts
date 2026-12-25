@@ -5,15 +5,21 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { applyRead, type ReadMove } from '#web/features/notifications/read-state';
 import { apiBase } from '#web/shared/lib/connection/api';
+import { useViewerId } from '#web/shared/lib/providers/auth-context';
 import { useKromaClient, useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
-/** Subscribe to notification pushes and keep the cached inbox + badge in sync.
- * The server sends an account its own rows alone, so nothing here filters. */
+/** Subscribe to the notification pushes of the person signed in and keep the
+ * cached inbox + badge in sync. The server sends an account its own rows alone,
+ * so nothing here filters. */
 export function useNotificationStream(): void {
   const client = useKromaClient();
   const { queries } = useWebRuntime();
   const queryClient = useQueryClient();
+  const viewer = useViewerId();
   useEffect(() => {
+    if (!viewer) {
+      return undefined;
+    }
     const events = new KromaEvents(apiBase(), {
       token: () => client.sessionToken,
       refresh: () => client.refreshSession(),
@@ -21,8 +27,7 @@ export function useNotificationStream(): void {
     });
     events.connect();
     return () => events.close();
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a stream belongs to one session, so another token opens another stream.
-  }, [queryClient, queries, client, client.sessionToken]);
+  }, [queryClient, queries, client, viewer]);
 }
 
 function useInboxCount(count: 'unread' | 'unseen'): number {

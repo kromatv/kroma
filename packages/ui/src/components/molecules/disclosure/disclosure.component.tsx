@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Text } from '#ui/components/atoms/text';
 import { styles } from '#ui/core';
@@ -27,7 +27,7 @@ interface DisclosureRootProps {
 
 function Root({ style, children, ...props }: Readonly<DisclosureRootProps>) {
   const [{ open, toggle }] = useControl(disclosureControl, props);
-  const state = useMemo(() => ({ open, toggle, disabled: false }), [open, toggle]);
+  const state = { open, toggle, disabled: false };
   return (
     <DisclosureSection state={state} parts={PARTS} style={style}>
       {children}

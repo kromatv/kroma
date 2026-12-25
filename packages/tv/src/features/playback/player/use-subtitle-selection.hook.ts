@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { preferredSubIndex } from '@kromatv/core';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   filmViews,
   generatedViews,
@@ -53,22 +53,15 @@ export function useSubtitleSelection(
     setActive(preferredSubIndex(filmTracks, subtitleLanguage));
   }, [item.id, complete, filmTracks, subtitleLanguage]);
 
-  const rendered = useMemo(
-    () =>
-      [...filmTracks, ...generatedViews(client, generated)].filter(
-        ({ index }) => !failed.has(index),
-      ),
-    [client, filmTracks, generated, failed],
+  const rendered = [...filmTracks, ...generatedViews(client, generated)].filter(
+    ({ index }) => !failed.has(index),
   );
-  const options = useMemo(() => [null, ...rendered.map(({ index }) => index)], [rendered]);
+  const options = [null, ...rendered.map(({ index }) => index)];
 
-  const drop = useCallback(
-    (index: number) => {
-      fail(index);
-      setActive((current) => (current === index ? null : current));
-    },
-    [fail],
-  );
+  const drop = (index: number) => {
+    fail(index);
+    setActive((current) => (current === index ? null : current));
+  };
 
   return { rendered, options, active, pick: setActive, drop, reload };
 }

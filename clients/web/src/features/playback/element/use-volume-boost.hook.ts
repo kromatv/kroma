@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import type { VideoPlayback } from '#web/features/playback/engine/video-engine';
 
 /** The loudest the web player goes: twice the element's own ceiling, through
@@ -37,14 +37,11 @@ export function useVolumeBoost(pb: Pick<VideoPlayback, 'volume' | 'setVol'>): Vo
   const [boost, setBoost] = useState(1);
   const { setVol } = pb;
 
-  const setVolume = useCallback(
-    (level: number) => {
-      const wanted = Math.max(0, Math.min(VOLUME_BOOST_MAX, level));
-      setBoost(Math.max(1, wanted));
-      setVol(amplitudeOf(wanted));
-    },
-    [setVol],
-  );
+  const setVolume = (level: number) => {
+    const wanted = Math.max(0, Math.min(VOLUME_BOOST_MAX, level));
+    setBoost(Math.max(1, wanted));
+    setVol(amplitudeOf(wanted));
+  };
 
   return { volume: boost > 1 ? boost : levelOf(pb.volume), boost, setVolume };
 }

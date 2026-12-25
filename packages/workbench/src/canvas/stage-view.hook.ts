@@ -10,16 +10,13 @@ function usePreviewTheme() {
   const [theme, setTheme] = useState('kroma');
 
   // The state change is also the re-render that makes every style re-resolve.
-  const pickTheme = useCallback(
-    (next: string) => {
-      const chosen = PREVIEW_THEMES.find((candidate) => candidate.id === next);
-      if (chosen) {
-        applyTheme(chosen.theme, chosen.light);
-        setTheme(chosen.id);
-      }
-    },
-    [applyTheme],
-  );
+  const pickTheme = (next: string) => {
+    const chosen = PREVIEW_THEMES.find((candidate) => candidate.id === next);
+    if (chosen) {
+      applyTheme(chosen.theme, chosen.light);
+      setTheme(chosen.id);
+    }
+  };
 
   return { theme, pickTheme };
 }

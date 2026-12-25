@@ -28,7 +28,7 @@ export function BrowseControls({
   search,
   onSearch,
 }: Readonly<BrowseControlsProps>) {
-  const genres = useMemo(() => collectGenres(items), [items]);
+  const genres = collectGenres(items);
   const filters = useLanguageFilters({ items, search, onSearch });
   return (
     <BrowseBar
@@ -45,7 +45,7 @@ export function BrowseControls({
 }
 
 function useLanguageFilters({ items, search, onSearch }: SearchControls) {
-  const heard = useMemo(() => collectLanguages(items, 'audio'), [items]);
+  const heard = collectLanguages(items, 'audio');
   const read = useMemo(() => collectLanguages(items, 'subtitles'), [items]);
   if (heard.length + read.length === 0) {
     return undefined;

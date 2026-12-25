@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import type { GroupOrientation } from '#ui/lib/parts/group-shape';
 import { defaultLayout, limitsFor, type PanelLimit, solve } from './resizable-layout';
@@ -24,11 +24,8 @@ interface Opening {
 export function useGroupRoom({ specs, seams }: Parts, { orientation, openAt }: Opening) {
   const [length, setLength] = useState(0);
   const available = Math.max(0, length - seams * HANDLE_THICKNESS);
-  const limits = useMemo(() => limitsFor(specs, available), [specs, available]);
-  const opened = useMemo(
-    () => solve(openAt ?? defaultLayout(specs, available), limits),
-    [openAt, specs, available, limits],
-  );
+  const limits = limitsFor(specs, available);
+  const opened = solve(openAt ?? defaultLayout(specs, available), limits);
   const measure = ({ nativeEvent }: LayoutChangeEvent) => {
     const { width, height } = nativeEvent.layout;
     setLength(Math.round(orientation === 'horizontal' ? width : height));

@@ -104,7 +104,7 @@ export function useModuleNavAll(): ModuleNav[] {
 /** Nav entries for one nav-group id; an entry without a `section` counts as "library". */
 export function useModuleNav(section: string): ModuleNav[] {
   const all = useModuleNavAll();
-  return useMemo(() => all.filter((n) => (n.section ?? 'library') === section), [all, section]);
+  return all.filter((n) => (n.section ?? 'library') === section);
 }
 
 /** Registry owned by this host; absent in a shell that mounts no module host. */

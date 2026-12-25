@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import type { ClipBackend, ClipEngine } from '#tv/features/playback/player/clip-backend';
 import { CLIP_START, type ClipState, clipListeners } from '#tv/features/playback/player/clip-state';
 import { seekTarget, togglePaused } from '#tv/features/playback/player/transport-moves';
@@ -39,9 +39,9 @@ export function useClipPlayback<E extends ClipEngine>(
     };
   }, [backend, url, video]);
 
-  const togglePlay = useCallback(() => togglePaused(engineRef.current), []);
+  const togglePlay = () => togglePaused(engineRef.current);
 
-  const seekTo = useCallback((sec: number) => {
+  const seekTo = (sec: number) => {
     const engine = engineRef.current;
     if (!engine) {
       return;
@@ -49,7 +49,7 @@ export function useClipPlayback<E extends ClipEngine>(
     const cur = seekTarget(engine.duration(), sec);
     setState((s) => ({ ...s, cur }));
     engine.seekTo(cur);
-  }, []);
+  };
 
   return { ...state, engineRef, surfaceNonce, attachVideo: setVideo, togglePlay, seekTo };
 }

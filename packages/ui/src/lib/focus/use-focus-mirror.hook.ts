@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useFocusServices } from '#ui/lib/focus/focus-services-context';
 
 /** A ref for a control whose focus is state rather than platform focus: while
@@ -16,7 +16,7 @@ export function useFocusMirror(focused: boolean): (element: unknown) => void {
     holder.hold(view);
     return () => holder.drop(view);
   }, [focused, mirror, holder]);
-  return useCallback((element: unknown) => {
+  return (element: unknown) => {
     host.current = element;
-  }, []);
+  };
 }

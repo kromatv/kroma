@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CARD_RADIUS, cardCorner, useStageZoom, zoomStyle } from '#ui/lib/player/stage-zoom';
 import { useStageRatio } from '#ui/lib/player/stage-ratio.hook';
 import { CARD_MS } from '../../lib/panel-slide.hook';
@@ -19,7 +19,7 @@ type ZoomedStage = Readonly<Pick<StageProps, 'stageSize' | 'settingsShrink'>>;
 export function useStageCard(size: { width: number; height: number }, aspect?: number): StageCard {
   const { width, height } = size;
   const ratio = useStageRatio(STAGE_ID, height > 0 ? width / height : UNMEASURED_RATIO);
-  return useMemo(() => stageCard(width, width / ratio, aspect), [width, ratio, aspect]);
+  return stageCard(width, width / ratio, aspect);
 }
 
 /** The scale of a stage that shrinks onto the card with everything on it. None

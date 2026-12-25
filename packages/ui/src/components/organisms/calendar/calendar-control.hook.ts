@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { type ChangeDetails, type ControlOf, type ReasonOf, useControl } from '#ui/lib/control';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { calendarControl } from './calendar-control';
@@ -83,10 +82,7 @@ function useCalendarControl(
   props: Readonly<CalendarControlProps>,
   today: string,
 ): ControlOf<typeof calendarControl> {
-  const value = useMemo(
-    () => (props.value === undefined ? undefined : listOf(props.value)),
-    [props.value],
-  );
+  const value = props.value === undefined ? undefined : listOf(props.value);
   const defaultValue = listOf(props.defaultValue ?? null);
   const onValueChange = useStableCallback((next: readonly string[], details: CalendarDetails) =>
     report(props, next, details),

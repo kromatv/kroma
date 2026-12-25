@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   bindMediaEvents,
   type MediaEventSetters,
@@ -45,7 +45,7 @@ function useClock(knownDurationMs: number) {
       setDur(knownDurationMs / 1000);
     }
   }
-  const setClock = useMemo(() => ({ setCur, setDur, setBufEnd }), []);
+  const setClock = { setCur, setDur, setBufEnd };
   return [{ cur, dur, bufEnd }, setClock] as const;
 }
 
@@ -53,7 +53,7 @@ function useLevels() {
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
-  const setLevels = useMemo(() => ({ setVolume, setMuted, setRate }), []);
+  const setLevels = { setVolume, setMuted, setRate };
   return [{ volume, muted, rate }, setLevels] as const;
 }
 

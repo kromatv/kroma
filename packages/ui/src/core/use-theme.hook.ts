@@ -22,9 +22,11 @@ import { readMode } from './theme-mode';
 
 /** The theme snapshot of this styling root. */
 export function useTheme(): Theme {
+  'use no memo';
   return activeTheme(useStyleScope().theme);
 }
 export function useThemeVersion(): number {
+  'use no memo';
   return themeVersion(useStyleScope().theme);
 }
 export function useThemeControls() {

@@ -2,7 +2,7 @@ import type { EpisodeMonitoringBody, LibraryTitle } from '@kromatv/client/monito
 import type { RequestKind } from '@kromatv/client/requests';
 import { useAdminHost, usePoll } from '@kromatv/module-sdk';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { titleKey } from '#admin/shared/monitoring/monitoring-index-model';
 
 const ROOT = ['admin', 'monitoring'] as const;
@@ -81,7 +81,7 @@ export function useSeasonLedger(tmdbId: number, season: number, enabled: boolean
 
 export function useMonitoringRefresh(): () => Promise<void> {
   const queryClient = useQueryClient();
-  return useCallback(() => queryClient.invalidateQueries({ queryKey: ROOT }), [queryClient]);
+  return () => queryClient.invalidateQueries({ queryKey: ROOT });
 }
 
 export interface EpisodeUnit {

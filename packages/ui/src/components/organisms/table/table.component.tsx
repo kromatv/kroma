@@ -72,7 +72,7 @@ function Root({
   storage,
   children,
 }: Readonly<TableRootProps>) {
-  const sections = useMemo(() => parts(children), [children]);
+  const sections = parts(children);
   const places = useMemo(
     () =>
       sections.map((_, at) => ({
@@ -126,7 +126,7 @@ function GridScope({
   const scope = useStyleScope();
   const step = useBreakpointStep(breakpointMask(columns));
   const { headings, fit } = useHeadingWidths();
-  const sized = useMemo(() => fitHeadings(columns, headings), [columns, headings]);
+  const sized = fitHeadings(columns, headings);
   const layout = useColumnLayout({ columns: sized, step, resizable, autoSaveId, storage });
   const boxes = useMemo(() => sized.map((column) => columnBox(column, scope)), [sized, scope]);
   const dragged = layout.boxes ?? boxes;

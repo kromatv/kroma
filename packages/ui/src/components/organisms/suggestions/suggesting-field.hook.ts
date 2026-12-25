@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import {
@@ -38,10 +38,7 @@ function useSuggestingField({ query, size, presentation, take }: Readonly<Sugges
     take(name);
   });
   const { rowMedia } = metrics;
-  const field = useMemo<SuggestingField>(
-    () => ({ query, rowMedia, presentation: resolved, pick }),
-    [query, rowMedia, resolved, pick],
-  );
+  const field: SuggestingField = { query, rowMedia, presentation: resolved, pick };
   return { field, faces, metrics };
 }
 

@@ -1,7 +1,6 @@
 import { Kromie, type Mood } from '@kromatv/kromies';
 import { WHEEL_COLORS } from '@kromatv/ui/tokens';
 import { useThree } from '@react-three/fiber';
-import { useCallback } from 'react';
 import { MathUtils, Vector3 } from 'three';
 import { ModuleTile } from '#site/components/juggler/module-tile.component';
 import { Podium } from '#site/components/scene/podium.component';
@@ -43,10 +42,7 @@ export interface LiveJugglerProps {
 
 function Scene({ icons, onTurn, mood = 'joy', lamps = false }: Readonly<LiveJugglerProps>) {
   const orbit = orbitFor(useThree(({ size }) => size.width / size.height));
-  const waits = useCallback(
-    (item: number, seconds: number) => onOrbit(orbit, item / icons.length, seconds),
-    [orbit, icons.length],
-  );
+  const waits = (item: number, seconds: number) => onOrbit(orbit, item / icons.length, seconds);
   return (
     <>
       {lamps ? <Shafts below={STEP.tall} /> : null}

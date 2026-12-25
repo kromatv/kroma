@@ -54,7 +54,7 @@ interface LanguagePickerRootProps<L extends string> {
 function useChoices(locales: readonly OfferedLocale<string>[]) {
   const t = useTDefault();
   const locale = useLocaleDefault();
-  return useMemo(() => sortLocales(localeChoices(locales, t), locale), [locales, t, locale]);
+  return sortLocales(localeChoices(locales, t), locale);
 }
 
 function usePickerControl<L extends string>(props: Readonly<LanguagePickerRootProps<L>>) {
@@ -82,10 +82,7 @@ function useListFacts(locales: readonly OfferedLocale<string>[], query: string) 
   const searchable = long && physicalKeyboard;
   const typed = searchable ? query.trim() : '';
   const matches = useMemo(() => (typed ? searchLocales(choices, typed) : null), [choices, typed]);
-  return useMemo(
-    () => ({ choices, long, searchable, matches }),
-    [choices, long, searchable, matches],
-  );
+  return { choices, long, searchable, matches };
 }
 
 function usePickerState<L extends string>(
@@ -96,23 +93,20 @@ function usePickerState<L extends string>(
   const fallbackSize = useEntryDefaults().size;
   const { label, preferred, size = fallbackSize } = props;
   const device = preferred ?? deviceLanguageTags();
-  return useMemo(
-    () => ({
-      ...list,
-      value,
-      open,
-      setOpen,
-      query,
-      setQuery,
-      trigger,
-      select,
-      label,
-      size,
-      device,
-      entry: false,
-    }),
-    [list, value, open, setOpen, query, setQuery, trigger, select, label, size, device],
-  );
+  return {
+    ...list,
+    value,
+    open,
+    setOpen,
+    query,
+    setQuery,
+    trigger,
+    select,
+    label,
+    size,
+    device,
+    entry: false,
+  };
 }
 
 function Root<L extends string>(props: Readonly<LanguagePickerRootProps<L>>) {

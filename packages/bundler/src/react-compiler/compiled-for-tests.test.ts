@@ -1,0 +1,70 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { createServer, type ViteDevServer } from 'vite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { compiledForTests } from './compiled-for-tests';
+
+const COUNTER = `export function Counter({ value }: { value: number }) {
+  return <span>{value > 9 ? 'many' : value}</span>;
+}`;
+
+const root = mkdtempSync(join(tmpdir(), 'kroma-compiled-'));
+
+let server: ViteDevServer;
+
+beforeAll(async () => {
+  server = await createServer({
+    configFile: false,
+    root,
+    appType: 'custom',
+    plugins: compiledForTests(),
+    resolve: {
+      alias: { react: dirname(createRequire(import.meta.url).resolve('react/package.json')) },
+    },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true },
+  });
+});
+
+afterAll(async () => {
+  await server.close();
+  rmSync(root, { recursive: true, force: true });
+});
+
+async function codeOf(path: string): Promise<string | undefined> {
+  const file = join(root, path);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, COUNTER);
+  const result = await server.transformRequest(`/${path}`);
+  return result?.code;
+}
+
+describe('compiledForTests', () => {
+  it('hands a component to the compiler, as an app does', async () => {
+    expect(await codeOf('packages/ui/src/counter.component.tsx')).toContain(
+      'react/compiler-runtime',
+    );
+  });
+
+  it.each([
+    'packages/ui/src/counter.test.tsx',
+    'packages/ui/src/counter.fixture.tsx',
+    'packages/app/src/features/widgets/counter.widget.tsx',
+    'modules/tv.kroma.counter/ui/src/counter.tsx',
+  ])('leaves %s as written, like the apps', async (path) => {
+    const code = await codeOf(path);
+
+    expect(code).toContain('Counter');
+    expect(code).not.toContain('compiler-runtime');
+  });
+
+  it('keeps the caches out of the coverage report, and the branches of the source in it', async () => {
+    const code = await codeOf('packages/ui/src/meter.component.tsx');
+
+    expect(code).toContain('/* istanbul ignore else */ if (/* istanbul ignore next */ $[0] !==');
+    expect(code).not.toMatch(/^\s*if \(\$/m);
+    expect(code).toContain('value > 9 ? "many" : value');
+  });
+});

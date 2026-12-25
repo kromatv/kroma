@@ -6,7 +6,6 @@ import {
   type RefObject,
   useContext,
   useEffect,
-  useMemo,
   useState,
 } from 'react';
 import type { View } from 'react-native';
@@ -84,10 +83,7 @@ function useBarState(count: number): MenubarState {
       focusTrigger(anchor);
     }
   });
-  return useMemo(
-    () => ({ open, count, focused, setFocused, report, register, step }),
-    [open, count, focused, report, register, step],
-  );
+  return { open, count, focused, setFocused, report, register, step };
 }
 
 function Root({ label, children }: Readonly<MenubarRootProps>) {

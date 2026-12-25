@@ -1,14 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import { useRequiredContext } from '@kromatv/ui/kit';
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   askServerOwner,
   type ServerOwner,
@@ -66,7 +58,7 @@ function useOwnerWatch(client: KromaClient | null, onAnswer: (answer: Answer) =>
     };
   }, [client, onAnswer]);
 
-  return useCallback(() => kick.current(), []);
+  return () => kick.current();
 }
 
 /**
@@ -87,7 +79,7 @@ export function ServerOwnerProvider({
   const owner = user ? 'present' : answerFor(client, answer);
   const watching = ready && owner !== 'present';
 
-  const record = useCallback((next: Answer) => setAnswer((last) => settle(last, next)), []);
+  const record = (next: Answer) => setAnswer((last) => settle(last, next));
   const recheck = useOwnerWatch(watching ? client : null, record);
   const value = useMemo(() => ({ owner, recheck }), [owner, recheck]);
   return <ServerOwnerCtx.Provider value={value}>{children}</ServerOwnerCtx.Provider>;

@@ -11,7 +11,6 @@ import {
   useUpNext,
 } from '@kromatv/ui';
 import { classes, styles } from '@kromatv/ui/kit';
-import { useCallback } from 'react';
 import { airPlayElsewhere } from '#web/features/playback/cast/airplay-elsewhere';
 import { NextAhead } from '#web/features/playback/ahead/next-ahead.component';
 import { introAt, nextTitle, soundWarning, wideArt } from '#web/features/playback/player-details';
@@ -51,7 +50,7 @@ export function Player(props: Readonly<PlayerProps>) {
   const { controller, videoRef, surfaceKey, pb, session, viewer, goOn } = viewing;
   const [appearance, setAppearance] = useSubtitleAppearance();
   const storyboard = useStoryboard(client, item.id);
-  const tileAt = useCallback((sec: number) => storyboard.tile(sec, PREVIEW_W), [storyboard]);
+  const tileAt = (sec: number) => storyboard.tile(sec, PREVIEW_W);
   const upNext = useUpNext(client, t, item, following);
   const chapters = useChapters(client, item.id);
   const { airplay, flags, castHere } = usePlayerCast({ ...viewing, itemId: item.id, onClose });

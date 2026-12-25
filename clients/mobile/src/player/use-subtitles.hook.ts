@@ -2,7 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import type { DownloadedSub } from '@kromatv/client/subtitles';
 import { type Cue, cueTextAt, preferredSubIndex } from '@kromatv/core';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { DownloadEntry } from '#mobile/lib/downloads';
 import { readCues } from './subtitle-cues';
 import { downloadedTracks, streamedTracks, type SubView } from './subtitle-tracks';
@@ -72,10 +72,7 @@ function useSubtitleTracks({ client, item, offline }: SubtitledTitle): SubView[]
     };
   }, [client, item.id, offline]);
 
-  return useMemo(
-    () => (offline ? downloadedTracks(offline) : streamedTracks(client, item, generated)),
-    [client, item, generated, offline],
-  );
+  return offline ? downloadedTracks(offline) : streamedTracks(client, item, generated);
 }
 
 /** The subtitles of a title and the one on screen. A title opens on the track
@@ -98,10 +95,7 @@ export function useSubtitles({
   useEffect(() => (track ? readTrack(track, setSelection) : undefined), [track]);
 
   const cues = loaded?.index === active ? loaded.cues : null;
-  const cueAt = useCallback((absSec: number) => cueTextAt(cues ?? [], absSec), [cues]);
-  const pick = useCallback(
-    (index: number | null) => setSelection((current) => ({ ...current, active: index })),
-    [],
-  );
+  const cueAt = (absSec: number) => cueTextAt(cues ?? [], absSec);
+  const pick = (index: number | null) => setSelection((current) => ({ ...current, active: index }));
   return { tracks, active, pick, cueAt, loading: cues === null && track !== undefined, failed };
 }

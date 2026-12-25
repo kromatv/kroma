@@ -37,7 +37,7 @@ function navEdge(width: number, column: BarColumn | null, startEdge: 'left' | 'r
 
 function useInsetBarColumn(): BarColumn | null {
   const { left, right } = useSafeAreaInsets();
-  return useMemo(() => barColumnOf({ left, right }, Platform.OS), [left, right]);
+  return barColumnOf({ left, right }, Platform.OS);
 }
 
 function PageRoom({ children }: Readonly<{ children: ReactNode }>) {

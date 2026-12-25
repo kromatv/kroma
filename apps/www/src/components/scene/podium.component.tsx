@@ -13,7 +13,7 @@ export interface PodiumProps {
 
 /** A round black step, polished, for one Kromie. Its top is at the ground of its group. */
 export function Podium({ radius, tall, color }: Readonly<PodiumProps>) {
-  const { body, rim, glow } = useMemo(() => podiumOf(radius, tall), [radius, tall]);
+  const { body, rim, glow } = podiumOf(radius, tall);
   const materials = useMemo(
     () => ({
       body: new PolishedMaterial(color),

@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import type { CalendarRange } from '#ui/components/organisms/calendar';
 import { listOf } from '#ui/components/organisms/calendar/calendar-value';
 import { type ChangeDetails, type ControlOf, type ReasonOf, useControl } from '#ui/lib/control';
@@ -56,10 +55,7 @@ function report(
 function useDatePickerControl(
   props: Readonly<DatePickerControlProps>,
 ): ControlOf<typeof datePickerControl> {
-  const value = useMemo(
-    () => (props.value === undefined ? undefined : listOf(props.value)),
-    [props.value],
-  );
+  const value = props.value === undefined ? undefined : listOf(props.value);
   const onValueChange = useStableCallback((next: readonly string[], details: DatePickerDetails) =>
     report(props, next, details),
   );

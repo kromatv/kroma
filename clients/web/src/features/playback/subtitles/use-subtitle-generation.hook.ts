@@ -6,7 +6,7 @@ import {
   type SubtitleGenRequest,
   useSubtitleGenerations,
 } from '@kromatv/ui';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { generationRequest } from '#web/features/playback/subtitles/subtitle-tracks';
 import type { SubtitleView } from '#web/shared/lib/connection/api';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
@@ -39,22 +39,19 @@ function useStart(
   refresh: () => void,
 ): SubtitleGenBundle['onStart'] {
   const { client } = useWebRuntime();
-  return useCallback(
-    (asked: SubtitleGenRequest) => {
-      const request = generationRequest(asked, tracks);
-      if (!request) {
-        return;
-      }
-      void client.subtitles
-        .generate(itemId, request)
-        .then(() => {
-          onAccepted();
-          refresh();
-        })
-        .catch(() => undefined);
-    },
-    [client, itemId, tracks, onAccepted, refresh],
-  );
+  return (asked: SubtitleGenRequest) => {
+    const request = generationRequest(asked, tracks);
+    if (!request) {
+      return;
+    }
+    void client.subtitles
+      .generate(itemId, request)
+      .then(() => {
+        onAccepted();
+        refresh();
+      })
+      .catch(() => undefined);
+  };
 }
 
 /** The generations running for an item and what starts or cancels one, as the

@@ -127,7 +127,7 @@ function useOutline(article: string): Outline {
     [claimed],
   );
 
-  const reportSection = useCallback((next: Section) => {
+  const reportSection = (next: Section) => {
     setSeen((prev) => {
       const at = prev.sections.findIndex((entry) => entry.id === next.id);
       if (at < 0) {
@@ -141,16 +141,13 @@ function useOutline(article: string): Outline {
       sections[at] = next;
       return { ...prev, sections };
     });
-  }, []);
+  };
 
-  const reportTop = useCallback((y: number) => {
+  const reportTop = (y: number) => {
     setSeen((prev) => (prev.top === y ? prev : { ...prev, top: y }));
-  }, []);
+  };
 
-  const sink = useMemo(
-    () => ({ claim, reportSection, reportTop }),
-    [claim, reportSection, reportTop],
-  );
+  const sink = { claim, reportSection, reportTop };
   // Sorted by position rather than by arrival: layout order is the document's
   // order, and nothing else here knows it.
   const sections = useMemo(

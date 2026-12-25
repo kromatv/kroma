@@ -2,7 +2,7 @@ import type { TitleRef } from '@kromatv/client/monitoring';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, Button, Callout, Dialog, Field, ListRow, Spinner, Text } from '@kromatv/ui/kit';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { SegmentBar } from '#admin/shared/console/choice-bar.component';
 import {
   AddOptions,
@@ -55,7 +55,7 @@ function useCandidates({ open, monitored }: Pick<DialogProps, 'open' | 'monitore
     enabled: open && !fromLibrary,
     failed: 'monitoring.addExternalFailed',
   });
-  const taken = useMemo(() => new Set(monitored.map(candidateKey)), [monitored]);
+  const taken = new Set(monitored.map(candidateKey));
   const found = (discovered.results ?? []).filter((entry) => !taken.has(candidateKey(entry)));
   const shown: MonitorCandidate[] = fromLibrary ? library.matching.slice(0, SHOWN) : found;
   const pickSource = (next: CandidateSource) => {

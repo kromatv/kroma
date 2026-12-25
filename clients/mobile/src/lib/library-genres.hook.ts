@@ -1,6 +1,5 @@
 import type { MediaCard, ShowCard } from '@kromatv/client/media';
 import { collectGenres, type GenreCount, genreShowcases } from '@kromatv/core';
-import { useMemo } from 'react';
 import { useGenreCatalogue } from '#mobile/lib/genre-catalogue.hook';
 import type { Lookup } from '#mobile/lib/offline/answer';
 
@@ -18,7 +17,7 @@ const NONE: (MediaCard | ShowCard)[] = [];
 export function useLibraryGenres(): LibraryGenres {
   const catalogue = useGenreCatalogue();
   const items = catalogue.data ?? NONE;
-  const genres = useMemo(() => collectGenres(items), [items]);
-  const showcases = useMemo(() => genreShowcases(items), [items]);
+  const genres = collectGenres(items);
+  const showcases = genreShowcases(items);
   return { lookup: catalogue, genres, showcases };
 }

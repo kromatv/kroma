@@ -9,7 +9,7 @@ import {
   toast,
   styles,
 } from '@kromatv/ui/kit';
-import { useCallback, useRef } from 'react';
+import { useRef } from 'react';
 import { useToolbarRoom } from '#admin/shared/console/toolbar-room';
 
 const RELOAD_WINDOW_MS = 1500;
@@ -17,14 +17,14 @@ const RELOAD_WINDOW_MS = 1500;
 /** Coalesce event-driven reloads to at most one call per 1.5 s. */
 export function useThrottledReload(reload: () => unknown): () => void {
   const lastReloadRef = useRef(0);
-  return useCallback(() => {
+  return () => {
     const now = Date.now();
     if (now - lastReloadRef.current < RELOAD_WINDOW_MS) {
       return;
     }
     lastReloadRef.current = now;
     void reload();
-  }, [reload]);
+  };
 }
 
 /** Says what a console action did, in the shell's toaster. */

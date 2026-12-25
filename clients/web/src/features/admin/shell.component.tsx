@@ -1,6 +1,6 @@
 import { ConsoleProvider } from '@kromatv/admin';
 import { AddEngineHost, ModuleSlotProvider } from '@kromatv/module-sdk';
-import { type ReactNode, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import { AdminModalHosts } from '#web/features/admin/modal-hosts.component';
 import { openShop } from '#web/features/admin/open-shop';
@@ -17,18 +17,15 @@ function AdminProvider({ children }: Readonly<{ children: ReactNode }>) {
   const moduleRegistry = useModuleRegistry();
   const platform = useWebAdminPlatform();
   const { client, user } = useAuth();
-  const host = useMemo(
-    () => ({
-      client,
-      user,
-      apiBase: apiBase(),
-      openMediaInfo: (id: string, title: string) => {
-        void MediaInfoModal.call({ id, title });
-      },
-      openShop,
-    }),
-    [client, user],
-  );
+  const host = {
+    client,
+    user,
+    apiBase: apiBase(),
+    openMediaInfo: (id: string, title: string) => {
+      void MediaInfoModal.call({ id, title });
+    },
+    openShop,
+  };
 
   return (
     <ConsoleProvider host={host} platform={platform}>

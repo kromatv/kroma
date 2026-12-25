@@ -31,10 +31,7 @@ interface ListRootProps {
 }
 
 function Root({ ordered = false, label, children }: Readonly<ListRootProps>) {
-  const items = useMemo(
-    () => Children.toArray(children).filter((child) => isValidElement(child)),
-    [children],
-  );
+  const items = Children.toArray(children).filter((child) => isValidElement(child));
   // One value per position rather than one per render: a fresh object in the
   // provider re-renders every item whenever the list does.
   const places = useMemo(

@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import type { View } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
@@ -77,7 +77,7 @@ function useTab(value: string) {
   const selected = value === tabs.value;
   const vars = { variant, size: tabs.size, orientation: tabs.orientation, selected };
   const { mount } = tabs;
-  const keep = useCallback((view: View | null) => mount(value, view), [mount, value]);
+  const keep = (view: View | null) => mount(value, view);
   const radius = nestedRadius(controlRadius(CONTROL[tabs.size], scope), MEMBER_INSET);
   const corner = sharedStyle(`tabs:corner:${radius}`, { radius }, scope);
   const listed = tabs.tabs.some((tab) => tab.value === value);

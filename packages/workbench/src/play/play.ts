@@ -1,7 +1,7 @@
 // Running a story's `play` against what is on the stage, and recording what
 // happened as it happens.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { actions, DEFAULT_TIMEOUT } from './play-context';
 import { fiberFor } from './play-tree';
 import type { PlayContext, PlayFunction, PlayStep, PlayTranscript } from './play-types';
@@ -140,8 +140,8 @@ function usePlay(play: PlayFunction | undefined, timeout?: number): PlayRunner {
     };
   }, [run]);
 
-  const stage = useCallback((next: unknown) => setNode(next ?? null), []);
-  const replay = useCallback(() => setTake((count) => count + 1), []);
+  const stage = (next: unknown) => setNode(next ?? null);
+  const replay = () => setTake((count) => count + 1);
 
   return { ...transcriptOf(run, outcome), stage, replay, playable: Boolean(play) };
 }

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import type { StageFlash } from '#ui/components/organisms/player/parts/stage-flash';
 import { useOneTimer } from './use-one-timer.hook';
 
@@ -14,12 +14,9 @@ export interface VolumeFlash {
 export function useVolumeFlash(): VolumeFlash {
   const [flash, setFlash] = useState<StageFlash | null>(null);
   const { start } = useOneTimer();
-  const show = useCallback(
-    (level: number) => {
-      setFlash({ kind: 'volume', level });
-      start(() => setFlash(null), LINGER_MS);
-    },
-    [start],
-  );
+  const show = (level: number) => {
+    setFlash({ kind: 'volume', level });
+    start(() => setFlash(null), LINGER_MS);
+  };
   return { flash, show };
 }

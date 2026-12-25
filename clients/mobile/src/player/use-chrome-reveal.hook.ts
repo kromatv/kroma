@@ -31,12 +31,12 @@ export function useChromeReveal(): ChromeReveal {
     timer.current = holds.current > 0 ? null : setTimeout(() => show(false), HIDE_AFTER_MS);
   }, [show]);
 
-  const poke = useCallback(() => {
+  const poke = () => {
     show(true);
     arm();
-  }, [show, arm]);
+  };
 
-  const toggle = useCallback(() => {
+  const toggle = () => {
     if (!up.current || holds.current > 0) {
       poke();
       return;
@@ -45,9 +45,9 @@ export function useChromeReveal(): ChromeReveal {
       clearTimeout(timer.current);
     }
     show(false);
-  }, [show, poke]);
+  };
 
-  const hold = useCallback(() => {
+  const hold = () => {
     holds.current += 1;
     poke();
     let held = true;
@@ -59,7 +59,7 @@ export function useChromeReveal(): ChromeReveal {
       holds.current -= 1;
       arm();
     };
-  }, [poke, arm]);
+  };
 
   useEffect(() => {
     arm();

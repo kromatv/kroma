@@ -24,11 +24,11 @@ function useReload(key: QueryKey | null): () => Promise<void> {
   });
   // Returns the refetch so a caller that must not show stale rows can await it;
   // ignoring it is fine and is what most call sites do.
-  return useCallback(async () => {
+  return async () => {
     if (keyRef.current) {
       await queryClient.invalidateQueries({ queryKey: keyRef.current });
     }
-  }, [queryClient]);
+  };
 }
 
 /** Polls `fn` every `intervalMs` through TanStack Query. Prefix `key` with `'admin'`

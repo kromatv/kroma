@@ -1,6 +1,6 @@
 import { useT } from '@kromatv/ui';
 import { Box, Button, Portal, Row, styles, Text } from '@kromatv/ui/kit';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const STAY_MS = 6000;
 
@@ -28,10 +28,10 @@ export function useMonitoringNotice(): MonitoringNoticeState {
     const timer = setTimeout(() => setOn(false), STAY_MS);
     return () => clearTimeout(timer);
   }, [notice]);
-  const say = useCallback((text: string, undo?: () => void) => {
+  const say = (text: string, undo?: () => void) => {
     setNotice((last) => ({ text, undo: undo ?? null, said: last.said + 1 }));
     setOn(true);
-  }, []);
+  };
   return { notice, on, say };
 }
 

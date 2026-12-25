@@ -69,7 +69,7 @@ export function useModuleHostValue(): KromaHost | null {
  *  turned off, or nothing any registered module claims. */
 export function useModuleRouteMatch(path: string): ModuleRouteMatch {
   const { routes, disabledIds } = useContext(ModuleHostContext);
-  return useMemo(() => moduleRouteAt(routes, disabledIds, path), [routes, disabledIds, path]);
+  return moduleRouteAt(routes, disabledIds, path);
 }
 
 /** The settings panels one module registers, and the host to hand them. */
@@ -102,11 +102,7 @@ function labelled(entry: ModuleNav, t: (key: string) => string): ModuleNav {
 export function useVisibleModuleNav(viewer: ModuleViewer | null): ModuleNav[] {
   const { nav, disabledIds } = useContext(ModuleHostContext);
   const tOf = useScopedT();
-  return useMemo(
-    () =>
-      nav
-        .filter((entry) => shownTo(entry, disabledIds, viewer))
-        .map((entry) => labelled(entry, tOf(entry.moduleId))),
-    [nav, disabledIds, viewer, tOf],
-  );
+  return nav
+    .filter((entry) => shownTo(entry, disabledIds, viewer))
+    .map((entry) => labelled(entry, tOf(entry.moduleId)));
 }

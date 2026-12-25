@@ -1,5 +1,5 @@
 import type { NodeHandle } from '@kromatv/spatial-nav/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useRowRequest } from './use-row-request.hook';
 import type { VirtualGridProps } from './virtual-grid-props';
@@ -50,13 +50,10 @@ export function useGridFocus({ count, initialIndex, onEndReached }: GridFocusOpt
     }
   }, [focusedRow, count, onEndReached]);
 
-  const onRing = useCallback(
-    (row: number) => {
-      answer(row);
-      setFocusedRow(row);
-    },
-    [answer],
-  );
+  const onRing = (row: number) => {
+    answer(row);
+    setFocusedRow(row);
+  };
 
   return { focusedRow, focusRow, onRing, onNode };
 }

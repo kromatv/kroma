@@ -1,6 +1,6 @@
 import { useT } from '@kromatv/ui';
 import { type FocusNavHandlers, useConfirm } from '@kromatv/ui/kit';
-import { useCallback, useRef } from 'react';
+import { useRef } from 'react';
 import { exitNeedsConfirm } from '#tv/shared/device/app-quit';
 import { useNav } from '#tv/shared/navigation/router';
 
@@ -15,7 +15,7 @@ export function useRootBack(): FocusNavHandlers['onBack'] {
   const { back, canExit } = useNav();
   const t = useT();
   const asking = useRef(false);
-  const ask = useCallback(() => {
+  const ask = () => {
     if (asking.current) {
       return false;
     }
@@ -35,6 +35,6 @@ export function useRootBack(): FocusNavHandlers['onBack'] {
       }
     });
     return undefined;
-  }, [back, t, confirm]);
+  };
   return canExit ? ask : undefined;
 }

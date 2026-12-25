@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useRef } from 'react';
 import type { View } from 'react-native';
 import type { FocusServices } from '#ui/lib/focus/focus-services';
 
@@ -10,13 +10,10 @@ export function useMirroredFocus(
   mirror: FocusServices['mirror'],
 ): { ref: (view: View | null) => void; focus: () => void } {
   const host = useRef<View | null>(null);
-  const ref = useCallback(
-    (view: View | null) => {
-      host.current = view;
-      setBox(view);
-    },
-    [setBox],
-  );
+  const ref = (view: View | null) => {
+    host.current = view;
+    setBox(view);
+  };
   const focus = () => {
     mirror.mirrorFocus(host.current);
     onFocus();

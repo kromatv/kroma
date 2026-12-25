@@ -1,6 +1,6 @@
 import { useT } from '@kromatv/ui';
 import type { SplashCover } from '@kromatv/ui/kit';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useConnectionMaybe } from '#tv/shared/providers/connection';
 import { ARTWORK_SCALE, useArtworkPref, useStoredPref } from '#tv/shared/settings/store';
 import { coverOf, firstSplash, type KnownServers, serverUrls } from '#tv/shared/ui/splash-covers';
@@ -14,10 +14,7 @@ export function useSplashCovers(): SplashCover[] {
   const [artworkQuality] = useStoredPref(useArtworkPref());
   const scale = ARTWORK_SCALE[artworkQuality];
   const { activeServerUrl, servers, discovered } = useConnectionMaybe() ?? NO_SERVER;
-  const urls = useMemo(
-    () => serverUrls({ activeServerUrl, servers, discovered }),
-    [activeServerUrl, servers, discovered],
-  );
+  const urls = serverUrls({ activeServerUrl, servers, discovered });
 
   const [covers, setCovers] = useState<SplashCover[]>([]);
   useEffect(() => {

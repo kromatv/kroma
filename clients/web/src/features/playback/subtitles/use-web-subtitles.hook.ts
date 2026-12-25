@@ -1,7 +1,7 @@
 import type { SubtitleId } from '@kromatv/client/subtitles';
 import type { Translate } from '@kromatv/i18n';
 import type { PlayerSub, SubtitleGenBundle } from '@kromatv/ui';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   downloadedIndex,
   downloadedTracks,
@@ -34,10 +34,7 @@ export interface WebSubtitles {
 export function useWebSubtitles(item: MovieView, t: Translate): WebSubtitles {
   const { artwork } = useWebRuntime().client.media;
   const { downloaded, reload, remove } = useDownloadedSubtitles(item.id);
-  const tracks = useMemo(
-    () => [...item.subs, ...downloadedTracks(downloaded, (url) => artwork.resolve(url))],
-    [item.subs, downloaded, artwork],
-  );
+  const tracks = [...item.subs, ...downloadedTracks(downloaded, (url) => artwork.resolve(url))];
   const { activeIndex, select, pick } = useSubtitleSelection(item.subs, tracks);
 
   const selectProduced = useCallback(
@@ -57,27 +54,21 @@ export function useWebSubtitles(item: MovieView, t: Translate): WebSubtitles {
     onComplete: selectProduced,
   });
 
-  const onDelete = useCallback(
-    (subId: string) => {
-      const position = downloaded.findIndex((sub) => sub.id === subId);
-      if (position >= 0) {
-        select((active) => selectionAfterDelete(active, position));
-      }
-      remove(subId);
-    },
-    [downloaded, remove, select],
-  );
+  const onDelete = (subId: string) => {
+    const position = downloaded.findIndex((sub) => sub.id === subId);
+    if (position >= 0) {
+      select((active) => selectionAfterDelete(active, position));
+    }
+    remove(subId);
+  };
 
   const [failed, setFailed] = useState<ReadonlySet<number>>(() => new Set());
-  const markFailed = useCallback(
-    (index: number) => {
-      setFailed((known) => (known.has(index) ? known : new Set(known).add(index)));
-      select((active) => (active === index ? null : active));
-    },
-    [select],
-  );
+  const markFailed = (index: number) => {
+    setFailed((known) => (known.has(index) ? known : new Set(known).add(index)));
+    select((active) => (active === index ? null : active));
+  };
 
-  const subtitles = useMemo(() => playableTracks(tracks, failed), [tracks, failed]);
+  const subtitles = playableTracks(tracks, failed);
   return {
     subtitles,
     activeIndex,

@@ -1,7 +1,7 @@
 // The roving highlight an anchored panel runs on: which row is active, and
 // keeping that row in sight.
 
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type {
   LayoutChangeEvent,
   NativeScrollEvent,
@@ -41,10 +41,7 @@ export function useListKeys(at: ListKeysAt): {
     live.current = at;
   });
 
-  const move = useCallback(
-    (from: number, delta: -1 | 1) => moveActive(live.current, from, delta),
-    [],
-  );
+  const move = (from: number, delta: -1 | 1) => moveActive(live.current, from, delta);
 
   const onKeyDown = useCallback((event: PanelKeyEvent) => {
     const { key } = event.nativeEvent;
@@ -92,18 +89,15 @@ function usePanelScroll() {
   const ref = useRef<ScrollView>(null);
   const offset = useRef(0);
   const viewHeight = useRef(0);
-  const scroll = useMemo<PanelScroll>(
-    () => ({
-      ref,
-      onLayout: (event) => {
-        viewHeight.current = event.nativeEvent.layout.height;
-      },
-      onScroll: (event) => {
-        offset.current = event.nativeEvent.contentOffset.y;
-      },
-    }),
-    [],
-  );
+  const scroll: PanelScroll = {
+    ref,
+    onLayout: (event) => {
+      viewHeight.current = event.nativeEvent.layout.height;
+    },
+    onScroll: (event) => {
+      offset.current = event.nativeEvent.contentOffset.y;
+    },
+  };
   const show = useCallback((row: RowBox | undefined) => {
     const y =
       row && viewHeight.current > 0 ? scrollFor(row, offset.current, viewHeight.current) : null;

@@ -61,7 +61,7 @@ export function usePressScale(): PressScale {
 
   const [pressed, setPressed] = useState(false);
   const { longest, onLayout } = useLongestSide();
-  const onPressIn = useCallback(() => setPressed(true), []);
+  const onPressIn = () => setPressed(true);
   const onPressOut = useCallback(() => setPressed(false), []);
   return {
     pressed,

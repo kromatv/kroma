@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { afterRemoval, claimUnowned, type DownloadAccount, isOwnedBy, withOwner } from './owners';
 import { type DownloadEntry, deleteEntryFiles, readIndex, writeIndex } from './store';
 
@@ -97,23 +97,14 @@ export function useEntries(account: DownloadAccount | null): EntryIndex {
   const { share, remove } = useOwnership(allRef, account, commit);
   const drop = useDrop(allRef, commit);
 
-  const entries = useMemo(
-    () => (account ? all.filter((e) => isOwnedBy(e, account)) : []),
-    [all, account],
-  );
+  const entries = account ? all.filter((e) => isOwnedBy(e, account)) : [];
 
-  const hasEntry = useCallback(
-    (itemId: string) => allRef.current.some((e) => e.itemId === itemId),
-    [],
-  );
+  const hasEntry = (itemId: string) => allRef.current.some((e) => e.itemId === itemId);
 
-  const upsertEntry = useCallback(
-    (itemId: string, entry: DownloadEntry) => {
-      const owned = account ? withOwner(entry, account) : entry;
-      commit([...allRef.current.filter((e) => e.itemId !== itemId), owned]);
-    },
-    [account, commit],
-  );
+  const upsertEntry = (itemId: string, entry: DownloadEntry) => {
+    const owned = account ? withOwner(entry, account) : entry;
+    commit([...allRef.current.filter((e) => e.itemId !== itemId), owned]);
+  };
 
   return { entries, everyone: all, hasEntry, upsertEntry, share, remove, drop };
 }

@@ -1,5 +1,4 @@
 import { useT } from '@kromatv/ui';
-import { useCallback } from 'react';
 import { useModuleName } from '#admin/shared/module-api/module-name.hook';
 
 export const CORE_CALLER = 'core';
@@ -9,9 +8,6 @@ export const CORE_CALLER = 'core';
 export function useCallerName(): (caller: string) => string {
   const t = useT();
   const moduleName = useModuleName();
-  return useCallback(
-    (caller: string) =>
-      caller === CORE_CALLER ? t('network.callerCore') : (moduleName(caller) ?? caller),
-    [moduleName, t],
-  );
+  return (caller: string) =>
+    caller === CORE_CALLER ? t('network.callerCore') : (moduleName(caller) ?? caller);
 }

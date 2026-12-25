@@ -8,7 +8,7 @@
 // with a ref of the same name - so a fix to one would have left the other
 // double-submitting an emailed code.
 
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 /**
  * Returns a stable `report(value)`. Call it whenever the buffer changes - from
@@ -31,7 +31,7 @@ export function useCompleteOnce(
     latest.current = { length, onComplete };
   });
 
-  return useCallback((value: string) => {
+  return (value: string) => {
     const { length: max, onComplete: fire } = latest.current;
     if (value.length < max) {
       completed.current = false;
@@ -42,5 +42,5 @@ export function useCompleteOnce(
     }
     completed.current = true;
     fire?.(value);
-  }, []);
+  };
 }

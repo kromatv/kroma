@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useMemo } from 'react';
+import { type ReactNode, useLayoutEffect } from 'react';
 import { Animated } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
@@ -53,10 +53,7 @@ function useItemState({
   const { flagged } = useQuestionnairePart('Item');
   const named = label ?? nameOf(children);
   const refused = invalid || flagged(name);
-  return useMemo(
-    () => ({ name, multiple, invalid: refused, label: named }),
-    [name, multiple, refused, named],
-  );
+  return { name, multiple, invalid: refused, label: named };
 }
 
 /** One question. Every item joins the questionnaire by rendering, wherever it

@@ -6,7 +6,7 @@ import {
   type VideoPlayer,
   VideoView,
 } from 'expo-video';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, type HWEvent, StyleSheet, View } from 'react-native';
 import { type FilmExit, useFilmExit } from '#ui/lib/brand/native-film-exit.hook';
 import { useRemoteEvents } from '#ui/lib/keys/remote-events.hook';
@@ -48,7 +48,7 @@ function useSkipEvents(exit: () => void): void {
 function useFilmFallback(player: VideoPlayer, films: readonly Film[], handOff: () => void) {
   const state = useRef({ next: 1, switching: false });
 
-  const advance = useCallback(() => {
+  const advance = () => {
     const film = films[state.current.next];
     state.current.next += 1;
     if (film === undefined) {
@@ -57,23 +57,20 @@ function useFilmFallback(player: VideoPlayer, films: readonly Film[], handOff: (
     }
     state.current.switching = true;
     player.replaceAsync(film).then(() => player.play(), handOff);
-  }, [player, films, handOff]);
+  };
 
-  const loaded = useCallback(
-    (payload: SourceLoadEventPayload) => {
-      state.current.switching = false;
-      if (!decodable(payload)) {
-        advance();
-      }
-    },
-    [advance],
-  );
+  const loaded = (payload: SourceLoadEventPayload) => {
+    state.current.switching = false;
+    if (!decodable(payload)) {
+      advance();
+    }
+  };
 
-  const failed = useCallback(() => {
+  const failed = () => {
     if (!state.current.switching) {
       advance();
     }
-  }, [advance]);
+  };
 
   return { loaded, failed };
 }

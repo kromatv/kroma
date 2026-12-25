@@ -53,9 +53,9 @@ export function useStageLayout(opts: { flags: PlayerFlags; hasNext: boolean }): 
     setTransportHeight((was) => (height <= 0 ? was : height));
   };
 
-  const row = useMemo(() => controlOrder(flags, hasNext), [flags, hasNext]);
+  const row = controlOrder(flags, hasNext);
   const tv = useEntryDefaults().size === 'tv';
   const metrics = useMemo(() => chromeMetrics(row, { ...stageSize, tv }), [row, stageSize, tv]);
-  const panel = useMemo(() => panelGeometry(stageSize.width), [stageSize.width]);
+  const panel = panelGeometry(stageSize.width);
   return { stageSize, onStageLayout, transportHeight, onTransportLayout, metrics, panel };
 }

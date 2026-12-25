@@ -1,6 +1,6 @@
 import type { Translate } from '@kromatv/i18n';
 import { type PlayerAudioTrack, type PlayerController, type PlayerSub, useT } from '@kromatv/ui';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ClipEngine } from '#tv/features/playback/player/clip-backend';
 import type { ClipPlayback } from '#tv/features/playback/player/use-clip-playback.hook';
 import { useSeekGesture } from '#tv/features/playback/player/use-seek-gesture.hook';
@@ -17,29 +17,23 @@ const lengthOf = (engine: ClipEngine | null) => engine?.duration() ?? 0;
 const placeOf = (engine: ClipEngine | null) => engine?.position();
 
 function useClipSeek({ engineRef, seekTo, cur }: ClipPlayback<ClipEngine>) {
-  const duration = useCallback(() => lengthOf(engineRef.current), [engineRef]);
+  const duration = () => lengthOf(engineRef.current);
   const gesture = useSeekGesture({ duration, seekTo });
-  const scrubPreview = useCallback(
-    (abs: number | null) => {
-      if (abs != null) {
-        gesture.scrub(abs);
-      }
-    },
-    [gesture],
-  );
+  const scrubPreview = (abs: number | null) => {
+    if (abs != null) {
+      gesture.scrub(abs);
+    }
+  };
   const skip = (delta: number) => seekTo((placeOf(engineRef.current) ?? cur) + delta);
   return { seekTo, skip, seekPreview: gesture.preview, scrubPreview, scrubCommit: gesture.commit };
 }
 
 function useClipRate({ engineRef }: ClipPlayback<ClipEngine>) {
   const [rate, setRate] = useState(1);
-  const changeRate = useCallback(
-    (next: number) => {
-      setRate(next);
-      engineRef.current?.setRate(next);
-    },
-    [engineRef],
-  );
+  const changeRate = (next: number) => {
+    setRate(next);
+    engineRef.current?.setRate(next);
+  };
   return { rate, setRate: changeRate };
 }
 

@@ -1,6 +1,6 @@
 import type { DeviceId, KromaClient } from '@kromatv/client';
 import { KromaEvents, type ServerEvent } from '@kromatv/client/events';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 
 interface CastRemoteOptions {
@@ -60,5 +60,5 @@ export function useCastRemote(options: CastRemoteOptions): CastRemote {
       events.close();
     };
   }, [client, onOpen, onEvent]);
-  return useMemo(() => ({ take, letGo }), [take, letGo]);
+  return { take, letGo };
 }

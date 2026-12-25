@@ -4,7 +4,7 @@
 
 import type { SubtitleAppearance } from '@kromatv/ui';
 import { DEFAULT_SUB_APPEARANCE, migrateAppearance } from '@kromatv/ui';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { loadPref, savePref } from '#mobile/lib/storage';
 
 const KEY = 'subtitleStyle';
@@ -37,13 +37,13 @@ export function useSubAppearance(): [
     };
   }, []);
 
-  const update = useCallback((next: Partial<SubtitleAppearance>) => {
+  const update = (next: Partial<SubtitleAppearance>) => {
     setStyle((prev) => {
       const merged = { ...prev, ...next };
       void savePref(KEY, JSON.stringify(merged));
       return merged;
     });
-  }, []);
+  };
 
   return [style, update];
 }

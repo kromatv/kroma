@@ -64,13 +64,10 @@ function useStreamPicks(
     },
     [audioIndex, setAudioIndex, decision.kind, getPosition, restartAt],
   );
-  const setEnginePref = useCallback(
-    (pref: WebEnginePref) => {
-      pickEngine(pref);
-      restartAt(Math.floor(getPosition()));
-    },
-    [getPosition, restartAt, pickEngine],
-  );
+  const setEnginePref = (pref: WebEnginePref) => {
+    pickEngine(pref);
+    restartAt(Math.floor(getPosition()));
+  };
   return { setAudio, setEnginePref };
 }
 

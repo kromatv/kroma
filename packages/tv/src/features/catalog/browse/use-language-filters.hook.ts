@@ -24,7 +24,7 @@ export function useLanguageFilters(items: readonly Spoken[], section: string): L
   const current = picked.section === section ? picked : null;
   const audio = current?.audio;
   const subtitles = current?.subtitles;
-  const counts = useMemo(() => languagesByStream(items), [items]);
+  const counts = languagesByStream(items);
 
   return useMemo(() => {
     const filter: LanguageFilter = { audio, subtitles };

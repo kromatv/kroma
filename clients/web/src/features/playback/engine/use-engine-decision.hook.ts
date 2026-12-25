@@ -8,7 +8,7 @@ import {
   SAFARI_CAPS,
   selectEngine,
 } from '@kromatv/core';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   getWebEnginePref,
   setWebEnginePref,
@@ -69,12 +69,12 @@ export function useEngineDecision(item: MovieView): EngineChoice {
     [item, env, forceHls, enginePref],
   );
 
-  const pickEngine = useCallback((pref: WebEnginePref) => {
+  const pickEngine = (pref: WebEnginePref) => {
     setWebEnginePref(pref);
     setRefusedFile(null);
     setEnginePref(pref);
-  }, []);
-  const fallBackToHls = useCallback(() => setRefusedFile(item.id), [item.id]);
+  };
+  const fallBackToHls = () => setRefusedFile(item.id);
 
   const nativeHls = env.safari && enginePref !== 'shaka';
   return {

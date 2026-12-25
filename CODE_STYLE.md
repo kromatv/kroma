@@ -179,6 +179,12 @@ The same instinct applies to the code:
   function-component fibers only: inside `forwardRef` or `memo` it keeps the
   closure it had at mount. A memoised component that needs one stable, fresh
   callback uses `useStableCallback` (`#ui/lib/parts/stable-callback`).
+- **The compiler memoises, you do not.** Every app builds with the React
+  Compiler, and the tests run that same code, so write the value or the
+  function plainly. `useMemo` and `useCallback` stay for what the compiler
+  cannot know: an object there must be one of, a context value, a dependency
+  the lint asks for. A module's page (`modules/<id>/ui`) ships as written and
+  keeps its own.
 - **One code, every device.** A component or a feature never branches on the
   platform: no `WEB ?` ternary, no `Platform.OS`, no `.web.tsx` / `.ios.tsx`
   twin. Write the same code for Tizen, webOS, the browser, Apple TV, Android

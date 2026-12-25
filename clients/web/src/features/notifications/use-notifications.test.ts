@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { UserId } from '@kromatv/client/accounts';
 import { NotificationId, type NotificationsView } from '@kromatv/client/notifications';
 import { act } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -22,7 +23,6 @@ import {
   view,
 } from '#web/features/notifications/use-notifications.fixture';
 
-const { useKromaClient } = await import('#web/shared/lib/providers/web-runtime');
 const { createQueries } = await import('#web/shared/lib/catalog/queries');
 const { createWebTestClient } = await import('#web/shared/lib/providers/web-runtime.fixture');
 const { userQueries } = createQueries(createWebTestClient(client));
@@ -177,14 +177,19 @@ describe('the event stream', () => {
     expect(H.client.getQueryData(userQueries.notifications().queryKey)).toBeUndefined();
   });
 
-  it('opens another stream once the session changes', () => {
-    const { result, rerender } = render(() => {
-      useNotificationStream();
-      return useKromaClient();
-    });
+  it('waits for someone to sign in', () => {
+    H.viewer = null;
+
+    render(() => useNotificationStream());
+
+    expect(H.streams).toHaveLength(0);
+  });
+
+  it('opens another stream once somebody else signs in', () => {
+    const { rerender } = render(() => useNotificationStream());
     const first = stream();
 
-    Object.defineProperty(result.current, 'sessionToken', { value: 'next', configurable: true });
+    H.viewer = UserId.parse('ben');
     rerender();
 
     expect(first.closed).toBe(true);

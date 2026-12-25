@@ -62,13 +62,10 @@ export function useServerList(): ServerList {
     [saveServer, forgetStored, setKnown],
   );
 
-  return useMemo(
-    () => ({
-      servers: known.servers,
-      activeServerUrl: known.active,
-      activeServerName: serverLabel(known.servers, known.active),
-      ...actions,
-    }),
-    [known, actions],
-  );
+  return {
+    servers: known.servers,
+    activeServerUrl: known.active,
+    activeServerName: serverLabel(known.servers, known.active),
+    ...actions,
+  };
 }

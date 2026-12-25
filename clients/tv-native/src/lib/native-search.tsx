@@ -15,7 +15,7 @@
 
 import type { SearchShell, SearchShellProps } from '@kromatv/tv';
 import { type FocusDirection, useFocusServices, usePlatformFocus } from '@kromatv/ui/kit';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { type NativeSearchFocus, NativeSearchView } from '../../modules/native-search';
 
@@ -32,43 +32,39 @@ function PlatformSearch({ value, onChange, placeholder, children }: Readonly<Sea
   // The screen opens on the keyboard, which is what the viewer came for.
   const [owner, setOwner] = useState<NativeSearchFocus>('platform');
 
-  const onLayoutResults = useCallback(
-    ({ nativeEvent }: { nativeEvent: Area }) =>
-      setArea((current) =>
-        current.width === nativeEvent.width && current.height === nativeEvent.height
-          ? current
-          : { width: nativeEvent.width, height: nativeEvent.height },
-      ),
-    [],
-  );
+  const onLayoutResults = ({ nativeEvent }: { nativeEvent: Area }) =>
+    setArea((current) =>
+      current.width === nativeEvent.width && current.height === nativeEvent.height
+        ? current
+        : { width: nativeEvent.width, height: nativeEvent.height },
+    );
 
-  const onChangeText = useCallback(
-    ({ nativeEvent }: { nativeEvent: { text: string } }) => onChange(nativeEvent.text),
-    [onChange],
-  );
+  const onChangeText = ({ nativeEvent }: { nativeEvent: { text: string } }) =>
+    onChange(nativeEvent.text);
 
   // Down out of the keyboard is the platform's own move, and it reports where it
   // landed rather than being told. The press that carried it there was the
   // platform's too, so the navigator is handed it now: without it the ring only
   // appears on the NEXT press, and this one looks like it did nothing.
-  const onFocusOwner = useCallback(
-    ({ nativeEvent }: { nativeEvent: { owner: NativeSearchFocus; heading: string } }) => {
-      setOwner(nativeEvent.owner);
-      if (nativeEvent.owner === 'app' && isDirection(nativeEvent.heading)) {
-        remote.postRemoteDirection(nativeEvent.heading);
-      }
-    },
-    [remote],
-  );
+  const onFocusOwner = ({
+    nativeEvent,
+  }: {
+    nativeEvent: { owner: NativeSearchFocus; heading: string };
+  }) => {
+    setOwner(nativeEvent.owner);
+    if (nativeEvent.owner === 'app' && isDirection(nativeEvent.heading)) {
+      remote.postRemoteDirection(nativeEvent.heading);
+    }
+  };
 
   // The way back is ours to ask for: the navigator answers a press with no move
   // left in it, which up or left against the top row means the ring is under the
   // keyboard and the keyboard should have the focus again.
-  const onEdge = useCallback((direction: FocusDirection) => {
+  const onEdge = (direction: FocusDirection) => {
     if (direction === 'up' || direction === 'left') {
       setOwner('platform');
     }
-  }, []);
+  };
 
   usePlatformFocus(owner, onEdge);
 

@@ -12,7 +12,7 @@
 // A scroll offset would also miss the case a remote makes constant: several fast
 // presses that outrun the scroll animation.
 
-import { startTransition, useCallback, useState } from 'react';
+import { startTransition, useState } from 'react';
 
 interface GrowingCount {
   /** How many items to render right now. */
@@ -40,13 +40,11 @@ function useGrowingCount(total: number, step: number): GrowingCount {
     setCount(Math.min(step, total));
   }
 
-  const grow = useCallback(
-    () => startTransition(() => setCount((c) => (c >= total ? c : Math.min(c + step, total)))),
-    [total, step],
-  );
+  const grow = () =>
+    startTransition(() => setCount((c) => (c >= total ? c : Math.min(c + step, total))));
 
   const ahead = Math.max(2, Math.round(step * LOOKAHEAD));
-  const isNearEnd = useCallback((index: number) => index >= count - ahead, [count, ahead]);
+  const isNearEnd = (index: number) => index >= count - ahead;
 
   return { count, isNearEnd, grow };
 }

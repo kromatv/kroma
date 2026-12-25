@@ -40,7 +40,7 @@ function useInterfaceLanguage(t: Translate): ChoicePreference {
 function useTrackLanguage(t: Translate, track: TrackLanguage): ChoicePreference {
   const auth = useAuth();
   const locale = useLocale();
-  const choices = useMemo(() => trackChoices(track, { t, locale }), [track, t, locale]);
+  const choices = trackChoices(track, { t, locale });
   const { name, icon } = TRACK_FACE[track];
   return {
     id: track,

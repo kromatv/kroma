@@ -1,3 +1,4 @@
+import { UserId } from '@kromatv/client/accounts';
 import { NotificationsView } from '@kromatv/client/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
@@ -12,11 +13,14 @@ const freshClient = () => new QueryClient({ defaultOptions: { queries: { retry: 
 interface Harness {
   streams: { url: string; emit: Listener; closed: boolean }[];
   client: QueryClient;
+  viewer: UserId | null;
 }
 
-/** The event streams the mocked `KromaEvents` records (newest last), and the
- *  query client the current test is rendering against. */
-export const H: Harness = { streams: [], client: freshClient() };
+const ANA = UserId.parse('ana');
+
+/** The event streams the mocked `KromaEvents` records (newest last), the query
+ *  client the current test is rendering against, and who is signed in. */
+export const H: Harness = { streams: [], client: freshClient(), viewer: ANA };
 
 export const listNotifications = vi.fn();
 export const markNotificationsRead = vi.fn();
@@ -103,6 +107,7 @@ vi.doMock('#web/shared/lib/connection/api', () => ({
   toMovieView: (v: unknown) => v,
   toShowView: (v: unknown) => v,
 }));
+vi.doMock('#web/shared/lib/providers/auth-context', () => ({ useViewerId: () => H.viewer }));
 vi.doMock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
   const { runtimeModule } = await import('#web/shared/lib/providers/web-runtime.fixture');
   return runtimeModule(await importOriginal(), client);
@@ -126,6 +131,7 @@ export function installHarness(): void {
     markNotificationsUnread.mockReset().mockResolvedValue({ unread: 1 });
     markNotificationsSeen.mockReset().mockResolvedValue({ unread: 0, unseen: 0 });
     H.client = freshClient();
+    H.viewer = ANA;
   });
 
   afterEach(() => {

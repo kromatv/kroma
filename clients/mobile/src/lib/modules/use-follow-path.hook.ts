@@ -1,7 +1,6 @@
 import { type ModuleRegistry, moduleContributions } from '@kromatv/module-sdk';
 import { useRouter } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
-import { useCallback } from 'react';
 import { type AdminDestination, pathDestination } from '#mobile/lib/admin-routes';
 
 type Router = ReturnType<typeof useRouter>;
@@ -21,11 +20,8 @@ export function openDestination(router: Pick<Router, 'push'>, destination: Admin
  *  server's web page. */
 export function useFollowPath(serverUrl: string, registry: ModuleRegistry): (path: string) => void {
   const router = useRouter();
-  return useCallback(
-    (path: string) => {
-      const pages = new Set(moduleContributions(registry).routes.map((route) => route.path));
-      openDestination(router, pathDestination(path, serverUrl, pages));
-    },
-    [router, serverUrl, registry],
-  );
+  return (path: string) => {
+    const pages = new Set(moduleContributions(registry).routes.map((route) => route.path));
+    openDestination(router, pathDestination(path, serverUrl, pages));
+  };
 }

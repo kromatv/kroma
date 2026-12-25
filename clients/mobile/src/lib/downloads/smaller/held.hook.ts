@@ -1,6 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { useDeviceStore } from '@kromatv/ui/device-store';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { DownloadAccount } from '../owners';
 import { type HeldTitle, heldTitles, hold, letGo } from './held';
 
@@ -26,15 +26,12 @@ export function useHeldTitles(account: DownloadAccount | null): HeldTitles {
     [account, store],
   );
 
-  const forget = useCallback(
-    (itemId: string) => {
-      letGo(store, itemId);
-      setEveryone(heldTitles(store));
-    },
-    [store],
-  );
+  const forget = (itemId: string) => {
+    letGo(store, itemId);
+    setEveryone(heldTitles(store));
+  };
 
-  const held = useMemo(() => everyone.filter((title) => isOf(title, account)), [everyone, account]);
+  const held = everyone.filter((title) => isOf(title, account));
   return { held, keep, forget };
 }
 

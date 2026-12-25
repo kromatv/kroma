@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useRef, useState } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 import { Animated, type View } from 'react-native';
 import { WEB } from '#ui/lib/platform';
 import type { ScrollPosition } from '#ui/lib/scroll/scroll-position';
@@ -23,19 +23,16 @@ export function useAxisOffset(
     content: inner,
   }));
   const driven = WEB || axis === 'x' ? null : position.offset;
-  const report = useCallback(
-    (offset: number) => {
-      extentRef.current.offset = offset;
-      if (!driven) {
-        position.offset.setValue(offset);
-      }
-      const scrolled = offset > 1;
-      if (scrolled !== wasScrolled.current) {
-        wasScrolled.current = scrolled;
-        onScrolledChange?.(scrolled);
-      }
-    },
-    [driven, extentRef, position, onScrolledChange],
-  );
+  const report = (offset: number) => {
+    extentRef.current.offset = offset;
+    if (!driven) {
+      position.offset.setValue(offset);
+    }
+    const scrolled = offset > 1;
+    if (scrolled !== wasScrolled.current) {
+      wasScrolled.current = scrolled;
+      onScrolledChange?.(scrolled);
+    }
+  };
   return { position, ...useScrollOffset(axis, report, driven) };
 }

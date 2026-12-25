@@ -39,21 +39,18 @@ export function useBringBack({ client, held, reach, remote }: BringBackOptions) 
     onGaveUp,
   });
 
-  const bringBack = useCallback(
-    async (receiverId: DeviceId, play?: Play) => {
-      try {
-        await wake(receiverId, play);
-        set.activeId(receiverId);
-        set.error(null);
-        return null;
-      } catch (error) {
-        const failure = castFailureOf(error);
-        set.error(failure);
-        return failure;
-      }
-    },
-    [wake, set],
-  );
+  const bringBack = async (receiverId: DeviceId, play?: Play) => {
+    try {
+      await wake(receiverId, play);
+      set.activeId(receiverId);
+      set.error(null);
+      return null;
+    } catch (error) {
+      const failure = castFailureOf(error);
+      set.error(failure);
+      return failure;
+    }
+  };
 
   return { waking, needsPower, bringBack };
 }

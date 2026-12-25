@@ -40,12 +40,12 @@ export function useSmallerDownloads({
 }: Downloads): SmallerDownloads {
   const titles = useHeldTitles(account);
   const { held, keep } = titles;
-  const unmade = useMemo(() => held.filter((title) => !title.made), [held]);
+  const unmade = held.filter((title) => !title.made);
   const { progress, settle } = useAnswers(titles, enqueue);
   useLook({ client, titles: unmade, settle });
   useForgetFinished(titles, entries);
 
-  const ask = useCallback((item: MediaItem) => keep(item, false), [keep]);
+  const ask = (item: MediaItem) => keep(item, false);
   const giveUp = useGiveUp(titles, client);
   const waiting = useMemo(
     () => unmade.map(({ item }) => ({ item, progress: progress[item.id] ?? null })),
@@ -78,15 +78,12 @@ function useAnswers({ keep, forget }: HeldTitles, enqueue: Downloads['enqueue'])
 
 function useRefusal(downloadNow: Downloads['enqueue']) {
   const t = useT();
-  return useCallback(
-    (item: MediaItem) => {
-      Alert.alert(item.metadata?.title ?? item.title, t('offline.smallerRefused'), [
-        { text: t('offline.downloadNow'), onPress: () => downloadNow(item) },
-        { text: t('common.cancel'), style: 'cancel' },
-      ]);
-    },
-    [downloadNow, t],
-  );
+  return (item: MediaItem) => {
+    Alert.alert(item.metadata?.title ?? item.title, t('offline.smallerRefused'), [
+      { text: t('offline.downloadNow'), onPress: () => downloadNow(item) },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+  };
 }
 
 function useForgetFinished({ held, forget }: HeldTitles, entries: DownloadEntry[]) {

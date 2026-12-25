@@ -150,7 +150,6 @@
         "packages/ui/src/lib/pointer/deliberate-hover.hook.ts",
         "packages/ui/src/lib/pointer/scrub-gesture.hook.ts",
         "packages/ui/src/lib/pointer/scrub-gesture.hook.web.ts",
-        "packages/ui/src/lib/popup/anchored-keys.hook.ts",
         "packages/ui/src/lib/popup/anchored-popup.component.tsx",
         "packages/ui/src/services/ai-suggest.hook.ts",
         "packages/ui/src/services/auth.hook.tsx",

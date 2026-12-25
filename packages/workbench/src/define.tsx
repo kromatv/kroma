@@ -8,13 +8,13 @@
 // rebuilt per render - happens once, in here, so the host writes no hooks.
 
 import { type ReactNode, useMemo, useState } from 'react';
-import { type Registry, type StoryEntry, storyEntries } from './discovery/entry';
+import { type Registry, storyEntries } from './discovery/entry';
 import type { Page } from './page/page';
 import { slug } from './story/registry';
 import { pathRouter, type WorkbenchRouter } from './router/router';
-import { SourceProvider, type StorySource, useSourceLink } from './history/source';
+import type { StorySource } from './history/source';
 import type { Choice, ToolbarLens } from './toolbar/toolbar.component';
-import { Workbench, type WorkbenchProps } from './workbench.component';
+import { Workbench } from './workbench.component';
 
 // A CONTROLLED provider the workbench is wrapped in, and the values it can take. This exists
 // because of a specific, recurring shape: an app context that every story needs in order to
@@ -60,28 +60,6 @@ interface WorkbenchDefinition<T extends string = string> {
   source?: StorySource;
 }
 
-// The shell with the source link wired around it. Its own component because
-// `useSourceLink` is a hook and both roads out of `defineWorkbench` need it.
-function Mounted({
-  source,
-  router,
-  stories,
-  ...rest
-}: Readonly<
-  Omit<WorkbenchProps, 'router' | 'stories'> & {
-    stories: readonly StoryEntry[];
-    router: WorkbenchRouter;
-    source?: StorySource;
-  }
->) {
-  const link = useSourceLink(source, stories, router);
-  return (
-    <SourceProvider binding={link.binding}>
-      <Workbench {...rest} stories={stories} router={link.router} />
-    </SourceProvider>
-  );
-}
-
 // Build the workbench component for one host. Everything expensive or stateful is resolved
 // ONCE, here, outside any render: the router adapter in particular, because an adapter is a
 // hook and a fresh one per render would remount the location it holds.
@@ -99,7 +77,7 @@ function defineWorkbench<T extends string = string>(
   // No provider: nothing to hold, so the config really is just props.
   if (!provider) {
     return function ConfiguredWorkbench() {
-      return <Mounted {...shared} lenses={lenses} />;
+      return <Workbench {...shared} lenses={lenses} />;
     };
   }
 
@@ -127,7 +105,7 @@ function defineWorkbench<T extends string = string>(
       ],
       [value],
     );
-    return provider.render(value, setValue, <Mounted {...shared} lenses={all} />);
+    return provider.render(value, setValue, <Workbench {...shared} lenses={all} />);
   };
 }
 

@@ -138,12 +138,9 @@ export function useCastWake(options: CastWakeOptions): CastWake {
   const passes = useMemo(() => ({ reach, everyMs, onRefused: gaveUp }), [reach, everyMs, gaveUp]);
   const needsPower = usePasses(job, passes);
 
-  const wake = useCallback(
-    async (receiverId: DeviceId, play?: Play) => {
-      setJob(await stepsFor(client, receiverId, play));
-    },
-    [client],
-  );
+  const wake = async (receiverId: DeviceId, play?: Play) => {
+    setJob(await stepsFor(client, receiverId, play));
+  };
 
   return { waking: job?.id ?? null, needsPower, wake };
 }

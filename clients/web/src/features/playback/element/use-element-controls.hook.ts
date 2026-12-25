@@ -49,11 +49,11 @@ export function useElementControls(videoRef: RefObject<HTMLVideoElement | null>)
     [videoRef],
   );
   return {
-    play: useCallback(() => withVideo(playVideo), [withVideo]),
-    pause: useCallback(() => withVideo(pauseVideo), [withVideo]),
-    togglePlay: useCallback(() => withVideo(flipPlay), [withVideo]),
-    toggleMute: useCallback(() => withVideo(flipMute), [withVideo]),
-    setVol: useCallback((volume) => withVideo((v) => setVideoVolume(v, volume)), [withVideo]),
+    play: () => withVideo(playVideo),
+    pause: () => withVideo(pauseVideo),
+    togglePlay: () => withVideo(flipPlay),
+    toggleMute: () => withVideo(flipMute),
+    setVol: (volume) => withVideo((v) => setVideoVolume(v, volume)),
     applyRate: useCallback((rate) => withVideo((v) => setVideoRate(v, rate)), [withVideo]),
   };
 }

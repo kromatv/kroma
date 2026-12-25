@@ -1,7 +1,6 @@
 import type { BandPage } from '@kromatv/client/media';
 import type { SortMode } from '@kromatv/core';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useMemo } from 'react';
 import { placeBands } from '#web/features/catalog/browse/browse-bands';
 import { HomeSectionView } from '#web/features/catalog/home/home-sections.component';
 import { SpotlightInset } from '#web/features/catalog/home/spotlight-band.component';
@@ -31,18 +30,15 @@ export function useBrowseBands(
   sort: SortMode,
 ): (columns: number) => GridInsert[] {
   const { data: sections } = useQuery(bandsQuery(useWebRuntime(), page, sort));
-  const order = useMemo(() => view.map(({ id }) => id), [view]);
-  return useCallback(
-    (columns: number) =>
-      placeBands({ sections: sections ?? [], order, columns, sort }).map(({ row, section }) => ({
-        key: section.id,
-        row,
-        node: (
-          <SpotlightInset>
-            <HomeSectionView section={section} />
-          </SpotlightInset>
-        ),
-      })),
-    [sections, order, sort],
-  );
+  const order = view.map(({ id }) => id);
+  return (columns: number) =>
+    placeBands({ sections: sections ?? [], order, columns, sort }).map(({ row, section }) => ({
+      key: section.id,
+      row,
+      node: (
+        <SpotlightInset>
+          <HomeSectionView section={section} />
+        </SpotlightInset>
+      ),
+    }));
 }

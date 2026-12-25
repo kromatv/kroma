@@ -4,7 +4,7 @@
 // and never asks which platform it is on. See splash-motion.hook.web.ts for the
 // half that compiles to @keyframes.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, type StyleProp, type ViewStyle } from 'react-native';
 
 export interface DriftSpec {
@@ -48,26 +48,23 @@ export function useDrift(spec: Readonly<DriftSpec>): StyleProp<ViewStyle> {
   // tear down and re-attach, and that is bridge traffic for every node in it -
   // re-issued mid-animation on every render of whatever holds the backdrop. The
   // deps only move on a genuine resize.
-  return useMemo(
-    () => ({
-      transform: [
-        {
-          translateX: clock.interpolate({
-            inputRange: [0, 1],
-            outputRange: [width * x, -width * x],
-          }),
-        },
-        {
-          translateY: clock.interpolate({
-            inputRange: [0, 1],
-            outputRange: [height * y, -height * y],
-          }),
-        },
-        { scale: zoom },
-      ],
-    }),
-    [clock, x, y, zoom, width, height],
-  );
+  return {
+    transform: [
+      {
+        translateX: clock.interpolate({
+          inputRange: [0, 1],
+          outputRange: [width * x, -width * x],
+        }),
+      },
+      {
+        translateY: clock.interpolate({
+          inputRange: [0, 1],
+          outputRange: [height * y, -height * y],
+        }),
+      },
+      { scale: zoom },
+    ],
+  };
 }
 
 /** The colour grade for the artwork. A CSS filter, so the panel has none. */

@@ -23,7 +23,7 @@
 // keeps the platform label.
 
 import { safeLabel } from '@kromatv/core';
-import { useCallback, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 
 /** Where this shell's answer comes from. `subscribe` is optional only for a
  * platform that answers synchronously and never changes its mind: Tizen's and
@@ -98,10 +98,7 @@ const noop = () => undefined;
  * the normal case, so a source that blows up is a source with nothing to say.
  */
 export function useDeviceName(source: DeviceNameSource | undefined, platform: string): string {
-  const subscribe = useCallback(
-    (listener: () => void) => source?.subscribe?.(listener) ?? noop,
-    [source],
-  );
-  const snapshot = useCallback(() => read(source), [source]);
+  const subscribe = (listener: () => void) => source?.subscribe?.(listener) ?? noop;
+  const snapshot = () => read(source);
   return useSyncExternalStore(subscribe, snapshot, snapshot) ?? (platform || 'TV');
 }

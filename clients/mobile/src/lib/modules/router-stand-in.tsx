@@ -1,5 +1,5 @@
 import { type AdminSearchValue, targetHref } from '@kromatv/admin';
-import { createContext, type ReactNode, useCallback, useContext } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { Pressable } from 'react-native';
 
 /** Where a module's page asks to go, as the web's router takes it. */
@@ -25,13 +25,10 @@ export function usePathFollower(): (path: string) => void {
  *  the address its target names. */
 export function useNavigate(): (target: RouterTarget) => Promise<void> {
   const follow = usePathFollower();
-  return useCallback(
-    (target: RouterTarget) => {
-      follow(targetHref(target));
-      return Promise.resolve();
-    },
-    [follow],
-  );
+  return (target: RouterTarget) => {
+    follow(targetHref(target));
+    return Promise.resolve();
+  };
 }
 
 /** The web router's `Link`, in the app: its children, pressed to follow the

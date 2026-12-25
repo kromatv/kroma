@@ -8,7 +8,6 @@ import {
 } from '@kromatv/admin';
 import { ModuleSettingsPanels } from '@kromatv/module-sdk';
 import { useMatchRoute, useRouter } from '@tanstack/react-router';
-import { useMemo } from 'react';
 import type { ViewProps } from 'react-native';
 import { RouteLeaveGuard } from '#web/features/admin/route-leave-guard.component';
 import { useRefreshModules } from '#web/modules/module-host-provider.component';
@@ -56,19 +55,16 @@ const FILES: Pick<AdminPlatform, 'pickImage' | 'pickFile' | 'saveFile'> = {
 export function useWebAdminPlatform(): AdminPlatform {
   const router = useRouter();
   const refreshModules = useRefreshModules();
-  return useMemo(
-    () => ({
-      Link: AdminRouteLink,
-      open: (target: AdminTarget) => void router.navigate(target),
-      openPage,
-      Current: RouteCurrent,
-      handOver: COPY,
-      origin: ORIGIN,
-      ...FILES,
-      LeaveGuard: RouteLeaveGuard,
-      refreshModules,
-      ModulePanels: ModuleSettingsPanels,
-    }),
-    [router, refreshModules],
-  );
+  return {
+    Link: AdminRouteLink,
+    open: (target: AdminTarget) => void router.navigate(target),
+    openPage,
+    Current: RouteCurrent,
+    handOver: COPY,
+    origin: ORIGIN,
+    ...FILES,
+    LeaveGuard: RouteLeaveGuard,
+    refreshModules,
+    ModulePanels: ModuleSettingsPanels,
+  };
 }

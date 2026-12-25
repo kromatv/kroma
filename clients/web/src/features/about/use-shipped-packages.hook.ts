@@ -6,7 +6,6 @@ import {
   shippedPackages,
 } from '@kromatv/core';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
 import { bundledLicenses } from '#web/features/about/bundled-licenses';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
@@ -28,9 +27,6 @@ export function useShippedPackages(): {
     queryFn: bundledLicenses,
     staleTime: Infinity,
   });
-  const packages = useMemo(
-    () => shippedPackages([...build('server', server.data), ...build('web', web.data)]),
-    [server.data, web.data],
-  );
+  const packages = shippedPackages([...build('server', server.data), ...build('web', web.data)]);
   return { packages, pending: server.isPending || web.isPending, serverFailed: server.isError };
 }

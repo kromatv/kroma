@@ -137,8 +137,5 @@ export function useTvSession(server: TvServer): TvSession {
   const user = session?.user ?? null;
   const updateUser = useUserPatch(device, session);
 
-  return useMemo(
-    () => ({ session, user, accounts, ready, ...signIn, ...signOut, updateUser, isUnlocked: has }),
-    [session, user, accounts, ready, signIn, signOut, updateUser, has],
-  );
+  return { session, user, accounts, ready, ...signIn, ...signOut, updateUser, isUnlocked: has };
 }

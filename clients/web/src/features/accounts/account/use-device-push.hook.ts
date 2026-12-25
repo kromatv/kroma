@@ -1,6 +1,6 @@
 import { disablePush, enablePush, type PushBlocker } from '@kromatv/client/notifications';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { pushBlocker, webPush } from '#web/shared/lib/device/push';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
@@ -18,15 +18,12 @@ export function useDevicePush({ enabled = true }: Readonly<{ enabled?: boolean }
   const queryClient = useQueryClient();
   const blocker = useSyncExternalStore(subscribeNever, pushBlocker, () => null);
   const { data } = useQuery({ ...webRuntime.queries.userQueries.pushKey(), enabled });
-  const setSubscribed = useCallback(
-    async (on: boolean) => {
-      const turn = on ? enablePush : disablePush;
-      await turn(webPush, webRuntime.client);
-      await queryClient.invalidateQueries({
-        queryKey: webRuntime.queries.userQueries.pushKey().queryKey,
-      });
-    },
-    [webRuntime, queryClient],
-  );
+  const setSubscribed = async (on: boolean) => {
+    const turn = on ? enablePush : disablePush;
+    await turn(webPush, webRuntime.client);
+    await queryClient.invalidateQueries({
+      queryKey: webRuntime.queries.userQueries.pushKey().queryKey,
+    });
+  };
   return { blocker, subscribed: data?.subscribed ?? false, setSubscribed };
 }

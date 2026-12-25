@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // The scrub half of the seek gesture: `scrub` drives a live preview from an
 // absolute position (a mouse click / drag on the progress bar, or the shared
@@ -21,31 +21,25 @@ export function useSeekGesture({ duration, seekTo }: SeekDeps): SeekGesture {
   const [preview, setPreview] = useState<number | null>(null);
   const previewRef = useRef<number | null>(null);
   // Mirrored into a ref so the gesture handlers can read it synchronously.
-  const updatePreview = useCallback((v: number | null) => {
+  const updatePreview = (v: number | null) => {
     previewRef.current = v;
     setPreview(v);
-  }, []);
+  };
 
-  const clamp = useCallback(
-    (t: number) => {
-      const total = duration();
-      return Math.max(0, total > 0 ? Math.min(total - 1, t) : t);
-    },
-    [duration],
-  );
+  const clamp = (t: number) => {
+    const total = duration();
+    return Math.max(0, total > 0 ? Math.min(total - 1, t) : t);
+  };
 
-  const commit = useCallback(() => {
+  const commit = () => {
     const target = previewRef.current;
     updatePreview(null);
     if (target != null) {
       seekTo(target);
     }
-  }, [seekTo, updatePreview]);
+  };
 
-  const scrub = useCallback(
-    (absSec: number | null) => updatePreview(absSec === null ? null : clamp(absSec)),
-    [clamp, updatePreview],
-  );
+  const scrub = (absSec: number | null) => updatePreview(absSec === null ? null : clamp(absSec));
 
   // Flush a pending seek if the player unmounts mid-gesture.
   useEffect(

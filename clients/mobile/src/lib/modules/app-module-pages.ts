@@ -1,7 +1,6 @@
 import { modulePageTarget } from '@kromatv/admin';
 import { type ModuleNav, resolveModuleIcon, useVisibleModuleNav } from '@kromatv/module-sdk';
 import type { IconName } from '@kromatv/ui/kit';
-import { useMemo } from 'react';
 import { screenOf } from '#mobile/lib/admin-routes';
 import { useSession } from '#mobile/lib/session';
 
@@ -37,5 +36,5 @@ export function appModulePages(nav: readonly ModuleNav[]): AppModulePage[] {
  *  open: an enabled module, and the right its entry requires. */
 export function useAppModulePages(): AppModulePage[] {
   const nav = useVisibleModuleNav(useSession().user);
-  return useMemo(() => appModulePages(nav), [nav]);
+  return appModulePages(nav);
 }

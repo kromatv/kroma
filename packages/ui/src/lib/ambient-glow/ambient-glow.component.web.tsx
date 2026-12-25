@@ -83,7 +83,7 @@ function paint(bands: readonly LaidBand[], colors: readonly LinearRgb[], canvase
 
 function useGlowBands(props: Readonly<AmbientGlowProps>, picture: AmbientRect) {
   const { stage, aspect } = props;
-  const scene = useMemo(() => glowScene(stage, aspect, picture), [stage, aspect, picture]);
+  const scene = glowScene(stage, aspect, picture);
   return { scene, bands: useMemo(() => lay(scene), [scene]) };
 }
 

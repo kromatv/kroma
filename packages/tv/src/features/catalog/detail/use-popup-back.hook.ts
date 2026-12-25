@@ -8,9 +8,9 @@ export function usePopupBack(onBack: () => void): {
   onPopupChange: (open: boolean) => void;
 } {
   const open = useRef(false);
-  const onPopupChange = useCallback((next: boolean) => {
+  const onPopupChange = (next: boolean) => {
     open.current = next;
-  }, []);
+  };
   const back = useCallback(() => (open.current ? false : onBack()), [onBack]);
   return { onBack: back, onPopupChange };
 }

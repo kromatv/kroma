@@ -79,10 +79,7 @@ const bodyOf = (gap: number, scope: StyleScope) =>
 function Root({ size, children }: Readonly<TimelineRootProps>) {
   const entryDefaults = useEntryDefaults();
   const shape = SHAPE[size ?? entryDefaults.size];
-  const items = useMemo(
-    () => Children.toArray(children).filter((child) => isValidElement(child)),
-    [children],
-  );
+  const items = Children.toArray(children).filter((child) => isValidElement(child));
   // One value per position rather than one per render: a fresh object in the
   // provider re-renders every entry whenever the rail does.
   const rail = useMemo(

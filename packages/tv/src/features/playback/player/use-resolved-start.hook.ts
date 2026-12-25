@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { resumeSeconds } from '@kromatv/core';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePlayerRoom } from '#tv/features/playback/room/player-room';
 
 export interface ResolvedStart {
@@ -61,7 +61,7 @@ export function useResolvedStart(client: KromaClient, item: MediaItem): Resolved
     });
   }, [client, item, heldSec]);
 
-  const setStartSec = useCallback((sec: number) => setResolved({ id: item.id, sec }), [item.id]);
+  const setStartSec = (sec: number) => setResolved({ id: item.id, sec });
 
   const leftAt = secOf(resumed, item.id);
   return {

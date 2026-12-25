@@ -2,7 +2,6 @@ import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import {
   createContext,
   type ReactNode,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -42,7 +41,7 @@ function useRecheck(client: HealthRoute | null, queryClient: QueryClient): () =>
       reach.current = null;
     };
   }, [client, queryClient]);
-  return useCallback(() => reach.current?.recheck(), []);
+  return () => reach.current?.recheck();
 }
 
 /** Watches whether the signed-in server answers and tells the screens below

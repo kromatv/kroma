@@ -1,5 +1,5 @@
 import { useFocusNav } from '@kromatv/ui/kit';
-import { type ReactNode, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { useFocusedEntry } from '#tv/features/catalog/browse/use-focused-entry.hook';
 import type { CatalogEntry } from '#tv/features/catalog/home/ambient-backdrop.component';
 import { entryCard } from '#tv/features/catalog/home/entry-card';
@@ -31,13 +31,9 @@ export function useEntryGrid(
   const { open: openMenu, onBack, menu } = useTitleMenu(nav.back);
   useFocusNav({ onBack, resetKey: section });
   const [focused, focus] = useFocusedEntry(entries, section);
-  const cards = useMemo(
-    () =>
-      entries.map((entry) => ({
-        ...entryCard(entry, { client, nav, openMenu, focus }),
-        ...face(entry),
-      })),
-    [entries, client, nav, openMenu, focus, face],
-  );
+  const cards = entries.map((entry) => ({
+    ...entryCard(entry, { client, nav, openMenu, focus }),
+    ...face(entry),
+  }));
   return { cards, focused, menu };
 }

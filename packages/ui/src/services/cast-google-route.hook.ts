@@ -111,13 +111,10 @@ function useRoute(google: GoogleCast, pick: CastPick): Route {
   useForgetClosed(google.connected, pick);
   const { position, connect, playOn, send } = google;
   const { setActiveId, setError, release } = pick;
-  return useMemo(
-    () => ({
-      google: { position, connect, playOn, send },
-      pick: { setActiveId, setError, release },
-    }),
-    [position, connect, playOn, send, setActiveId, setError, release],
-  );
+  return {
+    google: { position, connect, playOn, send },
+    pick: { setActiveId, setError, release },
+  };
 }
 
 /** The provider's calls with every Google Cast row sent to the session and
@@ -130,18 +127,12 @@ export function useGoogleCastRoute({ google, pick, kroma, active }: RouteInput):
     [route, active, kroma.position],
   );
   const routedPlayOn = useMemo(() => playOnEither(route, kroma.playOn), [route, kroma.playOn]);
-  const routedSend = useMemo(
-    () => sendEither(route, pick.activeId, kroma.send),
-    [route, pick.activeId, kroma.send],
-  );
-  const routedSelect = useMemo(() => selectEither(route, kroma.select), [route, kroma.select]);
-  return useMemo(
-    () => ({
-      position: routedPosition,
-      playOn: routedPlayOn,
-      send: routedSend,
-      select: routedSelect,
-    }),
-    [routedPosition, routedPlayOn, routedSend, routedSelect],
-  );
+  const routedSend = sendEither(route, pick.activeId, kroma.send);
+  const routedSelect = selectEither(route, kroma.select);
+  return {
+    position: routedPosition,
+    playOn: routedPlayOn,
+    send: routedSend,
+    select: routedSelect,
+  };
 }

@@ -52,27 +52,21 @@ export function useLangPrefs(host: LangPrefsHost): LangPrefs {
     [updateUser, updateAccount],
   );
 
-  const setAudio = useCallback(
-    (code: string | null) => {
-      const next = normalizeLangPref(code);
-      if (next === audio) {
-        return;
-      }
-      save({ audioLanguage: next });
-    },
-    [audio, save],
-  );
+  const setAudio = (code: string | null) => {
+    const next = normalizeLangPref(code);
+    if (next === audio) {
+      return;
+    }
+    save({ audioLanguage: next });
+  };
 
-  const setSubtitle = useCallback(
-    (code: string | null) => {
-      const next = normalizeLangPref(code);
-      if (next === subtitle) {
-        return;
-      }
-      save({ subtitleLanguage: next });
-    },
-    [subtitle, save],
-  );
+  const setSubtitle = (code: string | null) => {
+    const next = normalizeLangPref(code);
+    if (next === subtitle) {
+      return;
+    }
+    save({ subtitleLanguage: next });
+  };
 
   return { audio, subtitle, setAudio, setSubtitle };
 }

@@ -79,14 +79,11 @@ export function useRemoteHostProps(on = true): RemoteHostProps {
   const { remote } = useFocusServices();
   const { inputHeld } = useInputGate();
   const perf = usePerfSampler();
-  const onKeyDown = useCallback(
-    ({ nativeEvent }: NativeSyntheticEvent<TVKeyEvent>) => {
-      if (!inputHeld()) {
-        hostKeyDown(remote, nativeEvent, perf);
-      }
-    },
-    [perf, inputHeld, remote],
-  );
+  const onKeyDown = ({ nativeEvent }: NativeSyntheticEvent<TVKeyEvent>) => {
+    if (!inputHeld()) {
+      hostKeyDown(remote, nativeEvent, perf);
+    }
+  };
   const onKeyUp = useCallback(
     ({ nativeEvent }: NativeSyntheticEvent<TVKeyEvent>) => hostKeyUp(remote, nativeEvent, perf),
     [perf, remote],

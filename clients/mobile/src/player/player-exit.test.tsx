@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { type ReactNode, useEffect } from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
@@ -17,11 +17,31 @@ const state = vi.hoisted(() => ({
   focused: true,
   reachable: true,
   stopped: vi.fn(),
+  readers: new Set<() => void>(),
 }));
+
+function useNow(key: 'focused' | 'reachable') {
+  return useSyncExternalStore(
+    (onChange) => {
+      state.readers.add(onChange);
+      return () => state.readers.delete(onChange);
+    },
+    () => state[key],
+  );
+}
+
+function becomes(next: Partial<Pick<typeof state, 'focused' | 'reachable'>>) {
+  act(() => {
+    Object.assign(state, next);
+    for (const onChange of state.readers) {
+      onChange();
+    }
+  });
+}
 
 vi.mock('expo-router', () => ({
   useRouter: () => state.router,
-  useIsFocused: () => state.focused,
+  useIsFocused: () => useNow('focused'),
   useLocalSearchParams: () => ({ id: 'film' }),
   Redirect: () => null,
 }));
@@ -33,7 +53,7 @@ vi.mock('react-native-safe-area-context', () => ({
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string) => ({ 'player.back': 'Back', 'error.retry': 'Retry' })[key] ?? key,
 }));
-vi.mock('#mobile/lib/offline/offline', () => ({ useServerReachable: () => state.reachable }));
+vi.mock('#mobile/lib/offline/offline', () => ({ useServerReachable: () => useNow('reachable') }));
 vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({ stateFor: () => ({ status: 'none' }) }),
 }));
@@ -104,14 +124,12 @@ describe('leaving a player that cannot start', () => {
     state.item.isError = false;
     Object.assign(state.item, { data: { id: 'film', durationMs: 7200000 } });
     Object.assign(state.progress, { isPending: false });
-    const { rerender } = render(<PlayerRoute />);
+    render(<PlayerRoute />);
     expect(screen.getByText('Active player')).toBeTruthy();
-    state.focused = false;
-    rerender(<PlayerRoute />);
+    becomes({ focused: false });
     expect(screen.queryByText('Active player')).toBeNull();
     expect(state.stopped).toHaveBeenCalledOnce();
-    state.focused = true;
-    rerender(<PlayerRoute />);
+    becomes({ focused: true });
     expect(screen.getByText('Active player')).toBeTruthy();
   });
 });
@@ -131,10 +149,9 @@ describe('opening a title that is not downloaded with the server out of reach', 
   it('says so when the server drops before the title starts', () => {
     state.item.isError = false;
     state.item.isPending = true;
-    const { rerender } = render(<PlayerRoute />);
+    render(<PlayerRoute />);
 
-    state.reachable = false;
-    rerender(<PlayerRoute />);
+    becomes({ reachable: false });
 
     expect(screen.getByText('offline.playHint')).toBeTruthy();
   });
@@ -143,10 +160,9 @@ describe('opening a title that is not downloaded with the server out of reach', 
     state.item.isError = false;
     Object.assign(state.item, { data: { id: 'film', durationMs: 7200000 } });
     Object.assign(state.progress, { isPending: false });
-    const { rerender } = render(<PlayerRoute />);
+    render(<PlayerRoute />);
 
-    state.reachable = false;
-    rerender(<PlayerRoute />);
+    becomes({ reachable: false });
 
     expect(screen.getByText('Active player')).toBeTruthy();
   });
@@ -156,10 +172,9 @@ describe('opening a title that is not downloaded with the server out of reach', 
     state.item.isError = false;
     Object.assign(state.item, { data: { id: 'film', durationMs: 7200000 } });
     Object.assign(state.progress, { isPending: false });
-    const { rerender } = render(<PlayerRoute />);
+    render(<PlayerRoute />);
 
-    state.reachable = true;
-    rerender(<PlayerRoute />);
+    becomes({ reachable: true });
 
     expect(screen.getByText('Active player')).toBeTruthy();
   });

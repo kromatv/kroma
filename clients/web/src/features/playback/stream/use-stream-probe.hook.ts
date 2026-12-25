@@ -64,12 +64,12 @@ function useAnsweredStream({ kind }: EngineDecision): AnsweredStream {
   const [srcReady, setSrcReady] = useState(false);
   const [serverDurSec, setServerDurSec] = useState(0);
   const [master, setMaster] = useState<ReadMaster | null>(null);
-  const start = useCallback((clock: StreamClock, read: ReadMaster | null) => {
+  const start = (clock: StreamClock, read: ReadMaster | null) => {
     setMaster(read);
     setBaseSec(clock.baseSec);
     setServerDurSec((known) => clock.durationSec ?? known);
     setSrcReady(true);
-  }, []);
+  };
   const startOver = () => {
     setSrcReady(kind === 'direct');
     if (kind === 'direct') {

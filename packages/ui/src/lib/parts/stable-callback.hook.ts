@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 /** One function identity, forever, whose body always sees the latest render's
  *  values. Reach for it when the FUNCTION ITSELF is a prop, and a moving
@@ -15,5 +15,5 @@ export function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R)
   useLayoutEffect(() => {
     latest.current = fn;
   });
-  return useCallback((...args: A) => latest.current(...args), []);
+  return (...args: A) => latest.current(...args);
 }

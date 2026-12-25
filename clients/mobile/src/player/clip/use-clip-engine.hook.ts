@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Transport } from '#mobile/player/engine';
 import { togglePlay } from '#mobile/player/engine/native-clock';
 import { useNativePlayer } from '#mobile/player/engine/native-player.hook';
@@ -24,7 +24,7 @@ export function useClipEngine(uri: string | null, title: string): ClipEngine {
   const player = useNativePlayer();
   const rig = useMemo(() => ({ player, core, show }), [player, core, show]);
 
-  const shutdown = useCallback(() => shutdownClip(rig), [rig]);
+  const shutdown = () => shutdownClip(rig);
   usePlaybackOwner(shutdown);
 
   useEffect(() => {
@@ -34,13 +34,13 @@ export function useClipEngine(uri: string | null, title: string): ClipEngine {
   }, [uri, title, rig, core]);
   useEffect(() => listenToClip(rig), [rig]);
 
-  const seekTo = useCallback((sec: number) => seekClip(rig, sec), [rig]);
-  const skip = useCallback((delta: number) => seekClip(rig, core.at + delta), [rig, core]);
-  const toggle = useCallback(() => {
+  const seekTo = (sec: number) => seekClip(rig, sec);
+  const skip = (delta: number) => seekClip(rig, core.at + delta);
+  const toggle = () => {
     if (core.active) {
       togglePlay(player);
     }
-  }, [player, core]);
+  };
 
   return { player, ...view, togglePlay: toggle, seekTo, skip, shutdown };
 }

@@ -1,5 +1,4 @@
 import { useT } from '@kromatv/ui';
-import { useMemo } from 'react';
 import { BrowseHero } from '#web/features/catalog/browse/browse-hero.component';
 import {
   featuredSavedTitle,
@@ -15,7 +14,7 @@ export interface SavedTitlesHeroProps {
 
 export function SavedTitlesHero({ tab, titles }: Readonly<SavedTitlesHeroProps>) {
   const t = useT();
-  const featured = useMemo(() => featuredSavedTitle(titles), [titles]);
+  const featured = featuredSavedTitle(titles);
   return (
     <BrowseHero
       eyebrow={t('nav.myList')}

@@ -127,19 +127,16 @@ function Root(props: Readonly<SelectRootProps>) {
   const { label, placeholder, presentation = 'auto', disabled = false, children } = props;
   const anchor = useRef<View>(null);
 
-  const kids = useMemo(() => Children.toArray(children), [children]);
+  const kids = Children.toArray(children);
   const { entries, items } = useMemo(() => selectTreeOf(kids), [kids]);
-  const options = useMemo(() => items.map((item) => optionOf(item.props)), [items]);
+  const options = items.map((item) => optionOf(item.props));
   const control = useSelectControl(props, options);
   const { value: values, multiple, open, setOpen, trigger, select: pick } = control;
   const media = useMemo(
     () => new Map<string, ReactNode>(items.map((item) => [item.props.value, mediaOf(item.props)])),
     [items],
   );
-  const picked = useMemo(
-    () => options.filter((option) => values.includes(option.value)),
-    [options, values],
-  );
+  const picked = options.filter((option) => values.includes(option.value));
 
   const state = useMemo<SelectState>(
     () => ({

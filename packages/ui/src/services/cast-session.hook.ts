@@ -98,17 +98,14 @@ export function useCastSession({ googleCast, ...options }: CastSessionOptions): 
     active,
   });
   const { waking, wakingNeedsPower, pairable } = heard;
-  return useMemo(
-    () => ({
-      ...routed,
-      receivers: listed,
-      available: listed.length > 0,
-      active,
-      waking,
-      wakingNeedsPower,
-      pairable,
-      error,
-    }),
-    [routed, listed, active, waking, wakingNeedsPower, pairable, error],
-  );
+  return {
+    ...routed,
+    receivers: listed,
+    available: listed.length > 0,
+    active,
+    waking,
+    wakingNeedsPower,
+    pairable,
+    error,
+  };
 }

@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import type { RequestKind, RequestStatus } from '@kromatv/client/requests';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 export interface AskedTitle {
   kind: RequestKind;
@@ -24,7 +24,7 @@ export function useAskForTitle(
   const [failed, setFailed] = useState(false);
   const { kind, tmdbId } = title;
 
-  const ask = useCallback(() => {
+  const ask = () => {
     if (!client) {
       return;
     }
@@ -40,7 +40,7 @@ export function useAskForTitle(
         setAsking(false);
       },
     );
-  }, [client, kind, tmdbId]);
+  };
 
   return { status: asked ?? title.requestStatus, asking, failed, ask };
 }

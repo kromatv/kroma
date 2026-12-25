@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { SubjectId } from '@kromatv/client/media';
 import { useRequiredContext } from '@kromatv/ui/kit';
-import { createContext, type ReactNode, useCallback, useMemo } from 'react';
+import { createContext, type ReactNode, useCallback } from 'react';
 import { useSignedInState } from '#tv/shared/providers/signed-in-state.hook';
 
 /** What the viewer said of titles by hand, one id at a time. */
@@ -41,7 +41,7 @@ function withoutId(ids: Ids, id: SubjectId): Ids {
 }
 
 function useMarkedIds(marks: Marks, onChange: () => void): MarkedIds {
-  const load = useCallback((client: KromaClient) => marks.load(client).then(idSet), [marks]);
+  const load = (client: KromaClient) => marks.load(client).then(idSet);
   const { state: ids, setState: setIds, client, refresh } = useSignedInState(load, NO_IDS);
 
   const toggle = useCallback(
@@ -58,7 +58,7 @@ function useMarkedIds(marks: Marks, onChange: () => void): MarkedIds {
     [client, ids, marks, onChange, setIds],
   );
 
-  return useMemo(() => ({ has: (id) => ids.has(id), toggle, refresh }), [ids, toggle, refresh]);
+  return { has: (id) => ids.has(id), toggle, refresh };
 }
 
 /** A provider and its hook for one kind of mark, held for the signed-in viewer.

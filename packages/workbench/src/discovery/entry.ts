@@ -10,7 +10,7 @@
 // done, so one shell serves Metro - where every module is in the bundle whatever
 // anyone does about it - and Vite alike.
 
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import type { Story } from '../story/story';
 
 /** One row of the index. */
@@ -70,11 +70,8 @@ function storyEntries(registry: Registry): readonly StoryEntry[] {
  * never ask again. Pass a MEMOISED entry - a fresh object each render would
  * refetch each render. */
 function useStory(entry: StoryEntry | undefined): Story | undefined {
-  const subscribe = useCallback(
-    (onChange: () => void) => entry?.subscribe(onChange) ?? NOTHING,
-    [entry],
-  );
-  const read = useCallback(() => entry?.ready(), [entry]);
+  const subscribe = (onChange: () => void) => entry?.subscribe(onChange) ?? NOTHING;
+  const read = () => entry?.ready();
   const story = useSyncExternalStore(subscribe, read, read);
   useEffect(() => {
     if (!entry || entry.ready()) {

@@ -1,7 +1,6 @@
 import type { TmdbPerson, TmdbStudio } from '@kromatv/client/media';
 import { collectGenres } from '@kromatv/core';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useDebouncedValue } from '@kromatv/core/react';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
@@ -56,7 +55,7 @@ function useLibraryTitles() {
   const runtime = useWebRuntime();
   const movies = useQuery(runtime.queries.catalogQueries.moviesView()).data;
   const shows = useQuery(runtime.queries.catalogQueries.showsView()).data;
-  return useMemo(() => [...(movies ?? []), ...(shows ?? [])], [movies, shows]);
+  return [...(movies ?? []), ...(shows ?? [])];
 }
 
 const tagsOf = (title: Carried): readonly string[] => title.metadata?.tags ?? [];
@@ -76,12 +75,12 @@ function tagsByUse(titles: readonly Carried[]): string[] {
 /** Every genre the library's films and series carry, the most used first. */
 export function useLibraryGenres(): readonly string[] {
   const titles = useLibraryTitles();
-  return useMemo(() => collectGenres(titles).map((genre) => genre.name), [titles]);
+  return collectGenres(titles).map((genre) => genre.name);
 }
 
 /** Every tag the library's films and series carry, the most used first, each
  * once whatever its case. */
 export function useLibraryTags(): readonly string[] {
   const titles = useLibraryTitles();
-  return useMemo(() => tagsByUse(titles), [titles]);
+  return tagsByUse(titles);
 }

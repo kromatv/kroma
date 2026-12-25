@@ -38,7 +38,14 @@ function ExpandableText({
   const { press, clamped, offered, height, onShown, onFull } = useExpansion({ animate });
 
   return (
-    <Pressable onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)} {...press}>
+    // A browser draws the button as another element than the plain paragraph, and
+    // the hover stays on the element it was first given.
+    <Pressable
+      key={press.accessibilityRole}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      {...press}
+    >
       <HeightGlide height={height} durationMs={GROW_MS}>
         <Text
           variant={variant}

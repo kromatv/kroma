@@ -1,5 +1,5 @@
 import { resumeSeconds } from '@kromatv/core';
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
 import { addMediaListeners } from '#web/features/playback/element/media-listeners';
 import { openingProgress } from '#web/features/playback/stream/opening-progress';
 import type { MovieView } from '#web/shared/lib/connection/api';
@@ -52,7 +52,7 @@ function useSaveProgress({ videoRef, item, getPosition }: Progress): () => void 
   const { client, user } = useAuth();
   const { noteWatched } = useWatched();
   const viewer = user?.id;
-  return useCallback(() => {
+  return () => {
     const v = videoRef.current;
     const length = viewer && v && lengthSec(v, item.durationMs);
     const position = getPosition();
@@ -63,7 +63,7 @@ function useSaveProgress({ videoRef, item, getPosition }: Progress): () => void 
       .save(item.id, position * 1000, length * 1000)
       .then((receipt) => receipt.watched && noteWatched(item.id))
       .catch(() => undefined);
-  }, [videoRef, client, viewer, item.id, item.durationMs, getPosition, noteWatched]);
+  };
 }
 
 /**

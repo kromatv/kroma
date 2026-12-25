@@ -10,7 +10,6 @@ import {
   webWindow,
 } from '@kromatv/ui/kit';
 import { type ColorToken, space } from '@kromatv/ui/tokens';
-import { useCallback } from 'react';
 
 // The house shape for a copy control: the confirmation is the glyph itself
 // turning, and the failure is SAID rather than left looking like a dead press.
@@ -39,7 +38,7 @@ function anchorInk(state: CopyState, lit: boolean): ColorToken {
  * clipboard: a television has neither one nor anywhere to paste. */
 function SectionAnchor({ id }: Readonly<{ id: string }>) {
   const { available, state, copy } = useCopy();
-  const onPress = useCallback(() => copy(sectionHref(id)), [copy, id]);
+  const onPress = () => copy(sectionHref(id));
   if (!available) {
     return null;
   }

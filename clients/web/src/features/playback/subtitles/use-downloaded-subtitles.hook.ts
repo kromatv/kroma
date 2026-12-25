@@ -1,6 +1,6 @@
 import type { ItemId } from '@kromatv/client/media';
 import { type DownloadedSub, SubtitleId } from '@kromatv/client/subtitles';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 export interface DownloadedSubtitles {
@@ -34,26 +34,20 @@ export function useDownloadedSubtitles(itemId: ItemId): DownloadedSubtitles {
   const { client } = useWebRuntime();
   const [downloaded, setDownloaded] = useDownloadedList(itemId);
 
-  const reload = useCallback(
-    (onList?: (list: DownloadedSub[]) => void) => {
-      client.subtitles
-        .downloaded(itemId)
-        .then((list) => {
-          setDownloaded(list);
-          onList?.(list);
-        })
-        .catch(() => undefined);
-    },
-    [client, itemId, setDownloaded],
-  );
+  const reload = (onList?: (list: DownloadedSub[]) => void) => {
+    client.subtitles
+      .downloaded(itemId)
+      .then((list) => {
+        setDownloaded(list);
+        onList?.(list);
+      })
+      .catch(() => undefined);
+  };
 
-  const remove = useCallback(
-    (subId: string) => {
-      setDownloaded((list) => list.filter((sub) => sub.id !== subId));
-      void client.subtitles.delete(itemId, SubtitleId.parse(subId)).catch(() => undefined);
-    },
-    [client, itemId, setDownloaded],
-  );
+  const remove = (subId: string) => {
+    setDownloaded((list) => list.filter((sub) => sub.id !== subId));
+    void client.subtitles.delete(itemId, SubtitleId.parse(subId)).catch(() => undefined);
+  };
 
   return { downloaded, reload, remove };
 }

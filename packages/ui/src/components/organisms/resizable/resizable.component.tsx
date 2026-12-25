@@ -23,7 +23,7 @@ interface ResizableRootProps extends GroupLayoutProps {
 
 function useGroup(props: ResizableRootProps) {
   const { orientation = 'horizontal', disabled = false, children } = props;
-  const parts = useMemo(() => resizableParts(children), [children]);
+  const parts = resizableParts(children);
   const { specs, nodes } = parts;
   const { room, measure } = useGroupRoom(parts, { orientation, openAt: props.defaultLayout });
   const { available, limits } = room;

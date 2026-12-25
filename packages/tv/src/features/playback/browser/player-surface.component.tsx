@@ -2,7 +2,7 @@
 // backend the playback hook chose. player-surface.component.tsx is the native half.
 
 import { classes, style } from '@kromatv/ui/kit';
-import { type ReactNode, useCallback, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useShellPip, useVideoPip } from '#tv/features/playback/browser/surface-pip';
 import type { SurfaceProps } from '#tv/features/playback/player/playback-backend';
 
@@ -36,13 +36,10 @@ function MpvSurface({ pb, title, pip }: Readonly<SurfaceProps>): ReactNode {
 function VideoSurface({ pb, pip }: Readonly<SurfaceProps>): ReactNode {
   const { videoRef } = pb;
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
-  const bind = useCallback(
-    (el: HTMLVideoElement | null) => {
-      videoRef.current = el;
-      setVideo(el);
-    },
-    [videoRef],
-  );
+  const bind = (el: HTMLVideoElement | null) => {
+    videoRef.current = el;
+    setVideo(el);
+  };
   useVideoPip(pip, video);
   // Subtitles render through the shared SubtitleRenderer; the empty captions
   // track only satisfies the media-caption accessibility requirement.

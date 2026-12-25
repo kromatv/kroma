@@ -25,11 +25,11 @@ function useShutdown({ player, core }: EngineRig): () => void {
 }
 
 function useTransport({ player, core, show }: EngineRig) {
-  const toggle = useCallback(() => {
+  const toggle = () => {
     if (isLive(core)) {
       togglePlay(player);
     }
-  }, [player, core]);
+  };
   const setRate = useCallback(
     (rate: number) => {
       if (isLive(core)) {

@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import { type CompatVerdict, checkCompat, type ServerBuild } from '@kromatv/core';
 import { useStableCallback } from '@kromatv/ui/kit';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CLIENT_BUILD } from '#tv/shared/device/client-build';
 import { type HealthMonitor, startHealthMonitor } from '#tv/shared/health/health-monitor';
 import { useResetWhenOff } from '#tv/shared/switched-off.hook';
@@ -99,6 +99,6 @@ export function useServerHealth(
     };
   }, [watched, reconnected]);
 
-  const recheck = useCallback(() => monitor.current?.recheck(), []);
+  const recheck = () => monitor.current?.recheck();
   return { online, recheck, ...said(server) };
 }

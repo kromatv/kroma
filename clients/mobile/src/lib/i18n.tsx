@@ -5,7 +5,7 @@
 import { createTranslator, DEFAULT_LOCALE, normalizeLocale } from '@kromatv/core';
 import type { Locale, Translate } from '@kromatv/i18n';
 import { getLocales } from 'expo-localization';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react';
 import { useLanguageChoice } from './language-choice.hook';
 import { useSession } from './session';
 
@@ -41,18 +41,15 @@ export function osLanguageTags(): string[] {
 
 function useAccountSync(): (locale: Locale) => void {
   const { user, client, setUser } = useSession();
-  return useCallback(
-    (next: Locale) => {
-      if (!client || !user) {
-        return;
-      }
-      void client.accounts
-        .updateLanguage(next)
-        .then(({ user: updated }) => setUser(updated))
-        .catch(() => undefined);
-    },
-    [client, user, setUser],
-  );
+  return (next: Locale) => {
+    if (!client || !user) {
+      return;
+    }
+    void client.accounts
+      .updateLanguage(next)
+      .then(({ user: updated }) => setUser(updated))
+      .catch(() => undefined);
+  };
 }
 
 export function I18nProvider({ children }: Readonly<{ children: ReactNode }>) {

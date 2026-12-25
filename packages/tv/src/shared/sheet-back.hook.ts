@@ -1,5 +1,5 @@
 import type { FocusNavHandlers } from '@kromatv/ui/kit';
-import { type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 /** The Back a screen binds while a held OK can open a sheet over it: the
  * screen's own, answering "not handled" while the sheet is up so the sheet's
@@ -22,10 +22,10 @@ export function useHeldSheet<T extends object>(onBack: FocusNavHandlers['onBack'
   useLayoutEffect(() => {
     shown.current = opened;
   });
-  const open = useCallback((next: T) => {
+  const open = (next: T) => {
     setHeld(next);
     setOpened(true);
-  }, []);
-  const close = useCallback(() => setOpened(false), []);
+  };
+  const close = () => setOpened(false);
   return { held, opened, open, close, onBack: useSheetBack(shown, onBack) };
 }

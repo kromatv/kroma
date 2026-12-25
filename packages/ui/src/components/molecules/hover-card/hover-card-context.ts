@@ -43,30 +43,21 @@ function useTimer() {
     }
     timer.current = null;
   }, []);
-  const start = useCallback(
-    (run: () => void, delay: number) => {
-      stop();
-      timer.current = setTimeout(() => {
-        timer.current = null;
-        run();
-      }, delay);
-    },
-    [stop],
-  );
+  const start = (run: () => void, delay: number) => {
+    stop();
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      run();
+    }, delay);
+  };
   useEffect(() => stop, [stop]);
   return { start, stop };
 }
 
 function useDelayedOpen(setOpen: SetOpen, { openDelay, closeDelay }: Delays) {
   const { start, stop } = useTimer();
-  const openSoon = useCallback(
-    (reason: Moved) => start(() => setOpen(true, reason), openDelay),
-    [start, setOpen, openDelay],
-  );
-  const closeSoon = useCallback(
-    (reason: Moved) => start(() => setOpen(false, reason), closeDelay),
-    [start, setOpen, closeDelay],
-  );
+  const openSoon = (reason: Moved) => start(() => setOpen(true, reason), openDelay);
+  const closeSoon = (reason: Moved) => start(() => setOpen(false, reason), closeDelay);
   return { openSoon, closeSoon, stay: stop };
 }
 

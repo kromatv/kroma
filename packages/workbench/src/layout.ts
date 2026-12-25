@@ -16,7 +16,6 @@
 // after that - the floors, what the window can spare, and the wish surviving a
 // smaller screen.
 
-import { useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 /** `wide` is a desk, `medium` a laptop or a tablet in landscape, `compact` a
@@ -110,7 +109,7 @@ function layoutFor(rawWidth: number, rawHeight: number): WorkbenchLayout {
 /** The live layout. Re-reads on rotation and on every window resize. */
 function useLayout(): WorkbenchLayout {
   const { width, height } = useWindowDimensions();
-  return useMemo(() => layoutFor(width, height), [width, height]);
+  return layoutFor(width, height);
 }
 
 export type { WorkbenchLayout };

@@ -1,5 +1,5 @@
 import type { VideoPlayer } from 'expo-video';
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 import { EXIT_MS, SAFETY_SLACK_MS } from '#ui/lib/brand/intro-timing';
 
@@ -60,13 +60,13 @@ function useOneHandOff(onDone: () => void, timers: RefObject<FilmTimers>) {
   useEffect(() => {
     onDoneRef.current = onDone;
   });
-  const claim = useCallback(() => {
+  const claim = () => {
     const first = !exited.current;
     exited.current = true;
     clearTimeout(timers.current.safety);
     return first;
-  }, [timers]);
-  const done = useCallback(() => onDoneRef.current(), []);
+  };
+  const done = () => onDoneRef.current();
   return { claim, done };
 }
 
@@ -77,27 +77,24 @@ export function useFilmExit(player: VideoPlayer, onDone: () => void): FilmExit {
   useClearedOnUnmount(timers);
   const { claim, done } = useOneHandOff(onDone, timers);
 
-  const exit = useCallback(() => {
+  const exit = () => {
     if (claim()) {
       timers.current.fade = fadeVolume(player);
       Animated.timing(veil, { toValue: 1, duration: EXIT_MS, useNativeDriver: true }).start();
       timers.current.handoff = setTimeout(done, EXIT_MS);
     }
-  }, [claim, done, timers, player, veil]);
+  };
 
-  const armSafety = useCallback(
-    (durationSec?: number) => {
-      clearTimeout(timers.current.safety);
-      timers.current.safety = setTimeout(exit, safetyMs(durationSec));
-    },
-    [timers, exit],
-  );
+  const armSafety = (durationSec?: number) => {
+    clearTimeout(timers.current.safety);
+    timers.current.safety = setTimeout(exit, safetyMs(durationSec));
+  };
 
-  const handOff = useCallback(() => {
+  const handOff = () => {
     if (claim()) {
       done();
     }
-  }, [claim, done]);
+  };
 
   return { exit, handOff, armSafety, veil };
 }

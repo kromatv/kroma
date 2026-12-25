@@ -1,7 +1,7 @@
 import type { PlaybackMode } from '@kromatv/client/playback';
 import { audioTrackLabel, declaredAspect } from '@kromatv/core';
 import { type PlayerController, type SubtitleGenBundle, useAudioFilter, useT } from '@kromatv/ui';
-import { type RefObject, useMemo } from 'react';
+import type { RefObject } from 'react';
 import { isWebEnginePref } from '#web/features/playback/engine/engine-pref';
 import { engineChoices, failureCopy, qualityChoices } from '#web/features/playback/player-choices';
 import { useEndedNonce } from '#web/features/playback/element/use-ended-nonce.hook';
@@ -53,8 +53,8 @@ export function useWebController(item: MovieView, held?: HeldStart, gain = 1): W
   const decodedAspect = usePictureAspect(videoRef, surfaceKey);
   const endedNonce = useEndedNonce(videoRef, surfaceKey);
   const getStats = useWebStats(item, pb, t);
-  const qualities = useMemo(() => qualityChoices(t, item, mode), [t, item, mode]);
-  const engines = useMemo(() => engineChoices(t), [t]);
+  const qualities = qualityChoices(t, item, mode);
+  const engines = engineChoices(t);
 
   const controller: PlayerController = {
     ...scrub,

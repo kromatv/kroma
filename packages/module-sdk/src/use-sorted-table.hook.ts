@@ -145,15 +145,12 @@ function useServedOrder<Row extends RowData, Key extends string, Query extends T
   onQueryChange,
   defaultOrder,
 }: Served<Row, Key, Query>) {
-  const order = useMemo(() => orderIn(query, defaultOrder), [query, defaultOrder]);
+  const order = orderIn(query, defaultOrder);
   const sorting = useMemo(() => sortingOf(order), [order]);
-  const onSortingChange: OnChangeFn<SortingState> = useCallback(
-    (updater) => {
-      const asked = orderOf(functionalUpdate(updater, sortingOf(order)), columns, defaultOrder);
-      onQueryChange({ ...query, sort: asked.sort, dir: asked.dir, page: 1 });
-    },
-    [order, columns, defaultOrder, query, onQueryChange],
-  );
+  const onSortingChange: OnChangeFn<SortingState> = (updater) => {
+    const asked = orderOf(functionalUpdate(updater, sortingOf(order)), columns, defaultOrder);
+    onQueryChange({ ...query, sort: asked.sort, dir: asked.dir, page: 1 });
+  };
   return { order, sorting, onSortingChange };
 }
 
@@ -222,9 +219,8 @@ export function useSortedTable<
     onSortingChange: sorted.onSortingChange,
     onPaginationChange,
   });
-  const headings = useMemo(
-    () => columns.map((c) => headingOf(c, order, (id) => table.getColumn(id)?.toggleSorting())),
-    [columns, order, table],
+  const headings = columns.map((c) =>
+    headingOf(c, order, (id) => table.getColumn(id)?.toggleSorting()),
   );
   return { table, headings };
 }

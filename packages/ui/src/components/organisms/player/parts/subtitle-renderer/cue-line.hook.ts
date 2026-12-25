@@ -1,5 +1,5 @@
 import { type Cue, cueTextAt } from '@kromatv/core';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const TICK_MS = 120;
 const MAX_LEAD_SEC = 1;
@@ -19,10 +19,10 @@ function useRunningPosition({ positionSec, playing }: PlaybackClock): () => numb
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a picture that starts again runs on from now, not from when it stopped.
   }, [positionSec, playing]);
 
-  return useCallback(() => {
+  return () => {
     const { sec, at } = report.current;
     return playing ? sec + Math.min((now() - at) / 1000, MAX_LEAD_SEC) : sec;
-  }, [playing]);
+  };
 }
 
 /** The line to draw, empty between two cues. The position runs on by itself for

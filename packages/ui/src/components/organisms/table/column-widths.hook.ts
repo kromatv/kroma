@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { type MeasuredColumns, measuredColumns, sameShares, sharesOf } from './column-shares';
 
 interface ColumnWidths {
@@ -14,19 +14,16 @@ function useColumnWidths(shown: readonly number[], sizes: readonly number[] | nu
   const widths = useRef<number[]>([]);
   const [shares, setShares] = useState(NONE);
 
-  const widthsNow = useCallback(() => measuredColumns(widths.current, shown), [shown]);
-  const measure = useCallback(
-    (at: number, width: number) => {
-      widths.current[at] = width;
-      const now = widthsNow();
-      if (resized || now.room <= 0) {
-        return;
-      }
-      const next = sharesOf(now).map(Math.round);
-      setShares((was) => (sameShares(was, next) ? was : next));
-    },
-    [widthsNow, resized],
-  );
+  const widthsNow = () => measuredColumns(widths.current, shown);
+  const measure = (at: number, width: number) => {
+    widths.current[at] = width;
+    const now = widthsNow();
+    if (resized || now.room <= 0) {
+      return;
+    }
+    const next = sharesOf(now).map(Math.round);
+    setShares((was) => (sameShares(was, next) ? was : next));
+  };
 
   return { shares, measure, widthsNow };
 }

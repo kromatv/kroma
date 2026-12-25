@@ -2,7 +2,7 @@ import { type StyleDecl, sharedStyle, style, svFor, useStyleScope } from '#ui/co
 import { typeSpec as textRoles } from '#ui/core/tokens';
 // One segment: a radio in the group's row, and the shell it is drawn in.
 
-import { type ReactNode, useCallback } from 'react';
+import type { ReactNode } from 'react';
 import type { LayoutChangeEvent, View } from 'react-native';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
@@ -72,7 +72,7 @@ function Item({ value, label, icon, disabled, children }: Readonly<ItemProps>) {
     scope,
   );
   const slots = segmentGroupVariants({ size, active });
-  const keep = useCallback((view: View | null) => mount(value, view), [mount, value]);
+  const keep = (view: View | null) => mount(value, view);
   return (
     <ItemContext value={slots}>
       <Focusable

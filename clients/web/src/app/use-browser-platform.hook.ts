@@ -1,7 +1,6 @@
 import type { AppPlatform, PageGuttersProps, PagePadding } from '@kromatv/app';
 import { browserCallMedia, FacePicture } from '@kromatv/room-call/browser';
 import { useRouter } from '@tanstack/react-router';
-import { useMemo } from 'react';
 import type { ViewStyle } from 'react-native';
 import { imageUrl } from '#web/shared/lib/connection/api';
 import { TabInFront } from '#web/shared/lib/device/tab-in-front.component';
@@ -29,25 +28,22 @@ function PaddedPage({ children }: Readonly<PageGuttersProps>) {
  * its links, its player and the padding of its pages. */
 export function useBrowserPlatform(client: WebRuntime['client']): AppPlatform {
   const router = useRouter();
-  return useMemo(
-    () => ({
-      imageUrl,
-      client,
-      callMedia: browserCallMedia(),
-      FacePicture,
-      TitleLink,
-      openTitle: (target) => openTitle(router, target),
-      PageGutters: PaddedPage,
-      pagePadding: PAGE_PADDING,
-      PlayLink,
-      PlayPress,
-      MyList: MyListMark,
-      PageInFront: TabInFront,
-      EdgeDock,
-      TitleMenu: BrowserTitleMenu,
-      openRoom: (room) => openRoom(router, room),
-      watchInRoom: (room) => watchInRoom(router, room),
-    }),
-    [client, router],
-  );
+  return {
+    imageUrl,
+    client,
+    callMedia: browserCallMedia(),
+    FacePicture,
+    TitleLink,
+    openTitle: (target) => openTitle(router, target),
+    PageGutters: PaddedPage,
+    pagePadding: PAGE_PADDING,
+    PlayLink,
+    PlayPress,
+    MyList: MyListMark,
+    PageInFront: TabInFront,
+    EdgeDock,
+    TitleMenu: BrowserTitleMenu,
+    openRoom: (room) => openRoom(router, room),
+    watchInRoom: (room) => watchInRoom(router, room),
+  };
 }

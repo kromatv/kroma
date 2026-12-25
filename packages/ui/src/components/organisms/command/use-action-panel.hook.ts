@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { webDocument } from '#ui/lib/dom/dom';
 import { type CommandAction, type CommandItem, matchingActions, stepTo } from './command-list';
 
@@ -14,42 +14,39 @@ function useActionPanel(item: CommandItem | undefined) {
   const opener = useRef<HTMLElement | null>(null);
 
   const all = item?.actions ?? NO_ACTIONS;
-  const shown = useMemo(() => matchingActions(all, query), [all, query]);
+  const shown = matchingActions(all, query);
   const at = Math.min(cursor, Math.max(0, shown.length - 1));
 
   const available = all.length > 0;
 
-  return useMemo(
-    () => ({
-      open,
-      query,
-      shown,
-      cursor: shown[at],
-      available,
-      show: () => {
-        opener.current = (webDocument()?.activeElement as HTMLElement | null) ?? null;
-        setQuery('');
-        setCursor(0);
-        setOpen(true);
-      },
-      hide: () => {
-        setOpen(false);
-        opener.current?.focus();
-      },
-      filter: (next: string) => {
-        setQuery(next);
-        setCursor(0);
-      },
-      step: (rows: number) => setCursor((prev) => stepTo(prev, rows, shown.length)),
-      point: (action: CommandAction) => {
-        const row = shown.indexOf(action);
-        if (row >= 0) {
-          setCursor(row);
-        }
-      },
-    }),
-    [open, query, shown, at, available],
-  );
+  return {
+    open,
+    query,
+    shown,
+    cursor: shown[at],
+    available,
+    show: () => {
+      opener.current = (webDocument()?.activeElement as HTMLElement | null) ?? null;
+      setQuery('');
+      setCursor(0);
+      setOpen(true);
+    },
+    hide: () => {
+      setOpen(false);
+      opener.current?.focus();
+    },
+    filter: (next: string) => {
+      setQuery(next);
+      setCursor(0);
+    },
+    step: (rows: number) => setCursor((prev) => stepTo(prev, rows, shown.length)),
+    point: (action: CommandAction) => {
+      const row = shown.indexOf(action);
+      if (row >= 0) {
+        setCursor(row);
+      }
+    },
+  };
 }
 
 export { useActionPanel };

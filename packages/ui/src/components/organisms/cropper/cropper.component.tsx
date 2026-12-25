@@ -101,7 +101,7 @@ function Root({
     ...bounds,
     disabled: src === null,
   });
-  const transform = useMemo(() => clampTransform(covering, raw, bounds), [covering, raw, bounds]);
+  const transform = clampTransform(covering, raw, bounds);
 
   const state = useMemo<CropperState>(
     () => ({

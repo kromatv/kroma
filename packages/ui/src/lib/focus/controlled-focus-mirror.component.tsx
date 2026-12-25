@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useCallback, useContext } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import type { View } from 'react-native';
 import { useFocusMirror } from './use-focus-mirror.hook';
 
@@ -17,11 +17,8 @@ export function useControlledMirror(
   setBox: (view: View | null) => void,
 ): (view: View | null) => void {
   const mirror = useFocusMirror(useContext(Mirrors) && focused);
-  return useCallback(
-    (view: View | null) => {
-      mirror(view);
-      setBox(view);
-    },
-    [mirror, setBox],
-  );
+  return (view: View | null) => {
+    mirror(view);
+    setBox(view);
+  };
 }

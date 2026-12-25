@@ -139,12 +139,12 @@ function useGroupMember(onFocus?: () => void, onBlur?: () => void): GroupMember 
   const slot = useContext(GroupSlotContext);
   const [raised, setRaised] = useState(false);
   const grouped = slot !== null;
-  const enter = useCallback(() => {
+  const enter = () => {
     if (grouped) {
       setRaised(true);
     }
     onFocus?.();
-  }, [grouped, onFocus]);
+  };
   const leave = useCallback(() => {
     if (grouped) {
       setRaised(false);

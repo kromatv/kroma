@@ -1,5 +1,5 @@
 import * as Network from 'expo-network';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const FIRST_DELAY_MS = 5000;
 const LONGEST_DELAY_MS = 60_000;
@@ -23,14 +23,11 @@ export function useRetry(again: () => void): (attempt: number) => void {
     return () => subscription.remove();
   }, [again]);
 
-  return useCallback(
-    (attempt: number) => {
-      const timer = setTimeout(() => {
-        timers.delete(timer);
-        again();
-      }, delayMs(attempt));
-      timers.add(timer);
-    },
-    [timers, again],
-  );
+  return (attempt: number) => {
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      again();
+    }, delayMs(attempt));
+    timers.add(timer);
+  };
 }

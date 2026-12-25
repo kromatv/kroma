@@ -13,14 +13,21 @@ type OnFrame = (state: unknown, seconds: number) => void;
 
 const { hall, frames, ticks, pace, compiled } = vi.hoisted(() => ({
   compiled: { current: () => {} },
-  hall: { state: {} },
+  hall: {
+    state: {},
+    readers: new Set<() => void>(),
+    subscribe(this: void, onChange: () => void) {
+      hall.readers.add(onChange);
+      return () => hall.readers.delete(onChange);
+    },
+  },
   frames: new Map<object, OnFrame>(),
   ticks: new Set<(elapsed: number) => void>(),
   pace: { scale: 1, isTooSlow: false },
 }));
 
 vi.mock('@react-three/fiber', async () => {
-  const { useRef } = await import('react');
+  const { useRef, useSyncExternalStore } = await import('react');
   return {
     Canvas: ({ frameloop, dpr, children }: Record<string, ReactNode>) => (
       <div>
@@ -30,7 +37,8 @@ vi.mock('@react-three/fiber', async () => {
         {children}
       </div>
     ),
-    useThree: (select: (of: object) => unknown) => select(hall.state),
+    useThree: (select: (of: object) => unknown) =>
+      useSyncExternalStore(hall.subscribe, () => select(hall.state)),
     useFrame: (onFrame: OnFrame) => {
       const { current: key } = useRef({});
       frames.set(key, onFrame);
@@ -67,7 +75,6 @@ vi.mock('#site/lib/pace', () => ({
 const camera = new PerspectiveCamera(20, 1.5);
 const clock = { elapsedTime: 0 };
 const domElement = document.createElement('canvas');
-const viewport = { dpr: 1 };
 
 const advance = vi.fn((until: number) => {
   const elapsed = until - clock.elapsedTime;
@@ -101,6 +108,14 @@ const tick = (elapsed = 16) =>
 
 const compile = () => act(() => compiled.current());
 
+const becomes = (next: object) =>
+  act(() => {
+    hall.state = { ...hall.state, ...next };
+    for (const onChange of hall.readers) {
+      onChange();
+    }
+  });
+
 function opened() {
   const watcher = watchByHand();
   const { container, rerender } = render(scene());
@@ -117,13 +132,12 @@ const isShown = (container: HTMLElement) => container.querySelector('.scene-live
 beforeEach(() => {
   vi.stubGlobal('devicePixelRatio', 2);
   clock.elapsedTime = 0;
-  viewport.dpr = 1;
   Object.assign(pace, { scale: 1, isTooSlow: false });
   hall.state = {
     camera,
     clock,
     advance,
-    viewport,
+    viewport: { dpr: 1 },
     size: { width: 600, height: 400 },
     gl: { domElement },
     scene: {},
@@ -176,13 +190,12 @@ describe('SceneCanvas', () => {
   });
 
   it('is drawn once more as it falls asleep, for what it draws into to become small', () => {
-    const { leave, rerender } = opened();
+    const { leave } = opened();
     advance.mockClear();
 
     act(() => leave());
     expect(advance).not.toHaveBeenCalled();
-    viewport.dpr = 0.02;
-    rerender(scene());
+    becomes({ viewport: { dpr: 0.02 } });
 
     expect(advance).toHaveBeenCalledTimes(1);
   });
@@ -192,8 +205,7 @@ describe('SceneCanvas', () => {
     rerender(scene({ isHeld: true }));
     advance.mockClear();
 
-    hall.state = { ...hall.state, size: { width: 600, height: 460 } };
-    rerender(scene({ isHeld: true }));
+    becomes({ size: { width: 600, height: 460 } });
 
     expect(advance).toHaveBeenCalledTimes(1);
   });
@@ -213,15 +225,13 @@ describe('SceneCanvas', () => {
   });
 
   it('is drawn sharply again as soon as the reader is back', () => {
-    const { enter, leave, rerender } = opened();
+    const { enter, leave } = opened();
     act(() => leave());
-    viewport.dpr = 0.02;
-    rerender(scene());
+    becomes({ viewport: { dpr: 0.02 } });
     advance.mockClear();
 
     act(() => enter());
-    viewport.dpr = 2;
-    rerender(scene());
+    becomes({ viewport: { dpr: 2 } });
 
     expect(advance).toHaveBeenCalledTimes(1);
     expect(screen.getByText('draws never at 2')).toBeDefined();

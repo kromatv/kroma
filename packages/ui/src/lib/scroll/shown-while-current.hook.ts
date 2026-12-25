@@ -1,4 +1,4 @@
-import { type Ref, useCallback, useContext, useEffect, useRef } from 'react';
+import { type Ref, useContext, useEffect, useRef } from 'react';
 import type { View } from 'react-native';
 import { PageScrollContext } from '#ui/lib/scroll/reveal-contexts';
 import { setRef } from '@kromatv/spatial-nav/react';
@@ -20,11 +20,8 @@ export function useShownWhileCurrent({
       reveal?.(self);
     }
   }, [current, reveal]);
-  return useCallback(
-    (view: View | null) => {
-      self.current = view;
-      setRef(ref, view);
-    },
-    [ref],
-  );
+  return (view: View | null) => {
+    self.current = view;
+    setRef(ref, view);
+  };
 }

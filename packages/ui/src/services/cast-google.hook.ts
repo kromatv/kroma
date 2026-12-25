@@ -96,6 +96,6 @@ export function useGoogleCast({ bridge, client, enabled, onFailure }: GoogleCast
   }, [store, t]);
   const receivers = useSyncExternalStore(store.subscribe, store.receivers, noRows);
   const connected = useSyncExternalStore(store.subscribe, store.connectedRow, noRow);
-  const actions = useMemo(() => actionsOf(session), [session]);
-  return useMemo(() => ({ ...actions, receivers, connected }), [actions, receivers, connected]);
+  const actions = actionsOf(session);
+  return { ...actions, receivers, connected };
 }

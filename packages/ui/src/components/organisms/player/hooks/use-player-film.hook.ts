@@ -1,5 +1,5 @@
 import { useHeldSeek } from '@kromatv/core/react';
-import { type ReactNode, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { type PlayerSlots, sortSlots } from '../player-slots';
 import type {
   PlayerCloseDetails,
@@ -29,6 +29,6 @@ export interface PlayerFilm {
 export function usePlayerFilm(opts: PlayerFilmOptions): PlayerFilm {
   const { controller, flags, onCast, onClose, children } = opts;
   const c = useHeldSeek(controller);
-  const slots = useMemo(() => sortSlots(children), [children]);
+  const slots = sortSlots(children);
   return { c, flags, slots, onCast, close: (reason) => onClose({ reason }) };
 }

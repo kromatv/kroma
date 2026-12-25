@@ -1,6 +1,5 @@
 import type { KromaClient } from '@kromatv/client';
 import { useDirectConnection } from '@kromatv/ui';
-import { useMemo } from 'react';
 import { useCatalogueSync } from '#tv/app/use-catalogue-sync.hook';
 import { useServerHealth } from '#tv/shared/health/use-server-health.hook';
 import type { Connection } from '#tv/shared/providers/connection';
@@ -25,8 +24,5 @@ export function useLiveServer(
   );
   const { activity, events } = useCatalogueSync(client, signedIn, refresh, recheck);
 
-  return useMemo(
-    () => ({ online, serverVersion, compat, activity, events }),
-    [online, serverVersion, compat, activity, events],
-  );
+  return { online, serverVersion, compat, activity, events };
 }

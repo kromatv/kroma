@@ -1,6 +1,6 @@
 import { useBreakpoint } from '@kromatv/ui/kit';
 import { useRouterState } from '@tanstack/react-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 const KEY = 'kroma:sidebar';
 
@@ -26,11 +26,11 @@ function remember(stance: Stance): void {
 function useColumn() {
   const step = useBreakpoint();
   const [choice, setChoice] = useState(stored);
-  const onOpenChange = useCallback((next: boolean) => {
+  const onOpenChange = (next: boolean) => {
     const stance = next ? 'open' : 'folded';
     setChoice(stance);
     remember(stance);
-  }, []);
+  };
   const open = choice === null ? step === 'lg' || step === 'tv' : choice === 'open';
   return { open, onOpenChange };
 }
@@ -41,10 +41,7 @@ function useSheet() {
   if (sheet.at !== pathname) {
     setSheet({ open: false, at: pathname });
   }
-  const onSheetOpenChange = useCallback(
-    (open: boolean) => setSheet({ open, at: pathname }),
-    [pathname],
-  );
+  const onSheetOpenChange = (open: boolean) => setSheet({ open, at: pathname });
   return { sheetOpen: sheet.open, onSheetOpenChange };
 }
 

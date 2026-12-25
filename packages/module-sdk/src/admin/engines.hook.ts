@@ -6,7 +6,7 @@
 
 import type { EngineContribution, ModuleInfo } from '@kromatv/client/modules';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { arrangedIn } from '../places';
 import type { ModuleSlotEntry } from '../registry';
 import { useAdminHost } from './context';
@@ -36,14 +36,10 @@ export function useModules(): ModuleInfo[] {
  * module contributes nothing, so its add-flow disappears from the page. */
 export function useEnabledEngines(point: string): EngineChoice[] {
   const modules = useModules();
-  return useMemo(
-    () =>
-      modules
-        .filter((m) => m.enabled !== false)
-        .flatMap((m) => (m.contributes ?? []).filter((c) => c.point === point))
-        .filter(hasAddFlow),
-    [modules, point],
-  );
+  return modules
+    .filter((m) => m.enabled !== false)
+    .flatMap((m) => (m.contributes ?? []).filter((c) => c.point === point))
+    .filter(hasAddFlow);
 }
 
 /** Whether each module is enabled, as a predicate. For a caller checking a
@@ -63,10 +59,7 @@ export function usePlaceArrangement(
   place: string,
 ): (entries: readonly ModuleSlotEntry[]) => ModuleSlotEntry[] {
   const modules = useModules();
-  return useCallback(
-    (entries: readonly ModuleSlotEntry[]) => arrangedIn(place, entries, modules),
-    [modules, place],
-  );
+  return (entries: readonly ModuleSlotEntry[]) => arrangedIn(place, entries, modules);
 }
 
 /** Whether module `id` is enabled. Defaults to true while loading / when unknown,

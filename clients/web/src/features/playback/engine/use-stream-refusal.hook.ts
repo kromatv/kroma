@@ -15,15 +15,12 @@ export interface StreamRefusal {
 
 function useRenewals(restartAt: (absSec: number) => void) {
   const [renewals, setRenewals] = useState(0);
-  const askAgain = useCallback(
-    (resumeAt?: number) => {
-      if (resumeAt !== undefined) {
-        restartAt(resumeAt);
-      }
-      setRenewals((count) => count + 1);
-    },
-    [restartAt],
-  );
+  const askAgain = (resumeAt?: number) => {
+    if (resumeAt !== undefined) {
+      restartAt(resumeAt);
+    }
+    setRenewals((count) => count + 1);
+  };
   return { renewals, askAgain };
 }
 
