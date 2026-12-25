@@ -11,6 +11,7 @@ export default defineConfig({
       alias: { '#web': './src' },
       dedupe: ['react-call'],
       start: { spa: { enabled: true }, importProtection: { enabled: false } },
+      ahead: { page: 'src/routes/login.tsx', script: 'src/open-ahead.ts' },
       precompress: true,
       bootMessages: 500,
       bootScript: 1600,

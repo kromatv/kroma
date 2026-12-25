@@ -9,8 +9,8 @@ import {
 import type { UserId } from './ids';
 import { User } from './schemas';
 import { normalizeServerUrl } from './server-url';
+import { SESSION_KEY } from './session-key';
 
-const SESSION_KEY = 'kroma.session';
 const ACCOUNTS_KEY = 'kroma.accounts';
 
 const StoredUser = User.extend({

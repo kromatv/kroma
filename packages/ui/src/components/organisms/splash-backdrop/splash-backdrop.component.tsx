@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
+import { Dimensions, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Ground } from '#ui/components/atoms/ground';
 import { IMG_FADE_MS } from '#ui/components/atoms/img';
@@ -8,10 +8,8 @@ import { SplashCaption } from './splash-caption.component';
 import type { Size } from '#ui/lib/layout/size';
 import { SplashArt } from './splash-art.component';
 import { SplashGrade } from './splash-grade.component';
+import { COVER_FADE_MS, COVER_HOLD_MS } from '#ui/lib/brand/splash-look';
 import { useSplashSlides } from './use-splash-slides.hook';
-
-const HOLD_MS = 18_000;
-const FADE_MS = 2800;
 
 interface SplashCover {
   /** Full artwork URL, already resolved against the server. */
@@ -29,8 +27,13 @@ interface SplashBackdropProps {
   style?: StyleProp<ViewStyle>;
 }
 
+function windowBox(): Size {
+  const { width, height } = Dimensions.get('window');
+  return { width, height };
+}
+
 function useBox() {
-  const [box, setBox] = useState<Size>({ width: 0, height: 0 });
+  const [box, setBox] = useState(windowBox);
   const onLayout = ({ nativeEvent }: LayoutChangeEvent) => {
     const { width, height } = nativeEvent.layout;
     setBox((was) => (was.width === width && was.height === height ? was : { width, height }));
@@ -42,14 +45,14 @@ function useBox() {
  * and drop this behind their gate. It owns the rotation, the pre-decode of the
  * next cover, the grade that keeps a form readable, the wheel rule and the
  * caption; the host owns everything interactive above it. */
-function SplashBackdrop({ covers, holdMs = HOLD_MS, style }: Readonly<SplashBackdropProps>) {
-  const { slide, cover, leaving } = useSplashSlides({ covers, holdMs, fadeMs: FADE_MS });
+function SplashBackdrop({ covers, holdMs = COVER_HOLD_MS, style }: Readonly<SplashBackdropProps>) {
+  const { slide, cover, leaving } = useSplashSlides({ covers, holdMs, fadeMs: COVER_FADE_MS });
   const { box, onLayout } = useBox();
   if (!cover) {
     return null;
   }
-  const layer = { box, ms: holdMs + FADE_MS };
-  const fadeMs = slide === 0 ? IMG_FADE_MS : FADE_MS;
+  const layer = { box, ms: holdMs + COVER_FADE_MS };
+  const fadeMs = slide === 0 ? IMG_FADE_MS : COVER_FADE_MS;
   return (
     <Ground tone="dark" style={GROUND}>
       <Box
@@ -62,7 +65,7 @@ function SplashBackdrop({ covers, holdMs = HOLD_MS, style }: Readonly<SplashBack
         style={style}
       >
         {leaving ? (
-          <SplashArt key={slide - 1} {...layer} url={leaving.url} fadeMs={FADE_MS} />
+          <SplashArt key={slide - 1} {...layer} url={leaving.url} fadeMs={COVER_FADE_MS} />
         ) : null}
         <SplashArt key={slide} {...layer} url={cover.url} fadeMs={fadeMs} />
         <SplashGrade />

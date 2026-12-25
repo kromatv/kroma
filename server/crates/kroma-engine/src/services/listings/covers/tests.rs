@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use crate::db::testing::temp_pool;
 use crate::db::Pool;
-use crate::model::SplashEntry;
+use crate::model::{SplashEntry, SplashSample};
 use crate::services::listings::Listings;
 
 fn library(pool: &Pool) {
@@ -51,6 +51,10 @@ fn read_in_french(pool: &Pool) -> Listings {
     list
 }
 
+fn at_most(count: usize) -> SplashSample {
+    SplashSample { draw: 7, count }
+}
+
 fn titles(covers: &[SplashEntry]) -> BTreeSet<&str> {
     covers.iter().map(|cover| cover.title.as_str()).collect()
 }
@@ -62,7 +66,7 @@ fn covers_are_drawn_from_the_films_and_shows_already_read_in_the_language() {
     seed_show(&pool, "Dark");
     let list = read_in_french(&pool);
 
-    let mut covers = list.covers(&pool, "fr", 2).unwrap();
+    let mut covers = list.covers(&pool, "fr", at_most(2)).unwrap();
 
     covers.sort_by(|a, b| a.title.cmp(&b.title));
     assert_eq!(
@@ -85,7 +89,10 @@ fn a_title_without_a_backdrop_is_never_drawn() {
     let list = read_in_french(&pool);
 
     let drawn: Vec<_> = (0..20)
-        .flat_map(|_| list.covers(&pool, "fr", 1).unwrap())
+        .flat_map(|draw| {
+            list.covers(&pool, "fr", SplashSample { draw, count: 1 })
+                .unwrap()
+        })
         .collect();
 
     assert_eq!(drawn.len(), 20);
@@ -93,7 +100,7 @@ fn a_title_without_a_backdrop_is_never_drawn() {
 }
 
 #[test]
-fn each_draw_is_random_and_shows_a_title_once() {
+fn every_title_comes_first_under_some_draw_and_shows_once() {
     let pool = temp_pool("covers-random");
     let films = ["Alien", "Arrival", "Dune", "Heat", "Ran"];
     for film in films {
@@ -101,9 +108,12 @@ fn each_draw_is_random_and_shows_a_title_once() {
     }
     let list = read_in_french(&pool);
 
-    let every = list.covers(&pool, "fr", 5).unwrap();
+    let every = list.covers(&pool, "fr", at_most(5)).unwrap();
     let firsts: Vec<_> = (0..100)
-        .flat_map(|_| list.covers(&pool, "fr", 1).unwrap())
+        .flat_map(|draw| {
+            list.covers(&pool, "fr", SplashSample { draw, count: 1 })
+                .unwrap()
+        })
         .collect();
 
     assert_eq!(titles(&every), BTreeSet::from(films));
@@ -117,7 +127,7 @@ fn a_language_not_read_yet_is_answered_by_the_database_and_not_kept() {
     seed_stored_backdrop(&pool, "Arrival");
     let list = read_in_french(&pool);
 
-    let covers = list.covers(&pool, "en", 1).unwrap();
+    let covers = list.covers(&pool, "en", at_most(1)).unwrap();
 
     assert_eq!(covers[0].backdrop_url, "/stored.webp");
     assert!(list.movie_cards.last(&"en").is_none());
@@ -130,7 +140,7 @@ fn a_library_with_fewer_covers_than_asked_for_is_read_from_the_database() {
     seed_stored_backdrop(&pool, "Arrival");
     let list = read_in_french(&pool);
 
-    let covers = list.covers(&pool, "fr", 2).unwrap();
+    let covers = list.covers(&pool, "fr", at_most(2)).unwrap();
 
     assert_eq!(covers.len(), 1);
     assert_eq!(covers[0].backdrop_url, "/stored.webp");

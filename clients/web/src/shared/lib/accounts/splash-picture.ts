@@ -5,5 +5,5 @@ import { sizedImageUrl } from '@kromatv/core';
 const WIDTH = 960;
 
 /** The picture of a sign-in slideshow entry, at the width the screens draw it. */
-export const splashPicture = ({ backdropUrl }: SplashEntry): string =>
+export const splashPicture = ({ backdropUrl }: Pick<SplashEntry, 'backdropUrl'>): string =>
   sizedImageUrl(backdropUrl, WIDTH) ?? backdropUrl;

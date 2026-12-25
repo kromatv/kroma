@@ -2,6 +2,7 @@
 import { saveSession, UserId } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { askAhead } from '../connection/answers-ahead';
 import { memoryCaches } from '../device/cache-storage.fixture';
 import { createWebRuntime } from './create-web-runtime';
 
@@ -23,6 +24,17 @@ describe('router-owned API state', () => {
     a.queryClient.clear();
     b.queryClient.clear();
   });
+});
+
+it('reads the answers asked for before the app had loaded', async () => {
+  const server = vi.fn(async () => Response.json([]));
+  vi.stubGlobal('fetch', server);
+  askAhead('/api/splash', { search: '?draw=7' });
+
+  const covers = await createWebRuntime().client.media.splash();
+
+  expect(covers).toEqual([]);
+  expect(server).toHaveBeenCalledOnce();
 });
 
 async function isSettled(promise: Promise<unknown>): Promise<boolean> {

@@ -1,18 +1,14 @@
-import type { KromaClient } from '@kromatv/client';
-import type { ItemId, MediaItem } from '@kromatv/client/media';
+import type { MediaItem } from '@kromatv/client/media';
+import type { QueryClient } from '@kromatv/client/query';
 import { reportedState } from '@kromatv/core';
 import { usePlaybackHeartbeat } from '@kromatv/ui';
-import { useStableCallback } from '@kromatv/ui/kit';
 import * as Device from 'expo-device';
-import { useEffect } from 'react';
 import { Platform } from 'react-native';
-import { useProgressQueue } from '#mobile/lib/progress';
-import { type HeartbeatSnapshot, pingMode, reachedEnd, savedPosition } from './heartbeat';
-
-const SAVE_EVERY_MS = 10_000;
+import { type HeartbeatSnapshot, pingMode, savedPosition } from './heartbeat';
+import { useSavedPosition } from './use-saved-position.hook';
 
 export interface Heartbeat {
-  client: KromaClient;
+  client: QueryClient;
   item: MediaItem;
   snapshot: () => HeartbeatSnapshot;
   /** Fired ONCE when an admin terminates this session: the custom message, or
@@ -22,28 +18,6 @@ export interface Heartbeat {
 
 function deviceLabel(): string {
   return Device.modelName ?? (Platform.OS === 'ios' ? 'iPhone' : 'Android');
-}
-
-function useSavedPosition({ client, item, snapshot }: Heartbeat): void {
-  const progress = useProgressQueue();
-  const save = useStableCallback((server: KromaClient, itemId: ItemId) => {
-    const s = snapshot();
-    if (s.positionSec <= 0) {
-      return;
-    }
-    const { positionMs, durationMs } = savedPosition(s);
-    void server.playback
-      .save(itemId, positionMs, durationMs)
-      .then(() => progress.settle(itemId))
-      .catch(() => progress.remember(itemId, positionMs, durationMs, reachedEnd(s)));
-  });
-  useEffect(() => {
-    const timer = setInterval(() => save(client, item.id), SAVE_EVERY_MS);
-    return () => {
-      clearInterval(timer);
-      save(client, item.id);
-    };
-  }, [client, item.id, save]);
 }
 
 /** Tells the server what plays while the caller is mounted, and keeps the

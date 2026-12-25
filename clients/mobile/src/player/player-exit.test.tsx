@@ -60,16 +60,10 @@ vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({ stateFor: () => ({ status: 'none' }) }),
 }));
 vi.mock('#mobile/lib/session', () => ({
-  useClient: () => ({
-    query: {
-      media: { item: () => ({ kind: 'item' }) },
-      playback: { itemProgress: () => ({ kind: 'progress' }) },
-    },
-  }),
+  useClient: () => ({ query: { media: { item: () => ({}) } } }),
 }));
-vi.mock('@tanstack/react-query', () => ({
-  useQuery: ({ kind }: { kind: string }) => (kind === 'item' ? state.item : state.progress),
-}));
+vi.mock('#mobile/lib/progress', () => ({ useOpeningPosition: () => state.progress }));
+vi.mock('@tanstack/react-query', () => ({ useQuery: () => state.item }));
 vi.mock('#mobile/player/player-body.component', () => ({
   PlayerBody: () => {
     useEffect(() => state.stopped, []);
