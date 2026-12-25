@@ -1,16 +1,14 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { type StyleProp, StyleSheet, type View, type ViewStyle } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { styles, sv } from '#ui/core';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared, layout } from '#ui/testing';
 import { Focusable } from './focusable.component';
 
-const { holdInput, render } = inputHost();
+const { holdInput, render } = createInputTestHost();
 
 const recipe = sv({
   base: { bg: 'surface1', ':hover': { bg: 'surface2' }, ':press': { bg: 'surface3' } },

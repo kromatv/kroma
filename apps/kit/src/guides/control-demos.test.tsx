@@ -1,13 +1,7 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { VolumeDemo } from './control-demos.component';
-
-afterEach(() => {
-  cleanup();
-});
 
 function code(): string {
   return (document.body.textContent ?? '').replaceAll(/' \+\s*'/g, '');

@@ -60,7 +60,6 @@ function picker() {
 }
 
 afterEach(() => {
-  vi.clearAllMocks();
   dropKidsProfileAsk();
 });
 

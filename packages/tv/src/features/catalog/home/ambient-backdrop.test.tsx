@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TvClientProvider } from '#tv/shared/navigation/router';
 import {
   AmbientBackdrop,
@@ -48,10 +46,6 @@ function mount(id: string, served: KromaClient = client) {
 }
 
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
 
 describe('AmbientBackdrop', () => {
   it('shows the first selection at once', () => {

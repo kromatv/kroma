@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { createServer, type Server } from 'node:https';
 import type { AddressInfo } from 'node:net';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { selfSignedCertificate, toPem } from '../shared/x509';
 import { fetchJson, fetchText } from './http';
@@ -11,8 +11,6 @@ const url = 'http://192.168.1.34:1925/6/system';
 
 const answering = (body: string, init?: ResponseInit) =>
   vi.stubGlobal('fetch', () => Promise.resolve(new Response(body, init)));
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('fetchJson', () => {
   it('parses a body the television answered and the schema accepts', async () => {

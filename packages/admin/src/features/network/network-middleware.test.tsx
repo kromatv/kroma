@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { MiddlewareView } from '@kromatv/client/network';
 import { KitProvider } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { moved, NetworkMiddleware } from '#admin/features/network/network-middleware.component';
 
 const api = vi.hoisted(() => ({ middleware: vi.fn(), saveMiddleware: vi.fn() }));
@@ -43,11 +41,6 @@ function answering(middleware: unknown[]) {
   api.middleware.mockImplementation(async () => MiddlewareView.parse({ middleware }));
   api.saveMiddleware.mockResolvedValue(undefined);
 }
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('moved', () => {
   const list = [one('a'), one('b'), one('c')];

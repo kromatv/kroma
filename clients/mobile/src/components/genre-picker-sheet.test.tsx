@@ -1,19 +1,10 @@
-// @vitest-environment jsdom
-
 import { metadata } from '@kromatv/client/test';
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SheetHandle } from '#mobile/components/ui';
 import { filmCard, seriesCard } from '#mobile/lib/offline/catalogue.fixture';
 
-vi.mock(
-  '@gorhom/bottom-sheet',
-  async () => (await import('#mobile/components/ui/drawer.fixture')).drawerStub,
-);
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock(
   'expo-router',
   async () => (await import('#mobile/screens/title-screen.fixture')).routerStub,
@@ -43,7 +34,6 @@ function sheet() {
 }
 
 afterEach(() => {
-  cleanup();
   resetPhone();
 });
 

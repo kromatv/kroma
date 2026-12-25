@@ -1,7 +1,7 @@
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { manifestOf, put } from '../module-files.fixture';
 import type { Project } from '../project';
 import { ApiTable, describesRoutes, readApiTable } from './api-table';
@@ -26,10 +26,6 @@ function project(cargo: string, bin: string | null = 'kroma-notes'): Project {
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-api-'));
-});
-
-afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe('describesRoutes', () => {

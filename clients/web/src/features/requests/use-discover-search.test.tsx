@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import type { DiscoverType } from '@kromatv/client/discovery';
 import type { SearchHit } from '@kromatv/client/media';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

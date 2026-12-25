@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';

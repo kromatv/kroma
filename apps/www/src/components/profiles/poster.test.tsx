@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { materials, perform, propsByHand } from '#site/components/scene/theatre.fixture';
 import { ScreenPicture } from '#site/lib/devices/screen-picture';
@@ -9,8 +8,6 @@ beforeEach(() => propsByHand());
 
 afterEach(() => {
   TIME.value = 0;
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 describe('Poster', () => {

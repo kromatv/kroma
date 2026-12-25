@@ -3,9 +3,9 @@ import type { MediaItem } from '@kromatv/client/media';
 import { RoomId } from '@kromatv/client/together';
 import type { Translate } from '@kromatv/i18n';
 import type { PlayerController, PlayerSub } from '@kromatv/ui';
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   type CastBridge,
   CastBridgeProvider,
@@ -40,10 +40,6 @@ const sub = (over: Partial<PlayerSub>): PlayerSub =>
 
 const microtask = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
 function wrap(bridge: CastBridge) {
   return ({ children }: { children: ReactNode }) =>
     createElement(CastBridgeProvider, { value: bridge }, children);

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

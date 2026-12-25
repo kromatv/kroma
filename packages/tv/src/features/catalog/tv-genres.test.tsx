@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { mediaCard, metadata, show } from '#tv/shared/media.fixtures';
 import {
   catalogClient,
@@ -26,12 +24,6 @@ const open = (connection: { movies: typeof LIBRARY.movies; shows: typeof LIBRARY
     nav.go('genres'),
   );
 };
-
-beforeEach(() => {
-  sessionStorage.clear();
-});
-
-afterEach(cleanup);
 
 describe('TvGenres', () => {
   it('lists every genre the loaded catalogue carries, with how many titles each has', async () => {

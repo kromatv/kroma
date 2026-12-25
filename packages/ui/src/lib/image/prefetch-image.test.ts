@@ -7,7 +7,6 @@ const proto = HTMLImageElement.prototype as { decode?: () => Promise<void> };
 
 afterEach(() => {
   delete proto.decode;
-  vi.restoreAllMocks();
 });
 
 function lastImage(): HTMLImageElement {

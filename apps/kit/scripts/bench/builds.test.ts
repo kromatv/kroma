@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildAt, buildHere, weigh } from './builds';
 
 const execFile = vi.hoisted(() => vi.fn());
@@ -26,8 +26,6 @@ beforeEach(() => {
     done(null, { stdout: args[0] === 'rev-parse' ? `${SHA}\n` : '' });
   });
 });
-
-afterEach(() => vi.clearAllMocks());
 
 describe('buildHere', () => {
   it('builds the page over the files as they are', async () => {

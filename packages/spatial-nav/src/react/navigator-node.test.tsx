@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import {
   DefaultFocus,
   NavigatorItem,
@@ -7,11 +5,9 @@ import {
   NavigatorRoot,
   NavigatorView,
 } from '@kromatv/spatial-nav/react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { Text } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
-
-afterEach(cleanup);
+import { describe, expect, it } from 'vitest';
 
 describe('a container with no navigator above it', () => {
   it('renders a node as its children', () => {

@@ -1,6 +1,6 @@
 import { KromaApiError } from '@kromatv/client';
 import type { PreparedDownload } from '@kromatv/client/media';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { preparedDownload } from './prepared';
 import {
   CANCELLED,
@@ -49,10 +49,6 @@ function answers(...queue: (PreparedDownload | Error)[]) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('preparedDownload', () => {

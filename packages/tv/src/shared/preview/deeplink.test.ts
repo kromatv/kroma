@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createDeepLinks } from './deeplink';
 
 type Opts = {
@@ -34,10 +34,6 @@ function stubTizen(opts: Opts = {}) {
     application: { getCurrentApplication: () => ({ getRequestedAppControl }) },
   });
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('readDeepLink', () => {
   it('returns null when there is no tizen platform', () => {
@@ -153,9 +149,8 @@ describe('onDeepLink', () => {
     const links = createDeepLinks();
     links.requestDeepLink({ type: 'show', id: 'cold' });
     const seen: unknown[] = [];
-    const cleanup = links.onDeepLink((link) => seen.push(link));
+    links.onDeepLink((link) => seen.push(link));
     expect(seen).toEqual([{ type: 'show', id: 'cold' }]);
-    cleanup();
   });
 
   it('stops delivering after cleanup, and keeps the link for the next listener', () => {
@@ -175,11 +170,10 @@ describe('onDeepLink', () => {
       removeEventListener: (type: string) => listeners.delete(type),
     });
     const cb = vi.fn();
-    const cleanup = links.onDeepLink(cb);
+    links.onDeepLink(cb);
     expect(listeners.has('appcontrol')).toBe(false);
     links.requestDeepLink({ type: 'movie', id: 'web1' });
     expect(cb).toHaveBeenCalledWith({ type: 'movie', id: 'web1' });
-    cleanup();
   });
 
   it('subscribes to appcontrol and fires cb with the decoded link', () => {

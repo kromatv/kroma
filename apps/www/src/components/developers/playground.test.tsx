@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { exampleWords } from '#site/lib/developers/example';
 import { m } from '#site/paraglide/messages';
 import { PlaygroundSection } from './playground.component';
@@ -12,8 +10,6 @@ const row = () => within(screen.getByRole('list')).getAllByRole('listitem').leng
 const isOff = (name: string) => screen.getByRole('button', { name }).hasAttribute('disabled');
 const chosen = () => screen.getAllByRole('button', { pressed: true }).map((film) => film.ariaLabel);
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-
-afterEach(cleanup);
 
 describe('PlaygroundSection', () => {
   it('keeps the film on screen, says so, and lists it on the page', () => {

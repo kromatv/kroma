@@ -6,7 +6,7 @@ import type {
   NativeSyntheticEvent,
   ScrollView,
 } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type ListKeysAt,
   type PanelKeyEvent,
@@ -148,7 +148,6 @@ describe('the roving highlight', () => {
 
 describe('type-ahead', () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
 
   it('jumps to the first row a printable key starts', () => {
     const p = panel();

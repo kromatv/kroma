@@ -1,6 +1,6 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SALON } from '../shared/television.fixture';
 import {
   anySource,
@@ -56,10 +56,6 @@ beforeEach(() => {
   fetchAsset.mockImplementation(async (found: { name: string }, directory: string) =>
     join(directory, found.name),
   );
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
 });
 
 describe('rankArtifacts', () => {

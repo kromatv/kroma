@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { deviceByHand } from '#site/lib/device.fixture';
 import { TopKromie } from './top-kromie.component';
 
@@ -11,8 +10,6 @@ vi.mock('#site/components/kromies/live-kromie.component', () => ({
 
 const asksFor = (what: 'stillness' | 'motion') =>
   vi.stubGlobal('matchMedia', () => ({ matches: what === 'stillness' }));
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('TopKromie', () => {
   it('is a picture on the page the server sends', () => {

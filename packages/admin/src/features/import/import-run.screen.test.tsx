@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { Import, ImportId } from '@kromatv/client/imports';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const imports = vi.hoisted(() => ({ get: vi.fn() }));
 const jobs = vi.hoisted(() => ({ cancel: vi.fn() }));
@@ -44,11 +42,6 @@ async function run(onContinue = () => {}) {
 beforeEach(() => {
   imports.get.mockResolvedValue(importOf('running'));
   jobs.cancel.mockResolvedValue(undefined);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('the import as it runs', () => {

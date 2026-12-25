@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import { type Invite, InviteToken, type InviteCreated } from '@kromatv/client/accounts';
-import { act, cleanup, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pendingAnswer, press } from '#web/shared/lib/providers/page-stage.fixture';
 import { remembered, showPage } from './accounts-stage.fixture';
@@ -60,9 +59,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
   vi.resetAllMocks();
 });
 

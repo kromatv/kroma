@@ -1,15 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { findLingua, linguaAnswers, linguaUrl, projectOf } from './lingua.ts';
-
-const made: string[] = [];
 
 function repository(config: object | null): string {
   const root = mkdtempSync(join(tmpdir(), 'kroma-i18n-lingua-'));
-  made.push(root);
   const shell = join(root, 'clients', 'web');
   mkdirSync(shell, { recursive: true });
   if (config) {
@@ -19,12 +16,6 @@ function repository(config: object | null): string {
 }
 
 const ORIGIN = async () => 'git@github.com:kromatv/kroma.git';
-
-afterEach(() => {
-  for (const dir of made.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
 
 describe('the project a git remote names', () => {
   it.each([

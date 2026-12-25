@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { act, cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { LimitsModal } from './limits-modal.component';
 import { back, fill, open, press, pressOn, settle } from './module-stage.fixture';
 
@@ -36,8 +34,6 @@ const toggle = (name: string) => {
   const control = screen.getAllByLabelText('downloads.unlimited')[NAMES.indexOf(name)];
   return control ? pressOn(control) : Promise.reject(new Error(`no toggle for ${name}`));
 };
-
-afterEach(cleanup);
 
 describe('the limits of the engine', () => {
   it('offers nothing to change until they are read', async () => {

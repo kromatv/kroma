@@ -1,21 +1,13 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { SortSelect } from './sort-select.component';
 
-const { clearPressGuard, render } = createInputTestHost();
+const { render } = createInputTestHost();
 
 const MODES = ['added', 'title'] as const;
 type Mode = (typeof MODES)[number];
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-  windowWidth(0);
-});
 
 function sorter(sort: Mode = 'added') {
   const onSort = vi.fn();
@@ -38,7 +30,6 @@ describe('SortSelect', () => {
     const onSort = sorter();
 
     fireEvent.click(screen.getByRole('combobox'));
-    clearPressGuard();
     fireEvent.click(screen.getByRole('option', { name: /Title/ }));
 
     expect(onSort).toHaveBeenCalledWith('title');

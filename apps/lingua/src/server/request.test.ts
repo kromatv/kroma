@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeD1 } from '#site/store/test-support';
 import { requestContext, resolveViewer } from './request';
 import { seededStore } from './test-support';
@@ -7,11 +7,6 @@ vi.mock('@tanstack/react-start/server', () => ({
   getRequest: () =>
     new Request('https://lingua.test/o/r', { headers: { cookie: '__Host-lingua_session=tok' } }),
 }));
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 const ASKED = { cookies: null, now: 5 };
 

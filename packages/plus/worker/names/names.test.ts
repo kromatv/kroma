@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import worker from '../index';
 import { GRACE_SECS } from '../standing';
 import { relayStore } from '../fleet/relay-store';
@@ -35,8 +35,6 @@ const addressesOf = (zone: Cloudflare, host: string) =>
     .of(host)
     .filter(({ type }) => type === 'A')
     .map(({ content }) => content);
-
-afterEach(() => vi.useRealTimers());
 
 describe('the name of a server', () => {
   it('is the host and the request the Rust side makes', async () => {

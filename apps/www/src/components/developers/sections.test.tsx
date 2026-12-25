@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { appWords, exampleWords } from '#site/lib/developers/example';
 import { m } from '#site/paraglide/messages';
 import { Abilities } from './abilities.component';
@@ -16,8 +14,6 @@ import { Tests } from './tests.component';
 const outside = (part: HTMLElement) => part.querySelectorAll('.dev-walk-notes a');
 const online = () => screen.getByText(appWords('internet')).closest('li');
 const database = () => screen.getByText(appWords('database')).closest('li');
-
-afterEach(cleanup);
 
 describe.each([
   ['Build', Build],

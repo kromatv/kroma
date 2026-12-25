@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { GridCard } from '#tv/features/catalog/home/poster-grid.component';
 import { PersonTitles } from '#tv/features/catalog/person/person-titles.component';
 import type { PersonCredits } from '#tv/features/catalog/person/use-person-credits.hook';
-
-afterEach(cleanup);
 
 const tile = (id: string, title: string, overline?: string): GridCard => ({
   id,

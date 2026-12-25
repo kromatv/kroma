@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { callBrowser, FakeStream, FakeTrack } from './browser-call.fixture';
 import { deviceAllowed, openDevice } from './browser-devices';
 
@@ -9,10 +9,6 @@ function named(name: string): Error {
 }
 
 const open = (lost = vi.fn()) => openDevice({ audio: true }, { from: (opened) => opened, lost });
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('deviceAllowed', () => {
   it.each([

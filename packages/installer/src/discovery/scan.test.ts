@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { identify } from '../platforms/identify';
 import type { Platform } from '../platforms/platform';
 import {
@@ -79,8 +79,6 @@ beforeEach(() => {
   vi.mocked(sweepPorts).mockReturnValue([8001]);
   vi.mocked(detailPorts).mockReturnValue([1926]);
 });
-
-afterEach(() => vi.useRealTimers());
 
 describe('scan', () => {
   it('reports a set the moment a host answers on a swept port', async () => {

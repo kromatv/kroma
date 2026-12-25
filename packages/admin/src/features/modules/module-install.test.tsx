@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { StorePlan } from '@kromatv/client/modules';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Frame = { type: string } & Record<string, unknown>;
 
@@ -72,7 +71,6 @@ function hear(frame: Frame) {
 async function confirm() {
   await screen.findByText('Indexers');
   const run = await screen.findByRole('button', { name: 'Install' });
-  inputHost.clearPressGuard();
   fireEvent.click(run);
 }
 
@@ -81,11 +79,6 @@ beforeEach(() => {
   api.fetchAdminModules.mockResolvedValue([]);
   api.fetchStoreCatalog.mockResolvedValue(catalogOf([]));
   api.fetchInstallPlan.mockResolvedValue(PLAN);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('the install dialog', () => {

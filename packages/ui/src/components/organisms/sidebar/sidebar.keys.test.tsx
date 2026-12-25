@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 import { layout, onScreen, wearsRing } from '#ui/testing';
 import { Sidebar } from './sidebar.component';
 

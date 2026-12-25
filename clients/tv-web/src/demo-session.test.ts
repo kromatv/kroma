@@ -1,5 +1,5 @@
 import { loadAccounts, loadSession, saveSession, UserId } from '@kromatv/client/accounts';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_SERVER, enterDemo } from './demo-session';
 
 const HOME_SERVER = 'https://films.example';
@@ -30,11 +30,6 @@ function demoAnswers() {
 
 beforeEach(() => {
   vi.stubGlobal('localStorage', browserStorage());
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
 });
 
 describe('enterDemo', () => {

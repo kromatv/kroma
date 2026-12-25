@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import type { AdminModule } from '#admin/shared/module-api/module-api';
 import {

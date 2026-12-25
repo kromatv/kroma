@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -26,11 +26,9 @@ interface TelevisionOptions {
 
 const televisions: FakeDevice[] = [];
 const attached: SdbDevice[] = [];
-const directories: string[] = [];
 
 const localFile = () => {
   const directory = mkdtempSync(join(tmpdir(), 'kroma-sdb-'));
-  directories.push(directory);
   const path = join(directory, `KROMA-${randomInt(1000)}.wgt`);
   writeFileSync(path, randomBytes(64));
   return path;
@@ -75,9 +73,6 @@ const destination = (pushed: readonly Buffer[]): string =>
 afterEach(async () => {
   for (const device of attached.splice(0)) {
     device.close();
-  }
-  for (const directory of directories.splice(0)) {
-    rmSync(directory, { recursive: true, force: true });
   }
   await Promise.all(televisions.splice(0).map((set) => set.close()));
 });

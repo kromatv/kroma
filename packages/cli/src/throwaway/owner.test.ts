@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readConfig, writeConfig } from '../config';
 import { fakeIo } from './io.fixture';
 import { createOwner } from './owner';
@@ -12,14 +12,10 @@ const notFound = () => new Response('', { status: 404 });
 const refused = () => new Response('auth.firstRunLocalOnly\n', { status: 403 });
 const broken = () => new Response('internal error', { status: 500 });
 
-let dir = '';
-
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'kroma-owner-'));
+  const dir = mkdtempSync(join(tmpdir(), 'kroma-owner-'));
   vi.stubEnv('KROMA_CLI_CONFIG', join(dir, 'cli.json'));
 });
-
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('createOwner', () => {
   it('registers the first account, then ends its setup with the token it was given', async () => {

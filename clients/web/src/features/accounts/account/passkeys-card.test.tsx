@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pendingAnswer, press } from '#web/shared/lib/providers/page-stage.fixture';
 import { showPage, withPasskeys } from '../accounts-stage.fixture';
 import { PasskeysCard } from './passkeys-card.component';
@@ -54,13 +53,6 @@ const busy = (name: string) => screen.getByRole('button', { name }).getAttribute
 beforeEach(() => {
   withPasskeys({ create });
   create.mockResolvedValue(attested);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-  vi.clearAllMocks();
 });
 
 describe('the passkeys of an account', () => {

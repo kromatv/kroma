@@ -4,7 +4,7 @@ import type { MediaItem } from '@kromatv/client/media';
 import { DownloadedSub } from '@kromatv/client/subtitles';
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DownloadEntry } from '#mobile/lib/downloads';
 
 const vtt = 'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nHello\n';
@@ -54,8 +54,6 @@ beforeEach(() => {
   );
   local.readAsStringAsync.mockResolvedValue(vtt);
 });
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('subtitle selection on mobile', () => {
   it('prefers full dialogue and preserves source indices after removing image tracks', async () => {

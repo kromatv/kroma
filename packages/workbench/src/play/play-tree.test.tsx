@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { Box, Button, Chip, Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { View } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { runPlay } from './play';
 import { controlsNamed, type Fiber, fiberFor, isVisible, textOf } from './play-tree';
 
@@ -26,8 +24,6 @@ function mount(ui: ReactNode, props: object = {}): { current: object | null } {
 }
 
 const rootOf = (stage: { current: object | null }): Fiber => fiberFor(stage.current) as Fiber;
-
-afterEach(cleanup);
 
 describe('the fiber behind a stage', () => {
   it('is nothing at all for a node React never rendered', () => {

@@ -1,18 +1,10 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { put } from '../module-files.fixture';
 import { openProject } from '../project';
 import { catalogsOf, i18nCommand, writeMessageTypes } from './i18n';
-
-const dirs: string[] = [];
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
 
 const FILES = {
   'locales/en.json': { 'page.title': 'Notes', 'page.hello': 'Hello {answer}' },
@@ -27,7 +19,6 @@ const FOLDERS = {
 
 function moduleAt(dependency: string, locales: Record<string, object> = FILES): string {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-cli-i18n-'));
-  dirs.push(dir);
   const write = (path: string, content: string | object) => {
     put(join(dir, path), content);
   };

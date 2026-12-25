@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runOk } from '../../shared/run';
 import { devicectl } from './devicectl';
 import { installAppleTv } from './install';
@@ -26,10 +26,6 @@ const args = () => vi.mocked(devicectl).mock.calls.map(([given]) => [...given]);
 beforeEach(() => {
   vi.mocked(runOk).mockResolvedValue(plist);
   vi.mocked(devicectl).mockResolvedValue({ code: 0, output: '', report: null });
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
 });
 
 describe('installAppleTv', () => {

@@ -1,15 +1,14 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { Text } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost, press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 
 import { Drawer } from './drawer.component';
 import { nextSnap } from './drawer-snap';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 const POINTS = [320, 640];
 
@@ -48,7 +47,6 @@ describe('<Drawer.Handle>', () => {
   it('steps the sheet to its next height on a press', () => {
     const onSnapPointChange = vi.fn();
     render(<Snapping onSnapPointChange={onSnapPointChange} />);
-    clearPressGuard();
 
     fireEvent.click(screen.getByLabelText('Resize'));
 
@@ -62,7 +60,6 @@ describe('<Drawer.Handle>', () => {
         <Snapping onSnapPointChange={onSnapPointChange} />
       </FocusScope>,
     );
-    clearPressGuard();
 
     press('ArrowUp');
     press('Enter');

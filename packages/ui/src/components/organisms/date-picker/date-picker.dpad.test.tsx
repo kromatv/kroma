@@ -1,15 +1,14 @@
-// @vitest-environment jsdom
-
 import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { inputHost } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { wearsRing } from '#ui/testing';
 import { English } from '#ui/english.fixture';
 import { DatePicker, type DatePickerSingleRootProps } from './date-picker.component';
 
-const { pressFree: press, render } = inputHost({ wrapper: English });
+const { render } = createInputTestHost({ wrapper: English });
 
 function ringed(): string[] {
   return [...document.querySelectorAll<HTMLElement>('[aria-label]')]

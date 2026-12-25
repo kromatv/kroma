@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Icon } from '#ui/components/atoms/icon';
 import {
   createGlyphSet,
@@ -14,8 +12,6 @@ import {
   RAW,
   slugOf,
 } from './glyphs';
-
-afterEach(cleanup);
 
 // `tsc` checks these: `IconName` comes from the package's export names by a copy of `slugOf` in
 // types.

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { ServerEvent } from '@kromatv/client/events';
 import { Notification } from '@kromatv/client/notifications';
 import { fakeClient } from '@kromatv/client/test';

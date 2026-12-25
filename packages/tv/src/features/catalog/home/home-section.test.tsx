@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import type { CardSection } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { HomeSection } from '#tv/features/catalog/home/home-section.component';
@@ -72,7 +71,6 @@ function mount(drawn: CardSection) {
       { remote: true },
     ),
   );
-  host.clearPressGuard();
   return { nav: () => nav, onHold };
 }
 
@@ -81,16 +79,6 @@ function key(kind: 'keydown' | 'keyup', name: string) {
     document.dispatchEvent(new KeyboardEvent(kind, { key: name, bubbles: true }));
   });
 }
-
-beforeEach(() => {
-  sessionStorage.clear();
-});
-
-afterEach(() => {
-  cleanup();
-  host.clearPressGuard();
-  vi.useRealTimers();
-});
 
 describe('HomeSection', () => {
   it('draws a rail as cards naming what each title is', () => {

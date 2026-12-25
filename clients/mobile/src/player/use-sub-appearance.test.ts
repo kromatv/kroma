@@ -22,7 +22,6 @@ function written(): unknown {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   loadPref.mockResolvedValue(null);
 });
 

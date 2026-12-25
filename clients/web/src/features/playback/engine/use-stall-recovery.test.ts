@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeVideo } from '@kromatv/core/test';
 import {
   type StallRecoveryOptions,
@@ -37,9 +37,6 @@ function harness(over: Partial<StallRecoveryOptions> = {}) {
 describe('useStallRecovery', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('nudges a playhead that stopped with buffer still ahead of it', () => {

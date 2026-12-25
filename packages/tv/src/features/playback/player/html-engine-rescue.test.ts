@@ -2,7 +2,7 @@
 
 import { fakeClient } from '@kromatv/client/test';
 import { type FakeVideo, fakeVideo } from '@kromatv/core/test';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeListeners, movie } from '#tv/shared/playback/engine.fixture';
 import { HtmlEngine } from './html-engine';
 
@@ -99,12 +99,7 @@ beforeEach(() => {
   H.players.length = 0;
   H.hlsErrors.length = 0;
   H.hlsSupported = false;
-  H.startLoad.mockClear();
   vi.stubGlobal('fetch', () => Promise.resolve({ headers: { get: () => null } }));
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('HtmlEngine when the server has let the stream go', () => {

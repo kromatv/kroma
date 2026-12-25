@@ -1,19 +1,11 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { drawer, openDrawer, serveInbox } from '#web/features/notifications/inbox-stage.fixture';
 import { APPROVE, arrived } from '#web/features/notifications/notification.fixture';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { press } from '#web/shared/lib/providers/page-stage.fixture';
 
 const row = (name: string | RegExp) => screen.findByRole('button', { name });
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
 
 describe('one row', () => {
   it('opens what it is about, reads as read and closes the drawer', async () => {

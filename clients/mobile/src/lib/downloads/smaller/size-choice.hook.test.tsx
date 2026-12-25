@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { MediaItem, SmallDownload } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';

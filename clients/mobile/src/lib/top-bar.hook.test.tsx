@@ -1,19 +1,12 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
-import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { NativeStackNavigationOptions } from 'expo-router';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const router = vi.hoisted(() => ({ back: vi.fn(), canGoBack: () => true, replace: vi.fn() }));
 
 vi.mock('expo-router', () => ({ useRouter: () => router }));
-vi.mock('react-native-safe-area-context', () => ({}));
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
 const { useTopBar } = await import('./top-bar.hook');
@@ -29,11 +22,6 @@ function barOver(key: string, glass?: () => null): NativeStackNavigationOptions 
 }
 
 const BAR = { canGoBack: false };
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('the bar over a page', () => {
   it('leaves the way back to the system on a page with one behind it', () => {

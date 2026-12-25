@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useVisible } from './use-visible.hook';
 
 type Report = (entries: { isIntersecting: boolean }[]) => void;
@@ -30,10 +30,6 @@ function onScreen(element: HTMLElement | null) {
   const target = { current: element };
   return renderHook(() => useVisible(target));
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('useVisible', () => {
   it('watches the element and calls it visible until told otherwise', () => {

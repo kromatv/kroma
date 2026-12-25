@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { rollingReleases } from './downloads';
 
 const release = {
@@ -20,8 +20,6 @@ const release = {
     },
   ],
 };
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('rollingReleases', () => {
   it('returns only installers and strips release prose', async () => {

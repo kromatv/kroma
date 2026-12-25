@@ -1,10 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { confirm } from './confirm.ts';
 import { markMachine, syncSet } from './edit.ts';
-import { removeSets, setOf, write } from './fixture.ts';
+import { setOf, write } from './fixture.ts';
 import { inspectLocale, readSource } from './status.ts';
-
-afterEach(removeSets);
 
 const FILES = {
   'fr/nav.json': { 'nav.home': 'Accueil', 'nav.homeTitle': 'Titre', 'nav.back': 'Retour' },

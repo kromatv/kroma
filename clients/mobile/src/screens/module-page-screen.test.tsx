@@ -1,23 +1,14 @@
-// @vitest-environment jsdom
-
 import { PageHeader } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const passThrough = ({ children }: Readonly<{ children: ReactNode }>) => children;
 
 vi.mock('expo-router', async () => ({
   Stack: (await import('#mobile/components/stack.fixture')).stackStub,
   useLocalSearchParams: () => ({ path: ['lights'] }),
-}));
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 vi.mock('@kromatv/module-sdk', () => ({
   AdminHostProvider: passThrough,
@@ -28,7 +19,6 @@ vi.mock('@kromatv/module-sdk', () => ({
   ),
   ModuleUnavailable: () => null,
 }));
-vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/session', () => ({
   useClient: () => ({ baseUrl: 'https://media.example' }),
@@ -43,11 +33,6 @@ const page = (
     <ModulePage />
   </UnderBar>
 );
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-});
 
 const barName = () => within(screen.getByRole('banner')).getByText('Page lights');
 

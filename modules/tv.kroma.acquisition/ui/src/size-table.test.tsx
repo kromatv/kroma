@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { rules } from './rules.fixtures';
 import { SizeTableView } from './size-table.component';
 import { cellKey, draftOfSizes, type SizeTable } from './sizes-draft';
@@ -24,8 +23,6 @@ function openSizes(table: SizeTable, bad?: string) {
 }
 
 const cell = (name: string) => screen.getByLabelText(name);
-
-afterEach(() => windowWidth(0));
 
 describe.each([
   ['wide', 1200],

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { DayBar } from '#status/components/day-bar.component';
 import { NOON, renderIn } from '#status/test-support';

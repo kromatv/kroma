@@ -1,5 +1,5 @@
 import { type Notification, NotificationAction } from '@kromatv/client/notifications';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   groupInbox,
   groupNotificationsByDay,
@@ -26,10 +26,6 @@ function row(createdAt: number, id = String(createdAt)): Notification {
 
 const at = (y: number, m: number, d: number, h = 12, min = 0) =>
   new Date(y, m - 1, d, h, min).getTime();
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('which day a notification falls under', () => {
   const now = at(2026, 3, 15, 9, 30);

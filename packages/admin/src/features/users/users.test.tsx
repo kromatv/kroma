@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { type Permission, User } from '@kromatv/client/accounts';
 import type { AdminUser } from '@kromatv/client/admin';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { LinkHandOver } from '#admin/shared/platform/admin-platform';
 import {
   answeringClient,
@@ -15,8 +13,6 @@ import {
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { UsersScreen } from '#admin/features/users/users.component';
 import { member } from '#admin/features/users/users.fixture';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -90,7 +86,6 @@ function people({
 }
 
 function tap(element: Element | undefined) {
-  inputHost.clearPressGuard();
   if (element) {
     fireEvent.click(element);
   }
@@ -243,6 +238,7 @@ const REFUSED = Response.json({ error: 'The disk is full' }, { status: 500 });
 
 describe('a list of the page that cannot be read', () => {
   it('says why the invitations are missing and counts none', async () => {
+    windowWidth(1200);
     people({ answers: { 'GET /invites': REFUSED, '/admin/join-requests': NOBODY_ASKING } });
 
     expect(await screen.findByText('Pending invitations')).toBeTruthy();
@@ -258,6 +254,7 @@ describe('a list of the page that cannot be read', () => {
   });
 
   it('counts nobody while the members are missing', async () => {
+    windowWidth(1200);
     people({ answers: { '/admin/users': REFUSED, '/admin/join-requests': NOBODY_ASKING } });
 
     expect(await screen.findByText('The disk is full')).toBeTruthy();

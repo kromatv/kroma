@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 const H = vi.hoisted(() => {
   const people = vi.fn(async (_name: string) => ({ results: [] as unknown[] }));
@@ -26,10 +26,6 @@ function later() {
   });
   return { promise, handle };
 }
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 it('is nothing until the server answers', () => {
   H.people.mockReturnValue(pending());

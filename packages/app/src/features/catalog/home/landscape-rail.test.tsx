@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { Sidebar, Text } from '@kromatv/ui/kit';
-import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { expect, it } from 'vitest';
 import { AppPlatformContext } from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 import type { LandscapeTile } from '#app/shared/layout/landscape-tile';
@@ -20,8 +18,6 @@ const tile = (over: Partial<LandscapeTile>): LandscapeTile => ({
   held: { kind: 'resume', item: startedFilm('itm_1', 0, 0).item },
   ...over,
 });
-
-afterEach(cleanup);
 
 it('draws what a tile lays over its art inside the tile', () => {
   const over = <Text>Ana and Leo</Text>;

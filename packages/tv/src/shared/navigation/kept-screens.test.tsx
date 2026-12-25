@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { Focusable, FocusRegion, Text, useFocusNav } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { useEffect, useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mediaItem } from '#tv/shared/media.fixtures';
@@ -18,7 +17,6 @@ import { inFront, stubScreens } from '#tv/shared/navigation/router.fixtures';
 const inputHost = createInputTestHost();
 
 afterEach(() => {
-  cleanup();
   sessionStorage.clear();
   drawn.length = 0;
 });

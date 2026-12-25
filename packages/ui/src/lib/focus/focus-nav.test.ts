@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInputTestHost } from '#ui/testing-input';
 import { createFocusEntry, FocusEntryProvider } from './focus-entry';
 import { useFocusNav } from './focus-nav.hook.web';
@@ -49,13 +49,7 @@ function key(k: string, init: KeyboardEventInit = {}) {
 }
 
 beforeEach(() => {
-  document.body.innerHTML = '';
   Element.prototype.scrollIntoView = vi.fn();
-});
-afterEach(() => {
-  cleanup();
-  document.body.innerHTML = '';
-  vi.restoreAllMocks();
 });
 
 describe('useFocusNav handlers', () => {
@@ -202,7 +196,7 @@ describe('useFocusNav pointer environment', () => {
 
 function homeScreen() {
   const entry = createFocusEntry();
-  const host = createInputTestHost();
+  const host = createInputTestHost({ guarded: true });
   const view = host.renderHook((handlers) => useFocusNav(handlers), {
     initialProps: { onBack: () => undefined, resetKey: 'home' },
     wrapper: ({ children }: { children: ReactNode }) =>

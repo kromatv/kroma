@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ConsoleLayout, ConsoleLayoutContext } from '#mobile/lib/console-layout';
 
@@ -29,7 +27,6 @@ const open = (layout: ConsoleLayout) =>
   );
 
 afterEach(() => {
-  cleanup();
   asked.id = 'req-1';
 });
 

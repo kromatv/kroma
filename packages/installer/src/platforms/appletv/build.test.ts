@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runOk } from '../../shared/run';
 import {
   appleTvSources,
@@ -44,10 +44,6 @@ beforeEach(() => {
   present.clear();
   lines.length = 0;
   vi.mocked(missingAppleTvTools).mockReturnValue([]);
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
 });
 
 describe('localAppleTvApp', () => {

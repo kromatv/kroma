@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import type { User } from '@kromatv/client/accounts';
 import { signedInUser } from '@kromatv/client/test';
 import { ImporterList } from '@kromatv/client/importers';
 import { ImportList } from '@kromatv/client/imports';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, layout } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const importers = vi.hoisted(() => ({ list: vi.fn(), forget: vi.fn() }));
 const imports = vi.hoisted(() => ({ list: vi.fn() }));
@@ -77,11 +75,6 @@ beforeEach(() => {
   importers.list.mockResolvedValue(OFFERED);
   importers.forget.mockResolvedValue(undefined);
   imports.list.mockResolvedValue(ImportList.parse({ imports: [importOf(KEPT)] }));
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('the import in the admin console', () => {

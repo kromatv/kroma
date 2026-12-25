@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -239,39 +239,31 @@ export const s = styles({ a: { opacity: FADED } });`;
       writeFileSync(join(dir, 'faded.ts'), `export const FADED = ${opacity};`);
       utimesSync(join(dir, 'faded.ts'), mtime, mtime);
     };
-    try {
-      const atomic = kromaAtomic({ repoRoot });
-      atomic.configResolved(config);
-      write(0.5, 1000);
-      const before = atomic.transform.handler.call(context(), source, file);
-      write(0.6, 2000);
-      const after = atomic.transform.handler.call(context(), source, file);
+    const atomic = kromaAtomic({ repoRoot });
+    atomic.configResolved(config);
+    write(0.5, 1000);
+    const before = atomic.transform.handler.call(context(), source, file);
+    write(0.6, 2000);
+    const after = atomic.transform.handler.call(context(), source, file);
 
-      expect(before?.code).toContain('{"opacity":0.5}');
-      expect(after?.code).toContain('{"opacity":0.6}');
-    } finally {
-      rmSync(repoRoot, { recursive: true });
-    }
+    expect(before?.code).toContain('{"opacity":0.5}');
+    expect(after?.code).toContain('{"opacity":0.6}');
   });
 
   it('names each declaration left to the runtime when asked to report', () => {
     vi.stubEnv('KROMA_ATOMIC_REPORT', '1');
-    try {
-      const atomic = plugin();
-      const ctx = context();
-      atomic.transform.handler.call(
-        ctx,
-        "import { style } from '#ui/core';\nexport const s = style(width());",
-        `${REPO}/packages/ui/src/probe.ts`,
-      );
-      expect(ctx.info).toHaveBeenCalledWith(
-        expect.stringMatching(
-          /^\[kroma-atomic\] .*probe\.ts:2 left to the runtime: a call to width$/,
-        ),
-      );
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    const atomic = plugin();
+    const ctx = context();
+    atomic.transform.handler.call(
+      ctx,
+      "import { style } from '#ui/core';\nexport const s = style(width());",
+      `${REPO}/packages/ui/src/probe.ts`,
+    );
+    expect(ctx.info).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^\[kroma-atomic\] .*probe\.ts:2 left to the runtime: a call to width$/,
+      ),
+    );
   });
 
   it('skips a stylesheet whose source it cannot read', () => {

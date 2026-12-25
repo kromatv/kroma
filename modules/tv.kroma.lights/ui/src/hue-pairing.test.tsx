@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { Account, Bridge, Television } from './api.gen';
 import { HuePairing } from './hue-pairing.component';
 import { click, onStage } from './stage.fixture';
@@ -10,8 +9,6 @@ const BRIDGE: Bridge = { id: '001788fffe123456', name: 'Hue Bridge', address: '1
 const SALON_TV: Television = { id: 'd1', name: 'Salon TV' };
 const OPERATOR: Account = { serverNetwork: true };
 const MEMBER: Account = { serverNetwork: false };
-
-afterEach(cleanup);
 
 function typeAddress() {
   const byAddress = screen.queryByRole('button', { name: 'lights.byAddress' });

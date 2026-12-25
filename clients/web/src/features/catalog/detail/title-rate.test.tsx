@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, type Mock, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, expect, it, type Mock, vi } from 'vitest';
 import { RateButton } from './title-rate.component';
 
 const said = vi.hoisted((): { held: Record<string, string>; react: Mock } => ({
@@ -23,10 +21,7 @@ const inputHost = createInputTestHost();
 beforeEach(() => {
   said.held = {};
   said.react.mockReset();
-  inputHost.clearPressGuard();
 });
-
-afterEach(cleanup);
 
 function rate(localId: string | null) {
   return inputHost.render(
@@ -40,7 +35,6 @@ function rate(localId: string | null) {
 
 function choose(trigger: string, reaction: string) {
   fireEvent.click(screen.getByRole('button', { name: trigger }));
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: reaction }));
 }
 

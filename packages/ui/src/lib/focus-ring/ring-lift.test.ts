@@ -45,7 +45,6 @@ beforeEach(() => {
 afterEach(() => {
   frames.length = 0;
   sheet.remove();
-  document.body.replaceChildren();
 });
 
 describe('a ring reaching out of its row', () => {

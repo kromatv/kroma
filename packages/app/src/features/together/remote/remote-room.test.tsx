@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { UserId } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
 import { RoomMember } from '@kromatv/client/together';
@@ -7,8 +5,8 @@ import type { CallMedia } from '@kromatv/core';
 import { useCallNow, useLiveRoom } from '@kromatv/core/react';
 import { heldRoom } from '@kromatv/core/test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { AppPlatformContext } from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 import { RemoteRoomProvider, useRemoteRoom } from './remote-room';
@@ -79,8 +77,6 @@ function steering(active: typeof cast.active, viewer = ANA) {
   };
   return { asked, connect, now };
 }
-
-afterEach(cleanup);
 
 describe('the room of the television a device steers', () => {
   it('keeps the person in the room it plays in', async () => {

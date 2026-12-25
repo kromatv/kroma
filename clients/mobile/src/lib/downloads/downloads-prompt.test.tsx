@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   downloader,
   media,
@@ -13,9 +11,6 @@ import {
 } from './downloads.fixture';
 
 beforeEach(resetDownloads);
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('the notification prompt', () => {
   it('holds a title back until the prompt has its answer', async () => {

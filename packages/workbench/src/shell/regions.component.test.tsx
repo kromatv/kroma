@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { Text } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';

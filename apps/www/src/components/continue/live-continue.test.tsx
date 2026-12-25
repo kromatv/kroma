@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import type { ComponentType } from 'react';
 import { PointLight } from 'three';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { materials, perform, propsByHand } from '#site/components/scene/theatre.fixture';
 import { ScreenGlow } from '#site/lib/devices/screen-glow';
 import { LiveContinue } from './live-continue.component';
@@ -11,11 +10,6 @@ vi.mock('#site/components/scene/on-stage', () => ({
 }));
 
 beforeEach(() => propsByHand());
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
 
 describe('LiveContinue', () => {
   it('takes the light from the television to the phone with the film', async () => {

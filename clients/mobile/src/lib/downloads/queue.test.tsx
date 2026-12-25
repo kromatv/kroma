@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   alert,
   downloading,
@@ -22,9 +20,6 @@ import {
 import { CANCELLED } from './transfer-hooks';
 
 beforeEach(resetDownloads);
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('the download queue', () => {
   it('runs one title and parks the rest', async () => {

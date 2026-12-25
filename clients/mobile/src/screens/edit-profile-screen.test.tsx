@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { DeleteAccountProps } from '@kromatv/app';
 import { KromaApiError } from '@kromatv/client';
 import type { User } from '@kromatv/client/accounts';
@@ -30,16 +28,7 @@ const account = vi.hoisted(() => {
   };
 });
 
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
 vi.mock('expo-router', async () => (await import('./signed-in-phone.fixture')).routerStub);
-vi.mock(
-  'react-native-safe-area-context',
-  async () => (await import('./signed-in-phone.fixture')).safeAreaStub,
-);
-vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', () => ({
   useSession: () => ({

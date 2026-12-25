@@ -60,7 +60,6 @@ function input(over: Partial<GateTilesInput> = {}): GateTilesInput {
 }
 
 afterEach(() => {
-  vi.clearAllMocks();
   mocks.offered = [];
 });
 

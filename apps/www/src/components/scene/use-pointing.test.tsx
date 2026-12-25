@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { usePointing } from './use-pointing.hook';
 
 function move(pointerType: string) {
@@ -8,8 +7,6 @@ function move(pointerType: string) {
   Object.defineProperty(event, 'pointerType', { value: pointerType });
   dispatchEvent(event);
 }
-
-afterEach(cleanup);
 
 describe('usePointing', () => {
   it('follows the mouse, until its scene is gone', () => {

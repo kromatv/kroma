@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import type { ModuleNav } from '@kromatv/module-sdk';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppSidebar, MobileTopbar } from '#web/app/sidebar.component';
 import { showRoute } from '#web/shared/ui/navigation/sidebar-room.fixture';
 
@@ -35,10 +34,6 @@ beforeEach(() => {
   hold.modules = [];
   hold.playing = false;
   localStorage.setItem('kroma:sidebar', 'open');
-});
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
 });
 
 const shell = (

@@ -1,13 +1,10 @@
 import { MediaItem } from '@kromatv/client/media';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '#mobile/lib/downloads/media-item.fixture';
 import { BandwidthMeter, bytesPerSecond } from './bandwidth-meter';
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 const WEIGHT = 125_000;

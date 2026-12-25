@@ -1,5 +1,5 @@
 import type { CastWakeStep } from '@kromatv/client/cast';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OtherKey, type WakeAnswer, type WakeReach } from './reach';
 import { runWakeStep } from './steps';
 import { reaching, remembering, scripted } from './testing';
@@ -34,10 +34,6 @@ async function pass(reach: WakeReach) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('a Samsung set that is on', () => {

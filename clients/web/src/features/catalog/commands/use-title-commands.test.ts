@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { forgetCommands, listedCommands } from '#web/shared/lib/commands/command-menu.fixture';
 import type { TitleView } from '#web/shared/lib/catalog/title-view';
@@ -35,7 +35,6 @@ function mount(view = VIEW, play = vi.fn()) {
 }
 
 afterEach(() => {
-  cleanup();
   forgetCommands();
 });
 

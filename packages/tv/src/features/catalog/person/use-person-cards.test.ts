@@ -2,7 +2,7 @@
 
 import { SearchHit } from '@kromatv/client/media';
 import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const H = vi.hoisted(() => {
   const go = vi.fn();
@@ -31,10 +31,6 @@ const DOC = SearchHit.parse({
 });
 
 const EPISODE = SearchHit.parse({ ...DUNE, type: 'episode' });
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe('the cards of a TV person page', () => {
   it('has no cards until the titles are known', () => {

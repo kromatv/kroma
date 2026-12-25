@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { SETUP_STATE_QUERY } from '@kromatv/admin';
 import { SetupAnswer } from '@kromatv/client/setup';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

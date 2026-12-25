@@ -1,5 +1,5 @@
 import { ItemId } from '@kromatv/client/media';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 
 vi.mock('#web/shared/lib/connection/api', async (importOriginal) => ({
@@ -32,10 +32,6 @@ async function load() {
   } as never);
   return runtime.queryClient;
 }
-
-afterEach(() => {
-  vi.clearAllMocks();
-});
 
 it('opens a title without fetching the movie list, however few its neighbours', async () => {
   media.similarCards.mockResolvedValue([{ id: 'a' }]);

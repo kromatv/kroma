@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
 import { Button, Focusable, Text } from '@kromatv/ui/kit';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { isValidElement, type ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { AdminLink, type AdminTarget } from '#admin/shared/platform/admin-platform';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
-
-afterEach(cleanup);
 
 interface Handed {
   asChild?: boolean;

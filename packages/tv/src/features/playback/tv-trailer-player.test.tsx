@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { TmdbKind } from '@kromatv/client/discovery';
 import type { Trailer, TrailerPreparation } from '@kromatv/client/trailers';
 import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -78,9 +76,6 @@ async function press(key: string) {
 }
 
 afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-  sessionStorage.clear();
   clips.built.length = 0;
 });
 

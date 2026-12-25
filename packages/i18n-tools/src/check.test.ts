@@ -1,10 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { checkSet, policyProblems } from './check.ts';
 import { syncSet } from './edit.ts';
-import { removeSets, setOf, write } from './fixture.ts';
+import { setOf, write } from './fixture.ts';
 import type { CatalogSet } from './set.ts';
-
-afterEach(removeSets);
 
 const FR = {
   'fr/lang.json': { 'lang.fr': 'Français', 'lang.de': 'Allemand' },

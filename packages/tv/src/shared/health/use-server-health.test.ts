@@ -2,8 +2,8 @@
 import type { KromaClient } from '@kromatv/client';
 import { Health } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useServerHealth } from '#tv/shared/health/use-server-health.hook';
 
 const UP = Health.parse({
@@ -45,11 +45,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   health.mockReset();
   health.mockResolvedValue(UP);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 describe('the server a television is signed in at', () => {

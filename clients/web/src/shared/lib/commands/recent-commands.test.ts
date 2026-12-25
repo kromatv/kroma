@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { CommandItem } from '@kromatv/ui/kit';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { CommandDef } from './command-menu';
 import {
   type RecentCommand,
@@ -26,10 +26,6 @@ const lift = (items: readonly CommandItem[], recent: readonly RecentCommand[], c
   recentFirst(items, recent, { group: 'Recent', pageGroup: 'This page', current }).map(
     ({ id, group }) => `${group}/${id}`,
   );
-
-beforeEach(() => {
-  localStorage.clear();
-});
 
 describe('rememberCommand', () => {
   it('remembers a place the viewer went', () => {

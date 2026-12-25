@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import type { LibraryTitle } from '@kromatv/client/monitoring';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';

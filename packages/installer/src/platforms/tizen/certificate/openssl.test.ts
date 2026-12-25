@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const present = vi.hoisted(() => new Set<string>());
 vi.mock('node:fs', () => ({ existsSync: (path: string) => present.has(path) }));
@@ -12,8 +12,6 @@ async function resolvedWith(installed: string[], path: string | undefined): Prom
   vi.resetModules();
   return (await import('./openssl')).OPENSSL;
 }
-
-afterEach(() => vi.unstubAllEnvs());
 
 describe('OPENSSL', () => {
   it('is the first of the fixed locations this machine has one at', async () => {

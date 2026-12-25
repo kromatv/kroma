@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type HeldSeekTransport, useHeldSeek } from './seek-hold.hook';
 
 function transport(over: Partial<HeldSeekTransport> = {}): HeldSeekTransport {
@@ -17,7 +17,6 @@ function transport(over: Partial<HeldSeekTransport> = {}): HeldSeekTransport {
 }
 
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
 
 describe('what the chrome draws after a seek is committed', () => {
   it('draws the target rather than where the film still is', () => {

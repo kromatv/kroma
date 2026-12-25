@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { sv, Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { layoutFor } from '../layout';
 import type { PlayRunner } from '../play/play';
 import type { View } from '../router/view';
@@ -66,8 +64,6 @@ function Host({ view, layout = DESK, onView = vi.fn() }: Readonly<HostProps>) {
 
 const show = (props: HostProps) => render(onScreen(<Host {...props} />));
 const shown = (name: string) => screen.queryByRole('button', { name }) !== null;
-
-afterEach(cleanup);
 
 describe('StoryCanvas', () => {
   it('draws the story with the args it is given, under its name', () => {

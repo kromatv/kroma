@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { LOCALES } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useLanguagePreferences } from './use-language-preferences.hook';
 
@@ -32,8 +32,6 @@ const t: Translate = (key: string, _vars?: unknown) => NAMES[key] ?? key;
 const preferences = () => renderHook(() => useLanguagePreferences(t)).result.current;
 
 afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
   mocks.signedIn = true;
 });
 

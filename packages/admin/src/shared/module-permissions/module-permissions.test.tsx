@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import type { ModulePermissions } from '@kromatv/client/modules';
 import { describe, expect, it } from 'vitest';
 import {

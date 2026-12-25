@@ -33,7 +33,6 @@ beforeEach(() => {
 
 afterEach(() => {
   on(running);
-  vi.clearAllMocks();
 });
 
 describe('obtainCertificates', () => {

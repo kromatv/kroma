@@ -110,7 +110,6 @@ describe('the vite half', () => {
     expect(before).not.toContain('IconBeta');
     expect(reloaded).toEqual(['glyphs']);
     expect(after).toContain('IconBeta: outline(');
-    rmSync(root, { recursive: true, force: true });
   });
 
   it('hands back a module that draws every icon it kept', () => {
@@ -180,31 +179,19 @@ function rootWithoutTarget() {
 describe('the module path it is keyed on', () => {
   it('fails loudly when the target moved, rather than shipping every icon', () => {
     const dir = rootWithoutTarget();
-    try {
-      expect(() => kromaUi.vite({ repoRoot: dir })).toThrow(/glyph-source\.ts not found/);
-      expect(() => kromaUi.metro({}, { repoRoot: dir })).toThrow(/glyph-source\.ts not found/);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    expect(() => kromaUi.vite({ repoRoot: dir })).toThrow(/glyph-source\.ts not found/);
+    expect(() => kromaUi.metro({}, { repoRoot: dir })).toThrow(/glyph-source\.ts not found/);
   });
 
   it('says what to do about it', () => {
     const dir = rootWithoutTarget();
-    try {
-      expect(() => kromaUi.vite({ repoRoot: dir })).toThrow(/update GLYPH_SOURCE/);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    expect(() => kromaUi.vite({ repoRoot: dir })).toThrow(/update GLYPH_SOURCE/);
   });
 
   it('does not check the path when the subset is off, since nothing is swapped', () => {
     const dir = rootWithoutTarget();
-    try {
-      expect(() => kromaUi.vite({ repoRoot: dir, icons: 'full' })).not.toThrow();
-      expect(kromaUi.metro({}, { repoRoot: dir, icons: 'full' })).toEqual({});
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    expect(() => kromaUi.vite({ repoRoot: dir, icons: 'full' })).not.toThrow();
+    expect(kromaUi.metro({}, { repoRoot: dir, icons: 'full' })).toEqual({});
   });
 });
 
@@ -290,57 +277,47 @@ function tree(): string {
   return dir;
 }
 
+const byName = (a: string, b: string) => a.localeCompare(b);
+
 describe('the workspace walk', () => {
   it('carries every collector over one traversal, each file read once', () => {
     const dir = tree();
-    try {
-      const all = collector(() => true);
-      const shipped = collector((name) => !name.includes('.test.'));
+    const all = collector(() => true);
+    const shipped = collector((name) => !name.includes('.test.'));
 
-      walkSources([dir], [all.pass, shipped.pass]);
+    walkSources([dir], [all.pass, shipped.pass]);
 
-      expect(all.saw.sort()).toEqual(['a', 'b', 'c', 'g']);
-      expect(shipped.saw.sort()).toEqual(['a', 'c', 'g']);
-      expect(all.ended()).toBe(1);
-      expect(shipped.ended()).toBe(1);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    expect([...all.saw].sort(byName)).toEqual(['a', 'b', 'c', 'g']);
+    expect([...shipped.saw].sort(byName)).toEqual(['a', 'c', 'g']);
+    expect(all.ended()).toBe(1);
+    expect(shipped.ended()).toBe(1);
   });
 
   it('ends a collector that wanted nothing, rather than leaving it open', () => {
     const dir = tree();
-    try {
-      const none = collector(() => false);
-      walkSources([dir], [none.pass]);
-      expect(none.saw).toEqual([]);
-      expect(none.ended()).toBe(1);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    const none = collector(() => false);
+    walkSources([dir], [none.pass]);
+    expect(none.saw).toEqual([]);
+    expect(none.ended()).toBe(1);
   });
 
   it('never begins the traversal when every collector already has its answer', () => {
     const dir = tree();
-    try {
-      let reached = 0;
-      const roots: string[] = [];
-      Object.defineProperty(roots, 0, {
-        enumerable: true,
-        get: () => {
-          reached += 1;
-          return dir;
-        },
-      });
+    let reached = 0;
+    const roots: string[] = [];
+    Object.defineProperty(roots, 0, {
+      enumerable: true,
+      get: () => {
+        reached += 1;
+        return dir;
+      },
+    });
 
-      walkSources(roots, []);
-      expect(reached).toBe(0);
+    walkSources(roots, []);
+    expect(reached).toBe(0);
 
-      walkSources(roots, [collector(() => true).pass]);
-      expect(reached).toBe(1);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    walkSources(roots, [collector(() => true).pass]);
+    expect(reached).toBe(1);
   });
 
   it('places a changed file against the walk without walking again', () => {
@@ -374,18 +351,11 @@ describe('the scan', () => {
         "export { default as IconHelpCircle } from './icons/IconHelpCircle.mjs';",
       ].join('\n'),
     );
-    try {
-      const plugin = kromaUi.vite({ repoRoot: dir });
-      const notes: string[] = [];
-      const code = plugin.load.call(
-        { info: (m: string) => notes.push(m) },
-        join(dir, GLYPH_SOURCE),
-      );
-      expect(code).not.toContain('Ghost');
-      expect(notes).toEqual(['[kroma-ui] 1 of 1 Tabler icons kept']);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    const plugin = kromaUi.vite({ repoRoot: dir });
+    const notes: string[] = [];
+    const code = plugin.load.call({ info: (m: string) => notes.push(m) }, join(dir, GLYPH_SOURCE));
+    expect(code).not.toContain('Ghost');
+    expect(notes).toEqual(['[kroma-ui] 1 of 1 Tabler icons kept']);
   });
 
   it('ignores a name only a test spells, since no test reaches an artifact', () => {
@@ -396,17 +366,13 @@ describe('the scan', () => {
         "export { default as IconBanana } from './icons/IconBanana.mjs';",
       ].join('\n'),
     );
-    try {
-      const app = join(dir, 'clients', 'web', 'src');
-      mkdirSync(app, { recursive: true });
-      writeFileSync(join(app, 'page.tsx'), "const icon = 'rocket';\n");
-      writeFileSync(join(app, 'page.test.tsx'), "const fruit = 'banana';\n");
-      const code = kromaUi.vite({ repoRoot: dir }).load.call({}, join(dir, GLYPH_SOURCE));
-      expect(code).toContain('IconRocket');
-      expect(code).not.toContain('IconBanana');
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    const app = join(dir, 'clients', 'web', 'src');
+    mkdirSync(app, { recursive: true });
+    writeFileSync(join(app, 'page.tsx'), "const icon = 'rocket';\n");
+    writeFileSync(join(app, 'page.test.tsx'), "const fruit = 'banana';\n");
+    const code = kromaUi.vite({ repoRoot: dir }).load.call({}, join(dir, GLYPH_SOURCE));
+    expect(code).toContain('IconRocket');
+    expect(code).not.toContain('IconBanana');
   });
 
   it('keeps a name only a guide page draws, since the workbench ships those too', () => {
@@ -416,15 +382,11 @@ describe('the scan', () => {
         "export { default as IconHeart } from './icons/IconHeart.mjs';",
       ].join('\n'),
     );
-    try {
-      const guides = join(dir, 'packages', 'ui', 'src', 'guides');
-      mkdirSync(guides, { recursive: true });
-      writeFileSync(join(guides, 'levels.page.mdx'), '<IconButton icon="heart" />\n');
-      const code = kromaUi.vite({ repoRoot: dir }).load.call({}, join(dir, GLYPH_SOURCE));
-      expect(code).toContain('IconHeart');
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    const guides = join(dir, 'packages', 'ui', 'src', 'guides');
+    mkdirSync(guides, { recursive: true });
+    writeFileSync(join(guides, 'levels.page.mdx'), '<IconButton icon="heart" />\n');
+    const code = kromaUi.vite({ repoRoot: dir }).load.call({}, join(dir, GLYPH_SOURCE));
+    expect(code).toContain('IconHeart');
   });
 
   it('leaves out a real Tabler icon that nothing mentions', () => {

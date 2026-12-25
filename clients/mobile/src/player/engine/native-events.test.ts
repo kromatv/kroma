@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
 import { act, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   CLIENT,
-  cleanupEngineFixture,
   ITEM,
   open,
   playFor,
@@ -21,7 +20,6 @@ const french = { id: 'fr', language: 'fr', label: 'French' };
 const english = { id: 'en', language: 'en', label: 'English' };
 
 beforeEach(resetEngineFixture);
-afterEach(cleanupEngineFixture);
 
 const opened = () => waitFor(() => expect(player().replaceAsync).toHaveBeenCalled());
 

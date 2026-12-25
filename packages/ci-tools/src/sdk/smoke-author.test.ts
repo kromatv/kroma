@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { tarballIn, wireToTarball } from './smoke-author';
 
 vi.mock('bun', () => ({ $: () => {} }));
@@ -11,11 +11,6 @@ const EMPTY = mkdtempSync(join(tmpdir(), 'kroma-sdk-empty-'));
 
 writeFileSync(join(STAGED, 'kromatv-sdk-0.1.40.tgz'), '');
 writeFileSync(join(STAGED, 'package.json'), '{}');
-
-afterAll(() => {
-  rmSync(STAGED, { recursive: true, force: true });
-  rmSync(EMPTY, { recursive: true, force: true });
-});
 
 describe('tarballIn', () => {
   it('picks the SDK tarball out of whatever else staging left behind', () => {

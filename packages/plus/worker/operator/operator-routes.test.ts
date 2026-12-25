@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { type Party, party } from '../test-support';
 import { type Operated, operated, textOf } from './test-support';
 
@@ -9,8 +9,6 @@ let desk: Operated;
 beforeEach(async () => {
   desk = await operated();
 });
-
-afterEach(() => vi.useRealTimers());
 
 async function standing(server: Party) {
   const response = await desk.plus.ask(server, { act: 'pass' });

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import type { Answers } from '@kromatv/module-sdk/testing';
 import { declared } from '@kromatv/ui/testing';
 import { screen, waitFor } from '@testing-library/react';

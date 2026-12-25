@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import type { SignInMethod } from '@kromatv/client/accounts';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LoginPreview } from './login-preview.component';
 
 beforeEach(() => {
@@ -15,8 +13,6 @@ beforeEach(() => {
     removeEventListener: () => undefined,
   }));
 });
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 

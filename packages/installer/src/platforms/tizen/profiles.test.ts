@@ -37,7 +37,6 @@ beforeEach(() => {
 
 afterEach(() => {
   on(running);
-  vi.clearAllMocks();
 });
 
 describe('parseProfiles', () => {

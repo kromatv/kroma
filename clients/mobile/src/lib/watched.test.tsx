@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { ItemId, ShowId } from '@kromatv/client/media';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -35,7 +33,6 @@ function mount(id: ItemId | ShowId = DUNE) {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   server.watched.mockResolvedValue([]);
   server.mark.mockResolvedValue(undefined);
   server.unmark.mockResolvedValue(undefined);

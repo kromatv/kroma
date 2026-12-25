@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync, zipSync } from 'fflate';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { extractZip, packZip } from './zip';
 
 const base = mkdtempSync(join(tmpdir(), 'kroma-zip-'));
@@ -13,8 +13,6 @@ function archive(name: string, entries: Record<string, Uint8Array>): string {
   writeFileSync(path, zipSync(entries));
   return path;
 }
-
-afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 describe('extractZip', () => {
   it('writes every file where its entry says, folders made on the way', async () => {

@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { ProviderId } from '@kromatv/client/sso';
-import { cleanup, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { leaveOutcome, tabFlowStore, takeOutcome } from '#web/shared/lib/accounts/sso-flow';
 import { pendingAnswer, press } from '#web/shared/lib/providers/page-stage.fixture';
 import { showPage } from '../accounts-stage.fixture';
@@ -53,15 +52,6 @@ function serve({ methods = [KEYCLOAK], identities = [], link, unlink }: Server) 
 const refusal = (error: string) => () => Response.json({ error }, { status: 409 });
 
 const reads = () => asked.mock.calls.filter(([request]) => request === `GET ${IDENTITIES}`);
-
-beforeEach(() => sessionStorage.clear());
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.clearAllMocks();
-  window.history.replaceState(null, '', '/');
-});
 
 describe('the sign-in providers of an account', () => {
   it('are not mentioned on a server that has none', async () => {

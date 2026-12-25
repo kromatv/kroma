@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { DeviceId, KromaApiError, type KromaClient } from '@kromatv/client';
 import type { CastReceiver } from '@kromatv/client/cast';
 import { ItemId } from '@kromatv/client/media';
@@ -7,7 +5,7 @@ import { RoomId } from '@kromatv/client/together';
 import { fakeClient } from '@kromatv/client/test';
 import { act, render, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type CastFailure, CastProvider, useCast } from './cast';
 
 const events = vi.hoisted(() => ({
@@ -75,10 +73,6 @@ function mount(client: KromaClient, enabled = true) {
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
-});
-afterEach(() => {
-  vi.useRealTimers();
-  vi.clearAllMocks();
 });
 
 describe('the roster', () => {

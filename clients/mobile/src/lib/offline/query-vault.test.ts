@@ -23,7 +23,6 @@ const logged = () => disk.files.get(LOG) ?? '';
 
 beforeEach(() => {
   disk.files.clear();
-  vi.clearAllMocks();
 });
 
 describe('one account’s kept reads', () => {

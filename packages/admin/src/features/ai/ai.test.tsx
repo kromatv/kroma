@@ -1,14 +1,10 @@
-// @vitest-environment jsdom
-
 import { User } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { AiScreen } from '#admin/features/ai/ai.component';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -80,14 +76,11 @@ function recorder(reply: unknown = {}) {
 }
 
 function press(name: string | RegExp) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getAllByRole('button', { name }).at(-1) ?? document.body);
 }
 
 function choose(field: RegExp, name: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('combobox', { name: field }));
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('option', { name }));
 }
 
@@ -119,7 +112,6 @@ describe('the AI settings', () => {
     ai();
     const enable = await screen.findByRole('switch', { name: 'Enable AI' });
 
-    inputHost.clearPressGuard();
     fireEvent.click(enable);
 
     expect(screen.getByRole('switch', { name: 'Enable AI', checked: false })).toBeTruthy();
@@ -205,7 +197,6 @@ describe('saving the AI settings', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), {
       target: { value: 'llama' },
     });
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByRole('option', { name: 'llama3.2' }));
     press('Save');
 

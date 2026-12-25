@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,13 +5,13 @@ import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { activeTheme } from '#ui/core';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { layout } from '#ui/testing';
 import { Select, type SelectSingleRootProps } from './select.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 // A row's ring is painted, so it is a class.
 function ringed(row: HTMLElement) {
@@ -309,7 +307,6 @@ describe('the parts', () => {
         </Select.Root>
       </FocusScope>,
     );
-    clearPressGuard();
     fireEvent.click(screen.getAllByRole('option')[1] as HTMLElement);
     expect(onValueChange).toHaveBeenCalledWith(
       'server',

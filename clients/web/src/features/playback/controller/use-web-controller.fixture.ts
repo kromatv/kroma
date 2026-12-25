@@ -1,6 +1,6 @@
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
-import { afterEach, beforeEach, type Mock, vi } from 'vitest';
+import { beforeEach, type Mock, vi } from 'vitest';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
@@ -162,10 +162,5 @@ export function installHarness(): void {
     H.filterGain = null;
     H.pb = makePb();
     H.subs = makeSubs();
-    H.rememberAudio.mockClear();
-  });
-  afterEach(() => {
-    cleanup();
-    vi.unstubAllGlobals();
   });
 }

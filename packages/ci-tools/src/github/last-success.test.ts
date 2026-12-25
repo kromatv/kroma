@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readRun } from './event';
 import { lastSuccess } from './last-success';
 
@@ -14,10 +14,6 @@ const passed = (...workflow_runs: { run_number: number; event: string; head_sha:
     vi.fn(async () => Response.json({ workflow_runs })),
   );
 };
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('lastSuccess', () => {
   it('is the newest run before this one', async () => {

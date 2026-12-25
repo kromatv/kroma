@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -112,8 +110,6 @@ describe('SegmentGroup', () => {
     expect(() => render(<SegmentGroup.Item value="a" />)).toThrow(
       '<SegmentGroup.Item> must be used inside <SegmentGroup.Root>',
     );
-
-    vi.restoreAllMocks();
   });
 
   it('names the face that was rendered outside its Item', () => {
@@ -122,8 +118,6 @@ describe('SegmentGroup', () => {
     expect(() => render(<SegmentGroup.Label>A</SegmentGroup.Label>)).toThrow(
       '<SegmentGroup.Label> must be used inside <SegmentGroup.Item>',
     );
-
-    vi.restoreAllMocks();
   });
 });
 

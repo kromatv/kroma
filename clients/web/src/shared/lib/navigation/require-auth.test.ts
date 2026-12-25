@@ -25,7 +25,6 @@ beforeEach(() => {
   auth.user = null;
   auth.ready = false;
   router.href = '/library';
-  vi.clearAllMocks();
 });
 
 describe('while the session is still hydrating', () => {

@@ -1,15 +1,12 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { workspace } from '@kromatv/i18n-tools';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { appSets } from './app-sets.ts';
-
-const made: string[] = [];
 
 function repository(files: Record<string, object>): string {
   const root = mkdtempSync(join(tmpdir(), 'kroma-i18n-devtools-repo-'));
-  made.push(root);
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), JSON.stringify(content));
@@ -28,12 +25,6 @@ const WEBSITE = {
   'apps/www/project.inlang/settings.json': { baseLocale: 'en', locales: ['en', 'fr'] },
   'apps/www/messages/en.json': { hero: 'Your media' },
 };
-
-afterEach(() => {
-  for (const root of made.splice(0)) {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
 
 describe('the sets the running app renders', () => {
   it('are its own and each module, and never the website the workspace also holds', () => {

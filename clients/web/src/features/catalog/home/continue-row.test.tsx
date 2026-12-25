@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { ContinueItem } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const KEY = ['continue-watching'];
 
@@ -48,7 +46,6 @@ beforeEach(() => {
   cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   auth.user = { id: 'u1' };
 });
-afterEach(cleanup);
 
 describe('the continue row', () => {
   it('draws nothing until someone has signed in', () => {

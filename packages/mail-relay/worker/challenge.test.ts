@@ -1,11 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CHALLENGE_PATH, provesOrigin } from './challenge';
 import { keypair, sign } from './test-support';
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
 
 function answering(privateKey: CryptoKey | null, status = 200, body?: string) {
   const calls: { url: string; init: RequestInit }[] = [];

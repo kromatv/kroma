@@ -51,11 +51,9 @@ afterEach(() => {
   for (const step of undo.splice(0)) {
     step();
   }
-  vi.restoreAllMocks();
   if (scrollY) {
     Object.defineProperty(window, 'scrollY', scrollY);
   }
-  document.body.innerHTML = '';
 });
 
 describe('mirrorFocus', () => {

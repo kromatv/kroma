@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { builtPages } from './pages';
 
 let dir = '';
@@ -20,8 +20,6 @@ const built = (body: string) =>
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-pages-'));
 });
-
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('builtPages', () => {
   it('leaves nothing behind for the next frontend to read', async () => {

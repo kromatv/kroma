@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { publishedReleases } from './published.ts';
 
 const API = 'https://api.github.test/repos/kromatv/kroma';
@@ -19,11 +19,6 @@ function github(tags: string[], released: string[] = tags) {
 }
 
 const ROLLING = ['canary', 'desktop-latest'];
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-});
 
 describe('publishedReleases', () => {
   it('asks for every product release by its tag, the newest version first', async () => {

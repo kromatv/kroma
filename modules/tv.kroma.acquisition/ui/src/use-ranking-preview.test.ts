@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QualityProfile } from './rules-schemas';
 import { useRankingPreview } from './use-ranking-preview.hook';
 
@@ -32,10 +32,6 @@ beforeEach(() => {
   acquisition.testRules
     .mockReset()
     .mockImplementation((name: string) => Promise.resolve(view(name)));
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('a ranking preview', () => {

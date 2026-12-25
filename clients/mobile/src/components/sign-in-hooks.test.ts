@@ -2,7 +2,7 @@
 vi.mock('#mobile/lib/session', () => ({ useSession: () => ({ requestLocale, adopt }) }));
 
 import { renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const discoverServers = vi.hoisted(() => vi.fn(async () => [] as Array<{ url: string }>));
 const clients = vi.hoisted(() => ({ built: [] as string[] }));
@@ -64,7 +64,6 @@ const account = (serverUrl: string, id: string): MobileAccount =>
   ({ serverUrl, accessToken: 't', user: { id, username: id } }) as MobileAccount;
 
 beforeEach(() => {
-  vi.clearAllMocks();
   clients.built = [];
   discoverServers.mockResolvedValue([]);
   getDeviceLocalIp.mockResolvedValue('192.168.1.20');
@@ -72,10 +71,6 @@ beforeEach(() => {
   api.config = async () => ({ publicUserList: true, hasAccounts: true });
   api.users = async () => [{ id: 'u1', username: 'max' }];
   api.splash = async () => [];
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('keyOf and hostOf', () => {

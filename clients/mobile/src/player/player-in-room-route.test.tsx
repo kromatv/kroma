@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { heldRoom } from '@kromatv/core/test';
 import type { Room } from '@kromatv/client/together';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { type ReactNode, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 interface Lookup {
   data: unknown;
@@ -42,10 +41,6 @@ vi.mock('expo-router', () => ({
   Redirect: ({ href }: { href: unknown }) => <span>{JSON.stringify(href)}</span>,
 }));
 vi.mock('expo-keep-awake', () => ({ useKeepAwake: () => undefined }));
-vi.mock('react-native-safe-area-context', () => ({
-  SafeAreaProvider: ({ children }: { children: ReactNode }) => children,
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/offline/offline', () => ({ useServerReachable: () => true }));
 vi.mock('#mobile/lib/downloads', () => ({
@@ -94,10 +89,7 @@ beforeEach(() => {
   state.params = { id: 'm1', room: 'room-1' };
   state.room = unread();
   state.item = unread();
-  state.watched.mockClear();
 });
-
-afterEach(cleanup);
 
 describe('the player of a room', () => {
   it('opens in the room, where the room is now', () => {

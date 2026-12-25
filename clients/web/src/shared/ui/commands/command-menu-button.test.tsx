@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CommandMenuProvider } from '#web/shared/lib/commands/command-menu';
 import { CommandMenuButton } from './command-menu-button.component';
 
@@ -20,12 +19,6 @@ function show(children: ReactNode) {
     </I18nProvider>,
   );
 }
-
-beforeEach(() => {
-  inputHost.clearPressGuard();
-});
-
-afterEach(cleanup);
 
 describe('CommandMenuButton', () => {
   it('opens the menu', async () => {

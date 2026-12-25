@@ -1,23 +1,14 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { kitIo, namesHash, walkKit } from './kit-doors.ts';
 
 const REPO = resolve(fileURLToPath(new URL('../../../..', import.meta.url)));
 
-const made: string[] = [];
-
-afterEach(() => {
-  for (const dir of made.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 function tree(files: string[]): string {
   const root = mkdtempSync(join(tmpdir(), 'kroma-names-'));
-  made.push(root);
   for (const file of files) {
     mkdirSync(join(root, file, '..'), { recursive: true });
     writeFileSync(join(root, file), '');

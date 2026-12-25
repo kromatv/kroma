@@ -1,11 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { askRelayByFetch } from './ask-relay-by-fetch';
 
 const { signal } = new AbortController();
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 function answered(status: number, page: string | null = 'error code') {
   const fetched = vi.fn(() => Promise.resolve(new Response(page, { status })));

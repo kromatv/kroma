@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import { MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
@@ -238,7 +236,6 @@ export const transferred = () => transfer.runTransfer.mock.calls.map(([, { item 
 
 export function resetDownloads() {
   vi.useFakeTimers();
-  vi.clearAllMocks();
   pending.clear();
   trail.length = 0;
   session.client = fakeClient({});

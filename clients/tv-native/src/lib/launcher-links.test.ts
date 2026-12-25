@@ -9,7 +9,6 @@ import { linking, resetLinking } from './linking.fixture';
 
 beforeEach(() => {
   resetLinking();
-  vi.clearAllMocks();
 });
 
 describe('reading a launcher URL', () => {

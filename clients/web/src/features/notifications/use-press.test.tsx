@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { NotificationId } from '@kromatv/client/notifications';
 import { I18nProvider } from '@kromatv/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { usePress, usePressFlow } from './use-press.hook';
@@ -18,10 +16,6 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/ui/kit')>()),
   toast: seen.toast,
 }));
-
-afterEach(() => {
-  vi.clearAllMocks();
-});
 
 const N1 = NotificationId.parse('n1');
 

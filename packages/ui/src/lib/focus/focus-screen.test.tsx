@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { wearsRing } from '#ui/testing';
@@ -11,7 +9,6 @@ import { FocusScreen } from './focus-screen.component';
 const { clearPressGuard, render } = createInputTestHost();
 
 afterEach(() => {
-  cleanup();
   clearPressGuard();
 });
 

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { heldRoom } from '@kromatv/core/test';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import type { RoomSession } from '@kromatv/core';
@@ -42,7 +41,6 @@ function inRoom() {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  router.replace.mockClear();
 });
 
 afterEach(() => {

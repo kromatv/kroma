@@ -1,17 +1,15 @@
 import type { ReactElement } from 'react';
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { cellWidth } from '#ui/components/atoms/grid';
 import { Text } from '#ui/components/atoms/text';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 
 import { declared, onScreen } from '#ui/testing';
 import { MediaCard, tintGradient } from './media-card';
 import { PosterCard } from './poster-card';
 
-const { render: renderRaw } = inputHost();
+const { render: renderRaw } = createInputTestHost();
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
 

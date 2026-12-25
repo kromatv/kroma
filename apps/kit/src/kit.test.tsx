@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
 import { matches, type Story, slug } from '@kromatv/workbench';
-import { cleanup, fireEvent, render as renderRaw, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render as renderRaw, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Kit } from './config.component';
@@ -50,7 +48,6 @@ beforeAll(async () => {
 beforeEach(() => at('/story/colors'));
 
 afterEach(() => {
-  cleanup();
   at('/');
   windowIs(0, 0);
 });

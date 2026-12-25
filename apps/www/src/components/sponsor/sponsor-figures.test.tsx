@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { StatsState } from '#site/components/stats/use-stats.hook';
 import type { Stats } from '#site/lib/stats';
 import { SponsorFigures } from './sponsor-figures.component.tsx';
@@ -21,8 +20,6 @@ const STATS: Stats = {
 const ready = (stats: Stats): StatsState => ({ kind: 'ready', stats, fetchedAt: 1_760_000_000 });
 
 const values = () => [...document.querySelectorAll('dd')].map((dd) => dd.textContent);
-
-afterEach(cleanup);
 
 describe('SponsorFigures', () => {
   it('names every figure but shows no number while the numbers load', () => {

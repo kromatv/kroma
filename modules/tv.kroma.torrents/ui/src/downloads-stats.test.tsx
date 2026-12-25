@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { IDLE } from './download.fixture';
 import { DownloadStats } from './downloads-stats.component';
 import { measure, mount } from './module-stage.fixture';
@@ -24,8 +22,6 @@ function heightsOf(tile: (typeof TILES)[number]): number[] {
   const points = trace?.getAttribute('d')?.match(/[ML][^MLC]+/g) ?? [];
   return points.map((point) => Number(point.split(' ')[1]));
 }
-
-afterEach(cleanup);
 
 describe('the headline numbers of the queue', () => {
   it('says how fast it goes, how many run and how many peers answer', () => {

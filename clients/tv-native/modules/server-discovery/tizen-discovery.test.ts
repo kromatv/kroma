@@ -1,8 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 const sources = path.join(import.meta.dirname, 'tizen');
 const build = mkdtempSync(path.join(tmpdir(), 'kroma-discovery-'));
@@ -20,8 +20,6 @@ execFileSync('/usr/bin/c++', [
 ]);
 
 const cases = execFileSync(binary, { encoding: 'utf8' }).trim().split('\n');
-
-afterAll(() => rmSync(build, { recursive: true, force: true }));
 
 describe('the Tizen server discovery', () => {
   it.each(cases)('%s', (name) => {

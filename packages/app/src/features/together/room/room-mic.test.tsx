@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { type HeardCall, RoomCallContext } from '@kromatv/core/react';
 import { FakeCall } from '@kromatv/core/test';
 import { act, fireEvent, screen } from '@testing-library/react';

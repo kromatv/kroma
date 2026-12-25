@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { put } from './module-files.fixture';
 import { buildComponent, cargoBuild, COMPONENT_TARGET, targetDir } from './cargo';
 import type { Project } from './project';
@@ -11,9 +11,7 @@ const exec = vi.hoisted(() => vi.fn());
 vi.mock('./exec', () => ({ exec }));
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-cargo-'));
-afterAll(() => rmSync(work, { recursive: true, force: true }));
 afterEach(() => {
-  vi.unstubAllEnvs();
   exec.mockReset();
 });
 

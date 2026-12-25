@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import { act, cleanup, renderHook as renderOwnedHook } from '@testing-library/react';
+import { act, renderHook as renderOwnedHook } from '@testing-library/react';
 import { vi } from 'vitest';
 
 type Listener = (payload: never) => void;
@@ -135,9 +133,4 @@ export function resetEngineFixture() {
     'fetch',
     vi.fn(() => Promise.resolve({ headers: { get: () => '900' } })),
   );
-}
-
-export function cleanupEngineFixture() {
-  cleanup();
-  vi.unstubAllGlobals();
 }

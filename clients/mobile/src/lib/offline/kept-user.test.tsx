@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { UserId } from '@kromatv/client/accounts';
 import { signedInUser } from '@kromatv/client/test';
 import { renderHook, waitFor } from '@testing-library/react';

@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { apiAnswering, does } from '#site/lib/api.fixture';
 import { findMessages, getProjectIndex, type Served } from '#site/lib/loaders.fixture';
 import { openPage, PHONE, press, type } from '#site/lib/page-stage.fixture';
@@ -37,10 +36,6 @@ function pressCtrlK() {
     fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
   });
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('the command menu', () => {
   it('opens and closes on Ctrl+K', async () => {

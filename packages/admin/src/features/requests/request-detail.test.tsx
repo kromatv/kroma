@@ -1,18 +1,14 @@
-// @vitest-environment jsdom
-
 import { signedInUser } from '@kromatv/client/test';
 import { type MediaRequest, RequestId } from '@kromatv/client/requests';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { AdminTarget } from '#admin/shared/platform/admin-platform';
 import { BarDrawsBack } from '#admin/shared/platform/admin-platform.fixture';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { RequestDetailScreen } from '#admin/features/requests/request-detail.component';
 import { mediaRequest, ONE_PENDING } from '#admin/shared/titles/requests.fixture';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -49,7 +45,6 @@ function detail({ requests = [mediaRequest({})], inBar }: Opening = {}) {
 }
 
 function press(name: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 }
 

@@ -10,7 +10,6 @@ afterAll(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   vi.resetModules();
 });
 

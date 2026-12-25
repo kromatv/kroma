@@ -1,17 +1,14 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { Project } from '@kromatv/i18n/model';
 import type { CatalogSet, Layout } from './set.ts';
 import { moduleSet } from './workspace.ts';
 
-const made: string[] = [];
-
 type Files = Record<string, Record<string, string>>;
 
 function tree(files: Files): string {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-i18n-tools-'));
-  made.push(dir);
   for (const [path, content] of Object.entries(files)) {
     const full = join(dir, path);
     mkdirSync(dirname(full), { recursive: true });
@@ -50,10 +47,4 @@ export function write(set: CatalogSet, path: string, content: Record<string, str
 
 export function has(set: CatalogSet, path: string): boolean {
   return existsSync(join(set.dir, path));
-}
-
-export function removeSets(): void {
-  for (const dir of made.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
 }

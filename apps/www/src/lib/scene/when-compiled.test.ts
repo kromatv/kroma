@@ -1,5 +1,5 @@
 import { Camera, Scene, WebGLRenderTarget } from 'three';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MirrorFloor } from './mirror-floor';
 import { rendererByHand } from './renderer.fixture';
 import { whenCompiled } from './when-compiled';
@@ -41,8 +41,6 @@ beforeEach(() => {
     next = undefined;
   });
 });
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('whenCompiled', () => {
   it('waits for every program, without holding the page', () => {

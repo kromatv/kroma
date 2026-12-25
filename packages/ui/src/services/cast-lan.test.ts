@@ -2,7 +2,7 @@
 
 import { beaconTxt, type LanService } from '@kromatv/core';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useLanCast } from '#ui/services/cast-lan.hook';
 
 function stubLan(initial: LanService[] = []) {
@@ -138,10 +138,6 @@ function appVisibility(state: 'visible' | 'hidden') {
 }
 
 describe('a phone with the app behind it', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('stops the browse once the app has stayed away, until it is in front again', () => {
     vi.useFakeTimers();
     const { lan, stop } = stubLan([waiting('h1', 'Salon')]);

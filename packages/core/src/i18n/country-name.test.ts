@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { countryName, countryOptions } from './country-name';
 import { REGION_NAMES } from '../region-names/region-names.gen';
 
@@ -11,10 +11,6 @@ function icuName(code: string, language: string): string | undefined {
 function withoutDisplayNames(): void {
   vi.stubGlobal('Intl', { ...Intl, DisplayNames: undefined });
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('a country name', () => {
   it('is the name the reader speaks', () => {

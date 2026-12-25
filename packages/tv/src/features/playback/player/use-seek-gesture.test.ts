@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { type SeekDeps, useSeekGesture } from './use-seek-gesture.hook';
 
 function gesture(over: Partial<SeekDeps> = {}) {
@@ -13,8 +13,6 @@ function gesture(over: Partial<SeekDeps> = {}) {
   const view = renderHook(() => useSeekGesture(deps));
   return { ...view, seekTo: seekTo as ReturnType<typeof vi.fn> };
 }
-
-afterEach(() => cleanup());
 
 describe('useSeekGesture scrub (pointer drag)', () => {
   it('scrub previews an absolute clamped position and commit issues the seek', () => {

@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { filmCard } from '#mobile/lib/offline/catalogue.fixture';
 
 const app = vi.hoisted(() => ({
@@ -28,11 +26,6 @@ const GENRES = [
   { name: 'Drama', slug: 'drama', count: 12 },
   { name: 'Science Fiction', slug: 'science-fiction', count: 3 },
 ];
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('GenreTiles', () => {
   it('counts the titles of each genre and opens its page', () => {

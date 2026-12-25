@@ -35,9 +35,6 @@ function jsonFetch(body: unknown) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-  vi.restoreAllMocks();
   H.session = null;
   H.exchange.mockReset();
   owned.runtime = undefined;

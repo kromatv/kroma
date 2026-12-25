@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { MediaItem, Section } from '@kromatv/client/media';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { mediaCard, mediaItem, metadata } from '#tv/shared/media.fixtures';
 import {
   catalogClient,
@@ -57,12 +55,6 @@ function open(item = async () => FULL) {
     nav.go('movie', { item: DUNE }),
   );
 }
-
-beforeEach(() => {
-  sessionStorage.clear();
-});
-
-afterEach(cleanup);
 
 describe('a film page under a remote', () => {
   it('starts on the play button', async () => {

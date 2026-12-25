@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterAll, afterEach, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
 import { SeasonAbout } from './season-about.component';
 import { heldSeason } from './title-stage.fixture';
@@ -10,12 +8,6 @@ import { heldSeason } from './title-stage.fixture';
 vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'development');
 });
-
-afterAll(() => {
-  vi.unstubAllEnvs();
-});
-
-afterEach(cleanup);
 
 function about(season: Partial<TitleSeason>) {
   return render(

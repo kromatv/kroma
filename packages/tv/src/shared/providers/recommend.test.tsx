@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import type { CardSection, SectionItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LauncherProvider } from '#tv/shared/launcher/launcher';
 import { RecommendProvider, useRecommend } from '#tv/shared/providers/recommend';
 import { mediaCard, show } from '#tv/shared/media.fixtures';
@@ -64,8 +62,6 @@ async function boot(
   });
   return { ...asked, launcher };
 }
-
-afterEach(cleanup);
 
 describe('RecommendProvider', () => {
   it('asks for the home as cards, naming every layout the television draws', async () => {

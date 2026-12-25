@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import type { ComponentType, ReactNode } from 'react';
 import { DirectionalLight, ShaderMaterial, type Vector4 } from 'three';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { materials, perform, propsByHand } from '#site/components/scene/theatre.fixture';
 import { PlayerPicture } from '#site/lib/screens/player-picture';
 import { LiveMood } from './live-mood.component';
@@ -36,11 +35,6 @@ async function room({ isPlaying }: { isPlaying: boolean }) {
 }
 
 beforeEach(() => propsByHand());
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
 
 describe('LiveMood', () => {
   it('lets the lamps and the bar of the player go while the film plays', async () => {

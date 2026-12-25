@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { act, cleanup } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { Platform, type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -39,7 +37,6 @@ const styleHost = createStyleTestHost();
 const { render, boxStyle, currentBreakpoint, pinDesignWidth, setTheme, styles, sv } = styleHost;
 
 afterEach(() => {
-  cleanup();
   pinDesignWidth();
   setTheme(KROMA);
 });

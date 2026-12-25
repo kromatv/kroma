@@ -1,11 +1,7 @@
-// @vitest-environment jsdom
-
 import { NotificationAction } from '@kromatv/client/notifications';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import { NotificationButtons } from '#admin/features/notifications/notification-buttons.component';
-
-afterEach(cleanup);
 
 const ACTIONS = [
   {

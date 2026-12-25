@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { KitProvider } from '@kromatv/ui/kit';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const changePassword = vi.hoisted(() => vi.fn<(current: string, next: string) => Promise<void>>());
@@ -29,7 +27,6 @@ const save = () =>
   act(async () => fireEvent.click(screen.getByRole('button', { name: 'account.updatePassword' })));
 
 afterEach(() => {
-  cleanup();
   changePassword.mockReset();
 });
 
@@ -52,7 +49,7 @@ describe('PasswordForm', () => {
 
     await save();
 
-    expect(screen.getByText('account.passwordMismatch')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('account.passwordMismatch');
     expect(changePassword).not.toHaveBeenCalled();
   });
 

@@ -1,13 +1,8 @@
 // @vitest-environment jsdom
 
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  cleanupEngineFixture,
-  player,
-  resetEngineFixture,
-  useClipEngine,
-} from '#mobile/player/engine/engine.fixture';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { player, resetEngineFixture, useClipEngine } from '#mobile/player/engine/engine.fixture';
 import { nativeLog } from '#mobile/player/engine/native-log.fixture';
 import { PlaybackOwnerProvider } from '#mobile/player/playback-owner';
 
@@ -25,7 +20,6 @@ async function emit(type: string, payload: unknown = {}) {
 }
 
 beforeEach(resetEngineFixture);
-afterEach(cleanupEngineFixture);
 
 describe('a clip that is not ready yet', () => {
   it('waits without opening anything', () => {

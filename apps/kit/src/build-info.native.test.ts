@@ -1,5 +1,5 @@
 import { resolveBuildInfo } from '@kromatv/core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const expoConfig = vi.hoisted(() => ({ value: null as Record<string, unknown> | null }));
 vi.mock('expo-constants', () => ({
@@ -25,10 +25,6 @@ async function vite(defined?: unknown) {
 const STAMPED = resolveBuildInfo({ commit: 'a1b2c3d', branch: 'main' }, '0.1.36');
 
 const EMPTY = resolveBuildInfo(null, '');
-
-beforeEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('the Metro half', () => {
   it('reads the identity out of the manifest', async () => {

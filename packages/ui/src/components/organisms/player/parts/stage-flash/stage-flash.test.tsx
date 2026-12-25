@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { act, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { type StageFlash, StageFlashView } from './stage-flash.component';
 
@@ -15,10 +13,6 @@ function glyphOf(flash: StageFlash) {
 }
 
 const speakerAt = (level: number) => glyphOf({ kind: 'volume', level });
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('the echo of a seek', () => {
   it('counts in seconds under a minute, and as a timecode past it', () => {

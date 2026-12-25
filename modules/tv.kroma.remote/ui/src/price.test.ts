@@ -1,11 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { priceIn } from './price';
 
 const CURRENCIES = ['usd', 'eur', 'chf'];
 
 const askingFor = (...languages: string[]) => vi.stubGlobal('navigator', { languages });
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('priceIn', () => {
   it('leaves the decimals out of a whole amount', () => {

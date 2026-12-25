@@ -98,7 +98,6 @@ export async function openCatalog(stage: CatalogStage, enter: (nav: TvNav) => vo
     await answered();
     act(() => measure(view.container));
     await answered();
-    host.clearPressGuard();
   }
 }
 
@@ -129,7 +128,6 @@ async function send(type: 'keyDown' | 'keyUp', key: string) {
 
 /** Presses one key of the remote. */
 export async function remote(key: string) {
-  host.clearPressGuard();
   await send('keyDown', key);
 }
 
@@ -145,7 +143,6 @@ export async function walk([key, ...keys]: readonly string[]): Promise<(string |
 
 /** Holds OK on the control the remote is on, long enough for its menu. */
 export async function holdOk() {
-  host.clearPressGuard();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   await send('keyDown', 'Enter');
   act(() => {
@@ -157,7 +154,6 @@ export async function holdOk() {
 
 /** Picks a control by its name, as OK on it does. */
 export async function pick(name: string | RegExp, role = 'button') {
-  host.clearPressGuard();
   fireEvent.click(screen.getByRole(role, { name }));
   await answered();
 }

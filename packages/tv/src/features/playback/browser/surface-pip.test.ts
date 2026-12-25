@@ -67,7 +67,6 @@ function video({ paused = true } = {}) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   Reflect.deleteProperty(document, 'pictureInPictureEnabled');
   Reflect.deleteProperty(document, 'exitPictureInPicture');
 });

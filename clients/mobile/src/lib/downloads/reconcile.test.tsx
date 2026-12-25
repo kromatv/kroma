@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { fakeClient } from '@kromatv/client/test';
 import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   downloader,
   entryFor,
@@ -23,9 +21,6 @@ import {
 } from './downloads.fixture';
 
 beforeEach(resetDownloads);
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 const adoptable = (id: string) => ({
   item: media(id),

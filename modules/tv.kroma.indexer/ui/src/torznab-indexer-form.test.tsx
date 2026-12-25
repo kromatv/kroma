@@ -1,20 +1,14 @@
-// @vitest-environment jsdom
 import { type Answers, moduleHost } from '@kromatv/module-sdk/testing';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { IndexerView } from './api.gen';
 import { TORZNAB_INDEXER } from './indexer.fixture';
 import { TorznabIndexerForm } from './torznab-indexer-form.component';
 
 const inputHost = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-});
 
 function form(answers: Answers = {}, indexer: IndexerView = TORZNAB_INDEXER) {
   const ended: boolean[] = [];
@@ -27,12 +21,10 @@ function form(answers: Answers = {}, indexer: IndexerView = TORZNAB_INDEXER) {
     </KitProvider>,
     { wrapper: host.wrapper },
   );
-  inputHost.clearPressGuard();
   return { host, ended };
 }
 
 function click(label: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByLabelText(label));
 }
 

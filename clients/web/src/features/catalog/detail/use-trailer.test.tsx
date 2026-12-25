@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { Trailer, TrailerList } from '@kromatv/client/trailers';
 import { I18nProvider } from '@kromatv/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

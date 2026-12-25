@@ -1,14 +1,10 @@
-// @vitest-environment jsdom
-
 import { signedInUser } from '@kromatv/client/test';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { LogsScreen } from '#admin/features/logs/logs.component';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -64,7 +60,6 @@ function logs({ answers = {}, source, onSourceChange }: Stage = {}) {
 }
 
 function press(element: Element) {
-  inputHost.clearPressGuard();
   fireEvent.click(element);
 }
 
@@ -76,10 +71,6 @@ function choose(field: RegExp, name: string) {
 describe('the server log', () => {
   beforeEach(() => {
     windowWidth(1200);
-  });
-
-  afterEach(() => {
-    windowWidth(0);
   });
 
   it('shows each line with its time, level, source and message, a day at a time', async () => {
@@ -163,10 +154,6 @@ describe('the server log', () => {
 });
 
 describe('the server log on a phone', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('heads each line with its time, level, source and code path, the message under them', async () => {
     windowWidth(390);
     logs();

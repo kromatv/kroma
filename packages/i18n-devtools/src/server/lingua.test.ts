@@ -17,10 +17,8 @@ function serving(writable: boolean) {
 }
 
 afterEach(() => {
-  vi.useRealTimers();
   setEngine(null);
   openChannel(null);
-  vi.restoreAllMocks();
 });
 
 describe('the Lingua page of a message', () => {

@@ -108,7 +108,6 @@ beforeEach(() => {
   readDuid.mockReset();
   readProfile.mockReset();
   rm.mockReset();
-  reach.mockClear();
   locate.mockReturnValue(SDB);
   requireTool.mockImplementation((tool) => ((tool as Tool).id === 'sdb' ? SDB : TIZEN));
   runOk.mockImplementation(async (command) => (command.includes('devices') ? devices : ''));

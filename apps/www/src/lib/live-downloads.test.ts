@@ -1,7 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fetchLatestDownloads } from './live-downloads';
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('live downloads', () => {
   it('classifies a newly uploaded Apple silicon DMG', async () => {

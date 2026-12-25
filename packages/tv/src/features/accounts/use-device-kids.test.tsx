@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { type KidsProfile, type StoredSession, UserId } from '@kromatv/client/accounts';
-import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { useDeviceKids } from './use-device-kids.hook';
 
@@ -51,8 +49,6 @@ function account(name: string): StoredSession {
 const kid = (name: string): KidsProfile => ({ id: UserId.parse(name), username: name });
 
 afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
   mocks.servers = [];
 });
 

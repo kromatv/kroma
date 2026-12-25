@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -60,7 +58,6 @@ const { default: AppLayout } = await import('../app/(app)/_layout');
 beforeEach(() => {
   phone.session = { status: 'signedIn', serverUrl: 'https://kroma.test' };
   phone.screens.length = 0;
-  phone.lockUpright.mockClear();
 });
 
 describe('the app behind its sign-in', () => {

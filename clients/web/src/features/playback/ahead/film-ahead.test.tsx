@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { clearSession, saveSession } from '@kromatv/client/accounts';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import { isFarAway } from '@kromatv/core';
@@ -47,10 +45,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   clearSession();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 interface Server {

@@ -24,7 +24,6 @@ function undecided(canAskAgain = true) {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   platform.OS = 'android';
   loadPush.mockReturnValue(notifications);
   notifications.getPermissionsAsync.mockResolvedValue(undecided());

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { cleanup, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ArtScrim, type ArtScrimVariant, CARD_SCRIM, POSTER_SCRIM } from './art-scrim.component';

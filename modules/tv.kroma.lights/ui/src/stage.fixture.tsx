@@ -10,7 +10,6 @@ const inputHost = createInputTestHost();
 
 /** Presses `element`, past the guard against a second press in one frame. */
 export function click(element: HTMLElement): void {
-  inputHost.clearPressGuard();
   fireEvent.click(element);
 }
 

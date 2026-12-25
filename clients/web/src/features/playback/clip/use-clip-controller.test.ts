@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { type FakeVideo, fakeVideo } from '@kromatv/core/test';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const H = vi.hoisted((): { frame: { current: HTMLDivElement | null } } => ({
@@ -41,7 +41,6 @@ beforeEach(() => {
   H.frame.current = null;
 });
 afterEach(() => {
-  cleanup();
   setDocument('fullscreenElement', null);
   setDocument('pictureInPictureEnabled', false);
   setDocument('pictureInPictureElement', null);

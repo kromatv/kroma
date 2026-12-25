@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -21,8 +20,6 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
 }));
 
 afterEach(() => {
-  vi.unstubAllGlobals();
-  confirmMock.mockClear();
   confirmMock.mockResolvedValue(true);
 });
 

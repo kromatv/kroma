@@ -40,9 +40,6 @@ beforeEach(() => {
 afterEach(() => {
   stop();
   wantStatus(null);
-  document.body.innerHTML = '';
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
 });
 
 describe('pointing at a message', () => {

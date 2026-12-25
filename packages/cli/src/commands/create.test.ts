@@ -4,24 +4,20 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
-  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { put } from '../module-files.fixture';
 import { type CreateOptions, createCommand } from './create';
 
-let dir = '';
-
 function plain(): string {
-  dir = mkdtempSync(join(tmpdir(), 'kroma-create-'));
-  return dir;
+  return mkdtempSync(join(tmpdir(), 'kroma-create-'));
 }
 
 function repo(): string {
-  dir = mkdtempSync(join(tmpdir(), 'kroma-create-repo-'));
+  const dir = mkdtempSync(join(tmpdir(), 'kroma-create-repo-'));
   mkdirSync(join(dir, 'server'), { recursive: true });
   mkdirSync(join(dir, 'modules'), { recursive: true });
   writeFileSync(
@@ -58,14 +54,6 @@ function printed(): string {
 
 beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  if (dir) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-  dir = '';
 });
 
 describe('createCommand outside a checkout', () => {

@@ -46,7 +46,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.useRealTimers();
   onlineManager.setOnline(true);
 });
 

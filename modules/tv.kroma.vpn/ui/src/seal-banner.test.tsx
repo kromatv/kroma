@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
 import { echoT } from '@kromatv/module-sdk/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { SealBanner } from './seal-banner.component';
 import { open } from './stage.fixture';
 import { bandwidthView, kilobytes } from './vpn.fixture';
-
-afterEach(cleanup);
 
 describe('the seal banner', () => {
   it.each([

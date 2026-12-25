@@ -42,8 +42,6 @@ async function load() {
 
 describe('orientation', () => {
   beforeEach(() => {
-    lockAsync.mockClear();
-    unlockAsync.mockClear();
     device.os = 'ios';
     device.type = TYPE.PHONE;
     device.window = PHONE;

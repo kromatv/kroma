@@ -1,14 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fetchBody } from './fetch-body.ts';
 
 const URL = 'https://modules.kroma.test/modules.json';
 const options = { timeoutMs: 1000, maxBytes: 64, backoffMs: 0 };
 
 const reset = () => new TypeError('fetch failed', { cause: new Error('ECONNRESET') });
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('fetchBody', () => {
   it('retries a connection failure and returns the body that follows', async () => {

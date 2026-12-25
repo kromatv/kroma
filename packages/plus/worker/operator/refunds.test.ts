@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { INVOICED, selling, subscription } from '../billing/test-support';
 import { type Operated, operated, textOf } from './test-support';
 
@@ -7,8 +7,6 @@ let desk: Operated;
 beforeEach(async () => {
   desk = await operated();
 });
-
-afterEach(() => vi.useRealTimers());
 
 async function bought() {
   const { id, server } = await desk.licensed();

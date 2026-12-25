@@ -1,6 +1,6 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { docsCommand, installCommand, scanCommand } from './commands';
 import type { DeployOptions } from '../install/deploy';
 import type { Television } from '../shared/television';
@@ -60,14 +60,6 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation((line: string) => void failed.push(line));
   scan.mockReset();
   deployTo.mockReset();
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
-afterAll(() => {
-  rmSync(checkout, { recursive: true, force: true });
 });
 
 const options = { launch: true, json: false } as const;

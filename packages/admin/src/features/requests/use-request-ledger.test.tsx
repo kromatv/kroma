@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { RequestId } from '@kromatv/client/requests';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';

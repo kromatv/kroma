@@ -1,15 +1,9 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { watchByHand } from '#site/lib/watcher.fixture';
 import { PlusDoor } from './plus-door.component';
 
 const isShown = (text: RegExp) => !screen.getByText(text).classList.contains('invisible');
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 describe('PlusDoor', () => {
   it('shows a server nobody reaches, then the same one with the relay', () => {

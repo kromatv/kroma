@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
 import type { CalendarEntry } from '@kromatv/client/requests';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { airing } from '#admin/shared/titles/requests.fixture';
 import { UpcomingList } from '#admin/features/requests/upcoming-list.component';
-
-afterEach(cleanup);
 
 function upcoming(calendar: CalendarEntry[]) {
   const client = answeringClient({ 'GET /requests/calendar': calendar });

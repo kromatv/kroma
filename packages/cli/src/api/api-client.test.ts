@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { manifestOf, put } from '../module-files.fixture';
 import type { Project } from '../project';
 import { API_CLIENT, writeApiClient } from './api-client';
@@ -36,10 +36,6 @@ function client(): string {
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-api-client-'));
-});
-
-afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe('writeApiClient', () => {

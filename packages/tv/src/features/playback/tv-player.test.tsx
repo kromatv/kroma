@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { ServerEvent } from '@kromatv/client/events';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
@@ -7,7 +5,7 @@ import { type Room, RoomMember } from '@kromatv/client/together';
 import { fakeMedia, heldRoom, roomServer } from '@kromatv/core/test';
 import { Toaster } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '#tv/shared/playback/engine.fixture';
@@ -135,9 +133,6 @@ async function watching(room: Room, set?: Television) {
 }
 
 afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-  sessionStorage.clear();
   profile.kids = false;
 });
 

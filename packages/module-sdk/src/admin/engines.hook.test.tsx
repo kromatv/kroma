@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { createKromaClient } from '@kromatv/client';
 import { type EngineContribution, ModuleId, type ModuleInfo } from '@kromatv/client/modules';
 import { createInputTestHost } from '@kromatv/ui/testing';

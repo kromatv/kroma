@@ -1,5 +1,5 @@
 import type { RateLimit } from '@kromatv/relay-grant';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetTokenCache as resetApns } from './apns';
 import { resetTokenCache as resetFcm } from './fcm';
 import { seal } from './grant';
@@ -36,11 +36,6 @@ beforeEach(async () => {
     MINT_LIMIT: allow(),
     PUSH_LIMIT: allow(),
   };
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 const post = (path: string, body: unknown) => {

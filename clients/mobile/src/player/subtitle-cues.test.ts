@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const device = vi.hoisted(() => ({ readAsStringAsync: vi.fn() }));
 vi.mock('expo-file-system/legacy', () => device);
@@ -12,10 +12,6 @@ const answer = vi.fn<typeof fetch>();
 
 beforeEach(() => {
   vi.stubGlobal('fetch', answer);
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.clearAllMocks();
 });
 
 describe('reading the cues of a subtitle', () => {

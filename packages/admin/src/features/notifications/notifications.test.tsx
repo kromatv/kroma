@@ -1,19 +1,15 @@
-// @vitest-environment jsdom
-
 import type { Permission } from '@kromatv/client/accounts';
 import { signedInUser } from '@kromatv/client/test';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import {
   answeringClient,
   ConsoleStage,
   measureEveryBox,
 } from '#admin/shared/platform/console.fixture';
 import { NotificationsScreen } from '#admin/features/notifications/notifications.component';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -68,7 +64,6 @@ function console({ answers = {}, permissions = ['settings.manage'], picked }: St
 }
 
 function tap(element: Element | undefined) {
-  inputHost.clearPressGuard();
   if (element) {
     fireEvent.click(element);
   }

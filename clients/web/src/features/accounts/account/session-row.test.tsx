@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { SessionInfo } from '@kromatv/client/accounts';
 import { SessionId } from '@kromatv/client/accounts';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { showPage } from '#web/features/accounts/accounts-stage.fixture';
 import { press } from '#web/shared/lib/providers/page-stage.fixture';
 import { SessionRow } from './session-row.component';
@@ -25,11 +23,6 @@ function show(over: Partial<SessionInfo> = {}) {
 }
 
 const openDetails = () => press(/^Details for/);
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('a signed-in device', () => {
   it('keeps its details closed until its row is pressed, and closes them again', async () => {

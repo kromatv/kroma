@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { act, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 import { wearsRing } from '#ui/testing';
 
 import { FocusRegion, FocusScope } from '../focus/focus-scope.component';

@@ -1,6 +1,6 @@
 import type { ReplayReport } from '@kromatv/core';
 import { replayBackoffMs } from '@kromatv/core';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { replayer } from './replayer';
 
 const ACCOUNT = { serverUrl: 'https://kroma.test', userId: 'usr-1' };
@@ -14,10 +14,6 @@ function queueKeeping(count: number) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('sending what the queue holds', () => {

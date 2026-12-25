@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import { ItemId, type ProgressEntry, ShowId } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
@@ -42,7 +40,6 @@ async function read(progress: () => Promise<ProgressEntry[]>) {
 
 beforeEach(() => {
   marks.watched.clear();
-  vi.clearAllMocks();
 });
 
 describe('how far the viewer is in the episodes of a series', () => {

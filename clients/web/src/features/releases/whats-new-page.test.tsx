@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { ReleasesView } from '@kromatv/client/releases';
 import { declared, windowWidth } from '@kromatv/ui/testing';
 import { QueryClient } from '@tanstack/react-query';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { press, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { release } from './release.fixture';
@@ -36,10 +34,6 @@ async function showNotes(view: ReleasesView = VIEW) {
 const versions = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
 
 beforeEach(() => windowWidth(1440));
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 it('opens on the notes of the latest version', async () => {
   await showNotes();

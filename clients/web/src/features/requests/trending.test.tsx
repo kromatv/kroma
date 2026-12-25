@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import type { DiscoverType } from '@kromatv/client/discovery';
 import { Sidebar } from '@kromatv/ui/kit';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { discoverFilm } from './requests.fixture';
 import { serve, showPage } from './requests-stage.fixture';
 import { TrendingBrowse } from './trending.component';
@@ -25,11 +24,6 @@ const headings = () => screen.queryAllByRole('heading').map((node) => node.textC
 
 const hrefs = () =>
   screen.getAllByRole('link', { name: 'See all' }).map((link) => link.getAttribute('href'));
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 describe('what is trending', () => {
   it('draws a rail of films and one of shows, each with a way to all of them', async () => {

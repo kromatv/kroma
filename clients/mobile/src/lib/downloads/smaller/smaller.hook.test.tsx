@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { ItemId, type MediaItem, type PreparedDownload } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { Alert, AppState } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '../media-item.fixture';
 import type { DownloadEntry } from '../store';
 
@@ -68,14 +66,8 @@ function phone(server: Server, account = ANN) {
 const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 
 beforeEach(() => {
-  localStorage.clear();
   vi.useFakeTimers();
   vi.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 describe('a title asked for in its smaller size', () => {

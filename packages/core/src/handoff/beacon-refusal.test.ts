@@ -1,14 +1,9 @@
 import type { PairingStatus } from '@kromatv/client/accounts';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BEACON, refusing, run, stubClient, tick, USER } from './beacon.fixture';
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 describe('a poll that did not answer', () => {

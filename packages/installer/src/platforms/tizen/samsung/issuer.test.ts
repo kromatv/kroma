@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { issueAuthor, issueDistributor } from './issuer';
 import { LISTED_CERTIFICATE } from './listed.fixture';
 
@@ -29,8 +29,6 @@ beforeEach(() => {
     return answers.shift() ?? new Response(LISTED_CERTIFICATE);
   });
 });
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('issueAuthor', () => {
   it('sends the request to the author service, for a television', async () => {

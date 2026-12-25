@@ -10,12 +10,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ExportedConfig, XcodeProject } from 'expo/config-plugins';
 import { IOSConfig } from 'expo/config-plugins';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { TemplateBundle } from '../src/template/schema.ts';
 import type { WidgetsPluginOptions } from './compile.ts';
 import { withIosWidgets } from './ios.ts';
-import { app, removeApps, widget } from './widget-app.fixture.ts';
+import { app, widget } from './widget-app.fixture.ts';
 
 type Entitlements = Parameters<ReturnType<typeof iosMods>['entitlements']>[0]['modResults'];
 
@@ -127,8 +127,6 @@ function extensionSettings(project: XcodeProject): Record<string, unknown>[] {
     return settings?.PRODUCT_NAME === `"${TARGET}"` ? [settings] : [];
   });
 }
-
-afterEach(removeApps);
 
 describe('the iOS widgets Expo plugin', () => {
   it('writes the compiled templates into the extension', async () => {

@@ -1,14 +1,12 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { onScreen } from '#ui/testing';
 import { tags } from '#ui/components/organisms/suggestions/suggestions.fixture';
 import { TagField, type TagFieldRootProps } from './tag-field.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 function Genres(props: Readonly<Omit<TagFieldRootProps, 'label'>>) {
   return (
@@ -21,7 +19,6 @@ function Genres(props: Readonly<Omit<TagFieldRootProps, 'label'>>) {
 }
 
 function press(element: HTMLElement) {
-  clearPressGuard();
   fireEvent.click(element);
 }
 

@@ -1,11 +1,8 @@
-// @vitest-environment jsdom
 import { Sidebar } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { PosterRail } from './poster-rail.component';
-
-afterEach(cleanup);
 
 function railTile(): string {
   render(
@@ -21,10 +18,6 @@ function railTile(): string {
 }
 
 describe('PosterRail', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('draws a poster a third of a phone wide, as the mobile app does', () => {
     windowWidth(390);
 

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { DeleteAccountDialogProps } from './delete-account-dialog.component';
 
 vi.mock('./delete-account-dialog.component', () => ({
@@ -33,11 +31,6 @@ async function ask() {
   );
   await press('Delete my account');
 }
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('DeleteAccount', () => {
   it('keeps the account when the person changes their mind', async () => {

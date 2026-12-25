@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { brandedId } from '@kromatv/module-sdk';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { aDownload, IDLE } from './download.fixture';
 import { EpisodeProgress } from './episode-progress.component';
 import { open } from './module-stage.fixture';
@@ -24,8 +22,6 @@ const progress = (...downloads: Partial<DownloadView>[]) =>
   });
 
 const shown = () => document.body.textContent;
-
-afterEach(cleanup);
 
 describe('how far along the download of an episode is', () => {
   it('reads the download that holds the episode', async () => {

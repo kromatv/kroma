@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { declared, onScreen } from '@kromatv/ui/testing';
 import { cleanup, render, screen } from '@testing-library/react';
 import { Platform, Text } from 'react-native';
@@ -27,7 +25,6 @@ function tabs() {
 }
 
 afterEach(() => {
-  cleanup();
   Reflect.set(Platform, 'OS', 'web');
 });
 

@@ -58,7 +58,6 @@ describe('the ground on a device', () => {
     vi.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
     applyMode('system');
     expect(activeTheme()).toBe(KROMA_LIGHT);
-    vi.restoreAllMocks();
   });
 
   it('reads a stored value it does not know as system', async () => {

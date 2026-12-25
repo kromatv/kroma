@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { Licence } from './api.gen';
 import { LICENCE, mount, VIEW } from './plus.fixture';
 import { PlusLicence } from './plus-licence.component';
@@ -29,8 +28,6 @@ const show = (
     />,
     answers,
   );
-
-afterEach(cleanup);
 
 describe('PlusLicence', () => {
   it('says what the licence is, until when, and how much of it is used', async () => {

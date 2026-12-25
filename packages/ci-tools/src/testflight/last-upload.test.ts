@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { lastUpload, uploadedIn } from './last-upload';
 
 vi.mock('node:timers/promises', () => ({ setTimeout: vi.fn(async () => {}) }));
@@ -14,10 +14,6 @@ const job = (name: string, upload: string | null) => ({
     { name: 'Validate for the App Store', conclusion: 'success' },
     { name: 'Upload to TestFlight', conclusion: upload },
   ],
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('uploadedIn', () => {

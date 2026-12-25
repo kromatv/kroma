@@ -49,7 +49,6 @@ function folder(create: (name: string) => File = (name) => new File('/picked', n
 }
 
 afterEach(() => {
-  vi.clearAllMocks();
   system.written.length = 0;
 });
 

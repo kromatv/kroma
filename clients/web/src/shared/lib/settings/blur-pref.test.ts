@@ -2,7 +2,7 @@
 
 import { useFrostCoat } from '@kromatv/ui/kit';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BlurPreferenceProvider, getBlurPref, useBlurPreference } from './blur-pref';
 
 function storage(initial: Record<string, string> = {}) {
@@ -19,9 +19,6 @@ function storage(initial: Record<string, string> = {}) {
 function usePreferenceAndCoat() {
   return { pref: useBlurPreference(), coat: useFrostCoat(null) };
 }
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 describe('root-owned blur preferences', () => {
   it('reads the saved choice, with blur enabled by default', () => {
     storage();

@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { AvatarServer, layAvatarsOut } from '@kromatv/app/test';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 interface Person {
@@ -57,7 +55,6 @@ async function pickOwnPhoto() {
 }
 
 afterEach(() => {
-  cleanup();
   pickImage.mockReset();
   uploadAvatar.mockReset();
   update.mockReset();

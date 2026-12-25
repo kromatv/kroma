@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { addRecentSearch, getRecentSearches } from './search-history';
 
 function fakeStorage(initial: Record<string, string> = {}) {
@@ -11,10 +11,6 @@ function fakeStorage(initial: Record<string, string> = {}) {
 }
 
 const KEY = 'kroma:recent-searches';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('getRecentSearches', () => {
   it('returns an empty list when nothing is stored', () => {

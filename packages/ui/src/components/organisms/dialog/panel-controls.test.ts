@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { canFocus, claimsFocus, firstControl } from './panel-controls';
 
 function panelOf(html: string): HTMLElement {
@@ -8,10 +8,6 @@ function panelOf(html: string): HTMLElement {
   document.body.append(panel);
   return panel;
 }
-
-afterEach(() => {
-  document.body.replaceChildren();
-});
 
 describe('firstControl', () => {
   it('passes over what is off and what Tab does not stop at', () => {

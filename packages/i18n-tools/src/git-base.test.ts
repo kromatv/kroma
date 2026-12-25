@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { baseReader, type Git, gitBase } from './git-base.ts';
 
 const MANIFEST = '{ "version": "0.3.4" }\n';
@@ -40,10 +40,6 @@ describe('the git command', () => {
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'kroma-i18n-git-'));
-  });
-
-  afterEach(() => {
-    rmSync(dir, { recursive: true, force: true });
   });
 
   it('gives nothing for a file that is in no repository', () => {

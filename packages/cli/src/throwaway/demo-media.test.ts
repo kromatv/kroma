@@ -1,23 +1,14 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { put } from '../module-files.fixture';
 import { demoMediaCache, demoMediaVolume, shareDemoMedia } from './demo-media';
 
-const made: string[] = [];
-
 const scratch = () => {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-demo-media-'));
-  made.push(dir);
   return { data: join(dir, 'data'), cache: join(dir, 'cache', 'demo-media'), dir };
 };
-
-afterEach(() => {
-  for (const dir of made.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
 
 describe('demoMediaCache', () => {
   it('lives under XDG_CACHE_HOME when it is set', () => {

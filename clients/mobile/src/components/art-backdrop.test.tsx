@@ -1,16 +1,10 @@
-// @vitest-environment jsdom
-
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import type { SharedValue } from 'react-native-reanimated';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, right: 0, bottom: 0, left: 0 }),
 }));
-vi.mock('react-native-reanimated', async () => {
-  const { View } = await import('react-native');
-  return { default: { View }, useAnimatedStyle: (style: () => object) => style() };
-});
 
 const { ArtBackdrop } = await import('./art-backdrop.component');
 
@@ -29,8 +23,6 @@ function transformOf(container: HTMLElement): string {
   const frame = container.firstElementChild;
   return frame instanceof HTMLElement ? frame.style.transform : '';
 }
-
-afterEach(cleanup);
 
 describe('the artwork behind a title', () => {
   it('stands still without a scroll to follow', () => {

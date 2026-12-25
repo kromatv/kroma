@@ -1,15 +1,12 @@
-// @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Reel, type ReelProps } from './reel.component';
 
 function files(props: Omit<ReelProps, 'ref'> = {}) {
   const { container } = render(<Reel ref={createRef()} {...props} />);
   return [...container.querySelectorAll('source')].map((file) => file.getAttribute('src'));
 }
-
-afterEach(cleanup);
 
 describe('Reel', () => {
   it('is small unless the scene shows it large', () => {

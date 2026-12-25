@@ -1,18 +1,14 @@
-// @vitest-environment jsdom
-
 import { User } from '@kromatv/client/accounts';
 import { type FlowResult, ProviderId } from '@kromatv/client/sso';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import type { TestOutcome } from '#admin/features/sign-in/sign-in-draft.hook';
 import type { SignInPreviewProps } from '#admin/features/sign-in/sign-in-preview.component';
 import { PRESETS } from '#admin/shared/sign-in/sign-in-presets.fixture';
 import { SignInScreen } from '#admin/features/sign-in/sign-in.component';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -111,7 +107,6 @@ function recorder() {
 }
 
 function press(name: string | RegExp) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getAllByRole('button', { name }).at(-1) ?? document.body);
 }
 
@@ -138,7 +133,6 @@ describe('the sign-in page', () => {
     signIn({ answers: { 'PUT /admin/sign-in': save.answer } });
     await screen.findByText('Home');
 
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByRole('switch', { name: 'Passkeys' }));
     press('Save');
 
@@ -157,7 +151,6 @@ describe('the sign-in page', () => {
   it('puts back what the server holds when the changes are cancelled', async () => {
     signIn();
     await screen.findByText('Home');
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByRole('switch', { name: 'Passkeys' }));
 
     press('Cancel');
@@ -171,7 +164,6 @@ describe('the sign-in page', () => {
   it('says so when the server refuses the changes, and keeps them', async () => {
     signIn({ answers: { 'PUT /admin/sign-in': Response.json({}, { status: 500 }) } });
     await screen.findByText('Home');
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByRole('switch', { name: 'Passkeys' }));
 
     press('Save');
@@ -353,9 +345,7 @@ describe('what a provider gives the people it creates', () => {
     await screen.findByText('Home');
     press('Home');
 
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByRole('checkbox', { name: /Library/ }));
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByRole('checkbox', { name: /Playback/ }));
 
     expect(await saved(save)).toEqual([
@@ -370,7 +360,6 @@ describe('what a provider gives the people it creates', () => {
     await screen.findByText('Home');
     press('Home');
 
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByRole('switch', { name: 'All libraries' }));
 
     expect(await saved(save)).toEqual([

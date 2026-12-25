@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import { HandoffHandle } from '@kromatv/client/handoff';
 import type { DiscoveredTv, GrantResult, LanDiscoveryBridge } from '@kromatv/core';
 import { useNearbyTvs } from '@kromatv/core/react';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AppPlatform, AppPlatformContext } from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 import { NearbyTvs } from './nearby-tvs.component';
@@ -55,11 +53,6 @@ beforeEach(() => {
   found.connect.mockResolvedValue('granted');
 });
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
-
 function show(devices: DiscoveredTv[] = []) {
   found.devices = devices;
   input.render(
@@ -67,7 +60,6 @@ function show(devices: DiscoveredTv[] = []) {
       <NearbyTvs />
     </AppPlatformContext>,
   );
-  input.clearPressGuard();
 }
 
 describe('NearbyTvs', () => {

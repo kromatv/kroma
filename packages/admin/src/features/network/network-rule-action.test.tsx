@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import type { NetworkView } from '@kromatv/client/network';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RuleActionBadge, RuleActionField } from '#admin/features/network/network-rule-action';
 
 function Providers({ children }: Readonly<{ children?: ReactNode }>) {
@@ -21,8 +19,6 @@ const inputHost = createInputTestHost();
 const carried = { carries: { tcp: true, udp: false, dns: true }, up: true };
 const DEFAULT: NetworkView = { ...carried, name: 'vpn', label: 'Proton VPN · CH#3' };
 const NL12: NetworkView = { ...carried, name: 'vpn-40fd4c79cd7a7537', label: 'Proton VPN · NL#12' };
-
-afterEach(cleanup);
 
 describe('where a rule sends what it matches', () => {
   it('offers direct, the VPN and block while there is one network', () => {

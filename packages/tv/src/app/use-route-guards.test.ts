@@ -60,7 +60,6 @@ function asked(request: Mocks['onSearch']): () => void {
 }
 
 afterEach(() => {
-  vi.clearAllMocks();
   Object.assign(mocks, {
     route: 'home',
     ready: true,

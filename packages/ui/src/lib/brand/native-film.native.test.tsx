@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { Dimensions } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EXIT_MS, SAFETY_SLACK_MS } from '#ui/lib/brand/intro-timing';
 
 type Listener = (payload: unknown) => void;
@@ -65,16 +64,8 @@ function failed() {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  useVideoPlayer.mockClear();
-  player.replaceAsync.mockClear();
   player.volume = 1;
   listeners.clear();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 describe('NativeFilm', () => {

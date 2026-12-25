@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { I18nProvider } from '@kromatv/ui';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   CLIP_LENGTH_SEC,
   type FakeClip,
@@ -30,8 +30,6 @@ function mount(url: string | null = TRAILER) {
   const engine = () => built.at(-1) as FakeClip;
   return { ...hook, built, engine };
 }
-
-afterEach(cleanup);
 
 describe('the clip controller', () => {
   it('opens nothing while the trailer is still being fetched', () => {

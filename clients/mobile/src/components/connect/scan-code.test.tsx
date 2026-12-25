@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface Permission {
   granted: boolean;
@@ -64,10 +62,7 @@ beforeEach(() => {
   phone.authorize.mockReset().mockResolvedValue();
   phone.granted.mockReset().mockResolvedValue({ granted: true });
   phone.ask.mockReset().mockResolvedValue({ granted: true });
-  phone.buzz.mockClear();
 });
-
-afterEach(cleanup);
 
 describe('the code keyed in', () => {
   it('connects the television at its fourth digit', async () => {

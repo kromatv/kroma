@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pushKey = vi.fn();
 const subscribePush = vi.fn();
@@ -123,10 +123,6 @@ beforeEach(() => {
   unsubscribePush.mockReset().mockResolvedValue(undefined);
 });
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe('why push is unavailable', () => {
   it('is nothing at all on a capable browser', () => {
     browser();
@@ -150,6 +146,12 @@ describe('why push is unavailable', () => {
 
   it('is unsupported on an installed iOS app that still has no PushManager', () => {
     browser({ ua: IPHONE_SAFARI, hasPush: false, standalone: true });
+    expect(pushBlocker()).toBe('unsupported');
+  });
+
+  it('takes an iPhone at its own word that the app is installed', () => {
+    browser({ ua: IPHONE_SAFARI, standalone: true });
+    vi.stubGlobal('window', { isSecureContext: true });
     expect(pushBlocker()).toBe('unsupported');
   });
 

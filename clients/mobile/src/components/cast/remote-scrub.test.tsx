@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 const cast = vi.hoisted(() => ({ at: 0 }));
 
@@ -25,8 +23,6 @@ vi.mock('#mobile/player/scrub-bar.component', () => ({
 }));
 
 const { RemoteScrub } = await import('./remote-scrub.component');
-
-afterEach(cleanup);
 
 describe('RemoteScrub', () => {
   it("draws the television's playhead, the time gone and the time left", () => {

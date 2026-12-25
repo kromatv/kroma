@@ -1,16 +1,10 @@
-// @vitest-environment jsdom
-
 import type { SortMode } from '@kromatv/core';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, right: 0, bottom: 0, left: 0 }),
 }));
-vi.mock('react-native-reanimated', async () => {
-  const { View } = await import('react-native');
-  return { default: { View }, useAnimatedStyle: () => ({}) };
-});
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
 const { CatalogueHeader } = await import('./catalogue-header.component');
@@ -41,8 +35,6 @@ function header(over: {
 
 const follows = (first: Node, second: Node) =>
   (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-
-afterEach(cleanup);
 
 describe('the catalogue masthead', () => {
   it('counts the titles under the heading', () => {

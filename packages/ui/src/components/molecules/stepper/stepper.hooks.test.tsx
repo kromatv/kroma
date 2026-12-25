@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fireEvent, renderHook, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -58,8 +56,6 @@ describe('useStepper', () => {
     expect(() => renderHook(() => useStepper())).toThrow(
       '<Stepper.useStepper> must be used inside <Stepper.Root>',
     );
-
-    vi.restoreAllMocks();
   });
 });
 
@@ -120,7 +116,5 @@ describe('useStepperItem', () => {
     expect(() => renderHook(() => useStepperItem('account'))).toThrow(
       '<Stepper.useStepperItem> must be used inside <Stepper.Root>',
     );
-
-    vi.restoreAllMocks();
   });
 });

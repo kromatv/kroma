@@ -1,10 +1,8 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { DAY, NOW, service } from '../test-support';
 import { newInvitation } from './invitation';
 import { d1Keyring } from './keyring';
 import { DOOR, device, send } from './test-support';
-
-afterEach(() => vi.useRealTimers());
 
 it('is a link whose token works once its statement ran, and is not in it', async () => {
   const plus = await service();

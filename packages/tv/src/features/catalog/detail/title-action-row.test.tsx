@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { ItemId } from '@kromatv/client/media';
 import { ModuleId } from '@kromatv/client/modules';
 import { fakeClient } from '@kromatv/client/test';
@@ -7,7 +5,7 @@ import type { Trailer, TrailerList } from '@kromatv/client/trailers';
 import type { ActionOutcome, ContributedAction } from '@kromatv/client/ui';
 import { Focusable } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen, wearsRing } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { TvClientProvider, TvNavProvider } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
@@ -117,7 +115,6 @@ const button = (name: string | RegExp) => screen.getByRole('button', { name });
 
 function open(name: string | RegExp) {
   fireEvent.click(button(name));
-  inputHost.clearPressGuard();
 }
 
 function choose(reaction: string) {
@@ -137,11 +134,8 @@ async function stepRight(): Promise<string | undefined> {
 }
 
 afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
   state.reaction = null;
   state.listed = false;
-  vi.clearAllMocks();
 });
 
 describe('the title action row under a remote', () => {

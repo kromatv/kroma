@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import type { Answers } from '@kromatv/module-sdk/testing';
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

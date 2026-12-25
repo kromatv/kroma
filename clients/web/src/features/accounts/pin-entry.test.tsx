@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import type { ActivateResult } from '@kromatv/ui';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { remembered, showPage } from '#web/features/accounts/accounts-stage.fixture';
 import { pendingAnswer, press } from '#web/shared/lib/providers/page-stage.fixture';
@@ -35,8 +33,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
   vi.resetAllMocks();
 });
 

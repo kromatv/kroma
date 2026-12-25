@@ -63,7 +63,6 @@ afterEach(() => {
   document.documentElement.style.overflow = '';
   document.body.style.overflow = '';
   document.body.style.paddingRight = '';
-  document.body.replaceChildren();
 });
 
 describe('useScrollLock', () => {

@@ -19,11 +19,19 @@ export type InputTestHost = InputGate & {
   Host: ComponentType<{ children: ReactNode }>;
 };
 
-/** Bind test controls to the same real gate the rendered controls read. */
-export function createInputTestHost(options?: {
+interface InputTestHostOptions {
   wrapper?: ComponentType<{ children?: ReactNode }>;
-}): InputTestHost {
+  /** Ignores a press that comes right after a screen mounts, as an app does. */
+  guarded?: true;
+}
+
+/** Binds test controls to the same gate the rendered controls read. Every press
+ *  lands, unless the host is `guarded`. */
+export function createInputTestHost(options?: InputTestHostOptions): InputTestHost {
   const gate = createInputGate();
+  if (!options?.guarded) {
+    gate.pressGuardActive = () => false;
+  }
   function Host({ children }: { children: ReactNode }) {
     const content = createElement(InputGateProvider, { value: gate }, children);
     return options?.wrapper ? createElement(options.wrapper, null, content) : content;

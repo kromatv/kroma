@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Kromie } from '../kromie';

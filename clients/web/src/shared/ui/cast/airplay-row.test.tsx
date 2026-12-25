@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { AirPlayRow } from './airplay-row.component';
 
 const inputHost = createInputTestHost();
@@ -19,11 +17,6 @@ function mount({ active }: { active: boolean }) {
   );
   return { order, show };
 }
-
-beforeEach(() => {
-  inputHost.clearPressGuard();
-});
-afterEach(cleanup);
 
 describe('AirPlay in the screen picker', () => {
   it('says what it reaches while nothing plays on it', () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const offWeb = vi.hoisted(() => ({ value: false }));
 vi.mock('@kromatv/ui/kit', () => ({
@@ -84,7 +84,6 @@ beforeEach(() => {
   offWeb.value = false;
   at('/');
 });
-afterEach(cleanup);
 
 describe('searchParamsRouter', () => {
   it('reads the story, the view and the screenshot flag off the query', () => {

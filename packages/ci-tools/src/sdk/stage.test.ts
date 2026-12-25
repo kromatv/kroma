@@ -73,7 +73,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.clearAllMocks();
   packed.clear();
   shell.reset();
   repo.empty();

@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { metadata } from '@kromatv/client/test';
 import { windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppPlatform } from '#app/shared/platform/app-platform';
 import { drawInShell } from './home-shell.fixture';
 import { CinematicHero, type CinematicHeroProps } from './cinematic-hero.component';
@@ -33,7 +31,6 @@ const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 beforeEach(() => {
   windowWidth(1440);
 });
-afterEach(cleanup);
 
 describe('the cinematic hero', () => {
   it('heads the title in view under its note', () => {
@@ -156,9 +153,6 @@ describe('the cinematic hero left alone', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-  });
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('turns to its next title', async () => {

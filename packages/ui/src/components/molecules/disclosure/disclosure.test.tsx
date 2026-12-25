@@ -1,14 +1,12 @@
-// @vitest-environment jsdom
-
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { onScreen } from '#ui/testing';
 import { Disclosure } from './disclosure.component';
 
-const { render: renderRaw } = inputHost();
+const { render: renderRaw } = createInputTestHost();
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
 

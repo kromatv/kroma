@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { render, screen } from '@testing-library/react';
 import type { Insets, LayoutChangeEvent } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';

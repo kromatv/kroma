@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { declared } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   episodeOf,
   heldSeason,
@@ -51,11 +49,8 @@ const widths = () =>
 
 beforeAll(() => import('#web/features/catalog/detail/report/report-panel.component'));
 beforeEach(() => {
-  onPlay.mockClear();
   titleServer();
 });
-
-afterEach(cleanup);
 
 describe('the episodes on disk', () => {
   it('come before the cast of their season', async () => {

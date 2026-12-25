@@ -1,15 +1,14 @@
-import { mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, realpathSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { manifestOf, put } from '../module-files.fixture';
 import { openProject } from '../project';
 import { serveUi, uiServerConfig } from './dev-server';
 
 const REPO = fileURLToPath(new URL('../../../..', import.meta.url));
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'kroma-dev-ui-')));
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const write = (rel: string, body: string | object) => put(join(dir, rel), body);
 

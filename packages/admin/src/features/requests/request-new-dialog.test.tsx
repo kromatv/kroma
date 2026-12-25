@@ -1,15 +1,11 @@
-// @vitest-environment jsdom
-
 import type { DiscoverEntry } from '@kromatv/client/discovery';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { NewRequestDialog } from '#admin/features/requests/request-new-dialog.component';
 import { discovered, discoverEntry, mediaRequest } from '#admin/shared/titles/requests.fixture';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -55,7 +51,6 @@ async function search(needle: string) {
 }
 
 async function press(name: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(await screen.findByRole('button', { name }));
 }
 

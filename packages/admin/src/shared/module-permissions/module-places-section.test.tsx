@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import type { AdminModule } from '#admin/shared/module-api/module-api';
 import {
   ConsentPlaces,
@@ -12,8 +11,6 @@ import {
 } from '#admin/shared/module-permissions/module-places-section.component';
 
 const inputHost = createInputTestHost();
-
-afterEach(cleanup);
 
 const TORRENTS = {
   id: 'tv.kroma.torrents',

@@ -1,20 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { repoFromRemote, resolveRepo, resolveToken } from './origin';
-
-const made: string[] = [];
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-  made.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true }));
-});
 
 function checkout(remote: string): string {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-origin-'));
-  made.push(dir);
   execFileSync('git', ['init', '-q'], { cwd: dir });
   execFileSync('git', ['remote', 'add', 'origin', remote], { cwd: dir });
   return dir;

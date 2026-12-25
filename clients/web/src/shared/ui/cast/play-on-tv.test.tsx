@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { DeviceId } from '@kromatv/client';
 import { ItemId } from '@kromatv/client/media';
 import { type Cast, type CastFailure, I18nProvider } from '@kromatv/ui';
 import { Button } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { castSession, receiver } from '#web/shared/lib/cast/cast.fixture';
 import { usePlayOnTv } from './play-on-tv.hook';
 
@@ -60,11 +58,9 @@ function press() {
 }
 
 beforeEach(() => {
-  inputHost.clearPressGuard();
   picker.mockReset();
   toast.mockReset();
 });
-afterEach(cleanup);
 
 describe('playing a title on a television', () => {
   it('is not offered while no television is available', () => {

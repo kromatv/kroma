@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { type ModuleHost, moduleHost } from '@kromatv/module-sdk/testing';
 import { renderHook, waitFor } from '@testing-library/react';
 import { type ReactNode, Suspense } from 'react';

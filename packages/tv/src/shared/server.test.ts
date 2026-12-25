@@ -38,7 +38,6 @@ async function launch(): Promise<Mod> {
 beforeEach(() => {
   calls.order = [];
   saved.list = [];
-  vi.clearAllMocks();
 });
 
 describe('the one-time migration', () => {

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -7,7 +5,7 @@ import {
   type SubtitleAppearance,
 } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import { onScreen } from '#ui/testing';
-import { pressFocused as press } from '#ui/input-host.fixture';
+import { pressFocused as press } from '#ui/remote-keys.fixture';
 import { SubtitleAppearancePanel } from './subtitle-appearance-panel.component';
 
 function panel(over: Partial<SubtitleAppearance> = {}) {

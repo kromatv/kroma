@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import type { DiscoverEntry, TmdbKind } from '@kromatv/client/discovery';
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { discoverFilm } from './requests.fixture';
 import type { TrendingPageState } from './use-discover-search.hook';
 
@@ -56,8 +55,6 @@ beforeEach(() => {
   permissions = ['requests.create'];
   asked.mockReset();
 });
-
-afterEach(cleanup);
 
 describe('the trending page', () => {
   it('lists the titles of the page it shows', () => {

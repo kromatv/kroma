@@ -20,7 +20,6 @@ const LINK = JSON.stringify({
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   calls.length = 0;
 });
 

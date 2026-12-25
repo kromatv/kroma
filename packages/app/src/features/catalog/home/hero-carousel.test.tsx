@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppPlatform } from '#app/shared/platform/app-platform';
@@ -61,7 +59,6 @@ beforeEach(() => {
   Object.defineProperty(Element.prototype, 'scroll', { configurable: true, value: scroll });
 });
 afterEach(() => {
-  cleanup();
   scroll.mockReset();
   Reflect.deleteProperty(Element.prototype, 'scroll');
 });
@@ -128,9 +125,6 @@ describe('a hero left alone', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-  });
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('turns to its next title', async () => {

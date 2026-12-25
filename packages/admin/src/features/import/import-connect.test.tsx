@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { Importer, ImportSignIn } from '@kromatv/client/importers';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const importers = vi.hoisted(() => ({ connect: vi.fn(), resume: vi.fn(), discover: vi.fn() }));
 
@@ -56,12 +54,6 @@ beforeEach(() => {
   importers.connect.mockResolvedValue(PENDING);
   importers.resume.mockResolvedValue(PENDING);
   importers.discover.mockResolvedValue({ servers: [] });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-  vi.clearAllMocks();
 });
 
 describe('the sign-in to the other server', () => {

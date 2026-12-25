@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
 const { ErrorView } = await import('./states.component');
-
-afterEach(cleanup);
 
 describe('a screen whose server failed to answer', () => {
   it('says something went wrong, why, and asks again on a press', () => {

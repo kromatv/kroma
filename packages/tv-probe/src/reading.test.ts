@@ -73,9 +73,7 @@ function laidOut(tiles: readonly Element[], reported = tiles.length): void {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   Reflect.deleteProperty(document, 'elementFromPoint');
-  document.body.innerHTML = '';
 });
 
 describe('a reading of the screen', () => {

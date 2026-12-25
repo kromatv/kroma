@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { episode } from '#mobile/lib/offline/catalogue.fixture';
@@ -29,8 +27,6 @@ function holding(first: string, second: string, third: string) {
 
 beforeEach(() => {
   holding('none', 'none', 'none');
-  phone.start.mockClear();
-  phone.cancel.mockClear();
 });
 
 describe('the download of a season', () => {

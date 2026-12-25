@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { syncSet } from './edit.ts';
-import { removeSets, setOf, write } from './fixture.ts';
+import { setOf, write } from './fixture.ts';
 import {
   coverage,
   emptyTally,
@@ -10,8 +10,6 @@ import {
   readSource,
   workspaceLocales,
 } from './status.ts';
-
-afterEach(removeSets);
 
 const FR = {
   'fr/nav.json': { 'nav.home': 'Accueil', 'nav.back': 'Retour', 'nav.more': 'Plus' },

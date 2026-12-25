@@ -1,16 +1,12 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { type FormFactor, KitProvider } from '#ui/configure';
 import { sv, styles } from '#ui/core';
 import { Box } from '#ui/components/atoms/box';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { declared } from '#ui/testing';
 import { Focusable } from './focusable.component';
-
-afterEach(cleanup);
 
 const recipe = sv({
   base: {

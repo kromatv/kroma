@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   item: {
@@ -78,7 +76,6 @@ vi.mock('#mobile/player/player-body.component', () => ({
 import PlayerRoute, { ErrorBoundary } from '#mobile/app/(app)/player/[id]';
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.stubGlobal('__DEV__', false);
   state.router.canGoBack.mockReturnValue(true);
   state.item.isPending = false;
@@ -86,11 +83,6 @@ beforeEach(() => {
   state.progress.isPending = true;
   state.focused = true;
   state.reachable = true;
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 describe('leaving a player that cannot start', () => {

@@ -1,16 +1,11 @@
 import type { PairingStatus } from '@kromatv/client/accounts';
 import type { HandoffBeacon } from '@kromatv/client/handoff';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { startHandoff } from './beacon';
 import { BEACON, DEVICE, run, stubClient, tick, USER } from './beacon.fixture';
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 describe('stopping', () => {

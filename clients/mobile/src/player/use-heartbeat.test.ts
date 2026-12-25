@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { reachedEnd } from './heartbeat';
 import {
   beats,
@@ -19,10 +19,6 @@ import {
 } from './use-heartbeat.fixture';
 
 beforeEach(resetHeartbeat);
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('telling the server what plays', () => {
   it('says at once what plays, where and how', () => {

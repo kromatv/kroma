@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { Resizable, sv, Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { layoutFor } from '../layout';
 import type { PlayRunner } from '../play/play';
 import { type Story, story } from '../story/story';
@@ -42,8 +40,6 @@ const BUTTON: Story = {
 };
 
 const LOGO = story({ name: 'Logo', group: 'Foundations', render: () => null });
-
-afterEach(cleanup);
 
 type PanelProps = Parameters<typeof Panel>[0];
 

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';

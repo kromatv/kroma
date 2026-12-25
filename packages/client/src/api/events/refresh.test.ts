@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createKromaClient } from '../../kroma-client';
 import { KromaEvents } from '.';
 import { FakeWS, WSImpl } from './socket.fixture';
@@ -8,9 +8,6 @@ const flush = () => vi.advanceTimersByTimeAsync(0);
 beforeEach(() => {
   FakeWS.reset();
   vi.useFakeTimers();
-});
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 let handOver: (token: string | undefined) => void = () => undefined;

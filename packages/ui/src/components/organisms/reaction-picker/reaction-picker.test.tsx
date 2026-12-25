@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { ReactionFace } from '#ui/components/atoms/reaction-face';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
@@ -10,12 +8,7 @@ import { declared, wearsRing } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { ReactionPicker, type ReactionPickerRootProps } from './reaction-picker.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = createInputTestHost();
 
 function Rate(props: Readonly<Omit<ReactionPickerRootProps, 'label' | 'children'>>) {
   return (
@@ -33,7 +26,6 @@ const button = (name: string) => screen.getByRole('button', { name });
 function choose(name: string) {
   fireEvent.click(screen.getByRole('button', { name: /^Rate/ }));
   fireEvent.click(button(name));
-  clearPressGuard();
 }
 
 describe('<ReactionPicker> under a pointer', () => {
@@ -137,7 +129,6 @@ describe('<ReactionPicker> of drawn faces', () => {
     fireEvent.click(button('React'));
 
     fireEvent.click(button('Fire'));
-    clearPressGuard();
 
     expect(button('React: Fire').querySelector('svg')).toBeTruthy();
   });
@@ -165,7 +156,6 @@ function Remote({ held = 'like' }: Readonly<{ held?: string | null }>) {
 
 function openByRemote() {
   press('Enter');
-  clearPressGuard();
 }
 
 describe('<ReactionPicker> under a D-pad', () => {

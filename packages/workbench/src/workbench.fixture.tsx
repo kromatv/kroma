@@ -1,6 +1,6 @@
 import { sv, Text } from '@kromatv/ui/kit';
 import { onScreen, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { Page } from './page/page';
 import { memoryRouter, type WorkbenchLocation } from './router/router';
 import { type Story, story } from './story/story';
@@ -64,9 +64,7 @@ function press(name: string): void {
 const shown = (name: string) => screen.queryByRole('button', { name }) !== null;
 
 function shut(): void {
-  cleanup();
   windowWidth(0);
-  localStorage.clear();
 }
 
 export { DESK, press, show, shown, shut };

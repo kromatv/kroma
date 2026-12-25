@@ -1,5 +1,5 @@
 import type { CallSending } from '@kromatv/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   BrowserPeer,
   callBrowser,
@@ -34,10 +34,6 @@ function open<T extends object>(opened: T | string): T {
   }
   return opened;
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('BrowserConnection', () => {
   it('sends the voice and the face over one path, found through the servers it was given', () => {

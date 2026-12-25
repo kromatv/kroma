@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { act, render } from '@testing-library/react';
 import { useEffect } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
@@ -18,11 +16,9 @@ let root: Root | null = null;
 afterEach(() => {
   act(() => root?.unmount());
   root = null;
-  document.body.innerHTML = '';
   document.documentElement.removeAttribute('data-theme');
   document.documentElement.removeAttribute('data-kroma-theme');
   writeMode('system');
-  vi.restoreAllMocks();
 });
 
 const page = (

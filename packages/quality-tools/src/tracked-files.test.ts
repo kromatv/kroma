@@ -1,26 +1,12 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { repository, write } from './git.fixture';
 import { measuredSources, trackedFiles } from './tracked-files';
 
-const made: string[] = [];
-
-async function repo(files: Readonly<Record<string, string>>): Promise<string> {
-  const root = await repository(files);
-  made.push(root);
-  return root;
-}
-
-afterEach(() => {
-  for (const dir of made.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 describe('trackedFiles', () => {
   it('lists the files git tracks that are still on disk', async () => {
-    const root = await repo({ 'a.ts': '', 'gone.ts': '', 'sub/b.rs': '', x: '' });
+    const root = await repository({ 'a.ts': '', 'gone.ts': '', 'sub/b.rs': '', x: '' });
     rmSync(join(root, 'gone.ts'));
     write(root, { 'untracked.ts': '' });
 
@@ -30,7 +16,7 @@ describe('trackedFiles', () => {
 
 describe('measuredSources', () => {
   it('narrows the tracked sources to the given paths, and refuses a path that holds none', async () => {
-    const root = await repo({
+    const root = await repository({
       'packages/a/src/a.ts': '',
       'packages/a/src/a.test.ts': '',
       'README.md': '',

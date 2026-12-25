@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import { type AuthConfig, type PublicUser, UserId } from '@kromatv/client/accounts';
 import { dropKidsProfileAsk, kidsProfileAsked } from '@kromatv/core';
 import type { ActivateResult } from '@kromatv/ui';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext, type AuthValue, useAuth } from '#web/shared/lib/providers/auth-context';
@@ -79,7 +78,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
   dropKidsProfileAsk();
 });

@@ -1,16 +1,12 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { storyEntries } from '../discovery/entry';
 import type { KitHistory } from './history';
 import { RecentChanges } from './recent-changes.component';
 import type { WorkbenchLocation } from '../router/router';
 import { SourceProvider, type StorySource } from './source';
 import { type Story, story } from '../story/story';
-
-afterEach(cleanup);
 
 const ROOT = 'packages/ui/src';
 const BUTTON = `${ROOT}/components/atoms/button/button.stories.tsx`;

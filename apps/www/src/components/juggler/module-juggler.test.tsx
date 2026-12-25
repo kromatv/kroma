@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Catalog } from '#site/lib/catalog';
 import { deviceByHand } from '#site/lib/device.fixture';
 import { toSiteCatalog } from '#site/lib/modules';
@@ -36,11 +35,6 @@ async function juggling() {
   act(() => enter());
   return { container, juggler: await screen.findByRole('button', { hidden: true }) };
 }
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 describe('ModuleJuggler', () => {
   it('names every module, and lights the names of the ones in the air', async () => {

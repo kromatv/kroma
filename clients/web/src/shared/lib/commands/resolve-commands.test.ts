@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import type { Permission, User } from '@kromatv/client/accounts';
 import type { useT } from '@kromatv/ui';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CommandActionDef, CommandDef } from './command-menu';
 import { commandAt, runAction, visibleCommands } from './resolve-commands';
 
@@ -27,10 +27,6 @@ const labels = (commands: readonly CommandDef[], user = viewer()) =>
 
 const actionLabels = (command: CommandDef, user = viewer()) =>
   resolve([command], user).items[0]?.actions?.map((one) => one.label);
-
-afterEach(() => {
-  vi.clearAllMocks();
-});
 
 const title = (id: string) => page('Dune', { id, params: { id } });
 

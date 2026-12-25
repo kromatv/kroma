@@ -1,18 +1,14 @@
-// @vitest-environment jsdom
-
 import type { Permission } from '@kromatv/client/accounts';
 import { signedInUser } from '@kromatv/client/test';
 import type { Report } from '@kromatv/client/reports';
 import { Toaster } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { ReportsScreen } from '#admin/features/reports/reports.component';
 import { filed } from '#admin/features/reports/reports.fixture';
-
-afterEach(cleanup);
 
 const DUNE = filed({ id: 'r1', title: 'Dune', message: 'Wrong poster' });
 const QUEUE = [
@@ -52,10 +48,6 @@ async function opened(title: string) {
 describe('the reports queue', () => {
   beforeEach(() => {
     windowWidth(1200);
-  });
-
-  afterEach(() => {
-    windowWidth(0);
   });
 
   it('opens on the reports still waiting for someone', async () => {
@@ -100,10 +92,6 @@ describe('the reports queue', () => {
 });
 
 describe('the reports queue on a phone', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('keeps the search and one filter button on a line, the chips in its sheet', async () => {
     windowWidth(390);
     queue();

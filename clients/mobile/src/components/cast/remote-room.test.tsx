@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { AppPlatformContext } from '@kromatv/app';
 import { testPlatform } from '@kromatv/app/test';
 import { UserId } from '@kromatv/client/accounts';
@@ -9,7 +7,7 @@ import { RoomCallContext } from '@kromatv/core/react';
 import { FakeCall, heldRoom, startedSession } from '@kromatv/core/test';
 import { onScreen, windowWidth } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { AppState, type AppStateStatus, Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -71,7 +69,6 @@ const shown = () =>
 afterEach(() => {
   steered.room?.stop();
   steered.room = null;
-  cleanup();
 });
 
 describe('a phone steering a television', () => {

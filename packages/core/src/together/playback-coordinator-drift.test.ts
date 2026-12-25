@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   coordinated,
   FakePlayer,
@@ -28,10 +28,6 @@ async function slowedDown() {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(0);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('PlaybackCoordinator correcting drift', () => {

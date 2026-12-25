@@ -1,5 +1,5 @@
 import type { HlsMasterDeclaration } from '@kromatv/client/media';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeListeners } from '#tv/shared/playback/engine.fixture';
 import type { EngineOptions } from './base-engine';
 import { echoClient, optionsFor } from './engine-options.fixture';
@@ -76,7 +76,6 @@ beforeEach(() => {
     ),
   );
 });
-afterEach(() => vi.unstubAllGlobals());
 
 function started(over: Partial<EngineOptions> = {}, t = fakeTauri()) {
   vi.stubGlobal('__TAURI__', t.bridge);

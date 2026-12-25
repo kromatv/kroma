@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { SettingsView } from '@kromatv/client/admin';
 import { screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';

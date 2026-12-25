@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { PersonDetail } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { rowHolding, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { AppPlatformContext } from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 import { PersonProfile, type PersonProfileProps } from './person-profile.component';
@@ -45,11 +43,6 @@ function draw(props: Partial<PersonProfileProps> = {}, shell = SHELL) {
 }
 
 const portrait = () => screen.getByRole('img', { name: 'Christopher Nolan' });
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-});
 
 describe("a person's profile", () => {
   it('writes their roles beside how many of their titles the library holds', () => {

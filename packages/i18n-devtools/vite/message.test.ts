@@ -1,11 +1,9 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CatalogSet } from '@kromatv/i18n-tools';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { describeMessage } from './message.ts';
-import { app, removeSets } from './sets.fixture.ts';
-
-afterEach(removeSets);
+import { app } from './sets.fixture.ts';
 
 const describing = (set: CatalogSet, key: string, locale = 'en') =>
   describeMessage(() => [set], { scope: null, locale, key });

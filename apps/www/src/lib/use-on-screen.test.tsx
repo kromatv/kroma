@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { useOnScreen } from './use-on-screen.hook';
 import { watchByHand } from './watcher.fixture';
 
@@ -16,11 +15,6 @@ function Nothing() {
 }
 
 const shown = () => screen.getByRole('status').textContent;
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 describe('useOnScreen', () => {
   it('follows the element as it comes on screen and leaves it', () => {

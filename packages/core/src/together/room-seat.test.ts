@@ -12,7 +12,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllTimers();
-  vi.useRealTimers();
 });
 
 const watchedOn = (seat: PeerId | undefined, seq: number): Room => ({

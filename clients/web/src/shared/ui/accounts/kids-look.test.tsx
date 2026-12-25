@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KidsLook } from './kids-look.component';
 
@@ -8,7 +7,6 @@ vi.mock('@kromatv/ui/kit', () => ({ useKidsLook: mocks.useKidsLook }));
 vi.mock('#web/shared/lib/providers/auth', () => ({ useAuth: () => ({ user: mocks.user }) }));
 
 afterEach(() => {
-  cleanup();
   mocks.useKidsLook.mockReset();
 });
 

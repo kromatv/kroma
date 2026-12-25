@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { useState } from 'react';
 import { BoxGeometry, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';

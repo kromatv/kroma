@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { layout, measuring } from '@kromatv/ui/testing';
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { type ComponentProps, createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-menu-props';
@@ -52,7 +50,6 @@ function sized(props: Partial<ComponentProps<typeof PosterGrid>> = {}) {
 }
 
 afterEach(() => {
-  cleanup();
   list.scrolledTo.length = 0;
 });
 

@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,7 +8,6 @@ import { listening, onPath } from './io';
 const work = mkdtempSync(join(tmpdir(), 'kroma-io-'));
 const servers: Server[] = [];
 afterAll(() => {
-  rmSync(work, { recursive: true, force: true });
   servers.forEach((server) => server.close());
 });
 

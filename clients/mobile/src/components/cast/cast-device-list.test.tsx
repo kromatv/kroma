@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { CastReceiver } from '@kromatv/client/cast';
 import type { Cast } from '@kromatv/ui';
 import { KromaApiError } from '@kromatv/client';
 import { HandoffHandle } from '@kromatv/client/handoff';
 import type { DiscoveredTv, GrantResult } from '@kromatv/core';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
@@ -102,7 +100,6 @@ const refusal = (status: number) => new KromaApiError(status, 'refused');
 const SALON = television();
 
 afterEach(() => {
-  cleanup();
   grant.mockReset();
 });
 

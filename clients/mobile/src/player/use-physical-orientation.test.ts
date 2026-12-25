@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { AccelerometerMeasurement } from 'expo-sensors';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sensor = vi.hoisted(() => ({
   available: vi.fn(() => Promise.resolve(true)),
@@ -32,11 +32,9 @@ function sample(x: number, y: number, z = 0, count = 1) {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   sensor.available.mockResolvedValue(true);
   sensor.listener = null;
 });
-afterEach(cleanup);
 
 describe('physical orientation subscription', () => {
   it('requires three stable samples and holds posture through flat and diagonal transitions', async () => {

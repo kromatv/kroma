@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createContext, use, useState } from 'react';

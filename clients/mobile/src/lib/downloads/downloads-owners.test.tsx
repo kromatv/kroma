@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   ADULT,
   entryFor,
@@ -15,9 +13,6 @@ import {
 } from './downloads.fixture';
 
 beforeEach(resetDownloads);
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('downloads belong to an account', () => {
   it('hides a download another account made on the phone', async () => {

@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { MediaItem } from '@kromatv/client/media';
 import type { PlaybackPing } from '@kromatv/client/playback';
 import { fakeClient } from '@kromatv/client/test';
 import { I18nProvider } from '@kromatv/ui';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -82,11 +80,7 @@ beforeEach(() => {
   vi.stubGlobal('WebSocket', SilentSocket);
 });
 afterEach(() => {
-  cleanup();
-  localStorage.clear();
   SilentSocket.last = null;
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
 });
 
 describe('playing and pausing a title', () => {

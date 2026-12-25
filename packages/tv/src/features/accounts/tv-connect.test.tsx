@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Connection } from '#tv/shared/providers/connection';
 import { answering, openStage, press, remote, settle, type } from './account-stage.fixture';
 import { TvConnect } from './tv-connect.component';
@@ -14,13 +12,6 @@ const TYPING_PAUSE_MS = 700;
 beforeEach(() => {
   vi.useFakeTimers();
   answering({});
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  localStorage.clear();
-  sessionStorage.clear();
 });
 
 describe('adding a server by its address', () => {
@@ -143,8 +134,6 @@ describe('adding a server by its address', () => {
 
 describe('Connect', () => {
   const addServer = vi.fn();
-
-  afterEach(() => addServer.mockClear());
 
   it('saves the server that answered and goes on to Quick Connect', async () => {
     const fetch = answering({ 'http://nas:4040': {} });

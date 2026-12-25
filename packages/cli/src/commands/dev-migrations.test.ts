@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { Project } from '../project';
 import { DevMigrations } from './dev-migrations';
 import { lockMigrations } from './migrations';
@@ -22,8 +22,6 @@ beforeEach(() => {
   write('0001_notes.sql', 'CREATE TABLE notes (id TEXT);');
   lockMigrations(project);
 });
-
-afterEach(() => rmSync(project.dir, { recursive: true, force: true }));
 
 describe('DevMigrations', () => {
   it('has nothing to say of a module without a migrations folder', () => {

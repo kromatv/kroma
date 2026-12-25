@@ -20,7 +20,6 @@ function stubImages(fails: (src: string) => boolean) {
 
 afterEach(() => {
   asked.length = 0;
-  vi.unstubAllGlobals();
 });
 
 describe('loadPicture', () => {

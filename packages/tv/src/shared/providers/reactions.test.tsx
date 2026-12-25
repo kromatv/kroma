@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import { ItemId, ShowId, type SubjectId } from '@kromatv/client/media';
 import type { Reaction } from '@kromatv/client/playback';
 import { fakeClient } from '@kromatv/client/test';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { ReactionsProvider, useReactions } from '#tv/shared/providers/reactions';
 
 const session = vi.hoisted((): { client: KromaClient | null } => ({ client: null }));
@@ -40,10 +38,7 @@ async function mount() {
 beforeEach(() => {
   held = [];
   session.client = fakeClient({ playback });
-  vi.clearAllMocks();
 });
-
-afterEach(cleanup);
 
 it('holds what the viewer said of each title on the server', async () => {
   held = [{ id: SILO, reaction: 'love' }];

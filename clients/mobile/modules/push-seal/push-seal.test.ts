@@ -1,7 +1,7 @@
 import { randomFillSync } from 'node:crypto';
 import { fromB64url, openKept } from '@kromatv/seal';
 import vectors from '@kromatv/seal/vectors.json';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const REGISTRATION = { server: 'http://kroma.test', endpoint: 'v1.grant' };
 
@@ -36,10 +36,6 @@ async function load() {
 beforeEach(() => {
   env.native = phone();
   vi.stubGlobal('crypto', undefined);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('sealing what this phone is pushed', () => {

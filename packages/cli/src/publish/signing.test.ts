@@ -1,9 +1,9 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Manifest, signedMessage, verifySignature } from '@kromatv/registry';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Bundle } from '../bundle/read';
 import { createSigner, loadSigner, localSigner, signingKeyPath } from './signing';
 
@@ -38,10 +38,6 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-signing-'));
   vi.stubEnv('CI', '');
   vi.stubEnv('KROMA_SIGNING_KEY', '');
-});
-
-afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe('signing a bundle', () => {

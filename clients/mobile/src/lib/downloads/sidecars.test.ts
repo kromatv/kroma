@@ -65,7 +65,6 @@ const sheetManifest = (over: Partial<StoryboardManifest> = {}): StoryboardManife
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   downloadAsync.mockResolvedValue({});
 });
 

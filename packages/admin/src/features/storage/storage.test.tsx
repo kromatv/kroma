@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { User } from '@kromatv/client/accounts';
 import { ConfirmHost, KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, rowHolding, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   answeringClient,
   ConsoleStage,
@@ -13,11 +11,6 @@ import {
 import { StorageScreen } from '#admin/features/storage/storage.component';
 
 beforeEach(() => windowWidth(1280));
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-});
 
 const inputHost = createInputTestHost();
 
@@ -93,7 +86,6 @@ function storage(info: unknown = STORAGE) {
 }
 
 function press(element: Element | undefined) {
-  inputHost.clearPressGuard();
   if (element) {
     fireEvent.click(element);
   }

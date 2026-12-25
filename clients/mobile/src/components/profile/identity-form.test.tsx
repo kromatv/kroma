@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { KitProvider } from '@kromatv/ui/kit';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 interface Identity {
@@ -41,9 +39,7 @@ const save = () =>
   act(async () => fireEvent.click(screen.getByRole('button', { name: 'common.save' })));
 
 afterEach(() => {
-  cleanup();
   update.mockReset();
-  setUser.mockClear();
 });
 
 describe('IdentityForm', () => {

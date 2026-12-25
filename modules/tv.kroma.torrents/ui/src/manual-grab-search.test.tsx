@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { aRelease } from './manual-grab.fixture';
 import { SearchPanel } from './manual-grab-search.component';
 import { open, press } from './module-stage.fixture';
@@ -25,8 +23,6 @@ async function panel(search: Partial<IndexerSearch> = {}) {
   );
   return said;
 }
-
-afterEach(cleanup);
 
 describe('the indexer search panel', () => {
   it('searches from the button and from the keyboard', async () => {

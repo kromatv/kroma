@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const app = vi.hoisted(() => ({
   create: vi.fn<(report: unknown) => Promise<unknown>>(),
@@ -22,11 +22,6 @@ const written = () => opened().result;
 beforeEach(() => {
   vi.useFakeTimers();
   app.create.mockReset().mockResolvedValue({});
-  app.router.back.mockClear();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('a report on a title', () => {

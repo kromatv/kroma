@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import { createStyleRuntime } from '#ui/core/style-runtime';
 import { StyleRuntimeProvider } from '#ui/core/style-context';
@@ -8,8 +7,6 @@ import { createTheme } from '#ui/core/theme';
 import { mobileRadius } from '#ui/core/tokens';
 import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
 import { Table, type TableVariant } from './table.component';
-
-afterEach(cleanup);
 
 const FRAME_BORDER = 1;
 

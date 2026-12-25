@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Bridge, HueGroup, Placed, Rule } from './api.gen';
 import { RoomsSection } from './rooms-section.component';
 import { click, onStage } from './stage.fixture';
@@ -25,8 +24,6 @@ const DIM: Rule = {
   brightness: 40,
   seconds: 1,
 };
-
-afterEach(cleanup);
 
 type Home = Partial<ComponentProps<typeof RoomsSection>>;
 

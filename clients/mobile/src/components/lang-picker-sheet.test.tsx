@@ -1,17 +1,8 @@
-// @vitest-environment jsdom
-
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SheetHandle } from '#mobile/components/ui';
 
-vi.mock(
-  '@gorhom/bottom-sheet',
-  async () => (await import('#mobile/components/ui/drawer.fixture')).drawerStub,
-);
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('#mobile/lib/i18n', async () => {
   const { createTranslator } = await import('@kromatv/core');
   const t = createTranslator('fr');
@@ -44,7 +35,6 @@ const search = () => screen.getByPlaceholderText('Rechercher une langue');
 const type = (text: string) => fireEvent.change(search(), { target: { value: text } });
 
 afterEach(() => {
-  cleanup();
   scrolledTo.length = 0;
 });
 

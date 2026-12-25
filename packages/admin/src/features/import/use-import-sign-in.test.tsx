@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { Importer, ImportSignIn } from '@kromatv/client/importers';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const importers = vi.hoisted(() => ({ connect: vi.fn(), resume: vi.fn() }));
 
@@ -83,11 +81,6 @@ beforeEach(() => {
   importers.connect.mockReset();
   importers.resume.mockReset();
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 describe('the id to ask again with', () => {

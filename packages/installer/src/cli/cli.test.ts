@@ -29,7 +29,6 @@ beforeEach(() => {
 afterEach(() => {
   process.argv = argv;
   process.stdout.isTTY = isTTY;
-  vi.clearAllMocks();
 });
 
 describe('tv scan', () => {

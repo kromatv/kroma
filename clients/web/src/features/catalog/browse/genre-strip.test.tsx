@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { GenreCount } from '@kromatv/core';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
@@ -7,7 +5,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GenreStrip } from './genre-strip.component';
 
-const { clearPressGuard, render } = createInputTestHost();
+const { render } = createInputTestHost();
 
 const GENRES: GenreCount[] = Array.from({ length: 12 }, (_, at) => ({
   slug: `genre-${at}`,
@@ -23,8 +21,6 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
-  cleanup();
-  clearPressGuard();
 });
 
 function strip(genre?: string) {
@@ -58,7 +54,6 @@ describe('GenreStrip', () => {
     const pick = strip();
     fireEvent.click(screen.getByRole('button', { name: 'Genre 2' }));
     cleanup();
-    clearPressGuard();
     const release = strip('genre-2');
 
     fireEvent.click(screen.getByRole('button', { name: 'Genre 2' }));

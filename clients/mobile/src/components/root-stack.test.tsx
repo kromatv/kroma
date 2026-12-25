@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { useTheme } from '@kromatv/ui/kit';
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';

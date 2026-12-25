@@ -1,21 +1,14 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CategoryRows, SubjectRow } from '#tv/features/reports/parts.component';
 
 const inputHost = createInputTestHost();
 
 const show = (ui: ReactElement) =>
   inputHost.render(onScreen(<I18nProvider locale="en">{ui}</I18nProvider>));
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-});
 
 describe('CategoryRows', () => {
   it('offers every category with the hint that explains it', () => {

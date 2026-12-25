@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { type DeviceNameSource, lateDeviceName, useDeviceName } from './device-name';
-
-afterEach(cleanup);
 
 function named(source: DeviceNameSource | undefined, platform = 'webOS'): string {
   return renderHook(() => useDeviceName(source, platform)).result.current;

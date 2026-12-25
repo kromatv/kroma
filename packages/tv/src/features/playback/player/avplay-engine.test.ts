@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { HlsMasterDeclaration } from '@kromatv/client/media';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AvplayEngine } from './avplay-engine';
 import type { EngineOptions } from './base-engine';
 import { echoClient, optionsFor } from './engine-options.fixture';
@@ -158,10 +158,6 @@ beforeEach(() => {
       Promise.resolve({ headers: { get: (k: string) => (k === 'X-Hls-Start' ? '8' : null) } }),
     ),
   );
-});
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 describe('AvplayEngine construction', () => {

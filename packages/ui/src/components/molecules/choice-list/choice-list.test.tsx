@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
@@ -128,7 +126,5 @@ describe('ChoiceList', () => {
     expect(() => render(onScreen(<ChoiceList.Media name="server" />))).toThrow(
       '<ChoiceList.Media> must be used inside <ChoiceList.Root>',
     );
-
-    vi.restoreAllMocks();
   });
 });

@@ -3,7 +3,7 @@ import { ItemId } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { type Room, RoomId } from '@kromatv/client/together';
 import { heldRoom } from '@kromatv/core/test';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEventTap } from '#tv/shared/events/event-tap';
 import { movie } from '#tv/shared/playback/engine.fixture';
 import { followRooms } from '#tv/shared/together/follow-rooms';
@@ -38,10 +38,6 @@ function television(rooms: () => Promise<Room[]>) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('followRooms', () => {

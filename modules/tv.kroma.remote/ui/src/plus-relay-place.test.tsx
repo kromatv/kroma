@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { PlusOutcome, Whereabouts } from './api.gen';
 import { click, LICENCE, LICENSED, mount, outcome } from './plus.fixture';
 import { PlusRelayPlace } from './plus-relay-place.component';
@@ -9,8 +8,6 @@ import { PlusSection } from './plus-section.component';
 const GERMANY = { id: 'de', country: 'DE' };
 const NEW_YORK = { id: 'us-east', country: 'US', city: 'New York' };
 const NEAREST: Whereabouts = { at: 'de', open: [GERMANY, NEW_YORK] };
-
-afterEach(cleanup);
 
 const field = () => screen.queryByRole('combobox', { name: /^admin.plusPlace:/ });
 

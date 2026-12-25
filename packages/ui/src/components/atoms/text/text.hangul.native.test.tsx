@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { StyleSheet, type TextProps } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Text } from './text.component';
@@ -18,7 +17,6 @@ vi.mock('react-native', async (original) => ({
 }));
 
 afterEach(() => {
-  cleanup();
   seen.props.length = 0;
 });
 

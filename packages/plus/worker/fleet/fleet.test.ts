@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { sign, signingKey } from '../identity';
 import worker from '../plus-worker';
 import { DAY, haveRoom, NOW, RELAY, type Service, service, VECTORS } from '../test-support';
@@ -8,10 +8,6 @@ import { hetznerAnswers } from './test-support';
 
 const MINUTE = 60;
 const ZIP = { url: 'https://example.test/relay.tar.xz', sha256: 'a'.repeat(64) };
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 async function rented() {
   const hetzner = hetznerAnswers();

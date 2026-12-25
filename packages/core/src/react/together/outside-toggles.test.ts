@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { type PlayerToggle, useOutsideToggles } from './outside-toggles.hook';
 import { startedSession } from './room.fixture';
-
-afterEach(cleanup);
 
 function toggled() {
   const listeners = new Set<(now: PlayerToggle) => void>();

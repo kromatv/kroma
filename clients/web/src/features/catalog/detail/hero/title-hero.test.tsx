@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { VideoTrack } from '@kromatv/client/media';
 import { declared, windowWidth } from '@kromatv/ui/testing';
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   heldFilm,
   heldShow,
@@ -43,13 +41,7 @@ const poster = () => document.querySelector('img[src*="poster"]');
 
 beforeAll(() => import('#web/features/catalog/detail/report/report-panel.component'));
 beforeEach(() => {
-  vi.clearAllMocks();
   titleServer();
-});
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
 });
 
 describe('what the title is', () => {

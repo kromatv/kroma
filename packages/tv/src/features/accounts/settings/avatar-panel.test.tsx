@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { type AvatarCatalogue, type User, UserId } from '@kromatv/client/accounts';
 import { fakeClient } from '@kromatv/client/test';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, layout, onScreen, wearsRing } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, TvNavProvider } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
@@ -51,7 +50,6 @@ beforeEach(() => {
   avatars.mockResolvedValue(AVATARS);
 });
 
-afterEach(cleanup);
 afterEach(() => inputHost.clearPressGuard());
 afterEach(() => vi.resetAllMocks());
 

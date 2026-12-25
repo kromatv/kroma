@@ -6,26 +6,19 @@ import type { BarFade } from './bar-fade';
 
 type Moved = (event: unknown) => void;
 
-/** `react-native-reanimated` with plain views, and values that change nothing
- *  on screen when they are set. */
-export const reanimatedStub = {
-  default: { ScrollView, View },
-  useAnimatedStyle: (style: () => object) => style(),
-  useSharedValue: (value: number) => ({ value, set: vi.fn() }),
-  useAnimatedScrollHandler:
-    (moved: Moved) =>
-    ({ nativeEvent }: { nativeEvent: unknown }) =>
-      moved(nativeEvent),
+// Stands in for `react-native-reanimated` in every test: plain views, and
+// values that draw again what reads them.
+export default { ScrollView, View };
+export const useAnimatedStyle = (style: () => object) => style();
+export const useReducedMotion = () => false;
+export const useSharedValue = (start: number) => {
+  const [value, setValue] = useState(start);
+  return { value, set: setValue };
 };
-
-/** The same, with values that draw again what reads them. */
-export const movingStub = {
-  ...reanimatedStub,
-  useSharedValue: (start: number) => {
-    const [value, setValue] = useState(start);
-    return { value, set: setValue };
-  },
-};
+export const useAnimatedScrollHandler =
+  (moved: Moved) =>
+  ({ nativeEvent }: { nativeEvent: unknown }) =>
+    moved(nativeEvent);
 
 const held = (value: number): SharedValue<number> => ({
   value,

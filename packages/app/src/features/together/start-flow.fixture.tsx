@@ -78,6 +78,5 @@ export function onTitlePage(ui: ReactNode) {
 
 /** Press `control` as a pointer would, past the guard a panel arms as it opens. */
 export function press(control: HTMLElement) {
-  inputHost.clearPressGuard();
   fireEvent.click(control);
 }

@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { Trailer, TrailerList } from '@kromatv/client/trailers';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   push: vi.fn(),
@@ -55,10 +53,6 @@ function renderLink(tmdbId: number | null, list: TrailerList) {
   const settled = () => waitFor(() => expect(queries.isFetching()).toBe(0));
   return { ...view, settled };
 }
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe('the trailer button on a detail page', () => {
   it('names a trailer subtitled in the viewer’s language', async () => {

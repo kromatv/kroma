@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { act, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { onScreen } from '#ui/testing';
 import { render } from '@testing-library/react';
@@ -39,10 +37,6 @@ function hideControls(): void {
 
 beforeEach(() => {
   vi.stubGlobal('innerWidth', 1920);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('what the controls of a player cover', () => {

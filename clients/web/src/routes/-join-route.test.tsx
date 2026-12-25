@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { AVATARS, layAvatarsOut } from '@kromatv/app/test';
 import { KromaApiError } from '@kromatv/client';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
@@ -58,12 +57,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  sessionStorage.clear();
-  window.history.replaceState(null, '', '/');
 });
 
 const canPress = (name: string) =>

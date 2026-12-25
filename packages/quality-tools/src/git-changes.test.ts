@@ -1,26 +1,17 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { addedFile } from './changes';
 import { gitIn, repository, write } from './git.fixture';
 import { changedFiles, checkOutBase, mergeBase } from './git-changes';
-
-const made: string[] = [];
 
 async function repo(
   files: Readonly<Record<string, string>>,
 ): Promise<{ root: string; base: string }> {
   const root = await repository(files);
-  made.push(root);
   return { root, base: (await gitIn(root, 'rev-parse', 'HEAD')).trim() };
 }
-
-afterEach(() => {
-  for (const dir of made.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
 
 describe('mergeBase', () => {
   it('finds the commit a branch left its base at', async () => {
@@ -64,7 +55,6 @@ describe('checkOutBase', () => {
     const { root, base } = await repo({ 'a.ts': 'one\n', 'b.ts': 'moved\n' });
     write(root, { 'a.ts': 'two\n' });
     const into = mkdtempSync(join(tmpdir(), 'kroma-quality-into-'));
-    made.push(into);
     const changes = [
       { file: 'a.ts', added: false, lines: [] },
       { file: 'sub/c.ts', added: false, lines: [], renamedFrom: 'b.ts' },
@@ -83,7 +73,6 @@ describe('checkOutBase', () => {
   it('writes nothing when no file changed', async () => {
     const { root, base } = await repo({ 'a.ts': 'one\n' });
     const into = mkdtempSync(join(tmpdir(), 'kroma-quality-into-'));
-    made.push(into);
 
     await checkOutBase({ root, base, into }, []);
 

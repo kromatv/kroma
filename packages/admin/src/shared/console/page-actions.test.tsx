@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { KitProvider, type PageBar, PageBarContext } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleToolbar } from '#admin/shared/console/console-toolbar.component';
 import { type PageAction, PageActions } from '#admin/shared/console/page-actions.component';
@@ -11,11 +9,6 @@ import { ConsoleSearch } from '#admin/shared/console/table-console';
 
 const inputHost = createInputTestHost();
 const KEYBOARD = { entry: { physicalKeyboard: true } };
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-});
 
 function actions() {
   const invite: PageAction = { label: 'Invite', icon: 'plus', onPress: vi.fn() };
@@ -28,7 +21,6 @@ const shellBar = (): PageBar => ({ name: vi.fn(), title: 'bar', hold: vi.fn() })
 const heldBy = ({ hold }: PageBar) => vi.mocked(hold).mock.calls.map(([, item]) => item?.label);
 
 function press(element: Element) {
-  inputHost.clearPressGuard();
   fireEvent.click(element);
 }
 

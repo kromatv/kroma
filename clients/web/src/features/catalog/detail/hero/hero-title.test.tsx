@@ -1,10 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
 import { HeroTitle } from './hero-title.component';
-
-afterEach(cleanup);
 
 it('shows the original title under the title when the two differ', () => {
   render(<HeroTitle title="Spirited Away" originalTitle="千と千尋の神隠し" />);

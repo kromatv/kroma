@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
-
 import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
-import { inputHost, press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { wearsRing } from '#ui/testing';
 import { fakeTimers, pass as wait } from '#ui/timers.fixture';
@@ -12,7 +11,7 @@ import { HoverCard, type HoverCardRootProps } from './hover-card.component';
 
 fakeTimers();
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 function Profile(props: Readonly<Omit<HoverCardRootProps, 'children'>>) {
   return (

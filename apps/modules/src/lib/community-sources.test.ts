@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CommunityList } from './community';
 import { type CommunityReading, readModule, readSources } from './community-sources';
 import { requestUrl } from './request-url.fixture';
@@ -37,11 +37,6 @@ function web(documents: Record<string, unknown>) {
 const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
 const list = (...registries: CommunityList['registries']): CommunityList => ({ registries });
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 const lumen = (served: unknown) => ({
   'https://lumen.test/kroma/registry.json': descriptor,

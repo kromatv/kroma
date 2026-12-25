@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { brandedId } from '@kromatv/module-sdk';
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { Linking } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { aDownload } from './download.fixture';
 import { DownloadActionsMenu, type DownloadHandlers } from './download-actions-menu.component';
 import { downloadState } from './download-state';
@@ -38,12 +36,6 @@ const names = () => items().map((item) => item.textContent);
 const choose = (name: string) => pressOn(screen.getByRole('menuitem', { name }));
 
 const ALWAYS = ['downloads.retry', 'downloads.relink', 'contents.title', 'downloads.remove'];
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
-afterEach(cleanup);
 
 describe('what the menu of a download offers', () => {
   it.each([

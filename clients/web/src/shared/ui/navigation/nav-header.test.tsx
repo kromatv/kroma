@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { Text } from '@kromatv/ui/kit';
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { forgetCommands, listedCommands } from '#web/shared/lib/commands/command-menu.fixture';
 import { NavActionsProvider } from '#web/shared/ui/navigation/nav-actions';
@@ -12,7 +11,6 @@ vi.mock('#web/shared/lib/commands/command-menu', async () => ({
 }));
 
 afterEach(() => {
-  cleanup();
   forgetCommands();
 });
 

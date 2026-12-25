@@ -1,17 +1,10 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider, PRESS_GUARD_MS } from '@kromatv/ui/kit';
 import { wearsRing } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { CrashScreen } from '#tv/app/crash-screen.component';
 import { EnvProvider } from '#tv/shared/providers/env';
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
 
 function mount(onBack?: () => void) {
   const onRetry = vi.fn();

@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { RouterProvider } from '@tanstack/react-router';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryRouter } from '#web/shared/lib/navigation/memory-router.fixture';
 import {
   type CommandDef,
@@ -64,14 +63,7 @@ const rows = () =>
     .filter((label) => !['Close the menu', 'Actions', 'Open page', 'Run'].includes(label ?? ''));
 
 beforeEach(() => {
-  localStorage.clear();
-  inputHost.clearPressGuard();
   mocks.user = { id: 'viewer', permissions: ['requests.create'] };
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('the command palette', () => {

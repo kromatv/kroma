@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string) => key,
@@ -26,8 +24,6 @@ function chip(value: string | undefined) {
   );
   return onValueChange;
 }
-
-afterEach(cleanup);
 
 describe('a catalogue language filter', () => {
   it('names the filter until a language is picked, then the language', () => {

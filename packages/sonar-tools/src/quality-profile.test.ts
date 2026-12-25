@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { activeRules } from './quality-profile';
 
 const rule = (repository: string, key: string, params: Record<string, string> = {}) => {
@@ -23,8 +23,6 @@ function sonar(profiles: string, xml = ''): string[] {
   });
   return asked;
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('activeRules', () => {
   it('reads the rules of the TypeScript profile, with what each is set to', async () => {

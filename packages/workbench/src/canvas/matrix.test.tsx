@@ -1,12 +1,8 @@
-// @vitest-environment jsdom
-
 import { Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Matrix } from './matrix.component';
-
-afterEach(cleanup);
 
 const draw = (args: Record<string, unknown>) => (
   <Text>{[args.label, args.tone, args.size].join('/')}</Text>

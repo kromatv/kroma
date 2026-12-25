@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { AdminHostProvider } from '@kromatv/module-sdk';
 import { I18nProvider } from '@kromatv/ui';
 import { createStyleTestHost } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { offlineClient } from '#admin/shared/platform/console.fixture';
 import { member } from '#admin/features/users/users.fixture';
 import { MemberIdentity } from '#admin/features/users/users-member.component';
@@ -12,8 +10,6 @@ import { MemberIdentity } from '#admin/features/users/users-member.component';
 const styleHost = createStyleTestHost();
 
 const HOST = { client: offlineClient(), user: null, apiBase: 'http://kroma.test' };
-
-afterEach(cleanup);
 
 function show(locale: 'en' | 'fr', fields: Parameters<typeof member>[0]) {
   styleHost.render(

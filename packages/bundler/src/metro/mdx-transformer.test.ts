@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,13 +9,10 @@ const VARIABLE = 'KROMA_METRO_BABEL_TRANSFORMER';
 
 const inherited = process.env[VARIABLE];
 
-const made: string[] = [];
-
 // Metro hands a babel transformer none of its config, so the wrapped one comes through the
 // environment.
 function wraps(source: string): void {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-mdx-transformer-'));
-  made.push(dir);
   const file = join(dir, 'upstream.cjs');
   writeFileSync(file, source);
   process.env[VARIABLE] = file;
@@ -33,9 +30,6 @@ const going = (filename: string, src: string): TransformInput => ({
 });
 
 afterEach(() => {
-  for (const dir of made.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
   if (inherited === undefined) {
     delete process.env[VARIABLE];
   } else {

@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { KitProvider } from '@kromatv/ui/kit';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { firstRead, Polled, type PolledState } from '#admin/shared/page/poll-status.component';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 
@@ -18,8 +17,6 @@ const show = (poll: PolledState<string>) =>
 
 const REFUSED = { failed: true, error: new Error('offline') };
 const UNANSWERED: PolledState<string> = { data: null, ...REFUSED };
-
-afterEach(cleanup);
 
 describe('Polled', () => {
   it('waits for the first answer', () => {

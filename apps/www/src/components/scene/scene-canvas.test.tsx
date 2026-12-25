@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -145,11 +144,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   frames.clear();
   ticks.clear();
-  vi.clearAllMocks();
-  vi.unstubAllGlobals();
 });
 
 describe('SceneCanvas', () => {

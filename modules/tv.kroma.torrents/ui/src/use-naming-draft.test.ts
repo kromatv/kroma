@@ -2,7 +2,7 @@
 
 import { type Answers, moduleHost } from '@kromatv/module-sdk/testing';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NamingView } from './api.gen';
 import { useNamingDraft } from './use-naming-draft.hook';
 
@@ -31,10 +31,6 @@ const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the naming templates being edited', () => {

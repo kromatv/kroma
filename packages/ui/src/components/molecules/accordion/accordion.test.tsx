@@ -1,13 +1,12 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost, press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { onScreen, wearsRing } from '#ui/testing';
 import { Accordion, type AccordionRootProps } from './accordion.component';
 
-const { render: renderRaw } = inputHost();
+const { render: renderRaw } = createInputTestHost();
 
 const render = (ui: ReactElement, options?: { remote: boolean }) =>
   renderRaw(onScreen(ui, options));

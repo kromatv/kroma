@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { compileModsAsync } from 'expo/config-plugins';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import withPodPins, { pinnedPodfile } from './with-pod-pins';
 
 const PODFILE = [
@@ -49,10 +49,6 @@ describe('pinnedPodfile', () => {
 
 describe('withPodPins', () => {
   const roots: string[] = [];
-
-  afterEach(() => {
-    roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
-  });
 
   it('pins the Podfile when Expo generates the iOS project', async () => {
     const root = mkdtempSync(path.join(tmpdir(), 'pod-pins-'));

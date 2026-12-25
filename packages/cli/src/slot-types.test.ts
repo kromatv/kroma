@@ -1,24 +1,15 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { put } from './module-files.fixture';
 import { openProject } from './project';
 import { renderSlotTypes, writeSlotTypes } from './slot-types';
-
-const dirs: string[] = [];
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
 
 const MANIFEST = { schemaVersion: 3, id: 'tv.kroma.notes', name: 'Notes', version: '0.1.0' };
 
 function serverOnlyAt(manifest: object): string {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-cli-slots-'));
-  dirs.push(dir);
   put(join(dir, 'module.json'), { ...MANIFEST, ...manifest });
   put(join(dir, 'package.json'), { name: 'notes' });
   return dir;

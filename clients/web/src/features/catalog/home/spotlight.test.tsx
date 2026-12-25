@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { CardSection } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HomeSection } from '#web/features/catalog/home/entries';
@@ -106,7 +104,6 @@ function mountInset(spotlit: HomeSection) {
 }
 
 afterEach(() => {
-  cleanup();
   page.width = 1440;
 });
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { useKidsRoutes } from './use-kids-routes.hook';
 
 const app = vi.hoisted(() => ({ kids: true, pathname: '/', navigate: vi.fn() }));
@@ -20,11 +20,6 @@ function visit(pathname: string, { kids }: { kids: boolean }) {
   app.kids = kids;
   return renderHook(() => useKidsRoutes());
 }
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('a Kids session on a page it never opens', () => {
   it('goes home, leaving no way back to it', () => {

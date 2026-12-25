@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { RoomSession } from '@kromatv/core';
 import { FakeCall, heldRoom, startedSession } from '@kromatv/core/test';
 import { declared, windowWidth } from '@kromatv/ui/testing';

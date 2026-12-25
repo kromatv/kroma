@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Stand } from './stand';
 
 const REPORT = { yardstick: 1, scenes: [{ id: 'card', mount: 20, update: 4 }], failed: {} };
@@ -16,8 +16,6 @@ beforeAll(() => {
   writeFileSync(join(dir, 'after/bench.html'), '<title>after</title>');
   writeFileSync(join(dir, 'after/assets/bench.wasm'), 'bytes');
 });
-
-afterAll(() => rmSync(dir, { recursive: true }));
 
 beforeEach(async () => {
   stand = new Stand([join(dir, 'before'), join(dir, 'after')]);

@@ -1,12 +1,8 @@
-// @vitest-environment jsdom
-
 import { Text } from '@kromatv/ui/kit';
 import { declared, layout, onScreen } from '@kromatv/ui/testing';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ViewportFrame } from './viewport-frame.component';
-
-afterEach(cleanup);
 
 type FrameProps = Omit<Parameters<typeof ViewportFrame>[0], 'children'>;
 

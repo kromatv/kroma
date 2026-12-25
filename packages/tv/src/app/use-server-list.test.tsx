@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useServerList } from '#tv/app/use-server-list.hook';

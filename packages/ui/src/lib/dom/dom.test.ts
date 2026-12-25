@@ -1,12 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { setDocumentLanguage, webDocument, webWindow } from './dom';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  document.documentElement.removeAttribute('lang');
-  document.documentElement.removeAttribute('dir');
-});
 
 describe('webDocument', () => {
   it('is the document in a browser, and null where there is none', () => {

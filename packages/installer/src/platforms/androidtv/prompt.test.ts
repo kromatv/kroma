@@ -1,5 +1,5 @@
 import * as p from '@clack/prompts';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import type { Television } from '../../shared/television';
 import { SHIELD } from '../../shared/television.fixture';
 import { AdbConnection, AdbUnpaired } from './adb/connection';
@@ -28,7 +28,7 @@ const set = (host: string, name: string): Television => ({ ...SHIELD, host, name
 
 const salon = set('192.168.1.78', 'Salon');
 const chambre = set('192.168.1.79', 'Chambre');
-const open = vi.spyOn(AdbConnection, 'open');
+let open: MockInstance<typeof AdbConnection.open>;
 const close = vi.fn();
 const connection = { close } as unknown as AdbConnection;
 
@@ -36,7 +36,7 @@ beforeEach(() => {
   vi.mocked(adbKeys).mockResolvedValue([]);
   vi.mocked(adbEndpoint).mockResolvedValue({ port: 35221, wireless: true });
   vi.mocked(pairSet).mockResolvedValue(undefined);
-  open.mockRejectedValue(new AdbUnpaired('never paired'));
+  open = vi.spyOn(AdbConnection, 'open').mockRejectedValue(new AdbUnpaired('never paired'));
 });
 
 afterEach(() => vi.resetAllMocks());

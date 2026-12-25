@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTitleActions } from './use-title-actions.hook';
 
 const TITLE = 'm1' as never;
@@ -30,10 +30,7 @@ beforeEach(() => {
   mocks.listed = false;
   mocks.watched = false;
   mocks.refused = false;
-  vi.clearAllMocks();
 });
-
-afterEach(cleanup);
 
 describe('useTitleActions', () => {
   it('offers to add a title that is not on the list, and says when it has', () => {

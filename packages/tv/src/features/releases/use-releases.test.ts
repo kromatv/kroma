@@ -23,7 +23,6 @@ const VIEW: ReleasesView = { current: '0.1.39', unseen: null, releases: [] };
 const settle = () => act(() => Promise.resolve());
 
 beforeEach(() => {
-  vi.clearAllMocks();
   app.ready = true;
   app.signedIn = true;
   app.list.mockResolvedValue(VIEW);

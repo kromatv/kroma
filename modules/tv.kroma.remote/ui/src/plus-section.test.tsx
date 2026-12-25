@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { PlusView } from './api.gen';
 import { click, FREE, LICENCE, LICENSED, mount, outcome, press, VIEW } from './plus.fixture';
 import { PlusSection } from './plus-section.component';
@@ -31,11 +30,6 @@ function onTheWeb(view: PlusView, answers: Record<string, unknown> = {}) {
   const page = mount(<PlusSection />, { 'GET /plus': view, ...answers }, { openShop });
   return page.then((host) => ({ ...host, openShop }));
 }
-
-afterEach(() => {
-  cleanup();
-  history.replaceState(null, '', '/');
-});
 
 describe('PlusSection where a purchase can be opened', () => {
   it('offers a licence to a server that has none', async () => {

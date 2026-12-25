@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { CardSection } from '@kromatv/client/media';
 import { windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   filmCard,
   serveCatalog,
@@ -34,10 +32,6 @@ function section(layout: string, extra: Partial<HomeSection> = {}): HomeSection 
 beforeEach(() => {
   serveCatalog();
   windowWidth(1440);
-});
-
-afterEach(() => {
-  windowWidth(0);
 });
 
 const tiles = () => screen.queryAllByRole('link').map((tile) => tile.getAttribute('aria-label'));

@@ -1,19 +1,12 @@
-// @vitest-environment jsdom
-
 import type { StoryEntry } from '@kromatv/workbench';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { Linking } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const useFonts = vi.hoisted(() => vi.fn<() => [boolean, Error | null]>());
 
 vi.mock('expo-font', () => ({ useFonts }));
 vi.mock('expo-keep-awake', () => ({ useKeepAwake: () => undefined }));
-vi.mock('react-native-safe-area-context', () => ({
-  SafeAreaProvider: ({ children }: Readonly<{ children: ReactNode }>) => children,
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('./config.component', () => ({ Kit: () => <p>the workbench</p> }));
 vi.mock('./stories', () => ({
   STORIES: [
@@ -27,8 +20,6 @@ import { App } from './app.component';
 beforeEach(() => {
   useFonts.mockReturnValue([true, null]);
 });
-
-afterEach(cleanup);
 
 describe('the app', () => {
   it('opens the workbench', async () => {

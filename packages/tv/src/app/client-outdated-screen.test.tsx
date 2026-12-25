@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { ClientOutdatedScreen } from '#tv/app/client-outdated-screen.component';
 import { type Connection, ConnectionProvider } from '#tv/shared/providers/connection';
 import { EnvProvider } from '#tv/shared/providers/env';
-
-afterEach(cleanup);
 
 function mount(serverVersion: string | null) {
   const connection = { serverVersion, compat: 'client-outdated' } as Connection;

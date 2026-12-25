@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 import { onScreen } from '#ui/testing';
 import { SeekBar, type SeekBarProps } from './seek-bar.component';
 

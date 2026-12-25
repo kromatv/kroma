@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mediaCard, metadata, show } from '#tv/shared/media.fixtures';
 import {
   focused,
@@ -64,12 +62,7 @@ const tiles = () =>
     .map((button) => button.getAttribute('aria-label') ?? '')
     .filter((name) => TITLES.some((title) => name.startsWith(title)));
 
-beforeEach(() => {
-  sessionStorage.clear();
-});
-
 afterEach(() => {
-  cleanup();
   marks.listed.clear();
   marks.watched.clear();
 });

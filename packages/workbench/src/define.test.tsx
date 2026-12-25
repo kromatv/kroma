@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { Text } from '@kromatv/ui/kit';
 import { onScreen, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { Linking } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defineWorkbench, type WorkbenchDefinition } from './define';
 import { memoryRouter } from './router/router';
 import { story } from './story/story';
@@ -35,12 +33,6 @@ function press(...names: string[]): void {
     fireEvent.click(screen.getByRole('button', { name }));
   }
 }
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-  history.replaceState(null, '', '/');
-});
 
 describe('defineWorkbench', () => {
   it('opens the stories it was given', () => {

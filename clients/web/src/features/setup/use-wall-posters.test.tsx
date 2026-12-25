@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { SplashEntry } from '@kromatv/client/media';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { c } from '#web/shared/lib/catalog/queries.fixture';
 
 vi.mock('#web/shared/lib/providers/web-runtime', async (importOriginal) => {
@@ -54,10 +52,6 @@ async function answered() {
 beforeEach(() => {
   c.media.splash.mockReset();
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the artwork of one title', () => {

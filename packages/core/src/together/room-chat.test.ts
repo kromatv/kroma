@@ -1,5 +1,5 @@
 import { type Reaction, Room, RoomChange, RoomId, Watcher } from '@kromatv/client/together';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROOM_CHAT_KEPT, RoomChat, type RoomSaid } from './room-chat';
 
 const ANA = Watcher.parse({ userId: 'u-ana', name: 'Ana' });
@@ -37,10 +37,6 @@ const change = (kind: string, by: Watcher = ANA) => RoomChange.parse({ by, kind 
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(1000);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('RoomChat', () => {

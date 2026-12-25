@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { render, waitFor } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';

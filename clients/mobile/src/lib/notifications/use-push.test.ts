@@ -77,19 +77,12 @@ beforeEach(() => {
   session.status = 'signedIn';
   native.module = notifications;
   translator.current = (key: string) => key;
-  labels.registerCategories.mockClear();
-  labels.registerAndroidChannels.mockClear();
-  notifications.setNotificationHandler.mockClear();
-  push.mockClear();
   handleTap.mockClear().mockResolvedValue(SHOW);
   refreshGrant.mockReset().mockResolvedValue(null);
   session.client.notifications.push.subscribe.mockClear().mockResolvedValue({});
-  session.client.notifications.push.seal.mockClear();
-  seal.accept.mockClear();
   seal.covers.mockClear().mockResolvedValue(true);
   session.client.notifications.push.unsubscribe.mockClear().mockResolvedValue(undefined);
   notifications.getLastNotificationResponse.mockClear().mockReturnValue(null);
-  notifications.addNotificationResponseReceivedListener.mockClear();
 });
 
 describe('keeping the OS labels in the app language', () => {

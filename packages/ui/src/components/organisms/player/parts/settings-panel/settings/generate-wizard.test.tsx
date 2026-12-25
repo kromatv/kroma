@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PlayerSub } from '#ui/components/organisms/player/types';
 import { onScreen } from '#ui/testing';
-import { pressFocused as press } from '#ui/input-host.fixture';
+import { pressFocused as press } from '#ui/remote-keys.fixture';
 import { GenerateWizard } from './generate-wizard.component';
 
 const BOTH = { transcribe: true, translate: true };

@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { useFrame } from '@react-three/fiber';
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { Group, RedFormat, SRGBColorSpace, Texture } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePictures } from '#site/components/scene/use-picture.hook';
@@ -17,9 +16,7 @@ const load = (count: number) =>
   vi.mocked(usePictures).mockReturnValue(Array.from({ length: count }, () => new Texture()));
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
-  vi.restoreAllMocks();
 });
 
 describe('Rooms', () => {

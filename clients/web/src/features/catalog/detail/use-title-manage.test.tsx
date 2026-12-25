@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { ShowId } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider, Menu } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import { NOTHING_SHOWN } from '#web/features/catalog/title-info/title-shown';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
@@ -55,11 +53,6 @@ const TREATMENTS = [
   { key: 'embed', status: 'failed', error: 'model missing' },
 ];
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
-
 type Setup = { kind: 'item' | 'show'; permissions: string[]; seasons?: ManagedSeason[] };
 
 function More(title: ManagedTitle) {
@@ -95,16 +88,12 @@ function show({ kind, permissions, seasons = [] }: Setup) {
 }
 
 async function pick(entry?: string, inside?: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
-  inputHost.clearPressGuard();
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Manage' }));
   if (entry) {
-    inputHost.clearPressGuard();
     fireEvent.click(await screen.findByRole('menuitem', { name: entry }));
   }
   if (inside) {
-    inputHost.clearPressGuard();
     fireEvent.click(await screen.findByRole('menuitem', { name: inside }));
   }
 }
@@ -155,7 +144,6 @@ it('offers only a reprocess to an admin on a show they cannot edit', async () =>
 it('adds no Manage entry for someone who cannot manage the title', async () => {
   show({ kind: 'item', permissions: [] });
 
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
 
   expect(await screen.findByRole('menuitem', { name: 'Report' })).toBeTruthy();

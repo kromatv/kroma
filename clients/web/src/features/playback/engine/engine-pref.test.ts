@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getWebEnginePref, setWebEnginePref } from './engine-pref';
 
 function fakeStorage(initial: Record<string, string> = {}) {
@@ -11,8 +11,6 @@ function fakeStorage(initial: Record<string, string> = {}) {
     _map: m,
   };
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('getWebEnginePref / setWebEnginePref', () => {
   it('defaults to auto when nothing is stored', () => {

@@ -1,16 +1,9 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { Text } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { ConsoleHeader } from '#admin/shared/console/console-header.component';
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-});
 
 function header() {
   render(

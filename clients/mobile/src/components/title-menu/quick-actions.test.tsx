@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { ItemId, ShowId } from '@kromatv/client/media';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
@@ -68,7 +66,6 @@ const menuOrder = ({ lead, rating, marks: kept, report }: QuickActions) => [
 ];
 
 beforeEach(() => {
-  vi.clearAllMocks();
   marks.list.inList = false;
   marks.watched.watched = false;
   marks.rating.reaction = null;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { MediaItem } from '@kromatv/client/media';
 import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const nav = vi.hoisted(() => ({
   back: vi.fn(),
@@ -16,10 +16,6 @@ vi.mock('#tv/shared/playback/player-dock', () => ({ usePlayerDock: () => dock })
 import { useDockedPlayer } from './use-docked-player.hook';
 
 const film = (id: string) => ({ id }) as MediaItem;
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe('a player on screen', () => {
   it('docks itself and goes back when its window opens', () => {

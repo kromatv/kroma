@@ -1,7 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { canExitOnBack, canQuitApp, exitNeedsConfirm, exitOnBack, quitApp } from './app-quit';
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('canQuitApp', () => {
   it('is offered only by the desktop shell, which has no window chrome', () => {

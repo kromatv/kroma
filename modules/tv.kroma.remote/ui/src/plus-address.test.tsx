@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import type { RelayRoute } from '@kromatv/client/network';
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LICENSED, mount, press } from './plus.fixture';
 import { PlusAddress } from './plus-address.component';
@@ -14,12 +13,10 @@ const show = (route: RelayRoute) =>
 const writeText = vi.fn(() => Promise.resolve());
 
 beforeEach(() => {
-  writeText.mockClear();
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
 });
 
 afterEach(() => {
-  cleanup();
   Reflect.deleteProperty(navigator, 'clipboard');
 });
 

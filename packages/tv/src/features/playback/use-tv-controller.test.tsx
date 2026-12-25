@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import { fakeClient } from '@kromatv/client/test';
 import type { AudioTrack } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
 import { stillPlayback } from '#tv/features/playback/still-playback.fixture';
 import { useTvController } from '#tv/features/playback/use-tv-controller.hook';
@@ -68,12 +67,6 @@ function control(over: Partial<Playback> = {}) {
   };
   return { controller: () => result.current.controller, becomes, pip };
 }
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-  localStorage.clear();
-});
 
 describe('the controller of a television', () => {
   it('stands where the playback stands', () => {

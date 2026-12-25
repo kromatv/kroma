@@ -101,7 +101,6 @@ export async function open(...stage: Parameters<typeof mount>): Promise<ModuleHo
 
 /** Presses `control`, and lets what it asked for land. */
 export async function pressOn(control: Element): Promise<void> {
-  inputHost.clearPressGuard();
   fireEvent.click(control);
   await settle();
 }

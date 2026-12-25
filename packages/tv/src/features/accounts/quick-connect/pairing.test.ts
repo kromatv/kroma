@@ -1,5 +1,5 @@
 import type { PairingStatus, QuickConnectInit } from '@kromatv/client/accounts';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pairedSession } from '#tv/shared/providers/server-owner.fixture';
 import { startPairing } from './pairing';
 
@@ -43,8 +43,6 @@ async function answeredLate(answer: PairingStatus) {
 }
 
 beforeEach(() => vi.useFakeTimers());
-
-afterEach(() => vi.useRealTimers());
 
 describe('startPairing', () => {
   it('shows a code at once, with no earlier one to revoke', async () => {

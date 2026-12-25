@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fakeVideo } from '@kromatv/core/test';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '#web/features/playback/controller/use-video-playback.fixture';
 
@@ -57,8 +57,6 @@ beforeEach(() => {
   itemProgress.mockResolvedValue(null);
 });
 afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
   itemProgress.mockReset();
   save.mockReset();
   save.mockResolvedValue({ watched: false });

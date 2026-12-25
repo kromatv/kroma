@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { Color, MeshBasicMaterial, MeshStandardMaterial, PointLight } from 'three';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { materials, perform } from '#site/components/scene/theatre.fixture';
 import { TIME } from '#site/lib/scene/time';
 import { FloorLamp } from './floor-lamp.component';
@@ -10,7 +9,6 @@ const AT = [0, 0, 0] as const;
 
 afterEach(() => {
   TIME.value = 0;
-  vi.unstubAllGlobals();
 });
 
 describe('Led', () => {

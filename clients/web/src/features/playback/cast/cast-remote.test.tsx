@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { CastNowPlaying } from '@kromatv/client/cast';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { mediaItem, nowPlaying } from '#web/shared/lib/cast/cast.fixture';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
@@ -55,9 +53,6 @@ function mount(now: CastNowPlaying, view: { scrub: boolean }) {
 
 const show = (now: CastNowPlaying) => mount(now, { scrub: true });
 const showCramped = (now: CastNowPlaying) => mount(now, { scrub: false });
-
-beforeEach(() => inputHost.clearPressGuard());
-afterEach(cleanup);
 
 describe('the docked remote keys', () => {
   it('offers Pause while the film plays and sends a toggle', () => {

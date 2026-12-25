@@ -1,17 +1,10 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { Sidebar } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { HeroFields } from './hero-fields.component';
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-});
 
 function fields(props: ComponentProps<typeof HeroFields>) {
   return render(

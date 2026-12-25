@@ -1,6 +1,6 @@
 import { KromaApiError, type KromaClient } from '@kromatv/client';
 import { ItemId } from '@kromatv/client/media';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   isStoppedByServer,
   type PlaybackReport,
@@ -29,10 +29,6 @@ const settle = () => vi.advanceTimersByTimeAsync(0);
 
 beforeEach(() => {
   vi.useFakeTimers({ now: START });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('playbackSessionId', () => {

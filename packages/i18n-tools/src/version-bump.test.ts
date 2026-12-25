@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { run } from './run.ts';
 import type { CatalogSet } from './set.ts';
 import { moduleSet } from './workspace.ts';
@@ -14,21 +14,12 @@ const MANIFEST = `{
 }
 `;
 
-const made: string[] = [];
-
-afterEach(() => {
-  for (const dir of made.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 function catalog(messages: Record<string, string>): string {
   return `${JSON.stringify(messages, null, 2)}\n`;
 }
 
 function project(manifest: string | null = MANIFEST): string {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-i18n-bump-'));
-  made.push(dir);
   mkdirSync(join(dir, 'locales'));
   if (manifest !== null) {
     writeFileSync(join(dir, 'module.json'), manifest);

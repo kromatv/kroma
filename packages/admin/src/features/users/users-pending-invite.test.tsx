@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { Invite } from '@kromatv/client/accounts';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AdminPlatform, AdminPlatformContext } from '#admin/shared/platform/admin-platform';
 import { stagePlatform } from '#admin/shared/platform/console.fixture';
 import { PendingInvite } from '#admin/features/users/users-pending-invite.component';
@@ -38,11 +36,7 @@ const PLATFORM: AdminPlatform = {
   handOver: { kind: 'copy', run: api.copyText },
 };
 
-afterEach(cleanup);
-
 beforeEach(() => {
-  vi.clearAllMocks();
-  inputHost.clearPressGuard();
   api.revokeInvite.mockResolvedValue(undefined);
   api.copyText.mockResolvedValue(true);
 });
@@ -60,7 +54,6 @@ function show(inv = INVITE) {
 }
 
 function press(name: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 }
 
@@ -110,10 +103,6 @@ function dashedWells(): Element[] {
 }
 
 describe('an invitation row by the width it has', () => {
-  afterEach(() => {
-    windowWidth(0);
-  });
-
   it('gives its words the room on a phone: small buttons and no envelope well', () => {
     windowWidth(390);
 

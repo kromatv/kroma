@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChangeDetails } from '#ui/lib/control';
 import type { CropTransform } from '#ui/lib/crop/crop-geometry';
 import { act as call, snapshot } from '#ui/lib/inspect';
@@ -59,10 +57,6 @@ describe('the transform of <Cropper>', () => {
 describe('the transform under a developer tool', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
   });
 
   it('is read with the actions open from where the picture sits', async () => {

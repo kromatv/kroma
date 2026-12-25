@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Travel } from './travel';
 
 const SCREEN = 800;
@@ -20,11 +20,6 @@ function reader() {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('innerHeight', SCREEN);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 describe('Travel', () => {

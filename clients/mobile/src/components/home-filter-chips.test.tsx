@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { type Ref, useImperativeHandle, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SheetHandle } from '#mobile/components/ui';
 import type { TitleFilter } from '#mobile/lib/home-filter';
 
@@ -26,9 +24,6 @@ function Picker({
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push }) }));
 vi.mock('expo-haptics', () => ({ selectionAsync: () => Promise.resolve() }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/components/genre-picker-sheet.component', () => ({ GenrePickerSheet: Picker }));
 
@@ -42,11 +37,6 @@ function chips(filter: TitleFilter) {
 
 const shown = () =>
   screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
-
-afterEach(() => {
-  cleanup();
-  push.mockClear();
-});
 
 describe('the chips over the home page', () => {
   it('offers films, series and genres while nothing is filtered', () => {

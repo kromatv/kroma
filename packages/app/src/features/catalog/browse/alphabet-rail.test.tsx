@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { declared, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -43,9 +41,7 @@ function windowHeight(px: number) {
 }
 
 afterEach(() => {
-  cleanup();
   Reflect.deleteProperty(document.documentElement, 'clientHeight');
-  windowWidth(0);
 });
 
 describe("the catalogue's letter rail", () => {

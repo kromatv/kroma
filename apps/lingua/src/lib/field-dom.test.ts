@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   fieldOf,
   focusField,
@@ -22,10 +22,6 @@ function present<T>(value: T | null | undefined): T {
   }
   return value;
 }
-
-afterEach(() => {
-  document.body.innerHTML = '';
-});
 
 describe('fieldOf', () => {
   it('finds the field of a message by its key, dots and all', () => {

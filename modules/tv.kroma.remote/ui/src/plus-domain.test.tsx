@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import type { RelayRoute } from '@kromatv/client/network';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { PlusOutcome } from './api.gen';
 import { click, mount, outcome, press } from './plus.fixture';
 import { PlusAddress } from './plus-address.component';
@@ -9,8 +8,6 @@ import { PlusAddress } from './plus-address.component';
 const ADDRESS = 'https://max.example.org';
 const DOMAIN = { address: 'https://films.example.com', signed: true, why: null };
 const WAITING = { ...DOMAIN, signed: false };
-
-afterEach(cleanup);
 
 async function show(route: Partial<RelayRoute>, answer: PlusOutcome | Error = outcome()) {
   const { requests } = await mount(<PlusAddress name="max" />, {

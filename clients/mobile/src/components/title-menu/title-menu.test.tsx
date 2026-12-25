@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { TileHold } from '@kromatv/app';
 import { ItemId } from '@kromatv/client/media';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { QuickAction, QuickActions } from './quick-actions.hook';
 
 const haptics = vi.hoisted(() => ({ perform: vi.fn(() => Promise.resolve()) }));
@@ -80,11 +78,6 @@ function draw() {
   );
   return { handed, press: () => act(() => handed.at(-1)?.onLongPress()) };
 }
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-afterEach(cleanup);
 
 describe('a held tile where the system has no context menu', () => {
   it('hands the tile a long press on the system delay, and shows nothing until it is held', () => {

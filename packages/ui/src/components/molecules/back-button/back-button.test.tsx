@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { declared, onScreen } from '#ui/testing';
 import { BackButton, type BackButtonProps } from './back-button.component';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 const show = (props: BackButtonProps = {}) => render(onScreen(<BackButton {...props} />));
 

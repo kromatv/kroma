@@ -3,7 +3,7 @@
 import { HandoffHandle } from '@kromatv/client/handoff';
 import type { Translate } from '@kromatv/i18n';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DiscoveredTv, GrantResult } from '../handoff';
 import {
   HANDOFF_OUTCOME_MS,
@@ -36,10 +36,6 @@ function picker(result: GrantResult, devices: DiscoveredTv[] = [SALON]) {
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('tapping a row', () => {

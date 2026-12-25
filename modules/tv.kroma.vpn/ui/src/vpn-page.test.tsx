@@ -1,16 +1,12 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { createElement, Suspense } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import vpnModule from './module';
 import { open } from './stage.fixture';
 import { vpnView } from './vpn.fixture';
 import VpnPage from './vpn-page.component';
 
 const ANSWERS = { 'GET /vpn': vpnView(), 'GET /vpn/bandwidth?range=24h': null };
-
-afterEach(cleanup);
 
 describe('the VPN page', () => {
   it('shows the tunnel and its traffic to an account that manages the settings', async () => {

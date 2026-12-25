@@ -18,7 +18,6 @@ const CARD = { id: 'm1', title: 'Dune', kind: 'movie' } as MediaCard;
 const DUNE = { ...CARD, files: [{ id: 'f1' }] } as unknown as MediaItem;
 
 beforeEach(() => {
-  vi.clearAllMocks();
   H.item.mockResolvedValue(DUNE);
 });
 

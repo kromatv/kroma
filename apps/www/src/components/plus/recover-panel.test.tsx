@@ -1,15 +1,9 @@
-// @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RecoverPanel } from './recover-panel.component';
 
 const TOKEN = 'a'.repeat(43);
 const KEY = 'KROMA-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  history.replaceState(null, '', '/');
-});
 
 function answering(body: unknown, status = 200) {
   const fetched = vi.fn<typeof fetch>(async () => Response.json(body, { status }));

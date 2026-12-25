@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { type LedgerEpisode, type LedgerSeason, RequestId } from '@kromatv/client/requests';
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

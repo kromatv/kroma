@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { confirm, intro, isCancel, log, note, outro, select, text } from '@clack/prompts';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { exec } from '../exec';
 import { type CreateOptions, createCommand } from './create';
 
@@ -43,11 +43,6 @@ beforeEach(() => {
   vi.mocked(select).mockResolvedValue('server');
   vi.mocked(confirm).mockResolvedValue(true);
   vi.mocked(exec).mockResolvedValue({ exitCode: 0, stdout: '', stderr: '' });
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  rmSync(cwd, { recursive: true, force: true });
 });
 
 describe('createCommand in a terminal', () => {

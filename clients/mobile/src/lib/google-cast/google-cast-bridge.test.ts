@@ -1,11 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { connected, fakeTimers, settled, subscribed } from './bridge-rig.fixture';
 import { fakeCastSdk, sdkDevice } from './fake-sdk.fixture';
 import { createGoogleCastBridge, SESSION_WAIT_MS } from './google-cast-bridge';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('discovery', () => {
   it('reads as no screen in reach before anything subscribes', () => {

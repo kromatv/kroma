@@ -1,12 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync, zstdCompressSync } from 'node:zlib';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { deterministicTar, tarNames, tarRead, toTar } from './tar';
 
 const staging = mkdtempSync(join(tmpdir(), 'kroma-tar-'));
-afterAll(() => rmSync(staging, { recursive: true, force: true }));
 
 mkdirSync(join(staging, 'fe', 'assets'), { recursive: true });
 writeFileSync(join(staging, 'module.json'), '{"id":"tv.kroma.notes"}');

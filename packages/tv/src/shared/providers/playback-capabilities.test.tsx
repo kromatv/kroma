@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { capabilities } from '@kromatv/core';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';

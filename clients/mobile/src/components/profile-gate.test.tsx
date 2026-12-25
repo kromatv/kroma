@@ -1,14 +1,9 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { createElement, Fragment, type ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { GateTile } from './profile-gate.component';
 
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 
 vi.mock('./onboarding-screen.component', () => ({
   OnboardingBox: ({ children }: { children: ReactNode }) => createElement(Fragment, null, children),
@@ -24,8 +19,6 @@ const tile = (name: string): GateTile => ({
   avatarUri: null,
   onPress: vi.fn(),
 });
-
-afterEach(cleanup);
 
 describe('the profile gate', () => {
   it('lays out every profile and both add tiles', () => {

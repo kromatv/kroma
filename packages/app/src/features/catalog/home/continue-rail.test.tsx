@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import type { ItemId } from '@kromatv/client/media';
 import { Sidebar } from '@kromatv/ui/kit';
 import { onScreen, windowWidth } from '@kromatv/ui/testing';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   type AppPlatform,
   AppPlatformContext,
@@ -42,10 +40,6 @@ function recordingPlays(played: ItemId[]): AppPlatform {
 
 beforeEach(() => {
   windowWidth(1440);
-});
-afterEach(() => {
-  windowWidth(0);
-  cleanup();
 });
 
 describe('a continue rail', () => {

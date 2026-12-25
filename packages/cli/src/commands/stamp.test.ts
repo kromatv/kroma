@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { put } from '../module-files.fixture';
 import { packBundle } from '../bundle/pack';
 import type { Catalog } from '../bundle/catalog';
@@ -57,11 +57,6 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-stamp-'));
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe('stampCommand', () => {

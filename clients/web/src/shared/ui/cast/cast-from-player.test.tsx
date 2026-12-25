@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import { DeviceId } from '@kromatv/client';
 import { ItemId } from '@kromatv/client/media';
 import { startedSession } from '@kromatv/core/test';
 import type { RoomSession } from '@kromatv/core';
 import { type Cast, type CastFailure, I18nProvider } from '@kromatv/ui';
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { castSession } from '#web/shared/lib/cast/cast.fixture';
 import { useCastFromPlayer } from './cast-from-player.hook';
 
@@ -52,7 +50,6 @@ beforeEach(() => {
   choose.mockReset();
   toast.mockReset();
 });
-afterEach(cleanup);
 
 describe('the player cast press', () => {
   it('plays from where the player is on the chosen screen, then closes the player', async () => {

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import type { User } from '@kromatv/client/accounts';
 import { act, fireEvent, screen } from '@testing-library/react';

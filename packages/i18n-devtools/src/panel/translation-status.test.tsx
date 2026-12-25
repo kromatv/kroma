@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { holdStatus, wantStatus } from '../overlay/review';
 import { TranslationStatus } from './translation-status.component';
@@ -15,7 +13,6 @@ const STANDING = {
 };
 
 afterEach(() => {
-  cleanup();
   wantStatus(null);
 });
 

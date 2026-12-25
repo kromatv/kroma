@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, onScreen, wearsRing } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { TvNavProvider } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { PinPanel } from './pin-panel.component';
@@ -41,15 +40,10 @@ beforeEach(() => {
   state.user = MAX;
 });
 
-afterEach(cleanup);
-afterEach(() => inputHost.clearPressGuard());
-afterEach(() => vi.clearAllMocks());
-
 function press(key: string) {
   act(() => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
   });
-  inputHost.clearPressGuard();
 }
 
 async function digits(code: string) {
@@ -131,9 +125,7 @@ const refused = (status: number, body?: unknown) => new KromaApiError(status, 'n
 function choose(action: 'Change PIN' | 'Remove PIN') {
   state.user = { ...MAX, hasPin: true };
   mount();
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: action }));
-  inputHost.clearPressGuard();
 }
 
 describe('a profile that has a PIN', () => {

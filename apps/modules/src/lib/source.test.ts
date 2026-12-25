@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { jsonResponse, loadCatalog, throughEdge, UNAVAILABLE } from './source';
 import { requestUrl } from './request-url.fixture';
 
@@ -41,11 +41,6 @@ function upstream(body: string, status = 200) {
   );
   return calls;
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 describe('jsonResponse', () => {
   it('is cacheable by anyone, for as long as it was told', () => {

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readAscKey } from './asc-token';
 import { testerCrashes } from './tester-crashes';
 import { main } from './testflight-command';
@@ -13,10 +13,6 @@ vi.mock('./tester-crashes', () => ({
 }));
 
 const KEY = { keyId: 'k', issuerId: 'i', privateKey: 'p' };
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 describe('testflight crashes', () => {
   it('prints the crashes shared in the days asked', async () => {

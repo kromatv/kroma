@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { Animated, Text, View } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ScrollPosition } from '#ui/lib/scroll/scroll-position';
 import { layout } from '#ui/testing';
 import { useMaskFrame } from './mask-frame.hook';
@@ -30,12 +28,6 @@ function laidOut(height: number) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  draws.mockClear();
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 describe('useMaskFrame', () => {

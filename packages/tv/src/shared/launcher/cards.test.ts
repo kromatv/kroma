@@ -1,16 +1,13 @@
 import type { KromaClient } from '@kromatv/client';
 import type { ContinueItem, MediaItem, Section } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildHomeChannels,
   buildWatchNext,
   type HomeChannelSpec,
   type WatchNextItem,
 } from '#tv/shared/launcher/cards';
-
-beforeEach(() => vi.clearAllMocks());
-afterEach(() => vi.restoreAllMocks());
 
 function launcherClient(backdrop: string | null = 'http://kroma.test/back.jpg'): KromaClient {
   return fakeClient({ media: { artwork: { backdropFor: vi.fn(() => backdrop) } } });
@@ -197,6 +194,5 @@ describe('buildWatchNext', () => {
       launcherClient(),
     )[0] as WatchNextItem;
     expect(tile.updatedAtMs).toBe(Date.parse('2026-05-05T00:00:00Z'));
-    vi.useRealTimers();
   });
 });

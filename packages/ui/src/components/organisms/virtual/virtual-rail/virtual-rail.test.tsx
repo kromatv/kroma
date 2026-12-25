@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { FOCUS_BLEED } from '#ui/components/organisms/virtual/clip';
@@ -17,8 +15,6 @@ afterEach(() => {
   act(() => {
     vi.runOnlyPendingTimers();
   });
-  cleanup();
-  vi.useRealTimers();
 });
 
 const DATA = Array.from({ length: 24 }, (_, i) => `Tile ${i}`);

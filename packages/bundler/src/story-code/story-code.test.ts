@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { devServer } from '../dev-server.fixture';
 import { storyCode } from './story-code';
 
@@ -39,13 +39,6 @@ const plugin = (at: string): Hooks =>
     repo: at,
     include: (file) => file.endsWith('.story.mdx'),
   }) as unknown as Hooks;
-
-afterEach(() => {
-  if (repo) {
-    rmSync(repo, { recursive: true, force: true });
-  }
-  repo = '';
-});
 
 describe('storyCode', () => {
   it('serves every story’s identity as `STORY_CODE`', async () => {

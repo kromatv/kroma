@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -113,9 +111,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   pressed.stop();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
 });
 
 describe('what the system widget is told', () => {

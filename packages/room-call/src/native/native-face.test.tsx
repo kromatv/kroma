@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import type { CallPicture } from '@kromatv/core';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -36,7 +35,6 @@ function drawn(picture: CallPicture, { mirrored } = { mirrored: false }) {
 }
 
 afterEach(() => {
-  cleanup();
   phone.CutFace = null;
 });
 

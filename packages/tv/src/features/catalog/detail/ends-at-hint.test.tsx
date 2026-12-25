@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EndsAtHint } from './ends-at-hint.component';
 
 type Title = Parameters<typeof EndsAtHint>[0]['title'];
@@ -21,10 +20,6 @@ function hint(title: Title) {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2026, 11, 16, 20, 0));
-});
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 describe('the end-time hint of a title page', () => {

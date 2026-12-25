@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { Text } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { storyEntries } from './entry';
 import { indexVite } from './lazy';
 import { memoryRouter } from '../router/router';
@@ -53,8 +51,6 @@ function show() {
   );
   return held;
 }
-
-afterEach(cleanup);
 
 describe('a story whose module is still on its way', () => {
   it('names it from the index, so the column is never blank', () => {

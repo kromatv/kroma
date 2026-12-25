@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useStageView } from '../canvas/stage-view.hook';
 import { layoutFor } from '../layout';
 import { type Story, story } from '../story/story';
@@ -29,11 +27,6 @@ function press(...names: string[]): void {
 }
 
 const shown = (name: string) => screen.queryByRole('button', { name }) !== null;
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 describe('the menus of the toolbar', () => {
   it('opens one menu at a time', () => {

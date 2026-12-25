@@ -2,7 +2,7 @@
 
 import { KromaApiError } from '@kromatv/client';
 import { renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '#mobile/lib/deferred.fixture';
 
 const loadServers = vi.hoisted(() => vi.fn(async () => [] as Array<{ url: string }>));
@@ -120,7 +120,6 @@ async function boot(over: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   loadServers.mockResolvedValue([]);
   loadAccounts.mockResolvedValue([]);
   loadActive.mockResolvedValue(null);
@@ -128,12 +127,6 @@ beforeEach(() => {
   vi.stubGlobal('__DEV__', false);
   vi.stubEnv('EXPO_PUBLIC_KROMA_SERVER', '');
   vi.stubEnv('EXPO_PUBLIC_KROMA_DEV_LOGIN', '');
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
 });
 
 describe('restoring what was saved', () => {

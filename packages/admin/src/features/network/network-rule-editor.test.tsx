@@ -1,12 +1,9 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import type { RulesUpdate } from '@kromatv/client/network';
 import { ConfirmHost, KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
-  cleanup,
   fireEvent,
   screen,
   waitFor,
@@ -14,7 +11,7 @@ import {
   within,
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RULES_VIEW } from '#admin/shared/network/network.fixture';
 import { RuleEditor } from '#admin/features/network/network-rule-editor.component';
 
@@ -48,7 +45,6 @@ function Providers({ children }: Readonly<{ children?: ReactNode }>) {
 const inputHost = createInputTestHost();
 
 const press = (name: string) => {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 };
 
@@ -59,7 +55,6 @@ function pressLast(scope: HTMLElement, name: string) {
   if (!button) {
     throw new Error(`no ${name} button`);
   }
-  inputHost.clearPressGuard();
   fireEvent.click(button);
 }
 
@@ -73,11 +68,6 @@ beforeEach(() => {
   api.rules.mockResolvedValue(structuredClone(RULES_VIEW));
   api.saveRules.mockResolvedValue(undefined);
   api.modules.mockReturnValue([{ id: 'tv.kroma.torrents', name: 'Torrent downloads' }]);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('the rule editor', () => {
@@ -139,10 +129,8 @@ describe('the rule editor', () => {
 
     press('Presets');
     const preset = await screen.findByRole('menuitem', { name: 'Everything through the VPN' });
-    inputHost.clearPressGuard();
     fireEvent.click(preset);
     const dialog = await screen.findByRole('dialog');
-    inputHost.clearPressGuard();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Replace' }));
     await waitForElementToBeRemoved(() => screen.queryByText('*.doubleclick.net'));
     press('Save');
@@ -162,7 +150,6 @@ describe('the rule editor', () => {
     fireEvent.change(within(dialog).getByLabelText('Host'), {
       target: { value: 'tracker.example' },
     });
-    inputHost.clearPressGuard();
     const addButton = within(dialog).getAllByRole('button', { name: 'Add a rule' }).at(-1);
     if (!addButton) {
       throw new Error('no add button');
@@ -181,7 +168,6 @@ describe('the rule editor', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Edit rule')).toBeTruthy();
     fireEvent.change(within(dialog).getByLabelText('Note'), { target: { value: 'Ads' } });
-    inputHost.clearPressGuard();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }));
     press('Save');
 
@@ -212,7 +198,6 @@ describe('the rule editor', () => {
 
     press('Delete rule 1');
     const question = await screen.findByRole('dialog');
-    inputHost.clearPressGuard();
     fireEvent.click(within(question).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.queryByText('Torrent downloads')).toBeNull());
     press('Save');

@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { DeviceId } from '@kromatv/client';
 import type { CastReceiver } from '@kromatv/client/cast';
 import { type Cast, I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mediaItem, nowPlaying, receiver } from '#web/shared/lib/cast/cast.fixture';
 import { CastReceiverRow, DeviceRow } from './cast-receiver-row.component';
 
@@ -37,11 +35,9 @@ function mount(row: CastReceiver, picked: { selected: boolean }) {
 const show = (row: CastReceiver) => mount(row, { selected: false });
 
 beforeEach(() => {
-  inputHost.clearPressGuard();
   hold.waking = null;
   hold.needsPower = false;
 });
-afterEach(cleanup);
 
 describe('a television in the picker', () => {
   it('says Ready when it plays nothing', () => {

@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { screen } from '@testing-library/react';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { press, showStep } from './setup-screen.fixture';
 import type { SetupStart } from './setup-steps';
 import { StartStep } from './start-step.component';
@@ -12,10 +11,6 @@ const moves = { onStart: vi.fn(), onBack: vi.fn(), onContinue: vi.fn() };
 
 const show = (start: SetupStart) => showStep(<StartStep start={start} {...moves} />);
 const chosen = (name: string) => screen.getByRole('radio', { name }).getAttribute('aria-checked');
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 it('asks how to start, on the start the setup already has', async () => {
   await show('bring');

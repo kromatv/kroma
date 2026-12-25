@@ -15,7 +15,6 @@ vi.mock('@kromatv/ui', () => ({ useCast: () => cast }));
 const { usePlay } = await import('./play.hook');
 
 beforeEach(() => {
-  push.mockClear();
   cast.playOn.mockClear().mockResolvedValue(null);
   cast.active = null;
 });

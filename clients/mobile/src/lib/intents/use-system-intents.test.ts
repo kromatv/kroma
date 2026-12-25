@@ -45,7 +45,6 @@ async function deliver(pending: AppIntentInvocation[]) {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   state.handlers.length = 0;
 });
 

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { UserId } from '@kromatv/client/accounts';
 import type { FacePictureProps, RoomSession } from '@kromatv/core';
 import { RoomCallContext } from '@kromatv/core/react';

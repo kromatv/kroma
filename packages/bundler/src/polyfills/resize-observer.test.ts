@@ -45,9 +45,6 @@ afterEach(() => {
     instance.disconnect();
   }
   pending.length = 0;
-  document.body.replaceChildren();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 describe('legacyResizeObserver', () => {

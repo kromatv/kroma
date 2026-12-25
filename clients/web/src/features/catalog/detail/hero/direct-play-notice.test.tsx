@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { DirectPlayNotice } from './direct-play-notice.component';
 
@@ -14,8 +12,6 @@ const notice = (codec: string) => (
     />
   </I18nProvider>
 );
-
-afterEach(cleanup);
 
 it('says why this browser cannot play the file', () => {
   const { container } = render(notice('hevc'));

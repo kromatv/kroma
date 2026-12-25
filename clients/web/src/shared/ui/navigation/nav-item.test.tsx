@@ -1,10 +1,7 @@
-// @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { NavItem } from '#web/shared/ui/navigation/nav-item.component';
 import { showInSidebar } from '#web/shared/ui/navigation/sidebar-room.fixture';
-
-afterEach(cleanup);
 
 const row = (name: string) => screen.getByRole('link', { name });
 

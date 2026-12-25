@@ -1,18 +1,15 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ownVersion, repoRoot, sdkSpec, serverRange, type Versions, versions } from './versions';
 
-let dir = '';
-
 function plain(): string {
-  dir = mkdtempSync(join(tmpdir(), 'kroma-plan-'));
-  return dir;
+  return mkdtempSync(join(tmpdir(), 'kroma-plan-'));
 }
 
 function repo(): string {
-  dir = mkdtempSync(join(tmpdir(), 'kroma-plan-repo-'));
+  const dir = mkdtempSync(join(tmpdir(), 'kroma-plan-repo-'));
   mkdirSync(join(dir, 'server'), { recursive: true });
   mkdirSync(join(dir, 'modules'), { recursive: true });
   writeFileSync(
@@ -28,13 +25,6 @@ const V: Versions = {
   server: '1.2.3',
   rustChannel: '1.99.0',
 };
-
-afterEach(() => {
-  if (dir) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-  dir = '';
-});
 
 describe('repoRoot', () => {
   it('finds the checkout a nested directory sits in', () => {

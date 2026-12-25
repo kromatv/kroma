@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import type { Trailer, TrailerList, TrailerVersion } from '@kromatv/client/trailers';
 import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, TvNavProvider, TvOutlet, useParams } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import { TrailerButton } from '#tv/features/catalog/detail/trailer-button.component';
@@ -53,12 +51,6 @@ const button = (tmdbId: number | null = SUPERMAN) => (
 async function settle() {
   await act(async () => undefined);
 }
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-  sessionStorage.clear();
-});
 
 describe('the trailer button', () => {
   it('stays hidden while the server cannot play the trailers it lists', async () => {

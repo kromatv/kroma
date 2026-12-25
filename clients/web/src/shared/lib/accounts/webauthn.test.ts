@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { WebAuthnOptions } from '@kromatv/client/accounts';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPasskey, getPasskey, passkeysSupported } from './webauthn';
 
 // Bytes whose base64 has both characters that base64url replaces.
@@ -79,10 +79,6 @@ const assertion = (userHandle: ArrayBuffer | null = TRICKY.buffer) => ({
 
 beforeEach(() => {
   received = null;
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 const support = (over: Record<string, unknown> = {}) => {

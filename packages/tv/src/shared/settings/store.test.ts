@@ -2,7 +2,7 @@
 
 import { act, renderHook } from '@testing-library/react';
 import { createElement } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { artworkSetting } from './registry';
 import {
   ARTWORK_SCALE,
@@ -12,27 +12,6 @@ import {
   reactivePref,
   useStoredPref,
 } from './store';
-
-// jsdom has no Storage here.
-class MemoryStorage {
-  private readonly data = new Map<string, string>();
-  getItem = (k: string) => this.data.get(k) ?? null;
-  setItem = (k: string, v: string) => void this.data.set(k, String(v));
-  removeItem = (k: string) => void this.data.delete(k);
-  clear = () => this.data.clear();
-  key = (i: number) => [...this.data.keys()][i] ?? null;
-  get length() {
-    return this.data.size;
-  }
-}
-
-beforeEach(() => {
-  vi.restoreAllMocks();
-  Object.defineProperty(window, 'localStorage', {
-    value: new MemoryStorage(),
-    configurable: true,
-  });
-});
 
 describe('reactivePref', () => {
   it('reads the stored value and treats unknown ones as the fallback', () => {
@@ -70,15 +49,8 @@ describe('reactivePref', () => {
   });
 
   it('keeps a value set here even when the write could not land', () => {
-    Object.defineProperty(window, 'localStorage', {
-      value: {
-        getItem: () => null,
-        setItem: () => {
-          throw new Error('blocked');
-        },
-        removeItem: () => {},
-      },
-      configurable: true,
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
     });
     const pref = reactivePref('kroma:test-blocked', ['a', 'b'], 'a');
 

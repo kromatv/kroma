@@ -1,12 +1,9 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { useFocusVisible } from '#ui/lib/focus/focus-visible.hook';
 import { createInputSource, InputSourceProvider } from '#ui/lib/input/input-source';
 
 afterEach(() => {
-  cleanup();
   fireEvent.keyDown(window, { key: 'Escape' });
 });
 

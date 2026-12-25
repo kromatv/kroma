@@ -4,7 +4,6 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
-  rmSync,
   symlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,7 +11,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileFunction } from 'node:vm';
 import { REMOTE_STYLES } from '@kromatv/module-sdk/shared';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { manifestOf, put } from '../module-files.fixture';
 import { openProject } from '../project';
@@ -123,13 +122,6 @@ function emitted(out: string): string {
     .map((e) => readFileSync(join(e.parentPath, e.name), 'utf8'))
     .join('\n');
 }
-
-afterEach(() => {
-  if (dir) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-  dir = '';
-});
 
 describe('buildFrontend', () => {
   it('builds a remote entry that reads its packages off the host global', async () => {

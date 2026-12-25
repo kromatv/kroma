@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const fs = vi.hoisted(() => ({
   documentDirectory: 'file:///docs/',
@@ -40,18 +40,6 @@ const entry = (id: string, extras: { subs?: string[]; sprite?: string } = {}, ro
   }) as never;
 
 const deleted = () => fs.deleteAsync.mock.calls.map(([uri]) => uri);
-
-beforeEach(() => {
-  for (const fn of Object.values(fs)) {
-    if (typeof fn !== 'string') {
-      fn.mockClear();
-    }
-  }
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('mediaPath', () => {
   it('puts the media beside the manifest, named for its item', () => {

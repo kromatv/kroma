@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { DirectOutcome } from '@kromatv/core';
 import type { DirectConnectionView } from '@kromatv/ui';
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
   pageHost,
   PageProviders,
@@ -33,9 +31,6 @@ function show(view: Partial<DirectConnectionView>) {
     </PageProviders>,
   );
 }
-
-beforeEach(() => localStorage.clear());
-afterEach(cleanup);
 
 it('says nothing where no direct route is waiting for a permission', () => {
   show({ askable: false });

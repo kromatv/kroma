@@ -8,7 +8,6 @@ const LOCAL = '127.0.0.1';
 const open: Server[] = [];
 
 afterEach(() => {
-  vi.restoreAllMocks();
   for (const server of open.splice(0)) {
     server.close();
   }

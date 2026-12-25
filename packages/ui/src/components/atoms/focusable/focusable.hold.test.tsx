@@ -1,6 +1,3 @@
-// @vitest-environment jsdom
-
-import { cleanup } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,16 +7,14 @@ import { createInputTestHost } from '#ui/testing-input';
 import { pass as wait } from '#ui/timers.fixture';
 import { Focusable } from './focusable.component';
 
-const { armPressGuard, clearPressGuard, render } = createInputTestHost();
+const { armPressGuard, clearPressGuard, render } = createInputTestHost({ guarded: true });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 });
 
 afterEach(() => {
-  cleanup();
   clearPressGuard();
-  vi.useRealTimers();
 });
 
 function key(kind: 'keydown' | 'keyup') {

@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { UNDECLARED_RULE } from '@kromatv/client/network';
 import { ModuleId } from '@kromatv/client/modules';
 import { ConfirmHost, KitProvider, Text } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = await vi.hoisted(async () => {
   const { moduleApiMock } = await import('#admin/features/modules/module-store.fixture');
@@ -122,7 +120,6 @@ function show({ id = 'tv.kroma.vpn', opened, user = OWNER, inBar }: Stage = {}) 
 }
 
 function press(element: Element) {
-  inputHost.clearPressGuard();
   fireEvent.click(element);
 }
 
@@ -139,11 +136,6 @@ beforeEach(() => {
   windowWidth(1200);
   api.fetchAdminModules.mockResolvedValue([VPN, KEYS, ROUTER]);
   api.fetchStoreCatalog.mockResolvedValue(CATALOG);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('a module the server holds', () => {

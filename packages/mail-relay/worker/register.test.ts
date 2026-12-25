@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { openInstance } from './identity';
 import worker from './index';
 import { budgetKey } from './limits';
@@ -8,10 +8,6 @@ let env: ReturnType<typeof testEnv>;
 
 beforeEach(() => {
   env = testEnv();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 function origin(privateKey: CryptoKey) {

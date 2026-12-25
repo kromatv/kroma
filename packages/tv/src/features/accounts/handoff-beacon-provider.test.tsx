@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import type { KromaClient } from '@kromatv/client';
 import { AuthResult } from '@kromatv/client/accounts';
 import { fakeClient } from '@kromatv/client/test';
 import type { HandoffLoopOptions } from '@kromatv/core';
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HandoffBeaconProvider } from '#tv/features/accounts/handoff-beacon-provider.component';
 import { useHandoffBeacon } from '#tv/shared/providers/handoff-beacon';
 
@@ -81,11 +80,6 @@ const beaconUp = () => act(() => started().onBeacon({ name: 'Salon', check: 'K7Q
 
 beforeEach(() => {
   Object.assign(session, NOBODY, { server: NAS });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('a television waiting for an account', () => {

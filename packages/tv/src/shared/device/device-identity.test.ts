@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const store = new Map<string, string>();
 const readDeviceValue = vi.hoisted(() => vi.fn((_key: string) => null as string | null));
@@ -18,12 +18,7 @@ function persisted() {
 
 beforeEach(() => {
   store.clear();
-  vi.clearAllMocks();
   readDeviceValue.mockReturnValue(null);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 describe('the first launch', () => {
@@ -143,9 +138,5 @@ it('keeps each root identity stable when a different device store is read', () =
 });
 it('mints accepted identifiers where the platform has no crypto API', () => {
   vi.stubGlobal('crypto', undefined);
-  try {
-    expect(createDeviceIdentity()()).toMatch(ACCEPTABLE);
-  } finally {
-    vi.unstubAllGlobals();
-  }
+  expect(createDeviceIdentity()()).toMatch(ACCEPTABLE);
 });

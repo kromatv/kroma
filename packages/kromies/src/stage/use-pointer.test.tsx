@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { perform } from './theatre.fixture';
 import { usePointer } from './use-pointer.hook';

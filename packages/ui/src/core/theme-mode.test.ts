@@ -11,7 +11,6 @@ const { themeVersion, applyMode, writeMode } = styleHost;
 
 afterEach(() => {
   writeMode('system');
-  vi.restoreAllMocks();
 });
 
 describe('isThemeMode', () => {

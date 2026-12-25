@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { ReactElement } from 'react';
 import { contentRoot, onScreen } from '#ui/testing';
 
@@ -8,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Field } from '#ui/components/molecules/field';
 import { Dialog } from '#ui/components/organisms/dialog';
 import { typeSpec } from '#ui/core/tokens';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { CONTROL } from '#ui/lib/field/field-shell';
 
 import { Avatar } from './avatar';
@@ -23,7 +21,7 @@ import { Text } from './text';
 import { TextArea } from './text-area';
 import { TextField } from './text-field';
 
-const { render: renderRaw } = inputHost();
+const { render: renderRaw } = createInputTestHost();
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
 

@@ -1,11 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { connected, fakeTimers, settled, subscribed } from './bridge-rig.fixture';
 import { fakeCastSdk, sdkDevice, sdkStatus } from './fake-sdk.fixture';
 import { POSITION_POLL_MS } from './sdk-wiring';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('session', () => {
   it('picks up a session already open when it starts listening', async () => {

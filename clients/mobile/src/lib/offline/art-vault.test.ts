@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ArtVault, artFileName } from './art-vault';
 import { ART_FOLDER as FOLDER, fakeDisk } from './art-disk.fixture';
 
@@ -19,10 +19,6 @@ async function drawn(vault: ArtVault, url: string): Promise<void> {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-18T12:00:00Z'));
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('artFileName', () => {

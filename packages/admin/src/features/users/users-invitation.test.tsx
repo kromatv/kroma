@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { member } from '#admin/features/users/users.fixture';
 import { WaitingInvitation } from '#admin/features/users/users-invitation.component';
 
@@ -28,11 +26,7 @@ const LINK = 'https://kroma.example/join?invite=t1';
 
 const inputHost = createInputTestHost();
 
-afterEach(cleanup);
-
 beforeEach(() => {
-  vi.clearAllMocks();
-  inputHost.clearPressGuard();
   api.confirm.mockResolvedValue(true);
   api.inviteUser.mockResolvedValue({
     token: 't1',
@@ -53,7 +47,6 @@ function show(fields: Parameters<typeof member>[0]) {
 }
 
 function mint() {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: 'New invitation link' }));
 }
 

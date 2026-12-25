@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BlocklistView } from './blocklist-view.component';
 import type { Blocked } from './api.gen';
 
@@ -40,11 +39,8 @@ const view = () => (
 );
 
 beforeEach(() => {
-  inputHost.clearPressGuard();
   mocks.unblock = { run: vi.fn(), busy: false, error: null };
 });
-
-afterEach(cleanup);
 
 describe('BlocklistView', () => {
   it('shows one page of a long list', () => {

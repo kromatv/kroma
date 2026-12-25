@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { ModuleId, StorePlan } from '@kromatv/client/modules';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   foldOpEvent,
   type OpModule,
@@ -43,7 +43,6 @@ vi.mock('@kromatv/client/events', async (importOriginal) => ({
 beforeEach(() => {
   H.sockets.length = 0;
 });
-afterEach(() => cleanup());
 
 const started = {
   type: 'module.op.started' as const,

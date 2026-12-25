@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { renderHook } from '@testing-library/react';
 import { StyleSheet } from 'react-native';
 import { describe, expect, it } from 'vitest';

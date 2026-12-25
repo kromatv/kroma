@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 import type { LanDiscoveryBridge } from '@kromatv/core';
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { useCastRecord } from '#tv/features/cast/use-cast-record.hook';
 import { createDeviceIdentity } from '#tv/shared/device/device-identity';
 
 const deviceId = createDeviceIdentity();
 const SALON = { castable: true, deviceId, name: 'Salon', platform: 'tizen' };
-
-afterEach(cleanup);
 
 describe('useCastRecord', () => {
   it('says on the link that the television is ready to cast to', () => {

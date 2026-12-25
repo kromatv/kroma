@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { ItemId, ShowId } from '@kromatv/client/media';
 import { Room } from '@kromatv/client/together';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
 import { press, showOnStage } from '#web/shared/lib/providers/page-stage.fixture';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { useBrowserPlatform } from './use-browser-platform.hook';
@@ -40,11 +39,6 @@ function Doors() {
     </>
   );
 }
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
 
 it.each([
   { door: 'show', address: '/shows/s1' },

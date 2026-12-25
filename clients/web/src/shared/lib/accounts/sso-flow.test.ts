@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { FlowId, ProviderId } from '@kromatv/client/sso';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { leaveOutcome, tabFlowStore, takeOutcome } from '#web/shared/lib/accounts/sso-flow';
 
 const flow = {
@@ -10,10 +10,6 @@ const flow = {
   provider: ProviderId.parse('p0'),
   returnTo: '/movies',
 };
-
-afterEach(() => {
-  window.sessionStorage.clear();
-});
 
 describe('the flow a tab began', () => {
   it('is found again under its own id', () => {

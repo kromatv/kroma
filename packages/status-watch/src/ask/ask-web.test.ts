@@ -1,14 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { Healthy } from '../answers';
 import { askJson, askPage } from './ask-web';
 
 const URL = 'https://kroma.tv/';
 const signal = new AbortController().signal;
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 function answered(body: string, status = 200) {
   const fetched = vi.fn(() => Promise.resolve(new Response(body, { status })));

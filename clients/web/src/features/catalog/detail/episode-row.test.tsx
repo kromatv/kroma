@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { MissingEpisodeRow } from './episode-row.component';
@@ -10,12 +8,6 @@ import { MissingEpisodeRow } from './episode-row.component';
 vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'development');
 });
-
-afterAll(() => {
-  vi.unstubAllEnvs();
-});
-
-afterEach(cleanup);
 
 function row(listed: Parameters<typeof MissingEpisodeRow>[0]['listed'], { pending = false } = {}) {
   return render(

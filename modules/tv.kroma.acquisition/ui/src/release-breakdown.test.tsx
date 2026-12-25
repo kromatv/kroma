@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import type { ScoredReleaseView } from '@kromatv/client/requests';
 import { fireEvent, screen } from '@testing-library/react';
 import { Linking } from 'react-native';

@@ -52,11 +52,8 @@ beforeEach(() => {
   notifications.getPermissionsAsync.mockResolvedValue({ status: 'granted' });
   notifications.requestPermissionsAsync.mockResolvedValue({ status: 'granted' });
   notifications.getDevicePushTokenAsync.mockResolvedValue({ type: 'ios', data: 'DEVICE-TOKEN' });
-  notifications.setNotificationCategoryAsync.mockClear();
-  notifications.setNotificationChannelAsync.mockClear();
   relay.grantFor.mockClear().mockResolvedValue('v1.sealed');
   relay.storedGrant.mockClear().mockResolvedValue('v1.sealed');
-  relay.forgetGrant.mockClear();
 });
 
 describe('why push might be unavailable', () => {

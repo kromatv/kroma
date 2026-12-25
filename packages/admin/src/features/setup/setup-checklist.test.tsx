@@ -1,15 +1,11 @@
-// @vitest-environment jsdom
-
 import { User } from '@kromatv/client/accounts';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import {
   SetupChecklist,
   type SetupLineTarget,
 } from '#admin/features/setup/setup-checklist.component';
-
-afterEach(cleanup);
 
 const OWNER = User.parse({
   id: 'u-0',

@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { screen } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { Focusable } from './focusable.component';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 function PressedAsDrawn({ onPress }: Readonly<{ onPress?: () => void }>) {
   useLayoutEffect(() => {

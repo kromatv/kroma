@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import { STORY_COMPONENTS, StoryDocContext } from '@kromatv/workbench';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { STORIES } from './stories';
 
 const inputHost = createInputTestHost();
@@ -14,8 +12,6 @@ const inputHost = createInputTestHost();
 const LOADED = await Promise.all(STORIES.map((entry) => entry.load()));
 
 const render = (ui: ReactNode) => inputHost.render(onScreen(ui as ReactElement));
-
-afterEach(cleanup);
 
 describe('every story renders', () => {
   for (const story of LOADED) {
@@ -71,7 +67,6 @@ describe('interactive stories respond to a press', () => {
     expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy();
 
     // Opening a modal arms the press guard for 300ms; a test clicks faster.
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByText(String(story.args.title))).toBeNull();
   });
@@ -89,7 +84,6 @@ describe('interactive stories respond to a press', () => {
 
     const quality = screen.getByRole('combobox');
     fireEvent.click(quality);
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByText('1080p'));
     expect(quality.getAttribute('aria-label')).toBe('Quality: 1080p');
 
@@ -112,7 +106,6 @@ describe('interactive stories respond to a press', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open' }));
     expect(screen.getByText(String(story.args.title))).toBeTruthy();
 
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByLabelText('Close'));
     expect(screen.queryByText(String(story.args.title))).toBeNull();
   });

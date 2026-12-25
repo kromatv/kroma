@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { LedgerEpisode } from '@kromatv/client/requests';
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   episode,
   followedShow,
@@ -12,8 +10,6 @@ import {
   seasonOne,
   showLedger,
 } from '#admin/features/monitoring/monitoring.fixture';
-
-afterEach(cleanup);
 
 const SEASON = 'GET /monitoring/show/126308/ledger/1';
 

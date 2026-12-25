@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { ReleasesView } from '@kromatv/client/releases';
 import { fakeClient } from '@kromatv/client/test';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, TvNavProvider } from '#tv/shared/navigation/router';
 import { TvReleases } from '#tv/features/releases/tv-releases.component';
 
@@ -14,12 +12,6 @@ vi.mock('#tv/shared/providers/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#tv/shared/providers/auth')>()),
   useAuth: () => ({ user: { id: 'u1' }, ready: true }),
 }));
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-  sessionStorage.clear();
-});
 
 const POSTPLAY = {
   title: 'When a film ends, another is ready',
@@ -66,7 +58,6 @@ async function openHistory() {
   );
   await screen.findByText(POSTPLAY.body);
   await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole('option')[0]));
-  inputHost.clearPressGuard();
 }
 
 describe('TvReleases', () => {

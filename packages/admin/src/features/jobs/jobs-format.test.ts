@@ -1,10 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { clock, dur, rel } from '#admin/features/jobs/jobs-format';
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
 
 // Pinned to the call's locale, not the runtime's.
 const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });

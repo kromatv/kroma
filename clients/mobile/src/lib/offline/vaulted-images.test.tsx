@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { ImageBackend, ImageBackendProps } from '@kromatv/ui/kit';
 import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

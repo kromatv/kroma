@@ -1,16 +1,14 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 
 import { onScreen as baseOnScreen } from '#ui/testing';
 import { Select } from './select.component';
 
 const onScreen = (ui: Parameters<typeof baseOnScreen>[0]) => baseOnScreen(ui, { remote: true });
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 function Source({ presentation }: Readonly<{ presentation?: 'auto' | 'panel' | 'dialog' }>) {
   return (
@@ -48,7 +46,6 @@ describe('<Select> under Metro resolution', () => {
 
   it('picks the option a press lands on in the anchored listbox', () => {
     render(<Source presentation="panel" />);
-    clearPressGuard();
 
     fireEvent.click(screen.getAllByRole('option')[1] as HTMLElement);
 

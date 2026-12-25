@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fetchCanary } from './canary.ts';
 
 const build = () => ({
@@ -21,8 +21,6 @@ const answering = (body: unknown, ok = true) =>
     'fetch',
     vi.fn().mockResolvedValue({ ok, text: () => Promise.resolve(JSON.stringify(body)) }),
   );
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('fetchCanary', () => {
   it('reads the builds the channel is offering', async () => {

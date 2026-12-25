@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Answers } from '@kromatv/module-sdk/testing';
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RouterTunnels } from './router-tunnels.component';
 import type { SavedConfig } from './schemas';
 import { open, pressOn } from './stage.fixture';
@@ -15,11 +13,6 @@ const tunnels = (kept: SavedConfig[], answers: Answers = {}, slots = 4) =>
   open(<RouterTunnels saved={kept} slots={slots} onChanged={onChanged} />, answers);
 
 const choice = (name: string) => screen.getByRole('checkbox', { name: new RegExp(`^${name}`) });
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('the tunnels a network rule can pick', () => {
   it('shows nothing while the default is the only kept config', async () => {

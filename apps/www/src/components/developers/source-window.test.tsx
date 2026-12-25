@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { Source } from '#site/lib/developers/scenes';
 import { SourceWindow } from './source-window.component';
 
@@ -18,8 +16,6 @@ const ROW = file('server/src/row.rs', 'fn row()');
 const lines = (container: HTMLElement) => [...container.querySelectorAll('pre code > span')];
 const lit = (container: HTMLElement) =>
   [...container.querySelectorAll('.code-ran')].map(({ textContent }) => textContent?.trim());
-
-afterEach(cleanup);
 
 describe('SourceWindow', () => {
   it('shows a single file as the one open tab', () => {

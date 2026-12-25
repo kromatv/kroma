@@ -1,20 +1,12 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterAll, afterEach, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import { SeasonSwitcher } from './season-switcher.component';
 import { heldSeason } from './title-stage.fixture';
 
 vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'development');
 });
-
-afterAll(() => {
-  vi.unstubAllEnvs();
-});
-
-afterEach(cleanup);
 
 const season = (number: number, ownName: string | null) =>
   heldSeason(number, { ownName, episodes: [] });

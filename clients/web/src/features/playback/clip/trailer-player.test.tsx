@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import type { Trailer, TrailerPreparation } from '@kromatv/client/trailers';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TrailerPlayer } from '#web/features/playback/clip/trailer-player.component';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
@@ -53,11 +52,9 @@ async function open(status: TrailerPreparation['status']) {
 }
 
 beforeEach(() => {
-  inputHost.clearPressGuard();
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue();
 });
-afterEach(cleanup);
 
 describe('TrailerPlayer', () => {
   it('holds the stage while the server is still fetching the trailer', async () => {

@@ -1,20 +1,13 @@
-// @vitest-environment jsdom
-
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Animated } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ProgressRing } from '#ui/components/atoms/progress-ring';
 
 vi.mock('#ui/lib/host/svg.component', () => ({
   Svg: ({ children }: { children?: ReactNode }) => <svg>{children}</svg>,
   Circle: () => <circle />,
 }));
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
 
 describe('the ring on native', () => {
   it('eases the arc to a new value', () => {

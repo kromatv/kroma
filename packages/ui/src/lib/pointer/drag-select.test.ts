@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { suppressSelection } from './drag-select';
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   document.documentElement.removeAttribute('style');
 });
 
@@ -29,7 +28,6 @@ describe('suppressSelection', () => {
     vi.spyOn(window, 'getSelection').mockReturnValue({ removeAllRanges } as never);
     suppressSelection()();
     expect(removeAllRanges).toHaveBeenCalled();
-    vi.restoreAllMocks();
   });
 
   it('is a no-op where there is no window', () => {

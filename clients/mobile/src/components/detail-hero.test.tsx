@@ -1,15 +1,9 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 47, right: 0, bottom: 0, left: 0 }),
 }));
-vi.mock('react-native-reanimated', async () => {
-  const { View } = await import('react-native');
-  return { default: { View }, useAnimatedStyle: () => ({}) };
-});
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 
 const { DetailHero } = await import('./detail-hero.component');
@@ -21,8 +15,6 @@ function logoIn(container: HTMLElement): HTMLImageElement {
   }
   return logo;
 }
-
-afterEach(cleanup);
 
 describe('the hero of a title page', () => {
   it('sets the title as the page heading, over its meta line', () => {

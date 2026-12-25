@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { openNativeMicrophone, NativeVoice, type VoiceSender } from './native-voice';
 
 const webrtc = vi.hoisted(() => ({ getUserMedia: vi.fn() }));
@@ -94,10 +94,6 @@ describe('openNativeMicrophone', () => {
 describe('NativeVoice', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('is silent before anyone sends it', async () => {

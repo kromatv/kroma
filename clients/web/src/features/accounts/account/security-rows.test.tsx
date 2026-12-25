@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PinRow } from './pin-row.component';
@@ -21,10 +19,9 @@ vi.mock('#web/shared/lib/providers/auth', () => ({
   }),
 }));
 
-const { render, clearPressGuard } = createInputTestHost();
+const { render } = createInputTestHost();
 
 function press(name: string) {
-  clearPressGuard();
   fireEvent.click(screen.getAllByRole('button', { name }).at(-1) as HTMLElement);
 }
 
@@ -41,8 +38,6 @@ function Providers({ children }: Readonly<{ children?: ReactNode }>) {
 }
 
 afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
   auth.user = { id: 'u1', hasPin: false };
 });
 
@@ -119,7 +114,6 @@ describe('the profile lock card', () => {
     expect(lock.getAttribute('aria-checked')).toBe('false');
     expect(screen.queryByRole('button', { name: 'Change PIN' })).toBeNull();
 
-    clearPressGuard();
     fireEvent.click(lock);
 
     expect(screen.getByText('Choose a 4-digit PIN')).toBeTruthy();
@@ -133,7 +127,6 @@ describe('the profile lock card', () => {
     expect(lock.getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('button', { name: 'Change PIN' })).toBeTruthy();
 
-    clearPressGuard();
     fireEvent.click(lock);
 
     expect(screen.getByText('Enter your current PIN')).toBeTruthy();

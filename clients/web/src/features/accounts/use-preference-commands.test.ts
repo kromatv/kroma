@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import type { RatingsCountry } from '@kromatv/client/accounts';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { forgetCommands, listedCommands } from '#web/shared/lib/commands/command-menu.fixture';
@@ -90,9 +90,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   forgetCommands();
-  vi.clearAllMocks();
 });
 
 describe('the preferences in the command menu', () => {

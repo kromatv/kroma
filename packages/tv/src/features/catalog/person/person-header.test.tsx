@@ -1,14 +1,10 @@
-// @vitest-environment jsdom
-
 import type { PersonDetail } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { Focusable } from '@kromatv/ui/kit';
 import { onScreen, wearsRing } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { PersonHeader } from '#tv/features/catalog/person/person-header.component';
-
-afterEach(cleanup);
 
 const SENTENCE = 'Denis Villeneuve is a Canadian filmmaker born in Quebec. ';
 

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { cleanup, render as renderRaw, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { onScreen } from '#ui/testing';

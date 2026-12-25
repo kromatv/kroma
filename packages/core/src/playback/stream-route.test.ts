@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createRoute } from '@kromatv/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { hlsRouteConfig, reopenOnLostRoute, streamAddresses } from './stream-route';
 
 const RELAY = 'https://home.kroma.example';
@@ -79,7 +79,6 @@ describe('reopenOnLostRoute', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     alive.clear();
-    asked.mockClear();
     vi.stubGlobal('fetch', async (url: string) => {
       asked(url);
       if (![...alive].some((base) => url.startsWith(base))) {
@@ -87,10 +86,6 @@ describe('reopenOnLostRoute', () => {
       }
       return { ok: true, url, json: async () => ({ status: 'ok' }) };
     });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 
   it('opens the title again once its address is dead and the next one answers', async () => {

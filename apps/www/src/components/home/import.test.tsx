@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { SiteModule } from '#site/lib/modules';
 import { Import } from './import.component';
 
@@ -17,8 +15,6 @@ const made = (id: string): SiteModule => ({
   needs: [],
   dependencies: [],
 });
-
-afterEach(cleanup);
 
 describe('Import', () => {
   it('shows the servers a household can move from, and only those', () => {

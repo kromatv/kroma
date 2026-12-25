@@ -1,14 +1,9 @@
 import { intro, note } from '@clack/prompts';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bannerText, invocation, showBanner } from './banner';
 
 vi.mock('@clack/prompts', () => ({ intro: vi.fn(), note: vi.fn() }));
 vi.mock('./ansi', () => ({ style: { bold: (text: string) => text, dim: (text: string) => text } }));
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.clearAllMocks();
-});
 
 describe('invocation', () => {
   it('names npx and the published package when npx ran it', () => {

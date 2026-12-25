@@ -1,13 +1,9 @@
 import { recordingClient } from '@kromatv/client/test';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { connectDirect } from './connect-direct';
 import { CANONICAL, clientOffering, LAN, network, OFFER, PUBLIC } from './direct.fixture';
 
 const OUR_SERVER = { instanceId: 'srv-1', proofs: { n1: 'a1' } };
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('connectDirect', () => {
   it('takes the route that is this server and answers its challenge', async () => {

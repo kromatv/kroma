@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { ServerRestartDialog } from '#admin/features/updates/server-restart-dialog.component';
 
 const mocks = vi.hoisted(() => ({
@@ -23,10 +22,7 @@ vi.mock('@kromatv/module-sdk', async (importOriginal) => ({
 }));
 
 const inputHost = createInputTestHost();
-afterEach(cleanup);
 beforeEach(() => {
-  vi.clearAllMocks();
-  inputHost.clearPressGuard();
   mocks.restartServer.mockResolvedValue(undefined);
 });
 
@@ -39,7 +35,6 @@ function show() {
 }
 
 function press(name: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 }
 

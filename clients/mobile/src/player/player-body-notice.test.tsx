@@ -1,14 +1,8 @@
-// @vitest-environment jsdom
-
-import { act, cleanup } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FILM, openPlayer, part, resetStage, stage } from './player-body.fixture';
 
 beforeEach(resetStage);
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
 
 describe('what the player says about its subtitles', () => {
   it('says they are being prepared', () => {

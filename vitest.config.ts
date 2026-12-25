@@ -67,6 +67,19 @@ const alias = [
     find: /^expo-router\/react-navigation$/,
     replacement: dir('./clients/mobile/test/react-navigation.ts'),
   },
+  // What the phone app draws with its native libraries, on a screen with no notch.
+  {
+    find: /^react-native-safe-area-context$/,
+    replacement: dir('./clients/mobile/test/safe-area-context.ts'),
+  },
+  {
+    find: /^react-native-reanimated$/,
+    replacement: dir('./clients/mobile/src/lib/reanimated.fixture.ts'),
+  },
+  {
+    find: /^@gorhom\/bottom-sheet$/,
+    replacement: dir('./clients/mobile/src/components/ui/drawer.fixture.tsx'),
+  },
 ];
 
 // bun installs per workspace, so a renderer test can otherwise end up with
@@ -85,9 +98,6 @@ const server = { deps: { inline: ['zod', /react-native/, /@tabler\/icons-react-n
 // about:blank the origin is opaque and the property is undefined.
 const environmentOptions = { jsdom: { url: 'http://localhost/' } };
 
-// Pure-logic unit tests run in the `node` environment (no DOM); a file that
-// needs one opts in with `// @vitest-environment jsdom`.
-const environment = 'node';
 const pool = 'threads';
 
 // @testing-library only auto-installs its unmount-after-each-test hook when
@@ -120,19 +130,20 @@ const auditInclude = [
 
 const MOCKS = /\bvi\.(?:do)?[mM]ock\(/;
 
+const SOURCES = ['*.test.ts', '*.test.tsx', '*.fixture.ts', '*.fixture.tsx'];
+
 const run = (cmd: string, args: string[]) =>
   execFileSync(cmd, args, { cwd: dir('.'), encoding: 'utf8' });
 
-const sources = (...patterns: string[]) =>
-  run('git', ['ls-files', '--cached', '--others', '--exclude-standard', ...patterns])
-    .split('\n')
-    .filter((file) => file !== '' && existsSync(dir(`./${file}`)));
-
-const testFiles = sources('*.test.ts', '*.test.tsx');
+const sources = run('git', ['ls-files', '--cached', '--others', '--exclude-standard', ...SOURCES])
+  .split('\n')
+  .filter((file) => file !== '' && existsSync(dir(`./${file}`)));
 
 const mocks = (file: string) => MOCKS.test(readFileSync(dir(`./${file}`), 'utf8'));
 
-const mockingFixtures = sources('*.fixture.ts', '*.fixture.tsx').filter(mocks);
+const isTest = (file: string) => file.includes('.test.');
+const testFiles = sources.filter(isTest);
+const mockingFixtures = sources.filter((file) => !isTest(file) && mocks(file));
 
 const FIXTURE = /from '([^']+\.fixture)(?:\.tsx?)?'/g;
 
@@ -148,6 +159,15 @@ const mocking = testFiles.filter(
 );
 const sharing = testFiles.filter((file) => !mocking.includes(file));
 
+// The runner tries every pattern on every path, and takes none past 64 KB.
+const FILES_IN_A_PATTERN = 500;
+
+const patternsOf = (files: string[]) =>
+  Array.from({ length: Math.ceil(files.length / FILES_IN_A_PATTERN) }, (_, at) => {
+    const from = at * FILES_IN_A_PATTERN;
+    return `{${files.slice(from, from + FILES_IN_A_PATTERN).join(',')}}`;
+  });
+
 const webExclude = [...configDefaults.exclude, '**/*.native.test.*', ...auditInclude];
 
 const uncountedOnceCompiled = (): Plugin => ({
@@ -159,17 +179,43 @@ const uncountedOnceCompiled = (): Plugin => ({
       : null,
 });
 
-type Files = { name: string; include: string[]; exclude: string[] };
+interface Files {
+  name: string;
+  environment: 'jsdom' | 'node';
+  include: string[];
+  exclude: string[];
+}
 
 const shared = (files: Files) => ({ ...files, isolate: false });
 
 const isolated = (files: Files) => ({ ...files, sequence: { groupOrder: 1 } });
 
+// A `.test.tsx` draws, so it has a page to draw on. A `.test.ts` has none: one
+// that needs it opts in with `// @vitest-environment jsdom`.
+const halves = [
+  { suffix: '', environment: 'node', others: '**/*.test.tsx' },
+  { suffix: '-page', environment: 'jsdom', others: '**/*.test.ts' },
+] as const;
+
+const projects = (name: string, included: string[], excluded: string[]) =>
+  halves.flatMap(({ suffix, environment, others }) => {
+    const files = { name: `${name}${suffix}`, environment, include: included };
+    const left = [...excluded, others];
+    return [
+      shared({ ...files, exclude: [...left, ...patternsOf(mocking)] }),
+      isolated({
+        ...files,
+        name: `${files.name}-isolated`,
+        exclude: [...left, ...patternsOf(sharing)],
+      }),
+    ];
+  });
+
 const webProject = (files: ReturnType<typeof shared | typeof isolated>) => ({
   plugins: [...plugins(), ...compiledForTests()],
   // `.web.*` wins over the plain file, mirroring the shells' Vite config.
   resolve: { alias, extensions: WEB_EXTENSIONS, dedupe },
-  test: { pool, environment, environmentOptions, setupFiles, server, ...files },
+  test: { pool, environmentOptions, setupFiles, server, ...files },
 });
 
 const nativeAlias = [
@@ -221,38 +267,18 @@ const nativeProject = (files: ReturnType<typeof shared | typeof isolated>) => ({
     ],
     dedupe,
   },
-  test: { pool, environment, environmentOptions, setupFiles, server, ...files },
+  test: { pool, environmentOptions, setupFiles, server, ...files },
 });
 
 export default defineConfig({
   test: {
+    globalSetup: [dir('./vitest.global.ts')],
     // This repo has two resolution universes (web precedence vs. Metro
     // precedence), and a `.web` twin is unreachable at any specifier from
     // whichever universe doesn't own its half.
     projects: [
-      webProject(
-        shared({
-          name: 'web',
-          include,
-          // Overriding `exclude` replaces the defaults (incl. node_modules).
-          exclude: [...webExclude, ...mocking],
-        }),
-      ),
-      webProject(isolated({ name: 'web-isolated', include, exclude: [...webExclude, ...sharing] })),
-      nativeProject(
-        shared({
-          name: 'native',
-          include: nativeInclude,
-          exclude: [...configDefaults.exclude, ...mocking],
-        }),
-      ),
-      nativeProject(
-        isolated({
-          name: 'native-isolated',
-          include: nativeInclude,
-          exclude: [...configDefaults.exclude, ...sharing],
-        }),
-      ),
+      ...projects('web', include, webExclude).map(webProject),
+      ...projects('native', nativeInclude, configDefaults.exclude).map(nativeProject),
       {
         plugins: [
           ...plugins(),

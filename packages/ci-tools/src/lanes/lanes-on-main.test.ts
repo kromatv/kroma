@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { root } from '../root';
 import { main } from './lanes-command';
 
@@ -61,12 +61,6 @@ const read = (file: string) => readFileSync(file, 'utf8');
 beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
   pushOf(sha('b'), sha('c'));
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
 });
 
 describe('lanes on a push to main', () => {

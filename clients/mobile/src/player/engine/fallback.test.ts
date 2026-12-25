@@ -2,10 +2,9 @@
 
 import type { MediaItem } from '@kromatv/client/media';
 import { act, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import {
   CLIENT,
-  cleanupEngineFixture,
   ITEM,
   playFor,
   player,
@@ -14,7 +13,7 @@ import {
   useFixtureEngine,
 } from './engine.fixture';
 
-const masters = vi.spyOn(CLIENT.media, 'hlsMasterUrl');
+let masters: MockInstance<typeof CLIENT.media.hlsMasterUrl>;
 
 const coded = (codec: string): MediaItem => ({
   ...ITEM,
@@ -44,9 +43,8 @@ const asked = () => masters.mock.calls.map(([, aac, , , opts]) => [opts?.videoCo
 
 beforeEach(() => {
   resetEngineFixture();
-  masters.mockClear();
+  masters = vi.spyOn(CLIENT.media, 'hlsMasterUrl');
 });
-afterEach(cleanupEngineFixture);
 
 describe('a title that will not play', () => {
   it('stops asking for AV1 once the phone has turned an AV1 file down', async () => {

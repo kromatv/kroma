@@ -1,20 +1,12 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { scrolled } from '#mobile/lib/reanimated.fixture';
 
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 59, right: 0, bottom: 0, left: 0 }),
 }));
 
 const { PinnedTop } = await import('./pinned-top.component');
-
-afterEach(cleanup);
 
 const opacityOf = (text: string) => screen.getByText(text).parentElement?.style.opacity;
 

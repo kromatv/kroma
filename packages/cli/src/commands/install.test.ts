@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { manifestOf, put } from '../module-files.fixture';
 import { installCommand } from './install';
 
@@ -33,13 +33,6 @@ beforeEach(() => {
   vi.stubEnv('KROMA_SERVER', 'http://server.test:4040/');
   vi.stubEnv('KROMA_CLI_CONFIG', join(dir, 'none.json'));
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-  vi.restoreAllMocks();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe('installCommand', () => {

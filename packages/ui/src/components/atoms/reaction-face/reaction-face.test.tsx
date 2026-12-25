@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { describe, expect, it } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { createStyleTestHost } from '#ui/testing-style';

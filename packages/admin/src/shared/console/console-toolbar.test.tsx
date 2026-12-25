@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleFilters } from '#admin/shared/console/console-filters.component';
 import { ConsoleToolbar } from '#admin/shared/console/console-toolbar.component';
@@ -12,11 +10,6 @@ import { PageActions } from '#admin/shared/console/page-actions.component';
 import { ConsoleSearch } from '#admin/shared/console/table-console';
 
 const KEYBOARD = { entry: { physicalKeyboard: true } };
-
-afterEach(() => {
-  cleanup();
-  windowWidth(0);
-});
 
 function toolbar(actions: ReactNode) {
   render(

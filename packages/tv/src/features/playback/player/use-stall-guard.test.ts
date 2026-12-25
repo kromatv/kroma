@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TvEngine } from '#tv/shared/playback/engine';
 import { useStallGuard } from '#tv/features/playback/player/use-stall-guard.hook';
 
@@ -42,9 +42,6 @@ function fakeEngine(over: Partial<Record<string, unknown>> = {}) {
 describe('useStallGuard', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('nudges a playhead that stopped with buffer still ahead of it', () => {

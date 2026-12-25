@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { type CalendarEntry, RequestId } from '@kromatv/client/requests';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { missingEntry, missingFilm } from '../requests.fixture';
 import { pendingReply, pressWhenShown, serve, showPage } from '../requests-stage.fixture';
 import { MissingList } from './missing-list.component';
@@ -17,12 +16,6 @@ const season = (count: number) =>
   Array.from({ length: count }, (_, at) => missingEntry({ episode: at + 1 }));
 
 const missing = (entries: CalendarEntry[]) => ({ 'GET /api/requests/missing': entries });
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
 
 describe('a missing title', () => {
   it('names each of its episodes, with its date when it has one', async () => {

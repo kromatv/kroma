@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { kromaModule } from './vite';
 
 type TransformResult = { code: string; map: null } | null;
@@ -15,17 +15,8 @@ function transform(id: string, code: string): TransformResult {
   return (handler as (code: string, id: string) => TransformResult).call(build, code, id);
 }
 
-const dirs: string[] = [];
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
 function moduleWith(files: Record<string, object>): string {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-module-vite-'));
-  dirs.push(dir);
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), JSON.stringify(content));

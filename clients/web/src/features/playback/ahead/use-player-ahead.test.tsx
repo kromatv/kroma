@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { ItemId } from '@kromatv/client/media';
 import { RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { usePlayerAhead } from '#web/features/playback/ahead/use-player-ahead.hook';
 import { memoryRouter } from '#web/shared/lib/navigation/memory-router.fixture';
 import {
@@ -43,8 +41,6 @@ function open(router: Awaited<ReturnType<typeof memoryRouter>>) {
 beforeEach(() => {
   vi.stubGlobal('fetch', async () => Response.json(mediaItem()));
 });
-
-afterEach(cleanup);
 
 it('tells when the player and its page are in', async () => {
   const router = await memoryRouter({ '/start': Page }, { at: '/start' });

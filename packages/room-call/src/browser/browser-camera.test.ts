@@ -1,10 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { callBrowser, FakeStream, FakeTrack } from './browser-call.fixture';
 import { BrowserCamera, BrowserPicture, openCamera } from './browser-camera';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('openCamera', () => {
   it('asks for the camera facing the person, in a square a face tile needs', async () => {

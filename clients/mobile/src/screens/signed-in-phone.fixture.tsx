@@ -1,7 +1,7 @@
 import { KitProvider } from '@kromatv/ui/kit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
-import { type ReactNode, type Ref, useImperativeHandle, useState } from 'react';
+import { type ReactNode } from 'react';
 import { Alert, type AlertButton } from 'react-native';
 import { vi } from 'vitest';
 import { stackStub } from '#mobile/components/stack.fixture';
@@ -17,15 +17,12 @@ export const signedInPhone = {
   router: { push: vi.fn(), back: vi.fn(), replace: vi.fn(), canGoBack: () => true },
 };
 
-/** Forgets what the server answered and was asked, and every press. */
+/** Forgets what the server answered and was asked. */
 export function resetSignedInPhone(): void {
   for (const path of Object.keys(answers)) {
     Reflect.deleteProperty(answers, path);
   }
   signedInPhone.asked.length = 0;
-  signedInPhone.router.push.mockClear();
-  signedInPhone.router.back.mockClear();
-  signedInPhone.router.replace.mockClear();
 }
 
 /** Draws `screen` over a fresh query cache, on a phone one types on. */
@@ -46,31 +43,6 @@ export const i18nStub = { useT: () => keyAndValues };
 
 /** `expo-router`, whose bar is drawn over the screen. */
 export const routerStub = { Stack: stackStub, useRouter: () => signedInPhone.router };
-
-/** `react-native-safe-area-context` on a phone with no notch. */
-export const safeAreaStub = {
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-};
-
-interface SheetProps {
-  ref: Ref<{ present(): void; dismiss(): void }>;
-  children: ReactNode;
-}
-
-function Sheet({ ref, children }: Readonly<SheetProps>) {
-  const [open, setOpen] = useState(false);
-  useImperativeHandle(ref, () => ({
-    present: () => setOpen(true),
-    dismiss: () => setOpen(false),
-  }));
-  return open ? <dialog open>{children}</dialog> : null;
-}
-
-/** `@gorhom/bottom-sheet`, drawn in place once presented. */
-export const bottomSheetStub = {
-  BottomSheetModal: Sheet,
-  BottomSheetView: ({ children }: Readonly<{ children: ReactNode }>) => children,
-};
 
 /** Keeps the system's alerts from opening, for {@link alertButton} to press. */
 export function holdAlerts(): void {

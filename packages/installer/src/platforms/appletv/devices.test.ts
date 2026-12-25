@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { devicectl } from './devicectl';
 import { listAppleTvs, readAppleTvs } from './devices';
 
@@ -109,10 +109,6 @@ describe('readAppleTvs', () => {
 });
 
 describe('listAppleTvs', () => {
-  afterEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('asks CoreDevice for every device it is paired with', async () => {
     vi.mocked(devicectl).mockResolvedValue({ code: 0, output: '', report: listing([salon]) });
 

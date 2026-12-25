@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 const state: { locale: string; system: string | null; openSettings: () => Promise<void> } =
   vi.hoisted(() => ({ locale: 'de', system: 'fr', openSettings: vi.fn(async () => undefined) }));
@@ -18,8 +16,6 @@ vi.mock('#mobile/lib/i18n', () => ({
 vi.mock('../../modules/app-language', () => ({ systemLanguageReach: 'open' }));
 
 const { SystemLanguageNote } = await import('./system-language-note.component');
-
-afterEach(cleanup);
 
 describe('the note under the language list', () => {
   it('names the language the device settings still hold, in its own name', () => {

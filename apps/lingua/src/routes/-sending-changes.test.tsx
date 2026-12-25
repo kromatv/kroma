@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { apiAnswering, does, drops, refuses } from '#site/lib/api.fixture';
 import { getLocale } from '#site/lib/loaders.fixture';
 import { hrefOf, openPage, press } from '#site/lib/page-stage.fixture';
@@ -13,10 +12,6 @@ const PULL = { number: 12, url: 'https://github.com/acme/app/pull/12' };
 const GITHUB = 'https://github.com/login/oauth/authorize?client_id=x';
 
 const unsent = localeViewOf({ drafts: 2 });
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('the send bar', () => {
   it('stays away while there is nothing to send', async () => {

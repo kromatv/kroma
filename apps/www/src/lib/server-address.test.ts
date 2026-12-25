@@ -25,6 +25,8 @@ describe('serverAddress', () => {
     'data:text/html,<script>',
     'ftp://nas.local',
     'https://user:secret@nas.local',
+    'https://user@nas.local',
+    'https://:secret@nas.local',
     'http://',
     'https://nas.local:bad',
   ])('rejects %s', (input) => {

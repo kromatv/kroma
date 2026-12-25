@@ -96,7 +96,6 @@ export async function press(name: string): Promise<void> {
 
 /** {@link press}, for a control a test already holds. */
 export async function pressOn(control: Element): Promise<void> {
-  inputHost.clearPressGuard();
   fireEvent.click(control);
   await settle();
 }

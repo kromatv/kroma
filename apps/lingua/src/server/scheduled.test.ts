@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gitHubFetch, sha } from '#site/github/test-support';
 import { memoryStore } from '#site/store/memory-store';
 import type { Store } from '#site/store/store';
@@ -17,10 +17,6 @@ const CONFIG = JSON.stringify({ projects: [{ path: 'loc' }] });
 
 beforeEach(() => {
   H.store = memoryStore();
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 const env = (projects: string): Env => ({

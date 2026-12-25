@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useReducedMotion } from './use-reduced-motion.hook';
 
 interface Preference {
@@ -36,10 +36,6 @@ function preference(matches: boolean): Preference {
   });
   return state;
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('useReducedMotion', () => {
   it('reads the preference the platform already holds', () => {

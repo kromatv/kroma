@@ -1,24 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type GitHub, GitHubError } from '#site/github/client';
-import {
-  ada,
-  type HeldWork,
-  projectOnDisk,
-  removeProjects,
-  rowsOf,
-  storeHolding,
-} from '#site/github/fixture';
+import { ada, type HeldWork, projectOnDisk, rowsOf, storeHolding } from '#site/github/fixture';
 import { type Reader, reader } from '#site/github/reader';
 import { fakeGitHub, forkRoutes, gitHubFetch, sha } from '#site/github/test-support';
 import type { Store } from '#site/store/store';
 import { type ProposalInput, sendProposal } from './proposals';
 
 const NOW = 1_800_000_000;
-
-afterEach(() => {
-  removeProjects();
-  vi.restoreAllMocks();
-});
 
 const project = () =>
   rowsOf(

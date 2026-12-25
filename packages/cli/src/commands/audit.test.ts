@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const ran = vi.hoisted(() => ({
   exec: vi.fn(),
@@ -18,14 +18,8 @@ vi.mock('../cargo', () => ({
 import { put } from '../module-files.fixture';
 import { auditCommand, auditHost } from './audit';
 
-const work = mkdtempSync(join(tmpdir(), 'kroma-audit-'));
-afterAll(() => rmSync(work, { recursive: true, force: true }));
-
-let made = 0;
-
 function repository(ids: readonly string[]): string {
-  made += 1;
-  const root = join(work, `repo-${made}`);
+  const root = mkdtempSync(join(tmpdir(), 'kroma-audit-'));
   mkdirSync(join(root, 'server', 'crates', 'kroma-module-audit'), { recursive: true });
   mkdirSync(join(root, 'modules'), { recursive: true });
   writeFileSync(join(root, 'server', 'Cargo.toml'), '[package]\nversion = "0.1.39"\n');

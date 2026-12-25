@@ -1,13 +1,7 @@
-// @vitest-environment jsdom
-
 import { colors } from '@kromatv/ui/tokens/colors';
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { expect, it } from 'vitest';
 import { BOOT_SCREEN_CSS, BootScreen } from './boot-screen.component';
-
-afterEach(() => {
-  cleanup();
-});
 
 function displayOf(name: string, container: HTMLElement) {
   const node = container.querySelector(`.${name}`);

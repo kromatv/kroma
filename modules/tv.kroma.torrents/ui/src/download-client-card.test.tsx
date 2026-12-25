@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { createStyleTestHost, declared, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { type ClientTestState, DownloadClientCard } from './download-client-card.component';
 import { aClient } from './download-client.fixture';
 import { mount } from './module-stage.fixture';
@@ -30,10 +28,6 @@ function card(
   );
   return toggled;
 }
-
-afterEach(() => {
-  cleanup();
-});
 
 const inkOf = (startingForMs: number, line: string) => {
   card(aClient({ state: 'starting', startingForMs }));

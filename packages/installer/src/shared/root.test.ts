@@ -1,15 +1,12 @@
 import { randomInt } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { findRoot } from './root';
-
-const bases: string[] = [];
 
 function tree(...segments: string[]): { base: string; directory: string } {
   const base = mkdtempSync(join(tmpdir(), 'kroma-root-'));
-  bases.push(base);
   const directory = join(base, ...segments);
   mkdirSync(directory, { recursive: true });
   return { base, directory };
@@ -19,12 +16,6 @@ const manifest = (directory: string, contents: string) =>
   writeFileSync(join(directory, 'package.json'), contents);
 
 const checkout = () => tree('packages', `installer-${randomInt(1000, 9999)}`, 'src');
-
-afterAll(() => {
-  for (const base of bases) {
-    rmSync(base, { recursive: true, force: true });
-  }
-});
 
 describe('root', () => {
   it('is the checkout the run was started inside', () => {

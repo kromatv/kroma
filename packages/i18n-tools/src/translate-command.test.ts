@@ -1,10 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Context } from './context.ts';
-import { read, removeSets, setOf } from './fixture.ts';
+import { read, setOf } from './fixture.ts';
 import type { TranslationRequest } from './translate.ts';
 import { translateCommand } from './translate-command.ts';
-
-afterEach(removeSets);
 
 function workspace() {
   const project = { source: 'fr', fallback: 'en' };

@@ -1,19 +1,12 @@
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
 import type { ReactElement } from 'react';
-// @vitest-environment jsdom
-
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type GridCard, PosterGrid } from '#tv/features/catalog/home/poster-grid.component';
 
 const inputHost = createInputTestHost();
 
 const render = (ui: ReactElement) => inputHost.render(onScreen(ui));
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-});
 
 function cards(n: number, over: Partial<GridCard> = {}): GridCard[] {
   return Array.from({ length: n }, (_, i) => ({

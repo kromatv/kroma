@@ -1,7 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { exitAfter } from './exit-after';
-
-afterEach(() => vi.restoreAllMocks());
 
 function stubbed() {
   return {

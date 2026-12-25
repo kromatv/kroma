@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { rowHolding } from '@kromatv/ui/testing';
-import { cleanup, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { fill, measure, mount, open, press, pressOn } from './module-stage.fixture';
 import NamingPage from './naming-page.component';
 
@@ -28,8 +26,6 @@ function page(answers = {}) {
     answers: { 'GET /organize/naming': NAMING, ...answers },
   });
 }
-
-afterEach(cleanup);
 
 describe('the naming page', () => {
   it('turns away a user who may not manage the library', async () => {

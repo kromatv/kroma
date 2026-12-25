@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import type { StoredSession } from '@kromatv/client/accounts';
 import { fakeClient } from '@kromatv/client/test';
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pairedSession } from '#tv/shared/providers/server-owner.fixture';
 import {
@@ -43,11 +41,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
   vi.resetAllMocks();
-  localStorage.clear();
-  sessionStorage.clear();
 });
 
 describe('unlocking a profile behind its PIN', () => {

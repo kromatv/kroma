@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { DeviceId, type KromaClient } from '@kromatv/client';
 import type { CastReceiver } from '@kromatv/client/cast';
 import { ItemId, MediaItem } from '@kromatv/client/media';
@@ -6,7 +5,7 @@ import { fakeClient } from '@kromatv/client/test';
 import type { GoogleCastBridge, GoogleCastLoad, GoogleCastSnapshot } from '@kromatv/core';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CastProvider, useCast } from './cast';
 
 const events = vi.hoisted(() => {
@@ -130,10 +129,6 @@ function mount(client: KromaClient, bridge?: GoogleCastBridge) {
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
-});
-afterEach(() => {
-  vi.useRealTimers();
-  vi.clearAllMocks();
 });
 
 describe('the Google Cast rows', () => {

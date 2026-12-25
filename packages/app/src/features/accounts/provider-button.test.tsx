@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import {
   type ButtonBrand,
   type SignInButton,
@@ -8,8 +6,8 @@ import {
 } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { type AppPlatform, AppPlatformContext } from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 import { ProviderButton } from './provider-button.component';
@@ -24,8 +22,6 @@ const GOOGLE: ButtonBrand = {
 
 const input = createInputTestHost();
 const still = () => undefined;
-
-afterEach(cleanup);
 
 function provider(method: Partial<SignInMethod>): SignInButton {
   const [button] = signInButtons({
@@ -101,7 +97,6 @@ describe('ProviderButton', () => {
     const onPress = vi.fn();
     show({ onPress });
 
-    input.clearPressGuard();
     fireEvent.click(screen.getByText('Continue with Home'));
 
     expect(onPress).toHaveBeenCalledOnce();
@@ -111,7 +106,6 @@ describe('ProviderButton', () => {
     const onPress = vi.fn();
     show({ method: { brand: GOOGLE }, loading: true, onPress });
 
-    input.clearPressGuard();
     fireEvent.click(screen.getByText('Continue with Home'));
 
     expect(onPress).not.toHaveBeenCalled();

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { MediaItem } from '@kromatv/client/media';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
@@ -59,10 +57,6 @@ const held = vi.hoisted(() => {
   };
 });
 
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
 vi.mock('expo-router', async () => (await import('./signed-in-phone.fixture')).routerStub);
 vi.mock('expo-file-system/legacy', () => ({
   getFreeDiskStorageAsync: async () => held.disk.free,
@@ -81,14 +75,6 @@ vi.mock('react-native-gesture-handler/ReanimatedSwipeable', async () => {
   }
   return { default: Swipeable };
 });
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
-vi.mock(
-  'react-native-safe-area-context',
-  async () => (await import('./signed-in-phone.fixture')).safeAreaStub,
-);
 vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', () => ({ useClient: () => signedInPhone.client }));
@@ -115,7 +101,6 @@ const kept = (item: MediaItem, over: Partial<DownloadEntry> = {}): DownloadEntry
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   resetSignedInPhone();
   holdAlerts();
   Object.assign(held.downloads, {

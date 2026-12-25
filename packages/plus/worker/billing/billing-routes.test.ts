@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GRACE_SECS } from '../standing';
 import {
   addRelay,
@@ -19,8 +19,6 @@ import {
   subscription,
   YEAR,
 } from './test-support';
-
-afterEach(() => vi.useRealTimers());
 
 async function shop() {
   const plus = await service();

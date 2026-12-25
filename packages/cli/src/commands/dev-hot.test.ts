@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Project } from '../project';
 
 const H = vi.hoisted(() => ({
@@ -29,10 +29,6 @@ beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   H.serve.mockResolvedValue({ entry: ENTRY, close: H.close });
   H.register.mockResolvedValue(true);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 async function started(): Promise<HotUi> {

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { declared, layout } from '#ui/testing';
 import { NavPill, type NavPillRootProps } from './nav-pill.component';
 
@@ -10,11 +8,6 @@ const PREVIEW_HOLD_MS = 64;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
 });
 
 const item = (name: string) => screen.getByLabelText(name);

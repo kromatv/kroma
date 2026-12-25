@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { DiscoverResponse } from '@kromatv/client/discovery';
 import type { MediaItem, SearchHit, SearchResponse } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
@@ -51,7 +49,6 @@ function searching(answer: Promise<SearchResponse>) {
 const settles = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 
 afterEach(() => {
-  vi.useRealTimers();
   session.kids = false;
   provider.search.mockReset();
 });

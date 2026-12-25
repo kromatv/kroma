@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { windowWidth } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { titleServer } from '#web/features/catalog/detail/title-stage.fixture';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { visit } from './-catalog-route-stage.fixture';
@@ -62,12 +60,6 @@ beforeEach(() => {
   session.signedIn = true;
   vi.stubGlobal('ResizeObserver', QuietResizeObserver);
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1046);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 describe('the page of a person', () => {

@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { Color } from 'three';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { reelLight } from '#site/lib/reel-light';
 import { useReelLight } from './use-reel-light.hook';
 
 const half = () => 0.5;
-
-afterEach(cleanup);
 
 function filmAt(seconds: number): HTMLVideoElement {
   const film = document.createElement('video');

@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { Focusable } from '@kromatv/ui/kit';
 import { onScreen as baseOnScreen, wearsRing } from '@kromatv/ui/testing';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
 
 const onScreen = (ui: Parameters<typeof baseOnScreen>[0]) => baseOnScreen(ui, { remote: true });
@@ -32,8 +31,6 @@ function gradientsDrawn(props: Readonly<{ scrim: boolean }>): number {
   unmount();
   return count;
 }
-
-afterEach(cleanup);
 
 const LABELS = ['Back', 'Home', 'Max', 'Content'];
 

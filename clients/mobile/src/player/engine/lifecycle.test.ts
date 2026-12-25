@@ -2,12 +2,11 @@
 
 import type { MediaItem } from '@kromatv/client/media';
 import { act, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CLIENT,
   ITEM,
   P,
-  cleanupEngineFixture,
   open,
   player,
   reachReady,
@@ -17,7 +16,6 @@ import {
 } from './engine.fixture';
 
 beforeEach(resetEngineFixture);
-afterEach(cleanupEngineFixture);
 
 describe('playback engine lifecycle', () => {
   it('ignores delayed native readiness and controls after shutdown', async () => {

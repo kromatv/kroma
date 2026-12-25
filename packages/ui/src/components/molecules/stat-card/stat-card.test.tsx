@@ -1,10 +1,7 @@
-// @vitest-environment jsdom
 import { StatCard } from '#ui/components/molecules/stat-card';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { declared } from '#ui/testing';
-
-afterEach(cleanup);
 
 describe('StatCard.Value', () => {
   it('lets the unit go under a number that leaves it no room', () => {

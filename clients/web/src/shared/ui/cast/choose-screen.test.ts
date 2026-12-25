@@ -1,5 +1,5 @@
 import { DeviceId } from '@kromatv/client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { receiver } from '#web/shared/lib/cast/cast.fixture';
 import { chooseScreen } from './choose-screen';
 
@@ -13,10 +13,6 @@ const googleCast = receiver({
   platform: 'googlecast',
 });
 const salon = receiver();
-
-afterEach(() => {
-  picker.mockClear();
-});
 
 describe('the screen a cast press plays on', () => {
   it('is Google Cast at once when it is the only choice, so the browser asks', async () => {

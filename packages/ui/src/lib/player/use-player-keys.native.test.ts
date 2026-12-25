@@ -3,7 +3,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import type { HWEvent } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KitSettingsContext, useKitSettings } from '#ui/lib/kit-settings';
 import { createMenuKeys } from '#ui/lib/keys/menu-keys';
 import type { RemoteKey } from '#ui/lib/keys/remote-keys';
@@ -70,12 +70,6 @@ beforeEach(() => {
   rn.remote = null;
   host.onKey = null;
   rn.back = null;
-  vi.clearAllMocks();
-});
-
-afterEach(() => {
-  // The claim is counted at module scope, so a player left mounted leaks it.
-  vi.restoreAllMocks();
 });
 
 describe('the remote’s vocabulary', () => {

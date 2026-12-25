@@ -22,8 +22,6 @@ import { TvSearch } from '#tv/features/catalog/tv-search.component';
 
 const host = createInputTestHost();
 
-export const clearPressGuard = () => host.clearPressGuard();
-
 export const movie = (id: string, title: string, genre = 'sci-fi'): MediaItem =>
   mediaItem({ id, title, metadata: metadata({ genres: [genre] }) });
 
@@ -154,7 +152,6 @@ export function mount(options: MountOptions = {}) {
   );
   // The screen arms the press guard as it mounts, and would otherwise swallow
   // the test's first press.
-  host.clearPressGuard();
   return { nav: () => nav, search, discover };
 }
 

@@ -1,13 +1,7 @@
-// @vitest-environment jsdom
-
 import { render, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SelectionBar } from './selection-bar.component';
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 function Bar({ count }: Readonly<{ count: number }>) {
   return (

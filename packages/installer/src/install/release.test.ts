@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchAsset, type ReleaseAsset, releaseAssets } from './release';
 
 const download = vi.hoisted(() =>
@@ -36,12 +36,7 @@ const log = (line: string) => lines.push(line);
 beforeEach(() => {
   asked.length = 0;
   lines.length = 0;
-  download.mockClear();
 });
-
-afterEach(() => vi.unstubAllGlobals());
-
-afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 describe('releaseAssets', () => {
   it('reads the latest release for the stable channel', async () => {

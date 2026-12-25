@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import type { DiscoverEntry } from '@kromatv/client/discovery';
 import type { PersonHit, SearchHit } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import type { SearchScope } from './discover-search';
 import { discoverFilm, heldShow } from './requests.fixture';
@@ -57,8 +56,6 @@ function show(state: DiscoverSearchState, scope: SearchScope = 'all') {
   );
   return onScopeChange;
 }
-
-afterEach(cleanup);
 
 describe('the search results', () => {
   it('shows the library and what it could request everywhere', () => {

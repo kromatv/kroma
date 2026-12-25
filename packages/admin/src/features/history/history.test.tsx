@@ -1,14 +1,10 @@
-// @vitest-environment jsdom
-
 import type { Permission } from '@kromatv/client/accounts';
 import { signedInUser } from '@kromatv/client/test';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { HistoryScreen } from '#admin/features/history/history.component';
 import type { HistorySearch } from '#admin/features/history/history-query';
-
-afterEach(cleanup);
 
 const play = (id: string, title: string) => ({
   id,

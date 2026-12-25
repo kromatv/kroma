@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AvplaySeeks } from './avplay-seeks';
 
 interface Asked {
@@ -33,10 +33,6 @@ function setup(onAsk: () => void = () => {}) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('AvplaySeeks', () => {

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import {
   DefaultFocus,
   NavigatorItem,
@@ -7,11 +5,9 @@ import {
   NavigatorView,
   PointerDeviceProvider,
 } from '@kromatv/spatial-nav/react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { View } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-afterEach(cleanup);
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 function Pad() {
   return (
@@ -114,10 +110,6 @@ function holdThePointer(box: HTMLElement, ms: number, button = 0) {
 describe('a pointer held on an item', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('long-selects it after half a second, and the click its release makes selects nothing', () => {

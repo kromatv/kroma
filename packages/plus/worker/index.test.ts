@@ -1,9 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import worker, { createApp } from './index';
 import { d1Store } from './store';
 import { DAY, NOW, service } from './test-support';
-
-afterEach(() => vi.useRealTimers());
 
 const get = (path: string) => new Request(`https://plus.kroma.tv${path}`);
 

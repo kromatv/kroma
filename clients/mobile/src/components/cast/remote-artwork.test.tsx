@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { film } from './television.fixture';
 
@@ -23,7 +21,6 @@ const { RemoteArtwork } = await import('./remote-artwork.component');
 const drawn = () => screen.queryByRole('img')?.getAttribute('src');
 
 afterEach(() => {
-  cleanup();
   Object.assign(art, { backdrop: null, poster: null });
 });
 

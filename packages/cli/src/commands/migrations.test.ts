@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { manifestOf, put } from '../module-files.fixture';
 import { findProjects, type Project } from '../project';
 import { repoRoot } from '../scaffold/versions';
@@ -30,13 +30,6 @@ function moduleWith(files: Record<string, string>): Project {
 function migration(name: string): string {
   return join(dir, 'migrations', name);
 }
-
-afterEach(() => {
-  if (dir) {
-    rmSync(dir, { recursive: true, force: true });
-  }
-  dir = '';
-});
 
 describe('digest', () => {
   it('hashes a file the same whichever line endings it was checked out with', () => {

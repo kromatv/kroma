@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface Band {
   x: number;
@@ -73,7 +73,6 @@ function nextFrame() {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   Object.assign(state, {
     back: null,
     width: 402,
@@ -91,10 +90,6 @@ beforeEach(() => {
     return frameId;
   });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
-});
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 describe('portrait-first playback', () => {

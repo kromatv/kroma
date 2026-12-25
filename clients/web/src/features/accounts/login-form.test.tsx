@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { type PublicUser, type SignInMethod, UserId } from '@kromatv/client/accounts';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { press, type } from '#web/shared/lib/providers/page-stage.fixture';
 import { showPage } from './accounts-stage.fixture';
 import { LoginForm } from './login-form.component';
@@ -52,11 +51,6 @@ function follows(earlier: string, later: string): boolean {
 
 const disabled = (name: string) =>
   screen.getByRole('button', { name }).getAttribute('aria-disabled') === 'true';
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('the order of the ways in', () => {
   it('leads with the password when the server lists it first', async () => {

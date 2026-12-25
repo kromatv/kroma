@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { type CalendarEntry, RequestId } from '@kromatv/client/requests';
-import { cleanup, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { MissingList } from './missing-list.component';
 import { missingEntry } from '../requests.fixture';
 import { pendingReply, pressWhenShown, refusal, serve, showPage } from '../requests-stage.fixture';
@@ -20,11 +19,6 @@ const names = (role: string) =>
 
 const checked = (name: string) =>
   screen.getByRole('checkbox', { name }).getAttribute('aria-checked');
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 describe('the missing titles', () => {
   it('draw their placeholder until the server answers', async () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const noop = () => undefined;
 
@@ -153,7 +153,6 @@ beforeEach(() => {
   H.onDeepLink.mockReturnValue(() => {});
   H.publishPreview.mockResolvedValue(undefined);
 });
-afterEach(() => cleanup());
 
 describe('useCatalogue boot session', () => {
   it('fetches nothing on a remembered session until its bearer is live', async () => {
@@ -394,7 +393,6 @@ describe('useCatalogue deep links', () => {
 
 describe('useCatalogue live event stream', () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
 
   it('tracks the scan and enrich phases as one running activity', async () => {
     const { result } = signedIn();

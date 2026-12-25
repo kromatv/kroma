@@ -1,5 +1,5 @@
 import type { RoomPhase } from '@kromatv/client/together';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   coordinated,
   FakePlayer,
@@ -14,10 +14,6 @@ import {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(0);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('PlaybackCoordinator placing the player', () => {

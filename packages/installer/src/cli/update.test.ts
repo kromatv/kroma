@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RememberedSet } from '../install/remembered';
 import { SALON } from '../shared/television.fixture';
 import { updateCommand } from './update';
@@ -39,11 +39,6 @@ beforeEach(() => {
   scan.mockResolvedValue([SALON]);
   resolve.mockResolvedValue('/downloads/KROMA-tizen-0.1.39.wgt');
   deployTo.mockResolvedValue(undefined);
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
-  vi.restoreAllMocks();
 });
 
 describe('updateCommand', () => {

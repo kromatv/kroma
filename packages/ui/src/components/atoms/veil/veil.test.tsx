@@ -1,14 +1,8 @@
-// @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { Veil } from './veil.component';
 import { KitProvider } from '#ui/configure';
 import { declared } from '#ui/testing';
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
 
 describe('Veil on the browser targets', () => {
   const RAMP = 'linear-gradient(0deg, rgb(1, 2, 3) 0%, transparent 100%)';

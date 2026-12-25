@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { recordingClient } from '@kromatv/client/test';
 import { I18nProvider } from '@kromatv/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import { type Answers, type ModuleHost, moduleHost } from '@kromatv/module-sdk/testing';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Suspense } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Device, RokuView } from './api.gen';
 import RokuPage from './roku-page.component';
 
@@ -47,7 +46,6 @@ async function renderPage(view: RokuView, answers: Answers = {}): Promise<Module
 }
 
 async function press(name: string) {
-  inputHost.clearPressGuard();
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name }));
   });
@@ -63,12 +61,6 @@ const sent = (host: ModuleHost, route: string) =>
 
 const isDisabled = (name: string) =>
   screen.getByRole('button', { name }).getAttribute('aria-disabled') === 'true';
-
-beforeEach(() => {
-  inputHost.clearPressGuard();
-});
-
-afterEach(cleanup);
 
 describe('RokuPage', () => {
   it('names the address the channel will talk to and says no box answered', async () => {

@@ -15,7 +15,6 @@ vi.mock('#ui/lib/focus/focus-remote.hook', () => ({
 
 afterEach(() => {
   bridge.send = null;
-  document.body.replaceChildren();
 });
 
 function typing(physicalKeyboard = true) {

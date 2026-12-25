@@ -132,7 +132,6 @@ const dubbed = MediaItem.parse({
 });
 
 beforeEach(() => {
-  cut.isCutShort.mockClear();
   cut.isCutShort.mockResolvedValue(false);
   caps.raw = false;
   downloader.ending = { kind: 'done' };

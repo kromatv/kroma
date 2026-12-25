@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import type { PushBlocker } from '@kromatv/client/notifications';
 import { act, cleanup, screen } from '@testing-library/react';
@@ -35,7 +34,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
 });
 

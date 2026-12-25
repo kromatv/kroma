@@ -1,5 +1,5 @@
 import { b64url } from '@kromatv/relay-grant';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY, NOW, type Service, service } from '../test-support';
 import {
   askedBy,
@@ -20,8 +20,6 @@ beforeEach(async () => {
   plus = await service();
   phone = await device();
 });
-
-afterEach(() => vi.useRealTimers());
 
 const page = (cookie: string) => visit(plus, '/operator', { cookie });
 

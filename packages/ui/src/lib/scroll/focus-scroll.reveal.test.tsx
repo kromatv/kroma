@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

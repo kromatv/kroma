@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import type { Room } from '@kromatv/client/together';
 import { heldRoom, startedSession } from '@kromatv/core/test';
 import { I18nProvider } from '@kromatv/ui';
 import { Toaster } from '@kromatv/ui/kit';
-import { act, cleanup, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode, ContextType } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlayerRoomContext } from '#tv/features/playback/room/player-room';
@@ -66,7 +64,6 @@ function player({ following, item, still = null, room }: Shown = {}) {
 }
 
 afterEach(() => {
-  cleanup();
   leave.splice(0).forEach((stop) => stop());
 });
 

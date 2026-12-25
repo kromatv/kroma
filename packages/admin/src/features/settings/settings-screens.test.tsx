@@ -1,17 +1,13 @@
-// @vitest-environment jsdom
-
 import { signedInUser } from '@kromatv/client/test';
 import { KitProvider } from '@kromatv/ui/kit';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ComponentType } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import {
   GeneralSettingsScreen,
   TranscoderSettingsScreen,
 } from '#admin/features/settings/settings-screens.component';
-
-afterEach(cleanup);
 
 const OWNER = signedInUser({ permissions: ['settings.manage'] });
 

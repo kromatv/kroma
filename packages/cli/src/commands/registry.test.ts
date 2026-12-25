@@ -1,8 +1,8 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RegistryIndex, schemaPath } from '@kromatv/registry';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { manifestOf, put, packLibrary } from '../module-files.fixture';
 import { createSigner, loadSigner } from '../publish/signing';
 import { registryCommand, resolveDir } from './registry';
@@ -22,11 +22,6 @@ function written<T>(rel: string, outDir = join(dir, 'dist', 'registry')): T {
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-registry-'));
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe('resolveDir', () => {

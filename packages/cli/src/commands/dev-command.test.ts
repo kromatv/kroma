@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { put } from '../module-files.fixture';
 import { uploadBundle } from '../server';
 import { devCommand } from './dev';
@@ -66,8 +66,6 @@ beforeEach(() => {
   vi.mocked(uploadBundle).mockClear();
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
-
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('devCommand', () => {
   it('installs the module once, keeps the live UI, and stops it on the way out', async () => {

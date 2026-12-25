@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Store = { publish: ReturnType<typeof vi.fn>; clear: ReturnType<typeof vi.fn> };
 
@@ -39,10 +39,6 @@ function flush(): Promise<void> {
 beforeEach(() => {
   state.items = undefined;
   state.store = store();
-});
-
-afterEach(() => {
-  continueData.mockClear();
 });
 
 describe('useContinueWidget', () => {

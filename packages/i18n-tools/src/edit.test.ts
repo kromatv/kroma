@@ -1,11 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { addLocale } from './add-locale.ts';
 import { fill, move, prune, syncSet } from './edit.ts';
-import { has, moduleOf, read, removeSets, setOf } from './fixture.ts';
+import { has, moduleOf, read, setOf } from './fixture.ts';
 import { readLock } from './lock.ts';
 import { localesOf, lockPath } from './set.ts';
-
-afterEach(removeSets);
 
 const FR = {
   'fr/lang.json': { 'lang.fr': 'Français' },

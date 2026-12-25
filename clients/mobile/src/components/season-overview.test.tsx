@@ -1,20 +1,12 @@
-// @vitest-environment jsdom
-
 import { Season } from '@kromatv/client/media';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
-vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string) => key,
 }));
 
 const { SeasonOverview } = await import('./season-overview.component');
-
-afterEach(cleanup);
 
 it('shows the summary of the season on screen', () => {
   const season = Season.parse({

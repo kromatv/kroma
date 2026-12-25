@@ -35,8 +35,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
   Reflect.deleteProperty(globalThis, SHARED_GLOBAL);
 });
 

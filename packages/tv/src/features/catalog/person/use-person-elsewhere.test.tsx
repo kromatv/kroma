@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { SearchHit, TmdbCredit } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { renderHook } from '@testing-library/react';

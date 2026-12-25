@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { fakeClient } from '@kromatv/client/test';
 import { onScreen } from '@kromatv/ui/testing';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createDevicePreferences,
@@ -90,12 +88,10 @@ function appVisibility(state: 'visible' | 'hidden') {
 
 afterEach(() => {
   appVisibility('visible');
-  cleanup();
   H.hooks = null;
   H.applied.length = 0;
   H.sockets = 0;
   H.closes = 0;
-  forgetWake.mockClear();
 });
 
 describe('CastReceiverProvider', () => {

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { KromaClient } from '@kromatv/client';
 import type { KromaEventsOptions } from '@kromatv/client/events';
 import { MediaItem } from '@kromatv/client/media';

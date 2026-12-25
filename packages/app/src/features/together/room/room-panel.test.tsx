@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { RoomSession } from '@kromatv/core';
 import { windowWidth } from '@kromatv/ui/testing';
 import { heldRoom } from '@kromatv/core/test';
@@ -42,7 +40,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  windowWidth(0);
   for (const session of running.splice(0)) {
     session.stop();
   }

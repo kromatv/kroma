@@ -1,13 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { armEscapeGuard } from './escape-guard';
 
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => {
-  // A guard left armed is only taken off by its own timeout.
-  vi.runOnlyPendingTimers();
-  vi.useRealTimers();
-});
 
 // react-native-web's <Modal> closes on the keyup of Escape, in the bubble phase.
 function modalCloseSpy() {
@@ -38,6 +33,17 @@ describe('the escape guard', () => {
     const modal = modalCloseSpy();
     armEscapeGuard();
     escapeUp();
+    escapeUp();
+    expect(modal.closed).toHaveBeenCalledTimes(1);
+    modal.dispose();
+  });
+
+  it('swallows one release when two popovers closed on the same press', () => {
+    const modal = modalCloseSpy();
+    armEscapeGuard();
+    armEscapeGuard();
+    escapeUp();
+    expect(modal.closed).not.toHaveBeenCalled();
     escapeUp();
     expect(modal.closed).toHaveBeenCalledTimes(1);
     modal.dispose();
@@ -75,6 +81,5 @@ describe('the escape guard', () => {
   it('is a no-op on a target with no document to guard', () => {
     vi.stubGlobal('document', undefined);
     expect(() => armEscapeGuard()).not.toThrow();
-    vi.unstubAllGlobals();
   });
 });

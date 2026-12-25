@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { ImportStep } from '@kromatv/admin';
-import { act, cleanup } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Setup } from '#web/features/setup/setup.component';
@@ -31,8 +30,6 @@ async function open(at = '/setup') {
 }
 
 afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
   shown.mockReset();
 });
 

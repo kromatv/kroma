@@ -1,17 +1,11 @@
-// @vitest-environment jsdom
 import { type Answers, moduleHost } from '@kromatv/module-sdk/testing';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { IndexerTestResult, IndexerView } from './api.gen';
 import { IndexerCard } from './indexer-card.component';
 
 const inputHost = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-});
 
 const INDEXER: IndexerView = {
   id: 'ix1',
@@ -38,7 +32,6 @@ function card(ix: IndexerView, answers: Answers = {}) {
   inputHost.render(onScreen(<IndexerCard ix={ix} onEdit={() => undefined} />), {
     wrapper: host.wrapper,
   });
-  inputHost.clearPressGuard();
   return host;
 }
 

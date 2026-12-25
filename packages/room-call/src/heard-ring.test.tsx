@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { UserId } from '@kromatv/client/accounts';
 import { RoomCallContext } from '@kromatv/core/react';
 import { FakeCall } from '@kromatv/core/test';

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type Asked, askedOf } from './test-support';
 import { openShop, type Shelf } from './shop';
 import { stripeWith } from './stripe';
@@ -70,8 +70,6 @@ function account() {
     asked.filter(({ method }) => method === 'POST').map(({ url }) => new URL(url).pathname);
   return { made, asked, written, stripe: stripeWith('rk_live_1') };
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('a shop opened in an empty account', () => {
   it('answers what the Worker is configured with', async () => {

@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import type { ArtKind, ArtRole } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { createCallable } from 'react-call';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { NOTHING_SHOWN } from '#web/features/catalog/title-info/title-shown';
 import { ArtworkPanel } from './artwork-panel.component';
 
@@ -40,12 +38,6 @@ const revokeObjectURL = vi.fn();
 beforeEach(() => {
   URL.createObjectURL = createObjectURL;
   URL.revokeObjectURL = revokeObjectURL;
-});
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-  vi.clearAllMocks();
 });
 
 const SHOWN = {
@@ -81,7 +73,6 @@ function pick(slot: number, file: File) {
 }
 
 function press(name: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 }
 
@@ -92,7 +83,6 @@ async function typeLink(slot: number, address: string) {
   if (!toggle) {
     throw new Error('no link button');
   }
-  inputHost.clearPressGuard();
   fireEvent.click(toggle);
   const field = await screen.findByLabelText('Image address');
   fireEvent.change(field, { target: { value: address } });
@@ -205,7 +195,6 @@ it('restores the automatic picture only where one was chosen', async () => {
   open('show', 's1');
 
   const restore = await screen.findByRole('button', { name: 'Restore the automatic picture' });
-  inputHost.clearPressGuard();
   fireEvent.click(restore);
 
   await waitFor(() =>
@@ -246,7 +235,6 @@ it('names the title once, under what it edits, and closes from its own header', 
   await waitFor(() => expect(art.get).toHaveBeenCalled());
   expect(screen.getAllByText('Heat')).toHaveLength(1);
   expect(screen.getByText('Artwork')).toBeTruthy();
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
   await waitFor(() => expect(screen.queryByText('Poster')).toBeNull());

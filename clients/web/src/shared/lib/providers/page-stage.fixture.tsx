@@ -109,7 +109,6 @@ export async function showOnStage(ui: ReactNode, { around = alone, ...app }: Pag
 
 /** Presses the last control on screen named `name`, and lets what it began settle. */
 export async function press(name: string | RegExp, role = 'button') {
-  pageHost.clearPressGuard();
   const control = screen.getAllByRole(role, { name }).at(-1);
   await act(() => {
     fireEvent.click(control ?? document.body);

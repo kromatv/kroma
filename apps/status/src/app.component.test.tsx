@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '#status/app.component';
@@ -14,7 +13,6 @@ async function opened() {
 describe('App', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: NOON * 1000 });
-    localStorage.clear();
   });
 
   it('shows every service once the watchers answered', async () => {

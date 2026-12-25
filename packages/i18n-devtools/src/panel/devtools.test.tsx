@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setEngine } from '../engine/engine';
 import { liveState, setLive } from '../live';
@@ -50,15 +48,11 @@ function press(code: string): void {
 }
 
 afterEach(() => {
-  cleanup();
-  document.body.innerHTML = '';
-  sessionStorage.clear();
   setLive({ keys: false, outline: 'off', locale: null });
   setEngine(null);
   openChannel(null);
   wantStatus(null);
   forgetMarks();
-  vi.restoreAllMocks();
 });
 
 describe('the dev tools', () => {

@@ -139,8 +139,6 @@ afterEach(() => {
   for (const step of undo.splice(0)) {
     step();
   }
-  document.body.replaceChildren();
-  vi.restoreAllMocks();
 });
 
 describe('usePlayerKeys letter/space transport shortcuts', () => {

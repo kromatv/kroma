@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -134,16 +134,12 @@ describe('the stamp it serves', () => {
   it('reads `unknown` off a source tree with no git in it', () => {
     const root = mkdtempSync(join(tmpdir(), 'kroma-build-info-'));
     writeFileSync(join(root, 'package.json'), JSON.stringify({ version: '9.9.9' }));
-    try {
-      const outside = stamp(root);
-      expect(Reflect.get(outside, 'version')).toBe('9.9.9');
-      expect(Reflect.get(outside, 'commit')).toBe('unknown');
-      expect(Reflect.get(outside, 'commitFull')).toBe('unknown');
-      expect(Reflect.get(outside, 'branch')).toBe('unknown');
-      expect(Reflect.get(outside, 'repository')).toBeNull();
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+    const outside = stamp(root);
+    expect(Reflect.get(outside, 'version')).toBe('9.9.9');
+    expect(Reflect.get(outside, 'commit')).toBe('unknown');
+    expect(Reflect.get(outside, 'commitFull')).toBe('unknown');
+    expect(Reflect.get(outside, 'branch')).toBe('unknown');
+    expect(Reflect.get(outside, 'repository')).toBeNull();
   });
 
   it('is the same object on every load, collected ONCE', () => {

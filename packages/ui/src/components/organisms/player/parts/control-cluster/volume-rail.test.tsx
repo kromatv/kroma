@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { scaler } from '#ui/components/organisms/player/lib/metrics';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 import { layout, measuring, onScreen } from '#ui/testing';
 import { handOn } from '../track-hand.fixture';
 import { VolumeControl } from './volume-control.component';

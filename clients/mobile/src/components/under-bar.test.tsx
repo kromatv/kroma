@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { HeaderHeightContext, HeaderShownContext } from 'expo-router/react-navigation';
@@ -7,10 +5,6 @@ import { ScrollView, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useUnderBar } from '#mobile/lib/bar-room.hook';
 
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).movingStub,
-);
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 59, right: 0, bottom: 34, left: 0 }),
 }));
@@ -25,8 +19,6 @@ afterEach(() => {
   act(() => {
     vi.runOnlyPendingTimers();
   });
-  cleanup();
-  vi.useRealTimers();
 });
 
 const followed = vi.fn();

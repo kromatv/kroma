@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { render, act as settle } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screenText, snapshot } from '#ui/lib/inspect';

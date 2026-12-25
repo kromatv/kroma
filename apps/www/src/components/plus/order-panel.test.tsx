@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { keptOrder } from '#site/lib/plus-orders';
 import { OrderPanel } from './order-panel.component';
 
@@ -38,12 +37,6 @@ const title = () => screen.getByRole('heading').textContent;
 beforeEach(() => {
   vi.useFakeTimers();
   history.replaceState(null, '', `/plus/thanks?order=${ORDER}`);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  localStorage.clear();
-  history.replaceState(null, '', '/');
 });
 
 describe('OrderPanel', () => {

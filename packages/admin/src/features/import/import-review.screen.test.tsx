@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import {
   ImportServer,
@@ -8,8 +6,8 @@ import {
   ImportSurvey,
 } from '@kromatv/client/importers';
 import { ModuleId } from '@kromatv/client/modules';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const importers = vi.hoisted(() => ({ survey: vi.fn(), forget: vi.fn() }));
 const imports = vi.hoisted(() => ({ folders: vi.fn(), start: vi.fn() }));
@@ -70,11 +68,6 @@ beforeEach(() => {
   imports.folders.mockResolvedValue(FOUND);
   imports.start.mockResolvedValue({ id: 'run-1' });
   library.browse.mockRejectedValue(new Error('offline'));
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('the review of what comes over', () => {

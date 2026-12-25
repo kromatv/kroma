@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { Dialog } from './dialog.component';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 const texts = () =>
   [...screen.getByRole('dialog').querySelectorAll('*')]

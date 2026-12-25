@@ -4,7 +4,7 @@ import { ItemId } from '@kromatv/client/media';
 import { GenerationId, type SubtitleGeneration, SubtitleId } from '@kromatv/client/subtitles';
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSubtitleGenerations } from './subtitle-generations.hook';
 
 const ITEM = ItemId.parse('item-1');
@@ -22,11 +22,6 @@ function clientServing(...pages: SubtitleGeneration[][]) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 const settle = () => act(async () => undefined);

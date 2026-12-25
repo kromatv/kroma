@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { PlaybackCapabilities } from '@kromatv/core';
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 const NO_HDR = { hdr10: false, hdr10Plus: false, dolbyVision: false, hlg: false };
 
@@ -46,8 +44,6 @@ const chip = (
 );
 
 const badges = () => screen.getAllByText(/./).map((badge) => badge.textContent);
-
-afterEach(cleanup);
 
 it('says a device without H.265 has none, and names nothing else', () => {
   device.capabilities.mockReturnValue(LAPTOP);

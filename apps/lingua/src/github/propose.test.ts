@@ -1,5 +1,5 @@
 import { addLocale, type CatalogSet, confirm, fill, syncSet } from '@kromatv/i18n-tools';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import type { Store } from '#site/store/store';
 import {
@@ -7,7 +7,6 @@ import {
   changed,
   markMachine,
   projectOnDisk,
-  removeProjects,
   ROOT,
   rowsOf,
   sendAs,
@@ -64,8 +63,6 @@ function committed(gh: ReturnType<typeof fakeGitHub>) {
   const body = gh.calls.find((c) => c.path === '/repos/Ada/r/git/trees')?.body;
   return TreeBody.parse(body).tree.map(({ path, content }) => ({ path, content }));
 }
-
-afterEach(removeProjects);
 
 describe('propose', () => {
   it('commits the files and the lock i18n-tools writes for the same edits and confirm', async () => {

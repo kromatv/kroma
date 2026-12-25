@@ -171,7 +171,6 @@ describe('useEngineLifecycle VLC fallback', () => {
   beforeEach(() => {
     H.listeners = null;
     H.vlc = true;
-    H.setStartSec.mockClear();
   });
 
   afterEach(() => {
@@ -200,7 +199,6 @@ describe('useEngineLifecycle on a lost address', () => {
   const DIRECT = 'https://81.2.69.160';
 
   beforeEach(() => {
-    H.engine.restart.mockClear();
     vi.stubGlobal('fetch', async (url: string) => {
       if (new URL(url).origin === DIRECT) {
         throw new TypeError('Failed to fetch');
@@ -208,8 +206,6 @@ describe('useEngineLifecycle on a lost address', () => {
       return { ok: true, url, json: async () => ({ status: 'ok' }) };
     });
   });
-
-  afterEach(() => vi.unstubAllGlobals());
 
   it('opens the title again where it stands', async () => {
     CLIENT.route.useDirect(DIRECT);

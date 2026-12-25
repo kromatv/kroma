@@ -1,16 +1,8 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { focused, holdOk, pick, remote, walk } from '#tv/features/catalog/catalog-stage.fixture';
 import { addRecentSearch } from '#tv/features/catalog/search-history';
-import {
-  clearPressGuard,
-  found,
-  mount,
-  movie,
-  type,
-} from '#tv/features/catalog/tv-search.fixtures';
+import { found, mount, movie, type } from '#tv/features/catalog/tv-search.fixtures';
 
 vi.mock('#tv/shared/providers/watched.component', () => ({
   useWatched: () => ({ has: () => false, toggle: () => undefined }),
@@ -29,17 +21,10 @@ const cells = new Map<string, string>();
 
 beforeEach(() => {
   cells.clear();
-  sessionStorage.clear();
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => cells.get(key) ?? null,
     setItem: (key: string, value: string) => void cells.set(key, value),
   });
-});
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-  vi.unstubAllGlobals();
 });
 
 const TWO_FILMS = () =>
@@ -54,7 +39,6 @@ async function searched() {
   const view = mount({ remote: true, search: TWO_FILMS });
   type('B');
   await screen.findByRole('button', { name: 'Blade Runner' });
-  clearPressGuard();
   return view;
 }
 
@@ -96,7 +80,6 @@ describe('the search screen under the remote', () => {
     const { nav } = mount({ remote: true });
     const first = screen.queryByRole('button', { name: 'Back' });
     act(() => nav().go('search'));
-    clearPressGuard();
 
     await pick('Back');
 

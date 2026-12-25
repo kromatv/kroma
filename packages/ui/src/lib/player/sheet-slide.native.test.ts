@@ -2,16 +2,12 @@
 
 import { renderHook } from '@testing-library/react';
 import { Animated } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ease } from '#ui/lib/motion/ease';
 import { useSheetSlide } from './sheet-slide.hook';
 import { useSheetSlide as useSheetSlideWeb } from './sheet-slide.hook.web';
 
 const PARK = 420;
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('the web half', () => {
   it('transitions transform and NOTHING else, the sheet sitting over a decoding video', () => {

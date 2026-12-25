@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { loadGraph } from './load';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'kroma-graph-'));
@@ -32,8 +32,6 @@ write('modules/tv.kroma.remote/module.json', { id: 'tv.kroma.remote', engines: [
 write('modules/not-a-module/module.json', { version: '9.9.9' });
 
 const graph = loadGraph({ root: ROOT });
-
-afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
 const named = (name: string) => graph.projects.find((p) => p.name === name);
 

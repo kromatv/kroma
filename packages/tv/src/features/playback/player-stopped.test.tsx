@@ -1,11 +1,7 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { PlayerStopped } from '#tv/features/playback/player-stopped.component';
-
-afterEach(cleanup);
 
 describe('PlayerStopped', () => {
   it('gives the reason the server gave', () => {

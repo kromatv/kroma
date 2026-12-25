@@ -1,17 +1,16 @@
-// @vitest-environment jsdom
-
 import { screen } from '@testing-library/react';
 import { Text } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { inputHost, press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { fireKeyboard, listenToKeyboard } from '#ui/lib/layout/keyboard-inset.fixture';
 import { OverlayHost } from '#ui/lib/overlay/overlay-host.component';
 
 import { Drawer } from './drawer.component';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 const sheet = (name: string) => getComputedStyle(screen.getByLabelText(name));
 

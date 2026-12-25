@@ -1,21 +1,15 @@
-// @vitest-environment jsdom
 import { type Answers, moduleHost } from '@kromatv/module-sdk/testing';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { IndexerDefinitionDetailView, IndexerView } from './api.gen';
 import { BuiltinIndexerForm } from './builtin-indexer-form.component';
 import { BUILTIN_INDEXER, DEFINITION } from './indexer.fixture';
 
 const inputHost = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  inputHost.clearPressGuard();
-});
 
 function typing(ui: ReactNode) {
   return (
@@ -49,12 +43,10 @@ async function form(
       { wrapper: host.wrapper },
     );
   });
-  inputHost.clearPressGuard();
   return { host, ended };
 }
 
 function click(el: HTMLElement) {
-  inputHost.clearPressGuard();
   fireEvent.click(el);
 }
 

@@ -4,7 +4,7 @@ import { KromaApiError, type KromaClient } from '@kromatv/client';
 import { ItemId } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlaybackHeartbeat } from './playback.hook';
 
 const events = vi.hoisted(() => ({
@@ -54,13 +54,6 @@ const params = (over: Record<string, unknown> = {}) =>
 
 beforeEach(() => {
   vi.useFakeTimers();
-  events.connect.mockClear();
-  events.close.mockClear();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 const settle = () => act(async () => undefined);

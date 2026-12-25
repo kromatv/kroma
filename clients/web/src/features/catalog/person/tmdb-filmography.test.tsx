@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import type { TmdbCredit } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NOWHERE, showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 
 vi.mock('#web/shared/ui/posters/tile-grid.component', () => ({
@@ -13,8 +12,6 @@ vi.mock('#web/shared/ui/posters/tile-grid.component', () => ({
 }));
 
 const { TmdbFilmography } = await import('./tmdb-filmography.component');
-
-afterEach(cleanup);
 
 const CREDITS: TmdbCredit[] = [
   { tmdbId: 603, title: 'The Matrix', mediaType: 'movie', year: 1999, character: 'Neo' },

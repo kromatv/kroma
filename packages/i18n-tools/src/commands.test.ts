@@ -1,14 +1,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { check, moveCommand, status } from './commands.ts';
 import { newCommand, removeCommand, renameCommand, unusedCommand } from './key-commands.ts';
-import { read, removeSets, setOf } from './fixture.ts';
+import { read, setOf } from './fixture.ts';
 import type { CatalogSet } from './set.ts';
 import { sync } from './sync-command.ts';
 import { fillCommand, todoCommand } from './work-commands.ts';
-
-afterEach(removeSets);
 
 function app(): CatalogSet {
   return setOf(

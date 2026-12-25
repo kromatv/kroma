@@ -184,8 +184,7 @@
   },
   "typescript/no-unnecessary-type-conversion": {
     "packages/tv/src/features/playback/player/avplay-engine.test.ts": 1,
-    "packages/tv/src/shared/health/use-servers-health.test.ts": 1,
-    "packages/tv/src/shared/settings/store.test.ts": 1
+    "packages/tv/src/shared/health/use-servers-health.test.ts": 1
   },
   "typescript/no-unsafe-type-assertion": {
     "packages/tv/src/app/client-outdated-screen.test.tsx": 1,

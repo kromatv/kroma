@@ -43,7 +43,6 @@ function host(): Host {
 beforeEach(() => {
   shared.host = null;
   session.user = { id: 'u1' };
-  vi.clearAllMocks();
 });
 
 describe('what the binding hands the shared hook', () => {

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,7 +6,7 @@ import { Text } from '#ui/components/atoms/text';
 import { ChoiceList } from '#ui/components/molecules/choice-list';
 import { KitProvider } from '#ui/configure';
 import { BreakpointIndexContext } from '#ui/core/style-context';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 import { I18nProvider } from '#ui/services/i18n';
 import { declared, layout, measuring, onScreen, wearsRing } from '#ui/testing';
 import { GuidedFlow } from './guided-flow.component';
@@ -198,8 +196,6 @@ describe('GuidedFlow', () => {
     expect(() => render(onScreen(<GuidedFlow.Panel>{null}</GuidedFlow.Panel>))).toThrow(
       '<GuidedFlow.Panel> must be used inside <GuidedFlow.Root>',
     );
-
-    vi.restoreAllMocks();
   });
 });
 

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { HeldGroup } from '../../../modules/held-menu';
 import type { Hold, HoldEntry } from './hold-menu-props';
 
@@ -42,8 +40,6 @@ vi.mock('expo', () => ({
 vi.mock('@kromatv/ui/kit', () => ({ useTheme: () => ({ colors: { surface1: '#141417' } }) }));
 
 const { HoldMenu } = await import('./hold-menu.component.ios');
-
-afterEach(cleanup);
 
 const archive = vi.fn();
 const ENTRIES: HoldEntry[] = [

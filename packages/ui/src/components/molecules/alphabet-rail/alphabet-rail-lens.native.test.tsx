@@ -1,17 +1,11 @@
-// @vitest-environment jsdom
-
 import { render } from '@testing-library/react';
 import { Animated } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Lens, lensFor } from './alphabet-rail-lens';
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
   return { ...actual, Platform: { ...actual.Platform, OS: 'ios' } };
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 type LensBox = ReturnType<typeof lensFor>;

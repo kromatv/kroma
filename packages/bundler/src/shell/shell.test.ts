@@ -1,7 +1,7 @@
 import { networkInterfaces } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import type { UserConfig } from 'vite';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { lanIp } from './shell-parts';
 import { type TvTarget, tvShellConfig, tvShellLegacyConfig } from './shell';
 
@@ -45,10 +45,6 @@ const address = (value: string, over = {}) => ({
   mac: '00:00:00:00:00:00',
   cidr: null,
   ...over,
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
 });
 
 describe('the modern tier', () => {

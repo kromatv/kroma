@@ -2,7 +2,7 @@
 
 import { ItemId, ShowId } from '@kromatv/client/media';
 import { renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { c } from '../catalog/queries.fixture';
 
 interface Handlers {
@@ -88,12 +88,7 @@ const emit = (type: string, id?: string) => stream().handlers.onEvent({ type, id
 
 beforeEach(() => {
   streams.length = 0;
-  vi.clearAllMocks();
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the stream it opens', () => {

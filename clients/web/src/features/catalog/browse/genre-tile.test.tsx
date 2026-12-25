@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { I18nProvider } from '@kromatv/ui';
 import { declared } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { Animated } from 'react-native';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 import { GenreTile } from './genre-tile.component';
 
@@ -14,16 +12,7 @@ vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'development');
 });
 
-afterAll(() => {
-  vi.unstubAllEnvs();
-});
-
 const GENRE = { slug: 'science-fiction', name: 'Science fiction', count: 12 };
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
 
 function Wall() {
   return (

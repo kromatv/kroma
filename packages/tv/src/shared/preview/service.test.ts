@@ -1,6 +1,6 @@
 import type { ContinueItem, MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const buildPreviewData = vi.hoisted(() => vi.fn(() => '{"sections":[]}' as string | null));
 vi.mock('#tv/shared/preview/cards', () => ({ buildPreviewData }));
@@ -111,16 +111,10 @@ async function load() {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
   buildPreviewData.mockReturnValue('{"sections":[]}');
   vi.mocked(client.playback.continueWatching).mockResolvedValue([]);
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 describe('off Tizen', () => {

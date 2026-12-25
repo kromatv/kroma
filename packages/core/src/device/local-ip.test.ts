@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getLocalIPv4 } from './local-ip';
 
 function rtcEmitting(candidates: (string | null)[]) {
@@ -55,11 +55,6 @@ function tizenWith(answers: Record<string, { ipAddress?: string } | 'error'>) {
 }
 
 describe('getLocalIPv4', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
   it('resolves null when no platform network API is available (node)', async () => {
     await expect(getLocalIPv4()).resolves.toBeNull();
   });

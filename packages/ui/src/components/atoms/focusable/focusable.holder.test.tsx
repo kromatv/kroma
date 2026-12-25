@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { fireEvent, render, screen } from '@testing-library/react';
 import { type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 import { FocusRegion, FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { createFocusServices } from '#ui/lib/focus/focus-services';
 import { FocusServicesProvider } from '#ui/lib/focus/focus-services-context';

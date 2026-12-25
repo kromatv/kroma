@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { render } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
 import { onScreen as baseOnScreen, contentRoot, layout, wearsRing } from '#ui/testing';
 import { VirtualGrid } from './virtual-grid.component';
 

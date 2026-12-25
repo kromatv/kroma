@@ -1,14 +1,10 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import { createStyleRuntime } from './style-runtime';
 import { StyleRuntimeProvider, useStyleScope } from './style-context';
 import { activeTheme, KROMA, KROMA_LIGHT } from './theme';
 import { useTheme, useThemeVersion } from './use-theme.hook';
-
-afterEach(cleanup);
 
 function Ground() {
   const read = activeTheme(useStyleScope().theme);

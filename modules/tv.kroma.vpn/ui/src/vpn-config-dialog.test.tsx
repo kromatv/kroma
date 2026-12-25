@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { VpnProvider } from './schemas';
 import { fill, isHeld, open, press, pressOn, settle } from './stage.fixture';
 import { VpnConfigDialog } from './vpn-config-dialog.component';
@@ -44,11 +42,6 @@ function expectDone() {
   expect(onSaved).toHaveBeenCalledOnce();
   expect(onClose).toHaveBeenCalledOnce();
 }
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('choosing how the tunnel connects', () => {
   it.each([

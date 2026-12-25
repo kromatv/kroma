@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '../together.fixture';
 import { ANA, callIn, ME, member, roomOf } from './call.fixture';
 
@@ -22,10 +22,6 @@ async function besideTalking() {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the screen the person watches on', () => {

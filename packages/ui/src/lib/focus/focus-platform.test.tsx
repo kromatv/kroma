@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { Text } from 'react-native';

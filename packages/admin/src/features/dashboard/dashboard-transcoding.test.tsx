@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
 import { ItemId } from '@kromatv/client/media';
 import type { LiveTranscode, Transcodes } from '@kromatv/client/admin';
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { TranscodingSection } from '#admin/features/dashboard/dashboard-transcoding.component';
-
-afterEach(cleanup);
 
 const LONG_TITLE =
   'The Extraordinarily Long Theatrical Title That Never Fits On One Dashboard Line';

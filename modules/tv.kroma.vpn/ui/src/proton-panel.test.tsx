@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { Linking } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ProtonPanel } from './proton-panel.component';
 import { isHeld, open, press, pressOn, settle } from './stage.fixture';
 
@@ -19,11 +17,6 @@ async function drop(...files: readonly (readonly [string, string])[]) {
   });
   await settle();
 }
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('connecting through Proton', () => {
   it('walks to the generator, and waits for a file before it can connect', async () => {

@@ -1,19 +1,13 @@
-// @vitest-environment jsdom
 import type { ModulePlaces } from '@kromatv/client/modules';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import type { AdminModule } from '#admin/shared/module-api/module-api';
 import { PlacesList } from '#admin/features/modules/module-places-list.component';
 import { ConsoleStage, offlineClient } from '#admin/shared/platform/console.fixture';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
+const { render } = createInputTestHost();
 
 const HOME = { point: 'home-row' };
 
@@ -52,7 +46,6 @@ function drawn(places: ModulePlaces['places'], modules: AdminModule[] = MODULES)
 }
 
 function press(label: string, at = 0) {
-  clearPressGuard();
   const control = screen.getAllByLabelText(label)[at];
   if (control) {
     fireEvent.click(control);

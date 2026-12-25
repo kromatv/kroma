@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { TrendingPage } from '#web/features/requests/trending-page.component';
@@ -37,8 +36,6 @@ function open(type: string, search: { page?: number }): PageProps {
 }
 
 afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
   shown.mockReset();
   navigate.mockReset();
 });

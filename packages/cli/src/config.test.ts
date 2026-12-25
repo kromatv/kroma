@@ -1,13 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { put } from './module-files.fixture';
 import { configPath, normalizeServer, readConfig, writeConfig } from './config';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-config-'));
-afterAll(() => rmSync(work, { recursive: true, force: true }));
-afterEach(() => vi.unstubAllEnvs());
 
 describe('configPath', () => {
   it('takes KROMA_CLI_CONFIG as the whole path', () => {

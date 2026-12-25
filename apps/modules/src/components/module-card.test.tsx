@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { ModuleEntry } from '#site/catalog';
 import { ModuleCard } from './module-card.component.tsx';
 
@@ -14,8 +13,6 @@ const entry = (over: Record<string, unknown> = {}) =>
     sha256: '5770e4a5'.padEnd(64, '0'),
     ...over,
   });
-
-afterEach(cleanup);
 
 describe('ModuleCard', () => {
   it('keeps a long name on one run of text when the badges fill the row', () => {

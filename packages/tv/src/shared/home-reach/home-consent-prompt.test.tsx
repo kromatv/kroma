@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { ModuleId } from '@kromatv/client/modules';
 import { act, render } from '@testing-library/react';
 import type { ReactNode } from 'react';

@@ -47,13 +47,11 @@ const drawingRules = () =>
   );
 
 afterEach(() => {
-  document.body.innerHTML = '';
   for (const style of drawingRules()) {
     style.remove();
   }
   wantStatus(null);
   forgetMarks();
-  vi.unstubAllGlobals();
 });
 
 describe('grading one text node', () => {

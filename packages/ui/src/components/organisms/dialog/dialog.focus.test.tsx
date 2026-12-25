@@ -1,18 +1,17 @@
-// @vitest-environment jsdom
-
 import { screen } from '@testing-library/react';
 import { act } from 'react';
 import { TextInput } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { inputHost, press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { OverlayHost } from '#ui/lib/overlay/overlay-host.component';
 import { wearsRing } from '#ui/testing';
 import { Dialog } from './dialog.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 const host = (label: string) => screen.getByLabelText(label);
 function lit(label: string, at: { rendered: boolean } = { rendered: true }): boolean {
@@ -74,7 +73,6 @@ describe('a dialog over a navigated screen', () => {
     );
 
     // The dialog arms the press guard as it opens.
-    clearPressGuard();
     press('Enter');
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(behind).not.toHaveBeenCalled();

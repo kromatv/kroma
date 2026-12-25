@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { Flow } from '@kromatv/client/network';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { flowOf } from '#admin/shared/network/network.fixture';
 import { FlowList } from '#admin/features/network/network-flow-list.component';
 
@@ -14,8 +12,6 @@ vi.mock('@kromatv/module-sdk', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useModules: () => modules(),
 }));
-
-afterEach(cleanup);
 
 function mount(flows: readonly Flow[]) {
   modules.mockReturnValue([{ id: 'tv.kroma.torrents', name: 'Torrent downloads' }]);

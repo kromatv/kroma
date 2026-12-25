@@ -1,13 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { scanSources, statLine } from './source-fingerprint';
 
-let root = '';
-
 function tree(): string {
-  root = mkdtempSync(join(tmpdir(), 'kroma-fingerprint-'));
+  const root = mkdtempSync(join(tmpdir(), 'kroma-fingerprint-'));
   mkdirSync(join(root, 'atoms'), { recursive: true });
   writeFileSync(join(root, 'index.ts'), 'export {};');
   writeFileSync(join(root, 'atoms', 'chip.tsx'), 'export const Chip = () => null;');
@@ -15,13 +13,6 @@ function tree(): string {
   writeFileSync(join(root, 'atoms', 'button.tsx'), 'export const Button = () => null;');
   return root;
 }
-
-afterEach(() => {
-  if (root) {
-    rmSync(root, { recursive: true, force: true });
-  }
-  root = '';
-});
 
 describe('statLine', () => {
   it('names a file by its size and the moment it was last written', async () => {

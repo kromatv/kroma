@@ -1,14 +1,13 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { inputHost, press } from '#ui/input-host.fixture';
+import { press } from '#ui/remote-keys.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { snapshot } from '#ui/lib/inspect';
 import { onScreen } from '#ui/testing';
 import { Menu, type MenuRootProps } from './menu.component';
 
-const { clearPressGuard, render } = inputHost();
+const { render } = createInputTestHost();
 
 function Position({
   onValueChange,
@@ -115,7 +114,6 @@ describe('a <Menu.Group> whose items carry a value', () => {
         </Menu.Root>
       </FocusScope>,
     );
-    clearPressGuard();
 
     press('Enter');
 

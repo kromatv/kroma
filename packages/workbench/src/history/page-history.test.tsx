@@ -1,15 +1,11 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { Linking } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { KitHistory } from './history';
 import type { Page } from '../page/page';
 import { withPageHistory } from './page-history';
 import { SourceProvider, type StorySource } from './source';
-
-afterEach(cleanup);
 
 const ROOT = 'packages/ui/src';
 const TOKENS = `${ROOT}/guides/02-tokens.page.mdx`;

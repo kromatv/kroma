@@ -1,6 +1,6 @@
 import { type HandoffDevice, HandoffHandle } from '@kromatv/client/handoff';
 import { fakeClient } from '@kromatv/client/test';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   beaconTxt,
   type LanService,
@@ -92,10 +92,6 @@ describe('the published record', () => {
 
 describe('the server source', () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
-  });
 
   it('lists what the server can see, and keeps looking', async () => {
     const devices = vi.fn(async () => serverRows(1));

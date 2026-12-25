@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { AudioFilterMode } from '../types';
 import { type fakeContext, stubAudio } from './audio.fixture';
 import { buildGraph, routeGraph } from './audio-graph';
@@ -12,8 +12,6 @@ function played(mode: AudioFilterMode, boost = 1) {
   routeGraph(buildGraph(ctx, source), { mode, boost }, ctx.destination);
   return audio;
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 const compression = ({ comp }: ReturnType<typeof fakeContext>) =>
   [comp.threshold, comp.knee, comp.ratio, comp.attack, comp.release].map(({ value }) => value);

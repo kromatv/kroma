@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { catalogForRequest, catalogPayload } from './get-catalog';
 
 vi.mock('@tanstack/react-start/server', () => ({
@@ -40,11 +40,6 @@ function offline() {
   );
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 describe('catalogPayload', () => {
   it('hands out the origin as the registry url, not a document under it', async () => {

@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { createStyleTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { BandwidthChart } from './bandwidth-chart.component';
 import { bandwidthView } from './vpn.fixture';
 
@@ -16,8 +14,6 @@ function chart(sealedDown: number[]) {
 function scaleLabels(): string[] {
   return screen.queryAllByText(/^\d+(\.\d)? (B|KB|MB)$/).map((label) => label.textContent ?? '');
 }
-
-afterEach(cleanup);
 
 describe('the tunnel bandwidth chart', () => {
   it('draws the zero line alone when no byte moved', () => {

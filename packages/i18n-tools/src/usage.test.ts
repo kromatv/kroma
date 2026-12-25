@@ -1,9 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { removeSets, setOf } from './fixture.ts';
+import { describe, expect, it } from 'vitest';
+import { setOf } from './fixture.ts';
 import { readSource } from './status.ts';
 import { namedIn, unusedMessages } from './usage.ts';
-
-afterEach(removeSets);
 
 function unused(code: string, messages: Record<string, string>): string[] {
   const set = setOf({ 'fr/all.json': messages }, { source: 'fr' }, 'flat');

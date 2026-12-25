@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import type { AuthConfig } from '@kromatv/client/accounts';
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tabFlowStore } from '#web/shared/lib/accounts/sso-flow';
 import type { AuthValue } from '#web/shared/lib/providers/auth-context';
@@ -29,12 +28,7 @@ function gate(config: AuthConfig, auth: Partial<AuthValue> = {}) {
 }
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  sessionStorage.clear();
-  window.history.replaceState(null, '', '/');
 });
 
 describe('signing in with a passkey', () => {

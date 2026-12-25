@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import type { CastReceiver } from '@kromatv/client/cast';
 import { RoomCallContext } from '@kromatv/core/react';
 import { FakeCall } from '@kromatv/core/test';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { filmPlaying, television } from './television.fixture';
 
@@ -54,10 +52,7 @@ const filled = (width: string) =>
   [...document.querySelectorAll<HTMLElement>('[style]')].some((box) => box.style.width === width);
 
 afterEach(() => {
-  cleanup();
   art.poster = null;
-  send.mockClear();
-  push.mockClear();
 });
 
 describe('CastMiniBar', () => {

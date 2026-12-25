@@ -1,15 +1,11 @@
-// @vitest-environment jsdom
-
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, render as renderRaw, screen } from '@testing-library/react';
+import { render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import * as sample from '../fixtures/sample.story.mdx';
 import { MdxDoc } from '../mdx/mdx.component';
 import { StoryDocContext } from '../mdx/story-blocks.component';
 import { storyFromMdx } from './story-mdx';
-
-afterEach(cleanup);
 
 const render = (ui: ReactNode) => renderRaw(onScreen(ui as ReactElement));
 

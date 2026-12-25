@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { DeviceId } from '@kromatv/client';
 import type { CastFailure } from '@kromatv/ui';
 import { mediaItem } from '@kromatv/client/test';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const hold = vi.hoisted(() => {
   const picker: { current: ((id: DeviceId | null) => void) | null } = { current: null };
@@ -65,11 +63,6 @@ async function pick(id: DeviceId | null) {
     await Promise.resolve();
   });
 }
-
-afterEach(() => {
-  cleanup();
-  hold.playOn.mockClear();
-});
 
 describe('the player cast panel', () => {
   it('lists AirPlay with the title it plays once an AirPlay screen has it', () => {

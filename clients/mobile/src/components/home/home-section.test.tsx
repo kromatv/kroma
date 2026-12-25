@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { type AppPlatform, AppPlatformContext, type TitleTarget } from '@kromatv/app';
 import type { CardSection } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { Sidebar } from '@kromatv/ui/kit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { movieEntry, showEntry } from '#mobile/lib/home-entry.fixture';
 import { View, type ViewProps } from 'react-native';
 import { planHome, titleRoute } from '#mobile/lib/home-sections';
@@ -20,10 +18,6 @@ vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
 vi.mock('expo-router', () => ({
   useRouter: () => ({ push: app.push }),
 }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
-vi.mock('@gorhom/bottom-sheet', () => ({}));
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string, vars?: Record<string, string | number>) =>
     [key, ...Object.values(vars ?? {})].join(' '),
@@ -93,11 +87,6 @@ function draw(drawn: CardSection, filter: 'movie' | 'show' | null = null) {
     </QueryClientProvider>,
   );
 }
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-afterEach(cleanup);
 
 describe('a home section', () => {
   it('says why it is offered under its title', () => {

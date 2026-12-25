@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { callBrowser, FakeContext, FakeStream, FakeTrack, only } from './browser-call.fixture';
 import { BrowserVoice, openMicrophone } from './browser-voice';
 
@@ -9,10 +9,6 @@ async function opened(): Promise<BrowserVoice> {
   }
   return voice;
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('openMicrophone', () => {
   it('asks for the voice with the echo, the noise and the level taken care of', async () => {

@@ -38,7 +38,6 @@ function went() {
 beforeEach(() => {
   route.params = {};
   route.search = {};
-  vi.clearAllMocks();
 });
 
 describe('what it does not do', () => {

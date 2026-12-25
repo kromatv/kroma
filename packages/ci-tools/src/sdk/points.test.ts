@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { stagePoints } from './points';
 
 let dir = '';
@@ -10,10 +10,6 @@ function write(path: string): void {
   mkdirSync(join(dir, path, '..'), { recursive: true });
   writeFileSync(join(dir, path), '{}');
 }
-
-afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
-});
 
 describe('stagePoints', () => {
   it('stages each definer’s own contract and the core’s, and no pin', () => {

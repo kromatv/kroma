@@ -1,5 +1,5 @@
-import { act, cleanup } from '@testing-library/react';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { act } from '@testing-library/react';
+import { beforeEach, vi } from 'vitest';
 import type { MovieView } from '#web/shared/lib/connection/api';
 
 /** The catalog/session surface the `useWebSubtitles` suites stub out. */
@@ -100,5 +100,4 @@ export function installHarness(): void {
     H.generateSubtitle.mockResolvedValue(undefined);
     H.updateAccount.mockResolvedValue({});
   });
-  afterEach(() => cleanup());
 }

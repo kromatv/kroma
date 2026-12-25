@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import {
   KitProvider,
   type ThemeMode,
@@ -61,7 +59,6 @@ function open(ground: ThemeMode) {
 
 beforeEach(() => {
   phone.os = 'ios';
-  phone.told.mockClear();
 });
 
 describe('the ground of the app and of what the phone draws over it', () => {

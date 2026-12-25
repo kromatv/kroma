@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 
 import { Linking } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { openWebLink, permalink, WEB_LINK } from './link';
-
-afterEach(() => vi.restoreAllMocks());
 
 const REPO = 'https://github.com/kromatv/kroma';
 const SHA = '9db893fe1a4e0b1c2d3f4a5b6c7d8e9f0a1b2c3d';

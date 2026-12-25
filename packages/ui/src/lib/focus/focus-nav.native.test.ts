@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { act, cleanup } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import type { HWEvent } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KitSettingsContext, useKitSettings } from '#ui/lib/kit-settings';
 import { createMenuKeys } from '#ui/lib/keys/menu-keys';
 import { createInputTestHost } from '#ui/testing-input';
@@ -49,7 +49,7 @@ import { createFocusEntry, FocusEntryProvider } from './focus-entry';
 import { useFocusNav } from './focus-nav.hook';
 
 const { clearInputHolds, clearPressGuard, holdInput, pressGuardActive, renderHook } =
-  createInputTestHost();
+  createInputTestHost({ guarded: true });
 
 function pressBack(): boolean {
   let consumed = false;
@@ -72,12 +72,6 @@ beforeEach(() => {
   rn.isTV = true;
   clearInputHolds();
   clearPressGuard();
-  vi.clearAllMocks();
-});
-
-afterEach(() => {
-  // The claim is counted at module scope, so a screen left mounted leaks it.
-  cleanup();
 });
 
 describe('the Menu key claim', () => {

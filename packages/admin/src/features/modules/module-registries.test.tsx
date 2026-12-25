@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { KromaApiError } from '@kromatv/client';
 import type { StoreRegistry } from '@kromatv/client/modules';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 
 const store = vi.hoisted(() => ({ fetchStoreCatalog: vi.fn(), adminApi: vi.fn() }));
 
@@ -13,11 +12,6 @@ import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { RegistriesDrawer } from '#admin/features/modules/module-registries.component';
 
 const inputHost = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 function registry(name: string, official: boolean): StoreRegistry {
   return {
@@ -60,7 +54,6 @@ async function openDrawer(): Promise<HTMLElement> {
     void RegistriesDrawer.call({});
   });
   const remove = await screen.findByRole('button', { name: 'Remove' });
-  inputHost.clearPressGuard();
   return remove;
 }
 

@@ -2,7 +2,7 @@
 
 import { act, renderHook } from '@testing-library/react';
 import { Animated, type LayoutChangeEvent } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { motion } from '#ui/core/tokens';
 import { ease } from '../motion/ease';
 import { useFocusScale, usePressScale } from './focus-transition.hook';
@@ -11,10 +11,6 @@ import {
   usePressScale as usePressScaleWeb,
 } from './focus-transition.hook.web';
 import { pressScaleFor } from './press-dip';
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const layout = (width: number, height: number) =>
   ({ nativeEvent: { layout: { width, height, x: 0, y: 0 } } }) as LayoutChangeEvent;

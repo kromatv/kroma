@@ -1,6 +1,6 @@
 import type { AudioTrack } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { MovieView } from '#web/shared/lib/connection/api';
 import type { WebStatsInput } from './stats-input';
 import { buildWebStats } from './web-stats';
@@ -268,8 +268,6 @@ describe('buildWebStats without an element', () => {
 });
 
 describe('buildWebStats against a live element', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   it('prefers the decoded frame size, the CSS box in device pixels, and the live volume', () => {
     vi.stubGlobal('window', { devicePixelRatio: 2 });
     vi.stubGlobal('navigator', { connection: { downlink: 12, effectiveType: '4g' } });

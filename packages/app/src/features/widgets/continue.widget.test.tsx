@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { createTranslator } from '@kromatv/core';
 import { compileBundle, kromaTokens } from '@kromatv/widgets';
 import { WidgetPreview } from '@kromatv/widgets/web';

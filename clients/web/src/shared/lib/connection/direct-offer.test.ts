@@ -1,13 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { dismissOffer, offerDismissed, routeHost, shouldOffer } from './direct-offer';
 
 const SERVER = 'https://kroma.example';
-
-afterEach(() => {
-  localStorage.clear();
-  vi.restoreAllMocks();
-});
 
 describe('shouldOffer', () => {
   it('offers when only the browser permission is missing', () => {

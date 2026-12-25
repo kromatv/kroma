@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { imageSize } from './image-size';
 
 const page = vi.hoisted(() => ({ hasDocument: true }));
@@ -29,8 +29,6 @@ function arriving(outcome: 'load' | 'error') {
 beforeEach(() => {
   page.hasDocument = true;
 });
-
-afterEach(() => vi.restoreAllMocks());
 
 describe('imageSize', () => {
   it('resolves the size the picture decoded at', async () => {

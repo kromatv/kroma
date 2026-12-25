@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import type { CastCommand } from '@kromatv/client/cast';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GoogleCastSnapshot } from './bridge';
 import { GoogleCastSession, type GoogleCastSessionOptions } from './session';
 import { castClient, castItem, fakeBridge, keyOnly, mediaStatus, onPage } from './testing';
@@ -57,9 +57,6 @@ const send = (ctx: { session: GoogleCastSession }, command: CastCommand) =>
 
 beforeEach(() => {
   vi.useFakeTimers({ now: 1_000_000 });
-});
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the rows', () => {

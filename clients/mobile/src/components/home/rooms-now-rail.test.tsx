@@ -1,14 +1,8 @@
-// @vitest-environment jsdom
-
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const home = vi.hoisted(() => ({ reachable: true, status: 'signedIn', held: true, tiles: ['r1'] }));
 
-vi.mock('@gorhom/bottom-sheet', () => ({}));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/offline/offline', () => ({ useServerReachable: () => home.reachable }));
 vi.mock('#mobile/lib/session', () => ({ useSession: () => ({ status: home.status }) }));
@@ -24,8 +18,6 @@ const { RoomsNowRail } = await import('#mobile/components/home/rooms-now-rail.co
 beforeEach(() => {
   Object.assign(home, { reachable: true, status: 'signedIn', held: true, tiles: ['r1'] });
 });
-
-afterEach(cleanup);
 
 describe("home's rail of the rooms watching together now", () => {
   it('shows a tile for each room under its title', () => {

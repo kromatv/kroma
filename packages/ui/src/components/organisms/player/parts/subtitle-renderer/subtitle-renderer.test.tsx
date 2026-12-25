@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SUB_APPEARANCE } from '#ui/components/organisms/player/lib/subtitle-appearance';
 import type { PlayerSub } from '#ui/components/organisms/player/types';
 import { SubtitleRenderer } from './subtitle-renderer.component';
@@ -36,12 +34,6 @@ beforeEach(() => {
     'fetch',
     vi.fn(async () => new Response(CUES, { status: 200 })),
   );
-});
-
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 function renderer(props: { positionSec: number; playing: boolean }) {

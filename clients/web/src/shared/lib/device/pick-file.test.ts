@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { pickFile } from '#web/shared/lib/device/pick-file';
 
 const PHOTO = new File(['png'], 'poster.png', { type: 'image/png' });
@@ -11,10 +11,6 @@ function chooser(answer: (input: HTMLInputElement) => void) {
   vi.spyOn(input, 'click').mockImplementation(() => answer(input));
   return input;
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('a file from the file chooser', () => {
   it('is the file chosen, from a chooser that offers what was asked', async () => {

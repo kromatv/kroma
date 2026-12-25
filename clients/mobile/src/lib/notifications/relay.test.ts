@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const store = new Map<string, string>();
 vi.mock('#mobile/lib/storage', () => ({
@@ -36,10 +36,6 @@ function stored(grant: string, expiresAt: number, token = 'DEVICE-TOKEN') {
 
 beforeEach(() => {
   store.clear();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('trading a device token for a grant', () => {

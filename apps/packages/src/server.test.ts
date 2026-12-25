@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import server from './server';
 import { ghServing, releaseOf } from './lib/github-releases.fixture';
 
@@ -22,10 +22,6 @@ const req = (path: string, init?: RequestInit) =>
 
 beforeEach(() => {
   rendered.length = 0;
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('the worker entry', () => {

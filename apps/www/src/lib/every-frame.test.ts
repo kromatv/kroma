@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { everyFrame } from './every-frame';
 
 let next: FrameRequestCallback | undefined;
@@ -19,8 +19,6 @@ beforeEach(() => {
     next = undefined;
   });
 });
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('everyFrame', () => {
   it('calls back with the time since the last picture', () => {

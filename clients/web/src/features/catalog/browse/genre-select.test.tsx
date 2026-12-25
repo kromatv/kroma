@@ -1,23 +1,16 @@
-// @vitest-environment jsdom
-
 import { type GenreCount, genreSegment } from '@kromatv/core';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { GenreSelect } from './genre-select.component';
 
-const { clearPressGuard, render } = createInputTestHost();
+const { render } = createInputTestHost();
 
 const GENRES: GenreCount[] = [
   { slug: 'drama', name: 'Drama', count: 7 },
   { slug: 'comedy', name: 'Comedy', count: 3 },
 ];
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-});
 
 function picker(genre?: string) {
   const onGenre = vi.fn();
@@ -27,7 +20,6 @@ function picker(genre?: string) {
     </I18nProvider>,
   );
   fireEvent.click(screen.getByRole('combobox'));
-  clearPressGuard();
   return onGenre;
 }
 

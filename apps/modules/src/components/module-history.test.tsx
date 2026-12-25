@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { Badge } from '@kromatv/ui/kit/atoms/badge';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { VersionRow } from '#site/lib/history';
 import { ModuleHistory } from './module-history.component.tsx';
 
@@ -19,8 +18,6 @@ const rows = (count: number) => Array.from({ length: count }, (_, i) => row(`0.1
 const versions = () => screen.getAllByText(/^v0\.1\.\d+$/).map((badge) => badge.textContent);
 
 const color = (badge: HTMLElement) => getComputedStyle(badge).color;
-
-afterEach(cleanup);
 
 describe('ModuleHistory', () => {
   it('shows the latest ten versions, and every one of them on request', () => {

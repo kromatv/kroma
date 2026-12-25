@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useKeptLevels } from '#web/features/playback/element/use-kept-levels.hook';
 
 const newVideo = (levels: Partial<HTMLVideoElement> = {}) =>
@@ -40,11 +40,6 @@ beforeEach(() => {
     kept.set(key, value);
   });
   vi.stubGlobal('localStorage', { getItem, setItem });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
 });
 
 describe('useKeptLevels', () => {

@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import type { Permission, User } from '@kromatv/client/accounts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminHostProvider } from './context';
 import { isAnyAdmin, useAsyncAction, useCap, useFetch, usePoll } from './hooks';
 
@@ -23,11 +21,6 @@ function wrapper(user: User | null = null) {
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
 });
 
 describe('isAnyAdmin', () => {

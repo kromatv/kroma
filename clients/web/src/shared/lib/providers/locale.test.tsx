@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { createQueryClient } from '@kromatv/client/query';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';

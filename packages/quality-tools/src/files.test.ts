@@ -1,16 +1,12 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { readBounded } from './files';
 
 const dir = mkdtempSync(join(tmpdir(), 'quality-files-'));
 const file = join(dir, 'report.edn');
 writeFileSync(file, '{:entries []}');
-
-afterAll(() => {
-  rmSync(dir, { recursive: true, force: true });
-});
 
 describe('readBounded', () => {
   it('reads a file within the bound', () => {

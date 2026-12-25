@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { aFile, anEpisode } from './contents.fixture';
 import { ManualGrabModal } from './manual-grab.component';
 import { aCandidate, aRelease, candidatesOf, INSPECTED_EPISODE } from './manual-grab.fixture';
@@ -52,8 +50,6 @@ async function dropTorrent() {
 }
 
 const stepNamed = (name: string) => screen.queryByLabelText(new RegExp(`flow.step.*${name}`));
-
-afterEach(cleanup);
 
 describe('adding a release by hand', () => {
   it('opens on where the release comes from, with nothing further to go to', async () => {

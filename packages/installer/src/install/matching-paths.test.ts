@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { matchesWildcard, matchingPaths } from './matching-paths';
 
 const root = mkdtempSync(join(tmpdir(), 'kroma-paths-'));
@@ -11,8 +11,6 @@ function file(path: string): string {
   writeFileSync(join(root, path), '');
   return join(root, path);
 }
-
-afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe('matchesWildcard', () => {
   it('takes a name the pattern spells letter for letter', () => {

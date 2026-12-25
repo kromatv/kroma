@@ -1,11 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { findRepo, findServer, imageFor } from './find-server';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-find-server-'));
-afterAll(() => rmSync(work, { recursive: true, force: true }));
 
 function tree(crate: string): string {
   const root = mkdtempSync(join(work, 'root-'));

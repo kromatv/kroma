@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import {
   type AuthResult,
   InviteToken,
@@ -10,9 +8,9 @@ import {
   UserId,
 } from '@kromatv/client/accounts';
 import { recordingClient } from '@kromatv/client/test';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from './auth';
 import type { AuthValue } from './auth-context';
 import { WebRuntimeProvider } from './web-runtime';
@@ -90,12 +88,8 @@ function expectStillSignedOut({ auth, client, cached }: Browser) {
 }
 
 beforeEach(() => {
-  localStorage.clear();
-  router.invalidate.mockClear();
   passkey.get.mockReset();
 });
-
-afterEach(cleanup);
 
 describe('signing in with a password', () => {
   it('opens the session and asks again for what the page shows', async () => {

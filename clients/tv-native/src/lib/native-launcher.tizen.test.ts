@@ -1,5 +1,5 @@
 import type { PublishResult } from '@kromatv/react-native-tv/tizen/preview';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const preview = vi.hoisted(() => {
   const published = async (): Promise<PublishResult> => ({
@@ -27,11 +27,6 @@ async function launcher() {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.clearAllMocks();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the Smart Hub launcher', () => {

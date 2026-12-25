@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pendingAnswer, press, type } from '#web/shared/lib/providers/page-stage.fixture';
 import { visitRoute } from './-route-stage.fixture';
@@ -18,10 +17,7 @@ const canPress = (name: string) =>
   screen.getByRole('button', { name }).getAttribute('aria-disabled') !== 'true';
 
 afterEach(() => {
-  cleanup();
   vi.resetAllMocks();
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 const reset = (at = '/reset?token=t1') =>

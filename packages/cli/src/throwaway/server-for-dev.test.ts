@@ -1,12 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeIo, SERVER_BINARY } from './io.fixture';
 import { serverForDev } from './server-for-dev';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-throwaway-'));
-afterAll(() => rmSync(work, { recursive: true, force: true }));
 
 const IMAGE = 'ghcr.io/kromatv/kroma:stable';
 const manifest = { id: 'tv.acme.notes', name: 'Notes', version: '0.1.0' };

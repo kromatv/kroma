@@ -1,9 +1,8 @@
-// @vitest-environment jsdom
 import { type CalendarEntry, RequestId } from '@kromatv/client/requests';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { groupByTitle, type MissingGroup } from '#web/features/requests/missing/missing-model';
 import { missingEntry, missingFilm } from '../requests.fixture';
 
@@ -61,10 +60,6 @@ beforeEach(() => {
   client.monitoring.setEpisodes.mockReset().mockResolvedValue(undefined);
   client.requests.autoSearch.mockReset().mockResolvedValue(undefined);
   client.requests.create.mockReset().mockResolvedValue(undefined);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the action a missing group offers', () => {

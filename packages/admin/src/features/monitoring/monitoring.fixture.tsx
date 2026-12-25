@@ -19,7 +19,6 @@ export const detailHost = createInputTestHost();
 
 /** Presses `element`, past the guard against a second press in one frame. */
 export function press(element: Element) {
-  detailHost.clearPressGuard();
   fireEvent.click(element);
 }
 

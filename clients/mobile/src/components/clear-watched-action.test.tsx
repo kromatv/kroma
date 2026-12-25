@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '#mobile/lib/downloads/media-item.fixture';
 import type { DownloadEntry } from '#mobile/lib/downloads/store';
 
@@ -30,11 +28,8 @@ const entry = (itemId: string): DownloadEntry => ({
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
   state.found = [];
 });
-
-afterEach(cleanup);
 
 describe('the delete watched downloads action', () => {
   it('stays away while nothing watched is on the phone', () => {

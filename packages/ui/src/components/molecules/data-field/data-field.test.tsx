@@ -1,12 +1,8 @@
-// @vitest-environment jsdom
-
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ControlSize } from '#ui/lib/field/field-shell';
 import { writtenSize } from '#ui/testing';
 import { DataField } from './data-field.component';
-
-afterEach(cleanup);
 
 const SIZES: readonly ControlSize[] = ['sm', 'md', 'tv'];
 

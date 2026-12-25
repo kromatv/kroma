@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { onScreen, createStyleTestHost } from '@kromatv/ui/testing';
-import { cleanup, renderHook, screen } from '@testing-library/react';
+import { renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DownloadHandlers } from './download-actions-menu.component';
 import { aDownload } from './download.fixture';
@@ -62,7 +60,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   styleHost.pinDesignWidth();
 });
 

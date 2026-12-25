@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import type { PublicRoute } from '@kromatv/client/network';
 import { moduleHost } from '@kromatv/module-sdk/testing';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { DirectStatus } from './api.gen';
 import { DirectProgress } from './direct-progress.component';
 
@@ -19,8 +18,6 @@ function show(status: DirectStatus, route: PublicRoute = { state: 'closed' }) {
   render(<DirectProgress status={status} />, host);
   return host;
 }
-
-afterEach(cleanup);
 
 describe('DirectProgress', () => {
   it('shows nothing while the direct way in is off', () => {

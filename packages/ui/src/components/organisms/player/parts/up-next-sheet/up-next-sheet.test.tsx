@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
-
 import { render, screen } from '@testing-library/react';
 import { Animated } from 'react-native';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { onScreen as baseOnScreen, declared, wearsRing } from '#ui/testing';
-import { pressFocused as press } from '#ui/input-host.fixture';
+import { pressFocused as press } from '#ui/remote-keys.fixture';
 import { UpNextSheet } from './up-next-sheet.component';
 import { DATA } from './up-next-sheet.fixtures';
 
@@ -15,14 +13,6 @@ const onScreen = (ui: Parameters<typeof baseOnScreen>[0]) => baseOnScreen(ui, { 
 // per module registry, so nothing else in this file renders first.
 vi.hoisted(() => {
   vi.stubEnv('NODE_ENV', 'development');
-});
-
-afterAll(() => {
-  vi.unstubAllEnvs();
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 function sheet({ open }: { open: boolean }) {

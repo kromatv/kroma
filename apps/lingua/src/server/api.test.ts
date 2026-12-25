@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryStore } from '#site/store/memory-store';
 import type { Store } from '#site/store/store';
 import { asking, get, ORIGIN } from './api-test-support';
@@ -13,11 +13,6 @@ vi.mock('./env', async (importOriginal) => ({
 
 beforeEach(async () => {
   H.store = await seededStore();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 const { send, signedIn } = asking(() => H.store ?? new MemoryStore());

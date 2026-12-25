@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { Sidebar } from '@kromatv/ui/kit';
 import { declared, onScreen } from '@kromatv/ui/testing';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { measure } from './measure.fixture';
 import {
   DetailSkeleton,
@@ -24,8 +22,6 @@ const posters = (page: ReactElement) => show(page).querySelectorAll('[aria-hidde
 
 const cards = (page: ReactElement) =>
   [...show(page).querySelectorAll('div')].filter((box) => declared(box, 'height') === '112px');
-
-afterEach(cleanup);
 
 it('stands a card in for each row a list expects, at the height it gives', () => {
   expect(cards(<ListSkeleton count={4} height={112} />)).toHaveLength(4);

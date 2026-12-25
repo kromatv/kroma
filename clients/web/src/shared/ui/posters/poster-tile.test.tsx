@@ -1,13 +1,10 @@
-// @vitest-environment jsdom
 import { I18nProvider } from '@kromatv/ui';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { showPages } from '#web/shared/lib/navigation/memory-router.fixture';
 import type { PosterAction } from './poster-action-bar.component';
 import { PosterTile } from './poster-tile.component';
 import { RouteLink } from '../navigation/route-link.component';
-
-afterEach(cleanup);
 
 const ACTIONS: PosterAction[] = [
   { key: 'list', icon: 'bookmark', label: 'Add to list', onSelect: () => {} },

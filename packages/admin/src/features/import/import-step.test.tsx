@@ -1,13 +1,11 @@
-// @vitest-environment jsdom
-
 import { ImporterList } from '@kromatv/client/importers';
 import { StorePlan } from '@kromatv/client/modules';
 import { I18nProvider } from '@kromatv/ui';
 import { GuidedFlow } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const importers = vi.hoisted(() => ({ list: vi.fn(), forget: vi.fn() }));
 const store = vi.hoisted(() => ({
@@ -84,11 +82,6 @@ beforeEach(() => {
   store.fetchInstallPlan.mockResolvedValue(PLAN);
   store.fetchAdminModules.mockResolvedValue([]);
   store.installById.mockResolvedValue({ op: 'op', requested: PLEX, installed: [] });
-});
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
 });
 
 describe('choosing an importer the server does not hold', () => {

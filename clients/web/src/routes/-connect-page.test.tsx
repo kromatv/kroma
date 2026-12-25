@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import type { AuthValue } from '#web/shared/lib/providers/auth-context';
 import { person, press } from '#web/shared/lib/providers/page-stage.fixture';
 import { visitRoute } from './-route-stage.fixture';
@@ -15,11 +14,6 @@ const connect = (at = '/connect', auth: Partial<AuthValue> = {}) =>
   visitRoute(Route, { path: '/connect', at, auth });
 
 const chosen = () => screen.getByRole('radio', { checked: true }).textContent;
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
 
 it('opens on the televisions waiting on this network', async () => {
   await connect();

@@ -1,12 +1,8 @@
-// @vitest-environment jsdom
-
 import { activeTheme, styles } from '@kromatv/ui/kit';
 import { declared } from '@kromatv/ui/testing';
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { useFocusRing } from '#web/shared/lib/style/use-focus-ring.hook';
-
-afterEach(cleanup);
 
 const s = styles({ rest: { radius: 4, textDecorationLine: 'underline' } });
 

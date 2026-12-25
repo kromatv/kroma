@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -195,8 +193,6 @@ describe('Stepper', () => {
     expect(() => render(<Stepper.Item value="account" />)).toThrow(
       '<Stepper.Item> must be used inside <Stepper.Root>',
     );
-
-    vi.restoreAllMocks();
   });
 });
 
@@ -277,7 +273,5 @@ describe('where a step comes from', () => {
         </Stepper.Root>,
       ),
     ).toThrow('<Stepper.Root> has no steps');
-
-    vi.restoreAllMocks();
   });
 });

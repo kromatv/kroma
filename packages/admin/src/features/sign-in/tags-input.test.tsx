@@ -1,13 +1,9 @@
-// @vitest-environment jsdom
-
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TagsInput } from '#admin/features/sign-in/tags-input.component';
-
-afterEach(cleanup);
 
 const inputHost = createInputTestHost();
 
@@ -80,7 +76,6 @@ describe('<TagsInput>', () => {
   it('takes a tag away when it is pressed and hands the caret back', () => {
     const { changes, entry } = groups(['family', 'kids']);
 
-    inputHost.clearPressGuard();
     fireEvent.click(screen.getByRole('button', { name: 'family' }));
 
     expect(changes).toEqual([['kids']]);

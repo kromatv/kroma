@@ -1,15 +1,13 @@
-// @vitest-environment jsdom
-
 import { fireEvent, screen } from '@testing-library/react';
 import { type ReactElement, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Field } from '#ui/components/molecules/field';
-import { inputHost } from '#ui/input-host.fixture';
+import { createInputTestHost } from '#ui/testing-input';
 import { I18nProvider } from '#ui/services/i18n';
 import { entry, type } from '#ui/components/organisms/suggestions/suggestions.fixture';
 import { Combobox, type ComboboxRootProps } from './combobox.component';
 
-const { render } = inputHost();
+const { render } = createInputTestHost();
 
 function inEnglish(ui: ReactElement) {
   return render(<I18nProvider locale="en">{ui}</I18nProvider>);

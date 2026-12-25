@@ -1,9 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { writeDown } from '../billing/paid-licences';
 import { selling, YEAR } from '../billing/test-support';
 import { NOW, type Party, party, service } from '../test-support';
-
-afterEach(() => vi.useRealTimers());
 
 const BUYER = 'jo@home.test';
 const TOKEN = /recover#([\w-]{43})/;

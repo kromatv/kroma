@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import { ItemId, type Section } from '@kromatv/client/media';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { mediaItem, metadata, show } from '#tv/shared/media.fixtures';
 import { catalogClient, openCatalog, pick } from '#tv/features/catalog/catalog-stage.fixture';
 import { TvAiSuggestRow } from '#tv/features/catalog/detail/tv-ai-suggest-row.component';
@@ -33,12 +31,6 @@ const open = (aiSuggest: () => Promise<Section | null>) =>
     { screens: { home: SuggestScreen }, client: catalogClient({ media: { aiSuggest } }) },
     (nav) => nav.go('home'),
   );
-
-beforeEach(() => {
-  sessionStorage.clear();
-});
-
-afterEach(cleanup);
 
 describe('the suggestions under a film', () => {
   it('draws what the server suggests, and why', async () => {

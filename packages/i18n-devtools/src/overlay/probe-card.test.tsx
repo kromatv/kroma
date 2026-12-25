@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type Rendered, setEngine } from '../engine/engine';
 import type { Lingua } from '../server/host';
@@ -52,8 +50,6 @@ beforeEach(() => {
 
 afterEach(() => {
   stop();
-  cleanup();
-  document.body.innerHTML = '';
   setEngine(null);
   forgetMarks();
 });

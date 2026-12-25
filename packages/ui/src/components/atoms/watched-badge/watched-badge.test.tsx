@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { KROMA, KROMA_LIGHT } from '#ui/core/theme';
 import { onScreen } from '#ui/testing';
@@ -11,7 +9,6 @@ const styleHost = createStyleTestHost();
 const { render, setTheme } = styleHost;
 
 afterEach(() => {
-  cleanup();
   setTheme(KROMA);
 });
 

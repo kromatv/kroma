@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { RoomSession } from '@kromatv/core';
 import { startedSession } from '@kromatv/core/test';
 import { act, screen, waitFor } from '@testing-library/react';

@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import type { Direction, SpatialNavigator } from '@kromatv/spatial-nav';
 import {
   NavigatorItem,
@@ -9,12 +7,10 @@ import {
   type NodeHandle,
   useNavigator,
 } from '@kromatv/spatial-nav/react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { Activity, type ReactNode, useEffect, useRef } from 'react';
 import { View } from 'react-native';
-import { afterEach, describe, expect, it } from 'vitest';
-
-afterEach(cleanup);
+import { describe, expect, it } from 'vitest';
 
 const held: { nav: SpatialNavigator | null } = { nav: null };
 

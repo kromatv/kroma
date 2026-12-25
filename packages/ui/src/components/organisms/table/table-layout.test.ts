@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import type { GridColumn } from './table-columns';
 import { type ColumnResize, useColumnLayout } from './table-layout';
 
@@ -34,11 +34,6 @@ function dropped(table: Table, by: number) {
   dragged(table, by);
   table.move((resize) => resize?.drag(0, by, true));
 }
-
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-});
 
 describe('useColumnLayout', () => {
   it('says each column has no share until one of them is measured', () => {

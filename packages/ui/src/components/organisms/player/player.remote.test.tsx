@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '#ui/services/i18n';
-import { pressFocused as press } from '#ui/input-host.fixture';
+import { pressFocused as press } from '#ui/remote-keys.fixture';
 import { Player } from './player.component';
 import { CHAPTERS, fakeController } from './player.fixture';
 import { TV, UP_NEXT } from './player.fixtures';

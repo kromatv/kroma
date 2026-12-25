@@ -1,5 +1,5 @@
 import { ModuleRegistry, SHARED_GLOBAL } from '@kromatv/module-sdk';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RemoteLoaders } from './remote-loaders';
 import { createRuntimeRemotes } from './remotes';
 
@@ -33,12 +33,7 @@ function loaders(overrides: Partial<RemoteLoaders> = {}): RemoteLoaders {
 }
 
 beforeEach(() => {
-  vi.restoreAllMocks();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('isLoadedRemote / forgetRemote', () => {

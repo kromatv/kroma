@@ -1,13 +1,11 @@
 import { KromaApiError } from '@kromatv/client';
 import type { Translate } from '@kromatv/i18n';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   diagnosePlaybackFailure,
   nativePlaybackFailure,
   playbackFailureCopy,
 } from './playback-failure';
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('explaining playback failures', () => {
   it.each([

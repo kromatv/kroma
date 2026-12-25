@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { beforeEach, vi } from 'vitest';
 
 export const SERVER = 'https://kroma.test';
 export const REFRESH_MS = 1200;
@@ -155,14 +155,10 @@ export async function renderFeed() {
 export function installHarness(): void {
   beforeEach(() => {
     streams.length = 0;
-    vi.clearAllMocks();
     queries.clear();
     session.user = { id: 'owner' };
     session.token = crypto.randomUUID();
     library({});
     vi.useFakeTimers();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
   });
 }

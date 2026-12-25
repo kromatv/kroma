@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { KitProvider } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
@@ -17,9 +15,6 @@ const app = vi.hoisted(() => ({
 }));
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ replace: app.replace }) }));
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/session', () => ({
   useSession: () => ({ user: app.user, switchProfile: app.switchProfile }),
@@ -55,7 +50,6 @@ function fillIn(name: string, level: string) {
 const submit = () => fireEvent.click(screen.getByText('admin.addKidsConfirm'));
 
 beforeEach(() => {
-  vi.clearAllMocks();
   app.user = { hasPin: true };
   app.createKids.mockResolvedValue({ user: { id: 'kid' } });
 });

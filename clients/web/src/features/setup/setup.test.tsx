@@ -1,10 +1,9 @@
-// @vitest-environment jsdom
 import { SetupAnswer } from '@kromatv/client/setup';
 import { StoreCatalog } from '@kromatv/client/modules';
 import { clearSession, saveSession, type User } from '@kromatv/client/accounts';
 import { windowWidth } from '@kromatv/ui/testing';
 import { RouterProvider } from '@tanstack/react-router';
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryRouter } from '#web/shared/lib/navigation/memory-router.fixture';
@@ -139,10 +138,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
-  windowWidth(0);
   Reflect.deleteProperty(Element.prototype, 'animate');
-  vi.unstubAllGlobals();
 });
 
 describe('who the setup opens for', () => {

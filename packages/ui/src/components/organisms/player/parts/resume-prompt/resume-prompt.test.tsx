@@ -1,15 +1,11 @@
-// @vitest-environment jsdom
-
 import { act, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { press } from '#ui/input-host.fixture';
+import { describe, expect, it, vi } from 'vitest';
+import { press } from '#ui/remote-keys.fixture';
 
 import { onScreen as baseOnScreen, declared, wearsRing } from '#ui/testing';
 import { ResumePrompt } from './resume-prompt.component';
 
 const onScreen = (ui: Parameters<typeof baseOnScreen>[0]) => baseOnScreen(ui, { remote: true });
-
-afterEach(() => vi.restoreAllMocks());
 
 function prompt(over: Partial<React.ComponentProps<typeof ResumePrompt>> = {}) {
   const onStartOver = vi.fn();

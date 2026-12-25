@@ -1,12 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { put } from './module-files.fixture';
 import { findProjects, isDirectory, isModuleSet, moduleDirs, openProject } from './project';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-project-'));
-afterAll(() => rmSync(work, { recursive: true, force: true }));
 
 const MANIFEST = { schemaVersion: 3, id: 'tv.kroma.notes', name: 'Notes', version: '1.2.0' };
 const MANIFEST_JSON = JSON.stringify(MANIFEST);
@@ -22,12 +21,8 @@ const CARGO = [
   'name = "module"',
 ].join('\n');
 
-let made = 0;
-
 function tree(files: Record<string, string>): string {
-  made += 1;
-  const dir = join(work, `tree-${made}`);
-  mkdirSync(dir, { recursive: true });
+  const dir = mkdtempSync(join(work, 'tree-'));
   for (const [rel, body] of Object.entries(files)) {
     const path = join(dir, rel);
     put(path, body);

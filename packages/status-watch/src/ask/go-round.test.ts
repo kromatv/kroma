@@ -1,13 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Why } from '../feed';
 import { SERVICES } from '../services';
 import { type Ask, askOnce, type Detour, goRound } from './go-round';
 
 const soon = { restMs: 0 };
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 function scripted(answers: Record<string, readonly (Why | null)[]>): Ask {
   const asked = new Map<string, number>();

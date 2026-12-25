@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import { I18nProvider } from '#ui/services/i18n';
 import { writtenSize } from '#ui/testing';
@@ -23,10 +21,6 @@ function pass(ms: number) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('the stage while it waits', () => {

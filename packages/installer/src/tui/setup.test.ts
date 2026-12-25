@@ -1,5 +1,5 @@
 import { note } from '@clack/prompts';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { localSubnets } from '../discovery/lan';
 import type { Platform } from '../platforms/platform';
 import { platformFor } from '../platforms/registry';
@@ -27,10 +27,6 @@ const samsung = kind({
 });
 const lg = kind({ id: 'webos', label: 'LG', setup: () => ['Turn on Key Server.'] });
 const appleTv = kind({ id: 'appletv', label: 'Apple TV' });
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe('setupText', () => {
   it('numbers the steps of one kind of TV, with this computer address and the guide', () => {

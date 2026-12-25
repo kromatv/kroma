@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { dockTop, underBar } from '#web/features/catalog/browse/docked-bar';
-
-afterEach(() => {
-  document.body.replaceChildren();
-});
 
 function bar(top: string): HTMLElement {
   const el = document.createElement('div');

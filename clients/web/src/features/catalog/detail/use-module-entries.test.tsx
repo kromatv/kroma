@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { ItemId, ShowId } from '@kromatv/client/media';
 import { ModuleId } from '@kromatv/client/modules';
@@ -8,7 +6,7 @@ import { I18nProvider } from '@kromatv/ui';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { WebRuntimeProvider } from '#web/shared/lib/providers/web-runtime';
 import { createWebTestRuntime } from '#web/shared/lib/providers/web-runtime.fixture';
 import { useModuleEntries } from './use-module-entries.hook';
@@ -24,10 +22,6 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/ui/kit')>()),
   toast: seen.toast,
 }));
-
-afterEach(() => {
-  vi.clearAllMocks();
-});
 
 const action = (over: Partial<ContributedAction>): ContributedAction => ({
   module: ModuleId.parse('tv.kroma.notes'),

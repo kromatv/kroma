@@ -1,7 +1,7 @@
 import { UserId } from '@kromatv/client/accounts';
 import { NotificationsView } from '@kromatv/client/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
@@ -133,7 +133,6 @@ export function installHarness(): void {
   });
 
   afterEach(() => {
-    cleanup();
     H.client.clear();
   });
 }

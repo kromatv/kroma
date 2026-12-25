@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { FileRow } from '#site/store/store';
-import { ada, projectOnDisk, removeProjects, rowsOf, sendAs, storeHolding } from './fixture';
+import { ada, projectOnDisk, rowsOf, sendAs, storeHolding } from './fixture';
 import { type Forking, ForkPending } from './fork';
 import { type Call, type Fork, fakeGitHub, forkRoutes, sha } from './test-support';
 
@@ -30,8 +30,6 @@ const bodyOf = (gh: Fake, write: string) =>
 
 const pathsAt = (commit: string, rows: readonly FileRow[]) =>
   Object.fromEntries(rows.map((row) => [`${commit}:${row.path}`, row.blobSha]));
-
-afterEach(removeProjects);
 
 describe('propose through a fork', () => {
   it('forks the project, levels the fork, and opens the pull request from it', async () => {

@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { type Answers, echoT } from '@kromatv/module-sdk/testing';
 import { declared } from '@kromatv/ui/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { VpnBandwidthSection } from './bandwidth-panel.component';
 import { mount, open, options, pick, press, select, settle } from './stage.fixture';
 import { bandwidthView, kilobytes } from './vpn.fixture';
@@ -17,8 +15,6 @@ const MOVED = bandwidthView({
 const section = (answers: Answers) => open(<VpnBandwidthSection />, answers);
 
 const tunnelled = (size: number) => echoT('vpnBandwidth.throughTunnel', { total: kilobytes(size) });
-
-afterEach(cleanup);
 
 describe('the tunnel bandwidth section', () => {
   it('lets its two pickers wrap under the title instead of running off a phone', async () => {

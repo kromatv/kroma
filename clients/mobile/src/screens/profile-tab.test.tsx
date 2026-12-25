@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { type ModuleNav, ModuleHostStateProvider, NO_MODULE_HOST } from '@kromatv/module-sdk';
 import { Sidebar } from '@kromatv/ui/kit';
 import { layout, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const ADULT = { id: 'u1', username: 'Ana', email: 'ana@kroma.tv', kids: false };
@@ -35,13 +33,6 @@ const app = vi.hoisted(() => ({
 }));
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: app.push }) }));
-vi.mock(
-  'react-native-reanimated',
-  async () => (await import('#mobile/lib/reanimated.fixture')).reanimatedStub,
-);
-vi.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
-}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => app.downloads }));
 vi.mock('#mobile/lib/session', () => ({
@@ -69,10 +60,8 @@ function showProfile(nav: ModuleNav[] = [], room = PHONE) {
 }
 
 afterEach(() => {
-  cleanup();
   app.user = ADULT;
   app.downloads = { entries: [], totalBytes: 0 };
-  vi.clearAllMocks();
 });
 
 describe('the account tab', () => {

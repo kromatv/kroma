@@ -1,12 +1,10 @@
-// @vitest-environment jsdom
-
 import { KromaApiError } from '@kromatv/client';
 import { InviteToken } from '@kromatv/client/accounts';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { InvitationMailForm } from '#admin/features/users/invitation-mail.component';
 
 const api = vi.hoisted(() => ({
@@ -27,11 +25,7 @@ const TOKEN = InviteToken.parse('t1');
 
 const inputHost = createInputTestHost();
 
-afterEach(cleanup);
-
 beforeEach(() => {
-  vi.clearAllMocks();
-  inputHost.clearPressGuard();
   api.user.permissions = ['users.manage', 'settings.manage'];
   api.mailInvite.mockResolvedValue({ delivered: 'relay' });
   api.testRelay.mockResolvedValue({ sentTo: 'owner@kroma.tv', asked: true });
@@ -48,7 +42,6 @@ function show(address: string | null = 'lea@kroma.tv') {
 }
 
 function press(name: string) {
-  inputHost.clearPressGuard();
   fireEvent.click(screen.getByRole('button', { name }));
 }
 

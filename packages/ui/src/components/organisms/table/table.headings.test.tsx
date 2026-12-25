@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { cleanup, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { layout, measuring } from '#ui/testing';
 import { createStyleTestHost } from '#ui/testing-style';
@@ -9,7 +7,6 @@ import { Table, type TableColumn } from './table.component';
 const styleHost = createStyleTestHost();
 
 afterEach(() => {
-  cleanup();
   styleHost.pinDesignWidth();
 });
 

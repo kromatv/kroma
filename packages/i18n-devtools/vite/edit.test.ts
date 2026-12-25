@@ -1,9 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { app, read, removeSets, save, vpn } from './sets.fixture.ts';
-
-afterEach(removeSets);
+import { describe, expect, it } from 'vitest';
+import { app, read, save, vpn } from './sets.fixture.ts';
 
 describe('saving an edited message', () => {
   it('writes the translation and says which keys it wrote', () => {

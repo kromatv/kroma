@@ -36,11 +36,8 @@ function answer(exitCode: number, stdout: string, stderr = ''): void {
 beforeEach(() => answer(0, ''));
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   state.calls.length = 0;
   state.replies.length = 0;
-  vi.restoreAllMocks();
-  vi.clearAllMocks();
 });
 
 describe('npmRegistry.publishedTarball', () => {

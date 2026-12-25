@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface Handlers {
   onEvent: (e: { type: string }) => void;
@@ -51,11 +51,6 @@ describe('useAdminLiveRefresh', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     streams.length = 0;
-    invalidateQueries.mockClear();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('refetches the admin queries once for a burst of changes inside one window', () => {

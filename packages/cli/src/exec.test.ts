@@ -1,12 +1,10 @@
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type ExecOptions, exec } from './exec';
 
 const work = realpathSync(mkdtempSync(join(tmpdir(), 'kroma-exec-')));
-afterAll(() => rmSync(work, { recursive: true, force: true }));
-afterEach(() => vi.unstubAllEnvs());
 
 const node = (script: string, options?: Partial<ExecOptions>) =>
   exec(process.execPath, ['-e', script], { cwd: work, quiet: true, ...options });

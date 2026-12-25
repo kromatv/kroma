@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AdminModule, UninstallConflictError } from '@kromatv/admin';
 import type { CommandActionDef } from '#web/shared/lib/commands/command-menu';
 import { useModuleActions } from './use-module-actions.hook';
@@ -58,14 +58,11 @@ const named = (actions: readonly CommandActionDef[], label: string) =>
 const labels = (actions: readonly CommandActionDef[]) => actions.map((one) => one.label);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   mocks.moduleApi.setModuleEnabled.mockResolvedValue({ warning: null });
   mocks.moduleApi.restartModule.mockResolvedValue(undefined);
   mocks.moduleApi.uninstallModule.mockResolvedValue(undefined);
   mocks.refresh.mockResolvedValue(undefined);
 });
-
-afterEach(cleanup);
 
 describe('what the menu offers to do to a module', () => {
   it('offers to disable a module that runs, restart it and uninstall it', () => {

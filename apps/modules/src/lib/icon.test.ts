@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { iconPath, iconResponse, withIconUrls } from './icon';
 
 const entry = (id: string, version: string, icon?: string | null) => ({ id, version, icon });
@@ -52,11 +52,6 @@ function catalogServing(modules: unknown[]) {
     vi.fn(async () => Response.json({ schema: 2, modules })),
   );
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 describe('iconResponse', () => {
   it('declines a path that is not an icon, so the request falls through', async () => {

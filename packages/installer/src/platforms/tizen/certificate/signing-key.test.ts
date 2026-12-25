@@ -1,8 +1,8 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readPkcs12 } from './pkcs12';
 import { pemCertificates, readSigningKey } from './signing-key';
 import { selfSignedCertificate, toPem } from '../../../shared/x509';
@@ -30,8 +30,6 @@ function kept(name: string, chain: string): { key: string; chain: string } {
   writeFileSync(paths.chain, chain);
   return paths;
 }
-
-afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 describe('pemCertificates', () => {
   it('reads every certificate of a text, in the order it holds them', () => {

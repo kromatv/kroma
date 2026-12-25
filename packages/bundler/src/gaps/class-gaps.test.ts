@@ -12,7 +12,6 @@ const undo: Array<() => void> = [];
 
 afterEach(() => {
   undo.splice(0).forEach((step) => step());
-  document.body.innerHTML = '';
 });
 
 function install(css: string): HTMLStyleElement {

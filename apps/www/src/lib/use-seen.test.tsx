@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { useSeen } from './use-seen.hook.ts';
 import { watchByHand } from './watcher.fixture.ts';
 
@@ -11,11 +9,6 @@ function Section() {
 }
 
 const shown = () => screen.getByRole('status').textContent;
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
 
 describe('useSeen', () => {
   it('waits until the element comes on screen, then stops watching', () => {

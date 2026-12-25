@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { sweep } from './index';
 import {
   addRelay,
@@ -14,8 +14,6 @@ import {
 
 const TERABYTE = 1024 ** 4;
 const MONTH_LATER = NOW + 31 * DAY;
-
-afterEach(() => vi.useRealTimers());
 
 async function licensed(plus: Service): Promise<{ id: string; server: Party }> {
   const server = await party();

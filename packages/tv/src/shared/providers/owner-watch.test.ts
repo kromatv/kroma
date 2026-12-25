@@ -1,5 +1,5 @@
 import { fakeClient } from '@kromatv/client/test';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { askServerOwner, type ServerOwner, watchServerOwner } from './owner-watch';
 import { EMPTY_SERVER, OWNED_SERVER, unreachable } from './server-owner.fixture';
 
@@ -22,7 +22,6 @@ function watching(ask: () => Promise<ServerOwner>) {
 }
 
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
 
 describe('askServerOwner', () => {
   it('reads a server with no account as missing its owner', async () => {

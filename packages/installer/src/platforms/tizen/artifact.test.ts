@@ -44,7 +44,6 @@ const builtNative = () =>
     );
 
 afterEach(() => {
-  vi.clearAllMocks();
   vi.mocked(matchingPaths).mockImplementation(() => []);
 });
 

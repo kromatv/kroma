@@ -25,7 +25,6 @@ function install(reading: GapReaders): () => void {
 
 afterEach(() => {
   undo.splice(0).forEach((step) => step());
-  document.body.innerHTML = '';
 });
 
 function container(children: string[]): HTMLElement {

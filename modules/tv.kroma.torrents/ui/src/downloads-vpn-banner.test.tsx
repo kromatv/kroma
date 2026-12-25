@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
-
 import { echoT } from '@kromatv/module-sdk/testing';
 import type { VpnBandwidthTotals, VpnBandwidthView } from '@kromatv/module-vpn/schemas';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { DownloadsVpnBanner } from './downloads-vpn-banner.component';
 import { open } from './module-stage.fixture';
 
@@ -45,8 +43,6 @@ const bannerAfter = (moved: Partial<VpnBandwidthTotals>) =>
 const kilobytes = (size: number) => ({
   total: echoT('format.size.kilobytes', { size: String(size) }),
 });
-
-afterEach(cleanup);
 
 describe('the word on the tunnel above the queue', () => {
   it.each([

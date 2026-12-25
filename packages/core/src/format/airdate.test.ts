@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   daysFromToday,
   monthKey,
@@ -7,8 +7,6 @@ import {
   sentenceCase,
   shortDayLabel,
 } from './airdate';
-
-afterEach(() => vi.unstubAllGlobals());
 
 // A Wednesday, in the middle of a month.
 const NOW = new Date('2026-07-15T14:30:00');

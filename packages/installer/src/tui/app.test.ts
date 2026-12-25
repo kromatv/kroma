@@ -29,7 +29,6 @@ const cuisine = television({ host: '192.168.1.11', name: 'Cuisine' });
 const passphrases: Map<string, PlatformOptions> = new Map([['192.168.1.11', { passphrase: 'AB' }]]);
 
 beforeEach(() => {
-  vi.clearAllMocks();
   vi.mocked(chooseVersion).mockResolvedValue('stable');
   vi.mocked(chooseKinds).mockResolvedValue(['tizen']);
   vi.mocked(discover).mockResolvedValue([salon]);

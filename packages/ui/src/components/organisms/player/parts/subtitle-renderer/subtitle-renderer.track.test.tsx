@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SUB_APPEARANCE } from '#ui/components/organisms/player/lib/subtitle-appearance';
@@ -42,10 +40,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   fetched.mockReset();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 type RendererProps = ComponentProps<typeof SubtitleRenderer>;

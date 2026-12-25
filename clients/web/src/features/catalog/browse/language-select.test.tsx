@@ -1,19 +1,11 @@
-// @vitest-environment jsdom
-
 import type { LanguageCount } from '@kromatv/core';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { LanguageSelect } from './language-select.component';
 
-const { clearPressGuard, render } = createInputTestHost();
-
-afterEach(() => {
-  cleanup();
-  clearPressGuard();
-  windowWidth(0);
-});
+const { render } = createInputTestHost();
 
 const LANGUAGES: LanguageCount[] = [
   { code: 'fr', count: 12 },
@@ -37,7 +29,6 @@ function select(languages: LanguageCount[], value?: string) {
 
 function open() {
   fireEvent.click(screen.getByRole('combobox'));
-  clearPressGuard();
 }
 
 describe('LanguageSelect', () => {

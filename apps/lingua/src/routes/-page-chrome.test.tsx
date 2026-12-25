@@ -1,7 +1,6 @@
-// @vitest-environment jsdom
 import { layout } from '@kromatv/ui/testing';
 import { screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getSite } from '#site/lib/loaders.fixture';
 import { hrefOf, openPage, PHONE, press } from '#site/lib/page-stage.fixture';
 import { ada, siteOf } from '#site/lib/views.fixture';
@@ -22,10 +21,6 @@ function measuredAround(node: Element): Element {
   }
   return measuredAround(around);
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('the header', () => {
   it('marks the section the page is in', async () => {

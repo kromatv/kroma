@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
 import type { Answers } from '@kromatv/module-sdk/testing';
-import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { SavedSwitcher } from './saved-switcher.component';
 import { open, options, pick, select } from './stage.fixture';
 import { saved } from './vpn.fixture';
@@ -12,11 +10,6 @@ const onSwitched = vi.fn();
 
 const switcher = (kept = KEPT, answers: Answers = {}) =>
   open(<SavedSwitcher saved={kept} onSwitched={onSwitched} />, answers);
-
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
 
 describe('switching between kept configs', () => {
   it('shows nothing until there are two to choose between', async () => {

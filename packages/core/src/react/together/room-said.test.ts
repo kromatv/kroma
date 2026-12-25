@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { UserId } from '@kromatv/client/accounts';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoomSession } from '../../together';
 import { heldRoom, roomServer, startedSession } from './room.fixture';
@@ -47,11 +47,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  cleanup();
   for (const session of running.splice(0)) {
     session.stop();
   }
-  vi.useRealTimers();
 });
 
 describe('useRoomReactions', () => {
