@@ -267,6 +267,16 @@ async fn rests(engine: &HlsEngine) -> bool {
     kroma_testing::is_paused(live[0].pid.expect("a running program"))
 }
 
+async fn comes_to_rest(engine: &HlsEngine) -> bool {
+    for _ in 0..100 {
+        if rests(engine).await {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    false
+}
+
 #[tokio::test]
 async fn a_film_read_ahead_of_play_rests_until_it_is_played() {
     let dir = kroma_testing::temp_dir("hls-ahead");
@@ -275,9 +285,26 @@ async fn a_film_read_ahead_of_play_rests_until_it_is_played() {
 
     let ahead = engine.ahead(asked(&input, 0)).await.expect("a beginning");
 
-    assert!(rests(&engine).await);
+    assert!(comes_to_rest(&engine).await);
     let played = engine.beginning(asked(&input, 0)).await.expect("a beginning");
     assert_eq!(ahead.files[1].bytes, played.files[1].bytes);
+    assert!(!rests(&engine).await);
+}
+
+#[tokio::test]
+async fn a_film_read_ahead_rests_when_whoever_asked_does_not_wait_for_it() {
+    let dir = kroma_testing::temp_dir("hls-ahead-left");
+    let input = kroma_testing::film(dir.path());
+    let engine = engine(dir.path());
+
+    tokio::select! {
+        biased;
+        _ = engine.ahead(asked(&input, 0)) => panic!("answered before they left"),
+        () = async { while engine.live().await.is_empty() { tokio::task::yield_now().await } } => (),
+    }
+
+    assert!(comes_to_rest(&engine).await);
+    engine.beginning(asked(&input, 0)).await.expect("a beginning");
     assert!(!rests(&engine).await);
 }
 
@@ -290,6 +317,7 @@ async fn a_film_being_played_goes_on_when_it_is_read_ahead_as_well() {
 
     engine.ahead(asked(&input, 0)).await.expect("a beginning");
 
+    tokio::time::sleep(Duration::from_millis(100)).await;
     assert!(!rests(&engine).await);
     engine.rest("it1").await;
     assert!(rests(&engine).await);
@@ -433,12 +461,13 @@ async fn first_frame_on_disk(engine: &HlsEngine, anchor: u64) -> f64 {
     let mut bytes = std::fs::read(dir.join("init.mp4")).expect("an init segment");
     bytes.extend(std::fs::read(dir.join("seg_00000.m4s")).expect("a first segment"));
     std::fs::write(&first, bytes).expect("write the first segment whole");
-    let out = std::process::Command::new("ffprobe")
+    let out = tokio::process::Command::new("ffprobe")
         .args(["-v", "error", "-select_streams", "v:0"])
         .args(["-show_entries", "packet=pts_time"])
         .args(["-read_intervals", "%+#1", "-of", "csv=p=0"])
         .args(input::file(&first))
         .output()
+        .await
         .expect("run ffprobe");
     String::from_utf8_lossy(&out.stdout)
         .trim()

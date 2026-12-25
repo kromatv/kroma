@@ -56,6 +56,7 @@ use std::sync::Arc;
 
 use key::session_key;
 use listing::Detail;
+use rest::Unplayed;
 use session::Sessions;
 
 /// What a master request asks for: the program, the stream wanted out of it, and
@@ -168,7 +169,8 @@ impl HlsEngine {
 
     /// [`Self::beginning`] for a player nobody has pressed Play in yet. Refused
     /// where it costs more than reading the file or half the sessions are being
-    /// played, and what it starts is paused until something more is asked of it.
+    /// played, and what it starts is paused until something more is asked of it,
+    /// as soon as this has answered or whoever asked has gone.
     pub async fn ahead(&self, asked: Asked<'_>) -> Result<Beginning, Refusal> {
         let key = asked.key();
         let is_open = self.sessions.serving_session(&key).await.is_some();
@@ -176,11 +178,8 @@ impl HlsEngine {
         if !is_open && !(is_cheap && self.sessions.has_room_ahead().await) {
             return Err(Refusal::Busy);
         }
-        let beginning = self.beginning(asked).await?;
-        if !is_open {
-            self.sessions.rest_until_played(&key).await;
-        }
-        Ok(beginning)
+        let _unplayed = (!is_open).then(|| Unplayed::new(&self.sessions, key));
+        self.beginning(asked).await
     }
 
     async fn playlist(&self, asked: &Asked<'_>, detail: Detail) -> Result<(String, f64), Refusal> {
