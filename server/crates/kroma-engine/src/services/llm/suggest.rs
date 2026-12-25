@@ -10,7 +10,7 @@ use serde::Deserialize;
 
 use crate::db::TitleFull;
 use crate::i18n;
-use crate::infra::llm::ToolBox;
+use crate::infra::llm::{ToolBox, ToolRun};
 use crate::services::llm::CatalogTools;
 use crate::state::SharedState;
 
@@ -50,14 +50,14 @@ pub fn suggest_for(
 
     let (system, user) = build_prompt(&seed);
     let tools = CatalogTools::new(pool.clone(), None);
-    let reply = llm.run_tools(
-        &system,
-        &user,
-        &tools.defs(),
-        &tools,
+    let reply = llm.run_tools(&ToolRun {
+        system: &system,
+        user: &user,
+        tools: &tools.defs(),
+        toolbox: &tools,
         max_tokens,
-        MAX_TOOL_STEPS,
-    )?;
+        max_steps: MAX_TOOL_STEPS,
+    })?;
 
     let Some(spec) = parse(&reply) else {
         return Ok(None);

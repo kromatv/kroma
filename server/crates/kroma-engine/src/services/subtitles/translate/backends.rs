@@ -3,8 +3,8 @@ use std::sync::Arc;
 
 use tracing::{info, warn};
 
-use crate::infra::llm::{build_http, LlmClient};
-use crate::services::settings::{self, Settings};
+use crate::infra::llm::{for_provider, LlmClient};
+use crate::services::settings::{self, LlmProvider, Settings};
 
 use super::batch::translate_batch;
 use super::Cue;
@@ -24,14 +24,10 @@ pub(super) fn build_backends(settings: &Settings) -> Vec<Backend> {
     settings::ordered_providers(settings)
         .into_iter()
         .filter_map(|p| {
-            let client = build_http(
-                &p.provider,
-                p.base_url.trim(),
-                p.model.trim(),
-                p.api_key.trim(),
-                TRANSLATE_TEMP,
-                p.reasoning,
-            )?;
+            let client = for_provider(&LlmProvider {
+                temperature: TRANSLATE_TEMP,
+                ..p.clone()
+            })?;
             let name = if p.name.trim().is_empty() {
                 p.provider.clone()
             } else {

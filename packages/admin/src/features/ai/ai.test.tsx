@@ -32,6 +32,7 @@ const OLLAMA = {
   provider: 'openai',
   baseUrl: 'http://localhost:11434/v1',
   model: 'qwen2.5:1.5b-instruct',
+  spareModel: '',
   hasApiKey: false,
   temperature: 0.7,
   maxTokens: 900,
@@ -232,6 +233,37 @@ describe('saving the AI settings', () => {
     });
   });
 
+  it('sends the spare model picked from the same list', async () => {
+    const { sent } = saving(MODELS);
+    await open('Local Ollama');
+    press('Load models');
+    await screen.findByText('2 models available');
+
+    fireEvent.change(screen.getByRole('combobox', { name: /^Spare model/ }), {
+      target: { value: 'llama' },
+    });
+    inputHost.clearPressGuard();
+    fireEvent.click(screen.getByRole('option', { name: 'llama3.2' }));
+    press('Save');
+
+    await savedInDialog();
+    expect(sent[0]).toMatchObject({
+      providers: [{ model: OLLAMA.model, spareModel: 'llama3.2' }, CLAUDE_SENT],
+    });
+  });
+
+  it('says that other free models take over only where a kind has free ones', async () => {
+    const onlyFreeOnes = /only if yours is free/;
+    ai();
+    await open('Local Ollama');
+    const before = screen.queryByText(onlyFreeOnes);
+
+    choose(/^Provider/, 'OpenRouter');
+
+    expect(before).toBeNull();
+    expect(screen.getByText(onlyFreeOnes)).toBeTruthy();
+  });
+
   it('makes another provider the default', async () => {
     const { sent } = saving();
     await open('Local Ollama');
@@ -309,6 +341,7 @@ describe('saving the AI settings', () => {
             provider: 'openai',
             baseUrl: '',
             model: '',
+            spareModel: '',
             temperature: 0.7,
             maxTokens: 900,
             reasoning: false,

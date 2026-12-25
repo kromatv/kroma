@@ -6,6 +6,7 @@ import {
   MODEL_PLACEHOLDER,
   PROVIDER_BASE,
   PROVIDER_KINDS,
+  SPARE_HINT_KEY,
   SPEC,
   SPEC_OPENAI,
   type Spec,
@@ -17,19 +18,20 @@ const s = styles({
   beside: { gap: 10, '@md': { row: true } },
 });
 
-function ModelPicker({ form, tools }: Readonly<ProviderFieldsProps>) {
+interface ModelPickerProps {
+  models: readonly string[];
+  value: string;
+  onPick: (model: string) => void;
+  placeholder?: string;
+}
+
+function ModelPicker({ models, value, onPick, placeholder }: Readonly<ModelPickerProps>) {
   return (
-    <Box grow={1} shrink={1} minW={0}>
-      <Combobox.Root
-        value={form.model}
-        onValueChange={(model) => tools.set({ model })}
-        placeholder={MODEL_PLACEHOLDER[form.provider] ?? 'qwen2.5:1.5b-instruct'}
-      >
-        {tools.models.map((model) => (
-          <Combobox.Item key={model} value={model} />
-        ))}
-      </Combobox.Root>
-    </Box>
+    <Combobox.Root value={value} onValueChange={onPick} placeholder={placeholder}>
+      {models.map((model) => (
+        <Combobox.Item key={model} value={model} />
+      ))}
+    </Combobox.Root>
   );
 }
 
@@ -39,7 +41,14 @@ function ModelField({ form, tools }: Readonly<ProviderFieldsProps>) {
   return (
     <Field.Root label={t('admin.aiModel')}>
       <Box style={s.beside}>
-        <ModelPicker form={form} tools={tools} />
+        <Box grow={1} shrink={1} minW={0}>
+          <ModelPicker
+            models={tools.models}
+            value={form.model}
+            onPick={(model) => tools.set({ model })}
+            placeholder={MODEL_PLACEHOLDER[form.provider] ?? 'qwen2.5:1.5b-instruct'}
+          />
+        </Box>
         <Button
           variant="glass"
           label={tools.busy === 'models' ? t('admin.aiLoading') : t('admin.aiLoadModels')}
@@ -51,6 +60,20 @@ function ModelField({ form, tools }: Readonly<ProviderFieldsProps>) {
       <Field.Hint>
         {count > 0 ? t('admin.aiModelsCount', { count }) : t('admin.aiModelHint')}
       </Field.Hint>
+    </Field.Root>
+  );
+}
+
+function SpareModelField({ form, tools }: Readonly<ProviderFieldsProps>) {
+  const t = useT();
+  return (
+    <Field.Root label={`${t('admin.aiSpareModel')} · ${t('admin.aiOptional')}`}>
+      <ModelPicker
+        models={tools.models}
+        value={form.spareModel}
+        onPick={(spareModel) => tools.set({ spareModel })}
+      />
+      <Field.Hint>{t(SPARE_HINT_KEY[form.provider] ?? 'admin.aiSpareModelHint')}</Field.Hint>
     </Field.Root>
   );
 }
@@ -133,6 +156,7 @@ export function ProviderFields({ form, tools }: Readonly<ProviderFieldsProps>) {
       {spec.baseUrl === 'required' ? baseUrl : null}
       <KeyField form={form} tools={tools} spec={spec} />
       <ModelField form={form} tools={tools} />
+      <SpareModelField form={form} tools={tools} />
       <AdvancedSettings
         form={form}
         tools={tools}

@@ -37,6 +37,10 @@ function loaded(defaultId = 'p-claude') {
 }
 
 describe('the AI settings as the page edits them', () => {
+  it('reads a server that knows no spare model as one with none chosen', () => {
+    expect(loaded().providers.map((p) => p.spareModel)).toEqual(['', '']);
+  });
+
   it('starts from the server with no key typed and the server default chosen', () => {
     const config = loaded();
 

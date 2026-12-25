@@ -106,7 +106,7 @@ fn curate_with_tools(
     catalog: &[crate::services::sections::curate::CatalogEntry],
     max_tokens: u32,
 ) -> Result<Vec<crate::db::CuratedRow>> {
-    use crate::infra::llm::ToolBox;
+    use crate::infra::llm::{ToolBox, ToolRun};
     use crate::services::llm::CatalogTools;
     use crate::services::sections::curate;
 
@@ -119,8 +119,25 @@ fn curate_with_tools(
         defs.len(),
         MAX_TOOL_STEPS
     ));
-    let reply = llm.run_tools(&system, &user, &defs, &tools, max_tokens, MAX_TOOL_STEPS)?;
-    let specs = curate::parse_curate(&reply)?;
+    let reply = llm.run_tools(&ToolRun {
+        system: &system,
+        user: &user,
+        tools: &defs,
+        toolbox: &tools,
+        max_tokens,
+        max_steps: MAX_TOOL_STEPS,
+    })?;
+    rows_by_id(ctx, &reply, catalog)
+}
+
+fn rows_by_id(
+    ctx: &JobContext,
+    reply: &str,
+    catalog: &[crate::services::sections::curate::CatalogEntry],
+) -> Result<Vec<crate::db::CuratedRow>> {
+    use crate::services::sections::curate;
+
+    let specs = curate::parse_curate(reply)?;
     let (rows, dropped) = curate::resolve_members_by_id(&specs, catalog);
     ctx.info(format!(
         "LLM tool collections: {} kept, {} dropped (< {} valid ids)",
@@ -279,7 +296,7 @@ mod tests {
 
     use std::sync::Mutex;
 
-    use crate::infra::llm::{LlmClient, ToolBox, ToolDef};
+    use crate::infra::llm::{LlmClient, ToolRun};
     use crate::services::sections::curate;
 
     struct ScriptedLlm {
@@ -326,16 +343,8 @@ mod tests {
         fn supports_tools(&self) -> bool {
             self.tools
         }
-        fn run_tools(
-            &self,
-            _system: &str,
-            user: &str,
-            _tools: &[ToolDef],
-            _toolbox: &dyn ToolBox,
-            _max_tokens: u32,
-            _max_steps: usize,
-        ) -> anyhow::Result<String> {
-            self.answer(user)
+        fn run_tools(&self, run: &ToolRun<'_>) -> anyhow::Result<String> {
+            self.answer(run.user)
         }
         fn describe(&self) -> String {
             "scripted".into()

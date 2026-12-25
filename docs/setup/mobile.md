@@ -168,8 +168,8 @@ every page of the server console your account may open, grouped as on the web.
 - **AI** turns on the language model behind the personalized home sections and
   taste profiles, and holds the providers it can use: add one, choose its kind,
   address, key and model, test it, and pick the default. Tap **Load models** to
-  choose from the models the provider offers. Nothing changes until you tap
-  **Save**.
+  choose from the models the provider offers. **Spare model** is the one KROMA
+  asks when the model does not answer. Nothing changes until you tap **Save**.
 - **Performance** shows where the server spends its time over the last hour,
   day, week or month: per request, job, database statement and function, and
   its slowest requests. Tap a row for its detail, export the measures to a

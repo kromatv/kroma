@@ -79,6 +79,8 @@ mod it_accounts;
 #[cfg(test)]
 mod it_admin;
 #[cfg(test)]
+mod it_admin_llm;
+#[cfg(test)]
 mod it_admin_manage;
 #[cfg(test)]
 mod it_auth;

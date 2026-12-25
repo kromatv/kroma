@@ -30,6 +30,17 @@ pub trait ToolBox: Send + Sync {
     fn call(&self, name: &str, args: &Value) -> Result<String>;
 }
 
+/// One question a model may look things up for before it answers: the prompts, the
+/// tools it is offered with the box that runs them, and how far it may go.
+pub struct ToolRun<'a> {
+    pub system: &'a str,
+    pub user: &'a str,
+    pub tools: &'a [ToolDef],
+    pub toolbox: &'a dyn ToolBox,
+    pub max_tokens: u32,
+    pub max_steps: usize,
+}
+
 /// One assistant turn parsed from a provider response. `assistant_msg` keeps the
 /// vendor shape (Anthropic thinking blocks, OpenAI `tool_calls`) because it is
 /// echoed back into the next request, where only the arguments a provider would

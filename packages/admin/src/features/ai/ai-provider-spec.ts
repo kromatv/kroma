@@ -10,6 +10,7 @@ export type ProviderForm = {
   provider: string;
   baseUrl: string;
   model: string;
+  spareModel: string;
   apiKey: string;
   hasApiKey: boolean;
   temperature: number;
@@ -35,6 +36,11 @@ export const PROVIDER_BASE: Record<string, string> = {
 export const BASE_HINT_KEY: Record<string, MessageKey> = {
   anthropic: 'admin.aiBaseUrlAnthropic',
   openrouter: 'admin.aiBaseUrlOpenrouter',
+};
+
+/** The hint under the spare model of a kind that has free models. */
+export const SPARE_HINT_KEY: Record<string, MessageKey> = {
+  openrouter: 'admin.aiSpareModelHintOpenrouter',
 };
 
 /** An example model for a kind, shown in an empty model field. */
