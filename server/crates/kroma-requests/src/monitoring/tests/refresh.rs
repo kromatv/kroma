@@ -3,7 +3,7 @@ use crate::lifecycle::today_ymd;
 
 mod due;
 
-fn later_tmdb(seasons: &[u32]) -> FakeTmdb {
+pub(super) fn later_tmdb(seasons: &[u32]) -> FakeTmdb {
     let seasons: Vec<serde_json::Value> = seasons
         .iter()
         .map(|n| json!({ "season_number": n }))

@@ -11,7 +11,7 @@ use crate::tmdb::discover;
 
 use super::today_ymd;
 use super::wanted::build_wanted_rows_from;
-use crate::monitoring::fetch_detail;
+use crate::monitoring::{fetch_detail, is_open};
 
 #[cfg(test)]
 mod tests;
@@ -138,7 +138,8 @@ fn wanted_by<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<Vec<db::Wa
 // Never deletes a row and never changes a row's status. Answers with the rows
 // that became searchable in the process. An empty ledger is never seeded, only
 // extended: a pending request must stay empty or the search pass would grab
-// before a moderator green-lit it.
+// before a moderator green-lit it. A settled one is not extended either: its
+// title's monitoring takes over, which knows what a person switched off.
 fn refresh_wanted<S: HostStorage>(
     state: &S,
     req: &MediaRequest,
@@ -146,7 +147,7 @@ fn refresh_wanted<S: HostStorage>(
     today: &str,
 ) -> Result<Vec<String>> {
     let existing = wanted_by(state, req)?;
-    if existing.is_empty() {
+    if existing.is_empty() || !is_open(req.status) {
         return Ok(Vec::new());
     }
     let desired = build_wanted_rows_from(state, req, detail)?;

@@ -35,7 +35,9 @@ pub use search_now::search_now;
 pub(crate) use title::{fetch_detail, roster, tmdb_key};
 pub(crate) use units::Units;
 
-use title::{apply_detail, follow_seasons, movie_air_date, new_title, note_known, rows_of};
+use title::{
+    apply_detail, follow_seasons, movie_air_date, new_title, note_episode, note_known, rows_of,
+};
 
 /// Monitors a title, or changes how it is monitored. A show monitored for the
 /// first time with no preset takes `All`.
@@ -159,8 +161,23 @@ pub(crate) fn monitor_for_request<S: HostStorage>(
     if req.kind == RequestKind::Show {
         follow_seasons(&mut title, Units::asked_by(req, detail).seasons);
         title.monitor_new_seasons |= req.seasons.is_none() && req.episodes.is_none();
+        let held = units_held(state, req.tmdb_id)?;
+        for (season, episode) in held {
+            if title.seasons.contains(&season) {
+                note_episode(&mut title, season, episode);
+            }
+        }
     }
     db::upsert_monitored(state.db(), &title)
+}
+
+fn units_held<S: HostStorage>(state: &S, tmdb_id: u64) -> Result<Vec<(u32, u32)>> {
+    let conn = state.db().get()?;
+    let rows = db::wanted_for_title(&conn, RequestKind::Show, tmdb_id)?;
+    Ok(rows
+        .iter()
+        .filter_map(|row| row.season.zip(row.episode))
+        .collect())
 }
 
 fn monitor_movie<S: HostStorage>(
@@ -248,7 +265,7 @@ fn rows_of_open_requests(conn: &db::PooledConn, rows: &[db::WantedRow]) -> Resul
         .collect())
 }
 
-fn is_open(status: RequestStatus) -> bool {
+pub(crate) fn is_open(status: RequestStatus) -> bool {
     !matches!(
         status,
         RequestStatus::Available | RequestStatus::Denied | RequestStatus::Failed
