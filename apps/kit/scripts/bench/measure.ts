@@ -20,7 +20,9 @@ async function buildsFor({ surfaces, ref }: Plan): Promise<Build[]> {
     return Promise.all(ref ? [buildAt(ref), buildHere()] : [buildHere()]);
   }
   if (surfaces.length > 1 || ref) {
-    throw new Error('an installed app is measured alone, and compared with a file from --save');
+    throw new Error(
+      'an installed app is measured alone, and compared with a file of what --json printed',
+    );
   }
   return [INSTALLED];
 }

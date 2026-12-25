@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,34 +33,21 @@ describe('perfUi', () => {
   it('sets a branch beside it', async () => {
     vi.mocked(measure).mockResolvedValue([result('main'), result('the working tree')]);
 
-    const saved = join(dir, 'after.json');
-
-    const report = await perfUi([
-      '--against',
-      'main',
-      '--on',
-      'tv',
-      '--runs',
-      '1',
-      '--save',
-      saved,
-    ]);
+    const report = await perfUi(['--against', 'main', '--on', 'tv', '--runs', '1']);
 
     expect(vi.mocked(measure).mock.calls[0]?.[0]).toMatchObject({ ref: 'main', runs: 1 });
     expect(report).toContain('main to the working tree');
-    expect(readFileSync(saved, 'utf8')).toContain('the working tree');
   });
 
-  it('compares with measurements it saved, and keeps the report', async () => {
-    const [before, out] = [join(dir, 'before.json'), join(dir, 'report.md')];
+  it('compares with the measurements it printed', async () => {
+    const before = join(dir, 'before.json');
     vi.mocked(measure).mockResolvedValueOnce([result('the installed app')]);
-    await perfUi(['--save', before]);
+    writeFileSync(before, await perfUi(['--json']));
 
-    const report = await perfUi(['--against', before, '--out', out]);
+    const report = await perfUi(['--against', before]);
 
     expect(vi.mocked(measure).mock.calls[1]?.[0].ref).toBeNull();
     expect(report).toContain('the installed app to the working tree');
-    expect(readFileSync(out, 'utf8')).toBe(report);
   });
 
   it('names the surfaces there are when one is not known', async () => {

@@ -22,7 +22,7 @@ export const run = z.object({
 
 export type Run = z.infer<typeof run>;
 
-/** Every run over one copy of the repository, as `--save` writes it. */
+/** Every run over one copy of the repository, as `--json` prints it. */
 export const benched = z.object({ name: z.string(), runs: z.array(run) });
 
 export type Benched = z.infer<typeof benched>;

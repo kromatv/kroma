@@ -12,7 +12,7 @@ it, and reports two times for each component:
 bun run perf:ui                                # the 15 costliest, on each screen
 bun run perf:ui --against main                 # what this branch changed
 bun run perf:ui --only card,row --on tv        # some components, on one screen
-bun run perf:ui --out report.md                # keep the report
+bun run perf:ui > report.md                    # keep the report
 ```
 
 A run takes about 15 seconds. Five are made on each screen and the middle one
@@ -48,13 +48,13 @@ release build, and measure it as often as needed:
 
 ```bash
 bun run --filter '@kromatv/kit' android --variant release
-bun run perf:ui --on android --save before.json
+bun run perf:ui --on android --json > before.json
 # change something, install again
 bun run perf:ui --on android --against before.json
 ```
 
 An installed app has no other build beside it, so it is compared with a file
-that `--save` wrote. Compare a device only with itself.
+of what `--json` printed. Compare a device only with itself.
 
 ## The build and the dev server
 

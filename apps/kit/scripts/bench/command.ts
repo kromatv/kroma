@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { changeReport, costReport } from './markdown';
 import { measure } from './measure';
-import { publish } from './publish';
+import { reportOn } from './report-on';
 import { type BuildResult, buildResult } from './result';
 import { closeSurfaces, type Surface, SURFACES } from './surfaces';
 
@@ -12,13 +12,12 @@ const HELP = `bun run perf:ui [options]
   one costs to appear and to render again.
 
   --against <what>  report what changed since a branch, a commit, or a file
-                    written by --save
+                    of what --json printed
   --on <surfaces>   where to measure, with commas (desktop,phone,tv)
 ${SURFACES.map(({ name, about }) => `                      ${name.padEnd(9)}${about}`).join('\n')}
   --only <words>    only the components whose id contains one of these words
   --runs <n>        runs of each build on each surface (5)
-  --save <file>     keep the measurements, to compare with later
-  --out <file>      write the report there as well
+  --json            print the measurements, for a later --against
 `;
 
 const OPTIONS = {
@@ -26,8 +25,7 @@ const OPTIONS = {
   on: { type: 'string', default: 'desktop,phone,tv' },
   only: { type: 'string', default: '' },
   runs: { type: 'string', default: '5' },
-  save: { type: 'string' },
-  out: { type: 'string' },
+  json: { type: 'boolean', default: false },
   help: { type: 'boolean', default: false },
 } as const;
 
@@ -63,5 +61,7 @@ export async function perfUi(args: string[]): Promise<string> {
     only: values.only,
     runs: Number(values.runs),
   });
-  return publish([...saved, ...results], { costReport, changeReport }, values);
+  return values.json
+    ? JSON.stringify(results.at(-1))
+    : reportOn([...saved, ...results], { costReport, changeReport });
 }

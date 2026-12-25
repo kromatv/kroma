@@ -100,7 +100,9 @@ async function sendNames(io: SourceIo, code: string, file: string) {
 function shapesOnDisk() {
   const shapes = new Map<string, ModuleShape>();
   return {
-    forget: (file: string) => void shapes.delete(file),
+    forget: (file: string): void => {
+      shapes.delete(file);
+    },
     shape: (file: string): ModuleShape | null => {
       if (!isSource(file)) {
         return null;

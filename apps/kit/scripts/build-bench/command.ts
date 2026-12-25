@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { oneByOne } from '../../src/bench/one-by-one';
 import { type Checkout, checkoutAt, WORKING_TREE } from '../bench/builds';
-import { publish } from '../bench/publish';
+import { reportOn } from '../bench/report-on';
 import { closeSurfaces } from '../bench/surfaces';
 import { devLoop } from './dev-loop';
 import { changeReport, costReport } from './report';
@@ -16,17 +16,15 @@ const HELP = `bun run perf:build [options]
   takes. The files are put back as they were.
 
   --against <what>  report what changed since a branch, a commit, or a file
-                    written by --save
+                    of what --json printed
   --runs <n>        runs of each (3)
-  --save <file>     keep the measurements, to compare with later
-  --out <file>      write the report there as well
+  --json            print the measurements, for a later --against
 `;
 
 const OPTIONS = {
   against: { type: 'string' },
   runs: { type: 'string', default: '3' },
-  save: { type: 'string' },
-  out: { type: 'string' },
+  json: { type: 'boolean', default: false },
   help: { type: 'boolean', default: false },
 } as const;
 
@@ -64,7 +62,9 @@ export async function perfBuild(args: string[]): Promise<string> {
   }
   try {
     const results = await measureWith(values.against, Number(values.runs));
-    return publish(results, { costReport, changeReport }, values);
+    return values.json
+      ? JSON.stringify(results.at(-1))
+      : reportOn(results, { costReport, changeReport });
   } finally {
     await closeSurfaces();
   }

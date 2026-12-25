@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -44,10 +44,8 @@ describe('perfBuild', () => {
     expect(report).toContain('| Production build | 10.00 s |');
   });
 
-  it('alternates with a branch, and keeps the report', async () => {
-    const out = join(dir, 'report.md');
-
-    const report = await perfBuild(['--against', 'main', '--runs', '2', '--out', out]);
+  it('alternates with a branch', async () => {
+    const report = await perfBuild(['--against', 'main', '--runs', '2']);
 
     expect(vi.mocked(webBuild).mock.calls.map(([repo]) => repo)).toEqual([
       '/main',
@@ -56,12 +54,11 @@ describe('perfBuild', () => {
       WORKING_TREE.repo,
     ]);
     expect(report).toContain('main (2a49) to the working tree');
-    expect(readFileSync(out, 'utf8')).toBe(report);
   });
 
-  it('compares with measurements it saved', async () => {
+  it('compares with the measurements it printed', async () => {
     const before = join(dir, 'before.json');
-    await perfBuild(['--runs', '1', '--save', before]);
+    writeFileSync(before, await perfBuild(['--runs', '1', '--json']));
 
     const report = await perfBuild(['--runs', '1', '--against', before]);
 
