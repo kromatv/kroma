@@ -6,8 +6,6 @@
 
 use crate::Credential;
 
-const BYTES_PER_URI: usize = 32;
-
 /// The same playlist with `credential` appended to every URI a player will
 /// fetch. A caller whose credential is empty gets its playlist back untouched.
 pub fn with_credential(playlist: &str, credential: &Credential) -> String {
@@ -15,8 +13,7 @@ pub fn with_credential(playlist: &str, credential: &Credential) -> String {
     if credential.is_empty() {
         return playlist.to_string();
     }
-    let mut out =
-        String::with_capacity(playlist.len() + playlist.len() / BYTES_PER_URI * credential.len());
+    let mut out = String::with_capacity(playlist.len());
     for line in playlist.lines() {
         if line.starts_with('#') {
             push_attribute(&mut out, line, credential);
