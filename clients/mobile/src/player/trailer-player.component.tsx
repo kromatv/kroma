@@ -9,7 +9,7 @@ import { ClipChrome } from '#mobile/player/clip/clip-chrome.component';
 import { ClipDetails } from '#mobile/player/clip/clip-details.component';
 import { useClipEngine } from '#mobile/player/clip/use-clip-engine.hook';
 import { PlayerLayout } from '#mobile/player/player-layout.component';
-import { PlayerStatusScreen } from '#mobile/player/player-status-screen.component';
+import { PlayerTrouble } from '#mobile/player/player-trouble.component';
 import { PortraitHeader } from '#mobile/player/portrait-header.component';
 import { PortraitPlaybackStrip } from '#mobile/player/portrait-playback-strip.component';
 import { usePlayerPresentation } from '#mobile/player/use-player-presentation.hook';
@@ -55,9 +55,10 @@ export function TrailerPlayer({
 
   if (state === 'failed' || clip.failed) {
     return (
-      <PlayerStatusScreen
+      <PlayerTrouble
+        icon="movie-off"
         title={t('trailer.failed')}
-        message={t('trailer.failedHint')}
+        hint={t('trailer.failedHint')}
         action={{
           icon: 'brand-youtube',
           label: t('trailer.openOnYoutube'),

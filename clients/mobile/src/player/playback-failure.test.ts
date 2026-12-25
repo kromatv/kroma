@@ -4,8 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   diagnosePlaybackFailure,
   nativePlaybackFailure,
-  playbackFailureCopy,
+  playbackTrouble,
 } from './playback-failure';
+
+const translate = ((key: string) => key) as Translate;
 
 describe('explaining playback failures', () => {
   it.each([
@@ -111,13 +113,25 @@ describe('explaining playback failures', () => {
   });
 
   it.each(['missing', 'denied', 'network', 'unsupported', 'server', 'unknown'] as const)(
-    'gives %s a translated explanation',
+    'gives %s a translated explanation, with the raw cause beside it',
     (kind) => {
-      const translate = ((key: string) => key) as Translate;
-      const copy = playbackFailureCopy({ kind }, translate);
-      expect(copy.title).toMatch(/^player\./);
-      expect(copy.message).toMatch(/^player\./);
-      expect(copy.title).not.toBe('error.serverTitle');
+      const trouble = playbackTrouble({ kind, detail: 'HTTP 500' }, translate);
+
+      expect(trouble.title).toMatch(/^player\./);
+      expect(trouble.hint).toMatch(/^player\./);
+      expect(trouble.detail).toBe('HTTP 500');
     },
   );
+
+  it('gives each cause an icon of its own', () => {
+    const kinds = ['missing', 'denied', 'network', 'unsupported', 'server', 'unknown'] as const;
+
+    const icons = kinds.map((kind) => playbackTrouble({ kind }, translate).icon);
+
+    expect(new Set(icons).size).toBe(kinds.length);
+  });
+
+  it('explains a player that gave no reason', () => {
+    expect(playbackTrouble(null, translate).title).toBe('player.cantPlay');
+  });
 });

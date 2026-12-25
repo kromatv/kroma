@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
@@ -26,6 +26,12 @@ interface MediaProps {
   /** Sugar for the common case: a glyph, drawn at the size the Root declared.
    *  Media the kit cannot size for you goes through `children` instead. */
   name?: IconName;
+  children?: ReactNode;
+}
+
+interface DetailProps {
+  /** Lets the reader select the cause, to copy it. */
+  selectable?: boolean;
   children?: ReactNode;
 }
 
@@ -59,7 +65,7 @@ function Root({ size = 'md', layout = 'inline', icon, children }: Readonly<RootP
 
 function Fill({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <Box flex py={64} px={24}>
+    <Box flex p={24}>
       <Box flex={2} />
       {children}
       <Box flex={3} />
@@ -105,21 +111,28 @@ function Hint({ children }: Readonly<{ children: ReactNode }>) {
 
 /** The raw cause, when there is one worth showing: an error message, a path.
  *  Set apart in a chip under the hint, the way the error pages do. */
-function Detail({ children }: Readonly<{ children: ReactNode }>) {
+function Detail({ selectable, children }: Readonly<DetailProps>) {
   useShape('Detail');
   return (
     <Box bg="surface1" border="border" radius="xl" px={14} py={10} maxW={420}>
-      <Text variant="meta" color="textDim" style={s.centred}>
+      <Text variant="meta" color="textDim" selectable={selectable} style={s.centred}>
         {children}
       </Text>
     </Box>
   );
 }
 
-/** The one thing to do about it, held off the text above it. */
+/** What to do about it, held off the text above it: one button, or two of one
+ *  size, the one to press first in front. Two stand one over the other at one
+ *  width on a phone, and share a line from 600 px up. */
 function Actions({ children }: Readonly<{ children: ReactNode }>) {
   const shape = useShape('Actions');
-  return <Box mt={shape.actionMt}>{children}</Box>;
+  const several = Children.toArray(children).length > 1;
+  return (
+    <Box mt={shape.actionMt} style={several ? s.several : null}>
+      {children}
+    </Box>
+  );
 }
 
 function centred(children: ReactNode): ReactNode {
@@ -132,6 +145,7 @@ const s = styles({
   titleMd: { mt: 6, fontSize: typeSpec.title.size },
   hint: { fontSize: textSizes.compactLabelRaised, lineHeight: 22, maxW: 420 },
   hintTv: { maxW: 720 },
+  several: { gap: 12, '@md': { row: true } },
 });
 
 const SHAPE = {
@@ -154,7 +168,7 @@ const SHAPE = {
     titleStyle: 'titleMd' as const,
     hintVariant: 'body' as const,
     hintStyle: 'hint' as const,
-    actionMt: 6,
+    actionMt: 12,
     inlinePad: 64,
   },
   tv: {
