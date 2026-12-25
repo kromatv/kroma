@@ -61,7 +61,11 @@ async fn transcodes(
     super::require_any_admin(&user)?;
     let live = state.hls.live().await;
     let ids: HashSet<String> = live.iter().map(|t| t.item_id.clone()).collect();
-    let items = query(&state.db, move |pool| Ok(items_of(&pool, ids))).await?;
+    let me = state.clone();
+    let (items, cache_bytes) = query(&state.db, move |pool| {
+        Ok((items_of(&pool, ids), me.hls.cache_bytes()))
+    })
+    .await?;
     Ok(Json(Transcodes {
         hardware: hardware(),
         encoding: live.iter().filter(|t| t.transcodes_video).count(),
@@ -72,7 +76,7 @@ async fn transcodes(
                 ..LiveTranscode::of(items.get(&session.item_id), session)
             })
             .collect(),
-        cache_bytes: state.hls.cache_bytes(),
+        cache_bytes,
     })
     .into_response())
 }

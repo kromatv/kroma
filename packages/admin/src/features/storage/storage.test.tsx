@@ -127,6 +127,17 @@ describe('the storage page', () => {
     expect(await screen.findByText('No volume detected.')).toBeTruthy();
   });
 
+  it('says the images are being measured rather than count none', async () => {
+    const cache = { ...STORAGE.cache, imagesCount: 0, imagesBytes: 0, imagesMeasured: false };
+    storage({ ...STORAGE, cache });
+
+    expect(await screen.findByText('Media')).toBeTruthy();
+    measureEveryBox(document);
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    expect(screen.queryByText('0')).toBeNull();
+    expect(screen.getByText('Frees … of transcodes and downloaded images')).toBeTruthy();
+  });
+
   it('empties the cache, then reads the page again', async () => {
     const heard = storage();
     await screen.findByText('Media');

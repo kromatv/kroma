@@ -35,6 +35,8 @@ async fn cache_clear_wipes_the_transcode_and_image_dirs() {
     assert!(!hls.join("seg.ts").exists());
     assert!(!hls.join("sub").exists());
     assert!(!images.join("a.webp").exists());
+    let held = t.state.image_cache.usage().unwrap();
+    assert_eq!((held.files, held.bytes), (0, 0));
 }
 
 #[tokio::test]

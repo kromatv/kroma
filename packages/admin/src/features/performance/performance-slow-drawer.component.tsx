@@ -6,7 +6,7 @@ import { Box, Drawer, Focusable, Row, Text } from '@kromatv/ui/kit';
 import {
   PerfDrawerHead,
   PerfSection,
-  PerfSegmentLine,
+  PerfSegments,
   type PerfStat,
   PerfStats,
 } from '#admin/features/performance/performance-drawer-parts.component';
@@ -88,11 +88,10 @@ function SlowBody({ request }: Readonly<{ request: PerfSlowRequest }>) {
   return (
     <>
       <PerfStats stats={figures(request, t)} />
-      <PerfSection titleKey="perf.colRepeat">
-        {request.repeats.map((repeat) => (
-          <PerfSegmentLine key={repeat.key} segment={repeat} figure={`${repeat.count}×`} />
-        ))}
-      </PerfSection>
+      <PerfSegments
+        titleKey="perf.colRepeat"
+        lines={request.repeats.map((repeat) => ({ segment: repeat, figure: `${repeat.count}×` }))}
+      />
       <Waterfall request={request} />
     </>
   );

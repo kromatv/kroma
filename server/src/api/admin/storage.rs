@@ -8,11 +8,13 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::json;
 
+use crate::api::dto::{CacheInfo, StorageInfo};
 use crate::api::extract::AuthUser;
 use crate::api::util::{blocking, query};
-use crate::db;
+use crate::db::{self, Pool};
+use crate::infra::folder_usage::FolderUsage;
 use crate::model::Permission;
-use crate::state::SharedState;
+use crate::state::{AppState, SharedState};
 use axum::routing::{get, post};
 use axum::Router;
 
@@ -30,47 +32,43 @@ pub async fn storage(
     AuthUser(user): AuthUser,
 ) -> Result<Response, Response> {
     super::require_any_admin(&user)?;
-    let data_dir = state.config.data_dir.clone();
-    let (volumes, media_bytes, transcode, images, counts) = query(&state.db, move |pool| {
-        let volumes = crate::infra::metrics::read_disks();
-        let media = db::total_media_bytes(&pool).unwrap_or(0).max(0) as u64;
-        let transcode = dir_stats(&data_dir.join("hls"));
-        let images = dir_stats(&data_dir.join("images"));
-        let counts = db::metadata_counts(&pool).unwrap_or((0, 0, 0));
-        Ok((volumes, media, transcode, images, counts))
-    })
-    .await?;
+    let me = state.clone();
+    let info = query(&state.db, move |pool| Ok(storage_info(&me, &pool))).await?;
+    Ok(Json(info).into_response())
+}
 
-    let total: u64 = volumes.iter().map(|v| v.total_bytes).sum();
-    let used: u64 = volumes.iter().map(|v| v.used_bytes).sum();
-    let (transcode_bytes, _) = transcode;
-    let (images_bytes, images_count) = images;
-    let (enriched_items, enriched_shows, embeddings) = counts;
-    Ok(Json(crate::api::dto::StorageInfo {
+fn storage_info(state: &AppState, pool: &Pool) -> StorageInfo {
+    let volumes = crate::infra::metrics::read_disks();
+    let total_bytes: u64 = volumes.iter().map(|v| v.total_bytes).sum();
+    let used_bytes: u64 = volumes.iter().map(|v| v.used_bytes).sum();
+    StorageInfo {
         volumes,
-        total_bytes: total,
-        used_bytes: used,
-        available_bytes: total.saturating_sub(used),
-        media_bytes,
-        cache: crate::api::dto::CacheInfo {
-            dir: state
-                .config
-                .data_dir
-                .join("hls")
-                .to_string_lossy()
-                .into_owned(),
-            bytes: transcode_bytes + images_bytes,
-            limit: state.settings.get_str("cacheLimit", "80 Go"),
-            transcode_limit: state.settings.get_str("transcodeCacheLimit", "20 Go"),
-            transcode_bytes,
-            images_bytes,
-            images_count,
-            enriched_items: enriched_items.max(0) as u64,
-            enriched_shows: enriched_shows.max(0) as u64,
-            embeddings: embeddings.max(0) as u64,
-        },
-    })
-    .into_response())
+        total_bytes,
+        used_bytes,
+        available_bytes: total_bytes.saturating_sub(used_bytes),
+        media_bytes: db::total_media_bytes(pool).unwrap_or(0).max(0) as u64,
+        cache: cache_info(state, pool),
+    }
+}
+
+fn cache_info(state: &AppState, pool: &Pool) -> CacheInfo {
+    let measured = state.image_cache.usage();
+    let images = measured.unwrap_or_default();
+    let transcode_bytes = state.hls.cache_bytes();
+    let (items, shows, embeddings) = db::metadata_counts(pool).unwrap_or((0, 0, 0));
+    CacheInfo {
+        dir: state.config.data_dir.join("hls").to_string_lossy().into_owned(),
+        bytes: transcode_bytes + images.bytes,
+        limit: state.settings.get_str("cacheLimit", "80 Go"),
+        transcode_limit: state.settings.get_str("transcodeCacheLimit", "20 Go"),
+        transcode_bytes,
+        images_bytes: images.bytes,
+        images_count: images.files,
+        images_measured: measured.is_some(),
+        enriched_items: items.max(0) as u64,
+        enriched_shows: shows.max(0) as u64,
+        embeddings: embeddings.max(0) as u64,
+    }
 }
 
 /// `POST /api/admin/cache/clear` → wipe transcode + image caches.
@@ -79,18 +77,21 @@ pub async fn clear_cache(
     AuthUser(user): AuthUser,
 ) -> Result<Response, Response> {
     super::require(&user, Permission::SettingsManage)?;
-    let data_dir = state.config.data_dir.clone();
-    let freed = blocking(move || {
-        let transcode = data_dir.join("hls");
-        let images = data_dir.join("images");
-        let storyboards = data_dir.join("storyboards");
-        let freed = dir_stats(&transcode).0 + dir_stats(&images).0 + dir_stats(&storyboards).0;
-        clear_dir(&transcode);
-        clear_dir(&images);
-        clear_dir(&storyboards);
-        Ok(freed)
-    })
-    .await?;
+    let me = state.clone();
+    let freed = blocking(move || Ok(wipe_caches(&me))).await?;
+    remake_outputs(&state).await;
+    Ok(Json(json!({ "freedBytes": freed })).into_response())
+}
+
+fn wipe_caches(state: &AppState) -> u64 {
+    let caches = ["hls", "images", "storyboards"].map(|name| state.config.data_dir.join(name));
+    let freed = caches.iter().map(|cache| FolderUsage::of(cache).bytes).sum();
+    caches.iter().for_each(|cache| clear_dir(cache));
+    state.image_cache.measure();
+    freed
+}
+
+async fn remake_outputs(state: &SharedState) {
     // The pipeline skips on input signatures, not output presence, so without a
     // re-queue the ledger stays `done` and the deleted outputs never come back.
     // Metadata is re-queued rather than forced so a disk-clear never stampedes TMDB.
@@ -106,7 +107,6 @@ pub async fn clear_cache(
         crate::services::jobs::JobKey("pipeline.storyboard"),
         "clear-cache",
     );
-    Ok(Json(json!({ "freedBytes": freed })).into_response())
 }
 
 /// `POST /api/admin/cache/reset-metadata` → drop every resolved TMDB metadata
@@ -135,18 +135,6 @@ pub async fn reset_metadata(
         "reset-metadata",
     );
     Ok(Json(json!({ "items": items, "shows": shows })).into_response())
-}
-
-#[tracing::instrument(level = "trace", skip_all)]
-fn dir_stats(path: &Path) -> (u64, u64) {
-    walkdir::WalkDir::new(path)
-        .into_iter()
-        .filter_map(Result::ok)
-        .filter(|e| e.file_type().is_file())
-        .filter_map(|e| e.metadata().ok())
-        .fold((0u64, 0u64), |(bytes, count), m| {
-            (bytes + m.len(), count + 1)
-        })
 }
 
 fn clear_dir(path: &Path) {

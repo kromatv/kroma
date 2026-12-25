@@ -67,6 +67,7 @@ pub struct CacheInfo {
     pub transcode_limit: String,
     pub images_bytes: u64,
     pub images_count: u64,
+    pub images_measured: bool,
     pub enriched_items: u64,
     pub enriched_shows: u64,
     pub embeddings: u64,
