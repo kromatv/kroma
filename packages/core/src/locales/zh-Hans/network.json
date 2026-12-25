@@ -128,7 +128,6 @@
   "network.tabMiddleware": "连接过滤",
   "network.tabRules": "规则",
   "network.tabSettings": "设置",
-  "network.unsaved": "有未保存的更改",
   "network.verdictAll": "全部",
   "network.verdictAllowed": "已允许",
   "network.verdictBlocked": "已阻止",

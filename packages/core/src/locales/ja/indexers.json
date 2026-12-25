@@ -1,5 +1,4 @@
 {
-  "indexers.addTitle": "追加",
   "indexers.allKinds": "すべての種類",
   "indexers.allLanguages": "すべての言語",
   "indexers.alreadyAdded": "追加済み",
@@ -40,7 +39,6 @@
   "indexers.searchDefs": "トラッカーを検索…",
   "indexers.semiPrivate": "セミプライベート",
   "indexers.test": "テスト",
-  "indexers.testFailed": "テスト失敗",
   "indexers.testOk": "{server}（{ms} ms）",
   "indexers.testing": "テスト中…",
   "indexers.tmdbOk": "TMDB IDに対応",

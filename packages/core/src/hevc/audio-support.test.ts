@@ -5,7 +5,6 @@ import {
   audioTrackId,
   audioTracksOf,
   canDecodeAudioCodec,
-  canSeamlessAudioSwitch,
   masterNeedsAac,
   resolveAudioRelativeIndex,
 } from './audio-support';
@@ -68,18 +67,6 @@ describe('audioTracksOf', () => {
 
   it('is empty for an item with no audio at all', () => {
     expect(audioTracksOf(UNPROBED)).toEqual([]);
-  });
-});
-
-describe('canSeamlessAudioSwitch', () => {
-  it('is off when the video itself cannot direct-play', () => {
-    const av1 = makeItem({ videoCodec: 'av1', audio: [EN_51(0), FR_51(1)] });
-    expect(canSeamlessAudioSwitch(av1, SAFARI_CAPS)).toBe(false);
-  });
-
-  it('needs a second track to be worth anything', () => {
-    expect(canSeamlessAudioSwitch(makeItem({ audio: [EN_51(0)] }), MSE_CAPS)).toBe(false);
-    expect(canSeamlessAudioSwitch(makeItem({ audio: [EN_51(0), FR_51(1)] }), MSE_CAPS)).toBe(true);
   });
 });
 

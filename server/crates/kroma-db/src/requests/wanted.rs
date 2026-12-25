@@ -312,7 +312,7 @@ pub fn delete_wanted(pool: &Pool, ids: &[String]) -> Result<usize> {
 mod tests {
     use super::*;
     use crate::requests::tests::*;
-    use crate::requests::{insert_request, replace_show_gaps};
+    use crate::requests::{ShowGaps, insert_request, replace_show_gaps};
     use kroma_domain::RequestKind;
 
     #[test]
@@ -459,16 +459,14 @@ mod tests {
         let rows = vec![wanted_row("w-1", "r-1", Some("2030-01-01"), "wanted")];
         assert!(insert_wanted(&pool, &rows, 1_000).is_err());
         assert!(claim_wanted(&pool, "r-1", &rows, 1_000).is_err());
-        assert!(replace_show_gaps(
-            &pool,
-            "s1",
-            1396,
-            "Breaking Bad",
-            None,
-            &[(1, 1, Some("2030-01-01".into()))],
-            1_000
-        )
-        .is_err());
+        let gaps = ShowGaps {
+            show_id: "s1",
+            tmdb_id: 1396,
+            title: "Breaking Bad",
+            poster_url: None,
+            episodes: &[(1, 1, Some("2030-01-01".into()))],
+        };
+        assert!(replace_show_gaps(&pool, &gaps, 1_000).is_err());
     }
 
     fn owner(p: &Pool, id: &str) -> Option<String> {

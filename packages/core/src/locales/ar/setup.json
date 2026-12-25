@@ -97,7 +97,6 @@
   "setup.languageTitle": "مرحبًا",
   "setup.mediaAddMore": "إضافة مجلد آخر",
   "setup.mediaFailed": "تعذّرت إضافة هذا المجلد. تحقّق من أن الخادم يستطيع قراءته، ثم أعد المحاولة.",
-  "setup.mediaFolders": "الملفات: {count}",
   "setup.mediaHint": "يصبح كل مجلد مكتبة، ويتعرّف KROMA على ما إذا كان يحتوي على أفلام أو مسلسلات.",
   "setup.mediaLiveSub": "يجري الفحص في الخلفية. يمكنك المتابعة، فلن يتوقف.",
   "setup.mediaLiveTitle": "مكتبتك تتشكّل",

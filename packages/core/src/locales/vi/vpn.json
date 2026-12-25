@@ -62,6 +62,5 @@
   "vpn.savedSwitch": "Máy chủ đang dùng",
   "vpn.sealed": "Đường hầm kín · IP đầu ra {ip}",
   "vpn.test": "Kiểm tra",
-  "vpn.testFailed": "Kiểm tra không thành công",
   "vpn.title": "VPN (WireGuard)"
 }

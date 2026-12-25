@@ -1,5 +1,4 @@
 {
-  "indexers.addTitle": "추가",
   "indexers.allKinds": "모든 유형",
   "indexers.allLanguages": "모든 언어",
   "indexers.alreadyAdded": "추가됨",
@@ -40,7 +39,6 @@
   "indexers.searchDefs": "트래커 검색…",
   "indexers.semiPrivate": "준비공개",
   "indexers.test": "테스트",
-  "indexers.testFailed": "테스트 실패",
   "indexers.testOk": "{server} · {ms}ms",
   "indexers.testing": "테스트 중…",
   "indexers.tmdbOk": "TMDB ID 지원",

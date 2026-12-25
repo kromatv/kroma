@@ -1,5 +1,4 @@
 {
-  "indexers.addTitle": "添加",
   "indexers.allKinds": "所有类型",
   "indexers.allLanguages": "所有语言",
   "indexers.alreadyAdded": "已添加",
@@ -40,7 +39,6 @@
   "indexers.searchDefs": "搜索站点…",
   "indexers.semiPrivate": "半私有",
   "indexers.test": "测试",
-  "indexers.testFailed": "测试失败",
   "indexers.testOk": "{server}（{ms} 毫秒）",
   "indexers.testing": "正在测试…",
   "indexers.tmdbOk": "支持 TMDB ID",

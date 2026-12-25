@@ -12,6 +12,10 @@ const SAMPLES = 4;
  *  screen, and a screen has more than fur needs. */
 const DRAWN = Math.min(1, SHARPEST / PixelRatio.get());
 
+/** Milliseconds until OpenGL begins. It holds the app when it does, so what stands in for the scene
+ *  is on the screen by then. */
+const SOON = 50;
+
 interface GlPictureProps {
   frameloop: Frameloop;
   /** Whether the scene is there, and can be drawn. */
@@ -59,11 +63,33 @@ function useLife({ frameloop, set, onOpen }: GlPictureProps, onFail: Fail) {
   return { root, isOpen, tell };
 }
 
+/** Begins a scene in the view that the phone made, and again in each one that it makes later. */
+function useView(tell: (news: Life) => void, onFail: Fail) {
+  const [gl, setGl] = useState<ExpoWebGLRenderingContext | null>(null);
+  useEffect(() => {
+    if (!gl) {
+      return undefined;
+    }
+    tell({ root: null, stage: 'set' });
+    const begin = () => {
+      try {
+        tell({ root: openRoot(gl), stage: 'set' });
+      } catch (cause) {
+        onFail(new Error('the scene cannot start', { cause }));
+      }
+    };
+    const soon = setTimeout(begin, SOON);
+    return () => clearTimeout(soon);
+  }, [gl, tell, onFail]);
+  return setGl;
+}
+
 /** The canvas of a stage in an app: a view that OpenGL draws in. */
 export function GlPicture(props: Readonly<GlPictureProps>) {
   const { frameloop, children } = props;
   const [failure, setFailure] = useState<Error | null>(null);
   const { root, isOpen, tell } = useLife(props, setFailure);
+  const begin = useView(tell, setFailure);
 
   useEffect(() => {
     root?.set(
@@ -73,20 +99,13 @@ export function GlPicture(props: Readonly<GlPictureProps>) {
       isOpen && frameloop === 'demand' ? 'demand' : 'never',
     );
   }, [root, isOpen, frameloop, children]);
-  const create = (gl: ExpoWebGLRenderingContext) => {
-    try {
-      tell({ root: openRoot(gl), stage: 'set' });
-    } catch (cause) {
-      setFailure(new Error('the scene cannot start', { cause }));
-    }
-  };
 
   if (failure) {
     throw failure;
   }
   return (
     <View style={s.drawn}>
-      <GLView style={StyleSheet.absoluteFill} msaaSamples={SAMPLES} onContextCreate={create} />
+      <GLView style={StyleSheet.absoluteFill} msaaSamples={SAMPLES} onContextCreate={begin} />
     </View>
   );
 }

@@ -94,7 +94,6 @@
   "setup.languageTitle": "Hello.",
   "setup.mediaAddMore": "Add another folder",
   "setup.mediaFailed": "This folder could not be added. Check that the server can read it, then try again.",
-  "setup.mediaFolders": "{count} files",
   "setup.mediaHint": "Each folder becomes a library. KROMA works out whether it holds films or shows.",
   "setup.mediaLiveSub": "The scan runs in the background. You can go on, it does not stop.",
   "setup.mediaLiveTitle": "Your library is arriving",

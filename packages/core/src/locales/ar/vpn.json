@@ -67,6 +67,5 @@
   "vpn.savedSwitch": "الخادم المستخدم",
   "vpn.sealed": "النفق محكم · عنوان IP للخروج {ip}",
   "vpn.test": "اختبار",
-  "vpn.testFailed": "لم ينجح الاختبار",
   "vpn.title": "شبكة VPN (WireGuard)"
 }
