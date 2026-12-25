@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useReducer, useRef, useState } from 'react';
 import {
   Animated,
   type GestureResponderEvent,
@@ -52,6 +52,14 @@ function useFinger(box: LayoutRectangle | null) {
   };
 }
 
+function InAnApp({ at, children }: Readonly<{ at: RefObject<Point>; children: ReactNode }>) {
+  return (
+    <LookContext value={ON_A_PHONE}>
+      <PointerContext value={at}>{children}</PointerContext>
+    </LookContext>
+  );
+}
+
 interface FadingProps {
   opacity: Animated.Value | Animated.AnimatedInterpolation<number>;
   children: ReactNode;
@@ -65,30 +73,40 @@ function Fading({ opacity, children }: Readonly<FadingProps>) {
   );
 }
 
+function named(label: string | undefined) {
+  return {
+    accessible: Boolean(label),
+    role: label ? ('img' as const) : undefined,
+    'aria-label': label,
+    'aria-hidden': !label,
+  };
+}
+
 /** The view a stage is in, with the picture that waits for it. */
 export function Theatre({ label, fallback, paused, shown, children }: Readonly<TheatreProps>) {
   const [box, setBox] = useState<LayoutRectangle | null>(null);
   const frameloop = useAppFrameloop({ paused });
-  const there = useFade(shown);
+  const [open, onOpen] = useReducer(() => 1, 0);
+  const there = useFade(open);
   const { at, touches } = useFinger(box);
 
   return (
     <View
       {...touches}
+      {...named(label)}
       style={s.box}
       onLayout={({ nativeEvent }) => setBox(nativeEvent.layout)}
-      accessible={Boolean(label)}
-      role={label ? 'img' : undefined}
-      aria-label={label}
-      aria-hidden={!label}
     >
       <Fading opacity={there.interpolate(GONE)}>{fallback}</Fading>
       <Fading opacity={there}>
         {box ? (
-          <GlPicture key={`${box.width}x${box.height}`} frameloop={frameloop}>
-            <LookContext value={ON_A_PHONE}>
-              <PointerContext value={at}>{children}</PointerContext>
-            </LookContext>
+          <GlPicture
+            key={`${box.width}x${box.height}`}
+            frameloop={frameloop}
+            set={shown === 1}
+            onOpen={onOpen}
+          >
+            <InAnApp at={at}>{children}</InAnApp>
           </GlPicture>
         ) : null}
       </Fading>

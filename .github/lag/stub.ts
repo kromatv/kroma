@@ -42,7 +42,7 @@ function picture(url: URL): Response {
 async function lab(url: URL, request: Request): Promise<Response> {
   const [, , verb, name] = url.pathname.split('/');
   if (verb === 'plan') {
-    return json(JSON.stringify({ movies: movies.map((m) => m.id), shows: shows.map((s) => s.id), profile: PROFILE }));
+    return json(JSON.stringify({ movies: movies.map((m) => m.id), shows: shows.map((s) => s.id), profile: PROFILE, patient: process.env.LAG_PATIENT === '1' }));
   }
   if (verb === 'sample') {
     const pid = Bun.spawnSync(['pgrep', '-nx', 'KROMA']).stdout.toString().trim().split('\n')[0];

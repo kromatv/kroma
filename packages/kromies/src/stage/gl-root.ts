@@ -1,5 +1,6 @@
 import { createRoot, extend } from '@react-three/fiber';
-import type { ExpoWebGLRenderingContext } from 'expo-gl';
+import { File } from 'expo-file-system';
+import { type ExpoWebGLRenderingContext, GLView } from 'expo-gl';
 import type { ReactNode } from 'react';
 import {
   DirectionalLight,
@@ -13,7 +14,8 @@ import {
   WebGLRenderer,
   type WebGLRendererParameters,
 } from 'three';
-import { CANVAS, type Frameloop } from './canvas';
+import { CANVAS } from './canvas';
+import { play } from './pace';
 
 extend({
   DirectionalLight,
@@ -28,9 +30,17 @@ extend({
 
 const NOTHING = () => undefined;
 
+/** A corner of the picture, no smaller than what iOS can make an image of. */
+const CORNER = { x: 0, y: 0, width: 16, height: 16 };
+
 /** A scene that draws into the view of an app. */
 export interface GlRoot {
-  draw: (frameloop: Frameloop, scene: ReactNode) => void;
+  /** Puts the scene there. With `demand` it draws again when something changes. */
+  set: (scene: ReactNode, frameloop: 'demand' | 'never') => void;
+  /** Draws the first frame, and resolves when it is there. The app goes on meanwhile. */
+  open: () => Promise<void>;
+  /** Draws every frame from then on, until it is told to stop. A phone too slow for it gives up. */
+  play: (giveUp: (why: Error) => void) => () => void;
   close: () => void;
 }
 
@@ -74,23 +84,57 @@ function rendererOn(
   return renderer;
 }
 
+/** Resolves once OpenGL has done all it was asked. Any answer of its own would hold the app until
+ *  then, and as long as the app is in the background: only a snapshot does not. */
+async function drawn(gl: ExpoWebGLRenderingContext): Promise<void> {
+  const lab: any = globalThis;
+  const from = performance.now();
+  const { localUri } = await GLView.takeSnapshotAsync(gl, { rect: CORNER });
+  lab.__lab?.('drawn', { after: Math.round(performance.now() - from) });
+  new File(localUri).delete();
+}
+
+function settingsOf(gl: ExpoWebGLRenderingContext) {
+  return {
+    ...CANVAS,
+    dpr: 1,
+    size: { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight, top: 0, left: 0 },
+    gl: (defaults: WebGLRendererParameters) => rendererOn(gl, defaults),
+  };
+}
+
 /** Opens a scene on the pixels of a view. */
 export function openRoot(gl: ExpoWebGLRenderingContext): GlRoot {
   const lab: any = globalThis;
   lab.__lab?.('context', { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight, version: gl.getParameter(gl.VERSION), renderer: gl.getParameter(gl.RENDERER) });
   const root = createRoot(canvasOf(gl));
-  const size = { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight, top: 0, left: 0 };
-  const settings = {
-    ...CANVAS,
-    dpr: 1,
-    size,
-    gl: (defaults: WebGLRendererParameters) => rendererOn(gl, defaults),
+  const settings = settingsOf(gl);
+  void root.configure({ ...settings, frameloop: 'never' });
+  const store = root.render(null);
+  const draw = (seconds: number) => {
+    const { advance, clock } = store.getState();
+    advance(clock.elapsedTime + seconds);
   };
   return {
-    draw: (frameloop, scene) => {
+    set: (scene, frameloop) => {
       void root.configure({ ...settings, frameloop });
       root.render(scene);
     },
+    open: async () => {
+      const { gl: renderer, scene, camera } = store.getState();
+      const lab: any = globalThis;
+      const from = performance.now();
+      renderer.compile(scene, camera);
+      lab.__lab?.('compile asked', { ms: Math.round(performance.now() - from) });
+      gl.endFrameEXP();
+      await drawn(gl);
+      const first = performance.now();
+      draw(0);
+      lab.__lab?.('first frame asked', { ms: Math.round(performance.now() - first) });
+      await drawn(gl);
+      lab.__lab?.('open', {});
+    },
+    play: (giveUp) => play({ draw, drawn: () => drawn(gl), giveUp }),
     close: () => root.unmount(),
   };
 }

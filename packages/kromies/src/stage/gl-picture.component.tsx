@@ -1,5 +1,5 @@
 import { type ExpoWebGLRenderingContext, GLView } from 'expo-gl';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { PixelRatio, StyleSheet, View } from 'react-native';
 import { Boundary } from './boundary';
 import { type Frameloop, SHARPEST } from './canvas';
@@ -13,31 +13,67 @@ const DRAWN = Math.min(1, SHARPEST / PixelRatio.get());
 
 interface GlPictureProps {
   frameloop: Frameloop;
+  /** Whether the scene is there, and can be drawn. */
+  set: boolean;
+  /** Told when the first frame is on the screen. */
+  onOpen: () => void;
   children: ReactNode;
 }
 
-/** The canvas of a stage in an app: a view that OpenGL draws in. */
-export function GlPicture({ frameloop, children }: Readonly<GlPictureProps>) {
+type Fail = (why: Error) => void;
+
+function useRoot(onFail: Fail) {
   const [root, setRoot] = useState<GlRoot | null>(null);
+  const create = (gl: ExpoWebGLRenderingContext) => {
+    try {
+      setRoot(openRoot(gl));
+    } catch (cause) {
+      onFail(new Error('the scene cannot start', { cause }));
+    }
+  };
+  useEffect(() => root?.close, [root]);
+  return { root, create };
+}
+
+function useOpened(root: GlRoot | null, onOpen: () => void, onFail: Fail) {
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    if (opened) {
+      return;
+    }
+    root?.open().then(() => {
+      setOpened(true);
+      onOpen();
+    }, onFail);
+  }, [root, opened, onOpen, onFail]);
+  return opened;
+}
+
+/** The canvas of a stage in an app: a view that OpenGL draws in. */
+export function GlPicture({ frameloop, set, onOpen, children }: Readonly<GlPictureProps>) {
   const [failure, setFailure] = useState<Error | null>(null);
-  const open = useCallback((gl: ExpoWebGLRenderingContext) => setRoot(openRoot(gl)), []);
+  const { root, create } = useRoot(setFailure);
+  const opened = useOpened(set && frameloop !== 'never' ? root : null, onOpen, setFailure);
 
   useEffect(() => {
-    root?.draw(
-      frameloop,
+    root?.set(
       <Boundary fallback={null} onError={setFailure}>
         {children}
       </Boundary>,
+      opened && frameloop === 'demand' ? 'demand' : 'never',
     );
-  }, [root, frameloop, children]);
-  useEffect(() => root?.close, [root]);
+  }, [root, opened, frameloop, children]);
+  useEffect(
+    () => (opened && frameloop === 'always' ? root?.play(setFailure) : undefined),
+    [root, opened, frameloop],
+  );
 
   if (failure) {
     throw failure;
   }
   return (
     <View style={s.drawn}>
-      <GLView style={StyleSheet.absoluteFill} msaaSamples={SAMPLES} onContextCreate={open} />
+      <GLView style={StyleSheet.absoluteFill} msaaSamples={SAMPLES} onContextCreate={create} />
     </View>
   );
 }

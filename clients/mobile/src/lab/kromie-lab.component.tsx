@@ -20,7 +20,9 @@ const frames: { at: number; ms: number; calls: number; triangles: number }[] = [
 const notes: unknown[] = [];
 
 lab.__lab = (name: string, more: object) => {
-  notes.push({ name, at: Math.round(performance.now() - opened), ...more });
+  const note = { name, at: Math.round(performance.now() - opened), ...more };
+  notes.push(note);
+  void post('kromie', note);
 };
 lab.__frame = (ms: number, calls: number, triangles: number) => {
   frames.push({ at: performance.now(), ms, calls, triangles });
@@ -54,6 +56,9 @@ async function measure(scene: string, ms: number) {
 
 async function play() {
   await wait(9000);
+  lab.__patient = await fetch(`${SERVER}/lab/plan`)
+    .then((answer) => answer.json())
+    .then(({ patient }) => patient);
   opened = performance.now();
   go('/mylist');
   await wait(250);
