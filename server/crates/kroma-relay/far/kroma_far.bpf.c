@@ -69,14 +69,27 @@ struct bbr {
 	__u32 rtt_cnt;
 	__u32 next_rtt_delivered;
 	__u64 cycle_mstamp;
-	__u32 mode : 3, prev_ca_state : 3, packet_conservation : 1, round_start : 1, idle_restart : 1,
-		probe_rtt_round_done : 1, unused : 13, lt_is_sampling : 1, lt_rtt_cnt : 7, lt_use_bw : 1;
+	__u32 mode : 3;
+	__u32 prev_ca_state : 3;
+	__u32 packet_conservation : 1;
+	__u32 round_start : 1;
+	__u32 idle_restart : 1;
+	__u32 probe_rtt_round_done : 1;
+	__u32 unused : 13;
+	__u32 lt_is_sampling : 1;
+	__u32 lt_rtt_cnt : 7;
+	__u32 lt_use_bw : 1;
 	__u32 lt_bw;
 	__u32 lt_last_delivered;
 	__u32 lt_last_stamp;
 	__u32 lt_last_lost;
-	__u32 pacing_gain : 10, cwnd_gain : 10, full_bw_reached : 1, full_bw_cnt : 2, cycle_idx : 3,
-		has_seen_rtt : 1, unused_b : 5;
+	__u32 pacing_gain : 10;
+	__u32 cwnd_gain : 10;
+	__u32 full_bw_reached : 1;
+	__u32 full_bw_cnt : 2;
+	__u32 cycle_idx : 3;
+	__u32 has_seen_rtt : 1;
+	__u32 unused_b : 5;
 	__u32 prior_cwnd;
 	__u32 full_bw;
 };
@@ -120,7 +133,7 @@ static __always_inline bool same_bbr(void)
 	       bpf_core_field_offset(struct bbr___kernel, full_bw) == __builtin_offsetof(struct bbr, full_bw);
 }
 
-static __always_inline void kernel_main(__u64 *ctx)
+static __always_inline void kernel_main(const __u64 *ctx)
 {
 	struct sock *sk = (void *)ctx[0];
 
@@ -130,12 +143,12 @@ static __always_inline void kernel_main(__u64 *ctx)
 		bbr_main(sk, ctx[1], ctx[2], (void *)ctx[3]);
 }
 
-static __always_inline bool queue_is_short(struct tcp_sock *tp, struct bbr *bbr)
+static __always_inline bool queue_is_short(const struct tcp_sock *tp, const struct bbr *bbr)
 {
 	return (tp->srtt_us >> 3) < bbr->min_rtt_us + (bbr->min_rtt_us >> 2);
 }
 
-static __always_inline void judge_the_start(struct tcp_sock *tp, struct bbr *bbr)
+static __always_inline void judge_the_start(const struct tcp_sock *tp, struct bbr *bbr)
 {
 	if (bbr->full_bw_reached || !bbr->has_seen_rtt)
 		return;
@@ -145,7 +158,7 @@ static __always_inline void judge_the_start(struct tcp_sock *tp, struct bbr *bbr
 		bbr->full_bw_cnt = 0;
 }
 
-static __always_inline __u32 window_to_keep(struct tcp_sock *tp, struct bbr *bbr, __u8 state)
+static __always_inline __u32 window_to_keep(const struct tcp_sock *tp, struct bbr *bbr, __u8 state)
 {
 	if (state == CA_LOSS)
 		return bbr->prior_cwnd;
@@ -179,7 +192,7 @@ static __always_inline void listen_for_silence(struct absence *absence, __u8 sta
 	close_the_spell(absence, now);
 }
 
-static __always_inline void spread_the_repair(struct sock *sk, struct tcp_sock *tp)
+static __always_inline void spread_the_repair(struct sock *sk, const struct tcp_sock *tp)
 {
 	__u64 repair = (__u64)tp->lost_out * tp->mss_cache * 2 * 1000000 / ((tp->srtt_us >> 3) + 1);
 
@@ -187,13 +200,13 @@ static __always_inline void spread_the_repair(struct sock *sk, struct tcp_sock *
 		sk->sk_pacing_rate = repair > LEAST_REPAIR ? repair : LEAST_REPAIR;
 }
 
-static __always_inline void make_up_for_absence(struct sock *sk, struct absence *absence)
+static __always_inline void make_up_for_absence(struct sock *sk, const struct absence *absence)
 {
 	sk->sk_pacing_rate = (__u64)sk->sk_pacing_rate * PER_MILLE / (PER_MILLE - (absence->away & 511));
 }
 
 SEC("struct_ops")
-int far_main(__u64 *ctx)
+int far_main(const __u64 *ctx)
 {
 	struct tcp_sock *tp = (void *)ctx[0];
 	struct bbr *bbr = (void *)tp->inet_conn.icsk_ca_priv;
@@ -227,7 +240,7 @@ int far_main(__u64 *ctx)
 }
 
 SEC("struct_ops")
-int far_init(__u64 *ctx)
+int far_init(const __u64 *ctx)
 {
 	struct tcp_sock *tp = (void *)ctx[0];
 
@@ -238,38 +251,38 @@ int far_init(__u64 *ctx)
 }
 
 SEC("struct_ops")
-int far_sndbuf_expand(__u64 *ctx)
+int far_sndbuf_expand(const __u64 *ctx)
 {
 	return bbr_sndbuf_expand((void *)ctx[0]);
 }
 
 SEC("struct_ops")
-int far_undo_cwnd(__u64 *ctx)
+int far_undo_cwnd(const __u64 *ctx)
 {
 	return bbr_undo_cwnd((void *)ctx[0]);
 }
 
 SEC("struct_ops")
-int far_cwnd_event(__u64 *ctx)
+int far_cwnd_event(const __u64 *ctx)
 {
 	bbr_cwnd_event((void *)ctx[0], ctx[1]);
 	return 0;
 }
 
 SEC("struct_ops")
-int far_ssthresh(__u64 *ctx)
+int far_ssthresh(const __u64 *ctx)
 {
 	return bbr_ssthresh((void *)ctx[0]);
 }
 
 SEC("struct_ops")
-int far_min_tso_segs(__u64 *ctx)
+int far_min_tso_segs(const __u64 *ctx)
 {
 	return bbr_min_tso_segs((void *)ctx[0]);
 }
 
 SEC("struct_ops")
-int far_set_state(__u64 *ctx)
+int far_set_state(const __u64 *ctx)
 {
 	bbr_set_state((void *)ctx[0], ctx[1]);
 	return 0;
@@ -277,14 +290,14 @@ int far_set_state(__u64 *ctx)
 
 SEC(".struct_ops")
 struct tcp_congestion_ops kroma_far = {
-	.init = (void *)far_init,
-	.cong_control = (void *)far_main,
-	.sndbuf_expand = (void *)far_sndbuf_expand,
-	.undo_cwnd = (void *)far_undo_cwnd,
-	.cwnd_event = (void *)far_cwnd_event,
-	.ssthresh = (void *)far_ssthresh,
-	.min_tso_segs = (void *)far_min_tso_segs,
-	.set_state = (void *)far_set_state,
+	.init = (void *)&far_init,
+	.cong_control = (void *)&far_main,
+	.sndbuf_expand = (void *)&far_sndbuf_expand,
+	.undo_cwnd = (void *)&far_undo_cwnd,
+	.cwnd_event = (void *)&far_cwnd_event,
+	.ssthresh = (void *)&far_ssthresh,
+	.min_tso_segs = (void *)&far_min_tso_segs,
+	.set_state = (void *)&far_set_state,
 	.flags = TCP_CONG_NON_RESTRICTED,
 	.name = "kroma_far",
 };
