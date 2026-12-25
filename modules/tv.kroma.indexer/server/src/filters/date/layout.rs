@@ -1,69 +1,68 @@
-// Longest tokens first so `2006` isn't split.
-const GO_TOKENS: &[(&str, &str)] = &[
-    ("2006", "%Y"),
-    ("January", "%B"),
-    ("Monday", "%A"),
-    ("-07:00", "%:z"),
-    ("-0700", "%z"),
-    ("15", "%H"),
-    ("Jan", "%b"),
-    ("Mon", "%a"),
-    ("MST", "%Z"),
-    (".000", "%.3f"),
-    ("06", "%y"),
-    ("01", "%m"),
-    ("02", "%d"),
-    ("_2", "%e"),
-    ("03", "%I"),
-    ("04", "%M"),
-    ("05", "%S"),
-    ("PM", "%p"),
+use chrono::format::{parse, Parsed, StrftimeItems};
+use chrono::{Datelike, Duration, Months, NaiveDate, NaiveDateTime, NaiveTime};
+
+/// The UTC moment `value` stands for in a .NET layout (`dd.MM.yyyy HH:mm zzz`),
+/// what the layout leaves out being taken from `now`.
+pub(super) fn read_as(value: &str, layout: &str, now: NaiveDateTime) -> Option<NaiveDateTime> {
+    let mut parsed = Parsed::new();
+    parse(&mut parsed, value, StrftimeItems::new(&strftime(layout))).ok()?;
+    let local = date_of(&mut parsed, now)?.and_time(time_of(&mut parsed)?);
+    local.checked_sub_signed(Duration::seconds(
+        parsed.offset().unwrap_or_default().into(),
+    ))
+}
+
+fn date_of(parsed: &mut Parsed, now: NaiveDateTime) -> Option<NaiveDate> {
+    if parsed.month().is_none() && parsed.day().is_none() {
+        return Some(now.date());
+    }
+    if parsed.year().is_some() || parsed.year_mod_100().is_some() {
+        return parsed.to_naive_date().ok();
+    }
+    parsed.set_year(now.year().into()).ok()?;
+    let this_year = parsed.to_naive_date().ok()?;
+    if this_year > now.date() + Duration::days(1) {
+        return this_year.checked_sub_months(Months::new(12));
+    }
+    Some(this_year)
+}
+
+fn time_of(parsed: &mut Parsed) -> Option<NaiveTime> {
+    if parsed.hour_mod_12().is_none() {
+        return Some(NaiveTime::MIN);
+    }
+    if parsed.minute().is_none() {
+        parsed.set_minute(0).ok()?;
+    }
+    parsed.to_naive_time().ok()
+}
+
+// A letter of a .NET layout, what it stands for written once or twice, and
+// written more often.
+const SPECIFIERS: &[(char, &str, &str)] = &[
+    ('y', "%y", "%Y"),
+    ('M', "%m", "%B"),
+    ('d', "%d", "%A"),
+    ('H', "%H", "%H"),
+    ('h', "%I", "%I"),
+    ('m', "%M", "%M"),
+    ('s', "%S", "%S"),
+    ('t', "%p", "%p"),
+    ('z', "%#z", "%#z"),
 ];
 
-// Translates a Go reference-time layout ("2006-01-02 15:04:05") into a chrono
-// `strftime` format.
-pub(super) fn go_layout_to_chrono(layout: &str) -> String {
+fn strftime(layout: &str) -> String {
     let mut out = String::new();
     let mut rest = layout;
-    while let Some(literal) = rest.chars().next() {
-        if let Some((specifier, tail)) = leading_token(rest) {
-            out.push_str(specifier);
-            rest = tail;
-        } else {
-            out.push(literal);
-            rest = &rest[literal.len_utf8()..];
-        }
+    while let Some(letter) = rest.chars().next() {
+        let after = rest.trim_start_matches(letter);
+        let run = &rest[..rest.len() - after.len()];
+        let specifier = SPECIFIERS
+            .iter()
+            .find(|(named, ..)| *named == letter)
+            .map(|(_, short, long)| if run.len() <= 2 { short } else { long });
+        out.push_str(specifier.unwrap_or(&run));
+        rest = after;
     }
     out
-}
-
-fn leading_token(rest: &str) -> Option<(&'static str, &str)> {
-    GO_TOKENS
-        .iter()
-        .find_map(|(token, specifier)| Some((*specifier, rest.strip_prefix(token)?)))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn go_layout_to_chrono_translates_reference_tokens() {
-        assert_eq!(go_layout_to_chrono("2006-01-02"), "%Y-%m-%d");
-        assert_eq!(go_layout_to_chrono("15:04:05"), "%H:%M:%S");
-        assert_eq!(go_layout_to_chrono("02/01/2006"), "%d/%m/%Y");
-        assert_eq!(go_layout_to_chrono("January 2006"), "%B %Y");
-        assert_eq!(go_layout_to_chrono("03:04 PM"), "%I:%M %p");
-        assert_eq!(go_layout_to_chrono("-0700"), "%z");
-        assert_eq!(go_layout_to_chrono("-07:00"), "%:z");
-    }
-
-    #[test]
-    fn go_layout_to_chrono_keeps_non_ascii_literals_intact() {
-        assert_eq!(go_layout_to_chrono("02 января 2006 г."), "%d января %Y г.");
-        assert_eq!(
-            go_layout_to_chrono("02.01.2006 à 15:04"),
-            "%d.%m.%Y à %H:%M"
-        );
-    }
 }
