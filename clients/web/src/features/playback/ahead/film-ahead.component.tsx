@@ -16,7 +16,7 @@ function BeginningAhead({ id }: Readonly<{ id: ItemId }>) {
   const { catalogQueries } = useWebRuntime().queries;
   const { data } = useQuery(catalogQueries.film(id));
   const far = useFarAway();
-  return far && data ? <StreamAhead item={data} /> : null;
+  return far && data ? <StreamAhead key={id} item={data} /> : null;
 }
 
 /** Gets the player of `id` ready while the page that offers it is read, and for
