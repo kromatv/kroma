@@ -3,14 +3,20 @@ import { Callout } from '@kromatv/ui/kit';
 import type { VpnBandwidthView } from './schemas';
 import { bypassedBytes, type SealNote, sealNote } from './seal-note';
 
+const LOOK = {
+  noBridge: { tone: 'accent', icon: 'shield-x' },
+  leaked: { tone: 'danger', icon: 'shield-x' },
+  gap: { tone: 'accent', icon: 'shield-x' },
+  sealed: { tone: 'success', icon: 'shield-check' },
+} as const satisfies Record<SealNote['kind'], object>;
+
 export function SealBanner({ view }: Readonly<{ view: VpnBandwidthView }>) {
   const t = useT();
   const fmt = useFormat();
   const note = sealNote(view);
   const bypassed = bypassedBytes(view);
-  const sealed = note.kind === 'sealed';
   return (
-    <Callout.Root size="sm" tone={toneOf(note)} icon={sealed ? 'shield-check' : 'shield-x'}>
+    <Callout.Root size="sm" {...LOOK[note.kind]}>
       <Callout.Title>{text(t, fmt, note)}</Callout.Title>
       {bypassed > 0 ? (
         <Callout.Detail>
@@ -19,13 +25,6 @@ export function SealBanner({ view }: Readonly<{ view: VpnBandwidthView }>) {
       ) : null}
     </Callout.Root>
   );
-}
-
-function toneOf(note: SealNote) {
-  if (note.kind === 'sealed') {
-    return 'success';
-  }
-  return note.kind === 'leaked' ? 'danger' : 'accent';
 }
 
 function text(

@@ -26,18 +26,13 @@ vi.mock('#mobile/lib/i18n', () => ({
       'player.back': 'Retour',
     })[key] ?? key,
 }));
-vi.mock('#mobile/lib/session', () => ({
-  useClient: () => ({
-    trailers: {
-      prepare: vi.fn(),
-      streamUrl: (kind: string, tmdbId: number, video: string) =>
-        `stream://${kind}/${tmdbId}/${video}`,
-    },
-  }),
-}));
+vi.mock('#mobile/lib/session', () => ({ useClient: () => ({}) }));
 vi.mock('@kromatv/core/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/core/react')>()),
-  useTrailerPreparation: () => state.preparation,
+  useTrailerStream: () => ({
+    state: state.preparation,
+    src: state.preparation === 'ready' ? 'stream://movie/1061474/Ox8ZLF6cGM0' : null,
+  }),
 }));
 vi.mock('#mobile/player/clip/use-clip-engine.hook', () => ({
   useClipEngine: (uri: string | null) => {
@@ -106,7 +101,7 @@ describe('a trailer the server is still fetching', () => {
 });
 
 describe('a trailer the server has ready', () => {
-  it('plays the stream the server prepared', () => {
+  it('plays what the server prepared', () => {
     state.preparation = 'ready';
 
     renderTrailer();

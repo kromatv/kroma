@@ -1,20 +1,16 @@
 import type { DeviceId } from '@kromatv/client';
 import { useCast } from '@kromatv/ui';
-import { Icon, IconButton } from '@kromatv/ui/kit';
+import { Icon } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { useRef } from 'react';
+import { HeaderButton } from '#mobile/components/header-button.component';
 import { CastSheet } from '#mobile/components/cast/cast-sheet.component';
 import { useT } from '#mobile/lib/i18n';
 import type { SheetHandle } from '#mobile/components/ui';
 
-interface CastIconButtonProps {
-  diameter?: number;
-  glyph?: number;
-}
-
 /** The cast control, always there once signed in: with no television up, its
  *  empty picker says so. */
-export function CastIconButton({ diameter = 40, glyph = 22 }: Readonly<CastIconButtonProps>) {
+export function CastIconButton() {
   const t = useT();
   const { active } = useCast();
   const devices = useRef<SheetHandle>(null);
@@ -27,16 +23,12 @@ export function CastIconButton({ diameter = 40, glyph = 22 }: Readonly<CastIconB
 
   return (
     <>
-      <IconButton
-        variant="ghost"
-        diameter={diameter}
-        glyph={glyph}
-        hitSlop={10}
+      <HeaderButton
         label={active ? t('cast.playingOn', { device: active.name }) : t('cast.title')}
         onPress={() => devices.current?.present()}
       >
-        <Icon name="cast" size={glyph} thickness={2} color={active ? 'accent' : 'text'} />
-      </IconButton>
+        <Icon name="cast" size={22} thickness={2} color={active ? 'accent' : 'text'} />
+      </HeaderButton>
       <CastSheet ref={devices} onPick={pick} />
     </>
   );

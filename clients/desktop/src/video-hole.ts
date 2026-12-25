@@ -16,17 +16,11 @@
 import { PLAYER_PICTURE_ID, PLAYER_ROOT_ID, PLAYER_STAGE_ID } from '@kromatv/ui';
 import { boxOf, chromeLayers, coversOver, type Layer } from './chrome-covers';
 import { type HoleRect, type HoleShape, holeShape, moved } from './hole-shape';
+import { type Invoke, tauriInvoke } from './tauri-invoke';
 
 // Measuring every painted leaf of the chrome forces layout; ten times a second
 // follows a fade closely enough and costs a sixth of every frame.
 const MEASURE_EVERY_MS = 100;
-
-type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
-
-function tauriInvoke(): Invoke | null {
-  const bridge = (globalThis as { __TAURI__?: { core?: { invoke?: Invoke } } }).__TAURI__;
-  return bridge?.core?.invoke ?? null;
-}
 
 const WHOLE_WINDOW: HoleRect = { x: 0, y: 0, w: 1, h: 1 };
 

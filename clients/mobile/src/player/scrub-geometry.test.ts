@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { previewPicture, previewStart, shareOf, timeAt } from './scrub-geometry';
+import { previewStart, shareOf, timeAt } from './scrub-geometry';
 
 describe('the share of a film a moment covers', () => {
   it.each([
@@ -28,18 +28,5 @@ describe('where the preview starts', () => {
     [1, 252],
   ])('at %s of the bar, %s points along', (share, start) => {
     expect(previewStart(share, 400)).toBe(start);
-  });
-});
-
-describe('the picture of a preview', () => {
-  it('is as wide as the preview, whatever the size of the tile', () => {
-    const tile = { sheet: 'a', x: 74, y: 40, tileW: 74, tileH: 40, sheetW: 148, sheetH: 80 };
-
-    const picture = previewPicture(tile);
-
-    expect(picture).toEqual({
-      height: 80,
-      sheet: { start: -148, top: -80, width: 296, height: 160 },
-    });
   });
 });

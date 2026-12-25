@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import { useClient } from '#mobile/lib/session';
 import { PlayerLayout } from './player-layout.component';
 import { OfferRoom } from './room/room-offer.component';
 import {
@@ -17,7 +16,7 @@ import type { PlayerExits } from './use-player-exits.hook';
 import { usePlayerPanels } from './use-player-panels.hook';
 import type { PlayerPresentation } from './use-player-presentation.hook';
 import type { RelatedTitles } from './use-related-titles.hook';
-import { useStoryboard } from './use-storyboard.hook';
+import { useScrubTiles } from './use-scrub-tiles.hook';
 import type { PlayerVideoHandle } from './video-surface.component';
 
 type PlayerStageProps = Readonly<{
@@ -29,14 +28,13 @@ type PlayerStageProps = Readonly<{
 }>;
 
 function useStage(props: PlayerStageProps): Stage {
-  const { item, localUri, offline } = props.source;
+  const { item, localUri } = props.source;
   const { engine } = props.playback;
-  const client = useClient();
   return {
     ...props,
     panels: usePlayerPanels(),
     casting: useExternalPlayback(engine.player),
-    tileFor: useStoryboard({ client, item, enabled: !localUri, offline }),
+    tileFor: useScrubTiles(props.source),
     chapters: usePlayerChapters(item, { durSec: engine.dur, online: !localUri }),
   };
 }

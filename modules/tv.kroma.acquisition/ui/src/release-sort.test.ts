@@ -1,32 +1,10 @@
 import type { ScoredReleaseView } from '@kromatv/client/requests';
 import { describe, expect, it } from 'vitest';
+import { scoredRelease } from './release.fixture';
 import { releaseSortOf, sortReleases, targetLabel } from './release-sort';
 
-function release(over: Partial<ScoredReleaseView>): ScoredReleaseView {
-  return {
-    title: 'R',
-    guid: 'g',
-    protocol: 'torrent',
-    indexerId: 'i' as ScoredReleaseView['indexerId'],
-    indexerName: 'Indexer',
-    sizeBytes: null,
-    seeders: null,
-    leechers: null,
-    publishedAt: null,
-    target: 'movie',
-    season: null,
-    episodes: null,
-    score: 0,
-    breakdown: [],
-    rejected: null,
-    flags: [],
-    grabbable: true,
-    upgrade: false,
-    detailsUrl: null,
-    formats: [],
-    ...over,
-  };
-}
+const release = (over: Partial<ScoredReleaseView>) =>
+  scoredRelease({ season: null, episodes: null, score: 0, ...over });
 
 describe('sortReleases', () => {
   it('ranks by the chosen column, best first', () => {

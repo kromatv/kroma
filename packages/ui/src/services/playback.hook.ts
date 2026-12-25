@@ -70,7 +70,26 @@ function onPlayOrPause(video: HTMLVideoElement | null | undefined, run: () => vo
   };
 }
 
-function useBeats({ client, enabled, videoRef }: PlaybackHeartbeatParams, beat: () => void) {
+/** The session of the title that plays now: another title opens one of its own. */
+function useSession({ client, itemId, idPrefix, ...params }: PlaybackHeartbeatParams) {
+  const owner = useId();
+  const onTerminated = useStableCallback(params.onTerminated);
+  const open = () => ({
+    itemId,
+    session: new PlaybackSession(playbackSessionId(idPrefix, owner), onTerminated),
+  });
+  const [viewing, setViewing] = useState(open);
+  if (viewing.itemId !== itemId) {
+    setViewing(open);
+  }
+  const { session } = viewing;
+  const close = useStableCallback((ended: PlaybackSession) => ended.close(client.playback));
+  useEffect(() => () => close(session), [session, close]);
+  return session;
+}
+
+function useBeats(params: PlaybackHeartbeatParams, session: PlaybackSession, beat: () => void) {
+  const { client, enabled, videoRef } = params;
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- the element is read when the loop starts; a new ref object must not restart it.
   useEffect(() => {
     if (!enabled) {
@@ -83,7 +102,7 @@ function useBeats({ client, enabled, videoRef }: PlaybackHeartbeatParams, beat: 
       clearInterval(timer);
       unlisten();
     };
-  }, [client, enabled, beat]);
+  }, [client, enabled, session, beat]);
 }
 
 function useTermination(params: PlaybackHeartbeatParams, session: PlaybackSession) {
@@ -100,26 +119,20 @@ function useTermination(params: PlaybackHeartbeatParams, session: PlaybackSessio
 /**
  * Reports what a player plays to the server for as long as it is mounted: every
  * ten seconds, and at once when `pingSignal` or the element says it moved or
- * stopped. The session ends with the component, or when an administrator stops
- * it, which `onTerminated` hears once. A client swapped underneath a playing
- * surface keeps the same session.
+ * stopped. The session ends with the title or the component, or when an
+ * administrator stops it, which `onTerminated` hears once. A client swapped
+ * underneath a playing surface keeps the same session.
  */
 export function usePlaybackHeartbeat(params: PlaybackHeartbeatParams): void {
   const { client, enabled, pingSignal } = params;
-  const owner = useId();
-  const onTerminated = useStableCallback(params.onTerminated);
-  const [session] = useState(
-    () => new PlaybackSession(playbackSessionId(params.idPrefix, owner), onTerminated),
-  );
+  const session = useSession(params);
   const beat = useStableCallback(() => {
     if (enabled) {
       session.beat(client.playback, () => reportOf(params));
     }
   });
-  const close = useStableCallback(() => session.close(client.playback));
 
-  useBeats(params, beat);
-  useEffect(() => close, [close]);
+  useBeats(params, session, beat);
   useEffect(() => {
     if (pingSignal !== undefined) {
       beat();

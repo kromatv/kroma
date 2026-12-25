@@ -2,7 +2,7 @@ import type { PlaybackSession } from '@kromatv/client/admin';
 import { posterGradient, resolveImageUrl } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { useAdminHost } from '@kromatv/module-sdk';
-import { type StoryboardTile, useStoryboard, useT } from '@kromatv/ui';
+import { StoryboardFrame, useStoryboard, useT } from '@kromatv/ui';
 import {
   Avatar,
   Box,
@@ -20,7 +20,6 @@ import {
 } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { createCallable } from 'react-call';
-import { Image } from 'react-native';
 import {
   SessionProgress,
   SessionStats,
@@ -48,26 +47,6 @@ function NowPlayingThumb({ s }: Readonly<{ s: PlaybackSession }>) {
         <Img src={poster} fit="cover" fill onError={() => setPosterFailed(true)} />
       )}
       {frame ? <StoryboardFrame tile={frame} /> : null}
-    </Box>
-  );
-}
-
-function StoryboardFrame({ tile }: Readonly<{ tile: StoryboardTile }>) {
-  return (
-    <Box fill overflow="hidden">
-      <Image
-        source={{ uri: tile.sheet }}
-        resizeMode="stretch"
-        style={{
-          position: 'absolute',
-          start: tile.offsetX,
-          top: tile.offsetY,
-          width: tile.sheetWidth,
-          height: tile.sheetHeight,
-          transformOrigin: '0 0',
-          transform: [{ scale: tile.scale }],
-        }}
-      />
     </Box>
   );
 }

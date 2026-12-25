@@ -1,6 +1,6 @@
 import { join } from 'node:path';
-import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
 import { describe, expect, it } from 'vitest';
+import { manifestOf } from '../module-files.fixture';
 import { importProblems, notificationProblems, specifierOf, unsatisfiableRanges } from './check';
 
 const PROJECT = '/modules/tv.acme.notes';
@@ -58,13 +58,7 @@ describe('notificationProblems', () => {
     titleKey: 'shared.title',
     bodyKey: 'shared.body',
   };
-  const declaring = (...notifications: (typeof finished)[]) => ({
-    schemaVersion: MODULE_SCHEMA_VERSION,
-    id: 'tv.acme.notes',
-    name: 'Notes',
-    version: '0.1.0',
-    notifications,
-  });
+  const declaring = (...notifications: (typeof finished)[]) => manifestOf({ notifications });
   const worded = { 'shared.title': 'Shared', 'shared.body': '{title}' };
 
   it('accepts a type worded in every catalog the module ships', () => {

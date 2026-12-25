@@ -124,7 +124,6 @@
     "clients/mobile/src/player/use-physical-orientation.test.ts": 1,
     "clients/mobile/src/player/use-pip-subtitles.test.ts": 3,
     "clients/mobile/src/player/use-player-presentation.test.ts": 3,
-    "clients/mobile/src/player/use-storyboard.test.ts": 4,
     "clients/mobile/src/player/use-sub-appearance.test.ts": 1,
     "clients/mobile/src/player/use-subtitles.test.ts": 2,
     "clients/mobile/src/player/use-visible-playback.test.ts": 9
@@ -168,7 +167,6 @@
     "clients/mobile/src/player/track-options.test.ts": 10,
     "clients/mobile/src/player/use-phone-stats.test.ts": 2,
     "clients/mobile/src/player/use-pip-subtitles.test.ts": 1,
-    "clients/mobile/src/player/use-storyboard.test.ts": 3,
     "clients/mobile/src/player/use-subtitles.test.ts": 2,
     "clients/mobile/src/player/use-visible-playback.test.ts": 4
   }

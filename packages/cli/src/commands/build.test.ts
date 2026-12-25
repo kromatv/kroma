@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { manifestOf, put } from '../module-files.fixture';
 import { tarNames, toTar } from '../bundle/tar';
 import { buildCommand, feOutDir } from './build';
 
@@ -10,18 +10,8 @@ let dir: string;
 
 function libraryModule(root: string, id: string): string {
   const project = join(root, 'modules', id);
-  mkdirSync(project, { recursive: true });
-  writeFileSync(
-    join(project, 'module.json'),
-    JSON.stringify({
-      schemaVersion: MODULE_SCHEMA_VERSION,
-      id,
-      name: id,
-      version: '0.1.0',
-      library: true,
-    }),
-  );
-  writeFileSync(join(project, 'icon.svg'), '<svg/>');
+  put(join(project, 'module.json'), manifestOf({ id, name: id, library: true }));
+  put(join(project, 'icon.svg'), '<svg/>');
   return project;
 }
 

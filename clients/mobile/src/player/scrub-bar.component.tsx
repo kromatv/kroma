@@ -1,11 +1,10 @@
-import { type Chapter, currentChapter } from '@kromatv/ui';
+import { type Chapter, currentChapter, type StoryboardTile } from '@kromatv/ui';
 import { Box, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { previewStart, shareOf } from './scrub-geometry';
 import { ScrubPreview } from './scrub-preview.component';
 import { ScrubTrack, useSeekPaint } from './scrub-track.component';
-import type { StoryboardTile } from './storyboard-tile';
 import { type Scrubbing, useScrubGesture } from './use-scrub-gesture.hook';
 
 const KNOB = 14;

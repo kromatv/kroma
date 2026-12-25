@@ -145,6 +145,16 @@ describe('saying by hand what a torrent is', () => {
     expect(said).toEqual([{ ...UNSETTLED, kind: 'season' }]);
   });
 
+  it('says which of the three it is taken for', async () => {
+    await step({ target: { kind: 'season' } });
+
+    const pressed = ['Movie', 'Season', 'Episode'].map((kind) =>
+      screen.getByLabelText(`manual.kind${kind}`).getAttribute('aria-pressed'),
+    );
+
+    expect(pressed).toEqual(['false', 'true', 'false']);
+  });
+
   it('asks a film for no number', async () => {
     await step();
 

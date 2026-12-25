@@ -168,7 +168,13 @@ function PanelRow({ row, face, delegate }: Readonly<RowProps>) {
     });
   }
   return (
-    <HostPressable {...at} host={row.host} onPress={row.fire} onHoverIn={row.onHoverIn}>
+    <HostPressable
+      {...at}
+      host={row.host}
+      disabled={face.disabled}
+      onPress={row.fire}
+      onHoverIn={row.onHoverIn}
+    >
       {content}
     </HostPressable>
   );

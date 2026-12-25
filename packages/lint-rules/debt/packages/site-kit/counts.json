@@ -3,12 +3,10 @@
     "packages/site-kit/src/site-footer.component.tsx": 2
   },
   "typescript/consistent-type-assertions": {
-    "packages/site-kit/src/worker-env.test.ts": 1,
-    "packages/site-kit/src/worker-env.ts": 2,
+    "packages/site-kit/src/worker-env.ts": 1,
     "packages/site-kit/test/cloudflare-workers.ts": 1
   },
   "typescript/no-unsafe-type-assertion": {
-    "packages/site-kit/src/worker-env.test.ts": 1,
     "packages/site-kit/test/cloudflare-workers.ts": 1
   },
   "typescript/triple-slash-reference": {

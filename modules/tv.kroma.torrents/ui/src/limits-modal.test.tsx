@@ -54,6 +54,11 @@ describe('the limits of the engine', () => {
     expect(NAMES.map((name) => field(name).readOnly)).toEqual([false, true, false]);
     expect(screen.getAllByText('downloads.unitKbps')).toHaveLength(1);
     expect(screen.getAllByText('downloads.unitAtOnce')).toHaveLength(1);
+    expect(
+      screen
+        .getAllByLabelText('downloads.unlimited')
+        .map((control) => control.getAttribute('aria-pressed')),
+    ).toEqual(['false', 'true', 'false']);
   });
 
   it('reads as no limit at all when the engine does not answer', async () => {

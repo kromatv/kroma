@@ -1,9 +1,7 @@
-import type { TmdbKind } from '@kromatv/client/discovery';
-import type { Trailer } from '@kromatv/client/trailers';
 import { TRAILER_LABEL, youtubeWatchUrl } from '@kromatv/core';
-import { useTrailerPreparation } from '@kromatv/core/react';
+import { type TrailerPlayerProps, useTrailerStream } from '@kromatv/core/react';
 import { usePreventRemove } from 'expo-router';
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Linking } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
@@ -27,22 +25,11 @@ export function TrailerPlayer({
   trailer,
   title,
   onClose,
-}: Readonly<{
-  kind: TmdbKind;
-  tmdbId: number;
-  trailer: Trailer;
-  title: string;
-  onClose(): void;
-}>) {
+}: Readonly<TrailerPlayerProps>) {
   const t = useT();
   const client = useClient();
-  const { video } = trailer;
-  const state = useTrailerPreparation(() => client.trailers.prepare(kind, tmdbId, video), video);
-  const uri = useMemo(
-    () => (state === 'ready' ? client.trailers.streamUrl(kind, tmdbId, video) : null),
-    [state, client, kind, tmdbId, video],
-  );
-  const clip = useClipEngine(uri, title);
+  const { state, src } = useTrailerStream(client, { kind, tmdbId, trailer });
+  const clip = useClipEngine(src, title);
   const presentation = usePlayerPresentation();
   const [fill, setFill] = useState(false);
   const label = t(TRAILER_LABEL[trailer.version]);
@@ -74,7 +61,8 @@ export function TrailerPlayer({
         action={{
           icon: 'brand-youtube',
           label: t('trailer.openOnYoutube'),
-          onPress: () => void Linking.openURL(youtubeWatchUrl(video)).catch(() => undefined),
+          onPress: () =>
+            void Linking.openURL(youtubeWatchUrl(trailer.video)).catch(() => undefined),
         }}
         onBack={exit}
       />

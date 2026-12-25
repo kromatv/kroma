@@ -1,4 +1,4 @@
-import type { Chapter } from '@kromatv/ui';
+import type { Chapter, StoryboardTile } from '@kromatv/ui';
 import type { Ref } from 'react';
 import { CastPanel } from '#mobile/components/cast/cast-panel.component';
 import { useT } from '#mobile/lib/i18n';
@@ -17,7 +17,6 @@ import type { PlayerExits } from './use-player-exits.hook';
 import type { PlayerPanels } from './use-player-panels.hook';
 import type { PlayerPresentation } from './use-player-presentation.hook';
 import type { RelatedTitles } from './use-related-titles.hook';
-import type { StoryboardTile } from './storyboard-tile';
 import { useSubtitleNotice } from './use-subtitle-notice.hook';
 import type { PlayerVideoHandle } from './video-surface.component';
 

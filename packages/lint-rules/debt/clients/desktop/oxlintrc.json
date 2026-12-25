@@ -28,20 +28,12 @@
       }
     },
     {
-      "files": ["clients/desktop/src/main.tsx", "clients/desktop/src/video-hole.ts"],
-      "rules": {
-        "eslint/no-underscore-dangle": "off"
-      }
-    },
-    {
       "files": [
         "clients/desktop/scripts/create-developer-id-cert.ts",
         "clients/desktop/src/gamepad-map.test.ts",
         "clients/desktop/src/gamepad.test.ts",
-        "clients/desktop/src/main.tsx",
         "clients/desktop/src/updater.test.ts",
-        "clients/desktop/src/video-hole.dom.test.ts",
-        "clients/desktop/src/video-hole.ts"
+        "clients/desktop/src/video-hole.dom.test.ts"
       ],
       "rules": {
         "typescript/consistent-type-assertions": "off"
@@ -58,9 +50,7 @@
         "clients/desktop/scripts/create-developer-id-cert.ts",
         "clients/desktop/src/gamepad-map.test.ts",
         "clients/desktop/src/gamepad.test.ts",
-        "clients/desktop/src/main.tsx",
-        "clients/desktop/src/video-hole.dom.test.ts",
-        "clients/desktop/src/video-hole.ts"
+        "clients/desktop/src/video-hole.dom.test.ts"
       ],
       "rules": {
         "typescript/no-unsafe-type-assertion": "off"

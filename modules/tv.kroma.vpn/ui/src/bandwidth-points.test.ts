@@ -72,6 +72,10 @@ describe('bandwidthScale', () => {
     expect(levels(scale)).toEqual([0, 512 * KIB, MIB, 1.5 * MIB, 2 * MIB]);
   });
 
+  it('leaves no stack taller than its top level', () => {
+    expect(bandwidthScale([stack(4.5 * MIB)]).max).toBe(8 * MIB);
+  });
+
   it('never repeats a label once the levels are written as sizes', () => {
     const scale = bandwidthScale([stack(3), stack(700), stack(90)]);
 

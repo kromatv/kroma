@@ -34,8 +34,7 @@
         "packages/core/src/playback/playback-stall.ts",
         "packages/core/src/progress-queue/queue.ts",
         "packages/core/src/react/handoff-picker.ts",
-        "packages/core/src/react/lang-prefs.ts",
-        "packages/core/src/react/trailer-preparation.hook.ts"
+        "packages/core/src/react/lang-prefs.ts"
       ],
       "rules": {
         "eslint/max-lines-per-function": "off"

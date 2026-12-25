@@ -55,6 +55,10 @@ describe('targetPill', () => {
     expect(targetPill(aDownload({ kind: 'episode', season: 1, episodes: [5] }))).toBe('S01E05');
   });
 
+  it('counts from zero when the queue knows neither the season nor the episode', () => {
+    expect(targetPill(aDownload({ kind: 'episode' }))).toBe('S00E00');
+  });
+
   it('names nothing for a film', () => {
     expect(targetPill(aDownload())).toBeNull();
   });

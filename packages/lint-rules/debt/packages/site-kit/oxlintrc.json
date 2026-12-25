@@ -8,7 +8,6 @@
     },
     {
       "files": [
-        "packages/site-kit/src/worker-env.test.ts",
         "packages/site-kit/src/worker-env.ts",
         "packages/site-kit/test/cloudflare-workers.ts"
       ],
@@ -17,10 +16,7 @@
       }
     },
     {
-      "files": [
-        "packages/site-kit/src/worker-env.test.ts",
-        "packages/site-kit/test/cloudflare-workers.ts"
-      ],
+      "files": ["packages/site-kit/test/cloudflare-workers.ts"],
       "rules": {
         "typescript/no-unsafe-type-assertion": "off"
       }

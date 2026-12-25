@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { put } from './module-files.fixture';
 import { configPath, normalizeServer, readConfig, writeConfig } from './config';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-config-'));
@@ -48,7 +49,7 @@ describe('readConfig', () => {
       defaultServer: 'https://kroma.local',
       servers: { 'https://kroma.local': { token: 'tok', user: 'max' } },
     };
-    writeFileSync(path, JSON.stringify(stored));
+    put(path, stored);
 
     expect(readConfig(path)).toEqual(stored);
   });

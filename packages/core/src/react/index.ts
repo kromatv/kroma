@@ -56,5 +56,4 @@ export type { ReactionShown, ReactionsWatched } from './together/room-said.hook'
 export { useRoomMessage, useRoomReactions } from './together/room-said.hook';
 export type { RoomOpening, RoomReadiness } from './together/room-session.hook';
 export { useRoomSession } from './together/room-session.hook';
-export type { TrailerState } from './trailer-preparation.hook';
-export { useTrailerPreparation } from './trailer-preparation.hook';
+export { type TrailerPlayerProps, useTrailerStream } from './trailer-stream.hook';

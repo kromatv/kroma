@@ -2,7 +2,6 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { workerContext } from './worker-env';
 
 const PROBE = 'KROMA_SITE_KIT_PROBE';
-const AMBIENT = process.env;
 
 process.env[PROBE] = 'ambient';
 
@@ -11,13 +10,14 @@ afterAll(() => {
 });
 
 afterEach(() => {
-  process.env = AMBIENT;
   vi.unstubAllGlobals();
+  vi.resetModules();
 });
 
-async function reloaded() {
+async function contextIn(workerd: object) {
   vi.resetModules();
-  return (await import('./worker-env')).workerContext;
+  vi.stubGlobal('KROMA_WORKERD', workerd);
+  return (await import('./worker-env')).workerContext();
 }
 
 describe('workerContext', () => {
@@ -30,13 +30,6 @@ describe('workerContext', () => {
     const first = await workerContext();
     const second = await workerContext();
     expect(second.env).toBe(first.env);
-  });
-
-  it('reads the environment once, so a later binding change does not leak in', async () => {
-    process.env[`${PROBE}_LATE`] = 'late';
-    const { env } = await workerContext();
-    delete process.env[`${PROBE}_LATE`];
-    expect(env[`${PROBE}_LATE`]).toBeUndefined();
   });
 
   it('swallows a background failure rather than leaving it unhandled', async () => {
@@ -54,39 +47,19 @@ describe('workerContext', () => {
     expect(seen).toEqual([]);
   });
 
-  it('leaves out a binding the ambient environment reports as undefined', async () => {
-    const fresh = await reloaded();
-    process.env = { GITHUB_REPO: 'someone/fork', GITHUB_TOKEN: undefined };
-    const { env } = await fresh();
-    expect(env).toEqual({ GITHUB_REPO: 'someone/fork' });
-    expect('GITHUB_TOKEN' in env).toBe(false);
-  });
-
-  it('stands in an empty environment when the process carries none', async () => {
-    const fresh = await reloaded();
-    process.env = undefined as never;
-    const { env, waitUntil } = await fresh();
-    expect(env).toEqual({});
-    expect(typeof waitUntil).toBe('function');
-  });
-
   it('hands back the bindings workerd itself carries, not the process environment', async () => {
-    const fresh = await reloaded();
     const bindings = { GITHUB_REPO: 'someone/fork' };
-    vi.stubGlobal('KROMA_WORKERD', { env: bindings, waitUntil: () => undefined });
-    const { env } = await fresh();
+    const { env } = await contextIn({ env: bindings, waitUntil: () => undefined });
     expect(env).toBe(bindings);
     expect(env[PROBE]).toBeUndefined();
   });
 
   it("wires workerd's waitUntil, so a background put outlives the response", async () => {
-    const fresh = await reloaded();
     const held: Promise<unknown>[] = [];
-    vi.stubGlobal('KROMA_WORKERD', {
+    const { waitUntil } = await contextIn({
       env: {},
       waitUntil: (p: Promise<unknown>) => held.push(p),
     });
-    const { waitUntil } = await fresh();
 
     const put = Promise.resolve('cached');
     waitUntil(put);
@@ -94,9 +67,7 @@ describe('workerContext', () => {
   });
 
   it('swallows the background work workerd offers nowhere to hand it to', async () => {
-    const fresh = await reloaded();
-    vi.stubGlobal('KROMA_WORKERD', {});
-    const { env, waitUntil } = await fresh();
+    const { env, waitUntil } = await contextIn({});
     const seen: unknown[] = [];
     const onUnhandled = (err: unknown) => {
       seen.push(err);

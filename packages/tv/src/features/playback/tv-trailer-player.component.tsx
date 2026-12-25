@@ -1,5 +1,5 @@
 import { TRAILER_LABEL } from '@kromatv/core';
-import { useTrailerPreparation } from '@kromatv/core/react';
+import { useTrailerStream } from '@kromatv/core/react';
 import { Player, TV_FLAGS, useT } from '@kromatv/ui';
 import { Box, Button, radius as cornerRadius, Icon, Spinner, style, Text } from '@kromatv/ui/kit';
 import { type ReactNode, useEffect, useMemo } from 'react';
@@ -34,14 +34,7 @@ export function TvTrailerPlayer<E extends ClipEngine>({
     }
   }, [docked, undock]);
 
-  const state = useTrailerPreparation(
-    () => client.trailers.prepare(kind, tmdbId, trailer.video),
-    trailer.video,
-  );
-  const src = useMemo(
-    () => (state === 'ready' ? client.trailers.streamUrl(kind, tmdbId, trailer.video) : null),
-    [state, client, kind, tmdbId, trailer.video],
-  );
+  const { state, src } = useTrailerStream(client, { kind, tmdbId, trailer });
   const clip = useClipPlayback(backend, src);
   const controller = useTvClipController(clip);
   const flags = useMemo(

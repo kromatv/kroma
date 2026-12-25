@@ -32,6 +32,17 @@ describe('the tunnel bandwidth chart', () => {
     expect(scaleLabels()).toEqual(['0 B', '1 KB', '2 KB', '3 KB', '4 KB']);
   });
 
+  it('names a bucket by the day it opens on', () => {
+    const view = bandwidthView({
+      startedAt: Date.UTC(2026, 2, 9, 11) / 1000,
+      series: { sealedDown: [1024] },
+    });
+
+    styleHost.render(onScreen(<BandwidthChart view={view} direction="down" />));
+
+    expect(screen.getAllByText(/^(03\/09|09\/03) /)).toHaveLength(1);
+  });
+
   it('gives the total its own line under the chart', () => {
     chart([1024, 1024]);
 

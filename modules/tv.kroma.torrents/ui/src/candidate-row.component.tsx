@@ -1,5 +1,6 @@
 import { useT } from '@kromatv/module-sdk';
 import { Badge, Box, Button, Row, Text } from '@kromatv/ui/kit';
+import { percentOf } from './download-state';
 import { PosterFrame } from './poster-frame.component';
 import type { MatchCandidateView } from './schemas';
 import { titleLine } from './title-line';
@@ -34,7 +35,7 @@ export function CandidateRow({ candidate, current, busy, onPick }: Readonly<Cand
           <Text variant="label" lines={1} shrink={1} minW={0}>
             {titleLine(candidate)}
           </Text>
-          <Badge tone={toneFor(candidate.score)}>{`${Math.round(candidate.score * 100)}%`}</Badge>
+          <Badge tone={toneFor(candidate.score)}>{percentOf(candidate.score)}</Badge>
           {current ? <Badge tone="info">{t('downloads.linkCurrent')}</Badge> : null}
         </Row>
         {candidate.overview ? (

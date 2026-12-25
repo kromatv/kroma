@@ -40,6 +40,7 @@ export function CeilingField(props: Readonly<CeilingFieldProps>) {
           icon="infinity"
           label={t('downloads.unlimited')}
           active={!limited}
+          pressed={!limited}
           onPress={toggle}
         />
       </ButtonGroup.Root>

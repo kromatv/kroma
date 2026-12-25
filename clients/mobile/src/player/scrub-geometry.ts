@@ -1,5 +1,3 @@
-import type { StoryboardTile } from './storyboard-tile';
-
 export const PREVIEW_WIDTH = 148;
 
 interface Bar {
@@ -21,19 +19,4 @@ export function timeAt(x: number, { width, dur }: Bar): number {
 export function previewStart(share: number, width: number): number {
   const half = PREVIEW_WIDTH / 2;
   return Math.max(half, Math.min(width - half, share * width)) - half;
-}
-
-/** The window onto a storyboard's sheet that shows `tile` as wide as the
- * preview, and where the sheet lies behind it. */
-export function previewPicture({ x, y, tileW, tileH, sheetW, sheetH }: StoryboardTile) {
-  const scale = PREVIEW_WIDTH / tileW;
-  return {
-    height: Math.round(scale * tileH),
-    sheet: {
-      start: -x * scale,
-      top: -y * scale,
-      width: sheetW * scale,
-      height: sheetH * scale,
-    },
-  };
 }

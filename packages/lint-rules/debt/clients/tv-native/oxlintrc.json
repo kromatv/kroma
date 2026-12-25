@@ -39,11 +39,9 @@
       "files": [
         "clients/tv-native/scripts/focus-probe.ts",
         "clients/tv-native/scripts/perf-androidtv.ts",
-        "clients/tv-native/src/lib/launcher-links.test.ts",
         "clients/tv-native/src/lib/siri-search.test.ts",
         "clients/tv-native/src/lib/storage.test.ts",
-        "clients/tv-native/src/lib/storage.ts",
-        "clients/tv-native/src/lib/vlc-plane.ts"
+        "clients/tv-native/src/lib/storage.ts"
       ],
       "rules": {
         "typescript/consistent-type-assertions": "off"
@@ -54,8 +52,7 @@
         "clients/tv-native/scripts/focus-probe.ts",
         "clients/tv-native/scripts/perf-androidtv.ts",
         "clients/tv-native/src/lib/storage.test.ts",
-        "clients/tv-native/src/lib/storage.ts",
-        "clients/tv-native/src/lib/vlc-plane.ts"
+        "clients/tv-native/src/lib/storage.ts"
       ],
       "rules": {
         "typescript/no-unsafe-type-assertion": "off"

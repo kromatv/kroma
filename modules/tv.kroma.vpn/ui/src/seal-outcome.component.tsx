@@ -28,7 +28,7 @@ export function SealOutcome({
       <Divider color="tint/6" />
       <Box pt={12}>
         <MetaLine color="dangerHover" text={error} />
-        {result && !error ? (
+        {result ? (
           <MetaLine color={result.sealed ? 'success' : 'accent'} text={verdict(result, t)} />
         ) : null}
       </Box>

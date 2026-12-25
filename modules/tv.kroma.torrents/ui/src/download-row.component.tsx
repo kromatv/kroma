@@ -33,7 +33,7 @@ export function DownloadRowView({ dl, live, busy, handlers }: Readonly<DownloadR
         <RowSpeedCell dl={dl} active={active} stat={stat} />
       </Table.Cell>
       <Table.Cell>
-        <RowStatusCell dl={dl} status={status} tone={tone} active={active} showClient={false} />
+        <RowStatusCell status={status} tone={tone} active={active} />
       </Table.Cell>
       <Table.Cell>
         <RowAddedCell dl={dl} />
