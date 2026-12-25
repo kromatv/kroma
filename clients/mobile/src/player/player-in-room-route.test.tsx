@@ -47,12 +47,10 @@ vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({ stateFor: () => ({ status: 'none' }) }),
 }));
 vi.mock('#mobile/lib/session', () => ({
-  useClient: () => ({
-    query: {
-      media: { item: () => ({ kind: 'item' }) },
-      playback: { itemProgress: () => ({ kind: 'progress' }) },
-    },
-  }),
+  useClient: () => ({ query: { media: { item: () => ({}) } } }),
+}));
+vi.mock('#mobile/lib/progress', () => ({
+  useOpeningPosition: () => ({ data: null, isPending: false }),
 }));
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => state.item }));
 vi.mock('#mobile/player/room/use-room-watched.hook', () => ({

@@ -16,6 +16,7 @@ import {
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { goBack, routeParam } from '#mobile/lib/nav';
+import { useOpeningPosition } from '#mobile/lib/progress';
 import { roomEntry, roomParam } from '#mobile/lib/room-routes';
 import { useClient } from '#mobile/lib/session';
 import { PlayerBody } from '#mobile/player/player-body.component';
@@ -72,6 +73,12 @@ function UnkeptTitle() {
   );
 }
 
+function LoadingTitle() {
+  const t = useT();
+  const router = useRouter();
+  return <PlayerStatusScreen loading message={t('common.loading')} onBack={() => goBack(router)} />;
+}
+
 interface Waiting {
   item: UseQueryResult;
   progress: { isPending: boolean };
@@ -97,12 +104,7 @@ function waitingScreen(
       />
     );
   }
-  if (item.isPending || progress.isPending) {
-    return (
-      <PlayerStatusScreen loading message={t('common.loading')} onBack={() => goBack(router)} />
-    );
-  }
-  return null;
+  return item.isPending || progress.isPending ? <LoadingTitle /> : null;
 }
 
 function PlayerIn({ id }: Readonly<{ id: ItemId }>) {
@@ -178,43 +180,28 @@ function PlayerScreen({ id }: Readonly<{ id: ItemId }>) {
   const offline = dl.status === 'done' ? dl.entry : null;
 
   const item = useQuery({ ...client.query.media.item(id), enabled: !offline });
-  const progress = useQuery({
-    ...client.query.playback.itemProgress(id),
-    staleTime: 0,
-    retry: 0,
-  });
+  const progress = useOpeningPosition(id);
   const unreachable = useUnreachableBeforeStart({ item, progress });
 
   if (!focused) {
     return null;
   }
 
-  if (offline) {
-    return (
-      <PlayerBody
-        key={`${offline.itemId}:${attempt}`}
-        item={offline.item}
-        startSec={
-          lastPosition ?? handedBack ?? resumeSeconds(progress.data, offline.item.durationMs)
-        }
-        localUri={offline.fileUri}
-        offline={offline}
-        onRetry={retryPlayback}
-        onPosition={setLastPosition}
-      />
-    );
-  }
-
-  const waiting = waitingScreen({ item, progress, unreachable }, router, t);
-  if (waiting || item.data === undefined) {
-    return waiting;
+  const waiting = offline
+    ? progress.isPending && <LoadingTitle />
+    : waitingScreen({ item, progress, unreachable }, router, t);
+  const title = offline?.item ?? item.data;
+  if (waiting || title === undefined) {
+    return waiting || null;
   }
 
   return (
     <PlayerBody
-      key={`${item.data.id}:${attempt}`}
-      item={item.data}
-      startSec={lastPosition ?? handedBack ?? resumeSeconds(progress.data, item.data.durationMs)}
+      key={`${title.id}:${attempt}`}
+      item={title}
+      startSec={lastPosition ?? handedBack ?? resumeSeconds(progress.data, title.durationMs)}
+      localUri={offline?.fileUri}
+      offline={offline ?? undefined}
       onRetry={retryPlayback}
       onPosition={setLastPosition}
     />
