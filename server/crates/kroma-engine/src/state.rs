@@ -90,6 +90,7 @@ pub struct AppState {
     pub subtitle_gen: Arc<GenRegistry>,
     pub instance_id: String,
     pub library_counts: Arc<crate::services::library_counts::LibraryCounts>,
+    pub image_cache: Arc<crate::services::image_cache::ImageCache>,
     // Signs the media tickets the byte routes accept in a URL. Never served.
     pub media_ticket_key: String,
     pub downloads: crate::services::offline::Downloads,
@@ -142,7 +143,6 @@ impl AppState {
             network_providers,
             network_listeners,
         } = wiring;
-        let hls = start_media(&config, &settings);
         let (instance_id, media_ticket_key) = mint_identities(&settings, &db);
         let jobs = job_manager(module_jobs, &db, &settings);
         recover_interrupted_work(&db);
@@ -155,9 +155,11 @@ impl AppState {
         );
         let events = Bus::new();
         Arc::new_cyclic(|weak| AppState {
+            hls: start_media(&config, &settings),
             direct: crate::services::direct::Direct::new(config.public_ip_url.clone()),
             relay: crate::services::relay::Relay::default(),
             storyboard: Storyboard::new(&config.data_dir),
+            image_cache: Arc::new(crate::services::image_cache::ImageCache::new(&config.data_dir)),
             downloads: crate::services::offline::Downloads::new(&config.data_dir, &settings),
             viewings: Viewings::new(events.clone()),
             together: crate::services::together::Sweeper::default(),
@@ -177,7 +179,6 @@ impl AppState {
             art_refills: Default::default(),
             events,
             activity: activity::new(),
-            hls,
             external_subtitles: ExternalSubtitles::default(),
             quickconnect: quickconnect::new(),
             sso: Default::default(),

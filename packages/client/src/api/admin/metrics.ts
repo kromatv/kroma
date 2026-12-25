@@ -10,6 +10,7 @@ export const CacheInfo = z.object({
   transcodeLimit: z.string(),
   imagesBytes: z.number(),
   imagesCount: z.number(),
+  imagesMeasured: z.boolean().default(true),
   enrichedItems: z.number(),
   enrichedShows: z.number(),
   embeddings: z.number(),

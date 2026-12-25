@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use super::prelude::*;
+use crate::infra::folder_usage::FolderUsage;
 
 pub(super) const SPEC: Builtin = Builtin {
     key: JobKey("cache.cleanup"),
@@ -30,6 +31,7 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
     ));
 
     enforce_image_limit(ctx, &data_dir.join("images"));
+    ctx.state.image_cache.measure();
     Ok(())
 }
 
@@ -53,7 +55,7 @@ fn enforce_image_limit(ctx: &JobContext, images: &Path) {
         ctx.info(format!("image cache limit “{label}” → no trimming"));
         return;
     };
-    let used = dir_size(images);
+    let used = FolderUsage::of(images).bytes;
     if used <= limit {
         ctx.info(format!(
             "image cache {} within limit {}",
@@ -121,16 +123,6 @@ fn parse_limit_bytes(label: &str) -> Option<u64> {
     }
 }
 
-fn dir_size(path: &Path) -> u64 {
-    walkdir::WalkDir::new(path)
-        .into_iter()
-        .filter_map(std::result::Result::ok)
-        .filter(|e| e.file_type().is_file())
-        .filter_map(|e| e.metadata().ok())
-        .map(|m| m.len())
-        .sum()
-}
-
 fn human_bytes(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
     let mut size = bytes as f64;
@@ -179,19 +171,6 @@ mod tests {
         assert_eq!(human_bytes(1536), "1.5 KB");
         assert_eq!(human_bytes(1024 * 1024), "1.0 MB");
         assert_eq!(human_bytes(1_500_000_000), "1.4 GB");
-    }
-
-    #[test]
-    fn dir_size_sums_files_recursively_and_zero_when_missing() {
-        let root = kroma_testing::temp_dir("dirsize");
-        let dir = root.path().join("cache");
-
-        assert_eq!(dir_size(&dir), 0);
-
-        std::fs::create_dir_all(dir.join("sub")).unwrap();
-        std::fs::write(dir.join("a.bin"), b"abc").unwrap();
-        std::fs::write(dir.join("sub/b.bin"), b"hello").unwrap();
-        assert_eq!(dir_size(&dir), 8);
     }
 
     // A sparse file: `len` bytes reported by metadata, near-zero bytes on disk -
@@ -356,10 +335,14 @@ mod tests {
     }
 
     #[test]
-    fn the_job_runs_end_to_end() {
+    fn the_job_leaves_a_measure_of_what_the_cache_holds() {
         let state = test_state();
         set_limit(&state, "80 Go");
-        images_dir(&state);
-        run(&JobContext::for_test(state)).unwrap();
+        sparse(&images_dir(&state).join("a.jpg"), 1024, 1);
+
+        run(&JobContext::for_test(state.clone())).unwrap();
+
+        let held = state.image_cache.usage().unwrap();
+        assert_eq!((held.files, held.bytes), (1, 1024));
     }
 }

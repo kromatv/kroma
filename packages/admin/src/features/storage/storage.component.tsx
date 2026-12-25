@@ -5,7 +5,7 @@ import { Box, PageHeader, Section } from '@kromatv/ui/kit';
 import { useCacheLimitName } from '#admin/features/storage/cache-limit-name.hook';
 import { type Stat, StatGrid } from '#admin/shared/stats/stat-grid.component';
 import { CacheMaintenance } from '#admin/features/storage/storage-maintenance.component';
-import { percentUsed } from '#admin/features/storage/storage-usage';
+import { NOT_MEASURED, percentUsed } from '#admin/features/storage/storage-usage';
 import { Polled } from '#admin/shared/page/poll-status.component';
 import { StorageVolumes } from '#admin/features/storage/storage-volume.component';
 
@@ -25,6 +25,17 @@ function useTotals(info: StorageInfo): Stat[] {
   ];
 }
 
+function useImageStat({ imagesMeasured, imagesCount, imagesBytes }: CacheInfo): Stat {
+  const t = useT();
+  const fmt = useFormat();
+  return {
+    labelKey: 'admin.cachedImages',
+    value: imagesMeasured ? imagesCount.toLocaleString() : NOT_MEASURED,
+    unit: imagesMeasured ? fmt.bytes(imagesBytes) : t('common.loading'),
+    color: 'accent',
+  };
+}
+
 function useCacheStats(cache: CacheInfo): Stat[] {
   const t = useT();
   const fmt = useFormat();
@@ -37,12 +48,7 @@ function useCacheStats(cache: CacheInfo): Stat[] {
       unit: t('admin.transcodeCacheBudget', { limit: limitName(cache.transcodeLimit) }),
       color: 'accent',
     },
-    {
-      labelKey: 'admin.cachedImages',
-      value: cache.imagesCount.toLocaleString(),
-      unit: fmt.bytes(cache.imagesBytes),
-      color: 'accent',
-    },
+    useImageStat(cache),
     {
       labelKey: 'admin.enrichedTitles',
       value: (movies + shows).toLocaleString(),
