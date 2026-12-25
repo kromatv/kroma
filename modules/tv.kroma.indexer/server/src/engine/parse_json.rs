@@ -5,7 +5,7 @@ use crate::definition::{Definition, Field};
 use crate::{IndexerConfig, Release};
 
 use super::fields::{releases, Node};
-use super::json_value::{json_get, json_scalar_string, json_truthy};
+use super::json_value::{json_get, json_scalar_string};
 
 /// Parse a JSON search response into releases (Cardigann `response: type: json`).
 /// Row/field selectors are dotted JSON paths (`$.data.torrents`, `results`,
@@ -58,8 +58,8 @@ impl Node for JsonNode<'_> {
         json_scalar_string(self.value)
     }
 
-    fn picks_case(&self) -> bool {
-        json_truthy(self.value)
+    fn is_case(&self, key: &str, _: &Context) -> bool {
+        json_scalar_string(self.value) == key
     }
 }
 

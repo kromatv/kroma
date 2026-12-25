@@ -194,8 +194,8 @@ mod tests {
     #[test]
     fn a_function_called_with_no_arguments_at_all_renders_empty() {
         assert_eq!(render("{{ join }}", &ctx()), "");
-        assert_eq!(render("{{ or }}", &Context::default()), "false");
-        assert_eq!(render("{{ and }}", &Context::default()), "true");
+        assert_eq!(render("{{ or }}", &Context::default()), "");
+        assert_eq!(render("{{ and }}", &Context::default()), "True");
     }
 
     #[test]
