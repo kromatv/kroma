@@ -35,7 +35,7 @@ function panel(over: Partial<ListKeysAt> = {}) {
       count: ROWS.length,
       active: state.active,
       setActive,
-      labelAt: (i) => ROWS[i] as string,
+      labelAt: (i) => ROWS[i],
       onPick,
       onClose,
       ...over,
@@ -162,7 +162,7 @@ describe('type-ahead', () => {
   });
 
   it('accumulates quick keys into one prefix', () => {
-    const p = panel({ labelAt: (i) => ['Alpha', 'Alto', 'Alba'][i] as string, count: 3 });
+    const p = panel({ labelAt: (i) => ['Alpha', 'Alto', 'Alba'][i], count: 3 });
     p.press('a');
     p.press('l');
     p.press('t');
