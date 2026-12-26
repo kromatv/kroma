@@ -45,9 +45,11 @@ function isLeftAlone({ parent }, maker) {
 }
 
 function isBound(identifier, maker) {
-  const calls = maker === 'styles' || identifier.parent.callee === identifier;
-  const host = calls ? hostOf(identifier) : null;
-  return !calls || (host !== null && !isParameterOf(host, identifier));
+  if (maker !== 'styles' && identifier.parent.callee !== identifier) {
+    return true;
+  }
+  const host = hostOf(identifier);
+  return host !== null && !isParameterOf(host, identifier);
 }
 
 export default defineRule(

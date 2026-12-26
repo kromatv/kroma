@@ -114,6 +114,7 @@ run(
     'const value = known as Record<string, string>;',
     'const value = known as Record<number, unknown>;',
     'const value = known as Namespace.Record<string, unknown>;',
+    'const value = known as Record;',
   ],
   [
     'const value = input as Record<string, unknown>;',
@@ -149,6 +150,7 @@ run(
     `const text = <span>Start ${emDash} end</span>;`,
     `const text = <span title="Start ${emDash} end" />;`,
     `const text = \`Start ${emDash} \${name}\`;`,
+    `const text = css\`Start ${emDash} end\`;`,
     String.raw`const text = "Start \u2014 end";`,
   ],
 );
@@ -164,12 +166,15 @@ run(
     "const labels = { fontSize: 'Font size' };",
     "const style = { color: 'var(--accent)' };",
     "const style = { ['color' + suffix]: '#fff' };",
+    'const style = { color: `#${hex}`, borderRadius: -inset };',
+    "const { color = '#fff' } = theme;",
     'const style = { color() { return "token"; } };',
   ],
   [
     "const style = { color: '#fff' };",
     "const style = { backgroundColor: 'rgba(0, 0, 0, 0.4)' };",
     "const style = { ['borderColor']: '#aabbccdd' };",
+    "const style = { 'fontSize': 12 };",
     'const style = { borderRadius: 8 };',
     'const style = { fontSize: -12 };',
     'const style = { color: `#ffffff` };',

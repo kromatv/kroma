@@ -6,7 +6,7 @@ import { compare, report, shrink, sorted, tally } from '../src/debt.mjs';
 import { readDebt, writeDebt } from '../src/debt-store.mjs';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
-const root = process.env.KROMA_LINT_ROOT ?? repo;
+const root = process.cwd();
 const CONFIG = join(root, '.oxlintrc.json');
 const STRICT = join(root, '.oxlintrc.strict.tmp.json');
 const OXLINT = join(repo, 'node_modules/oxlint/bin/oxlint');
@@ -28,8 +28,8 @@ function strictFindings() {
         env: { OXLINT_TSGOLINT_PATH: TSGOLINT, ...process.env },
       },
     );
-    if (run.error || ![0, 1].includes(run.status)) {
-      throw new Error(`oxlint did not finish: ${run.error?.message ?? run.stderr}`);
+    if (run.error || run.status > 1 || !run.stdout.startsWith('{')) {
+      throw new Error(`oxlint did not finish: ${run.error ?? (run.stderr || run.stdout)}`);
     }
     return tally(JSON.parse(run.stdout).diagnostics);
   } finally {

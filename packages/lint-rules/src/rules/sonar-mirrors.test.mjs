@@ -39,6 +39,7 @@ tester.run('use-state-pair', plugin.rules['use-state-pair'], {
     'const [{ x }, setPoint] = useState({ x: 0 });',
     'const value = useMemo(() => 1, []);',
     'const [state, dispatch] = useReducer(reduce, 0);',
+    'let state = 0;',
   ],
   invalid: [
     { code: "const [chosen, setTab] = useState('all');", errors: [{ messageId: 'asymmetric' }] },
