@@ -27,6 +27,10 @@ there are.
 within a day, so the page is not the same every morning and does not shuffle between two
 visits an hour apart.
 
+**BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the
+server is: the evening and weekend rows, the season, and the midnight at which a day's picks
+turn. A client that does not tell its clock is given the last one that account told.
+
 ## How a section asks to be drawn
 
 Status: **SHIPPED**
@@ -134,6 +138,19 @@ language model.
 
 **BROWSE-82** (SHIPPED) - "For you" on a phone's search screen offers films in the order the
 viewer's home ranks them, to somebody who has watched nothing yet too.
+
+**BROWSE-84** (SHIPPED) - Under the hero, the new episodes and "For you", the rows of a home
+stand in the order that would have put the row holding what the viewer finished next the
+highest, learnt every night from the homes they would have found, for the household first and
+then for each viewer. It is followed only while it does better than the order written by hand,
+for certain and not by chance. No row disappears for it, two rows of one kind never follow each
+other while another is left, and the order sways a little from one day to the next. The rows of
+the Films and Series pages follow it too, after the one the page's order gives a sense to.
+
+**BROWSE-53** (SHIPPED) - The first home, Films page and Series page of each day are noted for
+each viewer, as the rows they held and the titles at their head, on the server alone and for 120
+days. A title offered for days and left there makes way for others once the server learnt that
+its viewers are like that, and an admin can see what each kind of row led to.
 
 ## Rows that make a claim
 
@@ -357,10 +374,6 @@ library holds. The server knows no rating for the rest, so they count as unrated
 ## Deliberately not done
 
 Status: **DESIGN, NOT IMPLEMENTED**
-
-**BROWSE-53** (DESIGN, NOT IMPLEMENTED) - Counting what was shown and never chosen, to retire a
-title a viewer has scrolled past twenty times. What shipped is the daily sway of BROWSE-4,
-which moves titles without recording anything about what a viewer looked at.
 
 **BROWSE-54** (DESIGN, NOT IMPLEMENTED) - Themes read from the provider's keywords. The
 provider tags a title "christmas" or "heist" more reliably than its synopsis says so, and the

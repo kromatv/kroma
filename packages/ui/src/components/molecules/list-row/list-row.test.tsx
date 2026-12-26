@@ -523,3 +523,29 @@ describe('how much a focused ListRow grows', () => {
     expect(declared(screen.getByLabelText('Lecture'), 'transform')).toBeNull();
   });
 });
+
+function inksOf(tone?: 'danger') {
+  const { container, unmount } = render(
+    onScreen(
+      <ListRow.Root icon="trash" tone={tone} onPress={vi.fn()}>
+        <ListRow.Label>Supprimer</ListRow.Label>
+      </ListRow.Root>,
+    ),
+  );
+  const glyph = container.querySelector('svg')?.outerHTML;
+  const label = declared(screen.getByText('Supprimer'), 'color');
+  unmount();
+  return { glyph, label };
+}
+
+describe('the tone of a ListRow', () => {
+  it('reddens the label and the glyph of a row that loses something', () => {
+    const danger = inksOf('danger');
+    const neutral = inksOf();
+
+    expect(danger.label).toContain('danger');
+    expect(danger.glyph).toContain('danger');
+    expect(neutral.label ?? '').not.toContain('danger');
+    expect(neutral.glyph).not.toContain('danger');
+  });
+});

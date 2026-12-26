@@ -21,6 +21,7 @@ interface RailScrollerProps {
   range: number;
   edge: number;
   pull: number;
+  mask: ViewStyle | null;
   children: ReactNode;
 }
 
@@ -70,6 +71,7 @@ export function RailScroller({
   range,
   edge,
   pull,
+  mask,
   children,
 }: Readonly<RailScrollerProps>) {
   const scope = useStyleScope();
@@ -85,7 +87,7 @@ export function RailScroller({
       scrollEventThrottle={16}
       snapToInterval={pitch}
       decelerationRate="fast"
-      style={[frame, scrollerBleeds() && clipStyles.scroller]}
+      style={[frame, scrollerBleeds() && clipStyles.scroller, mask]}
       // The full row's width from the first frame: a hard fling bounces off the end of a range
       // that grows.
       contentContainerStyle={[s.row, clipStyles.through, contentStyle, strip]}

@@ -62,6 +62,7 @@ export interface TvRoutes {
     episodes?: ReportEpisode[];
   };
   releases: undefined;
+  reading: { kicker: string; title: string; text: string };
 }
 
 export interface ReportEpisode {

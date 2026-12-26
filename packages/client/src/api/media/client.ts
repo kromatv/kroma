@@ -70,8 +70,12 @@ export interface BandAsk {
   day?: number;
 }
 
-const homeQuery = (opts?: HomeOptions): Query =>
-  opts?.layouts?.length ? { layouts: opts.layouts.join(',') } : {};
+const clock = (): Query => ({ utcOffset: 0 - new Date().getTimezoneOffset() });
+
+const homeQuery = (opts?: HomeOptions): Query => ({
+  layouts: opts?.layouts?.length ? opts.layouts.join(',') : undefined,
+  ...clock(),
+});
 
 /** The `?copy=&video=&maxw=&maxh=` a stream request carries: what this device can
  * decode, and the largest picture it accepts. An EMPTY codec list is itself a
@@ -204,7 +208,9 @@ export default function mediaApi(ctx: RequestContext) {
 
     /** `ask.day` is the caller's day since the epoch, so the picks turn at their midnight. */
     bandCards: (browse: BandPage, ask: BandAsk = {}) =>
-      ctx.get('/home/bands', CardSection.array(), { query: { browse, view: 'card', ...ask } }),
+      ctx.get('/home/bands', CardSection.array(), {
+        query: { browse, view: 'card', ...ask, ...clock() },
+      }),
 
     /** One title a day. `null` only when the catalogue is empty. */
     featured: () => ctx.get('/home/featured', SectionItem.nullable()),

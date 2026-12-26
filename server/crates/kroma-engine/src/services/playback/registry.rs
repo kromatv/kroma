@@ -82,6 +82,8 @@ pub struct Session {
     pub started_at: i64,
     #[serde(skip)]
     last_seen: Instant,
+    #[serde(skip)]
+    moved_at: Instant,
     // Time this session has actually spent playing, summed across the gaps
     // between beats. Not the wall clock: a paused player still beats, and an
     // abandoned one is reaped a TTL after its viewer left.
@@ -105,6 +107,7 @@ impl Session {
             duration_ms: None,
             started_at: now_secs(),
             last_seen: Instant::now(),
+            moved_at: Instant::now(),
             played_ms: 0,
         }
     }
@@ -112,6 +115,9 @@ impl Session {
     fn beat(&mut self, ping: Ping, watcher: Watcher) {
         self.count_what_played();
         self.watcher = watcher;
+        if self.position_ms != ping.position_ms {
+            self.moved_at = Instant::now();
+        }
         self.position_ms = ping.position_ms;
         self.duration_ms = ping.duration_ms.or(self.duration_ms);
         self.state = ping.state;
@@ -131,6 +137,11 @@ impl Session {
         if self.state == PLAYING {
             self.played_ms += silence.min(SESSION_TTL).as_millis() as i64;
         }
+    }
+
+    /// How long ago a beat last found the playhead somewhere else.
+    pub fn stood_still(&self) -> Duration {
+        self.moved_at.elapsed()
     }
 
     fn live(&self) -> bool {
@@ -180,6 +191,23 @@ impl Registry {
         map.contains_key(session_id)
     }
 
+    /// [`Self::is_recently_terminated`], with the grace counted anew: a player
+    /// nothing else can stop stays out for as long as it goes on asking.
+    pub fn keep_out(&self, session_id: &str) -> bool {
+        let ended = self.is_recently_terminated(session_id);
+        if ended {
+            let mut map = self.terminated.write().unwrap();
+            map.insert(session_id.to_string(), Instant::now());
+        }
+        ended
+    }
+
+    /// Lets an ended session open again, for a player that keeps one id from a
+    /// viewing to the next.
+    pub fn readmit(&self, session_id: &str) {
+        self.terminated.write().unwrap().remove(session_id);
+    }
+
     /// Opens the session on first sight, then refreshes it. The row belongs to
     /// the account that opened it: a beat from anyone else is [`Beat::Refused`]
     /// and writes nothing, under the one write lock the check shares with the
@@ -201,6 +229,10 @@ impl Registry {
 
     pub fn contains(&self, session_id: &str) -> bool {
         self.inner.read().unwrap().contains_key(session_id)
+    }
+
+    pub fn get(&self, session_id: &str) -> Option<Session> {
+        self.inner.read().unwrap().get(session_id).cloned()
     }
 
     /// Unauthenticated by design - callers acting on a viewer's request must use

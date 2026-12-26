@@ -2,8 +2,8 @@ import type { MediaItem } from '@kromatv/client/media';
 import { mediaItem } from '@kromatv/client/test';
 import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { catalogueClient, episode, SERVER } from '#mobile/lib/offline/catalogue.fixture';
-import { keepPosition, listPosition, refreshPositions } from './positions';
+import { catalogueClient, episode } from '#mobile/lib/offline/catalogue.fixture';
+import { keepPosition, listPosition } from './positions';
 
 const NOW = '2026-12-25T20:00:00.000Z';
 const HEAT = mediaItem('heat', { durationMs: 6_000_000 });
@@ -111,24 +111,5 @@ describe('the position of a title played on this phone', () => {
       'ronin',
       'office-s1e1',
     ]);
-  });
-});
-
-describe('a position the server has just taken', () => {
-  it('sends every read it changes back to the server', async () => {
-    const { reads, playback, queryClient } = phone();
-    listPosition(reads, at(HEAT, 600_000));
-    queryClient.setQueryData(playback.watched().queryKey, []);
-    queryClient.setQueryData(playback.forYou().queryKey, []);
-
-    await refreshPositions(queryClient, SERVER);
-
-    const isStale = (read: { queryKey: readonly unknown[] }) =>
-      queryClient.getQueryState(read.queryKey)?.isInvalidated;
-    expect(isStale(playback.itemProgress(HEAT.id))).toBe(true);
-    expect(isStale(playback.progress())).toBe(true);
-    expect(isStale(playback.continueWatching())).toBe(true);
-    expect(isStale(playback.watched())).toBe(true);
-    expect(isStale(playback.forYou())).toBe(false);
   });
 });

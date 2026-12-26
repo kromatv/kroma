@@ -13,13 +13,16 @@ use super::taste::Taste;
 use super::VECTOR_SEEDS;
 
 mod beside;
+mod contest;
 mod learnt;
+mod order;
 mod past;
 mod rows;
 mod uptake;
 mod variants;
 
 pub use learnt::Contest;
+pub use order::OrderContest;
 pub use past::Past;
 pub use rows::RowsTaken;
 pub use uptake::Uptake;

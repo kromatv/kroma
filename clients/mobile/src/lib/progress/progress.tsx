@@ -4,6 +4,7 @@
 
 import type { KromaClient } from '@kromatv/client';
 import type { ItemId } from '@kromatv/client/media';
+import { refreshPositions } from '@kromatv/client/query';
 import {
   belongsTo,
   createProgressQueue,
@@ -13,7 +14,6 @@ import {
 } from '@kromatv/core';
 import { onlineManager, type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react';
-import { refreshPositions } from './positions';
 import { replayer } from './replayer';
 import { pendingProgressStore } from './store';
 

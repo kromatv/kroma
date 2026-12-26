@@ -6,11 +6,11 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::db::{RowShown, ViewingEvent};
 
+use super::super::order::{kind_of, reached, LEADS};
+
 const DAY: i64 = 86_400;
 const LEFT_ALONE_DAYS: i64 = 30;
-const REACHED: f64 = 5.0;
 const HELD_TO: f64 = 6.0;
-const LEADS: [&str; 3] = ["hero", "new-episodes", "for-you"];
 
 /// The plays the rows of the household's pages led to, by viewer and by kind
 /// of row.
@@ -44,7 +44,7 @@ impl RowsTaken {
                 .or_default();
             taken.shown += 1;
             taken.places += row.slot + 1;
-            taken.reached += REACHED / (REACHED + row.slot as f64);
+            taken.reached += reached(row.slot);
             taken.plays += offers(row)
                 .filter(|offer| picked.contains(offer))
                 .map(|offer| 1.0 / held[&offer] as f64)
@@ -119,10 +119,6 @@ fn hope(kinds: &mut Kinds) {
     for taken in kinds.values_mut().filter(|_| reached > 0.0) {
         taken.hoped = plays / reached * taken.reached;
     }
-}
-
-fn kind_of(section: &str) -> &str {
-    section.split(':').next().unwrap_or(section)
 }
 
 fn offers(row: &RowShown) -> impl Iterator<Item = Offer<'_>> {

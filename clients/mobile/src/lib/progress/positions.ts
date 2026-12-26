@@ -1,5 +1,5 @@
 import type { ContinueItem, MediaItem, ProgressEntry } from '@kromatv/client/media';
-import { type QueryClient as Kroma, readsKey } from '@kromatv/client/query';
+import type { QueryClient as Kroma } from '@kromatv/client/query';
 import { resumeSeconds } from '@kromatv/core';
 import type { QueryClient } from '@tanstack/react-query';
 
@@ -54,16 +54,4 @@ export function listPosition(reads: PositionReads, played: PlayedTo): void {
     ...toResume(played),
     ...held.filter(({ item }) => !isSameStory(item, played.item)),
   ]);
-}
-
-const MOVED_READS = ['itemProgress', 'progress', 'continueWatching', 'upNext', 'watched'];
-
-/** Asks the server at `baseUrl` again for every read that changes once it has
- *  taken a position. */
-export async function refreshPositions(queryClient: QueryClient, baseUrl: string): Promise<void> {
-  await Promise.all(
-    MOVED_READS.map((read) =>
-      queryClient.invalidateQueries({ queryKey: readsKey(baseUrl, 'playback', read) }),
-    ),
-  );
 }

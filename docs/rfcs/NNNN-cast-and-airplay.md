@@ -88,24 +88,30 @@ What the session does:
 
 1. **Picks a stream the TV decodes.** It tries three rungs in order: Google TV (H.264, HEVC
    including 10-bit, VP9; AAC, MP3, Opus, FLAC, Vorbis), the same capped at 1080p, then the
-   Chromecast floor (H.264, AAC and MP3). It plays the file directly when it is MP4, M4V,
-   MOV or WebM with one audio track the rung decodes, and the server's fMP4 remux shaped by
-   the rung otherwise. A LOAD the TV refuses, an error before it showed a picture, or one
-   within 20 seconds of that picture, reloads on the next rung that changes the stream, at
-   the same spot. The rung that worked is kept for that device.
+   Chromecast floor (H.264, AAC and MP3). Every title goes as the server's fMP4 remux shaped
+   by the rung, an MP4 the TV could open as it is included: the remux copies what the rung
+   decodes, and it is what the server follows and stops a TV by. The receiver reads a file up
+   to two minutes ahead of its picture, so its byte ranges do not say where the title is. A
+   LOAD the TV refuses, an error before it showed a picture, or one within 20 seconds of that
+   picture, reloads on the next rung that changes the stream, at the same spot. The rung that
+   worked is kept for that device.
 2. **Opens on the account's languages.** The audio track and subtitle follow the account's
    preferences, as on every other client.
 3. **Changes audio by reloading.** The Default Media Receiver switches text tracks only, so
    another audio track is a reload at the same position.
-4. **Sends subtitles as text.** A direct file side-loads the subtitle's WebVTT route as a
-   text track; the remux carries it as its WebVTT rendition. Image subtitles (PGS, VobSub)
-   stay unavailable, as they are on every client.
+4. **Sends subtitles as text.** The remux carries the chosen one as its WebVTT rendition.
+   Image subtitles (PGS, VobSub) stay unavailable, as they are on every client.
 5. **Keeps the ticket fresh.** It refreshes the session before every LOAD, so the 12-hour
    media ticket in the URL never expires in the middle of a film.
 6. **Survives a long pause.** The server lets a remux go after 180 seconds with no segment
    read, so a remux paused longer resumes as a reload at the position.
 7. **Saves the resume point** every 10 seconds while playing, and on pause, stop, the end of
    the title, and when the session ends or another title takes over.
+   A sender that slept for more than 90 seconds saves nothing until it knows the TV again:
+   on waking, its SDK first repeats where the title was when it fell asleep.
+8. **Leaves the TV when an admin says so.** The server names the viewing after the account
+   and the title, `google-cast-<user>-<item>`, so the sender hears its end as a player does,
+   stops the TV and shows what the admin wrote.
 
 AC-3, E-AC-3, DTS and TrueHD are never sent as they are: Cast passes AC-3 and E-AC-3
 through to the HDMI sink without decoding them, which depends on what sits behind the TV.
@@ -129,11 +135,14 @@ nothing under 10.
 ## What this costs
 
 - **The phone matters more on Cast than on AirPlay.** A Cast TV plays with the sender gone,
-  but the sender is what saves the resume point. iOS suspends a Cast session in the
-  background, so a locked iPhone saves nothing until it is woken; Android keeps going from
-  the cast notification.
-- **Casts write no playback ping,** only the resume point, so the admin dashboard does not
-  list them as sessions.
+  and tells the server nothing. iOS suspends a Cast session in the background, so a locked
+  iPhone saves nothing until it is woken; Android keeps going from the cast notification.
+  The server therefore goes by what the TV reads: each segment of a remux that a `CrKey`
+  player is sent saves the resume point, 15 seconds before that segment, and keeps a live
+  session, so the admin dashboard and the play history have the title. A TV that reads the
+  playlist and asks for no film in 20 seconds is shown as paused. An admin who stops it
+  leaves it without film: the receiver gives up within seconds, and a paused one when it is
+  played again.
 - **Google's script on the web page.** Chromium users load `cast_sender.js` from
   `gstatic.com` after sign-in.
 - **SDK churn on mobile.** The Google Cast iOS SDK leaves CocoaPods after 4.8.6, and

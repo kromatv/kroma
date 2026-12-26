@@ -8,26 +8,11 @@ const REMUX: GoogleCastLoad = {
   itemId: 'it1',
   url: 'https://kroma.example/api/items/it1/hls/aac/120/1/index.m3u8?t=T',
   contentType: 'application/x-mpegURL',
-  hls: true,
   startSec: 2.5,
   durationSec: 7080,
   title: 'Dune',
   subtitle: '2021',
   image: 'https://kroma.example/art/it1.jpg',
-  textTracks: [],
-  activeTrackIds: [],
-};
-
-const FILE: GoogleCastLoad = {
-  ...REMUX,
-  url: 'https://kroma.example/api/items/it1/stream?t=T',
-  contentType: 'video/mp4',
-  hls: false,
-  startSec: 30,
-  subtitle: null,
-  image: null,
-  textTracks: [{ id: 1, url: 'https://kroma.example/s/0.vtt', name: 'English', language: null }],
-  activeTrackIds: [1],
 };
 
 function setup(prepare: (context: ReturnType<typeof fakeCastSdk>['context']) => void = () => {}) {
@@ -197,27 +182,17 @@ describe('loading a title', () => {
       hlsVideoSegmentFormat: 'fmp4',
       metadata: { title: 'Dune', subtitle: '2021', images: [{ args: [REMUX.image] }] },
     });
-    expect(load).toMatchObject({ autoplay: true, currentTime: 2.5, activeTrackIds: [] });
+    expect(load).toMatchObject({ autoplay: true, currentTime: 2.5 });
   });
 
-  it('side-loads the text tracks of a file as WebVTT subtitles', async () => {
-    const { context } = await playing(FILE);
+  it('leaves out what the title does not have', async () => {
+    const { context } = await playing({ ...REMUX, subtitle: null, image: null, durationSec: null });
 
     const info = sent(context.session?.loadMedia.mock.lastCall).args[0];
-    expect(info).toMatchObject({
-      tracks: [
-        {
-          args: [1, 'TEXT'],
-          trackContentId: 'https://kroma.example/s/0.vtt',
-          trackContentType: 'text/vtt',
-          subtype: 'SUBTITLES',
-          name: 'English',
-          language: 'und',
-        },
-      ],
-    });
-    expect(info).not.toHaveProperty('hlsSegmentFormat');
+    expect(info).toMatchObject({ metadata: { title: 'Dune' } });
+    expect(info).not.toHaveProperty('duration');
     expect(info).not.toHaveProperty('metadata.subtitle');
+    expect(info).not.toHaveProperty('metadata.images');
   });
 
   it('refuses a load while no session is open', async () => {
