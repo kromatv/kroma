@@ -101,8 +101,15 @@ pub fn id_of_name(name: &str) -> Option<u32> {
 
 /// A genre's name in `locale`, `None` for an id the app has no copy for.
 pub fn label(locale: &str, id: u32) -> Option<String> {
-    let (_, slug) = GENRES.iter().find(|(known, _)| *known == id)?;
-    Some(i18n::t(locale, &format!("genre.{slug}"), &[]))
+    slug(id).map(|slug| i18n::t(locale, &format!("genre.{slug}"), &[]))
+}
+
+/// The slug of a provider's genre, `None` for one it does not have.
+pub fn slug(id: u32) -> Option<&'static str> {
+    GENRES
+        .iter()
+        .find(|(known, _)| *known == id)
+        .map(|(_, slug)| *slug)
 }
 
 fn fold(name: &str) -> String {

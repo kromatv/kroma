@@ -1,0 +1,15 @@
+{
+  "notifications.media.added.body": "أعمال جديدة: {count}، منها «{title}»",
+  "notifications.media.added.title": "جديد في المكتبة",
+  "notifications.media.addedOne.body": "{title}",
+  "notifications.media.episode.body": "«{title}» {episode}",
+  "notifications.media.episode.title": "حلقة جديدة",
+  "notifications.media.episodeMany.body": "«{title}»، عدد الحلقات: {count}",
+  "notifications.media.episodeMany.title": "حلقات جديدة",
+  "notifications.media.suggested.body": "{title}",
+  "notifications.media.suggested.from": "«{title}» من إخراج {name}",
+  "notifications.media.suggested.genre": "«{title}» · {genre}",
+  "notifications.media.suggested.label": "أعمال قد تعجبك",
+  "notifications.media.suggested.title": "قد يعجبك هذا",
+  "notifications.media.suggested.with": "«{title}» من بطولة {name}"
+}

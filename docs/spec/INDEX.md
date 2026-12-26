@@ -189,6 +189,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-210** (SHIPPED) - A person who deletes their own account takes their plays out of the <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-211** (SHIPPED) - The phone an account is deleted from also loses what that account <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-212** (SHIPPED) - A banner is never empty. One whose words the device could not open says <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-213** (SHIPPED) - A person is told of a title they would like, one at a time: the first <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-214** (SHIPPED) - A suggestion comes in the hour before the one the person usually sits <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-215** (SHIPPED) - Two suggestions to one person are at least a week apart. Each of the <sub>[notifications.md](accounts/notifications.md)</sub>
 
 ## ADMIN - [admin](admin/)
 

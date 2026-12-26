@@ -190,7 +190,9 @@ impl NotificationTypes {
 
 fn label_key_of(event: NotificationEvent) -> String {
     match event {
-        NotificationEvent::TogetherInvited => "notifications.together.invited.label".to_string(),
+        NotificationEvent::TogetherInvited | NotificationEvent::MediaSuggested => {
+            format!("notifications.{}.label", event.as_str())
+        }
         _ => format!("notifications.{}.title", event.as_str()),
     }
 }

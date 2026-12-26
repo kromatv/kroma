@@ -53,6 +53,8 @@ pub enum NotificationEvent {
     MediaAdded,
     #[serde(rename = "media.episode")]
     MediaEpisode,
+    #[serde(rename = "media.suggested")]
+    MediaSuggested,
     #[serde(rename = "together.invited")]
     TogetherInvited,
     #[serde(rename = "report.submitted")]
@@ -89,6 +91,7 @@ crate::spellings! {
         RequestAvailable => "request.available",
         MediaAdded => "media.added",
         MediaEpisode => "media.episode",
+        MediaSuggested => "media.suggested",
         TogetherInvited => "together.invited",
         ReportSubmitted => "report.submitted",
         ReportResolved => "report.resolved",
@@ -107,13 +110,14 @@ crate::spellings! {
 impl NotificationEvent {
     /// The admin console's test bench walks this, so an event missing here is
     /// an event nobody can preview.
-    pub const ALL: [NotificationEvent; 17] = [
+    pub const ALL: [NotificationEvent; 18] = [
         NotificationEvent::RequestSubmitted,
         NotificationEvent::RequestApproved,
         NotificationEvent::RequestDenied,
         NotificationEvent::RequestAvailable,
         NotificationEvent::MediaAdded,
         NotificationEvent::MediaEpisode,
+        NotificationEvent::MediaSuggested,
         NotificationEvent::TogetherInvited,
         NotificationEvent::ReportSubmitted,
         NotificationEvent::ReportResolved,
@@ -135,6 +139,7 @@ impl NotificationEvent {
             | NotificationEvent::RequestAvailable => NotificationCategory::Requests,
             NotificationEvent::MediaAdded
             | NotificationEvent::MediaEpisode
+            | NotificationEvent::MediaSuggested
             | NotificationEvent::TogetherInvited => NotificationCategory::Media,
             NotificationEvent::ReportSubmitted
             | NotificationEvent::ReportResolved
@@ -185,6 +190,10 @@ mod tests {
         );
         assert_eq!(
             NotificationEvent::MediaEpisode.category(),
+            NotificationCategory::Media
+        );
+        assert_eq!(
+            NotificationEvent::MediaSuggested.category(),
             NotificationCategory::Media
         );
         assert_eq!(

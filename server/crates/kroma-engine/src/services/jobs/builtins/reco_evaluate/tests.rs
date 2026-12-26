@@ -1,3 +1,5 @@
+use kroma_primitives::now_secs;
+
 use super::run;
 use crate::services::jobs::test_support::run_log;
 use crate::services::jobs::JobContext;
@@ -64,6 +66,12 @@ fn a_finished_film_is_replayed_and_every_variant_reported() {
     seed_movie(&state, "itm-2");
     let user = kroma_db::create_user(&state.db, "ana@t.dev", "Ana", "h", &[]).unwrap();
     kroma_db::upsert_progress(&state.db, &user.id, "itm-1", 7_100_000, Some(7_200_000)).unwrap();
+    let suggested = kroma_db::Suggested {
+        user_id: user.id,
+        title_id: "itm-2".into(),
+        at: now_secs() - 10 * 86_400,
+    };
+    kroma_db::note_suggested(&state.db, &suggested).unwrap();
 
     run(&JobContext::for_test(state.clone())).unwrap();
 
@@ -72,7 +80,9 @@ fn a_finished_film_is_replayed_and_every_variant_reported() {
     assert!(lines[1].contains("1 titles first watched by 1 viewers over the last 180 days"), "{lines:?}");
     assert!(lines.iter().any(|line| line.starts_with("info: home: For You held")), "{lines:?}");
     assert!(lines.iter().any(|line| line.starts_with("info: taste alone:")), "{lines:?}");
-    assert!(lines[lines.len() - 2].contains("For You has noted nothing it showed yet"), "{lines:?}");
+    assert!(lines[lines.len() - 3].contains("For You showed nothing yet"), "{lines:?}");
+    let told = "The notifications showed 1 titles to 1 viewers; of the 1 first shown more than a week ago, 0";
+    assert!(lines[lines.len() - 2].contains(told), "{lines:?}");
     assert!(lines.last().unwrap().contains("No page was noted yet"), "{lines:?}");
 }
 
