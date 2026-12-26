@@ -61,24 +61,28 @@ describe('the suggestions of a <TagField>', () => {
     expect(document.getElementById(active ?? '')?.getAttribute('aria-label')).toBe('Drama');
   });
 
-  it('adds the suggestion the arrows reach on Enter', () => {
+  it.each([
+    {
+      adds: 'the suggestion the arrows reach',
+      typed: 'd',
+      keys: ['ArrowDown'],
+      tag: 'Documentary',
+    },
+    {
+      adds: 'what is typed once Up lets go of the rows',
+      typed: 'dra',
+      keys: ['ArrowUp'],
+      tag: 'dra',
+    },
+    { adds: 'what is typed when nothing matches it', typed: 'Western', keys: [], tag: 'Western' },
+    { adds: 'the spelling of the suggestion it names', typed: 'crime', keys: [], tag: 'Crime' },
+  ])('adds $adds on Enter', ({ typed, keys, tag }) => {
     inEnglish(<Genres />);
-    type('d');
+    type(typed);
 
-    key('ArrowDown');
-    key('Enter');
+    [...keys, 'Enter'].forEach(key);
 
-    expect(tags()).toEqual(['Documentary']);
-  });
-
-  it('adds what is typed once Up lets go of the rows', () => {
-    inEnglish(<Genres />);
-    type('dra');
-
-    key('ArrowUp');
-    key('Enter');
-
-    expect(tags()).toEqual(['dra']);
+    expect(tags()).toEqual([tag]);
   });
 
   it('names no active row once Up lets go of them', () => {
@@ -90,15 +94,6 @@ describe('the suggestions of a <TagField>', () => {
     expect(entry().hasAttribute('aria-activedescendant')).toBe(false);
   });
 
-  it('adds what is typed on Enter when no suggestion matches it', () => {
-    inEnglish(<Genres />);
-    type('Western');
-
-    key('Enter');
-
-    expect(tags()).toEqual(['Western']);
-  });
-
   it('adds a suggestion a pointer presses', () => {
     inEnglish(<Genres />);
     type('com');
@@ -106,15 +101,6 @@ describe('the suggestions of a <TagField>', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Comedy' }));
 
     expect(tags()).toEqual(['Comedy']);
-  });
-
-  it('adds the spelling of the suggestion the query names exactly', () => {
-    inEnglish(<Genres />);
-
-    type('crime');
-    key('Enter');
-
-    expect(tags()).toEqual(['Crime']);
   });
 
   it('offers to add the typed text when no suggestion names it', () => {

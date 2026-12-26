@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { View } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
 import { breakpoint } from '#ui/core/tokens';
@@ -11,6 +11,8 @@ import { Anchor } from '#ui/anchor.fixture';
 import { PageHeader } from './page-header.component';
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
+
+const titled = (title: ReactElement) => render(<PageHeader.Root>{title}</PageHeader.Root>);
 
 const markup = (ui: ReactElement): string => {
   const { container } = render(ui);
@@ -54,29 +56,17 @@ describe('a header with children no part claims', () => {
 
 describe('PageHeader.Title', () => {
   it('is the page heading', () => {
-    render(
-      <PageHeader.Root>
-        <PageHeader.Title>Utilisateurs</PageHeader.Title>
-      </PageHeader.Root>,
-    );
+    titled(<PageHeader.Title>Utilisateurs</PageHeader.Title>);
     expect(screen.getByRole('heading', { name: 'Utilisateurs' })).toBeTruthy();
   });
 
   it('keeps the suffix inside the heading, so it is read as part of it', () => {
-    render(
-      <PageHeader.Root>
-        <PageHeader.Title suffix="12">Utilisateurs</PageHeader.Title>
-      </PageHeader.Root>,
-    );
+    titled(<PageHeader.Title suffix="12">Utilisateurs</PageHeader.Title>);
     expect(screen.getByRole('heading').textContent).toBe('Utilisateurs 12');
   });
 
   it('draws a glyph before the title without lending it the heading name', () => {
-    const { container } = render(
-      <PageHeader.Root>
-        <PageHeader.Title icon="flame">Tendances</PageHeader.Title>
-      </PageHeader.Root>,
-    );
+    const { container } = titled(<PageHeader.Title icon="flame">Tendances</PageHeader.Title>);
     expect(container.querySelector('svg')).toBeTruthy();
     expect(screen.getByRole('heading').textContent).toBe('Tendances');
   });
@@ -166,7 +156,7 @@ describe('PageHeader.Actions where they wrap', () => {
 });
 
 describe('a PageHeader.Back that delegates its host to a link', () => {
-  it('is the anchor itself, still sorted before the heading', () => {
+  beforeEach(() => {
     renderRaw(
       <PageHeader.Root>
         <PageHeader.Back label="Modules" asChild>
@@ -175,6 +165,9 @@ describe('a PageHeader.Back that delegates its host to a link', () => {
         <PageHeader.Title>Acquisition</PageHeader.Title>
       </PageHeader.Root>,
     );
+  });
+
+  it('is the anchor itself, still sorted before the heading', () => {
     const back = screen.getByLabelText('Modules');
 
     expect(back.tagName).toBe('A');
@@ -185,15 +178,6 @@ describe('a PageHeader.Back that delegates its host to a link', () => {
   });
 
   it('keeps drawing the chevron inside the element it delegates to', () => {
-    renderRaw(
-      <PageHeader.Root>
-        <PageHeader.Back label="Modules" asChild>
-          <Anchor to="/admin/modules" />
-        </PageHeader.Back>
-        <PageHeader.Title>Acquisition</PageHeader.Title>
-      </PageHeader.Root>,
-    );
-
     expect(
       screen.getByLabelText('Modules').querySelector('.tabler-icon-chevron-left'),
     ).toBeTruthy();

@@ -165,9 +165,7 @@ describe('KromaIntro playing', () => {
     const { container } = await mount();
 
     const overlay = container.querySelector<HTMLElement>('.kroma-intro')?.style;
-    expect([overlay?.top, overlay?.right, overlay?.bottom, overlay?.left]).toEqual(
-      Array.from({ length: 4 }, () => '0px'),
-    );
+    expect(overlay).toMatchObject({ top: '0px', right: '0px', bottom: '0px', left: '0px' });
   });
 
   it('paints the overlay and the film on a ground the browser accepts', async () => {

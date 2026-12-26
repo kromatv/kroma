@@ -1,3 +1,4 @@
+import type { Locale } from '@kromatv/i18n';
 import { fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -29,6 +30,14 @@ function Group({
   );
 }
 
+interface Step {
+  does: string;
+  key: string;
+  chosen: string;
+  disabled?: string;
+  locale?: Locale;
+}
+
 describe('SegmentGroup', () => {
   it('is a radiogroup whose segments carry the selection', () => {
     render(<Group value="a" onValueChange={() => {}} />);
@@ -37,23 +46,22 @@ describe('SegmentGroup', () => {
     expect(screen.getByRole('radio', { name: 'B' }).getAttribute('aria-checked')).toBe('false');
   });
 
-  it('steps over a disabled segment rather than selecting it', () => {
+  it.each<Step>([
+    { does: 'selects the next segment', key: 'ArrowRight', chosen: 'b' },
+    { does: 'steps over a disabled segment', key: 'ArrowRight', disabled: 'b', chosen: 'c' },
+    { does: 'wraps around the row backwards', key: 'ArrowLeft', chosen: 'c' },
+    { does: 'steps forward right to left', key: 'ArrowLeft', locale: 'ar', chosen: 'b' },
+  ])('$does on $key', ({ key, disabled, locale = 'en', chosen }) => {
     const onValueChange = vi.fn();
-    render(<Group value="a" onValueChange={onValueChange} disabled="b" />);
+    render(
+      <DirectionRoot locale={locale}>
+        <Group value="a" onValueChange={onValueChange} disabled={disabled} />
+      </DirectionRoot>,
+    );
 
-    fireEvent.keyDown(screen.getByRole('radiogroup', { name: 'Mode' }), { key: 'ArrowRight' });
+    fireEvent.keyDown(screen.getByRole('radiogroup', { name: 'Mode' }), { key });
 
-    expect(onValueChange).toHaveBeenCalledTimes(1);
-    expect(onValueChange).toHaveBeenCalledWith('c');
-  });
-
-  it('selects the next segment when nothing is disabled', () => {
-    const onValueChange = vi.fn();
-    render(<Group value="a" onValueChange={onValueChange} />);
-
-    fireEvent.keyDown(screen.getByRole('radiogroup', { name: 'Mode' }), { key: 'ArrowRight' });
-
-    expect(onValueChange).toHaveBeenCalledWith('b');
+    expect(onValueChange.mock.calls).toEqual([[chosen]]);
   });
 
   it('leaves a key that is no arrow alone', () => {
@@ -65,42 +73,15 @@ describe('SegmentGroup', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('wraps around the row backwards', () => {
-    const onValueChange = vi.fn();
-    render(<Group value="a" onValueChange={onValueChange} />);
+  it.each([
+    ['the segment that is selected', 'b', ['-1', '0', '-1']],
+    ['the first one when nothing answers to the value', 'z', ['0', '-1', '-1']],
+  ])('is one Tab stop, %s', (_which, value, stops) => {
+    render(<Group value={value} onValueChange={() => {}} />);
 
-    fireEvent.keyDown(screen.getByRole('radiogroup', { name: 'Mode' }), { key: 'ArrowLeft' });
+    const segments = screen.getAllByRole('radio');
 
-    expect(onValueChange).toHaveBeenCalledWith('c');
-  });
-
-  it('steps forward on the left arrow in a language written right to left', () => {
-    const onValueChange = vi.fn();
-    render(
-      <DirectionRoot locale="ar">
-        <Group value="a" onValueChange={onValueChange} />
-      </DirectionRoot>,
-    );
-
-    fireEvent.keyDown(screen.getByRole('radiogroup', { name: 'Mode' }), { key: 'ArrowLeft' });
-
-    expect(onValueChange).toHaveBeenCalledWith('b');
-  });
-
-  it('is one Tab stop, which is the segment that is selected', () => {
-    render(<Group value="b" onValueChange={() => {}} />);
-
-    const stops = screen.getAllByRole('radio').map((s) => s.getAttribute('tabindex'));
-
-    expect(stops).toEqual(['-1', '0', '-1']);
-  });
-
-  it('offers the first segment to Tab when nothing in the group answers to the value', () => {
-    render(<Group value="z" onValueChange={() => {}} />);
-
-    const stops = screen.getAllByRole('radio').map((s) => s.getAttribute('tabindex'));
-
-    expect(stops).toEqual(['0', '-1', '-1']);
+    expect(segments.map((segment) => segment.getAttribute('tabindex'))).toEqual(stops);
   });
 
   it('takes the focus with the selection, so the reader is never left behind', () => {

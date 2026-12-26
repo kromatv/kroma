@@ -48,6 +48,9 @@ function loadGlyphSource(options: Parameters<typeof kromaUi.vite>[0] = { repoRoo
   return { code, notes };
 }
 
+const barrelOf = (...icons: string[]) =>
+  icons.map((icon) => `export { default as ${icon} } from './icons/${icon}.mjs';`).join('\n');
+
 function rootWithBarrel(barrel: string): string {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-ui-barrel-'));
   const icons = join(dir, 'packages', 'ui', 'src', 'lib', 'icons');
@@ -80,13 +83,7 @@ describe('the vite half', () => {
   });
 
   it('learns an icon a transformed module names, and reloads the glyph module with it', () => {
-    const root = rootWithBarrel(
-      [
-        "export { default as IconHelpCircle } from './icons/IconHelpCircle.mjs';",
-        "export { default as IconAlpha } from './icons/IconAlpha.mjs';",
-        "export { default as IconBeta } from './icons/IconBeta.mjs';",
-      ].join('\n'),
-    );
+    const root = rootWithBarrel(barrelOf('IconHelpCircle', 'IconAlpha', 'IconBeta'));
     const page = join(root, 'packages', 'app', 'src', 'page.tsx');
     mkdirSync(join(page, '..'), { recursive: true });
     writeFileSync(page, "icon('alpha')");
@@ -347,10 +344,7 @@ describe('the scan', () => {
 
   it('skips a barrel line that re-exports no name, and a workspace root that is not there', () => {
     const dir = rootWithBarrel(
-      [
-        "export {} from './icons/Ghost.mjs';",
-        "export { default as IconHelpCircle } from './icons/IconHelpCircle.mjs';",
-      ].join('\n'),
+      `export {} from './icons/Ghost.mjs';\n${barrelOf('IconHelpCircle')}`,
     );
     const plugin = kromaUi.vite({ repoRoot: dir });
     const notes: string[] = [];
@@ -360,13 +354,7 @@ describe('the scan', () => {
   });
 
   it('ignores a name only a test spells, since no test reaches an artifact', () => {
-    const dir = rootWithBarrel(
-      [
-        "export { default as IconHelpCircle } from './icons/IconHelpCircle.mjs';",
-        "export { default as IconRocket } from './icons/IconRocket.mjs';",
-        "export { default as IconBanana } from './icons/IconBanana.mjs';",
-      ].join('\n'),
-    );
+    const dir = rootWithBarrel(barrelOf('IconHelpCircle', 'IconRocket', 'IconBanana'));
     const app = join(dir, 'clients', 'web', 'src');
     mkdirSync(app, { recursive: true });
     writeFileSync(join(app, 'page.tsx'), "const icon = 'rocket';\n");
@@ -377,12 +365,7 @@ describe('the scan', () => {
   });
 
   it('keeps a name only a guide page draws, since the workbench ships those too', () => {
-    const dir = rootWithBarrel(
-      [
-        "export { default as IconHelpCircle } from './icons/IconHelpCircle.mjs';",
-        "export { default as IconHeart } from './icons/IconHeart.mjs';",
-      ].join('\n'),
-    );
+    const dir = rootWithBarrel(barrelOf('IconHelpCircle', 'IconHeart'));
     const guides = join(dir, 'packages', 'ui', 'src', 'guides');
     mkdirSync(guides, { recursive: true });
     writeFileSync(join(guides, 'levels.page.mdx'), '<IconButton icon="heart" />\n');
