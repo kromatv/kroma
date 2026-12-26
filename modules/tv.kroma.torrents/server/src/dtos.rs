@@ -154,7 +154,7 @@ pub struct PageView {
     pub page_count: u32,
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpeedSample {
     pub at_ms: i64,

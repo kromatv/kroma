@@ -71,10 +71,11 @@ impl DownloadManager {
         self.rqbit().is_none()
     }
 
-    fn poll_once(&self, host: &dyn HostCtx, vpn_due: bool, reseed_due: bool) -> bool {
+    pub(super) fn poll_once(&self, host: &dyn HostCtx, vpn_due: bool, reseed_due: bool) -> bool {
         if vpn_due {
             let _ = self.vpn_check(host);
             self.follow_the_utp_setting(utp::wanted());
+            self.name_the_indexers(host);
         }
         if reseed_due {
             self.reseed_stalled();
@@ -82,6 +83,7 @@ impl DownloadManager {
         let had_active = self.tick(host);
         self.sample_bandwidth(host);
         self.retry_deferred_drops();
+        self.keep_now();
         had_active
     }
 

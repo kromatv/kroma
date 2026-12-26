@@ -26,8 +26,8 @@ fn a_helper_that_ended_is_let_go_so_the_monitor_starts_another() {
 
     assert!(manager.rqbit().is_none());
     assert_eq!(
-        manager.embedded_state(true),
-        Some(crate::EngineState::Starting)
+        manager.now().embedded_state(true),
+        crate::EngineState::Starting
     );
     assert_eq!(manager.start_retry(), START_RETRY);
 }
@@ -43,8 +43,8 @@ fn a_helper_that_is_running_is_left_alone() {
     manager.watch_helper();
 
     assert_eq!(
-        manager.embedded_state(true),
-        Some(crate::EngineState::Ready)
+        manager.now().embedded_state(true),
+        crate::EngineState::Ready
     );
     manager.stop_rqbit();
 }

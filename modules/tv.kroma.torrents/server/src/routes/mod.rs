@@ -20,6 +20,19 @@ use kroma::Host;
 
 use crate::DownloadManager;
 
+/// The routes that answer from the databases and the host alone, so they wait for
+/// neither the engine nor the monitor.
+pub const READS: &[&str] = &[
+    "/download-clients",
+    "/downloads",
+    "/downloads/bandwidth",
+    "/downloads/candidates",
+    "/downloads/episodes",
+    "/downloads/limits",
+    "/organize/naming",
+    "/organize/preview",
+];
+
 /// Mounted behind the module's enabled-gate by the host, so the whole surface
 /// 404s while the module is disabled. The routes reading a query string, the
 /// `.torrent` upload and the `POST` aliases stay plain axum routes.

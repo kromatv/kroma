@@ -23,6 +23,7 @@ fn routes() -> Router<RemoteHost> {
     Router::new()
         .route("/state", get(state))
         .route("/hold", get(hold))
+        .route("/read", get(read))
         .route("/crash", get(crash_the_primary))
 }
 
@@ -47,6 +48,10 @@ fn role() -> String {
     std::env::var("KROMA_MODULE_ROLE").unwrap_or_default()
 }
 
+async fn read() -> String {
+    format!("{} {}", role(), name())
+}
+
 async fn crash_the_primary() -> &'static str {
     assert_ne!(role(), "primary", "a bug in the module");
     "a worker goes on"
@@ -67,6 +72,10 @@ struct Lifecycle;
 impl ServerModule<RemoteHost> for Lifecycle {
     fn id(&self) -> &'static str {
         "tv.example.lifecycle"
+    }
+
+    fn reads(&self) -> &'static [&'static str] {
+        &["/read"]
     }
 
     fn migrations(&self) -> &'static str {

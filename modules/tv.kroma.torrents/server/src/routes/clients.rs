@@ -8,6 +8,7 @@ use kroma::prelude::*;
 use kroma::primitives::{now_ms, random_token, short_hash};
 
 use crate::db::{self, DownloadClientRow, EMBEDDED_CLIENT_ID};
+use crate::downloads::QueueNow;
 use crate::points::torrents::client::Peer;
 use crate::{ClientTestResult, DownloadClientView, DownloadClientsView, DownloadManager, EngineState, FolderMapping, SaveDownloadClientBody};
 
@@ -41,13 +42,13 @@ fn view_of(
     }
 }
 
-fn listed(manager: &DownloadManager, row: &DownloadClientRow) -> DownloadClientView {
-    let state = (row.id == EMBEDDED_CLIENT_ID)
-        .then(|| manager.embedded_state(row.enabled))
-        .flatten()
-        .unwrap_or(EngineState::Unknown);
+fn listed(manager: &DownloadManager, now: &QueueNow, row: &DownloadClientRow) -> DownloadClientView {
+    let state = match row.id == EMBEDDED_CLIENT_ID {
+        true => now.embedded_state(row.enabled),
+        false => EngineState::Unknown,
+    };
     let starting = (state == EngineState::Starting)
-        .then(|| manager.starting_for())
+        .then(|| now.starting_for())
         .flatten();
     view_of(row, state, starting, manager.protocols_of(row))
 }
@@ -62,9 +63,9 @@ pub async fn clients(ctx: Ctx) -> Result<DownloadClientsView> {
     let manager = ctx.state::<DownloadManager>()?;
     let store = (**ctx).store().clone();
     kroma::blocking(move || {
-        let conn = store.get()?;
-        let rows = db::list_download_clients(&conn)?;
-        let clients = rows.iter().map(|row| listed(&manager, row)).collect();
+        let now = db::queue_now(&store)?;
+        let rows = db::list_download_clients(&*store.get()?)?;
+        let clients = rows.iter().map(|row| listed(&manager, &now, row)).collect();
         Ok(DownloadClientsView { clients })
     })
     .await

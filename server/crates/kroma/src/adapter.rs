@@ -77,6 +77,10 @@ impl<M: Module, S: ModuleHost + Clone> ServerModule<S> for Adapter<M> {
         self.module.routes().api()
     }
 
+    fn reads(&self) -> &'static [&'static str] {
+        self.module.reads()
+    }
+
     fn jobs(&self) -> Vec<ModuleJob<S>> {
         self.jobs
             .iter()

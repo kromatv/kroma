@@ -8,6 +8,7 @@ use crate::db::{self, EMBEDDED_CLIENT_ID};
 use crate::points::torrents::client::{method, Point as ClientPoint};
 use crate::DownloadsModule;
 
+mod reads;
 mod retry;
 
 fn host() -> StubHost {
