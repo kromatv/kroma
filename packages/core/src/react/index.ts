@@ -53,3 +53,4 @@ export { useRoomMessage, useRoomReactions } from './together/room-said.hook';
 export type { RoomOpening, RoomReadiness } from './together/room-session.hook';
 export { useRoomSession } from './together/room-session.hook';
 export { type TrailerPlayerProps, useTrailerStream } from './trailer-stream.hook';
+export { whenAnswered } from './when-answered';

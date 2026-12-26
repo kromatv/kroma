@@ -86,7 +86,7 @@ pub async fn list(
         let conn = pool.get()?;
         let scope = if all { None } else { Some(uid.as_str()) };
         let mut requests = db::list_requests(&conn, scope)?;
-        overlay_active_downloads(&conn, &mut requests)?;
+        overlay_active_downloads(&conn, &mut requests);
         let counts = counts_of(&requests);
         Ok(RequestsView { requests, counts })
     })
@@ -96,28 +96,18 @@ pub async fn list(
 
 // Derived, not stored, so it heals itself when the torrent fails or is deleted. `available` too:
 // an upgrade is a live download on a request already satisfied.
-fn overlay_active_downloads(
-    conn: &rusqlite::Connection,
-    requests: &mut [MediaRequest],
-) -> rusqlite::Result<()> {
+fn overlay_active_downloads(conn: &rusqlite::Connection, requests: &mut [MediaRequest]) {
     let active = super::downloads_overlay::active_downloads(conn);
     for r in requests.iter_mut() {
-        if !matches!(
+        let approved = matches!(
             r.status,
             RequestStatus::Approved | RequestStatus::PartiallyAvailable | RequestStatus::Available
-        ) {
-            continue;
-        }
-        if let Some(a) = active.get(&r.id) {
-            r.status = if a.importing {
-                RequestStatus::Importing
-            } else {
-                RequestStatus::Downloading
-            };
-            r.progress = Some(a.progress);
+        );
+        if let Some(live) = active.get(&r.id).filter(|_| approved) {
+            r.status = live.status();
+            r.progress = Some(live.progress);
         }
     }
-    Ok(())
 }
 
 /// `GET /api/requests/calendar` the "coming soon" feed: future-dated wanted rows

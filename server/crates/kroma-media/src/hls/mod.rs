@@ -135,6 +135,12 @@ impl HlsEngine {
         self.sessions.rest_item(item_id).await;
     }
 
+    /// Ends every remux, for when the server stops: a paused one would never
+    /// end by itself.
+    pub async fn close(&self) {
+        self.sessions.close().await;
+    }
+
     pub fn cache_bytes(&self) -> u64 {
         self.sessions.bytes()
     }

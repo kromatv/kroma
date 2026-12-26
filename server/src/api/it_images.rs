@@ -151,6 +151,7 @@ async fn a_sized_image_whose_file_went_away_is_served_whole_then_looked_up_again
 
     let (_, first) = t.owner().get(uri).await;
     std::fs::remove_file(&sized).expect("rendition removed");
+    crate::infra::image::drop_copies(&t.state.config.data_dir);
     let (_, whole) = t.owner().get(uri).await;
     kept_image(&t, "abcdef.webp.w480.webp", "\"again\"");
     let (_, again) = t.owner().get(uri).await;
@@ -246,4 +247,38 @@ async fn a_master_no_wider_than_the_ask_answers_it_every_time() {
     let kept = "public, max-age=31536000, immutable".to_string();
     assert_eq!(again, first);
     assert_eq!(first, (StatusCode::OK, kept, serde_json::Value::Null));
+}
+
+#[tokio::test]
+async fn a_width_nothing_cut_is_answered_by_the_master_once_the_renditions_are_held() {
+    let t = test_app();
+    let master = kept_image(&t, "facade.webp", "");
+    std::fs::write(master, W500_WEBP).expect("a master 500 wide");
+    crate::infra::image::hold_cut_renditions(t.state.config.data_dir.clone())
+        .await
+        .expect("the folder was read");
+
+    let narrower = kept_for(&t, "/api/images/facade.webp?w=240").await;
+    let wider = kept_for(&t, "/api/images/facade.webp?w=780").await;
+
+    let kept = "public, max-age=31536000, immutable".to_string();
+    let not_kept = "no-store".to_string();
+    assert_eq!(
+        narrower,
+        (StatusCode::OK, not_kept, serde_json::Value::Null)
+    );
+    assert_eq!(wider, (StatusCode::OK, kept, serde_json::Value::Null));
+}
+
+#[tokio::test]
+async fn a_picture_put_beside_the_others_is_answered_without_its_own_file() {
+    let t = test_app();
+    kept_image(&t, "facade.webp", "master");
+    let cut = kept_image(&t, "facade.webp.w240.jpg", "cut");
+    kept_for(&t, "/api/images/facade.webp?w=240").await;
+    std::fs::remove_file(cut).expect("the rendition was there");
+
+    let (status, _, _) = kept_for(&t, "/api/images/facade.webp?w=240").await;
+
+    assert_eq!(status, StatusCode::OK);
 }

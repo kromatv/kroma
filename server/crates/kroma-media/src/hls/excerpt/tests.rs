@@ -24,6 +24,16 @@ fn an_excerpt_goes_on_from_the_clock_of_the_first_picture_in_it() {
 }
 
 #[test]
+fn a_picture_lasts_until_the_next_where_those_between_are_left_out() {
+    let scene = fragment(1, &SCENE);
+
+    let ends = excerpt(&scene, |moment| [0, 3].contains(&moment.index)).expect("both ends");
+
+    let decoded: Vec<_> = shown(&ends).iter().map(|shown| shown.decoded).collect();
+    assert_eq!(decoded, [0, 1400]);
+}
+
+#[test]
 fn an_excerpt_nothing_is_wanted_in_is_empty() {
     let scene = fragment(1, &SCENE);
 

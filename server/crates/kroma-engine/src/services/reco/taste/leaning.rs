@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use super::super::catalog::{Feature, Title};
+use super::super::catalog::{Feature, Kind, Title};
 
 /// What some titles have in common, as weights over the catalogue's features.
 #[derive(Debug, Default)]
@@ -49,5 +49,17 @@ impl Leaning {
             .map(|(feature, value)| value * self.weight(feature))
             .sum();
         dot / self.norm
+    }
+
+    /// [`Self::fit`] in the share each kind of feature has of it: their sum is
+    /// the whole.
+    pub fn fit_by_kind(&self, title: &Title) -> [f32; Kind::COUNT] {
+        let mut fits = [0.0; Kind::COUNT];
+        if !self.is_blank() {
+            for (feature, value) in &title.features {
+                fits[feature.kind() as usize] += value * self.weight(feature) / self.norm;
+            }
+        }
+        fits
     }
 }

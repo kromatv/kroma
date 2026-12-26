@@ -20,6 +20,12 @@ pub fn serve_on(app: axum::Router, socket: &Path) -> Endpoint {
 }
 
 impl Supervisor {
+    /// Makes every registry document read so far one that is due to be read
+    /// again.
+    pub fn catalogs_grow_old(&self) {
+        self.documents.grow_old();
+    }
+
     /// Answers for `id` as if it had just been installed and started, with
     /// `app` served on the socket a running module gets, until the supervisor
     /// is dropped.

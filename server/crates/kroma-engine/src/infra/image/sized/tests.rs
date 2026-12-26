@@ -3,6 +3,17 @@ use std::path::Path;
 use super::super::test_support::{cut_behind, put_image, scoped_dir};
 use super::*;
 
+const W500: &str = "52494646fa0200005745425056503820ee0200005054009d012af401ee02";
+
+fn put_poster_500_wide(data_dir: &Path, name: &str) -> Vec<u8> {
+    let header: Vec<u8> = (0..W500.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&W500[i..i + 2], 16).unwrap())
+        .collect();
+    std::fs::write(put_image(data_dir, name, ""), &header).unwrap();
+    header
+}
+
 fn made_at(data_dir: &Path, name: &str, width: u32) -> (PathBuf, &'static str, String) {
     let Some(SizedRendition::Made(path, content_type)) = sized_rendition(data_dir, name, width)
     else {
@@ -98,13 +109,7 @@ fn a_missing_master_has_nothing_and_a_narrower_one_answers_itself() {
 #[test]
 fn a_webp_master_s_width_is_read_from_its_header() {
     let dir = scoped_dir();
-    let master = put_image(dir.path(), "poster.webp", "");
-    let w500 = "52494646fa0200005745425056503820ee0200005054009d012af401ee02";
-    let header: Vec<u8> = (0..w500.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&w500[i..i + 2], 16).unwrap())
-        .collect();
-    std::fs::write(&master, header).unwrap();
+    put_poster_500_wide(dir.path(), "poster.webp");
 
     let sized = sized_rendition(dir.path(), "poster.webp", 780);
 
@@ -175,4 +180,70 @@ fn a_width_never_asked_for_is_not_held() {
 
     assert_eq!(before, None);
     assert!(matches!(after, Some(SizedRendition::Made(_, "image/jpeg"))));
+}
+
+#[tokio::test]
+async fn a_master_answers_from_one_read_once_every_rendition_is_held() {
+    let dir = scoped_dir();
+    let poster = put_poster_500_wide(dir.path(), "poster.webp");
+    let at = |width| master_at(dir.path(), "poster.webp", width);
+
+    let before = at(320);
+    hold_cut_renditions(dir.path().to_path_buf()).await.unwrap();
+
+    assert_eq!(before, None);
+    assert_eq!(at(320), Some((poster.clone(), SizedRendition::Unmade)));
+    assert_eq!(at(500), Some((poster, SizedRendition::Master)));
+    assert_eq!(
+        held_sized_rendition(dir.path(), "poster.webp", 500),
+        Some(SizedRendition::Master)
+    );
+}
+
+#[tokio::test]
+async fn a_master_missing_or_with_no_webp_header_does_not_answer() {
+    let dir = scoped_dir();
+    put_image(dir.path(), "odd.webp", "900");
+    hold_cut_renditions(dir.path().to_path_buf()).await.unwrap();
+
+    assert_eq!(master_at(dir.path(), "gone.webp", 320), None);
+    assert_eq!(master_at(dir.path(), "odd.webp", 320), None);
+}
+
+#[test]
+fn the_files_of_a_picture_are_its_renditions_and_the_master_where_it_answers() {
+    let dir = scoped_dir();
+    let poster = images_dir(dir.path()).join("poster.webp");
+    put_poster_500_wide(dir.path(), "poster.webp");
+    let jpeg = put_image(dir.path(), "poster.webp.w320.jpg", "cut");
+    let files = || held_files(dir.path(), "poster.webp");
+
+    let nothing_held = files();
+    for width in [320, 780, 960] {
+        sized_rendition(dir.path(), "poster.webp", width);
+    }
+
+    assert_eq!(nothing_held, std::slice::from_ref(&poster));
+    assert_eq!(files(), [jpeg, poster]);
+}
+
+#[tokio::test]
+async fn a_rendition_just_cut_and_a_small_master_are_read_from_their_copies() {
+    let dir = scoped_dir();
+    let poster = put_poster_500_wide(dir.path(), "poster.webp");
+    let master = images_dir(dir.path()).join("poster.webp");
+    put_image(dir.path(), "wide.webp", "900");
+    cut_behind(dir.path(), "wide.webp", 400).await;
+    let (cut, _, written) = made_at(dir.path(), "wide.webp", 400);
+    put_beside_others(dir.path(), &master);
+    hold_cut_renditions(dir.path().to_path_buf()).await.unwrap();
+
+    std::fs::remove_file(&cut).unwrap();
+    std::fs::remove_file(master).unwrap();
+
+    assert_eq!(read_picture(dir.path(), &cut).unwrap(), written.as_bytes());
+    assert_eq!(
+        master_at(dir.path(), "poster.webp", 320),
+        Some((poster, SizedRendition::Unmade))
+    );
 }

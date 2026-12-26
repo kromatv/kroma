@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::db::{ForYouShown, Viewing, ViewingEvent};
+use crate::db::{ForYouShown, ViewingEvent};
 
 const WEEK_DAYS: i64 = 7;
 const DAY: i64 = 86_400;
@@ -69,7 +69,7 @@ fn first_shown(shown: &[ForYouShown]) -> HashMap<(&str, &str), i64> {
 
 fn first_touched<'a>(events: &'a [ViewingEvent], first: &HashMap<(&str, &str), i64>) -> HashMap<(&'a str, &'a str), i64> {
     let mut touched: HashMap<(&str, &str), i64> = HashMap::new();
-    for event in events.iter().filter(|e| e.what != Viewing::Saved) {
+    for event in events.iter().filter(|e| e.what.is_watching()) {
         let pair = (event.user_id.as_str(), event.title.as_str());
         let Some(day) = first.get(&pair) else {
             continue;

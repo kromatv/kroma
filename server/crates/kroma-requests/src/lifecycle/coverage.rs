@@ -1,14 +1,15 @@
-use anyhow::{anyhow, bail, Result};
+use anyhow::{bail, Result};
 
 use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
-use crate::model::{EpisodeRef, MediaRequest, RequestKind, RequestStatus};
+use crate::held;
+use crate::model::{MediaRequest, RequestCoverage, RequestKind, RequestStatus};
 
 use super::availability::match_one;
 use super::notify::publish;
-use super::wanted::{build_wanted_rows, normalize_episodes, normalize_seasons};
+use super::wanted::preview_wanted;
 
 /// Set exactly what a show request covers: the whole show (`None`/`None`), some
 /// seasons, some episodes, or a mix. Unlike the merge a second ask performs,
@@ -23,35 +24,26 @@ use super::wanted::{build_wanted_rows, normalize_episodes, normalize_seasons};
 pub fn set_coverage<S: HostStorage>(
     state: &S,
     id: &str,
-    seasons: Option<Vec<u32>>,
-    episodes: Option<Vec<EpisodeRef>>,
+    covers: RequestCoverage,
 ) -> Result<MediaRequest> {
-    let req = scopable(state, id)?;
-    let seasons = normalize_seasons(seasons);
-    let episodes = normalize_episodes(episodes);
-    db::set_request_seasons(state.db(), id, seasons.as_deref(), now_ms())?;
-    db::set_request_episodes(state.db(), id, episodes.as_deref(), now_ms())?;
+    let status = scopable(state, id)?.status;
+    db::set_request_coverage(state.db(), id, &covers.sorted())?;
 
     // A pending request has no ledger yet; approving it builds one from the
     // coverage just set, so there is nothing to reconcile until then.
-    let status = if req.status == RequestStatus::Pending {
-        req.status
+    let status = if status == RequestStatus::Pending {
+        status
     } else {
         reconcile_wanted(state, id)?;
-        match_one(state, id)?.unwrap_or(req.status)
+        match_one(state, id)?.unwrap_or(status)
     };
     publish(state, id, status);
     state.trigger_job("acquisition.search", "request-coverage");
-    stored(state, id)?.ok_or_else(|| anyhow!("request vanished after coverage change"))
-}
-
-fn stored<S: HostStorage>(state: &S, id: &str) -> Result<Option<MediaRequest>> {
-    let conn = state.db().get()?;
-    Ok(db::get_request(&conn, id)?)
+    held::request(state, id)
 }
 
 fn scopable<S: HostStorage>(state: &S, id: &str) -> Result<MediaRequest> {
-    let req = stored(state, id)?.ok_or_else(|| anyhow!("request not found"))?;
+    let req = held::request(state, id)?;
     if req.kind != RequestKind::Show {
         bail!("a movie request covers one film; there is nothing to scope");
     }
@@ -66,19 +58,14 @@ fn scopable<S: HostStorage>(state: &S, id: &str) -> Result<MediaRequest> {
 /// `prune_wanted` drops the ones that fell out of scope; between them nothing
 /// that was grabbed or is on disk is forgotten.
 fn reconcile_wanted<S: HostStorage>(state: &S, id: &str) -> Result<()> {
-    let req = stored(state, id)?.ok_or_else(|| anyhow!("request not found"))?;
-    let rows = build_wanted_rows(state, &req)?;
+    let rows = preview_wanted(state, &held::request(state, id)?)?;
     db::claim_wanted(state.db(), id, &rows, now_ms())?;
-    let conn = state.db().get()?;
-    let keep: Vec<String> = db::wanted_for_request(&conn, id)?
+    let covered = held::by_unit(&rows);
+    let keep: Vec<String> = held::request_rows(state, id)?
         .into_iter()
-        .filter(|held| {
-            rows.iter()
-                .any(|row| (row.season, row.episode) == (held.season, held.episode))
-        })
-        .map(|held| held.id)
+        .filter(|row| covered.contains_key(&(row.season, row.episode)))
+        .map(|row| row.id)
         .collect();
-    drop(conn);
     db::prune_wanted(state.db(), id, &keep)?;
     Ok(())
 }
@@ -89,11 +76,18 @@ mod tests {
     use crate::lifecycle::test_support::{host_with_tmdb, insert_req};
     use crate::testing::FakeTmdb;
 
+    fn seasons(listed: &[u32]) -> RequestCoverage {
+        RequestCoverage {
+            seasons: Some(listed.to_vec()),
+            episodes: None,
+        }
+    }
+
     #[test]
     fn coverage_is_not_a_thing_a_movie_request_has() {
         let host = host_with_tmdb(Some("k"));
         insert_req(&host, "r1", RequestKind::Movie, 7, RequestStatus::Approved);
-        let err = set_coverage(&host, "r1", Some(vec![1]), None).unwrap_err();
+        let err = set_coverage(&host, "r1", seasons(&[1])).unwrap_err();
         assert!(err.to_string().contains("nothing to scope"), "{err}");
     }
 
@@ -101,7 +95,7 @@ mod tests {
     fn coverage_refuses_a_denied_request() {
         let host = host_with_tmdb(Some("k"));
         insert_req(&host, "r1", RequestKind::Show, 42, RequestStatus::Denied);
-        assert!(set_coverage(&host, "r1", Some(vec![1]), None)
+        assert!(set_coverage(&host, "r1", seasons(&[1]))
             .unwrap_err()
             .to_string()
             .contains("denied"));
@@ -111,7 +105,7 @@ mod tests {
     fn coverage_on_a_pending_request_only_records_the_target() {
         let host = host_with_tmdb(Some("k"));
         insert_req(&host, "r1", RequestKind::Show, 42, RequestStatus::Pending);
-        let req = set_coverage(&host, "r1", Some(vec![3, 1, 1]), None).unwrap();
+        let req = set_coverage(&host, "r1", seasons(&[3, 1, 1])).unwrap();
         assert_eq!(req.seasons, Some(vec![1, 3]), "sorted and deduped");
         assert_eq!(
             req.status,
@@ -126,7 +120,11 @@ mod tests {
     fn coverage_normalizes_empty_lists_to_the_whole_show() {
         let host = host_with_tmdb(Some("k"));
         insert_req(&host, "r1", RequestKind::Show, 42, RequestStatus::Pending);
-        let req = set_coverage(&host, "r1", Some(vec![]), Some(vec![])).unwrap();
+        let nothing = RequestCoverage {
+            seasons: Some(Vec::new()),
+            episodes: Some(Vec::new()),
+        };
+        let req = set_coverage(&host, "r1", nothing).unwrap();
         assert_eq!(req.seasons, None);
         assert_eq!(req.episodes, None);
     }
@@ -190,9 +188,9 @@ mod tests {
             _ => (404, serde_json::json!({})),
         });
         insert_req(&host, "r1", RequestKind::Show, 42, RequestStatus::Approved);
-        set_coverage(&host, "r1", None, None).unwrap();
+        set_coverage(&host, "r1", RequestCoverage::default()).unwrap();
 
-        set_coverage(&host, "r1", Some(vec![1]), None).unwrap();
+        set_coverage(&host, "r1", seasons(&[1])).unwrap();
 
         let conn = host.db().get().unwrap();
         let rows = db::wanted_for_request(&conn, "r1").unwrap();

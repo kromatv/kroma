@@ -184,8 +184,13 @@ fn trusted(title: &Title, prior_votes: f32) -> f32 {
 /// Halved every 30 days since the title arrived. One that arrived on no known
 /// day, `0`, is as old as can be.
 pub fn freshness(added_at: i64, now: i64) -> f32 {
+    freshness_over(FRESH_HALF_LIFE_DAYS, added_at, now)
+}
+
+/// [`freshness`] halved every `half_life_days` instead.
+pub fn freshness_over(half_life_days: f32, added_at: i64, now: i64) -> f32 {
     let age_days = (now - added_at).max(0) as f32 / DAY;
-    0.5f32.powf(age_days / FRESH_HALF_LIFE_DAYS)
+    0.5f32.powf(age_days / half_life_days)
 }
 
 /// FNV-1a of `text`, another for each `salt`.

@@ -307,3 +307,13 @@ async fn a_browser_on_the_servers_own_machine_claims_a_fresh_server() {
 
     assert_eq!(status, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn a_server_nobody_has_an_account_on_says_so_to_the_sign_in_screen() {
+    let t = test_app();
+    empty_of_accounts(&t);
+
+    let (_, body) = t.signed_out().get("/api/auth/config").await;
+
+    assert_eq!(body["hasAccounts"], json!(false));
+}

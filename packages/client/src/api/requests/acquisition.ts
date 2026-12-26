@@ -32,7 +32,7 @@ export type LedgerSeason = z.infer<typeof LedgerSeason>;
 /** One episode as TMDB describes it, joined with what the request and the
  * library know. `wantedId` is null for an episode the request does not cover: it
  * can still be searched, it is simply not tracked. `heldByRequest` marks a unit
- * an open request asks for, which monitoring keeps whatever it is told. */
+ * an open request still waits for, which monitoring keeps whatever it is told. */
 export const LedgerEpisode = EpisodeRef.extend({
   name: z.string().nullable(),
   overview: Prose.nullable(),

@@ -10,7 +10,7 @@ use futures_util::StreamExt;
 use kroma_wasm_host::{Header, Request, Response};
 use tokio::sync::{Semaphore, SemaphorePermit};
 
-use super::pool::{Pool, with_a_slot};
+use super::pool::{Pool, answered};
 
 const MAX_REQUEST_BYTES: usize = 64 * 1024 * 1024;
 const SMALL_BODY_BYTES: usize = 1024 * 1024;
@@ -125,9 +125,9 @@ pub(super) async fn answer(State(pool): State<Arc<Pool>>, request: HttpRequest) 
         Err(refused) => return refused.into_response(),
     };
     let call = call_of(&parts, held.bytes);
-    let answered = with_a_slot(&pool, move |pool| pool.call(&call)).await;
+    let answer = answered(&pool, call).await;
     drop(held.permit);
-    match answered {
+    match answer {
         Some(Ok(response)) => http_of(response),
         Some(Err(reason)) => (StatusCode::BAD_GATEWAY, reason).into_response(),
         None => StatusCode::SERVICE_UNAVAILABLE.into_response(),

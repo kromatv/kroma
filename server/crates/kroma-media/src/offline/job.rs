@@ -19,6 +19,7 @@ pub(super) fn start(store: Arc<Store>, key: String, recipe: Recipe) {
     let spawned = std::thread::Builder::new()
         .name("offline-prepare".to_owned())
         .spawn(move || {
+            shelf::remove(&shelf::leaving(&store.root, &key));
             let outcome = make(&store, &key, &recipe);
             store.finish(&key, outcome);
         });

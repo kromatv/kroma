@@ -11,6 +11,11 @@ use serde_json::Value;
 
 use super::Supervisor;
 
+mod kept;
+
+pub(crate) use kept::Documents;
+pub use kept::Age;
+
 const PURPOSE: &str = "registry";
 // This client has no SOCKS support, and a call the rules send through the VPN
 // must never go direct instead.
@@ -26,9 +31,6 @@ const CATALOG_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 /// be uploaded can also be fetched by URL.
 pub const MAX_BUNDLE_BYTES: u64 = 64 * 1024 * 1024;
 const ARTIFACT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
-// Long enough to cover one admin interaction (plan, toggle, install), short
-// enough that a freshly published catalog shows up on the next page visit.
-const CATALOG_CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(15);
 
 /// Byte-progress callback for a bounded fetch: `(received, total)` where
 /// `total` is the advisory Content-Length when the server sent one.
@@ -149,20 +151,7 @@ impl Supervisor {
     /// is also why nothing here reads HTML - the page an operator pastes is
     /// attacker-controlled, and parsing it to find a URL to fetch was a trust
     /// boundary the contract removed the need for.
-    pub async fn fetch_catalog(&self, url: &str) -> anyhow::Result<Value> {
-        if let Some((at, value)) = self.catalog_cache.read().unwrap().get(url) {
-            if at.elapsed() < CATALOG_CACHE_TTL {
-                return Ok(value.clone());
-            }
-        }
-        let value = self.fetch_catalog_uncached(url).await?;
-        let mut cache = self.catalog_cache.write().unwrap();
-        cache.retain(|_, (at, _)| at.elapsed() < CATALOG_CACHE_TTL);
-        cache.insert(url.to_string(), (std::time::Instant::now(), value.clone()));
-        Ok(value)
-    }
-
-    async fn fetch_catalog_uncached(&self, url: &str) -> anyhow::Result<Value> {
+    async fn fetch_catalog(&self, url: &str) -> anyhow::Result<Value> {
         let target = registry_document_url(url);
         let document = Bounded {
             client: self.catalog_client(),

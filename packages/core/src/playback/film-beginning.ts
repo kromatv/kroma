@@ -57,8 +57,9 @@ export async function readBeginning(response: Response): Promise<FilmBeginning> 
   const from = new URL(playlist.name, response.url).href;
   const text = await (await take(playlist.size)).text();
   const arrivals = arriving(film, { take, from });
-  const startable = once(isEnough, arrivals);
-  const nearlyIn = once(isNearlyAll, arrivals);
+  const begun = { film: 0, since: performance.now() };
+  const startable = once(isEnough, arrivals, begun);
+  const nearlyIn = once(isNearlyAll, arrivals, begun);
   startable.catch(() => undefined);
   nearlyIn.catch(() => undefined);
   const last = { uri: arrivals.at(-1)?.address ?? from, nearlyIn };
@@ -102,7 +103,7 @@ function handingOver(arrivals: readonly Arrival[]): FilmBeginning['take'] {
 async function once(
   isDue: (progress: Progress) => boolean,
   [next, ...rest]: readonly Arrival[],
-  { film, since } = { film: 0, since: performance.now() },
+  { film, since }: { film: number; since: number },
 ): Promise<void> {
   if (!next) {
     return undefined;

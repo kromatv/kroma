@@ -111,12 +111,21 @@ impl Storyboard {
     /// (the cache key is content-addressed, so this is the only way to force a
     /// rebuild without a source change).
     pub fn invalidate(&self, item: &MediaItem) {
-        let Some(abs) = item.abs_path.as_deref() else {
-            return;
-        };
-        for ext in ["webp", "jpg", "json"] {
-            let _ = std::fs::remove_file(self.cached(abs, item, ext));
+        for path in self.files(item) {
+            let _ = std::fs::remove_file(path);
         }
+    }
+
+    /// The files `item`'s scrub bar is drawn from, written yet or not. Blocking:
+    /// their names hold the source's mtime.
+    pub fn files(&self, item: &MediaItem) -> Vec<PathBuf> {
+        let Some(abs) = item.abs_path.as_deref() else {
+            return Vec::new();
+        };
+        let key = Self::key(abs, tile_path(item));
+        ["json", "webp", "jpg"]
+            .map(|ext| self.file(&key, ext))
+            .into()
     }
 
     /// Whether `item`'s storyboard is already on disk.

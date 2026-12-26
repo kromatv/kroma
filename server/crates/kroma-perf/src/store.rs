@@ -57,15 +57,6 @@ pub(crate) struct Unsaved {
     pub memory: Vec<MemoryReading>,
 }
 
-impl Unsaved {
-    fn is_empty(&self) -> bool {
-        self.hours.is_empty()
-            && self.slow.is_empty()
-            && self.names.is_empty()
-            && self.memory.is_empty()
-    }
-}
-
 struct Tag {
     boot: String,
     build: String,
@@ -96,9 +87,6 @@ impl Store {
     }
 
     pub(crate) fn save(&self, unsaved: &Unsaved) -> anyhow::Result<()> {
-        if unsaved.is_empty() {
-            return Ok(());
-        }
         let mut connection = self.connection.lock().unwrap();
         let transaction = connection.transaction()?;
         write_unsaved(&transaction, unsaved, &self.tag)?;

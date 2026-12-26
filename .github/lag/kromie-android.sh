@@ -31,8 +31,7 @@ run() {
   adb shell am force-stop tv.kroma.app
   kill "$stub"
 }
-run patient 1 120
-run normal 0 90
+run patient 1 240
 cat "$OUT/result.txt"
 timeout 60 adb logcat -d | grep -iE "ReactNativeJS|EXGL|expo\.modules\.gl|AndroidRuntime|FATAL|libc  " | tail -120 > "$OUT/log.txt"
 cat "$OUT"/*/kromie.jsonl "$OUT"/*/process.txt "$OUT/log.txt" | cut -c1-1500

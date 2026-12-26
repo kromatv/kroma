@@ -30,13 +30,13 @@ jobs:
       deployment: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check for the Cloudflare token
         id: guard
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::notice::CLOUDFLARE_API_TOKEN not set; skipping the Lingua deploy."
@@ -55,24 +55,37 @@ jobs:
         if: steps.guard.outputs.has_token == 'true'
         run: bun install --frozen-lockfile
 
+      - name: Build Lingua
+        if: steps.guard.outputs.has_token == 'true'
+        working-directory: apps/lingua
+        run: bun run build
+
       - name: Create the database the first time
         if: steps.guard.outputs.has_token == 'true'
         working-directory: apps/lingua
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: bun run wrangler d1 info kroma-lingua > /dev/null 2>&1 || bun run wrangler d1 create kroma-lingua --location weur
 
       - name: Apply migrations
         if: steps.guard.outputs.has_token == 'true'
         working-directory: apps/lingua
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: bun run migrate
 
       - name: Deploy (lingua.kroma.tv)
         if: steps.guard.outputs.has_token == 'true'
-        run: bun run deploy:lingua
+        working-directory: apps/lingua
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bun run wrangler deploy
 
       - name: Store the OAuth App's client id and secret
         if: steps.guard.outputs.has_token == 'true'
         working-directory: apps/lingua
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           OAUTH_CLIENT_ID: ${{ secrets.LINGUA_OAUTH_CLIENT_ID }}
           OAUTH_CLIENT_SECRET: ${{ secrets.LINGUA_OAUTH_CLIENT_SECRET }}
         run: |

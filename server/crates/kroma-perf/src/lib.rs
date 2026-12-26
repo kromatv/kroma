@@ -25,6 +25,7 @@ mod memory;
 mod profiler;
 mod recent;
 mod report;
+mod ring;
 mod scope;
 mod segment;
 mod slow;

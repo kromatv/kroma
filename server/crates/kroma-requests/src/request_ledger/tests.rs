@@ -271,39 +271,6 @@ fn a_movie_has_no_season_to_open() {
 }
 
 #[test]
-fn preview_rows_describe_a_season_the_request_never_covered() {
-    let host = host(Some("k"));
-    seed_request(&host, "r1", RequestKind::Show, 42, Some(vec![1]));
-    let _tmdb = FakeTmdb::start(|path| match path {
-        "/tv/42" => (200, show_json(&[(1, 3), (2, 2)])),
-        "/tv/42/season/2" => (200, episodes_json(&[1, 2])),
-        _ => (404, serde_json::json!({})),
-    });
-    let conn = host.db().get().unwrap();
-    let req = db::get_request(&conn, "r1").unwrap().unwrap();
-    drop(conn);
-
-    let rows = preview_season_rows(&host, &req, 2).unwrap();
-    assert_eq!(rows.len(), 2, "a searchable row per episode of the season");
-    assert!(
-        rows.iter()
-            .all(|r| r.season == Some(2) && r.status == "wanted")
-    );
-    let conn = host.db().get().unwrap();
-    assert!(db::wanted_for_request(&conn, "r1").unwrap().is_empty());
-}
-
-#[test]
-fn a_movie_request_previews_no_season_rows() {
-    let host = host(Some("k"));
-    seed_request(&host, "r1", RequestKind::Movie, 7, None);
-    let conn = host.db().get().unwrap();
-    let req = db::get_request(&conn, "r1").unwrap().unwrap();
-    drop(conn);
-    assert!(preview_season_rows(&host, &req, 1).unwrap().is_empty());
-}
-
-#[test]
 fn a_title_ledger_asks_tmdb_in_the_language_it_was_handed() {
     let host = host(Some("k"));
     seed_show(&host, "show1", 42, &[]);
@@ -359,21 +326,22 @@ fn a_title_ledger_counts_every_row_whatever_it_answers_to() {
 }
 
 #[test]
-fn an_episode_an_open_request_asks_for_is_marked_as_held() {
+fn an_episode_is_marked_as_held_while_an_open_request_waits_for_it() {
     let host = host(Some("k"));
     seed_show(&host, "show1", 42, &[]);
     seed_request(&host, "r1", RequestKind::Show, 42, Some(vec![1]));
-    wanted(&host, "r1", &[(1, 1, "wanted")]);
+    let rows = [(1, 1, "wanted"), (1, 2, "grabbed"), (1, 3, "available")];
+    wanted(&host, "r1", &rows);
     let _tmdb = FakeTmdb::start(|path| match path {
-        "/tv/42" => (200, show_json(&[(1, 2)])),
-        "/tv/42/season/1" => (200, episodes_json(&[1, 2])),
+        "/tv/42" => (200, show_json(&[(1, 4)])),
+        "/tv/42/season/1" => (200, episodes_json(&[1, 2, 3, 4])),
         _ => (404, serde_json::json!({})),
     });
 
     let view = season_ledger(&host, "r1", 1, LANG).unwrap();
 
-    assert!(view.episodes[0].held_by_request, "the requester owns it");
-    assert!(!view.episodes[1].held_by_request);
+    let held: Vec<bool> = view.episodes.iter().map(|e| e.held_by_request).collect();
+    assert_eq!(held, [true, true, false, false]);
 }
 
 #[test]

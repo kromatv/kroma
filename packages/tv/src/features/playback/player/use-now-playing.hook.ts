@@ -6,6 +6,7 @@ import { mediaKeyCommand, RemoteKey } from '#tv/features/playback/player/media-k
 import { posterBytes } from '#tv/features/playback/player/now-playing-artwork';
 import { useShellEvent } from '#tv/features/playback/player/use-shell-event.hook';
 import { getTauri, type TauriBridge } from '#tv/shared/playback/engine';
+import { whenAnswered } from '@kromatv/core/react';
 
 export interface NowPlayingInput {
   client: KromaClient;
@@ -94,20 +95,10 @@ export function useNowPlaying(input: NowPlayingInput): void {
   useMediaKeys(shell, input);
 
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- key on item.id (not identity); title/subtitle/duration are read via ref in push.
-  useEffect(() => {
-    if (!shell) {
-      return undefined;
-    }
-    let cancelled = false;
-    void posterBytes(client, item).then((artwork) => {
-      if (!cancelled) {
-        push(artwork);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [shell, client, item.id, push]);
+  useEffect(
+    () => (shell ? whenAnswered(posterBytes(client, item), push) : undefined),
+    [shell, client, item.id, push],
+  );
 
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- fire on play/pause and seeks; the value is read via ref in push.
   useEffect(() => {

@@ -127,24 +127,21 @@ unsafe extern "C" fn on_trace(
     p: *mut c_void,
     x: *mut c_void,
 ) -> c_int {
+    let (statement, traced) = (p as usize, context.cast::<Traced>());
     if event == ffi::SQLITE_TRACE_CLOSE {
-        // SAFETY: `context` is the box `on_open` leaked for this connection and
+        // SAFETY: `traced` is the box `on_open` leaked for this connection and
         // nothing reads it after its close event.
-        drop(unsafe { Box::from_raw(context.cast::<Traced>()) });
-        return 0;
+        drop(unsafe { Box::from_raw(traced) });
+    } else if profiler().enabled() {
+        let _ = catch_unwind(|| match event {
+            ffi::SQLITE_TRACE_STMT if !is_trigger(x) => started(statement),
+            ffi::SQLITE_TRACE_ROW => counted_row(statement),
+            // SAFETY: on a profile event `p` is the statement and `traced` the
+            // live box `on_open` gave this connection.
+            ffi::SQLITE_TRACE_PROFILE => unsafe { finished(p.cast(), &*traced, x) },
+            _ => {}
+        });
     }
-    if !profiler().enabled() {
-        return 0;
-    }
-    let statement = p as usize;
-    let _ = catch_unwind(|| match event {
-        ffi::SQLITE_TRACE_STMT if !is_trigger(x) => started(statement),
-        ffi::SQLITE_TRACE_ROW => counted_row(statement),
-        // SAFETY: on a profile event `p` is the statement and `context` the
-        // live box `on_open` gave this connection.
-        ffi::SQLITE_TRACE_PROFILE => unsafe { finished(p.cast(), &*context.cast::<Traced>(), x) },
-        _ => {}
-    });
     0
 }
 
@@ -192,19 +189,16 @@ fn take(statement: usize) -> Option<Running> {
 }
 
 unsafe fn finished(statement: *mut ffi::sqlite3_stmt, traced: &Traced, x: *mut c_void) {
-    let running = take(statement as usize);
     // SAFETY: on a profile event `x` points at SQLite's own elapsed nanoseconds.
     let sqlite_ns = unsafe { *x.cast::<i64>() }.max(0) as u64;
-    let elapsed_ns = running
-        .as_ref()
-        .map_or(sqlite_ns, |r| r.started.elapsed().as_nanos() as u64);
+    let (elapsed_ns, rows) = take(statement as usize).map_or((sqlite_ns, 0), |running| {
+        (running.started.elapsed().as_nanos() as u64, running.rows)
+    });
     // SAFETY: `statement` is the statement the event is about, alive for it.
-    let (sql, mut counters) = unsafe { (statement_text(statement), status_of(statement)) };
-    counters.rows = running.map_or(0, |r| r.rows);
-    let key = key_of(sql, &traced.origin);
+    let (sql, counters) = unsafe { (statement_text(statement), status_of(statement, rows)) };
     profiler().add(Segment {
         kind: "sql",
-        key,
+        key: key_of(sql, &traced.origin),
         elapsed_ns,
         counters,
         nested: false,
@@ -221,12 +215,13 @@ unsafe fn statement_text<'a>(statement: *mut ffi::sqlite3_stmt) -> &'a [u8] {
     unsafe { CStr::from_ptr(text) }.to_bytes()
 }
 
-unsafe fn status_of(statement: *mut ffi::sqlite3_stmt) -> Counters {
+unsafe fn status_of(statement: *mut ffi::sqlite3_stmt, rows: u64) -> Counters {
     // SAFETY: the caller's statement is alive; reading a counter with reset set
     // only zeroes it for this statement's next run.
-    let read = |op| unsafe { ffi::sqlite3_stmt_status(statement, op, 1) }.max(0) as u64;
+    let count = |op| unsafe { ffi::sqlite3_stmt_status(statement, op, 1) };
+    let read = |op| u64::from(count(op).cast_unsigned());
     Counters {
-        rows: 0,
+        rows,
         full_scan_steps: read(ffi::SQLITE_STMTSTATUS_FULLSCAN_STEP),
         sorts: read(ffi::SQLITE_STMTSTATUS_SORT),
         auto_indexes: read(ffi::SQLITE_STMTSTATUS_AUTOINDEX),
@@ -234,11 +229,7 @@ unsafe fn status_of(statement: *mut ffi::sqlite3_stmt) -> Counters {
 }
 
 fn key_of(sql: &[u8], origin: &str) -> u64 {
-    let mut identity = Vec::with_capacity(sql.len() + origin.len() + 1);
-    identity.extend_from_slice(origin.as_bytes());
-    identity.push(0);
-    identity.extend_from_slice(sql);
-    let raw = XxHash3_128::oneshot(&identity);
+    let raw = XxHash3_128::oneshot(&[origin.as_bytes(), b"\0", sql].concat());
     if let Some(key) = KEYS.lock().unwrap().get(&raw) {
         return *key;
     }

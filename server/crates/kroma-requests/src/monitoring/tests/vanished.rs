@@ -45,6 +45,17 @@ fn many_files_vanishing_at_once_are_held_back() {
 }
 
 #[test]
+fn most_of_a_small_library_vanishing_at_once_is_held_back() {
+    let host = host();
+    seed_show_on_disk(&host, &first_episodes(10));
+    show_seen_available(&host, SHOW, 31);
+
+    let summary = reconcile_pass(&host).unwrap();
+
+    assert_eq!((summary.held_back, summary.missing_again), (21, 0));
+}
+
+#[test]
 fn as_many_files_as_an_admin_deletes_are_missing_again() {
     let host = host();
     seed_show_on_disk(&host, &[]);

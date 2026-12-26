@@ -1,10 +1,12 @@
-use super::super::boxes::read_u32;
+use super::super::boxes::{read_u32, write_u32};
 use super::super::retime::testing::shift_at;
 use super::testing::{
-    PICTURE_BYTES, Picture, Shown, ends_where_its_boxes_end, fragment, key, picture, picture_bytes,
+    Picture, Shown, ends_where_its_boxes_end, fragment, key, keyed_once, picture, picture_bytes,
     shown, sound_bytes, sounds,
 };
 use super::*;
+
+const LENGTH_OF_THE_LAST_LEADING: usize = 12 + 3 * 16 + 4;
 
 const OPENING: [Picture; 9] = [
     key(1, 2000),
@@ -68,13 +70,30 @@ fn the_sound_after_the_pictures_is_still_found_where_the_fragment_says() {
 }
 
 #[test]
-fn the_segment_is_as_long_as_the_boxes_it_still_holds() {
-    let original = opening();
-
-    let served = without_leading_pictures(original.clone());
+fn the_segment_ends_where_the_boxes_it_still_holds_do() {
+    let served = without_leading_pictures(opening());
 
     assert!(ends_where_its_boxes_end(&served));
-    assert_eq!(served.len(), original.len() - 3 * (ENTRY + PICTURE_BYTES));
+}
+
+#[test]
+fn they_are_dropped_where_only_the_keyframe_is_said_to_be_one() {
+    let opening = keyed_once(&OPENING[..7]);
+    let before: Vec<_> = shown(&opening).iter().map(clock).collect();
+
+    let served = without_leading_pictures(opening);
+
+    let kept = &KEPT[..4];
+    assert_eq!(
+        payloads(&served),
+        kept.iter().copied().map(picture_bytes).collect::<Vec<_>>()
+    );
+    let after: Vec<_> = shown(&served).iter().map(clock).collect();
+    assert_eq!(
+        after,
+        kept.iter().map(|&index| before[index]).collect::<Vec<_>>()
+    );
+    assert!(ends_where_its_boxes_end(&served));
 }
 
 #[test]
@@ -179,13 +198,14 @@ fn data_offset(segment: &[u8], track: usize) -> u32 {
 fn a_fragment_that_does_not_add_up_is_served_as_it_came() {
     let segment = opening();
     let (pictures, sound) = (run(&segment, 0), run(&segment, 1));
-    let first = data_offset(&segment, 0);
-    let last_leading = pictures + ENTRIES_AT + 3 * ENTRY + 4;
     let odd = [
-        wrote(segment.clone(), pictures + 4, 8),
-        wrote(segment.clone(), last_leading, 10_000),
+        wrote(segment.clone(), pictures + 4, 100),
+        wrote(
+            segment.clone(),
+            pictures + LENGTH_OF_THE_LAST_LEADING,
+            10_000,
+        ),
         wrote(segment.clone(), sound + 8, 0),
-        wrote(segment.clone(), sound + 8, first + 8),
     ];
 
     for segment in odd {
@@ -194,25 +214,7 @@ fn a_fragment_that_does_not_add_up_is_served_as_it_came() {
 }
 
 #[test]
-fn a_leading_picture_may_be_the_last_of_the_data() {
-    let segment = opening();
-    let first = data_offset(&segment, 0);
-    let to_the_end = u32::try_from(6 * PICTURE_BYTES + 12).expect("a small picture");
-    let shared = wrote(segment.clone(), run(&segment, 1) + 8, first);
-    let last = wrote(
-        shared,
-        run(&segment, 0) + ENTRIES_AT + 3 * ENTRY + 4,
-        to_the_end,
-    );
-
-    let served = without_leading_pictures(last.clone());
-
-    assert!(served.len() < last.len());
-    assert!(ends_where_its_boxes_end(&served));
-}
-
-#[test]
-fn a_segment_whose_data_has_a_wide_header_is_served_as_it_came() {
+fn they_are_dropped_from_data_that_has_a_wide_header_as_well() {
     let mut wide = opening();
     let data = top(&wide, b"mdat").expect("the data");
     let size = u64::try_from(data.inner().len() + 16).expect("a small segment");
@@ -223,7 +225,10 @@ fn a_segment_whose_data_has_a_wide_header_is_served_as_it_came() {
         wrote(segment, at, offset + 8)
     });
 
-    assert_eq!(without_leading_pictures(moved.clone()), moved);
+    assert_eq!(
+        payloads(&without_leading_pictures(moved)),
+        KEPT.map(picture_bytes)
+    );
 }
 
 #[test]

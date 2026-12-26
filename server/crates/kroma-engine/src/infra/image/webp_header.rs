@@ -18,6 +18,11 @@ pub(super) fn width_of(path: &Path) -> Option<u32> {
     width(&header)
 }
 
+/// The width `file`, a whole WebP, states.
+pub(super) fn width_in(file: &[u8]) -> Option<u32> {
+    width(file.first_chunk()?)
+}
+
 fn width(header: &[u8; HEADER]) -> Option<u32> {
     let payload = &header[20..];
     match (&header[..4], &header[8..16]) {

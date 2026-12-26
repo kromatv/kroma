@@ -1,8 +1,9 @@
 use super::*;
 
-fn film_released_on(date: &'static str) -> FakeTmdb {
+fn film_released_on(date: &str) -> FakeTmdb {
+    let date = date.to_string();
     FakeTmdb::start(move |_| {
-        let mut film = movie_detail("Dune: Part Three", date);
+        let mut film = movie_detail("Dune: Part Three", &date);
         film["release_dates"] = json!({
             "results": [{
                 "iso_3166_1": "US",
@@ -34,6 +35,17 @@ fn a_film_that_turns_out_to_be_released_is_searched_at_once_and_has_no_upcoming_
 
     assert_eq!(host.jobs(), [("acquisition.search", "episode-aired")]);
     assert_eq!(next_air_date(&host, "r-1"), None);
+}
+
+#[test]
+fn a_film_released_today_is_searched_today() {
+    let host = test_host();
+    let _tmdb = film_released_on(&today_ymd());
+    approved_film(&host, "wanted");
+
+    refresh_pass(&host).unwrap();
+
+    assert_eq!(host.jobs(), [("acquisition.search", "episode-aired")]);
 }
 
 #[test]

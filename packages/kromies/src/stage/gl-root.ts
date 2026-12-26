@@ -1,7 +1,7 @@
 import { createRoot, extend } from '@react-three/fiber';
 import { File } from 'expo-file-system';
 import { type ExpoWebGLRenderingContext, GLView } from 'expo-gl';
-import { createElement, Fragment, type ReactNode, useEffect } from 'react';
+import { createElement, Fragment, type ReactNode } from 'react';
 import {
   DirectionalLight,
   Group,
@@ -16,6 +16,7 @@ import {
 } from 'three';
 import { CANVAS } from './canvas';
 import { type GiveUp, play, type Sight } from './pace';
+import { Placed } from './placed.component';
 
 extend({
   DirectionalLight,
@@ -73,12 +74,9 @@ function rendererOn(
   const renderer = new WebGLRenderer({ ...settings, ...CANVAS.gl, context: gl });
   const render = renderer.render.bind(renderer);
   renderer.render = (scene, camera) => {
-    const lab: any = globalThis;
-    const from = performance.now();
     render(scene, camera);
     if (!renderer.getRenderTarget()) {
       gl.endFrameEXP();
-      lab.__frame?.(performance.now() - from, renderer.info.render.calls, renderer.info.render.triangles);
     }
   };
   return renderer;
@@ -88,22 +86,13 @@ function rendererOn(
  *  Android does under another page. Any answer of OpenGL's own would hold the app until
  *  then, and as long as the app is in the background: only a snapshot does not. */
 async function drawn(gl: ExpoWebGLRenderingContext): Promise<Sight> {
-  const lab: any = globalThis;
-  const from = performance.now();
   try {
     const { localUri } = await GLView.takeSnapshotAsync(gl, { rect: CORNER });
-    lab.__lab?.('drawn', { after: Math.round(performance.now() - from) });
     new File(localUri).delete();
     return 'open';
   } catch {
-    lab.__lab?.('gone', {});
     return 'gone';
   }
-}
-
-function Placed({ onPlaced }: Readonly<{ onPlaced: () => void }>) {
-  useEffect(onPlaced, [onPlaced]);
-  return null;
 }
 
 /** Says when a scene is there. A root puts it there in its own time. */
@@ -128,8 +117,6 @@ function settingsOf(gl: ExpoWebGLRenderingContext) {
 
 /** Opens a scene on the pixels of a view. */
 export function openRoot(gl: ExpoWebGLRenderingContext): GlRoot {
-  const lab: any = globalThis;
-  lab.__lab?.('context', { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight, version: gl.getParameter(gl.VERSION), renderer: gl.getParameter(gl.RENDERER) });
   const root = createRoot(canvasOf(gl));
   const settings = settingsOf(gl);
   void root.configure({ ...settings, frameloop: 'never' });
@@ -147,17 +134,12 @@ export function openRoot(gl: ExpoWebGLRenderingContext): GlRoot {
     open: async () => {
       await placed;
       const { gl: renderer, scene, camera } = store.getState();
-      const lab: any = globalThis;
-      const from = performance.now();
       renderer.compile(scene, camera);
-      lab.__lab?.('compile asked', { ms: Math.round(performance.now() - from) });
       gl.endFrameEXP();
       if ((await drawn(gl)) === 'gone') {
         return 'gone';
       }
-      const first = performance.now();
       draw(0);
-      lab.__lab?.('first frame asked', { ms: Math.round(performance.now() - first) });
       return drawn(gl);
     },
     play: (giveUp) => play({ draw, drawn: () => drawn(gl), giveUp }),

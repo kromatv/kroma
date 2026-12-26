@@ -95,3 +95,70 @@ fn a_store_attached_after_a_restart_knows_the_names_saved_before() {
         Some("SELECT 1".into())
     );
 }
+
+fn with_a_request_over_an_hour_ago() -> Profiler {
+    let profiler = Profiler::new();
+    *profiler.recent.lock().unwrap() = Recent::new(now_ms() - 2 * HOUR_MS);
+    one_request(&profiler);
+    profiler
+}
+
+fn one_request(profiler: &Profiler) {
+    let scope = profiler.request("GET", "/api/home").unwrap();
+    profiler.finish(&scope, Some(200), None);
+}
+
+fn requests_over(profiler: &Profiler, window: Window) -> u64 {
+    let scopes = profiler.window(window).scopes;
+    scopes.values().map(|stats| stats.timing.count).sum()
+}
+
+#[test]
+fn a_day_without_a_store_is_what_the_process_remembers() {
+    let profiler = with_a_request_over_an_hour_ago();
+    profiler.tick();
+    one_request(&profiler);
+
+    assert_eq!(requests_over(&profiler, Window::Day), 2);
+    assert_eq!(requests_over(&profiler, Window::Hour), 1);
+}
+
+#[test]
+fn a_day_with_a_store_counts_the_hour_it_took_once() {
+    let dir = kroma_testing::temp_dir("perf-day");
+    let profiler = with_a_request_over_an_hour_ago();
+    profiler.attach(Store::open(&dir.path().join("perf.db"), "1").unwrap());
+    profiler.tick();
+    one_request(&profiler);
+
+    assert_eq!(requests_over(&profiler, Window::Day), 2);
+}
+
+#[test]
+fn a_window_is_as_long_as_its_name_says() {
+    let hours = [Window::Hour, Window::Day, Window::Week, Window::Month]
+        .map(|window| window.millis() / 3_600_000);
+
+    assert_eq!(hours, [1, 24, 168, 720]);
+}
+
+#[test]
+fn a_finished_run_says_where_its_time_went() {
+    let finished = Finished {
+        name: r#"GET /api/"odd\route""#.into(),
+        total: Duration::from_micros(12_340),
+        kinds: [(
+            "sql",
+            Part {
+                count: 3,
+                total_ns: 4_500_000,
+            },
+        )]
+        .into(),
+    };
+
+    assert_eq!(
+        finished.server_timing(),
+        r#"total;dur=12.3, scope;desc="GET /api/oddroute", sql;dur=4.5;desc="3 sql""#
+    );
+}

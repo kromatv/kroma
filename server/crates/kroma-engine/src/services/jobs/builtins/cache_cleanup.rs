@@ -8,6 +8,7 @@ use std::time::SystemTime;
 
 use super::prelude::*;
 use crate::infra::folder_usage::FolderUsage;
+use crate::infra::image::drop_copies;
 use crate::services::image_cache::uploaded_pictures;
 use crate::services::settings::{image_cache_limit_bytes, transcode_cache_limit_bytes};
 
@@ -58,7 +59,8 @@ fn enforce_image_limit(ctx: &JobContext, images: &Path) {
     };
 
     let enough = |left: u64| left <= limit || ctx.cancelled();
-    let (left, removed) = trim(oldest_first(images, &protected), used, enough);
+    let originals = used.saturating_sub(drop_copies(&ctx.state.config.data_dir));
+    let (left, removed) = trim(oldest_first(images, &protected), originals, enough);
     ctx.info(format!(
         "image cache over limit ({} > {}): removed {removed} files, {} left",
         human_bytes(used),
@@ -116,6 +118,7 @@ mod tests {
     use super::*;
     use std::collections::BTreeMap;
 
+    use crate::infra::image::put_beside_others;
     use crate::services::jobs::test_support::run_log;
     use crate::services::jobs::JobContext;
     use crate::state::SharedState;
@@ -225,6 +228,22 @@ mod tests {
 
         enforce_image_limit(&JobContext::for_test(state.clone()), &images);
         assert_eq!(names(&images), vec!["new.jpg"]);
+    }
+
+    #[test]
+    fn the_copies_of_the_pictures_go_before_any_original() {
+        let state = test_state();
+        set_limit(&state, "1 Go");
+        let images = images_dir(&state);
+        let small = images.join("small.webp");
+        sparse(&images.join("poster.jpg"), GB, 1);
+        sparse(&small, 100, 9);
+        put_beside_others(&state.config.data_dir, &small);
+        std::fs::remove_file(small).unwrap();
+
+        enforce_image_limit(&JobContext::for_test(state.clone()), &images);
+
+        assert_eq!(names(&images), vec!["poster.jpg"]);
     }
 
     #[test]

@@ -52,7 +52,14 @@ required checks were the jobs themselves, a failed `lanes` skipped all three
 and the pull request could merge with nothing run. Adding a job means adding
 it to `required`'s `needs` and to its `LANE_OF` map; branch protection stays
 as it is. The `main` ruleset also requires **Branch name**, which is why that
-check stays a job of its own.
+check stays a job of its own. It accepts any name from a fork: that branch never
+lands here, and its author cannot rename it without opening another pull
+request.
+
+The ruleset **branch names** refuses to create a branch under any other name. It
+restricts creation on every branch but the allowed ones, because GitHub's own
+rule for names needs an Enterprise plan. A new type goes in three places: that
+ruleset, `.githooks/pre-push` and the `Branch name` job.
 
 The org runs on GitHub's Free plan: 20 jobs at once across every workflow, 5
 of them on macOS, and a merge to main starts Build & Release, Synology and
@@ -388,10 +395,9 @@ A promotion also moves the npm packages, `@kromatv/sdk`, `@kromatv/ui` and
 the workflow token starts no run, so `deploy.yml`'s `packages` job dispatches
 `release.yml` at that tag with `targets=packages`. `ci version` reads a
 `packages` dispatch at a `vX.Y.Z` tag as stable: the three package jobs build
-and smoke-test the tag, publish it under `latest`, and `npm-latest-is.sh`
-fails the job when npm still serves another `latest` two and a half minutes
-later. Every other job of the run is
-skipped. A prerelease
+and smoke-test the tag, the `npm` job publishes it under `latest`, and
+`npm-latest-is.sh` fails that job when npm still serves another `latest` ten
+minutes later. Every other job of the run is skipped. A prerelease
 promotion moves nothing, and a `packages` dispatch on a branch builds the three
 packages and publishes none.
 
@@ -491,6 +497,16 @@ review and the API calls is in
 Android TV builds in `_release-androidtv.yml`, apart from the other TVs, so
 that the Google Play job waits for the Android TV bundle alone: a Samsung or
 LG package that fails to build does not hold the Play drafts back.
+
+Then `Android apps open` installs the phone `.apk` and the TV one on an
+emulated phone, opens each for a minute, and fails when one closes by itself
+or draws no text (`.github/scripts/android-opens.sh`). Google Play and the candidate gate both
+wait for it. A release build is the only one R8 shrinks, so an app that has
+lost a class it needs passes every other check and closes at launch: see
+[reference/android-release-shrinking.md](reference/android-release-shrinking.md).
+The run keeps the screen and the logs of each app as the `android-opens`
+artifact. It sees the first screen only; a class that a later page needs is
+still missed there.
 
 Both Android release builds, and the pull request's Android TV compile, run
 their C++ through `ccache`. React Native, Reanimated, worklets and the Expo
@@ -667,7 +683,7 @@ environment secrets, and every environment but `npm` allows one branch, `main`:
 | `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml`, `status.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
-| `npm` | nothing: npm's trusted publisher names it | the `sdk`, `kit` and `tv-installer` jobs of `release.yml` |
+| `npm` | nothing: npm's trusted publisher names it | the `npm` job of `release.yml` |
 
 A job that needs one declares it the same way everywhere:
 
@@ -684,14 +700,19 @@ branch that writes `environment: release` itself is refused before it starts:
 `Branch "x" is not allowed to deploy to release`. `deployment: false` keeps
 those jobs from filling the repository's deployment history.
 
+A secret is named on the step that uses it, never in the `env:` of its job, so
+`bun install`, a build and the actions beside them run without it. A deploy
+builds in one step and hands `CLOUDFLARE_API_TOKEN` to `wrangler` in the next.
+
 `npm` holds no secret. npm accepts an OIDC token only from a job in that
 environment, so the environment's deployment rule decides who can publish
 `@kromatv/sdk`, `@kromatv/ui` and `@kromatv/installer`. It allows `main` and
 the tags `v*`, because `deploy.yml` publishes a stable release by dispatching
-`release.yml` at the new tag. The three jobs name it on `main` and on a `v*`
-tag, and nowhere else. Whoever can push a `v*` tag can therefore publish, so
-a tag ruleset limits who creates `v*` tags to the maintainers and the workflow
-token `deploy.yml` tags with.
+`release.yml` at the new tag. One job names it, `npm`: the `sdk`, `kit` and
+`tv-installer` jobs install the workspace and build the tarballs without a
+permission to ask for a token, and `npm` publishes what they uploaded. Write
+access to the repository is therefore the right to publish, and the tag ruleset
+keeps a `v*` tag from being moved or deleted once it exists.
 
 Two secrets stay at the repository level because pull requests need them:
 `SONAR_TOKEN`, and the `SCCACHE_R2_*` four if the cache below is ever turned

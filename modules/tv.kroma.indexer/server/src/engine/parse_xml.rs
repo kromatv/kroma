@@ -31,7 +31,7 @@ impl Node for &XmlEl {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_support::{build_def, cfg};
+    use super::super::test_support::{cfg, rows_def};
     use super::*;
 
     const XML_FEED: &str = r#"<?xml version="1.0"?>
@@ -54,34 +54,30 @@ mod tests {
       </channel>
       </rss>"#;
 
+    fn read(rows: &str, fields: &str, feed: &str) -> Vec<Release> {
+        parse_xml(&rows_def(rows, fields), &cfg("https://x/"), feed).unwrap()
+    }
+
+    fn seeders_by(case: &str) -> Vec<Option<u32>> {
+        let fields = format!("    title: {{selector: title}}\n    seeders: {{case: {case}}}");
+        let rels = read("{selector: item}", &fields, XML_FEED);
+        rels.iter().map(|release| release.seeders).collect()
+    }
+
     #[test]
     fn parse_xml_extracts_items_and_attrs() {
-        let def = build_def(
+        let rels = read(
+            "{selector: item}",
             r#"
-id: t
-name: T
-caps:
-  categorymappings:
-    - {id: "2000", cat: "Movies"}
-search:
-  rows:
-    selector: "item"
-  fields:
-    title:
-      selector: "title"
-    guid:
-      selector: "guid"
-    category:
-      selector: "category"
-    seeders:
-      selector: "[name=seeders]"
-      attribute: value
-    size:
-      selector: "[name=size]"
-      attribute: value
+    title: {selector: title}
+    guid: {selector: guid}
+    category: {selector: category}
+    seeders: {selector: "[name=seeders]", attribute: value}
+    size: {selector: "[name=size]", attribute: value}
 "#,
+            XML_FEED,
         );
-        let rels = parse_xml(&def, &cfg("https://x/"), XML_FEED).unwrap();
+
         assert_eq!(rels.len(), 2);
         assert_eq!(rels[0].title, "Obsession 2026 1080p");
         assert_eq!(rels[0].guid, "abc123");
@@ -92,64 +88,23 @@ search:
     }
 
     #[test]
-    fn parse_xml_case_switch() {
-        let def = build_def(
-            r#"
-id: t
-name: T
-caps: {}
-search:
-  rows:
-    selector: "item"
-  fields:
-    title:
-      selector: "title"
-    seeders:
-      case:
-        "[name=seeders]": "100"
-        "*": "0"
-"#,
-        );
-        let rels = parse_xml(&def, &cfg("https://x/"), XML_FEED).unwrap();
-        assert_eq!(rels[0].seeders, Some(100));
-        assert_eq!(rels[1].seeders, Some(100));
-    }
-
-    #[test]
     fn an_xml_row_with_no_title_is_dropped_and_defaults_fill_the_rest() {
-        let def = build_def(
+        let rels = read(
+            "{selector: item}",
             r#"
-id: t
-name: T
-caps:
-  categorymappings:
-    - {id: "2000", cat: "Movies"}
-search:
-  rows:
-    selector: "item"
-  fields:
-    title:
-      selector: "title"
-    category:
-      text: "2000"
-    size:
-      selector: "[name=size]"
-      attribute: value
-      default: "3 GB"
-    leechers:
-      selector: "[name=leechers]"
-      attribute: value
-      optional: true
-    guid:
-      selector: "guid"
+    title: {selector: title}
+    category: {text: 2000}
+    size: {selector: "[name=size]", attribute: value, default: 3 GB}
+    leechers: {selector: "[name=leechers]", attribute: value, optional: true}
+    guid: {selector: guid}
 "#,
-        );
-        let feed = r#"<?xml version="1.0"?>
+            r#"<?xml version="1.0"?>
           <rss xmlns:torznab="http://torznab.com/"><channel>
             <item><title>Has A Guid</title><guid>g1</guid></item>
             <item><guid>g2</guid></item>
-          </channel></rss>"#;
-        let rels = parse_xml(&def, &cfg("https://x/"), feed).unwrap();
+          </channel></rss>"#,
+        );
+
         assert_eq!(rels.len(), 1);
         assert_eq!(rels[0].title, "Has A Guid");
         assert_eq!(rels[0].guid, "g1");
@@ -160,74 +115,25 @@ search:
 
     #[test]
     fn an_xml_field_with_no_selector_reads_the_row_and_a_missing_attribute_is_empty() {
-        let def = build_def(
-            r#"
-id: t
-name: T
-caps: {}
-search:
-  rows:
-    selector: "guid"
-  fields:
-    title: {}
-    seeders:
-      attribute: nosuchattr
-      optional: true
-"#,
+        let rels = read(
+            "{selector: guid}",
+            "    title: {}\n    seeders: {attribute: nosuchattr, optional: true}",
+            r#"<?xml version="1.0"?><rss><channel><item><guid>abc123</guid></item></channel></rss>"#,
         );
-        let feed = r#"<?xml version="1.0"?><rss><channel><item><guid>abc123</guid></item></channel></rss>"#;
-        let rels = parse_xml(&def, &cfg("https://x/"), feed).unwrap();
+
         assert_eq!(rels.len(), 1);
         assert_eq!(rels[0].title, "abc123");
         assert_eq!(rels[0].seeders, None);
     }
 
     #[test]
-    fn an_xml_case_switch_falls_through_to_its_star_default() {
-        let def = build_def(
-            r#"
-id: t
-name: T
-caps: {}
-search:
-  rows:
-    selector: "item"
-  fields:
-    title:
-      selector: "title"
-    seeders:
-      case:
-        "[name=freeleech]": "100"
-        "*": "7"
-"#,
-        );
-        let rels = parse_xml(&def, &cfg("https://x/"), XML_FEED).unwrap();
-        assert_eq!(rels.len(), 2);
-        assert_eq!(rels[0].seeders, Some(7));
-        assert_eq!(rels[1].seeders, Some(7));
-    }
+    fn an_xml_case_switch_takes_its_first_match_then_its_star_then_nothing() {
+        let seeded = seeders_by(r#"{"[name=seeders]": 100, "*": 0}"#);
+        let starred = seeders_by(r#"{"[name=freeleech]": 100, "*": 7}"#);
+        let unmatched = seeders_by(r#"{"[name=freeleech]": 100}"#);
 
-    #[test]
-    fn an_xml_case_switch_with_no_match_and_no_default_leaves_the_field_empty() {
-        let def = build_def(
-            r#"
-id: t
-name: T
-caps: {}
-search:
-  rows:
-    selector: "item"
-  fields:
-    title:
-      selector: "title"
-    seeders:
-      case:
-        "[name=freeleech]": "100"
-"#,
-        );
-        let rels = parse_xml(&def, &cfg("https://x/"), XML_FEED).unwrap();
-
-        assert_eq!(rels.len(), 2);
-        assert_eq!(rels[0].seeders, None);
+        assert_eq!(seeded, [Some(100), Some(100)]);
+        assert_eq!(starred, [Some(7), Some(7)]);
+        assert_eq!(unmatched, [None, None]);
     }
 }

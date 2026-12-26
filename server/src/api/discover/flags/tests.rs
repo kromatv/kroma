@@ -214,6 +214,18 @@ fn a_season_is_available_only_once_every_episode_it_lists_is_on_disk() {
 }
 
 #[test]
+fn a_season_of_one_episode_is_available_once_that_one_is_on_disk() {
+    let t = test_app();
+    let (_, ana) = office_in_the_library(&t);
+    let mut d = raw(RequestKind::Show, OFFICE);
+    d.seasons = vec![season(2, 1)];
+
+    let fiche = detail(&t, &ana, d);
+
+    assert!(fiche.seasons[0].available);
+}
+
+#[test]
 fn a_season_tmdb_lists_no_episodes_for_is_never_called_available() {
     let t = test_app();
     let (_, ana) = office_in_the_library(&t);

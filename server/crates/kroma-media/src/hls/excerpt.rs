@@ -1,5 +1,6 @@
 //! Some samples of a segment as a segment of their own. ffmpeg cuts at keyframes
 //! only; an excerpt begins anywhere, and goes on from whatever came before it.
+//! Where one is left out, the one before it lasts until the next.
 
 use super::boxes::{first, read_time, top};
 use super::fragment::{Track, only, tracks};
@@ -13,6 +14,8 @@ const ENTRY: usize = 16;
 /// When a sample of a segment is decoded.
 pub(super) struct Moment {
     pub(super) track: u32,
+    /// How many of its track come before it in the segment.
+    pub(super) index: usize,
     /// On the clock of its track.
     pub(super) at: u64,
     /// Since the first of its track in the segment.
@@ -76,6 +79,7 @@ struct Share<'a> {
     header: &'a [u8],
     version: u8,
     decoded: u64,
+    until: u64,
     samples: Vec<Sample>,
     data: Vec<&'a [u8]>,
 }
@@ -86,6 +90,7 @@ impl<'a> Share<'a> {
         let mut share = Self::opening(segment, track)?;
         let mut moment = Moment {
             track: track.id(segment)?,
+            index: 0,
             at: share.decoded,
             since: 0,
             of: lasting(&samples),
@@ -97,6 +102,7 @@ impl<'a> Share<'a> {
                 share.take(&moment, sample, segment.get(data..end)?);
             }
             data = end;
+            moment.index += 1;
             moment.at += u64::from(sample.duration);
             moment.since += u64::from(sample.duration);
         }
@@ -105,19 +111,23 @@ impl<'a> Share<'a> {
 
     fn opening(segment: &'a [u8], track: &Track) -> Option<Self> {
         let tfhd = first(segment, &track.traf, b"tfhd")?;
+        let decoded = begins(segment, track)?;
         Some(Self {
             header: segment.get(tfhd.start..tfhd.inner().end)?,
             version: track.trun.version(segment),
-            decoded: begins(segment, track)?,
+            decoded,
+            until: decoded,
             samples: Vec::new(),
             data: Vec::new(),
         })
     }
 
     fn take(&mut self, moment: &Moment, sample: Sample, data: &'a [u8]) {
-        if self.samples.is_empty() {
-            self.decoded = moment.at;
+        match self.samples.last_mut() {
+            Some(before) => before.lasts_longer(moment.at - self.until),
+            None => self.decoded = moment.at,
         }
+        self.until = moment.at + u64::from(sample.duration);
         self.samples.push(sample);
         self.data.push(data);
     }

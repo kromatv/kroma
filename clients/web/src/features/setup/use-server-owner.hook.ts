@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '#web/shared/lib/providers/auth';
+import { whenAnswered } from '@kromatv/core/react';
 
 /** Whether the server has an account yet. `unknown` until it has answered, and
  * for a server that did not answer, which is never read as an empty one. */
@@ -9,19 +10,12 @@ export type ServerOwner = 'unknown' | 'missing' | 'present';
 export function useServerOwner(): ServerOwner {
   const { client } = useAuth();
   const [owner, setOwner] = useState<ServerOwner>('unknown');
-  useEffect(() => {
-    let cancelled = false;
-    client.accounts.config().then(
-      ({ hasAccounts }) => {
-        if (!cancelled) {
-          setOwner(hasAccounts ? 'present' : 'missing');
-        }
-      },
-      () => undefined,
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [client]);
+  useEffect(
+    () =>
+      whenAnswered(client.accounts.config(), ({ hasAccounts }) =>
+        setOwner(hasAccounts ? 'present' : 'missing'),
+      ),
+    [client],
+  );
   return owner;
 }

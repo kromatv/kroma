@@ -1,6 +1,8 @@
 //! Artwork endpoints: inline SVG poster placeholders, locally-cached WebP/JPEG
 //! artwork, and the composited landscape "card" JPEG for Samsung TV preview tiles.
 
+use std::path::PathBuf;
+
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderValue, StatusCode};
@@ -10,7 +12,7 @@ use serde::Deserialize;
 use crate::api::error::json_error;
 use crate::api::splash;
 use crate::api::util::blocking;
-use crate::infra::image::SizedRendition;
+use crate::infra::image::{make_sized_rendition_behind, SizedRendition, WIDTHS};
 use crate::state::SharedState;
 use axum::routing::get;
 use axum::Router;
@@ -27,18 +29,14 @@ pub fn routes() -> Router<SharedState> {
         .route("/images/splash/{draw}", get(splash::first_picture))
 }
 
-// A fixed set bounds the cache on disk. 1280 is the top because a backdrop master is TMDB's w1280,
-// served as stored.
-const IMAGE_WIDTHS: [u32; 7] = [160, 240, 320, 480, 780, 960, 1280];
-
-const WIDEST_IMAGE: u32 = IMAGE_WIDTHS[IMAGE_WIDTHS.len() - 1];
+const WIDEST_IMAGE: u32 = WIDTHS[WIDTHS.len() - 1];
 
 const LONGEST_IMAGE_NAME: usize = 128;
 
 // Past the widest bucket there is nothing sharper to serve, so the ask is
 // capped instead of falling through to the master: one rendition, one URL.
 fn bucket_for(width: u32) -> u32 {
-    IMAGE_WIDTHS
+    WIDTHS
         .iter()
         .copied()
         .find(|b| *b >= width)
@@ -51,7 +49,7 @@ pub struct ImageQuery {
 }
 
 /// `GET /api/images/:name?w=` → locally-cached WebP artwork (poster/backdrop).
-/// `?w=` snaps up to the next [`IMAGE_WIDTHS`] bucket and is capped at the
+/// `?w=` snaps up to the next of [`WIDTHS`] and is capped at the
 /// widest one; omit it for the stored master. Immutable, content-addressed
 /// filenames → cache forever, except the master standing in for a width not
 /// cut yet, which no cache keeps.
@@ -64,6 +62,10 @@ pub async fn image(
         return json_error(StatusCode::BAD_REQUEST, "invalid image name");
     }
     if let Some(resp) = on_hand_response(&state, &name, &q).await {
+        return resp;
+    }
+
+    if let Some(resp) = master_response(&state, &name, &q).await {
         return resp;
     }
 
@@ -84,9 +86,9 @@ pub async fn image(
     }
 
     let path = crate::infra::image::images_dir(&state.config.data_dir).join(&name);
-    match read_image(&path).await {
-        Ok(bytes) => image_response(bytes, content_type_for(&name)),
-        Err(_) => json_error(StatusCode::NOT_FOUND, "image not found"),
+    match read_image(&state, path).await {
+        Some(bytes) => image_response(bytes, content_type_for(&name)),
+        None => json_error(StatusCode::NOT_FOUND, "image not found"),
     }
 }
 
@@ -108,8 +110,10 @@ async fn put_master_back(state: &SharedState, master: &str) {
 }
 
 #[tracing::instrument(level = "trace", skip_all)]
-async fn read_image(path: &std::path::Path) -> std::io::Result<Vec<u8>> {
-    tokio::fs::read(path).await
+async fn read_image(state: &SharedState, path: PathBuf) -> Option<Vec<u8>> {
+    let data_dir = state.config.data_dir.clone();
+    let read = blocking(move || Ok(crate::infra::image::read_picture(&data_dir, &path)?));
+    read.await.ok()
 }
 
 async fn on_hand_response(state: &SharedState, name: &str, q: &ImageQuery) -> Option<Response> {
@@ -125,8 +129,22 @@ async fn on_hand_response(state: &SharedState, name: &str, q: &ImageQuery) -> Op
             content_type_for(name),
         ),
     };
-    let bytes = read_image(&path).await.ok()?;
+    let bytes = read_image(state, path).await?;
     Some(image_response(bytes, content_type))
+}
+
+async fn master_response(state: &SharedState, name: &str, q: &ImageQuery) -> Option<Response> {
+    let width = sized_width(name, q)?;
+    let (data_dir, picture) = (state.config.data_dir.clone(), name.to_string());
+    let read = blocking(move || Ok(crate::infra::image::master_at(&data_dir, &picture, width)));
+    let (master, sized) = read.await.ok()??;
+    Some(match sized {
+        SizedRendition::Unmade => {
+            make_sized_rendition_behind(&state.config.data_dir, name, width);
+            standing_in(name, master)
+        }
+        _ => image_response(master, content_type_for(name)),
+    })
 }
 
 fn sized_width(name: &str, q: &ImageQuery) -> Option<u32> {
@@ -157,7 +175,7 @@ async fn sized_rendition_response(
     .await;
     match on_hand {
         Ok(Some(SizedRendition::Made(path, content_type))) => {
-            let Ok(bytes) = read_image(&path).await else {
+            let Some(bytes) = read_image(state, path).await else {
                 crate::infra::image::forget_sized_rendition(&state.config.data_dir, name, width);
                 return None;
             };
@@ -169,14 +187,18 @@ async fn sized_rendition_response(
 }
 
 async fn standing_in_response(state: &SharedState, name: &str, width: u32) -> Option<Response> {
-    crate::infra::image::make_sized_rendition_behind(&state.config.data_dir, name, width);
     let master = crate::infra::image::images_dir(&state.config.data_dir).join(name);
-    let bytes = read_image(&master).await.ok()?;
-    let mut response = image_response(bytes, content_type_for(name));
+    make_sized_rendition_behind(&state.config.data_dir, name, width);
+    let bytes = read_image(state, master).await?;
+    Some(standing_in(name, bytes))
+}
+
+fn standing_in(name: &str, master: Vec<u8>) -> Response {
+    let mut response = image_response(master, content_type_for(name));
     response
         .headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    Some(response)
+    response
 }
 
 async fn jpeg_rendition_response(state: &SharedState, name: &str) -> Option<Response> {
@@ -232,7 +254,7 @@ mod tests {
 
     #[test]
     fn a_width_snaps_up_to_the_next_bucket() {
-        assert!(IMAGE_WIDTHS.windows(2).all(|pair| pair[0] < pair[1]));
+        assert!(WIDTHS.windows(2).all(|pair| pair[0] < pair[1]));
         assert_eq!(bucket_for(0), 160);
         assert_eq!(bucket_for(160), 160);
         assert_eq!(bucket_for(161), 240);

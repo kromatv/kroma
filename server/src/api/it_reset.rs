@@ -207,6 +207,19 @@ async fn a_redeem_refuses_a_short_password_an_unknown_link_and_a_stale_one() {
 }
 
 #[tokio::test]
+async fn a_new_password_holds_at_least_eight_characters() {
+    let t = test_app();
+    let (uid, _) = t.member("nora");
+    mint(&t, "tok", &uid, "CODE1234", FUTURE);
+
+    let (seven, _) = redeem(&t, "tok", "CODE1234", "1234567").await;
+    let (eight, _) = redeem(&t, "tok", "CODE1234", "12345678").await;
+
+    assert_eq!(seven, StatusCode::BAD_REQUEST);
+    assert_eq!(eight, StatusCode::NO_CONTENT);
+}
+
+#[tokio::test]
 async fn a_used_link_cannot_be_redeemed_twice() {
     let t = test_app();
     let (uid, _) = t.member_with("vic", "old-password");

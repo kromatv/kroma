@@ -49,6 +49,7 @@ default, so a module writes only what it has:
 | Method | What it gives the host | Guide |
 | --- | --- | --- |
 | `routes` | the routes under `/api/module/<id>/` | [Routes](routes.md) |
+| `reads` | the paths of the `GET` routes answered while its one instance is busy | [Instances](runtime.md#instances) |
 | `points` | the `/_port` routes answering the points it contributes | [Points](points.md) |
 | `jobs`, `events` | its scheduled jobs and the bus topics it takes | [Jobs and events](jobs-and-events.md) |
 | `state` | the one value it keeps while it runs, reached with `ctx.state` | [Routes](routes.md#keep-state-between-calls) |

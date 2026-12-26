@@ -2,9 +2,9 @@
 //! search index, the reapers that reclaim sessions and transcodes, the sweep
 //! that settles the rooms people watch together in, the job
 //! scheduler and the pipeline stages a restart cut short, the one-off upgrade
-//! tasks, the database kept in the kernel's cache, the artwork renditions
-//! already cut listed once, and the modules' frontends hashed ahead of the
-//! first list.
+//! tasks, the database and the program kept in the kernel's cache, the artwork
+//! renditions already cut listed once, and the modules' frontends hashed ahead
+//! of the first list.
 
 use kroma_engine::{infra, services, state};
 
@@ -31,15 +31,16 @@ pub fn spawn(state: &state::SharedState) {
     state.jobs.clone().spawn_scheduler(state.clone());
     state.jobs.clone().resume_interrupted(state.clone());
     spawn_upgrade_tasks(state.clone());
-    super::warm_database::spawn(state.config.db_path());
+    super::warm::spawn(state.config.db_path());
     infra::image::hold_cut_renditions(state.config.data_dir.clone());
-    spawn_frontend_hashes(state.clone());
+    services::pictures_beside::put_side_by_side(state);
+    spawn_listings_ahead(state.clone());
 }
 
-fn spawn_frontend_hashes(state: state::SharedState) {
+fn spawn_listings_ahead(state: state::SharedState) {
     tokio::task::spawn_blocking(move || {
-        kroma_perf::job("modules.frontends", || {
-            kroma_module_supervisor::installed::hash_frontends(&state)
+        kroma_perf::job("modules.listings", || {
+            kroma_module_supervisor::installed::read_listings_ahead(&state)
         })
     });
 }

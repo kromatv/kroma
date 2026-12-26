@@ -1,0 +1,4 @@
+Text is larger on every screen and in the player, so everything reads from the sofa.
+Back returns to the poster you had just opened, not to the top of the page.
+Choose your picture among 72 portraits of the Kromies, KROMA's mascots.
+Your profile stays signed in when your server restarts.

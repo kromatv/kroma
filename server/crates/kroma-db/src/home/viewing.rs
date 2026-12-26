@@ -2,6 +2,7 @@
 //! viewer had done by any earlier day.
 
 use anyhow::Result;
+use kroma_domain::playback::Reaction;
 
 use crate::Pool;
 
@@ -15,6 +16,15 @@ pub enum Viewing {
     Play,
     /// Saved to the viewer's list.
     Saved,
+    /// Said what they think of it.
+    Reacted(Reaction),
+}
+
+impl Viewing {
+    /// Whether it means the title was played, however little of it.
+    pub fn is_watching(self) -> bool {
+        matches!(self, Self::Progress { .. } | Self::Play)
+    }
 }
 
 /// One dated event, folded to its movie or show as [`super::engagements`] folds.
@@ -51,6 +61,8 @@ fn events_sql(played_percent: i64) -> String {
          UNION ALL \
          SELECT user_id, item_id, item_id, CAST(strftime('%s', added_at) AS INTEGER), 'saved', 0, 0.0 \
            FROM my_list \
+         UNION ALL \
+         SELECT user_id, title_id, title_id, at, 'reacted', score, 0.0 FROM reactions \
          ORDER BY 4"
     )
 }
@@ -69,6 +81,7 @@ fn what(r: &rusqlite::Row<'_>) -> rusqlite::Result<Viewing> {
     Ok(match r.get::<_, String>(4)?.as_str() {
         "play" => Viewing::Play,
         "saved" => Viewing::Saved,
+        "reacted" => Viewing::Reacted(Reaction::from_score(r.get(5)?).unwrap_or(Reaction::Like)),
         _ => Viewing::Progress {
             finished: r.get::<_, i64>(5)? == 1,
             ratio: r.get::<_, f64>(6)? as f32,
@@ -76,8 +89,8 @@ fn what(r: &rusqlite::Row<'_>) -> rusqlite::Result<Viewing> {
     })
 }
 
-/// Every viewer's events, oldest first. It reads every progress, watched, play
-/// and saved row, so it is for a job and never for a request.
+/// Every viewer's events, oldest first. It reads every progress, watched, play,
+/// saved and reaction row, so it is for a job and never for a request.
 pub fn viewing_events(pool: &Pool, played_percent: i64) -> Result<Vec<ViewingEvent>> {
     pool.query_map(&events_sql(played_percent), [], event)
 }
@@ -126,5 +139,35 @@ mod tests {
 
         let saved = events.iter().find(|e| e.what == Viewing::Saved).unwrap();
         assert_eq!((saved.title.as_str(), saved.at), ("c1", 1_767_312_000));
+    }
+
+    #[test]
+    fn what_a_viewer_said_of_a_title_comes_back_at_the_second_they_said_it() {
+        let pool = seeded();
+        let user = seeded_user(&pool);
+        pool.execute(
+            "INSERT INTO reactions (user_id,title_id,score,at) VALUES (?1,'c1',-1,50), (?1,'c2',2,60)",
+            params![user],
+        )
+        .unwrap();
+
+        let events = viewing_events(&pool, 90).unwrap();
+
+        let said: Vec<(&str, i64, Viewing)> = events.iter().map(|e| (e.title.as_str(), e.at, e.what)).collect();
+        assert_eq!(
+            said,
+            [
+                ("c1", 50, Viewing::Reacted(Reaction::NotForMe)),
+                ("c2", 60, Viewing::Reacted(Reaction::Love)),
+            ]
+        );
+    }
+
+    #[test]
+    fn only_progress_and_a_play_count_as_watching() {
+        let progress = Viewing::Progress { finished: false, ratio: 0.1 };
+
+        assert!(progress.is_watching() && Viewing::Play.is_watching());
+        assert!(!Viewing::Saved.is_watching() && !Viewing::Reacted(Reaction::Love).is_watching());
     }
 }

@@ -22,6 +22,11 @@ impl Sample {
         [self.duration, self.size, self.flags, self.offset]
     }
 
+    pub(super) fn lasts_longer(&mut self, by: u64) {
+        let by = u32::try_from(by).unwrap_or(u32::MAX);
+        self.duration = self.duration.saturating_add(by);
+    }
+
     pub(super) fn presented(&self, decoded: i64, version: u8) -> i64 {
         decoded + composition(self.offset, version)
     }

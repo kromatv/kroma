@@ -98,23 +98,6 @@ async fn a_body_is_read_up_to_its_ceiling_and_no_further() {
 }
 
 #[tokio::test]
-async fn a_catalog_asked_for_twice_is_fetched_once() {
-    static ASKED: AtomicUsize = AtomicUsize::new(0);
-    let app = Router::new().route(
-        "/registry.json",
-        get(|| async { format!("{}", ASKED.fetch_add(1, Ordering::SeqCst)) }),
-    );
-    let site = serve(app).await;
-    let dir = kroma_testing::temp_dir("registry-twice");
-    let supervisor = supervisor(dir.path());
-
-    let first = supervisor.fetch_catalog(&site).await.unwrap();
-    let second = supervisor.fetch_catalog(&site).await.unwrap();
-
-    assert_eq!((first, second), (0.into(), 0.into()));
-}
-
-#[tokio::test]
 async fn a_catalog_that_only_sends_elsewhere_is_given_up_on() {
     static ASKED: AtomicUsize = AtomicUsize::new(0);
     let app = Router::new().route(

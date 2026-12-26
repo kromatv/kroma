@@ -9,8 +9,9 @@
 use rusqlite::{params_from_iter, OptionalExtension};
 
 use super::{params, Connection, Pool, Result, Row, Statements};
-use kroma_domain::{EpisodeRef, MediaRequest, RequestKind, RequestStatus};
+use kroma_domain::{EpisodeRef, MediaRequest, RequestCoverage, RequestKind, RequestStatus};
 
+mod asked;
 mod availability;
 mod calendar;
 mod episode_titles;
@@ -24,6 +25,7 @@ mod wanted;
 #[cfg(test)]
 mod tests;
 
+pub use asked::*;
 pub use availability::*;
 pub use calendar::*;
 pub use episode_titles::*;
@@ -133,15 +135,15 @@ pub fn request_status(conn: &Connection, id: &str) -> rusqlite::Result<Option<Re
     Ok(stored.map(|status| RequestStatus::parse(&status).unwrap_or(RequestStatus::Pending)))
 }
 
-/// Of the wanted rows handed in, those an OPEN request answers to: a row the
-/// requester owns, which monitoring may not take away from them (LIB-54).
+/// Of the wanted rows handed in, those an OPEN request still waits for, which
+/// monitoring may not take away from its requester (LIB-54).
 pub fn rows_held_by_requests(
     conn: &Connection,
     rows: &[WantedRow],
 ) -> rusqlite::Result<std::collections::HashSet<String>> {
     let mut open: std::collections::HashMap<&str, bool> = std::collections::HashMap::new();
     let mut held = std::collections::HashSet::new();
-    for row in rows {
+    for row in rows.iter().filter(|row| row.status != "available") {
         let Some(request_id) = row.request_id.as_deref() else {
             continue;
         };
@@ -225,29 +227,13 @@ fn asked_json<T: serde::Serialize>(asked: Option<&[T]>) -> Option<String> {
     asked.map(|asked| serde_json::to_string(asked).unwrap_or_default())
 }
 
-/// `None` = the whole show.
-pub fn set_request_seasons(
-    pool: &Pool,
-    id: &str,
-    seasons: Option<&[u32]>,
-    now_ms: i64,
-) -> Result<()> {
+/// Set outright: a list that is `None` clears the one held.
+pub fn set_request_coverage(pool: &Pool, id: &str, covers: &RequestCoverage) -> Result<()> {
+    let seasons = asked_json(covers.seasons.as_deref());
+    let episodes = asked_json(covers.episodes.as_deref());
     pool.write(
-        "UPDATE requests SET seasons = ?2, updated_at = ?3 WHERE id = ?1",
-        params![id, asked_json(seasons), now_ms],
-    )
-}
-
-/// `None` = no per-episode ask.
-pub fn set_request_episodes(
-    pool: &Pool,
-    id: &str,
-    episodes: Option<&[EpisodeRef]>,
-    now_ms: i64,
-) -> Result<()> {
-    pool.write(
-        "UPDATE requests SET episodes = ?2, updated_at = ?3 WHERE id = ?1",
-        params![id, asked_json(episodes), now_ms],
+        "UPDATE requests SET seasons = ?2, episodes = ?3, updated_at = ?4 WHERE id = ?1",
+        params![id, seasons, episodes, kroma_primitives::now_ms()],
     )
 }
 

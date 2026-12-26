@@ -8,9 +8,19 @@ use tokio::task::JoinHandle;
 
 use super::encode::{cwebp, shrink_to, width_of, Picture, Webp};
 use super::images_dir;
+use super::pack::{put_beside_others, read_picture};
 use super::rendition::rendition;
+use super::webp_header::width_in;
 
+mod held;
 mod listed;
+
+pub use held::{cut_files, held_files, held_sized_rendition, hold_cut_renditions};
+
+/// The widths a cached image is cut at. A fixed set bounds the cache on disk.
+/// 1280 is the widest because a backdrop master is TMDB's w1280, served as
+/// stored.
+pub const WIDTHS: [u32; 7] = [160, 240, 320, 480, 780, 960, 1280];
 
 /// What a cached image has on hand for the `?w=` query on
 /// `GET /api/images/:name`.
@@ -24,7 +34,6 @@ pub enum SizedRendition {
     Unmade,
 }
 
-const HELD_MAX: usize = 50_000;
 const CUT_AT_ONCE: usize = 2;
 const WAITING_MAX: usize = 512;
 
@@ -37,7 +46,6 @@ const CUT_FORMATS: [(&str, &str); 2] = [("webp", "image/webp"), ("jpg", "image/j
 
 type Key = (PathBuf, u32);
 
-static HELD: LazyLock<Mutex<HashMap<Key, SizedRendition>>> = LazyLock::new(Mutex::default);
 static CUTTING: LazyLock<Mutex<HashSet<Key>>> = LazyLock::new(Mutex::default);
 static CUTTERS: Semaphore = Semaphore::const_new(CUT_AT_ONCE);
 
@@ -56,23 +64,24 @@ pub fn sized_rendition(data_dir: &Path, name: &str, width: u32) -> Option<SizedR
     Some(found)
 }
 
-/// What [`sized_rendition`] holds in memory for `name` at `width`, without
-/// looking at the disk: a rendition known to be cut, or the master known to
-/// answer the width. `None` when nothing is held yet.
-pub fn held_sized_rendition(data_dir: &Path, name: &str, width: u32) -> Option<SizedRendition> {
-    let key = (images_dir(data_dir).join(name), width);
-    locked(&HELD).get(&key).cloned()
-}
-
-/// Holds, on the blocking pool (job `image.renditions`), every rendition cut
-/// and every width a master answers itself before this start, so the first ask
-/// for one after a start does not look for it on the disk. They are read from
-/// the list kept beside the images folder; the folder itself is read only
-/// when there is no list yet, and the list is written from what it holds.
-pub fn hold_cut_renditions(data_dir: PathBuf) -> JoinHandle<()> {
-    tokio::task::spawn_blocking(move || {
-        kroma_perf::job("image.renditions", || hold_kept(&data_dir));
-    })
+/// The cached image `name` whole and what it answers at `width`, told from the
+/// one file it reads: itself when it is no wider, and [`SizedRendition::Unmade`]
+/// otherwise. `None` when that cannot be told: the master is missing or is no
+/// WebP, or a rendition may be on the disk that [`held_sized_rendition`] does
+/// not know of, before [`hold_cut_renditions`] is done or past what it holds.
+#[tracing::instrument(level = "trace", skip_all)]
+pub fn master_at(data_dir: &Path, name: &str, width: u32) -> Option<(Vec<u8>, SizedRendition)> {
+    let images = images_dir(data_dir);
+    if !held::every_one(&images) {
+        return None;
+    }
+    let src = images.join(name);
+    let master = read_picture(data_dir, &src).ok()?;
+    if width_in(&master)? > width {
+        return Some((master, SizedRendition::Unmade));
+    }
+    keep(data_dir, (src, width), SizedRendition::Master);
+    Some((master, SizedRendition::Master))
 }
 
 /// Cuts the rendition of `name` at `width` on the blocking pool, encoded by
@@ -104,7 +113,7 @@ pub fn make_sized_rendition_behind(
 /// inside the runtime.
 pub fn forget_sized_rendition(data_dir: &Path, name: &str, width: u32) -> JoinHandle<()> {
     let key = (images_dir(data_dir).join(name), width);
-    locked(&HELD).remove(&key);
+    held::forget(&key);
     let data_dir = data_dir.to_path_buf();
     tokio::task::spawn_blocking(move || listed::append(&data_dir, &key, None))
 }
@@ -132,29 +141,12 @@ fn locked<T>(mutex: &'static Mutex<T>) -> MutexGuard<'static, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn hold(key: Key, sized: SizedRendition) {
-    let mut held = locked(&HELD);
-    if held.len() < HELD_MAX || held.contains_key(&key) {
-        held.insert(key, sized);
-    }
-}
-
 fn keep(data_dir: &Path, key: Key, sized: SizedRendition) {
-    listed::append(data_dir, &key, Some(&sized));
-    hold(key, sized);
-}
-
-fn hold_kept(data_dir: &Path) {
-    let made = listed::read(data_dir)
-        .or_else(|| on_disk(data_dir).map(|made| listed::write(data_dir, made)))
-        .unwrap_or_default();
-    let mut held = locked(&HELD);
-    for (key, sized) in made {
-        if held.len() >= HELD_MAX {
-            break;
-        }
-        held.entry(key).or_insert(sized);
+    if let SizedRendition::Made(path, _) = &sized {
+        put_beside_others(data_dir, path);
     }
+    listed::append(data_dir, &key, Some(&sized));
+    held::hold(key, sized);
 }
 
 fn on_disk(data_dir: &Path) -> Option<HashMap<Key, SizedRendition>> {
@@ -182,6 +174,10 @@ fn cut_on_disk(dir: &Path) -> Option<HashMap<Key, usize>> {
         }
     }
     Some(cut)
+}
+
+pub(super) fn is_cut(name: &str) -> bool {
+    rendition_named(Path::new(""), name).is_some()
 }
 
 fn rendition_named(dir: &Path, name: &str) -> Option<(Key, usize)> {
@@ -228,7 +224,7 @@ fn cut(data_dir: &Path, key: Key) {
 fn cut_unmade(data_dir: &Path, key: Key) {
     match encode(&key.0, key.1) {
         Some(made) => keep(data_dir, key, made),
-        None => hold(key, SizedRendition::Master),
+        None => held::hold(key, SizedRendition::Master),
     }
 }
 

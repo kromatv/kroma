@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 
 use crate::profiler::{Profiler, Window};
-use crate::report::{round, Named, RepeatRow};
+use crate::report::{ms_of, round, Named, RepeatRow};
 use crate::scope::{now_ms, Event};
 use crate::slow::SlowRequest;
 use crate::stats::Part;
@@ -47,7 +47,7 @@ impl Profiler {
     /// The slow requests of `window`, newest first, without their waterfalls.
     pub fn slow_list(&self, window: Window) -> Vec<SlowReport> {
         let mut listed: Vec<SlowReport> = self
-            .slow_in(window)
+            .slow_from(now_ms() - window.millis())
             .iter()
             .rev()
             .map(|request| SlowReport {
@@ -65,14 +65,13 @@ impl Profiler {
             .map(|request| self.slow_report_of(&request))
     }
 
-    pub(crate) fn slow_in(&self, window: Window) -> Vec<SlowRequest> {
-        let since = now_ms() - window.millis();
+    pub(crate) fn slow_from(&self, since_ms: i64) -> Vec<SlowRequest> {
         let mut seen = BTreeSet::new();
         let mut requests: Vec<SlowRequest> = self
             .slow()
             .into_iter()
-            .chain(self.store_slow_since(since))
-            .filter(|request| request.at_ms >= since && seen.insert(request.id))
+            .chain(self.store_slow_since(since_ms))
+            .filter(|request| request.at_ms >= since_ms && seen.insert(request.id))
             .collect();
         requests.sort_by_key(|request| request.at_ms);
         requests
@@ -116,16 +115,13 @@ fn ms(us: u64) -> f64 {
 }
 
 fn totals(kinds: &BTreeMap<String, Part>) -> BTreeMap<String, KindTotal> {
-    kinds
-        .iter()
-        .map(|(kind, part)| {
-            (
-                kind.clone(),
-                KindTotal {
-                    count: part.count,
-                    ms: round(part.total_ns as f64 / 1_000_000.0),
-                },
-            )
-        })
-        .collect()
+    let total = |part: &Part| KindTotal {
+        count: part.count,
+        ms: ms_of(part.total_ns),
+    };
+    let named = kinds.iter().map(|(kind, part)| (kind.clone(), total(part)));
+    named.collect()
 }
+
+#[cfg(test)]
+mod tests;

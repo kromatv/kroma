@@ -2,6 +2,7 @@ import type { KidsProfile, StoredSession } from '@kromatv/client/accounts';
 import { kidsOnDevice } from '@kromatv/core';
 import { useEffect, useState } from 'react';
 import { useAuth } from '#web/shared/lib/providers/auth';
+import { whenAnswered } from '@kromatv/core/react';
 
 interface MemberKids {
   access: string | null;
@@ -17,15 +18,8 @@ export function useKidsProfiles(accounts: readonly StoredSession[]): MemberKids 
   const { client } = useAuth();
   const [found, setFound] = useState<MemberKids>(NONE);
   useEffect(() => {
-    let cancelled = false;
-    void listedByAMember(accounts, (access) => client.accounts.kids.list(access)).then((kids) => {
-      if (!cancelled) {
-        setFound(kids);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
+    const listed = listedByAMember(accounts, (access) => client.accounts.kids.list(access));
+    return whenAnswered(listed, setFound);
   }, [client, accounts]);
   return found;
 }

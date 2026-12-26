@@ -4,6 +4,7 @@ use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
+use crate::held;
 use crate::model::{EpisodeRef, RequestKind, SearchNow};
 
 /// The bare point an acquisition module answers. The core may name this one.
@@ -44,13 +45,11 @@ fn requeue<S: HostStorage>(
     tmdb_id: u64,
     units: &[EpisodeRef],
 ) -> Result<usize> {
-    let conn = state.db().get()?;
-    let wanted: Vec<String> = db::wanted_for_title(&conn, kind, tmdb_id)?
+    let wanted: Vec<String> = held::title_rows(state, kind, tmdb_id)?
         .into_iter()
         .filter(|w| w.status == "wanted" && covers(units, w.season, w.episode))
         .map(|w| w.id)
         .collect();
-    drop(conn);
     db::reset_wanted_search(state.db(), &wanted, now_ms())?;
     Ok(wanted.len())
 }

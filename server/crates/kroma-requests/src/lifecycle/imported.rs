@@ -6,6 +6,7 @@ use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
+use crate::held;
 use crate::model::{MediaRequest, RequestKind, RequestStatus};
 
 use super::notify::{notify_requester, publish};
@@ -25,9 +26,7 @@ pub struct Imported<'a> {
 /// they answer to, without waiting for the scan -> enrich -> match chain
 /// (enrichment may not recover the id).
 pub fn on_download_imported<S: HostStorage>(state: &S, imported: &Imported) -> Result<()> {
-    let conn = state.db().get()?;
-    let rows = db::wanted_for_title(&conn, imported.kind, imported.tmdb_id)?;
-    drop(conn);
+    let rows = held::title_rows(state, imported.kind, imported.tmdb_id)?;
     let covered: Vec<&db::WantedRow> = rows.iter().filter(|w| covers(imported, w)).collect();
     let flipped: Vec<String> = covered
         .iter()
@@ -58,13 +57,11 @@ fn covers(imported: &Imported, row: &db::WantedRow) -> bool {
 }
 
 fn settle_request<S: HostStorage>(state: &S, request_id: &str) -> Result<()> {
-    let conn = state.db().get()?;
     let waiting = |req: &MediaRequest| req.status != RequestStatus::Available;
-    let Some(req) = db::get_request(&conn, request_id)?.filter(waiting) else {
+    let Some(req) = held::find_request(state, request_id)?.filter(waiting) else {
         return Ok(());
     };
-    let wanted = db::wanted_for_request(&conn, request_id)?;
-    drop(conn);
+    let wanted = held::request_rows(state, request_id)?;
     let Some(status) = reached(&wanted).filter(|status| *status != req.status) else {
         return Ok(());
     };

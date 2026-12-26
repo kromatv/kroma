@@ -1,7 +1,8 @@
 const path = require('node:path');
 const { createRequire } = require('node:module');
 
-const MODEL = /\.glb\?url$/;
+const URL_OF = '?url';
+const MODEL_URL = `.glb${URL_OF}`;
 
 /** Lets an Expo client draw the Kromies: their models are files of the app, and React Three Fiber
  *  comes without its native entry, which rewrites `Blob` for the whole app and loads a second
@@ -18,7 +19,7 @@ function withKromies(config, workspaceRoot) {
     if (moduleName === '@react-three/fiber') {
       return { type: 'sourceFile', filePath: fiber };
     }
-    const name = MODEL.test(moduleName) ? moduleName.replace('?url', '') : moduleName;
+    const name = moduleName.endsWith(MODEL_URL) ? moduleName.slice(0, -URL_OF.length) : moduleName;
     return resolveRequest(context, name, platform);
   };
   return config;

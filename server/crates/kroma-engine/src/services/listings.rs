@@ -1,6 +1,6 @@
-//! The movie and show listings, in each language they were asked in, and the
-//! languages each title is heard and read in, held between writes to the
-//! tables they are read from.
+//! The movie and show listings, in each language they were asked in, the
+//! languages each title is heard and read in, and the titles the monitoring page
+//! lists, held between writes to the tables they are read from.
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
@@ -8,24 +8,26 @@ use std::sync::Arc;
 use anyhow::Result;
 
 use crate::db::{self, Pool};
-use crate::model::{MediaCard, Show, ShowLanguages, SplashEntry, SplashSample};
+use crate::model::{LibraryTitle, MediaCard, Show, ShowLanguages, SplashEntry, SplashSample};
 use crate::services::sent_json::SentJson;
 use crate::services::watched::{Watched, WatchedBy};
 
 mod ahead;
 mod cards;
 mod covers;
+mod library;
 
 pub use ahead::{keep_listings_ahead, warm_listings};
 pub use cards::ListedFor;
 
-/// What `GET /api/shows` and `GET /api/movies?view=card` read that is the same
-/// for every viewer.
+/// What `GET /api/shows`, `GET /api/movies?view=card` and
+/// `GET /api/monitoring/library` read that is the same for every viewer.
 pub struct Listings {
     shows: WatchedBy<&'static str, Vec<Show>>,
     show_languages: Watched<HashMap<String, ShowLanguages>>,
     movie_cards: WatchedBy<&'static str, Vec<MediaCard>>,
     movie_lists: WatchedBy<ListedFor, SentJson>,
+    library_titles: Watched<Vec<LibraryTitle>>,
 }
 
 impl Listings {
@@ -37,6 +39,7 @@ impl Listings {
             show_languages: Watched::new(pool, db::SHOW_LANGUAGES_FROM),
             movie_cards: WatchedBy::new(pool, &movies),
             movie_lists: WatchedBy::new(pool, &movies),
+            library_titles: Watched::new(pool, db::LIBRARY_TITLES_FROM),
         }
     }
 
@@ -74,6 +77,12 @@ impl Listings {
         self.movie_lists.get(pool, listed.clone(), |pool| {
             self.movie_list_in(pool, listed).map(SentJson::new)
         })
+    }
+
+    /// [`db::library_titles`], answered from memory while none of the tables it
+    /// reads was written.
+    pub fn library_titles(&self, pool: &Pool) -> Result<Arc<Vec<LibraryTitle>>> {
+        self.library_titles.get(pool, library::titles)
     }
 
     /// The `sample` of the titles that have a backdrop: from the listings last
@@ -116,6 +125,7 @@ impl Listings {
         self.shows.read_ahead(pool, shows_in)?;
         self.show_languages.read_ahead(pool, db::show_languages)?;
         self.movie_cards.read_ahead(pool, cards::movie_cards_in)?;
+        self.library_titles.read_ahead(pool, library::titles)?;
         self.movie_lists
             .read_ahead(pool, |pool, listed| self.encoded_movie_list(pool, &listed))
     }
@@ -127,6 +137,7 @@ impl Listings {
             self.show_languages.generation(),
             self.movie_cards.generation(),
             self.movie_lists.generation(),
+            self.library_titles.generation(),
         ]
         .into_iter()
         .fold(0, u64::wrapping_add)

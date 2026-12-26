@@ -2,10 +2,9 @@
 //! full record of it (`GET /m/{id}.json`, RFC 110), for a module whose newest
 //! version this server refuses.
 
-use kroma_module_supervisor::Supervisor;
 use serde_json::{Map, Value};
 
-use super::parse::{parse_module, REGISTRY_API_VERSION};
+use super::parse::{parse_module, Registries, REGISTRY_API_VERSION};
 use super::{compat_verdict, CatalogModule, Newest};
 
 const PER_VERSION: &[&str] = &[
@@ -29,7 +28,7 @@ const PER_VERSION: &[&str] = &[
 /// registry describes that it runs, carrying what `newest` needed; `newest`
 /// itself when there is none, or the record cannot be read.
 pub(super) async fn runnable(
-    sup: &Supervisor,
+    registries: Registries<'_>,
     index_url: &str,
     entry: &Value,
     newest: CatalogModule,
@@ -40,7 +39,7 @@ pub(super) async fn runnable(
     let Some(url) = record_url(index_url, &newest.id) else {
         return newest;
     };
-    let record = match sup.fetch_catalog(&url).await {
+    let record = match registries.document(&url).await {
         Ok(record) => record,
         Err(e) => {
             tracing::debug!(module = %newest.id, error = %format!("{e:#}"), "no module record to fall back on");

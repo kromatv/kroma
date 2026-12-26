@@ -158,7 +158,9 @@ impl Small {
         }
         shelf::touch(&place.pieces);
         let bytes = source.duration.as_secs() * LADDER[0].bytes_per_second;
-        self.0.make_room(bytes, budget);
+        for path in self.0.doomed(bytes, budget) {
+            shelf::remove(&path);
+        }
         let making = Making {
             root,
             place: &place,

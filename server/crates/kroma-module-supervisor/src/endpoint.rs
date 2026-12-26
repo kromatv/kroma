@@ -39,14 +39,6 @@ impl Supervisor {
             .with_context(|| format!("prepare the socket '{id}' serves on"))?;
         Ok(Endpoint { socket })
     }
-
-    pub(crate) fn peer_base(&self, peer: &str, endpoint: &Endpoint, via_core: bool) -> String {
-        if via_core {
-            let core = kroma_http::loopback::unix_url(&self.host_socket());
-            return format!("{core}/api/module/{peer}");
-        }
-        endpoint.url("")
-    }
 }
 
 #[cfg(test)]

@@ -33,6 +33,7 @@ impl Supervisor {
         if let Some(p) = self.procs.read().unwrap().get(id) {
             return Ok(p.endpoint.clone());
         }
+        self.shipped.forget(id);
         if self.is_native_build(id) {
             return Err(native_build(id));
         }

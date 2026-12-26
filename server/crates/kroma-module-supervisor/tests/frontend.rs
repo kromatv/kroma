@@ -161,7 +161,7 @@ fn every_installed_frontend_can_be_hashed_ahead_of_the_first_ask() {
         .unwrap();
     let restarted = supervisor(scratch.path(), "0.1.4");
 
-    restarted.hash_frontends();
+    restarted.read_listings_ahead();
     std::fs::remove_dir_all(frontend_dir(scratch.path(), ID)).unwrap();
     let held = restarted.frontend(ID);
 

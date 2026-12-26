@@ -1,18 +1,17 @@
-use std::collections::HashMap;
-
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
-use crate::lifecycle::{backfill_air_date, today_ymd, AirDate};
+use crate::held;
+use crate::lifecycle::{backfill_air_dates, refresh_each, today_ymd};
 use crate::model::{MonitoredTitle, RequestKind};
 
 use crate::tmdb::discover::DiscoverRawDetail;
 
 use super::title::{
-    apply_detail, fetch_detail, follow_seasons, movie_air_date, note_known, roster, rows_of,
+    apply_detail, fetch_detail, follow_seasons, knows, movie_air_date, note_known, roster, rows_of,
 };
 use super::RosterEpisode;
 
@@ -24,30 +23,18 @@ pub(super) const REFRESH_MIN_INTERVAL_MS: i64 = 6 * 60 * 60 * 1000;
 /// film takes whatever its availability now works out to. Rows that became
 /// searchable are put first in line and the search is woken.
 pub fn refresh_pass<S: HostStorage>(state: &S) -> Result<usize> {
-    let now = now_ms();
     let today = today_ymd();
-    let mut refreshed = 0;
-    let mut newly_aired: Vec<String> = Vec::new();
-    for title in due_titles(state, now)? {
-        match refresh_one(state, title, &today) {
-            Ok(aired) => {
-                newly_aired.extend(aired);
-                refreshed += 1;
-            }
-            Err(e) => tracing::warn!(target: "monitoring", "refresh failed: {e:#}"),
-        }
-    }
-    if !newly_aired.is_empty() {
-        db::reset_wanted_search(state.db(), &newly_aired, now)?;
-        state.trigger_job("acquisition.search", "episode-aired");
-    }
-    Ok(refreshed)
+    refresh_each(state, due_titles(state)?, |title| {
+        let (kind, tmdb_id) = (title.kind.as_str(), title.tmdb_id);
+        refresh_one(state, title, &today).with_context(|| format!("{kind} {tmdb_id}"))
+    })
 }
 
-fn due_titles<S: HostStorage>(state: &S, now: i64) -> Result<Vec<MonitoredTitle>> {
+fn due_titles<S: HostStorage>(state: &S) -> Result<Vec<MonitoredTitle>> {
     let conn = state.db().get()?;
     let mut titles = db::list_monitored(&conn)?;
     let settled_movies = db::available_movies(&conn)?;
+    let now = now_ms();
     titles.retain(|title| {
         let settled = title.kind == RequestKind::Movie && settled_movies.contains(&title.tmdb_id);
         !settled && needs_refresh(title, now)
@@ -69,9 +56,7 @@ fn refresh_one<S: HostStorage>(
     today: &str,
 ) -> Result<Vec<String>> {
     let detail = fetch_detail(state, title.kind, title.tmdb_id)?;
-    let conn = state.db().get()?;
-    let rows = db::wanted_for_title(&conn, title.kind, title.tmdb_id)?;
-    drop(conn);
+    let rows = held::title_rows(state, title.kind, title.tmdb_id)?;
     let last_before = title.last_season;
     apply_detail(&mut title, &detail, now_ms());
     let refresh = Refresh {
@@ -103,9 +88,7 @@ fn take_new_seasons(
     }
 }
 
-type RowsByUnit<'a> = HashMap<(Option<u32>, Option<u32>), &'a db::WantedRow>;
-
-fn unit_of(episode: &RosterEpisode) -> (Option<u32>, Option<u32>) {
+fn unit_of(episode: &RosterEpisode) -> held::Unit {
     (Some(episode.season), Some(episode.episode))
 }
 
@@ -134,14 +117,13 @@ impl<S: HostStorage> Refresh<'_, S> {
     fn extend_seasons(&self, title: &mut MonitoredTitle) -> Result<Vec<String>> {
         let open = open_seasons(title, self.detail, self.rows);
         let listed = roster(self.state, title.tmdb_id, open)?;
-        let held: RowsByUnit = self
-            .rows
-            .iter()
-            .map(|row| ((row.season, row.episode), row))
-            .collect();
+        let held = held::by_unit(self.rows);
         let unheld = listed.iter().filter(|e| !held.contains_key(&unit_of(e)));
         let added = self.announced_since(title, unheld);
-        let mut aired = self.backfill_air_dates(&listed, &held)?;
+        let dated = listed
+            .iter()
+            .filter_map(|e| Some((*held.get(&unit_of(e))?, e.air_date.as_deref())));
+        let mut aired = backfill_air_dates(self.state, self.today, dated)?;
         let is_out =
             |row: &&db::WantedRow| row.air_date.as_deref().is_some_and(|d| d <= self.today);
         aired.extend(added.iter().filter(is_out).map(|row| row.id.clone()));
@@ -155,30 +137,9 @@ impl<S: HostStorage> Refresh<'_, S> {
         title: &MonitoredTitle,
         unheld: impl Iterator<Item = &'e RosterEpisode>,
     ) -> Vec<db::WantedRow> {
-        let is_new = |episode: &&RosterEpisode| {
-            let known = title.known_episodes.get(&episode.season);
-            known.is_none_or(|&known| episode.episode > known)
-        };
+        let is_new = |e: &&RosterEpisode| !knows(title, e.season, e.episode);
         let rows = rows_of(title, self.detail.imdb_id.as_deref());
         unheld.filter(is_new).map(|e| rows.episode(e)).collect()
-    }
-
-    fn backfill_air_dates(
-        &self,
-        listed: &[RosterEpisode],
-        held: &RowsByUnit<'_>,
-    ) -> Result<Vec<String>> {
-        let mut aired = Vec::new();
-        for episode in listed {
-            let Some(row) = held.get(&unit_of(episode)) else {
-                continue;
-            };
-            let date = AirDate::of(episode.air_date.as_deref(), self.today);
-            if backfill_air_date(self.state, row, date)? {
-                aired.push(row.id.clone());
-            }
-        }
-        Ok(aired)
     }
 }
 

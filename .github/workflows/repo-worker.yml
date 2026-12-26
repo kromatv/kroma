@@ -76,22 +76,35 @@ jobs:
           bun-version-file: .bun-version
           no-cache: true
 
-      # Both are SSR apps now: `deploy` builds the client + server bundles first,
-      # and wrangler serves the handler with the client assets beside it.
+      # Both are SSR apps: the build makes the client + server bundles, and
+      # wrangler serves the handler with the client assets beside it.
       - name: Install dependencies
         if: steps.guard.outputs.has_token == 'true'
         run: bun install --frozen-lockfile
 
+      - name: Build the package source
+        if: steps.guard.outputs.has_token == 'true' && steps.f.outputs.packages_worker != 'false'
+        working-directory: apps/packages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun scripts/keep-catalog.ts && bun run build
+
       - name: Deploy the package source (packages.kroma.tv)
         if: steps.guard.outputs.has_token == 'true' && steps.f.outputs.packages_worker != 'false'
+        working-directory: apps/packages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: bun run deploy:packages
+        run: bun run wrangler deploy
+
+      - name: Build the module registry
+        if: steps.guard.outputs.has_token == 'true' && steps.f.outputs.modules_worker != 'false'
+        working-directory: apps/modules
+        run: bun run build
 
       - name: Deploy the module registry (modules.kroma.tv)
         if: steps.guard.outputs.has_token == 'true' && steps.f.outputs.modules_worker != 'false'
+        working-directory: apps/modules
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: bun run deploy:modules
+        run: bun run wrangler deploy
 

@@ -1,7 +1,7 @@
 //! The wanted rows of one title, which differ only by the unit they name.
 
 use crate::db::{self, WantedRow};
-use crate::monitoring::RosterEpisode;
+use crate::monitoring::{RosterEpisode, Units};
 
 /// What every wanted row of one title says the same.
 pub(crate) struct TitleRows<'a> {
@@ -22,6 +22,16 @@ impl TitleRows<'_> {
     pub(crate) fn episode(&self, episode: &RosterEpisode) -> WantedRow {
         let unit = (episode.season, episode.episode);
         self.row("episode", Some(unit), episode.air_date.clone())
+    }
+
+    /// A row for each episode of `listed` that is one of `wanted`.
+    pub(crate) fn episodes(&self, listed: &[RosterEpisode], wanted: &Units) -> Vec<WantedRow> {
+        let is_wanted = |e: &&RosterEpisode| wanted.hold(e.season, e.episode);
+        listed
+            .iter()
+            .filter(is_wanted)
+            .map(|e| self.episode(e))
+            .collect()
     }
 
     fn row(&self, kind: &str, unit: Option<(u32, u32)>, air_date: Option<String>) -> WantedRow {

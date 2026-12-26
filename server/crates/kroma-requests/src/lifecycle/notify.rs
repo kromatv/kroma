@@ -2,7 +2,6 @@ use serde_json::json;
 
 use kroma_module_host::{Event, HostStorage};
 
-use crate::db;
 use crate::model::{
     ActionSpec, ActionVerb, Audience, MediaRequest, NotificationEvent,
     NotificationSpec, NotificationSubject, Permission, PushCategory, RequestEventData,
@@ -120,13 +119,4 @@ fn request_link<S: HostStorage>(state: &S, req: &MediaRequest) -> String {
         (RequestKind::Show, Some(id)) => format!("/shows/{id}"),
         (_, None) => "/requests".to_string(),
     }
-}
-
-pub(super) fn notify_transition<S: HostStorage>(state: &S, id: &str, status: RequestStatus) {
-    let Ok(conn) = state.db().get() else { return };
-    let Ok(Some(req)) = db::get_request(&conn, id) else {
-        return;
-    };
-    drop(conn);
-    notify_requester(state, &req, status);
 }

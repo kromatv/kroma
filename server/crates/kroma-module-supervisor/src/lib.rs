@@ -6,9 +6,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 
-use kroma_module_host::Contribution;
 use kroma_module_manifest::{CoreSchema, ModuleManifest};
-use serde_json::Value;
 
 mod actions;
 #[cfg(feature = "core")]
@@ -32,6 +30,7 @@ mod manifests;
 mod notifications;
 mod origin;
 mod permissions;
+mod points;
 mod post_json;
 #[cfg(unix)]
 mod private_folder;
@@ -40,6 +39,7 @@ mod proxy;
 mod registry;
 mod refusals;
 mod run_dir;
+mod shipped;
 mod sockets;
 #[cfg(test)]
 mod test_support;
@@ -58,8 +58,9 @@ pub use host_api::host_router;
 pub use origin::{Accept, AsksForMore, BinStamp, Origin, Source};
 pub use post_json::{post_json, JsonPost};
 pub use proxy::proxy_to;
+pub use shipped::Shipped;
 pub use sockets::{OwnPorts, SocketAsk, SocketRefused, SocketRules};
-pub use registry::{sibling_url, verify_sha256, FetchProgress, DESCRIPTOR_PATH, MAX_BUNDLE_BYTES};
+pub use registry::{sibling_url, Age, verify_sha256, FetchProgress, DESCRIPTOR_PATH, MAX_BUNDLE_BYTES};
 
 use lifecycle::Proc;
 use manifests::check_manifest_schema;
@@ -109,10 +110,8 @@ pub struct Supervisor {
     #[cfg(any(test, feature = "testing"))]
     stand_ins: RwLock<HashMap<String, Endpoint>>,
     frontends: RwLock<frontend::FrontendCache>,
-    // Short-TTL catalog cache: the admin flow sweeps EVERY registry from the
-    // catalog view, the plan dialog (once per opt-in toggle) and the install
-    // itself in quick succession; within the TTL they share one fetch.
-    catalog_cache: RwLock<HashMap<String, (std::time::Instant, Value)>>,
+    shipped: shipped::ShippedCache,
+    documents: registry::Documents,
     registry_clients: registry::Clients,
     #[cfg(unix)]
     gateway: gateway::Slot,
@@ -143,7 +142,8 @@ impl Supervisor {
             #[cfg(any(test, feature = "testing"))]
             stand_ins: RwLock::new(HashMap::new()),
             frontends: frontend::FrontendCache::new(),
-            catalog_cache: RwLock::new(HashMap::new()),
+            shipped: shipped::ShippedCache::default(),
+            documents: registry::Documents::default(),
             registry_clients: registry::Clients::default(),
             #[cfg(unix)]
             gateway: gateway::Slot::new(),
@@ -267,67 +267,6 @@ impl Supervisor {
         running
     }
 
-    /// Every running module that contributes `point`, found by reading the
-    /// installed manifests, as the core reaches it. Resolved per call, so a
-    /// contributor that was just installed or restarted is picked up with
-    /// nothing re-wired, and no caller anywhere names a module id.
-    ///
-    /// A manifest that declares the point but whose module is not running is
-    /// passed over rather than answered with, so a second contributor still
-    /// answers.
-    ///
-    /// A contribution built against a different MAJOR than the definer serves is
-    /// skipped, and said so on that module's own log, rather than resolved to and
-    /// failing a request an hour later. The definer is found from the point's own
-    /// name, which is why a point carries one.
-    pub fn contributions(&self, point: &str) -> Vec<Contribution> {
-        self.answers(point, false)
-    }
-
-    fn answers(&self, point: &str, via_core: bool) -> Vec<Contribution> {
-        let installed = self.installed_manifests();
-        let defined_at = point_major(&installed, point);
-        let mut out = Vec::new();
-        for m in &installed {
-            let answers: Vec<&kroma_module_manifest::Contribution> =
-                m.contributes.iter().filter(|c| c.point == point).collect();
-            if answers.is_empty() {
-                continue;
-            }
-            let Some(live) = self.endpoint_of(&m.id) else {
-                continue;
-            };
-            let base = self.peer_base(&m.id, &live, via_core);
-            for answer in answers {
-                if defined_at.is_some_and(|major| answer.version != major) {
-                    self.say(
-                        &m.id,
-                        &format!(
-                            "ERROR answers {point} at v{} but it is defined at v{}; not resolved",
-                            answer.version,
-                            defined_at.unwrap_or(0)
-                        ),
-                    );
-                    continue;
-                }
-                out.push(Contribution {
-                    module_id: m.id.clone(),
-                    instance: answer.id.clone(),
-                    base_url: base.clone(),
-                    token: self.token_for_answer(&m.id, via_core),
-                });
-            }
-        }
-        out
-    }
-
-    fn token_for_answer(&self, id: &str, via_core: bool) -> String {
-        if via_core {
-            return String::new();
-        }
-        self.port_token(id)
-    }
-
     pub fn host_token(&self) -> &str {
         &self.cfg.host_token
     }
@@ -340,19 +279,4 @@ impl Supervisor {
             .find(|m| m.id == id)?
             .settings
     }
-}
-
-/// The major the module that DEFINES `point` serves, or `None` when no installed
-/// manifest defines it, in which case a contribution's version has nothing to be
-/// checked against and is taken as given. A bare name (no `/`) is one of the
-/// handful the CORE calls, which no manifest defines.
-fn point_major(installed: &[ModuleManifest], point: &str) -> Option<u32> {
-    let (definer, local) = point.split_once('/')?;
-    installed
-        .iter()
-        .find(|m| m.id == definer)?
-        .defines_points
-        .iter()
-        .find(|d| d.name == local)
-        .map(|d| d.version)
 }

@@ -89,6 +89,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Head branch matches type/slug
+        if: github.event.pull_request.head.repo.full_name == github.repository
         env:
           BRANCH: ${{ github.head_ref }}
           PATTERN: '^(feat|fix|chore|ci|docs|refactor|perf|test|build|kit|release|revert|claude|dependabot)/[A-Za-z0-9._/-]+$'
