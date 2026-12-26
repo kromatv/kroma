@@ -26,16 +26,8 @@ pub enum State {
 }
 
 impl State {
-    fn stored(self) -> &'static str {
-        match self {
-            State::Queued => "queued",
-            State::Removing => "removing",
-            State::Removed => "removed",
-            State::Stayed => "stayed",
-            State::Failed => "failed",
-            State::Returning => "returning",
-            State::Back => "back",
-        }
+    fn stored(self) -> String {
+        json!(self).as_str().unwrap_or_default().to_string()
     }
 }
 
