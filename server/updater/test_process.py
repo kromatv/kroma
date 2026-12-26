@@ -50,6 +50,7 @@ class ProcessTests(UpdaterCase):
 
         with patch.object(updater, 'fetch_json', return_value={'instanceId': 'server'}), \
                 patch.object(updater, 'release_for', return_value=[]), \
+                patch.object(updater, 'kept_build', return_value=None), \
                 patch.object(updater, 'docker_update', side_effect=apply), \
                 patch.object(updater, 'wait_until_idle', side_effect=idle), \
                 patch.object(updater, 'wait_for_build') as wait:
@@ -74,6 +75,7 @@ class ProcessTests(UpdaterCase):
         target = request()['target']
         healthy = {'status': 'ok', 'instanceId': 'server', **target}
         with patch.object(updater.time, 'sleep') as sleep, \
+                patch.object(updater, 'keeps_ending', return_value=False), \
                 patch.object(updater, 'fetch_json', side_effect=[OSError('restarting'), healthy]):
             updater.wait_for_build(self.config, target, 'server')
         sleep.assert_called_once_with(2)

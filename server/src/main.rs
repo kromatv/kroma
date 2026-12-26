@@ -45,6 +45,9 @@ async fn main() -> anyhow::Result<()> {
     #[cfg(target_os = "linux")]
     boot::allocator::spawn_collector();
     let config = Config::from_env();
+    if std::env::args().nth(1).as_deref() == Some("go-back") {
+        return boot::startup::go_back(&config);
+    }
     // Held for the whole process so buffered log lines flush to disk.
     let log_guard = boot::tracing::init_tracing(&config.logs_dir());
     boot::startup::name_this_build();

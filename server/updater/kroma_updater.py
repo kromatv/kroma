@@ -19,6 +19,8 @@ import urllib.request
 RELEASES = 'https://api.github.com/repos/kromatv/kroma/releases'
 IMAGE = 'ghcr.io/kromatv/kroma'
 ACTIVE = {'queued', 'preparing', 'waiting_idle', 'installing', 'restarting'}
+BEFORE = 'kroma-before-update:latest'
+GOES_BACK = 'org.kroma.goes-back'
 MAX_PACKAGE_BYTES = 2 * 1024**3
 
 
@@ -115,14 +117,62 @@ def docker_update(config, target, before_apply=lambda: None):
     if not digest:
         raise ValueError('The image has no registry digest')
     before_apply()
-    override = Path(config['state_dir']) / 'image.compose.json'
-    write_json(override, {'services': {config['service']: {'image': digest}}})
+    start_image(config, digest)
+
+
+def compose(config, *arguments, override=True):
     command = ['docker', 'compose', '--project-name', config['project']]
     for file in config['compose_files']:
         command += ['-f', file]
-    command += ['-f', str(override), 'up', '-d', '--no-deps', '--no-build',
-                '--pull', 'never', config['service']]
-    run(command)
+    if override:
+        command += ['-f', str(image_override(config))]
+    return run(command + list(arguments))
+
+
+def image_override(config):
+    return Path(config['state_dir']) / 'image.compose.json'
+
+
+def start_image(config, image, prepare=lambda: None):
+    write_json(image_override(config), {'services': {config['service']: {'image': image}}})
+    prepare()
+    compose(config, 'up', '-d', '--no-deps', '--no-build', '--pull', 'never', config['service'])
+
+
+def kept_build(config, health):
+    """The build an update can go back to, once its image has a tag of its own,
+    so pruning unused images does not remove it. None leaves no way back."""
+    try:
+        container = compose(config, 'ps', '--quiet', config['service'], override=False)
+        image = run(['docker', 'inspect', '--format', '{{.Image}}', container])
+        run(['docker', 'tag', image, BEFORE])
+    except subprocess.SubprocessError as error:
+        print('The running image was not kept:', failure_message(error), flush=True)
+        return None
+    return {'version': health.get('version'), 'build': health.get('build')}
+
+
+def docker_go_back(config, request):
+    info = json.loads(run(['docker', 'image', 'inspect', BEFORE]))[0]
+
+    def leave_a_database_it_reads():
+        compose(config, 'stop', config['service'])
+        if GOES_BACK in (info['Config'].get('Labels') or {}):
+            compose(config, 'run', '--rm', '--no-deps', '-T', config['service'], 'go-back')
+
+    start_image(config, BEFORE, leave_a_database_it_reads)
+    wait_for_build(config, request['before'], request['instanceId'])
+
+
+def went_back(config, request):
+    if not request.get('before'):
+        return ''
+    try:
+        docker_go_back(config, request)
+    except Exception as error:
+        return ' Going back to the build before it failed too: ' + failure_message(error) \
+            + ' Restore the backup if needed.'
+    return ' The server went back to the build before it.'
 
 
 def synology_update(config, target, assets, before_apply=lambda: None):
@@ -158,8 +208,22 @@ def synology_update(config, target, assets, before_apply=lambda: None):
         run(['/usr/syno/bin/synopkg', 'start', 'kroma'])
 
 
+def keeps_ending(config):
+    """Whether the container of the new build ended for good, or twice over. One
+    that still runs is a server that starts slowly."""
+    if config['platform'] != 'docker':
+        return False
+    try:
+        container = compose(config, 'ps', '--all', '--quiet', config['service']).split()[0]
+        status, restarts = run(['docker', 'inspect', '--format',
+                                '{{.State.Status}} {{.RestartCount}}', container]).split()
+        return status in ('exited', 'dead') or int(restarts) > 1
+    except (IndexError, ValueError, OSError, subprocess.SubprocessError):
+        return False
+
+
 def wait_for_build(config, target, instance):
-    deadline = time.monotonic() + config.get('health_timeout', 300)
+    deadline = time.monotonic() + config.get('health_timeout', 1800)
     while time.monotonic() < deadline:
         try:
             health = fetch_json(config['health_url'])
@@ -169,8 +233,10 @@ def wait_for_build(config, target, instance):
                 return
         except (OSError, ValueError):
             pass
+        if keeps_ending(config):
+            break
         time.sleep(2)
-    raise RuntimeError('The selected build did not become healthy. Inspect the host updater log; restore the backup if needed.')
+    raise RuntimeError('The selected build did not become healthy. The host updater log says more.')
 
 
 def process(config):
@@ -202,7 +268,7 @@ def process(config):
             install_request(config, request, target, report)
         report('complete')
     except Exception as error:
-        report('failed', failure_message(error)[:500])
+        report('failed', (failure_message(error) + went_back(config, request))[:500])
 
 
 def failure_message(error):
@@ -224,6 +290,8 @@ def install_request(config, request, target, report):
         if request.get('automatic'):
             report('waiting_idle')
             wait_until_idle(config)
+        if config['platform'] == 'docker':
+            request['before'] = kept_build(config, health)
         report('installing')
 
     if config['platform'] == 'docker':
