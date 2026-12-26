@@ -31,7 +31,7 @@ final class GlFilmView: ExpoView {
     self.film = film
     projector?.close()
     projector = nil
-    open(isInBackground: UIApplication.shared.applicationState == .background)
+    openIfAwake()
   }
 
   override func layoutSubviews() {
@@ -40,11 +40,20 @@ final class GlFilmView: ExpoView {
     CATransaction.setDisableActions(true)
     screen.frame = bounds
     CATransaction.commit()
+    openIfAwake()
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    openIfAwake()
+  }
+
+  private func openIfAwake() {
     open(isInBackground: UIApplication.shared.applicationState == .background)
   }
 
   private func open(isInBackground: Bool) {
-    guard projector == nil, film > 0, !bounds.isEmpty, !isInBackground else {
+    guard projector == nil, film > 0, !bounds.isEmpty, !isInBackground, let window else {
       return
     }
     told("IntroLab opens %d, bounds %.0f x %.0f", film, bounds.width, bounds.height)
@@ -54,7 +63,7 @@ final class GlFilmView: ExpoView {
       }
     }
     projector = opened
-    opened.open(scale: traitCollection.displayScale)
+    opened.open(scale: window.traitCollection.displayScale)
   }
 
   private func tell(_ news: Projector.News) {
