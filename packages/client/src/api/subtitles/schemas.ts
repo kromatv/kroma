@@ -12,7 +12,8 @@ export type GenQuality = z.infer<typeof GenQuality>;
 /** Whisper model tiers offered by the generate sheet, in order. */
 export const GEN_QUALITIES = GenQuality.options;
 
-interface GenLanguage {
+/** A language the generate sheet offers. */
+export interface GenLanguage {
   code: string;
   label: string;
 }
