@@ -1,8 +1,11 @@
+use std::cell::Cell;
+use std::sync::Barrier;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use rusqlite::TransactionBehavior;
+use rusqlite::{ffi, Error, TransactionBehavior};
 
+use super::until_free;
 use crate::testing::{temp_pool, TempPool};
 
 fn pool_with_table(tag: &str) -> TempPool {
@@ -55,4 +58,44 @@ fn a_wait_retries_every_few_milliseconds_and_gives_up_after_thirty_seconds() {
     assert_eq!(first, Some(super::RETRY_EVERY));
     assert_eq!(last, Some(Duration::from_millis(1)));
     assert_eq!(spent, None);
+}
+
+#[test]
+fn a_new_database_opened_twice_at_once_makes_the_second_wait() {
+    for _ in 0..50 {
+        let dir = kroma_testing::temp_dir("turns-new");
+        let path = dir.path().join("new.db");
+        let at_once = Barrier::new(2);
+        let open = || {
+            at_once.wait();
+            crate::open(&path).map(drop)
+        };
+
+        let opened = thread::scope(|threads| {
+            [threads.spawn(open), threads.spawn(open)].map(|one| one.join().unwrap())
+        });
+
+        assert!(opened.iter().all(Result::is_ok), "{opened:?}");
+    }
+}
+
+#[test]
+fn only_a_busy_database_is_asked_again() {
+    let asked = |refusal: fn() -> Error| {
+        let times = Cell::new(0);
+        let answer = until_free(|| {
+            times.set(times.get() + 1);
+            if times.get() < 3 {
+                Err(refusal())
+            } else {
+                Ok(())
+            }
+        });
+        (times.get(), answer.is_ok())
+    };
+
+    let busy = asked(|| Error::SqliteFailure(ffi::Error::new(ffi::SQLITE_BUSY), None));
+    let broken = asked(|| Error::SqliteFailure(ffi::Error::new(ffi::SQLITE_CORRUPT), None));
+
+    assert_eq!((busy, broken), ((3, true), (1, false)));
 }
