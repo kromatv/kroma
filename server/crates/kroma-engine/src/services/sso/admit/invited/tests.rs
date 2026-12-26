@@ -2,6 +2,7 @@ use kroma_domain::{LibraryScope, Permission};
 
 use super::super::tests::{admitted, lea, member, pool, provider};
 use super::super::{link, Intent, Outcome, Refusal, Waiting};
+use super::claim;
 use crate::db::{self, Pool};
 use crate::services::settings::NewPeople;
 
@@ -14,10 +15,7 @@ fn waiting(pool: &Pool, username: &str, email: Option<&str>) -> String {
         email,
         libraries: &LibraryScope::Only(vec!["films".into()]),
     };
-    match db::create_waiting_account(pool, &account).unwrap() {
-        db::Awaited::Account(user) => user.id,
-        other => panic!("{username} should wait, got {other:?}"),
-    }
+    db::create_waiting_account(pool, &account).unwrap().account().unwrap().id
 }
 
 fn invited(pool: &Pool, user_id: &str, expires_at: i64) -> Intent {
@@ -32,6 +30,15 @@ fn invited(pool: &Pool, user_id: &str, expires_at: i64) -> Intent {
     Intent::SignIn {
         invite: Some(INVITE.into()),
     }
+}
+
+#[test]
+fn an_invitation_spent_since_it_was_read_gives_no_account() {
+    let p = pool();
+
+    let outcome = claim(&p, &lea(), "lea@id.test", INVITE).unwrap();
+
+    assert_eq!(outcome, Outcome::Refused(Refusal::InviteInvalid));
 }
 
 #[test]

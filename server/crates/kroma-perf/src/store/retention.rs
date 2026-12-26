@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use rusqlite::{params, Connection};
 
+use super::write_bucket;
 use crate::recent::{floor, Bucket, HOUR_MS};
 
 pub(super) const DAY_MS: i64 = 24 * HOUR_MS;
@@ -34,10 +35,7 @@ fn fold_old_hours_into_days(connection: &Connection, now: i64) -> anyhow::Result
         if let Some(text) = day_bucket(connection, day_ms, &build)? {
             day.merge(&serde_json::from_str(&text)?);
         }
-        connection.execute(
-            "INSERT OR REPLACE INTO history (start_ms, span_ms, boot, build, bucket) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![day_ms, DAY_MS, ALL_BOOTS, build, serde_json::to_string(&day)?],
-        )?;
+        write_bucket(connection, &day, (DAY_MS, ALL_BOOTS, &build))?;
     }
     connection.execute(
         "DELETE FROM history WHERE span_ms = ?1 AND start_ms < ?2",

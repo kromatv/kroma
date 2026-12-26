@@ -48,8 +48,7 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
 fn process(ctx: &JobContext, item_id: &str) -> Result<()> {
     let item = crate::db::get_item(&ctx.state.db, item_id)?
         .ok_or_else(|| anyhow!("item {item_id} no longer exists"))?;
-    crate::services::markers::credits::detect_movie(ctx, &item)?;
-    Ok(())
+    crate::services::markers::credits::detect_movie(ctx, &item).map(drop)
 }
 
 #[cfg(test)]
@@ -129,9 +128,13 @@ mod tests {
     }
 
     #[test]
-    fn a_film_that_vanished_since_enumerate_is_reported() {
+    fn a_film_that_vanished_since_enumerate_is_reported_and_one_with_no_length_is_done() {
         let state = test_state();
-        let err = process(&JobContext::for_test(state), "ghost").unwrap_err();
+        seed_movie(&state, "m1");
+
+        let err = process(&JobContext::for_test(state.clone()), "ghost").unwrap_err();
+
+        assert!(process(&JobContext::for_test(state), "m1").is_ok());
         assert!(format!("{err:#}").contains("no longer exists"), "{err:#}");
     }
 }

@@ -23,13 +23,18 @@ fn survey_sends_the_reference_and_the_server_and_reads_what_the_server_holds() {
 }
 
 #[test]
-fn a_survey_naming_a_user_with_no_id_is_unreadable() {
-    let (importers, _) = answering(json!({ "Ok": { "users": [{ "id": "" }] } }));
+fn a_survey_with_an_empty_user_id_or_key_is_unreadable() {
+    let nobody = json!({ "users": [{ "id": "" }] });
+    let nothing = json!({ "leftBehind": [""] });
 
-    let survey = importers.survey(IMPORTER, &server());
+    for (survey, why) in [
+        (nobody, "an empty user id"),
+        (nothing, "a key that is empty or past 64 bytes"),
+    ] {
+        let (importers, _) = answering(json!({ "Ok": survey }));
 
-    assert_eq!(
-        survey,
-        Err(Unanswered::Unreadable("an empty user id".into()))
-    );
+        let survey = importers.survey(IMPORTER, &server());
+
+        assert_eq!(survey, Err(Unanswered::Unreadable(why.into())));
+    }
 }

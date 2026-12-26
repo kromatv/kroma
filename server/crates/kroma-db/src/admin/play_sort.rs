@@ -112,4 +112,23 @@ mod tests {
         assert_eq!(PlaySort::parse("h.title; DROP TABLE users:asc"), None);
         assert_eq!(PlaySort::default().column, PlayColumn::EndedAt);
     }
+
+    #[test]
+    fn each_column_orders_by_its_own_field_and_a_tie_by_the_play() {
+        let columns = ["username", "kind", "title", "player", "device", "watchedMs"];
+
+        let clauses = columns.map(|name| PlaySort::parse(&format!("{name}:asc")).unwrap().clause());
+
+        assert_eq!(
+            clauses,
+            [
+                "h.username ASC, h.id ASC",
+                "h.kind ASC, h.id ASC",
+                "COALESCE(h.show_title,h.title) ASC, h.season ASC, h.episode ASC, h.id ASC",
+                "h.player ASC, h.id ASC",
+                "h.device ASC, h.id ASC",
+                &format!("{TIME_WATCHED} ASC, h.id ASC"),
+            ]
+        );
+    }
 }

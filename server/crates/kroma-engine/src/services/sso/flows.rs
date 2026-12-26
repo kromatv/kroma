@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv6Addr};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
@@ -220,9 +220,7 @@ impl Flows {
     /// returned and the code the redirect carried. An outcome that still has
     /// an identity to claim stays until it lapses; any other is given once.
     pub fn collect(&self, id: &str, secret: &str, code: &str, now: i64) -> Collected {
-        let Ok(mut open) = self.open.lock() else {
-            return Collected::Unknown;
-        };
+        let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
         let Some(entry) = open.get(id).filter(|entry| entry.expires > now) else {
             return Collected::Unknown;
         };
@@ -244,9 +242,8 @@ impl Flows {
 
     /// Ends a flow whose identity an account just claimed.
     pub fn close(&self, id: &str) {
-        if let Ok(mut open) = self.open.lock() {
-            open.remove(id);
-        }
+        let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
+        open.remove(id);
     }
 }
 

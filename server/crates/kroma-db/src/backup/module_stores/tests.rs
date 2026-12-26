@@ -11,7 +11,12 @@ fn a_modules_own_database_travels_with_the_backup() {
         "INSERT INTO indexers VALUES ('ix1','Jackett','secret',1);",
     );
 
+    let broken = kroma_sqlite::module_databases_dir(&src_dir, "tv.kroma.broken");
+    std::fs::create_dir_all(&broken).unwrap();
+    std::fs::write(broken.join(MODULE_STORE), "not a database").unwrap();
+
     let doc = export_portable(&src, &src_dir).unwrap();
+    assert_eq!(doc.modules.len(), 1);
     let dumped = &doc.modules["tv.kroma.indexer"]["indexers"];
     assert_eq!(dumped.len(), 1);
     assert_eq!(dumped[0]["api_key"], Value::from("secret"));
@@ -25,6 +30,7 @@ fn a_modules_own_database_travels_with_the_backup() {
         summary.contains(&("tv.kroma.indexer/indexers".to_string(), 1)),
         "{summary:?}"
     );
+    import_portable(&dst, &dst_dir, &doc, true).unwrap();
     assert_eq!(store_count(&dst_store, "indexers"), 1);
     let key: String = Connection::open(&dst_store)
         .unwrap()

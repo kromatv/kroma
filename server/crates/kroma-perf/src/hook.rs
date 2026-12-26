@@ -108,17 +108,10 @@ unsafe extern "C" fn on_open(
 }
 
 fn database_path(db: *mut ffi::sqlite3) -> PathBuf {
-    // SAFETY: `db` is a live connection and "main" always names a schema of it.
-    let name = unsafe { ffi::sqlite3_db_filename(db, c"main".as_ptr()) };
-    if name.is_null() {
-        return PathBuf::new();
-    }
-    // SAFETY: SQLite returns a NUL-terminated path that lives as long as `db`.
-    PathBuf::from(
-        unsafe { CStr::from_ptr(name) }
-            .to_string_lossy()
-            .into_owned(),
-    )
+    // SAFETY: `db` is a live connection, "main" always names a schema of it, and
+    // the path SQLite returns lives as long as `db`.
+    let name = unsafe { text_at(ffi::sqlite3_db_filename(db, c"main".as_ptr())) };
+    PathBuf::from(String::from_utf8_lossy(name).into_owned())
 }
 
 unsafe extern "C" fn on_trace(
@@ -147,10 +140,15 @@ unsafe extern "C" fn on_trace(
 
 fn is_trigger(x: *mut c_void) -> bool {
     // SAFETY: on a statement event `x` is the statement's NUL-terminated text.
-    !x.is_null()
-        && unsafe { CStr::from_ptr(x.cast::<c_char>()) }
-            .to_bytes()
-            .starts_with(b"--")
+    unsafe { text_at(x.cast::<c_char>()) }.starts_with(b"--")
+}
+
+unsafe fn text_at<'a>(text: *const c_char) -> &'a [u8] {
+    if text.is_null() {
+        return b"";
+    }
+    // SAFETY: the caller's text is NUL-terminated and alive.
+    unsafe { CStr::from_ptr(text) }.to_bytes()
 }
 
 fn started(statement: usize) {
@@ -195,7 +193,13 @@ unsafe fn finished(statement: *mut ffi::sqlite3_stmt, traced: &Traced, x: *mut c
         (running.started.elapsed().as_nanos() as u64, running.rows)
     });
     // SAFETY: `statement` is the statement the event is about, alive for it.
-    let (sql, counters) = unsafe { (statement_text(statement), status_of(statement, rows)) };
+    // Its text is NUL-terminated and lives as long as it.
+    let (sql, counters) = unsafe {
+        (
+            text_at(ffi::sqlite3_sql(statement)),
+            status_of(statement, rows),
+        )
+    };
     profiler().add(Segment {
         kind: "sql",
         key: key_of(sql, &traced.origin),
@@ -203,16 +207,6 @@ unsafe fn finished(statement: *mut ffi::sqlite3_stmt, traced: &Traced, x: *mut c
         counters,
         nested: false,
     });
-}
-
-unsafe fn statement_text<'a>(statement: *mut ffi::sqlite3_stmt) -> &'a [u8] {
-    // SAFETY: the caller's statement is alive; its text lives as long as it.
-    let text = unsafe { ffi::sqlite3_sql(statement) };
-    if text.is_null() {
-        return b"";
-    }
-    // SAFETY: SQLite returns its NUL-terminated prepared text.
-    unsafe { CStr::from_ptr(text) }.to_bytes()
 }
 
 unsafe fn status_of(statement: *mut ffi::sqlite3_stmt, rows: u64) -> Counters {

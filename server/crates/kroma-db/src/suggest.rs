@@ -50,11 +50,8 @@ pub fn get_suggestion(pool: &Pool, item_id: &str) -> Result<Option<SuggestionRow
         generated_at,
     };
     for by_lang in translations::load_all(pool, "suggestion", &[item_id])?.into_values() {
-        for (lang, data) in by_lang {
-            if let Some(reason) = data.reason {
-                row.reasons.insert(lang, reason);
-            }
-        }
+        let reasons = by_lang.into_iter();
+        row.reasons.extend(reasons.filter_map(|(lang, data)| Some((lang, data.reason?))));
     }
     Ok(Some(row))
 }

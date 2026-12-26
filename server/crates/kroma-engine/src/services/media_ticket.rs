@@ -7,7 +7,6 @@
 //! effect at once.
 
 use kroma_primitives::now_secs;
-use serde_json::json;
 
 use crate::db::Pool;
 
@@ -29,18 +28,7 @@ const SIG_HEX_LEN: usize = 32;
 /// settings. It reaches no response: it sits in no admin settings group, and the
 /// module host callback withholds it.
 pub fn signing_key(settings: &Settings, pool: &Pool) -> String {
-    let existing = settings.get_str(SIGNING_KEY_SETTING);
-    if !existing.trim().is_empty() {
-        return existing;
-    }
-    let key = super::auth::random_token();
-    if let Err(error) = settings.set_internal(pool, SIGNING_KEY_SETTING, json!(key.clone())) {
-        tracing::warn!(
-            %error,
-            "could not store the media-ticket key; the tickets minted now stop validating at the next start"
-        );
-    }
-    key
+    settings.minted(pool, SIGNING_KEY_SETTING)
 }
 
 /// A ticket for the device behind `access_token`, valid for [`TTL_SECS`]. Handed

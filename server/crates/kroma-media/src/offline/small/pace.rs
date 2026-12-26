@@ -48,12 +48,8 @@ impl Pace {
     /// enough to go by.
     pub(super) fn read(root: &Path, video: Option<&VideoStream>) -> Option<Self> {
         let path = file(root, video);
-        let age = std::fs::metadata(&path)
-            .ok()?
-            .modified()
-            .ok()?
-            .elapsed()
-            .unwrap_or_default();
+        let written = std::fs::metadata(&path).ok()?.modified().ok()?;
+        let age = written.elapsed().unwrap_or_default();
         if age > TRUSTED_FOR {
             return None;
         }
@@ -61,9 +57,8 @@ impl Pace {
     }
 
     pub(super) fn write(&self, root: &Path, video: Option<&VideoStream>) {
-        if let Ok(json) = serde_json::to_vec(self) {
-            let _ = std::fs::write(file(root, video), json);
-        }
+        let json = serde_json::to_vec(self).unwrap_or_default();
+        let _ = std::fs::write(file(root, video), json);
     }
 }
 

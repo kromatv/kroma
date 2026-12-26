@@ -105,7 +105,7 @@ pub async fn reset_user(
         code,
         url,
         expires_at,
-        delivered: delivered.as_str().to_string(),
+        delivered,
     })
     .into_response())
 }
@@ -149,7 +149,7 @@ pub async fn send_email_verification(
         token,
         url,
         expires_at,
-        delivered: delivered.as_str().to_string(),
+        delivered,
     })
     .into_response())
 }

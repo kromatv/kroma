@@ -190,6 +190,21 @@ fn a_heavy_file_is_read_at_a_capped_pace_and_a_light_one_at_full_speed() {
 }
 
 #[test]
+fn a_file_too_heavy_for_a_full_speed_read_tells_the_decoder_its_pace() {
+    let dir = kroma_testing::temp_dir("credits-pace");
+    let film = dir.path().join("film.mkv");
+    std::fs::File::create(&film)
+        .and_then(|film| film.set_len(PACE_BYTES_PER_S as u64))
+        .unwrap();
+
+    let paced = pace(&film, 8.0);
+    let absent = pace(&dir.path().join("absent.mkv"), 8.0);
+
+    assert_eq!(paced, ["-readrate", "8.00"]);
+    assert!(absent.is_empty());
+}
+
+#[test]
 fn the_decoder_seeks_first_keeps_keyframes_only_and_drops_the_sound() {
     let args: Vec<String> = decode_args(Path::new("/media/film.mkv"), 5400.0)
         .into_iter()

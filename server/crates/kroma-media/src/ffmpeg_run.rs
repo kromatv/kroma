@@ -47,6 +47,16 @@ impl fmt::Display for Broken {
     }
 }
 
+impl From<std::io::Error> for Broken {
+    fn from(error: std::io::Error) -> Self {
+        Self::Failed(error.to_string())
+    }
+}
+
+fn failed(what: &str) -> impl Fn(std::io::Error) -> Broken + '_ {
+    move |error| Broken::Failed(format!("{what}: {error}"))
+}
+
 /// Spawn `cmd`, wait up to `dur` (killing it on timeout), and **capture stderr**
 /// so a failure can explain itself. `Ok(())` on a clean exit; `Err(reason)` on a
 /// spawn error (ffmpeg missing), a non-zero exit (with the stderr tail), or a
@@ -90,11 +100,9 @@ pub fn run_timed(mut cmd: Command, terms: &Terms) -> Result<Duration, Broken> {
     cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
-    let mut child = cmd.spawn().map_err(|e| {
-        Broken::Failed(format!(
-            "could not start ffmpeg (is it installed and on PATH?): {e}"
-        ))
-    })?;
+    let mut child = cmd
+        .spawn()
+        .map_err(failed("could not start ffmpeg (is it installed and on PATH?)"))?;
     // Drain stderr on a side thread so a chatty child can never deadlock on a full
     // pipe buffer while we poll for the timeout.
     let drain = child
@@ -121,10 +129,8 @@ fn ended(child: &mut Child, terms: &Terms) -> Result<ExitStatus, Broken> {
     // hundreds), while a long montage never busy-spins.
     let mut backoff = Duration::from_millis(2);
     loop {
-        match child.try_wait() {
-            Ok(Some(status)) => return Ok(status),
-            Ok(None) => {}
-            Err(e) => return Err(Broken::Failed(format!("waiting on ffmpeg failed: {e}"))),
+        if let Some(status) = child.try_wait().map_err(failed("waiting on ffmpeg failed"))? {
+            return Ok(status);
         }
         if let Some(broken) = called_off(terms, start.elapsed()) {
             let _ = child.kill();
@@ -188,6 +194,18 @@ mod tests {
         };
 
         assert_eq!(called_off(&terms, Duration::from_millis(4_999)), None);
-        assert_eq!(called_off(&terms, within), Some(Broken::TimedOut(within)));
+        let late = called_off(&terms, within).unwrap();
+        assert_eq!(late, Broken::TimedOut(within));
+        assert_eq!(late.to_string(), "timed out after 5s");
+    }
+
+    #[test]
+    fn a_pass_that_cannot_start_or_fails_without_a_word_still_says_why() {
+        let run = |program: &str| run_capturing(Command::new(program), Duration::from_secs(5));
+
+        let absent = run("/nowhere/ffmpeg").unwrap_err();
+
+        assert!(absent.starts_with("could not start ffmpeg"), "{absent}");
+        assert_eq!(run("false").unwrap_err(), "exit 1");
     }
 }

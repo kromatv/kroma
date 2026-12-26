@@ -1,23 +1,19 @@
 use std::collections::HashMap;
 
-use tracing::warn;
-
 use crate::db::{self, Pool};
 use crate::i18n;
 use crate::infra::metadata::{self, SeasonData};
+use crate::infra::or_warn::OrWarn as _;
 
 const LAST_RESORT: &str = "en";
 
 pub(super) fn stale_langs(pool: &Pool, kind: &str, id: &str, langs: &[&str]) -> Vec<String> {
-    match db::translations::stale_langs(pool, kind, id, langs) {
-        Ok(stale) => stale,
-        // A read that failed is not an answer. Taking it for "nothing is stale"
-        // marks the title complete in whatever languages it happens to hold.
-        Err(e) => {
-            warn!(id = %id, error = %e, "could not tell which languages are stale; assuming all");
-            langs.iter().map(|l| (*l).to_string()).collect()
-        }
-    }
+    // A read that failed is not an answer. Taking it for "nothing is stale"
+    // marks the title complete in whatever languages it happens to hold.
+    let stale = db::translations::stale_langs(pool, kind, id, langs).or_warn(format_args!(
+        "{id}: could not tell which languages are stale; assuming all"
+    ));
+    stale.unwrap_or_else(|| langs.iter().map(|l| (*l).to_string()).collect())
 }
 
 pub(super) fn primary_lang<T>(map: &HashMap<String, T>, household: &str) -> String {

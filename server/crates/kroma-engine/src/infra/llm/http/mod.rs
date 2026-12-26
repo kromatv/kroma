@@ -142,10 +142,6 @@ impl LlmClient for HttpLlm {
         self.with_reasoning_retry(|reasoning| self.run(system, user, max_tokens, reasoning))
     }
 
-    fn supports_tools(&self) -> bool {
-        self.provider.supports_tools()
-    }
-
     fn run_tools(&self, run: &ToolRun<'_>) -> Result<String> {
         self.with_reasoning_retry(|reasoning| {
             self.run_tools_loop(run, &self.ask(run.system, run.max_tokens, reasoning))

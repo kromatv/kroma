@@ -47,6 +47,19 @@ fn emit_to_one_user_writes_a_row_and_wakes_only_them() {
 }
 
 #[test]
+fn a_spec_that_has_expired_notifies_nobody() {
+    let host = recording_host();
+    user(&host, "ana@t.dev", "Ana", &[]);
+    let expired = NotificationSpec {
+        expires_at: Some(1),
+        ..spec()
+    };
+
+    assert_eq!(emit(&host, &Audience::Everyone, &expired), 0);
+    assert!(host.published().is_empty());
+}
+
+#[test]
 fn an_audience_that_cannot_be_resolved_notifies_nobody_rather_than_failing() {
     let host = recording_host();
     user(&host, "ana@t.dev", "Ana", &[]);

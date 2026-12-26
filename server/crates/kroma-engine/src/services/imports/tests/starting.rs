@@ -2,8 +2,8 @@ use std::sync::mpsc::{Sender, channel};
 
 use tokio::sync::broadcast::Receiver;
 
-use super::super::start::claimed_or_withdrawn;
-use super::super::{Request, StartError, Started, start};
+use super::super::start::run_of;
+use super::super::{Request, StartError, start};
 use super::*;
 use crate::infra::events::Envelope;
 use crate::model::imports::{KeptFolder, Status};
@@ -173,13 +173,29 @@ fn a_folder_no_review_screen_could_have_confirmed_is_refused_and_nothing_is_queu
 }
 
 #[test]
+fn an_import_that_cannot_be_written_is_this_server_s_own_failure() {
+    let state = importing_from(&household());
+    let owner = owner_of(&state);
+    state
+        .db
+        .get()
+        .unwrap()
+        .execute_batch("DROP TABLE imports")
+        .unwrap();
+
+    let started = start(&state, request(&owner, everything()));
+
+    assert!(matches!(started, Err(StartError::Internal(_))));
+}
+
+#[test]
 fn an_import_the_job_could_not_take_is_withdrawn_as_busy() {
     let state = importing_from(&household());
     let id = queue(&state, &everything(), "s-1");
 
-    let started = claimed_or_withdrawn(&state, id.clone());
+    let run = run_of(&state, &id);
 
-    assert!(matches!(started, Err(StartError::Busy)));
+    assert!(matches!(run, Err(StartError::Busy)));
     assert!(db::imports::get(&state.db, &id).unwrap().is_none());
 }
 
@@ -189,13 +205,7 @@ fn an_import_a_run_took_before_its_own_trigger_is_started_under_that_run() {
     let id = queue(&state, &everything(), "s-1");
     db::imports::claim(&state.db, "run-9", 1).unwrap();
 
-    let started = claimed_or_withdrawn(&state, id.clone()).unwrap();
+    let run = run_of(&state, &id).unwrap();
 
-    assert_eq!(
-        started,
-        Started {
-            id,
-            run_id: Some("run-9".into()),
-        }
-    );
+    assert_eq!(run.as_deref(), Some("run-9"));
 }

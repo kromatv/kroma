@@ -5,7 +5,7 @@ mod openrouter;
 #[cfg(test)]
 pub(super) mod test_support;
 
-use anyhow::{bail, Result};
+use anyhow::Result;
 use serde_json::{json, Value};
 
 use super::super::tools::{ToolCall, ToolDef, Turn};
@@ -29,10 +29,6 @@ pub(super) trait Provider: Send + Sync {
     fn controls_reasoning(&self) -> bool {
         false
     }
-
-    fn supports_tools(&self) -> bool {
-        false
-    }
     // Build a tool-enabled chat request from a running `messages` array;
     // `system` is applied by the provider as it sees fit.
     fn tools_request(
@@ -41,20 +37,11 @@ pub(super) trait Provider: Send + Sync {
         messages: &[Value],
         tools: &[ToolDef],
         choice: ToolChoice,
-    ) -> Value {
-        let _ = (ask, messages, tools, choice);
-        Value::Null
-    }
-    fn parse_turn(&self, v: &Value) -> Result<Turn> {
-        let _ = v;
-        bail!("provider does not support tool calling")
-    }
+    ) -> Value;
+    fn parse_turn(&self, v: &Value) -> Result<Turn>;
     // OpenAI returns one `{role:tool}` message per call; Anthropic returns a
     // single `{role:user}` message holding all `tool_result` blocks.
-    fn tool_result_messages(&self, results: &[(ToolCall, String)]) -> Vec<Value> {
-        let _ = results;
-        Vec::new()
-    }
+    fn tool_result_messages(&self, results: &[(ToolCall, String)]) -> Vec<Value>;
 }
 
 fn openai_tool(t: &ToolDef) -> Value {

@@ -2,7 +2,7 @@
 //! and what a refusal means against an extension guess.
 
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Output};
 
 use tracing::debug;
 
@@ -60,14 +60,23 @@ pub fn probe_file(path: &Path, ffprobe_present: bool) -> Option<ProbeResult> {
     if !ffprobe_present {
         return Some(fallback_from_extension(path));
     }
-    match run_ffprobe(path) {
-        Outcome::Read(result) => Some(*result),
-        Outcome::Unreadable(reason) => Some(ProbeResult {
+    described(path, run_ffprobe(path))
+}
+
+fn described(path: &Path, ran: std::io::Result<Output>) -> Option<ProbeResult> {
+    let outcome = |out: Output| outcome_of(path, out.status.code(), &out.stdout, &out.stderr);
+    match ran.map(outcome) {
+        Ok(Outcome::Read(result)) => Some(*result),
+        Ok(Outcome::Unreadable(reason)) => Some(ProbeResult {
             unreadable: Some(reason),
             ..ProbeResult::default()
         }),
-        Outcome::NotProbed => Some(fallback_from_extension(path)),
-        Outcome::Killed => None,
+        Ok(Outcome::Killed) => None,
+        Ok(Outcome::NotProbed) => Some(fallback_from_extension(path)),
+        Err(error) => {
+            debug!(file = %path.display(), %error, "ffprobe failed to spawn; using extension guess");
+            Some(fallback_from_extension(path))
+        }
     }
 }
 
@@ -81,8 +90,8 @@ enum Outcome {
 // Failures log at DEBUG, not WARN: every worker probing every file would flood
 // the default log, and a wholesale degradation still shows up as `probed` ≪
 // `total` in the phase-2 summary.
-fn run_ffprobe(path: &Path) -> Outcome {
-    let output = match Command::new("ffprobe")
+fn run_ffprobe(path: &Path) -> std::io::Result<Output> {
+    Command::new("ffprobe")
         .args([
             "-v",
             "error",
@@ -94,14 +103,6 @@ fn run_ffprobe(path: &Path) -> Outcome {
         ])
         .args(input::file(path))
         .output()
-    {
-        Ok(output) => output,
-        Err(e) => {
-            debug!(file = %path.display(), error = %e, "ffprobe failed to spawn; using extension guess");
-            return Outcome::NotProbed;
-        }
-    };
-    outcome_of(path, output.status.code(), &output.stdout, &output.stderr)
 }
 
 fn outcome_of(path: &Path, exit_code: Option<i32>, stdout: &[u8], stderr: &[u8]) -> Outcome {

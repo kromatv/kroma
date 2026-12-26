@@ -90,6 +90,15 @@ fn reapplying_a_preset_drops_what_it_no_longer_chooses() {
 }
 
 #[test]
+fn a_change_without_a_preset_keeps_what_the_last_one_chose() {
+    let (host, _tmdb) = show_monitored(&with_preset(MonitorPreset::Pilot));
+
+    monitor_show(&host, &MonitorBody::default());
+
+    assert_eq!(held(&host), [(Some(1), Some(1))]);
+}
+
+#[test]
 fn a_preset_never_takes_an_episode_from_an_open_request() {
     let (host, _tmdb) = show_monitored(&with_preset(MonitorPreset::None));
     asked_for(&host, 2, 1);
