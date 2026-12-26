@@ -63,8 +63,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tv-web.yml/runs?branch=main&status=success&per_page=1" \
-            --jq '.workflow_runs[0].head_sha' 2>/dev/null || true)
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tv-web.yml/runs?branch=main&status=success&per_page=100" \
+            --jq 'first(.workflow_runs[] | select(.event != "pull_request")).head_sha' 2>/dev/null || true)
           if [ -z "$last" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0

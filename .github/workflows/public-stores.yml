@@ -63,7 +63,6 @@ jobs:
       contents: read
     timeout-minutes: 20
     env:
-      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
       VERSION: ${{ needs.released.outputs.version }}
       BUILD: ${{ needs.released.outputs.build }}
     steps:
@@ -82,6 +81,8 @@ jobs:
           run-id: ${{ inputs.build_run_id }}
           github-token: ${{ github.token }}
       - name: Release to everyone
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           version_code() {
             local form_factor=$1
@@ -105,9 +106,6 @@ jobs:
       contents: read
     timeout-minutes: 75
     env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       VERSION: ${{ needs.released.outputs.version }}
       BUILD: ${{ needs.released.outputs.build }}
     steps:
@@ -118,3 +116,7 @@ jobs:
           no-cache: true
       - run: bun install --frozen-lockfile --filter '@kromatv/ci-tools'
       - run: bun run ci app-store submit --version "$VERSION" --build "$BUILD"
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
