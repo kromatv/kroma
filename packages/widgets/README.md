@@ -55,7 +55,7 @@ platform needs: the WidgetKit extension target and the keychain group it shares
 with the app on iOS, one Glance receiver per kind on Android.
 
 ```json
-["@kromatv/widgets/plugin", { "entry": "./src/widgets.ts", "mark": "./assets/images/splash-icon.png" }]
+["@kromatv/widgets/plugin", { "entry": "./src/widgets.ts", "mark": "./assets/images/wheel.png" }]
 ```
 
 `entry` exports `widgets`, an array of `defineWidget` results; it is run with

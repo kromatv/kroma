@@ -435,7 +435,6 @@
         "packages/**/*.web.tsx",
         "packages/**/*.test.ts",
         "packages/**/*.test.tsx",
-        "packages/ui/src/components/organisms/kroma-intro/**",
         "packages/tv/src/shared/preview/**",
         "packages/tv/src/features/playback/player/avplay-engine.ts",
         "packages/tv/src/features/playback/player/html-engine.ts",

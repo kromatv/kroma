@@ -59,7 +59,7 @@ function siteSet(root: string, app: Project): CatalogSet | null {
     return null;
   }
   const { baseLocale, locales } = SiteSettings.parse(JSON.parse(readFileSync(settings, 'utf8')));
-  const staged = modulePolicy(app).locales ?? {};
+  const staged = modulePolicy(app).locales;
   return {
     name: 'www',
     dir: join(root, SITE, 'messages'),
@@ -68,7 +68,7 @@ function siteSet(root: string, app: Project): CatalogSet | null {
       source: baseLocale,
       fallback: app.fallback,
       locales: Object.fromEntries(
-        locales.map((locale) => [locale, staged[locale] ?? { stage: 'beta' }]),
+        locales.map((locale) => [locale, staged?.[locale] ?? { stage: 'beta' }]),
       ),
     },
   };

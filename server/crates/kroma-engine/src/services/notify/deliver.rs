@@ -24,10 +24,7 @@ impl<S: HostStorage> Delivery<'_, S> {
         let mut delivered = Delivered::default();
         for user in recipients {
             if let Err(e) = self.to(user, &mut delivered) {
-                tracing::warn!(
-                    error = %e, user = %user.id, event = self.spec.event.as_str(),
-                    "notify: delivery failed"
-                );
+                tracing::warn!(error = %e, user = %user.id, event = self.spec.event.as_str(), "notify: delivery failed");
             }
         }
         delivered

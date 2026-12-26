@@ -149,6 +149,20 @@ fn a_reset_from_a_backup_with_no_saved_list_removes_only_what_the_seed_leaves_ou
 }
 
 #[test]
+fn a_backup_whose_library_list_cannot_be_read_is_refused() {
+    let (source, source_dir) = fresh("lib-damaged-source");
+    db::settings_set(&source, "libraries", &json!([{}])).unwrap();
+    let backup = export(&source, source_dir.path(), None).unwrap();
+    let (target, _dir) = fresh("lib-damaged");
+
+    let refused = preview(&target, &unlocked(&backup), &resetting(&[]));
+
+    assert!(
+        matches!(refused, Err(ImportError::Invalid(why)) if why.to_string().contains("library list"))
+    );
+}
+
+#[test]
 fn a_restore_without_reset_onto_a_list_that_cannot_be_read_restores_nothing() {
     let backup = a_backup_of(Some(&[library("films", "/a/films")]));
     let (target, dir) = fresh("lib-unreadable");

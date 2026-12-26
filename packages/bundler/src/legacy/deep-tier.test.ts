@@ -62,4 +62,8 @@ describe('lowerJs', () => {
   it('refuses a file it cannot parse, rather than emitting it unchanged', async () => {
     await expect(lowerJs(script('function ('), 47)).rejects.toThrow();
   });
+
+  it('refuses an empty file, which a build never means to ship', async () => {
+    await expect(lowerJs(script(''), 47)).rejects.toThrow('babel produced no output');
+  });
 });

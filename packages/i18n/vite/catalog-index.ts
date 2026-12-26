@@ -62,7 +62,7 @@ export class CatalogIndex {
   /** Whether a module's literals can name a message: the app's own source,
    *  never the catalogs', the engine's or a dependency's. */
   isReader(id: string): boolean {
-    const [file = ''] = id.split('?');
+    const file = id.replace(/\?.*/s, '');
     if (id.startsWith('\0') || !isOwnSource(file)) {
       return false;
     }

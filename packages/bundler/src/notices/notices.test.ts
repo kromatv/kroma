@@ -44,12 +44,15 @@ describe('renderNotices', () => {
     expect(out).toContain('  anyhow 1.0.0\n\nApache text');
   });
 
-  it('points a package with no license file at its source', () => {
-    const out = renderNotices('JavaScript packages', [notice('qrcode', [], null)]);
+  it('points a package with no license file at its source, the older version first', () => {
+    const out = renderNotices('JavaScript packages', [
+      notice('qrcode', [], null),
+      { ...notice('qrcode', []), version: '0.9.0', source: null },
+    ]);
 
-    expect(out).toContain('  qrcode 1.0.0  no license declared');
+    expect(out).toContain('  qrcode 0.9.0  MIT\n  qrcode 1.0.0  no license declared');
     expect(out).toContain(
-      'Carrying no license file, so see their source:\n\n  qrcode 1.0.0  https://example.com/qrcode',
+      'Carrying no license file, so see their source:\n\n  qrcode 0.9.0  no source named\n  qrcode 1.0.0  https://example.com/qrcode',
     );
   });
 });

@@ -29,6 +29,22 @@ fn a_declined_identity_is_refused_with_an_invitation_in_hand_and_leaves_it_unspe
 }
 
 #[test]
+fn an_identity_declined_while_it_was_signing_in_is_not_filed_again() {
+    let p = pool();
+    declined(&p);
+    let provider = provider();
+    let sign_in = SignIn {
+        pool: &p,
+        provider: &provider,
+        now: NOW,
+    };
+
+    let outcome = sign_in.ask(lea(), "lea@id.test").unwrap();
+
+    assert_eq!(outcome, Outcome::Refused(Refusal::Blocked));
+}
+
+#[test]
 fn a_declined_identity_is_refused_by_a_provider_that_creates_accounts() {
     let p = pool();
     declined(&p);

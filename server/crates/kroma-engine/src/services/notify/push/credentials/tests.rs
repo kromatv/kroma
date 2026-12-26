@@ -1,6 +1,7 @@
 use kroma_module_host::HostCtx;
 
 use super::*;
+use crate::test_support::recording_server::RecordingServer;
 
 #[test]
 fn a_distributions_own_credentials_take_precedence_over_a_stored_one() {
@@ -100,6 +101,30 @@ fn unusable_google_credentials_disable_android_push_and_nothing_else() {
         assert!(keys.fcm.is_none(), "{broken} must not become an identity");
         assert!(keys.web.is_some());
     }
+}
+
+#[test]
+fn a_google_account_becomes_a_sender_once_its_token_is_given_and_asks_for_it_once() {
+    let state = crate::test_support::test_state();
+    let sender_through = |tokens: &RecordingServer| {
+        let account = crate::test_support::test_fcm_account(tokens.base());
+        let account = [(FCM_SERVICE_ACCOUNT.to_string(), json!(account))];
+        state.set_settings(account.into());
+        sender(&state).fcm
+    };
+    let giving = RecordingServer::replying(200, r#"{"access_token":"ya29","expires_in":3600}"#);
+    let refusing = RecordingServer::replying(400, "invalid_grant");
+
+    let given = sender_through(&giving).unwrap();
+    let again = fcm_access_token(&given.key).unwrap();
+    let refused = sender_through(&refusing);
+
+    let asked = giving.requests();
+    let form = "application/x-www-form-urlencoded";
+    assert_eq!([given.access_token, again], ["ya29", "ya29"]);
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].header("content-type"), Some(form));
+    assert!(refused.is_none());
 }
 
 #[test]

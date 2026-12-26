@@ -129,12 +129,13 @@ fn the_decode_path_is_measured_once_and_the_answer_is_kept() {
     let first = probe(path, 5.0, Footprint::LIGHT);
 
     assert_eq!(probe(path, 5.0, Footprint::LIGHT), first);
+    assert!(race(path, 5.0, Footprint::LIGHT).is_some());
 }
 
 #[test]
 fn a_box_whose_software_decode_fails_is_never_measured_against_hardware() {
-    assert_eq!(
-        measure("/nowhere/absent.mkv", 5.0, Footprint::LIGHT),
-        Decode::Keyframes
-    );
+    let absent = "/nowhere/absent.mkv";
+
+    assert_eq!(race(absent, 5.0, Footprint::LIGHT), None);
+    assert_eq!(measure(absent, 5.0, Footprint::LIGHT), Decode::Keyframes);
 }

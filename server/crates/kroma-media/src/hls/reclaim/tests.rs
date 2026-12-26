@@ -219,6 +219,41 @@ async fn a_session_still_idle_when_the_eviction_lands_is_taken() {
 }
 
 #[tokio::test]
+async fn a_session_already_gone_when_its_eviction_lands_takes_no_other_with_it() {
+    let (s, _dir) = registry("gone-already", 8, &[("itA:copy:0:a0", DEAD)]).await;
+    {
+        let mut map = s.inner.lock().await;
+        s.evict_if_still_idle(&mut map, "itB:copy:0:a0").await;
+        s.evict(&mut map, "itB:copy:0:a0").await;
+    }
+
+    assert_eq!(keys(&s).await, ["itA:copy:0:a0"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_reaper_takes_a_dead_session_on_its_own() {
+    let (s, _dir) = registry("reaper", 8, &[("itA:copy:0:a0", DEAD)]).await;
+    let s = Arc::new(s);
+
+    s.spawn_reaper();
+    sleep(REAP_INTERVAL * 2).await;
+
+    assert!(keys(&s).await.is_empty());
+}
+
+#[tokio::test]
+async fn a_budget_takes_nothing_from_viewers_who_are_all_reading() {
+    let sessions = [("itA:copy:0:a0", LIVE), ("itB:copy:0:a0", LIVE)];
+    let (s, _dir) = registry_with_budget("budget-live", 8, 100, &sessions).await;
+    fill(&s, "itA:copy:0:a0", 400);
+    s.file("itB:copy:0:a0", "seg_00040.m4s").await;
+
+    s.reap_once().await;
+
+    assert_eq!(keys(&s).await.len(), 2);
+}
+
+#[tokio::test]
 async fn discarding_a_directory_frees_its_name_before_it_returns() {
     let data = kroma_testing::temp_dir("hls-test-discard");
     let dir = data.path().join("s");

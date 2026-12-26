@@ -73,4 +73,13 @@ describe('verify', () => {
     });
     expect(verify(g).some((v) => v.kind === 'min-server')).toBe(true);
   });
+
+  it('flags every engine range where there is no server to hold it against', () => {
+    const violations = verify(graph({ server: undefined }));
+
+    expect(violations.map(({ project, kind }) => `${kind} ${project}`)).toEqual([
+      'min-server tv.kroma.torrents',
+      'min-server tv.kroma.acquisition',
+    ]);
+  });
 });

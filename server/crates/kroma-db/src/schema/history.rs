@@ -3,12 +3,20 @@ use std::collections::{BTreeMap, BTreeSet};
 use rusqlite::Connection;
 
 use super::shape::{describe, Table};
-use super::{legacy, BASELINE, CORE};
+use super::{legacy, CORE};
 
 const RELEASES: &[(&str, &str)] = &[
     ("v0.1.30", include_str!("fixtures/v0.1.30.sql")),
     ("v0.1.38", include_str!("fixtures/v0.1.38.sql")),
 ];
+
+pub(super) fn blessed(file: &str, derived: &str) -> String {
+    let path = format!("{}/src/schema/{file}", env!("CARGO_MANIFEST_DIR"));
+    if std::env::var_os("KROMA_BLESS_SCHEMA").is_some() {
+        std::fs::write(&path, derived).unwrap();
+    }
+    std::fs::read_to_string(path).unwrap()
+}
 
 fn fresh() -> Connection {
     let mut conn = Connection::open_in_memory().unwrap();
@@ -31,14 +39,9 @@ fn mismatches(expected: &BTreeMap<String, Table>, found: &BTreeMap<String, Table
     let names: BTreeSet<&String> = expected.keys().chain(found.keys()).collect();
     names
         .into_iter()
-        .filter(|name| expected.get(*name) != found.get(*name))
-        .map(|name| {
-            format!(
-                "{name}: expected {:#?}\nfound {:#?}",
-                expected.get(name),
-                found.get(name)
-            )
-        })
+        .map(|name| (name, expected.get(name), found.get(name)))
+        .filter(|(_, wanted, got)| wanted != got)
+        .map(|differing| format!("{differing:#?}"))
         .collect()
 }
 
@@ -49,16 +52,8 @@ fn the_baseline_is_the_schema_the_legacy_migrations_build() {
 
     let built = dump(&conn);
 
-    if std::env::var_os("KROMA_BLESS_SCHEMA").is_some() {
-        std::fs::write(
-            concat!(env!("CARGO_MANIFEST_DIR"), "/src/schema/baseline.sql"),
-            &built,
-        )
-        .unwrap();
-        return;
-    }
     assert!(
-        built == BASELINE,
+        built == blessed("baseline.sql", &built),
         "schema/baseline.sql is stale; regenerate it with \
          KROMA_BLESS_SCHEMA=1 cargo test -p kroma-db the_baseline_is"
     );

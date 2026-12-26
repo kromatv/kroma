@@ -220,10 +220,10 @@ the app's Expo config (`app.json`, `app.config.ts`, `package.json`), the
 folders that become the project or its native code (`app-intents/`,
 `modules/`, `plugins/`, `assets/images/`), the two packages its config imports
 (`clients/android-build`, `clients/build-info`), the workspace packages it
-links (`lan-beacon`, `lan-reach`, `media3-ffmpeg`) and the install. The app's
-TypeScript is left out: React Native's `react-native-xcode.sh` skips the Metro
-bundle in a Debug build for the simulator, so `src/` cannot change what this
-job compiles, and `src/` takes most of the app's commits (123 since September,
+links (`lan-beacon`, `lan-reach`, `media3-ffmpeg`, `room-call`, `gl-film`) and
+the install. The app's TypeScript is left out: React Native's
+`react-native-xcode.sh` skips the Metro bundle in a Debug build for the
+simulator, so `src/` cannot change what this job compiles, and `src/` takes most of the app's commits (123 since September,
 against 25 for the config, plugins and modules). Each run holds one of the
 org's five macOS runners, so the lane stays that narrow. It is part of
 `required`.

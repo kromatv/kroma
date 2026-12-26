@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import { defineRule } from '../define-rule.mjs';
+import { spelled } from '../names.mjs';
 
 const PLATFORM_MODULE = /^#ui\/lib\/platform(?:\.[a-z]+)?$/;
 const PLATFORM_SUFFIX = /\.(?:web|ios|android|native|tv)\.[cm]?[jt]sx?$/;
@@ -51,7 +52,7 @@ export default defineRule(
           for (const specifier of node.specifiers) {
             if (
               specifier.type === 'ImportSpecifier' &&
-              (specifier.imported.name ?? specifier.imported.value) === 'Platform'
+              spelled(specifier.imported) === 'Platform'
             ) {
               platformBindings.add(specifier.local.name);
             }

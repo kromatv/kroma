@@ -1,4 +1,4 @@
-use super::{create_user, create_waiting_account, Awaited, DeviceHints, WaitingAccount};
+use super::{create_user, create_waiting_account, DeviceHints, WaitingAccount};
 use crate::testing::TempPool;
 use crate::Pool;
 use kroma_domain::{LibraryScope, Permission, User};
@@ -6,20 +6,20 @@ use kroma_domain::{LibraryScope, Permission, User};
 pub(super) const FUTURE: i64 = 9_999_999_999;
 pub(super) const FILMS: &str = "films";
 
-pub(super) fn films() -> LibraryScope {
+pub(crate) fn films() -> LibraryScope {
     LibraryScope::Only(vec![FILMS.into()])
 }
 
-pub(super) fn waiting(pool: &Pool, username: &str, email: Option<&str>) -> User {
+pub(crate) fn waiting(pool: &Pool, username: &str, email: Option<&str>) -> User {
     let account = WaitingAccount {
         username,
         email,
         libraries: &films(),
     };
-    match create_waiting_account(pool, &account).unwrap() {
-        Awaited::Account(user) => *user,
-        other => panic!("{username} should wait, got {other:?}"),
-    }
+    create_waiting_account(pool, &account)
+        .unwrap()
+        .account()
+        .unwrap()
 }
 
 pub(super) fn pool() -> TempPool {

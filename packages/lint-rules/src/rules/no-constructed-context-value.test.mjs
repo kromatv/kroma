@@ -50,6 +50,14 @@ tester.run('no-constructed-context-value', rule, {
       errors: built,
     },
     {
+      code: "import { RowContext } from './row'; const A = () => <RowContext value={on && [go]}>{kids}</RowContext>;",
+      errors: built,
+    },
+    {
+      code: "import { RowContext } from './row'; const A = () => <RowContext value={`row-${at}`}>{kids}</RowContext>;",
+      errors: built,
+    },
+    {
       code: "import { RowContext } from './row'; const A = () => <RowContext value={row(at)}>{kids}</RowContext>;",
       errors: built,
     },

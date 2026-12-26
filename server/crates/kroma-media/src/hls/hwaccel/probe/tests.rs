@@ -49,7 +49,10 @@ fn every_device_can_be_pinned_by_the_label_it_is_logged_under() {
 
 #[test]
 fn none_pins_the_software_path_and_an_unknown_label_pins_nothing() {
-    assert_eq!(pinned("none"), Some(SOFTWARE));
+    assert_eq!(
+        pinned("none").map(held_to).unwrap().reason,
+        "pinned by KROMA_HWACCEL=software"
+    );
     assert_eq!(pinned("quantum"), None);
 }
 

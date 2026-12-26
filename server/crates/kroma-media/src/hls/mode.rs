@@ -40,11 +40,8 @@ impl Rung {
     }
 
     // The token without the trailing separator the audio axis is joined by.
-    pub(super) const fn label(self) -> &'static str {
-        match self {
-            Self::P1080 => "h264-1080",
-            Self::P720 => "h264-720",
-        }
+    pub(super) fn label(self) -> &'static str {
+        self.token().trim_end_matches('-')
     }
 }
 
@@ -100,7 +97,7 @@ pub enum AudioMode {
 impl AudioMode {
     const ALL: [Self; 4] = [Self::Copy, Self::Aac, Self::AacStandard, Self::AacNight];
 
-    const fn token(self) -> &'static str {
+    pub(super) const fn token(self) -> &'static str {
         match self {
             Self::Copy => "copy",
             Self::Aac => "aac",

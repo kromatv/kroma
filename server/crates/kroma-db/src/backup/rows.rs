@@ -5,6 +5,7 @@ use rusqlite::Connection;
 use serde_json::{Map, Value};
 
 use super::{SqlValue, ValueRef};
+use crate::Statements;
 
 // Run `sql` and map every row to a `{column: value}` JSON object.
 pub(super) fn dump_query(conn: &Connection, sql: &str) -> Result<Vec<Map<String, Value>>> {
@@ -23,11 +24,7 @@ pub(super) fn dump_query(conn: &Connection, sql: &str) -> Result<Vec<Map<String,
 }
 
 fn columns(conn: &Connection, table: &str) -> Result<std::collections::HashSet<String>> {
-    let names = conn
-        .prepare("SELECT name FROM pragma_table_info(?1)")?
-        .query_map([table], |r| r.get::<_, String>(0))?
-        .collect::<rusqlite::Result<_>>()?;
-    Ok(names)
+    Ok(conn.column("SELECT name FROM pragma_table_info(?1)", [table])?)
 }
 
 // `INSERT OR REPLACE` each row into `table` (replace-by-primary-key). Column

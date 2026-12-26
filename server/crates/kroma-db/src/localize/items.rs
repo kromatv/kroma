@@ -178,10 +178,7 @@ mod tests {
         }];
         overlay_section_items(&p, &mut rows, "en").unwrap();
 
-        let SectionItem::Movie { item } = &rows[0] else {
-            panic!("expected a movie row");
-        };
-        assert_eq!(item.title, "Arrival");
+        assert!(matches!(&rows[0], SectionItem::Movie { item } if item.title == "Arrival"));
     }
 
     #[test]

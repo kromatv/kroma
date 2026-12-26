@@ -74,7 +74,7 @@ fn written_in(body: &MailInviteBody, user: &User) -> &'static str {
 }
 
 fn delivered(delivery: Delivery) -> Response {
-    Json(json!({ "delivered": delivery.as_str() })).into_response()
+    Json(json!({ "delivered": delivery })).into_response()
 }
 
 /// `POST /api/invites/:token/mail` `{ to, locale? }` (Bearer + `users.manage`)

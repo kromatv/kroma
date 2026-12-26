@@ -97,9 +97,7 @@ mod tests {
 
     #[test]
     fn an_encoder_the_console_has_no_name_for_reads_as_its_id() {
-        let t = |key: &str| i18n::t("en", key, &[]);
-
-        assert_eq!(label("amf", t), "amf");
+        assert_eq!(label("amf", |key| i18n::t("en", key, &[])), "amf");
     }
 
     #[test]

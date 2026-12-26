@@ -6,12 +6,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@clack/prompts', () => ({
   intro: vi.fn(),
   outro: vi.fn(),
+  log: { message: vi.fn() },
   text: vi.fn(async () => 'typed@kroma.test'),
   password: vi.fn(async () => 'typed-password'),
   isCancel: (v: unknown) => typeof v === 'symbol',
 }));
 
+vi.mock('../open-browser', () => ({ openBrowser: vi.fn() }));
+
 import * as prompts from '@clack/prompts';
+import { openBrowser } from '../open-browser';
 import { loginCommand } from './login';
 
 let config: string;
@@ -25,6 +29,15 @@ function stubLogin(status: number, body: unknown) {
       return new Response(JSON.stringify(body), { status });
     }),
   );
+}
+
+function approving(user: { email?: string }) {
+  const answers = [
+    { code: '4821', secret: 'secret-1', expiresInSec: 300, authorizeUrl: null },
+    { status: 'authorized', token: 'code-token', user },
+  ];
+  const fetch = async () => new Response(JSON.stringify(answers.shift()));
+  return { fetch, sleep: async () => undefined };
 }
 
 beforeEach(() => {
@@ -83,8 +96,13 @@ describe('loginCommand', () => {
 
     await loginCommand({ password: 'secret' });
 
+    const validate = vi.mocked(prompts.text).mock.lastCall?.[0].validate;
     expect(prompts.text).toHaveBeenCalledTimes(1);
     expect(requests[0]?.body).toEqual({ email: 'typed@kroma.test', password: 'secret' });
+    expect(['', 'max'].map((typed) => typeof validate === 'function' && validate(typed))).toEqual([
+      'required',
+      undefined,
+    ]);
   });
 
   it("reports a refused login with the status and the server's words", async () => {
@@ -104,16 +122,9 @@ describe('loginCommand', () => {
   });
 
   it('signs in with an approved code when no email or password is given', async () => {
-    const answers = [
-      { code: '4821', secret: 'secret-1', expiresInSec: 300, authorizeUrl: null },
-      { status: 'authorized', token: 'code-token', user: { email: 'max@kroma.test' } },
-    ];
-    const fetch = vi.fn(async () => new Response(JSON.stringify(answers.shift())));
+    const deps = approving({ email: 'max@kroma.test' });
 
-    await loginCommand(
-      { server: 'kroma.local:4040' },
-      { fetch, sleep: async () => undefined, openBrowser: vi.fn(), print: vi.fn() },
-    );
+    await loginCommand({ server: 'kroma.local:4040' }, deps);
 
     expect(JSON.parse(readFileSync(config, 'utf8'))).toEqual({
       servers: { 'http://kroma.local:4040': { token: 'code-token', user: 'max@kroma.test' } },
@@ -121,6 +132,23 @@ describe('loginCommand', () => {
     });
     expect(prompts.outro).toHaveBeenCalledWith(
       `signed in as max@kroma.test; token kept in ${config}`,
+    );
+  });
+
+  it.each([
+    ['opens the browser from a terminal', { isTTY: true }, 1],
+    ['opens none when told not to', { isTTY: true, browser: false }, 0],
+    ['opens none from a script', { isTTY: false }, 0],
+  ])('%s, and names an account that has no name', async (_, { isTTY, ...options }, opened) => {
+    const tty = process.stdout.isTTY;
+    process.stdout.isTTY = isTTY;
+
+    await loginCommand(options, approving({}));
+
+    process.stdout.isTTY = tty;
+    expect(openBrowser).toHaveBeenCalledTimes(opened);
+    expect(prompts.outro).toHaveBeenCalledWith(
+      `signed in as an unnamed account; token kept in ${config}`,
     );
   });
 });

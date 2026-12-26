@@ -103,9 +103,7 @@ mod tests {
     #[test]
     fn a_ten_bit_film_is_tiled_at_the_depth_every_other_source_is() {
         let dir = kroma_testing::temp_dir("sheet-grid");
-        let Some(clip) = ten_bit_clip(dir.path()) else {
-            return;
-        };
+        let clip = ten_bit_clip(dir.path()).expect("ffmpeg writes ten bits");
         let tiles = dir.path().join("tiles");
         std::fs::create_dir_all(&tiles).unwrap();
         let plan = Plan::for_duration(660.0);
@@ -115,9 +113,7 @@ mod tests {
             need: Footprint::LIGHT,
             cancel: &|| false,
         };
-        if grabber.tile(0, &tiles.join(name_of(0))).is_err() {
-            return;
-        }
+        grabber.tile(0, &tiles.join(name_of(0))).unwrap();
         for cell in 1..plan.count {
             std::fs::copy(tiles.join(name_of(0)), tiles.join(name_of(cell))).unwrap();
         }

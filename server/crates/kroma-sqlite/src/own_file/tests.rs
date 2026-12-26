@@ -99,6 +99,23 @@ fn a_folder_named_like_the_database_is_refused() {
 }
 
 #[test]
+fn a_path_with_no_file_or_no_folder_is_refused_with_the_reason() {
+    let dir = kroma_testing::temp_dir("owned-no-file");
+    let file = victim(dir.path());
+    let paths = [
+        dir.path().join(".."),
+        dir.path().join("missing").join("module.sqlite"),
+        file.join("module.sqlite"),
+    ];
+
+    let refused = paths.map(|path| open_owned(&path).unwrap_err().to_string());
+
+    assert!(refused[0].ends_with("names no file"));
+    assert!(refused[1].starts_with("resolve"));
+    assert!(refused[2].starts_with("inspect"));
+}
+
+#[test]
 fn a_guarded_pool_opens_no_link() {
     let dir = kroma_testing::temp_dir("owned-guarded-link");
     let target = victim(dir.path());

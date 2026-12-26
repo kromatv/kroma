@@ -73,8 +73,8 @@ fn reconcile_wanted<S: HostStorage>(state: &S, id: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lifecycle::test_fixtures::breaking_bad;
     use crate::lifecycle::test_support::{host_with_tmdb, insert_req};
-    use crate::testing::FakeTmdb;
 
     fn seasons(listed: &[u32]) -> RequestCoverage {
         RequestCoverage {
@@ -172,29 +172,21 @@ mod tests {
     #[test]
     fn narrowing_an_approved_request_rebuilds_its_ledger_from_tmdb() {
         let host = host_with_tmdb(Some("k"));
-        let _tmdb = FakeTmdb::start(|path| match path {
-            "/tv/42" => (
-                200,
-                serde_json::json!({ "name": "T", "seasons": [{ "season_number": 1 }, { "season_number": 2 }] }),
-            ),
-            "/tv/42/season/1" => (
-                200,
-                serde_json::json!({ "episodes": [{ "episode_number": 1, "air_date": "2020-01-01" }] }),
-            ),
-            "/tv/42/season/2" => (
-                200,
-                serde_json::json!({ "episodes": [{ "episode_number": 1, "air_date": "2021-01-01" }] }),
-            ),
-            _ => (404, serde_json::json!({})),
-        });
-        insert_req(&host, "r1", RequestKind::Show, 42, RequestStatus::Approved);
+        let _tmdb = breaking_bad();
+        insert_req(
+            &host,
+            "r1",
+            RequestKind::Show,
+            1396,
+            RequestStatus::Approved,
+        );
         set_coverage(&host, "r1", RequestCoverage::default()).unwrap();
 
         set_coverage(&host, "r1", seasons(&[1])).unwrap();
 
         let conn = host.db().get().unwrap();
         let rows = db::wanted_for_request(&conn, "r1").unwrap();
-        assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].season, Some(1));
+        let seasons: Vec<_> = rows.iter().map(|row| row.season).collect();
+        assert_eq!(seasons, [Some(1); 3]);
     }
 }

@@ -174,12 +174,15 @@ describe('inlineGaps', () => {
     expect(row.style.gap).toBe('');
   });
 
-  it('reads no gap from a style no element owns', () => {
+  it('keeps no gap for a style no element owns', () => {
     undo.push(install(readers(ROW)));
     const row = container(['a']);
     row.style.gap = '8px';
+    const computed = getComputedStyle(row);
 
-    expect(getComputedStyle(row).columnGap).toBe('');
+    computed.columnGap = '4px';
+
+    expect(computed.columnGap).toBe('');
   });
 
   it('installs nothing in a document without a window', () => {
@@ -196,11 +199,16 @@ describe('inlineGaps', () => {
     expect(after).toEqual(before);
   });
 
-  it('puts the engine back as it found it once disposed', () => {
+  it('puts the engine back as it found it once disposed, down to a property it never had', () => {
     const before = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'style');
+    const declaration: object = Object.getPrototypeOf(document.body.style);
+    const native = Object.getOwnPropertyDescriptor(declaration, 'rowGap');
+    Reflect.deleteProperty(declaration, 'rowGap');
+    undo.push(() => Object.defineProperty(declaration, 'rowGap', { ...native }));
 
     install(readers(ROW))();
 
     expect(Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'style')).toEqual(before);
+    expect(declaration).not.toHaveProperty('rowGap');
   });
 });

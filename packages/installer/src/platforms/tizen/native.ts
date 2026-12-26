@@ -1,4 +1,5 @@
 import { basename } from 'node:path';
+import { messageOf } from '../../shared/message-of';
 import type { LogLine } from '../../shared/run';
 import { transferProgress } from '../../shared/transfer-progress';
 import type { InstallContext } from '../platform';
@@ -58,7 +59,7 @@ async function refuseOlderSet(
 async function start(device: SdbDevice, appId: string, log: LogLine): Promise<void> {
   const started = await device.launch(appId).catch((error: unknown) => ({
     verdict: 'failure' as const,
-    output: error instanceof Error ? error.message : String(error),
+    output: messageOf(error),
   }));
   if (started.verdict === 'failure') {
     log(`KROMA is installed, but the set did not start it: open it from Apps (${started.output})`);

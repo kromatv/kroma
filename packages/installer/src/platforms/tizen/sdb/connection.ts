@@ -42,7 +42,7 @@ export class SdbConnection implements StreamTransport {
 
   static async open(
     host: string,
-    port = SDB_PORT,
+    port: number,
     { timeoutMs = HANDSHAKE_TIMEOUT_MS }: ConnectionOptions = {},
   ): Promise<SdbConnection> {
     const socket = await dial(host, port, timeoutMs);

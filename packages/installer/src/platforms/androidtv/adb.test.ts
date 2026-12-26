@@ -109,6 +109,13 @@ describe('adbDevice', () => {
     expect(device?.runtime?.engine).toBeNull();
   });
 
+  it('answers with no name for a set that says neither who made it nor what it is', async () => {
+    const quiet = { ...services(), 'shell:getprop': answers('[ro.build.version.release]: [12]') };
+    fake = await fakeAdbd({ trusted: [privateKey], services: quiet });
+
+    expect(await adbDevice('127.0.0.1', fake.port)).toMatchObject({ model: '', vendor: '' });
+  });
+
   it('answers nothing, and connects to nothing, on a computer with no adb key yet', async () => {
     vi.mocked(existingAdbKeys).mockResolvedValue([]);
     fake = await fakeAdbd({ trusted: [privateKey], services: services() });

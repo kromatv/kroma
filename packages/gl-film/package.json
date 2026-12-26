@@ -1,0 +1,41 @@
+{
+  "name": "@kromatv/gl-film",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plays a film that the graphics chip draws from shaders. The film is data, so each platform plays it in its own code, on its own thread.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "packages/gl-film"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react": "^19.3.0",
+    "react-native": "*"
+  },
+  "peerDependenciesMeta": {
+    "expo": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.0",
+    "expo": "~58.1.4",
+    "react": "19.3.0",
+    "react-native": "npm:react-native-tvos@0.88.2-0",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,12 +1,7 @@
 const CODE = /^([a-z0-9-]+)\((.+)\)$/;
 const GLOB_SIGNS = /[\\[\]{}()*?!]/g;
 
-function byCodeUnit(left, right) {
-  if (left < right) {
-    return -1;
-  }
-  return left > right ? 1 : 0;
-}
+const byCodeUnit = (left, right) => (left < right ? -1 : 1);
 
 /** The config name of the rule a diagnostic code names, or null when no rule owns it. */
 export function ruleOf(code) {

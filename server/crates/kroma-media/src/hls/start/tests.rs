@@ -216,6 +216,24 @@ async fn a_second_the_container_cannot_answer_for_keeps_the_anchor() {
     assert_eq!(start, 42.0);
 }
 
+#[tokio::test]
+async fn a_remux_that_wrote_nothing_is_taken_to_begin_where_it_was_probed() {
+    let dir = kroma_testing::temp_dir("hls-start-nothing");
+
+    let begins = Start::probed(41.5).settle("itA", dir.path()).await;
+
+    assert_eq!(begins, 41.5);
+}
+
+#[test]
+fn a_remux_that_began_elsewhere_than_probed_keeps_the_second_first_read() {
+    let start = Start::probed(41.5);
+
+    let begins = [44.0, 41.5].map(|written| start.keep("itA", written));
+
+    assert_eq!(begins, [44.0, 44.0]);
+}
+
 #[test]
 fn a_keyframe_that_decodes_with_errors_does_not_stand_alone() {
     let out = probed(

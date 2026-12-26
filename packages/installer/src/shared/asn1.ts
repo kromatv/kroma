@@ -26,7 +26,7 @@ export const nul = () => encode(TAG.null, Buffer.alloc(0));
 export const utf8 = (text: string) => encode(TAG.utf8String, Buffer.from(text, 'utf8'));
 export const printable = (text: string) => encode(TAG.printableString, Buffer.from(text, 'ascii'));
 export const ia5 = (text: string) => encode(TAG.ia5String, Buffer.from(text, 'ascii'));
-export const boolean = (value: boolean) => encode(TAG.boolean, Buffer.from([value ? 0xff : 0x00]));
+export const yes = () => encode(TAG.boolean, Buffer.from([0xff]));
 export const octets = (contents: Buffer) => encode(TAG.octetString, contents);
 
 /** Explicit `[n]` tagging, which X.509 uses for its version and extensions. */
@@ -37,14 +37,9 @@ export const context = (index: number, contents: Buffer) => encode(CLASS_CONTEXT
  * forbids, and one zero added back when the top bit would read as negative.
  */
 export function integer(value: Buffer | number): Buffer {
-  const raw = typeof value === 'number' ? unsigned(value) : value;
-  let start = 0;
-  while (start < raw.length - 1 && raw[start] === 0) {
-    start++;
-  }
-  const bytes = raw.length === 0 ? Buffer.from([0]) : raw.subarray(start);
-  const first = bytes[0] ?? 0;
-  return encode(TAG.integer, first & 0x80 ? Buffer.concat([Buffer.from([0]), bytes]) : bytes);
+  const whole = BigInt(typeof value === 'number' ? value : `0x0${value.toString('hex')}`);
+  const bytes = Math.floor(whole.toString(2).length / 8) + 1;
+  return encode(TAG.integer, Buffer.from(whole.toString(16).padStart(2 * bytes, '0'), 'hex'));
 }
 
 /** A BIT STRING, whose first byte counts the bits the last byte does not use. */
@@ -52,12 +47,9 @@ export const bitString = (contents: Buffer, unused = 0) =>
   encode(TAG.bitString, Buffer.concat([Buffer.from([unused]), contents]));
 
 export function oid(dotted: string): Buffer {
-  const parts = dotted.split('.').map(Number);
-  const [first = 0, second = 0, ...rest] = parts;
-  const bytes = [first * 40 + second];
-  for (const part of rest) {
-    bytes.push(...base128(part));
-  }
+  const root = Number.parseInt(dotted, 10);
+  const [, ...arcs] = dotted.split('.').map(Number);
+  const bytes = arcs.flatMap((arc, at) => base128(at === 0 ? root * 40 + arc : arc));
   return encode(TAG.oid, Buffer.from(bytes));
 }
 

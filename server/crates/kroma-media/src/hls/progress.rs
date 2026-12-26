@@ -137,7 +137,7 @@ mod tests {
     #[test]
     fn values_ffmpeg_has_not_computed_yet_leave_the_field_alone() {
         let early = "frame=0\nfps=0.00\nbitrate=N/A\ntotal_size=N/A\n\
-                     out_time_us=-577014400000\nspeed=N/A\nprogress=continue\n";
+                     out_time_us=N/A\nout_time_us=-577014400000\nspeed=N/A\nprogress=continue\n";
 
         let p = parse(early.as_bytes()).expect("an opening block");
 

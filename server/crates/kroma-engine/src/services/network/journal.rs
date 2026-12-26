@@ -2,7 +2,7 @@
 //! and a daily tally per caller, purpose, host and route, written to the
 //! database on [`Journal::flush`] so it outlives a restart.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 
@@ -13,6 +13,7 @@ use kroma_http::address::is_public;
 use kroma_module_host::NetworkFlow;
 
 use super::flow::{Flow, FlowFilter, FlowPage, FlowReport, FlowRoute};
+use super::tally::{Tallies, Tally};
 
 pub const RECENT_CAPACITY: usize = 5000;
 
@@ -24,7 +25,6 @@ pub const CARRIED_METHOD: &str = "CONNECT";
 /// of addresses a day, and the list of them says what a household downloads.
 pub const TALLIED_PUBLIC_ADDRESS: &str = "*";
 
-pub(super) const MAX_PENDING_TALLIES: usize = 10_000;
 const MAX_PURPOSE_CHARS: usize = 64;
 const MAX_METHOD_CHARS: usize = 16;
 const MAX_HOST_CHARS: usize = 253;
@@ -40,18 +40,10 @@ struct TallyKey {
     route: FlowRoute,
 }
 
-#[derive(Debug, Clone, Copy, Default)]
-pub(super) struct Tally {
-    pub(super) count: i64,
-    pub(super) bytes_in: i64,
-    pub(super) bytes_out: i64,
-    pub(super) last_at: i64,
-}
-
 #[derive(Default)]
 pub struct Journal {
     recent: Mutex<VecDeque<Flow>>,
-    pending: Mutex<HashMap<TallyKey, Tally>>,
+    pending: Tallies<TallyKey>,
     next_id: AtomicU64,
 }
 
@@ -129,10 +121,8 @@ impl Journal {
     /// Write the tallies gathered since the last flush. A failed write keeps
     /// them for the next one.
     pub fn flush(&self, pool: &Pool) -> anyhow::Result<()> {
-        let taken = std::mem::take(&mut *self.pending.lock().unwrap_or_else(PoisonError::into_inner));
-        let deltas: Vec<FlowTally> = taken
-            .iter()
-            .map(|(key, tally)| FlowTally {
+        self.pending.flush(|taken| {
+            let row = |(key, tally): (&TallyKey, &Tally)| FlowTally {
                 day: key.day,
                 caller: key.caller.clone(),
                 purpose: key.purpose.clone(),
@@ -143,16 +133,9 @@ impl Journal {
                 bytes_in: tally.bytes_in,
                 bytes_out: tally.bytes_out,
                 last_at: tally.last_at,
-            })
-            .collect();
-        let written = network_flows::add(pool, &deltas);
-        if written.is_err() {
-            let mut pending = self.pending.lock().unwrap_or_else(PoisonError::into_inner);
-            for (key, tally) in taken {
-                merge(pending.entry(key).or_default(), tally);
-            }
-        }
-        written
+            };
+            network_flows::add(pool, &taken.iter().map(row).collect::<Vec<_>>())
+        })
     }
 
     fn tally(&self, flow: &Flow) {
@@ -163,17 +146,7 @@ impl Journal {
             host: tallied_host(&flow.host),
             route: flow.route,
         };
-        let delta = Tally {
-            count: 1,
-            bytes_in: saturating_i64(flow.bytes_in),
-            bytes_out: saturating_i64(flow.bytes_out),
-            last_at: flow.at,
-        };
-        let mut pending = self.pending.lock().unwrap_or_else(PoisonError::into_inner);
-        if pending.len() >= MAX_PENDING_TALLIES && !pending.contains_key(&key) {
-            return;
-        }
-        merge(pending.entry(key).or_default(), delta);
+        self.pending.add(key, Tally::one(flow.bytes_in, flow.bytes_out, flow.at));
     }
 }
 
@@ -182,17 +155,6 @@ fn tallied_host(host: &str) -> String {
         Ok(address) if is_public(address) => TALLIED_PUBLIC_ADDRESS.to_string(),
         _ => host.to_string(),
     }
-}
-
-pub(super) fn merge(into: &mut Tally, delta: Tally) {
-    into.count += delta.count;
-    into.bytes_in = into.bytes_in.saturating_add(delta.bytes_in);
-    into.bytes_out = into.bytes_out.saturating_add(delta.bytes_out);
-    into.last_at = into.last_at.max(delta.last_at);
-}
-
-pub(super) fn saturating_i64(value: u64) -> i64 {
-    i64::try_from(value).unwrap_or(i64::MAX)
 }
 
 pub(super) fn clipped(value: &str, max_chars: usize) -> String {

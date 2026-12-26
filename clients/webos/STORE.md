@@ -71,9 +71,9 @@ Regenerate the splash and the store icon with `bun run store:art`.
 
 Two rules the art is built to satisfy:
 
-- **The splash must not be a black screen.** `splash.png` carries a real
-  gradient behind the lockup, and no text (LG advises minimal text to avoid
-  localisation issues).
+- **The splash must not be a black screen.** `splash.png` is a real gradient,
+  with no text (LG advises minimal text to avoid localisation issues) and no
+  logo: the intro that follows draws the logo.
 - **The App Tile Color must match the icon's background**, or QA rejects.
   The icon is the chromatic wheel on `#0A0A0C`, so `appinfo.iconColor` is
   `#0A0A0C`. Set the Tile Color in Seller Lounge to the same value.

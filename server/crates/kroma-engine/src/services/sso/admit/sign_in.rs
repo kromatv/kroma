@@ -58,7 +58,7 @@ impl SignIn<'_> {
         }
     }
 
-    fn ask(&self, identity: Identity, email: &str) -> Result<Outcome> {
+    pub(super) fn ask(&self, identity: Identity, email: &str) -> Result<Outcome> {
         let filed = db::file_join_request(
             self.pool,
             &Applicant {
