@@ -5,7 +5,7 @@ import { useIntroSound } from './intro-sound.hook';
 import { usePageShown } from './page-shown.hook';
 
 /** How long the film may take to be there, and a page to be seen. */
-const GIVE_UP_MS = 4000;
+const GIVE_UP_MS = 30_000;
 const HIDDEN_MS = 16_000;
 
 /** How long the film waits for its sound before it begins without. */

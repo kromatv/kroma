@@ -34,7 +34,7 @@ run() {
   film=$!
   for _ in $(seq 60); do grep -q "Recording started" "$folder/record.log" && break; sleep 0.5; done
   xcrun simctl launch "$DEVICE" "$ID"
-  sleep 25
+  sleep 35
   kill -INT "$film"
   wait "$film"
   xcrun simctl io "$DEVICE" screenshot "$folder/after.png" > /dev/null 2>&1
