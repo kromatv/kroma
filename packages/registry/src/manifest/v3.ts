@@ -7,7 +7,7 @@ import { Helpers } from './helpers.ts';
 import { ModuleCategory, WebAddress } from './listing.ts';
 import { Ui } from './ui.ts';
 import { ArtifactRef, Manifest as V2 } from './v2.ts';
-import { ModuleTranslations } from './words.ts';
+import { ModuleNews, ModuleTranslations } from './words.ts';
 
 const SCHEMA_VERSION = 3;
 
@@ -20,7 +20,10 @@ export const Manifest = V2.omit({ seam: true }).extend({
       'One sentence, in English, that says what this module does for a household. The guided setup offers the module by it.',
     ),
   translations: ModuleTranslations.nullish().describe(
-    'The name, description and tagline in each other language the module speaks, by language tag such as fr or pt-BR. A word left out, and a language not listed, read in English.',
+    'The name, description, tagline and news in each other language the module speaks, by language tag such as fr or pt-BR. A word left out, and a language not listed, read in English.',
+  ),
+  news: ModuleNews.nullish().describe(
+    'What changed for the people who use this module, in English: one sentence a day, by date such as 2026-12-26. The Store shows the ten newest. A change nobody would notice has no place here.',
   ),
   repository: WebAddress.nullish().describe(
     "Where the module's source code lives, as an https address, down to its folder in a repository that holds several. The Store links to it. kroma publish fills in the GitHub repository it publishes to.",

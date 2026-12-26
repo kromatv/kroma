@@ -19,6 +19,7 @@ pub fn shown(bundle: &Inspected, installed: Option<&ModuleManifest>) -> Value {
         "description": manifest.description,
         "tagline": manifest.tagline,
         "translations": manifest.translations,
+        "news": manifest.news,
         "author": manifest.about.author,
         "license": manifest.about.license,
         "repository": manifest.about.repository,
@@ -50,6 +51,7 @@ mod tests {
         let mut manifest = ModuleManifest::new("a.b", "AB", "1.1.0");
         manifest.about.author = Some("Acme".into());
         manifest.tagline = Some("Keeps notes.".into());
+        manifest.news = [("2026-12-26".into(), "Opens at once.".into())].into();
         Inspected {
             manifest,
             icon: icon.map(|bytes| ("image/png", bytes)),
@@ -62,6 +64,7 @@ mod tests {
 
         assert_eq!(page["author"], "Acme");
         assert_eq!(page["tagline"], "Keeps notes.");
+        assert_eq!(page["news"]["2026-12-26"], "Opens at once.");
         assert_eq!(page["icon"], "data:image/png;base64,cG5n");
         assert!(page["installedVersion"].is_null());
         assert_eq!(page["widensPermissions"], false);

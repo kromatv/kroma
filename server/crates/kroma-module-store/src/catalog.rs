@@ -74,6 +74,8 @@ pub struct CatalogModule {
     pub tagline: Option<String>,
     /// The module's words in each other language it speaks, by language tag.
     pub translations: kroma_module_manifest::Translations,
+    /// What changed for the people who use it, in English, by date.
+    pub news: kroma_module_manifest::News,
     /// Who made it, its licence and where its source is.
     pub about: About,
     /// What the module needs from its host, by engine name and semver range.
@@ -220,6 +222,7 @@ pub(super) fn test_module(id: &str, version: &str) -> CatalogModule {
         description: String::new(),
         tagline: None,
         translations: kroma_module_manifest::Translations::new(),
+        news: kroma_module_manifest::News::new(),
         about: About::default(),
         engines: std::collections::BTreeMap::new(),
         library: false,

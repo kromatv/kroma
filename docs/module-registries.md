@@ -155,6 +155,7 @@ uncompressed tar — not something an installer verifies.
   "description": "…",
   "tagline": "One sentence on what it does for a household.",
   "translations": { "fr": { "name": "…", "description": "…", "tagline": "…" } },
+  "news": { "2026-12-26": "One sentence on what changed that day." },
   "author": "…", "homepage": "https://…", "license": "AGPL-3.0-or-later",
   "repository": "https://github.com/…", "category": "library",
   "keywords": ["notes"], "tags": ["download-client"],
@@ -180,6 +181,10 @@ manifest, so the Store and the guided setup can show a module in the reader's
 language before it is installed. A server keeps a language tag of the form `fr`
 or `pt-BR` and a word of at most 1,000 characters, and reads anything else as
 not said.
+
+`news`, in the row and in each language of `translations`, is copied too. A
+server keeps the ten newest days, each with a sentence of at most 300
+characters.
 
 `author`, `license`, `repository`, `homepage` and `category` are copied too.
 The Store links to `repository` and `homepage`, so a server keeps only an https

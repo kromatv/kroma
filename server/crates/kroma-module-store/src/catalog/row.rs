@@ -38,6 +38,7 @@ fn described(m: &CatalogModule) -> Value {
         "description": m.description,
         "tagline": m.tagline,
         "translations": m.translations,
+        "news": m.news,
         "author": m.about.author,
         "license": m.about.license,
         "repository": m.about.repository,

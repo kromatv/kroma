@@ -14,48 +14,88 @@
     "fr": {
       "name": "Acquisition",
       "description": "Trouve les films et les séries que vous demandez, choisit la meilleure version, la télécharge et l'ajoute à votre bibliothèque. Lancez une recherche vous-même, ou laissez-le chercher tout seul les titres suivis. Fonctionne avec les modules Téléchargements et Indexeurs. Désactivez-le pour retirer la recherche et masquer sa page de réglages.",
-      "tagline": "Demandez un film ou une série : il est trouvé et téléchargé pour vous."
+      "tagline": "Demandez un film ou une série : il est trouvé et téléchargé pour vous.",
+      "news": {
+        "2026-12-25": "Un pack de saison ne ramène plus les épisodes que vous avez désactivés.",
+        "2026-12-20": "Une recherche ne prend plus un autre titre qui a des mots en commun avec celui que vous avez demandé."
+      }
     },
     "de": {
       "name": "Beschaffung",
       "description": "Findet die Filme und Serien, die du anfragst, wählt das beste Release, lädt es herunter und fügt es deiner Bibliothek hinzu. Suche selbst oder lass das Modul überwachte Titel von allein suchen. Arbeitet mit den Modulen Downloads und Indexer zusammen. Schalte es aus, um die Suche zu entfernen und seine Einstellungsseite auszublenden.",
-      "tagline": "Film oder Serie anfragen, den Rest erledigt KROMA."
+      "tagline": "Film oder Serie anfragen, den Rest erledigt KROMA.",
+      "news": {
+        "2026-12-25": "Ein Staffelpaket holt abgewählte Folgen nicht mehr zurück.",
+        "2026-12-20": "Eine Suche greift nicht mehr zu einem anderen Titel, der nur ähnlich heißt."
+      }
     },
     "es": {
       "name": "Adquisición",
       "description": "Encuentra las películas y series que pides, elige la mejor versión, la descarga y la añade a tu biblioteca. Busca a mano o deja que busque por su cuenta los títulos seguidos. Funciona con los módulos Descargas e Indexadores. Desactívalo para quitar la búsqueda y ocultar su página de ajustes.",
-      "tagline": "Pide una película o una serie y KROMA la encuentra y la descarga."
+      "tagline": "Pide una película o una serie y KROMA la encuentra y la descarga.",
+      "news": {
+        "2026-12-25": "Un pack de temporada ya no recupera los episodios que desactivaste.",
+        "2026-12-20": "Una búsqueda ya no elige otro título que comparte palabras con el que pediste."
+      }
     },
     "pt": {
       "name": "Aquisição de conteúdo",
       "description": "Encontra os filmes e as séries que você pede, escolhe a melhor versão, baixa e adiciona à sua biblioteca. Faça a busca manualmente ou deixe o módulo procurar sozinho os títulos monitorados. Funciona com os módulos Downloads e Indexadores. Desative para remover a busca e ocultar a página de configurações.",
-      "tagline": "Peça um filme ou uma série, e o KROMA encontra e baixa para você."
+      "tagline": "Peça um filme ou uma série, e o KROMA encontra e baixa para você.",
+      "news": {
+        "2026-12-25": "Um pacote de temporada não traz mais de volta os episódios que você desativou.",
+        "2026-12-20": "Uma busca não escolhe mais outro título que tem palavras em comum com o que você pediu."
+      }
     },
     "ja": {
       "name": "自動取得",
       "description": "リクエストした映画やシリーズを探し、最適なリリースを選んでダウンロードし、ライブラリに追加します。手動で検索することも、監視中の作品を自動で探させることもできます。ダウンロードとインデクサーの各モジュールと連携します。オフにすると検索機能が削除され、設定ページが非表示になります。",
-      "tagline": "映画やシリーズをリクエストするだけで、探してダウンロードします。"
+      "tagline": "映画やシリーズをリクエストするだけで、探してダウンロードします。",
+      "news": {
+        "2026-12-25": "シーズンパックを取得しても、オフにしたエピソードが戻らなくなりました。",
+        "2026-12-20": "リクエストした作品と一部の言葉が同じだけの別作品が選ばれなくなりました。"
+      }
     },
     "ko": {
       "name": "수집",
       "description": "요청한 영화와 시리즈를 찾아 가장 좋은 릴리스를 골라 다운로드하고 라이브러리에 추가합니다. 직접 검색하거나, 시청 목록의 작품을 자동으로 찾게 할 수 있습니다. 다운로드 및 인덱서 모듈과 함께 작동합니다. 끄면 검색 기능이 사라지고 설정 페이지가 숨겨집니다.",
-      "tagline": "영화나 시리즈를 요청하면 찾아서 다운로드해 줍니다."
+      "tagline": "영화나 시리즈를 요청하면 찾아서 다운로드해 줍니다.",
+      "news": {
+        "2026-12-25": "시즌 팩을 받아도 꺼 둔 에피소드가 다시 추가되지 않습니다.",
+        "2026-12-20": "요청한 제목과 단어 일부만 같은 다른 작품을 더 이상 고르지 않습니다."
+      }
     },
     "zh-Hans": {
       "name": "内容获取",
       "description": "查找你请求的电影和剧集，挑选最佳资源，下载后加入媒体库。可以手动搜索，也可以让它自动查找追踪中的作品。需配合下载和索引器模块使用。停用后将移除搜索功能，并隐藏设置页面。",
-      "tagline": "请求一部电影或剧集，自动为你找到并下载。"
+      "tagline": "请求一部电影或剧集，自动为你找到并下载。",
+      "news": {
+        "2026-12-25": "下载整季合集时，不再带回你已关闭的剧集。",
+        "2026-12-20": "搜索时不再误选与所求片名仅有部分字词相同的其他作品。"
+      }
     },
     "vi": {
       "name": "Thu thập nội dung",
       "description": "Tìm phim lẻ và phim bộ bạn yêu cầu, chọn bản phát hành tốt nhất, tải xuống rồi thêm vào thư viện. Bạn có thể tự tìm, hoặc để mô-đun tự động tìm những phim đang theo dõi. Hoạt động cùng mô-đun Nội dung tải xuống và Trình lập chỉ mục. Tắt mô-đun để gỡ chức năng tìm kiếm và ẩn trang cài đặt.",
-      "tagline": "Yêu cầu phim lẻ hay phim bộ, KROMA tìm và tải xuống giúp bạn."
+      "tagline": "Yêu cầu phim lẻ hay phim bộ, KROMA tìm và tải xuống giúp bạn.",
+      "news": {
+        "2026-12-25": "Gói cả mùa không còn đưa lại những tập bạn đã tắt.",
+        "2026-12-20": "Tìm kiếm không còn chọn nhầm tựa phim khác chỉ vì trùng vài từ."
+      }
     },
     "ar": {
       "name": "الاقتناء",
       "description": "تبحث عن الأفلام والمسلسلات التي تطلبها، وتختار أفضل إصدار، فتنزّله وتضيفه إلى مكتبتك. ابحث بنفسك، أو دعها تبحث تلقائيًا عن الأعمال قيد المراقبة. تعمل مع وحدتَي التنزيلات والمفهرسات. عطّلها لإزالة البحث وإخفاء صفحة إعداداتها.",
-      "tagline": "اطلب فيلمًا أو مسلسلًا، وسيجده KROMA وينزّله لك."
+      "tagline": "اطلب فيلمًا أو مسلسلًا، وسيجده KROMA وينزّله لك.",
+      "news": {
+        "2026-12-25": "لم تعد حزمة الموسم تعيد الحلقات التي أوقفتها.",
+        "2026-12-20": "لم يعد البحث يختار عنوانًا آخر يشترك في بعض الكلمات مع ما طلبته."
+      }
     }
+  },
+  "news": {
+    "2026-12-25": "A season pack no longer brings back the episodes you turned off.",
+    "2026-12-20": "A search no longer picks another title that shares words with the one you asked for."
   },
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
