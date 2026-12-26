@@ -7,10 +7,12 @@
 
 use serde::{Deserialize, Serialize};
 
+mod coverage;
 mod discover;
 mod ledger;
 mod monitoring;
 
+pub use coverage::*;
 pub use discover::*;
 pub use ledger::*;
 pub use monitoring::*;
@@ -67,7 +69,7 @@ kroma_module_wire::spellings! {
 
 /// One (season, episode) pair, for a request that targets individual episodes
 /// rather than whole seasons. `1`-based, mirroring TMDB's numbering.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EpisodeRef {
     pub season: u32,
@@ -134,17 +136,6 @@ pub struct RequestsView {
     pub counts: RequestCounts,
 }
 
-/// What a show request covers: the union of whole `seasons` and individual
-/// `episodes`; both `None` means the whole show. The same shape
-/// `PUT /api/requests/:id/coverage` accepts, so the editor reads and writes one
-/// vocabulary.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RequestCoverage {
-    pub seasons: Option<Vec<u32>>,
-    pub episodes: Option<Vec<EpisodeRef>>,
-}
-
 /// `POST /api/requests` body.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -155,17 +146,6 @@ pub struct CreateRequestBody {
     pub seasons: Option<Vec<u32>>,
     // For shows: individual episodes to request, unioned with `seasons`.
     // `None`/empty = no per-episode ask.
-    pub episodes: Option<Vec<EpisodeRef>>,
-}
-
-/// `PUT /api/requests/:id/coverage` body: exactly what a show request covers
-/// from now on. Both absent (or empty) means the WHOLE show; otherwise the union
-/// of the named seasons and the named episodes. Unlike a second ask, this can
-/// narrow as well as widen.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RequestCoverageBody {
-    pub seasons: Option<Vec<u32>>,
     pub episodes: Option<Vec<EpisodeRef>>,
 }
 

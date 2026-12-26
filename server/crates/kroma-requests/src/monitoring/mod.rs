@@ -21,6 +21,7 @@ use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
+use crate::held;
 use crate::lifecycle::today_ymd;
 use crate::model::{
     BulkMonitorBody, MediaRequest, MonitorBody, MonitorPreset, MonitoredTitle, RequestKind,
@@ -34,7 +35,7 @@ pub(crate) use preset::RosterEpisode;
 pub use reconcile::{reconcile_pass, ReconcileSummary};
 pub use refresh::refresh_pass;
 pub use search_now::search_now;
-pub(crate) use title::{fetch_detail, roster, tmdb_key};
+pub(crate) use title::{fetch_detail, fetch_detail_in, roster, tmdb_key};
 pub(crate) use units::Units;
 
 use title::{
@@ -51,7 +52,7 @@ pub fn monitor<S: HostStorage>(
     added_by: Option<&str>,
 ) -> Result<MonitoredTitle> {
     let detail = fetch_detail(state, kind, tmdb_id)?;
-    let existing = stored(state, kind, tmdb_id)?;
+    let existing = held::monitored(state, kind, tmdb_id)?;
     let preset = body
         .preset
         .or(existing.is_none().then_some(MonitorPreset::All));
@@ -64,7 +65,7 @@ pub fn monitor<S: HostStorage>(
     if kind == RequestKind::Movie {
         monitor_movie(state, &title, &detail)?;
     } else if let Some(choice) = choice {
-        apply_preset(state, &mut title, &detail, choice)?;
+        apply_preset(state, &mut title, (&detail, choice))?;
     }
     title.monitor_new_seasons = body
         .monitor_new_seasons
@@ -72,15 +73,6 @@ pub fn monitor<S: HostStorage>(
     db::upsert_monitored(state.db(), &title)?;
     reconcile::reconcile_title(state, kind, tmdb_id)?;
     Ok(title)
-}
-
-fn stored<S: HostStorage>(
-    state: &S,
-    kind: RequestKind,
-    tmdb_id: u64,
-) -> Result<Option<MonitoredTitle>> {
-    let conn = state.db().get()?;
-    Ok(db::get_monitored(&conn, kind, tmdb_id)?)
 }
 
 fn described(
@@ -158,28 +150,19 @@ pub(crate) fn monitor_for_request<S: HostStorage>(
     req: &MediaRequest,
     detail: &DiscoverRawDetail,
 ) -> Result<()> {
-    let existing = stored(state, req.kind, req.tmdb_id)?;
+    let existing = held::monitored(state, req.kind, req.tmdb_id)?;
     let mut title = described(existing, detail, req.requested_by.as_deref());
     if req.kind == RequestKind::Show {
         follow_seasons(&mut title, Units::asked_by(req, detail).seasons);
         title.monitor_new_seasons |= req.seasons.is_none() && req.episodes.is_none();
-        let held = units_held(state, req.tmdb_id)?;
-        for (season, episode) in held {
+        let rows = held::title_rows(state, req.kind, req.tmdb_id)?;
+        for (season, episode) in rows.iter().filter_map(|row| row.season.zip(row.episode)) {
             if title.seasons.contains(&season) {
                 note_episode(&mut title, season, episode);
             }
         }
     }
     db::upsert_monitored(state.db(), &title)
-}
-
-fn units_held<S: HostStorage>(state: &S, tmdb_id: u64) -> Result<Vec<(u32, u32)>> {
-    let conn = state.db().get()?;
-    let rows = db::wanted_for_title(&conn, RequestKind::Show, tmdb_id)?;
-    Ok(rows
-        .iter()
-        .filter_map(|row| row.season.zip(row.episode))
-        .collect())
 }
 
 fn monitor_movie<S: HostStorage>(
@@ -196,8 +179,7 @@ fn monitor_movie<S: HostStorage>(
 fn apply_preset<S: HostStorage>(
     state: &S,
     title: &mut MonitoredTitle,
-    detail: &DiscoverRawDetail,
-    choice: preset::Choice,
+    (detail, choice): (&DiscoverRawDetail, preset::Choice),
 ) -> Result<()> {
     let on_disk = episodes_on_disk(state, title.tmdb_id)?;
     let seasons: Vec<u32> = std::iter::once(0)
@@ -206,15 +188,12 @@ fn apply_preset<S: HostStorage>(
     let read = preset::seasons_to_read(choice, &seasons, &on_disk);
     let listed = roster(state, title.tmdb_id, read)?;
     let selection = preset::select(choice, &listed, &on_disk, &today_ymd());
-    let chosen: HashSet<(u32, u32)> = selection.episodes.into_iter().collect();
-
-    let rows = rows_of(title, detail.imdb_id.as_deref());
-    let added: Vec<db::WantedRow> = listed
-        .iter()
-        .filter(|e| chosen.contains(&(e.season, e.episode)))
-        .map(|e| rows.episode(e))
-        .collect();
-    db::delete_wanted(state.db(), &rows_left_out(state, title.tmdb_id, &chosen)?)?;
+    let chosen = Units {
+        episodes: selection.episodes.into_iter().collect(),
+        ..Units::default()
+    };
+    let added = rows_of(title, detail.imdb_id.as_deref()).episodes(&listed, &chosen);
+    drop_rows(state, title, |row| !chosen.hold_row(row))?;
     db::insert_wanted(state.db(), &added, now_ms())?;
     title.seasons = selection.seasons;
     title.monitor_new_seasons = selection.monitor_new_seasons;
@@ -222,27 +201,21 @@ fn apply_preset<S: HostStorage>(
     Ok(())
 }
 
+// What an open request asked for stays.
+fn drop_rows<S: HostStorage>(
+    state: &S,
+    title: &MonitoredTitle,
+    is_dropped: impl Fn(&db::WantedRow) -> bool,
+) -> Result<()> {
+    let free = held::free_rows(state, title.kind, title.tmdb_id)?;
+    let dropped = free.into_iter().filter(is_dropped).map(|row| row.id);
+    db::delete_wanted(state.db(), &dropped.collect::<Vec<_>>())?;
+    Ok(())
+}
+
 fn episodes_on_disk<S: HostStorage>(state: &S, tmdb_id: u64) -> Result<HashSet<(u32, u32)>> {
     let conn = state.db().get()?;
     Ok(reconcile::on_disk(&conn, RequestKind::Show, tmdb_id)?.units)
-}
-
-fn rows_left_out<S: HostStorage>(
-    state: &S,
-    tmdb_id: u64,
-    chosen: &HashSet<(u32, u32)>,
-) -> Result<Vec<String>> {
-    let conn = state.db().get()?;
-    let rows = db::wanted_for_title(&conn, RequestKind::Show, tmdb_id)?;
-    let held_open = db::rows_held_by_requests(&conn, &rows)?;
-    let is_chosen = |row: &db::WantedRow| {
-        let unit = row.season.zip(row.episode);
-        unit.is_some_and(|unit| chosen.contains(&unit))
-    };
-    let left_out = rows
-        .into_iter()
-        .filter(|row| !is_chosen(row) && !held_open.contains(&row.id));
-    Ok(left_out.map(|row| row.id).collect())
 }
 
 pub(crate) fn is_open(status: RequestStatus) -> bool {

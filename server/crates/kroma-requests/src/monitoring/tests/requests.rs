@@ -117,7 +117,11 @@ fn an_episode_taken_out_of_a_request_does_not_come_back() {
     let (host, _tmdb) = (host(), tmdb());
     approved(&host, Some(vec![1]), None);
 
-    crate::lifecycle::set_coverage(&host, "r1", None, Some(vec![ep(1, 1)])).unwrap();
+    let first = crate::model::RequestCoverage {
+        seasons: None,
+        episodes: Some(vec![ep(1, 1)]),
+    };
+    crate::lifecycle::set_coverage(&host, "r1", first).unwrap();
     a_day_later(&host);
 
     assert_eq!(held(&host), [(Some(1), Some(1))]);

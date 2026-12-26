@@ -17,12 +17,19 @@ fn pages_the_moderators(host: &TestHost) -> bool {
         .any(|(audience, _)| *audience == moderators)
 }
 
+fn seasons(listed: &[u32]) -> RequestCoverage {
+    RequestCoverage {
+        seasons: Some(listed.to_vec()),
+        episodes: None,
+    }
+}
+
 fn self_approving(id: &str) -> User {
     user(id, vec![Permission::Playback, Permission::RequestsAuto])
 }
 
 #[test]
-fn merge_show_request_widens_pending_seasons_without_materializing() {
+fn a_second_ask_widens_a_pending_request_without_a_ledger() {
     let host = test_host();
     db::insert_request(
         host.db(),
@@ -42,7 +49,7 @@ fn merge_show_request_widens_pending_seasons_without_materializing() {
     let existing = db::get_request(&conn, "r1").unwrap().unwrap();
     drop(conn);
 
-    merge_show_request(&host, &existing, Some(vec![2]), None).unwrap();
+    widen(&host, &existing, seasons(&[2])).unwrap();
 
     let conn = host.db().get().unwrap();
     let updated = db::get_request(&conn, "r1").unwrap().unwrap();
@@ -54,7 +61,7 @@ fn merge_show_request_widens_pending_seasons_without_materializing() {
 }
 
 #[test]
-fn merge_show_request_no_change_does_not_publish() {
+fn a_second_ask_for_the_same_changes_nothing() {
     let host = test_host();
     db::insert_request(
         host.db(),
@@ -74,7 +81,7 @@ fn merge_show_request_no_change_does_not_publish() {
     let existing = db::get_request(&conn, "r1").unwrap().unwrap();
     drop(conn);
 
-    merge_show_request(&host, &existing, Some(vec![1]), None).unwrap();
+    widen(&host, &existing, seasons(&[1])).unwrap();
     assert_eq!(host.published().len(), 0);
 }
 

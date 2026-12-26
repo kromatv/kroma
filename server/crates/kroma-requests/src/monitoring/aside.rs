@@ -5,9 +5,9 @@ use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
+use crate::held;
 use crate::model::{EpisodeRef, MonitoredTitle, RequestKind, TitleRef};
 
-use super::stored;
 use super::title::note_episode;
 
 /// What monitoring held of a film or of some episodes, kept so that
@@ -33,8 +33,8 @@ pub fn set_aside<S: HostStorage>(
 }
 
 fn film_aside<S: HostStorage>(state: &S, tmdb_id: u64) -> Result<SetAside> {
-    let film = stored(state, RequestKind::Movie, tmdb_id)?;
-    let rows = free_rows(state, RequestKind::Movie, tmdb_id)?;
+    let film = held::monitored(state, RequestKind::Movie, tmdb_id)?;
+    let rows = held::free_rows(state, RequestKind::Movie, tmdb_id)?;
     db::delete_monitored(state.db(), RequestKind::Movie, tmdb_id)?;
     Ok(SetAside { film, rows })
 }
@@ -44,9 +44,9 @@ fn episodes_aside<S: HostStorage>(
     tmdb_id: u64,
     episodes: &[EpisodeRef],
 ) -> Result<SetAside> {
-    let mut rows = free_rows(state, RequestKind::Show, tmdb_id)?;
+    let mut rows = held::free_rows(state, RequestKind::Show, tmdb_id)?;
     rows.retain(|row| episodes.iter().any(|episode| is_row_of(row, episode)));
-    if let Some(mut show) = stored(state, RequestKind::Show, tmdb_id)? {
+    if let Some(mut show) = held::monitored(state, RequestKind::Show, tmdb_id)? {
         for EpisodeRef { season, episode } in episodes {
             note_episode(&mut show, *season, *episode);
         }
@@ -61,24 +61,12 @@ fn is_row_of(row: &db::WantedRow, episode: &EpisodeRef) -> bool {
     row.season == Some(episode.season) && row.episode == Some(episode.episode)
 }
 
-fn free_rows<S: HostStorage>(
-    state: &S,
-    kind: RequestKind,
-    tmdb_id: u64,
-) -> Result<Vec<db::WantedRow>> {
-    let conn = state.db().get()?;
-    let mut rows = db::wanted_for_title(&conn, kind, tmdb_id)?;
-    let held_open = db::rows_held_by_requests(&conn, &rows)?;
-    rows.retain(|row| !held_open.contains(&row.id));
-    Ok(rows)
-}
-
 /// Monitors again what [`set_aside`] stopped. A film somebody monitored in the
 /// meantime keeps the way they chose, and a show nobody monitors any more
 /// stays that way.
 pub fn take_back<S: HostStorage>(state: &S, aside: &SetAside) -> Result<()> {
     if let Some(film) = &aside.film {
-        if stored(state, RequestKind::Movie, film.tmdb_id)?.is_none() {
+        if held::monitored(state, RequestKind::Movie, film.tmdb_id)?.is_none() {
             monitor_again(state, film)?;
         }
     }
@@ -107,7 +95,7 @@ fn is_monitored<S: HostStorage>(state: &S, row: &db::WantedRow) -> Result<bool> 
         Some(_) => RequestKind::Show,
         None => RequestKind::Movie,
     };
-    Ok(stored(state, kind, row.tmdb_id)?.is_some())
+    Ok(held::monitored(state, kind, row.tmdb_id)?.is_some())
 }
 
 fn still_there<S: HostStorage>(state: &S, request_id: Option<&str>) -> Result<Option<String>> {

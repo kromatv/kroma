@@ -1,13 +1,12 @@
-use std::collections::HashMap;
-
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
+use crate::held;
 use crate::model::{MediaRequest, RequestKind, RequestStatus};
-use crate::tmdb::discover;
+use crate::tmdb::discover::DiscoverRawDetail;
 
 use super::today_ymd;
 use super::wanted::build_wanted_rows_from;
@@ -44,94 +43,60 @@ fn needs_refresh(req: &MediaRequest, now: i64) -> bool {
 /// rather than whenever the cron next comes round.
 pub fn refresh_pass<S: HostStorage>(state: &S) -> Result<usize> {
     let conn = state.db().get()?;
-    let all = db::list_requests(&conn, None)?;
+    let mut due = db::list_requests(&conn, None)?;
     drop(conn);
     let now = now_ms();
-    let mut refreshed = 0usize;
-    let mut newly_aired: Vec<String> = Vec::new();
-    for req in all.iter().filter(|req| needs_refresh(req, now)) {
-        match refresh_one(state, req) {
+    due.retain(|req| needs_refresh(req, now));
+    let refreshed = refresh_each(state, due, |req| {
+        refresh_one(state, &req).with_context(|| format!("request {}", req.id))
+    })?;
+    Ok(refreshed + crate::monitoring::refresh_pass(state)?)
+}
+
+/// Runs `refresh` on each of `due`, which answers the rows it made searchable;
+/// those go first in line and the search is woken. One that fails is left to
+/// the next pass. Answers how many were refreshed.
+pub(crate) fn refresh_each<S: HostStorage, T>(
+    state: &S,
+    due: Vec<T>,
+    refresh: impl Fn(T) -> Result<Vec<String>>,
+) -> Result<usize> {
+    let mut refreshed = 0;
+    let mut newly_aired = Vec::new();
+    for item in due {
+        match refresh(item) {
             Ok(aired) => {
                 newly_aired.extend(aired);
                 refreshed += 1;
             }
-            // A per-request failure must not abort the pass; the next cron retries.
-            Err(e) => {
-                tracing::warn!(target: "requests", request = %req.id, "refresh failed: {e:#}");
-            }
+            Err(e) => tracing::warn!(target: "requests", "refresh failed: {e:#}"),
         }
     }
     if !newly_aired.is_empty() {
-        db::reset_wanted_search(state.db(), &newly_aired, now)?;
+        db::reset_wanted_search(state.db(), &newly_aired, now_ms())?;
         tracing::info!(target: "requests", count = newly_aired.len(), "newly aired, searching now");
         state.trigger_job("acquisition.search", "episode-aired");
     }
-    Ok(refreshed + crate::monitoring::refresh_pass(state)?)
+    Ok(refreshed)
 }
 
-// The ids of rows this refresh found to be airable now: newly inserted rows
-// already past their air date, plus rows whose date was backfilled into the
-// past. Both are cases where waiting for the next cron tick loses a day.
 fn refresh_one<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<Vec<String>> {
     let detail = fetch_detail(state, req.kind, req.tmdb_id)?;
-    let today = today_ymd();
-    let (newly_aired, next_air_date) = match req.kind {
-        RequestKind::Show => (
-            refresh_wanted(state, req, &detail, &today)?,
-            detail.next_air.as_ref().map(|(date, _, _)| date.as_str()),
-        ),
-        RequestKind::Movie => {
-            let release = AirDate::of(detail.available_date.as_deref(), &today);
-            (refresh_release(state, req, release)?, release.upcoming())
-        }
-    };
-    db::set_request_air(
-        state.db(),
-        &req.id,
-        detail.status.as_deref(),
-        next_air_date,
-        now_ms(),
-    )?;
+    let newly_aired = refresh_wanted(state, req, &detail)?;
+    let next_air_date = next_air_date(&detail, &today_ymd());
+    let air_status = detail.status.as_deref();
+    db::set_request_air(state.db(), &req.id, air_status, next_air_date, now_ms())?;
     Ok(newly_aired)
 }
 
-/// A date TMDB gives, and whether that day has come.
-#[derive(Clone, Copy)]
-pub(crate) struct AirDate<'a> {
-    date: Option<&'a str>,
-    has_aired: bool,
-}
-
-impl<'a> AirDate<'a> {
-    pub(crate) fn of(date: Option<&'a str>, today: &str) -> Self {
-        Self {
-            date,
-            has_aired: date.is_some_and(|date| date <= today),
-        }
+fn next_air_date<'a>(detail: &'a DiscoverRawDetail, today: &str) -> Option<&'a str> {
+    match detail.kind {
+        RequestKind::Show => detail.next_air.as_ref().map(|(date, _, _)| date.as_str()),
+        RequestKind::Movie => detail
+            .available_date
+            .as_deref()
+            .filter(|date| *date > today),
     }
-
-    fn upcoming(self) -> Option<&'a str> {
-        self.date.filter(|_| !self.has_aired)
-    }
-}
-
-fn refresh_release<S: HostStorage>(
-    state: &S,
-    req: &MediaRequest,
-    release: AirDate,
-) -> Result<Vec<String>> {
-    let mut newly_aired = Vec::new();
-    for row in &wanted_by(state, req)? {
-        if backfill_air_date(state, row, release)? {
-            newly_aired.push(row.id.clone());
-        }
-    }
-    Ok(newly_aired)
-}
-
-fn wanted_by<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<Vec<db::WantedRow>> {
-    let conn = state.db().get()?;
-    Ok(db::wanted_for_request(&conn, &req.id)?)
 }
 
 // Adds rows and air dates, never deletes or changes a status. Answers the rows that became
@@ -140,34 +105,23 @@ fn wanted_by<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<Vec<db::Wa
 fn refresh_wanted<S: HostStorage>(
     state: &S,
     req: &MediaRequest,
-    detail: &discover::DiscoverRawDetail,
-    today: &str,
+    detail: &DiscoverRawDetail,
 ) -> Result<Vec<String>> {
-    let existing = wanted_by(state, req)?;
-    if existing.is_empty() || !is_open(req.status) {
+    let rows = held::request_rows(state, &req.id)?;
+    if rows.is_empty() || !is_open(req.status) {
         return Ok(Vec::new());
     }
-    let desired = build_wanted_rows_from(state, req, detail)?;
-
-    // Key on (season, episode), not id: a row minted under an older id formula
-    // must still dedup.
-    let have: HashMap<(Option<u32>, Option<u32>), &db::WantedRow> = existing
+    let today = today_ymd();
+    let held = held::by_unit(&rows);
+    let held_as = |row: &db::WantedRow| held.get(&(row.season, row.episode)).copied();
+    let (known, missing): (Vec<_>, Vec<_>) = build_wanted_rows_from(state, req, detail)?
+        .into_iter()
+        .partition(|row| held_as(row).is_some());
+    let dated = known
         .iter()
-        .map(|w| ((w.season, w.episode), w))
-        .collect();
-
-    let mut missing: Vec<db::WantedRow> = Vec::new();
-    let mut newly_aired: Vec<String> = Vec::new();
-    for row in desired {
-        let Some(held) = have.get(&(row.season, row.episode)) else {
-            missing.push(row);
-            continue;
-        };
-        if backfill_air_date(state, held, AirDate::of(row.air_date.as_deref(), today))? {
-            newly_aired.push(held.id.clone());
-        }
-    }
-    let searchable = missing.iter().filter(|row| is_searchable(row, today));
+        .filter_map(|row| Some((held_as(row)?, row.air_date.as_deref())));
+    let mut newly_aired = backfill_air_dates(state, &today, dated)?;
+    let searchable = missing.iter().filter(|row| is_searchable(row, &today));
     newly_aired.extend(searchable.map(|row| row.id.clone()));
     db::claim_wanted(state.db(), &req.id, &missing, now_ms())?;
     Ok(newly_aired)
@@ -177,17 +131,21 @@ fn is_searchable(row: &db::WantedRow, today: &str) -> bool {
     row.air_date.as_deref().is_none_or(|aired| aired <= today)
 }
 
-/// Dates a row TMDB has since dated. Only ever fills a blank -- a date already
-/// known is the one the ledger was built with -- and says whether the row just
-/// became searchable, its date being in the past.
-pub(crate) fn backfill_air_date<S: HostStorage>(
+/// Dates each row with the date TMDB gives beside it. Only ever fills a blank
+/// -- a date already known is the one the ledger was built with -- and answers
+/// the rows that just became searchable, their date being in the past.
+pub(crate) fn backfill_air_dates<'a, S: HostStorage>(
     state: &S,
-    row: &db::WantedRow,
-    aired: AirDate,
-) -> Result<bool> {
-    let (None, Some(date)) = (&row.air_date, aired.date) else {
-        return Ok(false);
-    };
-    db::set_wanted_air_date(state.db(), &row.id, date, now_ms())?;
-    Ok(aired.has_aired && row.status == "wanted")
+    today: &str,
+    dated: impl Iterator<Item = (&'a db::WantedRow, Option<&'a str>)>,
+) -> Result<Vec<String>> {
+    let mut aired = Vec::new();
+    for (row, date) in dated.filter(|(row, _)| row.air_date.is_none()) {
+        let Some(date) = date else { continue };
+        db::set_wanted_air_date(state.db(), &row.id, date, now_ms())?;
+        if date <= today && row.status == "wanted" {
+            aired.push(row.id.clone());
+        }
+    }
+    Ok(aired)
 }

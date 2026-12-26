@@ -6,6 +6,7 @@ use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
+use crate::held;
 use crate::model::{MediaRequest, RequestKind, RequestStatus};
 
 use super::notify::{notify_requester, publish};
@@ -47,11 +48,9 @@ pub fn availability_pass<S: HostStorage>(state: &S) -> Result<MatchSummary> {
 /// see it. `None` when no judgement is possible; never downgrades a request
 /// that already reached `available`.
 pub fn match_one<S: HostStorage>(state: &S, id: &str) -> Result<Option<RequestStatus>> {
-    let conn = state.db().get()?;
-    let Some(req) = db::get_request(&conn, id)? else {
+    let Some(req) = held::find_request(state, id)? else {
         return Ok(None);
     };
-    drop(conn);
     let Some(title_id) = title_for_requester(state, &req)? else {
         return Ok(None);
     };
@@ -83,9 +82,7 @@ pub(super) fn title_for_requester<S: HostStorage>(
 }
 
 fn match_movie<S: HostStorage>(state: &S, req: &MediaRequest) -> Result<RequestStatus> {
-    let conn = state.db().get()?;
-    let wanted = db::wanted_for_request(&conn, &req.id)?;
-    drop(conn);
+    let wanted = held::request_rows(state, &req.id)?;
     let ids: Vec<String> = wanted.into_iter().map(|row| row.id).collect();
     db::set_wanted_status(state.db(), &ids, "available", now_ms())?;
     reach(state, req, RequestStatus::Available)

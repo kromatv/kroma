@@ -1,18 +1,19 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
+use crate::held;
 use crate::tmdb::discover::DiscoverRawDetail;
 use crate::model::{
-    CreateRequestBody, EpisodeRef, MediaRequest, Permission, RequestKind, RequestStatus, User,
+    CreateRequestBody, MediaRequest, Permission, RequestCoverage, RequestKind, RequestStatus, User,
 };
 
 use super::availability::match_one;
 use super::notify::{notify_moderators, publish};
 use super::review::approve_request;
-use super::wanted::{materialize_wanted, merge_target, normalize_episodes};
+use super::wanted::materialize_wanted;
 use crate::monitoring::fetch_detail;
 
 #[cfg(test)]
@@ -27,90 +28,63 @@ pub fn create_request<S: HostStorage>(
     body: &CreateRequestBody,
 ) -> Result<MediaRequest> {
     let detail = fetch_detail(state, body.kind, body.tmdb_id)?;
-    let ask = Ask::of(user, body);
+    let asked = asked_by(body);
     let conn = state.db().get()?;
     let open = db::find_open_request(&conn, body.kind, body.tmdb_id)?;
     drop(conn);
     if let Some(existing) = open {
-        return join_open(state, ask, &existing);
+        return join_open(state, user, (&existing, asked));
     }
-    let new = new_request(body, &detail, ask);
+    let new = new_request(user, &detail, asked);
     db::insert_request(state.db(), &new, now_ms())?;
     publish(state, &new.id, RequestStatus::Pending);
     review_new(state, user, &new.id)?;
-    let conn = state.db().get()?;
-    db::get_request(&conn, &new.id)?.ok_or_else(|| anyhow!("request vanished after insert"))
+    held::request(state, &new.id)
 }
 
-struct Ask<'a> {
-    user: &'a User,
-    seasons: Option<Vec<u32>>,
-    episodes: Option<Vec<EpisodeRef>>,
-}
-
-impl<'a> Ask<'a> {
-    fn of(user: &'a User, body: &CreateRequestBody) -> Self {
-        let (seasons, episodes) = match body.kind {
-            RequestKind::Movie => (None, None),
-            RequestKind::Show => (
-                sorted_seasons(body.seasons.clone()),
-                normalize_episodes(body.episodes.clone()),
-            ),
-        };
-        Self {
-            user,
-            seasons,
-            episodes,
-        }
+fn asked_by(body: &CreateRequestBody) -> RequestCoverage {
+    let covers = RequestCoverage {
+        seasons: body.seasons.clone(),
+        episodes: body.episodes.clone(),
+    };
+    match body.kind {
+        RequestKind::Movie => RequestCoverage::default(),
+        RequestKind::Show => covers.sorted(),
     }
-}
-
-fn sorted_seasons(seasons: Option<Vec<u32>>) -> Option<Vec<u32>> {
-    seasons.filter(|s| !s.is_empty()).map(|mut s| {
-        s.sort_unstable();
-        s.dedup();
-        s
-    })
 }
 
 fn join_open<S: HostStorage>(
     state: &S,
-    ask: Ask<'_>,
-    existing: &MediaRequest,
+    user: &User,
+    (existing, asked): (&MediaRequest, RequestCoverage),
 ) -> Result<MediaRequest> {
-    let user = ask.user;
     if existing.kind == RequestKind::Show && may_widen(user, existing) {
-        merge_show_request(state, existing, ask.seasons, ask.episodes)?;
+        widen(state, existing, asked)?;
     }
     if existing.status == RequestStatus::Pending && user.can(Permission::RequestsAuto) {
         approve_request(state, &existing.id, Some(&user.id))?;
     }
-    let conn = state.db().get()?;
-    db::get_request(&conn, &existing.id)?.ok_or_else(|| anyhow!("request vanished during merge"))
+    held::request(state, &existing.id)
 }
 
 fn new_request(
-    body: &CreateRequestBody,
+    user: &User,
     detail: &DiscoverRawDetail,
-    ask: Ask<'_>,
+    asked: RequestCoverage,
 ) -> db::NewRequest {
-    let id = kroma_primitives::short_hash(&format!(
-        "request|{}|{}|{}",
-        body.kind.as_str(),
-        body.tmdb_id,
-        kroma_primitives::random_token()
-    ));
+    let (kind, tmdb_id) = (detail.kind, detail.tmdb_id);
+    let once = kroma_primitives::random_token();
     db::NewRequest {
-        id,
-        kind: body.kind,
-        tmdb_id: body.tmdb_id,
+        id: kroma_primitives::short_hash(&format!("request|{}|{tmdb_id}|{once}", kind.as_str())),
+        kind,
+        tmdb_id,
         title: detail.title.clone(),
         year: detail.year,
         poster_url: detail.poster_url.clone(),
-        seasons: ask.seasons,
-        episodes: ask.episodes,
+        seasons: asked.seasons,
+        episodes: asked.episodes,
         status: RequestStatus::Pending,
-        requested_by: Some(ask.user.id.clone()),
+        requested_by: Some(user.id.clone()),
     }
 }
 
@@ -123,12 +97,7 @@ fn review_new<S: HostStorage>(state: &S, user: &User, id: &str) -> Result<()> {
     if matched.is_some_and(|status| status != RequestStatus::Pending) {
         return Ok(());
     }
-    let conn = state.db().get()?;
-    let pending = db::get_request(&conn, id)?;
-    drop(conn);
-    if let Some(pending) = pending {
-        notify_moderators(state, &pending, user);
-    }
+    notify_moderators(state, &held::request(state, id)?, user);
     Ok(())
 }
 
@@ -138,44 +107,26 @@ fn may_widen(user: &User, existing: &MediaRequest) -> bool {
         || user.can(Permission::RequestsManage)
 }
 
-fn merge_show_request<S: HostStorage>(
+fn widen<S: HostStorage>(
     state: &S,
     existing: &MediaRequest,
-    asked_seasons: Option<Vec<u32>>,
-    asked_episodes: Option<Vec<EpisodeRef>>,
+    asked: RequestCoverage,
 ) -> Result<()> {
-    let (merged_seasons, merged_episodes) = merge_target(
-        existing.seasons.clone(),
-        existing.episodes.clone(),
-        asked_seasons,
-        asked_episodes,
-    );
-    let seasons_changed = merged_seasons != existing.seasons;
-    let episodes_changed = merged_episodes != existing.episodes;
-    if seasons_changed {
-        db::set_request_seasons(
-            state.db(),
-            &existing.id,
-            merged_seasons.as_deref(),
-            now_ms(),
-        )?;
+    let covered = RequestCoverage {
+        seasons: existing.seasons.clone(),
+        episodes: existing.episodes.clone(),
+    };
+    let joined = covered.clone().joined(asked);
+    if joined == covered {
+        return Ok(());
     }
-    if episodes_changed {
-        db::set_request_episodes(
-            state.db(),
-            &existing.id,
-            merged_episodes.as_deref(),
-            now_ms(),
-        )?;
+    db::set_request_coverage(state.db(), &existing.id, &joined)?;
+    if matches!(
+        existing.status,
+        RequestStatus::Approved | RequestStatus::PartiallyAvailable
+    ) {
+        materialize_wanted(state, &existing.id)?;
     }
-    if seasons_changed || episodes_changed {
-        if matches!(
-            existing.status,
-            RequestStatus::Approved | RequestStatus::PartiallyAvailable
-        ) {
-            materialize_wanted(state, &existing.id)?;
-        }
-        publish(state, &existing.id, existing.status);
-    }
+    publish(state, &existing.id, existing.status);
     Ok(())
 }
