@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::{begin, files_of, read, READING, TITLES_AT_ONCE};
+use super::{begin, files_of, READING, TITLES_AT_ONCE};
 use crate::domain::media::SubtitleTrack;
 use crate::infra::subtitles::cache_path;
 use crate::model::MediaItem;
@@ -60,17 +60,6 @@ fn a_title_with_no_file_asks_for_nothing() {
     let files = files_of(&test_state(), &MediaItem::default(), None);
 
     assert!(files.is_empty());
-}
-
-#[test]
-fn a_file_not_written_yet_leaves_the_others_read() {
-    let folder = kroma_testing::temp_dir("player-files-missing");
-    let written = folder.path().join("track.vtt");
-    std::fs::write(&written, [7u8; 100]).unwrap();
-
-    let read = read(&[folder.path().join("gone.json"), written]);
-
-    assert_eq!(read, 100);
 }
 
 #[tokio::test]

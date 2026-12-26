@@ -3,18 +3,19 @@
 //! seek or more away on a disk busy with a film, and in the kernel's cache once
 //! it has been read.
 
-use std::fs::File;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use kroma_primitives::language::language_code;
 use tokio::sync::Semaphore;
 use tokio::task::JoinHandle;
 
+use crate::infra::read_through::read_through;
 use crate::infra::subtitles::{cache_path, text_tracks};
 use crate::model::MediaItem;
 use crate::state::SharedState;
 
 const TITLES_AT_ONCE: usize = 2;
+const READERS: usize = 4;
 
 static READING: Semaphore = Semaphore::const_new(TITLES_AT_ONCE);
 
@@ -36,7 +37,7 @@ fn begin(
     Some(tokio::task::spawn_blocking(move || {
         let _permit = permit;
         kroma_perf::job("player.ahead", || {
-            read(&files_of(&state, &item, language.as_deref()))
+            read_through(&files_of(&state, &item, language.as_deref()), READERS)
         })
     }))
 }
@@ -58,17 +59,6 @@ fn files_of(state: &SharedState, item: &MediaItem, language: Option<&str>) -> Ve
     files.extend(inside.into_iter().map(|(_, path)| path));
     files.extend(beside);
     files
-}
-
-fn read(files: &[PathBuf]) -> u64 {
-    files
-        .iter()
-        .filter_map(|path| read_through(path).ok())
-        .sum()
-}
-
-fn read_through(path: &Path) -> std::io::Result<u64> {
-    std::io::copy(&mut File::open(path)?, &mut std::io::sink())
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@
 //! via `ffmpeg` into `<data>/images/`. Falls back to the original remote URL
 //! if caching fails.
 
+mod ahead;
 mod beside;
 mod cache;
 mod embedded;
@@ -14,6 +15,7 @@ mod small;
 mod upload;
 mod webp_header;
 
+pub use ahead::read_named_ahead;
 pub use beside::{beside_name, cache_picture_beside, BESIDE_PREFIX};
 pub use cache::{cache_remote, local_art_missing};
 pub use embedded::{cache_picture_embedded, embedded_name, Attached, EMBEDDED_PREFIX};
@@ -23,7 +25,7 @@ pub use localize::{localize, localize_title_art};
 pub use rendition::{card_base_png, card_logo_png, jpeg_rendition};
 pub use sized::{
     forget_sized_rendition, held_sized_rendition, hold_cut_renditions,
-    make_sized_rendition_behind, sized_rendition, SizedRendition,
+    make_sized_rendition_behind, master_at, sized_rendition, SizedRendition, WIDTHS,
 };
 pub use small::small_copy;
 pub use upload::store_upload;
