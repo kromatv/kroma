@@ -166,6 +166,20 @@ fn a_request_nobody_filed_is_not_found() {
 }
 
 #[test]
+fn a_search_past_the_ledger_fails_when_tmdb_cannot_be_asked() {
+    let host = host();
+    show_ledger(&host, None);
+    approve(&host, "r1", RequestKind::Show, 1);
+
+    let second_season = SearchScope::Season { season: 2 };
+    let off_the_ledger = resolve(&host, &title(RequestKind::Show, 1), second_season);
+    let not_yet_approved = resolve(&host, &Subject::request("r1"), SearchScope::All);
+
+    assert!(off_the_ledger.is_err());
+    assert!(not_yet_approved.is_err());
+}
+
+#[test]
 fn a_season_the_ledger_misses_is_not_covered() {
     let show = monitored(RequestKind::Show, 9, "Show", Some(2020));
     let rows = [wanted_row("e1", &show, Some(1), Some(1), "wanted")];

@@ -131,6 +131,14 @@ mod tests {
     }
 
     #[test]
+    fn a_release_of_a_show_that_names_no_season_covers_nothing() {
+        let mut view = view_for(&episode_target(), "Show.S01E01.1080p.BluRay.x264-GRP");
+        view.season = None;
+
+        assert_eq!(units_of(&view, &[]), []);
+    }
+
+    #[test]
     fn a_release_that_covers_nothing_is_a_fill() {
         let rules = TestRules::new();
 

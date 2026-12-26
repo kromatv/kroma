@@ -27,13 +27,11 @@ impl Placer<'_> {
     }
 
     fn place_subtitles(&self, src: &Path, around: &[PathBuf], at: &Path) -> usize {
-        let Some(stem) = at.file_stem().and_then(std::ffi::OsStr::to_str) else {
-            return 0;
-        };
+        let stem = at.file_stem().unwrap_or_default().to_string_lossy();
         beside(src, around)
             .iter()
             .filter(|found| {
-                self.place_subtitle(&found.path, &at.with_file_name(found.named_after(stem)))
+                self.place_subtitle(&found.path, &at.with_file_name(found.named_after(&stem)))
             })
             .count()
     }

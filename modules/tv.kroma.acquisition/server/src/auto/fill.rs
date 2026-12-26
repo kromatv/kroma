@@ -115,11 +115,9 @@ pub(crate) fn search_title<S: HostStorage>(
     let standing = pass.book.standing(pass.state, title)?;
     let mut hunt = Hunt::start(pass, ledger, standing)?;
     for target in &targets {
-        if pass.is_over(summary) {
-            break;
-        }
         let rows = wanted_row_ids(&hunt.ledger.rows, target);
-        if worth_a_slot(&rows, &hunt.covered, due)
+        if !pass.is_over(summary)
+            && worth_a_slot(&rows, &hunt.covered, due)
             && brings_only_monitored(pass.state, title, target)?
         {
             summary.searched.extend(rows);
