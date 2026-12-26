@@ -33,12 +33,18 @@ pub struct HomeQuery {
     /// The layouts the client draws beyond a rail, comma-separated:
     /// `hero,spotlight,ranked,wide`.
     pub layouts: Option<String>,
+    /// How many minutes the caller's clock is ahead of UTC.
+    #[serde(rename = "utcOffset")]
+    pub utc_offset: Option<i32>,
 }
 
 /// `GET /api/home` (Bearer) → `Section[]`, or with `?view=card` →
 /// `CardSection[]`: every entry slimmed to what a poster draws. Personalized to
 /// the caller and remembered between visits (see `services::sections::home`);
 /// titles are localized via `Accept-Language`.
+///
+/// What follows the hour, the weekday, the season or the day follows the clock
+/// `?utcOffset=` tells, and the last one told while a request says none.
 ///
 /// Every section says how it asks to be drawn. A client names the layouts it
 /// draws in `?layouts=`; one that names none is served rails only, so a client
@@ -49,6 +55,7 @@ pub async fn home(
     ReqLocale(locale): ReqLocale,
     Query(q): Query<HomeQuery>,
 ) -> Answer {
+    state.home.clocks.told(&viewer.user.id, q.utc_offset);
     let gen_state = state.clone();
     let user_id = viewer.user.id.clone();
     let list = query(&state.db, move |pool| {
@@ -94,6 +101,9 @@ pub struct BandsQuery {
     /// the server's is not believed.
     pub day: Option<i64>,
     pub view: Option<ListView>,
+    /// How many minutes the caller's clock is ahead of UTC.
+    #[serde(rename = "utcOffset")]
+    pub utc_offset: Option<i32>,
 }
 
 const DAY_SECS: i64 = 86_400;
@@ -119,6 +129,7 @@ pub async fn bands(
     (AuthViewer(viewer), ReqLocale(locale)): (AuthViewer, ReqLocale),
     Query(q): Query<BandsQuery>,
 ) -> Answer {
+    state.home.clocks.told(&viewer.user.id, q.utc_offset);
     let gen_state = state.clone();
     let user_id = viewer.user.id.clone();
     let (browse, sort, day) = (q.browse, q.sort, viewer_day(q.day));
