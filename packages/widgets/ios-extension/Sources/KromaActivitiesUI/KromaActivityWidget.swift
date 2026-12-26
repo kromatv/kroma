@@ -4,6 +4,8 @@ import WidgetKit
 
 /// The app's Live Activities, on the Lock Screen and in the Dynamic Island.
 struct KromaActivityWidget: Widget {
+  private static let fromCurve: CGFloat = 8
+
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: KromaActivityAttributes.self) { context in
       let activity = ShownActivity(context)
@@ -27,21 +29,21 @@ struct KromaActivityWidget: Widget {
   private func island(_ activity: ShownActivity) -> DynamicIsland {
     DynamicIsland {
       DynamicIslandExpandedRegion(.leading) {
-        ActivityPictureView(activity: activity, height: 54)
+        ActivityPictureView(activity: activity, height: 48).padding([.top, .leading], Self.fromCurve)
       }
       DynamicIslandExpandedRegion(.center) {
         ActivityTitles(activity: activity).frame(maxWidth: .infinity, alignment: .leading)
       }
       DynamicIslandExpandedRegion(.trailing) {
         if !activity.isRemote {
-          ActivityTurn(activity: activity)
+          ActivityTurn(activity: activity).padding([.top, .trailing], Self.fromCurve)
         }
       }
       DynamicIslandExpandedRegion(.bottom) {
         if activity.isRemote {
-          RemoteControls(activity: activity)
+          RemoteControls(activity: activity, side: 40).padding(.horizontal, Self.fromCurve)
         } else {
-          ActivityProgress(activity: activity)
+          ActivityProgress(activity: activity).padding([.horizontal, .bottom], Self.fromCurve)
         }
       }
     } compactLeading: {

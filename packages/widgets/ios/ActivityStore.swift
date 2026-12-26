@@ -12,33 +12,39 @@ public actor ActivityStore {
   private static let kept: TimeInterval = 30 * 60
 
   private var asked: [String: Shown] = [:]
-  private var pictures: [String: String] = [:]
+  private var coming: [String: String] = [:]
 
   /** Shows `state`, in the activity already on screen or in a new one, which iOS
    only starts while the app is open. One the person swiped away stays away until
-   its kind ends. */
+   its kind ends. A `picture` that is not there yet follows once it is fetched. */
   func show(_ attributes: KromaActivityAttributes, _ state: State, picture: WidgetPayloadImage?) async throws {
     let kind = attributes.kind
+    let shown = running(kind)
     var drawn = state
-    drawn.picture = await kept(picture, for: kind)
-    if let running = running(kind) {
-      await running.update(content(drawn))
+    drawn.picture = shown?.content.state.picture == picture?.file ? picture?.file : nil
+    if let shown {
+      await shown.update(content(drawn))
     } else if asked[kind]?.activityState != .dismissed {
       asked[kind] = try Shown.request(attributes: attributes, content: content(drawn), pushType: nil)
+    }
+    if let picture, drawn.picture == nil {
+      fetch(picture, for: kind)
+    } else {
+      coming[kind] = nil
     }
   }
 
   /** Takes the activity of `kind` off the screen, at once or half an hour after it
    last says `state`. */
   func end(_ kind: String, saying state: State?) async {
-    let picture = pictures.removeValue(forKey: kind)
+    coming[kind] = nil
     asked[kind] = nil
     for activity in Shown.activities where activity.attributes.kind == kind {
       guard var last = state, activity.isOnScreen else {
         await activity.end(nil, dismissalPolicy: .immediate)
         continue
       }
-      last.picture = picture
+      last.picture = activity.content.state.picture
       await activity.end(content(last), dismissalPolicy: .after(Date().addingTimeInterval(Self.kept)))
     }
   }
@@ -70,14 +76,28 @@ public actor ActivityStore {
     ActivityContent(state: state, staleDate: state.clock.span?.upperBound.addingTimeInterval(Self.grace))
   }
 
-  private func kept(_ picture: WidgetPayloadImage?, for kind: String) async -> String? {
-    guard let picture else {
-      return nil
+  private func fetch(_ picture: WidgetPayloadImage, for kind: String) {
+    guard coming[kind] != picture.file, running(kind) != nil else {
+      return
     }
-    if pictures[kind] != picture.file, await ActivityPicture.keep(picture, for: kind) {
-      pictures[kind] = picture.file
+    coming[kind] = picture.file
+    Task {
+      let jpeg = await ActivityPicture.fetch(picture)
+      await draw(jpeg, named: picture.file, in: kind)
     }
-    return pictures[kind]
+  }
+
+  private func draw(_ jpeg: Data?, named file: String, in kind: String) async {
+    guard coming[kind] == file else {
+      return
+    }
+    coming[kind] = nil
+    guard let jpeg, let shown = running(kind), ActivityPicture.keep(jpeg, for: kind) else {
+      return
+    }
+    var state = shown.content.state
+    state.picture = file
+    await shown.update(content(state))
   }
 }
 
