@@ -7,18 +7,28 @@ use super::*;
 fn a_call_is_answered_by_the_route_of_its_method_and_path() {
     let server = FakeUpstream::new()
         .get("/api", |call: &Received| json!({ "mode": call.query("mode") }))
-        .post("/api", |_: &Received| (201, "created"));
+        .post("/api", |_: &Received| (201, "created"))
+        .put("/api", |_: &Received| "kept")
+        .delete("/api", |_: &Received| "gone");
+    let api = format!("{}/api", server.url());
 
-    let read = Fetch::new()
-        .query("mode", "version")
-        .get(&format!("{}/api", server.url()))
-        .unwrap();
-    let posted = Fetch::new()
-        .post_json(&format!("{}/api", server.url()), &json!({}))
-        .unwrap();
+    let read = Fetch::new().query("mode", "version").get(&api).unwrap();
+    let posted = Fetch::new().post_json(&api, &json!({})).unwrap();
+    let put = Fetch::new().put_json(&api, &json!({})).unwrap();
+    let deleted = Fetch::new().delete(&api).unwrap();
 
     assert_eq!(read.text(), r#"{"mode":"version"}"#);
     assert_eq!((posted.status, posted.text()), (201, "created".to_string()));
+    assert_eq!([put.text(), deleted.text()], ["kept", "gone"]);
+}
+
+#[test]
+fn a_server_shows_the_key_its_certificate_carries() {
+    let key: PeerKey = format!("sha256//{}=", "A".repeat(43)).parse().unwrap();
+    let server = FakeUpstream::showing(&key);
+
+    assert!(server.url().starts_with("https://"));
+    assert_eq!(Fetch::new().peer_key(&server.url()).unwrap(), key);
 }
 
 #[test]

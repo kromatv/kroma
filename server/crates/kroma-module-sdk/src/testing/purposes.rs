@@ -45,9 +45,8 @@ impl DeclaredPurposes {
     /// when the process already has a gate.
     pub fn hold_this_process(self) -> anyhow::Result<()> {
         egress::set_gate(Arc::new(move |outgoing: &Outgoing| -> Ruling {
-            if let Err(refusal) = self.check(outgoing.purpose) {
-                panic!("{refusal}");
-            }
+            let held = self.check(outgoing.purpose);
+            held.unwrap_or_else(|refusal| panic!("{refusal}"));
             Decision::Direct.into()
         }))
     }
