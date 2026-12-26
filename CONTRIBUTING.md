@@ -208,3 +208,9 @@ Security problems go through [SECURITY.md](SECURITY.md), not an issue.
 
 By contributing, you agree that your contributions are licensed under the
 project's [AGPL-3.0-or-later](LICENSE).
+
+You also allow the KROMA project to publish your contribution, as part of the
+KROMA apps, in app stores such as the Apple App Store and Google Play, under the
+terms those stores require. Some of these terms may restrict users more than the
+AGPL allows, so the license alone may not cover it. You keep the copyright on
+your work, and its source stays available under the AGPL.
