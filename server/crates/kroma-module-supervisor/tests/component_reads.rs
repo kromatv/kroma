@@ -45,8 +45,12 @@ fn instances(server: &Server) -> usize {
         .sum()
 }
 
-fn most_instances(server: &Server) -> usize {
-    (0..50).map(|_| instances(server)).max().unwrap()
+fn runs_no_more_than(server: &Server, most: usize) -> bool {
+    let never_above = (0..50).all(|_| {
+        std::thread::sleep(Duration::from_millis(5));
+        instances(server) <= most
+    });
+    never_above && wait_until(|| instances(server) == most)
 }
 
 fn workers_of(answers: &[String]) -> BTreeSet<String> {
@@ -110,7 +114,7 @@ fn a_post_to_a_read_route_waits_for_the_only_instance() {
     });
 
     assert_eq!(answer.status, 405);
-    assert_eq!(most_instances(&server), 1);
+    assert!(runs_no_more_than(&server, 1));
 }
 
 #[test]
@@ -126,7 +130,7 @@ fn a_module_of_two_instances_never_runs_a_third_for_a_read() {
         get(&server, &endpoint, "/read");
     });
 
-    assert_eq!(most_instances(&server), 2);
+    assert!(runs_no_more_than(&server, 2));
 }
 
 #[test]
