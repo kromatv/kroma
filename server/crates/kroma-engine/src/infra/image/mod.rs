@@ -18,7 +18,7 @@ mod webp_header;
 
 pub use ahead::{named_in, read_named_ahead};
 pub use beside::{beside_name, cache_picture_beside, BESIDE_PREFIX};
-pub use cache::{cache_remote, local_art_missing};
+pub use cache::{cache_remote, is_copy_of, local_art_missing};
 pub use embedded::{cache_picture_embedded, embedded_name, Attached, EMBEDDED_PREFIX};
 pub(crate) use encode::{encode_webp, Picture, Webp};
 pub use link::fetch_link;

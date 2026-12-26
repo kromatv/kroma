@@ -1,8 +1,8 @@
 use super::*;
-use crate::db::art_beside::{BACKDROP, POSTER, SEASON};
+use crate::db::art_beside::{BACKDROP, LOGO, POSTER, SEASON};
 use crate::db::metadata_core::{ITEM, SHOW};
 use crate::infra::image::test_server::{answer, serve};
-use crate::test_support::{seed_movie, seed_show_episode, test_state};
+use crate::test_support::{seed_movie, seed_show_episode, serve_bytes, test_state};
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x02\x00\x00\x00\x03\x08\x02\x00\x00\x00\x36\x88\x49\xd6\x00\x00\x00\x10IDAT\x78\x9c\x63\xf8\xcf\xc0\x00\x44\x0c\x28\x14\x00\x44\xd0\x05\xfb\xa4\xcf\xde\x80\x00\x00\x00\x00IEND\xae\x42\x60\x82";
 
@@ -143,4 +143,40 @@ fn a_link_that_serves_no_picture_is_refused() {
         db::art_chosen::chosen(&state.db, ITEM, "m1").unwrap(),
         Default::default()
     );
+}
+
+#[test]
+fn a_picture_offered_by_tmdb_is_fetched_once_and_kept_under_its_own_name() {
+    let state = test_state();
+    seed_movie(&state, "m1");
+    let (base, seen) = serve_bytes(|_| (200, PNG.to_vec()));
+    let provider = format!("{base}/t/p/");
+    let logo = slot(ITEM, "m1", LOGO);
+
+    let choice = offered_by(&state, &provider, (logo, "7JaIF.png")).unwrap();
+
+    let chosen = db::art_chosen::chosen(&state.db, ITEM, "m1").unwrap();
+    let shown = chosen.get(LOGO).expect("a chosen logo");
+    assert_eq!(choice, Choice::Shown(shown.clone()));
+    assert_eq!(*seen.lock().unwrap(), ["/t/p/original/7JaIF.png"]);
+    assert!(is_offered(shown, "7JaIF.png"), "{shown}");
+    assert!(!is_offered(shown, "7JaI.png"), "{shown}");
+}
+
+#[test]
+fn a_name_that_is_no_picture_of_tmdbs_is_never_fetched() {
+    let state = test_state();
+    seed_movie(&state, "m1");
+    let (base, seen) = serve_bytes(|_| (404, Vec::new()));
+    let provider = format!("{base}/");
+    let poster = slot(ITEM, "m1", POSTER);
+
+    let escaping = offered_by(&state, &provider, (poster, "../secret.jpg")).unwrap();
+    let gone = offered_by(&state, &provider, (poster, "gone.jpg")).unwrap();
+    let ghost = choose_offered(&state, slot(ITEM, "ghost", POSTER), "p.jpg").unwrap();
+
+    assert_eq!(escaping, Choice::Unreachable);
+    assert_eq!(gone, Choice::Unreachable);
+    assert_eq!(ghost, Choice::NoSuchTitle);
+    assert_eq!(*seen.lock().unwrap(), ["/w780/gone.jpg"]);
 }

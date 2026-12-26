@@ -52,18 +52,6 @@ export const message = (e: unknown) => (e instanceof Error ? e.message : String(
 export const declaresNothing = (m: Pick<AdminModule, 'hasSidecar' | 'permissions'>): boolean =>
   m.hasSidecar && !m.permissions;
 
-/** The one search rule for module lists: id, name and description. */
-export function matchesQuery(
-  m: { id: string; name: string; description?: string | null },
-  query: string,
-): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) {
-    return true;
-  }
-  return [m.id, m.name, m.description ?? ''].some((s) => s.toLowerCase().includes(q));
-}
-
 /** The catalog offers a newer version of an installed module, and this server can take it. */
 export const canUpdate = (m: StoreModule | undefined): boolean =>
   !!m && m.updateAvailable && m.compatible;

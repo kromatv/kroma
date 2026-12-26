@@ -1,14 +1,11 @@
 import type { StoreModule, StoreUpdateResult } from '@kromatv/client/modules';
+import { moduleWords } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { useAsyncAction } from '@kromatv/module-sdk';
-import { useT } from '@kromatv/ui';
-import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
+import { useLocale, useT } from '@kromatv/ui';
 import { message } from '#admin/shared/module-api/module-api';
 import { InstallModal } from '#admin/features/modules/module-install.component';
-import { UploadConsentModal } from '#admin/features/modules/module-upload-consent.component';
 import { useModuleApi } from '#admin/shared/module-api/use-module-api.hook';
-
-const BUNDLE_KINDS = ['.kmod', '.tar'];
 
 type RefreshAll = () => Promise<void>;
 
@@ -20,14 +17,25 @@ function installWith(refreshAll: RefreshAll) {
   };
 }
 
-function updateFailure(result: StoreUpdateResult, t: Translate): string | null {
+type NameOf = (id: string) => string;
+
+function updateFailure(result: StoreUpdateResult, nameOf: NameOf, t: Translate): string | null {
   if (result.failed.length > 0) {
-    return result.failed.map((f) => `${f.id}: ${f.error}`).join(' · ');
+    return result.failed.map((f) => `${nameOf(f.id)}: ${f.error}`).join(' · ');
   }
   if (result.needsConsent.length > 0) {
-    return t('admin.modulesNeedsConsent', { list: result.needsConsent.join(', ') });
+    const list = result.needsConsent.map(nameOf).join(', ');
+    return t('admin.modulesNeedsConsent', { list });
   }
   return null;
+}
+
+function useNameOf(modules: readonly StoreModule[]): NameOf {
+  const locale = useLocale();
+  return (id) => {
+    const module = modules.find((m) => m.id === id);
+    return module ? moduleWords(module, locale).name : id;
+  };
 }
 
 /** Updates the modules the catalog has newer versions of: all at once, or one,
@@ -36,6 +44,7 @@ function updateFailure(result: StoreUpdateResult, t: Translate): string | null {
 export function useModuleUpdates(updates: readonly StoreModule[], refreshAll: RefreshAll) {
   const t = useT();
   const moduleApi = useModuleApi();
+  const nameOf = useNameOf(updates);
   const install = installWith(refreshAll);
   const { busy, error, run } = useAsyncAction();
   const widening = new Set<string>(updates.filter((m) => m.widensPermissions).map((m) => m.id));
@@ -43,7 +52,7 @@ export function useModuleUpdates(updates: readonly StoreModule[], refreshAll: Re
     void run(async () => {
       const result = await moduleApi.updateModules(ids);
       await refreshAll();
-      const failure = updateFailure(result, t);
+      const failure = updateFailure(result, nameOf, t);
       if (failure) {
         throw new Error(failure);
       }
@@ -56,25 +65,4 @@ export function useModuleUpdates(updates: readonly StoreModule[], refreshAll: Re
     }
   };
   return { busy, error, install, updateOne, updateAll: () => update() };
-}
-
-/** Installs a `.kmod` the operator picks on their device, once they accepted
- *  what it declares. */
-export function useBundleUpload(refreshAll: RefreshAll) {
-  const moduleApi = useModuleApi();
-  const { pickFile } = useAdminPlatform();
-  const { busy, error, run } = useAsyncAction();
-  const upload = () =>
-    void run(async () => {
-      const file = await pickFile(BUNDLE_KINDS);
-      if (!file) {
-        return;
-      }
-      const bundle = await moduleApi.inspectBundle(file.data);
-      if (await UploadConsentModal.call({ bundle })) {
-        await moduleApi.installBundle(file.data);
-        await refreshAll();
-      }
-    }, message);
-  return { busy, error, upload };
 }

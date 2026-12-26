@@ -1,126 +1,35 @@
 import type { ArtKind, ArtRole } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  Callout,
-  Cropper,
-  classes,
-  color,
-  Dialog,
-  Img,
-  Row,
-  styles,
-  Text,
-} from '@kromatv/ui/kit';
-import { type ChangeEvent, useRef, useState } from 'react';
+import { Cropper, Dialog, SegmentGroup, styles } from '@kromatv/ui/kit';
+import { Fragment, useState } from 'react';
 
-import { ArtLinkForm } from '#web/features/catalog/artwork/art-link-form.component';
 import {
   ArtworkFramingPanel,
   artworkFramingBand,
   frameShapeOf,
 } from '#web/features/catalog/artwork/artwork-framing-panel.component';
-import { TitleDialogHeading } from '#web/features/catalog/title-info/title-dialog-heading.component';
-import type { TitleShown } from '#web/features/catalog/title-info/title-shown';
+import { ArtworkOffers } from '#web/features/catalog/artwork/artwork-offers.component';
+import { ArtworkSlot, type PickFile } from '#web/features/catalog/artwork/artwork-slot.component';
+import { useArtOffers } from '#web/features/catalog/artwork/use-art-offers.hook';
 import { useArtworkFraming } from '#web/features/catalog/artwork/use-artwork-framing.hook';
 import { type Slots, useChosenArt } from '#web/features/catalog/artwork/use-chosen-art.hook';
-import { useAuth } from '#web/shared/lib/providers/auth';
+import { TitleDialogFailure } from '#web/features/catalog/title-info/title-dialog-failure.component';
+import { TitleDialogHeading } from '#web/features/catalog/title-info/title-dialog-heading.component';
 import type { DialogProps } from '#web/shared/ui/dialog/dialog-on-demand';
 
-const s = styles({
-  hidden: { display: 'none' },
-  slot: { flexGrow: 1, flexBasis: 0, minWidth: 180 },
-  poster: { width: '100%', maxWidth: 180, aspectRatio: 2 / 3 },
-  backdrop: { width: '100%', aspectRatio: 16 / 9 },
-  logo: { width: '100%', aspectRatio: 16 / 9 },
-  still: { width: '100%', aspectRatio: 16 / 9 },
-});
+const s = styles({ roles: { mt: 8 } });
 
 const TITLE_ROLES = ['poster', 'backdrop', 'logo'] as const satisfies readonly ArtRole[];
-
-const WASH = color('tint/4');
 
 export type ArtworkProps = Readonly<{
   kind: ArtKind;
   id: string;
   title: string;
   roles?: readonly ArtRole[];
-  shown?: TitleShown;
 }>;
 
-const shownArt = (shown: TitleShown | undefined, role: ArtRole) =>
-  role === 'poster' || role === 'backdrop' ? (shown?.[role] ?? null) : null;
-
-function ArtPreview({
-  role,
-  chosen,
-  shown,
-}: Readonly<{ role: ArtRole; chosen: string | null; shown: string | null }>) {
-  const t = useT();
-  const { client } = useAuth();
-  const width = role === 'poster' ? 360 : 640;
-  const src = chosen ? client.media.artwork.resolve(chosen, width) : shown;
-  return (
-    <Img
-      src={src}
-      alt=""
-      radius="md"
-      background={WASH}
-      fit={role === 'logo' ? 'contain' : 'cover'}
-      style={s[role]}
-      fallback={
-        <Box fill center>
-          <Text variant="meta" color="white/45">
-            {t('artwork.none')}
-          </Text>
-        </Box>
-      }
-    />
-  );
-}
-
-const takeFile = (onFile: (file: File) => void) => (e: ChangeEvent<HTMLInputElement>) => {
-  const file = e.target.files?.[0];
-  if (file) {
-    onFile(file);
-  }
-  e.target.value = '';
-};
-
-function PickButton({
-  busy,
-  disabled,
-  onFile,
-}: Readonly<{ busy: boolean; disabled: boolean; onFile: (file: File) => void }>) {
-  const t = useT();
-  const fileRef = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        className={classes(s.hidden)}
-        onChange={takeFile(onFile)}
-      />
-      <Button
-        variant="glass"
-        size="sm"
-        icon="upload"
-        label={t('artwork.upload')}
-        loading={busy}
-        disabled={disabled}
-        onPress={() => fileRef.current?.click()}
-      />
-    </>
-  );
-}
-
-type Pick = (role: ArtRole, file: File) => void;
-
 const pickFor =
-  (slots: Slots, frame: Pick): Pick =>
+  (slots: Slots, frame: PickFile): PickFile =>
   (role, file) => {
     if (frameShapeOf(role)) {
       frame(role, file);
@@ -129,115 +38,43 @@ const pickFor =
     }
   };
 
-type Actions = Readonly<{
-  role: ArtRole;
-  slots: Slots;
-  chosen: boolean;
-  onPick: Pick;
-  onLink: () => void;
-}>;
-
-function SlotActions({ role, slots, chosen, onPick, onLink }: Actions) {
-  const t = useT();
-  const busy = slots.busy === role;
-  return (
-    <Box gap={8} align="flex-start">
-      <PickButton
-        busy={busy}
-        disabled={slots.busy !== null && !busy}
-        onFile={(file) => onPick(role, file)}
-      />
-      <Button
-        variant="ghost"
-        size="sm"
-        icon="link"
-        label={t('artwork.fromLink')}
-        disabled={slots.busy !== null}
-        onPress={onLink}
-      />
-      {chosen ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          label={t('artwork.reset')}
-          disabled={slots.busy !== null}
-          onPress={() => slots.reset(role)}
-        />
-      ) : null}
-    </Box>
-  );
-}
-
-type SlotProps = Readonly<{ role: ArtRole; slots: Slots; shown: string | null; onPick: Pick }>;
-
-function useSlotLink(role: ArtRole, slots: Slots) {
-  const [linking, setLinking] = useState(false);
-  const link = (url: string) => {
-    void slots.link(role, url).then((kept) => {
-      if (kept) {
-        setLinking(false);
-      }
-    });
-  };
-  return { linking, link, toggle: () => setLinking(!linking) };
-}
-
-function ArtSlot({ role, slots, shown, onPick }: SlotProps) {
-  const t = useT();
-  const { linking, link, toggle } = useSlotLink(role, slots);
-  const chosen = slots.chosen?.[role] ?? null;
-  return (
-    <Box gap={12} style={s.slot}>
-      <Text variant="label">{t(`artwork.${role}`)}</Text>
-      <ArtPreview role={role} chosen={chosen} shown={shown} />
-      <Text variant="meta" color="white/45">
-        {t(chosen ? 'artwork.uploaded' : 'artwork.automatic')}
-      </Text>
-      <SlotActions
-        role={role}
-        slots={slots}
-        chosen={chosen !== null}
-        onPick={onPick}
-        onLink={toggle}
-      />
-      {linking ? (
-        <ArtLinkForm busy={slots.busy === role} disabled={slots.busy !== null} onLink={link} />
-      ) : null}
-    </Box>
-  );
-}
-
-type Panel = Readonly<{
-  slots: Slots;
+function RoleSwitch({
+  roles,
+  value,
+  onValueChange,
+}: Readonly<{
   roles: readonly ArtRole[];
-  shown: TitleShown | undefined;
-  onPick: Pick;
-}>;
-
-function ArtPanel({ slots, roles, shown, onPick }: Panel) {
+  value: ArtRole;
+  onValueChange: (role: ArtRole) => void;
+}>) {
   const t = useT();
   return (
-    <Box gap={20}>
-      <Text variant="meta" color="white/55">
-        {t('artwork.hint')}
-      </Text>
-      {slots.error ? (
-        <Callout.Root tone="danger">
-          <Callout.Title>{slots.error}</Callout.Title>
-        </Callout.Root>
-      ) : null}
-      <Row gap={24} wrap align="flex-start">
-        {roles.map((role) => (
-          <ArtSlot
-            key={role}
-            role={role}
-            slots={slots}
-            shown={shownArt(shown, role)}
-            onPick={onPick}
-          />
-        ))}
-      </Row>
-    </Box>
+    <SegmentGroup.Root<ArtRole>
+      label={t('artwork.title')}
+      size="sm"
+      value={value}
+      onValueChange={onValueChange}
+      style={s.roles}
+    >
+      {roles.map((role) => (
+        <SegmentGroup.Item key={role} value={role}>
+          <SegmentGroup.Label>{t(`artwork.${role}`)}</SegmentGroup.Label>
+        </SegmentGroup.Item>
+      ))}
+    </SegmentGroup.Root>
+  );
+}
+
+type PicturesProps = Pick<ArtworkProps, 'kind' | 'id'> &
+  Readonly<{ role: ArtRole; slots: Slots; onPick: PickFile }>;
+
+function Pictures({ kind, id, role, slots, onPick }: PicturesProps) {
+  const choices = useArtOffers(kind, id);
+  return (
+    <Fragment key={role}>
+      <ArtworkSlot role={role} slots={slots} onPick={onPick} />
+      <ArtworkOffers role={role} choices={choices} slots={slots} />
+    </Fragment>
   );
 }
 
@@ -245,30 +82,32 @@ type Framing = ReturnType<typeof useArtworkFraming>;
 
 type Steps = ArtworkProps & Readonly<{ step: Framing; onClose: () => void }>;
 
-function ArtworkSteps({ step, onClose, ...props }: Steps) {
-  const { kind, id, title, shown, roles = TITLE_ROLES } = props;
+function ArtworkSteps({ step, onClose, kind, id, title, roles = TITLE_ROLES }: Steps) {
   const t = useT();
   const slots = useChosenArt(kind, id);
+  const [role, setRole] = useState<ArtRole>(roles[0] ?? 'poster');
   const { framing, begin, end } = step;
-  const keep = (role: ArtRole) => (picture: Blob) => {
+  const keep = (picture: Blob) => {
     slots.upload(role, picture);
     end();
   };
   return (
-    <Dialog.Root open title={title} width={roles.length > 1 ? 'lg' : 'md'} onClose={onClose}>
+    <Dialog.Root open title={title} width="xl" fullHeight onClose={onClose}>
       <Dialog.Header>
         <TitleDialogHeading overline={t('artwork.title')} title={title} onClose={onClose} />
+        {framing || roles.length < 2 ? null : (
+          <RoleSwitch roles={roles} value={role} onValueChange={setRole} />
+        )}
+        <TitleDialogFailure text={slots.error} />
       </Dialog.Header>
       <Dialog.Panel>
         {framing ? (
           <ArtworkFramingPanel role={framing.role} />
         ) : (
-          <ArtPanel slots={slots} roles={roles} shown={shown} onPick={pickFor(slots, begin)} />
+          <Pictures kind={kind} id={id} role={role} slots={slots} onPick={pickFor(slots, begin)} />
         )}
       </Dialog.Panel>
-      {framing
-        ? artworkFramingBand({ framing, onCancel: end, onFramed: keep(framing.role) })
-        : null}
+      {framing ? artworkFramingBand({ framing, onCancel: end, onFramed: keep }) : null}
     </Dialog.Root>
   );
 }

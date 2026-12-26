@@ -7,8 +7,7 @@ import { useInstalledIcon } from '#admin/features/modules/module-icon.component'
 import { ModuleRow } from '#admin/features/modules/module-row.component';
 import type { AdminModule } from '#admin/shared/module-api/module-api';
 
-/** What a row of an installed module takes, whichever way it is drawn. */
-export interface InstalledRowProps extends FlagsProps {
+interface InstalledRowProps extends FlagsProps {
   onOpen: () => void;
   onChanged: () => void;
 }
@@ -27,7 +26,7 @@ function Origin({ m }: Readonly<{ m: AdminModule }>) {
   );
 }
 
-/** An installed module on a phone: its name, where it came from and what sets
+/** An installed module: its name, its version, where it came from and what sets
  *  it apart, with its switch beside it. */
 export function InstalledModuleRow({
   m,

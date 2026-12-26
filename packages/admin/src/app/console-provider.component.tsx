@@ -9,11 +9,10 @@ import {
   AddLibraryModal,
   ManageLibraryModal,
 } from '#admin/features/libraries/libraries-modals.component';
+import { ImportModuleModal } from '#admin/features/modules/module-import.component';
 import { InstallModal } from '#admin/features/modules/module-install.component';
 import { ModuleOpsProvider } from '#admin/features/modules/module-ops-provider.component';
 import { PermissionsSheet } from '#admin/shared/module-permissions/module-permissions-sheet.component';
-import { RegistriesDrawer } from '#admin/features/modules/module-registries.component';
-import { UploadConsentModal } from '#admin/features/modules/module-upload-consent.component';
 import { ReportDrawer } from '#admin/features/reports/report-drawer.component';
 import { PipelineDrawer } from '#admin/features/pipeline/pipeline-drawer.component';
 import { ApproveJoinModal } from '#admin/features/users/users-approve-modal.component';
@@ -76,8 +75,7 @@ export function ConsoleModalHosts() {
       <ImportModal />
       <PermissionsSheet />
       <InstallModal />
-      <UploadConsentModal />
-      <RegistriesDrawer />
+      <ImportModuleModal />
     </>
   );
 }
