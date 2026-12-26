@@ -1,5 +1,7 @@
 //! A fake TMDB, for the tests of what goes through it, here and in the core.
 
+use std::io::{BufRead, BufReader, Write};
+use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 
 use kroma_module_host::HostStorage;
@@ -24,7 +26,6 @@ pub fn reader(language: &str) -> Reader<'_> {
 /// Points itself at the current thread on construction and releases it on drop,
 /// so parallel tests never share a base.
 pub struct FakeTmdb {
-    base: String,
     seen: Arc<std::sync::Mutex<Vec<String>>>,
     gate: Option<std::sync::MutexGuard<'static, ()>>,
 }
@@ -36,11 +37,7 @@ impl FakeTmdb {
     pub fn start(route: impl Fn(&str) -> (u16, serde_json::Value) + Send + 'static) -> Self {
         let (base, seen) = serve_json(route);
         test_override::set(&base);
-        Self {
-            base,
-            seen,
-            gate: None,
-        }
+        Self { seen, gate: None }
     }
 
     /// Like [`FakeTmdb::start`], but visible to threads the code under test
@@ -52,7 +49,6 @@ impl FakeTmdb {
         let (base, seen) = serve_json(route);
         test_override::set_shared(Some(&base));
         Self {
-            base,
             seen,
             gate: Some(gate),
         }
@@ -61,11 +57,6 @@ impl FakeTmdb {
     /// Every request path this fake received, query string included.
     pub fn requests(&self) -> Vec<String> {
         self.seen.lock().unwrap().clone()
-    }
-
-    /// Where this fake listens.
-    pub fn base(&self) -> &str {
-        &self.base
     }
 }
 
@@ -93,19 +84,13 @@ pub fn serve_json(
 
 /// Like [`serve_json`], but answering with the raw bytes `route(path)` returns.
 pub fn serve_bytes(route: impl Fn(&str) -> (u16, Vec<u8>) + Send + 'static) -> (String, Seen) {
-    use std::io::Write;
-
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
     let port = listener.local_addr().unwrap().port();
     let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
     let log = Arc::clone(&seen);
 
     std::thread::spawn(move || {
-        for stream in listener.incoming() {
-            let Ok(mut stream) = stream else { break };
-            let Some(full) = read_request_target(&stream) else {
-                continue;
-            };
+        for (mut stream, full) in listener.incoming().map_while(Result::ok).filter_map(asked) {
             let path = full.split('?').next().unwrap_or("").to_string();
             log.lock().unwrap().push(full);
 
@@ -123,19 +108,12 @@ pub fn serve_bytes(route: impl Fn(&str) -> (u16, Vec<u8>) + Send + 'static) -> (
     (format!("http://127.0.0.1:{port}"), seen)
 }
 
-fn read_request_target(stream: &std::net::TcpStream) -> Option<String> {
-    use std::io::{BufRead, BufReader};
-
-    let mut reader = BufReader::new(stream.try_clone().ok()?);
-    let mut request = String::new();
-    if reader.read_line(&mut request).unwrap_or(0) == 0 {
-        return None;
-    }
-    loop {
-        let mut header = String::new();
-        if reader.read_line(&mut header).unwrap_or(0) == 0 || header == "\r\n" {
-            break;
-        }
-    }
-    Some(request.split_whitespace().nth(1).unwrap_or("").to_string())
+fn asked(stream: TcpStream) -> Option<(TcpStream, String)> {
+    let mut head = BufReader::new(stream.try_clone().ok()?)
+        .lines()
+        .map_while(Result::ok)
+        .take_while(|line| !line.is_empty());
+    let target = head.next()?.split_whitespace().nth(1)?.to_string();
+    head.for_each(drop);
+    Some((stream, target))
 }

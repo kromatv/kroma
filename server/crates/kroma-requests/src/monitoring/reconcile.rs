@@ -124,12 +124,9 @@ fn hold_back_a_mass_vanish(plan: &mut Plan, summary: &mut ReconcileSummary) {
     if plan.missing.len() <= REVERT_FLOOR.max(plan.held / 10) {
         return;
     }
-    tracing::warn!(
-        target: "monitoring",
-        vanished = plan.missing.len(),
-        "more monitored files vanished at once than an admin deletes; leaving them available"
-    );
-    summary.held_back = plan.missing.len();
+    let vanished = plan.missing.len();
+    tracing::warn!(target: "monitoring", vanished, "more files vanished than an admin deletes; kept");
+    summary.held_back = vanished;
     plan.missing.clear();
 }
 

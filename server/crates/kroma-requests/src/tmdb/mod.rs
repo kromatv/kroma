@@ -110,9 +110,7 @@ fn note_failure(warned: &AtomicBool, reason: &str, detail: &str) {
     } else {
         warn!(
             reason,
-            detail,
-            "TMDB enrichment request failed check KROMA_TMDB_API_KEY and network connectivity; \
-             further failures are logged at debug level"
+            detail, "TMDB failed: check the API key and the network"
         );
     }
 }
@@ -177,7 +175,7 @@ mod tests {
 
     use kroma_http::Response;
 
-    use super::{check_status, credentials};
+    use super::{check_status, credentials, tmdb_json};
 
     fn answer(status: u16, body: &str) -> Response {
         Response {
@@ -205,6 +203,13 @@ mod tests {
 
         assert!(checked.is_err());
         assert!(warned.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn a_tmdb_nobody_answers_for_is_a_failure() {
+        let read = tmdb_json::<serde_json::Value>("test", "http://127.0.0.1:1", "0123abcd", &[]);
+
+        assert_eq!(read, Err(()));
     }
 
     #[test]
