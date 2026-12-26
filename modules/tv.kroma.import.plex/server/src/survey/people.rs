@@ -1,6 +1,6 @@
 use kroma::points::User;
 
-use crate::account::{Friend, Me, Share};
+use crate::account::{called, Friend, Me, Share};
 
 const PIN: &str = "pin";
 
@@ -66,11 +66,8 @@ fn with_a_row(share: &Share, friend: Option<&Friend>, opened: Option<String>) ->
     } else {
         share.token.clone()
     };
-    let name = friend
-        .and_then(|friend| friend.title.clone())
-        .or_else(|| share.username.clone())
-        .or_else(|| share.email.clone())
-        .unwrap_or_else(|| share.user_id.clone());
+    let title = friend.and_then(|friend| friend.title.clone());
+    let names = [title, share.username.clone(), share.email.clone()];
     let libraries = if share.all_libraries {
         Vec::new()
     } else {
@@ -78,7 +75,7 @@ fn with_a_row(share: &Share, friend: Option<&Friend>, opened: Option<String>) ->
     };
     let user = User {
         id: share.user_id.clone(),
-        name,
+        name: called(names, &share.user_id),
         email: share.email.clone().or_else(|| friend?.email.clone()),
         signed_in: false,
         all_libraries: share.all_libraries,
@@ -95,14 +92,11 @@ fn without_a_row(friend: &Friend, machine: &str, opened: Option<String>) -> Opti
         .servers
         .iter()
         .find(|server| server.machine == machine && !server.pending)?;
-    let name = [&friend.title, &friend.username, &friend.email]
-        .into_iter()
-        .find_map(Clone::clone)
-        .unwrap_or_else(|| friend.id.clone());
+    let names = [&friend.title, &friend.username, &friend.email].map(Clone::clone);
     let token = opened.filter(|_| friend.protected);
     let user = User {
         id: friend.id.clone(),
-        name,
+        name: called(names, &friend.id),
         email: friend.email.clone(),
         signed_in: false,
         all_libraries: server.all_libraries,

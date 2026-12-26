@@ -1,5 +1,5 @@
 use anyhow::Result;
-use kroma::http::Fetch;
+use kroma::http::{Fetch, Response};
 
 const ACCOUNT_PURPOSE: &str = "plex-account";
 const SERVER_PURPOSE: &str = "plex-server";
@@ -34,6 +34,15 @@ pub(crate) trait Web: Send + Sync {
     fn post(&self, call: &Call, form: &[(&str, &str)]) -> Result<Answer>;
 }
 
+impl From<Response> for Answer {
+    fn from(response: Response) -> Self {
+        Self {
+            status: response.status,
+            body: response.body,
+        }
+    }
+}
+
 pub(crate) struct Live;
 
 fn prepared(call: &Call) -> Fetch {
@@ -60,18 +69,11 @@ fn prepared(call: &Call) -> Fetch {
 
 impl Web for Live {
     fn get(&self, call: &Call) -> Result<Answer> {
-        let response = prepared(call).get(&call.url)?;
-        Ok(Answer {
-            status: response.status,
-            body: response.body,
-        })
+        prepared(call).get(&call.url).map(Answer::from)
     }
 
     fn post(&self, call: &Call, form: &[(&str, &str)]) -> Result<Answer> {
-        let response = prepared(call).post_form(&call.url, form)?;
-        Ok(Answer {
-            status: response.status,
-            body: response.body,
-        })
+        let answered = prepared(call).post_form(&call.url, form);
+        answered.map(Answer::from)
     }
 }

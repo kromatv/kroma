@@ -40,6 +40,12 @@ pub(crate) struct Me {
     pub email: Option<String>,
 }
 
+/// What a person is called: the first name Plex gives them, or their id.
+pub(crate) fn called(names: [Option<String>; 3], id: &str) -> String {
+    let named = names.into_iter().flatten().next();
+    named.unwrap_or_else(|| id.to_string())
+}
+
 /// plex.tv for one install of the importer, which plex.tv knows by `client`.
 pub(crate) struct Account<'a> {
     pub web: &'a dyn Web,
@@ -129,13 +135,10 @@ impl Account<'_> {
     pub(crate) fn me(&self, token: &str) -> Result<Me, Failure> {
         let user = self.signed(token, "/api/v2/user")?;
         let id = user.text("id").ok_or(Failure::Unreadable(PLEX_TV))?;
-        let name = ["title", "username", "email"]
-            .iter()
-            .find_map(|attr| user.text(attr))
-            .unwrap_or_else(|| id.clone());
+        let names = ["title", "username", "email"].map(|attr| user.text(attr));
         Ok(Me {
+            name: called(names, &id),
             id,
-            name,
             email: user.text("email"),
         })
     }

@@ -1,11 +1,16 @@
+use std::sync::Arc;
+
+use kroma::http::{fake, Response};
 use kroma::points::{ConnectAsk, Connected, ForgetAsk, PlaysAsk, StatesAsk, SurveyAsk, TitlesAsk};
+use kroma::testing::{FakeUpstream, TestApp};
 use kroma::Module;
+use serde_json::{json, Value};
 
 use crate::store;
 use crate::test_support::{
     filled, get, mint, post, Household, Seen, ACCOUNT, LOCAL, MACHINE, OWNER,
 };
-use crate::web::Door;
+use crate::web::{Call, Door, Live, Web};
 
 const PIN: &str = include_str!("../fixtures/account/pin.xml");
 const NOW: i64 = 1_700_000_000;
@@ -189,6 +194,40 @@ fn forgetting_twice_is_not_an_error() {
     let again = home.plex.forget(&ask);
 
     assert!(again.is_ok());
+}
+
+#[kroma::test]
+async fn the_module_asks_plex_tv_for_the_pin_of_a_sign_in() {
+    fake::serve(
+        ACCOUNT,
+        Arc::new(|_| Response::from((201, pin("abcd", "")))),
+    );
+    let app = TestApp::new(crate::PlexImport);
+
+    let asked = app.post("/_port/importer/connect", json!({})).await;
+
+    fake::stop(ACCOUNT);
+    assert_eq!(asked.json::<Value>()["Ok"]["status"], "pending");
+}
+
+#[test]
+fn a_server_is_asked_with_the_query_and_the_headers_of_the_call() {
+    let upstream = FakeUpstream::new().get("/all", |_| (404, "none"));
+    let call = Call {
+        door: Door::Server,
+        url: format!("{}/all", upstream.url()),
+        query: vec![("type", "1".to_string())],
+        headers: vec![("Accept", "application/xml".to_string())],
+        max_bytes: 64,
+        max_seconds: 5,
+    };
+
+    let answer = Live.get(&call).unwrap();
+
+    let asked = &upstream.requests()[0];
+    assert_eq!((answer.status, answer.body), (404, b"none".to_vec()));
+    assert_eq!(asked.query("type").as_deref(), Some("1"));
+    assert_eq!(asked.header("accept"), Some("application/xml"));
 }
 
 #[test]
