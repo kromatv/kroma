@@ -33,10 +33,11 @@ describe('what a Live Activity still tells by itself', () => {
   });
 
   it('is the same share of a bar that stands still', () => {
-    const still = { runs: false, total: 1 };
+    const still = { runs: false, total: 200 };
 
-    expect(same({ ...still, elapsed: 0.5 }, { ...still, elapsed: 0.505 })).toBe(true);
-    expect(same({ ...still, elapsed: 0.5 }, { ...still, elapsed: 0.52 })).toBe(false);
+    expect(same({ ...still, elapsed: 100 }, { ...still, elapsed: 101 })).toBe(true);
+    expect(same({ ...still, elapsed: 100 }, { ...still, elapsed: 104 })).toBe(false);
+    expect(same({ ...still, elapsed: 0 }, { ...still, elapsed: 2 })).toBe(false);
     expect(same({ ...still, total: 0 }, { ...still, elapsed: 0 })).toBe(true);
   });
 });

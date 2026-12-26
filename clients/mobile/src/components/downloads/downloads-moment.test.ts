@@ -90,6 +90,12 @@ describe('the downloads as their Live Activity tells them', () => {
     expect(moment).toMatchObject({ detail, elapsed: 0, total: 1, runs: false });
   });
 
+  it('fill the bar once everything has come and the last file is being closed', () => {
+    const moment = downloadsMoment(run({ whole: { done: 100, total: 100, seconds: 0 } }));
+
+    expect(moment).toMatchObject({ elapsed: 1, total: 1, runs: false });
+  });
+
   it('are done with a full bar', () => {
     const moment = doneMoment(downloadsMoment(run({ titles: 3 })), 'Downloaded');
 
