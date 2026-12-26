@@ -10,8 +10,8 @@ function table(language: string): ReadonlyMap<string, string> {
   if (known) {
     return known;
   }
-  const names = (REGION_NAMES[language] ?? '').split('|');
-  const built = new Map(REGION_CODES.split(' ').map((code, index) => [code, names[index] ?? code]));
+  const names = String(REGION_NAMES[language]).split('|');
+  const built = new Map(REGION_CODES.split(' ').map((code, index) => [code, String(names[index])]));
   TABLES.set(language, built);
   return built;
 }
@@ -23,7 +23,7 @@ function tableName(code: string, locale: string | undefined): string | undefined
 
 function engineName(code: string, locale: string | undefined): string | undefined {
   try {
-    const names = new Intl.DisplayNames(locale ? [locale] : [], {
+    const names = new Intl.DisplayNames(locale, {
       type: 'region',
       fallback: 'none',
     });

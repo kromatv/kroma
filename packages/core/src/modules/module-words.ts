@@ -18,7 +18,7 @@ export interface ModuleWording {
 
 function spokenIn(module: Worded, locale: string): Words {
   const own = module.translations ?? {};
-  const language = locale.split('-')[0] ?? locale;
+  const language = locale.replace(/-.*/, '');
   return own[locale] ?? own[language] ?? {};
 }
 

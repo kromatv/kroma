@@ -17,12 +17,12 @@ interface LineLevel {
   sum: number;
 }
 
-function lineLevel(frame: AmbientFrame, line: Line): LineLevel {
+function lineLevel({ data }: AmbientFrame, line: Line): LineLevel {
   let peak = 0;
   let sum = 0;
   for (let k = 0; k < line.count; k += 1) {
     const i = (line.start + k * line.step) * 4;
-    const level = Math.max(frame.data[i] ?? 0, frame.data[i + 1] ?? 0, frame.data[i + 2] ?? 0);
+    const level = Math.max(Number(data[i]), Number(data[i + 1]), Number(data[i + 2]));
     peak = Math.max(peak, level);
     sum += level;
   }

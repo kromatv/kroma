@@ -21,13 +21,13 @@ const TO_BYTE = Uint8Array.from({ length: ENCODE_STEPS + 1 }, (_, step) =>
 
 /** An 8-bit sRGB channel in linear light. */
 export function linearOf(byte: number): number {
-  return TO_LINEAR[byte] ?? 0;
+  return Number(TO_LINEAR[byte]);
 }
 
 /** A linear channel back to an 8-bit sRGB one, clamped to the range a screen shows. */
 export function srgbByte(linear: number): number {
   const step = Math.round(Math.min(Math.max(linear, 0), 1) * ENCODE_STEPS);
-  return TO_BYTE[step] ?? 0;
+  return Number(TO_BYTE[step]);
 }
 
 /** Relative luminance of a linear colour, with the Rec. 709 primaries a film is graded in. */

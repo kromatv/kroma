@@ -84,18 +84,30 @@ describe('what the chrome draws after a seek is committed', () => {
     const seekTo = vi.fn();
     const { result } = renderHook(() => useHeldSeek(transport({ seekTo })));
 
+    act(() => result.current.skip(-20));
     act(() => result.current.seekTo(300));
     act(() => result.current.skip(10));
 
-    expect(seekTo).toHaveBeenLastCalledWith(310);
+    expect(seekTo.mock.calls).toEqual([[40], [300], [310]]);
   });
 
-  it('never aims past the end of the film, which nothing would ever reach', () => {
-    const { result } = renderHook(() => useHeldSeek(transport()));
+  it.each([
+    ['past the end of the film, which nothing would ever reach', 600, 600],
+    ['short of where it was asked on a film whose end nobody knows', 0, 9_000],
+  ])('never aims %s', (_where, dur, cur) => {
+    const { result } = renderHook(() => useHeldSeek(transport({ dur })));
 
     act(() => result.current.seekTo(9_000));
 
-    expect(result.current.cur).toBe(600);
+    expect(result.current.cur).toBe(cur);
+  });
+
+  it('holds nothing when a scrub ends with no handle dropped', () => {
+    const { result } = renderHook(() => useHeldSeek(transport()));
+
+    act(() => result.current.scrubCommit?.());
+
+    expect(result.current.waiting).toBe(false);
   });
 
   it.each([

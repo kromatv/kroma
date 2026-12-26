@@ -1,5 +1,6 @@
 // Not `\p{M}`: the legacy webOS engine cannot parse unicode property escapes.
 
+const REMEMBERED = 4096;
 const SLUGS = new Map<string, string>();
 
 /** The URL segment a display name folds to: lowercased, accents dropped, every
@@ -9,9 +10,10 @@ export function slugify(raw: string): string {
   let slug = SLUGS.get(raw);
   if (slug === undefined) {
     slug = fold(raw);
-    if (SLUGS.size < 4096) {
-      SLUGS.set(raw, slug);
+    if (SLUGS.size >= REMEMBERED) {
+      SLUGS.clear();
     }
+    SLUGS.set(raw, slug);
   }
   return slug;
 }

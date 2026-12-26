@@ -39,7 +39,7 @@ export function languageFilterLabel(
   t: Translate,
   { stream, value }: Pick<LanguageFilterControl, 'stream' | 'value'>,
 ): string {
-  return value ? (langName(t, value) ?? value) : t(LANGUAGE_FILTER_LABEL[stream]);
+  return langName(t, value) ?? t(LANGUAGE_FILTER_LABEL[stream]);
 }
 
 /** One language a filter offers, named in the reader's language, with how many
@@ -138,7 +138,7 @@ export function languageChoices(
 ): LanguageChoice[] {
   return languages.map(({ code, count }) => ({
     value: code,
-    label: langName(t, code) ?? code,
+    label: String(langName(t, code)),
     note: String(count),
   }));
 }

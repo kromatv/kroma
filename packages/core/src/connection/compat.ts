@@ -2,7 +2,8 @@
 // is unknown counts as compatible.
 
 const parts = (v: string): number[] =>
-  (v.split(/[-+]/)[0] ?? '')
+  v
+    .replace(/[-+].*$/, '')
     .split('.')
     .map((p) => Number.parseInt(p, 10))
     .map((n) => (Number.isFinite(n) ? n : 0));

@@ -33,9 +33,9 @@ function pixelBox(frame: AmbientFrame, picture: AmbientRect, zone: AmbientRect):
 }
 
 function addPixel(sum: Sum, data: AmbientFrame['data'], i: number): void {
-  const r = data[i] ?? 0;
-  const g = data[i + 1] ?? 0;
-  const b = data[i + 2] ?? 0;
+  const r = Number(data[i]);
+  const g = Number(data[i + 1]);
+  const b = Number(data[i + 2]);
   const weight = 1 + (VIVID_PULL * (Math.max(r, g, b) - Math.min(r, g, b))) / 255;
   const pixel: LinearRgb = [linearOf(r), linearOf(g), linearOf(b)];
   sum.r += pixel[0] * weight;

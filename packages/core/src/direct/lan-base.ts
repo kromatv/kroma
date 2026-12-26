@@ -20,7 +20,7 @@ export function isLanRoute(route: string): boolean {
     return false;
   }
   const numbers = match.slice(1).map(Number);
-  const port = numbers.pop() ?? 0;
+  const port = Number(numbers.pop());
   return port > 0 && port < 65536 && isPrivateV4(numbers);
 }
 

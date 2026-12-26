@@ -51,7 +51,7 @@ export function currentLink(link: string): string {
     return whole;
   }
   const [, head, ...rest] = link.split('/');
-  const moved = RENAMED_HEAD[head ?? ''];
+  const moved = RENAMED_HEAD[String(head)];
   return moved ? [moved, ...rest].join('/') : link;
 }
 

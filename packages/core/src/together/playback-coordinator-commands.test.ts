@@ -89,16 +89,21 @@ describe('PlaybackCoordinator reporting', () => {
     ]);
   });
 
-  it('answers a starting room it already stands on with its state for that seq', async () => {
+  it('answers a starting room it already stands on once with its state for that seq', async () => {
     const { coordinator, reports } = coordinated(pausedAt(0, 3));
     coordinator.ready();
 
-    coordinator.update(
-      room({ phase: 'starting', anchor: { positionMs: 0, atServerMs: 0 }, seq: 4 }),
-    );
+    const starting = room({
+      phase: 'starting',
+      anchor: { positionMs: 0, atServerMs: 0 },
+      seq: 4,
+    });
+
+    coordinator.update(starting);
+    coordinator.update(starting);
     await settle();
 
-    expect(reports.at(-1)).toEqual({ state: 'watching', seq: 4 });
+    expect(reports.slice(2)).toEqual([{ state: 'watching', seq: 4 }]);
   });
 
   it('leaves a room frame that is not a start unanswered', async () => {

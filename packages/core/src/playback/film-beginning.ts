@@ -74,7 +74,7 @@ async function readContents(take: Take): Promise<z.infer<typeof Contents>> {
   return Contents.parse(JSON.parse(await (await take(length)).text()));
 }
 
-const placeOf = (uri: string) => uri.split('?', 1)[0] ?? uri;
+const placeOf = (uri: string) => uri.replace(/\?.*$/, '');
 
 function arriving(
   film: readonly FileEntry[],
@@ -142,11 +142,9 @@ function taking(body: ReadableStream<Uint8Array<ArrayBuffer>>): Take {
   };
   return async (size) => {
     await fill(size);
-    const last = chunks.pop() ?? new Uint8Array();
-    const cut = last.length - (length - size);
-    const file = new Blob([...chunks, last.subarray(0, cut)]);
-    chunks = [last.subarray(cut)];
+    const file = new Blob(chunks).slice(0, size);
     length -= size;
+    chunks = chunks.slice(-1).map((last) => last.subarray(last.length - length));
     return file;
   };
 }

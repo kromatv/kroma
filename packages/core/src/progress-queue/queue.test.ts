@@ -71,8 +71,11 @@ describe('remembering a position the server refused', () => {
     expect(await queue.pending()).toHaveLength(2);
   });
 
-  it('reads a stored blob it cannot parse as nothing queued', async () => {
-    const queue = createProgressQueue(memoryStore([{ itemId: 'itm-1' }, 'rubbish']));
+  it.each([
+    ['holds nothing it can', [{ itemId: 'itm-1' }, 'rubbish']],
+    ['is no list at all', { itemId: 'itm-1' }],
+  ])('reads a stored blob that %s parse as nothing queued', async (_what, blob) => {
+    const queue = createProgressQueue(memoryStore(blob));
 
     expect(await queue.pending()).toEqual([]);
   });

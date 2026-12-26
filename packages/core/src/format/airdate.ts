@@ -4,7 +4,7 @@ import { relativeTimeFormat } from './relative-time';
 // `new Date('2025-09-16')` is midnight in UTC, which is the 15th west of Greenwich.
 function localMidnight(airDate: string): Date {
   const [year, month, day] = airDate.split('-').map(Number);
-  return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1);
+  return new Date(Number(year), (month ?? 1) - 1, day ?? 1);
 }
 
 /** Whole days from today (local midnight) to a `YYYY-MM-DD` date; negative for

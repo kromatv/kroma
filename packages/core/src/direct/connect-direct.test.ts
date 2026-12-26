@@ -159,9 +159,12 @@ describe('connectDirect', () => {
     expect(await kindFor(1025)).toBe('canonical');
   });
 
-  it('refuses a host that does not answer the challenge at all', async () => {
+  it.each([
+    ['does not answer the challenge at all', {}],
+    ['answers the challenge with something else', { proofs: { n1: 'a1' }, garbles: true }],
+  ])('refuses a host that %s', async (_what, host) => {
     const { client } = clientOffering(OFFER);
-    const { fetch } = network({ [LAN]: { instanceId: 'srv-1' } });
+    const { fetch } = network({ [LAN]: { instanceId: 'srv-1', ...host } });
 
     const outcome = await connectDirect(client, { fetch });
 
@@ -226,6 +229,17 @@ describe('connectDirect', () => {
 
     expect(outcome).toEqual({ kind: 'direct', route: LAN });
     expect(seen.at(-1)?.url).toBe(`${LAN}/api/server/direct/proof?nonce=n2`);
+  });
+
+  it('keeps the route in use when no fresh challenge can be had for an older offer', async () => {
+    const { client } = clientOffering();
+    client.route.useDirect(LAN);
+    const { fetch } = network({ [LAN]: OUR_SERVER });
+
+    const outcome = await connectDirect(client, { fetch, routesFrom: OFFER });
+
+    expect(outcome).toEqual({ kind: 'unknown' });
+    expect(client.route.direct()).toBe(LAN);
   });
 
   it('uses an offer it is handed without asking for another', async () => {

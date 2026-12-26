@@ -13,7 +13,9 @@ export function gradeColor(color: LinearRgb): LinearRgb {
   if (level < BLACK_FLOOR) {
     return BLACK;
   }
-  const pushed = color.map((channel) => Math.max(0, level + (channel - level) * SATURATION));
+  const push = (channel: number) => Math.max(0, level + (channel - level) * SATURATION);
+  const [r, g, b] = color;
+  const pushed: LinearRgb = [push(r), push(g), push(b)];
   const peak = Math.max(1, ...pushed);
-  return [(pushed[0] ?? 0) / peak, (pushed[1] ?? 0) / peak, (pushed[2] ?? 0) / peak];
+  return [pushed[0] / peak, pushed[1] / peak, pushed[2] / peak];
 }
