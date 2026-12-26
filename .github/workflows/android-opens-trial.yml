@@ -1,0 +1,35 @@
+name: Android opens trial
+on:
+  push:
+    branches: [ci/android-apps-open]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [main, released]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fetch the apps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apks
+          gh release download v0.1.40 --pattern 'KROMA-*-0.1.40.apk' --dir apks
+          if [ '${{ matrix.build }}' = main ]; then
+            rm apks/*
+            gh run download 51903723716 --name kroma-mobile-apk --name kroma-androidtv-apk --dir apks
+          fi
+          find apks -type f
+      - run: .github/scripts/android-opens.sh "$(find apks -name 'KROMA-mobile-*.apk')" "$(find apks -name 'KROMA-androidtv-*.apk')"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: opens-${{ matrix.build }}
+          path: out/android-opens
+          retention-days: 5
