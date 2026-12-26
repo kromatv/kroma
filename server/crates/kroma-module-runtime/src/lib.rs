@@ -26,6 +26,8 @@ mod lifecycle;
 mod migrations;
 mod remote_host;
 mod serve;
+#[cfg(any(target_family = "wasm", test))]
+mod start;
 #[cfg(all(test, unix))]
 mod tests;
 
