@@ -13,30 +13,29 @@ adb reverse tcp:4040 tcp:4040
 timeout 240 adb install -r "$APK"
 adb shell pm grant tv.kroma.app android.permission.POST_NOTIFICATIONS
 adb logcat -c
-run() {
-  local folder="$OUT/$1"
+for n in $(seq 1 16); do
+  folder="$OUT/$n"
   mkdir -p "$folder"
-  LAG_PATIENT="$2" LAG_ADB=1 LAG_OUT="$folder" bun .github/lag/stub.ts > "$folder/stub.log" 2>&1 &
-  local stub=$!
+  adb logcat -b all -c
+  LAG_PATIENT=1 LAG_ADB=1 LAG_OUT="$folder" bun .github/lag/stub.ts > "$folder/stub.log" 2>&1 &
+  stub=$!
   sleep 1
-  timeout 60 adb shell monkey -p tv.kroma.app -c android.intent.category.LAUNCHER 1 > /dev/null
-  local waited=0
-  while [ ! -f "$folder/done.jsonl" ] && [ "$waited" -lt "$3" ]; do
-    sleep 5
-    waited=$((waited + 5))
-    timeout 20 adb shell dumpsys meminfo tv.kroma.app | grep -E "TOTAL PSS" | sed "s/^/$waited s /" >> "$folder/process.txt"
-    [ $((waited % 10)) = 0 ] && timeout 20 adb exec-out screencap -p > "$folder/t-$waited.png"
+  timeout 60 adb shell monkey -p tv.kroma.app -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+  waited=0
+  while [ ! -f "$folder/downloads-4-greets.png" ] && [ "$waited" -lt 50 ]; do
+    sleep 2
+    waited=$((waited + 2))
+    [ "$waited" -gt 12 ] && [ -z "$(adb shell pidof tv.kroma.app)" ] && break
   done
-  echo "$1 process: $(adb shell pidof tv.kroma.app || echo none)" >> "$OUT/result.txt"
+  alive=$(adb shell pidof tv.kroma.app || echo GONE)
+  echo "$n after $waited s: $alive" >> "$OUT/result.txt"
+  if [ "$alive" = GONE ]; then
+    timeout 60 adb logcat -b all -d > "$folder/all.log"
+    timeout 60 adb logcat -b crash -d > "$folder/crash.log"
+  fi
   adb shell am force-stop tv.kroma.app
   kill "$stub"
-}
-run patient 1 150
-run again 1 150
+done
 cat "$OUT/result.txt"
-timeout 60 adb logcat -d > "$OUT/all.log"
-timeout 60 adb logcat -b crash -d > "$OUT/crash.log"
-grep -iE "ReactNativeJS|EXGL|expo\.modules\.gl|AndroidRuntime|FATAL|libc  " "$OUT/all.log" | tail -120 > "$OUT/log.txt"
-cat "$OUT"/*/kromie.jsonl "$OUT"/*/process.txt "$OUT/log.txt" | cut -c1-1500
 adb emu kill
 exit 0
