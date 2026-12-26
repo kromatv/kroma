@@ -141,6 +141,9 @@ describe('installVideoHole', () => {
     chrome.style.opacity = '1';
     await new Promise((resolve) => setTimeout(resolve, 150));
     expect(shapes().at(-1)?.covers).toEqual([{ x: 0, y: 0.8, w: 1, h: 0.2 }]);
+    const cut = shapes().length;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(shapes()).toHaveLength(cut);
 
     stage.remove();
     await settle();

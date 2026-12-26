@@ -3,6 +3,7 @@ import { exitAfter } from '../../cli/exit-after';
 import { style } from '../../tui/ansi';
 import { duidAt } from './duid';
 import { obtainCertificates } from './samsung/obtain';
+import { SAMSUNG_PROFILE } from './samsung/profile';
 
 export const certificateCommand = defineCommand({
   meta: {
@@ -27,7 +28,7 @@ async function certificate(host: string): Promise<number> {
 
   const obtained = await obtainCertificates({ duid, log: (line) => console.log(style.dim(line)) });
 
-  console.log(`${style.green('kept in')}      ${obtained.directory}`);
+  console.log(`${style.green('kept in')}      ${SAMSUNG_PROFILE}`);
   console.log(`${style.green('sets')}         ${obtained.duids.join(', ')}`);
   console.log(`${style.green('author')}       valid until ${day(obtained.authorUntil)}`);
   console.log(`${style.green('distributor')}  valid until ${day(obtained.distributorUntil)}`);

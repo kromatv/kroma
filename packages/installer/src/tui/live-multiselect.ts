@@ -24,13 +24,13 @@ export function liveMultiselect<TValue>({
   output,
 }: LiveMultiselectOptions): LiveMultiselect<TValue> {
   const lines = { status, notice: '' };
-  const prompt = new GrowingMultiSelect<TValue>({
+  const prompt: GrowingMultiSelect<TValue> = new GrowingMultiSelect({
     options: [],
     input,
     output,
     render() {
-      const { state, options, cursor, value: ticked = [] } = this;
-      return drawFrame({ message, ...lines, state, options, ticked, cursor, output });
+      const { state, options, cursor } = this;
+      return drawFrame({ message, ...lines, state, options, ticked: prompt.value, cursor, output });
     },
   });
 
@@ -49,6 +49,8 @@ export function liveMultiselect<TValue>({
 }
 
 class GrowingMultiSelect<TValue> extends MultiSelectPrompt<LiveOption<TValue>> {
+  declare value: TValue[];
+
   redraw(): void {
     this.output.emit('resize');
   }
@@ -68,20 +70,19 @@ class GrowingMultiSelect<TValue> extends MultiSelectPrompt<LiveOption<TValue>> {
 
   // clack toggles the row under the cursor, a disabled one too when every row is.
   async ticked(): Promise<TValue[] | null> {
-    const answered = await this.prompt();
-    if (isCancel(answered)) {
+    if (isCancel(await this.prompt())) {
       return null;
     }
     const refused = new Set(
       this.options.filter((option) => option.disabled).map((option) => option.value),
     );
-    return (answered ?? []).filter((value) => !refused.has(value));
+    return this.value.filter((value) => !refused.has(value));
   }
 
   private append(option: LiveOption<TValue>): void {
     this.options.push(option);
     if (option.ticked) {
-      this.value = [...(this.value ?? []), option.value];
+      this.value = [...this.value, option.value];
     }
   }
 }

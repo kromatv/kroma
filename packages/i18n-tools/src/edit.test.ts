@@ -76,9 +76,9 @@ describe('fill', () => {
   it('removes a key given an empty text, and the file once it holds nothing', () => {
     const set = setOf({ ...FR, 'de/nav.json': { 'nav.home': 'Start' } });
 
-    fill(set, 'de', { 'nav.home': '' });
+    fill(set, 'de', { 'nav.home': '', 'lang.fr': '' });
 
-    expect(has(set, 'de/nav.json')).toBe(false);
+    expect([has(set, 'de/nav.json'), has(set, 'de/lang.json')]).toEqual([false, false]);
   });
 });
 
@@ -150,6 +150,19 @@ describe('addLocale', () => {
     expect(read(set, 'fr/lang.json')).toEqual({ 'lang.de': 'Allemand', 'lang.fr': 'Français' });
     expect(read(set, 'en/lang.json')['lang.de']).toBe('German');
     expect(added.named).toEqual(['en']);
+  });
+
+  it('calls a language nobody has a name for by its code, in every language', () => {
+    const set = setOf(
+      { ...FR, 'en/lang.json': { 'lang.en': 'English', 'lang.fr': 'French' } },
+      { source: 'fr', locales: { en: { stage: 'stable' } } },
+    );
+
+    expect(addLocale(set, 'qaa')).toEqual({ locale: 'qaa', name: 'qaa', named: ['en'] });
+    expect([read(set, 'fr/lang.json'), read(set, 'en/lang.json')]).toMatchObject([
+      { 'lang.qaa': 'qaa' },
+      { 'lang.qaa': 'qaa' },
+    ]);
   });
 
   it('takes the name it is given over the one it would look up', () => {

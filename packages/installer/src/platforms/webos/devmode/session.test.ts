@@ -29,20 +29,43 @@ afterEach(async () => {
   other = null;
 });
 
-describe('openSession', () => {
-  it('runs a command and answers what it printed and how it exited', async () => {
-    tv = await startFakeTv();
-    const session = await openSession({ host: tv.host, port: tv.sshPort, privateKey });
+async function opened() {
+  tv = await startFakeTv();
+  return openSession({ host: tv.host, port: tv.sshPort, privateKey });
+}
 
-    const ran = await session.exec('whoami');
+describe('openSession', () => {
+  it.each([
+    ['whoami', { code: 127, stdout: '', stderr: 'sh: whoami: not found\n' }],
+    ['sleep 60', { code: 1, stdout: '', stderr: '' }],
+  ])('runs %s and answers what it printed and how it ended', async (command, answer) => {
+    const session = await opened();
+
+    const ran = await session.exec(command);
     session.end();
 
-    expect(ran).toEqual({ code: 127, stdout: '', stderr: 'sh: whoami: not found\n' });
+    expect(ran).toEqual(answer);
+  });
+
+  it('keeps the first megabyte of a command that prints without end', async () => {
+    const session = await opened();
+
+    const { stdout } = await session.exec('yes');
+    session.end();
+
+    expect(stdout.length).toBeGreaterThan(1_000_000);
+    expect(stdout.length).toBeLessThanOrEqual(1024 * 1024);
+  });
+
+  it('fails a command the set would not start', async () => {
+    const session = await opened();
+
+    await expect(session.exec('reboot')).rejects.toThrow('Unable to exec');
+    session.end();
   });
 
   it('refuses a command that exited with anything but 0, quoting what it said', async () => {
-    tv = await startFakeTv();
-    const session = await openSession({ host: tv.host, port: tv.sshPort, privateKey });
+    const session = await opened();
 
     await expect(session.run('whoami')).rejects.toThrow(
       "'whoami' exited with 127: sh: whoami: not found",

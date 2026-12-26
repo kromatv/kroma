@@ -16,15 +16,10 @@ const PHILIPS_ANDROID_FLOOR: Readonly<Record<number, string>> = {
 
 /** The `[key]: [value]` lines `adb shell getprop` prints, cut to the ones this tool reads. */
 export function androidProps(output: string): AndroidProps {
-  const printed: Record<string, string> = {};
-  for (const line of output.slice(0, MAX_OUTPUT_CHARS).split('\n')) {
-    const [, key, value] = /^\[([^\]]+)]: \[(.*)]$/.exec(line.trim()) ?? [];
-    if (key !== undefined) {
-      printed[key] = value ?? '';
-    }
-  }
-  const parsed = AndroidProps.safeParse(printed);
-  return parsed.success ? parsed.data : {};
+  const printed = output.slice(0, MAX_OUTPUT_CHARS).matchAll(/^\[([^\]\n]+)]: \[(.*)]$/gm);
+  return AndroidProps.catch({}).parse(
+    Object.fromEntries(Array.from(printed, ([, key, value]) => [key, value])),
+  );
 }
 
 /**
@@ -57,7 +52,7 @@ export function philipsAndroid(osType: string | undefined): Runtime | null {
     return null;
   }
   const year = /(?:^|_)(20\d{2})(?:_|$)/.exec(tag)?.[1];
-  const version = year === undefined ? undefined : PHILIPS_ANDROID_FLOOR[Number(year)];
+  const version = PHILIPS_ANDROID_FLOOR[Number(year)];
   return version === undefined
     ? null
     : { name: 'Android', version, engine: null, learned: 'derived' };

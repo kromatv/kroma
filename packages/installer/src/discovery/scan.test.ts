@@ -44,6 +44,7 @@ const tvModule = (sets?: readonly Television[]): Platform => ({
   brands: 'Apple',
   package: 'tv.kroma.appletv',
   notReadyHint: '',
+  setup: () => [],
   discover: sets ? () => Promise.resolve([...sets]) : undefined,
   sources: () => [],
   resolve: () => Promise.resolve(''),

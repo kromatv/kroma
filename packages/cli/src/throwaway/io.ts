@@ -3,6 +3,7 @@ import { accessSync, constants } from 'node:fs';
 import { connect } from 'node:net';
 import { delimiter, join } from 'node:path';
 import type { Readable } from 'node:stream';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 /** The part of a child process a throwaway server reads and stops. */
 export interface Spawned {
@@ -58,11 +59,11 @@ function executable(path: string): boolean {
 }
 
 export const systemIo: Io = {
-  spawn: (command, args, options) => spawn(command, args, options),
-  fetch: (url, init) => fetch(url, init),
+  spawn,
+  fetch,
   listening,
   onPath,
-  now: () => Date.now(),
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  now: Date.now,
+  sleep,
   exits: process,
 };

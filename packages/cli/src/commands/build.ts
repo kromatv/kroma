@@ -3,7 +3,7 @@ import { packBundle } from '../bundle/pack';
 import { writeApiClient } from '../api/api-client';
 import { buildComponent, type Profile, targetDir } from '../cargo';
 import { buildFrontend } from '../fe/build';
-import { findProjects, type Project } from '../project';
+import { findProjects, type Project, workingDir } from '../project';
 import { style } from '../style';
 
 export interface BuildOptions {
@@ -40,7 +40,7 @@ async function buildServer(
 /** `kroma build`: every module's component and generated client (one at a
  *  time, they share cargo's lock), then every frontend and bundle at once. */
 export async function buildCommand(options: BuildOptions): Promise<number> {
-  const cwd = options.cwd ?? process.cwd();
+  const cwd = workingDir(options);
   const projects = findProjects(options.dirs, cwd);
   const dir = targetDir(cwd, projects);
   const outDir = options.out ?? join(cwd, 'dist', 'modules');
@@ -54,9 +54,8 @@ export async function buildCommand(options: BuildOptions): Promise<number> {
 
   const packed = await Promise.all(
     built.map(async ({ project, binPath }) => {
-      const fe = feOutDir(project);
-      const hasFe = await buildFrontend(project, fe, 'production');
-      const result = packBundle({ project, binPath, feDir: hasFe ? fe : null, outDir });
+      const feDir = await buildFrontend(project, feOutDir(project), 'production');
+      const result = packBundle({ project, binPath, feDir, outDir });
       console.log(`  ${result.changed ? 'packed' : 'unchanged'}: ${result.path}`);
       return result;
     }),

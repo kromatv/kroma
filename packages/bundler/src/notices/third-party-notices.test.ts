@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -122,6 +122,15 @@ describe('thirdPartyNotices', () => {
     expect(file?.source).toContain('Unicode text');
   });
 
+  it('lists no files where none of them names its terms', () => {
+    const { root, module } = project();
+    rmSync(join(root, 'fonts', 'third-party.json'));
+
+    const [file] = build({ title: 'T' }, root, module);
+
+    expect(file?.source).not.toContain('Files\n=====');
+  });
+
   it('runs for the client environment, never for the server render', () => {
     const hooks = hooksOf({ title: 'T' });
 
@@ -181,10 +190,13 @@ describe('thirdPartyNotices', () => {
     );
   });
 
-  it('leaves the Rust crates out with a warning when cargo fails on a laptop', () => {
+  it.each([
+    ['an error', new Error('cargo: command not found')],
+    ['text', 'cargo: command not found'],
+  ])('leaves the Rust crates out and says why when cargo throws %s on a laptop', (_, thrown) => {
     const { root, module } = project();
     cargo.notices.mockImplementation(() => {
-      throw new Error('cargo: command not found');
+      throw thrown;
     });
     vi.stubEnv('CI', '');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -192,7 +204,9 @@ describe('thirdPartyNotices', () => {
     const [file] = build({ title: 'T', cargo: { manifest: 'Cargo.toml' } }, root, module);
 
     expect(file?.source).not.toContain('Rust crates');
-    expect(warn).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      '[third-party-notices] no Rust crates listed, cargo metadata failed: cargo: command not found',
+    );
   });
 
   it('fails the build when cargo fails under CI', () => {

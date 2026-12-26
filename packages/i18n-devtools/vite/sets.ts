@@ -33,7 +33,7 @@ export interface Located {
 /** What the page sent, as `schema` reads it, or why it is refused. The size is
  *  bounded before the schema reads any of it. */
 export function parsed<T>(schema: z.ZodType<T>, payload: unknown): T | string {
-  if (JSON.stringify(payload ?? null).length > MAX_PAYLOAD_CHARS) {
+  if (JSON.stringify([payload]).length > MAX_PAYLOAD_CHARS) {
     return 'the request is too large';
   }
   const result = schema.safeParse(payload);

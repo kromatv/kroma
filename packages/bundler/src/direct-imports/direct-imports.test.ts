@@ -64,10 +64,11 @@ describe('directImports', () => {
     expect(code).toContain('export { Words };');
   });
 
-  it('leaves a whole module, an effect and a file that declares its names alone', async () => {
+  it('leaves a whole module, an effect, a file that declares its names and a script alone', async () => {
+    write('raw.js', 'export const raw = 1;');
     write(
       'page.ts',
-      "import * as kit from './kit';\nimport './kit';\nimport one, { Button } from './button';\nexport const page = [kit, one, Button];",
+      "import * as kit from './kit';\nimport './kit';\nimport one, { Button } from './button';\nimport { raw } from './raw.js';\nexport const page = [kit, one, Button, raw];",
     );
 
     const code = await served('page.ts');
@@ -75,6 +76,7 @@ describe('directImports', () => {
     expect(code).toContain('import * as kit from "/kit.ts"');
     expect(code).toContain('import "/kit.ts"');
     expect(code).toContain('import one, { Button } from "/button.ts"');
+    expect(code).toContain('import { raw } from "/raw.js"');
   });
 
   it('follows a file that starts passing on another name', async () => {

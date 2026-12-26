@@ -14,7 +14,7 @@ function opacityOf(el: Element): number {
   if (style.visibility === 'hidden' || style.display === 'none') {
     return 0;
   }
-  return Number.parseFloat(style.opacity || '1');
+  return Number.parseFloat(style.opacity);
 }
 
 // A container that only places its children paints nothing: taken for chrome, it would cut the

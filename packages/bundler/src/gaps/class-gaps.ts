@@ -10,7 +10,8 @@ function markedClasses(sheets: readonly CSSStyleSheet[]): Map<string, Gaps> {
     const selector = rule instanceof CSSStyleRule ? rule.selectorText : '';
     MARKED.lastIndex = 0;
     for (let found = MARKED.exec(selector); found; found = MARKED.exec(selector)) {
-      classes.set(found[1] ?? '', { row: found[2] ?? '', column: found[3] ?? '' });
+      const [name, row, column] = found.slice(1);
+      classes.set(String(name), { row: String(row), column: String(column) });
     }
   }
   return classes;
@@ -44,12 +45,11 @@ function classChecker(layout: GapLayout) {
     if (!(element instanceof HTMLElement)) {
       return;
     }
-    const name = Array.from(element.classList).find((one) => classes.has(one));
-    if (name) {
+    const gaps = Array.from(element.classList, (name) => classes.get(name)).find(Boolean);
+    if (gaps) {
       spaced.add(element);
-      layout.write(element, 'class', classes.get(name) ?? NO_GAPS);
-    } else if (spaced.has(element)) {
-      spaced.delete(element);
+      layout.write(element, 'class', gaps);
+    } else if (spaced.delete(element)) {
       layout.write(element, 'class', NO_GAPS);
     }
   };

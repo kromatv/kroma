@@ -122,16 +122,13 @@ function chunkUsage(
 }
 
 function bootChunks(bundle: Readonly<Record<string, Chunk>>): string[] {
-  const seen = new Set<string>();
-  const queue = Object.keys(bundle).filter((name) => bundle[name]?.isEntry === true);
-  for (let name = queue.pop(); name !== undefined; name = queue.pop()) {
-    if (seen.has(name)) {
-      continue;
+  const reached = new Set(Object.keys(bundle).filter((name) => bundle[name]?.isEntry === true));
+  for (const name of reached) {
+    for (const imported of bundle[name]?.imports ?? []) {
+      reached.add(imported);
     }
-    seen.add(name);
-    queue.push(...(bundle[name]?.imports ?? []));
   }
-  return [...seen].sort(alphabetical);
+  return [...reached].sort(alphabetical);
 }
 
 function routeTo(from: Record<string, number>, graph: ImportGraph | undefined): string[] {
@@ -142,7 +139,7 @@ function routeTo(from: Record<string, number>, graph: ImportGraph | undefined): 
 function bootReadings(chunks: ChunkUsage, loaded: readonly string[]): Readings {
   const readings = new Readings();
   for (const name of loaded) {
-    for (const [file, own] of Object.entries(chunks[name]?.files ?? {})) {
+    for (const [file, own] of Object.entries({ ...chunks[name]?.files })) {
       readings.note(file, own);
     }
   }
@@ -195,9 +192,6 @@ export function usageByChunk(
   const sizeOf = (file: string) => keys.get(file)?.length ?? 0;
   const chunks: ChunkUsage = {};
   for (const [name, chunk] of Object.entries(bundle)) {
-    if (chunk.type !== 'chunk') {
-      continue;
-    }
     const files = chunkUsage(chunk, byModule, sizeOf);
     if (Object.keys(files).length > 0) {
       chunks[name] = { entry: chunk.isEntry === true, files };

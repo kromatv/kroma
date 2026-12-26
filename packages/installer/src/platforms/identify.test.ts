@@ -64,6 +64,14 @@ describe('identify', () => {
     });
   });
 
+  it('gives a plain name and no model to a Samsung set that names neither', async () => {
+    answering({ 'http://192.168.1.31:8001/api/v2/': { device: { developerMode: '1' } } });
+
+    const tv = await identify('192.168.1.31', new Set([8001, 26101]));
+
+    expect(tv).toMatchObject({ name: 'Samsung TV', model: '' });
+  });
+
   it('tells a Samsung owner the code that turns developer mode on', async () => {
     answering({ 'http://192.168.1.31:8001/api/v2/': samsungInfo('0') });
 

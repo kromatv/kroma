@@ -129,12 +129,14 @@ describe('aggregate', () => {
       ...fleet(SOME, { target: 'x86_64-unknown-linux-musl' }, 'linux'),
       ...fleet(SOME, { target: 'aarch64-apple-darwin' }, 'mac'),
       ...fleet(SOME, { target: 'x86_64-pc-windows-msvc' }, 'win'),
+      ...fleet(SOME, { target: 'aarch64-linux-android' }, 'phone'),
     ];
 
     const result = aggregate(rows, [], NOW);
 
     expect(result.platforms).toEqual([
       { key: 'darwin', n: SOME },
+      { key: 'linux-android', n: SOME },
       { key: 'linux-musl', n: SOME },
       { key: 'windows-msvc', n: SOME },
     ]);

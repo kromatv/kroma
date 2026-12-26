@@ -14,8 +14,7 @@ export interface ManifestOptions {
 }
 
 function relativeImport(from: string, to: string): string {
-  const rel = posix(relative(dirname(from), to));
-  return rel.startsWith('.') ? rel : `./${rel}`;
+  return posix(relative(dirname(from), to));
 }
 
 function catalogsExpression(localesDir: string, glob: string): string {

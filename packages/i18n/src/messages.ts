@@ -37,14 +37,8 @@ export function variantOf(key: string, bases: { has(key: string): boolean }): Va
     return { base: stem, selector: COUNT, category };
   }
   const cut = stem.lastIndexOf('_');
-  if (cut === -1) {
-    return null;
-  }
   const base = stem.slice(0, cut);
-  if (!bases.has(base)) {
-    return null;
-  }
-  return { base, selector: stem.slice(cut + 1), category };
+  return cut !== -1 && bases.has(base) ? { base, selector: stem.slice(cut + 1), category } : null;
 }
 
 /** One message as a translator sees it: the key a screen names, and every

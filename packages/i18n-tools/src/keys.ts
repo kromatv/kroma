@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { namespaceOf, namespaceOfFile, variantOf } from '@kromatv/i18n/model';
-import { fill, syncSet } from './edit.ts';
+import { fill, refuseForeign, syncSet } from './edit.ts';
 import { readLock, writeLock } from './lock.ts';
 import {
   type CatalogSet,
@@ -11,7 +11,7 @@ import {
   WHOLE,
   writeCatalog,
 } from './set.ts';
-import { baseOf, inserted, type Source } from './source.ts';
+import { baseOf, inserted, type Source, without } from './source.ts';
 import { fileOf, readSource } from './status.ts';
 
 function sharedPrefix(a: string, b: string): number {
@@ -54,12 +54,6 @@ export interface Created {
   readonly locales: string[];
 }
 
-function refuseForeign(set: CatalogSet, file: string, key: string): void {
-  if (set.layout === 'folder' && namespaceOfFile(file) !== namespaceOf(key)) {
-    throw new Error(`${key} cannot live in ${file}.json: its namespace is ${namespaceOf(key)}`);
-  }
-}
-
 /**
  * Write a new message: `texts` maps a locale to its text and has to include
  * the source language, which is where a message starts to exist. Refuses a key
@@ -81,7 +75,7 @@ export function createMessage(
   }
   const home = file ?? homeFor(set, source, key);
   refuseForeign(set, home, key);
-  const catalog = readFiles(set, source.locale).get(home) ?? {};
+  const catalog = readFiles(set, source.locale).get(home);
   writeCatalog(set, source.locale, home, inserted(catalog, key, written));
   const locales = [source.locale];
   const translations = Object.entries(texts).filter(([locale]) => locale !== source.locale);
@@ -96,42 +90,42 @@ export function createMessage(
   return { file: home, locales };
 }
 
-function renames(source: Source, keys: Iterable<string>, from: string, to: string) {
-  const bases = new Set([from]);
-  const pairs = new Map<string, string>();
-  for (const key of keys) {
-    if (key === from || variantOf(key, bases)?.base === from) {
-      pairs.set(key, `${to}${key.slice(from.length)}`);
-    }
-  }
-  return source.bases.has(from) ? pairs : new Map<string, string>();
+function formsOf(message: string): (key: string) => boolean {
+  const bases = new Set([message]);
+  return (key) => key === message || variantOf(key, bases)?.base === message;
 }
 
 function renameIn(
   set: CatalogSet,
-  source: Source,
   locale: string,
-  rename: { from: string; to: string; home: string | null },
+  { from, to, home }: { from: string; to: string; home: string | null },
 ): boolean {
   const files = readFiles(set, locale);
+  const isForm = formsOf(from);
   const touched = new Set<string>();
-  const names = Array.from(files.keys());
-  for (const file of names) {
-    const keys = Object.keys(files.get(file) ?? {});
-    for (const [old, renamed] of renames(source, keys, rename.from, rename.to)) {
-      const origin = { ...files.get(file) };
-      const text = origin[old] as string;
-      delete origin[old];
-      files.set(file, origin);
-      const into = rename.home ?? file;
-      files.set(into, inserted(files.get(into) ?? {}, renamed, text));
+  for (const [file, catalog] of files) {
+    const into = home ?? file;
+    files.set(file, without(catalog, isForm));
+    for (const [key, text] of Object.entries(catalog).filter(([name]) => isForm(name))) {
+      files.set(into, inserted(files.get(into), `${to}${key.slice(from.length)}`, text));
       touched.add(file).add(into);
     }
   }
-  for (const file of touched) {
-    writeCatalog(set, locale, file, files.get(file) ?? {});
+  for (const [file, catalog] of [...files].filter(([name]) => touched.has(name))) {
+    writeCatalog(set, locale, file, catalog);
   }
   return touched.size > 0;
+}
+
+function removeIn(set: CatalogSet, locale: string, message: string): boolean {
+  const isForm = formsOf(message);
+  const holding = [...readFiles(set, locale)].filter(([, catalog]) =>
+    Object.keys(catalog).some(isForm),
+  );
+  for (const [file, catalog] of holding) {
+    writeCatalog(set, locale, file, without(catalog, isForm));
+  }
+  return holding.length > 0;
 }
 
 /**
@@ -151,7 +145,7 @@ export function renameMessage(set: CatalogSet, from: string, to: string): string
   const home = moves ? homeFor(set, source, to) : null;
   const touched = localesOf(set)
     .filter(isLocaleTag)
-    .filter((locale) => renameIn(set, source, locale, { from, to, home }));
+    .filter((locale) => renameIn(set, locale, { from, to, home }));
   for (const locale of touched) {
     if (locale === source.locale) {
       continue;
@@ -176,22 +170,9 @@ export function removeMessage(set: CatalogSet, key: string): string[] {
   if (!source.bases.has(key)) {
     throw new Error(`${key} is no message`);
   }
-  const touched: string[] = [];
-  for (const locale of localesOf(set).filter(isLocaleTag)) {
-    for (const [file, catalog] of readFiles(set, locale)) {
-      const gone = [...renames(source, Object.keys(catalog), key, key).keys()];
-      if (gone.length === 0) {
-        continue;
-      }
-      for (const old of gone) {
-        delete catalog[old];
-      }
-      writeCatalog(set, locale, file, catalog);
-      if (!touched.includes(locale)) {
-        touched.push(locale);
-      }
-    }
-  }
+  const touched = localesOf(set)
+    .filter(isLocaleTag)
+    .filter((locale) => removeIn(set, locale, key));
   syncSet(set);
   return touched;
 }
@@ -201,21 +182,15 @@ const QUOTES = ["'", '"', '`'];
 /** Replace `from` with `to` wherever a file names it as a whole string
  *  literal. Returns the files that changed. */
 export function rewriteLiterals(paths: readonly string[], from: string, to: string): string[] {
-  const changed: string[] = [];
-  for (const path of paths) {
+  return paths.filter((path) => {
     const text = readFileSync(path, 'utf8');
-    if (!text.includes(from)) {
-      continue;
+    const next = QUOTES.reduce(
+      (code, quote) => code.split(`${quote}${from}${quote}`).join(`${quote}${to}${quote}`),
+      text,
+    );
+    if (next !== text) {
+      writeFileSync(path, next);
     }
-    let next = text;
-    for (const quote of QUOTES) {
-      next = next.split(`${quote}${from}${quote}`).join(`${quote}${to}${quote}`);
-    }
-    if (next === text) {
-      continue;
-    }
-    writeFileSync(path, next);
-    changed.push(path);
-  }
-  return changed;
+    return next !== text;
+  });
 }

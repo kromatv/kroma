@@ -6,6 +6,8 @@ const D = mod(-121665n * power(121666n, P - 2n));
 const SQRT_MINUS_ONE = power(2n, (P - 1n) / 4n);
 const COFACTOR = 8n;
 const POINT_BYTES = 32;
+const SIGN_BIT = 255n;
+const NOT_A_POINT = 'the other side sent a SPAKE2 message that is not a point';
 
 interface Point {
   x: bigint;
@@ -32,11 +34,7 @@ function power(base: bigint, exponent: bigint): bigint {
 }
 
 function fromLittleEndian(bytes: Uint8Array): bigint {
-  let value = 0n;
-  for (let at = bytes.length - 1; at >= 0; at -= 1) {
-    value = (value << 8n) | BigInt(bytes[at] ?? 0);
-  }
-  return value;
+  return BigInt(`0x${Buffer.from(bytes).reverse().toString('hex')}`);
 }
 
 function toLittleEndian(value: bigint, length: number): Buffer {
@@ -80,16 +78,15 @@ function multiply(scalar: bigint, point: Point): Point {
 function encode(point: Point): Buffer {
   const inverse = power(point.z, P - 2n);
   const x = mod(point.x * inverse);
-  const out = toLittleEndian(mod(point.y * inverse), POINT_BYTES);
-  out[POINT_BYTES - 1] = (out[POINT_BYTES - 1] ?? 0) | (Number(x & 1n) << 7);
-  return out;
+  return toLittleEndian(mod(point.y * inverse) | ((x & 1n) << SIGN_BIT), POINT_BYTES);
 }
 
-function decode(bytes: Uint8Array): Point | null {
+function decode(bytes: Uint8Array): Point {
   if (bytes.length !== POINT_BYTES) {
-    return null;
+    throw new Error(NOT_A_POINT);
   }
-  const y = mod(fromLittleEndian(bytes) & (2n ** 255n - 1n));
+  const encoded = fromLittleEndian(bytes);
+  const y = mod(encoded & (2n ** SIGN_BIT - 1n));
   const u = mod(y * y - 1n);
   const v = mod(D * y * y + 1n);
   const wanted = mod(u * power(v, P - 2n));
@@ -98,21 +95,15 @@ function decode(bytes: Uint8Array): Point | null {
     x = mod(x * SQRT_MINUS_ONE);
   }
   if (mod(x * x) !== wanted) {
-    return null;
+    throw new Error(NOT_A_POINT);
   }
-  if (Number(x & 1n) !== (bytes[POINT_BYTES - 1] ?? 0) >> 7) {
+  if ((x & 1n) !== encoded >> SIGN_BIT) {
     x = mod(-x);
   }
   return { x, y, z: 1n, t: mod(x * y) };
 }
 
-function constant(hex: string): Point {
-  const point = decode(Buffer.from(hex, 'hex'));
-  if (!point) {
-    throw new Error('a SPAKE2 constant is not on the curve');
-  }
-  return point;
-}
+const constant = (hex: string) => decode(Buffer.from(hex, 'hex'));
 
 const BASE = constant('5866666666666666666666666666666666666666666666666666666666666666');
 const M = constant('5ada7e4bf6ddd9adb6626d32131c6b5c51a1e347a3478f53cfcf441b88eed12e');
@@ -166,12 +157,8 @@ export class Spake2 {
 
   /** The key both sides share, from the message the other side sent. */
   key(theirMessage: Uint8Array): Buffer {
-    const masked = decode(theirMessage);
-    if (!masked) {
-      throw new Error('the other side sent a SPAKE2 message that is not a point');
-    }
     const mask = multiply(this.scalar, this.role === 'alice' ? N : M);
-    const shared = encode(multiply(this.privateKey, add(masked, negate(mask))));
+    const shared = encode(multiply(this.privateKey, add(decode(theirMessage), negate(mask))));
 
     const alice = this.role === 'alice';
     const transcript = [

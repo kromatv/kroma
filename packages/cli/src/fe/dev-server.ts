@@ -57,10 +57,6 @@ export async function serveUi(project: Project, pageOrigin: string): Promise<UiS
   }
   const vite = await createServer(uiServerConfig(project, ui, pageOrigin));
   await vite.listen();
-  const base = vite.resolvedUrls?.local[0];
-  if (!base) {
-    await vite.close();
-    throw new Error('the UI dev server did not report an address');
-  }
-  return { entry: new URL(relative(ui.dir, ui.entry), base).href, close: () => vite.close() };
+  const entry = new URL(relative(ui.dir, ui.entry), vite.resolvedUrls?.local[0]).href;
+  return { entry, close: () => vite.close() };
 }

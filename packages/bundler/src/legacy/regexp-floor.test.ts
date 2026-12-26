@@ -10,11 +10,12 @@ describe('regExpAboveFloor', () => {
     ]);
   });
 
-  it('names the u flag below Chromium 50, and not above it', () => {
+  it('names the u flag below Chromium 50 and not above it, and the y flag of a literal', () => {
     const code = 'var t = new RegExp("a", "u");';
 
     expect(regExpAboveFloor(code, 47)).toEqual(['/a/u uses the u flag (Chromium 50)']);
     expect(regExpAboveFloor(code, 53)).toEqual([]);
+    expect(regExpAboveFloor('var t = /a/y;', 47)).toEqual(['/a/y uses the y flag (Chromium 49)']);
   });
 
   it('names a lookbehind and the d and v flags in a literal', () => {

@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { type FakeChild, fakeIo } from './io.fixture';
+import { type FakeChild, type FakeExits, fakeIo } from './io.fixture';
 import { type Address, startThrowaway } from './start';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-start-'));
@@ -61,11 +61,14 @@ describe('startThrowaway', () => {
     expect(existsSync(data)).toBe(false);
   });
 
-  it('stops the container when the process leaves', async () => {
+  it.each([
+    ['the process leaves', (exits: FakeExits) => exits.atExit.forEach((leave) => leave())],
+    ['Ctrl+C is pressed', (exits: FakeExits) => exits.signals.get('SIGINT')?.()],
+  ])('stops the container when %s', async (_, leave) => {
     const { io, spawned, exits } = fakeIo();
     await startThrowaway(IMAGE, LOCAL, io);
 
-    exits.atExit.forEach((leave) => leave());
+    leave(exits);
 
     const name = spawned.find((s) => s.args[0] === 'run')?.args[3];
     expect(spawned.at(-1)?.args).toEqual(['stop', name]);

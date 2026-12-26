@@ -21,6 +21,7 @@ const androidtv: Platform = {
   brands: 'Philips, Sony, TCL, Shield, Chromecast',
   package: '.apk',
   notReadyHint: 'network debugging off',
+  setup: () => [],
   sources: () => [],
   resolve,
   install,

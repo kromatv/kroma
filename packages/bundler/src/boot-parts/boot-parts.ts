@@ -22,7 +22,7 @@ function costOf(context: Rolldown.PluginContext, id: string): number {
 function placesOf(context: Rolldown.PluginContext): ReadonlyMap<string, number> {
   const entries = [...context.getModuleIds()].filter((id) => context.getModuleInfo(id)?.isEntry);
   const parts = bootSlices(entries, {
-    importsOf: (id) => context.getModuleInfo(id)?.importedIds ?? [],
+    importsOf: (id) => context.getModuleInfo(id)?.importedIds,
     costOf: (id) => costOf(context, id),
     size: PART_COST,
   });
@@ -41,7 +41,7 @@ function chunksInOrder(bundle: Rolldown.OutputBundle): string[] {
   const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
   const importsOf = new Map(chunks.map(({ fileName, imports }) => [fileName, imports]));
   const entries = chunks.filter(({ isEntry }) => isEntry).map(({ fileName }) => fileName);
-  return runOrder(entries, (name) => importsOf.get(name) ?? []);
+  return runOrder(entries, (name) => importsOf.get(name));
 }
 
 async function startOf(
@@ -98,7 +98,7 @@ export interface BootPartsOptions {
  */
 export function bootParts({ ahead }: BootPartsOptions = {}): Plugin {
   let places: ReadonlyMap<string, number> = new Map();
-  let start: PageStart = { parts: [] };
+  let step: (() => Promise<void>) | undefined;
 
   return {
     name: 'kroma:boot-parts',
@@ -112,14 +112,14 @@ export function bootParts({ ahead }: BootPartsOptions = {}): Plugin {
       codeSplitting: { groups: groupsOf((id) => places.get(id)) },
     }),
     async writeBundle(_options, bundle) {
-      start = await startOf(bundle, this.environment.config, ahead);
+      const { config } = this.environment;
+      const start = await startOf(bundle, config, ahead);
+      step = () => stepPages(config, start);
     },
     buildApp: {
       order: 'post',
-      async handler({ environments: { client } }) {
-        if (client) {
-          await stepPages(client.config, start);
-        }
+      async handler() {
+        await step?.();
       },
     },
   };

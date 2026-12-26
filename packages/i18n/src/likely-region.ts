@@ -22,10 +22,7 @@ function table(): ReadonlyMap<string, string> {
   likely ??= new Map(
     LIKELY_REGION.trim()
       .split(/\s+/)
-      .map((entry): [string, string] => {
-        const [code = '', region = ''] = entry.split(':');
-        return [code, region];
-      }),
+      .map((entry) => [entry.slice(0, -3), entry.slice(-2)]),
   );
   return likely;
 }
@@ -47,6 +44,5 @@ function fromIntl(code: string): string | null {
  *  `Intl.Locale` (Hermes, an older television) answers the same; a longer
  *  code is asked of `Intl.Locale` where there is one. */
 export function likelyRegion(code: string): string | null {
-  const [language = ''] = code.split('-');
-  return table().get(code) ?? table().get(language) ?? fromIntl(code);
+  return table().get(code) ?? table().get(code.replace(/-.*/, '')) ?? fromIntl(code);
 }

@@ -98,8 +98,8 @@ export function parseStatus(output: string): WorkingTree {
 }
 
 function commitOf(header: string): LogCommit {
-  const [sha = '', date = '', ...subject] = header.split(FIELD_MARK);
-  return { sha, date, subject: subject.join(FIELD_MARK), changes: [] };
+  const [sha, date = '', ...subject] = header.split(FIELD_MARK);
+  return { sha: String(sha), date, subject: subject.join(FIELD_MARK), changes: [] };
 }
 
 const MOVES = /^[RC]/;

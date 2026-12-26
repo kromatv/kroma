@@ -6,7 +6,7 @@ import { findProjects } from '../project';
 /** `kroma cargo <subcommand> [args]`: one cargo subcommand in every module's
  *  server crate, and in `modules/lib` when there is one. They are separate
  *  workspaces, so `--workspace` from anywhere reaches none of them. */
-export async function cargoCommand(args: readonly string[], cwd = process.cwd()): Promise<number> {
+export async function cargoCommand(args: readonly string[], cwd: string): Promise<number> {
   if (args.length === 0) {
     throw new Error('usage: kroma cargo <cargo-subcommand> [args...]');
   }

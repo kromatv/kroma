@@ -116,7 +116,7 @@ function pressedButtons(pad: Gamepad, state: PadState): EmitKey[] {
 }
 
 const trustedAxis = (pad: Gamepad, state: PadState, i: number): number =>
-  state.axisReady[i] ? (pad.axes[i] ?? 0) : 0;
+  (state.axisReady[i] && pad.axes[i]) || 0;
 
 // Raw layouts give the D-pad as axes 6/7. A standard pad has exactly 4 axes.
 function hatDirections(pad: Gamepad, state: PadState): EmitKey[] {
@@ -124,8 +124,8 @@ function hatDirections(pad: Gamepad, state: PadState): EmitKey[] {
     pad.axes.length >= 8
       ? dominantDirection(trustedAxis(pad, state, 6), trustedAxis(pad, state, 7))
       : [];
-  const single = pad.axes.length >= 10 && state.hat9Ready ? decodeHat9(pad.axes[9] ?? 0) : [];
-  return [...pair, ...single];
+  const hat = state.hat9Ready ? pad.axes[9] : undefined;
+  return [...pair, ...(hat === undefined ? [] : decodeHat9(hat))];
 }
 
 /** The keys a pad is asserting this frame (buttons + left stick + hat D-pad). */

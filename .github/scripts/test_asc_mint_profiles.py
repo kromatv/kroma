@@ -1,19 +1,16 @@
 import contextlib
 import datetime
-import importlib.util
 import io
+import runpy
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-SPEC = importlib.util.spec_from_file_location(
-    "asc_mint_profiles", Path(__file__).with_name("asc-mint-profiles.py")
-)
-mint = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(mint)
+import asc_api
 
+SCRIPT = str(Path(__file__).with_name("asc-mint-profiles.py"))
 APP = "tv.kroma.app"
 TOP_SHELF = "tv.kroma.app.TopShelf"
 WIDGETS = "tv.kroma.app.Widgets"
@@ -88,13 +85,14 @@ class MintProfilesTests(unittest.TestCase):
     def run_mint(self, fake: FakeAsc, *args: str) -> tuple[int, str]:
         printed = io.StringIO()
         with patch.object(sys, "argv", ["asc-mint-profiles.py", "--out", str(self.out), *args]), \
-                patch.object(mint.asc, "token", return_value="jwt"), \
-                patch.object(mint.asc, "get", fake.get), \
-                patch.object(mint.asc, "post", fake.post), \
-                patch.object(mint.asc, "delete", fake.delete), \
-                contextlib.redirect_stdout(printed):
-            code = mint.main()
-        return code, printed.getvalue()
+                patch.object(asc_api, "token", return_value="jwt"), \
+                patch.object(asc_api, "get", fake.get), \
+                patch.object(asc_api, "post", fake.post), \
+                patch.object(asc_api, "delete", fake.delete), \
+                contextlib.redirect_stdout(printed), \
+                self.assertRaises(SystemExit) as stopped:
+            runpy.run_path(SCRIPT, run_name="__main__")
+        return stopped.exception.code, printed.getvalue()
 
     def written(self) -> dict:
         return {path.name: path.read_text(encoding="utf-8") for path in sorted(self.out.iterdir())}

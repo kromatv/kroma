@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byFile, outsideRustTests, parseFunctions } from './functions';
+import { outsideRustTests, parseFunctions } from './functions';
 
 const RUST =
   '{"file": "server/src/a.rs", "name": "walk", "namespace": "kroma::a", "start": 3, "end": 9, "lines": 6, "complexity": 2, "coverage": 50.0, "crap": 2.5, "parameters": 1, "nesting": 1}';
@@ -18,21 +18,12 @@ describe('parseFunctions', () => {
 
     expect(rust).toMatchObject({ name: 'walk', start: 3, end: 9, crap: 2.5, parameters: 1 });
     expect(script).toMatchObject({ name: 'read', crap: null });
-    expect(script?.parameters).toBeUndefined();
+    expect(script?.parameters).toBe(0);
   });
 
   it('refuses a line that is not a function', () => {
     expect(() => parseFunctions('{"file": "a.rs"}')).toThrow();
     expect(() => parseFunctions('x')).toThrow();
-  });
-});
-
-describe('byFile', () => {
-  it('groups functions under the file that holds them', () => {
-    const grouped = byFile(parseFunctions(`${RUST}\n${RUST}\n${SCRIPT}`));
-
-    expect(grouped.get('server/src/a.rs')).toHaveLength(2);
-    expect(grouped.get('packages/core/src/b.ts')).toHaveLength(1);
   });
 });
 

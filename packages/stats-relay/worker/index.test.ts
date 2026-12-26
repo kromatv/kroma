@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { d1Store } from './d1-store';
+import { database } from './database.fixture';
+import worker from './index';
 import { BURST_LIMIT } from './integrity';
-import { get, post, send } from './relay.fixture';
+import { env, get, post, send } from './relay.fixture';
 import { sweep } from './sweep';
 import { deny, memoryStore, ping, row } from './test-support';
 
@@ -347,6 +350,20 @@ describe('sweep', () => {
     expect(await store.daily()).toEqual([
       { day: '2027-01-15', instances: 2, clients: 6, users: 7, titles: 100 },
     ]);
+  });
+});
+
+describe('the nightly run', () => {
+  it('sweeps the database the Worker is bound to', async () => {
+    vi.setSystemTime(NOW * 1000);
+    const { db } = database();
+    const store = d1Store(db);
+    await store.upsert(ping(), 'CH', NOW - 200 * DAY);
+
+    await worker.scheduled(null, env({ STATS_DB: db }));
+
+    expect(await store.all()).toEqual([]);
+    expect(await store.daily()).toMatchObject([{ day: '2027-01-15', instances: 0 }]);
   });
 });
 

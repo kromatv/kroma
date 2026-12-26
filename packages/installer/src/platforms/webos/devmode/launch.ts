@@ -69,11 +69,7 @@ async function displaySession(session: DevModeSession): Promise<string | null> {
         timeoutMs: ANSWER_TIMEOUT_MS,
       },
       (reply) => {
-        const listed = SessionList.safeParse(reply);
-        if (!listed.success) {
-          return null;
-        }
-        const shown = listed.data.sessionList.find(
+        const shown = SessionList.safeParse(reply).data?.sessionList.find(
           (entry) => entry.deviceSetInfo.displayId === DEFAULT_DISPLAY,
         );
         return shown?.sessionId ?? null;

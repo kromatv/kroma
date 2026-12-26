@@ -5,14 +5,21 @@ import {
   type KeyObject,
   publicDecrypt,
 } from 'node:crypto';
-import { mkdtempSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { adbKeys, androidPublicKey, existingAdbKeys, kromaKey, signToken } from './key';
+import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  adbKeys,
+  ANDROID_ADB_KEY,
+  androidPublicKey,
+  existingAdbKeys,
+  KROMA_ADB_KEY,
+  kromaKey,
+  signToken,
+} from './key';
 
-const base = mkdtempSync(join(tmpdir(), 'kroma-adb-key-'));
-const at = (name: string) => join(base, name, 'adbkey');
+vi.mock('node:os', () => import('../../../shared/home.fixture'));
+
 const rsa = (bits = 2048): KeyObject =>
   generateKeyPairSync('rsa', { modulusLength: bits, publicExponent: 65537 }).privateKey;
 const key = rsa();
@@ -20,6 +27,12 @@ const key = rsa();
 function fromLittleEndian(bytes: Buffer): bigint {
   return BigInt(`0x${Buffer.from(bytes).reverse().toString('hex')}`);
 }
+
+beforeEach(() => {
+  rmSync(KROMA_ADB_KEY, { force: true });
+  rmSync(ANDROID_ADB_KEY, { force: true });
+  mkdirSync(dirname(ANDROID_ADB_KEY), { recursive: true });
+});
 
 describe('androidPublicKey', () => {
   it('lays out the modulus, its Montgomery values and the exponent as Android reads them', () => {
@@ -70,18 +83,14 @@ describe('signToken', () => {
 
 describe('kromaKey', () => {
   it('makes a key the first time, readable by its owner alone', async () => {
-    const path = at('first');
+    await kromaKey();
 
-    await kromaKey(path);
-
-    expect(statSync(path).mode & 0o777).toBe(0o600);
+    expect(statSync(KROMA_ADB_KEY).mode & 0o777).toBe(0o600);
   });
 
   it('gives the same key every time after that', async () => {
-    const path = at('again');
-
-    const first = await kromaKey(path);
-    const second = await kromaKey(path);
+    const first = await kromaKey();
+    const second = await kromaKey();
 
     expect(second.publicKey).toBe(first.publicKey);
   });
@@ -89,39 +98,34 @@ describe('kromaKey', () => {
 
 describe('adbKeys', () => {
   it('offers the key of Google adb first when this computer has one', async () => {
-    const android = join(base, 'android-adbkey');
-    writeFileSync(android, key.export({ format: 'pem', type: 'pkcs1' }));
+    writeFileSync(ANDROID_ADB_KEY, key.export({ format: 'pem', type: 'pkcs1' }));
 
-    const keys = await adbKeys({ android, kroma: at('both') });
+    const keys = await adbKeys();
 
     expect(keys).toHaveLength(2);
     expect(keys[0]?.publicKey.split(' ')[0]).toBe(androidPublicKey(key).split(' ')[0]);
   });
 
   it('offers only its own key when there is no other', async () => {
-    expect(await adbKeys({ android: join(base, 'none'), kroma: at('alone') })).toHaveLength(1);
+    expect(await adbKeys()).toHaveLength(1);
   });
 
   it('ignores a key file far larger than a key', async () => {
-    const android = join(base, 'huge-adbkey');
-    writeFileSync(android, 'x'.repeat(20_000));
+    writeFileSync(ANDROID_ADB_KEY, 'x'.repeat(20_000));
 
-    expect(await adbKeys({ android, kroma: at('huge') })).toHaveLength(1);
+    expect(await adbKeys()).toHaveLength(1);
   });
 });
 
 describe('existingAdbKeys', () => {
   it('makes no key when this computer has none', async () => {
-    const kroma = at('untouched');
-
-    expect(await existingAdbKeys({ android: join(base, 'none'), kroma })).toEqual([]);
-    expect(() => statSync(kroma)).toThrow();
+    expect(await existingAdbKeys()).toEqual([]);
+    expect(existsSync(KROMA_ADB_KEY)).toBe(false);
   });
 
   it('offers the keys already there', async () => {
-    const kroma = at('kept');
-    await kromaKey(kroma);
+    await kromaKey();
 
-    expect(await existingAdbKeys({ android: join(base, 'none'), kroma })).toHaveLength(1);
+    expect(await existingAdbKeys()).toHaveLength(1);
   });
 });

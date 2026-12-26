@@ -1,11 +1,7 @@
 {
   "overrides": [
     {
-      "files": [
-        "packages/cli/src/bundle/read.ts",
-        "packages/cli/src/commands/check.ts",
-        "packages/cli/src/commands/serve.ts"
-      ],
+      "files": ["packages/cli/src/bundle/read.ts", "packages/cli/src/commands/check.ts"],
       "rules": {
         "eslint/max-lines-per-function": "off"
       }
@@ -45,7 +41,6 @@
     },
     {
       "files": [
-        "packages/cli/src/commands/build.test.ts",
         "packages/cli/src/commands/cargo.ts",
         "packages/cli/src/commands/check.test.ts",
         "packages/cli/src/commands/login.test.ts",
@@ -57,8 +52,7 @@
         "packages/cli/src/fe/remote-plugin-rewrite.test.ts",
         "packages/cli/src/fe/remote-plugin-shared.test.ts",
         "packages/cli/src/fe/remote-plugin.test.ts",
-        "packages/cli/src/project.ts",
-        "packages/cli/src/subcommands/subcommands.test.ts"
+        "packages/cli/src/project.ts"
       ],
       "rules": {
         "typescript/consistent-type-assertions": "off"
@@ -66,7 +60,6 @@
     },
     {
       "files": [
-        "packages/cli/src/style.ts",
         "packages/cli/src/subcommands/audit.ts",
         "packages/cli/src/subcommands/check.ts",
         "packages/cli/src/subcommands/create.ts",
@@ -87,7 +80,6 @@
     },
     {
       "files": [
-        "packages/cli/src/commands/build.test.ts",
         "packages/cli/src/commands/check.test.ts",
         "packages/cli/src/commands/login.test.ts",
         "packages/cli/src/commands/registry.test.ts",
@@ -98,8 +90,7 @@
         "packages/cli/src/fe/remote-plugin-rewrite.test.ts",
         "packages/cli/src/fe/remote-plugin-shared.test.ts",
         "packages/cli/src/fe/remote-plugin.test.ts",
-        "packages/cli/src/project.ts",
-        "packages/cli/src/subcommands/subcommands.test.ts"
+        "packages/cli/src/project.ts"
       ],
       "rules": {
         "typescript/no-unsafe-type-assertion": "off"

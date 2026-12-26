@@ -2,7 +2,7 @@ import type { JsonSchema } from './api-table';
 
 const REF = '#/types/';
 
-const SCALARS: Record<string, string> = {
+const SCALARS = {
   string: 'z.string()',
   integer: 'z.number().int()',
   number: 'z.number()',
@@ -44,10 +44,10 @@ function absentSource(property: JsonSchema): string {
 }
 
 function objectSource(schema: JsonSchema): string {
-  const required = new Set(schema.required ?? []);
-  const fields = Object.entries(schema.properties ?? {}).map(
+  const { required = [], properties = {} } = schema;
+  const fields = Object.entries(properties).map(
     ([name, property]) =>
-      `${key(name)}: ${required.has(name) ? zodSource(property) : absentSource(property)}`,
+      `${key(name)}: ${required.includes(name) ? zodSource(property) : absentSource(property)}`,
   );
   return fields.length ? `z.object({ ${fields.join(', ')} })` : 'z.object({})';
 }
@@ -79,7 +79,7 @@ export function zodSource(schema: JsonSchema): string {
   }
   switch (schema.type) {
     case 'array':
-      return `z.array(${schema.items ? zodSource(schema.items) : 'z.unknown()'})`;
+      return `z.array(${zodSource(schema.items ?? {})})`;
     case 'object':
       return schema.additionalProperties
         ? `z.record(z.string(), ${zodSource(schema.additionalProperties)})`
@@ -87,7 +87,7 @@ export function zodSource(schema: JsonSchema): string {
     case undefined:
       return 'z.unknown()';
     default:
-      return SCALARS[schema.type] ?? 'z.unknown()';
+      return SCALARS[schema.type];
   }
 }
 

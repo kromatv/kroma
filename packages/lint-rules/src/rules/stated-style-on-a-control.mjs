@@ -1,17 +1,17 @@
 import { defineRule } from '../define-rule.mjs';
-import { makerOf, nameOf, variableOf } from '../kit-styles.mjs';
+import { makerOf, nameOf } from '../kit-styles.mjs';
+import { keyName, variableOf } from '../names.mjs';
 
 const OWN = new Set([':hover', ':focus', ':press', ':disabled']);
 const FOLLOWERS = new Set(['Box', 'Row', 'Column', 'Text', 'Icon']);
 const HOSTS = new Set(['View', 'Image', 'ScrollView', 'Pressable']);
 
-const keyOf = (property) => property.key?.name ?? property.key?.value ?? '';
 const propertiesOf = (node) =>
   node?.type === 'ObjectExpression' ? node.properties.filter((item) => item.key) : [];
 
 const conditionsOf = (entry) =>
   propertiesOf(entry).flatMap((property) =>
-    keyOf(property).startsWith('@') ? conditionsOf(property.value) : keyOf(property),
+    keyName(property).startsWith('@') ? conditionsOf(property.value) : keyName(property),
   );
 
 function unseenIn(entry, element) {
@@ -30,7 +30,7 @@ function entryOf(context, { object, property }) {
     return null;
   }
   return makerOf(context, declarator.init) === 'styles'
-    ? propertiesOf(declarator.init.arguments[0]).find((item) => keyOf(item) === property.name)
+    ? propertiesOf(declarator.init.arguments[0]).find((item) => keyName(item) === property.name)
     : null;
 }
 

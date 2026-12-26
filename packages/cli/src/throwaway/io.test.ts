@@ -45,4 +45,10 @@ describe('onPath', () => {
 
     expect([onPath('docker'), onPath('podman')]).toEqual([true, false]);
   });
+
+  it('finds nothing where there is no PATH', () => {
+    vi.stubEnv('PATH', undefined);
+
+    expect(onPath('docker')).toBe(false);
+  });
 });

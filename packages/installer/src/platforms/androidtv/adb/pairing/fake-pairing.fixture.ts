@@ -23,7 +23,7 @@ export interface FakePairing {
   close(): Promise<void>;
 }
 
-async function serve(socket: TLSSocket, code: string, guid: string, fake: FakePairing) {
+async function serve(socket: TLSSocket, code: string, fake: FakePairing) {
   const bytes = new ByteReader(socket, 5000);
   const exported = socket.exportKeyingMaterial(EXPORT_BYTES, EXPORT_LABEL, Buffer.alloc(0));
   const password = Buffer.concat([Buffer.from(code), exported]);
@@ -31,7 +31,7 @@ async function serve(socket: TLSSocket, code: string, guid: string, fake: FakePa
   socket.write(Buffer.concat([pairingHeader(PACKET.spake2, spake.message.length), spake.message]));
   const cipher = new PairingCipher(spake.key(await readPacket(bytes, PACKET.spake2, 32)));
 
-  const sealed = cipher.seal(peerInfo(PEER.deviceGuid, guid));
+  const sealed = cipher.seal(peerInfo(PEER.deviceGuid, 'adb-FAKE-a1b2c3'));
   socket.write(Buffer.concat([pairingHeader(PACKET.peerInfo, sealed.length), sealed]));
   const theirs = cipher.open(await readPacket(bytes, PACKET.peerInfo, SEALED_PEER_INFO_BYTES));
   if (theirs?.[0] !== PEER.publicKey) {
@@ -43,13 +43,13 @@ async function serve(socket: TLSSocket, code: string, guid: string, fake: FakePa
 }
 
 /** The pairing server of a TV showing `code`, in this process. */
-export async function fakePairing(code: string, guid = 'adb-FAKE-a1b2c3'): Promise<FakePairing> {
+export async function fakePairing(code: string): Promise<FakePairing> {
   const fake: FakePairing = { port: 0, paired: [], close: async () => undefined };
   const sockets = new Set<TLSSocket>();
   const server = createServer(SERVER_TLS, (socket) => {
     sockets.add(socket);
     socket.on('error', () => undefined);
-    serve(socket, code, guid, fake).catch(() => socket.destroy());
+    serve(socket, code, fake).catch(() => socket.destroy());
   });
   return Object.assign(fake, await listenOnLoopback(server, sockets));
 }

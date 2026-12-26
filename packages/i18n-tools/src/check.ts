@@ -142,7 +142,7 @@ export function policyProblems(set: CatalogSet): Problem[] {
   if (set.project.fallback !== undefined) {
     unknown(set.project.fallback, 'the fallback');
   }
-  for (const [locale, policy] of Object.entries(set.project.locales ?? {})) {
+  for (const [locale, policy] of Object.entries({ ...set.project.locales })) {
     unknown(locale, 'the locale');
     if (policy.fallback !== undefined) {
       unknown(policy.fallback, `the fallback of ${locale},`);
@@ -175,12 +175,8 @@ function noteProblems(set: CatalogSet): Problem[] {
 
 /** The whole workspace. The first set owns the policy the others follow. */
 export function checkWorkspace(sets: readonly CatalogSet[], bin: string = DEFAULT_BIN): Problem[] {
-  const [primary] = sets;
-  if (!primary) {
-    return [];
-  }
   return [
-    ...policyProblems(primary),
+    ...sets.slice(0, 1).flatMap((primary) => policyProblems(primary)),
     ...sets.flatMap((set) => [...checkSet(set, bin), ...noteProblems(set)]),
   ];
 }

@@ -3,8 +3,7 @@ import { VersionHistory } from '@kromatv/registry';
 import type { z } from 'zod';
 import { Catalog } from '../bundle/catalog';
 
-/** The live catalog `kroma release` compares against unless told otherwise. */
-export const DEFAULT_CATALOG = 'https://modules.kroma.tv/modules.json';
+const DEFAULT_CATALOG = 'https://modules.kroma.tv/modules.json';
 
 /** The rolling release the catalog and the version history are published on. */
 export const REGISTRY_RELEASE = 'modules';
@@ -33,7 +32,7 @@ async function load<T>(source: string, schema: z.ZodType<T>, flag: string): Prom
 
 /** The catalog servers are being served now. Nothing published yet reads as an
  *  empty catalog, so every module is a first release. */
-export async function loadPublished(source: string): Promise<Catalog> {
+export async function loadPublished(source = DEFAULT_CATALOG): Promise<Catalog> {
   const catalog = await load(source, Catalog, '--published');
   if (catalog) {
     return catalog;

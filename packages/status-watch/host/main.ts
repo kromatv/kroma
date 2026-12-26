@@ -1,5 +1,6 @@
 import { setInterval } from 'node:timers/promises';
 import { logFailure } from '@kromatv/relay-grant';
+import { askOnce, goRound } from '../src/ask/go-round';
 import { serveFeed } from '../src/serve-feed';
 import { watch } from '../src/watch';
 import { fileKeeper } from './file-keeper';
@@ -16,7 +17,7 @@ Bun.serve({
 
 const round = async () => {
   try {
-    await watch(keeper, 'host');
+    await watch(keeper, 'host', () => goRound(askOnce));
   } catch (error_) {
     logFailure('status.round', error_);
   }

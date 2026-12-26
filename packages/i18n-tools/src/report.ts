@@ -30,20 +30,13 @@ const columnWidths = (rows: readonly Row[]) =>
 function aligned(rows: readonly Row[], numeric: readonly number[]): string[] {
   const widths = columnWidths(rows);
   const padded = (cell: string, at: number) =>
-    numeric.includes(at) ? cell.padStart(widths[at] ?? 0) : cell.padEnd(widths[at] ?? 0);
+    numeric.includes(at) ? cell.padStart(Number(widths[at])) : cell.padEnd(Number(widths[at]));
   return rows.map((row) =>
     row
       .map((cell, at) => padded(cell, at))
       .join('  ')
       .trimEnd(),
   );
-}
-
-function markdown(rows: readonly Row[], numeric: readonly number[]): string[] {
-  const [head = [], ...body] = rows;
-  const line = (row: Row) => `| ${row.join(' | ')} |`;
-  const rule = head.map((_, at) => (numeric.includes(at) ? '---:' : '---'));
-  return [line(head), line(rule), ...body.map(line)];
 }
 
 const HEAD: Row = [
@@ -88,13 +81,14 @@ export function overview(languages: readonly LanguageStatus[], names: Names): st
 export function overviewMarkdown(languages: readonly LanguageStatus[], names: Names): string {
   const rows: Row[] = [
     HEAD,
+    HEAD.map((_, at) => (COUNTS.includes(at) ? '---:' : '---')),
     ...languages.map((language) => [
       `\`${language.locale}\` ${names(language.locale)}`.trimEnd(),
       stageLabel(language),
       ...counts(language.tally),
     ]),
   ];
-  return markdown(rows, COUNTS).join('\n');
+  return rows.map((row) => `| ${row.join(' | ')} |`).join('\n');
 }
 
 /** A language's name for itself, or nothing where it has not said. */

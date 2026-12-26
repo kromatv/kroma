@@ -9,9 +9,9 @@ const Row = z.object({
   lines: z.number().int(),
   complexity: z.number().int(),
   crap: z.number().nullable(),
-  parameters: z.number().int().optional(),
-  nesting: z.number().int().optional(),
-  tries: z.number().int().optional(),
+  parameters: z.number().int().default(0),
+  nesting: z.number().int().default(0),
+  tries: z.number().int().default(0),
 });
 
 /** One function as `python/functions.py` measured it. */
@@ -23,17 +23,6 @@ export function parseFunctions(output: string): FunctionScore[] {
     .split('\n')
     .filter((line) => line.length > 0)
     .map((line) => Row.parse(JSON.parse(line)));
-}
-
-/** Functions grouped by the file that holds them. */
-export function byFile(functions: readonly FunctionScore[]): Map<string, FunctionScore[]> {
-  const grouped = new Map<string, FunctionScore[]>();
-  for (const scored of functions) {
-    const held = grouped.get(scored.file) ?? [];
-    held.push(scored);
-    grouped.set(scored.file, held);
-  }
-  return grouped;
 }
 
 /**

@@ -1,10 +1,14 @@
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { gzipSync } from 'fflate';
+import { gunzipSync, gzipSync } from 'fflate';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ipkAppId } from './ipk';
 import { controlArchive, ipkBytes } from './ipk.fixture';
+
+const OVERSIZED = Buffer.from(gzipSync(Buffer.alloc(16)));
+OVERSIZED.writeUInt32LE(2 * 1024 * 1024, OVERSIZED.length - 4);
+const CUT_SHORT = gzipSync(gunzipSync(controlArchive()).subarray(0, 512));
 
 let scratch: string;
 
@@ -44,27 +48,9 @@ describe('ipkAppId', () => {
     expect(await ipkAppId(await written(ipkBytes({ members })))).toBe('tv.kroma.app');
   });
 
-  it('refuses a control archive with no control file in it', async () => {
-    const members: [string, Uint8Array][] = [
-      ['control.tar.gz', controlArchive(undefined, './postinst')],
-    ];
-
-    await expect(ipkAppId(await written(ipkBytes({ members })))).rejects.toThrow(
-      "the .ipk's control.tar.gz holds no control",
-    );
-  });
-
   it('refuses a file that is not an .ipk', async () => {
     await expect(ipkAppId(await written(Buffer.from('PK\u0003\u0004')))).rejects.toThrow(
       'not an .ipk',
-    );
-  });
-
-  it('refuses a package with no control archive', async () => {
-    const members: [string, Uint8Array][] = [['debian-binary', Buffer.from('2.0\n')]];
-
-    await expect(ipkAppId(await written(ipkBytes({ members })))).rejects.toThrow(
-      'the .ipk holds no control.tar.gz',
     );
   });
 
@@ -80,13 +66,28 @@ describe('ipkAppId', () => {
     await expect(ipkAppId(path)).rejects.toThrow('names no usable app id in its control file');
   });
 
-  it('refuses a control archive that says it unpacks past a megabyte', async () => {
-    const control = Buffer.from(gzipSync(Buffer.alloc(16)));
-    control.writeUInt32LE(2 * 1024 * 1024, control.length - 4);
-    const members: [string, Uint8Array][] = [['control.tar.gz', control]];
+  it('refuses a file far larger than any package', async () => {
+    const path = await written(ipkBytes());
+    await truncate(path, 512 * 1024 * 1024 + 1);
 
-    await expect(ipkAppId(await written(ipkBytes({ members })))).rejects.toThrow(
-      "the .ipk's control.tar.gz is too large",
-    );
+    await expect(ipkAppId(path)).rejects.toThrow('is too large to be an .ipk');
+  });
+
+  it('refuses a package cut short before its control archive', async () => {
+    const path = await written(ipkBytes().subarray(0, 140));
+
+    await expect(ipkAppId(path)).rejects.toThrow('the .ipk holds no control.tar.gz');
+  });
+
+  it.each([
+    ['nothing in it', Buffer.from('gz'), 'is empty'],
+    ['more than a megabyte to unpack', OVERSIZED, 'is too large'],
+    ['no control file in it', controlArchive(undefined, './postinst'), 'holds no control'],
+    ['one file, of the longest name', controlArchive('', 'c'.repeat(100)), 'holds no control'],
+    ['a control file cut short', CUT_SHORT, 'holds no control'],
+  ])('refuses a control archive with %s', async (_, archive, refusal) => {
+    const path = await written(ipkBytes({ members: [['control.tar.gz', archive]] }));
+
+    await expect(ipkAppId(path)).rejects.toThrow(`the .ipk's control.tar.gz ${refusal}`);
   });
 });

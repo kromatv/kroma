@@ -91,6 +91,21 @@ describe('clientSource', () => {
     expect(source).toContain('useModuleMutation<{ body: z.infer<typeof tagBody> }, void>');
   });
 
+  it('takes anything for a type the table refers to and does not describe', () => {
+    const source = clientSource(
+      { ...TABLE, types: { Box: { $ref: '#/types/Gone' } } },
+      '@kromatv/sdk',
+    );
+
+    expect(source).toContain('export const Gone = z.unknown();');
+  });
+
+  it('gives a GET route with no answer no hook', () => {
+    const ping = { routes: [route({ name: 'ping', method: 'GET', path: '/ping' })], types: {} };
+
+    expect(clientSource(ping, '@kromatv/sdk')).not.toContain('usePing');
+  });
+
   it('imports only the hooks and the zod the generated code uses', () => {
     const reads = {
       routes: [route({ name: 'all', method: 'GET', path: '/notes', answer: NOTE })],

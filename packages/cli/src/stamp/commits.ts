@@ -10,8 +10,8 @@ function parseLog(out: string): CommitMessage[] {
     .map((record) => record.trim())
     .filter(Boolean)
     .map((record) => {
-      const [subject = '', body = ''] = record.split(FIELD);
-      return { subject, body };
+      const end = record.indexOf(FIELD);
+      return { subject: record.slice(0, end), body: record.slice(end + 1) };
     });
 }
 
@@ -22,12 +22,8 @@ export async function commitsSince(
   dir: string,
   cwd: string,
 ): Promise<CommitMessage[] | null> {
-  const ref = `refs/tags/${tag}`;
-  const known = await exec('git', ['rev-parse', '--quiet', '--verify', ref], { cwd, quiet: true });
-  if (known.exitCode !== 0) {
-    return null;
-  }
   const format = `--format=%s${FIELD}%b${RECORD}`;
-  const log = await exec('git', ['log', format, `${ref}..HEAD`, '--', dir], { cwd, quiet: true });
+  const since = `refs/tags/${tag}..HEAD`;
+  const log = await exec('git', ['log', format, since, '--', dir], { cwd, quiet: true });
   return log.exitCode === 0 ? parseLog(log.stdout) : null;
 }

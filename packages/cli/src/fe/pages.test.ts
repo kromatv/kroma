@@ -43,6 +43,7 @@ describe('builtPages', () => {
   it('loads a frontend that calls, constructs and prints what the host gives it', async () => {
     built(`var { z } = shared["zod"];
       var Theme = createContext(null);
+      var t = shared["@kromatv/module-sdk"].useT();
       var client = new shared["@kromatv/client"].KromaClient(\`/api/\${Theme}\`);
       var Notes = z.array(z.object({ id: z.string() }));
       export default defineModule({ manifest: {}, id: 'tv.acme.notes' }, {

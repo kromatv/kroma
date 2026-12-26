@@ -29,10 +29,8 @@ export class MdnsSockets {
 
   static async open(group: MulticastGroup, subnets: readonly Subnet[]): Promise<MdnsSockets> {
     const known = new Set(subnets.map((subnet) => subnet.prefix));
-    const opened =
-      subnets.length > 0
-        ? await Promise.all(subnets.map((subnet) => askerOn(subnet, known)))
-        : [await defaultAsker()];
+    const from = subnets.length > 0 ? subnets : [undefined];
+    const opened = await Promise.all(from.map((subnet) => askerOn(known, subnet)));
     const askers = opened.filter((asker) => asker !== null);
     const shared = await listener(
       group,
@@ -88,15 +86,10 @@ function bound(port: number, address?: string): Promise<Socket | null> {
   });
 }
 
-async function defaultAsker(): Promise<Asker | null> {
-  const socket = await bound(0);
-  return socket && { socket, reaches: () => true };
-}
-
-async function askerOn(subnet: Subnet, known: ReadonlySet<string>): Promise<Asker | null> {
-  const socket = await bound(0, subnet.address);
-  if (!socket) {
-    return null;
+async function askerOn(known: ReadonlySet<string>, subnet?: Subnet): Promise<Asker | null> {
+  const socket = await bound(0, subnet?.address);
+  if (!socket || !subnet) {
+    return socket && { socket, reaches: () => true };
   }
   try {
     socket.setMulticastInterface(subnet.address);

@@ -8,7 +8,6 @@
     },
     {
       "files": [
-        "packages/bundler/src/legacy/deep-tier.ts",
         "packages/bundler/src/notices/npm-notices.test.ts",
         "packages/bundler/src/props-docs/props-read.ts"
       ],
@@ -73,7 +72,6 @@
         "packages/bundler/src/site/message-subset.ts",
         "packages/bundler/src/site/site.test.ts",
         "packages/bundler/src/standalone/standalone-script.test.ts",
-        "packages/bundler/src/story-code/story-code-read.ts",
         "packages/bundler/src/story-code/story-code.test.ts"
       ],
       "rules": {
@@ -106,7 +104,6 @@
         "packages/bundler/src/site/message-subset.ts",
         "packages/bundler/src/site/site.test.ts",
         "packages/bundler/src/standalone/standalone-script.test.ts",
-        "packages/bundler/src/story-code/story-code-read.ts",
         "packages/bundler/src/story-code/story-code.test.ts"
       ],
       "rules": {

@@ -86,7 +86,7 @@
     "tizen:prepare": "bun run build:tizen && echo \"✓ Tizen app ready → clients/tizen/dist  (package: cd clients/tizen && tizen build-web && tizen package -t wgt -s <cert-profile> -- dist)\"",
     "typecheck": "bun run gen:types && bun run ci typecheck",
     "test": "bun run test:codegen && vitest run",
-    "test:coverage": "bun run test:codegen && vitest run --coverage",
+    "test:coverage": "bun run test:codegen && vitest run --coverage --fsModuleCache=false",
     "test:codegen": "bun run gen:types && bun run --filter '@kromatv/site' paraglide",
     "test:bench": "vitest bench --run --project 'web (bench)'",
     "format": "bun fmt",

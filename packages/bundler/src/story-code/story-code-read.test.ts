@@ -36,36 +36,39 @@ describe('readStoryMdxCode', () => {
     expect(codes['src/list-row.story.mdx']).toEqual({ name: 'ListRow', group: 'Layout' });
   });
 
-  it('reads a declaration written without the helper too', async () => {
-    const codes = await read({
-      'plain.story.mdx': "export const story = { group: 'Media' };\n\nProse.\n",
-    });
-    expect(codes['src/plain.story.mdx']).toEqual({ group: 'Media' });
+  it.each([
+    [
+      'a declaration written without the helper',
+      "export const story = { group: 'Media' };",
+      { group: 'Media' },
+    ],
+    [
+      'the other names a story answers to beside its name',
+      "export const story = defineStory({ name: 'Drawer', aka: ['Sheet'] });",
+      { name: 'Drawer', aka: ['Sheet'] },
+    ],
+    [
+      'no other names it could only know by running the module',
+      "export const story = defineStory({ group: 'Overlays', aka: [SHEET] });",
+      { group: 'Overlays' },
+    ],
+    [
+      'a story declared after what it is made of',
+      "export const SIZES = [1];\n\nexport const [a] = SIZES, story = { ...base, group: 'Input' };",
+      { group: 'Input' },
+    ],
+  ])('reads %s', async (_what, declared, identity) => {
+    const codes = await read({ 'one.story.mdx': `${declared}\n\nProse.\n` });
+
+    expect(codes).toEqual({ 'src/one.story.mdx': identity });
   });
 
-  it('reads the other names a story answers to beside its name and group', async () => {
-    const codes = await read({
-      'drawer.story.mdx':
-        "export const story = defineStory({ group: 'Overlays', aka: ['Sheet'] });\n",
-    });
-    expect(codes['src/drawer.story.mdx']).toEqual({ group: 'Overlays', aka: ['Sheet'] });
-  });
-
-  it('ships no other names it could only know by running the module', async () => {
-    const codes = await read({
-      'drawer.story.mdx':
-        "export const story = defineStory({ group: 'Overlays', aka: [SHEET] });\n",
-    });
-    expect(codes['src/drawer.story.mdx']).toEqual({ group: 'Overlays' });
-  });
-
-  it('ships nothing for a file it cannot read, rather than failing the build', async () => {
-    const codes = await read({ 'broken.story.mdx': '<Unclosed\n' });
-    expect(codes).toEqual({});
-  });
-
-  it('ships nothing for a document with no declaration', async () => {
-    const codes = await read({ 'silent.story.mdx': 'Just prose.\n' });
-    expect(codes).toEqual({});
+  it.each([
+    ['a file it cannot compile', '<Unclosed\n'],
+    ['a document with no declaration', 'Just prose.\n'],
+    ['a story made elsewhere', 'export const story = make;\n'],
+    ['a story that names itself nowhere', 'export const story = defineStory({ args: {} });\n'],
+  ])('ships nothing for %s, rather than failing the build', async (_what, text) => {
+    expect(await read({ 'silent.story.mdx': text })).toEqual({});
   });
 });

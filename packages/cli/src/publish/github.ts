@@ -200,22 +200,17 @@ function enablePages(repo: Repo, branch: string) {
   return json(repo, { method: 'POST', url: at(repo, '/pages'), body }, Pages);
 }
 
-/** The one call the client makes to reach GitHub; `fetch` unless a test stands in. */
-export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
-
 export interface GitHubOptions {
   repo: string;
   token?: string;
-  fetcher?: Fetcher;
 }
 
 /** {@link GitHub} over the REST API, signed with `token` when there is one. */
 export function restGitHub(options: GitHubOptions): GitHub {
-  const fetcher: Fetcher = options.fetcher ?? ((url, init) => fetch(url, init));
   const repo: Repo = {
     name: options.repo,
     send: (call) =>
-      fetcher(call.url, {
+      fetch(call.url, {
         method: call.method ?? 'GET',
         headers: headersFor(call, options.token),
         body: bodyOf(call),

@@ -49,7 +49,8 @@ const modulesOf = (vitest: Vitest, file: string) =>
 const importersOf = (vitest: Vitest, file: string) =>
   modulesOf(vitest, file)
     .flatMap((module) => Array.from(module.importers))
-    .flatMap((importer) => (importer.file === null ? [] : [importer.file]));
+    .map((importer) => importer.file)
+    .filter((importer) => importer !== null);
 
 const graphOf = (engine: Engine): ModuleGraph => ({
   importersOf: (file) => importersOf(engine.vitest, file),

@@ -27,5 +27,10 @@ export function hasToken(text: string): boolean {
 
 /** The `{token}` names `text` still carries. */
 export function tokensIn(text: string): string[] {
-  return [...text.matchAll(TOKEN)].map(([, name]) => name as string);
+  return Array.from(text.matchAll(TOKEN), ([, name]) => String(name));
+}
+
+/** The keys `text` quotes as `$t(key)`. */
+export function quotedIn(text: string): string[] {
+  return Array.from(text.matchAll(/\$t\(\s*([\w.-]+)\s*\)/g), ([, key]) => String(key));
 }

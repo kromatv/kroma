@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import type { Catalog, Project } from '@kromatv/i18n/model';
 import { LOCALE_TAG, PROJECT_FILE } from '@kromatv/i18n/vite';
 import { z } from 'zod';
@@ -109,7 +109,7 @@ export function lockPath(set: CatalogSet, locale: string): string {
 
 /** The lock, as a reader of a report would name it. */
 export function lockName(set: CatalogSet, locale: string): string {
-  return set.layout === 'flat' ? `${locale}.lock` : `${locale}/i18n.lock`;
+  return relative(set.dir, lockPath(set, locale));
 }
 
 export function readFiles(set: Shelf, locale: string): LocaleFiles {
@@ -144,9 +144,6 @@ const SCHEMA = '$schema';
 
 // An editor's pointer at the format, not a message, so a rewrite keeps it.
 function pointerOf(path: string): string | undefined {
-  if (!existsSync(path)) {
-    return undefined;
-  }
   try {
     return CatalogFile.parse(JSON.parse(readFileSync(path, 'utf8')))[SCHEMA];
   } catch {

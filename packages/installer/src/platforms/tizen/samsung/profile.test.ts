@@ -1,7 +1,5 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LISTED_CERTIFICATE, LISTED_DUIDS } from './listed.fixture';
 import {
   coversSet,
@@ -9,43 +7,37 @@ import {
   keptDuids,
   keptUntil,
   readSamsungProfile,
-  samsungFiles,
+  SAMSUNG_FILES,
+  SAMSUNG_PROFILE,
 } from './profile';
 
-const base = mkdtempSync(join(tmpdir(), 'kroma-samsung-profile-'));
+vi.mock('node:os', () => import('../../../shared/home.fixture'));
 
-function kept(name: string, files: readonly string[]): string {
-  const directory = join(base, name);
-  mkdirSync(directory, { recursive: true });
-  for (const file of files) {
-    writeFileSync(join(directory, file), LISTED_CERTIFICATE);
-  }
-  return directory;
-}
+const { authorKey, authorChain, distributorKey, distributorChain } = SAMSUNG_FILES;
+
+const keep = (...files: string[]) =>
+  files.forEach((file) => writeFileSync(file, LISTED_CERTIFICATE));
+
+beforeEach(() => {
+  rmSync(SAMSUNG_PROFILE, { recursive: true, force: true });
+  mkdirSync(SAMSUNG_PROFILE, { recursive: true });
+});
 
 describe('readSamsungProfile', () => {
   it('answers both halves once Samsung has issued both', () => {
-    const directory = kept('whole', [
-      'author.key',
-      'author.pem',
-      'distributor.key',
-      'distributor.pem',
-    ]);
+    keep(authorKey, authorChain, distributorKey, distributorChain);
 
-    expect(readSamsungProfile(directory)).toEqual({
+    expect(readSamsungProfile()).toEqual({
       name: 'samsung',
-      author: { key: join(directory, 'author.key'), chain: join(directory, 'author.pem') },
-      distributor: {
-        key: join(directory, 'distributor.key'),
-        chain: join(directory, 'distributor.pem'),
-      },
+      author: { key: authorKey, chain: authorChain },
+      distributor: { key: distributorKey, chain: distributorChain },
     });
   });
 
   it('answers nothing while a half is missing', () => {
-    const directory = kept('half', ['author.key', 'author.pem']);
+    keep(authorKey, authorChain);
 
-    expect(readSamsungProfile(directory)).toBeNull();
+    expect(readSamsungProfile()).toBeNull();
   });
 });
 
@@ -62,64 +54,50 @@ describe('duidsIn', () => {
   });
 });
 
-describe('keptDuids', () => {
-  it('reads the sets off the distributor certificate that is kept', () => {
-    const directory = kept('listed', ['distributor.pem']);
+describe('a kept chain', () => {
+  it('says which sets it was issued for, and until when', () => {
+    keep(distributorChain);
 
-    expect(keptDuids(directory)).toEqual(LISTED_DUIDS);
+    expect(keptDuids()).toEqual(LISTED_DUIDS);
+    expect(keptUntil(distributorChain)?.getUTCFullYear()).toBe(2126);
   });
 
-  it('answers none before any distributor certificate is kept', () => {
-    expect(keptDuids(join(base, 'nothing-yet'))).toEqual([]);
+  it('says nothing before it is kept', () => {
+    expect(keptDuids()).toEqual([]);
+    expect(keptUntil(distributorChain)).toBeNull();
   });
 
-  it('answers none for a file that holds no certificate', () => {
-    const directory = join(base, 'emptied');
-    mkdirSync(directory, { recursive: true });
-    writeFileSync(samsungFiles(directory).distributorChain, '');
+  it('says nothing when it holds no certificate', () => {
+    writeFileSync(distributorChain, '');
 
-    expect(keptDuids(directory)).toEqual([]);
-  });
-});
-
-describe('keptUntil', () => {
-  it('answers when the kept certificate stops being valid', () => {
-    const directory = kept('dated', ['author.pem']);
-
-    expect(keptUntil(samsungFiles(directory).authorChain)?.getUTCFullYear()).toBe(2126);
-  });
-
-  it('answers nothing for a chain that is not kept', () => {
-    expect(keptUntil(join(base, 'nothing-yet', 'author.pem'))).toBeNull();
-  });
-
-  it('answers nothing for a file that holds no certificate', () => {
-    const directory = join(base, 'blank');
-    mkdirSync(directory, { recursive: true });
-    writeFileSync(join(directory, 'author.pem'), '');
-
-    expect(keptUntil(join(directory, 'author.pem'))).toBeNull();
+    expect(keptDuids()).toEqual([]);
+    expect(keptUntil(distributorChain)).toBeNull();
   });
 });
-
-const directory = () => kept(`covering-${Math.random()}`, ['author.pem', 'distributor.pem']);
 
 describe('coversSet', () => {
   it('answers yes for a set the kept distributor certificate lists', () => {
-    expect(coversSet('1900A2C4D6E8', new Date(), directory())).toBe(true);
+    keep(authorChain, distributorChain);
+
+    expect(coversSet('1900A2C4D6E8')).toBe(true);
   });
 
   it('answers no for a set the certificate does not list', () => {
-    expect(coversSet('ZZ99ZZ99ZZ99', new Date(), directory())).toBe(false);
+    keep(authorChain, distributorChain);
+
+    expect(coversSet('ZZ99ZZ99ZZ99')).toBe(false);
   });
 
   it('answers no once a kept certificate has run out', () => {
-    expect(coversSet('1900A2C4D6E8', new Date('2200-01-01'), directory())).toBe(false);
+    keep(authorChain, distributorChain);
+    vi.setSystemTime('2200-01-01');
+
+    expect(coversSet('1900A2C4D6E8')).toBe(false);
   });
 
   it('answers no while a half is missing', () => {
-    const half = kept('covering-half', ['distributor.pem']);
+    keep(distributorChain);
 
-    expect(coversSet('1900A2C4D6E8', new Date(), half)).toBe(false);
+    expect(coversSet('1900A2C4D6E8')).toBe(false);
   });
 });

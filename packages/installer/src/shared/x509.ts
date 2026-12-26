@@ -63,8 +63,8 @@ export function selfSignedCertificate(request: CertificateRequest): Buffer {
 }
 
 export function toPem(contents: Buffer, label: string): string {
-  const body = contents.toString('base64').match(/.{1,64}/g) ?? [];
-  return [`-----BEGIN ${label}-----`, ...body, `-----END ${label}-----`, ''].join('\n');
+  const body = contents.toString('base64').replaceAll(/.{64}(?=.)/g, '$&\n');
+  return `-----BEGIN ${label}-----\n${body}\n-----END ${label}-----\n`;
 }
 
 function extensions(): Buffer[] {
@@ -75,7 +75,7 @@ function extensions(): Buffer[] {
 }
 
 function extension(id: string, value: Buffer): Buffer {
-  return der.sequence(der.oid(id), der.boolean(true), der.octets(value));
+  return der.sequence(der.oid(id), der.yes(), der.octets(value));
 }
 
 function distinguishedName(subject: Subject): Buffer {

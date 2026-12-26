@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { it } from 'node:test';
@@ -93,11 +93,23 @@ function project(source) {
 
 function debt(root, mode) {
   const args = mode ? [script, mode] : [script];
-  return spawnSync(process.execPath, args, {
-    encoding: 'utf8',
-    env: { ...process.env, KROMA_LINT_ROOT: root },
-  });
+  return spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8' });
 }
+
+it('says what oxlint said where it could not lint, and leaves no config behind', () => {
+  const root = project('');
+  try {
+    writeFileSync(join(root, '.oxlintrc.json'), '{ "rules": { "nobody/nothing": "error" } }');
+
+    const failed = debt(root);
+
+    assert.equal(failed.status, 1);
+    assert.match(failed.stderr, /oxlint did not finish: [^]*Plugin 'nobody' not found/);
+    assert.equal(existsSync(join(root, '.oxlintrc.strict.tmp.json')), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 it('records a baseline, then fails on new debt and on debt left unrecorded', () => {
   const root = project('var a = 1;\nvar b = 2;\n');

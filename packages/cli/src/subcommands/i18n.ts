@@ -1,4 +1,5 @@
 import { defineCommand } from 'citty';
+import { messageOf } from '../message-of';
 
 export const i18n = defineCommand({
   meta: {
@@ -11,7 +12,7 @@ export const i18n = defineCommand({
     try {
       process.exitCode = await i18nCommand({ argv: rawArgs });
     } catch (error) {
-      console.error(error instanceof Error ? error.message : String(error));
+      console.error(messageOf(error));
       process.exitCode = 1;
     }
   },

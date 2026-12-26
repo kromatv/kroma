@@ -126,6 +126,18 @@ describe('installAndroid', () => {
     );
   });
 
+  it.each([
+    [
+      '192.168.1.34:5555 did not answer adb',
+      'the TV refused adb: turn Network debugging on in Developer options',
+    ],
+    ['the TV closed the adb connection', 'the TV closed the adb connection'],
+  ])('answers a connection that failed with "%s"', async (failure, said) => {
+    vi.spyOn(AdbConnection, 'open').mockRejectedValue(new Error(failure));
+
+    await expect(installAndroid(context())).rejects.toThrow(said);
+  });
+
   it('says what to turn on when the TV answers adb nowhere', async () => {
     vi.mocked(adbEndpoint).mockResolvedValue(null);
 

@@ -15,7 +15,6 @@
       "files": [
         "packages/i18n/src/chain.ts",
         "packages/i18n/src/namespaces.ts",
-        "packages/i18n/src/nest.ts",
         "packages/i18n/src/plural.ts",
         "packages/i18n/src/store.ts",
         "packages/i18n/vite/folder.ts",
@@ -38,7 +37,6 @@
         "packages/i18n/src/dev-overrides.ts",
         "packages/i18n/src/i18n.test.ts",
         "packages/i18n/src/i18n.ts",
-        "packages/i18n/src/interpolate.ts",
         "packages/i18n/src/locales.ts",
         "packages/i18n/src/messages.ts",
         "packages/i18n/src/namespaces.test.ts",
@@ -96,7 +94,6 @@
         "packages/i18n/src/dev-overrides.ts",
         "packages/i18n/src/i18n.test.ts",
         "packages/i18n/src/i18n.ts",
-        "packages/i18n/src/interpolate.ts",
         "packages/i18n/src/messages.ts",
         "packages/i18n/src/namespaces.test.ts",
         "packages/i18n/src/nest.ts",

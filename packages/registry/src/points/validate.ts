@@ -134,7 +134,7 @@ function shapeProblems(file: PointsFile): string[] {
 function edgesOf(file: PointsFile): Map<string, string[]> {
   const edges = new Map<string, string[]>();
   for (const slot of typeSlots(file)) {
-    const from = slot.at.split('.')[0] ?? '';
+    const from = slot.at.replace(/\..*/s, '');
     const expr = parseExpr(slot.text);
     edges.set(from, [...(edges.get(from) ?? []), ...(expr ? refsOf(expr) : [])]);
   }
@@ -177,7 +177,7 @@ function propsProblems(at: string, props: string, file: PointsFile): string[] {
 }
 
 function openedSlotProblems(file: PointsFile): string[] {
-  return Object.entries(file.slots ?? {}).flatMap(([local, slot]) =>
+  return Object.entries({ ...file.slots }).flatMap(([local, slot]) =>
     propsProblems(slotAt(local), slot.props, file),
   );
 }

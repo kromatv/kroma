@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { put } from './module-files.fixture';
-import { findProjects, isDirectory, isModuleSet, moduleDirs, openProject } from './project';
+import {
+  findProjects,
+  isDirectory,
+  isModuleSet,
+  moduleDirs,
+  openProject,
+  workingDir,
+} from './project';
 
 const work = mkdtempSync(join(tmpdir(), 'kroma-project-'));
 
@@ -231,5 +238,11 @@ describe('isDirectory', () => {
     expect(isDirectory(dir)).toBe(true);
     expect(isDirectory(join(dir, 'module.json'))).toBe(false);
     expect(isDirectory(join(dir, 'nothing'))).toBe(false);
+  });
+});
+
+describe('workingDir', () => {
+  it('is the directory a command was given, else the one it runs in', () => {
+    expect([workingDir({ cwd: '/work' }), workingDir({})]).toEqual(['/work', process.cwd()]);
   });
 });

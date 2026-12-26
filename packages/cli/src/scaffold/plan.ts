@@ -19,7 +19,7 @@ type Shape = Pick<Answers, 'kind' | 'storage' | 'inRepo'>;
 
 /** The npm slug of an id: `tv.acme.notes` → `notes`; `tv.acme.my-notes` → `my-notes`. */
 export function slugOf(id: string): string {
-  return id.split('.').pop() ?? id;
+  return id.slice(id.lastIndexOf('.') + 1);
 }
 
 function pascal(slug: string): string {

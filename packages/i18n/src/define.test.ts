@@ -101,6 +101,12 @@ describe('a language whose catalogs do not ship up front', () => {
     expect(normalizeLocale('Deutsch')).toBe('de');
     expect(i18n.locales()).toEqual(['fr', 'en', 'de']);
   });
+
+  it('goes by its code where nothing names it', () => {
+    const { LOCALES } = defineI18n({ catalogs: { fr: {} }, project: PROJECT });
+
+    expect(LOCALES).toMatchObject([{ code: 'fr', name: 'fr' }]);
+  });
 });
 
 describe('a catalog that is in the bundle but read on demand', () => {

@@ -103,7 +103,15 @@ interface FieldInputProps {
 }
 const FieldInput = (props: FieldInputProps) => props.placeholder;
 
-export const Field = { Root: FieldRoot, Input: FieldInput };
+const FieldRule = () => null;
+const FieldSizes = [8, 12];
+
+export const Field = {
+  Root: FieldRoot,
+  Input: FieldInput,
+  Rule: FieldRule,
+  Sizes: FieldSizes,
+};
 `;
 
 const EMPTY = `
@@ -178,6 +186,10 @@ describe('readPropDocs', () => {
   it('documents a compound component by its parts', () => {
     expect(docs['Field.Root']?.map((prop) => prop.name)).toEqual(['label']);
     expect(docs['Field.Input']?.map((prop) => prop.name)).toEqual(['placeholder']);
+  });
+
+  it('leaves out a part that takes no props, and one that is no component', () => {
+    expect(Object.keys(docs).filter((name) => name.startsWith('Field.'))).toHaveLength(2);
   });
 
   it('drops the flat entry a part already claims', () => {

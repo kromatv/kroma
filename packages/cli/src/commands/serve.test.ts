@@ -1,38 +1,10 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
-import { describe, expect, it } from 'vitest';
-import { registryApp } from './serve';
-
-// A `.kmod` is a zstd tar: ustar headers of 512 bytes, the name at 0 and the size in octal at 124.
-function tarEntry(name: string, body: string): Uint8Array {
-  const block = new Uint8Array(512 + Math.ceil(body.length / 512) * 512);
-  const text = new TextEncoder();
-  block.set(text.encode(name), 0);
-  block.set(text.encode(body.length.toString(8).padStart(11, '0')), 124);
-  block.set(text.encode('0'), 156);
-  // The checksum is computed with its own field as spaces.
-  block.fill(0x20, 148, 156);
-  let sum = 0;
-  for (let i = 0; i < 512; i += 1) {
-    sum += block[i] as number;
-  }
-  block.set(text.encode(`${sum.toString(8).padStart(6, '0')}\0 `), 148);
-  block.set(text.encode(body), 512);
-  return block;
-}
-
-function bundleDir(manifest: Record<string, unknown>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'kroma-serve-'));
-  mkdirSync(dir, { recursive: true });
-  const entry = tarEntry('module.json', JSON.stringify(manifest));
-  const tar = new Uint8Array(entry.length + 1024);
-  tar.set(entry, 0);
-  // Uncompressed: the runner has no Bun compressor, and the reader goes by magic bytes.
-  writeFileSync(join(dir, `${String(manifest.id)}.kmod`), tar);
-  return dir;
-}
+import { describe, expect, it, vi } from 'vitest';
+import { packLibrary } from '../module-files.fixture';
+import { registryApp, serveCommand } from './serve';
 
 const MANIFEST = {
   schemaVersion: MODULE_SCHEMA_VERSION,
@@ -43,8 +15,11 @@ const MANIFEST = {
   library: true,
 };
 
+const work = mkdtempSync(join(tmpdir(), 'kroma-serve-'));
+packLibrary(join(work, 'demo'), MANIFEST, join(work, 'dist', 'modules'));
+
 describe('registryApp', () => {
-  const app = registryApp(bundleDir(MANIFEST));
+  const app = registryApp(join(work, 'dist', 'modules'));
   const get = (path: string, origin = 'http://localhost:4173') =>
     app.fetch(new Request(`${origin}${path}`));
 
@@ -75,6 +50,7 @@ describe('registryApp', () => {
     expect(pinned.$id).toBe('https://modules.kroma.tv/schemas/2/manifest.json');
     expect((await get('/schemas/manifest.json')).status).toBe(200);
     expect((await get('/schemas/nope.json')).status).toBe(404);
+    expect((await get('/schemas/2/nope.json')).status).toBe(404);
   });
 
   it('serves a bundle it listed, and nothing else', async () => {
@@ -103,5 +79,21 @@ describe('registryApp', () => {
     );
 
     expect(allowed).toEqual(['*', '*', '*', '*']);
+  });
+});
+
+describe('serveCommand', () => {
+  it('serves the bundles packed here until it is stopped, and says where', () => {
+    const serve = vi.fn();
+    vi.stubGlobal('Bun', { serve });
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    void serveCommand({ cwd: work });
+    void serveCommand({ cwd: work, port: 8080 });
+
+    const said = vi.mocked(console.log).mock.calls.flat().join('\n');
+    expect(serve.mock.calls.map(([options]) => options.port)).toEqual([4173, 8080]);
+    expect(said).toContain('  com.acme.demo  v1.2.0');
+    expect(said).toContain('http://localhost:8080/registry.json');
   });
 });

@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineRule } from '../define-rule.mjs';
+import { variableOf } from '../names.mjs';
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const workspaceFolders = new Set(['packages', 'clients', 'apps', 'modules']);
@@ -43,10 +44,7 @@ export default defineRule(
       },
     },
     create(context) {
-      const filename = context.filename;
-      if (!isAbsolute(filename)) {
-        return {};
-      }
+      const { filename } = context;
       const owner = workspaceFor(filename);
       if (!owner) {
         return {};
@@ -76,12 +74,8 @@ export default defineRule(
           if (node.callee.type !== 'Identifier' || node.callee.name !== 'require') {
             return;
           }
-          let scope = context.sourceCode.getScope(node);
-          while (scope) {
-            if (scope.set.get('require')?.defs.length) {
-              return;
-            }
-            scope = scope.upper;
+          if (variableOf(context, node.callee)?.defs.length) {
+            return;
           }
           check(node.arguments[0]);
         },

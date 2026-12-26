@@ -82,6 +82,16 @@ describe('an open stream', () => {
     expect(await stream.read(PATIENT_MS)).toEqual(said);
   });
 
+  it('hands a caller already waiting the payload as it arrives', async () => {
+    const { stream } = await opened();
+    const said = randomBytes(8);
+
+    const reading = stream.read(PATIENT_MS);
+    stream.onData(said);
+
+    expect(await reading).toEqual(said);
+  });
+
   it('sends one chunk per acknowledgement, none of them past the negotiated size', async () => {
     const { stream, wire, ack } = await opened(8);
 

@@ -8,7 +8,8 @@ vi.mock('../root', () => ({ root: repo.path }));
 
 const VITEST = repo.at('node_modules/.bin/vitest');
 const REPORTS = repo.at('.vitest-reports');
-const COVERAGE = '--coverage --coverage.reporter=lcov --coverage.reporter=text-summary';
+const COVERAGE =
+  '--coverage --fsModuleCache=false --coverage.reporter=lcov --coverage.reporter=text-summary';
 const CODEGEN = 'bun run test:codegen';
 
 const logged = () => vi.mocked(console.log).mock.calls.flat().join('\n');

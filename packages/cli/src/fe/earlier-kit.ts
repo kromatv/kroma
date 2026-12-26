@@ -23,14 +23,16 @@ function isCondition(key: string): boolean {
   return /^(@|:|group:)/.test(key);
 }
 
-function isSide(axis: string | undefined): axis is '' | 'x' | 'y' {
-  return axis === '' || axis === 'x' || axis === 'y';
-}
-
 function finerSides(name: string): string[] {
-  const [, family, axis] = /^([mp])([xy]?)$/.exec(name) ?? [];
-  const sides = { '': ['x', 'y', 's', 'e', 't', 'b'], x: ['s', 'e'], y: ['t', 'b'] };
-  return family && isSide(axis) ? sides[axis].map((side) => family + side) : [];
+  const finer = new Map([
+    ['p', ['px', 'py', 'ps', 'pe', 'pt', 'pb']],
+    ['px', ['ps', 'pe']],
+    ['py', ['pt', 'pb']],
+    ['m', ['mx', 'my', 'ms', 'me', 'mt', 'mb']],
+    ['mx', ['ms', 'me']],
+    ['my', ['mt', 'mb']],
+  ]);
+  return finer.get(name) ?? [];
 }
 
 function valuePerStep(layers: readonly (readonly [string, Values])[]): Values {
@@ -110,7 +112,6 @@ export const KIT_FOR_BLOCKS_SOURCE = [
   isBag,
   bagOf,
   isCondition,
-  isSide,
   finerSides,
   valuePerStep,
   valuePerCondition,

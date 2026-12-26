@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { put } from '../module-files.fixture';
 import { openProject } from '../project';
 import { catalogsOf, i18nCommand, writeMessageTypes } from './i18n';
@@ -32,9 +32,9 @@ function moduleAt(dependency: string, locales: Record<string, object> = FILES): 
 }
 
 async function run(dir: string, ...argv: string[]): Promise<{ code: number; text: string }> {
-  const lines: string[] = [];
-  const code = await i18nCommand({ argv, cwd: dir, print: (text) => lines.push(text) });
-  return { code, text: lines.join('\n') };
+  const said = vi.spyOn(console, 'log').mockReset();
+  const code = await i18nCommand({ argv, cwd: dir });
+  return { code, text: said.mock.calls.flat().join('\n') };
 }
 
 describe('kroma i18n', () => {

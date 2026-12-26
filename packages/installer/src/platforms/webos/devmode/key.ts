@@ -26,7 +26,7 @@ export const DEFAULT_KEY_STORE: KeyStore = {
 };
 
 /** The file a television's key is kept in. */
-export function keptKeyPath(host: string, directory = WEBOS_KEYS): string {
+export function keptKeyPath(host: string, directory: string): string {
   return join(directory, `${host.replaceAll(/[^\w.-]/g, '_')}.pem`);
 }
 
@@ -38,7 +38,7 @@ export function keptKeyPath(host: string, directory = WEBOS_KEYS): string {
 export async function devModeKey(
   host: string,
   passphrase: string | undefined,
-  store: KeyStore = DEFAULT_KEY_STORE,
+  store: KeyStore,
 ): Promise<string> {
   if (passphrase) {
     return fetchKey(host, passphrase, store);
@@ -85,8 +85,7 @@ async function keptKey(host: string, directory: string): Promise<string | null> 
 }
 
 function openKey(text: string, passphrase?: string): string | null {
-  const parsed = utils.parseKey(text, passphrase);
-  const key = Array.isArray(parsed) ? parsed[0] : parsed;
+  const key = utils.parseKey(text, passphrase);
   if (!key || key instanceof Error || !key.isPrivateKey()) {
     return null;
   }

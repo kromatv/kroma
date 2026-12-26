@@ -1,7 +1,7 @@
 import type { Project } from '../project';
 import { resolveServer, type Server, type ServerOptions, serverUrl } from '../server';
 import { findRepo, findServer, type ThrowawayOptions } from './find-server';
-import { type Io, systemIo } from './io';
+import type { Io } from './io';
 import { createOwner, type Owner } from './owner';
 import { EVERY_LINE, linesAbout } from './server-log';
 import { type Address, startThrowaway } from './start';
@@ -10,7 +10,7 @@ import { webClient } from './web-client';
 const LOOPBACK = new Map([
   ['localhost', '127.0.0.1'],
   ['127.0.0.1', '127.0.0.1'],
-  ['[::1]', '::1'],
+  ['[::1]', '[::1]'],
 ]);
 
 export type DevServerOptions = ServerOptions &
@@ -32,7 +32,7 @@ export interface DevServer extends Server {
 export async function serverForDev(
   options: DevServerOptions,
   project: Pick<Project, 'dir' | 'manifest'>,
-  io: Io = systemIo,
+  io: Io,
 ): Promise<DevServer> {
   const address = loopbackAddress(serverUrl(options));
   const repo = findRepo(project.dir);
@@ -51,17 +51,13 @@ export async function serverForDev(
 }
 
 function loopbackAddress(url: string): Address | null {
-  if (!URL.canParse(url)) {
+  const parsed = URL.parse(url);
+  if (parsed?.protocol !== 'http:') {
     return null;
   }
-  const parsed = new URL(url);
-  const host = LOOPBACK.get(parsed.hostname);
-  if (parsed.protocol !== 'http:' || !host) {
-    return null;
-  }
+  const name = LOOPBACK.get(parsed.hostname);
   const port = Number(parsed.port || 80);
-  const authority = host.includes(':') ? `[${host}]:${port}` : `${host}:${port}`;
-  return { url: `http://${authority}`, host, port };
+  return name ? { url: `http://${name}:${port}`, host: name.replace(/[[\]]/g, ''), port } : null;
 }
 
 function announce(server: DevServer, owner: Owner): void {

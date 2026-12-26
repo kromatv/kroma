@@ -44,6 +44,7 @@ describe('a value the type takes', () => {
     ['Outcome', { status: 'pending' }],
     ['Status', { downloaded_bytes: 4, labels: { a: 'b' } }],
     ['Unknown', 'whatever'],
+    ['[unread', 'whatever'],
   ])('%s takes %j', (type, value) => {
     expect(given(type, value)).toEqual([]);
   });

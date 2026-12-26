@@ -87,42 +87,25 @@ export function deterministicTar(staging: string, entries: readonly string[]): U
   return buf;
 }
 
-/** One entry's bytes out of a ustar archive, or `null` when it is not there. */
-export function tarRead(tar: Uint8Array, wanted: string): Uint8Array | null {
-  const field = (start: number, len: number) =>
-    new TextDecoder().decode(tar.subarray(start, start + len)).split('\0')[0] ?? '';
+function* entriesIn(tar: Uint8Array) {
+  const field = (start: number, length: number) =>
+    new TextDecoder().decode(tar.subarray(start, start + length)).replace(/\0.*/s, '');
   let off = 0;
-  while (off + BLOCK <= tar.length) {
-    const name = field(off, 100);
-    if (!name) {
-      break;
-    }
-    const size = Number.parseInt(field(off + 124, 12).trim() || '0', 8);
-    if (name === wanted || name === `./${wanted}`) {
-      return tar.subarray(off + BLOCK, off + BLOCK + size);
-    }
+  while (off + BLOCK <= tar.length && field(off, 100)) {
+    const size = Number.parseInt(field(off + 124, 12), 8) || 0;
+    yield { name: field(off, 100), bytes: tar.subarray(off + BLOCK, off + BLOCK + size) };
     off += BLOCK + Math.ceil(size / BLOCK) * BLOCK;
   }
-  return null;
+}
+
+/** One entry's bytes out of a ustar archive, or `null` when it is not there. */
+export function tarRead(tar: Uint8Array, wanted: string): Uint8Array | null {
+  const entry = [...entriesIn(tar)].find(({ name }) => name.replace(/^\.\//, '') === wanted);
+  return entry?.bytes ?? null;
 }
 
 /** Every entry name in a ustar archive, in archive order. */
-export function tarNames(tar: Uint8Array): string[] {
-  const field = (start: number, len: number) =>
-    new TextDecoder().decode(tar.subarray(start, start + len)).split('\0')[0] ?? '';
-  const names: string[] = [];
-  let off = 0;
-  while (off + BLOCK <= tar.length) {
-    const name = field(off, 100);
-    if (!name) {
-      break;
-    }
-    names.push(name);
-    const size = Number.parseInt(field(off + 124, 12).trim() || '0', 8);
-    off += BLOCK + Math.ceil(size / BLOCK) * BLOCK;
-  }
-  return names;
-}
+export const tarNames = (tar: Uint8Array): string[] => [...entriesIn(tar)].map(({ name }) => name);
 
 /** The tar inside a `.kmod`, whichever way it was compressed. */
 export function toTar(buf: Uint8Array): Uint8Array {

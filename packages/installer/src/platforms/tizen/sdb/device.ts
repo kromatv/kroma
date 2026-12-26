@@ -47,15 +47,6 @@ export interface SdbDevice {
   close: () => void;
 }
 
-export interface DeviceInfo {
-  host: string;
-  port: number;
-  reachable: boolean;
-  name: string;
-  profile: string;
-  platformVersion: string;
-}
-
 /** Opens one device on its sdb port. Nothing else needs to be installed to reach it. */
 export async function connect(
   host: string,
@@ -97,47 +88,12 @@ export async function connect(
   };
 }
 
-/** Which of these hosts answers on the sdb port, and what each one says it is. */
-export function devices(
-  hosts: readonly string[],
-  port = SDB_PORT,
-  options: ConnectionOptions = {},
-): Promise<DeviceInfo[]> {
-  return Promise.all(hosts.map((host) => describe(host, port, options)));
-}
-
-async function describe(
-  host: string,
-  port: number,
-  options: ConnectionOptions,
-): Promise<DeviceInfo> {
-  const blank = { host, port, reachable: false, name: '', profile: '', platformVersion: '' };
-  try {
-    const connection = await SdbConnection.open(host, port, options);
-    try {
-      const capability = await readCapability(connection);
-      return {
-        host,
-        port,
-        reachable: true,
-        name: capability.device_name ?? '',
-        profile: capability.profile_name ?? '',
-        platformVersion: capability.platform_version ?? '',
-      };
-    } finally {
-      connection.close();
-    }
-  } catch {
-    return blank;
-  }
-}
-
 async function attempt(
   connection: SdbConnection,
   commands: readonly string[],
   log?: LogLine,
 ): Promise<SdbResult> {
-  let fallback: SdbResult | null = null;
+  let first: SdbResult | null = null;
   for (const command of commands) {
     log?.(`> ${command}`);
     const result = await shell(connection, command).then(parseResult, refusedAs);
@@ -145,9 +101,9 @@ async function attempt(
     if (settles(result)) {
       return result;
     }
-    fallback ??= result;
+    first ??= result;
   }
-  return fallback ?? NOTHING_RAN;
+  return first ?? NOTHING_RAN;
 }
 
 function settles({ verdict, output }: SdbResult): boolean {

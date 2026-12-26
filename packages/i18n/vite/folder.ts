@@ -87,13 +87,11 @@ export function readLocale(
   locale: string,
   files: readonly CatalogPath[] = scanCatalogs(dir),
 ): Catalog {
-  const merged: Record<string, string> = {};
-  for (const file of files) {
-    if (file.locale === locale) {
-      Object.assign(merged, readCatalog(dir, file));
-    }
-  }
-  return merged;
+  return Object.fromEntries(
+    files
+      .filter((file) => file.locale === locale)
+      .flatMap((file) => Object.entries(readCatalog(dir, file))),
+  );
 }
 
 /** Render the declaration for `dir` and write it only when its text moved. */

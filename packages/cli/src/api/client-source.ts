@@ -18,11 +18,11 @@ function segments(path: string): string[] {
   return path.split('/').filter(Boolean);
 }
 
-function ordered(types: ApiTable['types']): string[] {
-  const done: string[] = [];
+function ordered(types: ApiTable['types']): [string, JsonSchema][] {
+  const done = new Map<string, JsonSchema>();
   const visiting = new Set<string>();
   const visit = (name: string) => {
-    if (done.includes(name)) {
+    if (done.has(name)) {
       return;
     }
     if (visiting.has(name)) {
@@ -31,17 +31,13 @@ function ordered(types: ApiTable['types']): string[] {
       );
     }
     visiting.add(name);
-    const schema = types[name];
-    for (const ref of schema ? refsOf(schema) : []) {
-      visit(ref);
-    }
+    const schema = types[name] ?? {};
+    refsOf(schema).forEach(visit);
     visiting.delete(name);
-    done.push(name);
+    done.set(name, schema);
   };
-  for (const name of Object.keys(types).sort(byCodeUnit)) {
-    visit(name);
-  }
-  return done;
+  Object.keys(types).sort(byCodeUnit).forEach(visit);
+  return [...done];
 }
 
 function declaration(name: string, schema: JsonSchema): string {
@@ -173,7 +169,7 @@ function importsOf(code: string, sdk: string): string[] {
  *  reach, and a hook for every route, over the SDK `sdk` names. */
 export function clientSource(table: ApiTable, sdk: string): string {
   checkNames(table.routes);
-  const types = ordered(table.types).map((name) => declaration(name, table.types[name] ?? {}));
+  const types = ordered(table.types).map(([name, schema]) => declaration(name, schema));
   const hooks = table.routes.map((route) => hookOf(route, table)).filter((hook) => hook !== null);
   const code = [...types, ...hooks];
   const imports = importsOf(code.join('\n'), sdk).join('\n');

@@ -2,12 +2,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Entry } from '../bundle/catalog';
 import { readBundles, toEntries } from '../bundle/read';
-import { findProjects, type Project } from '../project';
+import { findProjects, type Project, workingDir } from '../project';
 import { commitsSince } from '../stamp/commits';
 import { withVersion } from '../stamp/manifest-version';
 import { nextVersion, startingVersion } from '../stamp/next-version';
 import { buildCommand } from './build';
-import { DEFAULT_CATALOG, loadPublished } from './published';
+import { loadPublished } from './published';
 import { resolveDir } from './registry';
 import { tagFor, verdictFor } from './release-decision';
 
@@ -16,7 +16,6 @@ export interface StampOptions {
   published?: string;
   out?: string;
   cwd?: string;
-  build?: (dirs: readonly string[]) => Promise<number>;
 }
 
 /** One module the release gives a new version: from the published one to the
@@ -54,13 +53,12 @@ interface Moved {
 }
 
 function moved(projects: readonly Project[], live: ReadonlyMap<string, Entry>, out: string) {
-  const byId = new Map(projects.map((p) => [p.manifest.id, p]));
-  const bundles = readBundles(out).filter((b) => byId.has(b.manifest.id));
-  return toEntries(bundles, () => '').flatMap((entry): Moved[] => {
-    const project = byId.get(entry.id);
-    const stale = verdictFor(entry, live.get(entry.id)).kind === 'stale';
-    return project && stale ? [{ entry, project }] : [];
-  });
+  const stale = toEntries(readBundles(out), () => '').filter(
+    (entry) => verdictFor(entry, live.get(entry.id)).kind === 'stale',
+  );
+  return projects.flatMap((project): Moved[] =>
+    stale.filter(({ id }) => id === project.manifest.id).map((entry) => ({ entry, project })),
+  );
 }
 
 async function stampOf({ entry, project }: Moved, cwd: string): Promise<Stamp> {
@@ -85,8 +83,8 @@ function report(stamps: readonly Stamp[], total: number): void {
 }
 
 async function liveEntries(source: string | undefined): Promise<Map<string, Entry>> {
-  const catalog = await loadPublished(source ?? DEFAULT_CATALOG);
-  return new Map((catalog.modules ?? []).map((m) => [m.id, m]));
+  const catalog = await loadPublished(source);
+  return new Map(catalog.modules.map((m) => [m.id, m]));
 }
 
 /**
@@ -97,23 +95,24 @@ async function liveEntries(source: string | undefined): Promise<Map<string, Entr
  * are put back as they were: only the bundles carry the stamped versions.
  */
 export async function stampCommand(options: StampOptions): Promise<Stamp[]> {
-  const cwd = options.cwd ?? process.cwd();
+  const cwd = workingDir(options);
   const projects = findProjects(options.dirs, cwd);
   const out = resolveDir(options.out, 'dist/modules', cwd);
-  const build = options.build ?? ((dirs) => buildCommand({ dirs, out, cwd }));
+  const build = (built: readonly { dir: string }[]) =>
+    buildCommand({ dirs: built.map(({ dir }) => dir), out, cwd });
   const live = await liveEntries(options.published);
   const manifests = new Manifests();
   try {
     for (const p of projects) {
       manifests.write(p.dir, startingVersion(p.manifest.version, live.get(p.manifest.id)?.version));
     }
-    await build(projects.map((p) => p.dir));
+    await build(projects);
     const stamps = await Promise.all(moved(projects, live, out).map((m) => stampOf(m, cwd)));
     for (const s of stamps) {
       manifests.write(s.dir, s.to);
     }
     if (stamps.length > 0) {
-      await build(stamps.map((s) => s.dir));
+      await build(stamps);
     }
     report(stamps, projects.length);
     return stamps;

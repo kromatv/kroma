@@ -1,11 +1,17 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { createServer, type Socket } from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { connect, createServer, Socket } from 'node:net';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdbConnection, AdbUnpaired, parseBanner } from './connection';
 import { answers, type FakeAdbd, fakeAdbd } from './fake-adbd.fixture';
+import { listenOnLoopback } from './fake-listener.fixture';
 import { type AdbKey, androidPublicKey } from './key';
-import { A_CNXN, A_OKAY, A_STLS, encodePacket } from './packet';
+import { A_AUTH, A_CLSE, A_CNXN, A_OKAY, A_STLS, A_WRTE, encodePacket } from './packet';
 import { AdbUnauthorized } from './token-answers';
+
+vi.mock('node:net', async (original) => {
+  const net = await original<typeof import('node:net')>();
+  return { ...net, connect: vi.fn(net.connect) };
+});
 
 const makeKey = (): AdbKey => {
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, publicExponent: 65537 });
@@ -39,25 +45,24 @@ const WELCOME = encodePacket({
   payload: Buffer.from('device::ro.product.model=Living room;features=cmd\0'),
 });
 
+const said = (command: number, arg1: number, text = '') =>
+  encodePacket({ command, arg0: 7, arg1, payload: Buffer.from(text) });
+
 async function saying(
   messages: readonly Buffer[],
   check: (port: number) => Promise<void>,
 ): Promise<void> {
-  const sockets: Socket[] = [];
+  const sockets = new Set<Socket>();
   const tv = createServer((socket) => {
-    sockets.push(socket);
+    sockets.add(socket);
     socket.on('error', () => undefined);
     const [first, ...later] = messages;
     socket.write(first ?? NOTHING);
-    socket.on('data', () => later.splice(0).forEach((message) => socket.write(message)));
+    socket.on('data', () => socket.write(later.shift() ?? NOTHING));
   });
-  await new Promise<void>((resolve) => tv.listen(0, '127.0.0.1', resolve));
-  const address = tv.address();
-  await check(typeof address === 'object' && address ? address.port : 0);
-  for (const socket of sockets) {
-    socket.destroy();
-  }
-  await new Promise((resolve) => tv.close(resolve));
+  const listening = await listenOnLoopback(tv, sockets);
+  await check(listening.port);
+  await listening.close();
 }
 
 afterEach(async () => {
@@ -171,15 +176,18 @@ describe('AdbConnection.open', () => {
   });
 
   it('fails when nothing listens on the port', async () => {
-    const closed = createServer();
-    await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve));
-    const address = closed.address();
-    const port = typeof address === 'object' && address ? address.port : 0;
-    await new Promise((resolve) => closed.close(resolve));
+    const { port, close } = await listenOnLoopback(createServer(), new Set());
+    await close();
+
+    await expect(AdbConnection.open('127.0.0.1', port, HANDSHAKE)).rejects.toThrow('ECONNREFUSED');
+  });
+
+  it('gives up on a TV that does not take the connection in time', async () => {
+    vi.mocked(connect).mockReturnValueOnce(new Socket());
 
     await expect(
-      AdbConnection.open('127.0.0.1', port, { keys: [trustedKey], timeoutMs: 1000 }),
-    ).rejects.toThrow('ECONNREFUSED');
+      AdbConnection.open('192.168.1.34', 5555, { keys: [], timeoutMs: 20 }),
+    ).rejects.toThrow('192.168.1.34:5555 did not answer adb');
   });
 
   it('says a TV on Wireless debugging was never paired by a computer that has no key', async () => {
@@ -280,6 +288,25 @@ describe('AdbConnection.open, a service', () => {
     await fake?.close();
 
     await expect(reading).rejects.toThrow('closed the adb connection');
+    await expect(stream.write(Buffer.from('late'))).rejects.toThrow('closed the adb connection');
+    expect(() => stream.close()).not.toThrow();
+  });
+
+  it('passes over what comes for no stream it opened, and what a stream has no use for', async () => {
+    const answer = [
+      said(A_OKAY, 1),
+      said(A_WRTE, 99, 'stray'),
+      said(A_AUTH, 1),
+      said(A_WRTE, 1, 'hi'),
+      said(A_CLSE, 1),
+    ];
+
+    await saying([NOTHING, WELCOME, Buffer.concat(answer)], async (port) => {
+      connection = await AdbConnection.open('127.0.0.1', port, HANDSHAKE);
+      const stream = await connection.open('shell:echo hi');
+
+      expect((await stream.readAll(1024)).toString()).toBe('hi');
+    });
   });
 
   it('fails a write the TV closed the stream on', async () => {

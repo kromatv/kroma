@@ -86,11 +86,14 @@ describe('the chrome over the picture', () => {
     ]);
   });
 
-  it('has no cover for a cue that is hidden', () => {
+  it.each([
+    ['hidden', 'opacity: 0', FILLED],
+    ['empty', '', ''],
+  ])('has no cover for a cue that is %s', (_, style, line) => {
     const { stage } = player();
-    const cue = added(stage, 'opacity: 0');
+    const cue = added(stage, style);
     cue.id = PLAYER_SUBTITLE_ID;
-    added(cue, FILLED);
+    added(cue, line);
 
     expect(coversOver([])).toEqual([]);
   });

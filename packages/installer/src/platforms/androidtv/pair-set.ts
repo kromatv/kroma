@@ -11,9 +11,12 @@ export const PAIRING_STEPS =
 /** The TV has no pairing code on screen, so nothing listens for one. */
 export class NoPairingCode extends Error {}
 
-/** A pairing code is six digits, whatever spaces were typed around or inside it. */
+/** What was typed as a pairing code, without the spaces around or inside it. */
+export const typedDigits = (typed: string) => typed.replaceAll(/\s/g, '');
+
+/** A pairing code is six digits, whatever spaces were typed with them. */
 export function pairingCode(typed: string): string | null {
-  const digits = typed.replaceAll(/\s/g, '');
+  const digits = typedDigits(typed);
   return /^\d{6}$/.test(digits) ? digits : null;
 }
 

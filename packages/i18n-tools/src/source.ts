@@ -67,17 +67,26 @@ export function inSourceOrder(catalog: Catalog, source: Source): Record<string, 
     const base = baseOf(source, key) ?? key;
     return [rank.get(base) ?? rank.get(`${base}_other`) ?? rank.size, 1];
   };
-  const keys = Object.keys(catalog).sort((a, b) => {
+  const entries = Object.entries(catalog).sort(([a], [b]) => {
     const [at, after] = place(a);
     const [other, otherAfter] = place(b);
     return at - other || after - otherAfter || (a < b ? -1 : 1);
   });
-  return Object.fromEntries(keys.map((key) => [key, catalog[key] ?? '']));
+  return Object.fromEntries(entries);
 }
 
-/** `catalog` with `key` added where a file kept in key order would have it. */
-export function inserted(catalog: Catalog, key: string, text: string): Record<string, string> {
-  const entries = Object.entries(catalog);
+/** `catalog` less the keys `drops` picks. */
+export function without(catalog: Catalog, drops: (key: string) => boolean): Record<string, string> {
+  return Object.fromEntries(Object.entries(catalog).filter(([key]) => !drops(key)));
+}
+
+/** `catalog`, or a new one, with `key` added where a file kept in key order would have it. */
+export function inserted(
+  catalog: Catalog | undefined,
+  key: string,
+  text: string,
+): Record<string, string> {
+  const entries = Object.entries(catalog ?? {});
   const at = entries.findIndex(([other]) => other > key);
   entries.splice(at === -1 ? entries.length : at, 0, [key, text]);
   return Object.fromEntries(entries);

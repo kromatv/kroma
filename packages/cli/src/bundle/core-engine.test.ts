@@ -1,10 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { put } from '../module-files.fixture';
 import {
   coreGrantProblem,
   coreSchemaFor,
   readTableVersions,
   type TableVersions,
 } from './core-engine';
+
+const place = vi.hoisted((): { sdk?: string } => ({}));
+vi.mock('../scaffold/versions', async (actual) => {
+  const real = await actual<typeof import('../scaffold/versions')>();
+  return {
+    get CLI_ROOT() {
+      return place.sdk ?? real.CLI_ROOT;
+    },
+    repoRoot: real.repoRoot,
+  };
+});
 
 const versions: TableVersions = {
   version: 19,
@@ -49,6 +64,19 @@ describe('readTableVersions', () => {
 
     expect(read.version).toBeGreaterThanOrEqual(19);
     expect(read.tables.downloads?.changed).toBeGreaterThanOrEqual(19);
+  });
+
+  it('reads the one shipped in the SDK, even for a module inside a checkout', () => {
+    const checkout = mkdtempSync(join(tmpdir(), 'kroma-checkout-'));
+    put(join(checkout, 'server', 'Cargo.toml'));
+    put(join(checkout, 'modules', 'README.md'));
+    place.sdk = join(checkout, 'modules', 'tv.acme.notes', 'node_modules', '@kromatv', 'sdk');
+    put(join(place.sdk, 'table_versions.json'), versions);
+
+    const read = readTableVersions();
+    delete place.sdk;
+
+    expect(read).toEqual(versions);
   });
 });
 

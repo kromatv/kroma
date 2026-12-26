@@ -46,7 +46,7 @@ export async function signIn(
         response.writeHead(404).end();
         return;
       }
-      answered(request)
+      answered(request, request.url)
         .then((access) => {
           response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(DONE);
           resolve(access);
@@ -75,7 +75,7 @@ async function listen(firstPort: number): Promise<{ server: Server; port: number
   throw new Error(`no free port from ${firstPort} to ${firstPort + PORTS - 1} for the sign-in`);
 }
 
-async function answered(request: IncomingMessage): Promise<SamsungAccess> {
+async function answered(request: IncomingMessage, url: string): Promise<SamsungAccess> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
@@ -86,7 +86,7 @@ async function answered(request: IncomingMessage): Promise<SamsungAccess> {
     chunks.push(chunk as Buffer);
   }
   const posted = new URLSearchParams(Buffer.concat(chunks).toString('utf8')).get('code');
-  const queried = new URL(request.url ?? '', `http://${LOOPBACK}`).searchParams.get('code');
+  const queried = new URL(url, `http://${LOOPBACK}`).searchParams.get('code');
   const code = posted ?? queried;
   if (!code) {
     throw new Error('Samsung sent no sign-in answer back');

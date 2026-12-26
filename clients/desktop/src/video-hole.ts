@@ -34,8 +34,7 @@ function push(invoke: Invoke, shape: HoleShape | null): void {
 /** Whether the picture is drawn by a native plane the shell cuts into the page,
  *  which is what the Linux shell does and no other desktop OS needs. */
 export function nativePlane(): boolean {
-  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-  return /Linux/i.test(ua) && !/Android/i.test(ua);
+  return /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
 }
 
 const pictureOn = (stage: Element): Element => document.getElementById(PLAYER_PICTURE_ID) ?? stage;

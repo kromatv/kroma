@@ -2,6 +2,7 @@ import * as p from '@clack/prompts';
 import { watch } from '../discovery/scan';
 import { diagnoseEmptyScan } from '../discovery/hints';
 import { askForLocalNetwork, openPrivacySettings } from '../discovery/local-network';
+import { messageOf } from '../shared/message-of';
 import type { Television } from '../shared/television';
 import { liveMultiselect } from './live-multiselect';
 import { firstStatus, ScanReport } from './scan-report';
@@ -40,7 +41,7 @@ export async function discover(
     onProgress: (done, total) => report.progress(done, total),
     onFound: (tv) => report.add(tv),
   }).catch((error: unknown) => {
-    picker.notice(`the scan stopped: ${error instanceof Error ? error.message : String(error)}`);
+    picker.notice(`the scan stopped: ${messageOf(error)}`);
     report.stop();
     return [];
   });

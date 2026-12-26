@@ -161,7 +161,6 @@ describe('profileFor', () => {
   it('generates an author certificate when asking Samsung kept nothing', async () => {
     inTerminal(true);
     vi.mocked(obtainCertificates).mockResolvedValue({
-      directory: '/kept',
       duids: [],
       authorUntil: new Date(),
       distributorUntil: new Date(),

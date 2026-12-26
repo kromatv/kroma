@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cargo, targetDir } from '../cargo';
-import { findProjects, type Project, type ServerCrate } from '../project';
+import { findProjects, type Project, type ServerCrate, workingDir } from '../project';
 
 export interface TestOptions {
   /** Module folders, then the words a test's name must hold to run. */
@@ -28,7 +28,9 @@ async function passes(project: Project, names: readonly string[], dir: string): 
 /** `kroma test [dirs] [names]`: a module's cargo tests, without the empty runs
  *  cargo prints for its `main.rs` and its docs. A word that is no module's
  *  folder picks the tests whose name holds it. */
-export async function testCommand({ args, cwd = process.cwd() }: TestOptions): Promise<number> {
+export async function testCommand(options: TestOptions): Promise<number> {
+  const { args } = options;
+  const cwd = workingDir(options);
   const isModule = (arg: string) => existsSync(join(resolve(cwd, arg), 'module.json'));
   const projects = findProjects(args.filter(isModule), cwd);
   const names = args.filter((arg) => !isModule(arg));
