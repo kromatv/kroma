@@ -29,7 +29,7 @@ export class LostTitle {
 
   async find(media: GoogleCastMediaStatus | null): Promise<Casting | null> {
     const note = media?.state === 'idle' ? null : media?.note;
-    if (!this.looking || !note || note.itemId !== this.options.mine()) {
+    if (!this.looking || note?.itemId !== this.options.mine()) {
       return null;
     }
     this.looking = false;
