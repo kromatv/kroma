@@ -96,20 +96,23 @@ bun run ci npm publish dist/sdk/kromatv-sdk-<version>.tgz --tag canary --dry-run
 ```
 
 `release.yml` runs stage and smoke on every push and uploads the tarball as the
-`kroma-sdk` artifact. It publishes `canary` when the candidate is a push to
-`main` and `latest` when a promotion dispatches it at the new tag, through
-`bun run ci npm publish`, then waits for npm to serve that version as `latest`.
+`kroma-sdk` artifact. Its **npm packages** job then publishes that tarball:
+`canary` when the candidate is a push to `main` and `latest` when a promotion
+dispatches it at the new tag, through `bun run ci npm publish`, and waits for
+npm to serve that version as `latest`.
 
 ## npm access: trusted publishing only
 
-There is no `NPM_TOKEN` anywhere. The jobs authenticate to npm with GitHub's
-OIDC token (`id-token: write`), which needs npm 11.5.1 or later: the jobs run
-Node 24 and fail early if `npm --version` is older.
+There is no `NPM_TOKEN` anywhere. The **npm packages** job authenticates to npm
+with GitHub's OIDC token (`id-token: write`), which needs npm 11.5.1 or later:
+it runs Node 24 and fails early if `npm --version` is older. The jobs that
+install the workspace and build the tarballs have no such permission, so no
+dependency's build code runs where a publish token can be asked for.
 
 For each of `@kromatv/sdk` and `@kromatv/ui`, on npmjs.com open the package,
 then Settings, Trusted publisher, GitHub Actions, and enter organization
 `kromatv`, repository `kroma`, workflow filename `release.yml`, environment
-`npm`. The jobs run in that environment on `main` and on a `v*` tag alone, so
+`npm`. The job runs in that environment, on `main` and on a `v*` tag alone, so
 npm refuses a run of a branch's copy of the workflow (`docs/ci.md`, Secrets).
 
 `@kromatv/ui` does not exist on npm yet, and a trusted publisher can only be

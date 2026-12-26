@@ -388,10 +388,9 @@ A promotion also moves the npm packages, `@kromatv/sdk`, `@kromatv/ui` and
 the workflow token starts no run, so `deploy.yml`'s `packages` job dispatches
 `release.yml` at that tag with `targets=packages`. `ci version` reads a
 `packages` dispatch at a `vX.Y.Z` tag as stable: the three package jobs build
-and smoke-test the tag, publish it under `latest`, and `npm-latest-is.sh`
-fails the job when npm still serves another `latest` two and a half minutes
-later. Every other job of the run is
-skipped. A prerelease
+and smoke-test the tag, the `npm` job publishes it under `latest`, and
+`npm-latest-is.sh` fails that job when npm still serves another `latest` ten
+minutes later. Every other job of the run is skipped. A prerelease
 promotion moves nothing, and a `packages` dispatch on a branch builds the three
 packages and publishes none.
 
@@ -667,7 +666,7 @@ environment secrets, and every environment but `npm` allows one branch, `main`:
 | `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml`, `status.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
-| `npm` | nothing: npm's trusted publisher names it | the `sdk`, `kit` and `tv-installer` jobs of `release.yml` |
+| `npm` | nothing: npm's trusted publisher names it | the `npm` job of `release.yml` |
 
 A job that needs one declares it the same way everywhere:
 
@@ -688,10 +687,11 @@ those jobs from filling the repository's deployment history.
 environment, so the environment's deployment rule decides who can publish
 `@kromatv/sdk`, `@kromatv/ui` and `@kromatv/installer`. It allows `main` and
 the tags `v*`, because `deploy.yml` publishes a stable release by dispatching
-`release.yml` at the new tag. The three jobs name it on `main` and on a `v*`
-tag, and nowhere else. Whoever can push a `v*` tag can therefore publish, so
-a tag ruleset limits who creates `v*` tags to the maintainers and the workflow
-token `deploy.yml` tags with.
+`release.yml` at the new tag. One job names it, `npm`: the `sdk`, `kit` and
+`tv-installer` jobs install the workspace and build the tarballs without a
+permission to ask for a token, and `npm` publishes what they uploaded. Write
+access to the repository is therefore the right to publish, and the tag ruleset
+keeps a `v*` tag from being moved or deleted once it exists.
 
 Two secrets stay at the repository level because pull requests need them:
 `SONAR_TOKEN`, and the `SCCACHE_R2_*` four if the cache below is ever turned
