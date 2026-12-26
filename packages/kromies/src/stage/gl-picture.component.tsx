@@ -38,24 +38,39 @@ function next(life: Life, news: Life): Life {
 
 type Fail = (why: Error) => void;
 
-function useLife({ frameloop, set, onOpen }: GlPictureProps, onFail: Fail) {
-  const [{ root, stage }, tell] = useReducer(next, { root: null, stage: 'set' });
-  const isDue = set && stage === 'set' && frameloop !== 'never';
-  const isOpen = stage === 'open';
-  const isPlaying = isOpen && frameloop === 'always';
-  useEffect(() => root?.close, [root]);
+interface Act {
+  root: GlRoot | null;
+  /** Whether it is time for it. */
+  isOn: boolean;
+  tell: (news: Life) => void;
+  onFail: Fail;
+}
+
+function useOpening({ root, isOn, tell, onFail }: Act): void {
   useEffect(() => {
-    if (root && isDue) {
+    if (root && isOn) {
       root.open().then((sight) => tell({ root, stage: sight }), onFail);
     }
-  }, [root, isDue, onFail]);
+  }, [root, isOn, tell, onFail]);
+}
+
+function usePlay({ root, isOn, tell, onFail }: Act): void {
   useEffect(() => {
     const giveUp: GiveUp = (why) =>
       why === 'gone'
         ? tell({ root, stage: 'gone' })
         : onFail(new Error('this phone is too slow to draw it'));
-    return isPlaying ? root?.play(giveUp) : undefined;
-  }, [root, isPlaying, onFail]);
+    return isOn ? root?.play(giveUp) : undefined;
+  }, [root, isOn, tell, onFail]);
+}
+
+function useLife({ frameloop, set, onOpen }: GlPictureProps, onFail: Fail) {
+  const [{ root, stage }, tell] = useReducer(next, { root: null, stage: 'set' });
+  const isDue = set && stage === 'set' && frameloop !== 'never';
+  const isOpen = stage === 'open';
+  useEffect(() => root?.close, [root]);
+  useOpening({ root, isOn: isDue, tell, onFail });
+  usePlay({ root, isOn: isOpen && frameloop === 'always', tell, onFail });
   useEffect(() => {
     onOpen(isOpen);
     return () => onOpen(false);

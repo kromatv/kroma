@@ -1,7 +1,7 @@
 import { createRoot, extend } from '@react-three/fiber';
 import { File } from 'expo-file-system';
 import { type ExpoWebGLRenderingContext, GLView } from 'expo-gl';
-import { createElement, Fragment, type ReactNode, useEffect } from 'react';
+import { createElement, Fragment, type ReactNode } from 'react';
 import {
   DirectionalLight,
   Group,
@@ -16,6 +16,7 @@ import {
 } from 'three';
 import { CANVAS } from './canvas';
 import { type GiveUp, play, type Sight } from './pace';
+import { Placed } from './placed.component';
 
 extend({
   DirectionalLight,
@@ -92,11 +93,6 @@ async function drawn(gl: ExpoWebGLRenderingContext): Promise<Sight> {
   } catch {
     return 'gone';
   }
-}
-
-function Placed({ onPlaced }: Readonly<{ onPlaced: () => void }>) {
-  useEffect(onPlaced, [onPlaced]);
-  return null;
 }
 
 /** Says when a scene is there. A root puts it there in its own time. */

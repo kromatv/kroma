@@ -1,11 +1,5 @@
-import type { LoadingManager } from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { packedLoader } from './packed-loader';
 
-/** Reads our models, which are packed. */
-export class ModelLoader extends GLTFLoader {
-  constructor(manager?: LoadingManager) {
-    super(manager);
-    this.setMeshoptDecoder(MeshoptDecoder);
-  }
-}
+/** Reads our models. */
+export class ModelLoader extends packedLoader(MeshoptDecoder) {}

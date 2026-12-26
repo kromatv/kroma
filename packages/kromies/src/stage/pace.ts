@@ -27,34 +27,70 @@ interface Show {
   giveUp: GiveUp;
 }
 
+interface Pace {
+  /** When the last frame was drawn. */
+  last: number;
+  /** Milliseconds between two frames, at least. */
+  step: number;
+  /** Whether the phone still has to say that it is done. */
+  isAsked: boolean;
+  /** Frames since it was asked, or since it answered. */
+  waiting: number;
+}
+
+function isBehind({ waiting }: Pace): boolean {
+  return waiting >= MOST_WAITING;
+}
+
+function isDue(pace: Pace, now: number): boolean {
+  return now - pace.last >= pace.step && !(pace.isAsked && isBehind(pace));
+}
+
+/** Why there is nothing more to draw after an answer, if that is so. */
+function endOf(pace: Pace, sight: Sight): 'slow' | 'gone' | null {
+  if (sight === 'gone') {
+    return 'gone';
+  }
+  return isBehind(pace) && pace.step === HALF ? 'slow' : null;
+}
+
+function answered(pace: Pace): Pace {
+  return isBehind(pace)
+    ? { ...pace, isAsked: false, waiting: BETWEEN, step: HALF }
+    : { ...pace, isAsked: false, waiting: 0 };
+}
+
+function isToAsk({ isAsked, waiting }: Pace): boolean {
+  return !isAsked && waiting >= BETWEEN;
+}
+
 /** Draws frame after frame, until it is told to stop. What an app asks of OpenGL waits in a line
  *  with no end, so a phone that is too slow would show each frame later than the one before it, and
  *  hang. Here it draws half as many, and then none. */
 export function play({ draw, drawn, giveUp }: Show): () => void {
-  let [frame, last, step] = [0, 0, WHOLE];
-  let [asked, waiting] = [false, BETWEEN];
+  let pace: Pace = { last: 0, step: WHOLE, isAsked: false, waiting: BETWEEN };
+  let frame = 0;
 
   const stop = () => cancelAnimationFrame(frame);
-  const answer = (sight: Sight) => {
-    const late = waiting >= MOST_WAITING;
-    if (sight === 'gone' || (late && step === HALF)) {
+  const hear = (sight: Sight) => {
+    const end = endOf(pace, sight);
+    if (end) {
       stop();
-      giveUp(sight === 'gone' ? 'gone' : 'slow');
+      giveUp(end);
       return;
     }
-    [asked, waiting] = [false, late ? BETWEEN : 0];
-    step = late ? HALF : step;
+    pace = answered(pace);
   };
   const next = (now: number) => {
     frame = requestAnimationFrame(next);
-    if (now - last < step || (asked && waiting >= MOST_WAITING)) {
+    if (!isDue(pace, now)) {
       return;
     }
-    draw(Math.min((now - last) / 1000, LEAP));
-    [last, waiting] = [now, waiting + 1];
-    if (!asked && waiting >= BETWEEN) {
-      [asked, waiting] = [true, 0];
-      void drawn().then(answer);
+    draw(Math.min((now - pace.last) / 1000, LEAP));
+    pace = { ...pace, last: now, waiting: pace.waiting + 1 };
+    if (isToAsk(pace)) {
+      pace = { ...pace, isAsked: true, waiting: 0 };
+      void drawn().then(hear);
     }
   };
   frame = requestAnimationFrame(next);
