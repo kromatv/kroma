@@ -1,11 +1,11 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { $ } from 'bun';
 import { summary } from '../github/actions';
 import { readRepo } from '../github/event';
 import { root } from '../root';
-import { codeSummary, SnykCodeSarif } from './snyk-code';
+import { codeSummary, SnykCodeSarif, withoutTests } from './snyk-code';
 
 const REPORT = join(root, '.sarif/snyk-code.sarif');
 const SCANNED = new Set([0, 1]);
@@ -23,7 +23,9 @@ async function testCode(report: readonly string[]): Promise<void> {
   if (!SCANNED.has(exitCode)) {
     throw new Error(`snyk code test ended ${exitCode}: the scan did not complete`);
   }
-  summary(codeSummary(SnykCodeSarif.parse(JSON.parse(readFileSync(REPORT, 'utf8')))));
+  const log = SnykCodeSarif.parse(JSON.parse(readFileSync(REPORT, 'utf8')));
+  summary(codeSummary(log));
+  writeFileSync(REPORT, JSON.stringify(withoutTests(log)));
 }
 
 export async function main(argv: string[]): Promise<void> {
