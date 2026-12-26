@@ -63,7 +63,13 @@ const SHORT_LIVED: &[&str] = &[
     "whisper_jobs",
 ];
 
-const THIS_MACHINE_ONLY: &[&str] = &["downloads", "metric_samples", "setup", "upgrade_tasks"];
+const THIS_MACHINE_ONLY: &[&str] = &[
+    "downloads",
+    "metric_samples",
+    "schema_history",
+    "setup",
+    "upgrade_tasks",
+];
 
 const READ_AGAIN_BY_THE_NEXT_IMPORT: &[&str] = &["import_titles"];
 

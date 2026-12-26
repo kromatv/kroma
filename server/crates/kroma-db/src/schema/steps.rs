@@ -15,6 +15,10 @@ macro_rules! sql_step {
     };
 }
 
+/// The oldest version whose build still reads the latest one: the last step that
+/// drops or rewrites what was there. `table_versions.rs` derives it.
+pub(super) const READABLE_FROM: u32 = 61;
+
 pub(super) const STEPS: &[Step] = &[
     sql_step!("0002_upgrade_tasks"),
     sql_step!("0003_notification_subjects"),
@@ -92,4 +96,5 @@ pub(super) const STEPS: &[Step] = &[
     sql_step!("0067_learnt_ranking"),
     sql_step!("0068_rows_shown"),
     sql_step!("0069_titles_suggested"),
+    sql_step!("0070_schema_history"),
 ];

@@ -95,6 +95,7 @@ fn migrate_own<C: Change>(store: &Pool, name: &str, baseline: &str, steps: &[C])
         baseline_version: 1,
         steps,
         legacy: Some(Legacy::Sql(baseline)),
+        readable_from: None,
     };
     let mut conn = store.get()?;
     crate::migrate(&mut conn, &schema, Some(store.path()))

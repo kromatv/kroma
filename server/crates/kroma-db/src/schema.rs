@@ -25,6 +25,7 @@ pub(crate) const CORE: Schema<'static> = Schema {
     baseline_version: 1,
     steps: steps::STEPS,
     legacy: Some(Legacy::Code(legacy::adopt)),
+    readable_from: Some(steps::READABLE_FROM),
 };
 
 pub fn init(path: &Path) -> Result<Pool> {
