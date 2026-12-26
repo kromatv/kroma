@@ -75,6 +75,8 @@ finish() {
 plays() { begin "$1" none "$2" "$3"; wait_for 'IntroLab done' 60; sleep 4; finish; }
 ends_the_app() { begin "$1" abort server "$2"; sleep 12; finish; }
 
+crashes() { begin "$1" "$2" server "$3"; sleep 12; finish; }
+
 walk() {
   adb shell settings put global hide_error_dialogs 1
   plays 01-first-start server film
@@ -90,7 +92,20 @@ walk() {
   wait_for 'IntroLab begun' 60; sleep 1; press
   wait_for 'IntroLab done' 60; sleep 4; finish
 
-  plays 05-no-server alone still
+  begin 05-left-half-way none server still
+  wait_for 'IntroLab begun' 60; sleep 1
+  adb shell input keyevent 3; sleep 6; finish
+  plays 06-no-server alone still
+
+  for round in 1 2 3 4; do
+    timeout 240 "$ADB" install -r -g "$APK" | tail -1
+    way=abort
+    [ $((round % 2)) = 0 ] && way=draw
+    crashes "1$round-a-$way" "$way" still
+    crashes "1$round-b-$way" "$way" still
+    crashes "1$round-c-$way-is-left-out" "$way" film
+  done
+  crashes 20-stays-left-out abort still
   alive
 }
 MODES=swiftshader_indirect

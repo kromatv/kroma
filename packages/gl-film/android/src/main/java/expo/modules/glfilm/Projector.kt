@@ -111,7 +111,7 @@ internal class Projector(
   private fun open(asked: IntArray) {
     val lab = labAsks()
     Log.i("IntroLab", "opens asked=$lab")
-    if (lab == "abort") Process.sendSignal(Process.myPid(), 6)
+    if (lab == "abort") Process.sendSignal(Process.myTid(), 6)
     if (lab == "sleep") Thread.sleep(8000)
     check(lab != "throw") { "the lab" }
     reel = Reels.open(film)
@@ -151,6 +151,7 @@ internal class Projector(
     if (!isReady) {
       isReady = true
       Log.i("IntroLab", "first frame")
+      if (labAsks() == "draw") Process.sendSignal(Process.myTid(), 11)
       hall.isReady()
     }
     if (wasLast && !isOver) {
