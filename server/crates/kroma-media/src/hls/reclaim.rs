@@ -91,6 +91,14 @@ impl Sessions {
         }
     }
 
+    // The folders stay: the next start empties their root, and a stop does not wait for gigabytes
+    // to be deleted.
+    pub(super) async fn close(&self) {
+        for (_, session) in self.inner.lock().await.drain() {
+            let _ = session.child.lock().await.start_kill();
+        }
+    }
+
     // The lock was free during the slow work, and a viewer may have pressed play since.
     async fn evict_if_still_idle(&self, map: &mut HashMap<String, Arc<Session>>, key: &str) {
         let idle = match map.get(key) {
