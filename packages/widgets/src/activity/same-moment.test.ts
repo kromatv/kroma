@@ -44,9 +44,9 @@ describe('what a Live Activity still tells by itself', () => {
     const film = { ...onTv(), at: AT };
     const paused = { ...onTv({ runs: false, resting: true }), at: AT };
 
-    expect(sameMoment(film, onTv({ elapsed: 1811 }), TEN_SECONDS_ON)).toBe(true);
+    expect(sameMoment(film, onTv({ elapsed: 1813 }), TEN_SECONDS_ON)).toBe(true);
     expect(sameMoment(film, onTv({ elapsed: 1820 }), TEN_SECONDS_ON)).toBe(false);
-    expect(sameMoment(paused, onTv({ runs: false, resting: true, elapsed: 1802 }), AT)).toBe(true);
+    expect(sameMoment(paused, onTv({ runs: false, resting: true, elapsed: 1803 }), AT)).toBe(true);
     expect(sameMoment(paused, onTv({ runs: false, resting: true, elapsed: 1790 }), AT)).toBe(false);
   });
 });

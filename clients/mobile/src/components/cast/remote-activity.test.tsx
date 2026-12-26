@@ -1,3 +1,4 @@
+import { DeviceId } from '@kromatv/client';
 import type { CastReceiver } from '@kromatv/client/cast';
 import type { ActivityStore } from '@kromatv/widgets/activities';
 import { act, render } from '@testing-library/react';
@@ -138,6 +139,29 @@ describe('the remote of a TV on the Lock Screen', () => {
     );
   });
 
+  it('waits for the address of the device it moves to, whatever the last one answers', async () => {
+    lockScreen();
+    held.active.current = CHROMECAST;
+    render(<RemoteActivity />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    let answer: ((device: unknown) => void) | undefined;
+    held.device
+      .mockResolvedValueOnce({ ipAddress: '192.0.2.8' })
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+
+    drive({ ...CHROMECAST, id: DeviceId.parse('googlecast.kitchen'), name: 'Kitchen' });
+    drive({ ...CHROMECAST, id: DeviceId.parse('googlecast.bedroom'), name: 'Bedroom' });
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(held.aim).toHaveBeenLastCalledWith(
+      expect.objectContaining({ device: 'Bedroom', googleCast: undefined }),
+    );
+
+    await act(async () => answer?.({ ipAddress: '192.0.2.9' }));
+    expect(held.aim).toHaveBeenLastCalledWith(
+      expect.objectContaining({ googleCast: { host: '192.0.2.9', item: 'dune' } }),
+    );
+  });
+
   it('drives nothing when no address or no account is known', async () => {
     lockScreen();
     held.device.mockRejectedValueOnce(new Error('no session'));
@@ -154,12 +178,15 @@ describe('the remote of a TV on the Lock Screen', () => {
     );
   });
 
-  it('is gone a moment after nothing plays any more', () => {
+  it.each([
+    ['is let go', null],
+    ['plays nothing any more', television()],
+  ])('is gone a moment after the TV %s', (_when, left) => {
     const { end } = lockScreen();
     held.active.current = SALON;
     render(<RemoteActivity />);
 
-    drive(null);
+    drive(left);
     vi.advanceTimersByTime(7_999);
     expect(end).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);

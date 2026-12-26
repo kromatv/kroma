@@ -20,6 +20,7 @@ function useCastHost(receiver: CastReceiver | null): string | null {
     }
     return () => {
       current = false;
+      setHost(null);
     };
   }, [id]);
   return host;
