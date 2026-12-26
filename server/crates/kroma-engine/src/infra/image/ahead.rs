@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 use tokio::sync::Semaphore;
 use tokio::task::JoinHandle;
 
+use super::pack::read_together;
 use super::sized::held_files;
 use super::PUBLIC_PREFIX;
-use crate::infra::read_through::read_through;
 
 const PICTURES: usize = 60;
 const READERS: usize = 8;
@@ -22,7 +22,7 @@ pub fn read_named_ahead(data_dir: &Path, answer: &str) {
 }
 
 fn begin(data_dir: &Path, answer: &str) -> Option<JoinHandle<u64>> {
-    let names = named_in(answer);
+    let names = first_named_in(answer);
     if names.is_empty() {
         return None;
     }
@@ -31,21 +31,31 @@ fn begin(data_dir: &Path, answer: &str) -> Option<JoinHandle<u64>> {
         .into_iter()
         .flat_map(|name| held_files(data_dir, name))
         .collect();
+    let data_dir = data_dir.to_path_buf();
     Some(tokio::task::spawn_blocking(move || {
         let _permit = permit;
-        kroma_perf::job("pictures.ahead", || read_through(&files, READERS))
+        kroma_perf::job("pictures.ahead", || {
+            read_together(&data_dir, &files, READERS)
+        })
     }))
 }
 
-fn named_in(answer: &str) -> Vec<&str> {
-    let mut names = Vec::new();
-    for (at, _) in answer.match_indices(PUBLIC_PREFIX) {
+/// The names of the cached pictures `answer` holds the path of, in its order
+/// and as often as it does.
+pub fn named_in(answer: &str) -> impl Iterator<Item = &str> {
+    answer.match_indices(PUBLIC_PREFIX).filter_map(|(at, _)| {
         let from = &answer[at + PUBLIC_PREFIX.len()..];
-        let name = &from[..from.find(['"', '?', '\\']).unwrap_or(0)];
-        if name.is_empty() || name.contains('/') || names.contains(&name) {
-            continue;
+        let name = &from[..from.find(['"', '?', '\\'])?];
+        Some(name).filter(|name| !name.is_empty() && !name.contains('/'))
+    })
+}
+
+fn first_named_in(answer: &str) -> Vec<&str> {
+    let mut names = Vec::new();
+    for name in named_in(answer) {
+        if !names.contains(&name) {
+            names.push(name);
         }
-        names.push(name);
         if names.len() == PICTURES {
             break;
         }

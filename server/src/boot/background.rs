@@ -33,6 +33,7 @@ pub fn spawn(state: &state::SharedState) {
     spawn_upgrade_tasks(state.clone());
     super::warm::spawn(state.config.db_path());
     infra::image::hold_cut_renditions(state.config.data_dir.clone());
+    services::pictures_beside::put_side_by_side(state);
     spawn_listings_ahead(state.clone());
 }
 

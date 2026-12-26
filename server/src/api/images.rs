@@ -1,6 +1,8 @@
 //! Artwork endpoints: inline SVG poster placeholders, locally-cached WebP/JPEG
 //! artwork, and the composited landscape "card" JPEG for Samsung TV preview tiles.
 
+use std::path::PathBuf;
+
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderValue, StatusCode};
@@ -84,9 +86,9 @@ pub async fn image(
     }
 
     let path = crate::infra::image::images_dir(&state.config.data_dir).join(&name);
-    match read_image(&path).await {
-        Ok(bytes) => image_response(bytes, content_type_for(&name)),
-        Err(_) => json_error(StatusCode::NOT_FOUND, "image not found"),
+    match read_image(&state, path).await {
+        Some(bytes) => image_response(bytes, content_type_for(&name)),
+        None => json_error(StatusCode::NOT_FOUND, "image not found"),
     }
 }
 
@@ -108,8 +110,10 @@ async fn put_master_back(state: &SharedState, master: &str) {
 }
 
 #[tracing::instrument(level = "trace", skip_all)]
-async fn read_image(path: &std::path::Path) -> std::io::Result<Vec<u8>> {
-    tokio::fs::read(path).await
+async fn read_image(state: &SharedState, path: PathBuf) -> Option<Vec<u8>> {
+    let data_dir = state.config.data_dir.clone();
+    let read = blocking(move || Ok(crate::infra::image::read_picture(&data_dir, &path)?));
+    read.await.ok()
 }
 
 async fn on_hand_response(state: &SharedState, name: &str, q: &ImageQuery) -> Option<Response> {
@@ -125,7 +129,7 @@ async fn on_hand_response(state: &SharedState, name: &str, q: &ImageQuery) -> Op
             content_type_for(name),
         ),
     };
-    let bytes = read_image(&path).await.ok()?;
+    let bytes = read_image(state, path).await?;
     Some(image_response(bytes, content_type))
 }
 
@@ -171,7 +175,7 @@ async fn sized_rendition_response(
     .await;
     match on_hand {
         Ok(Some(SizedRendition::Made(path, content_type))) => {
-            let Ok(bytes) = read_image(&path).await else {
+            let Some(bytes) = read_image(state, path).await else {
                 crate::infra::image::forget_sized_rendition(&state.config.data_dir, name, width);
                 return None;
             };
@@ -185,7 +189,7 @@ async fn sized_rendition_response(
 async fn standing_in_response(state: &SharedState, name: &str, width: u32) -> Option<Response> {
     let master = crate::infra::image::images_dir(&state.config.data_dir).join(name);
     make_sized_rendition_behind(&state.config.data_dir, name, width);
-    let bytes = read_image(&master).await.ok()?;
+    let bytes = read_image(state, master).await?;
     Some(standing_in(name, bytes))
 }
 

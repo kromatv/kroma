@@ -13,6 +13,7 @@ use super::{
 use crate::Statements;
 use kroma_domain::{Season, Show, ShowDetail, SplashEntry, SplashSample};
 
+mod art_named;
 mod art_owner;
 mod movie_cards;
 mod person;
@@ -25,6 +26,7 @@ mod subtitle_files;
 #[cfg(test)]
 mod test_support;
 
+pub use art_named::*;
 pub use art_owner::*;
 pub use movie_cards::*;
 pub use person::*;

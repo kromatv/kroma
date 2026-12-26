@@ -1,6 +1,6 @@
 use super::super::images_dir;
 use super::super::test_support::{put_image, scoped_dir};
-use super::{begin, named_in, ANSWERS_AT_ONCE, PICTURES, PUBLIC_PREFIX, READING};
+use super::{begin, first_named_in, ANSWERS_AT_ONCE, PICTURES, PUBLIC_PREFIX, READING};
 
 fn page(names: &[&str]) -> String {
     let cards: Vec<String> = names
@@ -14,7 +14,7 @@ fn page(names: &[&str]) -> String {
 fn the_pictures_of_a_page_are_named_once_each_in_its_order() {
     let answer = page(&["b.webp", "a.webp", "b.webp", "logo.png"]);
 
-    assert_eq!(named_in(&answer), ["b.webp", "a.webp", "logo.png"]);
+    assert_eq!(first_named_in(&answer), ["b.webp", "a.webp", "logo.png"]);
 }
 
 #[test]
@@ -22,8 +22,8 @@ fn a_provider_s_picture_and_a_name_that_does_not_end_are_no_cached_picture() {
     let answer = page(&["tmdb/5160/w342/a.jpg", "", "../kroma.db"]);
     let cut_short = format!("{PUBLIC_PREFIX}half");
 
-    assert!(named_in(&answer).is_empty());
-    assert!(named_in(&cut_short).is_empty());
+    assert!(first_named_in(&answer).is_empty());
+    assert!(first_named_in(&cut_short).is_empty());
 }
 
 #[test]
@@ -31,7 +31,7 @@ fn a_long_page_names_its_first_pictures_only() {
     let names: Vec<String> = (0..PICTURES + 5).map(|n| format!("{n}.webp")).collect();
     let named: Vec<&str> = names.iter().map(String::as_str).collect();
 
-    assert_eq!(named_in(&page(&named)), named[..PICTURES]);
+    assert_eq!(first_named_in(&page(&named)), named[..PICTURES]);
 }
 
 #[tokio::test]

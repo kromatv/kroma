@@ -14,6 +14,7 @@ use crate::api::permission::{AnyAdmin, SettingsManager};
 use crate::api::util::{blocking, query};
 use crate::db::{self, Pool};
 use crate::infra::folder_usage::FolderUsage;
+use crate::infra::image::drop_copies;
 use crate::services::image_cache::uploaded_pictures;
 use crate::state::{AppState, SharedState};
 use axum::routing::{get, post};
@@ -91,13 +92,14 @@ pub async fn clear_cache(
 
 fn wipe_caches(state: &AppState) -> anyhow::Result<u64> {
     let kept = uploaded_pictures(&state.db)?;
-    let freed = ["hls", "images", "storyboards"]
+    let freed: u64 = ["hls", "images", "storyboards"]
         .map(|cache| state.config.data_dir.join(cache))
         .iter()
         .map(|cache| empty(cache, &kept))
         .sum();
+    let copies = drop_copies(&state.config.data_dir);
     state.image_cache.measure();
-    Ok(freed)
+    Ok(freed + copies)
 }
 
 fn empty(cache: &Path, kept: &HashSet<String>) -> u64 {

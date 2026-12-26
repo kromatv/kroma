@@ -8,14 +8,14 @@ use tokio::task::JoinHandle;
 
 use super::encode::{cwebp, shrink_to, width_of, Picture, Webp};
 use super::images_dir;
+use super::pack::{put_beside_others, read_picture};
 use super::rendition::rendition;
 use super::webp_header::width_in;
 
 mod held;
 mod listed;
 
-pub(super) use held::held_files;
-pub use held::{held_sized_rendition, hold_cut_renditions};
+pub use held::{cut_files, held_files, held_sized_rendition, hold_cut_renditions};
 
 /// The widths a cached image is cut at. A fixed set bounds the cache on disk.
 /// 1280 is the widest because a backdrop master is TMDB's w1280, served as
@@ -76,7 +76,7 @@ pub fn master_at(data_dir: &Path, name: &str, width: u32) -> Option<(Vec<u8>, Si
         return None;
     }
     let src = images.join(name);
-    let master = std::fs::read(&src).ok()?;
+    let master = read_picture(data_dir, &src).ok()?;
     if width_in(&master)? > width {
         return Some((master, SizedRendition::Unmade));
     }
@@ -142,6 +142,9 @@ fn locked<T>(mutex: &'static Mutex<T>) -> MutexGuard<'static, T> {
 }
 
 fn keep(data_dir: &Path, key: Key, sized: SizedRendition) {
+    if let SizedRendition::Made(path, _) = &sized {
+        put_beside_others(data_dir, path);
+    }
     listed::append(data_dir, &key, Some(&sized));
     held::hold(key, sized);
 }
@@ -171,6 +174,10 @@ fn cut_on_disk(dir: &Path) -> Option<HashMap<Key, usize>> {
         }
     }
     Some(cut)
+}
+
+pub(super) fn is_cut(name: &str) -> bool {
+    rendition_named(Path::new(""), name).is_some()
 }
 
 fn rendition_named(dir: &Path, name: &str) -> Option<(Key, usize)> {

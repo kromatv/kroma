@@ -226,3 +226,24 @@ fn the_files_of_a_picture_are_its_renditions_and_the_master_where_it_answers() {
     assert_eq!(nothing_held, std::slice::from_ref(&poster));
     assert_eq!(files(), [jpeg, poster]);
 }
+
+#[tokio::test]
+async fn a_rendition_just_cut_and_a_small_master_are_read_from_their_copies() {
+    let dir = scoped_dir();
+    let poster = put_poster_500_wide(dir.path(), "poster.webp");
+    let master = images_dir(dir.path()).join("poster.webp");
+    put_image(dir.path(), "wide.webp", "900");
+    cut_behind(dir.path(), "wide.webp", 400).await;
+    let (cut, _, written) = made_at(dir.path(), "wide.webp", 400);
+    put_beside_others(dir.path(), &master);
+    hold_cut_renditions(dir.path().to_path_buf()).await.unwrap();
+
+    std::fs::remove_file(&cut).unwrap();
+    std::fs::remove_file(master).unwrap();
+
+    assert_eq!(read_picture(dir.path(), &cut).unwrap(), written.as_bytes());
+    assert_eq!(
+        master_at(dir.path(), "poster.webp", 320),
+        Some((poster, SizedRendition::Unmade))
+    );
+}
