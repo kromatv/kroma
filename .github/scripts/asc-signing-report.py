@@ -23,7 +23,7 @@ def main() -> None:
     print("--- certificates on the account ---")
     certs = asc.get("certificates?limit=200", jwt).get("data", [])
     distribution = 0
-    for c in certs or []:
+    for c in certs:
         a = c["attributes"]
         kind = a.get("certificateType", "?")
         distribution += "DISTRIBUTION" in kind

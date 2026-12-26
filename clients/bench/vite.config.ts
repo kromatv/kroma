@@ -1,4 +1,3 @@
 import { tvShellConfig } from '@kromatv/bundler/shell';
-import { target } from './tv.target.ts';
 
-export default tvShellConfig(import.meta.url, target);
+export default tvShellConfig(import.meta.url, { platform: 'bench', port: 5199 });

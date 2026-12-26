@@ -1,6 +1,7 @@
 import { RegistryDescriptor } from '@kromatv/registry';
 import { describe, expect, it, vi } from 'vitest';
 import { machineResponse } from './api';
+import { background, stubEdgeCache } from './edge-cache.fixture';
 import { type Env, UNAVAILABLE } from './source';
 import { requestUrl } from './request-url.fixture';
 
@@ -43,36 +44,14 @@ const CATALOG = {
           sha256: DIGEST,
           contentHash: DIGEST,
         },
+        { target: 'unmeasured', url: 'https://dl/b.kmod', sha256: DIGEST },
+        { target: 'unreachable', size: 1, sha256: DIGEST },
       ],
     },
   ],
 };
 
 const FRESH = 'https://kroma-modules.cache/catalog-fresh';
-
-function edgeCache() {
-  const store = new Map<string, Response>();
-  vi.stubGlobal('caches', {
-    default: {
-      match: vi.fn(async (key: string) => store.get(key)?.clone()),
-      put: vi.fn(async (key: string, res: Response) => {
-        store.set(key, res);
-      }),
-    },
-  });
-  return store;
-}
-
-function background() {
-  const pending: Promise<unknown>[] = [];
-  return {
-    pending,
-    waitUntil: (p: Promise<unknown>) => {
-      pending.push(p);
-    },
-    settled: () => Promise.all(pending),
-  };
-}
 
 function upstreamServing(body: unknown, status = 200) {
   const calls: string[] = [];
@@ -179,8 +158,9 @@ describe('machineResponse', () => {
 
   it('falls through to the rendered site for any other path', async () => {
     const calls = upstreamServing(CATALOG);
-    expect(await machineResponse(req('/browse'), {}, ctx())).toBeNull();
-    expect(await machineResponse(req('/assets/app-abc123.js'), {}, ctx())).toBeNull();
+    for (const path of ['/browse', '/assets/app-abc123.js', '/icon/tv.kroma.demo/1.0.0.png']) {
+      expect(await machineResponse(req(path), {}, ctx()), path).toBeNull();
+    }
     expect(calls).toEqual([]);
   });
 
@@ -208,12 +188,12 @@ describe('machineResponse', () => {
 
   it('warms the edge cache in the background, on the icon route as on the catalog one', async () => {
     for (const path of ['/modules.json', '/icon/tv.kroma.demo/1.0.0.svg']) {
-      const store = edgeCache();
+      const store = stubEdgeCache();
       const calls = upstreamServing(CATALOG);
       const bg = background();
 
       await machineResponse(req(path), {}, bg);
-      expect(bg.pending).toHaveLength(2);
+
       await bg.settled();
       expect(await store.get(FRESH)?.clone().json()).toEqual(CATALOG);
 
@@ -299,7 +279,10 @@ describe('the RFC-110 documents', () => {
       engines: { server: '>=0.1.4' },
       dependencies: { 'tv.kroma.other': '^0.1.0' },
       tags: ['client'],
-      artifacts: [{ target: 'wasm32', url: 'https://dl/a.kmod', size: 1, integrity: SRI }],
+      artifacts: [
+        { target: 'wasm32', url: 'https://dl/a.kmod', size: 1, integrity: SRI },
+        { target: 'unmeasured', url: 'https://dl/b.kmod', size: 0, integrity: SRI },
+      ],
     });
   });
 

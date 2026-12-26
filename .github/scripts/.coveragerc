@@ -4,6 +4,8 @@ relative_files = True
 include =
     .github/scripts/asc_api.py
     .github/scripts/asc-mint-profiles.py
+    .github/scripts/asc-signing-report.py
+    .github/scripts/pin-target-signing.py
 
 [report]
 show_missing = True

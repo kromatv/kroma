@@ -29,10 +29,12 @@ function channelOf(r: GhRelease): Entry['channel'] | null {
   return r.prerelease ? null : 'stable';
 }
 
+const uploadedAt = (asset: GhAsset) => asset.updated_at ?? '';
+
 const newestSpk = (assets: GhAsset[], arch: SpkArch): GhAsset | undefined =>
   assets
     .filter((a) => a.name.endsWith('.spk') && spkArch(a.name) === arch)
-    .sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? ''))[0];
+    .sort((a, b) => uploadedAt(b).localeCompare(uploadedAt(a)))[0];
 
 const newestSpks = (assets: GhAsset[]): GhAsset[] =>
   SPK_ARCHES.flatMap((arch) => newestSpk(assets, arch) ?? []);

@@ -114,6 +114,7 @@ const include = [
   '{apps,packages,clients}/*/{src,worker,host,bundler,vite,audit,scripts,plugin,plugins}/**/*.test.{ts,tsx}',
   'clients/*/modules/*/*.test.ts',
   'modules/*/ui/src/**/*.test.{ts,tsx}',
+  '{.github/scripts,server}/*.test.ts',
 ];
 
 // Same roots, spelled `*.native.test.*`; derived rather than duplicated so
