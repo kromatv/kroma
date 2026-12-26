@@ -10,13 +10,22 @@ use crate::state::SharedState;
 
 use super::suggest_for;
 
+const EMPTY_STANDS_FOR_MS: i64 = 24 * 60 * 60 * 1000;
+
 /// Whether `row` was generated for `content_locale`, answered in it or not. A
 /// row that was not is a miss once: [`regenerate`] records every locale it
-/// asks for, so the same reader is never the reason for a second run.
+/// asks for, so the same reader is never the reason for a second run. A row
+/// with no title in it is a miss again a day later: the model may answer then.
 pub fn covers(row: &SuggestionRow, content_locale: &str) -> bool {
-    row.asked_locales
+    let asked = row
+        .asked_locales
         .iter()
-        .any(|asked| asked == content_locale)
+        .any(|asked| asked == content_locale);
+    asked && (!row.item_ids.is_empty() || is_recent(row))
+}
+
+fn is_recent(row: &SuggestionRow) -> bool {
+    kroma_primitives::now_ms() - row.generated_at < EMPTY_STANDS_FOR_MS
 }
 
 /// Generates the suggestions of `seed_id` and caches them as asked for

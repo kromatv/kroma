@@ -1,8 +1,8 @@
 //! Persistence for per-item **AI suggestions** ("Suggestions IA" on the detail
 //! page): one cached row per seed item, generated lazily by the LLM connector
 //! (`crate::services::llm::suggest_for`) and served as a plain hydrate. Empty
-//! `item_ids` is a terminal "tried, nothing usable" marker (so the client stops
-//! polling instead of re-triggering generation forever).
+//! `item_ids` is a "tried, nothing usable" marker: the client stops polling, and
+//! the title is asked about again a day later.
 
 use std::collections::HashMap;
 
@@ -16,12 +16,14 @@ const ASKED_BEFORE_THE_RECORD: &[&str] = &["en", "fr"];
 /// per language (`locale -> reason`, from the `translations` cache), and the
 /// content locales the generation was asked for, whether or not the model
 /// answered in each. A row written before that was recorded reads as asked for
-/// `en` and `fr`, the two languages that existed.
+/// `en` and `fr`, the two languages that existed. `generated_at` is in epoch
+/// milliseconds.
 #[derive(Debug, Clone, Default)]
 pub struct SuggestionRow {
     pub item_ids: Vec<String>,
     pub reasons: HashMap<String, String>,
     pub asked_locales: Vec<String>,
+    pub generated_at: i64,
 }
 
 fn asked_locales(recorded: Option<String>) -> Vec<String> {
@@ -31,20 +33,21 @@ fn asked_locales(recorded: Option<String>) -> Vec<String> {
 }
 
 /// The cached suggestion for one seed item, if generated. `Some` with empty
-/// `item_ids` means generation ran but found nothing a terminal state.
+/// `item_ids` means generation ran but found nothing.
 pub fn get_suggestion(pool: &Pool, item_id: &str) -> Result<Option<SuggestionRow>> {
     let base = pool.query_optional(
-        "SELECT item_ids, asked_langs FROM item_suggestions WHERE item_id = ?1",
+        "SELECT item_ids, asked_langs, updated_at FROM item_suggestions WHERE item_id = ?1",
         params![item_id],
-        |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)),
+        |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?, r.get(2)?)),
     )?;
-    let Some((ids_json, recorded)) = base else {
+    let Some((ids_json, recorded, generated_at)) = base else {
         return Ok(None);
     };
     let mut row = SuggestionRow {
         item_ids: serde_json::from_str(&ids_json).unwrap_or_default(),
         reasons: HashMap::new(),
         asked_locales: asked_locales(recorded),
+        generated_at,
     };
     for by_lang in translations::load_all(pool, "suggestion", &[item_id])?.into_values() {
         for (lang, data) in by_lang {
@@ -58,7 +61,7 @@ pub fn get_suggestion(pool: &Pool, item_id: &str) -> Result<Option<SuggestionRow
 
 /// Upsert the cached suggestion for one seed item: the base row (ids) plus one
 /// localized reason per language in the `translations` cache. `reasons` is
-/// `locale -> reason` (empty for the terminal "nothing found" marker), and
+/// `locale -> reason` (empty for the "nothing found" marker), and
 /// `asked` the content locales the generation was asked for.
 pub fn set_suggestion(
     pool: &Pool,
