@@ -43,7 +43,7 @@ fn waiting() -> Outcome {
 }
 
 fn back(flows: &Flows, started: &Started, outcome: Outcome) -> String {
-    flows.arrive(&started.state, NOW).expect("the flow");
+    flows.arrive(&started.state, "grant", NOW).expect("the flow");
     flows.settle(&started.id, outcome).expect("a code")
 }
 
@@ -52,7 +52,7 @@ fn a_flow_carries_what_the_callback_needs_and_a_challenge_of_its_verifier() {
     let flows = Flows::default();
 
     let started = started(&flows);
-    let flow = flows.arrive(&started.state, NOW).unwrap();
+    let flow = flows.arrive(&started.state, "grant", NOW).unwrap().flow;
 
     assert_eq!(flow.id, started.id);
     assert_eq!(flow.nonce, started.nonce);
@@ -69,14 +69,53 @@ fn the_challenge_is_the_one_rfc_7636_gives_for_its_example_verifier() {
 }
 
 #[test]
-fn a_state_answers_one_arrival_only() {
+fn a_redirect_opened_twice_is_settled_by_the_first_arrival_only() {
     let flows = Flows::default();
     let started = started(&flows);
 
-    assert!(flows.arrive(&started.state, NOW).is_some());
+    let first = flows.arrive(&started.state, "grant", NOW).unwrap();
+    let again = flows.arrive(&started.state, "grant", NOW).unwrap();
 
-    assert!(flows.arrive(&started.state, NOW).is_none());
-    assert!(flows.arrive("made-up", NOW).is_none());
+    assert!(first.is_first);
+    assert!(!again.is_first);
+    assert_eq!(first.flow, again.flow);
+}
+
+#[test]
+fn a_state_with_another_answer_or_made_up_finds_nothing() {
+    let flows = Flows::default();
+    let started = started(&flows);
+    back(&flows, &started, signed_in());
+
+    assert!(flows.arrive(&started.state, "guessed", NOW).is_none());
+    assert!(flows.arrive("made-up", "grant", NOW).is_none());
+}
+
+#[tokio::test]
+async fn every_arrival_of_a_redirect_lands_with_the_same_code() {
+    let flows = Flows::default();
+    let started = started(&flows);
+    let first = flows.arrive(&started.state, "grant", NOW).unwrap();
+    let early = flows.arrive(&started.state, "grant", NOW).unwrap();
+
+    let code = flows.settle(&started.id, signed_in());
+    let late = flows.arrive(&started.state, "grant", NOW).unwrap();
+
+    assert!(code.is_some());
+    assert_eq!(first.landed().await, code);
+    assert_eq!(early.landed().await, code);
+    assert_eq!(late.landed().await, code);
+}
+
+#[tokio::test]
+async fn an_arrival_whose_flow_ends_first_lands_nowhere() {
+    let flows = Flows::default();
+    let started = started(&flows);
+    let arrival = flows.arrive(&started.state, "grant", NOW).unwrap();
+
+    flows.close(&started.id);
+
+    assert_eq!(arrival.landed().await, None);
 }
 
 #[test]
@@ -124,7 +163,7 @@ fn a_flow_still_at_the_provider_is_pending_for_its_owner() {
         Collected::Pending
     );
 
-    flows.arrive(&started.state, NOW);
+    flows.arrive(&started.state, "grant", NOW);
     assert_eq!(
         flows.collect(&started.id, &started.secret, "", NOW),
         Collected::Pending
@@ -169,7 +208,7 @@ fn a_flow_lapses_after_ten_minutes_wherever_it_stands() {
     let code = back(&flows, &returned, Outcome::Refused(Refusal::Group));
     let later = NOW + FLOW_TTL_SECS;
 
-    assert!(flows.arrive(&at_provider.state, later).is_none());
+    assert!(flows.arrive(&at_provider.state, "grant", later).is_none());
     assert_eq!(
         flows.collect(&returned.id, &returned.secret, &code, later),
         Collected::Unknown

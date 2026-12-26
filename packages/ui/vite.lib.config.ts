@@ -39,20 +39,6 @@ const NATIVE_EXTERNAL = [
 
 export default defineConfig({
   plugins: [
-    // The brand intro's two films are 11.5 MB of KROMA, and the component
-    // hands off at once when it has no film to play. `new URL(asset,
-    // import.meta.url)` is read by Vite's asset plugin rather than through
-    // `resolve.alias`, so it is intercepted here.
-    {
-      name: 'kroma-ui-drop-brand-media',
-      enforce: 'pre' as const,
-      transform(code: string, id: string) {
-        if (!id.endsWith('kroma-intro/constants.ts')) {
-          return null;
-        }
-        return code.replace(/new URL\([^)]*kroma-intro[^)]*\)\.href/g, "''");
-      },
-    },
     {
       // The published kit speaks a host's catalogs, not KROMA's.
       name: 'kroma-ui-inject-i18n',

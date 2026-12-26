@@ -27,6 +27,7 @@
     "@kromatv/build-info": "workspace:*",
     "@kromatv/client": "workspace:*",
     "@kromatv/core": "workspace:*",
+    "@kromatv/gl-film": "workspace:*",
     "@kromatv/lan-beacon": "workspace:*",
     "@kromatv/lan-reach": "workspace:*",
     "@kromatv/media3-ffmpeg": "workspace:*",

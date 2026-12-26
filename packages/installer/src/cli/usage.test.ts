@@ -7,9 +7,14 @@ const TV: UsageCommand = {
     host: { type: 'string', description: 'probe these addresses', valueHint: 'ip' },
     launch: { type: 'boolean', default: true, description: 'start the app after installing' },
     json: { type: 'boolean', description: 'machine readable output' },
+    package: { type: 'string', description: 'what to install' },
   },
   subCommands: {
     scan: { meta: { description: 'list what answered' } },
+    probe: {
+      meta: { description: 'ask a set what it is' },
+      args: { host: { type: 'positional', required: false } },
+    },
     install: {
       meta: { description: 'install without the TUI' },
       args: { target: { type: 'positional', description: 'an address, or all' } },
@@ -18,30 +23,31 @@ const TV: UsageCommand = {
 };
 
 describe('renderUsage', () => {
-  it('lists the root command and every subcommand with its description', async () => {
+  it.each([
+    [
+      'the root command and every subcommand with its description',
+      '| `bun run tv` | find televisions and install KROMA |',
+      '| `bun run tv scan` | list what answered |',
+    ],
+    [
+      'a subcommand with the positional it takes',
+      '| `bun run tv install <target>` |',
+      '| `bun run tv probe [host]` |',
+    ],
+    [
+      'both spellings of a boolean that defaults on',
+      '| `--launch`, `--no-launch` | start the app after installing |',
+      '| `--json` | machine readable output |',
+    ],
+    [
+      'the value a flag takes',
+      '| `--host <ip>` | probe these addresses |',
+      '| `--package <value>` | what to install |',
+    ],
+  ])('lists %s', async (_what, ...rows) => {
     const usage = await renderUsage(TV, 'bun run tv');
 
-    expect(usage).toContain('| `bun run tv` | find televisions and install KROMA |');
-    expect(usage).toContain('| `bun run tv scan` | list what answered |');
-  });
-
-  it('spells a subcommand with the positional it takes', async () => {
-    const usage = await renderUsage(TV, 'bun run tv');
-
-    expect(usage).toContain('| `bun run tv install <target>` |');
-  });
-
-  it('gives a boolean that defaults on both of its spellings', async () => {
-    const usage = await renderUsage(TV, 'bun run tv');
-
-    expect(usage).toContain('| `--launch`, `--no-launch` | start the app after installing |');
-    expect(usage).toContain('| `--json` | machine readable output |');
-  });
-
-  it('names the value a flag takes', async () => {
-    const usage = await renderUsage(TV, 'bun run tv');
-
-    expect(usage).toContain('| `--host <ip>` | probe these addresses |');
+    expect(rows.filter((row) => !usage.includes(row))).toEqual([]);
   });
 
   it('escapes a pipe in a value hint, which would split the row in two', async () => {

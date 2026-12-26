@@ -6,6 +6,7 @@ import { type Context, known, primary } from './context.ts';
 import { move, prune } from './edit.ts';
 import { asJson, detail, type Names, overview, overviewMarkdown } from './report.ts';
 import { type CatalogSet, keepsPolicy, localesOf, readFiles } from './set.ts';
+import { merged } from './source.ts';
 import { inspectWorkspace } from './status.ts';
 import { syncQuietly } from './sync-command.ts';
 import { writeTypes } from './types.ts';
@@ -14,15 +15,7 @@ const SHOWN_KEYS = 30;
 
 function endonyms(sets: readonly CatalogSet[]): Names {
   const app = primary(sets);
-  return (locale) => {
-    const key = labelKey(locale);
-    for (const catalog of readFiles(app, locale).values()) {
-      if (catalog[key]) {
-        return catalog[key];
-      }
-    }
-    return '';
-  };
+  return (locale) => merged(readFiles(app, locale))[labelKey(locale)] ?? '';
 }
 
 export function status(context: Context, args: string[]): number {

@@ -36,7 +36,7 @@ export function locateAppleTvTool(tool: AppleTvToolId): string | null {
     return developerDirectory();
   }
   if (tool === 'devicectl') {
-    return found(['xcrun', '--find', 'devicectl']);
+    return found('xcrun', '--find', 'devicectl');
   }
   if (tool === 'cocoapods') {
     return which('pod');
@@ -57,12 +57,11 @@ export function requireAppleTvTool(tool: AppleTvToolId): string {
 }
 
 function developerDirectory(): string | null {
-  const selected = found(['xcode-select', '-p']);
+  const selected = found('xcode-select', '-p');
   return selected && existsSync(join(selected, 'usr', 'bin')) ? selected : null;
 }
 
-function found(command: readonly string[]): string | null {
-  const [file = '', ...args] = command;
+function found(file: string, ...args: string[]): string | null {
   const { status, stdout } = spawnSync(file, args, { stdio: ['ignore', 'pipe', 'ignore'] });
   return status === 0 ? existing(stdout.toString().trim()) : null;
 }

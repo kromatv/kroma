@@ -13,43 +13,27 @@ export function hasUnresolvedRef(template: string): boolean {
   return ANY_REF.test(template);
 }
 
-function firstTemplate(chain: readonly Catalog[], key: string): string | undefined {
-  for (const catalog of chain) {
-    const template = catalog[key];
-    if (template !== undefined) {
-      return template;
-    }
-  }
-  return undefined;
+interface Walk {
+  readonly chain: readonly Catalog[];
+  readonly done: Map<string, string>;
+  readonly visiting: Set<string>;
 }
 
-function resolveOne(
-  key: string,
-  chain: readonly Catalog[],
-  done: Map<string, string>,
-  visiting: Set<string>,
-): string | undefined {
-  const cached = done.get(key);
-  if (cached !== undefined) {
+function expand(key: string, template: string, walk: Walk): string {
+  walk.visiting.add(key);
+  const expanded = template.replace(REF, (whole, ref: string) => resolveRef(ref, walk) ?? whole);
+  walk.visiting.delete(key);
+  walk.done.set(key, expanded);
+  return expanded;
+}
+
+function resolveRef(key: string, walk: Walk): string | undefined {
+  const cached = walk.done.get(key);
+  if (cached !== undefined || walk.visiting.has(key)) {
     return cached;
   }
-  if (visiting.has(key)) {
-    return undefined;
-  }
-
-  const template = firstTemplate(chain, key);
-  if (template === undefined) {
-    return undefined;
-  }
-
-  visiting.add(key);
-  const expanded = template.replace(REF, (whole, ref: string) => {
-    return resolveOne(ref, chain, done, visiting) ?? whole;
-  });
-  visiting.delete(key);
-
-  done.set(key, expanded);
-  return expanded;
+  const template = walk.chain.find((catalog) => catalog[key] !== undefined)?.[key];
+  return template === undefined ? undefined : expand(key, template, walk);
 }
 
 function defined(catalog: Catalog | undefined): catalog is Catalog {
@@ -57,12 +41,11 @@ function defined(catalog: Catalog | undefined): catalog is Catalog {
 }
 
 function expandCatalog(catalog: Catalog, chain: readonly Catalog[]): Catalog {
-  const done = new Map<string, string>();
-  const visiting = new Set<string>();
+  const walk: Walk = { chain, done: new Map(), visiting: new Set() };
   const expanded: Record<string, string> = {};
   for (const [key, template] of Object.entries(catalog)) {
     expanded[key] = quotes(template)
-      ? (resolveOne(key, chain, done, visiting) ?? template)
+      ? (walk.done.get(key) ?? expand(key, template, walk))
       : template;
   }
   return expanded;
@@ -85,14 +68,10 @@ export function expandRefs<C extends Record<string, Record<string, string>>>(
   defaultLocale: keyof C & string,
   against?: Readonly<Record<string, Catalog | undefined>>,
 ): C {
-  const cats = catalogs as Record<string, Catalog | undefined>;
-  const fallback = cats[defaultLocale] ?? {};
+  const fallback: Catalog = catalogs[defaultLocale] ?? {};
   const out: Record<string, Catalog> = {};
 
-  for (const [locale, catalog] of Object.entries(cats)) {
-    if (!catalog) {
-      continue;
-    }
+  for (const [locale, catalog] of Object.entries(catalogs)) {
     // Most catalogs quote nothing, and this runs at import over every key: a television feels the
     // copy.
     if (!Object.values(catalog).some(quotes)) {

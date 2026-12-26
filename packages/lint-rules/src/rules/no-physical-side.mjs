@@ -1,4 +1,5 @@
 import { defineRule } from '../define-rule.mjs';
+import { keyName } from '../names.mjs';
 
 const PHYSICAL_KEY =
   /^(?:padding|margin)(?:Left|Right)$|^border(?:Left|Right)(?:Width|Color|Style)?$|^border(?:Top|Bottom)(?:Left|Right)Radius$/;
@@ -7,6 +8,7 @@ const SHORTHANDS = new Set(['pl', 'pr', 'ml', 'mr']);
 const STYLE_CALLS = new Set(['styles', 'style', 'sv', 'sharedStyle']);
 const STYLE_NAME = /^style$|Style$/;
 const PASS_THROUGH = new Set([
+  'ObjectExpression',
   'ArrayExpression',
   'ConditionalExpression',
   'LogicalExpression',
@@ -15,13 +17,6 @@ const PASS_THROUGH = new Set([
   'TSSatisfiesExpression',
   'ParenthesizedExpression',
 ]);
-
-function keyName(property) {
-  if (property.computed) {
-    return property.key.type === 'Literal' ? String(property.key.value) : '';
-  }
-  return property.key.name ?? String(property.key.value);
-}
 
 function sideOf(name) {
   return /left/i.test(name) ? 'left' : 'right';
@@ -68,7 +63,7 @@ function isStyleCall(node) {
 
 function isStyleHolder(node, child) {
   if (node.type === 'JSXAttribute') {
-    return STYLE_NAME.test(node.name.name ?? '');
+    return STYLE_NAME.test(node.name.name);
   }
   if (node.type === 'Property') {
     return node.value === child && STYLE_NAME.test(keyName(node));
@@ -76,19 +71,10 @@ function isStyleHolder(node, child) {
   return node.type === 'CallExpression' && node.arguments.includes(child) && isStyleCall(node);
 }
 
-function inStyle(object) {
-  let child = object;
-  for (let node = object.parent; node; node = node.parent) {
-    if (isStyleHolder(node, child)) {
-      return true;
-    }
-    const nested = node.type === 'Property' && node.value === child;
-    if (!nested && node.type !== 'ObjectExpression' && !PASS_THROUGH.has(node.type)) {
-      return false;
-    }
-    child = node;
-  }
-  return false;
+function inStyle(child) {
+  const node = child.parent;
+  const nested = PASS_THROUGH.has(node.type) || (node.type === 'Property' && node.value === child);
+  return isStyleHolder(node, child) || (nested && inStyle(node));
 }
 
 function mirrored(property, siblings) {

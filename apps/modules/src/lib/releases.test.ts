@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { background, stubEdgeCache } from './edge-cache.fixture';
 import { releaseHistory } from './releases';
 import { requestUrl } from './request-url.fixture';
 
@@ -16,7 +17,10 @@ const asset = (name: string, over: Record<string, unknown> = {}) => ({
 const RELEASES = [
   { tag_name: 'tv.kroma.torrents@0.1.7', assets: [asset('tv.kroma.torrents-x86_64-linux.kmod')] },
   { tag_name: 'tv.kroma.torrents@0.1.6', assets: [asset('tv.kroma.torrents-x86_64-linux.kmod')] },
-  { tag_name: 'tv.kroma.scene@0.1.0', assets: [asset('tv.kroma.scene.kmod')] },
+  {
+    tag_name: 'tv.kroma.scene@0.1.0',
+    assets: [asset('tv.kroma.scene.kmod.sha256'), asset('tv.kroma.scene.kmod')],
+  },
   // Not a module release, and not a module asset.
   { tag_name: 'v0.1.38', assets: [asset('kroma-server.tar.gz')] },
   { tag_name: 'modules', assets: [asset('modules.json')] },
@@ -36,12 +40,12 @@ function serving(pages: unknown[][]) {
   return calls;
 }
 
-const noCache = () => vi.stubGlobal('caches', undefined);
 const bg = () => vi.fn();
+
+beforeEach(() => vi.stubGlobal('caches', undefined));
 
 describe('releaseHistory', () => {
   it('collects every version of every module from its own release tag', async () => {
-    noCache();
     serving([RELEASES]);
     const history = await releaseHistory({}, bg());
     expect(Object.keys(history).sort()).toEqual(['tv.kroma.scene', 'tv.kroma.torrents']);
@@ -52,7 +56,6 @@ describe('releaseHistory', () => {
   });
 
   it('turns the digest GitHub computed into the wire format integrity', async () => {
-    noCache();
     serving([RELEASES]);
     const history = await releaseHistory({}, bg());
     const artifact = history['tv.kroma.torrents']?.versions?.['0.1.7']?.artifacts[0];
@@ -60,14 +63,12 @@ describe('releaseHistory', () => {
   });
 
   it('reads the target off the filename, null for a bundle with no native binary', async () => {
-    noCache();
     serving([RELEASES]);
     const history = await releaseHistory({}, bg());
     expect(history['tv.kroma.scene']?.versions?.['0.1.0']?.artifacts[0]?.target).toBeNull();
   });
 
   it('drops an asset with no digest rather than offering one nothing vouches for', async () => {
-    noCache();
     serving([
       [{ tag_name: 'tv.kroma.x@1.0.0', assets: [asset('tv.kroma.x.kmod', { digest: null })] }],
     ]);
@@ -75,7 +76,6 @@ describe('releaseHistory', () => {
   });
 
   it('pages until the listing is short, and never past the cap', async () => {
-    noCache();
     const full = Array.from({ length: 100 }, (_, i) => ({
       tag_name: `tv.kroma.m${i}@1.0.0`,
       assets: [asset(`tv.kroma.m${i}.kmod`)],
@@ -87,21 +87,30 @@ describe('releaseHistory', () => {
   });
 
   it('stops as soon as a page is not full', async () => {
-    noCache();
     const calls = serving([RELEASES]);
     await releaseHistory({}, bg());
     expect(calls).toHaveLength(1);
   });
 
   it('reads the configured repo', async () => {
-    noCache();
     const calls = serving([RELEASES]);
     await releaseHistory({ GITHUB_REPO: 'someone/fork' }, bg());
     expect(calls[0]).toContain('https://api.github.com/repos/someone/fork/releases');
   });
 
+  it('answers a second request from the edge cache', async () => {
+    stubEdgeCache();
+    const calls = serving([RELEASES]);
+    const { waitUntil, settled } = background();
+
+    const first = await releaseHistory({}, waitUntil);
+    await settled();
+
+    expect(await releaseHistory({}, waitUntil)).toEqual(first);
+    expect(calls).toHaveLength(1);
+  });
+
   it('is empty rather than an error when the listing cannot be read', async () => {
-    noCache();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.stubGlobal(
       'fetch',

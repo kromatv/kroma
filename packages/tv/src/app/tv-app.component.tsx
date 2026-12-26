@@ -39,6 +39,7 @@ import {
 import { type SearchShell, SearchShellProvider } from '#tv/shared/search/search-shell';
 import type { ServerBrowse } from '#tv/app/server-browse';
 import { ARTWORK_SCALE, ArtworkPrefProvider, createArtworkPref } from '#tv/shared/settings/store';
+import { useAppReady } from '#tv/app/use-app-ready.hook';
 import { useCatalogue } from '#tv/app/use-catalogue.hook';
 import { useOwnerRoad } from '#tv/app/use-owner-road.hook';
 import { useRouteGuards } from '#tv/app/use-route-guards.hook';
@@ -148,6 +149,7 @@ export function TvApp({
   useScreenResponder(events, { screenId: identity(), name, platform });
   const homeConsent = useHomeReach(events, homeRequest, client);
   const urgentNotices = useUrgentNoticeFeed(events, client, openLink);
+  const [isReady, setIsReady] = useState(false);
   const screens = { ...SCREENS, player: playback.Player, trailer: playback.Trailer };
 
   return (
@@ -208,7 +210,9 @@ export function TvApp({
                                                         <UrgentNoticesProvider
                                                           value={urgentNotices}
                                                         >
-                                                          <TvRouterGuard />
+                                                          <TvRouterGuard
+                                                            onReady={() => setIsReady(true)}
+                                                          />
                                                         </UrgentNoticesProvider>
                                                       </HomeConsentProvider>
                                                     </ServerOwnerProvider>
@@ -230,7 +234,7 @@ export function TvApp({
                               </TvClientProvider>
                             </ConnectionProvider>
                           </TvNavProvider>
-                          <BrandIntro />
+                          <BrandIntro isAppReady={isReady} compat={connection.compat} />
                         </EnvProvider>
                       </SearchShellProvider>
                     </VoiceSearchProvider>
@@ -245,10 +249,11 @@ export function TvApp({
   );
 }
 
-function TvRouterGuard() {
+function TvRouterGuard({ onReady }: Readonly<{ onReady: () => void }>) {
   const { user } = useAuth();
   useOwnerRoad();
   useKidsLook(user);
   useRouteGuards();
+  useAppReady(onReady);
   return <TvOutlet />;
 }

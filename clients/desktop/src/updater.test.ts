@@ -42,25 +42,27 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
+const launch = () => {
+  startUpdater();
+  return vi.advanceTimersByTimeAsync(0);
+};
+
 describe('on launch', () => {
   it('asks straight away rather than waiting for the first interval', async () => {
-    startUpdater();
-    await vi.advanceTimersByTimeAsync(0);
+    await launch();
     expect(invoke).toHaveBeenCalledOnce();
   });
 
   it('does nothing when the build is already current', async () => {
     invoke.mockResolvedValue(null);
-    startUpdater();
-    await vi.advanceTimersByTimeAsync(0);
+    await launch();
     expect(relaunch).not.toHaveBeenCalled();
   });
 });
 
 describe('the channel', () => {
   it('follows stable for an app signed into no server', async () => {
-    startUpdater();
-    await vi.advanceTimersByTimeAsync(0);
+    await launch();
 
     expect(invoke).toHaveBeenCalledWith('update_install', { channel: 'Stable' });
   });
@@ -69,8 +71,7 @@ describe('the channel', () => {
     session.current = { serverUrl: 'http://nas.local:4040/' };
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(health('Canary')));
 
-    startUpdater();
-    await vi.advanceTimersByTimeAsync(0);
+    await launch();
 
     expect(fetch).toHaveBeenCalledWith('http://nas.local:4040/api/health', expect.anything());
     expect(invoke).toHaveBeenCalledWith('update_install', { channel: 'Canary' });
@@ -80,8 +81,7 @@ describe('the channel', () => {
     session.servers = [{ url: 'http://nas.local:4040' }];
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(health('Canary')));
 
-    startUpdater();
-    await vi.advanceTimersByTimeAsync(0);
+    await launch();
 
     expect(invoke).toHaveBeenCalledWith('update_install', { channel: 'Canary' });
   });
@@ -90,18 +90,25 @@ describe('the channel', () => {
     session.current = { serverUrl: 'http://nas.local:4040' };
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
 
-    startUpdater();
-    await vi.advanceTimersByTimeAsync(0);
+    await launch();
 
     expect(invoke).toHaveBeenCalledWith('update_install', { channel: 'Stable' });
   });
 
-  it('falls back to stable for a server too old to say', async () => {
+  it.each([
+    ['is too old to say', health(), {}],
+    ['answers an error', health('Canary'), { status: 500 }],
+    [
+      'declares more than it may send',
+      health('Canary'),
+      { headers: { 'content-length': '65537' } },
+    ],
+    ['sends more than it may', health('Canary').padEnd(65_537), {}],
+  ])('falls back to stable for a server that %s', async (_, body, init) => {
     session.current = { serverUrl: 'http://nas.local:4040' };
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(health()));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body, init));
 
-    startUpdater();
-    await vi.advanceTimersByTimeAsync(0);
+    await launch();
 
     expect(invoke).toHaveBeenCalledWith('update_install', { channel: 'Stable' });
   });
@@ -111,16 +118,14 @@ describe('when a newer build exists', () => {
   it('relaunches once the install answered its version', async () => {
     invoke.mockResolvedValue('0.1.40');
 
-    startUpdater();
-    await vi.advanceTimersByTimeAsync(0);
+    await launch();
 
     expect(relaunch).toHaveBeenCalledOnce();
   });
 
   it('does not relaunch when the install fails', async () => {
     invoke.mockRejectedValue(new Error('disk full'));
-    startUpdater();
-    await vi.advanceTimersByTimeAsync(0);
+    await launch();
     expect(relaunch).not.toHaveBeenCalled();
   });
 });
@@ -135,15 +140,13 @@ describe('when something goes wrong', () => {
 
   it('survives a browser dev run with no Tauri context', async () => {
     invoke.mockRejectedValue(new ReferenceError('__TAURI_INTERNALS__ is not defined'));
-    startUpdater();
-    await vi.advanceTimersByTimeAsync(0);
+    await launch();
     expect(relaunch).not.toHaveBeenCalled();
   });
 
   it('keeps checking after a failure', async () => {
     invoke.mockRejectedValueOnce(new Error('offline'));
-    startUpdater();
-    await vi.advanceTimersByTimeAsync(0);
+    await launch();
     expect(invoke).toHaveBeenCalledOnce();
 
     invoke.mockResolvedValue(null);
@@ -154,8 +157,7 @@ describe('when something goes wrong', () => {
 
 describe('while the app keeps running', () => {
   it('checks again every six hours', async () => {
-    startUpdater();
-    await vi.advanceTimersByTimeAsync(0);
+    await launch();
     expect(invoke).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(CHECK_INTERVAL_MS);

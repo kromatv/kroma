@@ -76,8 +76,9 @@ impl Round {
         let carried: HashMap<String, String> = form_urlencoded::parse(query.as_bytes())
             .into_owned()
             .collect();
-        let flow = self.flows.arrive(&carried["state"], now_secs()).unwrap();
-        identify(&self.directory, &self.provider, &flow, &carried["code"], at)
+        let (state, code) = (&carried["state"], &carried["code"]);
+        let flow = self.flows.arrive(state, code, now_secs()).unwrap().flow;
+        identify(&self.directory, &self.provider, &flow, code, at)
     }
 
     fn forged(&self, forgery: Forgery) -> Result<Identity, IdentifyError> {
@@ -144,7 +145,7 @@ fn a_code_is_redeemed_once() {
         .split('&')
         .next()
         .unwrap();
-    let flow = round.flows.arrive(&started.state, now_secs()).unwrap();
+    let flow = round.flows.arrive(&started.state, "grant", now_secs()).unwrap().flow;
     identify(&round.directory, &round.provider, &flow, code, now_secs()).unwrap();
 
     let replayed = identify(&round.directory, &round.provider, &flow, code, now_secs());
@@ -171,7 +172,7 @@ fn a_code_cannot_be_redeemed_by_a_flow_that_did_not_ask_for_it() {
         .next()
         .unwrap();
     let (other, _) = round.authorize();
-    let thief = round.flows.arrive(&other.state, now_secs()).unwrap();
+    let thief = round.flows.arrive(&other.state, "grant", now_secs()).unwrap().flow;
 
     let stolen = identify(&round.directory, &round.provider, &thief, code, now_secs());
 
@@ -353,7 +354,7 @@ fn a_typed_issuer_may_differ_from_the_published_one_by_a_trailing_slash_only() {
 fn a_provider_nothing_answers_for_any_longer_reads_as_unreachable() {
     let mut round = Round::new();
     let (started, _) = round.authorize();
-    let flow = round.flows.arrive(&started.state, now_secs()).unwrap();
+    let flow = round.flows.arrive(&started.state, "grant", now_secs()).unwrap().flow;
     round.provider.issuer = "http://127.0.0.1:1".into();
 
     let gone = identify(&round.directory, &round.provider, &flow, "code", now_secs());

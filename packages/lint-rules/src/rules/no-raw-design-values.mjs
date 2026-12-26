@@ -1,4 +1,5 @@
 import { defineRule } from '../define-rule.mjs';
+import { keyName } from '../names.mjs';
 
 const COLOURS = new Set([
   'bg',
@@ -94,11 +95,7 @@ export default defineRule(
       }
       return {
         Property(node) {
-          if (node.parent.type !== 'ObjectExpression') {
-            return;
-          }
-          const name = node.computed ? node.key.value : (node.key.name ?? node.key.value);
-          check(node.value, name, node.value);
+          check(node.value, keyName(node), node.value);
         },
         JSXAttribute(node) {
           if (node.name.type === 'JSXIdentifier') {

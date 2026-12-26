@@ -159,7 +159,6 @@ describe('coming back from a provider', () => {
 
 describe('coming back with nobody signed in', () => {
   it.each([
-    { name: 'no flow', ui: <SsoReturn code="c0de" /> },
     { name: 'no code', ui: <SsoReturn flow="f1" /> },
     { name: 'a flow another tab began', ui: <SsoReturn flow="f2" code="c0de" /> },
   ])('says the sign-in was started somewhere else for $name', async ({ ui }) => {
@@ -170,6 +169,13 @@ describe('coming back with nobody signed in', () => {
     expect(screen.getByText('This sign-in was started somewhere else')).toBeTruthy();
     expect(finish).not.toHaveBeenCalled();
     expect(config).not.toHaveBeenCalled();
+  });
+
+  it('says the sign-in expired when the server knows of no flow to come back with', async () => {
+    await showPage(<SsoReturn />, { client: { accounts: { config }, sso: { finish } } });
+
+    expect(screen.getByText('This sign-in has expired')).toBeTruthy();
+    expect(finish).not.toHaveBeenCalled();
   });
 
   it('says the same when the flow is gone by the time it is collected', async () => {

@@ -14,6 +14,7 @@ const fn = (name: string, start: number, over: Partial<FunctionScore> = {}): Fun
   crap: 2,
   parameters: 1,
   nesting: 1,
+  tries: 0,
   ...over,
 });
 

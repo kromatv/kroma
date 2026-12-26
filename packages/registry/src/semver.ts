@@ -32,15 +32,10 @@ function sign(a: string | number, b: string | number): number {
 }
 
 function comparePart(a: string | number, b: string | number): number {
-  const aNum = typeof a === 'number';
-  const bNum = typeof b === 'number';
-  if (aNum && bNum) {
+  if (typeof a === typeof b) {
     return sign(a, b);
   }
-  if (aNum !== bNum) {
-    return aNum ? -1 : 1;
-  }
-  return sign(String(a), String(b));
+  return typeof a === 'number' ? -1 : 1;
 }
 
 function comparePrerelease(a: Version['prerelease'], b: Version['prerelease']): number {
@@ -159,20 +154,11 @@ export function floorOf(range: string): string | null {
     .replaceAll(/(>=|<=|[<>=^~])\s+/g, '$1')
     .split(/[\s,]+/)
     .filter(Boolean);
-  let floor: string | null = null;
-  for (const token of tokens) {
-    if (token.startsWith('<') || token === '*') {
-      continue;
-    }
-    const base = LOWER_BOUND.exec(token)?.[1];
-    if (!base) {
-      return null;
-    }
-    if (floor === null || compareRaw(base, floor) > 0) {
-      floor = base;
-    }
-  }
-  return floor;
+  const bases = tokens
+    .filter((token) => !token.startsWith('<') && token !== '*')
+    .map((token) => LOWER_BOUND.exec(token)?.[1]);
+  const read = bases.filter((base) => base !== undefined).sort(compareRaw);
+  return read.length === bases.length ? (read.at(-1) ?? null) : null;
 }
 
 /**

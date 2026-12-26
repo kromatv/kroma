@@ -21,10 +21,10 @@ function givenCredentials(options: LoginOptions): Credentials | undefined {
 function codeLoginDeps(options: LoginOptions): CodeLoginDeps {
   const opensBrowser = options.browser !== false && process.stdout.isTTY;
   return {
-    fetch: (url, init) => fetch(url, init),
-    sleep: (ms) => sleep(ms),
+    fetch,
+    sleep,
     openBrowser: opensBrowser ? openBrowser : () => undefined,
-    print: (line) => p.log.message(line),
+    print: p.log.message,
   };
 }
 

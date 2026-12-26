@@ -1,20 +1,8 @@
 import { defineRule } from '../define-rule.mjs';
+import { variableOf } from '../names.mjs';
 
-function within(inner, outer) {
-  const [start, end] = inner.range ?? [inner.start, inner.end];
-  const [from, to] = outer.range ?? [outer.start, outer.end];
-  return start >= from && end <= to;
-}
-
-function variableNamed(scope, name) {
-  for (let at = scope; at; at = at.upper) {
-    const found = at.set.get(name);
-    if (found) {
-      return found;
-    }
-  }
-  return null;
-}
+const isWithin = (inner, outer) =>
+  outer.range[0] <= inner.range[0] && inner.range[1] <= outer.range[1];
 
 export default defineRule(
   're-export-from',
@@ -54,15 +42,14 @@ export default defineRule(
           if (node.source || node.declaration) {
             return;
           }
-          const scope = context.sourceCode.getScope(node);
           for (const specifier of node.specifiers) {
-            const name = specifier.local.name ?? specifier.local.value;
-            const variable = variableNamed(scope, name);
+            const { name } = specifier.local;
+            const variable = variableOf(context, specifier.local);
             if (!variable?.defs.some((definition) => definition.type === 'ImportBinding')) {
               continue;
             }
             const elsewhere = variable.references.some(
-              (reference) => !within(reference.identifier, node),
+              (reference) => !isWithin(reference.identifier, node),
             );
             if (!elsewhere) {
               context.report({ node: specifier, messageId: 'reExport', data: { name } });

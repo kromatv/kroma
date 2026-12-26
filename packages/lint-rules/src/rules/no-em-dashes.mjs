@@ -45,7 +45,7 @@ export default defineRule(
             node,
             node.parent.parent.type === 'TaggedTemplateExpression'
               ? node.value.raw
-              : (node.value.cooked ?? node.value.raw),
+              : node.value.cooked,
           ),
       };
     },

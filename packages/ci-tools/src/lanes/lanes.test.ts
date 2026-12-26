@@ -50,6 +50,8 @@ describe('matchLanes', () => {
   it('compiles the native TV app when a native module it links changes', () => {
     expect(matchLanes(['packages/lan-reach/android/src/PinnedRequest.kt']).android).toBe(true);
     expect(matchLanes(['packages/lan-beacon/android/src/Beacon.kt']).android).toBe(true);
+    expect(matchLanes(['packages/gl-film/common/Reel.cpp']).android).toBe(true);
+    expect(matchLanes(['packages/gl-film/src/player.ts']).android).toBe(false);
     expect(matchLanes(['packages/room-call/android/build.gradle']).android).toBe(true);
     expect(matchLanes(['packages/room-call/android-linking.json']).android).toBe(true);
     expect(matchLanes(['packages/room-call/src/native/native-voice.ts']).android).toBe(false);
@@ -64,6 +66,7 @@ describe('matchLanes', () => {
     ).toBe(true);
     expect(matchLanes(['packages/lan-reach/ios/LanReach.swift']).ios).toBe(true);
     expect(matchLanes(['packages/room-call/ios/RoomCallModule.swift']).ios).toBe(true);
+    expect(matchLanes(['packages/gl-film/ios/GlFilmView.swift']).ios).toBe(true);
   });
 
   it('leaves the iOS compile out of a change to the phone app the simulator build never bundles', () => {
@@ -80,6 +83,7 @@ describe('matchLanes', () => {
       true,
     );
     expect(matchLanes(['packages/room-call/ios/RoomCallModule.swift']).tvos).toBe(true);
+    expect(matchLanes(['packages/gl-film/GlFilm.podspec']).tvos).toBe(true);
   });
 
   it('leaves the Apple TV compile out of a change to its screens or to its Android side', () => {

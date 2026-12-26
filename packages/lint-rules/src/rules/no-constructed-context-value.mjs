@@ -1,4 +1,5 @@
 import { defineRule } from '../define-rule.mjs';
+import { variableOf } from '../names.mjs';
 
 const CONTEXT_NAME = /(?:Context|Ctx)$/;
 const BUILT = new Set([
@@ -34,13 +35,8 @@ function builtHere(node) {
 }
 
 function declared(context, identifier) {
-  for (let scope = context.sourceCode.getScope(identifier); scope; scope = scope.upper) {
-    const variable = scope.set.get(identifier.name);
-    if (variable) {
-      return OUTSIDE_RENDER.has(scope.type) ? null : variable.defs[0];
-    }
-  }
-  return null;
+  const variable = variableOf(context, identifier);
+  return variable && !OUTSIDE_RENDER.has(variable.scope.type) ? variable.defs[0] : null;
 }
 
 function renderConst(context, identifier) {

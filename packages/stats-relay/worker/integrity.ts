@@ -17,10 +17,8 @@ export const BURST_LIMIT = 5;
 // on at least one of these; a fleet minted from one image differs on none.
 function fingerprint({ firstSeen, version, target, install, ...row }: InstanceRow): string {
   const minute = Math.floor(firstSeen / BURST_WINDOW_SECS);
-  const { tv, mobile, desktop } = row.clients ?? {};
-  return [minute, version, target, install, row.users, row.titles, tv, mobile, desktop]
-    .map((part) => part ?? '-')
-    .join('|');
+  const { tv, mobile, desktop } = { ...row.clients };
+  return [minute, version, target, install, row.users, row.titles, tv, mobile, desktop].join('|');
 }
 
 /**

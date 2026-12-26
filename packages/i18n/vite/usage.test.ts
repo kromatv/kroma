@@ -69,6 +69,12 @@ describe('usageByChunk', () => {
     expect(boot.files.nav).toMatchObject({ named: 0, of: 2, whole: true });
   });
 
+  it('counts no message in a file deleted since a module named it', () => {
+    const { boot } = usageByChunk(BUNDLE, MODULES, new Map());
+
+    expect(boot.files.nav).toMatchObject({ named: 1, of: 0 });
+  });
+
   it('traces a file fetched at boot back to the entry', () => {
     const { boot } = usageByChunk(BUNDLE, MODULES, KEYS, GRAPH);
 
@@ -110,12 +116,14 @@ describe('overBoot', () => {
     expect(overBoot(boot, 2)).toBeNull();
   });
 
-  it('names each file a build over its limit fetches, with the imports that led to it', () => {
-    const { boot } = usageByChunk(BUNDLE, MODULES, KEYS, GRAPH);
+  it('names each file a build over its limit fetches, the heaviest first, with the imports that led to it', () => {
+    const early = { ...BUNDLE, 'admin.js': { ...BUNDLE['admin.js'], isEntry: true } };
+    const { boot } = usageByChunk(early, MODULES, KEYS, GRAPH);
 
     expect(overBoot(boot, 1)).toBe(
       [
-        'Messages fetched before the first screen: 2. This build allows 1.',
+        'Messages fetched before the first screen: 5. This build allows 1.',
+        '  admin: 2 of 3 named',
         '  nav: 1 of 2 named, through /app/src/main.tsx > /app/src/root.tsx > /app/src/shell.tsx',
       ].join('\n'),
     );

@@ -12,9 +12,8 @@ function isUnknownRecord(type) {
   if (!isRecord(type)) {
     return false;
   }
-  const parameters = (type.typeArguments ?? type.typeParameters)?.params ?? [];
-  const kinds = parameters.map((parameter) => parameter.type);
-  return kinds.join() === 'TSStringKeyword,TSUnknownKeyword';
+  const kinds = type.typeArguments?.params.map((parameter) => parameter.type);
+  return String(kinds) === 'TSStringKeyword,TSUnknownKeyword';
 }
 
 export default defineRule(

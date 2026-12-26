@@ -58,8 +58,8 @@ function write(root, path) {
 
 function check(root) {
   return spawnSync(process.execPath, [script], {
+    cwd: root,
     encoding: 'utf8',
-    env: { ...process.env, KROMA_LINT_ROOT: root },
   });
 }
 

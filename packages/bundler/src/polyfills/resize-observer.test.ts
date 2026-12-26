@@ -48,10 +48,11 @@ afterEach(() => {
 });
 
 describe('legacyResizeObserver', () => {
-  it('reports an element once when it is first observed', () => {
+  it('reports an element once when it is first observed, however often it is asked to', () => {
     const element = sized(320, 180);
     const { instance, seen } = observer();
 
+    instance.observe(element);
     instance.observe(element);
     frame();
 
@@ -93,6 +94,17 @@ describe('legacyResizeObserver', () => {
     frame();
 
     expect(seen).toEqual([[element, 296, 156]]);
+  });
+
+  it('reports a drawing, which has no box of its own, by the room it takes', () => {
+    const drawing = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    drawing.getBoundingClientRect = () => new DOMRect(8, 8, 40, 20);
+    const { instance, seen } = observer();
+
+    instance.observe(drawing);
+    frame();
+
+    expect(seen).toEqual([[drawing, 40, 20]]);
   });
 
   it('hears nothing more about an element it stopped observing', async () => {
@@ -167,12 +179,16 @@ describe('legacyResizeObserver', () => {
 });
 
 describe('provideResizeObserver', () => {
-  it('installs an observer on an engine that has none', () => {
+  it('installs an observer on an engine that has none, read once a frame', async () => {
     vi.stubGlobal('ResizeObserver', undefined);
+    const heard = vi.fn();
 
     provideResizeObserver(window);
+    const instance = new window.ResizeObserver(heard);
+    made.push(instance);
+    instance.observe(sized(320, 180));
 
-    expect(typeof window.ResizeObserver).toBe('function');
+    await vi.waitFor(() => expect(heard).toHaveBeenCalledOnce());
   });
 
   it('leaves an engine its own observer', () => {
