@@ -157,6 +157,7 @@ export function sdkManifest(
       'table_versions.json',
       'points',
       'README.md',
+      'CHANGELOG.md',
     ],
     engines: { bun: '>=1.4.0' },
     publishConfig: { access: 'public' },

@@ -4,6 +4,7 @@ import { $ } from 'bun';
 import { oneByOne } from '../one-by-one';
 import { root } from '../root';
 import { bundleCli } from './bundle-cli';
+import { changelog } from './changelog';
 import { declareDomains } from './client-domains';
 import { emitDeclarations } from './emit-declarations';
 import { inlineIconNames } from './icon-names';
@@ -96,6 +97,7 @@ export async function stage(options: StageOptions): Promise<string> {
   copyFileSync(join(root, CORE_TABLE_VERSIONS), join(to, 'table_versions.json'));
   stagePoints(root, to);
   writeManifests(to, version, manifests);
+  writeFileSync(join(to, 'CHANGELOG.md'), await changelog(root, version));
   copyWhenThere(join(packageDir('cli'), 'README.md'), join(to, 'README.md'));
   const schema = 'schema/catalog.schema.json';
   copyWhenThere(join(packageDir('i18n'), schema), join(to, schema));

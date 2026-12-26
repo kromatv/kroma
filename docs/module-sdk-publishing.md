@@ -94,6 +94,22 @@ those used to arrive with. It is in the closure for the same reason
 serde, tracing, time and walkdir. No `rusqlite`, so `cargo tree` on the SDK with
 `transcode` alone finds no SQLite at all.
 
+## The changelog is written from the titles
+
+`CHANGELOG.md` in the package lists what each release changed for a module, and
+`kroma upgrade` prints the part between two versions. Nobody writes it. The
+stage step reads the titles of the commits between the release tags, and keeps
+a `feat`, a `fix` or a `perf` whose scope is `sdk`, `cli`, `kit` or `modules`.
+A `!` after the scope puts it under Breaking. What no release holds yet is
+listed under the release being prepared.
+
+So the title of a pull request is what a module's author reads. Give it one of
+those scopes when it changes something they can see, and say what changed for
+them.
+
+The step needs the history and the tags, and stops without them: a job that runs
+it checks out with `fetch-depth: 0`.
+
 ## The lane
 
 ```bash
