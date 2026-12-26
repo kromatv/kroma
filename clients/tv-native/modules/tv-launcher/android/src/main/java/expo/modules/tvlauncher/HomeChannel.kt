@@ -40,7 +40,7 @@ object HomeChannel {
     private const val KEY_PREFIX = "kroma:row:"
     private const val REQUEST_SHOW_CHANNEL = 4931
 
-    private var askedThisRun = false
+    private var askedThisRun = true
 
     /** Sync a list of launcher rows: `[{title, items:[{id,title,subtitle?,
      * imageUrl?,kind}]}]`, in display order. One preview channel per entry, keyed by

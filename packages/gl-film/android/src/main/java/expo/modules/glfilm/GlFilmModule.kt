@@ -19,9 +19,15 @@ class GlFilmModule : Module() {
 
     Function("drop") { film: Int -> Reels.drop(film) }
 
-    Function("lostStarts") { Reels.lostStarts(starts) }
+    Function("lostStarts") {
+      LabWatch.start()
+      Reels.lostStarts(starts).also { android.util.Log.i("IntroLab", "lost starts $it") }
+    }
 
-    Function("setLostStarts") { lost: Int -> Reels.setLostStarts(starts, lost) }
+    Function("setLostStarts") { lost: Int ->
+      Reels.setLostStarts(starts, lost)
+      android.util.Log.i("IntroLab", "set lost starts $lost")
+    }
 
     View(GlFilmView::class) {
       Events("onReady", "onEnd", "onFail")
