@@ -89,59 +89,29 @@ fn base_context(def: &Definition, cfg: &IndexerConfig) -> Context {
 
 #[cfg(test)]
 mod tests {
-    use super::test_support::{build_def, cfg};
+    use super::test_support::{cfg, rows_def, search_def};
     use super::*;
+
+    const TITLE: &str = "    title: {selector: td.title}";
 
     #[test]
     fn preprocess_noop_and_filtered() {
-        let plain = build_def(
-            r#"
-id: t
-name: T
-caps: {}
-search:
-  rows:
-    selector: "tr"
-"#,
-        );
-        assert_eq!(preprocess(&plain, &cfg("https://x/"), "body"), "body");
+        let read = |filters: &str| {
+            let def = search_def(&format!("  rows: {{}}\n  preprocessingfilters: {filters}"));
+            preprocess(&def, &cfg("https://x/"), "junkREST")
+        };
 
-        let filtered = build_def(
-            r#"
-id: t
-name: T
-caps: {}
-search:
-  preprocessingfilters:
-    - name: re_replace
-      args: ["^junk", ""]
-  rows:
-    selector: "tr"
-"#,
-        );
-        assert_eq!(
-            preprocess(&filtered, &cfg("https://x/"), "junkREST"),
-            "REST"
-        );
+        assert_eq!(read("[]"), "junkREST");
+        assert_eq!(read(r#"[{name: re_replace, args: ["^junk", ""]}]"#), "REST");
     }
 
     #[test]
     fn parse_html_auto_runs_a_css_definition_through_the_css_engine() {
-        let def = build_def(
-            r#"
-id: t
-name: T
-caps: {}
-search:
-  rows:
-    selector: "tr.r"
-  fields:
-    title:
-      selector: "td.title"
-"#,
-        );
+        let def = rows_def("{selector: tr.r}", TITLE);
         let body = r#"<table><tr class="r"><td class="title">A</td></tr></table>"#;
+
         let rels = parse_html_auto(&def, &cfg("https://x/"), body).unwrap();
+
         assert_eq!(rels.len(), 1);
         assert_eq!(rels[0].title, "A");
     }
@@ -149,56 +119,24 @@ search:
     #[cfg(not(feature = "xpath"))]
     #[test]
     fn an_xpath_definition_says_which_feature_is_missing_rather_than_returning_nothing() {
-        let def = build_def(
-            r#"
-id: brokentracker
-name: T
-caps: {}
-search:
-  rows:
-    selector: "//tr[@class='r']"
-  fields:
-    title:
-      selector: "td"
-"#,
-        );
+        let def = Definition {
+            id: "brokentracker".into(),
+            ..rows_def(r#"{selector: "//tr[@class='r']"}"#, TITLE)
+        };
+
         let err = parse_html_auto(&def, &cfg("https://x/"), "<html></html>")
             .unwrap_err()
             .to_string();
+
         assert!(err.contains("brokentracker"), "{err}");
         assert!(err.contains("xpath"), "{err}");
     }
 
     #[test]
     fn uses_xpath_detection() {
-        let css = build_def(
-            r#"
-id: t
-name: T
-caps: {}
-search:
-  rows:
-    selector: "tr.torrent"
-  fields:
-    title:
-      selector: "a"
-"#,
-        );
-        assert!(!uses_xpath(&css));
+        let xpath_rows = r#"{selector: "//tr[@class='torrent']"}"#;
 
-        let xpath = build_def(
-            r#"
-id: t
-name: T
-caps: {}
-search:
-  rows:
-    selector: "//tr[@class='torrent']"
-  fields:
-    title:
-      selector: "a"
-"#,
-        );
-        assert!(uses_xpath(&xpath));
+        assert!(!uses_xpath(&rows_def("{selector: tr.torrent}", TITLE)));
+        assert!(uses_xpath(&rows_def(xpath_rows, TITLE)));
     }
 }

@@ -8,56 +8,44 @@ fn better(f: &Fixture, a: (&str, Candidate), b: (&str, Candidate)) -> Ordering {
     rank(&a, &b)
 }
 
+fn beats(name: &str, other: &str) -> bool {
+    let order = better(&fixture(), (name, cand(6, 10)), (other, cand(6, 10)));
+    order == Ordering::Greater
+}
+
+const NAME: &str = "Movie.2020.1080p.WEB-DL.x265";
+
+fn between(a: Candidate, b: Candidate) -> Ordering {
+    better(&fixture(), (NAME, a), (NAME, b))
+}
+
 #[test]
 fn hevc_outranks_h264_at_the_same_quality() {
-    let f = fixture();
-
-    let order = better(
-        &f,
-        ("Movie.2020.1080p.BluRay.x265-GRP", cand(8, 40)),
-        ("Movie.2020.1080p.BluRay.x264-GRP", cand(8, 40)),
-    );
-
-    assert_eq!(order, Ordering::Greater);
+    assert!(beats(
+        "Movie.2020.1080p.BluRay.x265-GRP",
+        "Movie.2020.1080p.BluRay.x264-GRP"
+    ));
 }
 
 #[test]
 fn bluray_and_web_dl_share_a_tier_so_hevc_decides() {
-    let f = fixture();
-
-    let order = better(
-        &f,
-        ("Movie.2020.1080p.WEB-DL.x265", cand(8, 40)),
-        ("Movie.2020.1080p.BluRay.x264", cand(8, 40)),
-    );
-
-    assert_eq!(order, Ordering::Greater);
+    assert!(beats(NAME, "Movie.2020.1080p.BluRay.x264"));
 }
 
 #[test]
 fn a_web_dl_outranks_a_webrip() {
-    let f = fixture();
-
-    let order = better(
-        &f,
-        ("Movie.2020.1080p.WEB-DL.x264", cand(6, 10)),
-        ("Movie.2020.1080p.WEBRip.x264", cand(6, 10)),
-    );
-
-    assert_eq!(order, Ordering::Greater);
+    assert!(beats(
+        "Movie.2020.1080p.WEB-DL.x264",
+        "Movie.2020.1080p.WEBRip.x264"
+    ));
 }
 
 #[test]
 fn the_profile_resolution_outranks_a_lower_one_whatever_its_codec() {
-    let f = fixture();
-
-    let order = better(
-        &f,
-        ("Movie.2020.1080p.WEB-DL.x264", cand(6, 10)),
-        ("Movie.2020.720p.BluRay.x265", cand(4, 10)),
-    );
-
-    assert_eq!(order, Ordering::Greater);
+    assert!(beats(
+        "Movie.2020.1080p.WEB-DL.x264",
+        "Movie.2020.720p.BluRay.x265"
+    ));
 }
 
 #[test]
@@ -79,88 +67,42 @@ fn a_2160p_profile_ranks_2160p_first() {
 
 #[test]
 fn hdr_outranks_sdr_at_the_same_quality_and_codec() {
-    let f = fixture();
-
-    let order = better(
-        &f,
-        ("Movie.2020.1080p.WEB-DL.DV.x265", cand(6, 10)),
-        ("Movie.2020.1080p.WEB-DL.x265", cand(6, 10)),
-    );
-
-    assert_eq!(order, Ordering::Greater);
+    assert!(beats("Movie.2020.1080p.WEB-DL.DV.x265", NAME));
 }
 
 #[test]
 fn a_proper_outranks_the_release_it_fixes() {
-    let f = fixture();
-
-    let order = better(
-        &f,
-        ("Movie.2020.PROPER.1080p.WEB-DL.x265", cand(6, 10)),
-        ("Movie.2020.1080p.WEB-DL.x265", cand(6, 10)),
-    );
-
-    assert_eq!(order, Ordering::Greater);
+    assert!(beats("Movie.2020.PROPER.1080p.WEB-DL.x265", NAME));
 }
 
 #[test]
 fn indexer_priority_breaks_a_tie_before_seeders() {
-    let f = fixture();
     let preferred = Candidate {
         indexer_priority: 25,
         ..cand(6, 3)
     };
 
-    let order = better(
-        &f,
-        ("Movie.2020.1080p.WEB-DL.x265", preferred),
-        ("Movie.2020.1080p.WEB-DL.x265", cand(6, 300)),
-    );
-
-    assert_eq!(order, Ordering::Greater);
+    assert_eq!(between(preferred, cand(6, 300)), Ordering::Greater);
 }
 
 #[test]
 fn many_seeders_outrank_a_few() {
-    let f = fixture();
-
-    let order = better(
-        &f,
-        ("Movie.2020.1080p.WEB-DL.x265", cand(6, 80)),
-        ("Movie.2020.1080p.WEB-DL.x265", cand(6, 3)),
-    );
-
-    assert_eq!(order, Ordering::Greater);
+    assert_eq!(between(cand(6, 80), cand(6, 3)), Ordering::Greater);
 }
 
 #[test]
 fn seeders_do_not_rank_a_release_that_reports_none_against_one_that_does() {
-    let f = fixture();
     let swarmless = Candidate {
         seeders: None,
         ..cand(6, 0)
     };
 
-    let order = better(
-        &f,
-        ("Movie.2020.1080p.WEB-DL.x265", swarmless),
-        ("Movie.2020.1080p.WEB-DL.x265", cand(6, 300)),
-    );
-
-    assert_eq!(order, Ordering::Equal);
+    assert_eq!(between(swarmless, cand(6, 300)), Ordering::Equal);
 }
 
 #[test]
 fn a_size_near_the_preferred_one_outranks_an_outlier() {
-    let f = fixture();
-
-    let order = better(
-        &f,
-        ("Movie.2020.1080p.WEB-DL.x265", cand(7, 30)),
-        ("Movie.2020.1080p.WEB-DL.x265", cand(2, 30)),
-    );
-
-    assert_eq!(order, Ordering::Greater);
+    assert_eq!(between(cand(7, 30), cand(2, 30)), Ordering::Greater);
 }
 
 #[test]
@@ -194,54 +136,39 @@ fn a_season_pack_outranks_the_same_quality_one_episode_at_a_time() {
     assert_eq!(order, Ordering::Greater);
 }
 
-fn usenet(size_gb: u64) -> Candidate<'static> {
-    Candidate {
+fn against_usenet(usenet: &str, torrent: &str) -> Ordering {
+    let mut f = fixture();
+    f.profile.preferred_protocol = "usenet".into();
+    let posted = Candidate {
         seeders: None,
         protocol: "usenet",
-        ..cand(size_gb, 0)
-    }
+        ..cand(6, 0)
+    };
+    better(&f, (usenet, posted), (torrent, cand(6, 300)))
 }
 
 #[test]
 fn the_preferred_protocol_wins_a_tie_on_quality_and_formats() {
-    let mut f = fixture();
-    f.profile.preferred_protocol = "usenet".into();
-
-    let order = better(
-        &f,
-        ("Movie.2020.1080p.WEB-DL.x265", usenet(6)),
-        ("Movie.2020.1080p.WEB-DL.x265", cand(6, 300)),
-    );
-
-    assert_eq!(order, Ordering::Greater);
+    assert_eq!(against_usenet(NAME, NAME), Ordering::Greater);
 }
 
 #[test]
 fn a_better_quality_beats_the_preferred_protocol() {
-    let mut f = fixture();
-    f.profile.preferred_protocol = "usenet".into();
+    let lower = "Movie.2020.720p.WEB-DL.x265";
 
-    let order = better(
-        &f,
-        ("Movie.2020.720p.WEB-DL.x265", usenet(3)),
-        ("Movie.2020.1080p.WEB-DL.x265", cand(6, 300)),
-    );
+    assert_eq!(against_usenet(lower, NAME), Ordering::Less);
+}
 
-    assert_eq!(order, Ordering::Less);
+fn judged() -> Judged {
+    fixture().judge_with(NAME, cand(6, 30), movie()).unwrap()
 }
 
 #[test]
 fn a_known_size_outranks_an_unknown_one_and_a_smaller_one_wins_with_no_preference() {
-    let f = fixture();
-    let sized = |bytes: Option<u64>| {
-        let judged = f
-            .judge_with("Movie.2020.1080p.WEB-DL.x265", cand(6, 30), movie())
-            .unwrap();
-        Judged {
-            size_bytes: bytes,
-            preferred_bytes: None,
-            ..judged
-        }
+    let sized = |size_bytes: Option<u64>| Judged {
+        size_bytes,
+        preferred_bytes: None,
+        ..judged()
     };
 
     let known_first = rank(&sized(Some(9)), &sized(None));
@@ -253,18 +180,10 @@ fn a_known_size_outranks_an_unknown_one_and_a_smaller_one_wins_with_no_preferenc
 
 #[test]
 fn a_release_nobody_seeds_ranks_below_one_with_a_seeder() {
-    let f = fixture();
-    let seeded = |seeders: u32| {
-        let judged = f
-            .judge_with("Movie.2020.1080p.WEB-DL.x265", cand(6, 30), movie())
-            .unwrap();
-        Judged {
-            seeders: Some(seeders),
-            ..judged
-        }
+    let seeded = |seeders: u32| Judged {
+        seeders: Some(seeders),
+        ..judged()
     };
 
-    let order = rank(&seeded(0), &seeded(1));
-
-    assert_eq!(order, Ordering::Less);
+    assert_eq!(rank(&seeded(0), &seeded(1)), Ordering::Less);
 }

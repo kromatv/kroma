@@ -1,5 +1,15 @@
-use super::super::test_support::{cat_def, cfg};
+use super::super::test_support::{cfg, search_def};
 use super::*;
+
+fn released(kind: &str, fields: &[(&str, &str)]) -> Release {
+    let def = Definition {
+        kind: kind.into(),
+        ..search_def("  rows: {selector: tr}")
+    };
+    let owned = |(name, value): &(&str, &str)| (name.to_string(), value.to_string());
+    let fields = fields.iter().map(owned).collect();
+    to_release(&def, &cfg("https://site.to/"), &fields)
+}
 
 #[test]
 fn int_parsing_strips_non_digits() {
@@ -11,25 +21,26 @@ fn int_parsing_strips_non_digits() {
 
 #[test]
 fn to_release_maps_every_field() {
-    let def = cat_def();
-    let cfg = cfg("https://site.to/");
-    let mut r: HashMap<String, String> = HashMap::new();
-    r.insert("title".into(), "Cool.Movie.2020.1080p".into());
-    r.insert("details".into(), "/torrent/42".into());
-    r.insert("download".into(), "/dl/42.torrent".into());
-    r.insert("size".into(), "1.5 GB".into());
-    r.insert("seeders".into(), "1,024".into());
-    r.insert("leechers".into(), "12".into());
-    r.insert("grabs".into(), "5".into());
-    r.insert("category".into(), "100".into());
-    r.insert("imdbid".into(), "0133093".into());
-    r.insert("tmdbid".into(), "603".into());
-    r.insert("date".into(), "2020-01-02".into());
-    r.insert("infohash".into(), "DEADBEEF".into());
-    r.insert("downloadvolumefactor".into(), "0.5".into());
-    r.insert("uploadvolumefactor".into(), "1".into());
+    let rel = released(
+        "semi-private",
+        &[
+            ("title", "Cool.Movie.2020.1080p"),
+            ("details", "/torrent/42"),
+            ("download", "/dl/42.torrent"),
+            ("size", "1.5 GB"),
+            ("seeders", "1,024"),
+            ("leechers", "12"),
+            ("grabs", "5"),
+            ("category", "100"),
+            ("imdbid", "0133093"),
+            ("tmdbid", "603"),
+            ("date", "2020-01-02"),
+            ("infohash", "DEADBEEF"),
+            ("downloadvolumefactor", "0.5"),
+            ("uploadvolumefactor", "1"),
+        ],
+    );
 
-    let rel = to_release(&def, &cfg, &r);
     assert_eq!(rel.title, "Cool.Movie.2020.1080p");
     assert_eq!(
         rel.details_url.as_deref(),
@@ -55,71 +66,61 @@ fn to_release_maps_every_field() {
 }
 
 #[test]
-fn to_release_download_magnet_and_guid_fallbacks() {
-    let def = cat_def();
-    let cfg = cfg("https://site.to/");
+fn a_magnet_in_the_download_field_is_the_magnet_and_the_title_stands_in_for_the_guid() {
+    let rel = released(
+        "semi-private",
+        &[
+            ("title", "Only Title"),
+            ("download", "magnet:?xt=urn:btih:ABC"),
+        ],
+    );
 
-    let mut r: HashMap<String, String> = HashMap::new();
-    r.insert("title".into(), "Only Title".into());
-    r.insert("download".into(), "magnet:?xt=urn:btih:ABC".into());
-    let rel = to_release(&def, &cfg, &r);
     assert_eq!(rel.magnet.as_deref(), Some("magnet:?xt=urn:btih:ABC"));
     assert_eq!(rel.link, None);
     assert_eq!(rel.guid, "Only Title");
     assert!(rel.categories.is_empty());
+}
 
-    let mut r2: HashMap<String, String> = HashMap::new();
-    r2.insert("title".into(), "T".into());
-    r2.insert("guid".into(), "the-guid".into());
-    r2.insert("magnet".into(), "magnet:?xt=urn:btih:KEEP".into());
-    r2.insert("download".into(), "magnet:?xt=urn:btih:OTHER".into());
-    r2.insert("imdbid".into(), "tt42".into());
-    let rel2 = to_release(&def, &cfg, &r2);
-    assert_eq!(rel2.guid, "the-guid");
-    assert_eq!(rel2.magnet.as_deref(), Some("magnet:?xt=urn:btih:KEEP"));
-    assert_eq!(rel2.imdb_id.as_deref(), Some("tt42"));
+#[test]
+fn the_magnet_and_the_guid_a_row_names_come_first() {
+    let rel = released(
+        "semi-private",
+        &[
+            ("title", "T"),
+            ("guid", "the-guid"),
+            ("magnet", "magnet:?xt=urn:btih:KEEP"),
+            ("download", "magnet:?xt=urn:btih:OTHER"),
+            ("imdbid", "tt42"),
+        ],
+    );
+
+    assert_eq!(rel.guid, "the-guid");
+    assert_eq!(rel.magnet.as_deref(), Some("magnet:?xt=urn:btih:KEEP"));
+    assert_eq!(rel.imdb_id.as_deref(), Some("tt42"));
 }
 
 #[test]
 fn to_release_download_absolute_url_kept() {
-    let def = cat_def();
-    let cfg = cfg("https://site.to/");
-    let mut r: HashMap<String, String> = HashMap::new();
-    r.insert("title".into(), "T".into());
-    r.insert("download".into(), "https://cdn.example/x.torrent".into());
-    let rel = to_release(&def, &cfg, &r);
-    assert_eq!(rel.link.as_deref(), Some("https://cdn.example/x.torrent"));
+    let url = "https://cdn.example/x.torrent";
+
+    let rel = released("semi-private", &[("title", "T"), ("download", url)]);
+
+    assert_eq!(rel.link.as_deref(), Some(url));
 }
 
 #[test]
-fn to_release_synthesizes_magnet_from_infohash_for_public() {
-    let mut def = cat_def();
-    def.kind = "public".into();
-    let cfg = cfg("https://tpb.example/");
-    let mut r: HashMap<String, String> = HashMap::new();
-    r.insert("title".into(), "Reacher.S01.COMPLETE.1080p".into());
-    r.insert("infohash".into(), "ABC123DEF456".into());
-    r.insert("details".into(), "/torrent/123".into());
-    let rel = to_release(&def, &cfg, &r);
-    assert!(rel.magnet.is_some());
-    assert!(rel
-        .magnet
-        .as_deref()
-        .unwrap()
-        .starts_with("magnet:?xt=urn:btih:ABC123DEF456"));
-    assert!(rel.magnet.as_deref().unwrap().contains("dn="));
-    assert_eq!(rel.link, None);
-}
+fn only_a_public_site_has_a_magnet_made_from_the_hash() {
+    let fields = [
+        ("title", "Reacher.S01.COMPLETE.1080p"),
+        ("infohash", "ABC123DEF456"),
+        ("details", "/torrent/123"),
+    ];
 
-#[test]
-fn to_release_does_not_synthesize_magnet_for_private() {
-    let mut def = cat_def();
-    def.kind = "private".into();
-    let cfg = cfg("https://private.example/");
-    let mut r: HashMap<String, String> = HashMap::new();
-    r.insert("title".into(), "Some.Release".into());
-    r.insert("infohash".into(), "ABC123".into());
-    let rel = to_release(&def, &cfg, &r);
-    assert_eq!(rel.magnet, None);
-    assert_eq!(rel.link, None);
+    let (public, private) = (released("public", &fields), released("private", &fields));
+
+    let magnet = public.magnet.unwrap();
+    assert!(magnet.starts_with("magnet:?xt=urn:btih:ABC123DEF456"));
+    assert!(magnet.contains("dn="));
+    assert_eq!((public.link, private.link), (None, None));
+    assert_eq!(private.magnet, None);
 }
