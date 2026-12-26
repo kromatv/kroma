@@ -1,11 +1,12 @@
 use std::sync::{Arc, OnceLock};
 
 use anyhow::{bail, Result};
+use serde_json::Value;
 
 use super::super::failover::Failover;
 use super::super::tools::ToolRun;
 use super::super::LlmClient;
-use super::{listed_ids, HttpLlm};
+use super::{ids_of, listed, HttpLlm, Reasoning};
 use crate::services::settings::LlmProvider;
 
 const FREE_VARIANT: &str = ":free";
@@ -14,8 +15,9 @@ const FREE_MODELS: &str = "?max_price=0&supported_parameters=tools,response_form
 const MOST_TRIED: usize = 2;
 
 /// Stands in for a free OpenRouter model that does not answer: the free models
-/// most used that week, looked up the first time it is asked and kept from then
-/// on (docs/reference/llm-providers.md).
+/// most used that week, the ones that always reason last where the owner turned
+/// reasoning off. They are looked up the first time one is asked and kept from
+/// then on (docs/reference/llm-providers.md).
 pub(in crate::infra::llm) struct FreeSpare {
     provider: LlmProvider,
     main: HttpLlm,
@@ -44,7 +46,11 @@ impl FreeSpare {
     fn look_up(&self) -> Result<Arc<dyn LlmClient>> {
         let main = &self.main;
         let url = main.provider.models_url(&main.base) + FREE_MODELS;
-        let spares = spares_for(&main.model, &listed_ids(&url, &main.headers())?);
+        let mut listed = listed(&url, &main.headers())?;
+        if main.reasoning == Reasoning::Off {
+            listed.sort_by_key(always_reasons);
+        }
+        let spares = spares_for(&main.model, &ids_of(&listed));
         if spares.is_empty() {
             bail!(
                 "OpenRouter lists no free model to use in the place of {}",
@@ -84,6 +90,10 @@ impl LlmClient for FreeSpare {
 
 fn is_free(model: &str) -> bool {
     model.ends_with(FREE_VARIANT) || model == FREE_ROUTER
+}
+
+fn always_reasons(model: &Value) -> bool {
+    model["reasoning"]["mandatory"] == true
 }
 
 fn author(model: &str) -> &str {

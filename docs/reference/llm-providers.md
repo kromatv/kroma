@@ -120,6 +120,13 @@ list reference at
 - Observed 2026-12-25: `GET /api/v1/models/<id>/endpoints` gives each provider's
   uptime. Nvidia, the only one behind `nvidia/nemotron-3-ultra-550b-a55b:free`,
   was at 0 over the last day.
+- Observed 2026-12-26: 4 of those 8 models list `reasoning.mandatory: true`,
+  among them the two most used that week by another author than Nvidia. Asked
+  for a title suggestion with a budget of 4096 tokens, 2048 of them for
+  reasoning, `recursive/flint-v1.1:free` spent 3247 to 3753 on reasoning and
+  stopped before its answer 4 times, and had not answered after 180 seconds 6
+  times. So with reasoning off in the settings, KROMA asks the free models that
+  can leave it out first.
 
 ### Observed on `nvidia/nemotron-3-ultra-550b-a55b:free`, 2026-11-17
 
