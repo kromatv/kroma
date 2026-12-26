@@ -8,9 +8,14 @@ use std::sync::Mutex;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use sha2::{Digest, Sha256};
+use tokio::sync::watch;
 
 use super::admit::Outcome;
 use crate::services::auth::{ct_eq, random_token};
+
+mod arrival;
+
+pub use self::arrival::Arrival;
 
 pub const FLOW_TTL_SECS: i64 = 600;
 const MAX_OPEN: usize = 2048;
@@ -97,6 +102,8 @@ struct Entry {
     address: String,
     expires: i64,
     stage: Stage,
+    answer: Option<[u8; 32]>,
+    landing: watch::Sender<Option<String>>,
 }
 
 fn network_of(address: &str) -> String {
@@ -183,22 +190,35 @@ impl Flows {
                 address,
                 expires: now + FLOW_TTL_SECS,
                 stage: Stage::AtProvider,
+                answer: None,
+                landing: watch::Sender::default(),
             },
         );
         Some(started)
     }
 
-    /// The flow a provider's redirect answers. A `state` is good for one
-    /// arrival: a second one finds nothing.
-    pub fn arrive(&self, state: &str, now: i64) -> Option<Flow> {
+    /// The flow a provider's redirect answers, `answer` being what the
+    /// provider sent with the `state`. A browser may open one redirect twice,
+    /// and both lead home. The same `state` with another answer finds nothing:
+    /// whoever began the flow knows the `state`, never the answer.
+    pub fn arrive(&self, state: &str, answer: &str, now: i64) -> Option<Arrival> {
         let mut open = self.open.lock().ok()?;
         let entry = open.values_mut().find(|entry| {
-            entry.expires > now
-                && matches!(entry.stage, Stage::AtProvider)
-                && ct_eq(entry.state.as_bytes(), state.as_bytes())
+            entry.expires > now && ct_eq(entry.state.as_bytes(), state.as_bytes())
         })?;
-        entry.stage = Stage::Exchanging;
-        Some(entry.flow.clone())
+        let answer = digest(answer);
+        let is_first = entry.answer.is_none();
+        if !ct_eq(entry.answer.get_or_insert(answer), &answer) {
+            return None;
+        }
+        if is_first {
+            entry.stage = Stage::Exchanging;
+        }
+        Some(Arrival {
+            flow: entry.flow.clone(),
+            is_first,
+            landing: entry.landing.subscribe(),
+        })
     }
 
     /// Parks the outcome and mints the code the browser carries back.
@@ -213,6 +233,7 @@ impl Flows {
             code: digest(&code),
             outcome,
         };
+        entry.landing.send_replace(Some(code.clone()));
         Some(code)
     }
 

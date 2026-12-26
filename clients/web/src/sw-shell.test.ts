@@ -40,6 +40,16 @@ it('takes the answer the browser already asked for instead of asking twice', asy
   expect(sw.fetches).toEqual([]);
 });
 
+it('opens an address the server answers only once with the answer the browser already asked for', async () => {
+  const sw = await installed();
+  const back = `${ORIGIN}/api/auth/sso/callback?state=s&code=c`;
+
+  const answer = await sw.ask({ mode: 'navigate', url: back }, new Response('early'));
+
+  expect(await answer?.text()).toBe('early');
+  expect(sw.fetches).toEqual([]);
+});
+
 it('reads the files of the app from this browser', async () => {
   const sw = await installed();
 

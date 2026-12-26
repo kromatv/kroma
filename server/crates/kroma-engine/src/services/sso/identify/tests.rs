@@ -74,7 +74,7 @@ impl Round {
             .split('&')
             .next()
             .unwrap();
-        let flow = self.flows.arrive(&started.state, now_secs()).unwrap();
+        let flow = self.flows.arrive(&started.state, "grant", now_secs()).unwrap().flow;
         identify(&self.directory, &self.provider, &flow, code, at)
     }
 
@@ -142,7 +142,7 @@ fn a_code_is_redeemed_once() {
         .split('&')
         .next()
         .unwrap();
-    let flow = round.flows.arrive(&started.state, now_secs()).unwrap();
+    let flow = round.flows.arrive(&started.state, "grant", now_secs()).unwrap().flow;
     identify(&round.directory, &round.provider, &flow, code, now_secs()).unwrap();
 
     let replayed = identify(&round.directory, &round.provider, &flow, code, now_secs());
@@ -169,7 +169,7 @@ fn a_code_cannot_be_redeemed_by_a_flow_that_did_not_ask_for_it() {
         .next()
         .unwrap();
     let (other, _) = round.authorize();
-    let thief = round.flows.arrive(&other.state, now_secs()).unwrap();
+    let thief = round.flows.arrive(&other.state, "grant", now_secs()).unwrap().flow;
 
     let stolen = identify(&round.directory, &round.provider, &thief, code, now_secs());
 
