@@ -39,7 +39,7 @@ impl<'a> Probe<'a> {
             return;
         }
         for ask in asks {
-            let ask = with_unknown_key(ask.clone()).to_string();
+            let ask = with_unknown_key(ask.clone());
             if let Some(answered) = self.reach(ask.as_bytes()) {
                 self.answer("an ask with an unknown key", &answered);
             }
@@ -172,14 +172,9 @@ impl<'a> Probe<'a> {
     }
 }
 
-fn with_unknown_key(ask: Value) -> Value {
-    match ask {
-        Value::Object(mut fields) => {
-            fields.insert(UNKNOWN_KEY.to_owned(), json!(true));
-            Value::Object(fields)
-        }
-        other => other,
-    }
+fn with_unknown_key(mut ask: Value) -> String {
+    ask[UNKNOWN_KEY] = json!(true);
+    ask.to_string()
 }
 
 fn is_octet_stream(answered: &Response) -> bool {

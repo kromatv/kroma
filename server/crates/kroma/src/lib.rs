@@ -143,7 +143,9 @@ macro_rules! main {
 
 #[doc(hidden)]
 pub mod __private {
-    pub use crate::adapter::{adapt, wire};
+    pub use crate::adapter::adapt;
+    #[cfg(target_family = "wasm")]
+    pub use crate::adapter::wire;
     pub use crate::routes::*;
     pub use kroma_module_wire::Permission;
     pub use kroma_macros::module_field;
