@@ -1,4 +1,5 @@
 import { type Href, router } from 'expo-router';
+import { createVideoPlayer } from 'expo-video';
 import { useEffect } from 'react';
 
 const SERVER = process.env.EXPO_PUBLIC_KROMA_SERVER ?? '';
@@ -75,8 +76,31 @@ async function visit(path: string, name: string) {
   await wait(1500);
 }
 
+async function fades() {
+  const player = createVideoPlayer(null);
+  let volumes = 0;
+  let rates = 0;
+  player.addListener('volumeChange', () => {
+    volumes += 1;
+  });
+  player.addListener('playbackRateChange', () => {
+    rates += 1;
+  });
+  player.volume = 0.6;
+  player.volume = 0.4;
+  await wait(1500);
+  const afterVolume = volumes;
+  const volume = player.volume;
+  player.playbackRate = 1.02;
+  player.playbackRate = 0.98;
+  await wait(1500);
+  await post('kromie', { name: 'fades', afterVolume, volume, rates, rate: player.playbackRate });
+  player.release();
+}
+
 async function play() {
   await wait(9000);
+  await fades();
   lab.__patient = await fetch(`${SERVER}/lab/plan`)
     .then((answer) => answer.json())
     .then(({ patient }) => patient);

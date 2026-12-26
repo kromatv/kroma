@@ -1,5 +1,6 @@
 set -uo pipefail
 APK=$1
+ROUNDS=$2
 OUT=/tmp/kromie-out
 mkdir -p "$OUT"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
@@ -13,7 +14,7 @@ adb reverse tcp:4040 tcp:4040
 timeout 240 adb install -r "$APK"
 adb shell pm grant tv.kroma.app android.permission.POST_NOTIFICATIONS
 adb logcat -c
-for n in $(seq 1 16); do
+for n in $(seq 1 "$ROUNDS"); do
   folder="$OUT/$n"
   mkdir -p "$folder"
   adb logcat -b all -c
@@ -22,7 +23,11 @@ for n in $(seq 1 16); do
   sleep 1
   timeout 60 adb shell monkey -p tv.kroma.app -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
   waited=0
-  while [ ! -f "$folder/downloads-4-greets.png" ] && [ "$waited" -lt 50 ]; do
+  last="$folder/downloads-4-greets.png"
+  [ "$n" = 1 ] && last="$folder/done.jsonl"
+  limit=50
+  [ "$n" = 1 ] && limit=110
+  while [ ! -f "$last" ] && [ "$waited" -lt "$limit" ]; do
     sleep 2
     waited=$((waited + 2))
     [ "$waited" -gt 12 ] && [ -z "$(adb shell pidof tv.kroma.app)" ] && break
@@ -33,9 +38,11 @@ for n in $(seq 1 16); do
     timeout 60 adb logcat -b all -d > "$folder/all.log"
     timeout 60 adb logcat -b crash -d > "$folder/crash.log"
   fi
+  adb shell top -b -n 1 -H -m 6 -p "$(adb shell pidof tv.kroma.app)" > "$folder/top.txt" 2>&1
   adb shell am force-stop tv.kroma.app
   kill "$stub"
 done
 cat "$OUT/result.txt"
+grep -h fades "$OUT"/*/kromie.jsonl
 adb emu kill
 exit 0
