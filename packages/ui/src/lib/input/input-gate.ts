@@ -36,10 +36,6 @@ export const InputGateProvider = Context.Provider;
 export const useInputGateParent = () => useContext(Context);
 export function useInputGate(): InputGate {
   const provided = useContext(Context);
-  const [owned] = useState(() => (provided ? null : createInputGate()));
-  const gate = provided ?? owned;
-  if (!gate) {
-    throw new Error('Input gate requires its owning root');
-  }
-  return gate;
+  const [gate] = useState(() => provided ?? createInputGate());
+  return provided ?? gate;
 }

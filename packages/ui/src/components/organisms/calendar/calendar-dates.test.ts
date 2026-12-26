@@ -64,4 +64,8 @@ describe('calendar dates', () => {
     expect(todayIn('Asia/Tokyo', at)).toBe('2026-11-30');
     expect(todayIn('America/Los_Angeles', at)).toBe('2026-11-29');
   });
+
+  it('reads today off the device in a zone the engine does not know', () => {
+    expect(todayIn('Mars/Base', new Date(2026, 10, 29, 12).getTime())).toBe('2026-11-29');
+  });
 });

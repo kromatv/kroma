@@ -5,17 +5,10 @@ import type { WidgetNode } from '../template/schema';
 export type WidgetChildren = WidgetNode | readonly (WidgetChildren | undefined)[] | false | null;
 
 export function nodesOf(children: WidgetChildren | undefined): WidgetNode[] {
-  if (children === false || children === null || children === undefined) {
+  if (!children) {
     return [];
   }
-  if (Array.isArray(children)) {
-    return children.flatMap((child: WidgetChildren | undefined) => nodesOf(child));
-  }
-  return isNode(children) ? [children] : [];
-}
-
-function isNode(value: WidgetChildren | undefined): value is WidgetNode {
-  return typeof value === 'object' && value !== null && 'type' in value;
+  return 'type' in children ? [children] : children.flatMap((child) => nodesOf(child));
 }
 
 /** The one node a part that takes a single child wraps, or a column of several. */

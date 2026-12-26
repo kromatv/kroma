@@ -17,7 +17,7 @@ function ignored(event: KeyboardEvent): boolean {
     event.metaKey ||
     event.ctrlKey ||
     event.altKey ||
-    holdsCaret(webDocument()?.activeElement ?? null)
+    holdsCaret(webDocument()?.activeElement)
   );
 }
 

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { PanResponder, type PanResponderGestureState } from 'react-native';
+import type { PanResponderGestureState } from 'react-native';
 import type { GroupOrientation } from '#ui/lib/parts/group-shape';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { holdCursor } from '#ui/lib/pointer/drag-cursor';
+import { keptPan } from '#ui/lib/pointer/pan-gestures';
 
 type Gesture = PanResponderGestureState;
 
@@ -23,12 +24,11 @@ function useResponder(
   },
 ) {
   const [responder] = useState(() =>
-    PanResponder.create({
+    keptPan({
       onStartShouldSetPanResponderCapture: () => false,
       onMoveShouldSetPanResponderCapture: (_event, gesture) => on.isDrag(gesture),
       onPanResponderGrant: (_event, gesture) => on.start(gesture),
       onPanResponderMove: (_event, gesture) => on.move(gesture),
-      onPanResponderTerminationRequest: () => false,
       onPanResponderRelease: (_event, gesture) => on.end(gesture),
       onPanResponderTerminate: (_event, gesture) => on.end(gesture),
     }),

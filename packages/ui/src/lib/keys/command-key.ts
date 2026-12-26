@@ -11,7 +11,7 @@ type CommandKeyPress = Pick<
 
 /** Whether this machine's keyboard has a Command key. */
 function onAppleHardware(): boolean {
-  return APPLE.test(webWindow()?.navigator?.userAgent ?? '');
+  return APPLE.test(String(webWindow()?.navigator?.userAgent));
 }
 
 /** The chord that opens a palette as this machine's keyboard prints it, for a label
