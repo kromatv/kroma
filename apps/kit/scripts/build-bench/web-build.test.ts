@@ -16,9 +16,6 @@ it('times the build of the web client and weighs what it wrote', async () => {
   const [command, args, { cwd }] = execFile.mock.calls[0] ?? [];
   expect([command, ...args]).toEqual(['bun', 'x', 'vite', 'build']);
   expect(cwd).toBe('/repo/clients/web');
-  expect(vi.mocked(weigh)).toHaveBeenCalledWith({
-    name: '/repo',
-    dir: '/repo/clients/web/dist/client',
-  });
+  expect(vi.mocked(weigh)).toHaveBeenCalledWith('/repo/clients/web/dist/client');
   expect(built).toEqual({ build: expect.any(Number), jsGzip: 2, css: 1 });
 });

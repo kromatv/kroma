@@ -39,18 +39,12 @@ const beyond = (at: number, start: number, length: number) =>
 
 const isAcross = (band: GlowBand) => band.edge === 'top' || band.edge === 'bottom';
 
-function gapFrom(band: GlowBand, p: StageBox): (spot: Spot) => number {
-  switch (band.edge) {
-    case 'top':
-      return (spot) => p.top - spot.y;
-    case 'bottom':
-      return (spot) => spot.y - p.top - p.height;
-    case 'left':
-      return (spot) => p.left - spot.x;
-    default:
-      return (spot) => spot.x - p.left - p.width;
-  }
-}
+const GAP: Readonly<Record<GlowBand['edge'], (p: StageBox, spot: Spot) => number>> = {
+  top: (p, spot) => p.top - spot.y,
+  bottom: (p, spot) => spot.y - p.top - p.height,
+  left: (p, spot) => p.left - spot.x,
+  right: (p, spot) => spot.x - p.left - p.width,
+};
 
 function lightOf(band: GlowBand, p: StageBox, zones: number): Light {
   const across = isAcross(band);
@@ -58,11 +52,11 @@ function lightOf(band: GlowBand, p: StageBox, zones: number): Light {
   const length = across ? p.width : p.height;
   const spacing = length / Math.max(zones, 1);
   const along = (spot: Spot) => (across ? spot.x : spot.y);
-  const gap = gapFrom(band, p);
+  const gap = GAP[band.edge];
   const depth = across ? band.box.height : band.box.width;
   return {
     along,
-    away: (spot) => Math.hypot(Math.max(gap(spot), 0), beyond(along(spot), start, length)),
+    away: (spot) => Math.hypot(Math.max(gap(p, spot), 0), beyond(along(spot), start, length)),
     centres: Array.from({ length: zones }, (_, k) => start + (k + 0.5) * spacing),
     spacing,
     reach: Math.max(depth * REACH, MIN_REACH),
@@ -74,7 +68,7 @@ function texelWeights(light: Light, spot: Spot): number[] {
   const sigma = light.spacing * SPREAD + distance * SPREAD_GROWTH;
   const along = light.along(spot);
   const raw = light.centres.map((centre) => Math.exp(-0.5 * ((along - centre) / sigma) ** 2));
-  const total = raw.reduce((sum, weight) => sum + weight, 0) || 1;
+  const total = raw.reduce((sum, weight) => sum + weight, 0);
   const level = (GAIN * Math.exp(-distance / light.reach)) / total;
   return raw.map((weight) => weight * level);
 }

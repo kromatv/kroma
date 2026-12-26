@@ -19,14 +19,14 @@ describe('transformModule', () => {
 const s = styles({
   row: { row: true, gap: 6 },
   fluid: { px: { base: 8, md: 12 } },
-  computed: { width: measure() },
+  computed: { width: measure(1) },
 });`);
 
     expect(out?.compiled).toBe(2);
     expect(out?.code).toContain("import { staticStyle as __kromaStatic } from '#ui/core/atomic';");
     expect(out?.code).toContain('row: __kromaStatic({"flexDirection":"row","gap":6})');
     expect(out?.code).toMatch(/fluid: __kromaStatic\(\{"paddingStart":"var\(--k[\w-]{6},8px\)"/);
-    expect(out?.code).toContain('computed: { width: measure() }');
+    expect(out?.code).toContain('computed: { width: measure(1) }');
     expect(out?.skipped).toEqual([{ line: 5, reason: 'a call to measure' }]);
     expect(out?.rules.map((rule) => rule.css)).toContain(
       out?.rules.find((rule) => rule.css.includes('flex-direction:row'))?.css,
@@ -94,6 +94,7 @@ const v = svFor<{ root: StyleDecl; icon: Pick<IconProps, 'color'> }>()({
     ).toBeNull();
     expect(run("import { styles } from '#ui/core';\nexport const nothing = 1;")).toBeNull();
     expect(run('const s = styles({ a: { p: 1 } });')).toBeNull();
+    expect(run('export const nothing = 1;')).toBeNull();
   });
 
   it('injects its rules at load for a dev server', () => {
@@ -117,9 +118,12 @@ const v = svFor<{ root: StyleDecl; icon: Pick<IconProps, 'color'> }>()({
   it('binds only a set with an entry left to the browser', () => {
     const whole = run(setWith('{ m: 2 }'));
     const part = run(setWith('{ m: gap() }'));
+    const none = run(setWith('{ m: gap() }').replace('p: 4', 'p: gap()'));
 
     expect(whole?.code).toContain('style={s.row}');
     expect(part?.code).toContain('style={s$.row}');
+    expect(none?.code).toContain('style={s$.row}');
+    expect(none?.code).not.toContain('__kromaStatic');
   });
 
   it('leaves a recipe whose config or layers are not written inline', () => {
@@ -144,13 +148,14 @@ const v = svFor<{ root: StyleDecl; icon: Pick<IconProps, 'color'> }>()({
     const out = run(`import { Box } from '#ui/components/atoms/box';
 const GAP = 12;
 export const A = () => <Box row gap={GAP} px={64} style={extra} testID="a" />;
-export const B = () => <Box absolute start={14} />;`);
+export const B = () => <Box absolute start={14} bg="accent" />;`);
 
     expect(out?.compiled).toBe(2);
     expect(out?.code).toContain(
       'const __kromaBox0 = __kromaStatic({"flexDirection":"row","gap":12,"paddingStart":64,"paddingEnd":64});',
     );
     expect(out?.code).toMatch(/<Box\s+style=\{\[__kromaBox0, extra\]\} testID="a" \/>/);
+    expect(out?.code).toContain('"backgroundColor":"var(--kroma-accent)"});');
     expect(out?.code).toMatch(/<Box style=\{__kromaBox1\}\s+\/>/);
   });
 

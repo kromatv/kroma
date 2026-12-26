@@ -23,6 +23,8 @@ const LONGEST_RUN_MS = 300_000;
 
 const LARGEST_REPORT = 1_000_000;
 
+const listening = z.object({ port: z.number() });
+
 const sentReport = z
   .string()
   .transform((body, context) => {
@@ -63,8 +65,7 @@ export class Stand {
   open(): Promise<number> {
     return new Promise((resolve, reject) => {
       this.#server.once('error', reject).listen(0, () => {
-        const address = this.#server.address();
-        resolve(typeof address === 'object' && address ? address.port : 0);
+        resolve(listening.parse(this.#server.address()).port);
       });
     });
   }
@@ -100,7 +101,7 @@ export class Stand {
   }
 
   async #answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    const { pathname } = new URL(request.url ?? '/', 'http://localhost');
+    const { pathname } = new URL(String(request.url), 'http://localhost');
     if (pathname === '/') {
       this.#waiting = response;
       this.#start();

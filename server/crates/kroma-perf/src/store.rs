@@ -46,6 +46,11 @@ const SCHEMA: &str = "
         origin TEXT
     );";
 
+const WRITE_BUCKET: &str = "INSERT OR REPLACE INTO history (start_ms, span_ms, boot, build, bucket) VALUES (?1, ?2, ?3, ?4, ?5)";
+
+const WRITE_SLOW: &str =
+    "INSERT OR REPLACE INTO slow (id, at_ms, name, total_us, body) VALUES (?1, ?2, ?3, ?4, ?5)";
+
 /// What the profiler has measured since its last save: the hours whose content
 /// changed, and the slow requests, segment names and memory readings it has not
 /// written yet.
@@ -169,7 +174,7 @@ fn ensure_schema(connection: &Connection) -> anyhow::Result<()> {
 
 fn write_unsaved(connection: &Connection, unsaved: &Unsaved, tag: &Tag) -> anyhow::Result<()> {
     let (mut hours, mut slow) = (unsaved.hours.iter(), unsaved.slow.iter());
-    hours.try_for_each(|hour| write_hour(connection, hour, tag))?;
+    hours.try_for_each(|hour| write_bucket(connection, hour, (HOUR_MS, &tag.boot, &tag.build)))?;
     slow.try_for_each(|request| write_slow(connection, request))?;
     write_memory(connection, &unsaved.memory)?;
     write_names(connection, &unsaved.names)?;
@@ -179,24 +184,25 @@ fn write_unsaved(connection: &Connection, unsaved: &Unsaved, tag: &Tag) -> anyho
     Ok(())
 }
 
-fn write_hour(connection: &Connection, hour: &Bucket, tag: &Tag) -> anyhow::Result<()> {
+fn write_bucket(
+    connection: &Connection,
+    bucket: &Bucket,
+    (span_ms, boot, build): (i64, &str, &str),
+) -> anyhow::Result<()> {
+    let text = serde_json::to_string(bucket)?;
     connection.execute(
-        "INSERT OR REPLACE INTO history (start_ms, span_ms, boot, build, bucket) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![hour.start_ms, HOUR_MS, tag.boot, tag.build, serde_json::to_string(hour)?],
+        WRITE_BUCKET,
+        params![bucket.start_ms, span_ms, boot, build, text],
     )?;
     Ok(())
 }
 
 fn write_slow(connection: &Connection, request: &SlowRequest) -> anyhow::Result<()> {
+    let (id, total_us) = (i64::try_from(request.id)?, i64::try_from(request.total_us)?);
+    let body = serde_json::to_string(request)?;
     connection.execute(
-        "INSERT OR REPLACE INTO slow (id, at_ms, name, total_us, body) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![
-            i64::try_from(request.id)?,
-            request.at_ms,
-            request.name,
-            i64::try_from(request.total_us)?,
-            serde_json::to_string(request)?
-        ],
+        WRITE_SLOW,
+        params![id, request.at_ms, request.name, total_us, body],
     )?;
     Ok(())
 }

@@ -233,6 +233,7 @@ fn the_pieces_go_once_the_picture_is_whole() {
 
     assert_eq!(outcome, Outcome::Made);
     assert_eq!(bench.small().standing(&film), Standing::Made);
+    assert_eq!(bench.small().make(&film, 0, &|| true), Outcome::Made);
     assert!(!bench.pieces(&film).exists());
 }
 
@@ -300,6 +301,20 @@ fn a_title_that_cannot_be_encoded_is_refused_and_leaves_the_others_alone() {
         bench.small().standing(&film),
         Standing::Unmade { progress: None }
     );
+}
+
+#[test]
+fn a_title_with_nowhere_to_go_or_no_piece_to_join_fails_with_the_reason() {
+    let bench = Bench::new();
+    let film = bench.film(1);
+    let _ = std::fs::remove_dir_all(bench.root());
+    std::fs::write(bench.root(), "").unwrap();
+
+    let outcome = bench.small().make(&film, 0, &never);
+    let joined = join::join((bench.dir.path(), 3), 0.0, &never);
+
+    assert!(matches!(outcome, Outcome::Failed(_)), "{outcome:?}");
+    assert_eq!(joined.unwrap_err().to_string(), "the title has no picture");
 }
 
 #[test]

@@ -3,12 +3,11 @@ import {
   type GestureResponderEvent,
   type GestureResponderHandlers,
   type LayoutChangeEvent,
-  PanResponder,
 } from 'react-native';
 import { clamp01 } from '#ui/components/atoms/progress';
 import type { Size } from '#ui/lib/layout/size';
 import { suppressSelection } from '#ui/lib/pointer/drag-select';
-import { panHandlers } from '#ui/lib/pointer/pan-gestures';
+import { claimTouch, keptPan, panHandlers } from '#ui/lib/pointer/pan-gestures';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import type { SliderAxis } from './slider-keys';
 import { nearestThumb, type SliderState, sameValues, valueAt, withThumbAt } from './slider-values';
@@ -61,7 +60,7 @@ function useSelectionBlock() {
 }
 
 function useGrip(options: SliderDragOptions, box: RefObject<Size>) {
-  const grip = useRef<Grip | null>(null);
+  const grip = useRef<Grip>({ thumb: 0, from: [] });
   const selection = useSelectionBlock();
   const valueUnder = (event: GestureResponderEvent) =>
     valueAt(fractionAlong(event, box.current, options), options.slider);
@@ -74,15 +73,11 @@ function useGrip(options: SliderDragOptions, box: RefObject<Size>) {
     options.onMove(withThumbAt(options.slider, thumb, to), 'track');
   });
   const move = useStableCallback((event: GestureResponderEvent) => {
-    if (grip.current) {
-      options.onMove(withThumbAt(options.slider, grip.current.thumb, valueUnder(event)), 'drag');
-    }
+    options.onMove(withThumbAt(options.slider, grip.current.thumb, valueUnder(event)), 'drag');
   });
   const release = useStableCallback(() => {
     selection.drop();
-    const held = grip.current;
-    grip.current = null;
-    if (held && !sameValues(held.from, options.slider.value)) {
+    if (!sameValues(grip.current.from, options.slider.value)) {
       options.onCommit(options.slider.value);
     }
   });
@@ -95,12 +90,11 @@ export function useSliderDrag(options: SliderDragOptions): SliderDrag {
   const box = useRef<Size>({ width: 0, height: 0 });
   const { grab, move, release } = useGrip(options, box);
   const [pan] = useState(() =>
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
+    keptPan({
+      onStartShouldSetPanResponder: claimTouch,
+      onMoveShouldSetPanResponder: claimTouch,
       onPanResponderGrant: grab,
       onPanResponderMove: move,
-      onPanResponderTerminationRequest: () => false,
       onPanResponderRelease: release,
       onPanResponderTerminate: release,
     }),

@@ -271,12 +271,8 @@ fn a_network_verdict_leaves_a_local_destination_direct() {
     assert_eq!(ruling.decision, Decision::Direct);
 }
 
-#[test]
-fn journal_rows_reach_a_middleware_in_a_batch_once_they_are_flushed() {
-    let heard = Heard::default();
-    let watcher = answering("tv.example.watcher", &heard, json!({ "verdict": "keep" }));
-    let (network, _pool) = behind("middleware-observe", "direct", vec![watcher]);
-    let report = |host: &str| FlowReport {
+fn reaching(host: &str) -> FlowReport {
+    FlowReport {
         purpose: "metadata".to_string(),
         method: "GET".to_string(),
         host: host.to_string(),
@@ -288,12 +284,10 @@ fn journal_rows_reach_a_middleware_in_a_batch_once_they_are_flushed() {
         duration_ms: 5,
         error: None,
         rule: None,
-    };
+    }
+}
 
-    network.record(CORE, report("a.example"));
-    network.record(CORE, report("b.example"));
-    network.flush_observed();
-
+fn batch_told(heard: &Heard) -> Value {
     let told = (0..40).find_map(|_| {
         std::thread::sleep(Duration::from_millis(25));
         let heard = heard.lock().unwrap();
@@ -302,7 +296,33 @@ fn journal_rows_reach_a_middleware_in_a_batch_once_they_are_flushed() {
             .find(|(who, _)| who == "tv.example.watcher/observe")
             .map(|(_, body)| body.clone())
     });
-    let flows = told.expect("the batch")["flows"].clone();
+    told.expect("the batch")["flows"].clone()
+}
+
+#[test]
+fn a_full_batch_of_journal_rows_does_not_wait_for_the_flush() {
+    let heard = Heard::default();
+    let watcher = answering("tv.example.watcher", &heard, json!({ "verdict": "keep" }));
+    let (network, _pool) = behind("middleware-batch", "direct", vec![watcher]);
+
+    for _ in 0..super::super::middleware::OBSERVED_BATCH {
+        network.record(CORE, reaching("a.example"));
+    }
+
+    assert_eq!(batch_told(&heard).as_array().map(Vec::len), Some(50));
+}
+
+#[test]
+fn journal_rows_reach_a_middleware_in_a_batch_once_they_are_flushed() {
+    let heard = Heard::default();
+    let watcher = answering("tv.example.watcher", &heard, json!({ "verdict": "keep" }));
+    let (network, _pool) = behind("middleware-observe", "direct", vec![watcher]);
+
+    network.record(CORE, reaching("a.example"));
+    network.record(CORE, reaching("b.example"));
+    network.flush_observed();
+
+    let flows = batch_told(&heard);
     assert_eq!(flows.as_array().map(Vec::len), Some(2));
     assert_eq!(flows[0]["host"], json!("a.example"));
     assert_eq!(flows[0]["caller"], json!(CORE));

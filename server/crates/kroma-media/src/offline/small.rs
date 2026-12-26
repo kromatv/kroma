@@ -94,6 +94,12 @@ impl From<Broken> for Outcome {
     }
 }
 
+impl From<std::io::Error> for Outcome {
+    fn from(error: std::io::Error) -> Self {
+        Broken::from(error).into()
+    }
+}
+
 /// The small pictures kept beside the downloads made ahead, in the same budget.
 #[derive(Clone)]
 pub struct Small(pub(super) Arc<Store>);
@@ -187,14 +193,14 @@ struct Making<'a> {
 impl Making<'_> {
     fn run(&self) -> Result<(), Outcome> {
         let work = &self.place.pieces;
-        std::fs::create_dir_all(work).map_err(broken)?;
+        std::fs::create_dir_all(work)?;
         let rung = self.rung()?;
         let count = piece::count(self.source.duration);
         for piece in (0..count).map(|index| self.piece(index)) {
             self.make_piece(piece, rung)?;
         }
         let whole = join::join((work, count), self.starts_at, self.stop)?;
-        std::fs::rename(whole, &self.place.picture).map_err(broken)?;
+        std::fs::rename(whole, &self.place.picture)?;
         let _ = std::fs::remove_dir_all(work);
         Ok(())
     }
@@ -204,10 +210,11 @@ impl Making<'_> {
         if piece.file(work).is_file() {
             return Ok(());
         }
-        if !piece.has_pictures(&self.source.input) {
-            return piece.skip(work).map_err(broken);
+        if piece.has_pictures(&self.source.input) {
+            piece.encode((self.source, rung), (work, STUCK), self.stop)?;
+        } else {
+            piece.skip(work)?;
         }
-        piece.encode((self.source, rung), (work, STUCK), self.stop)?;
         Ok(())
     }
 
@@ -222,7 +229,7 @@ impl Making<'_> {
             return Ok(rung);
         }
         let rung = self.measured()?;
-        std::fs::write(&kept, rung.name).map_err(broken)?;
+        std::fs::write(&kept, rung.name)?;
         Ok(rung)
     }
 
@@ -248,10 +255,6 @@ impl Making<'_> {
         Pace::too_slow().write(self.root, self.source.video.as_ref());
         Err(Outcome::TooSlow)
     }
-}
-
-fn broken(error: std::io::Error) -> Outcome {
-    Outcome::Failed(error.to_string())
 }
 
 fn too_slow(root: &Path, source: &Source) -> bool {

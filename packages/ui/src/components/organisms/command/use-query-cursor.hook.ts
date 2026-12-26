@@ -4,7 +4,7 @@ import { type Dispatch, type SetStateAction, useState } from 'react';
  *  query, or the list it is typed into. */
 function useQueryCursor(
   scope: string,
-  start = 0,
+  start: number,
 ): readonly [number, Dispatch<SetStateAction<number>>] {
   const [row, setRow] = useState(start);
   const [under, setUnder] = useState(scope);

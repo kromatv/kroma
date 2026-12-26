@@ -174,6 +174,18 @@ describe('NativeFilm on a device that cannot decode HEVC', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it('hands off once when the film fails as it fades out', () => {
+    const onDone = vi.fn();
+    render(<NativeFilm onDone={onDone} />);
+    failed();
+
+    act(() => remote.press({ eventType: 'back' }));
+    loaded(false);
+    elapse(EXIT_MS);
+
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
   it('hands off at once when the portrait cut cannot play', () => {
     windowOf(390, 844);
     const onDone = vi.fn();

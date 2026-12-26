@@ -83,10 +83,8 @@ pub fn ruled_titles(pool: &Pool, user_id: &str) -> Result<Vec<RuledTitle>> {
 }
 
 fn stored_rule(rule: TitleRule) -> String {
-    match serde_json::to_value(rule) {
-        Ok(serde_json::Value::String(name)) => name,
-        _ => String::new(),
-    }
+    let named = serde_json::to_value(rule).unwrap_or_default();
+    named.as_str().unwrap_or_default().to_owned()
 }
 
 fn read_rule(stored: &str) -> Option<TitleRule> {

@@ -29,7 +29,7 @@ export function useControlPress(
   const gate = useInputGate();
   const latest = useRef<() => void>(() => {});
 
-  const press = () => answer(gate, disabled ? undefined : onPress);
+  const press = () => answer(gate, onPress);
   const longSelect = onLongPress ? () => answer(gate, onLongPress) : undefined;
   useLayoutEffect(() => {
     latest.current = press;

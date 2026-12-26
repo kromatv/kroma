@@ -30,6 +30,17 @@ fn a_vpn_rule_sends_the_call_through_the_proxy_the_vpn_names() {
 }
 
 #[test]
+fn a_call_no_rule_names_is_refused_when_the_default_is_block() {
+    let (network, _pool) = network("network-default", Point::absent(NETWORK_POINT));
+    network.set_rules(routed(json!({ "defaultAction": "block", "rules": [] }))).unwrap();
+
+    let ruling = network.rule_on(CORE, "metadata", &target("api.themoviedb.org"));
+
+    assert_eq!(ruling.decision, Decision::Block("the default action is block".to_string()));
+    assert_eq!(ruling.rule, None);
+}
+
+#[test]
 fn a_vpn_rule_refuses_the_call_while_no_vpn_answers() {
     let (network, _pool) = network("network-vpn-down", Point::absent(NETWORK_POINT));
     network.set_rules(everything("vpn")).unwrap();

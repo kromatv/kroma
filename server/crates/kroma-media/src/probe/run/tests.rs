@@ -1,3 +1,6 @@
+use std::os::unix::process::ExitStatusExt;
+use std::process::ExitStatus;
+
 use super::*;
 
 fn reason_of(outcome: Outcome) -> String {
@@ -39,11 +42,19 @@ fn a_refusal_with_nothing_to_say_still_names_the_status_it_failed_with() {
     );
 }
 
+fn ran(status: i32, stdout: &[u8]) -> std::io::Result<Output> {
+    Ok(Output {
+        status: ExitStatus::from_raw(status),
+        stdout: stdout.to_vec(),
+        stderr: Vec::new(),
+    })
+}
+
 #[test]
 fn a_probe_a_signal_took_is_no_verdict_about_the_file() {
-    let outcome = outcome_of(Path::new("/media/x.mkv"), None, b"", b"");
+    let killed = described(Path::new("/media/x.mkv"), ran(9, b""));
 
-    assert!(matches!(outcome, Outcome::Killed));
+    assert!(killed.is_none());
 }
 
 #[test]
@@ -58,9 +69,14 @@ fn a_reason_longer_than_the_cap_is_cut_to_it() {
 
 #[test]
 fn output_kroma_cannot_parse_is_not_the_files_fault() {
-    let outcome = outcome_of(Path::new("/media/x.mkv"), Some(0), b"not json", b"");
+    let never_ran = Err(std::io::ErrorKind::NotFound.into());
 
-    assert!(matches!(outcome, Outcome::NotProbed));
+    for ran in [ran(0, b"not json"), never_ran] {
+        let guessed = described(Path::new("/media/x.webm"), ran).expect("a guess");
+
+        assert_eq!(guessed.video.map(|v| v.codec), Some("vp9".to_string()));
+        assert!(guessed.unreadable.is_none());
+    }
 }
 
 #[test]

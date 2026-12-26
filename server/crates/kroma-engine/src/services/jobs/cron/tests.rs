@@ -17,6 +17,20 @@ fn daily_at_4am() {
 }
 
 #[test]
+fn a_macro_stands_for_a_whole_schedule() {
+    let monday = datetime!(2026-06-29 12:30:00 UTC);
+
+    for name in ["@yearly", "@annually"] {
+        assert_eq!(next(name, monday), datetime!(2027-01-01 00:00:00 UTC));
+    }
+    for name in ["@daily", "@midnight"] {
+        assert_eq!(next(name, monday), datetime!(2026-06-30 00:00:00 UTC));
+    }
+    assert_eq!(next("@weekly", monday), datetime!(2026-07-05 00:00:00 UTC));
+    assert_eq!(next("@hourly", monday), datetime!(2026-06-29 13:00:00 UTC));
+}
+
+#[test]
 fn every_15_minutes() {
     let from = datetime!(2026-06-29 10:07:00 UTC);
     assert_eq!(

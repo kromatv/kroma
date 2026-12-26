@@ -105,6 +105,13 @@ fn with_a_request_over_an_hour_ago() -> Profiler {
 
 fn one_request(profiler: &Profiler) {
     let scope = profiler.request("GET", "/api/home").unwrap();
+    let _entered = scope.enter();
+    profiler.record(Measured {
+        kind: "fs",
+        label: "stat",
+        origin: None,
+        elapsed: Duration::from_millis(1),
+    });
     profiler.finish(&scope, Some(200), None);
 }
 
@@ -132,6 +139,27 @@ fn a_day_with_a_store_counts_the_hour_it_took_once() {
     one_request(&profiler);
 
     assert_eq!(requests_over(&profiler, Window::Day), 2);
+    let segments = profiler.window(Window::Day).segments;
+    let calls: u64 = segments.values().map(|s| s.callers["GET /api/home"]).sum();
+    assert_eq!(calls, 2);
+}
+
+#[test]
+fn a_store_that_lost_its_tables_leaves_what_the_process_remembers() {
+    let dir = kroma_testing::temp_dir("perf-broken");
+    let path = dir.path().join("perf.db");
+    let store = Store::open(&path, "1").unwrap();
+    rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute_batch("DROP TABLE history; DROP TABLE catalog;")
+        .unwrap();
+    let profiler = with_a_request_over_an_hour_ago();
+
+    profiler.attach(store);
+    profiler.tick();
+    one_request(&profiler);
+
+    assert_eq!(requests_over(&profiler, Window::Day), 1);
 }
 
 #[test]

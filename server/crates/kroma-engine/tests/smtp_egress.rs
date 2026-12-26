@@ -1,4 +1,3 @@
-use std::net::TcpListener;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
@@ -8,6 +7,7 @@ use kroma_engine::services::email::send_test;
 use kroma_engine::services::network::{
     Flow, FlowFilter, FlowRoute, Network, NetworkRules, CORE, NETWORK_POINT,
 };
+use kroma_engine::services::remote_art::{self, Art};
 use kroma_engine::services::settings::Settings;
 use kroma_http::egress::BLOCKED;
 use serde_json::json;
@@ -65,7 +65,6 @@ fn mailer(host: &str, port: u16) -> (TempPool, Settings) {
 fn journalled(host: &str, port: u16) -> Flow {
     let filter = FlowFilter {
         limit: 100,
-        purpose: Some("email".to_string()),
         ..FlowFilter::default()
     };
     network()
@@ -73,14 +72,7 @@ fn journalled(host: &str, port: u16) -> Flow {
         .flows
         .into_iter()
         .find(|flow| flow.host == host && flow.port == port)
-        .expect("a journal row for the mail")
-}
-
-fn closed_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0")
-        .and_then(|listener| listener.local_addr())
-        .expect("a free port")
-        .port()
+        .expect("a journal row for the call")
 }
 
 #[tokio::test]
@@ -120,18 +112,30 @@ async fn mail_the_rules_send_through_the_vpn_is_refused_rather_than_sent_direct(
 #[tokio::test]
 async fn a_test_email_the_rules_let_through_is_journalled_under_email() {
     network();
-    let port = closed_port();
-    let (_pool, settings) = mailer("127.0.0.1", port);
+    let (_pool, settings) = mailer("127.0.0.1", 1);
 
     let error = send_test(&settings, OWNER, "en")
         .await
         .expect_err("nothing listens on the port");
 
-    let flow = journalled("127.0.0.1", port);
+    let flow = journalled("127.0.0.1", 1);
     assert_eq!(flow.caller, CORE);
     assert_eq!(flow.purpose, "email");
     assert_eq!(flow.route, FlowRoute::Direct);
     assert_eq!(flow.rule, None);
     assert!(flow.bytes_out > 0);
     assert_eq!(flow.error.as_deref(), Some(error.as_str()));
+}
+
+#[tokio::test]
+async fn an_image_the_rules_keep_from_going_direct_is_not_downloaded() {
+    network();
+    let dir = kroma_testing::temp_dir("blocked-image");
+    let provider = format!("https://{BLOCKED_HOST}/t/p/");
+    let art = Art::parse("w342", "poster.jpg").expect("an image");
+
+    let fetched = remote_art::fetch(dir.path(), &provider, art).await;
+
+    assert_eq!(fetched, None);
+    assert_eq!(journalled(BLOCKED_HOST, 443).route, FlowRoute::Blocked);
 }

@@ -1,5 +1,8 @@
 //! A fake TMDB, for the tests of what goes through it, here and in the core.
 
+use std::collections::HashMap;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 
 use kroma_module_host::HostStorage;
@@ -24,7 +27,6 @@ pub fn reader(language: &str) -> Reader<'_> {
 /// Points itself at the current thread on construction and releases it on drop,
 /// so parallel tests never share a base.
 pub struct FakeTmdb {
-    base: String,
     seen: Arc<std::sync::Mutex<Vec<String>>>,
     gate: Option<std::sync::MutexGuard<'static, ()>>,
 }
@@ -36,11 +38,7 @@ impl FakeTmdb {
     pub fn start(route: impl Fn(&str) -> (u16, serde_json::Value) + Send + 'static) -> Self {
         let (base, seen) = serve_json(route);
         test_override::set(&base);
-        Self {
-            base,
-            seen,
-            gate: None,
-        }
+        Self { seen, gate: None }
     }
 
     /// Like [`FakeTmdb::start`], but visible to threads the code under test
@@ -52,7 +50,6 @@ impl FakeTmdb {
         let (base, seen) = serve_json(route);
         test_override::set_shared(Some(&base));
         Self {
-            base,
             seen,
             gate: Some(gate),
         }
@@ -61,11 +58,6 @@ impl FakeTmdb {
     /// Every request path this fake received, query string included.
     pub fn requests(&self) -> Vec<String> {
         self.seen.lock().unwrap().clone()
-    }
-
-    /// Where this fake listens.
-    pub fn base(&self) -> &str {
-        &self.base
     }
 }
 
@@ -93,49 +85,80 @@ pub fn serve_json(
 
 /// Like [`serve_json`], but answering with the raw bytes `route(path)` returns.
 pub fn serve_bytes(route: impl Fn(&str) -> (u16, Vec<u8>) + Send + 'static) -> (String, Seen) {
-    use std::io::Write;
-
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
-    let port = listener.local_addr().unwrap().port();
-    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = Seen::default();
     let log = Arc::clone(&seen);
-
-    std::thread::spawn(move || {
-        for stream in listener.incoming() {
-            let Ok(mut stream) = stream else { break };
-            let Some(full) = read_request_target(&stream) else {
-                continue;
-            };
-            let path = full.split('?').next().unwrap_or("").to_string();
-            log.lock().unwrap().push(full);
-
-            let (status, payload) = route(&path);
-            let head = format!(
-                "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n",
-                payload.len()
-            );
-            let _ = stream.write_all(head.as_bytes());
-            let _ = stream.write_all(&payload);
-            let _ = stream.flush();
-        }
+    let base = serve(move |stream, asked| {
+        let path = asked.target.split('?').next().unwrap_or("").to_string();
+        log.lock().unwrap().push(asked.target);
+        let (status, body) = route(&path);
+        reply(stream, status, &body);
     });
-
-    (format!("http://127.0.0.1:{port}"), seen)
+    (base, seen)
 }
 
-fn read_request_target(stream: &std::net::TcpStream) -> Option<String> {
-    use std::io::{BufRead, BufReader};
+/// A request a local server was sent, the names of its headers in lower case.
+#[derive(Clone)]
+pub struct Asked {
+    pub target: String,
+    pub headers: HashMap<String, String>,
+    pub body: String,
+}
 
-    let mut reader = BufReader::new(stream.try_clone().ok()?);
-    let mut request = String::new();
-    if reader.read_line(&mut request).unwrap_or(0) == 0 {
-        return None;
+impl Asked {
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers.get(name).map(String::as_str)
     }
-    loop {
-        let mut header = String::new();
-        if reader.read_line(&mut header).unwrap_or(0) == 0 || header == "\r\n" {
-            break;
+}
+
+/// A local HTTP server handing `on` each request it reads, with the stream to
+/// [`reply`] on. Returns its base URL.
+pub fn serve(on: impl Fn(&TcpStream, Asked) + Send + 'static) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming().map_while(Result::ok) {
+            if let Some(asked) = read(&stream) {
+                on(&stream, asked);
+            }
         }
-    }
-    Some(request.split_whitespace().nth(1).unwrap_or("").to_string())
+    });
+    base
+}
+
+/// Answers a request with `status` and a JSON `body`.
+pub fn reply(stream: &TcpStream, status: u16, body: &[u8]) {
+    reply_with(stream, (status, ""), body);
+}
+
+/// Like [`reply`], with extra `headers`, each ending in CRLF.
+pub fn reply_with(mut stream: &TcpStream, (status, headers): (u16, &str), body: &[u8]) {
+    let head = format!(
+        "HTTP/1.1 {status} X\r\n{headers}Content-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    let _ = stream.write_all(&[head.as_bytes(), body].concat());
+}
+
+fn read(stream: &TcpStream) -> Option<Asked> {
+    let mut reader = BufReader::new(stream);
+    let lines = reader.by_ref().lines().map_while(Result::ok);
+    let mut lines = lines.take_while(|line| !line.is_empty());
+    let target = lines.next()?.split_whitespace().nth(1)?.to_string();
+    let named = lines.filter_map(|line| {
+        let (name, value) = line.split_once(':')?;
+        Some((name.to_ascii_lowercase(), value.trim().to_string()))
+    });
+    let headers: HashMap<String, String> = named.collect();
+    let length = headers.get("content-length").and_then(|v| v.parse().ok());
+    let mut body = Vec::new();
+    reader
+        .take(length.unwrap_or(0))
+        .read_to_end(&mut body)
+        .ok()?;
+    let body = String::from_utf8_lossy(&body).into_owned();
+    Some(Asked {
+        target,
+        headers,
+        body,
+    })
 }

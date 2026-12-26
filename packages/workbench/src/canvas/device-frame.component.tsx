@@ -77,7 +77,7 @@ interface Framed {
 function captionOf({ viewport, device, scale }: Framed): (string | null)[] {
   const orientation = device.width > device.height ? 'landscape' : 'portrait';
   return [
-    VIEWPORTS[viewport]?.label ?? viewport,
+    VIEWPORTS[viewport].label,
     `${device.width} × ${device.height}`,
     canRotate(viewport) ? orientation : null,
     scale < 1 ? `${Math.round(scale * 100)}%` : null,

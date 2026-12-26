@@ -46,9 +46,6 @@ impl Provider for Anthropic {
     fn controls_reasoning(&self) -> bool {
         true
     }
-    fn supports_tools(&self) -> bool {
-        true
-    }
     fn tools_request(
         &self,
         ask: &Ask<'_>,

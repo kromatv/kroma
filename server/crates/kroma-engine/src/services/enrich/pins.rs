@@ -7,11 +7,10 @@
 
 use std::collections::HashMap;
 
-use tracing::warn;
-
 use crate::db::imports::{Elsewhere, Lead, Subject};
 use crate::db::{self, Pool};
 use crate::infra::metadata::{self, Catalogue};
+use crate::infra::or_warn::OrWarn as _;
 use crate::state::SharedState;
 
 use super::engine::Engine;
@@ -135,16 +134,18 @@ pub(super) fn identified(eng: &Engine, mut job: Job) -> Job {
     } else {
         Subject::Movie
     };
-    if let Err(e) = db::imports::answer_identities(&eng.pool, subject, &unasked, found) {
-        warn!(id = %job.id, error = %e, "failed to keep what TMDB answered for an imported identity");
-    }
+    db::imports::answer_identities(&eng.pool, subject, &unasked, found).or_warn(format_args!(
+        "{}: failed to keep what TMDB answered for an imported identity",
+        job.id
+    ));
     let answer = db::text_beside::Answer {
         asked: &unasked,
         found,
     };
-    if let Err(e) = db::text_beside::answer(&eng.pool, kind_of(subject), answer) {
-        warn!(id = %job.id, error = %e, "failed to keep what TMDB answered for the ids a .nfo names");
-    }
+    db::text_beside::answer(&eng.pool, kind_of(subject), answer).or_warn(format_args!(
+        "{}: failed to keep what TMDB answered for the ids a .nfo names",
+        job.id
+    ));
     job.pin = job.pin.or(found);
     job
 }

@@ -37,37 +37,27 @@ const key = (name: string, extra: object = {}) =>
 const chord = () => fireEvent.keyDown(document, CHORD);
 
 const row = (name: string) => screen.queryByRole('button', { name });
+const shownRow = (name: string) => screen.getByRole('button', { name });
 
-const panelField = () => screen.queryByLabelText('Search actions');
+const panelField = () => screen.getByLabelText('Search actions');
 
 beforeEach(() => {
   vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (X11; Linux x86_64)');
 });
 
 describe('choosing from the list', () => {
-  it('runs the first action on Enter', () => {
-    const { onSelect, onClose } = show();
+  it.each([
+    { runs: 'the first action on Enter', item: ROKU, held: {}, ran: OPEN },
+    { runs: 'the second on Ctrl with Enter', item: ROKU, held: { ctrlKey: true }, ran: PLAY },
+    { runs: 'the second on Command with Enter', item: ROKU, held: { metaKey: true }, ran: PLAY },
+    { runs: 'no action of a row without any', item: BARE, held: {}, ran: undefined },
+  ])('runs $runs', ({ item, held, ran }) => {
+    const { onSelect, onClose } = show([item]);
 
-    key('Enter');
+    key('Enter', held);
 
-    expect(onSelect).toHaveBeenCalledWith(ROKU, OPEN);
+    expect(onSelect).toHaveBeenCalledWith(item, ran);
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('runs the second action on Ctrl with Enter', () => {
-    const { onSelect } = show();
-
-    key('Enter', { ctrlKey: true });
-
-    expect(onSelect).toHaveBeenCalledWith(ROKU, PLAY);
-  });
-
-  it('runs the second action on Command with Enter', () => {
-    const { onSelect } = show();
-
-    key('Enter', { metaKey: true });
-
-    expect(onSelect).toHaveBeenCalledWith(ROKU, PLAY);
   });
 
   it('does nothing on Ctrl with Enter when there is no second action', () => {
@@ -77,14 +67,6 @@ describe('choosing from the list', () => {
 
     expect(onSelect).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it('hands over no action for a row that has none', () => {
-    const { onSelect } = show([BARE]);
-
-    key('Enter');
-
-    expect(onSelect).toHaveBeenCalledWith(BARE, undefined);
   });
 });
 
@@ -121,7 +103,7 @@ describe('the action panel', () => {
     show();
 
     chord();
-    fireEvent.click(row('Close actions') as HTMLElement);
+    fireEvent.click(shownRow('Close actions'));
 
     expect(row('Uninstall')).toBeNull();
   });
@@ -139,42 +121,45 @@ describe('the action panel', () => {
     expect(document.activeElement).toBe(search);
   });
 
-  it('runs the action under its cursor on Enter', () => {
+  it.each([
+    ['the action under its cursor', ['ArrowDown', 'Enter'], PLAY],
+    ['the last action once its cursor wrapped past the first', ['ArrowUp', 'Enter'], REMOVE],
+    ['what the list’s own cursor is on once it closed', ['ArrowDown', 'Escape', 'Enter'], OPEN],
+  ])('runs %s', (_which, pressed, ran) => {
     const { onSelect } = show();
 
     chord();
-    key('ArrowDown');
+    pressed.forEach((name) => key(name));
+
+    expect(onSelect).toHaveBeenCalledWith(ROKU, ran);
+  });
+
+  it('runs nothing on Enter when no action answers what is typed', () => {
+    const { onSelect } = show();
+
+    chord();
+    fireEvent.change(panelField(), { target: { value: 'zzz' } });
+    key('Enter');
+
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('moves its cursor to the action a moving pointer is on', () => {
+    const { onSelect } = show();
+
+    chord();
+    fireEvent.mouseMove(document);
+    fireEvent.pointerEnter(shownRow('Play'));
     key('Enter');
 
     expect(onSelect).toHaveBeenCalledWith(ROKU, PLAY);
-  });
-
-  it('wraps its cursor at both ends', () => {
-    const { onSelect } = show();
-
-    chord();
-    key('ArrowUp');
-    key('Enter');
-
-    expect(onSelect).toHaveBeenCalledWith(ROKU, REMOVE);
-  });
-
-  it('leaves the list’s cursor where it was', () => {
-    const { onSelect } = show();
-
-    chord();
-    key('ArrowDown');
-    key('Escape');
-    key('Enter');
-
-    expect(onSelect).toHaveBeenCalledWith(ROKU, OPEN);
   });
 
   it('runs an action that was pressed', () => {
     const { onSelect } = show();
 
     chord();
-    fireEvent.click(row('Uninstall') as HTMLElement);
+    fireEvent.click(shownRow('Uninstall'));
 
     expect(onSelect).toHaveBeenCalledWith(ROKU, REMOVE);
   });
@@ -183,7 +168,7 @@ describe('the action panel', () => {
     show();
 
     chord();
-    fireEvent.change(panelField() as HTMLElement, { target: { value: 'unin' } });
+    fireEvent.change(panelField(), { target: { value: 'unin' } });
 
     expect(row('Uninstall')).not.toBeNull();
     expect(row('Play')).toBeNull();
@@ -193,7 +178,7 @@ describe('the action panel', () => {
     show();
 
     chord();
-    fireEvent.change(panelField() as HTMLElement, { target: { value: 'unin' } });
+    fireEvent.change(panelField(), { target: { value: 'unin' } });
     key('Escape');
     chord();
 
@@ -336,7 +321,7 @@ describe('Command.Trigger', () => {
   it('opens the panel', () => {
     show();
 
-    fireEvent.click(row('Actions') as HTMLElement);
+    fireEvent.click(shownRow('Actions'));
 
     expect(row('Uninstall')).not.toBeNull();
   });

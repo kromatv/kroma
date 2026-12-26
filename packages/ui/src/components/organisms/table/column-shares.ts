@@ -14,13 +14,14 @@ function shownColumns(columns: readonly GridColumn[], step: number): readonly nu
   return columns.flatMap((column, at) => (drawn(column, step) ? [at] : []));
 }
 
-function floorOf(column: GridColumn | undefined): number {
-  const stated = column?.min ?? Math.min(column?.width ?? FLOOR, FLOOR);
-  return Math.max(stated, column?.heading ?? 0);
+function floorOf({ min, width = FLOOR, heading }: GridColumn): number {
+  return Math.max(min ?? Math.min(width, FLOOR), heading);
 }
 
 function floorSpecs(columns: readonly GridColumn[], shown: readonly number[]): PanelSpec[] {
-  return shown.map((at) => ({ minSize: `${floorOf(columns[at])}px` }));
+  return columns
+    .filter((_column, at) => shown.includes(at))
+    .map((column) => ({ minSize: `${floorOf(column)}px` }));
 }
 
 function measuredColumns(widths: readonly number[], shown: readonly number[]): MeasuredColumns {

@@ -12,6 +12,7 @@ mod transports;
 mod test_support;
 
 pub use credentials::{public_key, sender};
+pub(super) use deliver::subscriptions_of;
 pub use deliver::{deliver, send_test};
 pub use endpoint::accepts_web_push_endpoint;
 pub use outbox::{send_behind, Push};

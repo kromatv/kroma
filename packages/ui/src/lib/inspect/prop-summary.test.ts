@@ -28,6 +28,10 @@ describe('a prop summary', () => {
     });
   });
 
+  it('reads a component given no props as an empty summary', () => {
+    expect(summarizeProps('Card', null)).toEqual({});
+  });
+
   it('cuts a long string and leaves out an undefined prop', () => {
     const summary = summarizeProps('Card', { title: 'x'.repeat(5000), hint: undefined });
 

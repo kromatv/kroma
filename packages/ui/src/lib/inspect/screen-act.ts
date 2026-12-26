@@ -66,8 +66,7 @@ type Ran = { outcome: StepOutcome } | { refused: string };
 const SHAPE = '{ "steps": [{ "ref": "c4", "action": "setChecked", "args": [true] }] }';
 
 function malformed(error: z.ZodError): string {
-  const [issue] = error.issues;
-  const where = issue ? `${issue.path.join('.')}: ${issue.message}` : 'not an object';
+  const [where] = error.issues.map(({ path, message }) => `${path.join('.')}: ${message}`);
   return `A call is ${SHAPE}. ${where}.`;
 }
 

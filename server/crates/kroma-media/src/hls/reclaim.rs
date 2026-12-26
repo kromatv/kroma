@@ -224,10 +224,7 @@ pub(super) fn discard_dir(dir: &Path) {
 // The playlist keeps listing pruned entries; a request for one 404s rather than
 // waiting, and the client re-anchors.
 fn prune_dir(dir: &Path, cutoff: u64) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         if let Some(idx) = entry.file_name().to_str().and_then(seg_index) {
             if idx < cutoff {
                 let _ = std::fs::remove_file(entry.path());
