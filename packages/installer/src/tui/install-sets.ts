@@ -2,6 +2,7 @@ import * as p from '@clack/prompts';
 import type { Source } from '../install/artifact';
 import { deployTo } from '../install/deploy';
 import type { PlatformOptions } from '../platforms/platform';
+import { messageOf } from '../shared/message-of';
 import type { Television } from '../shared/television';
 
 const LOG_LINES = 8;
@@ -31,13 +32,9 @@ export async function installSets(
       });
       task.success(options.launch ? `${tv.name}: installed and launched` : `${tv.name}: installed`);
     } catch (error) {
-      task.error(`${tv.name}: ${reason(error)}`, { showLog: true });
+      task.error(`${tv.name}: ${messageOf(error)}`, { showLog: true });
       failed.push(tv);
     }
   }
   return failed;
-}
-
-function reason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

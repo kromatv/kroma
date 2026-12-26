@@ -23,6 +23,23 @@ describe('platforms', () => {
   });
 });
 
+describe('the steps before a first install', () => {
+  it('names what every kind of TV needs, with the address of this computer where it asks for one', () => {
+    const steps = platforms().map((module) => module.setup('192.168.1.20').join(' '));
+
+    expect(steps).toEqual([
+      expect.stringContaining('enter 192.168.1.20 as the host PC IP'),
+      expect.stringContaining('the Developer Mode app'),
+      expect.stringContaining('Wireless debugging'),
+      expect.stringContaining('in Xcode'),
+    ]);
+  });
+
+  it('says to enter the address of this computer when it has none to name', () => {
+    expect(platformFor('tizen').setup(null)[1]).toContain("enter this computer's address");
+  });
+});
+
 describe('platformFor', () => {
   it('answers the module that installs onto that platform', () => {
     expect(platformFor('webos').package).toBe('.ipk');

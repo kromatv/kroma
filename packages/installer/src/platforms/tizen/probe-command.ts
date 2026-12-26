@@ -1,7 +1,8 @@
 import { defineCommand } from 'citty';
 import { exitAfter } from '../../cli/exit-after';
+import { messageOf } from '../../shared/message-of';
 import { style } from '../../tui/ansi';
-import { connect, SDB_PORT } from './sdb';
+import { reach } from './reach';
 
 const INTERESTING = new Set([
   'platform_version',
@@ -27,8 +28,8 @@ export const probeCommand = defineCommand({
 });
 
 async function probe(host: string): Promise<number> {
-  const device = await connect(host).catch((error: unknown) => {
-    console.error(reason(error));
+  const device = await reach(host).catch((error: unknown) => {
+    console.error(`${messageOf(error)}.`);
     return null;
   });
   if (!device) {
@@ -55,9 +56,4 @@ async function probe(host: string): Promise<number> {
 
 function label(name: string): string {
   return style.bold(name.padEnd(20));
-}
-
-function reason(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return `${message}. Nothing answered on ${SDB_PORT}: developer mode has to be on, naming this computer as the host PC, and the set rebooted since.`;
 }

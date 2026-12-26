@@ -51,5 +51,5 @@ export function removeCommands(path: string): string[] {
 
 /** `KromaTV001.KROMA` is an application id; the package it belongs to is `KromaTV001`. */
 export function packageIdOf(appId: string): string {
-  return appId.split('.')[0] ?? appId;
+  return appId.replace(/\..*/s, '');
 }

@@ -11,7 +11,6 @@ vi.mock('./duid', () => ({ duidAt }));
 vi.mock('./samsung/obtain', () => ({ obtainCertificates }));
 
 const obtained = {
-  directory: '/home/.kroma/certificates/samsung',
   duids: ['1900A2C4D6E8'],
   authorUntil: new Date('2027-11-10T12:00:00Z'),
   distributorUntil: new Date('2027-11-11T12:00:00Z'),
@@ -45,7 +44,7 @@ describe('certificateCommand', () => {
 
     const said = printed.join('\n');
     expect(said).toContain('192.168.1.31, DUID 1900A2C4D6E8');
-    expect(said).toContain('/home/.kroma/certificates/samsung');
+    expect(said).toContain('/.kroma/certificates/samsung');
     expect(said).toContain('valid until 2027-11-10');
     expect(said).toContain('valid until 2027-11-11');
   });

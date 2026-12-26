@@ -7,6 +7,7 @@ import { deployTo } from '../install/deploy';
 import { askForLocalNetwork } from '../discovery/local-network';
 import type { PlatformOptions } from '../platforms/platform';
 import { platformFor } from '../platforms/registry';
+import { messageOf } from '../shared/message-of';
 import { root } from '../shared/root';
 import { isReady, runtimeLabel, type Television } from '../shared/television';
 import { style } from '../tui/ansi';
@@ -89,7 +90,7 @@ async function installOn(tv: Television, options: CommandOptions): Promise<boole
     console.log(style.green(`  installed on ${tv.name}`));
     return true;
   } catch (error) {
-    console.error(style.red(`  ${error instanceof Error ? error.message : String(error)}`));
+    console.error(style.red(`  ${messageOf(error)}`));
     return false;
   }
 }

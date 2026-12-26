@@ -11,7 +11,7 @@ const WEBOS_BY_MODEL_YEAR: Readonly<Record<number, { version: string; chromium: 
   2025: { version: '25', chromium: '120' },
 };
 
-const OLED_YEAR: Readonly<Record<string, number>> = {
+const YEAR_IN_NAME: Readonly<Record<string, number>> = {
   '8': 2018,
   '9': 2019,
   X: 2020,
@@ -20,9 +20,6 @@ const OLED_YEAR: Readonly<Record<string, number>> = {
   '3': 2023,
   '4': 2024,
   '5': 2025,
-};
-
-const LCD_YEAR: Readonly<Record<string, number>> = {
   LK: 2018,
   SK: 2018,
   UK: 2018,
@@ -45,27 +42,18 @@ const LCD_YEAR: Readonly<Record<string, number>> = {
  * answers null.
  */
 export function webosRuntime(models: readonly (string | undefined)[]): Runtime | null {
-  for (const model of models) {
-    const year = modelYear(model ?? '');
-    const dated = year === null ? undefined : WEBOS_BY_MODEL_YEAR[year];
-    if (dated) {
-      return {
+  const dated = models.map((model) => releaseOf(String(model).toUpperCase())).find(Boolean);
+  return dated
+    ? {
         name: 'webOS',
         version: dated.version,
         engine: { name: 'Chromium', version: dated.chromium },
         learned: 'derived',
-      };
-    }
-  }
-  return null;
+      }
+    : null;
 }
 
-function modelYear(model: string): number | null {
-  const upper = model.toUpperCase();
-  const oled = /OLED\d{2}[A-Z]([0-9X])/.exec(upper)?.[1];
-  if (oled !== undefined) {
-    return OLED_YEAR[oled] ?? null;
-  }
-  const lcd = /\d{2}([A-Z]{2})\d/.exec(upper)?.[1];
-  return lcd === undefined ? null : (LCD_YEAR[lcd] ?? null);
+function releaseOf(model: string) {
+  const year = /OLED\d{2}[A-Z]([0-9X])/.exec(model) ?? /\d{2}([A-Z]{2})\d/.exec(model);
+  return WEBOS_BY_MODEL_YEAR[Number(YEAR_IN_NAME[String(year?.[1])])];
 }

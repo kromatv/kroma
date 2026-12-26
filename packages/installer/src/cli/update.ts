@@ -6,6 +6,7 @@ import { askForLocalNetwork } from '../discovery/local-network';
 import type { PlatformOptions } from '../platforms/platform';
 import { platformFor } from '../platforms/registry';
 import { type RememberedSet, rememberedSets } from '../install/remembered';
+import { messageOf } from '../shared/message-of';
 import type { Television } from '../shared/television';
 import { style } from '../tui/ansi';
 
@@ -74,7 +75,7 @@ export async function updateCommand(options: UpdateOptions): Promise<number> {
       await updateSet(set, tv, options);
     } catch (error) {
       failures += 1;
-      console.error(style.red(`  ${error instanceof Error ? error.message : String(error)}`));
+      console.error(style.red(`  ${messageOf(error)}`));
     }
   }
   return failures === 0 ? 0 : 1;

@@ -100,21 +100,18 @@ async function readKey(path: string): Promise<AdbKey | null> {
 }
 
 /** This tool's own key, made the first time and readable by its owner alone. */
-export async function kromaKey(path = KROMA_ADB_KEY): Promise<AdbKey> {
-  const kept = await readKey(path);
+export async function kromaKey(): Promise<AdbKey> {
+  const kept = await readKey(KROMA_ADB_KEY);
   if (kept) {
     return kept;
   }
 
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, publicExponent: 65537 });
-  await mkdir(dirname(path), { recursive: true, mode: 0o700 });
-  await writeFile(path, privateKey.export({ format: 'pem', type: 'pkcs8' }), { mode: 0o600 });
+  await mkdir(dirname(KROMA_ADB_KEY), { recursive: true, mode: 0o700 });
+  await writeFile(KROMA_ADB_KEY, privateKey.export({ format: 'pem', type: 'pkcs8' }), {
+    mode: 0o600,
+  });
   return { privateKey, publicKey: androidPublicKey(privateKey) };
-}
-
-export interface KeyPlaces {
-  android?: string;
-  kroma?: string;
 }
 
 /**
@@ -122,17 +119,14 @@ export interface KeyPlaces {
  * one, so a TV that already trusts it asks nothing, then this tool's own,
  * made the first time.
  */
-export async function adbKeys(places: KeyPlaces = {}): Promise<AdbKey[]> {
-  const theirs = await readKey(places.android ?? ANDROID_ADB_KEY);
-  const ours = await kromaKey(places.kroma ?? KROMA_ADB_KEY);
+export async function adbKeys(): Promise<AdbKey[]> {
+  const theirs = await readKey(ANDROID_ADB_KEY);
+  const ours = await kromaKey();
   return theirs ? [theirs, ours] : [ours];
 }
 
 /** The keys this computer already has, making none: what a scan offers. */
-export async function existingAdbKeys(places: KeyPlaces = {}): Promise<AdbKey[]> {
-  const found = await Promise.all([
-    readKey(places.android ?? ANDROID_ADB_KEY),
-    readKey(places.kroma ?? KROMA_ADB_KEY),
-  ]);
+export async function existingAdbKeys(): Promise<AdbKey[]> {
+  const found = await Promise.all([ANDROID_ADB_KEY, KROMA_ADB_KEY].map(readKey));
   return found.filter((key) => key !== null);
 }

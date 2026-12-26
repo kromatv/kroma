@@ -4,18 +4,16 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { installCommands, PACKAGE_TEMP_DIR, packageIdOf } from './commands';
-import { connect, devices, type SdbDevice } from './device';
+import { connect, type SdbDevice } from './device';
 import {
   applicationId,
   capabilityPayload,
-  deviceName,
   type FakeDevice,
   fakeDevice,
   toolPath,
 } from './fake-device.fixture';
 import { SYNC_HEADER_BYTES, syncRequest } from './sync';
 
-const PATIENT_MS = 200;
 const SHELL = 'shell:';
 
 interface TelevisionOptions {
@@ -292,53 +290,8 @@ describe('launching and uninstalling', () => {
   });
 });
 
-describe('looking for televisions', () => {
-  it('reads the name, profile and platform a set advertises', async () => {
-    const name = deviceName();
-    const { set } = await television({
-      capability: { device_name: name, profile_name: 'tv', platform_version: '8.0' },
-    });
-
-    expect(await devices([set.host], set.port)).toEqual([
-      {
-        host: set.host,
-        port: set.port,
-        reachable: true,
-        name,
-        profile: 'tv',
-        platformVersion: '8.0',
-      },
-    ]);
-  });
-
-  it('leaves blank what a set does not advertise', async () => {
-    const { set } = await television({ capability: {} });
-
-    expect(await devices([set.host], set.port)).toEqual([
-      {
-        host: set.host,
-        port: set.port,
-        reachable: true,
-        name: '',
-        profile: '',
-        platformVersion: '',
-      },
-    ]);
-  });
-
-  it('marks a host nothing answers on as unreachable', async () => {
-    const set = await fakeDevice();
-    await set.close();
-
-    expect(await devices([set.host], set.port, { timeoutMs: PATIENT_MS })).toEqual([
-      {
-        host: set.host,
-        port: set.port,
-        reachable: false,
-        name: '',
-        profile: '',
-        platformVersion: '',
-      },
-    ]);
+describe('a host that is no television', () => {
+  it('names the address and the port nothing answered on', async () => {
+    await expect(connect('127.0.0.1')).rejects.toThrow('could not reach 127.0.0.1:26101');
   });
 });

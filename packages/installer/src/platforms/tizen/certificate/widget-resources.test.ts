@@ -1,3 +1,5 @@
+import { symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { writeWidget } from './widget.fixture';
 import { widgetResources } from './widget-resources';
@@ -41,6 +43,12 @@ describe('widgetResources', () => {
 
   it('escapes a name outside ASCII as UTF-8', () => {
     expect(uriOf('accentué.txt')).toBe('accentu%C3%A9.txt');
+  });
+
+  it('follows no symlink, which could point back at what holds it', () => {
+    symlinkSync(directory, join(directory, 'around'));
+
+    expect(paths('author').filter((path) => path.startsWith('around'))).toEqual([]);
   });
 
   it('leaves out the packaging leftovers and every distributor signature', () => {

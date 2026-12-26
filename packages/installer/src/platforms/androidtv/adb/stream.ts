@@ -80,7 +80,11 @@ export class AdbStream {
   }
 
   async read(): Promise<Buffer | null> {
-    while (this.chunks.length === 0) {
+    for (;;) {
+      const chunk = this.chunks.shift();
+      if (chunk) {
+        return chunk;
+      }
       if (this.failure) {
         throw this.failure;
       }
@@ -91,7 +95,6 @@ export class AdbStream {
         this.readable = resolve;
       });
     }
-    return this.chunks.shift() ?? null;
   }
 
   async readExactly(length: number): Promise<Buffer> {

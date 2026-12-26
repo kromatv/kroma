@@ -5,7 +5,7 @@ import type { Platform } from '../platforms/platform';
 import { platformFor } from '../platforms/registry';
 
 function steps(module: Platform, computer: string | null): string[] {
-  const numbered = (module.setup?.(computer) ?? []).map((step, at) => `${at + 1}. ${step}`);
+  const numbered = module.setup(computer).map((step, at) => `${at + 1}. ${step}`);
   const guide = module.guide ? [`Step by step: ${site.links.installGuide}/${module.guide}`] : [];
   return [...numbered, ...guide];
 }
@@ -15,15 +15,14 @@ export function setupText(
   kinds: readonly Platform[],
   computer: string | null,
 ): { title: string; body: string } | null {
-  const shown = kinds.filter((module) => module.setup);
-  const [only] = shown;
+  const [only] = kinds;
   if (!only) {
     return null;
   }
-  if (shown.length === 1) {
+  if (kinds.length === 1) {
     return { title: `Once, on the ${only.label} TV`, body: steps(only, computer).join('\n') };
   }
-  const sections = shown.map((module) => [module.label, ...steps(module, computer)].join('\n'));
+  const sections = kinds.map((module) => [module.label, ...steps(module, computer)].join('\n'));
   return { title: 'Once, on each TV', body: sections.join('\n\n') };
 }
 

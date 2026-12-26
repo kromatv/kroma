@@ -11,21 +11,14 @@ export async function philipsSystem(
   openPorts: ReadonlySet<number>,
   ports: { plain: number; tls: number },
 ): Promise<PhilipsSystem | null> {
-  const endpoints: string[] = [];
-  if (openPorts.has(ports.plain)) {
-    endpoints.push(
-      `http://${host}:${ports.plain}/6/system`,
-      `http://${host}:${ports.plain}/1/system`,
-    );
-  }
-  if (openPorts.has(ports.tls)) {
-    endpoints.push(`https://${host}:${ports.tls}/6/system`);
-  }
+  const endpoints = [
+    { port: ports.plain, url: `http://${host}:${ports.plain}/6/system` },
+    { port: ports.plain, url: `http://${host}:${ports.plain}/1/system` },
+    { port: ports.tls, url: `https://${host}:${ports.tls}/6/system` },
+  ].filter(({ port }) => openPorts.has(port));
 
-  for (const endpoint of endpoints) {
-    const system = await fetchJson(endpoint, PhilipsSystem, {
-      insecureTls: endpoint.startsWith('https:'),
-    });
+  for (const { port, url } of endpoints) {
+    const system = await fetchJson(url, PhilipsSystem, { insecureTls: port === ports.tls });
     if (system?.name || system?.model) {
       return system;
     }

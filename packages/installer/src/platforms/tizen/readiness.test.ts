@@ -73,6 +73,12 @@ describe('samsungReadiness', () => {
     expect(readiness.note).toContain('enter 192.168.1.85 as the host PC IP');
   });
 
+  it('says a set has no host PC when it answers sdb and names none', () => {
+    expect(samsungReadiness({ declared: true, sdb: true, trusts: undefined }, TV, PC)).toEqual({
+      note: 'sdb open, no host PC set',
+    });
+  });
+
   it('says how to turn developer mode on, with the address to enter', () => {
     const readiness = samsungReadiness({ declared: false, sdb: false, trusts: undefined }, TV, PC);
 
@@ -82,9 +88,12 @@ describe('samsungReadiness', () => {
     );
   });
 
-  it('says this computer when it holds no address on the set network', () => {
-    expect(
-      samsungReadiness({ declared: false, sdb: false, trusts: undefined }, TV, []).note,
-    ).toContain('enter this computer as the host PC IP');
-  });
+  it.each([true, false])(
+    'says this computer when it holds no address on the set network, developer mode %s',
+    (declared) => {
+      const { note } = samsungReadiness({ declared, sdb: false, trusts: undefined }, TV, []);
+
+      expect(note).toContain('enter this computer as the host PC IP');
+    },
+  );
 });

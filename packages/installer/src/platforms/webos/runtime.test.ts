@@ -36,7 +36,7 @@ describe('webosRuntime', () => {
     expect(webosRuntime(['LG TV', 'OLED55C16LA'])).toMatchObject({ version: '6.0' });
   });
 
-  it('answers nothing when no name it was handed carries a year', () => {
-    expect(webosRuntime(['LG TV', undefined, 'webOS TV'])).toBeNull();
+  it('answers nothing when no name it was handed carries a year the table dates', () => {
+    expect(webosRuntime(['LG TV', undefined, 'OLED55Z76LA', '55XX78006LK'])).toBeNull();
   });
 });
