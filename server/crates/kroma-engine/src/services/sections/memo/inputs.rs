@@ -1,5 +1,4 @@
 use anyhow::Result;
-use time::OffsetDateTime;
 
 use crate::db::{self, HomeActivity, Pool};
 use crate::model::WatchThresholds;
@@ -7,8 +6,6 @@ use crate::services::sections::context::PartOfDay;
 use crate::services::settings;
 use crate::services::watched::WatchedBy;
 use crate::state::SharedState;
-
-use super::DAY_MS;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Inputs {
@@ -23,13 +20,13 @@ pub(super) struct Inputs {
 
 impl Inputs {
     pub(super) fn read(state: &SharedState, user_id: &str, now_ms: i64) -> Result<Self> {
-        let hour = OffsetDateTime::from_unix_timestamp(now_ms.div_euclid(1000))?.hour();
+        let (clocks, now) = (&state.home.clocks, now_ms.div_euclid(1000));
         Ok(Self {
             catalog: state.events.catalog_version(),
             activity: state.home.activity.of(&state.db, user_id)?,
             moved: state.home.moves.of(user_id),
-            day: now_ms.div_euclid(DAY_MS),
-            part_of_day: PartOfDay::at(hour),
+            day: clocks.day(user_id, now),
+            part_of_day: PartOfDay::at(clocks.at(user_id, now).hour()),
             show_recent: state.settings.get_bool("showRecentHome"),
             thresholds: settings::watch_thresholds(&state.settings),
         })

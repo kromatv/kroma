@@ -1,3 +1,4 @@
+import { DeleteAccount } from '@kromatv/app';
 import { useT } from '@kromatv/ui';
 import { Box, EmptyState, ListRow } from '@kromatv/ui/kit';
 import type { ComponentType } from 'react';
@@ -24,6 +25,7 @@ interface SectionProps {
 }
 
 function SecuritySection({ pinAsked }: Readonly<SectionProps>) {
+  const { logout } = useAuth();
   return (
     <>
       <ListRow.Group>
@@ -32,6 +34,7 @@ function SecuritySection({ pinAsked }: Readonly<SectionProps>) {
       </ListRow.Group>
       <PasskeysCard />
       <IdentitiesCard />
+      <DeleteAccount onDeleted={() => void logout()} />
     </>
   );
 }

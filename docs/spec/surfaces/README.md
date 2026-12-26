@@ -222,6 +222,8 @@ reconciliation cost is not worth paying five times.
   when the device cannot decode it ([`playback/`](../playback/)).
 - **SURF-63** (SHIPPED) - An interrupted download resumes where it stopped, a converted one
   included: the server makes the file ahead, then the device downloads it like an original.
+- **SURF-71** (SHIPPED) - A file the server made for a download leaves the server's disk once
+  the device has it whole, and a day later when no device ever took it.
 - **SURF-64** (SHIPPED) - A download keeps every audio track unless the viewer asks, on that
   device, to keep only their preferred audio language; a title without it keeps them all.
 - **SURF-65** (SHIPPED) - A device that decodes AV1 can ask for a **smaller download** instead:

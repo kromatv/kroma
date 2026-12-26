@@ -97,6 +97,13 @@ pub(super) fn viewer(state: &SharedState, name: &str) -> String {
         .id
 }
 
+/// Sets the clock of `user` where it is another day than in UTC.
+pub(super) fn a_day_from_utc(state: &SharedState, user: &str) {
+    let morning = now_secs().rem_euclid(86_400) < 12 * 3_600;
+    let hours = if morning { -12 } else { 14 };
+    state.home.clocks.told(user, Some(hours * 60));
+}
+
 pub(super) fn finish(state: &SharedState, user: &str, id: &str) {
     crate::db::mark_watched(&state.db, user, id).unwrap();
     test_support::seed_play(state, user, id, now_secs() - 3_600);

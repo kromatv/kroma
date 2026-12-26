@@ -331,8 +331,8 @@ fn making_a_picture_small_first_makes_room_for_all_of_it() {
     let picture = 120 * LADDER[0].bytes_per_second;
     let left = bench.root().join("left.mp4");
     std::fs::write(&left, [0; 10]).unwrap();
-    let days_ago = SystemTime::now() - Duration::from_secs(24 * 3600);
-    std::fs::File::open(&left).unwrap().set_modified(days_ago).unwrap();
+    let hours_ago = SystemTime::now() - Duration::from_secs(12 * 3600);
+    std::fs::File::open(&left).unwrap().set_modified(hours_ago).unwrap();
     let make_and_look = |budget| {
         bench.small().make(&film, budget, &|| true);
         left.exists()

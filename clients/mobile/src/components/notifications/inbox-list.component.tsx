@@ -4,6 +4,7 @@ import { color, ListRow, styles, Text, useTheme } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
 import { RefreshControl, SectionList } from 'react-native';
 import { EmptyPage } from '#mobile/components/empty-page.component';
+import { PageKromie } from '#mobile/components/kromie/page-kromie.component';
 import { NoAnswer } from '#mobile/components/no-answer.component';
 import { NotificationRow } from '#mobile/components/notification-row.component';
 import { useT } from '#mobile/lib/i18n';
@@ -34,7 +35,8 @@ export function InboxList({ inbox, onError }: Readonly<InboxListProps>) {
   }
   if (sections.length === 0) {
     const [icon, title, hint] = EMPTY[filter];
-    return <EmptyPage icon={icon} title={t(title)} hint={t(hint)} />;
+    const art = filter === 'all' ? <PageKromie scene="asleep" /> : null;
+    return <EmptyPage icon={icon} art={art} title={t(title)} hint={t(hint)} />;
   }
   return <DayList inbox={inbox} sections={sections} onError={onError} />;
 }

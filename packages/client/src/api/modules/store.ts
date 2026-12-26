@@ -1,12 +1,14 @@
 import {
   Contribution,
   Helpers,
+  ModuleCategory,
   ModuleTranslations,
   Permissions,
   PointReq,
   SettingsScope,
   Storage,
   Ui,
+  WebAddress,
 } from '@kromatv/registry';
 import { z } from 'zod';
 import { ModuleId } from './ids';
@@ -34,6 +36,18 @@ export const DeclaredPlaces = z.object({
 });
 export type DeclaredPlaces = z.infer<typeof DeclaredPlaces>;
 
+/** Who made a module, its licence and where its source is, as its catalog row
+ *  or its manifest says. An address that is not https reads as not said, and so
+ *  does a shelf this client does not know. */
+export const ModuleAbout = z.object({
+  author: z.string().nullish().catch(null),
+  license: z.string().nullish().catch(null),
+  repository: WebAddress.nullish().catch(null),
+  homepage: WebAddress.nullish().catch(null),
+  category: ModuleCategory.nullish().catch(null),
+});
+export type ModuleAbout = z.infer<typeof ModuleAbout>;
+
 /** Why this server cannot take a catalog entry, for the client to word. */
 export const StoreRefusal = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('schema'), built: z.number(), speaks: z.number() }),
@@ -59,7 +73,7 @@ export type StoreRefusal = z.infer<typeof StoreRefusal>;
 /** One catalog entry, enriched server-side (`GET /api/admin/store/catalog`):
  * the picked artifact, installed/update state, and the compatibility verdict
  * with its reason. */
-export const StoreModule = DeclaredAccess.extend({
+export const StoreModule = DeclaredAccess.extend(ModuleAbout.shape).extend({
   id: ModuleId,
   name: z.string(),
   version: z.string(),
@@ -213,13 +227,20 @@ export type StoreUpdateResult = z.infer<typeof StoreUpdateResult>;
 
 /** `POST /api/admin/store/inspect`: what a `.kmod` declares, read before it is
  * installed so an operator can accept it. */
-export const StoreBundleInspection = DeclaredAccess.extend(DeclaredPlaces.shape).extend({
-  id: z.string(),
-  name: z.string(),
-  version: z.string(),
-  installedVersion: z.string().nullish(),
-  widensPermissions: z.boolean().default(false),
-});
+export const StoreBundleInspection = DeclaredAccess.extend(DeclaredPlaces.shape)
+  .extend(ModuleAbout.shape)
+  .extend({
+    id: z.string(),
+    name: z.string(),
+    version: z.string(),
+    description: z.string().nullish(),
+    tagline: z.string().nullish(),
+    translations: ModuleTranslations.nullish(),
+    /** The picture the bundle carries, as a `data:` URL. */
+    icon: z.string().nullish(),
+    installedVersion: z.string().nullish(),
+    widensPermissions: z.boolean().default(false),
+  });
 export type StoreBundleInspection = z.infer<typeof StoreBundleInspection>;
 
 /** `POST /api/admin/store/registry-preview`: what a candidate registry URL
@@ -232,8 +253,10 @@ export const StoreRegistryPreview = z.object({
     z.object({
       id: z.string(),
       name: z.string(),
+      translations: ModuleTranslations.nullish(),
       version: z.string(),
       library: z.boolean(),
+      icon: z.string().nullish(),
     }),
   ),
 });

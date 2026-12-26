@@ -13,7 +13,7 @@ import { OnFrost } from '#ui/lib/surface/frost-ground.component';
 import { ListGroup } from './list-group.component';
 import { ListRowContext } from './list-row-context';
 import { Hint, Label, Leading, Middle, Trailing } from './list-row-parts.component';
-import { listRowVariants, type RowGround } from './list-row-variants';
+import { listRowVariants, type RowGround, type RowTone } from './list-row-variants';
 import { useRowContent } from './use-row-content.hook';
 import { useRowShell } from './use-row-shell.hook';
 
@@ -35,6 +35,9 @@ interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | '
    *  `artwork`; a member of a <ListRow.Group> is on the group's card whatever
    *  it says. */
   ground?: RowGround;
+  /** `danger` for a row whose press leads to losing something: its label and its
+   *  `icon` in red. Defaults to `neutral`. */
+  tone?: RowTone;
   /** Whether the row draws the disclosure chevron. Defaults to true for a
    *  pressable row with no <ListRow.Trailing>. Set false for a row that acts in
    *  place: a choice, a toggle, anything that goes nowhere; set true to keep it
@@ -82,6 +85,7 @@ function Root({
   label,
   size: askedSize,
   ground: askedGround,
+  tone = 'neutral',
   chevron,
   children,
   style,
@@ -91,9 +95,9 @@ function Root({
   const delegate = delegateOf(control.asChild, children);
   const shell = useRowShell({ size: askedSize, ground: askedGround });
   const { size, metrics, standalone, ground, member, frost } = shell;
-  const { leading, content, trailing } = useRowContent(delegate.content, icon, size);
+  const { leading, content, trailing } = useRowContent(delegate.content, { icon, tone }, size);
   const lead = leading !== null;
-  const vars = { size, standalone, ground, pressable, selected: lit, lead };
+  const vars = { size, standalone, ground, pressable, selected: lit, lead, tone };
   const slots = listRowVariants(vars);
   const ctx = useMemo(() => ({ size, metrics, slots }), [size, metrics, slots]);
   const end = endOf(chevron ?? (pressable && trailing.length === 0));
@@ -131,6 +135,6 @@ function Root({
 
 const ListRow = { Root, Leading, Label, Hint, Trailing, Group: ListGroup };
 
-export type { ListRowSize, RowGround } from './list-row-variants';
+export type { ListRowSize, RowGround, RowTone } from './list-row-variants';
 export type { ListRowRootProps };
 export { ListRow, listRowVariants };

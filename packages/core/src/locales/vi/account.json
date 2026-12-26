@@ -34,6 +34,7 @@
   "account.currentPin": "Mã PIN hiện tại",
   "account.delete": "Xóa tài khoản của tôi",
   "account.deleteOnlyAdmin": "Chỉ mình bạn quản lý được máy chủ này. Trước tiên, hãy cấp cho người khác quyền quản lý tài khoản và cài đặt.",
+  "account.deleteSub": "Hồ sơ, danh sách và lịch sử xem của bạn sẽ bị xóa khỏi máy chủ này.",
   "account.deleteText": "Hồ sơ, danh sách, lịch sử xem và các thiết bị của bạn sẽ bị xóa khỏi máy chủ này và không thể khôi phục. Phim lẻ và phim bộ vẫn còn.",
   "account.deleteTitle": "Xóa tài khoản của bạn?",
   "account.devices": "Thiết bị",

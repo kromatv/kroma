@@ -3,7 +3,6 @@ import { type Context, type ReactNode, type RefObject, useContext, useRef } from
 import type { StyleProp, View, ViewStyle } from 'react-native';
 import { FocusLiftView } from '#ui/lib/focus/focus-lift';
 import { ringRoom } from '#ui/lib/focus-ring/scroll-ring-room';
-import { WEB } from '#ui/lib/platform';
 import { useAxisOffset } from '#ui/lib/scroll/axis-offset.hook';
 import { useAxisReveal } from '#ui/lib/scroll/axis-reveal.hook';
 import {
@@ -12,6 +11,7 @@ import {
   RailScrollContext,
   RowContext,
 } from '#ui/lib/scroll/reveal-contexts';
+import { QUIET_SCROLLER } from '#ui/lib/scroll/quiet-scroller';
 import type { Reveal } from '#ui/lib/scroll/reveal-offset';
 import { ScrollPositionContext } from '#ui/lib/scroll/scroll-position';
 import { ScrolledReport } from '#ui/lib/scroll/scrolled-report';
@@ -43,15 +43,6 @@ function leadOf(content: ViewStyle | undefined): number {
   const padding = content?.paddingTop ?? content?.paddingVertical ?? content?.padding;
   return typeof padding === 'number' ? padding : 0;
 }
-
-// A television has no wheel, and a view that scrolls itself is one more thing for the platform to
-// focus.
-const QUIET = {
-  showsVerticalScrollIndicator: false,
-  showsHorizontalScrollIndicator: false,
-  scrollEventThrottle: 16,
-  scrollEnabled: WEB,
-};
 
 function useAxisScroller(
   axis: ScrollAxis,
@@ -93,7 +84,7 @@ function AxisScroll({
     <RevealContext value={reveal}>
       <ScrollPositionContext value={axis === 'y' ? position : null}>
         <Scroller
-          {...QUIET}
+          {...QUIET_SCROLLER}
           {...handlers}
           ref={scroller}
           // React 19 types a ref as nullable; React Native's prop does not.

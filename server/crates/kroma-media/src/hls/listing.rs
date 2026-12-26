@@ -84,12 +84,6 @@ impl Group<'_> {
     }
 }
 
-impl Segment<'_> {
-    fn starts_at(&self) -> f64 {
-        self.ends_at - self.seconds
-    }
-}
-
 /// `written` as a player is told of it. A group still being written is left
 /// out, so an entry never changes once it is listed.
 pub(super) fn listed(written: &str, detail: Detail) -> String {

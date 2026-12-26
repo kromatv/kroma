@@ -53,6 +53,11 @@
       "tagline": "تخفت الأضواء حين يبدأ الفيلم."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.lights",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.lights",
+  "category": "playback",
   "engines": {
     "server": ">=0.1.40"
   },

@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 
 use super::super::test_support::{put_image, scoped_dir};
 use super::{
-    drop_copies, folder_of, left_alone, locked, put_beside_others, read_picture, read_together,
-    CHUNK, GAP, LARGEST_CUT, LARGEST_ORIGINAL, PACKS, PICTURES, PLACES,
+    drop_copies, folder_of, left_alone, locked, pack_of, put_beside_others, read_picture,
+    read_together, CHUNK, GAP, LARGEST_CUT, LARGEST_ORIGINAL, PACKS, PICTURES, PLACES,
 };
 
 const CUT: &str = "poster.webp.w320.jpg";
@@ -23,8 +23,19 @@ fn read_with_no_file(data_dir: &Path, path: &Path) -> Option<String> {
     Some(String::from_utf8(picture).unwrap())
 }
 
-fn start_again(data_dir: &Path) {
+fn close(data_dir: &Path) {
     locked(&PACKS).remove(&folder_of(data_dir));
+}
+
+fn open(data_dir: &Path) {
+    while pack_of(data_dir).is_none() {
+        close(data_dir);
+    }
+}
+
+fn start_again(data_dir: &Path) {
+    close(data_dir);
+    open(data_dir);
 }
 
 #[test]
@@ -129,10 +140,11 @@ fn a_large_picture_is_read_ahead_from_its_own_file() {
 fn a_line_a_full_disk_cut_short_spoils_no_other() {
     let dir = scoped_dir();
     let cut = put_beside(dir.path(), CUT, "three hundred");
-    start_again(dir.path());
+    close(dir.path());
     let places = folder_of(dir.path()).join(PLACES);
     let mut list = OpenOptions::new().append(true).open(places).unwrap();
     list.write_all(b"\n1").unwrap();
+    open(dir.path());
 
     let wider = put_beside(dir.path(), WIDER, "four hundred and eighty");
     start_again(dir.path());
@@ -145,8 +157,9 @@ fn a_line_a_full_disk_cut_short_spoils_no_other() {
 fn a_file_shorter_than_its_list_says_starts_again_from_nothing() {
     let dir = scoped_dir();
     let cut = put_beside(dir.path(), CUT, "three hundred");
-    start_again(dir.path());
+    close(dir.path());
     std::fs::write(folder_of(dir.path()).join(PICTURES), "three").unwrap();
+    open(dir.path());
 
     let wider = put_beside(dir.path(), WIDER, "480");
     start_again(dir.path());

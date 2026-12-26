@@ -41,30 +41,19 @@ export interface GoogleCastSnapshot {
   media: GoogleCastMediaStatus | null;
 }
 
-/** A WebVTT file for the TV to fetch and draw. */
-export interface GoogleCastTextTrack {
-  id: number;
-  url: string;
-  name: string;
-  language: string | null;
-}
-
-/** One title for the Default Media Receiver to play. Every URL is absolute and
- *  carries its own credential: the TV fetches it, not the sender. */
+/** One title for the Default Media Receiver to play, an fMP4 HLS stream. The
+ *  receiver has to be told so: it assumes MPEG-TS segments otherwise. Every URL
+ *  is absolute and carries its own credential: the TV fetches it, not the
+ *  sender. */
 export interface GoogleCastLoad {
   itemId: string;
   url: string;
   contentType: string;
-  /** An fMP4 HLS stream, which the receiver has to be told about: it assumes
-   *  MPEG-TS segments otherwise. */
-  hls: boolean;
   startSec: number;
   durationSec: number | null;
   title: string;
   subtitle: string | null;
   image: string | null;
-  textTracks: GoogleCastTextTrack[];
-  activeTrackIds: number[];
 }
 
 /**
@@ -86,6 +75,5 @@ export interface GoogleCastBridge {
   load(request: GoogleCastLoad): Promise<void>;
   play(): Promise<void>;
   pause(): Promise<void>;
-  seek(positionSec: number): Promise<void>;
   setActiveTracks(ids: number[]): Promise<void>;
 }

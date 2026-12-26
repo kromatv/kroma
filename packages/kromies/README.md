@@ -157,6 +157,9 @@ and for a reader who asked for less motion it stops on its own.
 What you write inside it is drawn by React Three Fiber, so it reads no context
 of the app around it.
 
+Leave `Phone`, `Tablet` and `Laptop` to a page: the film on their screen is a
+picture inside the model, which an app cannot read.
+
 The client installs `expo-gl`, `expo-asset` and `expo-file-system`, and wraps its
 Metro config with `withKromies` from `clients/expo-build/kromies-metro.ts`. What
 `expo-gl` can and cannot do is in

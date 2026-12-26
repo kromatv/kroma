@@ -8,6 +8,7 @@ pub mod catalog;
 pub mod evaluate;
 pub mod genre;
 pub mod learn;
+pub mod order;
 pub mod rank;
 pub mod replay;
 mod season;
@@ -21,8 +22,9 @@ use crate::db::{self, Pool};
 use crate::state::SharedState;
 
 pub use beside::{Nearness, Seed};
-pub use learn::{Learnt, LearntMemo};
+pub use learn::{Learnt, LearntMemo, Lessons};
 pub use catalog::{Catalog, Feature, Title, Traits};
+pub use order::RowOrder;
 pub use rank::{Scored, Signals, Weights};
 pub use taste::Taste;
 
@@ -101,7 +103,6 @@ pub(super) const VECTOR_SEEDS: usize = 5;
 const TREND_DEPTH: usize = 50;
 const TREND_SHARE: f32 = 0.7;
 const WORLD_SHARE: f32 = 0.5;
-const DAY: i64 = 86_400;
 
 impl Viewer {
     #[tracing::instrument(level = "trace", skip_all, name = "Viewer::read")]
@@ -126,7 +127,7 @@ impl Viewer {
             household: plays.iter().map(|(user, _)| user).collect::<HashSet<_>>().len(),
             world,
             vectors: state.vectors.nearest_to_any(&seeds),
-            salt: rank::salt(user_id, now.div_euclid(DAY)),
+            salt: rank::salt(user_id, state.home.clocks.day(user_id, now)),
             taste,
             history,
             now,

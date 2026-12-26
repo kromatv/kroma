@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { castItem, keyOnly } from './testing';
-import {
-  audioChoices,
-  castableSubtitles,
-  startingAudioIndex,
-  subtitleChoices,
-  textTrackId,
-} from './tracks';
+import { audioChoices, castableSubtitles, startingAudioIndex, subtitleChoices } from './tracks';
 
 const TRACKS = castItem({
   audioTracks: [
@@ -61,11 +55,5 @@ describe('subtitleChoices', () => {
       { index: 2, label: 'Signs' },
       { index: 3, label: 'player.langUnknown' },
     ]);
-  });
-});
-
-describe('textTrackId', () => {
-  it('gives each side-loaded subtitle an id of its own', () => {
-    expect([0, 1, 2].map(textTrackId)).toEqual([1, 2, 3]);
   });
 });

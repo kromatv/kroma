@@ -4,7 +4,7 @@ import type { GoogleCastBridge, GoogleCastMediaStatus } from './bridge';
 import type { Casting, GoogleCastFailure, Playhead } from './casting';
 import type { GoogleCastChoice } from './plan';
 import { renditionTrack } from './status';
-import { castableSubtitles, textTrackId } from './tracks';
+import { castableSubtitles } from './tracks';
 
 /** A reload of the title at `atMs` of it, with part of the choice changed. It
  *  plays on or waits there as it did before, unless `paused` says. */
@@ -56,11 +56,7 @@ function pause(control: GoogleCastControl): Outcome {
 }
 
 function reaped(casting: Casting, now: number): boolean {
-  return (
-    casting.stream.kind === 'remux' &&
-    casting.pausedAt !== null &&
-    now - casting.pausedAt > REAP_SAFE_MS
-  );
+  return casting.pausedAt !== null && now - casting.pausedAt > REAP_SAFE_MS;
 }
 
 function resume(control: GoogleCastControl): Outcome {
@@ -82,12 +78,7 @@ function seek(control: GoogleCastControl, positionMs: number): Outcome {
     return NOTHING_CAST;
   }
   const end = casting.item.durationMs ?? Number.POSITIVE_INFINITY;
-  const atMs = Math.min(Math.max(0, positionMs), end);
-  if (casting.stream.kind === 'remux') {
-    return control.reload({ atMs });
-  }
-  control.hold({ positionMs: atMs, playing: control.playing() });
-  return attempt(() => control.bridge.seek(atMs / 1000));
+  return control.reload({ atMs: Math.min(Math.max(0, positionMs), end) });
 }
 
 function setAudio(control: GoogleCastControl, audioIndex: number): Outcome {
@@ -117,15 +108,6 @@ function showRendition(
   return attempt(() => control.bridge.setActiveTracks(track === null ? [] : [track]));
 }
 
-function showSideLoaded(
-  control: GoogleCastControl,
-  casting: Casting,
-  index: number | null,
-): Outcome {
-  control.patch({ choice: { ...casting.choice, subtitleIndex: index } });
-  return attempt(() => control.bridge.setActiveTracks(index === null ? [] : [textTrackId(index)]));
-}
-
 function castable(casting: Casting, index: number | null): boolean {
   return index === null || castableSubtitles(casting.item).some((s) => s.index === index);
 }
@@ -134,9 +116,6 @@ function setSubtitle(control: GoogleCastControl, index: number | null): Outcome 
   const casting = control.casting();
   if (!(casting && castable(casting, index))) {
     return NOTHING_CAST;
-  }
-  if (casting.stream.kind === 'direct') {
-    return showSideLoaded(control, casting, index);
   }
   if (index === null || index === casting.rendition) {
     return showRendition(control, casting, index);
@@ -163,10 +142,9 @@ const COMMANDS: CommandTable = {
   setSubtitle: (control, command) => setSubtitle(control, command.index),
 };
 
-/** Carries out one cast order on a Google Cast TV. A seek on a remux, a new
- *  audio track and a subtitle the remux does not carry are reloads at the same
- *  spot, because the Default Media Receiver seeks an event playlist badly and
- *  switches no audio track. */
+/** Carries out one cast order on a Google Cast TV. A seek, a new audio track
+ *  and a subtitle the stream does not carry are reloads, because the Default
+ *  Media Receiver seeks an event playlist badly and switches no audio track. */
 export function runGoogleCastCommand<K extends CommandType>(
   control: GoogleCastControl,
   command: CommandOf<K>,

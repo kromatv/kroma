@@ -2,8 +2,11 @@ import { useT } from '@kromatv/ui';
 import type { ReactNode } from 'react';
 import { BackButton, Box } from '@kromatv/ui/kit';
 import { useNav } from '#tv/shared/navigation/router';
-import { KromaMark, WallClock } from '#tv/shared/ui';
+import { KromaMark } from '#tv/shared/ui/brand';
+import { WallClock } from '#tv/shared/ui/clock.component';
 
+/** The top of a page with no sections of its own: Back, the brand, the page's
+ * `children` and the time. */
 export function BrandBar({ children }: Readonly<{ children?: ReactNode }>) {
   const t = useT();
   const nav = useNav();

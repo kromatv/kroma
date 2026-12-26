@@ -3,11 +3,12 @@
 
 use std::sync::Arc;
 
-use kroma_module_manifest::Contribution;
+use kroma_module_manifest::{About, Contribution};
 use kroma_module_supervisor::{Age, Supervisor};
+use serde::Deserialize;
 use serde_json::Value;
 
-use super::{Artifact, ArtifactSignature, CatalogModule};
+use super::{Artifact, ArtifactSignature, CatalogModule, MAX_ICON_LEN};
 
 /// The registry contract this server speaks. A document declaring a higher one
 /// is refused rather than half-read: an unknown major means fields this build
@@ -100,6 +101,7 @@ pub(super) fn parse_module(m: &Value) -> Option<CatalogModule> {
         description: declared(m, "description").unwrap_or_default(),
         tagline: super::words::tagline(m),
         translations: super::words::translations(m),
+        about: About::deserialize(m).unwrap_or_default(),
         engines: engines(m),
         library: m.get("library").and_then(Value::as_bool).unwrap_or(false),
         icon: icon(m),
@@ -110,14 +112,17 @@ pub(super) fn parse_module(m: &Value) -> Option<CatalogModule> {
         consumes: parse_points(m, "consumes"),
         artifacts: each(m, "artifacts", parse_artifact),
         declaration: declaration(m),
-        ui: m
-            .get("ui")
-            .cloned()
-            .map(kroma_module_manifest::read_ui)
-            .unwrap_or_default(),
+        ui: ui(m),
         newest: None,
         registry: String::new(),
     })
+}
+
+fn ui(m: &Value) -> kroma_module_manifest::Ui {
+    m.get("ui")
+        .cloned()
+        .map(kroma_module_manifest::read_ui)
+        .unwrap_or_default()
 }
 
 fn engines(m: &Value) -> std::collections::BTreeMap<String, String> {
@@ -136,7 +141,7 @@ fn engines(m: &Value) -> std::collections::BTreeMap<String, String> {
 fn icon(m: &Value) -> Option<String> {
     m.get("icon")
         .and_then(Value::as_str)
-        .filter(|s| s.starts_with("data:image/") && s.len() <= 128 * 1024)
+        .filter(|s| s.starts_with("data:image/") && s.len() <= MAX_ICON_LEN)
         .map(str::to_string)
 }
 

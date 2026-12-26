@@ -151,6 +151,8 @@ pub struct HomeMemo {
     pub(crate) world: super::world::WorldTrending,
     pub(super) phrases: Phrases,
     pub(super) noted: super::shown::Noted,
+    /// The clock of each viewer, which their home follows.
+    pub clocks: super::Clocks,
 }
 
 impl HomeMemo {
@@ -169,6 +171,7 @@ impl HomeMemo {
             world: Default::default(),
             phrases: Phrases::default(),
             noted: Default::default(),
+            clocks: Default::default(),
         }
     }
 
@@ -189,13 +192,13 @@ impl HomeMemo {
         held.contains_key(&Key::new(user_id, locale))
     }
 
-    pub(super) fn holds_bands(&self, user_id: &str, locale: &str, browse: Browse) -> bool {
+    pub(super) fn bands_day(&self, user_id: &str, locale: &str, browse: Browse) -> Option<i64> {
         let held = self.bands.held.lock().unwrap_or_else(PoisonError::into_inner);
         let key = Key {
             band: Some((browse, BrowseSort::default())),
             ..Key::new(user_id, locale)
         };
-        held.contains_key(&key)
+        held.get(&key).map(|bands| bands.stamp.inputs.day)
     }
 }
 

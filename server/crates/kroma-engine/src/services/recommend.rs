@@ -59,6 +59,17 @@ pub fn for_you(state: &SharedState, row: Row<'_>) -> Result<Vec<MediaItem>> {
     db::items_by_ids(&state.db, &ids)
 }
 
+/// The one of `titles` that suits `viewer` most, as their home would rank them.
+/// `None` when they have touched or turned down every one of them.
+pub fn suits_most(state: &SharedState, viewer: &str, titles: &[&str]) -> Result<Option<String>> {
+    state.vectors.refresh_if_stale(&state.db)?;
+    let catalog = state.home.catalog.get(state, &state.db);
+    let viewer = Viewer::read(state, &state.db, &catalog, viewer, now_secs());
+    let open = titles.iter().filter_map(|id| catalog.get(id));
+    let ranked = viewer.rank(open.filter(|title| !viewer.taste.seen.contains(&title.facts.id)));
+    Ok(ranked.first().map(|best| best.title.facts.id.clone()))
+}
+
 fn seen(state: &SharedState, viewer: &str) -> Result<HashSet<String>> {
     let history = db::engagements(&state.db, viewer, played_percent(&state.settings))?;
     let touched = history.into_iter().filter(|(_, engagement)| engagement.started > 0 || engagement.plays > 0);
@@ -132,6 +143,19 @@ mod tests {
             .id;
         db::mark_not_interested(&state.db, &user, title).unwrap();
         user
+    }
+
+    #[test]
+    fn what_suits_a_viewer_most_is_never_a_film_they_started_or_turned_down() {
+        let state = test_state();
+        seed_catalog(&state);
+        let viewer = turned_down_by(&state, "ana", "a");
+        seed_play(&state, &viewer, "b", now_secs());
+
+        let pick = |titles: &[&str]| suits_most(&state, &viewer, titles).unwrap();
+
+        assert_eq!(pick(&["a", "b", "c"]), Some("c".to_string()));
+        assert_eq!(pick(&["a", "b", "gone"]), None);
     }
 
     #[test]

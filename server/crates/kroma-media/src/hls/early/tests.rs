@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use super::super::hwaccel::devices::SOFTWARE;
 use super::super::hwaccel::Pipeline;
+use super::super::pace::Pace;
 use super::super::software::Effort;
 use super::super::{AudioMode, StreamMode, VideoMode};
 use super::*;
@@ -14,7 +15,7 @@ fn remux(input: &Path, start_secs: f64) -> Remux<'_> {
         audio: 0,
         mode: COPIED,
         start_secs,
-        burst: false,
+        pace: Pace::Steady,
         pipeline: Pipeline {
             accel: SOFTWARE,
             effort: Effort::Quality,

@@ -53,6 +53,11 @@
       "tagline": "اعثر على فيلم من قصته، واحصل على اقتراحات تناسب ذوقك."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.vector",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.vector",
+  "category": "library",
   "component": {
     "instances": 2,
     "memoryMib": 1024,

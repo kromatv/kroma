@@ -2,6 +2,7 @@
 //! what it needs and answers. [`ModuleManifest`]/[`Contribution`] is the wire
 //! shape the frontend `@kromatv/module-sdk` mirrors.
 
+mod about;
 mod compat;
 mod config_setting;
 mod consent;
@@ -16,6 +17,7 @@ mod settings_scope;
 mod ui;
 mod widening;
 
+pub use about::About;
 pub use compat::{
     engines_satisfied, fallbacks_newest_first, interface_satisfied, is_newer, range_matches,
     version_satisfies, EngineRefusal, KNOWN_ENGINES,

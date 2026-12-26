@@ -1,8 +1,9 @@
-import { Text } from '@kromatv/ui/kit';
+import { Box, FocusColumn, Text } from '@kromatv/ui/kit';
 import {
   TitleFacts,
   type TitleFactsProps,
 } from '#tv/features/catalog/detail/title-facts.component';
+import { LongText } from '#tv/features/catalog/long-text.component';
 
 export interface DetailHeaderProps extends Omit<TitleFactsProps, 'gap' | 'mb'> {
   kind: string;
@@ -22,11 +23,15 @@ export function DetailHeader({ kind, title, overview, ...facts }: Readonly<Detai
         {title}
       </Text>
       <TitleFacts {...facts} gap={13} mb={18} />
-      {overview ? (
-        <Text lines={3} variant="bodyTv" maxW={900} mb={26} color="text/82">
-          {overview}
-        </Text>
-      ) : null}
+      <FocusColumn>
+        {overview ? (
+          <Box maxW={900} mb={26}>
+            <LongText kicker={kind} title={title}>
+              {overview}
+            </LongText>
+          </Box>
+        ) : null}
+      </FocusColumn>
     </>
   );
 }

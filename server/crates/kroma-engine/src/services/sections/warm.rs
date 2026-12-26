@@ -9,13 +9,11 @@ use tokio::task::JoinHandle;
 
 use crate::db;
 use crate::i18n;
-use crate::services::jobs::now_ms;
 use crate::state::SharedState;
 
 use super::{generate, themes, BandAsk, Browse, BrowseSort};
 
 const RECENT_FOR_SECS: i64 = 2 * 86_400;
-const DAY_MS: i64 = 86_400_000;
 
 /// Build the home of every viewer seen in the last two days, and of the one
 /// seen last however long ago, in each language their devices ask in, with
@@ -40,7 +38,7 @@ fn warm(state: &SharedState) {
 }
 
 fn warm_bands(state: &SharedState, user_id: &str, locale: &str) {
-    let day = now_ms().div_euclid(DAY_MS);
+    let day = state.home.clocks.day(user_id, now_secs());
     for browse in [Browse::Movies, Browse::Shows] {
         let sort = BrowseSort::default();
         super::bands(

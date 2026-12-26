@@ -35,20 +35,24 @@ pub async fn save_progress(
     Json(body): Json<ProgressBody>,
 ) -> Answer<Json<Value>> {
     visibility::gate(&state, &viewer, Title::Item(&item_id)).await?;
-    let marks = item_marks(&state, &item_id).await?;
     let reported = Reported {
         user_id: viewer.user.id,
         item_id,
         position_ms: body.position_ms.max(0),
         duration_ms: body.duration_ms,
     };
-    let watched = state
-        .progress
-        .save(reported, marks, settings::played_percent(&state.settings));
+    let watched = keep(&state, reported).await?;
     Ok(Json(json!({ "watched": watched })))
 }
 
-pub(super) async fn item_marks(state: &SharedState, item_id: &str) -> Answer<ItemMarks> {
+/// Saves the position `reported`, and says whether it finishes its title.
+pub async fn keep(state: &SharedState, reported: Reported) -> Answer<bool> {
+    let marks = item_marks(state, &reported.item_id).await?;
+    let played_percent = settings::played_percent(&state.settings);
+    Ok(state.progress.save(reported, marks, played_percent))
+}
+
+pub async fn item_marks(state: &SharedState, item_id: &str) -> Answer<ItemMarks> {
     if let Some(marks) = state.progress.cached_marks(item_id) {
         return Ok(marks);
     }
