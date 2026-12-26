@@ -26,3 +26,6 @@ pub mod tracing;
 pub mod transcriber;
 pub mod warm;
 pub mod wiring;
+
+#[cfg(test)]
+mod tests;

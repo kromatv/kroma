@@ -21,11 +21,8 @@ const LOOK_EVERY: Duration = Duration::from_millis(200);
 /// Resolves once a signal, or an update that needs a restart, asks this process
 /// to stop.
 pub async fn signalled() {
-    let ctrl_c = async {
-        let _ = tokio::signal::ctrl_c().await;
-    };
     tokio::select! {
-        () = ctrl_c => {}
+        _ = tokio::signal::ctrl_c() => {}
         () = terminated() => {}
         () = kroma_engine::services::updates::wait_for_restart() => {}
     }
@@ -35,12 +32,8 @@ pub async fn signalled() {
 #[cfg(unix)]
 async fn terminated() {
     use tokio::signal::unix::{SignalKind, signal};
-    match signal(SignalKind::terminate()) {
-        Ok(mut terminate) => {
-            terminate.recv().await;
-        }
-        Err(_) => std::future::pending().await,
-    }
+    let mut terminate = signal(SignalKind::terminate()).expect("a handler for SIGTERM");
+    terminate.recv().await;
 }
 
 #[cfg(not(unix))]
@@ -106,16 +99,12 @@ async fn until_idle(running: impl Fn() -> usize) {
 /// Writes the network tallies and the resume positions still held in memory.
 pub async fn write_what_is_pending(state: &SharedState) {
     let (network, progress) = (state.network.clone(), state.progress.clone());
-    let written = tokio::task::spawn_blocking(move || (network.flush(), progress.flush())).await;
-    if let Ok((tallies, positions)) = written {
-        warn_unwritten(tallies, "the last network tallies");
-        warn_unwritten(positions, "the last resume positions");
-    }
-}
-
-fn warn_unwritten(written: anyhow::Result<()>, what: &str) {
-    if let Err(error) = written {
-        warn!("{what} could not be written: {error:#}");
+    let written = tokio::task::spawn_blocking(move || {
+        let tallies = network.flush().context("the last network tallies");
+        [tallies, progress.flush().context("the last resume positions")]
+    });
+    for unwritten in written.await.into_iter().flatten().filter_map(Result::err) {
+        warn!("what was pending could not be written: {unwritten:#}");
     }
 }
 

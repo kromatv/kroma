@@ -27,18 +27,22 @@ const ANSWER_WITHIN: Duration = Duration::from_secs(3);
 pub(super) async fn keep(state: SharedState) {
     let mut told: Option<(Measure, Instant)> = None;
     loop {
-        if let Some(measure) = asked(&state).filter(|asked| is_due(told.as_ref(), asked)) {
-            let good_for = match tell(&state, &measure).await {
-                Ok(()) => AGAIN_AFTER,
-                Err(why) => {
-                    warn!("the licence service was not told how far the relays are: {why:#}");
-                    AGAIN_AFTER_A_FAILURE
-                }
-            };
-            told = Some((measure, Instant::now() + good_for));
-        }
+        told = told_when_due(&state, told).await;
         sleep(LOOK_EVERY).await;
     }
+}
+
+async fn told_when_due(
+    state: &SharedState,
+    told: Option<(Measure, Instant)>,
+) -> Option<(Measure, Instant)> {
+    let Some(measure) = asked(state).filter(|asked| is_due(told.as_ref(), asked)) else {
+        return told;
+    };
+    let noted = tell(state, &measure).await;
+    let noted = noted.inspect_err(|why| warn!("the licence service was not told how far the relays are: {why:#}"));
+    let good_for = noted.map_or(AGAIN_AFTER_A_FAILURE, |()| AGAIN_AFTER);
+    Some((measure, Instant::now() + good_for))
 }
 
 fn asked(state: &SharedState) -> Option<Measure> {
@@ -153,7 +157,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_licence_service_is_told_what_was_measured() {
+    async fn the_licence_service_is_told_what_was_measured_and_soon_again_when_it_was_out() {
         let origin = "https://distance.plus.test";
         let relay = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = relay.local_addr().unwrap().to_string();
@@ -178,10 +182,14 @@ mod tests {
             }),
         );
 
-        let told = tell(&t.state, &asked(&t.state).unwrap()).await;
+        let told = told_when_due(&t.state, None).await;
+        let kept_to = told_when_due(&t.state, told.clone()).await;
         fake::stop(origin);
+        let missed = told_when_due(&t.state, None).await;
 
-        told.unwrap();
+        assert_eq!(told, kept_to);
+        assert!(missed.unwrap().1 < told.unwrap().1);
+        assert_eq!(heard.lock().unwrap().len(), 1);
         let envelope = heard.lock().unwrap()[0].clone();
         let payload: Value = serde_json::from_str(envelope["payload"].as_str().unwrap()).unwrap();
         assert_eq!(payload["act"], "times");

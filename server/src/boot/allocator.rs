@@ -12,14 +12,13 @@ pub fn spawn_collector() {
     let spawned = std::thread::Builder::new()
         .name("kroma-mi-collect".into())
         .spawn(|| loop {
-            std::thread::sleep(COLLECT_EVERY);
             // SAFETY: mi_collect takes no pointer; it only purges pages that no
             // live allocation lies in.
             unsafe { libmimalloc_sys::mi_collect(true) };
+            std::thread::sleep(COLLECT_EVERY);
         });
-    if let Err(error) = spawned {
-        tracing::warn!(%error, "the allocator's collector did not start");
-    }
+    let failed = |error: &std::io::Error| tracing::warn!(%error, "the allocator is not collected");
+    let _ = spawned.inspect_err(failed);
 }
 
 /// What mimalloc holds committed from the system, now and at its peak, in bytes.

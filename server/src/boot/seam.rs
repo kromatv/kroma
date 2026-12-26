@@ -2,6 +2,8 @@
 //! Bound once for the life of the process; a router is served on it for as long
 //! as the guard [`SeamSocket::serve`] hands back is held.
 
+use std::future::IntoFuture;
+
 use kroma_module_supervisor::Supervisor;
 
 pub struct SeamSocket {
@@ -10,7 +12,7 @@ pub struct SeamSocket {
 }
 
 /// Serving the socket; dropping it stops.
-pub struct Served(tokio::task::JoinHandle<()>);
+pub struct Served(tokio::task::JoinHandle<std::io::Result<()>>);
 
 impl Drop for Served {
     fn drop(&mut self) {
@@ -53,11 +55,9 @@ impl SeamSocket {
     pub fn serve(&self, app: axum::Router) -> Option<Served> {
         let (listener, _) = self.bound.as_ref()?;
         let listener = tokio::net::UnixListener::from_std(listener.try_clone().ok()?).ok()?;
-        Some(Served(tokio::spawn(async move {
-            if let Err(e) = axum::serve(listener, app).await {
-                tracing::error!("the module socket stopped serving: {e}");
-            }
-        })))
+        Some(Served(tokio::spawn(
+            axum::serve(listener, app).into_future(),
+        )))
     }
 
     #[cfg(not(unix))]

@@ -13,6 +13,7 @@ use axum_server::Handle;
 use kroma_engine::services::{listings, people, sections};
 use kroma_engine::state::SharedState;
 use kroma_module_host::NetworkPolicyOf;
+use kroma_module_store::update;
 use kroma_module_supervisor::Supervisor;
 use tokio::net::TcpListener;
 use tracing::info;
@@ -172,12 +173,7 @@ fn spawn_module_auto_update(state: &SharedState, supervisor: &Arc<Supervisor>) {
         return;
     }
     let (state, supervisor) = (state.clone(), supervisor.clone());
-    tokio::spawn(async move {
-        let updated = kroma_module_store::update::auto_update(&state, &supervisor).await;
-        if !updated.is_empty() {
-            info!(count = updated.len(), "module auto-update: modules brought current");
-        }
-    });
+    tokio::spawn(async move { update::auto_update(&state, &supervisor).await });
 }
 
 #[cfg(test)]
