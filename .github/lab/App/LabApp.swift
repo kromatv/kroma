@@ -42,6 +42,26 @@ final class Lab: ObservableObject {
     }
   }
 
+  func remote(_ scene: String) async {
+    _ = try? await URLSession.shared.data(from: URL(string: "http://127.0.0.1:8124/reset")!)
+    let isCast = scene == "cast"
+    let words = ["pause": "Pause", "resume": "Lecture", "back": "Reculer de 10 s", "forward": "Avancer de 10 s", "stop": "Arrêter la diffusion"]
+    let remote = KromaActivityAttributes(kind: "remote", href: "kroma://cast", labels: words)
+    let clock = ActivityClock(elapsed: 1890, total: isCast ? 9360 : 4500, at: Date(), runs: true)
+    let title = isCast ? "Dune : deuxième partie" : "Stranger Things"
+    let state = Said(title: title, detail: isCast ? "Lecture sur TV du salon" : "S04E04 · TV du salon", clock: clock, resting: false)
+    let target = isCast
+      ? #"{"device":"TV du salon","playingOn":"Lecture sur TV du salon","googleCast":{"host":"127.0.0.1","item":"i1"}}"#
+      : #"{"device":"TV du salon","playingOn":"Lecture sur TV du salon","kroma":{"server":"http://127.0.0.1:8124","receiver":"tv-salon-01","token":"old","accessToken":"long","headers":{}}}"#
+    do {
+      try TargetStore.keep(Data(target.utf8))
+      try await ActivityStore.shared.show(remote, state, picture: WidgetPayloadImage(file: "a", url: "http://127.0.0.1:8123/poster.png", headers: [:]))
+      said = "shown"
+    } catch {
+      said = "refused \(error)"
+    }
+  }
+
   func run(_ scene: String) async {
     let clock = { (elapsed: Double, total: Double, runs: Bool) in ActivityClock(elapsed: elapsed, total: total, at: Date(), runs: runs) }
     switch scene {
@@ -55,6 +75,10 @@ final class Lab: ObservableObject {
       let last = Said(title: "3 titres", detail: "Téléchargé", clock: clock(1, 1, false), resting: false)
       await ActivityStore.shared.end("downloads", saying: last)
       said = "ended"
+      return
+    case "cast", "kroma":
+      await ActivityStore.shared.end("downloads", saying: nil)
+      await remote(scene)
       return
     default:
       await ActivityStore.shared.end("downloads", saying: nil)
@@ -74,7 +98,7 @@ struct LabApp: App {
       VStack(spacing: 20) {
         Text(lab.said).accessibilityIdentifier("said")
         Text((UserDefaults.standard.stringArray(forKey: "presses") ?? []).joined(separator: ",") + "!").accessibilityIdentifier("presses")
-        ForEach(["several", "measuring", "short", "done", "end"], id: \.self) { scene in
+        ForEach(["several", "measuring", "short", "done", "cast", "kroma", "end"], id: \.self) { scene in
           Button(scene) { Task { await lab.run(scene) } }
         }
       }

@@ -22,8 +22,14 @@ struct ShownActivity {
   var muted: Color { tokens?.swiftUIColor("textMuted") ?? .secondary }
   var destination: URL? { URL(string: attributes.href) }
 
+  var isRemote: Bool { attributes.kind == "remote" }
+  var isDone: Bool { state.isDone && !isRemote }
+
   var symbol: String {
-    if state.isDone {
+    if isRemote {
+      return "tv.fill"
+    }
+    if isDone {
       return "checkmark.circle.fill"
     }
     return state.resting ? "pause.circle.fill" : "arrow.down.circle.fill"

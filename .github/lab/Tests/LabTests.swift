@@ -56,6 +56,39 @@ final class LabTests: XCTestCase {
     shoot("\(name)-expanded")
   }
 
+  private func pressAndShoot(_ button: String, _ name: String) {
+    if press(button) {
+      sleep(3)
+      shoot(name)
+    }
+  }
+
+  func testRemote() {
+    app.launch()
+    scene("cast")
+    pressAndShoot("Avancer de 10 s", "cast-forward-expanded")
+    pressAndShoot("Pause", "cast-paused-expanded")
+    XCUIDevice.shared.press(.home)
+    sleep(2)
+    shoot("cast-paused-compact")
+    app.terminate()
+    sleep(2)
+    lock()
+    shoot("cast-paused-lock")
+    pressAndShoot("Lecture", "cast-closed-app-resumed-lock")
+    pressAndShoot("Reculer de 10 s", "cast-closed-app-back-lock")
+    pressAndShoot("Arrêter la diffusion", "cast-stopped-lock")
+    unlock()
+    scene("kroma")
+    XCUIDevice.shared.press(.home)
+    lock()
+    shoot("kroma-lock")
+    pressAndShoot("Pause", "kroma-paused-lock")
+    pressAndShoot("Lecture", "kroma-next-episode-lock")
+    pressAndShoot("Arrêter la diffusion", "kroma-stopped-lock")
+    unlock()
+  }
+
   func testActivities() {
     app.launch()
     scene("several")

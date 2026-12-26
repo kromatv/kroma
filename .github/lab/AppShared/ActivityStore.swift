@@ -43,6 +43,25 @@ public actor ActivityStore {
     }
   }
 
+  /** What the activity of `kind` says, nil when none is on screen. */
+  public func moment(of kind: String) -> ActivityMoment? {
+    running(kind).map { ActivityMoment($0.content.state) }
+  }
+
+  /** Has the activity of `kind` say `moment`. Another title takes its picture away. */
+  public func say(_ moment: ActivityMoment, for kind: String) async {
+    guard let activity = running(kind) else {
+      return
+    }
+    let was = activity.content.state
+    await activity.update(content(moment.state(picture: was.title == moment.title ? was.picture : nil)))
+  }
+
+  /** Takes the activity of `kind` off the screen at once. */
+  public func end(_ kind: String) async {
+    await end(kind, saying: nil)
+  }
+
   private func running(_ kind: String) -> Shown? {
     Shown.activities.first { $0.attributes.kind == kind && $0.isOnScreen }
   }

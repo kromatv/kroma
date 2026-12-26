@@ -11,7 +11,9 @@ struct PressActivityIntent: LiveActivityIntent {
   var button: String
 
   func perform() async throws -> some IntentResult {
-    await ActivityPresses.shared.press(button)
+    if await !RemotePresses.shared.press(button) {
+      await ActivityPresses.shared.press(button)
+    }
     return .result()
   }
 }

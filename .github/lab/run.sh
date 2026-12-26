@@ -2,6 +2,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 mkdir -p /tmp/lab-shots
 (cd media && python3 -m http.server 8123 >/dev/null 2>&1) &
+(cd media && node tv.mjs >/tmp/lab-shots/tv-node.log 2>&1) &
 xcrun simctl list runtimes | tail -8
 DEVICE=$(xcrun simctl list devices available -j | python3 -c '
 import json, re, sys
@@ -26,5 +27,5 @@ xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab -destination
 grep -E "^LAB|Test Case|error:|\*\*" /tmp/lab-shots/test.log | head -80
 xcrun simctl spawn "$DEVICE" log show --last 6m --predicate 'process == "LabWidgets" OR process == "Lab" OR process == "liveactivitiesd"' --style compact 2>/dev/null \
   | grep -iE "error|fail|intent|exceed" | tail -80 > /tmp/lab-shots/app.log || true
-kill %1
+kill %1 %2
 ls -la /tmp/lab-shots

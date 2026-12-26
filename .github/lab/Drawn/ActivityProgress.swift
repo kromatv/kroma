@@ -4,7 +4,7 @@ struct ActivityProgress: View {
   let activity: ShownActivity
 
   var body: some View {
-    if !activity.state.isDone {
+    if !activity.isDone {
       VStack(alignment: .leading, spacing: 6) {
         ActivityMeter(activity: activity).progressViewStyle(.linear)
         ActivityTimeLeft(activity: activity)
@@ -21,8 +21,10 @@ struct ActivityRing: View {
   let activity: ShownActivity
 
   var body: some View {
-    if activity.state.isDone {
+    if activity.isDone {
       ActivitySymbol(activity: activity)
+    } else if activity.isRemote, activity.state.resting {
+      Image(systemName: "pause.fill").foregroundStyle(activity.accent)
     } else {
       ActivityMeter(activity: activity).progressViewStyle(.circular).frame(width: 22, height: 22)
     }
