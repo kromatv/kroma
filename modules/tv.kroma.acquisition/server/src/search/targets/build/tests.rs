@@ -1,48 +1,5 @@
 use super::*;
-
-fn ep(season: u32, episode: u32, air_date: Option<&str>) -> WantedRow {
-    row(season, episode, air_date, "wanted")
-}
-
-fn row(season: u32, episode: u32, air_date: Option<&str>, status: &str) -> WantedRow {
-    WantedRow {
-        id: format!("s{season}e{episode}"),
-        request_id: Some("r1".into()),
-        kind: "episode".into(),
-        tmdb_id: 42,
-        title: "Show".into(),
-        year: Some(2026),
-        season: Some(season),
-        episode: Some(episode),
-        air_date: air_date.map(str::to_string),
-        status: status.into(),
-        ..WantedRow::default()
-    }
-}
-
-fn movie_row(year: Option<u32>, air_date: Option<&str>) -> WantedRow {
-    WantedRow {
-        id: "m1".into(),
-        request_id: Some("r1".into()),
-        kind: "movie".into(),
-        tmdb_id: 7,
-        imdb_id: Some("tt1".into()),
-        title: "Film".into(),
-        year,
-        air_date: air_date.map(str::to_string),
-        status: "wanted".into(),
-        ..WantedRow::default()
-    }
-}
-
-fn episode_numbers(targets: &[SearchTarget]) -> Vec<u32> {
-    targets
-        .iter()
-        .filter(|t| t.kind == "episode")
-        .filter_map(|t| t.episodes.as_ref()?.first())
-        .copied()
-        .collect()
-}
+use crate::search::targets::tests::{ep, episode_numbers, movie_row, row};
 
 #[test]
 fn airing_season_searches_aired_episodes_per_episode_only() {

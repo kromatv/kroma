@@ -35,6 +35,21 @@ async fn create(state: &SharedState, name: &str, folders: Vec<&str>) -> Result<S
     Ok(v["id"].as_str().unwrap().to_string())
 }
 
+async fn update(
+    state: &SharedState,
+    id: &str,
+    body: UpdateLibraryBody,
+) -> Result<Response, Response> {
+    let state = State(state.clone());
+    update_library(
+        state,
+        LibraryManager(admin()),
+        AxPath(id.into()),
+        Json(body),
+    )
+    .await
+}
+
 #[test]
 fn folder_lists_are_trimmed_deduped_and_stripped_of_blanks() {
     assert_eq!(
@@ -125,14 +140,7 @@ async fn an_update_touches_only_the_fields_it_names() {
         name: Some("Cinéma".into()),
         ..UpdateLibraryBody::default()
     };
-    let res = update_library(
-        State(state.clone()),
-        LibraryManager(admin()),
-        AxPath(id),
-        Json(body),
-    )
-    .await
-    .unwrap();
+    let res = update(&state, &id, body).await.unwrap();
     assert_eq!(res.status(), StatusCode::NO_CONTENT);
 
     let saved = &defs(&state)[0];
@@ -152,14 +160,7 @@ async fn an_update_can_turn_auto_scan_off_without_touching_anything_else() {
         auto_scan: Some(false),
         ..UpdateLibraryBody::default()
     };
-    update_library(
-        State(state.clone()),
-        LibraryManager(admin()),
-        AxPath(id),
-        Json(body),
-    )
-    .await
-    .unwrap();
+    update(&state, &id, body).await.unwrap();
 
     let saved = &defs(&state)[0];
     assert!(!saved.auto_scan);
@@ -176,14 +177,7 @@ async fn a_blank_new_name_is_ignored_rather_than_applied() {
         name: Some("   ".into()),
         ..UpdateLibraryBody::default()
     };
-    update_library(
-        State(state.clone()),
-        LibraryManager(admin()),
-        AxPath(id),
-        Json(body),
-    )
-    .await
-    .unwrap();
+    update(&state, &id, body).await.unwrap();
 
     assert_eq!(defs(&state)[0].name, "Films");
 }
@@ -203,14 +197,7 @@ async fn replacing_the_folders_cleans_them_too() {
         ]),
         ..UpdateLibraryBody::default()
     };
-    update_library(
-        State(state.clone()),
-        LibraryManager(admin()),
-        AxPath(id),
-        Json(body),
-    )
-    .await
-    .unwrap();
+    update(&state, &id, body).await.unwrap();
 
     let saved = &defs(&state)[0];
     assert_eq!(saved.folders, ["/media/shows"]);
@@ -227,14 +214,7 @@ async fn editing_a_library_that_is_not_there_is_a_404() {
         name: Some("Ghost".into()),
         ..UpdateLibraryBody::default()
     };
-    let err = update_library(
-        State(state.clone()),
-        LibraryManager(admin()),
-        AxPath("no-such-library".into()),
-        Json(body),
-    )
-    .await
-    .unwrap_err();
+    let err = update(&state, "no-such-library", body).await.unwrap_err();
     assert_eq!(err.status(), StatusCode::NOT_FOUND);
 
     let saved = defs(&state);

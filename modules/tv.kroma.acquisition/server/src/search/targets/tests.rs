@@ -1,11 +1,11 @@
 use super::*;
 use kroma_scene::Target;
 
-fn ep(season: u32, episode: u32, air_date: Option<&str>) -> WantedRow {
+pub(super) fn ep(season: u32, episode: u32, air_date: Option<&str>) -> WantedRow {
     row(season, episode, air_date, "wanted")
 }
 
-fn row(season: u32, episode: u32, air_date: Option<&str>, status: &str) -> WantedRow {
+pub(super) fn row(season: u32, episode: u32, air_date: Option<&str>, status: &str) -> WantedRow {
     WantedRow {
         id: format!("s{season}e{episode}"),
         request_id: Some("r1".into()),
@@ -21,7 +21,7 @@ fn row(season: u32, episode: u32, air_date: Option<&str>, status: &str) -> Wante
     }
 }
 
-fn movie_row(year: Option<u32>, air_date: Option<&str>) -> WantedRow {
+pub(super) fn movie_row(year: Option<u32>, air_date: Option<&str>) -> WantedRow {
     WantedRow {
         id: "m1".into(),
         request_id: Some("r1".into()),
@@ -36,7 +36,7 @@ fn movie_row(year: Option<u32>, air_date: Option<&str>) -> WantedRow {
     }
 }
 
-fn episode_numbers(targets: &[SearchTarget]) -> Vec<u32> {
+pub(super) fn episode_numbers(targets: &[SearchTarget]) -> Vec<u32> {
     targets
         .iter()
         .filter(|t| t.kind == "episode")
@@ -95,8 +95,7 @@ fn a_finished_season_scopes_to_the_pack_then_every_episode() {
 fn a_scope_the_request_kind_cannot_take_searches_nothing() {
     let rows = vec![ep(1, 1, None)];
     assert!(
-        targets_for_scope(RequestKind::Show, &rows, "2026-07-16", SearchScope::Movie)
-            .is_empty()
+        targets_for_scope(RequestKind::Show, &rows, "2026-07-16", SearchScope::Movie).is_empty()
     );
 
     let movie = vec![movie_row(Some(2020), Some("2020-01-01"))];
