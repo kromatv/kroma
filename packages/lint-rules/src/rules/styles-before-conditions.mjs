@@ -1,10 +1,9 @@
 import { defineRule } from '../define-rule.mjs';
+import { spelled } from '../names.mjs';
 
 const CONDITION = /^(?:@(?:md|lg|tv)|:(?:hover|focus|press|disabled)|group:(?:hover|focus|press))$/;
 
 const isCondition = ({ key }) => CONDITION.test(key?.value ?? '');
-
-const nameOf = ({ key }) => key.name ?? key.value;
 
 function reordered({ sourceCode }, properties) {
   const [first] = properties;
@@ -56,7 +55,7 @@ export default defineRule(
           context.report({
             node: late,
             messageId: 'late',
-            data: { name: nameOf(late), condition: properties[at].key.value },
+            data: { name: spelled(late.key), condition: properties[at].key.value },
             fix: isKept ? null : reordered(context, properties),
           });
         },

@@ -307,6 +307,7 @@ fn a_list_missing_a_built_in_method_gets_it_back_and_a_doubled_one_is_dropped() 
     let ids: Vec<&str> = read.methods.iter().map(Method::id).collect();
     assert_eq!(ids, [PASSWORD_ID, PASSKEY_ID]);
     assert!(read.password() && !read.passkeys());
+    assert!(SignIn { methods: Vec::new() }.normalised().passkeys());
 }
 
 #[test]

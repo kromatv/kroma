@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { Catalog } from '../bundle/catalog';
 import { type Bundle, readBundles } from '../bundle/read';
-import { findProjects } from '../project';
+import { findProjects, workingDir } from '../project';
 import { publishedCatalog, registryFiles } from '../publish/documents';
 import { type GitHub, restGitHub } from '../publish/github';
 import { type Home, homeOf } from '../publish/home';
@@ -36,9 +36,7 @@ export interface PublishDeps {
 
 async function buildHere(dirs: readonly string[], cwd: string): Promise<Bundle[]> {
   const ids = new Set(findProjects(dirs, cwd).map((p) => p.manifest.id));
-  if ((await buildCommand({ dirs, cwd })) !== 0) {
-    throw new Error('the build failed, nothing was published');
-  }
+  await buildCommand({ dirs, cwd });
   return readBundles(join(cwd, 'dist', 'modules')).filter((b) => ids.has(b.manifest.id));
 }
 
@@ -154,10 +152,8 @@ function printPublished({ address, base }: Home, signer: Signer | null): number 
   if (file !== address) {
     console.log(`  on a KROMA before 0.1.41, add ${file} instead`);
   }
-  if (signer) {
-    console.log(`  signed with ${signer.publicKey}`);
-    console.log('  write that key in your README, so an operator can compare it');
-  }
+  console.log(`  signed with ${signer?.publicKey}`);
+  console.log('  write that key in your README, so an operator can compare it');
   console.log(`  list it on modules.kroma.tv: ${COMMUNITY_GUIDE}`);
   return 0;
 }
@@ -174,7 +170,7 @@ export async function publishCommand(
   options: PublishOptions,
   deps: PublishDeps = realDeps,
 ): Promise<number> {
-  const cwd = options.cwd ?? process.cwd();
+  const cwd = workingDir(options);
   const gh = await connect(options, cwd, deps);
   const home = await homeOf(gh, options.branch);
   const signer = signerFor(options, deps.signer);

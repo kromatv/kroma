@@ -58,13 +58,18 @@ export function addMonths(date: string, months: number): string {
   return day > last ? last : day;
 }
 
-export function weekdayOf(date: string): CalendarWeekday {
-  return WEEKDAYS[instantOf(date).getUTCDay()] ?? 0;
+/** Two dates, the earlier one first. */
+export const ordered = (a: string, b: string): readonly [string, string] =>
+  a <= b ? [a, b] : [b, a];
+
+/** The weekday of `date`, `0` for Sunday. */
+export function weekdayOf(date: string): number {
+  return instantOf(date).getUTCDay();
 }
 
 /** The seven weekdays in the order a week starting on `weekStart` lays them out. */
 export function daysOfWeek(weekStart: CalendarWeekday): readonly CalendarWeekday[] {
-  return WEEKDAYS.map((at) => WEEKDAYS[(weekStart + at) % 7] ?? 0);
+  return [...WEEKDAYS.slice(weekStart), ...WEEKDAYS.slice(0, weekStart)];
 }
 
 /** The first day of the week `date` is in. */

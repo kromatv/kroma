@@ -8,7 +8,7 @@ import {
   type ReadContract,
   sourcePath,
 } from '../point-files';
-import { openProject } from '../project';
+import { openProject, workingDir } from '../project';
 import { style } from '../style';
 
 export interface PointAddOptions {
@@ -72,7 +72,7 @@ function checked(read: ReadContract, definer: string): PointsFile {
 /** `kroma point add <definer>`: pins a copy of the definer's contract in
  *  `points/`, and prints the manifest entries that speak its points. */
 export async function pointAdd(options: PointAddOptions): Promise<number> {
-  const cwd = options.cwd ?? process.cwd();
+  const cwd = workingDir(options);
   const project = openProject(cwd);
   if (options.definer === project.manifest.id) {
     throw new Error(
@@ -150,8 +150,8 @@ function refreshProblems(refresh: Refresh): string[] {
 
 /** `kroma point sync`: refreshes every pinned contract from its definer, and
  *  refuses a refresh that would break this module unless `major` is set. */
-export function pointSync(options: PointSyncOptions = {}): number {
-  const cwd = options.cwd ?? process.cwd();
+export function pointSync(options: PointSyncOptions): number {
+  const cwd = workingDir(options);
   const { id } = openProject(cwd).manifest;
   const problems = [...contractsOf(cwd)].flatMap(([definer, pin]) => {
     const source = definer === id ? null : sourceFor(definer, pin, cwd);

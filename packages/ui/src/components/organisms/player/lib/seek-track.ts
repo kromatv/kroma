@@ -10,16 +10,13 @@ const SEGMENT_GAP = 4;
 
 const spanOf = (seg: TrackSegment) => Math.max(1, seg.endMs - seg.startMs);
 
-/** Each segment's width in px: the track's width, less the gaps, shared out in
+/** A segment's width in px: the track's width, less the gaps, shared out in
  * proportion to how long each chapter runs. This is what the layout produces
  * from `flex={span}`, computed here so the maths can be checked without one. */
-function segmentWidths(segs: readonly TrackSegment[], trackWidth: number): number[] {
-  if (segs.length === 0) {
-    return [];
-  }
+function widthIn(segs: readonly TrackSegment[], trackWidth: number) {
   const total = segs.reduce((sum, seg) => sum + spanOf(seg), 0);
   const content = Math.max(0, trackWidth - SEGMENT_GAP * (segs.length - 1));
-  return segs.map((seg) => (content * spanOf(seg)) / total);
+  return (seg: TrackSegment) => (content * spanOf(seg)) / total;
 }
 
 /** How much of a segment lies before `ms`, from 0 to 1. */
@@ -37,11 +34,11 @@ function placeSegments(segs: readonly TrackSegment[], trackWidth: number): Place
   if (trackWidth <= 0) {
     return [];
   }
-  const widths = segmentWidths(segs, trackWidth);
+  const widthOf = widthIn(segs, trackWidth);
   let next = 0;
-  return segs.map((seg, at) => {
+  return segs.map((seg) => {
     const left = next;
-    const width = widths[at] ?? 0;
+    const width = widthOf(seg);
     next += width + SEGMENT_GAP;
     return { seg, left, width };
   });
@@ -71,4 +68,4 @@ function msAtOffset(x: number, segs: readonly TrackSegment[], trackWidth: number
 }
 
 export type { TrackSegment };
-export { msAtOffset, offsetAt, SEGMENT_GAP, segmentWidths, shareBefore, spanOf };
+export { msAtOffset, offsetAt, SEGMENT_GAP, shareBefore, spanOf, widthIn };

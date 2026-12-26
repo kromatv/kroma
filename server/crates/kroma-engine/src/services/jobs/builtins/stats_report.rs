@@ -7,7 +7,7 @@
 
 use super::prelude::*;
 
-use crate::services::stats::{self, Report};
+use crate::services::stats;
 
 pub(super) const SPEC: Builtin = Builtin {
     key: JobKey("stats.report"),
@@ -20,23 +20,8 @@ pub(super) const SPEC: Builtin = Builtin {
 };
 
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
-    match stats::run(&ctx.state)? {
-        Report::NotYet => (),
-        Report::Off => ctx.info("anonymous statistics are off; nothing was sent"),
-        Report::DevBuild => ctx.info(
-            "a development build reports only to KROMA_STATS_URL, which is unset; nothing was sent",
-        ),
-        Report::Deferred(status) => ctx.info(format!(
-            "the statistics endpoint answered {status}; the next run is the retry"
-        )),
-        Report::Refused(status) => ctx.info(format!(
-            "the statistics endpoint refused this payload ({status}); nothing was recorded, \
-             and this server will offer it again tomorrow"
-        )),
-        Report::Sent(payload) => ctx.info(format!(
-            "sent: {}",
-            serde_json::to_string(&payload).unwrap_or_default()
-        )),
+    if let Some(line) = stats::run(&ctx.state)?.line() {
+        ctx.info(line);
     }
     Ok(())
 }

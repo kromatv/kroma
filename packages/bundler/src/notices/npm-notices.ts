@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { z } from 'zod';
 import { licenseTexts, type Notice } from './notices.ts';
@@ -6,20 +6,24 @@ import { licenseTexts, type Notice } from './notices.ts';
 const Manifest = z.object({
   name: z.string().nonempty(),
   version: z.string().nonempty(),
-  license: z.union([z.string(), z.object({ type: z.string() })]).optional(),
-  repository: z.union([z.string(), z.object({ url: z.string() })]).optional(),
+  license: z
+    .union([z.string(), z.object({ type: z.string() }).transform(({ type }) => type)])
+    .optional(),
+  repository: z
+    .union([z.string(), z.object({ url: z.string() }).transform(({ url }) => url)])
+    .optional(),
   homepage: z.string().optional(),
 });
 
 const NODE_MODULES = '/node_modules/';
 
+const manifestIn = (dir: string) =>
+  Manifest.parse(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')));
+
 function named(dir: string): boolean {
-  const file = join(dir, 'package.json');
-  if (!existsSync(file)) {
-    return false;
-  }
   try {
-    return Manifest.safeParse(JSON.parse(readFileSync(file, 'utf8'))).success;
+    manifestIn(dir);
+    return true;
   } catch {
     return false;
   }
@@ -31,30 +35,21 @@ function named(dir: string): boolean {
  * repository's own source and for virtual modules.
  */
 export function packageRoot(moduleId: string, isPackage = named): string | null {
-  const file = (moduleId.split('?')[0] ?? '').replaceAll('\\', '/');
-  if (file.startsWith('\0') || !file.includes(NODE_MODULES)) {
-    return null;
-  }
-  let dir = posix.dirname(file);
-  while (dir.includes(NODE_MODULES)) {
-    if (isPackage(dir)) {
-      return dir;
-    }
+  const file = moduleId.replace(/\?.*/s, '').replaceAll('\\', '/');
+  let dir = file.startsWith('\0') ? '' : posix.dirname(file);
+  while (dir.includes(NODE_MODULES) && !isPackage(dir)) {
     dir = posix.dirname(dir);
   }
-  return null;
+  return dir.includes(NODE_MODULES) ? dir : null;
 }
 
 function notice(root: string): Notice {
-  const manifest = Manifest.parse(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')));
-  const license = manifest.license;
-  const repository = manifest.repository;
+  const { name, version, license, repository, homepage } = manifestIn(root);
   return {
-    name: manifest.name,
-    version: manifest.version,
-    license: typeof license === 'object' ? license.type : (license ?? null),
-    source:
-      (typeof repository === 'object' ? repository.url : repository) ?? manifest.homepage ?? null,
+    name,
+    version,
+    license: license ?? null,
+    source: repository ?? homepage ?? null,
     texts: licenseTexts(root),
   };
 }

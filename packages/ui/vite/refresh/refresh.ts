@@ -3,6 +3,7 @@ import { MagicString } from 'magic-string';
 import type { Node } from '../atomic/ast.ts';
 import { type ModuleScope, parseModule, scopeOf } from '../atomic/module-scope.ts';
 import { hookOf } from '../bind/declared.ts';
+import { fileOf } from '../file-of.ts';
 
 const CLIENT = fileURLToPath(new URL('./client.ts', import.meta.url));
 
@@ -75,7 +76,7 @@ export function kromaStyleRefresh() {
     transform: {
       order: 'pre' as const,
       filter: { id: { include: /\.tsx?(?:$|\?)/, exclude: /node_modules/ } },
-      handler: (code: string, id: string) => refreshModule(code, id.split('?')[0] ?? id),
+      handler: (code: string, id: string) => refreshModule(code, fileOf(id)),
     },
   };
 }

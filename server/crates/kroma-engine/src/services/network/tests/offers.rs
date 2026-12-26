@@ -43,10 +43,14 @@ fn a_network_that_is_down_breaks_the_seal() {
 
 #[test]
 fn an_enabled_provider_that_says_nothing_breaks_the_seal() {
-    let (network, _pool) = network("network-seal-silent", Point::absent(NETWORK_POINT));
-    let network = network.with_providers(Arc::new(|| vec!["tv.kroma.vpn".to_string()]));
+    let wordless = Point::stub(NETWORK_POINT, |_, _| None);
 
-    assert_eq!(network.seal(), NetworkSeal::Down);
+    for (tag, networks) in [("absent", Point::absent(NETWORK_POINT)), ("wordless", wordless)] {
+        let (network, _pool) = network(&format!("network-seal-{tag}"), networks);
+        let network = network.with_providers(Arc::new(|| vec!["tv.kroma.vpn".to_string()]));
+
+        assert_eq!(network.seal(), NetworkSeal::Down, "{tag}");
+    }
 }
 
 fn switching(up: Arc<AtomicBool>, delay: Duration) -> Point {

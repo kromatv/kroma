@@ -47,12 +47,9 @@ fn state_passes<'p, 'a>(
 }
 
 pub(super) fn logged(name: &str, id: &str) -> String {
-    let name = kroma_primitives::clean_label(name, LOGGED_NAME_CHARS);
-    if name.is_empty() {
-        kroma_primitives::clean_label(id, LOGGED_NAME_CHARS)
-    } else {
-        name
-    }
+    let label = |said| kroma_primitives::clean_label(said, LOGGED_NAME_CHARS);
+    let named = label(name);
+    if named.is_empty() { label(id) } else { named }
 }
 
 impl<'a> Passage<'a> {

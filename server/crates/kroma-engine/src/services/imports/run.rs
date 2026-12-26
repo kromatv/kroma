@@ -45,20 +45,21 @@ fn end(ctx: &JobContext, import: &Import, report: &Report, halted: Option<Halt>)
     db::imports::finish(&ctx.state.db, &import.id, &ending)?;
     db::imports::prune(&ctx.state.db, IMPORTS_KEPT)?;
     ctx.info(summary(status, report));
-    match halted {
-        None | Some(Halt::Cancelled) => Ok(()),
-        Some(halt) => Err(failed(halt)),
-    }
+    halted.and_then(failed).map_or(Ok(()), Err)
 }
 
-fn failed(halt: Halt) -> anyhow::Error {
-    if let Halt::Importer(Unanswered::Unreadable(detail)) = &halt {
-        tracing::warn!(%detail, "an importer's answer could not be used");
-    }
-    match halt {
+fn failed(halt: Halt) -> Option<anyhow::Error> {
+    Some(match halt {
+        Halt::Cancelled => return None,
         Halt::Internal(error) => error,
-        other => anyhow!("{other}"),
-    }
+        Halt::RepeatedCursor => anyhow!("the importer gave the same cursor twice"),
+        Halt::Importer(Unanswered::Absent) => anyhow!("the importer is not running"),
+        Halt::Importer(Unanswered::Failed(said)) => anyhow!("the importer failed: {said}"),
+        Halt::Importer(Unanswered::Unreadable(detail)) => {
+            tracing::warn!(%detail, "an importer's answer could not be used");
+            anyhow!("the importer gave an answer this server cannot read")
+        }
+    })
 }
 
 fn summary(status: Status, report: &Report) -> String {

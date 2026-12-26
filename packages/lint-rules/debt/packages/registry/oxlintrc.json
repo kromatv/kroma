@@ -9,7 +9,6 @@
     {
       "files": [
         "packages/registry/src/build.test.ts",
-        "packages/registry/src/build.ts",
         "packages/registry/src/client.ts",
         "packages/registry/src/history.ts",
         "packages/registry/src/spec.ts"
@@ -21,7 +20,6 @@
     {
       "files": [
         "packages/registry/src/build.test.ts",
-        "packages/registry/src/build.ts",
         "packages/registry/src/client.ts",
         "packages/registry/src/history.ts",
         "packages/registry/src/spec.ts"

@@ -1,10 +1,11 @@
 import * as p from '@clack/prompts';
+import { messageOf } from '../../shared/message-of';
 import type { Television } from '../../shared/television';
 import type { PlatformOptions } from '../platform';
 import { AdbConnection, AdbUnpaired } from './adb/connection';
 import { adbKeys } from './adb/key';
 import { adbEndpoint } from './endpoint';
-import { PAIRING_STEPS, pairingCode, pairSet } from './pair-set';
+import { PAIRING_STEPS, pairingCode, pairSet, typedDigits } from './pair-set';
 
 const PROBE_TIMEOUT_MS = 5000;
 
@@ -33,11 +34,11 @@ async function pair(tv: Television): Promise<boolean> {
       return false;
     }
     try {
-      await pairSet(tv.host, pairingCode(typed) ?? '');
+      await pairSet(tv.host, typedDigits(typed));
       p.log.success(`${tv.name} is paired with this computer`);
       return true;
     } catch (error) {
-      p.log.warn(error instanceof Error ? error.message : String(error));
+      p.log.warn(messageOf(error));
     }
   }
 }

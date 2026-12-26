@@ -128,11 +128,22 @@ mod tests {
     use crate::state::SharedState;
     use crate::test_support::test_state;
 
-    fn set_limit(state: &SharedState, label: &str) {
+    fn set(state: &SharedState, setting: &str, label: &str) {
         state.settings.set_patch(
             &state.db,
-            BTreeMap::from([("cacheLimit".to_string(), serde_json::json!(label))]),
+            BTreeMap::from([(setting.to_string(), serde_json::json!(label))]),
         );
+    }
+
+    fn set_limit(state: &SharedState, label: &str) {
+        set(state, "cacheLimit", label);
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_removed_frees_nothing() {
+        let gone = (SystemTime::now(), 5, PathBuf::from("/nowhere/poster.jpg"));
+
+        assert_eq!(trim(vec![gone], 10, |_| false), (10, 0));
     }
 
     #[test]
@@ -187,6 +198,17 @@ mod tests {
 
         enforce_image_limit(&JobContext::for_test(state.clone()), &images);
         assert_eq!(names(&images), vec!["a.jpg"]);
+    }
+
+    #[test]
+    fn the_log_says_when_the_segment_cache_has_no_limit() {
+        let state = test_state();
+        set(&state, "transcodeCacheLimit", "Illimité");
+
+        run(&JobContext::for_test(state.clone())).unwrap();
+
+        let log = run_log(&state);
+        assert!(log[0].ends_with("0 B / unlimited budget"), "{log:?}");
     }
 
     #[test]

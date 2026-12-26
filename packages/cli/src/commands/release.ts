@@ -3,8 +3,9 @@ import { join } from 'node:path';
 import { foldHistory, type VersionHistory } from '@kromatv/registry';
 import type { Catalog } from '../bundle/catalog';
 import { readBundles } from '../bundle/read';
+import { workingDir } from '../project';
 import { versions } from '../scaffold/versions';
-import { DEFAULT_CATALOG, defaultHistory, loadHistory, loadPublished } from './published';
+import { defaultHistory, loadHistory, loadPublished } from './published';
 import { resolveDir } from './registry';
 import { decide, type Plan } from './release-decision';
 import { report } from './release-report';
@@ -57,9 +58,10 @@ function write(outDir: string, { plan, catalog, history }: Output): void {
  *  under `--out`. */
 export async function releaseCommand(options: ReleaseOptions): Promise<number> {
   const repo = repoOf(options);
-  const { cwd = process.cwd(), strict = false } = options;
+  const { strict = false } = options;
+  const cwd = workingDir(options);
   const bundles = readBundles(resolveDir(options.from, 'dist/modules', cwd));
-  const live = await loadPublished(options.published ?? DEFAULT_CATALOG);
+  const live = await loadPublished(options.published);
   const known = await loadHistory(options.publishedHistory ?? defaultHistory(repo));
   const kept = withoutDeleted(live, cwd);
   const now = new Date().toISOString();

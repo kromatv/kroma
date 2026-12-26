@@ -481,7 +481,7 @@ fn a_row_with_no_id_is_skipped_rather_than_returned_as_a_blank_hit() {
     let e = SearchEngine::new().unwrap();
     e.rebuild(
         &[movie("", "Amelie", None), movie("2", "Amelie Two", None)],
-        &[],
+        &[show("", "Amelie", None)],
         &[],
     )
     .unwrap();

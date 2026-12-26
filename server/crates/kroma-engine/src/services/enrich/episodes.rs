@@ -1,12 +1,11 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use tracing::warn;
-
 use crate::db::{self, Pool};
 use crate::infra::events::ServerEvent;
 use crate::infra::image;
 use crate::infra::metadata::{EpisodeArt, SeasonData};
+use crate::infra::or_warn::OrWarn as _;
 use crate::model::{ListedEpisode, MediaItem, Metadata};
 
 use super::engine::Engine;
@@ -69,9 +68,10 @@ pub(super) fn store_episode_guide(known: &Known<'_>, season: u32, data: &SeasonD
                 .and_then(|url| image::cache_remote(&eng.data_dir, url)),
         })
         .collect();
-    if let Err(e) = db::replace_episode_guide(&eng.pool, show, season, &listed) {
-        warn!(show = %show, season, error = %e, "failed to store the episode guide");
-    }
+    let stored = db::replace_episode_guide(&eng.pool, show, season, &listed);
+    stored.or_warn(format_args!(
+        "{show}: failed to store the episode guide of season {season}"
+    ));
 }
 
 pub(super) fn store_episode_stills(eng: &Engine, missing: &[&MediaItem], data: &SeasonData) {
@@ -87,9 +87,9 @@ pub(super) fn store_episode_stills(eng: &Engine, missing: &[&MediaItem], data: &
 fn store_still(eng: &Engine, episode: &MediaItem, art: &EpisodeArt) {
     let id = &episode.id;
     let meta = image::localize(&eng.data_dir, episode_metadata(art));
-    match db::set_item_metadata(&eng.pool, id, &meta) {
-        Ok(()) => eng.bus.publish(ServerEvent::ItemUpdated { id: id.clone() }),
-        Err(e) => warn!(id = %id, error = %e, "failed to store episode metadata"),
+    let stored = db::set_item_metadata(&eng.pool, id, &meta);
+    if stored.or_warn(format_args!("{id}: failed to store episode metadata")).is_some() {
+        eng.bus.publish(ServerEvent::ItemUpdated { id: id.clone() });
     }
 }
 

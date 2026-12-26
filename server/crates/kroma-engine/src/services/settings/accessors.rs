@@ -5,7 +5,6 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 use crate::db::Pool;
 
@@ -27,15 +26,7 @@ pub fn local_networks(settings: &Settings) -> Vec<String> {
 /// with the settings. Opaque and non-guessable: it is served on the public health
 /// endpoint, so it must carry no information about the box.
 pub fn ensure_instance_id(settings: &Settings, pool: &Pool) -> String {
-    let existing = settings.get_str("instanceId");
-    if !existing.trim().is_empty() {
-        return existing;
-    }
-    let id = crate::services::auth::random_token();
-    if let Err(error) = settings.set_internal(pool, "instanceId", json!(id.clone())) {
-        tracing::warn!(%error, "could not store this install's id; the next start mints another");
-    }
-    id
+    settings.minted(pool, "instanceId")
 }
 
 /// The persisted display name for the server (falls back to "KROMA").
@@ -267,6 +258,7 @@ mod tests {
 
     use super::*;
     use crate::db::testing::TempPool;
+    use serde_json::json;
 
     fn test_pool() -> TempPool {
         crate::db::testing::temp_pool("settings-acc")

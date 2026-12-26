@@ -33,6 +33,7 @@ fn a_configured_local_network_is_the_lan() {
 #[test]
 fn an_overlay_address_reads_as_a_vpn() {
     assert_eq!(via_of("100.101.102.103", false, &[]), Via::Vpn);
+    assert_eq!(serde_json::json!(Via::Vpn), Via::Vpn.as_str());
 }
 
 #[test]

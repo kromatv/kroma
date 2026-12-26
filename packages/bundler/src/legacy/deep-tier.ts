@@ -20,21 +20,19 @@ import { walkTree } from './ast-walk.ts';
 const COREJS = '3.40';
 
 // Modules, not names: babel resolves a name from the current directory, which is the shell's.
-function babelPass(
-  code: string,
-  path: string,
-  plugins: TransformOptions['plugins'],
-  presets: TransformOptions['presets'] = [],
-) {
-  return transformAsync(code, {
+async function babelPass(path: string, passes: Pick<TransformOptions, 'plugins' | 'presets'>) {
+  const lowered = await transformAsync(readFileSync(path, 'utf8'), {
     filename: path,
     babelrc: false,
     configFile: false,
     compact: true,
     sourceMaps: false,
-    presets,
-    plugins,
+    ...passes,
   });
+  if (!lowered?.code) {
+    throw new Error(`deep-tier: babel produced no output for ${path}`);
+  }
+  writeFileSync(path, lowered.code);
 }
 
 async function bundleInPlace(path: string, minify: boolean): Promise<void> {
@@ -63,13 +61,8 @@ async function bundleInPlace(path: string, minify: boolean): Promise<void> {
  * which the TV bundles reach about forty modules.
  */
 export async function trimCorejs(path: string, chrome: number, minify = true): Promise<void> {
-  const injected = await babelPass(readFileSync(path, 'utf8'), path, [
-    [polyfillCorejs3, { method: 'usage-global', version: COREJS, targets: { chrome } }],
-  ]);
-  if (!injected?.code) {
-    throw new Error(`deep-tier: core-js injection failed for ${path}`);
-  }
-  writeFileSync(path, injected.code);
+  const polyfill = { method: 'usage-global', version: COREJS, targets: { chrome } };
+  await babelPass(path, { plugins: [[polyfillCorejs3, polyfill]] });
   // The polyfills come in as `require`s only a bundler resolves.
   await bundleInPlace(path, minify);
 }
@@ -91,16 +84,10 @@ export async function lowerJs(
     await trimCorejs(path, chrome, false);
   }
 
-  const lowered = await babelPass(
-    readFileSync(path, 'utf8'),
-    path,
-    [transformClasses, transformArrows],
-    [[presetEnv, { targets: { chrome: String(chrome) }, modules: false }]],
-  );
-  if (!lowered?.code) {
-    throw new Error(`deep-tier: babel produced no output for ${path}`);
-  }
-  writeFileSync(path, lowered.code);
+  await babelPass(path, {
+    plugins: [transformClasses, transformArrows],
+    presets: [[presetEnv, { targets: { chrome: String(chrome) }, modules: false }]],
+  });
   if (polyfill) {
     await bundleInPlace(path, true);
   }

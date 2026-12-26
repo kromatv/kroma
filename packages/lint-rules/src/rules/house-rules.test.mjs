@@ -35,6 +35,7 @@ run(
     "import { forwardRef } from 'another-library';",
     'const React = { forwardRef() {} }; React.forwardRef();',
     "import * as React from 'react'; function render(React: any) { React.forwardRef(); }",
+    'React.forwardRef(render);',
     "import type { Ref } from 'react'; function Input({ ref }: { ref?: Ref<HTMLInputElement> }) { return <input ref={ref} />; }",
   ],
   [

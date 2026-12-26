@@ -22,8 +22,14 @@ describe('androidProps', () => {
     });
   });
 
-  it('answers no properties for output in no shape getprop ever prints', () => {
-    expect(androidProps('error: device unauthorized.')).toEqual({});
+  it.each([
+    ['output in no shape getprop ever prints', 'error: device unauthorized.'],
+    [
+      'a set that names itself at far too great a length',
+      `[ro.product.model]: [${'x'.repeat(201)}]`,
+    ],
+  ])('answers no properties for %s', (_, output) => {
+    expect(androidProps(output)).toEqual({});
   });
 });
 
@@ -59,11 +65,11 @@ describe('philipsAndroid', () => {
     });
   });
 
-  it('answers nothing for a Philips whose build names no Android', () => {
-    expect(philipsAndroid('SAPHI')).toBeNull();
-  });
-
-  it('answers nothing for a build year no Philips shipped Android in', () => {
-    expect(philipsAndroid('MSAF_2035_ANDROID_TV')).toBeNull();
+  it.each([
+    ['whose build names no Android', 'SAPHI'],
+    ['of a year no Philips shipped Android in', 'MSAF_2035_ANDROID_TV'],
+    ['whose build names no year', 'ANDROID_TV'],
+  ])('answers nothing for a Philips %s', (_, build) => {
+    expect(philipsAndroid(build)).toBeNull();
   });
 });

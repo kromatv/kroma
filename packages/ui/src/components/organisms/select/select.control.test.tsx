@@ -66,10 +66,12 @@ describe('the value of a <Select>', () => {
   });
 
   it('keeps the value when the app cancels the pick, and still closes', () => {
-    render(<Source defaultValue="all" onValueChange={refuse} />);
+    const onValueChange = vi.fn(refuse);
+    render(<Source defaultValue="all" onValueChange={onValueChange} />);
 
     pickSecond();
 
+    expect(onValueChange.mock.lastCall?.[1].canceled).toBe(true);
     expect(trigger().getAttribute('aria-label')).toBe('Source: Toutes les sources');
     expect(screen.queryByRole('listbox')).toBeNull();
   });

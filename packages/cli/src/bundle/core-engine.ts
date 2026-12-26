@@ -34,7 +34,7 @@ export function readTableVersions(): TableVersions {
 
 function tablesOf(scope: CoreScope | null | undefined): string[] {
   const entries = [...(scope?.read ?? []), ...(scope?.write ?? [])];
-  const tables = entries.map((entry) => (entry.split('.')[0] ?? '').trim().toLowerCase());
+  const tables = entries.map((entry) => entry.replace(/\..*/s, '').trim().toLowerCase());
   return [...new Set(tables.filter(Boolean))];
 }
 
@@ -68,7 +68,8 @@ export function coreSchemaFor(
   if (unknown.length > 0) {
     throw new Error(unknownProblem(unknown, versions));
   }
-  return Math.max(...tables.map((table) => versions.tables[table]?.changed ?? 0));
+  const named = Object.entries(versions.tables).filter(([table]) => tables.includes(table));
+  return Math.max(...named.map(([, { changed }]) => changed));
 }
 
 /** {@link coreSchemaFor} against the core schema this CLI was built with, read

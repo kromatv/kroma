@@ -25,12 +25,13 @@ async function timed(work: () => Promise<unknown>): Promise<number> {
 
 const shows = (page: Page, { on, property }: Edit, wanted: string) =>
   page.waitForFunction(
-    ([selector = '', name = '', value]) =>
-      [...document.querySelectorAll(selector)].some(
+    (seen) =>
+      [...document.querySelectorAll(seen.on)].some(
         (element) =>
-          getComputedStyle(element).getPropertyValue(name).trim().toLowerCase() === value,
+          getComputedStyle(element).getPropertyValue(seen.property).trim().toLowerCase() ===
+          seen.wanted,
       ),
-    [on, property, wanted],
+    { on, property, wanted },
     { polling: 'raf', timeout: GIVES_UP },
   );
 

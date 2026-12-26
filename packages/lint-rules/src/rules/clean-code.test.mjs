@@ -20,6 +20,7 @@ tester.run('no-boolean-flag-param', plugin.rules['no-boolean-flag-param'], {
     'class Store { constructor(private readonly strict: boolean) {} }',
     'function read([first]: boolean[]) {}',
     'function load(depth = 1) {}',
+    "const api = { 'x-hidden'(on: boolean) {} };",
   ],
   invalid: [
     'function render(compact: boolean) {}',

@@ -25,7 +25,7 @@ export function signedMessage(id: string, version: string, sha256Hex: string): U
 }
 
 function bytesOf(text: string): Uint8Array<ArrayBuffer> {
-  return Uint8Array.from(atob(text), (c) => c.codePointAt(0) ?? 0);
+  return Uint8Array.from(atob(text), (c) => Number(c.codePointAt(0)));
 }
 
 /** Whether `signature` is its key's signature over `message`. */

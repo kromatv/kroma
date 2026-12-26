@@ -111,9 +111,10 @@ fn a_time_too_large_for_a_narrow_field_is_written_as_its_largest() {
 fn a_field_that_runs_past_the_end_is_neither_read_nor_written() {
     let mut buf = [1_u8, 2, 3, 4, 5];
 
-    write_u32(&mut buf, 2, 0);
-    write_u32(&mut buf, usize::MAX, 0);
+    write_time(&mut buf, 2, 0, 0);
+    write_time(&mut buf, usize::MAX, 0, 0);
     write_time(&mut buf, 0, 1, 0);
+    raise(&mut buf, (0, 1), 1_u64);
 
     assert_eq!(buf, [1, 2, 3, 4, 5]);
     assert_eq!(read_u32(&buf, 2), None);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { calendarNames } from './calendar-names';
 import { localeWeekStart, regionWeekStart } from './calendar-week-start';
 
@@ -31,6 +31,19 @@ describe('calendar names', () => {
     expect(localeWeekStart('en')).toBe(0);
     expect(localeWeekStart('fr')).toBe(1);
     expect(localeWeekStart('fa')).toBe(6);
+  });
+
+  it.each([
+    ['a method', { getWeekInfo: () => ({ firstDay: 3 }) }],
+    ['a property', { weekInfo: { firstDay: 3 } }],
+  ])('reads the week off an engine that has it as %s of the locale', (_form, locale) => {
+    vi.stubGlobal('Intl', {
+      Locale: vi.fn(function Locale() {
+        return locale;
+      }),
+    });
+
+    expect(localeWeekStart('en')).toBe(3);
   });
 
   it('falls back on the country a week starts in where the engine cannot say', () => {

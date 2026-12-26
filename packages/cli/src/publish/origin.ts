@@ -10,12 +10,12 @@ export function repoFromRemote(remote: string): string | null {
   return match ? `${match[1]}/${match[2]}` : null;
 }
 
-async function quiet(command: string, args: string[], cwd: string): Promise<string | null> {
+async function quiet(command: string, args: string[], cwd: string): Promise<string> {
   try {
     const run = await exec(command, args, { cwd, quiet: true });
-    return run.exitCode === 0 ? run.stdout.trim() || null : null;
+    return run.exitCode === 0 ? run.stdout.trim() : '';
   } catch {
-    return null;
+    return '';
   }
 }
 
@@ -29,8 +29,7 @@ export async function resolveRepo(given: string | undefined, cwd: string): Promi
     }
     return named;
   }
-  const remote = await quiet('git', ['remote', 'get-url', 'origin'], cwd);
-  const repo = remote ? repoFromRemote(remote) : null;
+  const repo = repoFromRemote(await quiet('git', ['remote', 'get-url', 'origin'], cwd));
   if (!repo) {
     throw new Error('no GitHub repository: push this module to one, or pass --repo owner/name');
   }
@@ -41,8 +40,5 @@ export async function resolveRepo(given: string | undefined, cwd: string): Promi
  *  is signed in with; `undefined` when there is none. */
 export async function resolveToken(cwd: string): Promise<string | undefined> {
   const env = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
-  if (env) {
-    return env;
-  }
-  return (await quiet('gh', ['auth', 'token'], cwd)) ?? undefined;
+  return env || (await quiet('gh', ['auth', 'token'], cwd)) || undefined;
 }

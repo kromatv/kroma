@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { PUBLIC_NAME } from '@kromatv/module-sdk/shared';
 import { z } from 'zod';
@@ -17,7 +17,7 @@ const PackageJson = z.looseObject({ dependencies: z.record(z.string(), z.string(
 
 /** The examples this CLI carries, by name. */
 export function exampleNames(): string[] {
-  return existsSync(EXAMPLES) ? readdirSync(EXAMPLES).sort(byCodeUnit) : [];
+  return readdirSync(EXAMPLES).sort(byCodeUnit);
 }
 
 /** The example called `name`, or an error that lists the ones there are. */

@@ -9,6 +9,7 @@ use crate::infra::events::Bus;
 use crate::infra::external_subtitles::ExternalSubtitles;
 use crate::infra::metadata;
 use crate::infra::metrics::Metrics;
+use crate::infra::or_warn::OrWarn as _;
 use crate::infra::storyboard::Storyboard;
 use crate::services::account_cache::AccountCache;
 use crate::services::activity;
@@ -238,9 +239,7 @@ fn mint_identities(settings: &Settings, db: &Pool) -> (String, String) {
     // serve `/api/health`.
     let instance_id = crate::services::settings::ensure_instance_id(settings, db);
     let media_ticket_key = crate::services::media_ticket::signing_key(settings, db);
-    if let Err(error) = crate::services::server_key::identity(settings, db) {
-        tracing::warn!(%error, "this server has no key of its own");
-    }
+    crate::services::server_key::identity(settings, db).or_warn("this server has no key of its own");
     // Minted here rather than on the statistics job's first run: the settings
     // page shows it and an operator quotes it to have their row erased, so it
     // has to exist from the moment the feature is on rather than an hour later.

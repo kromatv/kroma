@@ -6,9 +6,9 @@ import type { LayoutChangeEvent } from 'react-native';
 import { describe, expect, it } from 'vitest';
 import {
   ACTIVE_BAND,
-  activeSection,
   OutlineContext,
   type Section,
+  sectionAtScroll,
   textOf,
   useDocumentTop,
   useOutline,
@@ -28,20 +28,27 @@ const TOP = 40;
 
 const reaching = (y: number) => TOP + y - ACTIVE_BAND;
 
-describe('activeSection', () => {
-  it('names nothing while the article is still on its opening lines', () => {
-    expect(activeSection(DOC, TOP, 0)).toBeUndefined();
+const sectionAt = (y: number, sections = DOC) =>
+  sectionAtScroll(sections, TOP, {
+    contentOffset: { y },
+    contentSize: { height: 2000 },
+    layoutMeasurement: { height: 500 },
   });
 
-  it('follows the last heading to have passed the top of the window', () => {
-    expect(activeSection(DOC, TOP, reaching(300))).toBe('a-vite-app');
-    expect(activeSection(DOC, TOP, reaching(900))).toBe('the-stylesheet');
-    expect(activeSection(DOC, TOP, reaching(1500) - 1)).toBe('the-stylesheet');
+describe('the section a scroll is in', () => {
+  it('is none while the article is still on its opening lines', () => {
+    expect(sectionAt(0)).toBeUndefined();
   });
 
-  it('hands the end of the document to its closing section', () => {
-    expect(activeSection(DOC, TOP, reaching(900), true)).toBe('a-metro-app');
-    expect(activeSection([], TOP, 0, true)).toBeUndefined();
+  it('is the last heading to have passed the top of the window', () => {
+    expect(sectionAt(reaching(300))).toBe('a-vite-app');
+    expect(sectionAt(reaching(900))).toBe('the-stylesheet');
+    expect(sectionAt(reaching(1500) - 1)).toBe('the-stylesheet');
+  });
+
+  it('is the closing one at the end of the document', () => {
+    expect(sectionAt(1499)).toBe('a-metro-app');
+    expect(sectionAt(1499, [])).toBeUndefined();
   });
 });
 

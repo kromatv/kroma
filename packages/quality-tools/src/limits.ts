@@ -37,8 +37,7 @@ type Sized = Exclude<Measure, 'crap'>;
 /** Without Rust's `?`: crapper counts each as a decision, and handing errors up is straight-line
  * code. */
 function sizeOf(measure: Sized, score: FunctionScore): number {
-  const value = score[measure] ?? 0;
-  return measure === 'complexity' ? value - (score.tries ?? 0) : value;
+  return measure === 'complexity' ? score.complexity - score.tries : score[measure];
 }
 
 const valueOf = (measure: Measure, score: FunctionScore) =>

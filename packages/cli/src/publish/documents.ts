@@ -21,10 +21,12 @@ async function knownVersions(gh: GitHub, branch: string, id: string) {
   return read.success ? { versions: read.data.versions, distTags: read.data.distTags } : undefined;
 }
 
-const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
-
 function escapeHtml(text: string): string {
-  return text.replace(/[&<>"]/g, (c) => ENTITIES[c] ?? c);
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 }
 
 function landingPage(name: string, base: string): string {

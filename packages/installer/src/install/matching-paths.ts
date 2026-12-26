@@ -5,18 +5,20 @@ const ANY_DEPTH = '**';
 
 /** Whether `name` is what `pattern` spells, a `*` standing for any run of characters. */
 export function matchesWildcard(name: string, pattern: string): boolean {
-  const [head = '', ...rest] = pattern.split('*');
-  const tail = rest.pop();
-  if (tail === undefined) {
-    return name === head;
+  const first = pattern.indexOf('*');
+  if (first === -1) {
+    return name === pattern;
   }
-  if (name.length < head.length + tail.length) {
+  const last = pattern.lastIndexOf('*');
+  const tail = pattern.length - last - 1;
+  if (name.length < first + tail) {
     return false;
   }
-  if (!name.startsWith(head) || !name.endsWith(tail)) {
+  if (!name.startsWith(pattern.slice(0, first)) || !name.endsWith(pattern.slice(last + 1))) {
     return false;
   }
-  return holdsInOrder(name.slice(head.length, name.length - tail.length), rest);
+  const between = pattern.slice(first + 1, last).split('*');
+  return holdsInOrder(name.slice(first, name.length - tail), between);
 }
 
 function holdsInOrder(text: string, parts: readonly string[]): boolean {

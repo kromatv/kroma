@@ -6,7 +6,7 @@ use std::time::{Duration, Instant, SystemTime};
 use super::shelf::{self, Kept};
 use super::*;
 use crate::ffmpeg_gate::Footprint;
-use crate::hls::Pipeline;
+use crate::hls::{Pipeline, NVENC};
 use crate::input;
 
 const HOUR: Duration = Duration::from_secs(3600);
@@ -437,7 +437,25 @@ async fn a_download_that_cannot_be_made_is_streamed_instead() {
     let settled = settled(&prepared, &wanted).await;
 
     assert_eq!(settled, Readiness::StreamOnly);
-    assert_eq!(prepared.ready(wanted).await, None);
+    assert_eq!(prepared.ready(wanted.clone()).await, None);
+    std::fs::remove_file(&source).unwrap();
+    assert_eq!(prepared.prepare(wanted, 0).await, Readiness::StreamOnly);
+}
+
+#[tokio::test]
+async fn a_download_the_encoder_device_cannot_make_is_made_by_the_cpu() {
+    let dir = kroma_testing::temp_dir("offline-device");
+    let source = clip(dir.path());
+    let prepared = Prepared::open(dir.path().join("offline"));
+    let device = Pipeline {
+        accel: NVENC,
+        effort: Pipeline::choose(None, None).effort,
+    };
+    let wanted = recipe(&source, Video::Reencode(device));
+
+    let settled = settled(&prepared, &wanted).await;
+
+    assert!(matches!(settled, Readiness::Ready { .. }), "{settled:?}");
 }
 
 #[test]

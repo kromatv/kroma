@@ -31,8 +31,9 @@ export function useSeekPointer(options: SeekPointerOptions): SeekPointer {
   const [sec, setSec] = useState<number | null>(null);
   const pointerDriving = usePointerDriving();
 
+  const measured = dur > 0 && track.width > 0;
   const secAt = (offset: number | null) =>
-    offset === null || dur <= 0 ? null : secondAt(offset, segs, track.width);
+    offset === null || !measured ? null : msAtOffset(offset, segs, track.width) / 1000;
   const { pan, dragging } = useScrub({ ...options, track, secAt, setSec });
   const hover = (offset: number | null) => {
     if (!dragging.current) {
@@ -52,10 +53,6 @@ export function useSeekPointer(options: SeekPointerOptions): SeekPointer {
       onPointerLeave: () => hover(null),
     },
   };
-}
-
-function secondAt(offset: number, segs: readonly TrackSegment[], width: number): number | null {
-  return width > 0 ? msAtOffset(Math.max(0, Math.min(width, offset)), segs, width) / 1000 : null;
 }
 
 interface ScrubOptions extends SeekPointerOptions {

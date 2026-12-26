@@ -30,7 +30,7 @@ pub const DEADLINE: Duration = Duration::from_millis(200);
 
 const VERDICT_TTL: Duration = Duration::from_secs(5);
 const SKIPS_KEPT: usize = 200;
-const OBSERVED_BATCH: usize = 50;
+pub(super) const OBSERVED_BATCH: usize = 50;
 
 /// One middleware in the operator's order. A `required` one blocks the
 /// connection when it does not answer in time, where any other is skipped.
@@ -101,11 +101,10 @@ impl Middleware {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .get(&key)
+            .filter(|(at, _)| at.elapsed() < VERDICT_TTL)
             .cloned();
-        if let Some((at, verdict)) = kept {
-            if at.elapsed() < VERDICT_TTL {
-                return verdict;
-            }
+        if let Some((_, verdict)) = kept {
+            return verdict;
         }
         let verdict = self.ask_in_time(module, ask);
         let mut verdicts = self.verdicts.lock().unwrap_or_else(PoisonError::into_inner);
@@ -124,13 +123,7 @@ impl Middleware {
     }
 
     fn skipped(&self, skip: Skip) {
-        tracing::warn!(
-            module = %skip.module,
-            caller = %skip.caller,
-            host = %skip.host,
-            blocked = skip.blocked,
-            "a network middleware did not answer in time"
-        );
+        tracing::warn!(module = %skip.module, caller = %skip.caller, host = %skip.host, blocked = skip.blocked, "a network middleware did not answer in time");
         let mut skips = self.skips.lock().unwrap_or_else(PoisonError::into_inner);
         if skips.len() == SKIPS_KEPT {
             skips.pop_front();

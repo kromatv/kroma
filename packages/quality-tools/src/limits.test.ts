@@ -28,6 +28,7 @@ const score = (over: Partial<FunctionScore> = {}): FunctionScore => ({
   crap: 4,
   parameters: 2,
   nesting: 1,
+  tries: 0,
   ...over,
 });
 

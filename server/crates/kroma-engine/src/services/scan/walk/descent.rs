@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use crate::services::art_beside::PICTURES;
 
@@ -61,10 +61,11 @@ impl Descent {
         let Ok(resolved) = dir.canonicalize() else {
             return false;
         };
-        match self.descended.lock() {
-            Ok(mut seen) => seen.insert(resolved),
-            Err(poisoned) => poisoned.into_inner().insert(resolved),
-        }
+        let mut seen = self
+            .descended
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        seen.insert(resolved)
     }
 }
 

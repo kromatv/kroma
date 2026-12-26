@@ -136,7 +136,7 @@ describe('runtime catalogs', () => {
   it('falls back through the scope default locale before the app ones', () => {
     const i18n = build();
 
-    i18n.add('mod', { en: { only: 'English only' } });
+    i18n.add('mod', { en: { only: 'English only' }, fr: undefined });
 
     expect(i18n.translator('fr', 'mod')('only')).toBe('English only');
   });

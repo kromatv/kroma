@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flexGaps } from './flex-gaps';
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
+const styleOfEngine = () => Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'style');
 const undo: Array<() => void> = [];
 
 afterEach(() => {
@@ -25,10 +26,20 @@ describe('flexGaps', () => {
   });
 
   it('puts the engine back once disposed', () => {
-    const before = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'style');
+    const before = styleOfEngine();
 
     flexGaps(document)();
 
-    expect(Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'style')).toEqual(before);
+    expect(styleOfEngine()).toEqual(before);
+  });
+
+  it('leaves an engine alone whose flexbox reads the gap', () => {
+    const before = styleOfEngine();
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(1);
+
+    const stop = flexGaps(document);
+
+    expect(styleOfEngine()).toEqual(before);
+    stop();
   });
 });

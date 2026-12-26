@@ -328,7 +328,7 @@ mod tests {
                 tv: 5_000
             }
         );
-        assert_eq!(top[0].by_kind.get(WatchKind::Tv), 5_000);
+        assert_eq!(top[0].by_kind.tv, 5_000);
     }
 
     #[test]

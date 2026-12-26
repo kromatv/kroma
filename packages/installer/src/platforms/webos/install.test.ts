@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHAMBRE } from '../../shared/television.fixture';
 import type { InstallContext } from '../platform';
 import {
@@ -10,14 +10,18 @@ import {
   type FakeTv,
   type FakeTvOptions,
   PASSPHRASE,
+  type Reply,
   startFakeTv,
 } from './devmode/fake-tv.fixture';
 import { keptKeyPath } from './devmode/key';
 import { installWebos } from './install';
 import { ipkBytes } from './ipk.fixture';
 
+vi.mock('node:os', () => import('../../shared/home.fixture'));
+
 const IPK = 'KROMA-webos-0.1.40.ipk';
 const REMOTE = `/media/developer/temp/${IPK}`;
+const ON_SECOND_DISPLAY = { sessionId: 'host-2', deviceSetInfo: { displayId: 1 } };
 const PACKAGE = ipkBytes({ payload: randomBytes(150_000) });
 
 let ipk: string;
@@ -31,7 +35,7 @@ const boot = async (options: FakeTvOptions = {}) => {
 };
 
 const context = (
-  set: FakeTv,
+  set: Pick<FakeTv, 'host'>,
   options: InstallContext['options'] = { passphrase: PASSPHRASE },
   launch = true,
 ): InstallContext => ({
@@ -102,8 +106,12 @@ describe('installWebos', () => {
     expect(set.files.has(REMOTE)).toBe(false);
   });
 
-  it('starts the app on display 0 where the set runs no session manager', async () => {
-    const set = await boot();
+  it.each<[string, Reply | undefined]>([
+    ['runs no session manager', undefined],
+    ['has no session on display 0', { returnValue: true, sessionList: [ON_SECOND_DISPLAY] }],
+    ['lists more sessions than it can say', { sessionList: 'x'.repeat(70_000) }],
+  ])('starts the app on display 0 where the set %s', async (_, sessionReply) => {
+    const set = await boot({ sessionReply });
 
     await install(set);
 
@@ -169,14 +177,19 @@ describe('installWebos', () => {
     expect(set.received.get(REMOTE)?.byteLength).toBe(PACKAGE.byteLength);
   });
 
-  it('says why the install service refused the package, and still removes it', async () => {
-    const replies = [{ details: { state: 'FAILED', reason: 'Not enough space' } }];
-    const set = await boot({ installReplies: replies });
+  it.each([
+    ['why', { state: 'FAILED', reason: 'Not enough space' }, 'Not enough space'],
+    ['where', { state: 'FAILED_VERIFY' }, 'FAILED_VERIFY'],
+  ])(
+    'says %s the install service refused the package, and still removes it',
+    async (_, details, said) => {
+      const set = await boot({ installReplies: [{ details }] });
 
-    await expect(install(set)).rejects.toThrow('the TV refused the package: Not enough space');
+      await expect(install(set)).rejects.toThrow(`the TV refused the package: ${said}`);
 
-    expect(set.files.has(REMOTE)).toBe(false);
-  });
+      expect(set.files.has(REMOTE)).toBe(false);
+    },
+  );
 
   it('quotes the error text of a call the service refused outright', async () => {
     const replies = [{ returnValue: false, errorText: 'Denied method call' }];
@@ -194,6 +207,18 @@ describe('installWebos', () => {
     });
 
     await expect(install(set)).rejects.toThrow('com.webos.appInstallService ended with no answer');
+  });
+
+  it('says so when a set that serves no SFTP would not take the package', async () => {
+    const set = await boot({ sftp: false, catCode: 1 });
+
+    await expect(install(set)).rejects.toThrow(`the TV did not take ${REMOTE}: cat exited with 1`);
+  });
+
+  it('asks for the passphrase of a set it was never installed on from here', async () => {
+    const installing = installWebos(context({ host: '192.168.1.44' }, {}));
+
+    await expect(installing).rejects.toThrow('this computer holds no key for 192.168.1.44 yet');
   });
 
   it('stops when the set cannot make its developer temp folder', async () => {

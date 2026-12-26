@@ -138,6 +138,18 @@ fn a_key_on_another_curve_than_its_algorithm_names_verifies_nothing() {
 }
 
 #[test]
+fn a_p384_key_with_a_coordinate_cut_short_verifies_nothing() {
+    let mut cut = p384_jwk(p384_key(), "p384");
+    cut["x"] = json!("AAAA");
+    let keys = KeySet::parse(&jwks(&[cut])).unwrap();
+    let token = sign_es384(p384_key(), &json!({ "alg": "ES384", "kid": "p384" }), &claims());
+
+    let refused = verify(&token, &keys, &expected());
+
+    assert_eq!(refused, Err(TokenError::Signature));
+}
+
+#[test]
 fn a_token_that_names_no_key_is_checked_against_every_published_one() {
     let token = sign_rs256(rsa_key(), &json!({ "alg": "RS256" }), &claims());
 

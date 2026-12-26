@@ -122,6 +122,27 @@ async fn a_range_starting_past_the_end_is_not_satisfiable() {
     assert_eq!(headers[header::CONTENT_RANGE], "bytes */10");
 }
 
+#[tokio::test]
+async fn a_refused_range_of_a_file_carries_no_validators() {
+    let file = scratch_file();
+
+    let (status, headers, _) = served_file(file.path(), &[(header::RANGE, "bytes=10-")]).await;
+
+    assert_eq!(status, StatusCode::RANGE_NOT_SATISFIABLE);
+    assert!(!headers.contains_key(header::ETAG));
+}
+
+#[tokio::test]
+async fn a_range_of_something_that_cannot_seek_is_an_error_not_the_wrong_bytes() {
+    let (pipe, _writer) = std::io::pipe().unwrap();
+    let pipe = File::from_std(std::os::fd::OwnedFd::from(pipe).into());
+    let range = HeaderMap::from_iter([(header::RANGE, HeaderValue::from_static("bytes=2-3"))]);
+
+    let response = stream_reader(pipe, 10, "video/mp4", &range, Unmetered).await;
+
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+}
+
 fn scratch_file() -> tempfile::NamedTempFile {
     let file = tempfile::Builder::new().suffix(".mkv").tempfile().unwrap();
     std::fs::write(file.path(), b"0123456789").unwrap();

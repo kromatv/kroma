@@ -43,15 +43,8 @@ impl JobManager {
         now: OffsetDateTime,
     ) {
         for job in self.due_jobs(last, now) {
-            match self.trigger(state.clone(), job, "schedule") {
-                Ok(_) => {}
-                Err(TriggerError::AlreadyRunning) => {
-                    info!(
-                        job = job.as_str(),
-                        "skipped scheduled run; previous run still active"
-                    )
-                }
-                Err(TriggerError::Unknown) => {}
+            if self.trigger(state.clone(), job, "schedule") == Err(TriggerError::AlreadyRunning) {
+                info!(%job, "skipped scheduled run; previous run still active");
             }
         }
     }

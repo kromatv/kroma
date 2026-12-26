@@ -18,7 +18,6 @@ interface Fiber {
   alternate: Fiber | null;
   memoizedProps: unknown;
   memoizedState: unknown;
-  actualDuration?: number;
 }
 
 interface Root {
@@ -30,22 +29,22 @@ type Named = { displayName?: string; name?: string; render?: Named };
 const isNamed = (type: unknown): type is Named =>
   typeof type === 'function' || (typeof type === 'object' && type !== null);
 
-const ownName = ({ displayName, name }: Named): string | null => displayName ?? name ?? null;
+const ownName = ({ displayName, name }: Named) => displayName ?? name;
 
 /** The name a person would recognise: the component's, or the element's. A
  * wrapper (forwardRef) holds the component that has the name. */
-function nameOf({ type }: Fiber): string | null {
+function nameOf({ type }: Fiber): string | undefined {
   if (typeof type === 'string') {
     return type;
   }
   if (!isNamed(type)) {
-    return null;
+    return undefined;
   }
   return typeof type === 'function' ? ownName(type) : wrapperName(type);
 }
 
-function wrapperName({ displayName, render }: Named): string | null {
-  return displayName ?? (render ? ownName(render) : null);
+function wrapperName({ displayName, render }: Named): string | undefined {
+  return displayName ?? (render && ownName(render));
 }
 
 /** Whether this fiber is an element the platform draws: a `div` under react-dom,

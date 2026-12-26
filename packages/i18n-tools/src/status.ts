@@ -87,19 +87,12 @@ function translatedIn(message: Message | undefined): message is Message {
 // is missing a translation.
 function inheritedBy(set: CatalogSet, source: Source, locale: string): Set<string> {
   const known = new Set(localesOf(set));
-  const inherited = new Set<string>();
-  for (const parent of parentTags(locale)) {
-    if (!known.has(parent)) {
-      continue;
-    }
+  const parents = parentTags(locale).filter((parent) => known.has(parent));
+  const written = parents.flatMap((parent) => {
     const catalog = parent === source.locale ? source.catalog : merged(readFiles(set, parent));
-    for (const [key, message] of groupMessages(catalog, source.bases).messages) {
-      if (translatedIn(message)) {
-        inherited.add(key);
-      }
-    }
-  }
-  return inherited;
+    return [...groupMessages(catalog, source.bases).messages.values()].filter(translatedIn);
+  });
+  return new Set(written.map(({ key }) => key));
 }
 
 // Outdated means the source moved while the translation stood still.

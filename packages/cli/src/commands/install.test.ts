@@ -8,7 +8,7 @@ import { installCommand } from './install';
 let dir: string;
 const calls: { url: string; method: string; body: Uint8Array | null }[] = [];
 
-function stubServer() {
+function stubServer(answer = '{"id":"tv.acme.notes","version":"0.1.0"}') {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -17,7 +17,7 @@ function stubServer() {
         method: init?.method ?? 'GET',
         body: init?.body instanceof Uint8Array ? init.body : null,
       });
-      return new Response('{"id":"tv.acme.notes","version":"0.1.0"}', { status: 200 });
+      return new Response(answer);
     }),
   );
 }
@@ -46,6 +46,20 @@ describe('installCommand', () => {
       ['POST', 'http://server.test:4040/api/admin/store/install'],
     ]);
     expect(uploaded()).toBe('component');
+  });
+
+  it.each([
+    ['repeats what the server says of it', ' installed\n', ['  installed']],
+    ['adds nothing when the server says nothing', '\n', []],
+  ])('says what it installed where, and %s', async (_, answer, said) => {
+    stubServer(answer);
+
+    await installCommand({ id: 'tv.acme.notes', cwd: dir });
+
+    expect(vi.mocked(console.log).mock.calls.flat()).toEqual([
+      'installed tv.acme.notes.kmod -> http://server.test:4040',
+      ...said,
+    ]);
   });
 
   it('takes the module id from the cwd when it is a module', async () => {

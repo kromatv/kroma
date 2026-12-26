@@ -74,8 +74,14 @@ describe('asLiteral', () => {
   });
 
   it('leaves out a key that holds nothing', () => {
-    const text = asLiteral({ ok: false, error: undefined, steps: [], box: null });
+    const text = asLiteral({ ok: false, error: undefined, steps: [], box: null, at: {} });
 
-    expect(text).toBe('{ ok: false, steps: [], box: null }');
+    expect(text).toBe('{ ok: false, steps: [], box: null, at: {} }');
+  });
+
+  it('leaves a number too long for its line whole', () => {
+    const key = 'k'.repeat(80);
+
+    expect(asLiteral({ [key]: 4 })).toBe(`{\n  ${key}: 4,\n}`);
   });
 });
