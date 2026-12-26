@@ -1,8 +1,9 @@
 use std::thread;
 
-use tracing::{info, warn};
+use tracing::info;
 
 use crate::infra::events::ServerEvent;
+use crate::infra::or_warn::OrWarn as _;
 use crate::services::activity;
 use crate::state::SharedState;
 
@@ -23,9 +24,7 @@ pub(super) fn spawn(state: &SharedState, eng: Engine, jobs: Vec<Job>) {
         info!(resolved, total, "TMDB enrichment complete");
         eng.bus
             .publish(ServerEvent::EnrichCompleted { resolved, total });
-        match search.reindex_from_db(&eng.pool) {
-            Ok(()) => info!("search index rebuilt after enrichment"),
-            Err(e) => warn!(error = %e, "search reindex after enrichment failed"),
-        }
+        let reindexed = search.reindex_from_db(&eng.pool);
+        reindexed.or_warn("search reindex after enrichment failed");
     });
 }

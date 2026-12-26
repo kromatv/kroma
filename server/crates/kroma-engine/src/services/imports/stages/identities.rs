@@ -9,6 +9,8 @@
 
 mod described;
 
+use std::collections::HashSet;
+
 use anyhow::Result;
 
 use self::described::{known_as, storable};
@@ -37,13 +39,10 @@ fn files_of(title: &Title, paths: &ScanPaths) -> Vec<FileIdentity> {
     let Some((subject, ids)) = known_as(title) else {
         return Vec::new();
     };
-    let mut here: Vec<String> = Vec::new();
-    for path in title.paths.iter().filter_map(|path| paths.of(path)) {
-        if !here.contains(&path) {
-            here.extend(storable(path));
-        }
-    }
-    here.into_iter()
+    let mut seen = HashSet::new();
+    let here = title.paths.iter().filter_map(|path| paths.of(path));
+    here.filter(|path| seen.insert(path.clone()))
+        .filter_map(storable)
         .map(|path| FileIdentity {
             path,
             subject,

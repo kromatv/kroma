@@ -1,12 +1,11 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use tracing::warn;
-
 use crate::db::{self, Pool};
 use crate::infra::events::ServerEvent;
 use crate::infra::image;
 use crate::infra::metadata::{EpisodeArt, SeasonData};
+use crate::infra::or_warn::OrWarn as _;
 use crate::model::{ListedEpisode, MediaItem, Metadata};
 
 use super::engine::Engine;
@@ -58,39 +57,41 @@ pub(super) fn store_episode_guide(known: &Known<'_>, season: u32, data: &SeasonD
     let listed: Vec<ListedEpisode> = data
         .episodes
         .iter()
-        .map(|art| ListedEpisode {
-            episode: art.episode,
-            title: art.name.clone(),
-            overview: art.overview.clone(),
-            air_date: art.air_date.clone(),
-            still_url: art
-                .still_url
-                .as_deref()
-                .and_then(|url| image::cache_remote(&eng.data_dir, url)),
+        .map(|art| {
+            let url = art.still_url.as_deref();
+            let still_url = url.and_then(|url| image::cache_remote(&eng.data_dir, url));
+            ListedEpisode {
+                episode: art.episode,
+                title: art.name.clone(),
+                overview: art.overview.clone(),
+                air_date: art.air_date.clone(),
+                still_url,
+            }
         })
         .collect();
-    if let Err(e) = db::replace_episode_guide(&eng.pool, show, season, &listed) {
-        warn!(show = %show, season, error = %e, "failed to store the episode guide");
-    }
+    let stored = db::replace_episode_guide(&eng.pool, show, season, &listed);
+    stored.or_warn(format_args!(
+        "{show}: failed to store the episode guide of season {season}"
+    ));
 }
 
 pub(super) fn store_episode_stills(eng: &Engine, missing: &[&MediaItem], data: &SeasonData) {
     let by_number = by_number(data);
-    for episode in missing {
-        let art = episode.episode.and_then(|number| by_number.get(&number));
-        if let Some(art) = art.filter(|art| art.still_url.is_some() || art.overview.is_some()) {
-            store_still(eng, episode, art);
-        }
+    let told = missing.iter().filter_map(|episode| {
+        let art = by_number.get(&episode.episode?)?;
+        (art.still_url.is_some() || art.overview.is_some()).then_some((episode, art))
+    });
+    for (episode, art) in told {
+        store_still(eng, episode, art);
     }
 }
 
 fn store_still(eng: &Engine, episode: &MediaItem, art: &EpisodeArt) {
     let id = &episode.id;
     let meta = image::localize(&eng.data_dir, episode_metadata(art));
-    match db::set_item_metadata(&eng.pool, id, &meta) {
-        Ok(()) => eng.bus.publish(ServerEvent::ItemUpdated { id: id.clone() }),
-        Err(e) => warn!(id = %id, error = %e, "failed to store episode metadata"),
-    }
+    let stored = db::set_item_metadata(&eng.pool, id, &meta);
+    let stored = stored.map(|()| eng.bus.publish(ServerEvent::ItemUpdated { id: id.clone() }));
+    stored.or_warn(format_args!("{id}: failed to store episode metadata"));
 }
 
 pub(super) fn store_episode_translations(

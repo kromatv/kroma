@@ -34,7 +34,6 @@ pub fn is_encrypted(bytes: &[u8]) -> bool {
 pub fn seal(plaintext: &[u8], password: &str) -> anyhow::Result<Vec<u8>> {
     let salt = random_bytes(SALT_LEN);
     let nonce = random_bytes(NONCE_LEN);
-    let key = pbkdf2_sha256(password.as_bytes(), &salt, ITERS);
 
     let mut header = Vec::with_capacity(HEADER_LEN);
     header.extend_from_slice(MAGIC);
@@ -44,22 +43,19 @@ pub fn seal(plaintext: &[u8], password: &str) -> anyhow::Result<Vec<u8>> {
     header.extend_from_slice(&salt);
     header.extend_from_slice(&nonce);
 
-    let cipher = ChaCha20Poly1305::new_from_slice(&key)
-        .map_err(|_| anyhow::anyhow!("backup key init failed"))?;
     let nonce_ga = Nonce::try_from(&nonce[..]).expect("NONCE_LEN-byte nonce");
-    let ct = cipher
-        .encrypt(
-            &nonce_ga,
-            Payload {
-                msg: plaintext,
-                aad: &header,
-            },
-        )
-        .map_err(|_| anyhow::anyhow!("backup encryption failed"))?;
+    let payload = Payload {
+        msg: plaintext,
+        aad: &header,
+    };
+    let sealed = cipher(password, &salt, ITERS).encrypt(&nonce_ga, payload);
+    let sealed = sealed.map_err(|_| anyhow::anyhow!("backup encryption failed"))?;
+    Ok([header, sealed].concat())
+}
 
-    let mut out = header;
-    out.extend_from_slice(&ct);
-    Ok(out)
+fn cipher(password: &str, salt: &[u8], iters: u32) -> ChaCha20Poly1305 {
+    let key = pbkdf2_sha256(password.as_bytes(), salt, iters);
+    ChaCha20Poly1305::new_from_slice(&key).expect("a 32-byte key")
 }
 
 /// Decrypt an envelope under `password` → the ZIP bytes. `Ok(None)` means the
@@ -81,21 +77,10 @@ pub fn open(bytes: &[u8], password: &str) -> anyhow::Result<Option<Vec<u8>>> {
     }
     let salt = &bytes[m + 6..m + 6 + SALT_LEN];
     let nonce = &bytes[m + 6 + SALT_LEN..HEADER_LEN];
-    let header = &bytes[..HEADER_LEN];
-
-    let key = pbkdf2_sha256(password.as_bytes(), salt, iters);
-    let cipher = ChaCha20Poly1305::new_from_slice(&key)
-        .map_err(|_| anyhow::anyhow!("backup key init failed"))?;
+    let (aad, msg) = bytes.split_at(HEADER_LEN);
     let nonce_ga = Nonce::try_from(nonce).expect("NONCE_LEN-byte nonce");
-    Ok(cipher
-        .decrypt(
-            &nonce_ga,
-            Payload {
-                msg: &bytes[HEADER_LEN..],
-                aad: header,
-            },
-        )
-        .ok())
+    let opened = cipher(password, salt, iters).decrypt(&nonce_ga, Payload { msg, aad });
+    Ok(opened.ok())
 }
 
 #[cfg(test)]

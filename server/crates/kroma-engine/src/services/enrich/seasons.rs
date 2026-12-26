@@ -1,7 +1,5 @@
 use std::collections::HashMap;
 
-use tracing::warn;
-
 use kroma_domain::metadata::characters_aligned;
 
 use crate::db;
@@ -9,6 +7,7 @@ use crate::db::art_beside::{season_id, SEASON};
 use crate::db::translations::{self, TransData};
 use crate::infra::image;
 use crate::infra::metadata::SeasonData;
+use crate::infra::or_warn::OrWarn as _;
 use crate::model::{CastMember, ListedEpisode, MediaItem, Metadata, Season};
 
 use super::engine::Engine;
@@ -136,14 +135,11 @@ impl<'a> Known<'a> {
         let data = &per_lang[&primary_lang(per_lang, &self.eng.language)];
         store_episode_stills(self.eng, &needs.missing, data);
         store_episode_guide(self, number, data);
-        if needs.cast {
-            self.store_cast(number, data);
-            return data.cast.clone();
-        }
-        self.stored_cast(number)
+        let stored = needs.cast.then(|| self.store_cast(number, data));
+        stored.unwrap_or_else(|| self.stored_cast(number))
     }
 
-    fn store_cast(&self, number: u32, data: &SeasonData) {
+    fn store_cast(&self, number: u32, data: &SeasonData) -> Vec<CastMember> {
         let carrier = image::localize(
             &self.eng.data_dir,
             Metadata {
@@ -151,9 +147,11 @@ impl<'a> Known<'a> {
                 ..Metadata::blank()
             },
         );
-        if let Err(e) = db::set_season_cast(&self.eng.pool, self.show.id, number, &carrier.cast) {
-            warn!(show = %self.show.id, season = number, error = %e, "failed to store season cast");
-        }
+        let show = self.show.id;
+        db::set_season_cast(&self.eng.pool, show, number, &carrier.cast).or_warn(format_args!(
+            "{show}: failed to store the cast of season {number}"
+        ));
+        data.cast.clone()
     }
 
     fn stored_cast(&self, number: u32) -> Vec<CastMember> {

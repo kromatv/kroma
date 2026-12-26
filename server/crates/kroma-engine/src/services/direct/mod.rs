@@ -139,12 +139,9 @@ impl Direct {
         }
         let addresses = local_addresses();
         let primary = kroma_http::address::primary_address();
-        let routes = lan_addresses(&addresses, primary, asker.bind)
-            .into_iter()
-            .take(MAX_ROUTES)
-            .map(|ip| format!("http://{ip}:{}", asker.port))
-            .chain(self.public_route().url())
-            .collect();
+        let lan = lan_addresses(&addresses, primary, asker.bind).into_iter();
+        let lan = lan.map(|ip| format!("http://{ip}:{}", asker.port));
+        let routes = lan.take(MAX_ROUTES).chain(self.public_route().url());
         let public_v4 = match asker.client.to_canonical() {
             IpAddr::V4(v4) if kroma_http::address::is_public(IpAddr::V4(v4)) => {
                 self.public_ip.known(now).await
@@ -152,7 +149,7 @@ impl Direct {
             _ => None,
         };
         Offer {
-            routes,
+            routes: routes.collect(),
             same_network: same_network(asker.client, public_v4, &global_v6(&addresses)),
             challenge,
         }
@@ -192,5 +189,24 @@ impl Direct {
     /// the request crossed this machine's own network.
     pub fn redeem(&self, nonce: &str) -> Option<String> {
         self.challenges.redeem(nonce, kroma_primitives::now_ms())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::{serve_bytes, test_state};
+
+    #[tokio::test]
+    async fn the_public_address_is_never_asked_for_while_the_switch_is_off() {
+        let state = test_state();
+        let (echo, asked) = serve_bytes(|_| (200, b"203.0.113.7".to_vec()));
+        let direct = Direct::new(Some(echo));
+        let off = [(ENABLED_KEY.to_string(), false.into())];
+        state.settings.set_patch(&state.db, off.into());
+
+        direct.learn_public_address(&state.settings).await;
+
+        assert!(asked.lock().unwrap().is_empty());
     }
 }

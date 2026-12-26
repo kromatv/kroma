@@ -6,6 +6,7 @@ use crate::db;
 use crate::i18n::content_locales;
 use crate::infra::events::ServerEvent;
 use crate::infra::image;
+use crate::infra::or_warn::OrWarn as _;
 use crate::infra::theme;
 use crate::model::Metadata;
 use crate::services::embeddings;
@@ -75,9 +76,8 @@ fn fill_stale_langs(eng: &Engine, job: &Job, tmdb_id: u64) {
         .cloned()
         .collect();
     let by_lang = with_title_art(eng, resolved.by_lang);
-    if let Err(e) = localized(eng, job).fill(&by_lang, &asked) {
-        warn!(id = %job.id, error = %e, "failed to fill missing languages");
-    }
+    let filled = localized(eng, job).fill(&by_lang, &asked);
+    filled.or_warn(format_args!("{}: failed to fill missing languages", job.id));
 }
 
 fn localized<'a>(eng: &'a Engine, job: &'a Job) -> db::Localized<'a> {
@@ -137,12 +137,13 @@ fn store(eng: &Engine, job: &Job, meta: &Metadata) -> anyhow::Result<()> {
 // already stored.
 fn store_beside(eng: &Engine, job: &Job, found: &Found) {
     rename_if_pinned(eng, job, &found.meta);
-    if let Err(e) = localized(eng, job).store(&found.meta, &found.by_lang) {
-        warn!(id = %job.id, error = %e, "failed to store localized metadata cache");
-    }
-    if let Err(e) = db::set_item_vector(&eng.pool, &job.id, &found.vector) {
-        warn!(id = %job.id, error = %e, "failed to store embedding");
-    }
+    let localized = localized(eng, job).store(&found.meta, &found.by_lang);
+    localized.or_warn(format_args!(
+        "{}: failed to store localized metadata cache",
+        job.id
+    ));
+    let embedded = db::set_item_vector(&eng.pool, &job.id, &found.vector);
+    embedded.or_warn(format_args!("{}: failed to store embedding", job.id));
     refresh_episodes(eng, job, found.meta.tmdb_id);
     let id = job.id.clone();
     eng.bus.publish(if job.is_show {
@@ -167,7 +168,8 @@ fn rename_if_pinned(eng: &Engine, job: &Job, meta: &Metadata) {
     } else {
         db::set_item_title(&eng.pool, &job.id, title)
     };
-    if let Err(e) = renamed {
-        warn!(id = %job.id, error = %e, "failed to rename catalog title after a pinned match");
-    }
+    renamed.or_warn(format_args!(
+        "{}: failed to rename the title after a pinned match",
+        job.id
+    ));
 }

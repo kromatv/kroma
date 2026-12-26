@@ -82,8 +82,8 @@ fn target(plan: &Schedule) -> Result<PathBuf> {
         return folders::picked_folder(&plan.folder).map_err(|why| refusal(&plan.folder, why));
     }
     let folder = PathBuf::from(&plan.folder);
-    std::fs::create_dir_all(&folder)
-        .with_context(|| format!("could not create {}", folder.display()))?;
+    let created = std::fs::create_dir_all(&folder);
+    created.with_context(|| format!("could not create {}", plan.folder))?;
     Ok(folder)
 }
 
@@ -128,8 +128,8 @@ pub fn saved_in(folder: &Path) -> Result<Vec<PathBuf>> {
 fn prune(folder: &Path, keep: u32) -> Result<usize> {
     let old: Vec<PathBuf> = saved_in(folder)?.into_iter().skip(keep as usize).collect();
     for file in &old {
-        std::fs::remove_file(file)
-            .with_context(|| format!("could not remove {}", file.display()))?;
+        let removed = std::fs::remove_file(file);
+        removed.with_context(|| format!("could not remove {}", file.display()))?;
     }
     Ok(old.len())
 }
@@ -156,19 +156,15 @@ mod tests {
     use super::*;
     use crate::test_support::test_state;
 
+    fn set(state: &SharedState, key: &str, value: impl Into<serde_json::Value>) {
+        let patch = [(key.to_string(), value.into())];
+        state.settings.set_patch(&state.db, patch.into());
+    }
+
     fn backing_up_to(state: &SharedState, folder: &Path, keep: u32) {
-        state.settings.set_patch(
-            &state.db,
-            [
-                (ENABLED_KEY.to_string(), serde_json::json!(true)),
-                (
-                    FOLDER_KEY.to_string(),
-                    serde_json::json!(folder.to_string_lossy()),
-                ),
-                (KEEP_KEY.to_string(), serde_json::json!(keep)),
-            ]
-            .into(),
-        );
+        set(state, ENABLED_KEY, true);
+        set(state, FOLDER_KEY, folder.to_string_lossy());
+        set(state, KEEP_KEY, keep);
     }
 
     fn names(folder: &Path) -> Vec<String> {
@@ -193,15 +189,31 @@ mod tests {
     #[test]
     fn with_no_folder_chosen_the_backups_go_into_the_data_folder() {
         let state = test_state();
-        state.settings.set_patch(
-            &state.db,
-            [(ENABLED_KEY.to_string(), serde_json::json!(true))].into(),
-        );
+        set(&state, ENABLED_KEY, true);
 
         save(&state, "2026-11-21T03-00-00Z").unwrap();
 
         let folder = default_folder(&state.config.data_dir);
         assert_eq!(saved_in(&folder).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_folder_that_cannot_be_used_or_tidied_is_named_in_the_failure() {
+        let state = test_state();
+        let chosen = kroma_testing::temp_dir("schedule");
+        std::fs::create_dir(chosen.path().join("kroma-scheduled-2026.kroma")).unwrap();
+        std::fs::write(default_folder(&state.config.data_dir), "a file").unwrap();
+        let refused = || save(&state, "2027").unwrap_err().to_string();
+
+        let not_a_folder = refused();
+        backing_up_to(&state, Path::new("/tmp/.."), 1);
+        let outside = refused();
+        backing_up_to(&state, chosen.path(), 1);
+        let not_removed = refused();
+
+        assert!(not_a_folder.starts_with("could not create"));
+        assert!(outside.contains("outside the folders"));
+        assert!(not_removed.starts_with("could not remove"));
     }
 
     #[test]
@@ -268,10 +280,7 @@ mod tests {
     #[test]
     fn a_count_out_of_range_is_held_to_the_range() {
         let state = test_state();
-        state.settings.set_patch(
-            &state.db,
-            [(KEEP_KEY.to_string(), serde_json::json!(0))].into(),
-        );
+        set(&state, KEEP_KEY, 0);
 
         let plan = schedule(&state.settings, &state.config.data_dir);
 

@@ -63,16 +63,11 @@ fn backed_up_list(doc: &BackupDoc) -> Result<Option<Vec<LibraryDef>>, ImportErro
     let Some(row) = libraries_row(doc) else {
         return Ok(None);
     };
-    let value = row
-        .get("value")
-        .and_then(Value::as_str)
-        .and_then(|text| serde_json::from_str::<Value>(text).ok())
-        .ok_or_else(unreadable_backup_list)?;
-    settings::library_list(&value).map_err(|_| unreadable_backup_list())
-}
-
-fn unreadable_backup_list() -> ImportError {
-    ImportError::Invalid(anyhow::anyhow!("the backup's library list cannot be read"))
+    let text = row.get("value").and_then(Value::as_str);
+    let value = text.and_then(|text| serde_json::from_str::<Value>(text).ok());
+    let list = value.and_then(|value| settings::library_list(&value).ok());
+    let unreadable = anyhow::anyhow!("the backup's library list cannot be read");
+    list.ok_or(ImportError::Invalid(unreadable))
 }
 
 fn libraries_row(doc: &BackupDoc) -> Option<&serde_json::Map<String, Value>> {
@@ -113,13 +108,13 @@ pub(super) fn removed(
     pool: &Pool,
     list: Option<&[LibraryDef]>,
 ) -> Result<Vec<HeldLibrary>, ImportError> {
-    let Some(list) = list else {
-        return Ok(Vec::new());
-    };
-    match settings::refusal(pool, &json!(list)).map_err(ImportError::Db)? {
-        Some(Refusal::LeavesOut(left_out)) => Ok(left_out),
-        Some(Refusal::NotAList) | None => Ok(Vec::new()),
-    }
+    let refusal = list
+        .map(|list| settings::refusal(pool, &json!(list)))
+        .transpose();
+    Ok(match refusal.map_err(ImportError::Db)?.flatten() {
+        Some(Refusal::LeavesOut(left_out)) => left_out,
+        Some(Refusal::NotAList) | None => Vec::new(),
+    })
 }
 
 #[cfg(test)]

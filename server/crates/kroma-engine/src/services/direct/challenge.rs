@@ -99,6 +99,19 @@ mod tests {
     }
 
     #[test]
+    fn a_full_list_of_open_challenges_starts_over() {
+        let challenges = Challenges::default();
+        for _ in 0..MAX_OPEN {
+            challenges.issue(NOW);
+        }
+
+        let last = challenges.issue(NOW);
+
+        assert_eq!(challenges.open.lock().unwrap().len(), 1);
+        assert_eq!(challenges.redeem(&last.nonce, NOW), Some(last.answer));
+    }
+
+    #[test]
     fn lapsed_challenges_are_dropped_when_the_next_one_is_issued() {
         let challenges = Challenges::default();
         challenges.issue(NOW);

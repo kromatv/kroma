@@ -129,11 +129,10 @@ fn cache(images: &Path, video: Video<'_>, (role, picture): Picked<'_>) -> Option
 /// Caches the picture inside a video at `out`, as wide as a picture kept as
 /// `role` may be, through the media gate. Whether `out` holds it now.
 pub fn extract(picture: Attached<'_>, out: &Path, role: &str) -> bool {
-    if out.exists() {
-        return true;
+    out.exists() || {
+        let _permit = ffmpeg_gate::acquire(Footprint::LIGHT);
+        image::cache_picture_embedded(picture, out, max_width(role))
     }
-    let _permit = ffmpeg_gate::acquire(Footprint::LIGHT);
-    image::cache_picture_embedded(picture, out, max_width(role))
 }
 
 /// Reads, one file at a time through the media gate, the pictures inside every

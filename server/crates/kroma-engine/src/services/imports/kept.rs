@@ -76,10 +76,8 @@ impl Passage<'_> {
                 source: known.get(&library.id).map(String::as_str),
             })
             .collect();
-        let keys = kept
-            .iter()
-            .map(|(library, _)| Key::of(&library.id, library))
-            .collect::<Result<Vec<_>>>()?;
+        let keys = kept.iter().map(|(library, _)| Key::of(&library.id, library));
+        let keys = keys.collect::<Result<Vec<_>>>()?;
         let outcomes = self.stages.libraries(&self.importing(), &rows)?;
         self.report.libraries.read += rows.len() as u64;
         self.report.refused_libraries.extend(refused(&rows, &outcomes));
@@ -101,10 +99,8 @@ impl Passage<'_> {
                 account: known.get(&user.id).map(String::as_str),
             })
             .collect();
-        let keys = kept
-            .iter()
-            .map(|(user, _)| Key::of(&user.id, user))
-            .collect::<Result<Vec<_>>>()?;
+        let keys = kept.iter().map(|(user, _)| Key::of(&user.id, user));
+        let keys = keys.collect::<Result<Vec<_>>>()?;
         let users = UserRows {
             rows: &rows,
             sources,

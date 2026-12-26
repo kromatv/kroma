@@ -9,7 +9,7 @@ use crate::db;
 use crate::db::imports::NewImport;
 use crate::model::imports::{AccountChoice, Origin, Selection};
 use crate::services::importers::{Importers, bounded_id};
-use crate::services::jobs::{TriggerError, now_ms};
+use crate::services::jobs::now_ms;
 use crate::state::SharedState;
 
 const MAX_NAME_CHARS: usize = 200;
@@ -118,29 +118,14 @@ pub fn start(state: &SharedState, request: Request) -> Result<Started, StartErro
     if !db::imports::queue(&state.db, &new)? {
         return Err(StartError::Busy);
     }
-    triggered(state, id)
+    let triggered = state.jobs.trigger(state.clone(), JOB, "manual");
+    let run_id = triggered.map_or_else(|_| run_of(state, &id), |run_id| Ok(Some(run_id)))?;
+    Ok(Started { id, run_id })
 }
 
-fn triggered(state: &SharedState, id: String) -> Result<Started, StartError> {
-    match state.jobs.trigger(state.clone(), JOB, "manual") {
-        Ok(run_id) => Ok(Started {
-            id,
-            run_id: Some(run_id),
-        }),
-        Err(TriggerError::AlreadyRunning) => claimed_or_withdrawn(state, id),
-        Err(TriggerError::Unknown) => {
-            db::imports::withdraw(&state.db, &id)?;
-            Err(StartError::Internal(anyhow::anyhow!(
-                "the import job is not registered"
-            )))
-        }
-    }
-}
-
-pub(super) fn claimed_or_withdrawn(state: &SharedState, id: String) -> Result<Started, StartError> {
-    if db::imports::withdraw(&state.db, &id)? {
+pub(super) fn run_of(state: &SharedState, id: &str) -> Result<Option<String>, StartError> {
+    if db::imports::withdraw(&state.db, id)? {
         return Err(StartError::Busy);
     }
-    let run_id = db::imports::get(&state.db, &id)?.and_then(|import| import.run_id);
-    Ok(Started { id, run_id })
+    Ok(db::imports::get(&state.db, id)?.and_then(|import| import.run_id))
 }
