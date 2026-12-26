@@ -15,6 +15,12 @@ typedef struct glfilm_reel glfilm_reel;
 int32_t glfilm_keep(const void *bytes, size_t length);
 void glfilm_drop(int32_t film);
 
+/// For how many starts of the app in a row a film was not taken down as it should, as `file` holds it.
+int32_t glfilm_lost_starts(const char *file);
+
+/// On the disk once it returns: a driver can end the app, or the whole device, at any moment after.
+void glfilm_set_lost_starts(const char *file, int32_t starts);
+
 /// Null when no such film is kept, or the chip refuses it.
 glfilm_reel *glfilm_open(int32_t film);
 
