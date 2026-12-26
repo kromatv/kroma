@@ -47,8 +47,8 @@ const RAILS: [Rail; 11] = [
         Traits::BESIDE,
     ),
     rail(
-        "without the rating",
-        Nearness::RAIL.with(Tie::Rating, 0.0),
+        "without themes",
+        Nearness::RAIL.with(Tie::Themes, 0.0),
         Traits::BESIDE,
     ),
     rail("without keywords and studios", Nearness::RAIL, Traits::HOME),
@@ -66,8 +66,8 @@ const RAILS: [Rail; 11] = [
         Traits::BESIDE,
     ),
     rail(
-        "with the rating counting twice",
-        twice(Tie::Rating),
+        "with themes counting twice",
+        twice(Tie::Themes),
         Traits::BESIDE,
     ),
     rail(

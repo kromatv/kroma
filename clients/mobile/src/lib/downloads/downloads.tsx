@@ -8,6 +8,7 @@ import { useT } from '#mobile/lib/i18n';
 import { useDownloadPrompt } from '#mobile/lib/notifications/use-download-prompt.hook';
 import { type Ahead, useAhead } from './ahead/ahead.hook';
 import type { DownloadAccount } from './owners';
+import type { PaceMeter } from './pace/pace-meter';
 import { useTransferQueue } from './queue.hook';
 import { useSizeChoice } from './smaller/size-choice.hook';
 import { useSmallerDownloads, type WaitingTitle } from './smaller/smaller.hook';
@@ -28,10 +29,12 @@ interface DownloadsApi {
   everyone: DownloadEntry[];
   loaded: boolean;
   ahead: Ahead;
+  pace: PaceMeter;
   downloading: { item: MediaItem; progress: number; mode: DownloadingMode }[];
   paused: { item: MediaItem; progress: number }[];
   queuedItems: MediaItem[];
   waiting: WaitingTitle[];
+  smaller: ReadonlySet<string>;
   stateFor: (itemId: string) => DownloadState;
   canDownload: (item: MediaItem) => boolean;
   start: (item: MediaItem) => void;
@@ -106,6 +109,7 @@ export function DownloadsProvider({
     preparingIds,
     queuedIds,
     activeItems,
+    pace,
     canDownload,
     holds,
     start: enqueue,
@@ -118,7 +122,12 @@ export function DownloadsProvider({
 
   const ahead = useAhead(account, { holds, enqueue, cancel: dequeue, remove });
   const { standAside } = ahead;
-  const { waiting, ask, giveUp } = useSmallerDownloads({ client, account, entries, enqueue });
+  const { waiting, smaller, ask, giveUp } = useSmallerDownloads({
+    client,
+    account,
+    entries,
+    enqueue,
+  });
   const promptFirst = useDownloadPrompt();
   const start = useCallback(
     (item: MediaItem) => {
@@ -186,10 +195,12 @@ export function DownloadsProvider({
       everyone,
       loaded,
       ahead,
+      pace,
       downloading,
       paused,
       queuedItems,
       waiting,
+      smaller,
       stateFor,
       canDownload,
       start,
@@ -206,10 +217,12 @@ export function DownloadsProvider({
       everyone,
       loaded,
       ahead,
+      pace,
       downloading,
       paused,
       queuedItems,
       waiting,
+      smaller,
       stateFor,
       canDownload,
       start,
