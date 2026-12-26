@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 
 use anyhow::{bail, Result};
 
@@ -6,66 +6,35 @@ use kroma_module_host::HostStorage;
 use kroma_primitives::now_ms;
 
 use crate::db;
+use crate::held;
 use crate::model::{EpisodeMonitoringBody, MonitoredTitle, RequestKind, SeasonSwitch};
 
 use super::title::{note_known, roster, rows_of};
 use super::units::Units;
-use super::reconcile;
+use super::{drop_rows, reconcile};
 
 pub fn set_episodes<S: HostStorage>(
     state: &S,
     tmdb_id: u64,
     body: &EpisodeMonitoringBody,
 ) -> Result<MonitoredTitle> {
-    let mut show = monitored_show(state, tmdb_id)?;
-    let (on, off) = switched(body);
-    let listed = roster(state, tmdb_id, seasons_to_read(&on, &off))?;
-    let imdb = show.rows.iter().find_map(|r| r.imdb_id.as_deref());
-    let rows = rows_of(&show.title, imdb);
-    let added: Vec<db::WantedRow> = listed
-        .iter()
-        .filter(|e| on.hold(e.season, e.episode))
-        .map(|e| rows.episode(e))
-        .collect();
-    db::delete_wanted(state.db(), &show.rows_to_drop(&off))?;
-    db::insert_wanted(state.db(), &added, now_ms())?;
-
-    show.title.seasons = seasons_after(&show.title.seasons, &body.seasons);
-    show.title.updated_at = now_ms();
-    note_known(&mut show.title, &listed);
-    db::upsert_monitored(state.db(), &show.title)?;
-    reconcile::reconcile_title(state, RequestKind::Show, tmdb_id)?;
-    Ok(show.title)
-}
-
-struct Show {
-    title: MonitoredTitle,
-    rows: Vec<db::WantedRow>,
-    held_open: HashSet<String>,
-}
-
-impl Show {
-    fn rows_to_drop(&self, off: &Units) -> Vec<String> {
-        self.rows
-            .iter()
-            .filter(|row| !self.held_open.contains(&row.id) && off.hold_row(row))
-            .map(|row| row.id.clone())
-            .collect()
-    }
-}
-
-fn monitored_show<S: HostStorage>(state: &S, tmdb_id: u64) -> Result<Show> {
-    let conn = state.db().get()?;
-    let Some(title) = db::get_monitored(&conn, RequestKind::Show, tmdb_id)? else {
+    let Some(mut title) = held::monitored(state, RequestKind::Show, tmdb_id)? else {
         bail!("the show is not monitored");
     };
-    let rows = db::wanted_for_title(&conn, RequestKind::Show, tmdb_id)?;
-    let held_open = db::rows_held_by_requests(&conn, &rows)?;
-    Ok(Show {
-        title,
-        rows,
-        held_open,
-    })
+    let (on, off) = switched(body);
+    let listed = roster(state, tmdb_id, seasons_to_read(&on, &off))?;
+    let mut held = held::title_rows(state, title.kind, tmdb_id)?.into_iter();
+    let imdb = held.find_map(|row| row.imdb_id);
+    let added = rows_of(&title, imdb.as_deref()).episodes(&listed, &on);
+    drop_rows(state, &title, |row| off.hold_row(row))?;
+    db::insert_wanted(state.db(), &added, now_ms())?;
+
+    title.seasons = seasons_after(&title.seasons, &body.seasons);
+    title.updated_at = now_ms();
+    note_known(&mut title, &listed);
+    db::upsert_monitored(state.db(), &title)?;
+    reconcile::reconcile_title(state, title.kind, tmdb_id)?;
+    Ok(title)
 }
 
 fn switched(body: &EpisodeMonitoringBody) -> (Units, Units) {

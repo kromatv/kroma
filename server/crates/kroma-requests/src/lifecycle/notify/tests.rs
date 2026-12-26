@@ -1,4 +1,5 @@
 use super::*;
+use crate::db;
 use crate::lifecycle::test_fixtures::{param, req, req_by, user};
 use crate::lifecycle::test_support::{seed_movie_item, seed_show, seed_user, test_host};
 use crate::model::LibraryScope;

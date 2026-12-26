@@ -5,7 +5,7 @@ use anyhow::{anyhow, Result};
 use kroma_module_host::HostStorage;
 
 use crate::lifecycle::shift_ymd;
-use crate::model::{MinAvailability, MonitoredTitle, RequestKind};
+use crate::model::{MinAvailability, MonitoredTitle, RequestKind, TitleRef};
 use crate::title_rows::TitleRows;
 use crate::tmdb::{self, discover::DiscoverRawDetail};
 
@@ -22,11 +22,18 @@ pub(crate) fn fetch_detail<S: HostStorage>(
     kind: RequestKind,
     tmdb_id: u64,
 ) -> Result<DiscoverRawDetail> {
+    let title = TitleRef { kind, tmdb_id };
+    fetch_detail_in(state, title, &state.metadata_language())
+}
+
+pub(crate) fn fetch_detail_in<S: HostStorage>(
+    state: &S,
+    title: TitleRef,
+    language: &str,
+) -> Result<DiscoverRawDetail> {
     let key = tmdb_key(state)?;
-    let language = state.metadata_language();
-    let reader = tmdb::Reader::new(&key, &language);
-    reader
-        .detail(kind, tmdb_id)
+    tmdb::Reader::new(&key, language)
+        .detail(title.kind, title.tmdb_id)
         .map_err(|()| anyhow!("TMDB lookup failed"))?
         .ok_or_else(|| anyhow!("title not found on TMDB"))
 }

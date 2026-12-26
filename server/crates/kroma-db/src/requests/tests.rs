@@ -135,41 +135,19 @@ fn request_roundtrip_merge_and_cascade() {
     assert_eq!(open.status, RequestStatus::Pending);
     drop(conn);
 
-    set_request_seasons(&p, "r1", Some(&[1, 2]), 2000).unwrap();
-    let conn = p.get().unwrap();
-    assert_eq!(
-        get_request(&conn, "r1")
-            .unwrap()
-            .unwrap()
-            .seasons
-            .as_deref(),
-        Some(&[1u32, 2][..])
-    );
-    drop(conn);
-
-    set_request_episodes(
-        &p,
-        "r1",
-        Some(&[EpisodeRef {
+    let covers = RequestCoverage {
+        seasons: Some(vec![1, 2]),
+        episodes: Some(vec![EpisodeRef {
             season: 3,
             episode: 5,
         }]),
-        2100,
-    )
-    .unwrap();
+    };
+    set_request_coverage(&p, "r1", &covers).unwrap();
     let conn = p.get().unwrap();
+    let held = get_request(&conn, "r1").unwrap().unwrap();
     assert_eq!(
-        get_request(&conn, "r1")
-            .unwrap()
-            .unwrap()
-            .episodes
-            .as_deref(),
-        Some(
-            &[EpisodeRef {
-                season: 3,
-                episode: 5
-            }][..]
-        )
+        (held.seasons, held.episodes),
+        (covers.seasons, covers.episodes)
     );
     drop(conn);
 

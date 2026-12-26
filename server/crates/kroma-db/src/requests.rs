@@ -9,7 +9,7 @@
 use rusqlite::{params_from_iter, OptionalExtension};
 
 use super::{params, Connection, Pool, Result, Row, Statements};
-use kroma_domain::{EpisodeRef, MediaRequest, RequestKind, RequestStatus};
+use kroma_domain::{EpisodeRef, MediaRequest, RequestCoverage, RequestKind, RequestStatus};
 
 mod availability;
 mod calendar;
@@ -225,29 +225,13 @@ fn asked_json<T: serde::Serialize>(asked: Option<&[T]>) -> Option<String> {
     asked.map(|asked| serde_json::to_string(asked).unwrap_or_default())
 }
 
-/// `None` = the whole show.
-pub fn set_request_seasons(
-    pool: &Pool,
-    id: &str,
-    seasons: Option<&[u32]>,
-    now_ms: i64,
-) -> Result<()> {
+/// Set outright: a list that is `None` clears the one held.
+pub fn set_request_coverage(pool: &Pool, id: &str, covers: &RequestCoverage) -> Result<()> {
+    let seasons = asked_json(covers.seasons.as_deref());
+    let episodes = asked_json(covers.episodes.as_deref());
     pool.write(
-        "UPDATE requests SET seasons = ?2, updated_at = ?3 WHERE id = ?1",
-        params![id, asked_json(seasons), now_ms],
-    )
-}
-
-/// `None` = no per-episode ask.
-pub fn set_request_episodes(
-    pool: &Pool,
-    id: &str,
-    episodes: Option<&[EpisodeRef]>,
-    now_ms: i64,
-) -> Result<()> {
-    pool.write(
-        "UPDATE requests SET episodes = ?2, updated_at = ?3 WHERE id = ?1",
-        params![id, asked_json(episodes), now_ms],
+        "UPDATE requests SET seasons = ?2, episodes = ?3, updated_at = ?4 WHERE id = ?1",
+        params![id, seasons, episodes, kroma_primitives::now_ms()],
     )
 }
 

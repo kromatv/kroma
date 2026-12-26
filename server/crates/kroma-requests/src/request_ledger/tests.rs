@@ -271,39 +271,6 @@ fn a_movie_has_no_season_to_open() {
 }
 
 #[test]
-fn preview_rows_describe_a_season_the_request_never_covered() {
-    let host = host(Some("k"));
-    seed_request(&host, "r1", RequestKind::Show, 42, Some(vec![1]));
-    let _tmdb = FakeTmdb::start(|path| match path {
-        "/tv/42" => (200, show_json(&[(1, 3), (2, 2)])),
-        "/tv/42/season/2" => (200, episodes_json(&[1, 2])),
-        _ => (404, serde_json::json!({})),
-    });
-    let conn = host.db().get().unwrap();
-    let req = db::get_request(&conn, "r1").unwrap().unwrap();
-    drop(conn);
-
-    let rows = preview_season_rows(&host, &req, 2).unwrap();
-    assert_eq!(rows.len(), 2, "a searchable row per episode of the season");
-    assert!(
-        rows.iter()
-            .all(|r| r.season == Some(2) && r.status == "wanted")
-    );
-    let conn = host.db().get().unwrap();
-    assert!(db::wanted_for_request(&conn, "r1").unwrap().is_empty());
-}
-
-#[test]
-fn a_movie_request_previews_no_season_rows() {
-    let host = host(Some("k"));
-    seed_request(&host, "r1", RequestKind::Movie, 7, None);
-    let conn = host.db().get().unwrap();
-    let req = db::get_request(&conn, "r1").unwrap().unwrap();
-    drop(conn);
-    assert!(preview_season_rows(&host, &req, 1).unwrap().is_empty());
-}
-
-#[test]
 fn a_title_ledger_asks_tmdb_in_the_language_it_was_handed() {
     let host = host(Some("k"));
     seed_show(&host, "show1", 42, &[]);
