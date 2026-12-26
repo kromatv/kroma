@@ -3,14 +3,14 @@
     "packages/react-audit/src/hook.ts": 1
   },
   "eslint/no-underscore-dangle": {
-    "packages/react-audit/src/hook.ts": 3
+    "packages/react-audit/src/hook.ts": 2
   },
   "typescript/consistent-type-assertions": {
-    "packages/react-audit/src/hook.ts": 2,
+    "packages/react-audit/src/hook.ts": 1,
     "packages/react-audit/src/report.test.ts": 3
   },
   "typescript/no-unsafe-type-assertion": {
-    "packages/react-audit/src/hook.ts": 2,
+    "packages/react-audit/src/hook.ts": 1,
     "packages/react-audit/src/report.test.ts": 1
   }
 }

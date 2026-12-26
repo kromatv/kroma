@@ -9,7 +9,6 @@ const commit = (fields: Partial<Commit>): Commit => ({
   census: {},
   hosts: {},
   deleted: {},
-  ms: 0,
   ...fields,
 });
 

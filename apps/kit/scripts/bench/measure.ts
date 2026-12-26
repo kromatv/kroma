@@ -59,7 +59,7 @@ export async function measure(plan: Plan): Promise<BuildResult[]> {
   const surfaces = await oneByOne(plan.surfaces, (surface) => measureOn(surface, builds, plan));
   return builds.map((build, at) => ({
     name: build.name,
-    weight: weigh(build),
+    weight: build.dir === null ? null : weigh(build.dir),
     measured: surfaces.flatMap((measured) => measured.slice(at, at + 1)),
   }));
 }

@@ -5,11 +5,9 @@ interface Reports<Result> {
 
 /** The report on one result, or on what changed from the first to the second. */
 export function reportOn<Result>(
-  [first, second]: readonly Result[],
+  results: readonly Result[],
   { costReport, changeReport }: Reports<Result>,
 ): string {
-  if (!first) {
-    return '';
-  }
-  return second ? changeReport(first, second) : costReport(first);
+  const [first, second] = results;
+  return first && second ? changeReport(first, second) : results.map(costReport).join('');
 }

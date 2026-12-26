@@ -31,15 +31,19 @@ function tally(counts: Record<string, number>, name: string): void {
   counts[name] = (counts[name] ?? 0) + 1;
 }
 
+function named(fibers: Iterable<Fiber>): { fiber: Fiber; name: string }[] {
+  return [...fibers].flatMap((fiber) => {
+    const name = nameOf(fiber);
+    return name ? [{ fiber, name }] : [];
+  });
+}
+
 function censusOf(fibers: Iterable<Fiber>): Pick<Commit, 'census' | 'hosts'> {
   const census: Record<string, number> = {};
   const hostsByType: Record<string, number> = {};
-  for (const fiber of fibers) {
-    const name = nameOf(fiber);
-    if (name) {
-      tally(census, name);
-    }
-    if (name && isHost(fiber)) {
+  for (const { fiber, name } of named(fibers)) {
+    tally(census, name);
+    if (isHost(fiber)) {
       tally(hostsByType, name);
     }
   }
@@ -48,12 +52,9 @@ function censusOf(fibers: Iterable<Fiber>): Pick<Commit, 'census' | 'hosts'> {
 
 function workOf(written: readonly Fiber[]): Record<string, Work> {
   const work: Record<string, Work> = {};
-  for (const fiber of written) {
-    const name = nameOf(fiber);
-    if (name) {
-      work[name] ??= { mounted: 0, updated: 0 };
-      work[name][fiber.alternate === null ? 'mounted' : 'updated'] += 1;
-    }
+  for (const { fiber, name } of named(written)) {
+    work[name] ??= { mounted: 0, updated: 0 };
+    work[name][fiber.alternate === null ? 'mounted' : 'updated'] += 1;
   }
   return work;
 }
@@ -68,7 +69,6 @@ function readCommit(root: Root, previous: Set<Fiber>, deleted: Record<string, nu
       work: workOf(written),
       ...censusOf(live),
       deleted,
-      ms: root.current.actualDuration ?? 0,
     },
     live,
   };
@@ -104,10 +104,7 @@ function record(): { stop: () => Result } {
   let pending: Record<string, number> = {};
 
   const offUnmount = onUnmount((fiber) => {
-    const name = nameOf(fiber);
-    if (name) {
-      tally(pending, name);
-    }
+    named([fiber]).forEach(({ name }) => tally(pending, name));
   });
   const offCommit = onCommit((root) => {
     const pass = readCommit(root, previous, pending);

@@ -5,11 +5,13 @@ import { closeSurfaces, type Surface, SURFACES } from './surfaces';
 
 const launch = vi.hoisted(() => vi.fn());
 
+const lanIp = vi.hoisted(() => vi.fn());
+
 const execFile = vi.hoisted(() => vi.fn((...call) => call.at(-1)(null, { stdout: '' })));
 
 vi.mock('node:child_process', () => ({ execFile }));
 vi.mock('playwright', () => ({ chromium: { launch } }));
-vi.mock('@kromatv/bundler/shell-parts', () => ({ lanIp: () => '192.168.1.20' }));
+vi.mock('@kromatv/bundler/shell-parts', () => ({ lanIp }));
 
 const REPORT: BenchReport = { yardstick: 1, scenes: [], failed: {} };
 
@@ -19,8 +21,8 @@ function venue() {
   return { venue: { stand, port: 4100 }, measure };
 }
 
-function surface(name: string): Surface {
-  const found = SURFACES.find((one) => one.name === name);
+function surface(name: string, among = SURFACES): Surface {
+  const found = among.find((one) => one.name === name);
   if (!found) {
     throw new Error(name);
   }
@@ -52,15 +54,21 @@ describe('a screen this computer stands in for', () => {
 });
 
 describe('the browser of a device', () => {
-  it('is told where to go once, and then waited for', async () => {
+  it.each([
+    ['192.168.1.20', 'http://192.168.1.20:4100/'],
+    [undefined, 'http://localhost:4100/'],
+  ])('is told where to go once, and then waited for (at %s)', async (ip, address) => {
+    vi.resetModules();
+    lanIp.mockReturnValue(ip);
+    const { SURFACES: fresh } = await import('./surfaces');
     const say = vi.spyOn(console, 'error').mockReturnValue();
     const { venue: at, measure } = venue();
 
-    await surface('browser').run(at, { build: 0, only: '' });
-    await surface('browser').run(at, { build: 1, only: '' });
+    await surface('browser', fresh).run(at, { build: 0, only: '' });
+    await surface('browser', fresh).run(at, { build: 1, only: '' });
 
     expect(say).toHaveBeenCalledOnce();
-    expect(say.mock.calls[0]?.[0]).toContain('http://192.168.1.20:4100/');
+    expect(say.mock.calls[0]?.[0]).toContain(address);
     expect(measure).toHaveBeenCalledTimes(2);
   });
 });

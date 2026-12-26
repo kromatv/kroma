@@ -3,7 +3,7 @@
 // falls back to the file's name.
 
 import type { ComponentType } from 'react';
-import { attachDemos, type DemoFile, demoOwner } from './demos';
+import { type DemoFile, demoOwner, withDemos } from './demos';
 import { DEMO } from './discover';
 import type { StoryEntry } from './entry';
 import { type PropDocs, propSections } from '../story/props';
@@ -56,16 +56,8 @@ function ownedBy(paths: readonly string[], owner: (path: string) => string): Map
   return out;
 }
 
-function loaderAt(modules: Loaders, path: string): () => Promise<unknown> {
-  const at = modules[path];
-  if (!at) {
-    throw new Error(`No module was globbed at "${path}".`);
-  }
-  return at;
-}
-
 async function moduleAt<T>(modules: Loaders, path: string): Promise<T> {
-  return (await loaderAt(modules, path)()) as T;
+  return (await modules[path]?.()) as T;
 }
 
 async function demoFile(registry: LazyRegistry, path: string): Promise<DemoFile> {
@@ -85,15 +77,13 @@ async function compile(row: Row, registry: LazyRegistry): Promise<Story> {
   ]);
   const story = storyFromMdx(module, row.path);
   const documented = propSections(story.name, props);
-  const base = {
+  return withDemos(demos)({
     ...story,
     ...(documented.length ? { props: documented } : null),
     id: row.id,
     tier: row.tier,
     path: row.path,
-  };
-  const [ready] = attachDemos([base], demos);
-  return ready ?? base;
+  });
 }
 
 // The promise is kept, so a module is fetched once. A failure is not, so the next visit tries

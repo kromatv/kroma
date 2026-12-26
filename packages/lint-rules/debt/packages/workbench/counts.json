@@ -20,8 +20,7 @@
     "packages/workbench/src/toolbar/toolbar-menu.component.tsx": 2
   },
   "eslint/max-params": {
-    "packages/workbench/src/discovery/discover.ts": 1,
-    "packages/workbench/src/mdx/outline.ts": 1
+    "packages/workbench/src/discovery/discover.ts": 1
   },
   "eslint/no-await-in-loop": {
     "packages/workbench/src/play/play-context.ts": 4
@@ -31,7 +30,6 @@
   },
   "kroma/no-boolean-flag-param": {
     "packages/workbench/src/canvas/canvas-tabs.component.tsx": 2,
-    "packages/workbench/src/mdx/outline.ts": 1,
     "packages/workbench/src/mdx/section-anchor.component.tsx": 1,
     "packages/workbench/src/play/play-context.ts": 1,
     "packages/workbench/src/story/story.ts": 1,

@@ -4,8 +4,9 @@ import {
   NavigatorRoot,
   NavigatorView,
   PointerDeviceProvider,
+  useNavigatorItem,
 } from '@kromatv/spatial-nav/react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { View } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -77,6 +78,17 @@ describe('<NavigatorItem>', () => {
 
     expect(onSelect).toHaveBeenCalled();
   });
+});
+
+it('selects it when a screen reader activates it', () => {
+  const onSelect = vi.fn();
+  const { result } = renderHook(() => useNavigatorItem({ autoFocus: true, onSelect }), {
+    wrapper: NavigatorRoot,
+  });
+
+  result.current.view.onAccessibilityAction?.(Object({}));
+
+  expect(onSelect).toHaveBeenCalledOnce();
 });
 
 function Held({

@@ -25,7 +25,7 @@ export interface NodeConfig {
    *  rather than on the child the next container was last left on. */
   spatial?: boolean;
   /** Where the node shows on screen right now, or null when it cannot say. */
-  rect?: () => Rect | null;
+  rect?: () => Rect | null | undefined;
   /** A focusable answering true is where a move into its parent lands, from
    *  wherever the move comes and whatever the parent was left on: the selected
    *  tab of a tablist. */
@@ -77,7 +77,7 @@ function sortsAfter(sibling: TreeNode, node: TreeNode): boolean {
 export class FocusTree {
   private readonly nodes = new Map<string, TreeNode>();
   private readonly children = new Map<string | null, TreeNode[]>();
-  private readonly waiting = new Map<string, TreeNode[]>();
+  private readonly waiting = new Map<string | null, TreeNode[]>();
   private readonly slots = new Map<string | null, number>();
   private sequence = 0;
 
@@ -201,17 +201,13 @@ export class FocusTree {
       siblings.push(node);
       return;
     }
-    const at = siblings.findIndex((sibling) => sortsAfter(sibling, node));
-    siblings.splice(at < 0 ? siblings.length : at, 0, node);
+    const next = siblings.findIndex((sibling) => sortsAfter(sibling, node));
+    siblings.splice(next, 0, node);
   }
 
   private unlink(node: TreeNode): void {
-    const held = node.parent === null ? undefined : this.waiting.get(node.parent);
-    const siblings = held ?? this.children.get(node.parent) ?? [];
-    const at = siblings.indexOf(node);
-    if (at >= 0) {
-      siblings.splice(at, 1);
-    }
+    const siblings = this.waiting.get(node.parent) ?? this.children.get(node.parent);
+    siblings?.splice(siblings.indexOf(node), 1);
   }
 
   private hold(parent: string, node: TreeNode): void {

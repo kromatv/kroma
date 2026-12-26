@@ -4,6 +4,7 @@ import type { ConfigPlugin } from 'expo/config-plugins';
 import { AndroidConfig, withAndroidManifest, withDangerousMod } from 'expo/config-plugins';
 import type { Family, Gallery, TemplateBundle } from '../src/template/schema.ts';
 import { compileTemplates, type WidgetsPluginOptions } from './compile.ts';
+import { inLocale } from './in-locale.ts';
 import { widgetTypeName } from './widget-type-name.ts';
 
 type Cells = { columns: number; rows: number };
@@ -95,15 +96,13 @@ function providerXml(widget: AndroidWidget): string {
 }
 
 function localeFolder(locale: string): string {
-  const [language = '', ...rest] = locale.split(/[-_]/);
-  const [region] = rest;
-  if (region === undefined) {
-    return language === 'en' ? 'values' : `values-${language.toLowerCase()}`;
+  if (/^[^-_]+$/.test(locale)) {
+    return `values-${locale.toLowerCase()}`;
   }
-  if (rest.length === 1 && /^[A-Za-z]{2}$/.test(region)) {
-    return `values-${language.toLowerCase()}-r${region.toUpperCase()}`;
+  if (/^[^-_]+[-_][A-Za-z]{2}$/.test(locale)) {
+    return `values-${locale.slice(0, -3).toLowerCase()}-r${locale.slice(-2).toUpperCase()}`;
   }
-  return `values-b+${[language, ...rest].join('+')}`;
+  return `values-b+${locale.split(/[-_]/).join('+')}`;
 }
 
 function folderOf(folders: Map<string, Map<string, string>>, folder: string): Map<string, string> {
@@ -121,7 +120,7 @@ function addLocalized(
   name: string,
   texts: Record<string, string>,
 ): void {
-  folderOf(folders, 'values').set(name, texts.en ?? Object.values(texts)[0] ?? '');
+  folderOf(folders, 'values').set(name, inLocale(texts, 'en'));
   for (const [locale, text] of Object.entries(texts)) {
     if (locale !== 'en') {
       folderOf(folders, localeFolder(locale)).set(name, text);

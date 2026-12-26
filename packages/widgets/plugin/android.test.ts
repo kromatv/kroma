@@ -13,7 +13,7 @@ type Receiver = NonNullable<AndroidConfig.Manifest.ManifestApplication['receiver
 const MAIN = join('android', 'app', 'src', 'main');
 const RECEIVERS = join(MAIN, 'java', 'tv', 'kroma', 'app', 'widgets');
 
-function manifestWith(receiver: Receiver[] = []): Manifest {
+function manifestWith(receiver?: Receiver[]): Manifest {
   return {
     manifest: {
       $: { 'xmlns:android': 'http://schemas.android.com/apk/res/android' },

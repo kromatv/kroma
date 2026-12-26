@@ -25,11 +25,13 @@ describe('the runner that compiles an app’s widgets', () => {
   it('writes the bundle of the widgets the entry exports', async () => {
     const entry = join(dir, 'widgets.mjs');
     const out = join(dir, 'out.json');
-    writeFileSync(entry, 'export const widgets = [];\n');
+    const gallery = { name: { en: 'Next' }, description: { en: 'What is next' } };
+    const widgets = [{ kind: 'next', gallery, families: {} }];
+    writeFileSync(entry, `export const widgets = ${JSON.stringify(widgets)};\n`);
 
     await runWith(entry, out);
 
-    expect(TemplateBundle.parse(JSON.parse(readFileSync(out, 'utf8'))).widgets).toEqual([]);
+    expect(TemplateBundle.parse(JSON.parse(readFileSync(out, 'utf8'))).widgets).toEqual(widgets);
   });
 
   it.each([[[]], [['widgets.ts']]])('says how it is called when given %j', async (args) => {

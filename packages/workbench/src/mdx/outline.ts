@@ -146,39 +146,17 @@ function useOutline(article: string): Outline {
 
 const ACTIVE_BAND = 96;
 
-/** The section the reader is inside: the last heading to have passed the top of
- * the window, and nothing while the article is still on its opening lines.
- *
- * `atEnd` hands it to the last section outright, because a document's closing
- * section is usually shorter than the window and would otherwise never reach
- * the top of it - the list would go quiet exactly where the reader stopped. */
-function activeSection(
-  sections: readonly Section[],
-  top: number,
-  scrollY: number,
-  atEnd = false,
-): string | undefined {
-  if (atEnd) {
-    return sections.at(-1)?.id;
-  }
-  let active: string | undefined;
-  for (const section of sections) {
-    if (top + section.y - ACTIVE_BAND > scrollY) {
-      break;
-    }
-    active = section.id;
-  }
-  return active;
-}
-
 // A scroll ends a little before the arithmetic says so.
 const END_SLACK = 2;
 
-/** Which section a scroll position is in, read straight off a scroll event.
+/** The section the reader is inside, read off a scroll event: the last heading
+ * to have passed the top of the window, and nothing while the article is still
+ * on its opening lines.
  *
- * Both readers - a guide and a story's document - answer the same question the
- * same way, so the arithmetic lives here beside `activeSection` rather than
- * twice beside two `useCallback`s. */
+ * The end of the document hands it to the last section outright, because a
+ * closing section is usually shorter than the window and would otherwise never
+ * reach the top of it - the list would go quiet exactly where the reader
+ * stopped. */
 function sectionAtScroll(
   sections: readonly Section[],
   top: number,
@@ -190,7 +168,8 @@ function sectionAtScroll(
 ): string | undefined {
   const { contentOffset, contentSize, layoutMeasurement } = event;
   const atEnd = contentOffset.y + layoutMeasurement.height >= contentSize.height - END_SLACK;
-  return activeSection(sections, top, contentOffset.y, atEnd);
+  const passed = sections.filter(({ y }) => atEnd || top + y - ACTIVE_BAND <= contentOffset.y);
+  return passed.at(-1)?.id;
 }
 
 /** The flattened text of a heading: MDX gives it as a tree of inline marks, and
@@ -214,7 +193,6 @@ function textOf(node: ReactNode): string {
 export type { Section };
 export {
   ACTIVE_BAND,
-  activeSection,
   OutlineContext,
   sectionAtScroll,
   textOf,

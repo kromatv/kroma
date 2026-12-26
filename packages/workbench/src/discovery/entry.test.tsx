@@ -107,10 +107,11 @@ describe('an article on the canvas', () => {
 });
 
 describe('storyEntries', () => {
-  it('gives a compiled story an entry that is ready from the first render', () => {
+  it('gives a compiled story an entry that is ready from the first render', async () => {
     const [entry] = storyEntries([BUTTON_STORY]);
     expect(entry?.name).toBe('Button');
     expect(entry?.ready()).toBe(BUTTON_STORY);
+    expect(await entry?.load()).toBe(BUTTON_STORY);
   });
 
   it('passes an index straight through, so normalising twice costs nothing', () => {

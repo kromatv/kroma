@@ -36,7 +36,7 @@ const plan = (over: Partial<Plan>): Plan => ({
 function builds(here: Build, before: Build) {
   vi.mocked(buildHere).mockResolvedValue(here);
   vi.mocked(buildAt).mockResolvedValue(before);
-  vi.mocked(weigh).mockImplementation(({ dir }) => (dir ? WEIGHT : null));
+  vi.mocked(weigh).mockReturnValue(WEIGHT);
   vi.spyOn(console, 'error').mockReturnValue();
 }
 
