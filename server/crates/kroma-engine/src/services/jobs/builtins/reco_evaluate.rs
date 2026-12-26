@@ -4,12 +4,13 @@
 //! trait the home does not count yet, then how high the next film they finished
 //! stood beside the one before it, then how often a ranking that learns from
 //! each of those choices would have offered the next, then how much of what
-//! For You actually showed was played.
+//! For You actually showed was played, and what each kind of row led to.
 
 use kroma_primitives::now_secs;
 
 use super::prelude::*;
-use crate::services::reco::evaluate::{Past, Uptake};
+use crate::services::reco::evaluate::{Past, RowsTaken, Uptake};
+use crate::db;
 
 const DAYS: i64 = 180;
 
@@ -37,7 +38,8 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
         !ctx.cancelled()
     });
     let lines = report.lines(DAYS).into_iter().chain(over_all_time(ctx, &past));
-    for line in lines.chain([Uptake::of(&past.shown, &past.events, now).line()]) {
+    let rows = RowsTaken::of(&db::rows_shown(&state.db)?, &past.events);
+    for line in lines.chain([Uptake::of(&past.shown, &past.events, now).line(), rows.line()]) {
         ctx.info(line);
     }
     Ok(())

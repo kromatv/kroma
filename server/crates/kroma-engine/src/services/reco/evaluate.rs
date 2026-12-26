@@ -15,11 +15,13 @@ use super::VECTOR_SEEDS;
 mod beside;
 mod learnt;
 mod past;
+mod rows;
 mod uptake;
 mod variants;
 
 pub use learnt::Contest;
 pub use past::Past;
+pub use rows::RowsTaken;
 pub use uptake::Uptake;
 pub use variants::VARIANTS;
 

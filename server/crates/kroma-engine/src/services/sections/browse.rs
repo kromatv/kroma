@@ -38,6 +38,10 @@ pub enum BrowseSort {
 }
 
 impl Browse {
+    pub(super) fn name(self) -> &'static str {
+        if self == Self::Movies { "movies" } else { "shows" }
+    }
+
     pub(super) fn holds(self, title: &Title) -> bool {
         title.facts.show == (self == Self::Shows)
     }

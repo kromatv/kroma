@@ -252,6 +252,29 @@ async fn the_head_of_the_for_you_row_a_viewer_is_served_is_noted() {
 }
 
 #[tokio::test]
+async fn the_rows_of_every_page_a_viewer_is_served_are_noted() {
+    let t = test_app();
+    let noted = || {
+        let shown = crate::db::rows_shown(&t.state.db).expect("the noted rows");
+        let pages: std::collections::BTreeSet<String> =
+            shown.into_iter().map(|row| row.on.page).collect();
+        pages.into_iter().collect::<Vec<_>>()
+    };
+
+    for path in ["/api/home", "/api/home/bands?browse=movies"] {
+        t.owner().get(path).await;
+    }
+
+    for _ in 0..200 {
+        if noted().len() == 2 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert_eq!(noted(), ["home", "movies"]);
+}
+
+#[tokio::test]
 async fn the_films_sections_hold_films_and_the_series_sections_hold_series() {
     let t = test_app();
 
