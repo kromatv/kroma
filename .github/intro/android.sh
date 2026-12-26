@@ -86,7 +86,6 @@ answer() {
 }
 
 walk() {
-  [ "$KIND" = tv ] && answer
   run 1-first-start server watch film
   run 2-again server watch film
   alive || return 1
