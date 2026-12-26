@@ -3,7 +3,6 @@ use serde_json::{json, Value};
 
 use crate::profiler::{Profiler, Window};
 use crate::report::Overview;
-use crate::views::SlowReport;
 
 const GUIDE: &str = r#"{
     "units": { "time": "milliseconds", "bytes": "bytes", "atMs": "unix epoch milliseconds" },
@@ -39,17 +38,15 @@ impl Profiler {
     /// `meta` record that names `source` and explains the fields and flags.
     pub fn export(&self, window: Window, source: Value) -> String {
         let overview = self.overview(window);
-        let slow: Vec<SlowReport> = self
-            .slow_in(window)
-            .iter()
-            .map(|r| self.slow_report_of(r))
-            .collect();
+        let since = overview.generated_at_ms - window.millis();
+        let slow = self.slow_from(since);
         let mut lines = vec![meta(&overview, source)];
         lines.extend(overview.requests.iter().map(|row| tagged("request", row)));
         lines.extend(overview.jobs.iter().map(|row| tagged("job", row)));
         lines.extend(overview.segments.iter().map(|row| tagged("segment", row)));
-        lines.extend(slow.iter().map(|row| tagged("slowRequest", row)));
-        let memory = self.memory_since(overview.generated_at_ms - window.millis());
+        let reports = slow.iter().map(|request| self.slow_report_of(request));
+        lines.extend(reports.map(|row| tagged("slowRequest", &row)));
+        let memory = self.memory_since(since);
         lines.extend(memory.iter().map(|row| tagged("memory", row)));
         lines.iter().map(|line| format!("{line}\n")).collect()
     }
@@ -105,7 +102,10 @@ mod tests {
             .lines()
             .map(|line| serde_json::from_str(line).unwrap())
             .collect();
-        let types: Vec<&str> = records.iter().map(|r| r["type"].as_str().unwrap()).collect();
+        let types: Vec<&str> = records
+            .iter()
+            .map(|r| r["type"].as_str().unwrap())
+            .collect();
         assert_eq!(types, vec!["meta", "request", "segment"]);
         assert!(records[0]["flags"]["n_plus_one"].is_string());
     }

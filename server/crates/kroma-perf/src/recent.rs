@@ -1,4 +1,4 @@
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
@@ -51,7 +51,7 @@ impl Bucket {
 /// store. The open bucket is never in `hour`: a closed one moves there.
 pub(crate) struct Recent {
     open: Bucket,
-    closed: VecDeque<Bucket>,
+    closed: Vec<Bucket>,
     hour: Bucket,
 }
 
@@ -59,7 +59,7 @@ impl Recent {
     pub fn new(now_ms: i64) -> Recent {
         Recent {
             open: Bucket::starting(floor(now_ms, BUCKET_MS)),
-            closed: VecDeque::new(),
+            closed: Vec::new(),
             hour: Bucket::starting(floor(now_ms, HOUR_MS)),
         }
     }
@@ -95,14 +95,8 @@ impl Recent {
             }
         }
         self.hour.merge(&closed);
-        self.closed.push_back(closed);
-        while self
-            .closed
-            .front()
-            .is_some_and(|b| b.start_ms < now_ms - HOUR_MS)
-        {
-            self.closed.pop_front();
-        }
+        self.closed.push(closed);
+        self.closed.retain(|b| b.start_ms >= now_ms - HOUR_MS);
         if !self.hour.is_empty() {
             changed.push(self.hour.clone());
         }
@@ -111,15 +105,11 @@ impl Recent {
 
     /// The last hour merged into one bucket, the open bucket included.
     pub fn last_hour(&self, now_ms: i64) -> Bucket {
-        let mut merged = Bucket::starting(now_ms - HOUR_MS);
-        for bucket in self
-            .closed
-            .iter()
+        let mut merged = self.open.clone();
+        let closed = self.closed.iter();
+        closed
             .filter(|b| b.start_ms >= now_ms - HOUR_MS)
-        {
-            merged.merge(bucket);
-        }
-        merged.merge(&self.open);
+            .for_each(|b| merged.merge(b));
         merged
     }
 
@@ -220,14 +210,32 @@ mod tests {
     }
 
     #[test]
-    fn the_last_hour_holds_the_open_bucket_and_forgets_older_ones() {
+    fn a_bucket_counts_for_the_hour_after_its_start_and_the_open_one_always() {
         let mut recent = Recent::new(T0);
         one_request(&mut recent, 10);
-        recent.rotate(T0 + HOUR_MS + BUCKET_MS);
+        recent.rotate(T0 + BUCKET_MS);
         one_request(&mut recent, 30);
 
-        let hour = recent.last_hour(T0 + HOUR_MS + BUCKET_MS + 1);
+        let counted = |now_ms| {
+            recent.last_hour(now_ms).scopes[&route("GET /api/home")]
+                .timing
+                .count
+        };
 
-        assert_eq!(hour.scopes[&route("GET /api/home")].timing.count, 1);
+        assert_eq!(counted(T0 + HOUR_MS), 2);
+        assert_eq!(counted(T0 + HOUR_MS + 1), 1);
+    }
+
+    #[test]
+    fn a_bucket_is_let_go_an_hour_after_its_start() {
+        let mut recent = Recent::new(T0);
+        recent.rotate(T0 + BUCKET_MS);
+
+        recent.rotate(T0 + HOUR_MS);
+        let at_the_hour = recent.closed.len();
+        recent.rotate(T0 + HOUR_MS + BUCKET_MS);
+
+        assert_eq!((at_the_hour, recent.closed.len()), (2, 2));
+        assert_eq!(recent.closed[0].start_ms, T0 + BUCKET_MS);
     }
 }

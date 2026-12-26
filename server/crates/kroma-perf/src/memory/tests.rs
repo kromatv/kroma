@@ -83,8 +83,9 @@ fn a_stat_cut_short_reads_as_unknown() {
 }
 
 #[test]
-fn a_kernel_that_hides_the_disks_reads_nothing_moved() {
+fn a_kernel_that_hides_the_disks_and_the_swap_reads_nothing_moved() {
     let hidden = ProcFiles {
+        vmstat: String::new(),
         io: String::new(),
         diskstats: String::new(),
         ..files()
@@ -93,6 +94,7 @@ fn a_kernel_that_hides_the_disks_reads_nothing_moved() {
     let counted = Counted::of(&hidden).unwrap();
 
     assert_eq!((counted.read_bytes, counted.written_bytes), (0, 0));
+    assert_eq!(counted.swap_ins, 0);
     assert!(counted.disks.is_empty());
 }
 
@@ -104,10 +106,18 @@ fn this_process_is_counted_where_the_kernel_has_a_proc() {
 }
 
 #[test]
-fn sqlite_never_holds_more_than_its_peak() {
+fn reading_what_sqlite_holds_leaves_its_peak_alone() {
+    let connection = rusqlite::Connection::open_in_memory().unwrap();
+    connection
+        .execute_batch("CREATE TABLE t AS SELECT zeroblob(8000000) AS big")
+        .unwrap();
+    drop(connection);
+
     let (bytes, peak) = sqlite_held();
 
     assert!(bytes <= peak);
+    assert!(peak >= 8_000_000);
+    assert!(sqlite_held().1 >= peak);
 }
 
 #[test]
@@ -156,19 +166,6 @@ fn a_reading_counts_what_the_process_and_the_disks_moved_since_the_one_before() 
         readings[1].machine_disks,
         [("sda".to_string(), waited)].into()
     );
-}
-
-#[test]
-fn a_store_takes_each_reading_once() {
-    let mut timeline = Timeline::default();
-    timeline.push(1_000, &counted(0, 0), Vec::new());
-    timeline.take_unsaved();
-    timeline.push(61_000, &counted(0, 0), Vec::new());
-
-    let taken: Vec<i64> = timeline.take_unsaved().iter().map(|r| r.at_ms).collect();
-
-    assert_eq!(taken, vec![61_000]);
-    assert!(timeline.take_unsaved().is_empty());
 }
 
 #[test]

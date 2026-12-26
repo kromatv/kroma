@@ -89,7 +89,7 @@ pub struct CallerRow {
 }
 
 /// One statement, span or measured call over a window.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SegmentRow {
     #[serde(flatten)]
@@ -168,14 +168,11 @@ fn scope_rows(bucket: &Bucket, kind: ScopeKind, name: &dyn Fn(u64) -> Named) -> 
 }
 
 fn scope_row(key: &ScopeKey, stats: &ScopeStats, name: &dyn Fn(u64) -> Named) -> ScopeRow {
-    let calls = stats.timing.count.max(1) as f64;
-    let spread = spread_of(&stats.timing);
-    let bytes_per_call = (stats.sized > 0).then(|| stats.bytes as f64 / stats.sized as f64);
-    let flags = scope_flags(stats, &spread, bytes_per_call);
-    ScopeRow {
+    let calls = stats.timing.count as f64;
+    let mut row = ScopeRow {
         kind: key.kind,
         name: key.name.clone(),
-        spread,
+        spread: spread_of(&stats.timing),
         server_errors: stats.server_errors,
         client_errors: stats.client_errors,
         segments_per_call: stats.segments as f64 / calls,
@@ -185,10 +182,12 @@ fn scope_row(key: &ScopeKey, stats: &ScopeStats, name: &dyn Fn(u64) -> Named) ->
             segment: name(stats.worst_repeat.key),
             count: stats.worst_repeat.count,
         }),
-        bytes_per_call,
+        bytes_per_call: (stats.sized > 0).then(|| stats.bytes as f64 / stats.sized as f64),
         parts: part_rows(stats, calls, name),
-        flags,
-    }
+        flags: Vec::new(),
+    };
+    row.flags = scope_flags(&row);
+    row
 }
 
 fn kind_rows(stats: &ScopeStats, calls: f64) -> BTreeMap<String, KindRow> {
@@ -219,8 +218,7 @@ fn part_rows(stats: &ScopeStats, calls: f64, name: &dyn Fn(u64) -> Named) -> Vec
 }
 
 fn segment_row(segment: Named, stats: &SegmentStats) -> SegmentRow {
-    let calls = stats.timing.count.max(1) as f64;
-    let spread = spread_of(&stats.timing);
+    let calls = stats.timing.count as f64;
     let mut callers: Vec<CallerRow> = stats
         .callers
         .iter()
@@ -230,30 +228,35 @@ fn segment_row(segment: Named, stats: &SegmentStats) -> SegmentRow {
         })
         .collect();
     callers.sort_by_key(|c| std::cmp::Reverse(c.count));
-    let flags = segment_flags(&segment.kind, stats, &spread);
-    SegmentRow {
+    let mut row = SegmentRow {
         segment,
-        spread,
+        spread: spread_of(&stats.timing),
         rows_per_call: stats.counters.rows as f64 / calls,
         full_scan_steps_per_call: stats.counters.full_scan_steps as f64 / calls,
         sorts: stats.counters.sorts,
         auto_indexes: stats.counters.auto_indexes,
         callers,
-        flags,
-    }
+        flags: Vec::new(),
+    };
+    row.flags = segment_flags(&row);
+    row
 }
 
 fn spread_of(timing: &Timing) -> Spread {
-    let ms = |ns: u64| round(ns as f64 / NS_PER_MS);
+    let quantile = |q| ms_of(timing.histogram.quantile(q).min(timing.max_ns));
     Spread {
         count: timing.count,
-        total_ms: ms(timing.total_ns),
-        mean_ms: ms(timing.mean_ns()),
-        p50_ms: ms(timing.histogram.quantile(0.5).min(timing.max_ns)),
-        p95_ms: ms(timing.histogram.quantile(0.95).min(timing.max_ns)),
-        p99_ms: ms(timing.histogram.quantile(0.99).min(timing.max_ns)),
-        max_ms: ms(timing.max_ns),
+        total_ms: ms_of(timing.total_ns),
+        mean_ms: ms_of(timing.mean_ns()),
+        p50_ms: quantile(0.5),
+        p95_ms: quantile(0.95),
+        p99_ms: quantile(0.99),
+        max_ms: ms_of(timing.max_ns),
     }
+}
+
+pub(crate) fn ms_of(ns: u64) -> f64 {
+    round(ns as f64 / NS_PER_MS)
 }
 
 pub(crate) fn round(ms: f64) -> f64 {

@@ -219,17 +219,16 @@ impl Profiler {
     }
 
     pub(crate) fn slow(&self) -> Vec<SlowRequest> {
-        self.slow.lock().unwrap().list()
+        self.slow.lock().unwrap().iter().cloned().collect()
     }
 
     /// One slow request by id, from memory or, once it has rolled out of it,
     /// from the store.
     pub(crate) fn slow_request(&self, id: u64) -> Option<SlowRequest> {
-        self.slow
-            .lock()
-            .unwrap()
-            .find(id)
-            .or_else(|| self.store.get().and_then(|store| store.slow_request(id)))
+        let slow = self.slow.lock().unwrap();
+        let recent = slow.iter().find(|request| request.id == id).cloned();
+        drop(slow);
+        recent.or_else(|| self.store.get().and_then(|store| store.slow_request(id)))
     }
 
     pub(crate) fn store_slow_since(&self, since_ms: i64) -> Vec<SlowRequest> {

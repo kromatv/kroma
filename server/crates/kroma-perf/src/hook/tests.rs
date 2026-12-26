@@ -1,5 +1,6 @@
 use super::*;
 use crate::profiler::Window;
+use crate::stats::SegmentStats;
 
 fn traced_connection() -> rusqlite::Connection {
     install();
@@ -90,4 +91,80 @@ fn an_ignored_database_is_never_traced() {
         .catalog
         .key_for("sql", "CREATE TABLE quiet_marker (x)", Some("quiet"));
     assert!(!profiler().window(Window::Hour).segments.contains_key(&key));
+}
+
+fn stats_of(label: &str) -> SegmentStats {
+    profiler().window(Window::Hour).segments[&sql_key(label)].clone()
+}
+
+#[test]
+fn a_statement_run_again_counts_only_its_own_steps() {
+    let connection = traced_connection();
+    let label = "SELECT count(*) AS again FROM t WHERE name = 'b'";
+    let mut statement = connection.prepare(label).unwrap();
+    let mut steps = || {
+        statement.query_row([], |row| row.get::<_, i64>(0)).unwrap();
+        stats_of(label).counters.full_scan_steps
+    };
+
+    let first = steps();
+
+    assert_eq!(steps(), 2 * first);
+}
+
+#[test]
+fn a_lookup_by_its_key_scans_and_sorts_nothing() {
+    let connection = traced_connection();
+    let label = "SELECT name AS looked_up FROM t WHERE id = 2";
+    let scope = profiler().request("GET", "/test/lookup").unwrap();
+
+    let entered = scope.enter();
+    let name: String = connection.query_row(label, [], |row| row.get(0)).unwrap();
+    drop(entered);
+
+    let one_row = Counters {
+        rows: 1,
+        ..Counters::default()
+    };
+    assert_eq!(name, "b");
+    assert_eq!(stats_of(label).counters, one_row);
+    assert_eq!(profiler().finish(&scope, None, None).kinds["sql"].count, 1);
+}
+
+#[test]
+fn a_statement_that_fires_a_trigger_is_timed_as_one() {
+    let connection = traced_connection();
+    connection
+        .execute_batch("CREATE TRIGGER copied AFTER INSERT ON t WHEN new.name = 'd' BEGIN INSERT INTO t (name) VALUES ('e'); END;")
+        .unwrap();
+
+    connection
+        .execute("INSERT INTO t (name) VALUES ('d')", [])
+        .unwrap();
+
+    assert_eq!(OPEN.with(|open| open.borrow().len()), 0);
+}
+
+#[test]
+fn a_statement_already_running_is_timed_by_sqlite_alone() {
+    let connection = traced_connection();
+    let label = "SELECT name AS already_running FROM t";
+    let mut statement = connection.prepare(label).unwrap();
+    let mut rows = statement.query([]).unwrap();
+    rows.next().unwrap();
+
+    OPEN.with(|open| open.borrow_mut().clear());
+    while rows.next().unwrap().is_some() {}
+
+    let stats = stats_of(label);
+    assert_eq!(stats.counters.rows, 0);
+    assert_eq!(stats.timing.total_ns % 1_000_000, 0);
+}
+
+#[test]
+fn the_oldest_of_too_many_open_statements_is_forgotten() {
+    (0..=OPEN_STATEMENTS_KEPT).for_each(started);
+
+    assert!(take(0).is_none());
+    assert!(take(1).is_some());
 }

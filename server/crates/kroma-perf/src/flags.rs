@@ -1,8 +1,7 @@
 use serde::Serialize;
 
-use crate::report::Spread;
+use crate::report::{RepeatRow, ScopeRow, SegmentRow, Spread};
 use crate::slow::REPEATS_FLAGGED;
-use crate::stats::{ScopeStats, SegmentStats};
 
 const LARGE_RESPONSE_BYTES: f64 = 1024.0 * 1024.0;
 const FULL_SCAN_STEPS: f64 = 1_000.0;
@@ -22,53 +21,39 @@ pub enum Flag {
     TempSort,
 }
 
-pub(crate) fn scope_flags(
-    stats: &ScopeStats,
-    spread: &Spread,
-    bytes_per_call: Option<f64>,
-) -> Vec<Flag> {
-    let mut flags = Vec::new();
-    if stats.worst_repeat.count >= REPEATS_FLAGGED {
-        flags.push(Flag::NPlusOne);
-    }
-    if spread.p95_ms >= 500.0 {
-        flags.push(Flag::SlowP95);
-    }
-    if is_cold_outlier(spread) {
-        flags.push(Flag::ColdOutlier);
-    }
-    if bytes_per_call.is_some_and(|b| b >= LARGE_RESPONSE_BYTES) {
-        flags.push(Flag::LargeResponse);
-    }
-    if stats.server_errors > 0 {
-        flags.push(Flag::ServerErrors);
-    }
-    flags
+pub(crate) fn scope_flags(row: &ScopeRow) -> Vec<Flag> {
+    let looped = |worst: &RepeatRow| worst.count >= REPEATS_FLAGGED;
+    let large = |bytes: f64| bytes >= LARGE_RESPONSE_BYTES;
+    raised([
+        (row.worst_repeat.iter().any(looped), Flag::NPlusOne),
+        (row.spread.p95_ms >= 500.0, Flag::SlowP95),
+        (is_cold_outlier(&row.spread), Flag::ColdOutlier),
+        (row.bytes_per_call.is_some_and(large), Flag::LargeResponse),
+        (row.server_errors > 0, Flag::ServerErrors),
+    ])
 }
 
-pub(crate) fn is_cold_outlier(spread: &Spread) -> bool {
-    spread.max_ms >= 1_000.0 && spread.max_ms >= 10.0 * spread.p50_ms.max(1.0)
+pub(crate) fn segment_flags(row: &SegmentRow) -> Vec<Flag> {
+    let is_sql = row.segment.kind == "sql";
+    let slow_ms = if is_sql { 100.0 } else { 250.0 };
+    let steps = row.full_scan_steps_per_call;
+    raised([
+        (row.spread.p95_ms >= slow_ms, Flag::SlowP95),
+        (is_cold_outlier(&row.spread), Flag::ColdOutlier),
+        (steps >= FULL_SCAN_STEPS, Flag::FullScan),
+        (row.auto_indexes > 0, Flag::AutoIndex),
+        (row.sorts > 0 && row.spread.mean_ms >= 1.0, Flag::TempSort),
+    ])
 }
 
-pub(crate) fn segment_flags(kind: &str, stats: &SegmentStats, spread: &Spread) -> Vec<Flag> {
-    let slow_ms = if kind == "sql" { 100.0 } else { 250.0 };
-    let full_scan_steps_per_call =
-        stats.counters.full_scan_steps as f64 / stats.timing.count.max(1) as f64;
-    let mut flags = Vec::new();
-    if spread.p95_ms >= slow_ms {
-        flags.push(Flag::SlowP95);
-    }
-    if is_cold_outlier(spread) {
-        flags.push(Flag::ColdOutlier);
-    }
-    if full_scan_steps_per_call >= FULL_SCAN_STEPS {
-        flags.push(Flag::FullScan);
-    }
-    if stats.counters.auto_indexes > 0 {
-        flags.push(Flag::AutoIndex);
-    }
-    if stats.counters.sorts > 0 && spread.mean_ms >= 1.0 {
-        flags.push(Flag::TempSort);
-    }
-    flags
+fn is_cold_outlier(spread: &Spread) -> bool {
+    spread.max_ms >= 1_000.0 && spread.max_ms >= 10.0 * spread.p50_ms
 }
+
+fn raised(signs: [(bool, Flag); 5]) -> Vec<Flag> {
+    let shown = signs.into_iter().filter(|(shows, _)| *shows);
+    shown.map(|(_, flag)| flag).collect()
+}
+
+#[cfg(test)]
+mod tests;
