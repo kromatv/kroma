@@ -1,0 +1,4 @@
+Les textes sont plus grands sur chaque écran et dans le lecteur : tout se lit depuis le canapé.
+Avec Retour, vous retrouvez l'affiche que vous veniez d'ouvrir, et non plus le haut de la page.
+Choisissez votre avatar parmi 72 portraits des Kromies, les mascottes de KROMA.
+Votre profil reste connecté quand votre serveur redémarre.
