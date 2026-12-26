@@ -15,6 +15,10 @@ pub const LIFECYCLE_PATH: &str = "/_lifecycle";
 
 pub const LIFECYCLE_HEADER: &str = "kroma-lifecycle";
 
+/// Marks what an instance whose start failed answers. It starts once, so it
+/// answers every call this way: the host drops it, and a later call gets another.
+pub const NOT_STARTED_HEADER: &str = "kroma-not-started";
+
 pub const ROLE_ENV: &str = "KROMA_MODULE_ROLE";
 
 /// What one instance of a module is for. A module has one primary at a time,

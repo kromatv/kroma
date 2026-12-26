@@ -1,6 +1,6 @@
 use anyhow::Result;
 use kroma_module_host::host_token::ct_eq;
-use kroma_module_wire::{LIFECYCLE_HEADER, Lifecycle};
+use kroma_module_wire::{LIFECYCLE_HEADER, Lifecycle, NOT_STARTED_HEADER};
 
 use super::{Header, Request, Response, failed};
 
@@ -16,11 +16,22 @@ pub(super) fn answer(request: &Request, declare: fn() -> Result<Lifecycle>) -> R
     };
     Response {
         status,
-        headers: vec![Header {
-            name: LIFECYCLE_HEADER.to_string(),
-            value: "1".to_string(),
-        }],
+        headers: vec![mark(LIFECYCLE_HEADER)],
         body,
+    }
+}
+
+pub(super) fn not_started(reason: &str) -> Response {
+    Response {
+        headers: vec![mark(NOT_STARTED_HEADER)],
+        ..failed(500, reason)
+    }
+}
+
+fn mark(name: &str) -> Header {
+    Header {
+        name: name.to_string(),
+        value: "1".to_string(),
     }
 }
 

@@ -1,6 +1,8 @@
 use std::sync::atomic::Ordering;
 
-use kroma_module_wire::{LIFECYCLE_HEADER, LIFECYCLE_PATH, Lifecycle, Migrations};
+use kroma_module_wire::{
+    LIFECYCLE_HEADER, LIFECYCLE_PATH, Lifecycle, Migrations, NOT_STARTED_HEADER,
+};
 use kroma_sqlite::Migrated;
 use kroma_wasm_host::{Header, ModuleInstance, NetPolicy, Request, Response};
 
@@ -8,12 +10,19 @@ use super::pool::Pool;
 
 const MAX_LIFECYCLE_BYTES: usize = 4 * 1024 * 1024;
 
-pub(super) fn lifecycle_of(answer: &Response) -> Result<Option<Lifecycle>, String> {
-    let declared = answer
+fn marked(answer: &Response, name: &str) -> bool {
+    answer
         .headers
         .iter()
-        .any(|header| header.name.eq_ignore_ascii_case(LIFECYCLE_HEADER));
-    if !declared {
+        .any(|header| header.name.eq_ignore_ascii_case(name))
+}
+
+pub(super) fn why_not_started(answer: &Response) -> Option<String> {
+    marked(answer, NOT_STARTED_HEADER).then(|| String::from_utf8_lossy(&answer.body).into_owned())
+}
+
+pub(super) fn lifecycle_of(answer: &Response) -> Result<Option<Lifecycle>, String> {
+    if !marked(answer, LIFECYCLE_HEADER) {
         return Ok(None);
     }
     if answer.status != 200 {
@@ -158,6 +167,15 @@ mod tests {
         let not_found = answer(404, &[], "");
 
         assert_eq!(lifecycle_of(&not_found), Ok(None));
+    }
+
+    #[test]
+    fn an_instance_that_could_not_start_says_why() {
+        let refused = answer(500, &[NOT_STARTED_HEADER], "disk full");
+        let failed = answer(500, &[], "a bug in the module");
+
+        assert_eq!(why_not_started(&refused), Some("disk full".to_string()));
+        assert_eq!(why_not_started(&failed), None);
     }
 
     #[test]

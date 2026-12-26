@@ -1,11 +1,13 @@
+use std::fmt::Display;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use kroma_module_wire::{Role, ROLE_ENV};
-use kroma_wasm_host::{Grant, Limits, ModuleComponent, ModuleInstance, Preopen, Request, Settings, SocketGrant};
+use kroma_wasm_host::{Grant, Limits, ModuleComponent, ModuleInstance, Preopen, Request, Response, Settings, SocketGrant};
 use tokio::sync::Semaphore;
 
+use super::startup::why_not_started;
 use super::{database, files, lan, media, outside, programs};
 
 mod readers;
@@ -139,7 +141,7 @@ impl Pool {
         (readers + others, read_bytes + bytes)
     }
 
-    fn lost(&self, role: Role, error: &kroma_wasm_host::HostError) -> String {
+    fn lost(&self, role: Role, error: &dyn Display) -> String {
         if role == Role::Primary {
             self.primary_up.store(false, Ordering::Release);
         }
@@ -151,15 +153,22 @@ impl Pool {
 
     // A call that traps or runs past a limit costs that instance and what it
     // started, nothing else.
-    pub(super) fn call(&self, request: &Request) -> Result<kroma_wasm_host::Response, String> {
+    pub(super) fn call(&self, request: &Request) -> Result<Response, String> {
         let mut parked = self.instance()?;
-        match parked.instance.handle(request) {
-            Ok(response) => {
-                self.park(parked.used(true));
-                self.awake.store(true, Ordering::Release);
-                Ok(response)
-            }
-            Err(error) => Err(self.lost(parked.role, &error)),
+        let response = self.answer_of(&mut parked, request)?;
+        self.park(parked.used(true));
+        self.awake.store(true, Ordering::Release);
+        Ok(response)
+    }
+
+    fn answer_of(&self, parked: &mut Parked, request: &Request) -> Result<Response, String> {
+        let response = parked
+            .instance
+            .handle(request)
+            .map_err(|error| self.lost(parked.role, &error))?;
+        match why_not_started(&response) {
+            Some(reason) => Err(self.lost(parked.role, &reason)),
+            None => Ok(response),
         }
     }
 

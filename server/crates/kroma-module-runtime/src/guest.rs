@@ -227,7 +227,7 @@ pub fn handle(request: Request, start: fn() -> Result<()>, declare: fn() -> Resu
         return lifecycle::answer(&request, declare);
     }
     if let Err(reason) = started(start) {
-        return failed(500, reason);
+        return lifecycle::not_started(reason);
     }
     let Some(router) = ROUTER.get().cloned() else {
         return failed(500, "the module did not build its routes");

@@ -87,10 +87,7 @@ impl Pool {
             Some(parked) => parked,
             None => self.instantiate(Role::Worker)?,
         };
-        let answer = parked
-            .instance
-            .handle(call)
-            .map_err(|error| self.lost(Role::Worker, &error))?;
+        let answer = self.answer_of(&mut parked, call)?;
         self.readers.park(parked.used(false));
         Ok(answer)
     }

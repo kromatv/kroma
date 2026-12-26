@@ -73,7 +73,9 @@ processes, declared in the manifest. See
   instance. Every 100 ms each instance not answering a call gets a turn, so
   background tasks advance. An instance holds its slot until its call ends, even
   when the caller has given up, so a module never runs more instances than it
-  declares, and one lost to a trap takes the programs it started with it. Stopping runs `on_disable` through `stop`, then stops the
+  declares, and one lost to a trap takes the programs it started with it. One
+  whose start failed is dropped by the first call that finds it so, and a later
+  call starts another. Stopping runs `on_disable` through `stop`, then stops the
   programs the module started. Before starting a module the official registry
   shipped, the supervisor moves any table it declared under `storage.adopt` out
   of the core database and into the module's own file.

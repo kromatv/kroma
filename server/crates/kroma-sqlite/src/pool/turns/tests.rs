@@ -1,7 +1,8 @@
+use std::cell::Cell;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use rusqlite::TransactionBehavior;
+use rusqlite::{ffi, TransactionBehavior};
 
 use crate::testing::{temp_pool, TempPool};
 
@@ -55,4 +56,38 @@ fn a_wait_retries_every_few_milliseconds_and_gives_up_after_thirty_seconds() {
     assert_eq!(first, Some(super::RETRY_EVERY));
     assert_eq!(last, Some(Duration::from_millis(1)));
     assert_eq!(spent, None);
+}
+
+fn refused(code: i32) -> rusqlite::Error {
+    rusqlite::Error::SqliteFailure(ffi::Error::new(code), None)
+}
+
+#[test]
+fn what_finds_the_database_busy_is_tried_again_until_it_is_free() {
+    let tries = Cell::new(0);
+
+    let done = super::once_free(|| {
+        tries.set(tries.get() + 1);
+        match tries.get() {
+            1 => Err(refused(ffi::SQLITE_BUSY)),
+            2 => Err(refused(ffi::SQLITE_BUSY_RECOVERY)),
+            _ => Ok("free"),
+        }
+    });
+
+    assert_eq!(done, Ok("free"));
+    assert_eq!(tries.get(), 3);
+}
+
+#[test]
+fn what_fails_for_another_reason_than_a_busy_database_is_tried_once() {
+    let tries = Cell::new(0);
+
+    let done = super::once_free(|| {
+        tries.set(tries.get() + 1);
+        Err::<(), _>(refused(ffi::SQLITE_READONLY))
+    });
+
+    assert_eq!(done, Err(refused(ffi::SQLITE_READONLY)));
+    assert_eq!(tries.get(), 1);
 }

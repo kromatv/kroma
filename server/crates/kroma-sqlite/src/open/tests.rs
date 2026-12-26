@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use super::*;
 use crate::{user_version, Run};
 
@@ -88,4 +90,21 @@ fn a_guarded_store_keeps_a_copy_before_its_upgrade() {
 
     assert_eq!(upgraded, Migrated::Upgraded { from: 1, to: 2 });
     assert!(dir.path().join("module.sqlite.pre-v1").exists());
+}
+
+#[test]
+fn a_new_database_another_connection_is_writing_opens_once_that_write_is_done() {
+    let dir = kroma_testing::temp_dir("store-first-write");
+    let file = dir.path().join("module.sqlite");
+    let first = Connection::open(&file).unwrap();
+    first.execute_batch("BEGIN IMMEDIATE").unwrap();
+    let written = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(200));
+        first.execute_batch("COMMIT").unwrap();
+    });
+
+    let mode: Result<String> = open(&file).and_then(|pool| pool.value("PRAGMA journal_mode", []));
+
+    written.join().unwrap();
+    assert_eq!(mode.unwrap(), "wal");
 }

@@ -109,6 +109,27 @@ fn a_module_that_crashed_gets_a_new_primary_and_is_registered_once() {
     assert_eq!(core.count("/api/_host/register-events"), 1);
 }
 
+#[test]
+fn a_module_that_could_not_open_a_database_answers_once_it_can() {
+    let server = Server::new("component-startup-unopened", NetworkAction::Direct);
+    let core = server.data_dir.join("kroma.db");
+    std::fs::create_dir(&core).unwrap();
+    let endpoint = server.started(LIFECYCLE, lifecycle_component(), FOUR);
+    let get = |path: &str| server.as_the_core(LIFECYCLE).get(&endpoint.url(path));
+    let refused = get("/state").unwrap();
+    std::fs::remove_dir(&core).unwrap();
+
+    let mut answer = String::new();
+    let answered = wait_until(|| {
+        answer = get("/state").unwrap().text();
+        answer.starts_with("primary enabled")
+    });
+
+    assert_ne!(refused.status, 200);
+    assert!(refused.text().contains("unable to open database file"));
+    assert!(answered, "{answer}");
+}
+
 fn calls_counted_by(answers: &[String], instance: &str) -> Vec<u32> {
     answers
         .iter()
