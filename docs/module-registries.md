@@ -75,7 +75,8 @@ trust grant. Every install still goes through the same gate:
   so a module built against another interface is refused by name whatever its
   manifest says,
 - the catalog fetch is bounded by a timeout and a size cap, and an entry's
-  `icon` is only accepted as a small inline `data:` image.
+  `icon` is only accepted as a small inline `data:` image. Its `screenshots` are
+  fetched by the server and never by a client.
 
 That said, a module is **code the server runs**. As a WebAssembly component it
 reaches only what its manifest declares and the operator accepted at install, and
@@ -156,6 +157,7 @@ uncompressed tar — not something an installer verifies.
   "tagline": "One sentence on what it does for a household.",
   "translations": { "fr": { "name": "…", "description": "…", "tagline": "…" } },
   "news": { "2026-12-26": "One sentence on what changed that day." },
+  "screenshots": ["https://example.org/notes/list.webp"],
   "author": "…", "homepage": "https://…", "license": "AGPL-3.0-or-later",
   "repository": "https://github.com/…", "category": "library",
   "keywords": ["notes"], "tags": ["download-client"],
@@ -185,6 +187,13 @@ not said.
 `news`, in the row and in each language of `translations`, is copied too. A
 server keeps the ten newest days, each with a sentence of at most 300
 characters.
+
+`screenshots`, in the row and in each language of `translations`, is copied too:
+at most eight https addresses of at most 500 characters. A server never hands
+them to a client. It gives a path of its own, `/api/images/module/…`, signed so
+only a picture a registry named can be asked for, then fetches the picture from
+a public host over https, with no redirect, and serves it when its first bytes
+are those of a PNG, a JPEG or a WebP of at most 4 MB.
 
 `author`, `license`, `repository`, `homepage` and `category` are copied too.
 The Store links to `repository` and `homepage`, so a server keeps only an https

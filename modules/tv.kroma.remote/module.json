@@ -14,7 +14,8 @@
       "news": {
         "2026-12-24": "Avec KROMA+, vos appareils vont directement à votre serveur et gardent le relais en secours.",
         "2026-12-23": "Vous pouvez utiliser votre propre domaine et choisir où se trouve votre relais."
-      }
+      },
+      "screenshots": ["https://modules.kroma.tv/screenshots/tv.kroma.remote/direct-fr.webp"]
     },
     "de": {
       "name": "Fernzugriff",
@@ -93,6 +94,7 @@
     "2026-12-24": "With KROMA+, your devices go straight to your server and keep the relay as a backup.",
     "2026-12-23": "You can use your own domain and choose where your relay is."
   },
+  "screenshots": ["https://modules.kroma.tv/screenshots/tv.kroma.remote/direct-en.webp"],
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.remote",

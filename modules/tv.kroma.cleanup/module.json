@@ -13,7 +13,11 @@
       "tagline": "De la place en supprimant ce que tout le monde a vu.",
       "news": {
         "2026-12-25": "Première version : les films et les séries que tout le monde a vus peuvent être supprimés, après confirmation d'un administrateur."
-      }
+      },
+      "screenshots": [
+        "https://modules.kroma.tv/screenshots/tv.kroma.cleanup/proposals-fr.webp",
+        "https://modules.kroma.tv/screenshots/tv.kroma.cleanup/rules-fr.webp"
+      ]
     },
     "de": {
       "name": "Aufräumen",
@@ -83,6 +87,10 @@
   "news": {
     "2026-12-25": "First version: the films and series everyone has watched can be removed, once an admin confirms."
   },
+  "screenshots": [
+    "https://modules.kroma.tv/screenshots/tv.kroma.cleanup/proposals-en.webp",
+    "https://modules.kroma.tv/screenshots/tv.kroma.cleanup/rules-en.webp"
+  ],
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.cleanup",

@@ -54,6 +54,8 @@
   "admin.moduleStore.registryRemove": "Xóa kho mô-đun này",
   "admin.moduleStore.report": "Báo cáo sự cố",
   "admin.moduleStore.requires": "Cần các mô-đun này",
+  "admin.moduleStore.screenshot": "Ảnh chụp màn hình {number}/{count}",
+  "admin.moduleStore.screenshots": "Ảnh chụp màn hình",
   "admin.moduleStore.seeAll": "Xem tất cả",
   "admin.moduleStore.shelfAll": "Tất cả",
   "admin.moduleStore.shelfDevices": "Thiết bị",

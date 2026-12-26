@@ -17,6 +17,7 @@ pub mod offers;
 pub mod plan;
 mod refusal;
 pub mod registries;
+pub mod screenshots;
 mod signature;
 #[cfg(test)]
 mod test_support;

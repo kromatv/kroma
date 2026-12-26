@@ -144,6 +144,37 @@ one for a change people notice, in at most 300 characters, and leave the rest
 to the commit log. The date is the day of the change, not a version, since the
 release picks the version. The Store reads the ten newest.
 
+### Show its pages
+
+`screenshots` lists pictures of the module's pages, the best first, by their
+https address. Each language of `translations` can hold its own, and a language
+that has none sees the English ones:
+
+```json
+{
+  "screenshots": ["https://example.org/notes/list-en.webp"],
+  "translations": {
+    "fr": {
+      "screenshots": ["https://example.org/notes/list-fr.webp"]
+    }
+  }
+}
+```
+
+The module's page shows them in a row and opens the one that is pressed. The
+frame is 16 by 10, so take them at 1600 by 1000. Give at most eight, each a PNG,
+a JPEG or a WebP of at most 4 MB. The address answers with the picture itself,
+with no redirect. Give a picture that changes a new address: a browser keeps the
+old one for a day.
+
+The server fetches them, never the browser, so the host of the pictures does not
+learn who reads the page. Use titles anyone may show, such as the open films of
+the Blender Studio, and no real name or address.
+
+The pictures of the first-party modules are in
+[`apps/modules/public/screenshots`](../../apps/modules/public/screenshots), a
+folder for each module, and modules.kroma.tv serves them.
+
 ## Next steps
 
 - [Notify people](notifications.md), whose wording is keys too.

@@ -2603,6 +2603,7 @@ dependencies = [
  "kroma-config",
  "kroma-db",
  "kroma-engine",
+ "kroma-http",
  "kroma-module-host",
  "kroma-module-manifest",
  "kroma-module-supervisor",

@@ -344,6 +344,17 @@ describe('a module only the catalog offers', () => {
     expect(screen.queryByRole('tab', { name: 'Manage' })).toBeNull();
   });
 
+  it('shows the pictures of its pages, each of which opens large', async () => {
+    const screenshots = { en: ['/api/images/module/s/one', '/api/images/module/s/two'] };
+    const modules = CATALOG.modules.map((entry) => ({ ...entry, screenshots }));
+    api.fetchStoreCatalog.mockResolvedValue({ ...CATALOG, modules });
+    show({ id: 'tv.kroma.torrents' });
+
+    press(await screen.findByRole('button', { name: 'Screenshot 2 of 2' }));
+
+    expect(screen.getByRole('dialog').textContent).toContain('2 / 2');
+  });
+
   it('draws no link for a module that names no source', async () => {
     show({ id: 'tv.kroma.torrents' });
     await tilesShown();

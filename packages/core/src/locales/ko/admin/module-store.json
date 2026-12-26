@@ -54,6 +54,8 @@
   "admin.moduleStore.registryRemove": "레지스트리 삭제",
   "admin.moduleStore.report": "문제 신고",
   "admin.moduleStore.requires": "필요한 모듈",
+  "admin.moduleStore.screenshot": "스크린샷 {count}장 중 {number}번째",
+  "admin.moduleStore.screenshots": "스크린샷",
   "admin.moduleStore.seeAll": "모두 보기",
   "admin.moduleStore.shelfAll": "전체",
   "admin.moduleStore.shelfDevices": "기기",

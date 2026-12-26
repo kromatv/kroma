@@ -14,7 +14,11 @@
       "news": {
         "2026-12-10": "Chaque compte a ses propres lumières, ses pièces et sa domotique, sur une page plus simple.",
         "2026-12-06": "Les lumières Hue d'un autre logement peuvent être associées grâce à un téléviseur sur place."
-      }
+      },
+      "screenshots": [
+        "https://modules.kroma.tv/screenshots/tv.kroma.lights/setup-fr.webp",
+        "https://modules.kroma.tv/screenshots/tv.kroma.lights/mood-fr.webp"
+      ]
     },
     "de": {
       "name": "Licht",
@@ -93,6 +97,10 @@
     "2026-12-10": "Each account has its own lights, rooms and home automation, on a simpler page.",
     "2026-12-06": "The Hue lights of another home can be paired through a television there."
   },
+  "screenshots": [
+    "https://modules.kroma.tv/screenshots/tv.kroma.lights/setup-en.webp",
+    "https://modules.kroma.tv/screenshots/tv.kroma.lights/mood-en.webp"
+  ],
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.lights",

@@ -7047,7 +7047,7 @@
     "status": "AGREED",
     "text": "**First-party is trusted by default.** The official registry is",
     "file": "docs/spec/modules/README.md",
-    "line": 207
+    "line": 211
   },
   {
     "id": "MOD-25",
@@ -7057,7 +7057,7 @@
     "status": "AGREED",
     "text": "**A third-party registry is an explicit operator opt-in.** Adding one",
     "file": "docs/spec/modules/README.md",
-    "line": 209
+    "line": 213
   },
   {
     "id": "MOD-26",
@@ -7067,7 +7067,7 @@
     "status": "AGREED",
     "text": "The operator is told, in plain terms, that a module is code the server",
     "file": "docs/spec/modules/README.md",
-    "line": 211
+    "line": 215
   },
   {
     "id": "MOD-27",
@@ -7077,7 +7077,7 @@
     "status": "AGREED",
     "text": "**Checksums guarantee integrity, never safety**, and the server says so",
     "file": "docs/spec/modules/README.md",
-    "line": 214
+    "line": 218
   },
   {
     "id": "MOD-28",
@@ -7087,7 +7087,7 @@
     "status": "SHIPPED",
     "text": "**Enable.** The server starts the module, and its routes, jobs and UI",
     "file": "docs/spec/modules/README.md",
-    "line": 243
+    "line": 247
   },
   {
     "id": "MOD-29",
@@ -7097,7 +7097,7 @@
     "status": "SHIPPED",
     "text": "**Disable.** The module is stopped, and its **data is kept",
     "file": "docs/spec/modules/README.md",
-    "line": 246
+    "line": 250
   },
   {
     "id": "MOD-30",
@@ -7107,7 +7107,7 @@
     "status": "SHIPPED",
     "text": "**Update.** A newer version replaces the bundle and the module is",
     "file": "docs/spec/modules/README.md",
-    "line": 249
+    "line": 253
   },
   {
     "id": "MOD-31",
@@ -7117,7 +7117,7 @@
     "status": "SHIPPED",
     "text": "`minServer` is re-checked on update, so an update that outgrows the",
     "file": "docs/spec/modules/README.md",
-    "line": 252
+    "line": 256
   },
   {
     "id": "MOD-32",
@@ -7127,7 +7127,7 @@
     "status": "SHIPPED",
     "text": "**Uninstall.** The module is removed entirely. It is the one",
     "file": "docs/spec/modules/README.md",
-    "line": 254
+    "line": 258
   },
   {
     "id": "MOD-33",
@@ -7137,7 +7137,7 @@
     "status": "SHIPPED",
     "text": "The server refuses to uninstall a module another enabled module still",
     "file": "docs/spec/modules/README.md",
-    "line": 257
+    "line": 261
   },
   {
     "id": "MOD-34",
@@ -7147,7 +7147,7 @@
     "status": "SHIPPED",
     "text": "Uninstalling a module never touches media on disk. A downloads module",
     "file": "docs/spec/modules/README.md",
-    "line": 264
+    "line": 268
   },
   {
     "id": "MOD-35",
@@ -7157,7 +7157,7 @@
     "status": "SHIPPED",
     "text": "**A crashed module cannot take down the server.** A module runs in",
     "file": "docs/spec/modules/README.md",
-    "line": 274
+    "line": 278
   },
   {
     "id": "MOD-36",
@@ -7167,7 +7167,7 @@
     "status": "SHIPPED",
     "text": "**An incompatible module never runs by accident.** `minServer` is",
     "file": "docs/spec/modules/README.md",
-    "line": 278
+    "line": 282
   },
   {
     "id": "MOD-37",
@@ -7177,7 +7177,7 @@
     "status": "SHIPPED",
     "text": "**Failure is visible, not silent.** A module that will not start or",
     "file": "docs/spec/modules/README.md",
-    "line": 281
+    "line": 285
   },
   {
     "id": "MOD-38",
@@ -7187,7 +7187,7 @@
     "status": "SHIPPED",
     "text": "The server is forward-compatible with older modules. A module declares",
     "file": "docs/spec/modules/README.md",
-    "line": 319
+    "line": 323
   },
   {
     "id": "MOD-39",
@@ -7197,7 +7197,7 @@
     "status": "SHIPPED",
     "text": "A module installed today keeps working as the server is updated,",
     "file": "docs/spec/modules/README.md",
-    "line": 322
+    "line": 326
   },
   {
     "id": "MOD-40",
@@ -7207,7 +7207,7 @@
     "status": "SHIPPED",
     "text": "A *newer* module may raise its `minServer`, and the Store says so",
     "file": "docs/spec/modules/README.md",
-    "line": 325
+    "line": 329
   },
   {
     "id": "MOD-41",
@@ -7217,7 +7217,7 @@
     "status": "SHIPPED",
     "text": "A module **may** ship UI, and the position is deliberate: a module's",
     "file": "docs/spec/modules/README.md",
-    "line": 348
+    "line": 352
   },
   {
     "id": "MOD-42",
@@ -7227,7 +7227,7 @@
     "status": "AGREED",
     "text": "A module renders **its own admin surface**: configuration, status and",
     "file": "docs/spec/modules/README.md",
-    "line": 352
+    "line": 356
   },
   {
     "id": "MOD-43",
@@ -7237,7 +7237,7 @@
     "status": "SHIPPED",
     "text": "A module's UI is served through the same reverse proxy as its backend",
     "file": "docs/spec/modules/README.md",
-    "line": 355
+    "line": 359
   },
   {
     "id": "MOD-44",
@@ -7247,7 +7247,7 @@
     "status": "AGREED",
     "text": "**The compatibility gate is the early warning.** As the server moves",
     "file": "docs/spec/modules/README.md",
-    "line": 369
+    "line": 373
   },
   {
     "id": "MOD-45",
@@ -7257,7 +7257,7 @@
     "status": "AGREED",
     "text": "**Data is retained.** An incompatible or abandoned module is not",
     "file": "docs/spec/modules/README.md",
-    "line": 373
+    "line": 377
   },
   {
     "id": "MOD-46",
@@ -7267,7 +7267,7 @@
     "status": "AGREED",
     "text": "**The signal is honest.** The person is told the module has not kept",
     "file": "docs/spec/modules/README.md",
-    "line": 376
+    "line": 380
   },
   {
     "id": "MOD-47",
@@ -7277,7 +7277,7 @@
     "status": "SHIPPED",
     "text": "Every capability below could have been core and is a module instead,",
     "file": "docs/spec/modules/README.md",
-    "line": 396
+    "line": 400
   },
   {
     "id": "MOD-48",
@@ -7287,7 +7287,7 @@
     "status": "AGREED",
     "text": "The Store names the registry every module came from, on the listing and",
     "file": "docs/spec/modules/README.md",
-    "line": 217
+    "line": 221
   },
   {
     "id": "MOD-49",
@@ -7297,7 +7297,7 @@
     "status": "AGREED",
     "text": "Installing from a registry the operator added is gated once, per",
     "file": "docs/spec/modules/README.md",
-    "line": 220
+    "line": 224
   },
   {
     "id": "MOD-50",
@@ -7307,7 +7307,7 @@
     "status": "SHIPPED",
     "text": "A module that has disappeared from every configured registry is flagged",
     "file": "docs/spec/modules/README.md",
-    "line": 381
+    "line": 385
   },
   {
     "id": "MOD-51",
@@ -7327,7 +7327,7 @@
     "status": "SHIPPED",
     "text": "The server refuses to **update** a module past the range an enabled",
     "file": "docs/spec/modules/README.md",
-    "line": 259
+    "line": 263
   },
   {
     "id": "MOD-53",
@@ -7637,7 +7637,7 @@
     "status": "AGREED",
     "text": "A module runs inside the server and can call nothing but what the",
     "file": "docs/spec/modules/README.md",
-    "line": 292
+    "line": 296
   },
   {
     "id": "MOD-84",
@@ -7647,7 +7647,7 @@
     "status": "AGREED",
     "text": "A module that ships as a native program is refused at install and never",
     "file": "docs/spec/modules/README.md",
-    "line": 300
+    "line": 304
   },
   {
     "id": "MOD-85",
@@ -7657,7 +7657,7 @@
     "status": "SHIPPED",
     "text": "The official registry describes every version of a module it has",
     "file": "docs/spec/modules/README.md",
-    "line": 176
+    "line": 180
   },
   {
     "id": "MOD-86",
@@ -7667,7 +7667,7 @@
     "status": "SHIPPED",
     "text": "The Store never offers a version whose registry does not describe what",
     "file": "docs/spec/modules/README.md",
-    "line": 180
+    "line": 184
   },
   {
     "id": "MOD-87",
@@ -7677,7 +7677,7 @@
     "status": "SHIPPED",
     "text": "When a module's newest version does not run on this server, the Store",
     "file": "docs/spec/modules/README.md",
-    "line": 183
+    "line": 187
   },
   {
     "id": "MOD-88",
@@ -7687,7 +7687,7 @@
     "status": "SHIPPED",
     "text": "The Store shows the version it would install and, beside it, the newest",
     "file": "docs/spec/modules/README.md",
-    "line": 187
+    "line": 191
   },
   {
     "id": "MOD-89",
@@ -7697,7 +7697,7 @@
     "status": "SHIPPED",
     "text": "Installing, updating, updating everything and automatic updates all take",
     "file": "docs/spec/modules/README.md",
-    "line": 190
+    "line": 194
   },
   {
     "id": "MOD-90",
@@ -7707,7 +7707,7 @@
     "status": "SHIPPED",
     "text": "The Store never downgrades an installed module unless the operator asks.",
     "file": "docs/spec/modules/README.md",
-    "line": 193
+    "line": 197
   },
   {
     "id": "MOD-91",
@@ -7717,7 +7717,7 @@
     "status": "SHIPPED",
     "text": "Each dependency resolves to its own newest version that runs here. A",
     "file": "docs/spec/modules/README.md",
-    "line": 196
+    "line": 200
   },
   {
     "id": "MOD-92",
@@ -7727,7 +7727,7 @@
     "status": "SHIPPED",
     "text": "A module is checked against the module interface the server implements,",
     "file": "docs/spec/modules/README.md",
-    "line": 329
+    "line": 333
   },
   {
     "id": "MOD-93",
@@ -7737,7 +7737,7 @@
     "status": "SHIPPED",
     "text": "`minServer` is the floor for a server capability the module needs. It is",
     "file": "docs/spec/modules/README.md",
-    "line": 334
+    "line": 338
   },
   {
     "id": "MOD-94",
@@ -7837,7 +7837,7 @@
     "status": "AGREED",
     "text": "Each importer is a module, one per kind of server, and a server that",
     "file": "docs/spec/modules/README.md",
-    "line": 439
+    "line": 443
   },
   {
     "id": "MOD-104",
@@ -7847,7 +7847,7 @@
     "status": "AGREED",
     "text": "The servers KROMA can import from are the importers the official",
     "file": "docs/spec/modules/README.md",
-    "line": 447
+    "line": 451
   },
   {
     "id": "MOD-105",
@@ -7857,7 +7857,7 @@
     "status": "AGREED",
     "text": "An importer reads the other server and describes what it found. The",
     "file": "docs/spec/modules/README.md",
-    "line": 450
+    "line": 454
   },
   {
     "id": "MOD-106",
@@ -7867,7 +7867,7 @@
     "status": "AGREED",
     "text": "The sign-in to the other server is the importer's to keep, among its",
     "file": "docs/spec/modules/README.md",
-    "line": 454
+    "line": 458
   },
   {
     "id": "MOD-107",
@@ -7877,7 +7877,7 @@
     "status": "SHIPPED",
     "text": "A module that reaches the core database is checked against the core",
     "file": "docs/spec/modules/README.md",
-    "line": 337
+    "line": 341
   },
   {
     "id": "MOD-108",
@@ -7897,7 +7897,7 @@
     "status": "AGREED",
     "text": "Before an importer installs, the owner sees what it will be able to do,",
     "file": "docs/spec/modules/README.md",
-    "line": 443
+    "line": 447
   },
   {
     "id": "MOD-110",
@@ -7907,7 +7907,7 @@
     "status": "AGREED",
     "text": "A module opens a socket of its own only for a transport (TCP or UDP)",
     "file": "docs/spec/modules/README.md",
-    "line": 303
+    "line": 307
   },
   {
     "id": "MOD-111",
@@ -7917,7 +7917,7 @@
     "status": "AGREED",
     "text": "A socket a module opens obeys the operator's network rules: one they",
     "file": "docs/spec/modules/README.md",
-    "line": 309
+    "line": 313
   },
   {
     "id": "MOD-112",
@@ -8258,6 +8258,16 @@
     "text": "A module says what changed for the people who use it, one sentence a day",
     "file": "docs/spec/modules/README.md",
     "line": 165
+  },
+  {
+    "id": "MOD-146",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 146,
+    "status": "SHIPPED",
+    "text": "A module shows pictures of its pages, in each language it speaks. Its page",
+    "file": "docs/spec/modules/README.md",
+    "line": 169
   },
   {
     "id": "PLAY-1",

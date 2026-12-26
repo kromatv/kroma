@@ -54,6 +54,8 @@
   "admin.moduleStore.registryRemove": "إزالة هذا السجل",
   "admin.moduleStore.report": "الإبلاغ عن مشكلة",
   "admin.moduleStore.requires": "تحتاج إلى هذه الوحدات",
+  "admin.moduleStore.screenshot": "لقطة الشاشة {number} من {count}",
+  "admin.moduleStore.screenshots": "لقطات الشاشة",
   "admin.moduleStore.seeAll": "عرض الكل",
   "admin.moduleStore.shelfAll": "الكل",
   "admin.moduleStore.shelfDevices": "الأجهزة",

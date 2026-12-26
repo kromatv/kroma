@@ -55,7 +55,7 @@ fn bounded(text: &str) -> Option<String> {
     (!text.is_empty() && text.chars().count() <= MAX_WORD_CHARS).then(|| text.to_string())
 }
 
-fn is_language(tag: &str) -> bool {
+pub(crate) fn is_language(tag: &str) -> bool {
     let mut parts = tag.split('-');
     let primary = parts.next().unwrap_or_default();
     let subtag = |part: &str| {

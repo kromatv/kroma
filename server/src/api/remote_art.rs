@@ -39,21 +39,30 @@ pub async fn image(
 pub(super) async fn served(state: &SharedState, art: Art<'_>) -> Response {
     let picture = remote_art::picture(&state.config.data_dir, remote_art::PROVIDER, art).await;
     match picture {
-        Some(bytes) => (
-            [
-                (header::CONTENT_TYPE, art.content_type()),
-                (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
-                (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-                (
-                    header::CONTENT_SECURITY_POLICY,
-                    "default-src 'none'; style-src 'unsafe-inline'; sandbox",
-                ),
-            ],
+        Some(bytes) => inert_picture(
+            art.content_type(),
+            "public, max-age=31536000, immutable",
             bytes,
-        )
-            .into_response(),
+        ),
         None => json_error(StatusCode::NOT_FOUND, "image not found"),
     }
+}
+
+/// A picture another host made, sent under a policy that runs nothing in it.
+pub(super) fn inert_picture(media_type: &'static str, kept: &'static str, bytes: Vec<u8>) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, media_type),
+            (header::CACHE_CONTROL, kept),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            (
+                header::CONTENT_SECURITY_POLICY,
+                "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+            ),
+        ],
+        bytes,
+    )
+        .into_response()
 }
 
 /// Replaces every provider image URL in a JSON answer with this server's path

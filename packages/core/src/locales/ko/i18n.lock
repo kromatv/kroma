@@ -622,6 +622,8 @@
     "admin.moduleStore.registryRemove": "7dae1621 ec206416",
     "admin.moduleStore.report": "1af4ea65 245854a0",
     "admin.moduleStore.requires": "c0cd1978 bf2fb623",
+    "admin.moduleStore.screenshot": "12f6eb17 fc7b4bbb",
+    "admin.moduleStore.screenshots": "a3735b3b bcb956ef",
     "admin.moduleStore.seeAll": "ca468c09 a38527be mt",
     "admin.moduleStore.shelfAll": "cf3b9694 7170b2ad",
     "admin.moduleStore.shelfDevices": "2e2c619c a074ba22",

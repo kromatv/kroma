@@ -8,6 +8,8 @@ import { newsOf } from '#admin/features/modules/module-news';
 import { ModuleNews } from '#admin/features/modules/module-news.component';
 import { permissionSourceOf } from '#admin/features/modules/module-permission-source';
 import { SecurityCard } from '#admin/features/modules/module-permissions-card.component';
+import { ModuleScreenshots } from '#admin/features/modules/module-screenshots.component';
+import { screenshotsOf } from '#admin/features/modules/module-screenshots';
 import { RelatedModules } from '#admin/features/modules/module-relations.component';
 import { relationsOf } from '#admin/features/modules/module-relations';
 import type { ModuleView } from '#admin/features/modules/module-view';
@@ -70,6 +72,7 @@ export function ModuleOverview({ view, onOpen }: Readonly<ModuleOverviewProps>) 
   return (
     <Box style={s.columns}>
       <Box style={s.main}>
+        <ModuleScreenshots paths={screenshotsOf(entry, locale)} />
         <About description={words.description} />
         <ModuleNews notes={newsOf(module, locale)} />
         <DetailPlaces installed={installed} entry={entry} all={all} catalog={catalog} />

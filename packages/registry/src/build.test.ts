@@ -303,6 +303,18 @@ describe('words', () => {
     expect(row).toMatchObject({ tagline: 'Download what is missing.', translations, news });
     expect(record).toMatchObject({ tagline: 'Download what is missing.', translations, news });
   });
+
+  it('the index and the module record carry the pictures of its pages, and no empty list', () => {
+    const screenshots = ['https://acme.test/one.webp'];
+
+    const [shown] = RegistryIndex.parse(buildIndex([entry({ screenshots })]));
+    const record = ModuleRecord.parse(buildModuleRecord(entry({ screenshots })));
+    const [bare] = buildIndex([entry({ screenshots: [] })]);
+
+    expect(shown?.screenshots).toEqual(screenshots);
+    expect(record.screenshots).toEqual(screenshots);
+    expect(bare?.screenshots).toBeUndefined();
+  });
 });
 
 const descriptor = () =>

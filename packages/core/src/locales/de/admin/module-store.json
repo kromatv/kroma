@@ -54,6 +54,8 @@
   "admin.moduleStore.registryRemove": "Registry entfernen",
   "admin.moduleStore.report": "Problem melden",
   "admin.moduleStore.requires": "Benötigt diese Module",
+  "admin.moduleStore.screenshot": "Screenshot {number} von {count}",
+  "admin.moduleStore.screenshots": "Screenshots",
   "admin.moduleStore.seeAll": "Alle anzeigen",
   "admin.moduleStore.shelfAll": "Alle",
   "admin.moduleStore.shelfDevices": "Geräte",
