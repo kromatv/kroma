@@ -44,7 +44,7 @@ describe('openVersion', () => {
 });
 
 describe('prepareVersion', () => {
-  it('names the open version of an app that was never on the store', async () => {
+  it('names the open version and keeps the release day chosen for it', async () => {
     const { asc, changes } = listing(version('1', '1.0', 'PREPARE_FOR_SUBMISSION'));
 
     expect(await prepareVersion(asc, page, '1.2.3')).toEqual({
@@ -59,7 +59,7 @@ describe('prepareVersion', () => {
           data: {
             type: 'appStoreVersions',
             id: '1',
-            attributes: { versionString: '1.2.3', releaseType: 'AFTER_APPROVAL' },
+            attributes: { versionString: '1.2.3' },
           },
         },
       ],

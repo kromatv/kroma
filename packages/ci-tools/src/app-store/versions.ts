@@ -68,17 +68,17 @@ async function create(asc: AscEditor, page: StorePage, name: string): Promise<St
 }
 
 async function rename(asc: AscEditor, open: StoreVersion, name: string): Promise<StoreVersion> {
-  const attributes = { versionString: name, releaseType: 'AFTER_APPROVAL' };
   await asc.patch(`appStoreVersions/${open.id}`, {
-    data: { type: 'appStoreVersions', id: open.id, attributes },
+    data: { type: 'appStoreVersions', id: open.id, attributes: { versionString: name } },
   });
   return { ...open, name };
 }
 
 /**
  * The version `name` of `page`: the one Apple has under that name, else the
- * open one renamed, else a new one. It goes public as soon as Apple approves
- * it. `update` says whether the store already shows an earlier one.
+ * open one renamed, else a new one. A new one goes public as soon as Apple
+ * approves it, the open one as App Store Connect says. `update` says whether
+ * the store already shows an earlier one.
  */
 export async function prepareVersion(
   asc: AscEditor,
