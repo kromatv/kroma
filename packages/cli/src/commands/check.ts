@@ -14,7 +14,8 @@ import { coreGrantProblem } from '../bundle/core-engine';
 import { COMPONENT_TARGET, cargo, targetDir } from '../cargo';
 import { type Catalogs, catalogsLacking } from '../catalogs-lacking';
 import { exec } from '../exec';
-import { findProjects, type Project } from '../project';
+import { messageOf } from '../message-of';
+import { findProjects, type Project, workingDir } from '../project';
 import { catalogsOf, writeMessageTypes } from './i18n';
 import { lockMigrations, migrationProblems } from './migrations';
 import { contractsOf, filesOf } from '../point-files';
@@ -33,32 +34,14 @@ export interface CheckOptions {
   cwd?: string;
 }
 
+const SPECIFIER = /^\s*(?:import|(?:import|export).* from)\s*(['"])([^'"]*)\1[^'"]*$/;
+
 /** The module specifier an `import` or `export ... from` line names, else null. */
 export function specifierOf(line: string): string | null {
-  const t = line.trim();
-  if (!t.startsWith('import') && !t.startsWith('export')) {
-    return null;
-  }
-  const end = Math.max(t.lastIndexOf("'"), t.lastIndexOf('"'));
-  if (end < 0) {
-    return null;
-  }
-  const quote = t[end] ?? "'";
-  const start = t.lastIndexOf(quote, end - 1);
-  if (start < 0) {
-    return null;
-  }
-  const before = t.slice(0, start).trimEnd();
-  if (!before.endsWith(' from') && before !== 'import') {
-    return null;
-  }
-  return t.slice(start + 1, end);
+  return SPECIFIER.exec(line)?.[2] ?? null;
 }
 
 function sources(dir: string): string[] {
-  if (!existsSync(dir)) {
-    return [];
-  }
   return readdirSync(dir, { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile() && /\.(ts|tsx)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name))
     .map((e) => join(e.parentPath, e.name));
@@ -187,7 +170,7 @@ async function apiClientProblems(project: Project, dir: string): Promise<string[
     await writeApiClient(project, dir);
     return [];
   } catch (error) {
-    return [error instanceof Error ? error.message : String(error)];
+    return [messageOf(error)];
   }
 }
 
@@ -250,7 +233,7 @@ async function projectProblems(
  *  the crate clean under clippy here and for the component target. `fix` locks
  *  the new migrations first. */
 export async function checkCommand(options: CheckOptions): Promise<number> {
-  const cwd = options.cwd ?? process.cwd();
+  const cwd = workingDir(options);
   const projects = findProjects(options.dirs, cwd);
   const dir = targetDir(cwd, projects);
   const problems: string[] = [];

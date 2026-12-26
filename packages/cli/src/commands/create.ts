@@ -1,5 +1,6 @@
 import { relative } from 'node:path';
 import { exec } from '../exec';
+import { workingDir } from '../project';
 import { exampleNamed } from '../scaffold/example';
 import { repoRoot } from '../scaffold/versions';
 import { type Written, writeExample, writeModule } from '../scaffold/write';
@@ -64,7 +65,7 @@ async function startHistory(target: string): Promise<void> {
  *  example, installed and ready for `kroma dev`. Inside this repository it
  *  lands under `modules/` with workspace links instead. */
 export async function createCommand(options: CreateOptions): Promise<number> {
-  const { cwd = process.cwd() } = options;
+  const cwd = workingDir(options);
   const start = await startOf(options, cwd);
   const place = { cwd, repo: start.inRepo ? repoRoot(cwd) : null };
   const target = folderFor(options.dir, start.id, place);

@@ -1,6 +1,6 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { put } from '../module-files.fixture';
 import { uploadBundle } from '../server';
@@ -37,7 +37,7 @@ vi.mock('../cargo', async (actual) => ({
   ...(await actual<typeof import('../cargo')>()),
   buildComponent: () => Promise.resolve('/target/module.wasm'),
 }));
-vi.mock('../fe/build', () => ({ buildFrontend: () => Promise.resolve(true) }));
+vi.mock('../fe/build', () => ({ buildFrontend: () => Promise.resolve(null) }));
 vi.mock('../fe/pages', () => ({ builtPages: () => Promise.resolve(live.pages) }));
 vi.mock('../bundle/pack', () => ({
   packForDev: () => ({ path: '/dist/dev/tv.kroma.notes.kmod', file: 'tv.kroma.notes.kmod' }),
@@ -72,7 +72,7 @@ describe('devCommand', () => {
     const hot = fakeHot();
     live.hot = hot;
 
-    const code = await devCommand({ cwd: dir });
+    const code = await devCommand({ cwd: tmpdir(), dir: basename(dir) });
 
     expect(code).toBe(0);
     expect(uploadBundle).toHaveBeenCalledTimes(1);

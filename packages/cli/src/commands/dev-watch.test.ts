@@ -92,11 +92,12 @@ describe('watchProject', () => {
     await vi.waitFor(() => expect(onSave).toHaveBeenCalledWith('ui', file));
   });
 
-  it('calls back once for a burst of saves to one part', async () => {
+  it('calls back once for a burst of saves to one part, whatever the build writes beside it', async () => {
     const onSave = vi.fn();
     const { dir } = watched(onSave);
     const file = join(dir, 'ui', 'src', 'page.tsx');
 
+    writeFileSync(join(dir, 'ui', 'src', 'api.gen.ts'), 'built');
     writeFileSync(file, 'one');
     writeFileSync(file, 'two');
 

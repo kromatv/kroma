@@ -1,7 +1,7 @@
-import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { git } from '../git.fixture';
 import { put } from '../module-files.fixture';
 import { openProject } from '../project';
 import { contractOf, moduleIn, repository } from './point.fixture';
@@ -16,10 +16,6 @@ const engines = {
   definesPoints: [{ name: 'client', methods: ['add'] }],
   contributes: [{ point: `${ENGINES}/client`, id: 'builtin' }],
 };
-
-function git(...args: string[]): void {
-  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root });
-}
 
 const texts = (findings: { level: string; text: string }[]) =>
   findings.map((f) => `${f.level} ${f.text}`);
@@ -50,11 +46,12 @@ describe('pointsFindings', () => {
     ]);
   });
 
-  it('reads core points against the core contract in this repository', () => {
-    put(join(root, 'server', 'crates', 'kroma', 'points', 'core.json'), {
-      ...contractOf('core'),
-      points: { importer: { ...contractOf('core').points.client, answers: 'every' } },
-    });
+  it.each([
+    ['in this repository', 'server/crates/kroma/points/core.json'],
+    ['the module pinned', 'modules/tv.acme.plex/points/core.json'],
+  ])('reads core points against the core contract %s', (_, path) => {
+    const importer = { ...contractOf('core').points.client, answers: 'every' };
+    put(join(root, path), { ...contractOf('core'), points: { importer } });
     const dir = moduleIn(root, {
       id: 'tv.acme.plex',
       contributes: [{ point: 'importer', id: 'plex' }],
@@ -81,13 +78,13 @@ describe('pointsFindings', () => {
     ]);
   });
 
-  it('holds a definer to the contract of its latest release tag', () => {
+  it('holds a definer to the contract of its latest release tag', async () => {
     const dir = moduleIn(root, engines, { [ENGINES]: contractOf(ENGINES) });
-    git('init', '-q');
-    git('add', '.');
-    git('commit', '-qm', 'one');
-    git('tag', `${ENGINES}@0.1.0`);
-    git('tag', `${ENGINES}@0.0.9`);
+    await git(root, 'init', '-q');
+    await git(root, 'add', '.');
+    await git(root, 'commit', '-qm', 'one');
+    await git(root, 'tag', `${ENGINES}@0.1.0`);
+    await git(root, 'tag', `${ENGINES}@0.0.9`);
     const grown = contractOf(ENGINES, 1, { stats: { answer: 'json', optional: true } });
     put(join(dir, 'points', `${ENGINES}.json`), grown);
 

@@ -1,18 +1,14 @@
+import { basename, dirname } from 'node:path/posix';
 import { type KnownVersions, ModuleRecord, RegistryDescriptor } from '@kromatv/registry';
 import { Catalog } from '../bundle/catalog';
 import { documentText, registryDocuments } from '../commands/registry';
 import type { GitHub, Pages } from './github';
 
-const REPO = /^([^/]+)\/([^/]+)$/;
-
 /** Where GitHub Pages serves a repository that has no custom domain. */
 export function pagesUrl(repo: string): string {
-  const match = REPO.exec(repo);
-  if (!match?.[1] || !match[2]) {
-    throw new Error(`${repo} is not owner/name`);
-  }
-  const host = `${match[1].toLowerCase()}.github.io`;
-  return match[2].toLowerCase() === host ? `https://${host}` : `https://${host}/${match[2]}`;
+  const host = `${dirname(repo).toLowerCase()}.github.io`;
+  const name = basename(repo);
+  return name.toLowerCase() === host ? `https://${host}` : `https://${host}/${name}`;
 }
 
 /** Where the registry will be served, and whether Pages still has to be turned on. */
@@ -61,10 +57,12 @@ async function knownVersions(gh: GitHub, branch: string, id: string) {
   return read.success ? { versions: read.data.versions, distTags: read.data.distTags } : undefined;
 }
 
-const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
-
 function escapeHtml(text: string): string {
-  return text.replace(/[&<>"]/g, (c) => ENTITIES[c] ?? c);
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 }
 
 function landingPage(name: string, base: string): string {

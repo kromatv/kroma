@@ -14,19 +14,23 @@ export interface Versions {
 
 const OWN_NAMES = new Set(['@kromatv/cli', PUBLIC_NAME]);
 
-function packageRoot(from: string): string {
-  let dir = from;
-  for (;;) {
-    const manifest = join(dir, 'package.json');
-    if (existsSync(manifest) && OWN_NAMES.has(JSON.parse(readFileSync(manifest, 'utf8')).name)) {
-      return dir;
-    }
-    const parent = dirname(dir);
-    if (parent === dir) {
-      throw new Error('kroma: cannot find my own package.json');
-    }
-    dir = parent;
+function andAbove(dir: string): string[] {
+  const parent = dirname(dir);
+  return parent === dir ? [dir] : [dir, ...andAbove(parent)];
+}
+
+function isOwn(dir: string): boolean {
+  const manifest = join(dir, 'package.json');
+  return existsSync(manifest) && OWN_NAMES.has(JSON.parse(readFileSync(manifest, 'utf8')).name);
+}
+
+/** The root of the package this CLI came in, for a file at `from` inside it. */
+export function packageRoot(from: string): string {
+  const root = andAbove(from).find(isOwn);
+  if (!root) {
+    throw new Error('kroma: cannot find my own package.json');
   }
+  return root;
 }
 
 /** This CLI's own package: `packages/cli` here, the SDK package once published. */
@@ -40,14 +44,14 @@ export function ownVersion(): string {
   return PackageJson.parse(JSON.parse(manifest)).version;
 }
 
-/** What this CLI was installed as, and what the tree it runs in pins. Inside the
- *  repository every version is `0.0.0`, so the server's own version stands in. */
-export function versions(cwd: string): Versions {
-  const own = ownVersion();
+/** What this CLI was installed as, `own`, and what the tree it runs in pins.
+ *  Inside the repository every version is `0.0.0`, so the server's own version
+ *  stands in. */
+export function versions(cwd: string, own = ownVersion()): Versions {
   const repo = repoRoot(cwd);
-  const server = repo ? serverVersion(repo) : null;
+  const server = repo && pinned(join(repo, 'server', 'Cargo.toml'), 'version');
   const sdk = own === UNRELEASED ? (server ?? UNRELEASED) : own;
-  const channel = repo ? rustChannel(repo) : null;
+  const channel = repo && pinned(join(repo, 'rust-toolchain.toml'), 'channel');
   return {
     sdk,
     server: server ?? sdk,
@@ -55,32 +59,18 @@ export function versions(cwd: string): Versions {
   };
 }
 
+function isCheckout(dir: string): boolean {
+  return existsSync(join(dir, 'server', 'Cargo.toml')) && existsSync(join(dir, 'modules'));
+}
+
 /** The KROMA checkout `cwd` is inside, if any. */
 export function repoRoot(cwd: string): string | null {
-  let dir = cwd;
-  for (;;) {
-    if (existsSync(join(dir, 'server', 'Cargo.toml')) && existsSync(join(dir, 'modules'))) {
-      return dir;
-    }
-    const parent = dirname(dir);
-    if (parent === dir) {
-      return null;
-    }
-    dir = parent;
-  }
+  return andAbove(cwd).find(isCheckout) ?? null;
 }
 
-function serverVersion(repo: string): string | null {
-  const toml = readFileSync(join(repo, 'server', 'Cargo.toml'), 'utf8');
-  return /^version\s*=\s*"([^"]+)"/m.exec(toml)?.[1] ?? null;
-}
-
-function rustChannel(repo: string): string | null {
-  const path = join(repo, 'rust-toolchain.toml');
-  if (!existsSync(path)) {
-    return null;
-  }
-  return /^channel\s*=\s*"([^"]+)"/m.exec(readFileSync(path, 'utf8'))?.[1] ?? null;
+function pinned(path: string, key: string): string | undefined {
+  const toml = existsSync(path) ? readFileSync(path, 'utf8') : '';
+  return new RegExp(`^${key}\\s*=\\s*"([^"]+)"`, 'm').exec(toml)?.[1];
 }
 
 /** The servers a new module runs on: the release its SDK belongs to, or any

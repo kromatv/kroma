@@ -7,9 +7,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const ran = vi.hoisted(() => ({
   exec: vi.fn(),
   build: vi.fn(),
+  sdk: '',
 }));
 
 vi.mock('../exec', () => ({ exec: ran.exec }));
+vi.mock('../scaffold/versions', async (actual) => ({
+  ...(await actual<typeof import('../scaffold/versions')>()),
+  get CLI_ROOT() {
+    return ran.sdk;
+  },
+}));
 vi.mock('../cargo', () => ({
   buildComponent: ran.build,
   targetDir: (cwd: string) => join(cwd, 'target', 'kmod'),
@@ -48,7 +55,20 @@ describe('auditHost', () => {
 
     expect(host).toEqual({
       manifest: join(root, 'server', 'crates', 'kroma-module-audit', 'Cargo.toml'),
-      targetDir: null,
+      env: {},
+    });
+  });
+
+  it('is the crate the SDK carries outside of it, built beside the module', () => {
+    ran.sdk = mkdtempSync(join(tmpdir(), 'kroma-sdk-'));
+    const manifest = join(ran.sdk, 'rust', 'kroma-module-audit', 'Cargo.toml');
+
+    expect(() => auditHost(ran.sdk, '/target')).toThrow('reinstall @kromatv/sdk');
+    put(manifest);
+
+    expect(auditHost(ran.sdk, '/target')).toEqual({
+      manifest,
+      env: { CARGO_TARGET_DIR: join('/target', 'audit-host') },
     });
   });
 });
@@ -87,10 +107,14 @@ describe('auditCommand', () => {
     const root = repository(['tv.acme.lib']);
     ran.build.mockResolvedValue(null);
 
-    const code = await auditCommand({ dirs: [], cwd: root });
+    const codes = [
+      await auditCommand({ dirs: [], cwd: root }),
+      await auditCommand({ dirs: [], cwd: root, json: true }),
+    ];
 
-    expect(code).toBe(0);
+    expect(codes).toEqual([0, 0]);
     expect(ran.exec).not.toHaveBeenCalled();
+    expect(console.log).toHaveBeenCalledTimes(1);
   });
 
   it('asks for JSON when told to', async () => {

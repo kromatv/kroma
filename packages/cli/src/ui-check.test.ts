@@ -47,7 +47,10 @@ describe('uiCheckProblems', () => {
 
 describe('actionLabelProblems', () => {
   const actions = {
-    'title.actions': [{ id: 'find', label: 'actions.find', call: '/find' }],
+    'title.actions': [
+      { id: 'find', label: 'actions.find', call: '/find' },
+      { id: 'unlabelled', call: '/other' },
+    ],
     'requests.detail': [{ id: 'search' }],
   };
 

@@ -1,7 +1,7 @@
 const CSI = '\x1b[';
-const enabled = process.stdout.isTTY === true && !process.env.NO_COLOR;
 
-const wrap = (code: string) => (text: string) => (enabled ? `${CSI}${code}m${text}${CSI}0m` : text);
+const wrap = (code: string) => (text: string) =>
+  process.stdout.isTTY && !process.env.NO_COLOR ? `${CSI}${code}m${text}${CSI}0m` : text;
 
 export const style = {
   bold: wrap('1'),

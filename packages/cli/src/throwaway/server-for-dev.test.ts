@@ -51,12 +51,16 @@ describe('serverForDev', () => {
     expect(spawned).toEqual([]);
   });
 
-  it('never starts a server for another machine, and asks for its login as before', async () => {
+  it.each([
+    ['another machine', 'http://nas.local:4040'],
+    ['a loopback address on https', 'https://localhost:4443'],
+    ['an address that is none', 'http://not an address'],
+  ])('never starts a server for %s, and asks for its login', async (_, address) => {
     const { io, spawned } = fakeIo({ onPath: ['docker'] });
 
-    const server = serverForDev({ server: 'http://nas.local:4040' }, checkout(), io);
+    const server = serverForDev({ server: address }, checkout(), io);
 
-    await expect(server).rejects.toThrow('kroma login http://nas.local:4040');
+    await expect(server).rejects.toThrow(`kroma login ${address}`);
     expect(spawned).toEqual([]);
   });
 
@@ -78,13 +82,18 @@ describe('serverForDev', () => {
     });
   });
 
-  it('runs the binary it is given on the port of the address', async () => {
+  it.each([
+    ['localhost:4141', 'http://127.0.0.1:4141', { KROMA_HOST: '127.0.0.1', KROMA_PORT: '4141' }],
+    ['http://localhost', 'http://127.0.0.1:80', { KROMA_HOST: '127.0.0.1', KROMA_PORT: '80' }],
+    ['http://[::1]:4141', 'http://[::1]:4141', { KROMA_HOST: '::1', KROMA_PORT: '4141' }],
+  ])('runs the binary it is given on the loopback address %s', async (server, url, env) => {
     const { io, spawned } = fakeIo();
 
-    await serverForDev({ server: 'localhost:4141', serverBin: '/opt/kroma-server' }, outside, io);
+    const dev = await serverForDev({ server, serverBin: '/opt/kroma-server' }, outside, io);
 
+    expect(dev.url).toBe(url);
     expect(spawned.map((s) => s.command)).toEqual(['/opt/kroma-server']);
-    expect(spawned[0]?.options.env).toMatchObject({ KROMA_PORT: '4141', KROMA_WEB_DIR: '' });
+    expect(spawned[0]?.options.env).toMatchObject({ ...env, KROMA_WEB_DIR: '' });
   });
 
   it('runs the published image, reachable from this machine only, outside the repository', async () => {
@@ -143,14 +152,5 @@ describe('serverForDev', () => {
 
     const said = vi.mocked(console.log).mock.calls.join('\n');
     expect(said).toContain('KROMA_SERVER_URL=http://127.0.0.1:4141 bun run dev:web');
-  });
-
-  it('keeps a server on https to its login, wherever it is', async () => {
-    const { io, spawned } = fakeIo();
-
-    const server = serverForDev({ server: 'https://localhost:4443' }, outside, io);
-
-    await expect(server).rejects.toThrow('kroma login https://localhost:4443');
-    expect(spawned).toEqual([]);
   });
 });

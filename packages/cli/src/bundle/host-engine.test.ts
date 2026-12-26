@@ -15,6 +15,7 @@ describe('interfaceOf', () => {
 
   it('is null for a component that imports none of the host interface', () => {
     expect(interfaceOf(bytes('\0asm wasi:io/streams@0.2.6 kroma:modules/net@9.0.0'))).toBeNull();
+    expect(interfaceOf(bytes('kroma:module/net@0.2.0'))).toBeNull();
   });
 
   it('refuses a component that names two versions of the interface', () => {

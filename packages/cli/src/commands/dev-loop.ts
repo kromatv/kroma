@@ -3,6 +3,7 @@ import { writeApiClient } from '../api/api-client';
 import { packForDev } from '../bundle/pack';
 import { buildComponent } from '../cargo';
 import { buildFrontend } from '../fe/build';
+import { messageOf } from '../message-of';
 import type { Project } from '../project';
 import { uploadBundle } from '../server';
 import { writeSlotTypes } from '../slot-types';
@@ -26,7 +27,7 @@ export interface LoopOptions {
  *  runs waits, and is then built once. */
 export class Loop {
   private binPath: string | null = null;
-  private hasFe = false;
+  private feDir: string | null = null;
   private installed = false;
   private running: Promise<void> | null = null;
   private readonly pending = new Set<Part>();
@@ -65,9 +66,7 @@ export class Loop {
       console.log(`  ${style.green('installed')} ${file} in ${Date.now() - started}ms`);
       await this.report();
     } catch (error) {
-      console.error(
-        `  ${style.red('failed')}: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      console.error(`  ${style.red('failed')}: ${messageOf(error)}`);
       console.error('  the running module is left as it was');
     }
   }
@@ -91,7 +90,7 @@ export class Loop {
     const { project } = this.options;
     writeMessageTypes([project]);
     writeSlotTypes(project);
-    this.hasFe = await buildFrontend(project, feOutDir(project), 'development');
+    this.feDir = await buildFrontend(project, feOutDir(project), 'development');
   }
 
   private async install(): Promise<string> {
@@ -99,7 +98,7 @@ export class Loop {
     const packed = packForDev({
       project,
       binPath: this.binPath,
-      feDir: this.hasFe ? feOutDir(project) : null,
+      feDir: this.feDir,
       outDir: join(project.dir, 'dist', 'dev'),
     });
     await uploadBundle(server, packed.path, 'dev');

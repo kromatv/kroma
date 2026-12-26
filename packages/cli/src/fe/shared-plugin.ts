@@ -29,8 +29,8 @@ const KIT_HELPER_SOURCE = [
 ].join('\n');
 
 const HELPERS: Readonly<Record<string, string>> = {
-  [HELPER]: HELPER_SOURCE,
-  [KIT_HELPER]: KIT_HELPER_SOURCE,
+  [`\0${HELPER}`]: HELPER_SOURCE,
+  [`\0${KIT_HELPER}`]: KIT_HELPER_SOURCE,
 };
 
 const STYLES_HREF = JSON.stringify(`./${REMOTE_STYLES}`);
@@ -64,8 +64,9 @@ function notProvided(id: string, importer = 'a module file'): string {
 }
 
 function resolveShared(this: Rolldown.PluginContext, id: string, importer: string | undefined) {
-  if (id in HELPERS) {
-    return `\0${id}`;
+  const helper = `\0${id}`;
+  if (helper in HELPERS) {
+    return helper;
   }
   const key = sharedKey(id);
   if (!key && id.startsWith('@kromatv/')) {
@@ -93,7 +94,7 @@ export function sharedPlugin(entry: string): Plugin {
     name: 'kroma-remote:shared',
     enforce: 'post',
     resolveId: resolveShared,
-    load: (id) => (id.startsWith('\0') ? (HELPERS[id.slice(1)] ?? null) : null),
+    load: (id) => HELPERS[id] ?? null,
     async transform(code, id) {
       if (!mayImport(code, id)) {
         return null;

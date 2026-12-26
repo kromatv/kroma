@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { messageOf } from '../message-of';
 import { buildServer } from './build-server';
 import { demoMediaVolume, shareDemoMedia } from './demo-media';
 import type { Launch } from './find-server';
@@ -129,8 +130,7 @@ async function ready(server: Throwaway, child: Watched, io: Io): Promise<Throwaw
     await untilAnswering({ health, child, io, deadline: io.now() + READY_TIMEOUT_MS });
   } catch (error) {
     await server.stop();
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`${reason}; its last lines:\n${child.tail()}`, { cause: error });
+    throw new Error(`${messageOf(error)}; its last lines:\n${child.tail()}`, { cause: error });
   }
   return server;
 }

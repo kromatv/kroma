@@ -13,7 +13,7 @@ import type { Part } from './dev-watch';
 
 vi.mock('../cargo', () => ({ buildComponent: vi.fn(() => Promise.resolve('/module.wasm')) }));
 vi.mock('../api/api-client', () => ({ writeApiClient: vi.fn(() => Promise.resolve(null)) }));
-vi.mock('../fe/build', () => ({ buildFrontend: vi.fn(() => Promise.resolve(true)) }));
+vi.mock('../fe/build', () => ({ buildFrontend: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('../server', () => ({ uploadBundle: vi.fn(() => Promise.resolve('')) }));
 vi.mock('../slot-types', () => ({ writeSlotTypes: () => null }));
 vi.mock('../bundle/pack', () => ({ packForDev: () => ({ path: '/notes.kmod', file: 'n.kmod' }) }));

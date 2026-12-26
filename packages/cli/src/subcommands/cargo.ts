@@ -12,6 +12,11 @@ export const cargo = defineCommand({
   },
   run: ({ rawArgs }) =>
     exitAfter(
-      import('../commands/cargo').then((m) => m.cargoCommand(rawArgs.filter((a) => a !== '--'))),
+      import('../commands/cargo').then((m) =>
+        m.cargoCommand(
+          rawArgs.filter((a) => a !== '--'),
+          process.cwd(),
+        ),
+      ),
     ),
 });

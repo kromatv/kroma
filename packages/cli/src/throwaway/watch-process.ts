@@ -52,7 +52,7 @@ function logTail() {
   return {
     keep: (chunk: Buffer | string) => {
       const said = `${partial}${String(chunk)}`.split('\n');
-      partial = said.pop() ?? '';
+      partial = said.splice(-1).join('');
       lines.push(...said.filter(Boolean));
       lines.splice(0, Math.max(0, lines.length - TAIL_LINES));
       for (const line of said.filter(shows)) {

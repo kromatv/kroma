@@ -142,7 +142,7 @@ export function decide(
   published: Catalog,
   { repo, now, server }: ReleaseContext,
 ): Decisions {
-  const live = new Map((published.modules ?? []).map((m) => [m.id, underRepo(m, repo)]));
+  const live = new Map(published.modules.map((m) => [m.id, underRepo(m, repo)]));
   const local = toEntries(
     bundles,
     ({ manifest: { id, version } }) =>

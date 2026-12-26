@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { RegistryIndex, schemaPath } from '@kromatv/registry';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { manifestOf, put, packLibrary } from '../module-files.fixture';
-import { createSigner, loadSigner } from '../publish/signing';
+import { loadSigner } from '../publish/signing';
 import { registryCommand, resolveDir } from './registry';
 
 let dir: string;
@@ -40,13 +40,12 @@ describe('registryCommand', () => {
     pack('tv.acme.a', '0.1.0');
     vi.stubEnv('CI', '');
     vi.stubEnv('KROMA_SIGNING_KEY', '');
-    const path = join(dir, 'signing-key.pem');
-    const signer = { path, load: () => loadSigner(path), create: () => createSigner(path) };
+    vi.stubEnv('XDG_CONFIG_HOME', dir);
 
-    registryCommand({ cwd: dir, base: 'https://modules.acme.org', sign: true, signer });
+    registryCommand({ cwd: dir, base: 'https://modules.acme.org', sign: true });
 
     const [entry] = RegistryIndex.parse(written('index.json'));
-    expect(entry?.artifacts[0]?.signature?.publicKey).toBe(loadSigner(path)?.publicKey);
+    expect(entry?.artifacts[0]?.signature?.publicKey).toBe(loadSigner()?.publicKey);
   });
 
   it('writes the catalog, the descriptor, the index and one record per module, sorted by id', () => {

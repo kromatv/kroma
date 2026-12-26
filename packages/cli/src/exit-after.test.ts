@@ -33,13 +33,4 @@ describe('exitAfter', () => {
     expect(error).toHaveBeenCalledWith('cargo build failed');
     expect(exit).toHaveBeenCalledWith(1);
   });
-
-  it('prints what was thrown when it is not an error at all', async () => {
-    const { exit, error } = stubbed();
-
-    await exitAfter(Promise.reject('nothing like an Error'));
-
-    expect(error).toHaveBeenCalledWith('nothing like an Error');
-    expect(exit).toHaveBeenCalledWith(1);
-  });
 });

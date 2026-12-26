@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { bundleName } from '../bundle/pack';
-import { openProject } from '../project';
+import { openProject, workingDir } from '../project';
 import { resolveServer, type ServerOptions, uploadBundle } from '../server';
 
 export interface InstallOptions extends ServerOptions {
@@ -32,7 +32,7 @@ function pickBundle(options: InstallOptions, cwd: string): string {
  *  path rather than a registry: a server refuses to install over http, and a
  *  local registry never is. */
 export async function installCommand(options: InstallOptions): Promise<number> {
-  const cwd = options.cwd ?? process.cwd();
+  const cwd = workingDir(options);
   const server = resolveServer(options);
   const path = pickBundle(options, cwd);
   const body = await uploadBundle(server, path);

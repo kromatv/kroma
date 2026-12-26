@@ -158,9 +158,11 @@ describe('machineResponse', () => {
 
   it('falls through to the rendered site for any other path', async () => {
     const calls = upstreamServing(CATALOG);
-    for (const path of ['/browse', '/assets/app-abc123.js', '/icon/tv.kroma.demo/1.0.0.png']) {
-      expect(await machineResponse(req(path), {}, ctx()), path).toBeNull();
-    }
+    const paths = ['/browse', '/assets/app-abc123.js', '/icon/tv.kroma.demo/1.0.0.png'];
+
+    const answers = await Promise.all(paths.map((path) => machineResponse(req(path), {}, ctx())));
+
+    expect(answers).toEqual([null, null, null]);
     expect(calls).toEqual([]);
   });
 

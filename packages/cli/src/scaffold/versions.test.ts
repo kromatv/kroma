@@ -2,7 +2,15 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ownVersion, repoRoot, sdkSpec, serverRange, type Versions, versions } from './versions';
+import {
+  ownVersion,
+  packageRoot,
+  repoRoot,
+  sdkSpec,
+  serverRange,
+  type Versions,
+  versions,
+} from './versions';
 
 function plain(): string {
   return mkdtempSync(join(tmpdir(), 'kroma-plan-'));
@@ -56,6 +64,10 @@ describe('versions', () => {
     expect(v.server).toBe('0.0.0');
   });
 
+  it('is the version it was published at outside one', () => {
+    expect(versions(plain(), '0.2.0')).toMatchObject({ sdk: '0.2.0', server: '0.2.0' });
+  });
+
   it('pins outside the repository the toolchain the repository itself pins', () => {
     const here = versions(import.meta.dirname);
 
@@ -68,6 +80,10 @@ describe('versions', () => {
 describe('ownVersion', () => {
   it('is the version of the package this CLI came in', () => {
     expect(ownVersion()).toBe('0.0.0');
+  });
+
+  it('is refused for a file that sits in no package of this CLI', () => {
+    expect(() => packageRoot(plain())).toThrow('cannot find my own package.json');
   });
 });
 

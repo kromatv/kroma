@@ -4,7 +4,7 @@ import type { Project as Policy } from '@kromatv/i18n';
 import { type CatalogSet, localesOf, moduleSet, run, writeTypes } from '@kromatv/i18n-tools';
 import { PUBLIC_NAME } from '@kromatv/module-sdk/shared';
 import { z } from 'zod';
-import { findProjects, type Project } from '../project';
+import { findProjects, type Project, workingDir } from '../project';
 
 const SOURCE = 'en';
 
@@ -52,20 +52,16 @@ export function writeMessageTypes(projects: readonly Project[]): string[] {
 export interface I18nOptions {
   argv: readonly string[];
   cwd?: string;
-  print?: (text: string) => void;
 }
 
 /** `kroma i18n <command>`: the translation commands over this module, or over
  *  every module under `modules/`. */
-export function i18nCommand({
-  argv,
-  cwd = process.cwd(),
-  print = (text) => console.log(text),
-}: I18nOptions): Promise<number> {
-  return run(argv, {
-    sets: findProjects([], cwd).map(catalogsOf),
-    root: cwd,
+export function i18nCommand(options: I18nOptions): Promise<number> {
+  const root = workingDir(options);
+  return run(options.argv, {
+    sets: findProjects([], root).map(catalogsOf),
+    root,
     bin: 'kroma i18n',
-    print,
+    print: (text) => console.log(text),
   });
 }

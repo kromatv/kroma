@@ -2,8 +2,10 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeProgram } from '../fake-program.fixture';
 import { manifestOf, put } from '../module-files.fixture';
 import { tarNames, toTar } from '../bundle/tar';
+import { openProject } from '../project';
 import { buildCommand, feOutDir } from './build';
 
 let dir: string;
@@ -49,7 +51,25 @@ describe('buildCommand', () => {
     await buildCommand({ dirs: [project], out, cwd: dir });
 
     expect(existsSync(join(out, 'tv.acme.solo.kmod'))).toBe(true);
-    expect(existsSync(feOutDir({ dir: project } as never))).toBe(false);
+    expect(existsSync(feOutDir(openProject(project)))).toBe(false);
+  });
+
+  it('packs the component cargo built with the features the crate asks for', async () => {
+    const project = join(dir, 'modules', 'tv.acme.notes');
+    const target = join(dir, 'target');
+    put(join(project, 'module.json'), manifestOf());
+    const kmod = '[package.metadata.kmod]\nfeatures = ["local", "gpu"]';
+    const crate = `[package]\nname = "notes"\n${kmod}\n[[bin]]\nname = "module"\n`;
+    put(join(project, 'server', 'Cargo.toml'), crate);
+    put(join(target, 'wasm32-wasip2', 'release-kmod', 'module.wasm'), '\0asm');
+    vi.stubEnv('KMOD_TARGET_DIR', target);
+    const ran = fakeProgram(dir, 'cargo');
+
+    await buildCommand({ dirs: [], cwd: dir });
+
+    expect(ran()).toEqual(expect.arrayContaining(['--bin', 'module', '--features', 'local,gpu']));
+    expect(console.log).toHaveBeenCalledWith('\ntv.acme.notes (bin module [+local,gpu])');
+    expect(existsSync(join(dir, 'dist', 'modules', 'tv.acme.notes.kmod'))).toBe(true);
   });
 
   it('leaves an unchanged bundle alone on a second run', async () => {

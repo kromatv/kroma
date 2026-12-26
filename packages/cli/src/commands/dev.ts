@@ -1,8 +1,9 @@
 import { relative, resolve } from 'node:path';
 import { targetDir } from '../cargo';
 import { builtPages } from '../fe/pages';
-import { openProject, type Project } from '../project';
+import { openProject, type Project, workingDir } from '../project';
 import { style } from '../style';
+import { systemIo } from '../throwaway/io';
 import { type DevServer, type DevServerOptions, serverForDev } from '../throwaway/server-for-dev';
 import { untilSignal } from '../until-signal';
 import { feOutDir } from './build';
@@ -51,9 +52,9 @@ async function sayWhereToLook(project: Project, web: string): Promise<void> {
  *  also served live, and a save under `ui/` reaches the page with no install
  *  on a server that loads it from there. */
 export async function devCommand(options: DevOptions): Promise<number> {
-  const cwd = options.cwd ?? process.cwd();
+  const cwd = workingDir(options);
   const project = openProject(options.dir ? resolve(cwd, options.dir) : cwd);
-  const server = await serverForDev(options, project);
+  const server = await serverForDev(options, project, systemIo);
   const { web } = server;
   const loop = new Loop({
     project,
