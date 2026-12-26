@@ -152,6 +152,28 @@ fn a_database_from_before_versioning_is_refused_when_nothing_can_adopt_it() {
 }
 
 #[test]
+fn a_database_that_took_a_step_already_takes_only_the_ones_after_it() {
+    let next = Schema {
+        steps: &[
+            ADD_PINNED,
+            Step {
+                name: "notes_tag",
+                run: Run::Sql("ALTER TABLE notes ADD COLUMN tag TEXT"),
+                rebuilds: false,
+            },
+        ],
+        ..SCHEMA
+    };
+    let mut conn = Connection::open_in_memory().unwrap();
+    migrate(&mut conn, &SCHEMA, None).unwrap();
+
+    let migrated = migrate(&mut conn, &next, None).unwrap();
+
+    assert_eq!(migrated, Migrated::Upgraded { from: 2, to: 3 });
+    assert_eq!(columns(&conn, "notes"), ["id", "body", "pinned", "tag"]);
+}
+
+#[test]
 fn a_failing_step_undoes_the_steps_before_it() {
     let broken = Schema {
         steps: &[
