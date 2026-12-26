@@ -109,6 +109,21 @@ impl Prepared {
             .flatten()
     }
 
+    /// Deletes the finished file for `recipe`, which whoever asked for it now
+    /// has. A transfer that is still reading it goes on to its end.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub async fn discard(&self, recipe: Recipe) {
+        self.off_the_reactor(move |store| store.discard(&recipe))
+            .await;
+    }
+
+    /// Deletes what nobody asked for in too long, and answers how many files
+    /// that was.
+    #[tracing::instrument(level = "trace", skip_all)]
+    pub fn clear_idle(&self) -> usize {
+        self.0.clear_idle()
+    }
+
     async fn off_the_reactor<T, F>(&self, work: F) -> Option<T>
     where
         T: Send + 'static,
@@ -127,6 +142,19 @@ impl Store {
             self.mark_used(&key);
             path
         })
+    }
+
+    fn discard(&self, recipe: &Recipe) {
+        if let Some(key) = shelf::key(recipe) {
+            shelf::remove(&shelf::finished(&self.root, &key));
+            lock(&self.used).remove(&key);
+        }
+    }
+
+    fn clear_idle(&self) -> usize {
+        let idle = self.doomed(0, 0);
+        idle.iter().for_each(|path| shelf::remove(path));
+        idle.len()
     }
 
     fn prepare(self: Arc<Self>, recipe: Recipe, budget: u64) -> Readiness {

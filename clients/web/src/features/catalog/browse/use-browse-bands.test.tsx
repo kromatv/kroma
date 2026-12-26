@@ -46,6 +46,7 @@ describe('useBrowseBands', () => {
       view: 'card',
       sort: 'release',
       day: String(viewerDay()),
+      utcOffset: String(0 - new Date().getTimezoneOffset()),
     });
   });
 

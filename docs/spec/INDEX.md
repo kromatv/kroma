@@ -36,7 +36,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-27** (SHIPPED) - Deletion destroys the account's credentials, all of its sessions and <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-28** (SHIPPED) - Everything per-server survives. Libraries, media, metadata and <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-29** (SHIPPED) - The owner account cannot be deleted while it is the only admin. <sub>[README.md](accounts/README.md)</sub>
-- **ACCT-30** (SHIPPED) - A person deletes their own account from their profile, on the phone and <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-30** (SHIPPED) - A person deletes their own account from its settings, on the phone and <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-31** (SHIPPED) - Revocation stops a session doing anything new. It cannot fetch, refresh <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-32** (AGREED) - Bytes already downloaded for offline viewing sit in local storage the <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-33** (AGREED) - The guarantee is that a revoked device gains nothing new and loses its <sub>[README.md](accounts/README.md)</sub>
@@ -475,6 +475,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-80** (SHIPPED) - How much each of these counts is learnt from what the viewers of the
 - **BROWSE-81** (SHIPPED) - Nothing learnt leaves the server, and learning needs no module and no
 - **BROWSE-82** (SHIPPED) - "For you" on a phone's search screen offers films in the order the
+- **BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the
 
 ## DISC - [discovery](discovery/)
 
@@ -1094,3 +1095,4 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-68** (SHIPPED) - On a phone, the player fills the screen when the phone is turned on
 - **SURF-69** (SHIPPED) - With its server out of reach, the app says that it is offline, never
 - **SURF-70** (SHIPPED) - A downloaded title opens where the person left it, on this device or
+- **SURF-71** (SHIPPED) - A file the server made for a download leaves the server's disk once

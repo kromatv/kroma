@@ -44,6 +44,7 @@ export { AlphabetRail, RAIL_RESERVE } from './features/catalog/browse/alphabet-r
 export type { PersonProfileProps } from './features/catalog/person/person-profile.component';
 export { PersonProfile } from './features/catalog/person/person-profile.component';
 export { AirPlayStage } from './features/playback/airplay-stage.component';
+export { usePositionsRefresh } from './features/playback/positions-refresh.hook';
 export { watchEvents } from './shared/events/watch-events';
 export { modulesQuery } from './shared/modules/modules-query';
 export { WatchTogether } from './features/together/watch-together.component';

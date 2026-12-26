@@ -5,7 +5,7 @@ import type { ControlSize } from '#ui/lib/field/field-shell';
 import { sortParts } from '#ui/lib/parts/parts';
 import { useMemberLead } from './list-group.component';
 import { Leading, Trailing } from './list-row-parts.component';
-import { leadInset } from './list-row-variants';
+import { leadInset, type RowTone } from './list-row-variants';
 
 const WELL: Record<ControlSize, IconWellSize> = { sm: 'sm', md: 'sm', tv: 'tv' };
 
@@ -19,22 +19,27 @@ function sort(children: ReactNode) {
   return { leading: leading.filter(filled), content, trailing: trailing.filter(filled) };
 }
 
-function iconWell(name: IconName | undefined, size: ControlSize): ReactNode {
-  if (name === undefined) {
+interface Head {
+  icon: IconName | undefined;
+  tone: RowTone;
+}
+
+function iconWell({ icon, tone }: Head, size: ControlSize): ReactNode {
+  if (icon === undefined) {
     return null;
   }
   return (
     <Leading>
-      <IconWell name={name} size={WELL[size]} />
+      <IconWell name={icon} size={WELL[size]} tone={tone} />
     </Leading>
   );
 }
 
 /** A row's children sorted into its head, middle and tail, the `icon` standing
  *  in for a head the caller left out. Tells the row's group about the head. */
-export function useRowContent(children: ReactNode, icon: IconName | undefined, size: ControlSize) {
+export function useRowContent(children: ReactNode, head: Head, size: ControlSize) {
   const parts = sort(children);
-  const leading = parts.leading.length > 0 ? parts.leading : iconWell(icon, size);
+  const leading = parts.leading.length > 0 ? parts.leading : iconWell(head, size);
   useMemberLead(leading === null ? null : leadInset(size));
   return { leading, content: parts.content, trailing: parts.trailing };
 }

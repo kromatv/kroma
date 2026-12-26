@@ -44,6 +44,7 @@ const STAY: Record<RouteName, Stay> = {
   player: 'never',
   trailer: 'never',
   report: 'never',
+  reading: 'never',
 };
 
 const RECENT = 3;

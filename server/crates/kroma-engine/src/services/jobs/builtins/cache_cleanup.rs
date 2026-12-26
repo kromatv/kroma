@@ -1,5 +1,6 @@
 //! `cache.cleanup`: reports the HLS segment cache footprint (trimmed live
-//! elsewhere) and enforces the `cacheLimit` budget on the poster/backdrop
+//! elsewhere), deletes the downloads made for phones that never came for them,
+//! and enforces the `cacheLimit` budget on the poster/backdrop
 //! image cache, evicting oldest-first.
 
 use std::collections::HashSet;
@@ -31,6 +32,9 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
         "HLS segment cache: {} / {limit} budget",
         human_bytes(ctx.state.hls.cache_bytes())
     ));
+
+    let abandoned = ctx.state.downloads.prepared.clear_idle();
+    ctx.info(format!("downloads made ahead: removed {abandoned} files"));
 
     enforce_image_limit(ctx, &data_dir.join("images"));
     ctx.state.image_cache.measure();
@@ -321,6 +325,18 @@ mod tests {
 
         enforce_image_limit(&JobContext::cancelled_for_test(state.clone()), &images);
         assert_eq!(names(&images), vec!["a.jpg", "b.jpg"]);
+    }
+
+    #[test]
+    fn a_download_no_phone_came_for_goes_after_a_day() {
+        let state = test_state();
+        let offline = state.config.data_dir.join("offline");
+        sparse(&offline.join("abandoned.mp4"), 1024, 1);
+        std::fs::write(offline.join("wanted.mp4"), b"a film").unwrap();
+
+        run(&JobContext::for_test(state.clone())).unwrap();
+
+        assert_eq!(names(&offline), vec!["wanted.mp4"]);
     }
 
     #[test]

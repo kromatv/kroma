@@ -13,6 +13,7 @@ interface GoogleCastInput {
   client: KromaClient | null;
   enabled: boolean;
   onFailure: (failure: CastFailure) => void;
+  onRest: () => void;
 }
 
 interface GoogleCastActions {
@@ -23,11 +24,13 @@ interface GoogleCastActions {
 }
 
 /** The Google Cast rows a provider lists beside its KROMA TVs, the row a
- *  session is open with, and what can be done to them. The actions keep
+ *  session is open with, the title this device put on it, and what can be done
+ *  to them. The actions keep
  *  their identity while the rows move. */
 export interface GoogleCast extends GoogleCastActions {
   receivers: CastReceiver[];
   connected: DeviceId | null;
+  title: ItemId | null;
 }
 
 const NONE: CastReceiver[] = [];
@@ -43,16 +46,18 @@ interface SessionStore {
   subscribe: (listener: () => void) => () => void;
   receivers: () => CastReceiver[];
   connectedRow: () => DeviceId | null;
+  title: () => ItemId | null;
   relabel: (t: Translate) => void;
 }
 
 const noRows = () => NONE;
-const noRow = () => null;
+const none = () => null;
 
 const CLOSED: SessionStore = {
   subscribe: () => () => undefined,
   receivers: noRows,
-  connectedRow: noRow,
+  connectedRow: none,
+  title: none,
   relabel: () => undefined,
 };
 
@@ -74,28 +79,30 @@ function actionsOf(session: GoogleCastSession | null): GoogleCastActions {
 }
 
 function openSession(input: GoogleCastInput, t: Translate): GoogleCastSession | null {
-  const { bridge, client, enabled, onFailure } = input;
+  const { bridge, client, enabled, onFailure, onRest } = input;
   if (!bridge || !client || !enabled) {
     return null;
   }
-  return new GoogleCastSession({ bridge, client, t, absolute: onThisPage, onFailure });
+  return new GoogleCastSession({ bridge, client, t, absolute: onThisPage, onFailure, onRest });
 }
 
 /** One Google Cast session for as long as the bridge, the client and the
  *  sign-in last, listening to the bridge only while it is rendered. */
-export function useGoogleCast({ bridge, client, enabled, onFailure }: GoogleCastInput): GoogleCast {
+export function useGoogleCast(input: GoogleCastInput): GoogleCast {
+  const { bridge, client, enabled, onFailure, onRest } = input;
   const t = useTDefault();
   const [firstT] = useState(() => t);
   const session = useMemo(
-    () => openSession({ bridge, client, enabled, onFailure }, firstT),
-    [bridge, client, enabled, firstT, onFailure],
+    () => openSession({ bridge, client, enabled, onFailure, onRest }, firstT),
+    [bridge, client, enabled, firstT, onFailure, onRest],
   );
   const store: SessionStore = session ?? CLOSED;
   useEffect(() => {
     store.relabel(t);
   }, [store, t]);
   const receivers = useSyncExternalStore(store.subscribe, store.receivers, noRows);
-  const connected = useSyncExternalStore(store.subscribe, store.connectedRow, noRow);
+  const connected = useSyncExternalStore(store.subscribe, store.connectedRow, none);
+  const title = useSyncExternalStore(store.subscribe, store.title, none);
   const actions = actionsOf(session);
-  return { ...actions, receivers, connected };
+  return { ...actions, receivers, connected, title };
 }
