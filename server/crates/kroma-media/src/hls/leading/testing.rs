@@ -1,6 +1,6 @@
 use super::super::boxes::{children, read_u32, top};
 use super::super::retime::testing::{full, mp4};
-use super::{samples, tracks};
+use super::{samples_of, tracks};
 
 pub(in crate::hls) const MOOF_BASED: u32 = 0x02_0000;
 pub(in crate::hls) const KEY: u32 = 0x0200_0000;
@@ -8,6 +8,7 @@ pub(in crate::hls) const NOT_KEY: u32 = 0x0101_0000;
 pub(super) const PICTURE_BYTES: usize = 8;
 const SOUND_BYTES: usize = 4;
 const USUAL_DURATION: u32 = 0x00_0008;
+const USUAL_FLAGS: u32 = 0x00_0020;
 pub(in crate::hls) const SOUND_TICKS: u32 = 1024;
 const SOUNDS: u8 = 3;
 
@@ -57,6 +58,30 @@ pub(in crate::hls) fn carrying(version: u8, pictures: &[Picture], payloads: &[Ve
     [mp4(b"styp", b"msdh\0\0\0\0"), moof, mp4(b"mdat", &data)].concat()
 }
 
+/// `pictures` the way ffmpeg writes them down where only the first is a keyframe.
+pub(super) fn keyed_once(pictures: &[Picture]) -> Vec<u8> {
+    let data: Vec<u8> = (0..pictures.len()).flat_map(picture_bytes).collect();
+    let moof = |data: usize| {
+        let usual: Vec<u8> = [1, NOT_KEY].into_iter().flat_map(u32::to_be_bytes).collect();
+        let said = pictures.iter().flat_map(|picture| {
+            let size = u32::try_from(PICTURE_BYTES).expect("a small picture");
+            let offset = u32::from_be_bytes(picture.offset.to_be_bytes());
+            [picture.duration, size, offset]
+        });
+        let count = u32::try_from(pictures.len()).expect("a few pictures");
+        let entries: Vec<u8> = head(count, data)
+            .chain([KEY])
+            .chain(said)
+            .flat_map(u32::to_be_bytes)
+            .collect();
+        let tfhd = flagged(b"tfhd", (0, MOOF_BASED | USUAL_FLAGS), &usual);
+        let mfhd = full(b"mfhd", 0, &1u32.to_be_bytes());
+        mp4(b"moof", &[mfhd, traf(tfhd, run(0, 0x0b05, &entries))].concat())
+    };
+    let at = moof(0).len() + 8;
+    [mp4(b"styp", b"msdh\0\0\0\0"), moof(at), mp4(b"mdat", &data)].concat()
+}
+
 pub(in crate::hls) fn picture_bytes(index: usize) -> Vec<u8> {
     vec![u8::try_from(index + 1).expect("a small index"); PICTURE_BYTES]
 }
@@ -72,7 +97,7 @@ pub(in crate::hls) fn shown(segment: &[u8]) -> Vec<Shown> {
     let mut at = video.data;
     let mut decoded = 0;
     let mut shown = Vec::new();
-    for sample in samples(segment, &video).expect("readable samples") {
+    for sample in samples_of(segment, &video).expect("readable samples") {
         let end = at + usize::try_from(sample.size).expect("a small sample");
         shown.push(Shown {
             decoded,

@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use super::leading::testing::shown;
 use super::naming::session_dir;
 use super::retime::testing::decode_times;
 use super::session::testing::{registry, LIVE, PLAYLIST};
@@ -294,6 +295,22 @@ async fn a_film_taken_up_midway_is_the_same_in_parts() {
 }
 
 #[tokio::test]
+async fn a_film_taken_up_midway_opens_on_nothing_shown_before_its_keyframe() {
+    let dir = kroma_testing::temp_dir("hls-open-groups");
+    let input = in_open_groups(dir.path());
+    let engine = engine(dir.path());
+
+    let first = engine.beginning(asked(&input, 7)).await.expect("a beginning");
+
+    for name in ["prelude_00000.m4s", "seg_00000.m4s"] {
+        let (opening, _) = engine.file("it1", COPY, 7, 0, name).await.expect(name);
+        let shown: Vec<_> = shown(&opening).iter().map(|shown| shown.presented).collect();
+        assert_eq!(shown.first(), shown.iter().min(), "{name}: {shown:?}");
+    }
+    assert!((6.0..7.0).contains(&first.start), "{}", first.start);
+}
+
+#[tokio::test]
 async fn a_picture_that_is_re_encoded_is_listed_as_it_is_cut() {
     let dir = kroma_testing::temp_dir("hls-parts-encoded");
     let input = keyed_every_two_seconds(dir.path(), "clip.mkv", 0.0);
@@ -512,6 +529,21 @@ fn reordering(dir: &Path, (name, frames): (&str, &str), clock_starts_at: f64) ->
         .args(["-c:a", "aac", "-shortest"])
         .arg("-output_ts_offset")
         .arg(clock_starts_at.to_string())
+        .arg(&at)
+        .status()
+        .expect("run ffmpeg");
+    assert!(status.success(), "ffmpeg could not write the fixture clip");
+    at
+}
+
+fn in_open_groups(dir: &Path) -> PathBuf {
+    let at = dir.join("open.mkv");
+    let status = std::process::Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin", "-y"])
+        .args(input::generated("testsrc=size=64x64:rate=24:duration=20"))
+        .args(input::generated("sine=frequency=440:duration=20"))
+        .args(["-c:v", "libx265", "-pix_fmt", "yuv420p", "-x265-params"])
+        .arg("log-level=none:open-gop=1:keyint=48:min-keyint=48:scenecut=0:bframes=4:b-adapt=0")
         .arg(&at)
         .status()
         .expect("run ffmpeg");
