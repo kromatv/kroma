@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Opens the release builds of the two Android apps on an emulated phone, and
-# fails when one of them closes by itself.
+# fails when one of them closes by itself or draws nothing.
 #
 # Usage: android-opens.sh PHONE_APK TV_APK
 #
@@ -33,6 +33,16 @@ start_phone() {
   sleep 15
 }
 
+shows_text() {
+  local screen="$1"
+  for _ in 1 2 3; do
+    timeout 60 adb exec-out uiautomator dump /dev/tty >"$screen"
+    grep -qE "text=\"[^\"]+\"[^>]* package=\"$APP\"" "$screen" && return 0
+    sleep 10
+  done
+  return 1
+}
+
 stays_open() {
   local name="$1" apk="$2" launcher="$3"
   timeout 240 adb install "$apk"
@@ -40,18 +50,19 @@ stays_open() {
   timeout 60 adb shell monkey -p "$APP" -c "android.intent.category.$launcher" 1 >/dev/null
   sleep "$OPEN_FOR_SECONDS"
   timeout 60 adb exec-out screencap -p >"$OUT/$name.png"
-  timeout 60 adb exec-out uiautomator dump /dev/tty >"$OUT/$name.xml" || true
   timeout 60 adb logcat -d >"$OUT/$name.log"
   timeout 60 adb logcat -b crash -d >"$OUT/$name.crash.log"
-  local process
-  process="$(adb shell pidof "$APP" || true)"
-  timeout 60 adb uninstall "$APP"
-  if [[ -z "$process" ]] || grep -q "$APP" "$OUT/$name.crash.log"; then
+  if [[ -z "$(adb shell pidof "$APP")" ]] || grep -q "$APP" "$OUT/$name.crash.log"; then
     echo "::error::The $name app closed by itself after it was opened."
     head -60 "$OUT/$name.crash.log"
     return 1
   fi
-  echo "The $name app stays open."
+  if ! shows_text "$OUT/$name.xml"; then
+    echo "::error::The $name app is open and draws no text."
+    return 1
+  fi
+  timeout 60 adb uninstall "$APP"
+  echo "The $name app stays open and draws its first screen."
 }
 
 mkdir -p "$OUT"

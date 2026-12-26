@@ -263,15 +263,44 @@ jobs:
       build: ${{ needs.version.outputs.build }}
     secrets: inherit
 
+  # Both Android apps, opened on an emulated phone before a tester or a
+  # candidate gets them: the release build is shrunk, and what the shrinker
+  # should have kept is only missed once the app runs.
+  androidopens:
+    name: Android apps open
+    needs: [version, mobile, androidtv]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{kroma-mobile-apk,kroma-androidtv-apk}'
+          merge-multiple: true
+          path: apks
+      - name: Open the phone app, then the TV app
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          .github/scripts/android-opens.sh \
+            "apks/KROMA-mobile-$VERSION.apk" "apks/KROMA-androidtv-$VERSION.apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: android-opens
+          path: out/android-opens
+          retention-days: 14
+
   # One Play app, after BOTH signed bundles exist. A new listing needs a first
   # manual upload and form-factor setup before PLAY_STORE_READY can be enabled.
   play:
     name: Google Play
-    needs: [version, mobile, androidtv]
+    needs: [version, mobile, androidtv, androidopens]
     if: >-
       !cancelled()
-      && needs.mobile.result == 'success'
-      && needs.androidtv.result == 'success'
+      && needs.androidopens.result == 'success'
       && (needs.version.outputs.channel == 'stable'
           || (needs.version.outputs.channel == 'candidate' && github.event_name == 'push')
           || github.event.inputs.distribute == 'true')
@@ -320,7 +349,7 @@ jobs:
   # that a broken pipeline costs a re-push rather than a version number.
   gate:
     name: Candidate gate
-    needs: [version, tv, androidtv, desktop, appletv, mobile]
+    needs: [version, tv, androidtv, desktop, appletv, mobile, androidopens]
     if: needs.version.outputs.channel == 'candidate'
     runs-on: ubuntu-latest
     permissions:

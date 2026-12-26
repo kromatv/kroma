@@ -498,6 +498,16 @@ Android TV builds in `_release-androidtv.yml`, apart from the other TVs, so
 that the Google Play job waits for the Android TV bundle alone: a Samsung or
 LG package that fails to build does not hold the Play drafts back.
 
+Then `Android apps open` installs the phone `.apk` and the TV one on an
+emulated phone, opens each for a minute, and fails when one closes by itself
+or draws no text (`.github/scripts/android-opens.sh`). Google Play and the candidate gate both
+wait for it. A release build is the only one R8 shrinks, so an app that has
+lost a class it needs passes every other check and closes at launch: see
+[reference/android-release-shrinking.md](reference/android-release-shrinking.md).
+The run keeps the screen and the logs of each app as the `android-opens`
+artifact. It sees the first screen only; a class that a later page needs is
+still missed there.
+
 Both Android release builds, and the pull request's Android TV compile, run
 their C++ through `ccache`. React Native, Reanimated, worklets and the Expo
 modules compile once per ABI, three ABIs in a release, and Gradle's build
