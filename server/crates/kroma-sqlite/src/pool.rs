@@ -74,7 +74,7 @@ impl PoolInner {
     #[cfg(not(target_family = "wasm"))]
     fn open(&self) -> Result<Kept> {
         let conn = crate::own_file::connect(&self.path, self.scope.as_ref())?;
-        conn.execute_batch(PRAGMAS).context("apply pragmas")?;
+        turns::until_free(|| conn.execute_batch(PRAGMAS)).context("apply pragmas")?;
         turns::take_turns(&conn)?;
         // After the pragmas, never before: the authorizer denies PRAGMA, and
         // these are the host's own, not the module's.

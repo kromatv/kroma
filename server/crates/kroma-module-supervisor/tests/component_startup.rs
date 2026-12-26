@@ -109,6 +109,25 @@ fn a_module_that_crashed_gets_a_new_primary_and_is_registered_once() {
     assert_eq!(core.count("/api/_host/register-events"), 1);
 }
 
+#[test]
+fn an_instance_whose_start_failed_starts_again_on_a_later_call() {
+    let server = Server::new("component-startup-again", NetworkAction::Direct);
+    let endpoint = server.started(LIFECYCLE, lifecycle_component(), FOUR);
+    let file = server.data_dir.join("databases").join(LIFECYCLE).join("module.sqlite");
+    let another_name = file.with_file_name("another-name");
+    let state = || server.as_the_core(LIFECYCLE).get(&endpoint.url("/state")).unwrap().text();
+    let refused = |answer: &String| answer.contains("has another name on this disk");
+    assert!(wait_until(|| state().starts_with("primary")));
+
+    std::fs::hard_link(&file, &another_name).unwrap();
+    let while_linked = four_held_at_once(&server, &endpoint.url("/hold"));
+    std::fs::remove_file(&another_name).unwrap();
+    let afterwards = four_held_at_once(&server, &endpoint.url("/hold"));
+
+    assert!(while_linked.iter().any(refused), "{while_linked:?}");
+    assert!(!afterwards.iter().any(refused), "{afterwards:?}");
+}
+
 fn calls_counted_by(answers: &[String], instance: &str) -> Vec<u32> {
     answers
         .iter()

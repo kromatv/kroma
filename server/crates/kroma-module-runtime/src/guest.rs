@@ -2,7 +2,8 @@
 //! router, and the host calls it: there is no socket, no process and no thread,
 //! and everything that leaves goes through an import the host rules.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Once, OnceLock};
+use std::time::Instant;
 
 use anyhow::{anyhow, Result};
 use axum::body::Body;
@@ -25,6 +26,7 @@ use kroma::module::{host_api, net};
 use kroma_module_host::ServerModule;
 pub use kroma_module_wire::Lifecycle;
 
+use crate::start::Start;
 use crate::RemoteHost;
 
 #[cfg(feature = "peer-keys")]
@@ -187,26 +189,26 @@ pub(crate) fn on_stop(stop: impl Fn() -> std::pin::Pin<Box<dyn std::future::Futu
     let _ = STOP.set(Box::new(stop));
 }
 
-static STARTED: OnceLock<Result<(), String>> = OnceLock::new();
+static CONNECTED: Once = Once::new();
+static START: Start = Start::new();
 
-fn started(start: fn() -> Result<()>) -> &'static Result<(), String> {
-    STARTED.get_or_init(|| {
-        connect_to_host();
-        start().map_err(|error| format!("{error:#}"))
-    })
+fn connected(start: fn() -> Result<()>) -> Result<()> {
+    CONNECTED.call_once(connect_to_host);
+    start()
 }
 
 /// Let what the module left running advance for a moment, starting the module if
-/// no call has yet. Answers whether anything is still running.
+/// no call has yet. Answers whether anything is still running, or the module
+/// still has to start.
 pub fn tick(start: fn() -> Result<()>) -> bool {
-    let _ = started(start);
+    let to_start = START.for_a_turn(Instant::now(), || connected(start));
     block_on(async { tokio::time::sleep(TICK).await });
-    runtime().metrics().num_alive_tasks() > 0
+    to_start || runtime().metrics().num_alive_tasks() > 0
 }
 
 /// Run the module's `on_disable`, if it ever started.
 pub fn stop() {
-    if STARTED.get().is_none() {
+    if !START.is_done() {
         return;
     }
     if let Some(stop) = STOP.get() {
@@ -221,13 +223,14 @@ pub fn declare(modules: Vec<Box<dyn ServerModule<RemoteHost>>>) -> Result<Lifecy
 
 /// What `export_component!` answers each call with: the host's request for the
 /// module's [`Lifecycle`] before it starts, and otherwise the module started on
-/// the first call, then the request through its router.
+/// the first call, and on each one after it until it does, then the request
+/// through its router.
 pub fn handle(request: Request, start: fn() -> Result<()>, declare: fn() -> Result<Lifecycle>) -> Response {
     if request.path == kroma_module_wire::LIFECYCLE_PATH {
         return lifecycle::answer(&request, declare);
     }
-    if let Err(reason) = started(start) {
-        return failed(500, reason);
+    if let Err(reason) = START.for_a_call(|| connected(start)) {
+        return failed(500, &reason);
     }
     let Some(router) = ROUTER.get().cloned() else {
         return failed(500, "the module did not build its routes");
