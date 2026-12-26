@@ -165,6 +165,25 @@ fn nothing_is_offered_for_a_title_that_was_not_recognized() {
 }
 
 #[test]
+fn an_id_of_zero_names_no_title_and_an_id_of_one_does() {
+    let state = test_state();
+    film(&state, &recognized(0));
+    seed_show_episode(&state, "sh1", "e1");
+    db::set_show_metadata(&state.db, "sh1", &recognized(0)).unwrap();
+    let tmdb = listing("posters", vec![image("p.jpg", None)]);
+
+    let unnamed = offers(&state.db, (ITEM, "m1"), FRENCH).unwrap();
+    let show = offers(&state.db, (SHOW, "sh1"), FRENCH).unwrap();
+    db::set_item_metadata(&state.db, "m1", &recognized(1)).unwrap();
+    let named = offers(&state.db, (ITEM, "m1"), FRENCH).unwrap();
+
+    assert_eq!(unnamed, Offers::default());
+    assert_eq!(show, Offers::default());
+    assert_eq!(files(&named.poster), ["p.jpg"]);
+    assert_eq!(tmdb.requests(), ["/movie/1/images?api_key=key"]);
+}
+
+#[test]
 fn tmdb_out_of_reach_is_an_error_rather_than_nothing() {
     let state = test_state();
     film(&state, &recognized(9992));

@@ -10,6 +10,7 @@ use crate::db::metadata_core::SHOW;
 use crate::db::{self, Pool};
 use crate::infra::image::is_copy_of;
 use crate::infra::metadata::{kept_title_images, Pictured, TitleImages, TmdbImage};
+use crate::model::Metadata;
 use crate::services::art_chosen::is_offered;
 use crate::services::art_shown::{shown, Shown};
 use crate::services::remote_art::Art;
@@ -97,8 +98,7 @@ fn item_on_tmdb(pool: &Pool, id: &str) -> Result<Option<Pictured>> {
         return Ok(None);
     };
     let Some(show) = &item.show_id else {
-        let film = item.metadata.map(|meta| meta.tmdb_id);
-        return Ok(film.filter(|id| *id > 0).map(Pictured::Movie));
+        return Ok(item.metadata.and_then(id_on_tmdb).map(Pictured::Movie));
     };
     let (Some(season), Some(number)) = (item.season, item.episode) else {
         return Ok(None);
@@ -112,8 +112,11 @@ fn item_on_tmdb(pool: &Pool, id: &str) -> Result<Option<Pictured>> {
 }
 
 fn show_on_tmdb(pool: &Pool, id: &str) -> Result<Option<u64>> {
-    let meta = db::show_metadata(pool, id)?;
-    Ok(meta.map(|meta| meta.tmdb_id).filter(|id| *id > 0))
+    Ok(db::show_metadata(pool, id)?.and_then(id_on_tmdb))
+}
+
+fn id_on_tmdb(meta: Metadata) -> Option<u64> {
+    (meta.tmdb_id > 0).then_some(meta.tmdb_id)
 }
 
 struct Renditions {
