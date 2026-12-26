@@ -1,6 +1,7 @@
 package expo.modules.glfilm
 
 import android.os.SystemClock
+import java.util.concurrent.TimeUnit
 
 /** The clock of a film, which stands on the first frame until it is cued. */
 internal class Timeline {
@@ -13,9 +14,8 @@ internal class Timeline {
   val plays: Boolean
     get() = begun != null
 
-  /** For how long it has played. */
-  val seconds: Double
-    get() = since(SystemClock.uptimeMillis())
+  /** For how long it has played at that time, on the clock of the screen's frames. */
+  fun secondsAt(nanos: Long): Double = since(TimeUnit.NANOSECONDS.toMillis(nanos)).coerceAtLeast(0.0)
 
   /** For how long it had played when it was let go to its end. */
   val freed: Double
