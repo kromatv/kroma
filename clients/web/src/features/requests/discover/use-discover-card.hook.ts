@@ -32,12 +32,9 @@ function useTitleRequest({ kind, tmdbId, requestStatus }: DiscoverEntry) {
   return { status, sending, send: () => void send() };
 }
 
-function useMarks(id: SubjectId | null): CardMarks | null {
+function useMarks(id: SubjectId): CardMarks {
   const { isWatched, toggleWatched } = useWatched();
   const { inList, toggle } = useMyList();
-  if (id === null) {
-    return null;
-  }
   return {
     listed: inList(id),
     seen: isWatched(id),
@@ -62,7 +59,7 @@ export function useDiscoverCard(entry: DiscoverEntry): DiscoverCardState {
   const status = held ? 'available' : asked;
   return {
     status,
-    seen: marks?.seen === true,
+    seen: marks.seen,
     actions: cardActions(t, { request: status ? null : request, marks }),
   };
 }

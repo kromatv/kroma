@@ -36,7 +36,7 @@ function moduleFace(module: AdminModule, label: string, t: ModuleRows['t']) {
     subtitle: `${kind} · v${module.version}`,
     image: moduleIconUrl(module.id, apiBase()),
     imageShape: 'tile',
-    keywords: `${module.id} ${module.description ?? ''} ${t(key)}`,
+    keywords: [module.id, module.description, t(key)].filter(Boolean).join(' '),
     status: { label: t(key), tone },
   } as const;
 }

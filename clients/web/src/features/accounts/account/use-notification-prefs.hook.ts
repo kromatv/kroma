@@ -4,7 +4,7 @@ import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 /** The account's delivery matrix, and `save`, which sends one switch's update and keeps
  *  what the server answers. `enabled: false` asks the server nothing. */
-export function useNotificationPrefs({ enabled = true }: Readonly<{ enabled?: boolean }> = {}): {
+export function useNotificationPrefs({ enabled }: Readonly<{ enabled: boolean }>): {
   prefs: NotificationPrefs | undefined;
   save: (update: PrefsUpdate) => Promise<void>;
 } {

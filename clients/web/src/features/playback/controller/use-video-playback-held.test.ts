@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ItemId } from '@kromatv/client/media';
 import { fakeVideo } from '@kromatv/core/test';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -70,6 +71,22 @@ describe('useVideoPlayback held', () => {
 
     expect(result.current.anchor).toBe(80);
     expect(boundAutoplay()).toBe(false);
+  });
+
+  it('opens the next title where it is held, as long as the last while nobody knows', async () => {
+    H.decision = { kind: 'web-mse', aacMaster: false };
+    const { result, rerender } = renderHook((item) => useVideoPlayback(item, { atSec: 30 }), {
+      initialProps: movie(),
+    });
+    await settle();
+    act(() => {
+      result.current.seekTo(80);
+    });
+
+    rerender(movie({ id: ItemId.parse('m2'), durationMs: 0 }));
+    await settle();
+
+    expect(result.current).toMatchObject({ anchor: 30, dur: 100 });
   });
 
   it('starts a viewing that is not held on the element a seek opens', async () => {

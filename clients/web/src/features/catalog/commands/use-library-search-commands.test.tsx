@@ -221,6 +221,12 @@ describe('useLibrarySearchCommands', () => {
     expect(titles()[0]).toMatchObject({ search: { season: 1 }, hash: 'episodes' });
   });
 
+  it('opens the show alone for an episode of no known season', async () => {
+    await typing('secrets', { ...EPISODE, item: { ...EPISODE.item, season: null } });
+
+    expect(titles()[0]).toMatchObject({ search: undefined, hash: 'episodes' });
+  });
+
   it('opens an episode with no show on its own page', async () => {
     await typing('pilote', { type: 'episode', item: { id: 'e2', title: 'Pilote' } });
 

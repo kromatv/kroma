@@ -42,9 +42,8 @@ async function search({ client, rights, group, items }: MissingOrder): Promise<b
     const answer = await client.monitoring.search(group.kind, group.tmdbId, episodeRefs(items));
     return answer.started;
   }
-  if (group.requestId !== null) {
-    await client.requests.autoSearch(group.requestId);
-  }
+  const requests = [group.requestId].filter((id) => id !== null);
+  await Promise.all(requests.map((id) => client.requests.autoSearch(id)));
   return true;
 }
 

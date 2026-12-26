@@ -52,6 +52,7 @@ describe('useAirPlay', () => {
     availability(video, 'available');
 
     expect(result.current.available).toBe(false);
+    expect(result.current.show).not.toThrow();
   });
 
   it('offers AirPlay once Safari reports a screen in reach', () => {

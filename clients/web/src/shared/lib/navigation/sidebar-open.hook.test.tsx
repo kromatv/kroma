@@ -62,8 +62,10 @@ describe('the column beside the page', () => {
 
   it('remembers an opening, even on a tablet', async () => {
     hold.step = 'md';
-    localStorage.setItem('kroma:sidebar', 'open');
+    await stage();
 
+    act(() => seen().onOpenChange(true));
+    cleanup();
     await stage();
 
     expect(seen().open).toBe(true);

@@ -317,6 +317,9 @@ describe('useWebRoomSession, played or paused without the controls', () => {
       pb: engine({ videoRef: { current: shown.el } }),
       pip: false,
     });
+    act(() => {
+      shown.el.dispatchEvent(new Event('play'));
+    });
     shown.now.paused = true;
 
     act(() => {

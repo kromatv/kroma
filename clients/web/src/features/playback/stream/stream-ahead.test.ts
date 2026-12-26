@@ -20,7 +20,13 @@ afterEach(() => {
   vi.runAllTimers();
 });
 
-const opening = () => new Response(beginningOf('/hls/copy/0/0/parts.m3u8', '#EXTM3U'));
+const opening = () =>
+  new Response(
+    beginningOf({
+      '/hls/copy/0/0/parts.m3u8': '#EXTM3U',
+      '/hls/copy/0/0/seg_00000.m4s': 'the first second',
+    }),
+  );
 
 function serving(answers: Record<string, () => Response> = {}) {
   const { asked, fetch } = streamServer({
@@ -96,6 +102,18 @@ it('holds what comes after the beginning until the server knows', async () => {
   expect(settled).toHaveBeenCalledWith(null);
 });
 
+it('hands over a file of the beginning before the server knows', async () => {
+  const { fetched } = serving();
+  askAhead(urls);
+  await settle();
+  fetched.mockReturnValueOnce(pendingAnswer<Response>().promise);
+  const taken = await takeAhead(urls.beginning, signal);
+
+  const first = await taken?.film.take(`${HLS}/seg_00000.m4s`);
+
+  expect(await first?.text()).toBe('the first second');
+});
+
 it('hands over the list the server answers with, once', async () => {
   serving({ [PLAYLIST]: () => new Response('#EXTM3U\nmore of it') });
   askAhead(urls);
@@ -107,8 +125,16 @@ it('hands over the list the server answers with, once', async () => {
   expect([await next?.text(), later]).toEqual(['#EXTM3U\nmore of it', null]);
 });
 
-it('has the player ask for the list itself where the server refused it', async () => {
-  serving({ [PLAYLIST]: () => new Response('busy', { status: 503 }) });
+it.each([
+  ['refused it', () => new Response('busy', { status: 503 })],
+  [
+    'was not reached',
+    () => {
+      throw new TypeError('Failed to fetch');
+    },
+  ],
+])('has the player ask for the list itself where the server %s', async (_, answer) => {
+  serving({ [PLAYLIST]: answer });
   askAhead(urls);
   const taken = await takeAhead(urls.beginning, signal);
 
