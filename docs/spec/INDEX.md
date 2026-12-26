@@ -1089,3 +1089,4 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-68** (SHIPPED) - On a phone, the player fills the screen when the phone is turned on
 - **SURF-69** (SHIPPED) - With its server out of reach, the app says that it is offline, never
 - **SURF-70** (SHIPPED) - A downloaded title opens where the person left it, on this device or
+- **SURF-71** (SHIPPED) - A file the server made for a download leaves the server's disk once
