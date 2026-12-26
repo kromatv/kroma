@@ -172,7 +172,7 @@ async fn a_row_never_asked_for_the_readers_language_is_served_as_it_is_without_a
 async fn a_title_that_had_no_suggestion_is_asked_about_again_a_day_later() {
     let t = test_app();
     configure_an_llm_nobody_answers_at(&t);
-    let film = demo_item_id("The Matrix");
+    let film = demo_item_id("Spirited Away");
     db::set_suggestion(&t.state.db, &film, &[], &HashMap::new(), &["en"]).unwrap();
 
     let same_day = read_in(&t, &film, "en").await;
