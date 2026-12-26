@@ -56,6 +56,8 @@
   "jobs.noRuns": "Noch keine Läufe.",
   "jobs.notifications.digest.desc": "Meldet den Konten die Filme und Folgen, die seit der letzten Übersicht dazukamen.",
   "jobs.notifications.digest.name": "Übersicht der Neuzugänge",
+  "jobs.notifications.suggest.desc": "Schlägt jedem Konto höchstens einen Titel pro Woche vor, kurz vor der üblichen Zeit.",
+  "jobs.notifications.suggest.name": "Titelvorschläge",
   "jobs.people.match.desc": "Sucht auf TMDB das Foto von Personen, die von Hand oder per .nfo-Datei eingetragen sind.",
   "jobs.people.match.name": "Personensuche",
   "jobs.pipeline.credits.desc": "Findet den Beginn des Abspanns: Ein dort beendeter Film gilt als gesehen.",

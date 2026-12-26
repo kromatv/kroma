@@ -14,6 +14,7 @@ const EVENT_META: Record<(typeof KNOWN_NOTIFICATION_EVENTS)[number], EventMeta> 
   'request.available': { icon: 'sparkles', fg: 'accentText' },
   'media.added': { icon: 'player-play-filled', fg: 'info' },
   'media.episode': { icon: 'device-tv', fg: 'info' },
+  'media.suggested': { icon: 'heart', fg: 'accentText' },
   'together.invited': { icon: 'users-group', fg: 'accentText' },
   'report.submitted': { icon: 'flag-3', fg: 'hdr' },
   'report.resolved': { icon: 'circle-check', fg: 'success' },

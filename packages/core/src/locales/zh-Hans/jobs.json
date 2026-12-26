@@ -56,6 +56,8 @@
   "jobs.noRuns": "还没有运行记录。",
   "jobs.notifications.digest.desc": "告诉各账户自上次汇总以来新增了哪些电影和分集。",
   "jobs.notifications.digest.name": "新内容汇总",
+  "jobs.notifications.suggest.desc": "每周最多向各账户推荐一部作品，时间在其平时观看之前不久。",
+  "jobs.notifications.suggest.name": "作品推荐通知",
   "jobs.people.match.desc": "在 TMDB 上查找手动添加或从 .nfo 文件读取的人物照片。",
   "jobs.people.match.name": "人物查找",
   "jobs.pipeline.credits.desc": "找出电影片尾字幕的起点：在此处停止即算看完。",

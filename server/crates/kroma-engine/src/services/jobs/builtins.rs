@@ -16,6 +16,7 @@ mod library_monitoring;
 mod library_scan;
 mod metadata_enrich;
 mod notifications_digest;
+mod notifications_suggest;
 mod people_match;
 mod reco_evaluate;
 mod reco_refresh;
@@ -62,6 +63,7 @@ const JOBS: &[Builtin] = &[
     search_reindex::SPEC,
     people_match::SPEC,
     notifications_digest::SPEC,
+    notifications_suggest::SPEC,
     stats_report::SPEC,
     update_check::SPEC,
     update_install::SPEC,

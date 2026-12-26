@@ -99,7 +99,7 @@ fn split(added: Vec<AddedTitle>) -> (Vec<AddedTitle>, BTreeMap<String, Vec<Added
     (movies, episodes)
 }
 
-fn readers(state: &SharedState) -> anyhow::Result<Vec<Viewer>> {
+pub(super) fn readers(state: &SharedState) -> anyhow::Result<Vec<Viewer>> {
     let users = db::notifications::recipients(&*state.db.get()?)?;
     users
         .into_iter()

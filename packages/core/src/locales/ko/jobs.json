@@ -56,6 +56,8 @@
   "jobs.noRuns": "아직 실행 기록이 없습니다.",
   "jobs.notifications.digest.desc": "마지막 다이제스트 이후 추가된 영화와 에피소드를 계정에 알립니다.",
   "jobs.notifications.digest.name": "신규 추가 다이제스트",
+  "jobs.notifications.suggest.desc": "평소 시청하는 시간 조금 전에 각 계정에 좋아할 만한 작품을 일주일에 하나까지 알립니다.",
+  "jobs.notifications.suggest.name": "작품 추천 알림",
   "jobs.people.match.desc": "직접 추가했거나 .nfo 파일에서 읽은 인물의 사진을 TMDB에서 찾습니다.",
   "jobs.people.match.name": "인물 검색",
   "jobs.pipeline.credits.desc": "영화의 크레딧이 시작되는 지점을 찾습니다. 거기서 멈춘 작품은 시청한 것으로 봅니다.",

@@ -24,6 +24,7 @@ to them:
 | A request was approved, denied, or became watchable | The person who requested it |
 | New titles arrived in the library | Everyone |
 | New episodes of a show arrived | The people following that show |
+| A title fits a person's taste (ACCT-213) | That person |
 | A report was filed | Admins who handle reports |
 | A report was answered or dismissed | The person who filed it |
 | A job failed | Admins who run the server |
@@ -48,6 +49,21 @@ greet everyone with the whole catalogue. The row of a scan that brought several 
 them and names one: for each person, the one their home would put first
 ([`browse/`](../browse/), BROWSE-82), and the newest where they have already watched or turned
 down every one.
+
+**ACCT-213** (SHIPPED) - A person is told of a title they would like, one at a time: the first
+their home would offer them among those they never opened, saved, turned down or were told of
+in the last year, and may see ([`README.md`](README.md), ACCT-20, and [`kids.md`](kids.md),
+ACCT-109). The row says what of it speaks to them, an actor, a director or a genre, when there
+is one. It has a switch of its own under the media category (ACCT-65).
+
+**ACCT-214** (SHIPPED) - A suggestion comes in the hour before the one the person usually sits
+down to watch at, as their last month of viewing says, and never while they watch. Someone who
+watched on fewer than four occasions in that month, or liked fewer than five titles, is told of
+none.
+
+**ACCT-215** (SHIPPED) - Two suggestions to one person are at least a week apart. Each of the
+latest that they left alone doubles that, up to eight weeks, and one they played, saved or
+liked brings it back to a week.
 
 **ACCT-40** (SHIPPED) - A job that fails again on its next run says nothing. Only the first
 failure of a run of them is told, because the second telling adds no fact and the first is

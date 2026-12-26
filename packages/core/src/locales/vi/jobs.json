@@ -56,6 +56,8 @@
   "jobs.noRuns": "Chưa chạy lần nào.",
   "jobs.notifications.digest.desc": "Báo cho các tài khoản những phim và tập mới có từ bản tin trước.",
   "jobs.notifications.digest.name": "Bản tin nội dung mới",
+  "jobs.notifications.suggest.desc": "Gợi ý cho mỗi tài khoản nhiều nhất một phim mỗi tuần, ngay trước giờ thường xem.",
+  "jobs.notifications.suggest.name": "Gợi ý phim",
   "jobs.people.match.desc": "Tìm trên TMDB ảnh của những người được nhập thủ công hoặc đọc từ tệp .nfo.",
   "jobs.people.match.name": "Tra cứu diễn viên và đoàn phim",
   "jobs.pipeline.credits.desc": "Tìm chỗ bắt đầu danh đề của phim lẻ: dừng ở đó thì phim được tính là đã xem.",
