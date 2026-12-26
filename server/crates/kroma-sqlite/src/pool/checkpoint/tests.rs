@@ -85,6 +85,35 @@ fn a_shorter_log_is_left_for_later() {
 }
 
 #[test]
+fn a_read_beside_the_long_log_of_another_database_folds_nothing() {
+    let short = pool_with_table("checkpoint-beside-long");
+    let long = pool_with_table("checkpoint-long");
+    write_a_megabyte(&short);
+    let before = database_size(&short);
+    let held = long.get().unwrap();
+    let payload = vec![7u8; 5 * MEGABYTE];
+    held.execute("INSERT INTO t (payload) VALUES (?1)", [&payload])
+        .unwrap();
+
+    short.get().unwrap().execute_batch("SELECT 1").unwrap();
+    thread::sleep(Duration::from_millis(300));
+
+    assert_eq!(database_size(&short), before);
+}
+
+#[test]
+fn a_long_log_is_folded_while_its_connection_is_still_held() {
+    let pool = pool_with_table("checkpoint-held");
+    let payload = vec![7u8; 5 * MEGABYTE];
+    let held = pool.get().unwrap();
+
+    held.execute("INSERT INTO t (payload) VALUES (?1)", [&payload])
+        .unwrap();
+
+    assert!(within_ten_seconds(|| database_size(&pool) >= 3 * MEGABYTE));
+}
+
+#[test]
 fn a_module_kept_to_its_own_file_has_its_log_folded_too() {
     let dir = kroma_testing::temp_dir("checkpoint-guarded");
     let pool = crate::open_guarded(&dir.path().join("module.sqlite"), "tv.kroma.notes").unwrap();
@@ -130,8 +159,8 @@ fn a_commit_folds_the_log_itself_from_ten_thousand_pages() {
 }
 
 #[test]
-fn a_connection_never_given_back_folds_its_log_at_ten_thousand_pages() {
-    let pool = pool_with_table("checkpoint-held");
+fn a_log_written_faster_than_it_is_folded_stays_short() {
+    let pool = pool_with_table("checkpoint-fast");
     let payload = vec![7u8; MEGABYTE];
 
     for _ in 0..64 {
