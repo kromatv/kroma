@@ -1,5 +1,6 @@
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
+import { Spinner } from '#ui/components/atoms/spinner';
 import { style } from '#ui/core';
 import { HAND } from '#ui/lib/pointer/cursor';
 import { DomOnly } from '#ui/lib/dom/dom-only.component';
@@ -17,16 +18,24 @@ const SURFACE = style({
   justifyContent: 'center',
   borderWidth: SURFACE_SHAPE.borderWidth,
   borderStyle: 'dashed',
+  borderColor: 'tint/25',
   borderRadius: SURFACE_SHAPE.borderRadius,
   paddingHorizontal: SURFACE_SHAPE.paddingX,
   paddingVertical: SURFACE_SHAPE.paddingY,
 });
 
-function PressRoot({ label, disabled = false, children }: Readonly<DropzoneRootProps>) {
+function PressRoot(props: Readonly<DropzoneRootProps>) {
+  const { label, disabled = false, loading = false, onBrowse, children } = props;
   return (
-    <Focusable role="button" label={label} disabled={disabled} style={[SURFACE, HAND]}>
+    <Focusable
+      role="button"
+      label={label}
+      disabled={disabled || loading}
+      onPress={onBrowse}
+      style={[SURFACE, HAND]}
+    >
       <Box center gap={SURFACE_SHAPE.gap}>
-        {children}
+        {loading ? <Spinner /> : children}
       </Box>
     </Focusable>
   );

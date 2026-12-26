@@ -59,9 +59,7 @@ export function StoreAction({ m, op, onInstall, onUpdate }: Readonly<StoreItemPr
     return <OpProgress op={op} />;
   }
   if (canUpdate(m)) {
-    return (
-      <Button variant="primary" size="sm" label={t('admin.modulesUpdate')} onPress={onUpdate} />
-    );
+    return <Button variant="glass" size="sm" label={t('admin.modulesUpdate')} onPress={onUpdate} />;
   }
   if (m.installedVersion && !refusedAsInstalled(m)) {
     return <Installed />;

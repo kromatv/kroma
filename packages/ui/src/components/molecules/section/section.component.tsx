@@ -53,10 +53,22 @@ function Header({ children }: Readonly<{ children: ReactNode }>) {
 // is react-native-web's prop.
 const BAND_HEADING = { accessibilityRole: 'header', 'aria-level': 2 } as TextProps;
 
-/** The overline naming the band, and the band's heading to assistive tech. */
-function Title({ children }: Readonly<{ children: ReactNode }>) {
+interface SectionTitleProps {
+  /** `shelf` is the larger title of a shelf in a storefront. Defaults to
+   *  `band`, the overline. */
+  size?: 'band' | 'shelf';
+  children: ReactNode;
+}
+
+const TITLE_LOOK = {
+  band: { variant: 'overline', color: 'textDim' },
+  shelf: { variant: 'title', color: 'text' },
+} as const satisfies Record<string, Pick<TextProps, 'variant' | 'color'>>;
+
+/** The line naming the band, and the band's heading to assistive tech. */
+function Title({ size = 'band', children }: Readonly<SectionTitleProps>) {
   return (
-    <Text {...BAND_HEADING} variant="overline" color="textDim">
+    <Text {...BAND_HEADING} {...TITLE_LOOK[size]}>
       {children}
     </Text>
   );

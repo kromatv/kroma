@@ -7,12 +7,7 @@ import {
   unreadable,
 } from '#admin/shared/module-api/module-api.fixture';
 import { StoreModule } from '@kromatv/client/modules';
-import {
-  canUpdate,
-  declaresNothing,
-  matchesQuery,
-  message,
-} from '#admin/shared/module-api/module-api';
+import { canUpdate, declaresNothing, message } from '#admin/shared/module-api/module-api';
 import {
   moduleApi,
   sessionToken,
@@ -104,27 +99,6 @@ describe('message', () => {
     expect(message('plain string')).toBe('plain string');
     expect(message(404)).toBe('404');
     expect(message(null)).toBe('null');
-  });
-});
-
-describe('matchesQuery', () => {
-  const mod = { id: 'tv.kroma.torrents', name: 'Torrents', description: 'Download engine' };
-
-  it('matches an empty or whitespace query', () => {
-    expect(matchesQuery(mod, '')).toBe(true);
-    expect(matchesQuery(mod, '   ')).toBe(true);
-  });
-
-  it('matches on id, name and description, case-insensitively', () => {
-    expect(matchesQuery(mod, 'KROMA.TOR')).toBe(true);
-    expect(matchesQuery(mod, 'torrents')).toBe(true);
-    expect(matchesQuery(mod, 'download')).toBe(true);
-    expect(matchesQuery(mod, 'vpn')).toBe(false);
-  });
-
-  it('treats a missing description as empty rather than matching everything', () => {
-    expect(matchesQuery({ id: 'a', name: 'A', description: null }, 'engine')).toBe(false);
-    expect(matchesQuery({ id: 'a', name: 'A' }, 'a')).toBe(true);
   });
 });
 

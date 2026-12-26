@@ -34,6 +34,9 @@ export interface DropzoneRootProps {
   /** The files that got through. */
   onDrop?: (files: File[]) => void;
   onReject?: (rejections: DropzoneRejection[]) => void;
+  /** Opens a picker of the caller's on a press, in place of the browser's own.
+   *  Without it a press does nothing where there is no browser. */
+  onBrowse?: () => void;
   /** A `<Dropzone.Icon>`, a `<Dropzone.Title>`, a `<Dropzone.Description>`. */
   children?: ReactNode;
 }

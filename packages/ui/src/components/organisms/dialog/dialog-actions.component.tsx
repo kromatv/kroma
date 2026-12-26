@@ -28,7 +28,7 @@ interface DialogActionsProps {
 
 function cancelOf({ onCancel, cancelLabel, busy }: Readonly<DialogActionsProps>) {
   return onCancel && cancelLabel !== undefined ? (
-    <Button variant="ghost" label={cancelLabel} onPress={onCancel} disabled={busy} />
+    <Button key="cancel" variant="ghost" label={cancelLabel} onPress={onCancel} disabled={busy} />
   ) : null;
 }
 
@@ -36,6 +36,7 @@ function confirmOf(asked: Readonly<DialogActionsProps>) {
   const { onConfirm, confirmLabel, destructive, busy, disabled } = asked;
   return onConfirm && confirmLabel !== undefined ? (
     <Button
+      key="confirm"
       variant={destructive ? 'danger' : 'primary'}
       label={confirmLabel}
       onPress={onConfirm}

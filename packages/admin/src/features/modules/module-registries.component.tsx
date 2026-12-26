@@ -1,196 +1,81 @@
-import type { StoreRegistry } from '@kromatv/client/modules';
-import { useAsyncAction, usePoll } from '@kromatv/module-sdk';
+import type { StoreCatalog, StoreRegistry } from '@kromatv/client/modules';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Drawer, Row, Text } from '@kromatv/ui/kit';
-import { useRef, useState } from 'react';
-import { createCallable } from 'react-call';
-import { message } from '#admin/shared/module-api/module-api';
-import { AddRegistry } from '#admin/features/modules/module-registry-add.component';
-import { CommunityRow } from '#admin/features/modules/module-registry-community.component';
+import { Button, ListRow, Section, Text } from '@kromatv/ui/kit';
+import { useState } from 'react';
 import {
-  type ExtraRegistry,
-  ExtraRow,
-  OfficialRow,
-} from '#admin/features/modules/module-registry-rows.component';
-import { Polled } from '#admin/shared/page/poll-status.component';
-import { useModuleApi } from '#admin/shared/module-api/use-module-api.hook';
+  AddRegistryDialog,
+  EditRegistryDialog,
+} from '#admin/features/modules/module-registry-dialog.component';
+import { RegistryRow } from '#admin/features/modules/module-registry-row.component';
+import { faceOf } from '#admin/features/modules/registry-kind';
+import { type Registries, useRegistries } from '#admin/features/modules/use-registries.hook';
 
-const CATALOG_POLL_MS = 300000;
-
-interface DraftRegistry extends ExtraRegistry {
-  key: string;
+interface RowsProps {
+  catalog: StoreCatalog;
+  settings: Registries;
+  onEdit: (registry: StoreRegistry) => void;
 }
 
-function PinnedRows({
-  registries,
-  onSaved,
-}: Readonly<{ registries: readonly StoreRegistry[]; onSaved: () => void }>) {
-  const official = registries.find((r) => r.official);
-  const community = registries.find((r) => r.community);
+function Rows({ catalog, settings, onEdit }: Readonly<RowsProps>) {
+  const ranked = [...catalog.registries].sort((a, b) => faceOf(a).rank - faceOf(b).rank);
   return (
-    <>
-      {official ? <OfficialRow status={official} onSaved={onSaved} /> : null}
-      {community ? <CommunityRow status={community} onSaved={onSaved} /> : null}
-    </>
-  );
-}
-
-function statusOf(registry: ExtraRegistry, saved: StoreRegistry | undefined): StoreRegistry {
-  return saved ?? { ...registry, official: false, community: false, moduleCount: 0, shadowed: [] };
-}
-
-function useRegistries() {
-  const moduleApi = useModuleApi();
-  const { reload, ...poll } = usePoll(
-    ['admin', 'store', 'catalog'],
-    moduleApi.fetchStoreCatalog,
-    CATALOG_POLL_MS,
-  );
-  const changed = useRef(false);
-  const saved = () => {
-    changed.current = true;
-    void reload();
-  };
-  const save = async (extras: readonly DraftRegistry[]) => {
-    const moduleRegistries = extras.map(({ name, url, enabled }) => ({ name, url, enabled }));
-    await moduleApi.adminApi('/settings', {
-      method: 'PUT',
-      body: JSON.stringify({ moduleRegistries }),
-    });
-    changed.current = true;
-    await reload();
-  };
-  return { poll, changed, saved, save };
-}
-
-type Registries = ReturnType<typeof useRegistries>;
-
-interface RegistryListProps extends Pick<Registries, 'saved' | 'save'> {
-  registries: readonly StoreRegistry[];
-}
-
-function useDraft({ registries, save }: Pick<RegistryListProps, 'registries' | 'save'>) {
-  const [draft, setDraft] = useState<DraftRegistry[] | null>(null);
-  const nextKey = useRef(0);
-  const { busy, error, run } = useAsyncAction();
-  const extras = registries.filter((r) => !r.official && !r.community);
-  const list = draft ?? extras.map(({ name, url, enabled }) => ({ name, url, enabled, key: url }));
-  const commit = (next: DraftRegistry[]) => {
-    setDraft(next);
-    void run(async () => {
-      await save(next);
-      setDraft(null);
-    }, message);
-  };
-  const keyed = (registry: ExtraRegistry) => ({ ...registry, key: `added-${nextKey.current++}` });
-  return {
-    list,
-    editing: draft !== null,
-    busy,
-    error,
-    savedAs: (url: string) => extras.find((r) => r.url === url),
-    change: (key: string, next: ExtraRegistry) =>
-      setDraft(list.map((r) => (r.key === key ? { ...next, key } : r))),
-    remove: (key: string) => commit(list.filter((r) => r.key !== key)),
-    add: (registry: ExtraRegistry) => commit([...list, keyed(registry)]),
-    commit: () => commit(list),
-    cancel: () => setDraft(null),
-  };
-}
-
-type Draft = ReturnType<typeof useDraft>;
-
-function DraftButtons({ draft }: Readonly<{ draft: Draft }>) {
-  const t = useT();
-  if (!draft.editing) {
-    return null;
-  }
-  return (
-    <Row gap={8}>
-      <Button
-        variant="primary"
-        size="sm"
-        label={t('common.save')}
-        onPress={draft.commit}
-        loading={draft.busy}
-      />
-      <Button
-        variant="ghost"
-        size="sm"
-        label={t('common.cancel')}
-        onPress={draft.cancel}
-        disabled={draft.busy}
-      />
-    </Row>
-  );
-}
-
-function RegistryList({ registries, saved, save }: Readonly<RegistryListProps>) {
-  const draft = useDraft({ registries, save });
-  return (
-    <>
-      {draft.error ? (
-        <Text variant="meta" color="danger">
-          {draft.error}
-        </Text>
-      ) : null}
-      <PinnedRows registries={registries} onSaved={saved} />
-      {draft.list.map(({ key, ...registry }) => (
-        <ExtraRow
-          key={key}
+    <ListRow.Group size="md">
+      {ranked.map((registry) => (
+        <RegistryRow
+          key={registry.url}
           registry={registry}
-          status={statusOf(registry, draft.savedAs(registry.url))}
-          busy={draft.busy}
-          onChange={(next) => draft.change(key, next)}
-          onRemove={() => draft.remove(key)}
+          modules={catalog.modules.filter(({ source }) => source === registry.name)}
+          busy={settings.busy}
+          onTurn={settings.turn}
+          onEdit={() => onEdit(registry)}
         />
       ))}
-      <DraftButtons draft={draft} />
-      <AddRegistry busy={draft.busy} onAdd={draft.add} />
-    </>
+    </ListRow.Group>
   );
 }
 
-function DrawerTitle() {
-  const t = useT();
-  return (
-    <Row between>
-      <Box>
-        <Text variant="h2" accessibilityRole="header">
-          {t('admin.registriesTitle')}
-        </Text>
-        <Text variant="meta" color="textMuted" mt={2}>
-          {t('admin.registriesSub')}
-        </Text>
-      </Box>
-      <Drawer.Close />
-    </Row>
+function OpenDialog({
+  open,
+  settings,
+  onClose,
+}: Readonly<{ open: StoreRegistry | 'new'; settings: Registries; onClose: () => void }>) {
+  return open === 'new' ? (
+    <AddRegistryDialog registries={settings} onClose={onClose} />
+  ) : (
+    <EditRegistryDialog registry={open} registries={settings} onClose={onClose} />
   );
 }
 
-/** The registries modules install from: the pinned official catalog, the
- *  community one, and those the operator adds, each with what it serves.
- *  Resolves true when anything was saved, so the caller refreshes. */
-export const RegistriesDrawer = createCallable<Record<string, never>, boolean>(({ call }) => {
+interface RegistriesListProps {
+  catalog: StoreCatalog;
+  refresh: () => Promise<void>;
+}
+
+/** The registries modules come from, in the order they win: the official one,
+ *  the community's, then those the operator added, each with what it serves. */
+export function RegistriesList({ catalog, refresh }: Readonly<RegistriesListProps>) {
   const t = useT();
-  const { poll, changed, saved, save } = useRegistries();
+  const settings = useRegistries(catalog.registries, refresh);
+  const [open, setOpen] = useState<StoreRegistry | 'new' | null>(null);
+  const add = () => setOpen('new');
   return (
-    <Drawer.Root
-      open={!call.ended}
-      onClose={() => call.end(changed.current)}
-      title={t('admin.registriesTitle')}
-      width="md"
-    >
-      <Drawer.Header>
-        <DrawerTitle />
-      </Drawer.Header>
-      <Drawer.Panel>
-        <Box gap={12}>
-          <Polled poll={poll} rows={4}>
-            {({ registries }) => <RegistryList registries={registries} saved={saved} save={save} />}
-          </Polled>
-        </Box>
-      </Drawer.Panel>
-    </Drawer.Root>
+    <Section.Root>
+      <Section.Header>
+        <Section.Title size="shelf">{t('admin.registriesTitle')}</Section.Title>
+        <Section.Actions>
+          <Button size="sm" icon="plus" label={t('admin.registriesAdd')} onPress={add} />
+        </Section.Actions>
+      </Section.Header>
+      <Text variant="meta" color="textMuted">
+        {t('admin.moduleStore.registriesHint')}
+      </Text>
+      {settings.error && !open ? (
+        <Text variant="meta" color="danger">
+          {settings.error}
+        </Text>
+      ) : null}
+      <Rows catalog={catalog} settings={settings} onEdit={setOpen} />
+      {open ? <OpenDialog open={open} settings={settings} onClose={() => setOpen(null)} /> : null}
+    </Section.Root>
   );
-}, 400);
+}
