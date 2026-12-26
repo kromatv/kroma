@@ -92,8 +92,10 @@ address that is not https: use `kroma install` to try a local build.
 
 `kroma publish` releases a module from its own GitHub repository, and makes
 that repository a registry: an operator adds the repository's address and
-their server lists its modules. Nothing is hosted beside it. You need a public
-GitHub repository that holds the module, and a token: `GH_TOKEN`, else `GITHUB_TOKEN`, else the one
+their server lists its modules. Nothing is hosted beside it.
+[Create your own module registry](../setup/git-registry.md) goes through it step
+by step, up to the address to share. You need a public GitHub repository that
+holds the module, and a token: `GH_TOKEN`, else `GITHUB_TOKEN`, else the one
 `gh auth login` signed in.
 
 1. Print every step without writing anything:
@@ -185,29 +187,10 @@ creates no key: it stops when it has none.
 ## Publish from GitLab, Gitea, Forgejo or Bitbucket
 
 A server reads these repositories the same way, from their `kroma-registry`
-branch. Write the registry with the address its files will have there, signed,
-then push the folder to that branch:
-
-```bash
-bunx kroma build
-bunx kroma registry --sign --base https://gitlab.com/acme/kroma-notes/-/raw/kroma-registry
-cd dist/registry
-git init --initial-branch kroma-registry
-git add --all
-git commit --message "Publish the registry"
-git push --force https://gitlab.com/acme/kroma-notes.git kroma-registry
-```
-
-| Host | `--base` |
-|---|---|
-| GitLab | `https://gitlab.com/{group}/{repo}/-/raw/kroma-registry` |
-| Gitea, Forgejo, Codeberg | `https://codeberg.org/{owner}/{repo}/raw/branch/kroma-registry` |
-| Bitbucket | `https://bitbucket.org/{owner}/{repo}/raw/kroma-registry` |
-
-The branch holds the documents and the bundles, of the newest version only. An
-operator adds the repository's address, such as
-`https://gitlab.com/acme/kroma-notes`. For a host of your own they add the
-clone address, which ends in `.git`.
+branch. `kroma registry --sign` writes the documents and the bundles to
+`dist/registry`, and you push that folder to the branch yourself, which then
+holds the newest version only. The addresses and the commands of each host are
+in [Create your own module registry](../setup/git-registry.md#create-the-registry-on-gitlab-codeberg-gitea-forgejo-or-bitbucket).
 
 ## List it on modules.kroma.tv
 
