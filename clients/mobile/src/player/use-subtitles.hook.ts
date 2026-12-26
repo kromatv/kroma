@@ -76,7 +76,7 @@ function useSubtitleTracks({ client, item, offline }: SubtitledTitle): Listed {
 /** What a title is opened with: the subtitle the viewer picked in it, and the
  *  language of their account. */
 interface OpensOn {
-  chosen?: ChosenTracks['subtitle'];
+  chosen?: NonNullable<ChosenTracks['subtitle']>;
   preferredLanguage?: string | null;
 }
 
