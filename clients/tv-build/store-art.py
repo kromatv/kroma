@@ -4,8 +4,9 @@
 Deliverables (sizes are the stores' own, not ours):
 
   clients/webos/public/splash.png     1920x1080  in-package; appinfo.splashBackground.
-                                                 LG rejects a black screen, so the
-                                                 canvas carries a real gradient.
+                                                 LG rejects a black screen, so it is
+                                                 a real gradient. No logo: the intro
+                                                 that follows draws it.
   clients/webos/store/icon-512.png     512x512   Seller Lounge app icon (min 400x400).
   clients/tizen/store/logo-1920.png   1920x1080  transparent 32-bit RGBA, <=300kB.
   clients/tizen/store/icon-512x423.png 512x423   <=300kB.
@@ -35,7 +36,7 @@ def backdrop(width: int, height: int) -> Image.Image:
     """The brand canvas: near-black lifted by a soft off-centre amber bloom.
 
     Flat #0A0A0C reads as "a black screen", which is the one thing LG names as a
-    splash rejection. The bloom is subtle enough to stay behind a logo and strong
+    splash rejection. The bloom is subtle enough to lead into the intro and strong
     enough that the panel is visibly rendering something.
     """
     y, x = np.mgrid[0:height, 0:width].astype(np.float32)
@@ -84,9 +85,7 @@ lockup = Image.open(WORK / "lockup-ivory.png").convert("RGBA")
 icon = Image.open(REPO / "clients/tizen/public/icon.png").convert("RGBA")
 
 # --- LG -------------------------------------------------------------------
-splash = backdrop(1920, 1080)
-centred(splash, lockup, 0.34)
-save(splash, REPO / "clients/webos/public/splash.png")
+save(backdrop(1920, 1080), REPO / "clients/webos/public/splash.png")
 
 # Seller Lounge store icon. The 512x512 app icon already is the wheel on the
 # brand background, which is what makes the tile colour (#0A0A0C) match it.
