@@ -27,19 +27,13 @@ impl Histogram {
     /// The duration below which `q` of the samples fall, in nanoseconds; 0 when
     /// nothing was recorded.
     pub fn quantile(&self, q: f64) -> u64 {
-        let total = self.count();
-        if total == 0 {
-            return 0;
-        }
-        let target = ((q.clamp(0.0, 1.0) * total as f64).ceil() as u64).max(1);
+        let below = (q * self.count() as f64).ceil() as u64;
         let mut seen = 0;
-        for &(bucket, count) in &self.0 {
+        let reached = self.0.iter().find(|&&(_, count)| {
             seen += u64::from(count);
-            if seen >= target {
-                return value_of(bucket);
-            }
-        }
-        self.0.last().map_or(0, |&(bucket, _)| value_of(bucket))
+            seen >= below
+        });
+        reached.map_or(0, |&(bucket, _)| value_of(bucket))
     }
 
     fn add(&mut self, bucket: u8, count: u32) {
@@ -102,6 +96,22 @@ mod tests {
 
         assert_eq!(left.count(), 5);
         assert!(within_ten_percent(left.quantile(1.0), 900));
+    }
+
+    #[test]
+    fn half_the_samples_reach_the_median() {
+        assert!(within_ten_percent(of(&[10, 400]).quantile(0.5), 10));
+    }
+
+    #[test]
+    fn a_microsecond_is_the_first_duration_told_apart() {
+        let read = |nanos| {
+            let mut histogram = Histogram::default();
+            histogram.record(nanos);
+            histogram.quantile(1.0)
+        };
+
+        assert_eq!((read(999), read(1_000)), (500, 1_090));
     }
 
     #[test]

@@ -86,6 +86,13 @@ pub struct Part {
     pub total_ns: u64,
 }
 
+impl Part {
+    pub(crate) fn add(&mut self, other: &Part) {
+        self.count += other.count;
+        self.total_ns = self.total_ns.saturating_add(other.total_ns);
+    }
+}
+
 /// What one finished run of a scope adds to its [`ScopeStats`].
 #[derive(Clone, Debug, Default)]
 pub struct Run {
@@ -123,7 +130,7 @@ impl ScopeStats {
         }
         self.segments += u64::from(run.segments);
         for (kind, part) in &run.kinds {
-            add_part(self.kinds.entry((*kind).to_string()).or_default(), part);
+            self.kinds.entry((*kind).to_string()).or_default().add(part);
         }
         self.max_segments = self.max_segments.max(run.segments);
         self.keep_worse_repeat(run.worst_repeat);
@@ -138,7 +145,7 @@ impl ScopeStats {
         self.sized += other.sized;
         self.segments += other.segments;
         for (kind, part) in &other.kinds {
-            add_part(self.kinds.entry(kind.clone()).or_default(), part);
+            self.kinds.entry(kind.clone()).or_default().add(part);
         }
         self.max_segments = self.max_segments.max(other.max_segments);
         self.keep_worse_repeat(other.worst_repeat);
@@ -161,7 +168,7 @@ impl ScopeStats {
 
     fn add_parts(&mut self, parts: &HashMap<u64, Part>) {
         for (key, part) in parts {
-            add_part(self.parts.entry(*key).or_default(), part);
+            self.parts.entry(*key).or_default().add(part);
         }
         if self.parts.len() > PARTS_KEPT {
             keep_heaviest(&mut self.parts);
@@ -169,9 +176,11 @@ impl ScopeStats {
     }
 }
 
-fn add_part(into: &mut Part, part: &Part) {
-    into.count += part.count;
-    into.total_ns = into.total_ns.saturating_add(part.total_ns);
+pub(crate) fn repeats(parts: &HashMap<u64, Part>) -> impl Iterator<Item = Repeat> + '_ {
+    parts.iter().map(|(&key, part)| Repeat {
+        key,
+        count: u32::try_from(part.count).unwrap_or(u32::MAX),
+    })
 }
 
 fn keep_heaviest(parts: &mut HashMap<u64, Part>) {
@@ -238,6 +247,25 @@ mod tests {
         assert_eq!(quiet.worst_repeat.count, 650);
         assert_eq!(quiet.max_segments, 650);
         assert_eq!(quiet.parts[&7].count, 652);
+    }
+
+    #[test]
+    fn the_first_of_two_equal_repeats_stays() {
+        let mut stats = ScopeStats::default();
+        let ran = |key| Run {
+            worst_repeat: Repeat { key, count: 3 },
+            ..Run::default()
+        };
+
+        stats.record(&ran(1));
+        stats.record(&ran(2));
+
+        assert_eq!(stats.worst_repeat.key, 1);
+    }
+
+    #[test]
+    fn a_timing_of_nothing_has_no_mean() {
+        assert_eq!(Timing::default().mean_ns(), 0);
     }
 
     #[test]

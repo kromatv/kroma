@@ -169,6 +169,21 @@ mod tests {
     }
 
     #[test]
+    fn two_runs_of_a_statement_add_up_count_by_count() {
+        let counts = |rows, full_scan_steps, sorts, auto_indexes| Counters {
+            rows,
+            full_scan_steps,
+            sorts,
+            auto_indexes,
+        };
+        let mut total = counts(1, 2, 3, 4);
+
+        total.add(&counts(10, 20, 30, 40));
+
+        assert_eq!(total, counts(11, 22, 33, 44));
+    }
+
+    #[test]
     fn a_key_fits_a_signed_sqlite_integer() {
         let key = Catalog::default().key_for("span", "build_home", None);
 

@@ -104,6 +104,13 @@ mod tests {
     }
 
     #[test]
+    fn lone_signs_in_a_text_are_not_a_list() {
+        let sql = "SELECT replace(label, '$,$', '@,:') FROM items";
+
+        assert_eq!(normalize(sql), sql);
+    }
+
+    #[test]
     fn a_huge_statement_is_cut_with_a_marker() {
         let sql = format!("SELECT {}", "x, ".repeat(3_000));
 
