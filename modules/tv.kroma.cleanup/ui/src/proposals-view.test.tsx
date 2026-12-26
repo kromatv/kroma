@@ -118,6 +118,10 @@ describe('choosing among the episodes of a show', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(checked('Dark')).toBe('mixed');
     expect(screen.getByText(/cleanup.partOf {"chosen":1,"count":2}/)).toBeTruthy();
+    press(row('Dark'));
+    expect(checked('Dark')).toBe('true');
+    press(row('Dark'));
+    expect(checked('Dark')).toBe('false');
   });
 
   it('keeps a whole season for good', async () => {

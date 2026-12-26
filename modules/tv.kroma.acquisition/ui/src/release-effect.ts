@@ -48,8 +48,5 @@ export function autoPickOf<Row extends Pick<ScoredReleaseView, 'score' | 'verdic
   if (!first || (first.effect !== 'fill' && first.effect !== 'upgrade')) {
     return null;
   }
-  return first.rows.reduce<Row | null>(
-    (best, row) => (best == null || (row.score ?? 0) > (best.score ?? 0) ? row : best),
-    null,
-  );
+  return first.rows.reduce((best, row) => (Number(row.score) > Number(best.score) ? row : best));
 }

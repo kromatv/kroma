@@ -5,9 +5,8 @@ import type { Title } from './api.gen';
 type Numbered = Pick<Title, 'season' | 'episode' | 'episodeEnd'>;
 
 /** « S01E02 », or a range for a file that holds several episodes. */
-export function tagOf({ season, episode, episodeEnd }: Readonly<Numbered>): string {
-  return episodeTag({ season: season ?? null, episode: episode ?? null, episodeEnd });
-}
+export const tagOf = (numbered: Readonly<Numbered>): string =>
+  episodeTag({ season: null, episode: null, ...numbered });
 
 /** « S01E02 · The Pilot », or what the catalog knows of it. */
 export function episodeName(title: Readonly<Title>): string {
@@ -30,10 +29,10 @@ export function amountOf(t: ModuleTranslate, rows: readonly Titled[]): string {
 }
 
 function seasonsOf(t: ModuleTranslate, rows: readonly Titled[]): string {
-  const [first, ...others] = new Set(rows.map(({ title }) => title.season ?? 0));
-  return others.length > 0
-    ? t('content.seasonCount', { count: others.length + 1 })
-    : t('content.season', { number: first ?? 0 });
+  const seasons = new Set(rows.map(({ title }) => title.season ?? 0));
+  return seasons.size > 1
+    ? t('content.seasonCount', { count: seasons.size })
+    : t('content.season', { number: Math.max(...seasons) });
 }
 
 function nameOf(title: Title): string {
