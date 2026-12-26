@@ -62,11 +62,11 @@ describe('the suggestions of a <TagField>', () => {
   });
 
   it.each([
-    ['the suggestion the arrows reach', 'd', ['ArrowDown'], 'Documentary'],
-    ['what is typed once Up lets go of the rows', 'dra', ['ArrowUp'], 'dra'],
-    ['what is typed when nothing matches it', 'Western', [], 'Western'],
-    ['the spelling of the suggestion it names', 'crime', [], 'Crime'],
-  ])('adds %s on Enter', (_what, typed, keys, tag) => {
+    { adds: 'the suggestion Down reaches', typed: 'd', keys: ['ArrowDown'], tag: 'Documentary' },
+    { adds: 'what is typed once Up lets go', typed: 'dra', keys: ['ArrowUp'], tag: 'dra' },
+    { adds: 'what is typed when nothing matches it', typed: 'Western', keys: [], tag: 'Western' },
+    { adds: 'the spelling of the suggestion it names', typed: 'crime', keys: [], tag: 'Crime' },
+  ])('adds $adds on Enter', ({ typed, keys, tag }) => {
     inEnglish(<Genres />);
     type(typed);
 

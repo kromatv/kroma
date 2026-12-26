@@ -47,11 +47,11 @@ beforeEach(() => {
 
 describe('choosing from the list', () => {
   it.each([
-    ['the first action on Enter', ROKU, {}, OPEN],
-    ['the second action on Ctrl with Enter', ROKU, { ctrlKey: true }, PLAY],
-    ['the second action on Command with Enter', ROKU, { metaKey: true }, PLAY],
-    ['no action of a row without any', BARE, {}, undefined],
-  ])('runs %s', (_which, item, held, ran) => {
+    { runs: 'the first action on Enter', item: ROKU, held: {}, ran: OPEN },
+    { runs: 'the second on Ctrl with Enter', item: ROKU, held: { ctrlKey: true }, ran: PLAY },
+    { runs: 'the second on Command with Enter', item: ROKU, held: { metaKey: true }, ran: PLAY },
+    { runs: 'no action of a row without any', item: BARE, held: {}, ran: undefined },
+  ])('runs $runs', ({ item, held, ran }) => {
     const { onSelect, onClose } = show([item]);
 
     key('Enter', held);
