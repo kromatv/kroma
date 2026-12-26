@@ -12,7 +12,6 @@
         "packages/admin/src/features/modules/module-install.component.tsx",
         "packages/admin/src/features/modules/module-network.component.tsx",
         "packages/admin/src/features/modules/module-permissions-card.component.tsx",
-        "packages/admin/src/features/modules/module-registry-rows.component.tsx",
         "packages/admin/src/features/modules/module-updates.component.tsx",
         "packages/admin/src/features/network/network-connections.component.tsx",
         "packages/admin/src/features/network/network-flow-filters.component.tsx",
@@ -62,9 +61,7 @@
     {
       "files": [
         "packages/admin/src/features/modules/module-data.hook.ts",
-        "packages/admin/src/features/modules/module-deps.component.tsx",
         "packages/admin/src/features/modules/module-install.component.tsx",
-        "packages/admin/src/features/modules/module-registries.test.tsx",
         "packages/admin/src/shared/module-api/module-api.ts",
         "packages/admin/src/shared/module-permissions/module-install-list.component.tsx",
         "packages/admin/src/shared/module-permissions/module-permissions-stores.ts",

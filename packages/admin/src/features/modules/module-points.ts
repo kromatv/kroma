@@ -6,13 +6,6 @@ export interface PointRef {
   id?: string | null;
 }
 
-/** How a chip under a module names a point: its local half and the instance,
- *  `tv.kroma.torrents/download-client` with `rqbit` as `download-client:rqbit`. */
-export function pointLabel({ point, id }: PointRef): string {
-  const local = point.split('/').pop() ?? point;
-  return id ? `${local}:${id}` : local;
-}
-
 /** One module answering a point. */
 export interface Answer {
   moduleId: string;
@@ -106,18 +99,4 @@ export function pointGraph(modules: readonly AdminModule[]): Point[] {
       point.callers.length > 0 && !point.callers.every((caller) => answered(point, caller));
   }
   return [...points.values()].sort((a, b) => a.name.localeCompare(b.name));
-}
-
-const named = (needle: string) => (who: { name: string }) =>
-  who.name.toLowerCase().includes(needle);
-
-/** The points whose name, or the name of a module answering or calling them,
- *  holds `query`, whatever its case. */
-export function pointsMatching(points: readonly Point[], query: string): readonly Point[] {
-  const needle = query.trim().toLowerCase();
-  if (!needle) {
-    return points;
-  }
-  const hit = named(needle);
-  return points.filter((p) => hit(p) || p.answers.some(hit) || p.callers.some(hit));
 }

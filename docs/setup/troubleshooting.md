@@ -104,7 +104,7 @@ To avoid it, name the folder with the title and the year:
 
 A poster can also come from a picture in the film's folder or inside its video
 file, which comes before the one from the internet. To show another one, choose
-**Manage** > **Edit artwork** and upload it.
+**Manage** > **Edit artwork**, then press one of those TMDB has or upload yours.
 
 A home video or a film TMDB does not know has no match to fix. Open it, choose
 **Manage** > **Edit info**, and write its title, release date, runtime,
