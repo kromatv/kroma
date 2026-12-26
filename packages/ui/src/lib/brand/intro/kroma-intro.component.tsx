@@ -54,5 +54,5 @@ export function KromaIntro(props: Readonly<KromaIntroProps>) {
 
 const s = styles({
   stage: { fill: true, z: 9999 },
-  dark: { bg: 'bg' },
+  dark: { bg: 'black' },
 });
