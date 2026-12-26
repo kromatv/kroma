@@ -20,7 +20,7 @@ import { BlurView } from 'expo-blur';
 import { useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandIntro } from '#mobile/components/brand-intro.component';
 import { PhoneCast } from '#mobile/components/cast/phone-cast.component';
@@ -116,12 +116,6 @@ function Shell() {
   const { queryClient, ready } = useAccountQueries(owner);
   useKeepUser(owner, user);
 
-  useEffect(() => {
-    if (status !== 'booting') {
-      hideSplash();
-    }
-  }, [status]);
-
   return (
     <QueryClientProvider client={queryClient}>
       <OfflineProvider client={client} queryClient={queryClient} ready={ready}>
@@ -138,7 +132,7 @@ function Shell() {
                     {/* Innermost: a theme swap remounts what is under it. */}
                     <RootStack theme={theme} orientation={upright} />
                   </BottomSheetModalProvider>
-                  <BrandIntro onBegin={hideSplash} />
+                  <BrandIntro onShown={hideSplash} />
                 </PhoneCast>
               </DownloadsProvider>
             </ProgressQueueProvider>
