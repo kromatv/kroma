@@ -1,5 +1,6 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { Box, Frost, promote, radius as cornerRadius, Row, styles } from '@kromatv/ui/kit';
+import { useState } from 'react';
 import {
   type EpisodeAction,
   EpisodeActions,
@@ -15,20 +16,24 @@ interface EpisodeRowProps extends EpisodeSeen {
   onPlay: () => void;
   onToggleWatched: () => void;
   onReport: () => void;
+  onRead: () => void;
   onFocus?: () => void;
 }
 
-/** One episode, as a row. Its three buttons are the only places the focus
- * stops: the card lights up while one of them holds it. */
+/** One episode, as a row. Its buttons are the only places the focus stops: the
+ * card lights up while one of them holds it. The one that opens the whole recap
+ * is there while the row cuts it. */
 export function EpisodeRow({
   episode,
   still,
   watched,
   progress,
   onFocus,
+  onRead,
   ...on
 }: Readonly<EpisodeRowProps>) {
   const { holder, watch } = useFocusHolder<EpisodeAction>(onFocus);
+  const [cut, setCut] = useState(false);
   const seen = { watched, progress };
   const lit = holder !== null;
 
@@ -38,8 +43,8 @@ export function EpisodeRow({
         <Row gap={26}>
           <EpisodeStill episode={episode} still={still} seen={seen} playLit={holder === 'play'} />
           <Box flex={1} gap={8}>
-            <EpisodeText episode={episode} seen={seen} lit={lit} />
-            <EpisodeActions seen={seen} watch={watch} {...on} />
+            <EpisodeText episode={episode} seen={seen} lit={lit} onRecapCut={setCut} />
+            <EpisodeActions seen={seen} watch={watch} onRead={cut ? onRead : undefined} {...on} />
           </Box>
         </Row>
       </Box>

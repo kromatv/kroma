@@ -13,6 +13,7 @@ use kroma_media::program::{Program, Session, Wanted};
 use kroma_media::Credential;
 
 use crate::api::error::json_error;
+use crate::api::google_cast::Watching;
 use crate::api::media_ticket::{opener, MediaViewer};
 use crate::api::visibility::item_in_scope;
 use crate::infra::metrics::ByteSink;
@@ -27,6 +28,8 @@ pub struct HlsWanted {
     pub query: HlsQuery,
     pub credential: Credential,
     pub sink: ByteSink,
+    /// The Google Cast TV asking, when one is.
+    pub tv: Option<Watching>,
     asked: Session,
     opener: Option<String>,
 }
@@ -86,10 +89,12 @@ impl FromRequestParts<SharedState> for HlsWanted {
             .map_err(IntoResponse::into_response)?;
         let asked = session_of(&mode, (anchor, audio), query.subtitle.as_deref())?;
         let item = item_in_scope(state, &viewer, id).await?;
+        let tv = Watching::asked_by((&parts.headers, addr), viewer, &item.id);
         Ok(Self {
             item,
             credential: query.ticket.credential(),
             sink: byte_sink(state, &parts.headers, &addr),
+            tv,
             asked,
             opener: opener(&state.media_ticket_key, &parts.headers, &query.ticket)
                 .map(|device| player_of(device, query.cast)),

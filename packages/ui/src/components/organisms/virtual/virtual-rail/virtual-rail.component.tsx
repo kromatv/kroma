@@ -4,7 +4,7 @@
 import { NavigatorView } from '@kromatv/spatial-nav/react';
 import type { ReactElement } from 'react';
 import { View, type ViewStyle } from 'react-native';
-import { clipStyles } from '#ui/components/organisms/virtual/clip';
+import { clipStyles, FOCUS_BLEED } from '#ui/components/organisms/virtual/clip';
 import { MovingStrip } from '#ui/components/organisms/virtual/moving-strip.component';
 import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
 import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
@@ -68,14 +68,15 @@ function VirtualRail<T>(props: Readonly<VirtualRailProps<T>>) {
     useRail(props);
   const { scoped, count, pitch } = motion;
   const furthest = maxOffset(count, pitch, width);
-  const at = { scoped, offset, furthest, width, arrows, onPage: page };
-  const { ends, hoverProps } = useRailEnds(at);
+  const reach = scoped ? FOCUS_BLEED : pull;
+  const at = { scoped, offset, furthest, width, reach, arrows, onPage: page };
+  const { ends, mask, hoverProps } = useRailEnds(at);
   const { clip } = clipStyles;
 
   return (
     <View style={style} onLayout={measure} {...hoverProps}>
       {scoped ? (
-        <View style={clip}>
+        <View style={[clip, mask]}>
           <MovingStrip axis="x" offset={offset} style={[contentStyle, pulled]}>
             <NavigatorView direction="horizontal" rightToLeft={motion.dir === 'rtl'}>
               {tiles}
@@ -91,6 +92,7 @@ function VirtualRail<T>(props: Readonly<VirtualRailProps<T>>) {
           range={count * pitch}
           edge={edge}
           pull={pull}
+          mask={mask}
         >
           {tiles}
         </RailScroller>

@@ -1,7 +1,7 @@
 mod install_support;
 
 use install_support::{
-    current, supervisor, tar_with_manifest, temp_modules_dir, uploaded, uploaded_by_dev,
+    current, supervisor, tar_with_files, tar_with_manifest, temp_modules_dir, uploaded, uploaded_by_dev,
 };
 use kroma_module_manifest::{Declared, Permissions};
 use kroma_module_supervisor::{Accept, AsksForMore, Source, INSTALLED_DIR};
@@ -350,11 +350,28 @@ fn inspecting_a_bundle_reads_what_it_declares_and_installs_nothing() {
 
     let read = sup.inspect(&declaring("1.0.0", NARROW)).unwrap();
 
-    assert_eq!(read.id, "com.example.demo");
-    assert!(read.permissions.is_some());
+    assert_eq!(read.manifest.id, "com.example.demo");
+    assert!(read.manifest.permissions.is_some());
+    assert!(read.icon.is_none());
     assert!(sup.installed_manifests().is_empty());
     let left: Vec<_> = std::fs::read_dir(scratch.path().join(INSTALLED_DIR))
         .unwrap()
         .collect();
     assert!(left.is_empty());
+}
+
+#[test]
+fn inspecting_a_bundle_reads_the_picture_it_carries() {
+    let scratch = temp_modules_dir("inspect-icon");
+    let sup = supervisor(scratch.path(), "9.9.9");
+    let manifest = current(r#""id": "com.example.demo", "name": "Demo", "version": "1.0.0", "library": true"#);
+    let bundle = tar_with_files(&[
+        ("module.json", &manifest),
+        ("icon.png", "png"),
+        ("icon.svg", "<svg/>"),
+    ]);
+
+    let read = sup.inspect(&bundle).unwrap();
+
+    assert_eq!(read.icon, Some(("image/svg+xml", b"<svg/>".to_vec())));
 }

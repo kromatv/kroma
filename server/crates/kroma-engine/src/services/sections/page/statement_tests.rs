@@ -1,6 +1,6 @@
 use super::super::fixtures::{finish, seed_many, viewer};
 use super::super::Grounds;
-use super::{laid, plan};
+use super::{laid, named, plan};
 use crate::services::reco::genre::{COMEDY, HORROR, SCIENCE_FICTION};
 use crate::state::SharedState;
 use crate::test_support;
@@ -8,7 +8,7 @@ use crate::test_support;
 fn rows_and_statements(state: &SharedState, user: &str) -> (usize, u64) {
     let grounds = Grounds::read(state, &state.db, user);
     let board = grounds.board(state, &state.db, "en");
-    let drafts = plan(&board, true);
+    let drafts = plan(&board, true, named(&board));
     let scope = kroma_perf::profiler().job("page.lay").expect("measuring is on");
 
     let sections = {

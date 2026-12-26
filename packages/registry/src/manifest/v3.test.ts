@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Manifest, speaksCurrentSchema } from './v3.ts';
+import { DescribedModule, Manifest, speaksCurrentSchema } from './v3.ts';
 
 const base = { schemaVersion: 3, id: 'tv.kroma.x', name: 'X', version: '1.0.0' };
 
@@ -161,5 +161,30 @@ describe('words', () => {
 
   it('refuses a translation filed under something that is not a language', () => {
     expect(() => Manifest.parse({ ...base, translations: { French: { name: 'X' } } })).toThrow();
+  });
+});
+
+describe('where the source is and which shelf the module goes on', () => {
+  it('keeps the address of its source and a shelf of the Store', () => {
+    const said = {
+      repository: 'https://github.com/acme/notes/tree/main/module',
+      category: 'library',
+    };
+
+    expect(Manifest.parse({ ...base, ...said })).toMatchObject(said);
+  });
+
+  it.each(['http://acme.test', 'javascript:alert(1)', 'https://', 'https://acme.test/a b'])(
+    'refuses %s as the address of its source',
+    (repository) => {
+      expect(() => Manifest.parse({ ...base, repository })).toThrow(/not an https address/);
+    },
+  );
+
+  it('refuses a shelf the Store does not have, which a published module may name', () => {
+    const named = { ...base, category: 'games' };
+
+    expect(() => Manifest.parse(named)).toThrow();
+    expect(DescribedModule.parse({ ...named, artifacts: [] }).category).toBe('games');
   });
 });

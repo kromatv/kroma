@@ -13,6 +13,12 @@ pub(super) struct Segment<'a> {
     pub(super) ends_at: f64,
 }
 
+impl Segment<'_> {
+    pub(super) fn starts_at(&self) -> f64 {
+        self.ends_at - self.seconds
+    }
+}
+
 /// `#EXT-X-MEDIA-SEQUENCE` names the first segment kept, which RFC 8216
 /// §4.3.3.2 requires of a playlist that does not begin at sequence zero.
 pub(super) fn from_the_second(playlist: &str, second: f64) -> Option<Cut> {

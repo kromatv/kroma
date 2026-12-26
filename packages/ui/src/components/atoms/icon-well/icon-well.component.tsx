@@ -20,13 +20,19 @@ const iconWellVariants = sv({
       neutral: { root: { bg: 'tint/6' } },
       accent: { root: { bg: 'accentSoft' } },
       success: { root: { bg: 'success/14' } },
+      danger: { root: { bg: 'danger/14' } },
     },
   },
   defaults: { size: 'tv', tone: 'neutral' },
 });
 
 const GLYPH = { xs: 16, sm: 17, tv: 20 } as const;
-const INK = { neutral: 'textMuted', accent: 'accent', success: 'success' } as const;
+const INK = {
+  neutral: 'textMuted',
+  accent: 'accent',
+  success: 'success',
+  danger: 'danger',
+} as const;
 const ART_FADE_MS = 120;
 
 interface IconWellProps {

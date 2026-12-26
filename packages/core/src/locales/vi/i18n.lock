@@ -66,6 +66,7 @@
     "account.currentPin": "038a333f 65126089 mt",
     "account.delete": "cea284fa c259dc4f mt",
     "account.deleteOnlyAdmin": "67e830e5 a82945af mt",
+    "account.deleteSub": "77134ee0 d7134111 mt",
     "account.deleteText": "bb0e2034 ba1f238d mt",
     "account.deleteTitle": "2f079762 f38a55dc mt",
     "account.devices": "2e2c619c 0d66c557 mt",

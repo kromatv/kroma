@@ -22,11 +22,12 @@ use super::Asked;
 use super::carried::Carried;
 use super::covered::{Answer, Serving};
 use super::early::Early;
-use super::ffmpeg::{detect_burst, Remux};
+use super::ffmpeg::Remux;
 use super::hwaccel::Pipeline;
 use super::live::Plan;
 use super::listing::{listed, Detail};
 use super::naming::session_dir;
+use super::pace::Pace;
 use super::prelude::Prelude;
 use super::rest::Rest;
 use super::start::{entry_before, likely_seek, Start};
@@ -122,7 +123,7 @@ pub struct Sessions {
     pub(super) transcode_cap: usize,
     // On-disk byte budget for the whole cache; 0 = unlimited.
     pub(super) budget: AtomicU64,
-    burst: bool,
+    pace: Pace,
     pub(super) inner: Mutex<HashMap<String, Arc<Session>>>,
     pub(super) serving: Serving,
 }
@@ -137,7 +138,7 @@ impl Sessions {
             cap,
             transcode_cap: max_live_transcodes().min(cap),
             budget: AtomicU64::new(budget),
-            burst: detect_burst(),
+            pace: Pace::of_this_ffmpeg(),
             inner: Mutex::new(HashMap::new()),
             serving: Serving::default(),
         }
@@ -216,7 +217,7 @@ impl Sessions {
             audio: asked.audio,
             mode,
             start_secs,
-            burst: self.burst,
+            pace: self.pace,
             pipeline: Pipeline::choose_off_the_reactor(asked.source, mode.video.box_size()).await,
             prelude: false,
         }

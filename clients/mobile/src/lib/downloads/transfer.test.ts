@@ -101,15 +101,16 @@ const item = mediaItem('i1', {
 
 function clientAnswering(answer: PreparedDownload) {
   const prepare = vi.fn(async () => answer);
+  const discard = vi.fn(async () => undefined);
   const client = fakeClient({
     media: {
       streamUrl: (id) => `stream/${id}`,
       downloadUrl: (id) => `download/${id}`,
-      download: { prepare },
+      download: { prepare, discard },
       artwork: { posterFor: () => 'poster', backdropFor: () => null },
     },
   });
-  return { client, prepare };
+  return { client, prepare, discard };
 }
 
 const hooks = { onTask: () => true, onProgress: () => undefined };
@@ -280,6 +281,46 @@ describe('a transfer that ends', () => {
     await runTransfer(client, whole, { ...hooks, onEnded });
 
     expect(onEnded).toHaveBeenCalledWith('i1');
+  });
+});
+
+describe('the file the server made for a transfer', () => {
+  it('goes once the phone has it whole, with the choice it was made for', async () => {
+    const { client, discard } = clientAnswering({ status: 'ready', bytes: 2_000_000 });
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 2_000_000 });
+
+    await runTransfer(client, { item: dubbed, audio: [2] }, hooks);
+
+    expect(discard).toHaveBeenCalledWith('i1', { copy: ['aac'], video: ['h264'], audio: [2] });
+  });
+
+  it('stays for the next try when the phone does not have it whole', async () => {
+    const { client, discard } = clientAnswering({ status: 'ready', bytes: 2_000_000 });
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_000_000 });
+
+    await expect(runTransfer(client, whole, hooks)).rejects.toThrow('truncated');
+
+    expect(discard).not.toHaveBeenCalled();
+  });
+
+  it('is not asked about for a title the server sent as it is', async () => {
+    caps.raw = true;
+    const { client, discard } = clientAnswering({ status: 'stream' });
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 4_000_000 });
+
+    await runTransfer(client, whole, hooks);
+
+    expect(discard).not.toHaveBeenCalled();
+  });
+
+  it('leaves the download saved on a server that cannot be told', async () => {
+    const { client, discard } = clientAnswering({ status: 'ready', bytes: 2_000_000 });
+    discard.mockRejectedValue(new Error('not allowed'));
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 2_000_000 });
+
+    const entry = await runTransfer(client, whole, hooks);
+
+    expect(entry.sizeBytes).toBe(2_000_000);
   });
 });
 

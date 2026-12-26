@@ -3,6 +3,7 @@ use kroma_module_host::HostCtx;
 use serde_json::json;
 
 use super::*;
+use crate::services::reco::genre::{COMEDY, CRIME, HORROR};
 use crate::test_support;
 use kroma_domain::{LibraryScope, MaturityLevel, ParamValue};
 
@@ -168,6 +169,63 @@ fn a_batch_becomes_one_notification_that_counts_them() {
         Some(&ParamValue::Text("3".into()))
     );
     assert_eq!(rows[0].link.as_deref(), Some("/movies"));
+}
+
+fn add_genre(state: &crate::state::SharedState, id: &str, genre: u32) {
+    state.sql(&format!(
+        "UPDATE items SET metadata = json('{{\"tmdbUrl\":\"x\",\"tmdbGenreIds\":[{genre}]}}') WHERE id = '{id}'"
+    ));
+}
+
+fn named(state: &crate::state::SharedState, user: &str) -> (Option<ParamValue>, Option<String>) {
+    let conn = state.db.get().unwrap();
+    let rows = db::notifications::list_notifications(&conn, user, 10, false).unwrap();
+    (
+        rows[0].params.get("title").cloned(),
+        rows[0].image_url.clone(),
+    )
+}
+
+#[test]
+fn a_batch_names_the_film_that_suits_each_reader_most() {
+    let (state, ana) = seeded();
+    let bob = db::create_user(&state.db, "bob@test.dev", "Bob", "h", &[])
+        .unwrap()
+        .id;
+    for (reader, genre) in [(&ana, COMEDY), (&bob, HORROR)] {
+        for n in 0..4 {
+            let id = format!("seen-{genre}-{n}");
+            add_movie(&state, &id, &id, "2026-01-01T00:00:00Z");
+            add_genre(&state, &id, genre);
+            db::mark_watched(&state.db, reader, &id).unwrap();
+        }
+    }
+    run(&state).unwrap();
+    for (n, (title, genre)) in [("Scream", HORROR), ("Heat", CRIME), ("Airplane", COMEDY)]
+        .into_iter()
+        .enumerate()
+    {
+        add_movie(
+            &state,
+            title,
+            title,
+            &format!("2026-01-0{}T00:00:00Z", 5 - n),
+        );
+        add_genre(&state, title, genre);
+        add_poster(&state, "item", title, &format!("/api/images/{title}.webp"));
+    }
+
+    let summary = run(&state).unwrap();
+
+    let told = |title: &str| {
+        (
+            Some(ParamValue::Text(title.into())),
+            Some(format!("/api/images/{title}.webp")),
+        )
+    };
+    assert_eq!((summary.movies, summary.sent), (3, 2));
+    assert_eq!(named(&state, &ana), told("Airplane"));
+    assert_eq!(named(&state, &bob), told("Scream"));
 }
 
 #[test]

@@ -1,5 +1,6 @@
 //! The signals the generator selects sections off: *when* it is, plus a light
-//! read of the viewer. Built once per `/api/home` request.
+//! read of the viewer, on the viewer's own clock. Built once per `/api/home`
+//! request.
 
 use time::{OffsetDateTime, Weekday};
 
@@ -34,14 +35,21 @@ impl PartOfDay {
 }
 
 impl Context {
-    pub fn build(pool: &Pool, user_id: &str, thresholds: WatchThresholds) -> Self {
-        let now = OffsetDateTime::now_utc();
-        let part_of_day = PartOfDay::at(now.hour());
+    pub fn build(
+        pool: &Pool,
+        (user_id, now): (&str, OffsetDateTime),
+        thresholds: WatchThresholds,
+    ) -> Self {
+        let in_progress = db::continue_watching_ids(pool, user_id, thresholds);
+        Self::at(now, in_progress.unwrap_or_default())
+    }
+
+    pub fn at(now: OffsetDateTime, in_progress: Vec<String>) -> Self {
         Self {
             month: u8::from(now.month()),
             weekday: now.weekday(),
-            part_of_day,
-            in_progress: db::continue_watching_ids(pool, user_id, thresholds).unwrap_or_default(),
+            part_of_day: PartOfDay::at(now.hour()),
+            in_progress,
         }
     }
 

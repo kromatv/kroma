@@ -5,44 +5,59 @@
   "name": "SABnzbd engine",
   "version": "0.1.1",
   "description": "Lets the Downloads module send Usenet downloads to your SABnzbd. Turn it off to take SABnzbd out of the download clients you can add.",
+  "tagline": "Send your Usenet downloads to the SABnzbd you already run.",
   "translations": {
     "fr": {
       "name": "Moteur SABnzbd",
-      "description": "Permet au module Téléchargements d'envoyer les téléchargements Usenet à votre SABnzbd. Désactivez-le pour retirer SABnzbd des clients de téléchargement proposés."
+      "description": "Permet au module Téléchargements d'envoyer les téléchargements Usenet à votre SABnzbd. Désactivez-le pour retirer SABnzbd des clients de téléchargement proposés.",
+      "tagline": "Envoyez vos téléchargements Usenet au SABnzbd que vous utilisez déjà."
     },
     "de": {
       "name": "SABnzbd-Engine",
-      "description": "Damit kann das Modul Downloads Usenet-Downloads an dein SABnzbd senden. Schalte es aus, um SABnzbd aus der Auswahl der Download-Clients zu entfernen."
+      "description": "Damit kann das Modul Downloads Usenet-Downloads an dein SABnzbd senden. Schalte es aus, um SABnzbd aus der Auswahl der Download-Clients zu entfernen.",
+      "tagline": "Schickt deine Usenet-Downloads an dein eigenes SABnzbd."
     },
     "es": {
       "name": "Motor SABnzbd",
-      "description": "Permite que el módulo Descargas envíe las descargas de Usenet a tu SABnzbd. Desactívalo para quitar SABnzbd de los clientes de descarga que se pueden añadir."
+      "description": "Permite que el módulo Descargas envíe las descargas de Usenet a tu SABnzbd. Desactívalo para quitar SABnzbd de los clientes de descarga que se pueden añadir.",
+      "tagline": "Envía tus descargas de Usenet al SABnzbd que ya usas."
     },
     "pt": {
       "name": "Mecanismo SABnzbd",
-      "description": "Permite que o módulo Downloads envie os downloads da Usenet para o seu SABnzbd. Desative para tirar o SABnzbd da lista de clientes de download que podem ser adicionados."
+      "description": "Permite que o módulo Downloads envie os downloads da Usenet para o seu SABnzbd. Desative para tirar o SABnzbd da lista de clientes de download que podem ser adicionados.",
+      "tagline": "Envie seus downloads da Usenet para o SABnzbd que você já usa."
     },
     "ja": {
       "name": "SABnzbdエンジン",
-      "description": "ダウンロードモジュールからSABnzbdへUsenetのダウンロードを送れるようにします。オフにすると、追加できるダウンロードクライアントからSABnzbdが外れます。"
+      "description": "ダウンロードモジュールからSABnzbdへUsenetのダウンロードを送れるようにします。オフにすると、追加できるダウンロードクライアントからSABnzbdが外れます。",
+      "tagline": "いつものSABnzbdにUsenetのダウンロードを送ります。"
     },
     "ko": {
       "name": "SABnzbd 엔진",
-      "description": "다운로드 모듈이 SABnzbd로 유즈넷 다운로드를 보낼 수 있게 합니다. 끄면 추가할 수 있는 다운로드 클라이언트 목록에서 SABnzbd가 빠집니다."
+      "description": "다운로드 모듈이 SABnzbd로 유즈넷 다운로드를 보낼 수 있게 합니다. 끄면 추가할 수 있는 다운로드 클라이언트 목록에서 SABnzbd가 빠집니다.",
+      "tagline": "이미 쓰고 있는 SABnzbd로 유즈넷 다운로드를 보냅니다."
     },
     "zh-Hans": {
       "name": "SABnzbd 引擎",
-      "description": "让下载模块把 Usenet 下载任务发送到你的 SABnzbd。停用后，可添加的下载客户端中将不再有 SABnzbd。"
+      "description": "让下载模块把 Usenet 下载任务发送到你的 SABnzbd。停用后，可添加的下载客户端中将不再有 SABnzbd。",
+      "tagline": "把 Usenet 下载任务发送到你已在使用的 SABnzbd。"
     },
     "vi": {
       "name": "Trình tải SABnzbd",
-      "description": "Cho phép mô-đun Nội dung tải xuống gửi các mục tải Usenet sang SABnzbd của bạn. Tắt mô-đun này để bỏ SABnzbd khỏi danh sách trình tải xuống có thể thêm."
+      "description": "Cho phép mô-đun Nội dung tải xuống gửi các mục tải Usenet sang SABnzbd của bạn. Tắt mô-đun này để bỏ SABnzbd khỏi danh sách trình tải xuống có thể thêm.",
+      "tagline": "Gửi các mục tải Usenet sang SABnzbd bạn đang dùng."
     },
     "ar": {
       "name": "محرك SABnzbd",
-      "description": "تتيح لوحدة التنزيلات إرسال تنزيلات Usenet إلى SABnzbd لديك. عطّلها لإزالة SABnzbd من عملاء التنزيل التي يمكن إضافتها."
+      "description": "تتيح لوحدة التنزيلات إرسال تنزيلات Usenet إلى SABnzbd لديك. عطّلها لإزالة SABnzbd من عملاء التنزيل التي يمكن إضافتها.",
+      "tagline": "أرسل تنزيلات Usenet إلى SABnzbd الذي تستخدمه أصلًا."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.engine.sabnzbd",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.engine.sabnzbd",
+  "category": "downloads",
   "engines": {
     "server": ">=0.1.39"
   },

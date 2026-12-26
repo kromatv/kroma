@@ -1,12 +1,16 @@
 //! `recommendations.refresh` refresh the in-memory embedding snapshot that
 //! powers "For You" / similar / themed rows, so the home sections reflect the
-//! latest catalog + art, then learns anew how to rank from what every viewer
-//! chose. The home ranks with what it learnt only while that would have ranked
-//! those choices better than the home's own weights.
+//! latest catalog + art, then learns anew how to rank titles and how to order
+//! the rows from what every viewer chose. The home follows what it learnt only
+//! while that would have done better on those choices than what is written by
+//! hand.
+
+use std::sync::Arc;
 
 use kroma_primitives::now_secs;
 
 use super::prelude::*;
+use crate::services::reco::Lessons;
 use crate::services::reco::evaluate::Past;
 
 // Nightly: rebuild the recommendation indexes from the current library.
@@ -28,21 +32,27 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
 fn learn(ctx: &JobContext) -> Result<()> {
     let state = &ctx.state;
     let past = Past::read(state)?;
-    let contest = past
-        .replay(&state.vectors)
-        .learnt(&past.targets(0), || !ctx.cancelled());
+    let (replay, targets) = (past.replay(&state.vectors), past.targets(0));
+    let titles = replay.learnt(&targets, || !ctx.cancelled());
+    let rows = replay.ordered(state, &targets, || !ctx.cancelled());
     if ctx.cancelled() {
         return Ok(());
     }
-    let winner = contest.winner();
+    let lessons = Lessons {
+        titles: followed(ctx, "weights", titles.winner()),
+        rows: followed(ctx, "order of rows", rows.winner()),
+    };
+    state.home.learnt.keep(&state.db, (lessons, now_secs()))
+}
+
+fn followed<T>(ctx: &JobContext, what: &str, winner: Option<(String, T)>) -> Option<Arc<T>> {
     ctx.info(match &winner {
-        Some((name, _)) => format!("the home ranks by weights {name}"),
+        Some((name, _)) => format!("the home follows the {what} {name}"),
         None => {
-            "nothing learnt ranks better than the home's own weights yet: it keeps them".to_string()
+            format!("no {what} it learnt does better than the home's own yet: it keeps its own")
         }
     });
-    let model = winner.map(|(_, model)| model);
-    state.home.learnt.keep(&state.db, (model, now_secs()))
+    winner.map(|(_, learnt)| Arc::new(learnt))
 }
 
 #[cfg(test)]
@@ -94,15 +104,12 @@ mod tests {
             run(&JobContext::for_test(state.clone())).unwrap();
         }
 
-        let last = |state| run_log(state).last().unwrap().clone();
-        assert!(last(&few).contains("it keeps them"), "{}", last(&few));
-        assert!(few.home.learnt.get(&few.db).is_none());
-        assert!(
-            last(&enough).contains("the home ranks by weights learnt for"),
-            "{}",
-            last(&enough)
-        );
-        assert!(enough.home.learnt.get(&enough.db).is_some());
+        let said = |state, line: &str| run_log(state).iter().any(|told| told.contains(line));
+        assert!(said(&few, "no weights it learnt does better"));
+        assert!(said(&few, "no order of rows it learnt does better"));
+        assert!(few.home.learnt.get(&few.db).titles.is_none());
+        assert!(said(&enough, "the home follows the weights learnt for"));
+        assert!(enough.home.learnt.get(&enough.db).titles.is_some());
     }
 
     #[test]
@@ -114,6 +121,6 @@ mod tests {
         run(&JobContext::cancelled_for_test(state.clone())).unwrap();
 
         assert_eq!(state.home.learnt.get(&state.db), before);
-        assert!(before.is_some());
+        assert!(before.titles.is_some());
     }
 }

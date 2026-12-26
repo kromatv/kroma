@@ -10,15 +10,10 @@ use super::super::learn::{
 };
 use super::super::replay::Target;
 use super::super::taste::Taste;
+use super::contest::{best, name, rounds, HOLDS};
 use super::{open, Moment, Replay, Score, Variant, VARIANTS};
 
-const HOLDS: [f64; 3] = [8.0, 32.0, 128.0];
-const TAUGHT_FIRST: usize = 4;
-const LESSONS: usize = 8;
 const TOLD: usize = 12;
-const ENOUGH: usize = 30;
-const MOST: usize = 600;
-const SURE: f64 = 2.0;
 
 /// The ranking that learns held against the home over the same titles, at each
 /// firmness and for the household or for each viewer.
@@ -47,12 +42,7 @@ impl Contender {
     }
 
     fn name(&self) -> String {
-        let whom = if self.each {
-            "each viewer"
-        } else {
-            "the household"
-        };
-        format!("learnt for {whom}, held as firmly as {} choices", self.hold)
+        name(self.hold, self.each)
     }
 }
 
@@ -62,18 +52,15 @@ impl Replay<'_> {
     /// it learns anew eight times over the rest. A `false` from `go_on`, asked
     /// after each title, ends the replay there.
     pub fn learnt(&self, targets: &[Target], mut go_on: impl FnMut() -> bool) -> Contest {
-        let targets = &targets[targets.len().saturating_sub(MOST)..];
-        let first = targets.len().div_ceil(TAUGHT_FIRST);
-        let every = (targets.len() - first).div_ceil(LESSONS).max(1);
         let [home, beside] = [Traits::HOME, Traits::BESIDE]
             .map(|traits| Catalog::build_with(self.library.to_vec(), &traits));
         let mut contest = Contest::over(self.library.len());
-        for (turn, target) in targets.iter().enumerate() {
+        for (target, round) in rounds(targets) {
             let moment = self.moment(target);
-            if turn >= first {
-                if (turn - first).is_multiple_of(every) {
-                    contest.relearn();
-                }
+            if round.starts {
+                contest.relearn();
+            }
+            if round.judges {
                 self.replay(&home, &moment, std::iter::once(&mut contest.home));
             }
             self.choose(&beside, &moment, &mut contest);
@@ -150,16 +137,12 @@ impl Contest {
     /// more, holding at least as many of them, and placing them higher by twice
     /// what chance would.
     pub fn winner(&self) -> Option<(String, Model)> {
-        let (_, home) = &self.home;
-        let lead = |contender: &Contender| contender.score.lead(home);
-        let best = self
+        let scores = self
             .contenders
             .iter()
-            .filter(|contender| contender.score.hits >= home.hits)
-            .max_by(|a, b| lead(a).0.total_cmp(&lead(b).0))?;
-        let (higher, chance) = lead(best);
-        let sure = home.replays >= ENOUGH && higher > SURE * chance;
-        sure.then(|| (best.name(), best.learnt(&self.choices)))
+            .map(|contender| (&contender.score, contender));
+        let best = best(&self.home.1, scores)?;
+        Some((best.name(), best.learnt(&self.choices)))
     }
 
     /// The contest as the lines a job logs. Empty when nothing was judged.

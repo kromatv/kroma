@@ -77,7 +77,15 @@ describe('a Kids session', () => {
   });
 
   it('stays on the catalogue, search, the player and its settings', () => {
-    for (const screen of ['home', 'search', 'movie', 'show', 'player', 'profileMenu'] as const) {
+    for (const screen of [
+      'home',
+      'search',
+      'movie',
+      'show',
+      'reading',
+      'player',
+      'profileMenu',
+    ] as const) {
       expect(resolveRedirect(GUARD, kidsSession, screen)).toBeNull();
     }
   });

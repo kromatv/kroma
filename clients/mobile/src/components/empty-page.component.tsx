@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 interface EmptyPageProps {
   icon?: IconName;
-  /** A picture that stands above the words, in place of the icon. */
+  /** A picture that stands above the words. The icon is left out for it. */
   art?: ReactNode;
   title: string;
   hint: string;
@@ -12,7 +12,7 @@ interface EmptyPageProps {
 /** What a page that holds nothing shows in place of its content. */
 export function EmptyPage({ icon, art, title, hint }: Readonly<EmptyPageProps>) {
   return (
-    <EmptyState.Root layout="fill" icon={icon}>
+    <EmptyState.Root layout="fill" icon={art ? undefined : icon}>
       {art ? <EmptyState.Media variant="plain">{art}</EmptyState.Media> : null}
       <EmptyState.Title>{title}</EmptyState.Title>
       <EmptyState.Hint>{hint}</EmptyState.Hint>

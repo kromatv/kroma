@@ -192,7 +192,7 @@ fn the_key_keeps_a_copy_apart_from_a_re_encode_and_from_other_audio() {
 }
 
 #[test]
-fn a_file_nobody_asked_for_in_three_days_goes_whatever_the_budget() {
+fn a_file_nobody_asked_for_in_too_long_goes_whatever_the_budget() {
     let shelf = vec![kept("old", 1, 80 * HOUR), kept("recent", 1, HOUR)];
 
     let doomed = shelf::doomed(shelf, 0, 0);
@@ -342,6 +342,22 @@ async fn a_new_download_clears_what_nobody_asked_for_in_too_long() {
 }
 
 #[test]
+fn a_clearing_deletes_the_downloads_idle_for_a_day_and_answers_how_many() {
+    let dir = kroma_testing::temp_dir("offline-idle");
+    let prepared = Prepared::open(dir.path().to_path_buf());
+    for (name, idle) in [("old", 25), ("older", 30), ("recent", 23)] {
+        let path = dir.path().join(format!("{name}.mp4"));
+        std::fs::write(&path, b"a film").unwrap();
+        idle_for(&path, idle * HOUR);
+    }
+
+    let cleared = [prepared.clear_idle(), prepared.clear_idle()];
+
+    assert_eq!(cleared, [2, 0]);
+    assert_eq!(files_in(dir.path()), ["recent.mp4"]);
+}
+
+#[test]
 fn what_leaves_the_shelf_waits_aside_until_it_is_deleted() {
     let dir = kroma_testing::temp_dir("offline-aside");
     let root = dir.path();
@@ -391,6 +407,22 @@ async fn a_download_is_made_once_then_served_from_its_file() {
     assert_eq!(std::fs::metadata(&path).unwrap().len(), bytes);
     assert_eq!(&std::fs::read(&path).unwrap()[4..8], b"ftyp");
     assert_eq!(prepared.ready(wanted).await, Some(path));
+}
+
+#[tokio::test]
+async fn a_download_its_phone_has_leaves_nothing_behind_and_can_be_made_again() {
+    let dir = kroma_testing::temp_dir("offline-discarded");
+    let source = clip(dir.path());
+    let root = dir.path().join("offline");
+    let prepared = Prepared::open(root.clone());
+    let wanted = recipe(&source, Video::Copy { hevc: false });
+    let made = settled(&prepared, &wanted).await;
+
+    prepared.discard(wanted.clone()).await;
+
+    assert!(files_in(&root).is_empty());
+    assert_eq!(prepared.ready(wanted.clone()).await, None);
+    assert_eq!(settled(&prepared, &wanted).await, made);
 }
 
 #[tokio::test]

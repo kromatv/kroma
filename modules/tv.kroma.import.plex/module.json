@@ -5,44 +5,59 @@
   "name": "Plex import",
   "version": "0.1.3",
   "description": "Brings a Plex Media Server household over: its libraries, its users and what each of them watched. It only reads Plex.",
+  "tagline": "Move your household over from Plex, with what everyone has watched.",
   "translations": {
     "fr": {
       "name": "Migration depuis Plex",
-      "description": "Migre depuis Plex Media Server les bibliothèques, les comptes et ce que chacun a regardé. Le module ne fait que lire Plex."
+      "description": "Migre depuis Plex Media Server les bibliothèques, les comptes et ce que chacun a regardé. Le module ne fait que lire Plex.",
+      "tagline": "Passez de Plex à KROMA sans perdre ce que chacun a déjà vu."
     },
     "de": {
       "name": "Import aus Plex",
-      "description": "Übernimmt einen Haushalt aus Plex Media Server: Bibliotheken, Benutzer und was alle angesehen haben. Plex wird nur gelesen."
+      "description": "Übernimmt einen Haushalt aus Plex Media Server: Bibliotheken, Benutzer und was alle angesehen haben. Plex wird nur gelesen.",
+      "tagline": "Zieh von Plex um und behalte, was alle schon gesehen haben."
     },
     "es": {
       "name": "Importar desde Plex",
-      "description": "Trae desde Plex Media Server las bibliotecas, los usuarios y lo que ha visto cada uno. Solo lee Plex."
+      "description": "Trae desde Plex Media Server las bibliotecas, los usuarios y lo que ha visto cada uno. Solo lee Plex.",
+      "tagline": "Pásate de Plex a KROMA sin perder lo que ya ha visto cada uno."
     },
     "pt": {
       "name": "Importação do Plex",
-      "description": "Traz do Plex Media Server as bibliotecas, os usuários e o que cada um assistiu. O módulo apenas lê o Plex."
+      "description": "Traz do Plex Media Server as bibliotecas, os usuários e o que cada um assistiu. O módulo apenas lê o Plex.",
+      "tagline": "Troque o Plex pelo KROMA sem perder o que cada um já assistiu."
     },
     "ja": {
       "name": "Plexから移行",
-      "description": "Plex Media Serverから、ライブラリ、ユーザー、それぞれの視聴履歴を移行します。Plexは読み取るだけです。"
+      "description": "Plex Media Serverから、ライブラリ、ユーザー、それぞれの視聴履歴を移行します。Plexは読み取るだけです。",
+      "tagline": "Plexから、みんなの視聴履歴ごと引っ越せます。"
     },
     "ko": {
       "name": "Plex에서 가져오기",
-      "description": "Plex Media Server에서 라이브러리, 사용자, 각 사용자의 시청 기록을 가져옵니다. Plex는 읽기만 합니다."
+      "description": "Plex Media Server에서 라이브러리, 사용자, 각 사용자의 시청 기록을 가져옵니다. Plex는 읽기만 합니다.",
+      "tagline": "Plex에서 모두의 시청 기록까지 그대로 옮겨 옵니다."
     },
     "zh-Hans": {
       "name": "从 Plex 迁移",
-      "description": "从 Plex Media Server 迁移媒体库、用户以及每个人的观看记录。只读取 Plex。"
+      "description": "从 Plex Media Server 迁移媒体库、用户以及每个人的观看记录。只读取 Plex。",
+      "tagline": "从 Plex 搬过来，每个人的观看记录都不会丢。"
     },
     "vi": {
       "name": "Chuyển từ Plex",
-      "description": "Chuyển thư viện, người dùng và lịch sử xem của từng người từ Plex Media Server sang. Mô-đun chỉ đọc Plex."
+      "description": "Chuyển thư viện, người dùng và lịch sử xem của từng người từ Plex Media Server sang. Mô-đun chỉ đọc Plex.",
+      "tagline": "Chuyển từ Plex sang KROMA mà vẫn giữ lịch sử xem của mọi người."
     },
     "ar": {
       "name": "الاستيراد من Plex",
-      "description": "تنقل من Plex Media Server المكتبات والمستخدمين وما شاهده كل شخص. تكتفي الوحدة بالقراءة من Plex."
+      "description": "تنقل من Plex Media Server المكتبات والمستخدمين وما شاهده كل شخص. تكتفي الوحدة بالقراءة من Plex.",
+      "tagline": "انتقل من Plex إلى KROMA دون أن يفقد أحد سجل مشاهدته."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.import.plex",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.import.plex",
+  "category": "migration",
   "engines": {
     "server": ">=0.1.39"
   },

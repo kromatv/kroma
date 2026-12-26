@@ -1,4 +1,5 @@
 use axum::extract::{Path, Query, State};
+use axum::http::StatusCode;
 use axum::response::Response;
 use axum::Json;
 use kroma_media::offline::Readiness;
@@ -83,6 +84,20 @@ pub async fn prepare_download(
         standing: readiness.into(),
         audio,
     }))
+}
+
+/// `DELETE /api/items/:id/download/prepare` (the download's own `?copy=`,
+/// `?video=`, `?audio=` and `?size=`) → the phone has the whole file, so the
+/// one made for it goes. It is made again for the next phone that asks.
+pub async fn discard_download(
+    (State(state), AuthViewer(viewer)): (State<SharedState>, AuthViewer),
+    Path(id): Path<String>,
+    Query(q): Query<DownloadQuery>,
+) -> Result<StatusCode, Response> {
+    let source = downloadable(&state, &viewer, id).await?;
+    let recipe = recipe_of(&state, &source, &q).await?;
+    state.downloads.prepared.discard(recipe).await;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[cfg(test)]

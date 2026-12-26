@@ -6,44 +6,59 @@
   "version": "0.4.0",
   "component": { "instances": 8 },
   "description": "Searches through the indexers you already run in Jackett, Prowlarr or any other Torznab or Newznab service.",
+  "tagline": "Search through your Jackett or your Prowlarr.",
   "translations": {
     "fr": {
       "name": "Indexeurs Torznab",
-      "description": "Cherche dans les indexeurs que vous utilisez déjà avec Jackett, Prowlarr ou tout autre service Torznab ou Newznab."
+      "description": "Cherche dans les indexeurs que vous utilisez déjà avec Jackett, Prowlarr ou tout autre service Torznab ou Newznab.",
+      "tagline": "Cherchez avec votre Jackett ou votre Prowlarr."
     },
     "de": {
       "name": "Torznab-Indexer",
-      "description": "Sucht über die Indexer, die du schon in Jackett, Prowlarr oder einem anderen Torznab- oder Newznab-Dienst nutzt."
+      "description": "Sucht über die Indexer, die du schon in Jackett, Prowlarr oder einem anderen Torznab- oder Newznab-Dienst nutzt.",
+      "tagline": "Sucht über dein Jackett oder Prowlarr."
     },
     "es": {
       "name": "Indexadores Torznab",
-      "description": "Busca en los indexadores que ya usas en Jackett, Prowlarr o cualquier otro servicio Torznab o Newznab."
+      "description": "Busca en los indexadores que ya usas en Jackett, Prowlarr o cualquier otro servicio Torznab o Newznab.",
+      "tagline": "Busca a través de tu Jackett o tu Prowlarr."
     },
     "pt": {
       "name": "Indexadores Torznab",
-      "description": "Busca nos indexadores que você já usa no Jackett, no Prowlarr ou em qualquer outro serviço Torznab ou Newznab."
+      "description": "Busca nos indexadores que você já usa no Jackett, no Prowlarr ou em qualquer outro serviço Torznab ou Newznab.",
+      "tagline": "Busque pelo seu Jackett ou pelo seu Prowlarr."
     },
     "ja": {
       "name": "Torznabインデクサー",
-      "description": "Jackett、Prowlarr、そのほかのTorznabやNewznabサービスで使っているインデクサーを通じて検索します。"
+      "description": "Jackett、Prowlarr、そのほかのTorznabやNewznabサービスで使っているインデクサーを通じて検索します。",
+      "tagline": "お使いのJackettやProwlarrを通じて検索します。"
     },
     "ko": {
       "name": "Torznab 인덱서",
-      "description": "Jackett, Prowlarr 또는 다른 Torznab·Newznab 서비스에서 이미 사용 중인 인덱서로 검색합니다."
+      "description": "Jackett, Prowlarr 또는 다른 Torznab·Newznab 서비스에서 이미 사용 중인 인덱서로 검색합니다.",
+      "tagline": "사용 중인 Jackett이나 Prowlarr로 검색합니다."
     },
     "zh-Hans": {
       "name": "Torznab 索引器",
-      "description": "通过你已在 Jackett、Prowlarr 或其他 Torznab、Newznab 服务中使用的索引器进行搜索。"
+      "description": "通过你已在 Jackett、Prowlarr 或其他 Torznab、Newznab 服务中使用的索引器进行搜索。",
+      "tagline": "通过你的 Jackett 或 Prowlarr 搜索。"
     },
     "vi": {
       "name": "Trình lập chỉ mục Torznab",
-      "description": "Tìm kiếm qua các trình lập chỉ mục bạn đang dùng trong Jackett, Prowlarr hay bất kỳ dịch vụ Torznab hoặc Newznab nào khác."
+      "description": "Tìm kiếm qua các trình lập chỉ mục bạn đang dùng trong Jackett, Prowlarr hay bất kỳ dịch vụ Torznab hoặc Newznab nào khác.",
+      "tagline": "Tìm kiếm qua Jackett hoặc Prowlarr của bạn."
     },
     "ar": {
       "name": "مفهرسات Torznab",
-      "description": "تبحث عبر المفهرسات التي تستخدمها أصلًا في Jackett أو Prowlarr أو أي خدمة Torznab أو Newznab أخرى."
+      "description": "تبحث عبر المفهرسات التي تستخدمها أصلًا في Jackett أو Prowlarr أو أي خدمة Torznab أو Newznab أخرى.",
+      "tagline": "ابحث عبر Jackett أو Prowlarr لديك."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.torznab",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.torznab",
+  "category": "downloads",
   "engines": {
     "server": ">=0.1.39"
   },

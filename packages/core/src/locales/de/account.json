@@ -34,6 +34,7 @@
   "account.currentPin": "Aktuelle PIN",
   "account.delete": "Mein Konto löschen",
   "account.deleteOnlyAdmin": "Nur du kannst diesen Server verwalten. Gib zuerst jemand anderem das Recht, Konten und Einstellungen zu verwalten.",
+  "account.deleteSub": "Dein Profil, deine Liste und dein Wiedergabeverlauf werden von diesem Server gelöscht.",
   "account.deleteText": "Dein Profil, deine Liste, dein Wiedergabeverlauf und deine Geräte werden von diesem Server gelöscht. Das lässt sich nicht rückgängig machen. Filme und Serien bleiben erhalten.",
   "account.deleteTitle": "Dein Konto löschen?",
   "account.devices": "Geräte",

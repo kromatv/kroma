@@ -70,3 +70,9 @@ pub fn rewind(reg: &Registry, id: &str, secs: u64) {
     let entry = map.get_mut(id).expect("the session was just opened");
     entry.last_seen = Instant::now() - Duration::from_secs(secs);
 }
+
+pub fn ended_ago(reg: &Registry, id: &str, secs: u64) {
+    reg.terminate(id);
+    let ended = Instant::now() - Duration::from_secs(secs);
+    reg.terminated.write().unwrap().insert(id.into(), ended);
+}

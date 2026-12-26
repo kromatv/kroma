@@ -469,6 +469,23 @@ fn a_row_with_no_words_reads_in_its_english_alone() {
 }
 
 #[test]
+fn a_row_says_who_made_the_module_and_drops_an_address_no_browser_should_open() {
+    let m = worded(json!({
+        "author": "Acme", "license": "MIT", "category": "library",
+        "repository": "https://github.com/acme/ab", "homepage": "javascript:alert(1)"
+    }));
+
+    assert_eq!(m.about.author.as_deref(), Some("Acme"));
+    assert_eq!(m.about.license.as_deref(), Some("MIT"));
+    assert_eq!(m.about.category.as_deref(), Some("library"));
+    assert_eq!(
+        m.about.repository.as_deref(),
+        Some("https://github.com/acme/ab")
+    );
+    assert_eq!(m.about.homepage, None);
+}
+
+#[test]
 fn a_descriptor_offers_the_setup_each_module_once_in_its_order() {
     let descriptor = json!({ "setup": ["b", 3, "a", "b", null] });
 

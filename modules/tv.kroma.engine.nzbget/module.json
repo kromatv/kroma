@@ -5,44 +5,59 @@
   "name": "NZBGet engine",
   "version": "0.1.0",
   "description": "Lets the Downloads module send Usenet downloads to your NZBGet. Turn it off to take NZBGet out of the download clients you can add.",
+  "tagline": "Send your Usenet downloads to the NZBGet you already run.",
   "translations": {
     "fr": {
       "name": "Moteur NZBGet",
-      "description": "Permet au module Téléchargements d'envoyer les téléchargements Usenet à votre NZBGet. Désactivez-le pour retirer NZBGet des clients de téléchargement proposés."
+      "description": "Permet au module Téléchargements d'envoyer les téléchargements Usenet à votre NZBGet. Désactivez-le pour retirer NZBGet des clients de téléchargement proposés.",
+      "tagline": "Envoyez vos téléchargements Usenet au NZBGet que vous utilisez déjà."
     },
     "de": {
       "name": "NZBGet-Engine",
-      "description": "Damit kann das Modul Downloads Usenet-Downloads an dein NZBGet senden. Schalte es aus, um NZBGet aus der Auswahl der Download-Clients zu entfernen."
+      "description": "Damit kann das Modul Downloads Usenet-Downloads an dein NZBGet senden. Schalte es aus, um NZBGet aus der Auswahl der Download-Clients zu entfernen.",
+      "tagline": "Schickt deine Usenet-Downloads an dein eigenes NZBGet."
     },
     "es": {
       "name": "Motor NZBGet",
-      "description": "Permite que el módulo Descargas envíe las descargas de Usenet a tu NZBGet. Desactívalo para quitar NZBGet de los clientes de descarga que se pueden añadir."
+      "description": "Permite que el módulo Descargas envíe las descargas de Usenet a tu NZBGet. Desactívalo para quitar NZBGet de los clientes de descarga que se pueden añadir.",
+      "tagline": "Envía tus descargas de Usenet al NZBGet que ya usas."
     },
     "pt": {
       "name": "Mecanismo NZBGet",
-      "description": "Permite que o módulo Downloads envie os downloads da Usenet para o seu NZBGet. Desative para tirar o NZBGet da lista de clientes de download que podem ser adicionados."
+      "description": "Permite que o módulo Downloads envie os downloads da Usenet para o seu NZBGet. Desative para tirar o NZBGet da lista de clientes de download que podem ser adicionados.",
+      "tagline": "Envie seus downloads da Usenet para o NZBGet que você já usa."
     },
     "ja": {
       "name": "NZBGetエンジン",
-      "description": "ダウンロードモジュールからNZBGetへUsenetのダウンロードを送れるようにします。オフにすると、追加できるダウンロードクライアントからNZBGetが外れます。"
+      "description": "ダウンロードモジュールからNZBGetへUsenetのダウンロードを送れるようにします。オフにすると、追加できるダウンロードクライアントからNZBGetが外れます。",
+      "tagline": "いつものNZBGetにUsenetのダウンロードを送ります。"
     },
     "ko": {
       "name": "NZBGet 엔진",
-      "description": "다운로드 모듈이 NZBGet으로 유즈넷 다운로드를 보낼 수 있게 합니다. 끄면 추가할 수 있는 다운로드 클라이언트 목록에서 NZBGet이 빠집니다."
+      "description": "다운로드 모듈이 NZBGet으로 유즈넷 다운로드를 보낼 수 있게 합니다. 끄면 추가할 수 있는 다운로드 클라이언트 목록에서 NZBGet이 빠집니다.",
+      "tagline": "이미 쓰고 있는 NZBGet으로 유즈넷 다운로드를 보냅니다."
     },
     "zh-Hans": {
       "name": "NZBGet 引擎",
-      "description": "让下载模块把 Usenet 下载任务发送到你的 NZBGet。停用后，可添加的下载客户端中将不再有 NZBGet。"
+      "description": "让下载模块把 Usenet 下载任务发送到你的 NZBGet。停用后，可添加的下载客户端中将不再有 NZBGet。",
+      "tagline": "把 Usenet 下载任务发送到你已在使用的 NZBGet。"
     },
     "vi": {
       "name": "Trình tải NZBGet",
-      "description": "Cho phép mô-đun Nội dung tải xuống gửi các mục tải Usenet sang NZBGet của bạn. Tắt mô-đun này để bỏ NZBGet khỏi danh sách trình tải xuống có thể thêm."
+      "description": "Cho phép mô-đun Nội dung tải xuống gửi các mục tải Usenet sang NZBGet của bạn. Tắt mô-đun này để bỏ NZBGet khỏi danh sách trình tải xuống có thể thêm.",
+      "tagline": "Gửi các mục tải Usenet sang NZBGet bạn đang dùng."
     },
     "ar": {
       "name": "محرك NZBGet",
-      "description": "تتيح لوحدة التنزيلات إرسال تنزيلات Usenet إلى NZBGet لديك. عطّلها لإزالة NZBGet من عملاء التنزيل التي يمكن إضافتها."
+      "description": "تتيح لوحدة التنزيلات إرسال تنزيلات Usenet إلى NZBGet لديك. عطّلها لإزالة NZBGet من عملاء التنزيل التي يمكن إضافتها.",
+      "tagline": "أرسل تنزيلات Usenet إلى NZBGet الذي تستخدمه أصلًا."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.engine.nzbget",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.engine.nzbget",
+  "category": "downloads",
   "engines": {
     "server": ">=0.1.39"
   },

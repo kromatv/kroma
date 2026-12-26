@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use crate::db;
 use crate::model::Layout;
 use crate::services::reco::rank::quality;
-use crate::services::reco::taste;
+use crate::services::reco::{taste, Title};
 
 use super::board::{Board, Draft, FETCH, MIN_ITEMS};
 use super::world;
@@ -43,7 +43,30 @@ pub(super) fn still_shows(id: &str, finished: bool) -> bool {
     }
 }
 
-impl Board<'_> {
+/// What a row of the newest titles lists, `true` for the shows. `None` for any
+/// other row.
+pub(super) fn newest(id: &str) -> Option<bool> {
+    match id {
+        RECENT_MOVIES => Some(false),
+        RECENT_SHOWS => Some(true),
+        _ => None,
+    }
+}
+
+impl<'a> Board<'a> {
+    /// The newest films, or shows, of the library at the moment the board
+    /// stands at, the latest first.
+    pub(super) fn newest_then(&self, show: bool) -> Vec<String> {
+        let mut held: Vec<&'a Title> = self
+            .catalog
+            .titles
+            .iter()
+            .filter(|title| title.facts.show == show && title.facts.added_at <= self.viewer.now)
+            .collect();
+        held.sort_by_key(|title| std::cmp::Reverse(title.facts.added_at));
+        Self::ids(held, FETCH)
+    }
+
     pub(super) fn recent_movies(&self) -> Option<Draft> {
         let ids = db::recently_added_ids(self.pool, FETCH).unwrap_or_default();
         Some(Draft::rail(RECENT_MOVIES, self.t("content.recentMovies", &[]), ids))

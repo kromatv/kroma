@@ -3,7 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PopcornKromie } from './popcorn-kromie.component';
+import { PageKromie } from './page-kromie.component';
 
 const page = vi.hoisted(() => ({ focused: true }));
 
@@ -11,8 +11,8 @@ vi.mock('expo-router', () => ({ useIsFocused: () => page.focused }));
 
 vi.mock('expo-image', () => ({ Image: () => <p>the picture</p> }));
 
-vi.mock('./live-popcorn-kromie.component', () => ({
-  LivePopcornKromie: ({ picture, paused }: { picture: ReactNode; paused: boolean }) => (
+vi.mock('./live-kromie.component', () => ({
+  LiveKromie: ({ picture, paused }: { picture: ReactNode; paused: boolean }) => (
     <section>
       {paused ? 'held' : 'alive'}
       {picture}
@@ -20,11 +20,21 @@ vi.mock('./live-popcorn-kromie.component', () => ({
   ),
 }));
 
+function becomesTall(height: number) {
+  act(() => {
+    Object.defineProperty(document.documentElement, 'clientHeight', {
+      configurable: true,
+      value: height,
+    });
+    window.dispatchEvent(new Event('resize'));
+  });
+}
+
 function open() {
   const queries = new QueryClient();
   return render(
     <QueryClientProvider client={queries}>
-      <PopcornKromie />
+      <PageKromie scene="popcorn" />
     </QueryClientProvider>,
   );
 }
@@ -34,7 +44,7 @@ beforeEach(() => {
   vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
 });
 
-describe('PopcornKromie', () => {
+describe('PageKromie', () => {
   it('is a picture first, and comes alive once the page is drawn', async () => {
     open();
     const atFirst = screen.queryByText('alive');
@@ -50,6 +60,17 @@ describe('PopcornKromie', () => {
     open();
 
     expect(await screen.findByText('held')).toBeTruthy();
+  });
+
+  it.each([
+    { side: '240px', phone: 'upright', height: 852 },
+    { side: '156px', phone: 'on its side', height: 390 },
+  ])('is $side wide on a phone $phone', ({ side, height }) => {
+    const { container } = open();
+
+    becomesTall(height);
+
+    expect(container.querySelector<HTMLElement>('[aria-hidden]')?.style.width).toBe(side);
   });
 
   it('stays a picture for a reader who asked for less motion', async () => {

@@ -61,15 +61,9 @@ impl Model {
         }
     }
 
-    /// The model `json` holds. `None` when it weighs other signals than this
-    /// version reads.
-    pub fn from_json(json: &str) -> Option<Self> {
-        let model: Self = serde_json::from_str(json).ok()?;
-        (model.signals == names()).then_some(model)
-    }
-
-    pub fn to_json(&self) -> serde_json::Result<String> {
-        serde_json::to_string(self)
+    /// Whether it weighs the very signals this version reads.
+    pub fn weighs_what_is_read(&self) -> bool {
+        self.signals == names()
     }
 
     /// The same model, every viewer ranked for as the household is.

@@ -5,44 +5,59 @@
   "name": "Transmission engine",
   "version": "0.3.23",
   "description": "Lets the Downloads module send torrents to your Transmission. Turn it off to take Transmission out of the download clients you can add.",
+  "tagline": "Send your torrents to the Transmission you already run.",
   "translations": {
     "fr": {
       "name": "Moteur Transmission",
-      "description": "Permet au module Téléchargements d'envoyer les torrents à votre Transmission. Désactivez-le pour retirer Transmission des clients de téléchargement proposés."
+      "description": "Permet au module Téléchargements d'envoyer les torrents à votre Transmission. Désactivez-le pour retirer Transmission des clients de téléchargement proposés.",
+      "tagline": "Envoyez vos torrents au Transmission que vous utilisez déjà."
     },
     "de": {
       "name": "Transmission-Engine",
-      "description": "Damit kann das Modul Downloads Torrents an dein Transmission senden. Schalte es aus, um Transmission aus der Auswahl der Download-Clients zu entfernen."
+      "description": "Damit kann das Modul Downloads Torrents an dein Transmission senden. Schalte es aus, um Transmission aus der Auswahl der Download-Clients zu entfernen.",
+      "tagline": "Schickt deine Torrents an dein eigenes Transmission."
     },
     "es": {
       "name": "Motor Transmission",
-      "description": "Permite que el módulo Descargas envíe torrents a tu Transmission. Desactívalo para quitar Transmission de los clientes de descarga que se pueden añadir."
+      "description": "Permite que el módulo Descargas envíe torrents a tu Transmission. Desactívalo para quitar Transmission de los clientes de descarga que se pueden añadir.",
+      "tagline": "Envía tus torrents al Transmission que ya usas."
     },
     "pt": {
       "name": "Mecanismo Transmission",
-      "description": "Permite que o módulo Downloads envie torrents para o seu Transmission. Desative para tirar o Transmission da lista de clientes de download que podem ser adicionados."
+      "description": "Permite que o módulo Downloads envie torrents para o seu Transmission. Desative para tirar o Transmission da lista de clientes de download que podem ser adicionados.",
+      "tagline": "Envie seus torrents para o Transmission que você já usa."
     },
     "ja": {
       "name": "Transmissionエンジン",
-      "description": "ダウンロードモジュールからTransmissionへトレントを送れるようにします。オフにすると、追加できるダウンロードクライアントからTransmissionが外れます。"
+      "description": "ダウンロードモジュールからTransmissionへトレントを送れるようにします。オフにすると、追加できるダウンロードクライアントからTransmissionが外れます。",
+      "tagline": "いつものTransmissionにトレントを送ります。"
     },
     "ko": {
       "name": "Transmission 엔진",
-      "description": "다운로드 모듈이 Transmission으로 토렌트를 보낼 수 있게 합니다. 끄면 추가할 수 있는 다운로드 클라이언트 목록에서 Transmission이 빠집니다."
+      "description": "다운로드 모듈이 Transmission으로 토렌트를 보낼 수 있게 합니다. 끄면 추가할 수 있는 다운로드 클라이언트 목록에서 Transmission이 빠집니다.",
+      "tagline": "이미 쓰고 있는 Transmission으로 토렌트를 보냅니다."
     },
     "zh-Hans": {
       "name": "Transmission 引擎",
-      "description": "让下载模块把种子发送到你的 Transmission。停用后，可添加的下载客户端中将不再有 Transmission。"
+      "description": "让下载模块把种子发送到你的 Transmission。停用后，可添加的下载客户端中将不再有 Transmission。",
+      "tagline": "把种子发送到你已在使用的 Transmission。"
     },
     "vi": {
       "name": "Trình tải Transmission",
-      "description": "Cho phép mô-đun Nội dung tải xuống gửi torrent sang Transmission của bạn. Tắt mô-đun này để bỏ Transmission khỏi danh sách trình tải xuống có thể thêm."
+      "description": "Cho phép mô-đun Nội dung tải xuống gửi torrent sang Transmission của bạn. Tắt mô-đun này để bỏ Transmission khỏi danh sách trình tải xuống có thể thêm.",
+      "tagline": "Gửi torrent sang Transmission bạn đang dùng."
     },
     "ar": {
       "name": "محرك Transmission",
-      "description": "تتيح لوحدة التنزيلات إرسال ملفات التورنت إلى Transmission لديك. عطّلها لإزالة Transmission من عملاء التنزيل التي يمكن إضافتها."
+      "description": "تتيح لوحدة التنزيلات إرسال ملفات التورنت إلى Transmission لديك. عطّلها لإزالة Transmission من عملاء التنزيل التي يمكن إضافتها.",
+      "tagline": "أرسل ملفات التورنت إلى Transmission الذي تستخدمه أصلًا."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.engine.transmission",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.engine.transmission",
+  "category": "downloads",
   "engines": {
     "server": ">=0.1.39"
   },

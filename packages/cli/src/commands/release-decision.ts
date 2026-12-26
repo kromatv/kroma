@@ -22,6 +22,12 @@ function underRepo(entry: Entry, repo: string): Entry {
   };
 }
 
+/** A module that names no source points at the repository its release is on. */
+const withSource = (entry: Entry, repo: string): Entry => ({
+  ...entry,
+  repository: entry.repository ?? `https://github.com/${repo}`,
+});
+
 export type Verdict =
   | { kind: 'new' }
   | { kind: 'publish'; from: string }
@@ -147,7 +153,7 @@ export function decide(
     bundles,
     ({ manifest: { id, version } }) =>
       `https://github.com/${repo}/releases/download/${tagFor(id, version)}`,
-  );
+  ).map((entry) => withSource(entry, repo));
   const packed = new Set(local.map((m) => m.id));
   const outcomes = local.map((entry) => outcomeOf(entry, live.get(entry.id), server));
   const carried = [...live.values()].filter((m) => !packed.has(m.id));

@@ -22,7 +22,7 @@ impl<'a> Board<'a> {
     /// turn, led by the kind `sort` gives a sense to.
     pub(super) fn strips(&self, browse: Browse, sort: BrowseSort) -> Vec<Draft> {
         let mut families: Vec<std::vec::IntoIter<Draft>> =
-            self.families(sort, browse).into_iter().map(Vec::into_iter).collect();
+            self.by_taste(self.families(sort, browse)).into_iter().map(Vec::into_iter).collect();
         let mut out = Vec::new();
         loop {
             let before = out.len();
@@ -33,6 +33,17 @@ impl<'a> Board<'a> {
                 return out;
             }
         }
+    }
+
+    fn by_taste(&self, mut families: Vec<Vec<Draft>>) -> Vec<Vec<Draft>> {
+        let Some(order) = self.state.home.learnt.get(self.pool).rows else {
+            return families;
+        };
+        let mut rest = families.split_off(1);
+        rest.retain(|family| !family.is_empty());
+        let whose = (self.viewer.user_id.as_str(), self.viewer.salt);
+        families.extend(order.arrange(whose, rest, |family| &family[0].id));
+        families
     }
 
     fn families(&self, sort: BrowseSort, browse: Browse) -> Vec<Vec<Draft>> {

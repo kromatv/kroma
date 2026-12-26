@@ -99,14 +99,16 @@ describe('an unscoped rail', () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
-  it('puts no mask over the row, so a frosted tile still has a backdrop to sample', () => {
+  it('wears no mask at rest, so a frosted tile still has the page to sample', () => {
+    expect(declared(scrollerOf(mount()), 'mask-image')).toBe('none');
+  });
+
+  it('masks the box that clips the row under a mouse, the ring of a lifted tile included', () => {
     const container = mount();
 
-    const masked = [...container.querySelectorAll('*')].filter(
-      (el) => (el as HTMLElement).style.maskImage !== '',
-    );
+    fireEvent.pointerEnter(element(container.firstElementChild), { pointerType: 'mouse' });
 
-    expect(masked).toHaveLength(0);
+    expect(declared(scrollerOf(container), 'mask-image')).toContain('linear-gradient');
   });
 });
 
@@ -165,6 +167,14 @@ describe('a rail a pointer scrolls', () => {
 });
 
 describe('a rail a D-pad moves', () => {
+  it('masks its clip while there is more ahead', () => {
+    const { container } = render(<FocusScope>{rail(DATA)}</FocusScope>);
+
+    const strip = element(container.querySelector('[style*="translate"]'));
+
+    expect(declared(element(strip.parentElement), 'mask-image')).toContain('linear-gradient');
+  });
+
   it('reaches out by the half-gap, so the first tile lines up with the row above', () => {
     const { container } = render(
       <FocusScope>

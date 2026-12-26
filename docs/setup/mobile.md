@@ -103,7 +103,7 @@ Your profile, your list, your watch history and your devices are erased from
 that server, and nobody can bring them back. The films and shows stay.
 
 1. Open **Account** and tap your name or your picture. In a web browser, open
-   your account settings, on the **Profile** tab.
+   your account settings, on the **Security** tab.
 2. At the bottom of the page, select **Delete my account**.
 3. Type your password, then select **Delete my account** again. The app also
    removes what your account downloaded to the phone, and signs you out.

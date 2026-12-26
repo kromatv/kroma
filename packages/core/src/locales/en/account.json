@@ -34,6 +34,7 @@
   "account.currentPin": "Current PIN",
   "account.delete": "Delete my account",
   "account.deleteOnlyAdmin": "You're the only person who can run this server. Give someone else the right to manage accounts and settings first.",
+  "account.deleteSub": "Your profile, your list and your watch history are erased from this server.",
   "account.deleteText": "Your profile, your list, your watch history and your devices are erased from this server. This can't be undone. The films and shows stay.",
   "account.deleteTitle": "Delete your account?",
   "account.devices": "Devices",

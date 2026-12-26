@@ -1,4 +1,4 @@
-import { DeleteAccount, SettingsSection } from '@kromatv/app';
+import { SettingsSection } from '@kromatv/app';
 import type { User } from '@kromatv/client/accounts';
 import { SaveBar } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
@@ -61,14 +61,8 @@ function ProfileForm({ user }: Readonly<{ user: User }>) {
   );
 }
 
-/** The name and the address this account goes by, saved together, then the way
- * to delete the account. */
+/** The name and the address this account goes by, saved together. */
 export function ProfileSection() {
-  const { user, logout } = useAuth();
-  return user ? (
-    <>
-      <ProfileForm user={user} />
-      <DeleteAccount onDeleted={() => void logout()} />
-    </>
-  ) : null;
+  const { user } = useAuth();
+  return user ? <ProfileForm user={user} /> : null;
 }

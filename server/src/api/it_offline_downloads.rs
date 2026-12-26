@@ -101,6 +101,42 @@ async fn a_prepared_download_is_served_with_a_length_and_resumes_from_its_etag()
     );
 }
 
+#[tokio::test]
+async fn a_download_the_phone_has_is_deleted_and_no_other() {
+    let t = test_app();
+    let item = playable(&t).await;
+    prepared_with(&t, &item, "video=h264").await;
+    prepared_with(&t, &item, "video=h264&audio=0").await;
+    let uri = format!("/api/items/{item}/download/prepare?video=h264&audio=0");
+    let before = shelf(&t).len();
+
+    let first = t.owner().delete(&uri).await;
+    let left = shelf(&t).len();
+    let again = t.owner().delete(&uri).await;
+
+    assert_eq!((before, left), (2, 1));
+    assert_eq!(first.0, StatusCode::NO_CONTENT);
+    assert_eq!(again.0, StatusCode::NO_CONTENT);
+    assert_eq!(shelf(&t).len(), 1);
+}
+
+#[tokio::test]
+async fn a_title_outside_the_grant_keeps_its_prepared_file() {
+    let t = test_app();
+    let item = playable(&t).await;
+    prepared(&t, &item).await;
+    let (viewer_id, viewer) = t.member("viewer");
+    grant_libraries(&t.state, &viewer_id, &[]);
+
+    let (status, _) = t
+        .signed_in(&viewer)
+        .delete(&format!("/api/items/{item}/download/prepare?video=h264"))
+        .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(shelf(&t).len(), 1);
+}
+
 fn streams(path: &std::path::Path, kind: &str, entries: &str) -> Vec<String> {
     let out = std::process::Command::new("ffprobe")
         .args(["-v", "error", "-select_streams", kind])

@@ -4,14 +4,15 @@ import type { ComponentProps } from 'react';
 import { type EpisodeSeen, percentUnderWay } from '#tv/features/catalog/detail/episode-facts';
 import type { FocusWatch } from '#tv/features/catalog/detail/use-focus-holder.hook';
 
-/** The three buttons of an episode's row, left to right. */
-export type EpisodeAction = 'play' | 'seen' | 'report';
+/** The buttons of an episode's row, left to right. */
+export type EpisodeAction = 'play' | 'seen' | 'report' | 'read';
 
 interface EpisodeActionsProps {
   seen: EpisodeSeen;
   onPlay: () => void;
   onToggleWatched: () => void;
   onReport: () => void;
+  onRead?: () => void;
   watch: (action: EpisodeAction) => FocusWatch;
 }
 
@@ -21,8 +22,8 @@ function RowButton(button: Readonly<RowButtonProps>) {
   return <Button {...button} variant="outline" style={s.button} />;
 }
 
-/** What an episode's row offers. `watch` hears which button has the focus, so
- * the row can light up around it. */
+/** What an episode's row offers, its whole recap only where there is an `onRead`.
+ * `watch` hears which button has the focus, so the row can light up around it. */
 export function EpisodeActions({ seen, watch, ...on }: Readonly<EpisodeActionsProps>) {
   const t = useT();
   return (
@@ -48,8 +49,13 @@ export function EpisodeActions({ seen, watch, ...on }: Readonly<EpisodeActionsPr
         label={t('report.actionShort')}
         onPress={on.onReport}
       />
+      {on.onRead ? <ReadButton {...watch('read')} onPress={on.onRead} /> : null}
     </Row>
   );
+}
+
+function ReadButton(button: Readonly<FocusWatch & { onPress: () => void }>) {
+  return <RowButton {...button} icon="article" label={useT()('person.readMore')} />;
 }
 
 const s = styles({

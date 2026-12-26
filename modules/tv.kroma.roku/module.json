@@ -5,44 +5,59 @@
   "name": "Roku",
   "version": "0.2.0",
   "description": "Watch KROMA on a Roku: the server finds the Roku devices on your home network, installs the KROMA channel on them for you, and pairs them like any other television.",
+  "tagline": "Watch KROMA on your Roku, installed for you.",
   "translations": {
     "fr": {
       "name": "Roku",
-      "description": "Regardez KROMA sur un boîtier Roku : le serveur trouve les boîtiers Roku de votre réseau local, y installe la chaîne KROMA pour vous et les associe comme n'importe quel téléviseur."
+      "description": "Regardez KROMA sur un boîtier Roku : le serveur trouve les boîtiers Roku de votre réseau local, y installe la chaîne KROMA pour vous et les associe comme n'importe quel téléviseur.",
+      "tagline": "Regardez KROMA sur votre Roku, installé pour vous."
     },
     "de": {
       "name": "Roku",
-      "description": "Schau KROMA auf einem Roku: Der Server findet die Roku-Geräte in deinem lokalen Netzwerk, installiert den KROMA-Kanal für dich und verbindet sie wie jeden anderen Fernseher."
+      "description": "Schau KROMA auf einem Roku: Der Server findet die Roku-Geräte in deinem lokalen Netzwerk, installiert den KROMA-Kanal für dich und verbindet sie wie jeden anderen Fernseher.",
+      "tagline": "Schau KROMA auf deinem Roku, fertig für dich installiert."
     },
     "es": {
       "name": "Roku",
-      "description": "Mira KROMA en un Roku: el servidor encuentra los dispositivos Roku de tu red local, instala en ellos el canal de KROMA y los vincula como cualquier otro televisor."
+      "description": "Mira KROMA en un Roku: el servidor encuentra los dispositivos Roku de tu red local, instala en ellos el canal de KROMA y los vincula como cualquier otro televisor.",
+      "tagline": "Mira KROMA en tu Roku, instalado por ti."
     },
     "pt": {
       "name": "Roku",
-      "description": "Assista ao KROMA em um Roku: o servidor encontra os aparelhos Roku da sua rede local, instala neles o canal do KROMA e faz o pareamento como com qualquer outra TV."
+      "description": "Assista ao KROMA em um Roku: o servidor encontra os aparelhos Roku da sua rede local, instala neles o canal do KROMA e faz o pareamento como com qualquer outra TV.",
+      "tagline": "Assista ao KROMA no seu Roku, já instalado para você."
     },
     "ja": {
       "name": "Roku",
-      "description": "RokuでKROMAを視聴できます。サーバーがローカルネットワーク上のRokuデバイスを見つけ、KROMAチャンネルをインストールし、ほかのテレビと同じように接続します。"
+      "description": "RokuでKROMAを視聴できます。サーバーがローカルネットワーク上のRokuデバイスを見つけ、KROMAチャンネルをインストールし、ほかのテレビと同じように接続します。",
+      "tagline": "RokuでKROMAを視聴。インストールもおまかせです。"
     },
     "ko": {
       "name": "Roku",
-      "description": "Roku에서 KROMA를 시청할 수 있습니다. 서버가 로컬 네트워크의 Roku 기기를 찾아 KROMA 채널을 설치하고, 다른 TV처럼 연결합니다."
+      "description": "Roku에서 KROMA를 시청할 수 있습니다. 서버가 로컬 네트워크의 Roku 기기를 찾아 KROMA 채널을 설치하고, 다른 TV처럼 연결합니다.",
+      "tagline": "Roku에서 KROMA를 시청하세요. 설치까지 알아서 해 줍니다."
     },
     "zh-Hans": {
       "name": "Roku",
-      "description": "在 Roku 上观看 KROMA：服务器会找到局域网中的 Roku 设备，为其安装 KROMA 频道，并像其他电视一样完成关联。"
+      "description": "在 Roku 上观看 KROMA：服务器会找到局域网中的 Roku 设备，为其安装 KROMA 频道，并像其他电视一样完成关联。",
+      "tagline": "在 Roku 上观看 KROMA，安装也自动完成。"
     },
     "vi": {
       "name": "Roku",
-      "description": "Xem KROMA trên Roku: máy chủ tìm các thiết bị Roku trong mạng nội bộ, cài kênh KROMA lên đó và kết nối như mọi TV khác."
+      "description": "Xem KROMA trên Roku: máy chủ tìm các thiết bị Roku trong mạng nội bộ, cài kênh KROMA lên đó và kết nối như mọi TV khác.",
+      "tagline": "Xem KROMA trên Roku, không cần tự cài đặt."
     },
     "ar": {
       "name": "Roku",
-      "description": "شاهد KROMA على جهاز Roku: يعثر الخادم على أجهزة Roku في شبكتك المحلية، ويثبّت عليها قناة KROMA، ثم يربطها كأي جهاز تلفزيون آخر."
+      "description": "شاهد KROMA على جهاز Roku: يعثر الخادم على أجهزة Roku في شبكتك المحلية، ويثبّت عليها قناة KROMA، ثم يربطها كأي جهاز تلفزيون آخر.",
+      "tagline": "شاهد KROMA على جهاز Roku، والتثبيت يتم نيابةً عنك."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.roku",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.roku",
+  "category": "devices",
   "engines": {
     "server": ">=0.1.39"
   },

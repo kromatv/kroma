@@ -1,3 +1,4 @@
+import type { DeleteAccountProps } from '@kromatv/app';
 import { screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +7,15 @@ import { person, press } from '#web/shared/lib/providers/page-stage.fixture';
 import { BlurPreferenceProvider } from '#web/shared/lib/settings/blur-pref';
 import { showPage } from '../accounts-stage.fixture';
 import { AccountPage } from './account-page.component';
+
+vi.mock('@kromatv/app', async (actual) => ({
+  ...(await actual<typeof import('@kromatv/app')>()),
+  DeleteAccount: ({ onDeleted }: DeleteAccountProps) => (
+    <button type="button" onClick={onDeleted}>
+      Deleted
+    </button>
+  ),
+}));
 
 const onSection = vi.fn();
 const revealed = vi.fn();
@@ -84,5 +94,20 @@ describe('the account page', () => {
     await open({ section: 'security', pinAsked: true });
 
     expect(screen.getByText('Choose a 4-digit PIN')).toBeTruthy();
+  });
+
+  it('ends the security section with the way to delete the account, then signs out', async () => {
+    const logout = vi.fn(() => Promise.resolve());
+    await open({ section: 'security' }, { user: person('ana'), logout });
+
+    await press('Deleted');
+
+    expect(logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the way to delete the account away from the form of the profile', async () => {
+    await open({ section: 'profile' });
+
+    expect(screen.queryByRole('button', { name: 'Deleted' })).toBeNull();
   });
 });

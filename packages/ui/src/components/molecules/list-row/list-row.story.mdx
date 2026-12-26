@@ -113,6 +113,19 @@ A row that offers an action is that action: its press runs it, and `<ListRow.Tra
   </Box>
 </Scene>
 
+<Scene name="Danger">
+  `tone="danger"` is for a row whose press leads to losing something: its label and its glyph in red. It stands alone in the last group of a page of settings.
+
+  <Box minW={320}>
+    <ListRow.Group>
+      <ListRow.Root icon="trash" tone="danger" chevron={false} onPress={noop}>
+        <ListRow.Label>Delete my account</ListRow.Label>
+        <ListRow.Hint>Your list and your watch history are erased.</ListRow.Hint>
+      </ListRow.Root>
+    </ListRow.Group>
+  </Box>
+</Scene>
+
 <Scene name="Avatar">
   A person, or a group of them, at the head of the row.
 

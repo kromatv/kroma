@@ -74,6 +74,9 @@ pub struct ModuleManifest {
     pub tagline: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub translations: crate::Translations,
+    /// Who made it, its licence and where its source is.
+    #[serde(flatten)]
+    pub about: crate::About,
     /// The places in the app this module fills, by slot name. What this build
     /// cannot read is left out, so a newer shape never stops the module.
     #[serde(default, deserialize_with = "crate::ui::readable", skip_serializing_if = "BTreeMap::is_empty")]
