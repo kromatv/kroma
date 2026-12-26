@@ -39,6 +39,8 @@ fn a_crate_with_no_contract_says_where_it_looked() {
 #[test]
 fn a_definer_that_is_not_a_plain_string_is_refused() {
     let out = expansion_at(Some(String::from(".")), "\"../secrets\"");
+    let nowhere = expansion_at(None, &format!("{DEFINER:?}"));
 
     assert!(out.contains("name the definer as a string"), "{out}");
+    assert!(nowhere.contains("CARGO_MANIFEST_DIR"), "{nowhere}");
 }
