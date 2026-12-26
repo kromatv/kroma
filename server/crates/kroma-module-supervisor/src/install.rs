@@ -85,7 +85,7 @@ impl Supervisor {
             self.write_origin(&id, origin)?;
             self.shipped.forget(&id);
             self.start_after_install(&id)?;
-            self.frontend(&id);
+            self.read_listings_ahead();
             Ok::<ModuleManifest, anyhow::Error>(manifest)
         })();
         let _ = std::fs::remove_dir_all(&staging);
@@ -182,6 +182,7 @@ impl Supervisor {
         let removed = std::fs::remove_dir_all(self.installed_dir(id));
         self.listing_changed(id);
         self.forget_frontend(id);
+        self.read_listings_ahead();
         Ok(removed?)
     }
 

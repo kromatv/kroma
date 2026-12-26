@@ -121,12 +121,6 @@ impl Supervisor {
             .map(|m| m.id)
             .collect()
     }
-
-    /// A runtime-installed module's packaged icon bytes, svg preferred over png.
-    pub fn icon(&self, id: &str) -> Option<(&'static str, Vec<u8>)> {
-        super::install::validate_id(id).ok()?;
-        packaged_icon(&self.installed_dir(id))
-    }
 }
 
 pub(super) fn packaged_icon(dir: &Path) -> Option<(&'static str, Vec<u8>)> {

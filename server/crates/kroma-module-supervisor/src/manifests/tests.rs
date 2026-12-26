@@ -171,21 +171,12 @@ fn a_modules_grant_comes_off_disk_even_when_the_listing_cache_is_stale() {
 #[test]
 fn an_icon_is_never_read_from_outside_the_modules_dir() {
     let dir = kroma_testing::temp_dir("module-icon");
-    let installed = dir.path().join(INSTALLED_DIR);
-    std::fs::create_dir_all(installed.join("com.example.one")).unwrap();
-    std::fs::write(installed.join("com.example.one/icon.svg"), "<svg/>").unwrap();
+    install(dir.path(), "com.example.one", r#""description": "D""#);
+    let one = dir.path().join(INSTALLED_DIR).join("com.example.one");
+    std::fs::write(one.join("icon.svg"), "<svg/>").unwrap();
     std::fs::create_dir_all(dir.path().join("outside")).unwrap();
     std::fs::write(dir.path().join("outside/icon.svg"), "<svg/>").unwrap();
-    let sup = Supervisor::new(SupervisorConfig {
-        modules_dir: dir.path().join("modules"),
-        core_port: 0,
-        host_token: "fabric".into(),
-        db_path: dir.path().join("db.sqlite"),
-        data_dir: dir.path().to_path_buf(),
-        server_version: "0.1.4".into(),
-        core_schema: Default::default(),
-        log_line: None,
-    });
+    let sup = supervisor(dir.path());
     let absolute = dir.path().join("outside").to_string_lossy().into_owned();
 
     assert!(sup.icon("com.example.one").is_some());
