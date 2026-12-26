@@ -86,6 +86,9 @@ the group stops their next sign-in. Use the names the test showed you.
 | Ask me first | They file a join request. You approve it in **Admin → Users** and choose their permissions and libraries. |
 | Create their account | They get an account at once, with the permissions and libraries you choose here. |
 
+The first time someone comes in, KROMA shows them the name and the picture their
+account was given, and they can change both before it opens.
+
 With **Create their account**, anyone your provider lets through gets in.
 Restrict who can reach the KROMA application at your provider, or set a
 required group.

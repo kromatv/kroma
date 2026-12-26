@@ -20,6 +20,8 @@ export interface ProviderGateDeps {
   t: Translate;
   serverName: string;
   enterApp: () => void;
+  /** Opens the welcome of a person who comes in for the first time. */
+  welcome: () => void;
   setBusy: (busy: string | null) => void;
   setError: (error: string | null) => void;
 }
@@ -40,11 +42,19 @@ function useSignInMethods({ session, clientFor }: ProviderGateDeps): SignInMetho
   return methods;
 }
 
+function open({ welcome, enterApp }: ProviderGateDeps, { isNew }: { isNew?: boolean }): void {
+  if (isNew) {
+    welcome();
+  } else {
+    enterApp();
+  }
+}
+
 /** The provider half of the sign-in screen: which ways in the current server
  * offers, what pressing a provider's button does, and what a flow that ended
  * without a session leaves behind. */
 export function useProviderGate(deps: ProviderGateDeps) {
-  const { session, clientFor, t, serverName, enterApp, setBusy, setError } = deps;
+  const { session, clientFor, t, serverName, setBusy, setError } = deps;
   const { serverUrl } = session;
   const methods = useSignInMethods(deps);
   const [notice, setNotice] = useState<string | null>(null);
@@ -53,7 +63,7 @@ export function useProviderGate(deps: ProviderGateDeps) {
   const settle = ({ result, keys }: FlowEnd, server: string, provider: string) => {
     if (result.status === 'signedIn') {
       session.adopt(server, result);
-      enterApp();
+      open(deps, result);
       return;
     }
     const said = t(`sso.${flowMessage(result)}.body`, { provider, server: serverName });

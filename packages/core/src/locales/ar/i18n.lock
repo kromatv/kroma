@@ -1422,6 +1422,8 @@
     "auth.verifyInvalidTitle": "bc8daaa8 e1a66e7b mt",
     "auth.verifySubmit": "06f7b48a 154d1730 mt",
     "auth.verifyTitle": "79e91d89 ddc661bc mt",
+    "auth.welcomeBody": "c1a41d7e 1c799bf5 mt",
+    "auth.welcomeTitle": "f70b2867 751793b5 mt",
     "auth.whoWatching": "fc4f1222 eb8bcd3a mt",
     "auth.whoWatchingHint": "7fdf1d38 5b5c8888 mt",
     "breadcrumb.label": "555dea43 de4ae893 mt",

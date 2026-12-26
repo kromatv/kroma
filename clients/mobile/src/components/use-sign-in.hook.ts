@@ -36,10 +36,11 @@ export function useSignIn(): SignIn {
   const form = useSignInForm();
   const servers = useSignInServers(session, form.phase);
   const enterApp = () => router.replace('/(app)/(tabs)');
+  const welcome = () => router.replace('/(app)/welcome');
   const way = { ...form, session, clientFor, t, enterApp, online: servers.online };
   const enter = (account: MobileAccount, pin?: string) => void enterSavedAccount(way, account, pin);
   const serverLabel = serverUrl ? servers.nameOf(serverUrl) : 'KROMA';
-  const providers = useProviderGate({ ...way, serverName: serverLabel });
+  const providers = useProviderGate({ ...way, welcome, serverName: serverLabel });
   const credentials = { t, form, session, enterApp, login: providers.loginAndClaim };
   return {
     form,
