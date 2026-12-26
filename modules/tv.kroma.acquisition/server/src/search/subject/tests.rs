@@ -179,6 +179,7 @@ fn a_search_past_the_ledger_fails_when_tmdb_cannot_be_asked() {
 }
 
 #[test]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_season_the_ledger_misses_is_searched_as_tmdb_lists_it() {
     let host = host().with_tmdb_key("k");
     show_ledger(&host, None);
