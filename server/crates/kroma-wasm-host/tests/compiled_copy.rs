@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use kroma_testing::{temp_dir, TempDir};
 use kroma_wasm_host::{Compilation, Readied, WasmHost};
+use sha2::Digest;
 use support::{guest_wasm, probe, sandboxed_from, text};
 
 const KEY: &str = "the-guest";
@@ -46,6 +47,47 @@ fn a_copy_changed_after_it_was_kept_is_compiled_again() {
         .unwrap();
 
     assert_eq!(readied, Readied::CopyRefused);
+    assert_eq!(
+        text(&probe(&mut sandboxed_from(&component), "/ping", "")),
+        "pong"
+    );
+}
+
+#[test]
+fn a_recorded_copy_the_engine_cannot_load_is_compiled_again() {
+    let dir = temp_dir("copy-unloadable");
+    let host = WasmHost::new().unwrap();
+    let stamp = copy_in(&dir).with_extension("stamp");
+    host.compile_keeping(guest_wasm(), &copy_in(&dir), KEY)
+        .unwrap();
+    let recorded = std::fs::read_to_string(&stamp).unwrap();
+    let (key, _) = recorded.rsplit_once('-').unwrap();
+    let hash = hex::encode(sha2::Sha256::digest(b"no machine code"));
+    std::fs::write(copy_in(&dir), b"no machine code").unwrap();
+    std::fs::write(&stamp, format!("{key}-{hash}")).unwrap();
+
+    let (_, readied) = host
+        .compile_keeping(guest_wasm(), &copy_in(&dir), KEY)
+        .unwrap();
+
+    assert_eq!(readied, Readied::Compiled);
+}
+
+#[test]
+fn a_component_whose_copy_cannot_be_kept_still_runs() {
+    let dir = temp_dir("copy-unkept");
+    std::fs::create_dir_all(copy_in(&dir).join("in-the-way")).unwrap();
+
+    let (component, readied) = WasmHost::new()
+        .unwrap()
+        .compile_keeping(guest_wasm(), &copy_in(&dir), KEY)
+        .unwrap();
+
+    assert_eq!(readied, Readied::Compiled);
+    assert_eq!(
+        std::fs::read_dir(dir.path().join("kept")).unwrap().count(),
+        1
+    );
     assert_eq!(
         text(&probe(&mut sandboxed_from(&component), "/ping", "")),
         "pong"

@@ -58,3 +58,6 @@ impl AsyncWrite for LineStream {
         Poll::Ready(Ok(()))
     }
 }
+
+#[cfg(test)]
+mod tests;

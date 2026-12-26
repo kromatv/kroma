@@ -203,7 +203,7 @@ fn refused(message: impl Into<String>) -> sql::Failure {
 
 impl sql::Host for State {
     fn open(&mut self, path: String) -> Result<u32, sql::Failure> {
-        let databases = self.databases.clone().ok_or_else(|| refused(NO_DATABASE))?;
+        let databases = self.databases.as_ref().ok_or_else(|| refused(NO_DATABASE))?;
         let connection = databases.open(&path)?;
         self.next_connection += 1;
         self.connections.insert(self.next_connection, connection);
@@ -220,96 +220,81 @@ impl sql::Host for State {
         statement: String,
         params: Vec<sql::Value>,
     ) -> Result<sql::Outcome, sql::Failure> {
-        self.connections
-            .get_mut(&connection)
-            .ok_or_else(|| refused("this connection is closed"))?
-            .run(&statement, &params)
+        self.connection(connection)?.run(&statement, &params)
     }
 
     fn batch(&mut self, connection: u32, statements: String) -> Result<(), sql::Failure> {
-        self.connections
-            .get_mut(&connection)
-            .ok_or_else(|| refused("this connection is closed"))?
-            .batch(&statements)
+        self.connection(connection)?.batch(&statements)
     }
 
     fn snapshot(&mut self, connection: u32, target: String) -> Result<(), sql::Failure> {
-        self.connections
-            .get_mut(&connection)
-            .ok_or_else(|| refused("this connection is closed"))?
-            .snapshot(&target)
+        self.connection(connection)?.snapshot(&target)
     }
 }
 
 impl State {
-    fn processes(&self) -> Result<Arc<dyn Processes>, String> {
-        self.processes.clone().ok_or_else(|| NO_PROCESSES.to_string())
+    fn connection(&mut self, id: u32) -> Result<&mut Box<dyn SqlConnection>, sql::Failure> {
+        let open = self.connections.get_mut(&id);
+        open.ok_or_else(|| refused("this connection is closed"))
     }
 
-    fn lan(&self) -> Result<Arc<dyn Lan>, String> {
-        self.lan.clone().ok_or_else(|| NO_LAN.to_string())
+    fn processes(&self) -> Result<&Arc<dyn Processes>, String> {
+        self.processes.as_ref().ok_or_else(|| NO_PROCESSES.to_string())
+    }
+
+    fn lan(&self) -> Result<&Arc<dyn Lan>, String> {
+        self.lan.as_ref().ok_or_else(|| NO_LAN.to_string())
     }
 }
 
 impl process::Host for State {
     fn ensure(&mut self, program: String) -> Result<(), String> {
-        let processes = self.processes()?;
-        processes.ensure(&program)
+        self.processes()?.ensure(&program)
     }
 
     fn spawn(&mut self, command: process::Command) -> Result<u64, String> {
-        let processes = self.processes()?;
-        processes.spawn(command)
+        self.processes()?.spawn(command)
     }
 
     fn wait(&mut self, child: u64, timeout_ms: u32) -> Result<Option<i32>, String> {
-        let processes = self.processes()?;
-        processes.wait(child, Duration::from_millis(u64::from(timeout_ms)))
+        self.processes()?.wait(child, Duration::from_millis(u64::from(timeout_ms)))
     }
 
     fn read(&mut self, child: u64, which: process::Output, max_bytes: u32) -> Result<Vec<u8>, String> {
-        let processes = self.processes()?;
-        processes.read(child, which, max_bytes)
+        self.processes()?.read(child, which, max_bytes)
     }
 
     fn kill(&mut self, child: u64, force: bool) -> Result<(), String> {
-        let processes = self.processes()?;
-        processes.kill(child, force)
+        self.processes()?.kill(child, force)
     }
 }
 
 impl files::Host for State {
     fn canonical(&mut self, path: String) -> Option<String> {
-        let files = self.files.clone()?;
-        files.canonical(&path)
+        self.files.as_ref()?.canonical(&path)
     }
 
     fn copy(&mut self, source: String, destination: String) -> Result<u64, String> {
-        let files = self.files.clone().ok_or("this module holds no folders")?;
+        let files = self.files.as_ref().ok_or("this module holds no folders")?;
         files.copy(&source, &destination)
     }
 }
 
 impl lan::Host for State {
     fn announce(&mut self, service: lan::Service) -> Result<u64, String> {
-        let lan = self.lan()?;
-        lan.announce(service)
+        self.lan()?.announce(service)
     }
 
     fn withdraw(&mut self, announcement: u64) {
-        if let Ok(lan) = self.lan() {
-            lan.withdraw(announcement);
-        }
+        let _ = self.lan().map(|lan| lan.withdraw(announcement));
     }
 
     fn search(&mut self, target: String, wait_ms: u32) -> Result<Vec<lan::Reply>, String> {
-        let lan = self.lan()?;
-        lan.search(&target, Duration::from_millis(u64::from(wait_ms)))
+        self.lan()?.search(&target, Duration::from_millis(u64::from(wait_ms)))
     }
 
     fn heard(&mut self, target: String) -> Result<Vec<lan::Reply>, String> {
-        let lan = self.lan()?;
-        lan.heard(&target)
+        self.lan()?.heard(&target)
     }
 
     fn addresses(&mut self) -> Vec<String> {

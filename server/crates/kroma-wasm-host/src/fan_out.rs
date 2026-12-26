@@ -55,4 +55,11 @@ mod tests {
         assert!(answers.iter().all(Result::is_err));
         assert_eq!(answers.len(), asks.len());
     }
+
+    #[test]
+    fn a_call_that_panics_is_refused_and_takes_no_other_with_it() {
+        let answers = all(&[0, 2], |ask| Ok(4 / ask));
+
+        assert_eq!(answers, [Err("the call panicked".to_string()), Ok(2)]);
+    }
 }
