@@ -30,6 +30,7 @@ mod listing;
 mod live;
 mod mode;
 mod naming;
+mod pace;
 mod params;
 mod part;
 mod prelude;
