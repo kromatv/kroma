@@ -684,6 +684,10 @@ branch that writes `environment: release` itself is refused before it starts:
 `Branch "x" is not allowed to deploy to release`. `deployment: false` keeps
 those jobs from filling the repository's deployment history.
 
+A secret is named on the step that uses it, never in the `env:` of its job, so
+`bun install`, a build and the actions beside them run without it. A deploy
+builds in one step and hands `CLOUDFLARE_API_TOKEN` to `wrangler` in the next.
+
 `npm` holds no secret. npm accepts an OIDC token only from a job in that
 environment, so the environment's deployment rule decides who can publish
 `@kromatv/sdk`, `@kromatv/ui` and `@kromatv/installer`. It allows `main` and
