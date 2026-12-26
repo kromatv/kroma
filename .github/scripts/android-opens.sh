@@ -6,7 +6,7 @@
 #
 # A release build is not the one developers run: R8 takes out what it believes
 # nobody uses, and what it should have kept is only missed once the app starts
-# (docs/reference/android-release-shrinking.md). 0.1.40 went out that way.
+# (docs/reference/android-release-shrinking.md).
 #
 # The TV app is opened on a phone too: the images of Android TV do not run the
 # arm code it is made of. The screen and the log of each app are left in $OUT.
@@ -14,7 +14,7 @@ set -euo pipefail
 
 readonly APP=tv.kroma.app
 readonly IMAGE='system-images;android-35;google_apis;x86_64'
-readonly OPEN_FOR_SECONDS=25
+readonly OPEN_FOR_SECONDS=60
 OUT="${OUT:-out/android-opens}"
 
 export ANDROID_AVD_HOME="${RUNNER_TEMP:-/tmp}/avd"
@@ -40,6 +40,7 @@ stays_open() {
   timeout 60 adb shell monkey -p "$APP" -c "android.intent.category.$launcher" 1 >/dev/null
   sleep "$OPEN_FOR_SECONDS"
   timeout 60 adb exec-out screencap -p >"$OUT/$name.png"
+  timeout 60 adb exec-out uiautomator dump /dev/tty >"$OUT/$name.xml" || true
   timeout 60 adb logcat -d >"$OUT/$name.log"
   timeout 60 adb logcat -b crash -d >"$OUT/$name.crash.log"
   local process
@@ -55,8 +56,5 @@ stays_open() {
 
 mkdir -p "$OUT"
 start_phone
-closed=0
-stays_open phone "$1" LAUNCHER || closed=1
-stays_open tv "$2" LEANBACK_LAUNCHER || closed=1
-adb emu kill || true
-exit "$closed"
+stays_open phone "$1" LAUNCHER
+stays_open tv "$2" LEANBACK_LAUNCHER

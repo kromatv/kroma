@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        build: [main, released]
+        build: [main, before]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fetch the apps
@@ -20,7 +20,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p apks
-          gh release download v0.1.40 --pattern 'KROMA-*-0.1.40.apk' --dir apks
+          gh release download v0.1.39 --pattern "KROMA-*-0.1.39.apk" --dir apks
           if [ '${{ matrix.build }}' = main ]; then
             rm apks/*
             gh run download 51903723716 --name kroma-mobile-apk --name kroma-androidtv-apk --dir apks
