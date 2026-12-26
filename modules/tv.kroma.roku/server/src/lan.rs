@@ -1,7 +1,7 @@
 //! Where a Roku on the LAN reaches this server: the core's port, on the
 //! address the routing table would use to leave the box.
 
-use std::net::IpAddr;
+use std::net::{IpAddr, SocketAddr};
 
 use kroma::host::lan;
 
@@ -19,7 +19,7 @@ pub fn port_in(named: &str) -> Option<u16> {
 
 fn on_the_lan(port: u16, addresses: &[String]) -> Option<String> {
     let ip: IpAddr = addresses.first()?.parse().ok()?;
-    Some(format!("http://{ip}:{port}"))
+    Some(format!("http://{}", SocketAddr::new(ip, port)))
 }
 
 #[cfg(test)]
@@ -40,6 +40,10 @@ mod tests {
         assert_eq!(
             on_the_lan(4040, &addresses).as_deref(),
             Some("http://192.168.1.20:4040")
+        );
+        assert_eq!(
+            on_the_lan(4040, &["fd00::20".to_string()]).as_deref(),
+            Some("http://[fd00::20]:4040")
         );
         assert_eq!(on_the_lan(4040, &[]), None);
         assert_eq!(on_the_lan(4040, &["kroma.local".to_string()]), None);
