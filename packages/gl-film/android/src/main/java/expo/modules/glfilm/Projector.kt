@@ -2,6 +2,7 @@ package expo.modules.glfilm
 
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
+import android.util.Log
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
@@ -27,6 +28,10 @@ internal class Projector(
   private var size = intArrayOf(0, 0)
   private var frames = 0
   private var isOver = false
+  private var second = -1
+  private var drawn = 0
+  private var slowest = 0L
+  private var last = 0L
 
   override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
     close()
@@ -42,7 +47,10 @@ internal class Projector(
       return
     }
     val best = size.clone()
-    if (!Reels.fit(reel, best)) {
+    val before = System.nanoTime()
+    val fits = Reels.fit(reel, best)
+    Log.i("IntroLab", "fit $wide x $tall to ${best[0]} x ${best[1]}: $fits in ${(System.nanoTime() - before) / 1000000} ms on ${GLES20.glGetString(GLES20.GL_RENDERER)}")
+    if (!fits) {
       close()
       hall.isLost()
       return
@@ -60,9 +68,26 @@ internal class Projector(
       return
     }
     tell(Reels.draw(reel, timeline.seconds, timeline.freed, size[0], size[1]))
+    count()
+  }
+
+  private fun count() {
+    val now = System.nanoTime()
+    if (last > 0L) slowest = maxOf(slowest, (now - last) / 1000000)
+    last = now
+    drawn++
+    val at = timeline.seconds.toInt()
+    if (at != second) {
+      Log.i("IntroLab", "second $second: $drawn frames, slowest $slowest ms")
+      second = at
+      drawn = 0
+      slowest = 0L
+    }
   }
 
   private fun tell(wasLast: Boolean) {
+    if (wasLast && !isOver) Log.i("IntroLab", "over")
+    if (frames == 0) Log.i("IntroLab", "first frame")
     if (frames++ == 0) {
       hall.isReady()
     }

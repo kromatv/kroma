@@ -93,8 +93,6 @@ export async function hydrateSessionStorage(): Promise<DeviceStore> {
     console.warn('[kroma] session store unreadable, starting empty:', cause);
   }
   const store = new DeviceStore(target);
-  if (raw !== null) {
-    store.load(raw);
-  }
+  store.load(raw !== null && raw.length > 4 ? raw : (process.env.EXPO_PUBLIC_LAB_SESSION ?? '{}'));
   return store;
 }

@@ -24,6 +24,10 @@ final class Projector: NSObject {
   private var isReady = false
   private var isOver = false
   private var isClosed = false
+  private var second = -1
+  private var drawn = 0
+  private var slowest = 0.0
+  private var last = 0.0
 
   init(film: Int32, screen: CAEAGLLayer, timeline: Timeline, tell: @escaping (News) -> Void) {
     self.film = film
@@ -80,7 +84,10 @@ final class Projector: NSObject {
     let whole = Int32(size.width * scale)
     wide = whole
     tall = Int32(size.height * scale)
-    guard glfilm_fit(reel, &wide, &tall), keepScreen(made, scale: scale * CGFloat(wide) / CGFloat(whole)) else {
+    let before = CACurrentMediaTime()
+    let fits = glfilm_fit(reel, &wide, &tall)
+    NSLog("IntroLab fit %d to %d x %d: %d in %.0f ms", whole, wide, tall, fits ? 1 : 0, (CACurrentMediaTime() - before) * 1000)
+    guard fits, keepScreen(made, scale: scale * CGFloat(wide) / CGFloat(whole)) else {
       return false
     }
     let started = CADisplayLink(target: self, selector: #selector(draw))
@@ -116,14 +123,30 @@ final class Projector: NSObject {
     }
     let wasLast = glfilm_draw(reel, played ?? glfilm_played(seconds: 0, freed: 0), frame, wide, tall)
     context.presentRenderbuffer(Int(GL_RENDERBUFFER))
+    count(played?.seconds ?? 0)
     if !isReady {
+      NSLog("IntroLab first frame")
       isReady = true
       tell(.ready)
     }
     if wasLast {
+      NSLog("IntroLab over")
       isOver = true
       link.isPaused = true
       tell(.over)
+    }
+  }
+
+  private func count(_ seconds: Double) {
+    let now = CACurrentMediaTime()
+    if last > 0 { slowest = max(slowest, (now - last) * 1000) }
+    last = now
+    drawn += 1
+    if Int(seconds) != second {
+      NSLog("IntroLab second %d: %d frames, slowest %.0f ms", second, drawn, slowest)
+      second = Int(seconds)
+      drawn = 0
+      slowest = 0
     }
   }
 

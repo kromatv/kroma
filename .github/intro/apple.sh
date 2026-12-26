@@ -1,0 +1,53 @@
+set -uo pipefail
+KIND=$1
+APP=$2
+OUT=/tmp/intro-out
+ID=tv.kroma.app
+mkdir -p "$OUT"
+read -r RUNTIME DEVICE_TYPE < <(xcrun simctl list -j | KIND="$KIND" python3 -c '
+import json, os, re, sys
+all = json.load(sys.stdin)
+tv = os.environ["KIND"] == "tv"
+runtimes = [r for r in all["runtimes"] if r["isAvailable"] and r["platform"] == ("tvOS" if tv else "iOS")]
+fits = (lambda n: n.startswith("Apple TV 4K")) if tv else (lambda n: re.fullmatch(r"iPhone \d+ Pro", n))
+kinds = lambda r: [d for d in r["supportedDeviceTypes"] if fits(d["name"])]
+newest = max(filter(kinds, runtimes), key=lambda r: [int(n) for n in r["version"].split(".")])
+print(newest["identifier"], kinds(newest)[-1]["identifier"])')
+echo "on $RUNTIME $DEVICE_TYPE"
+DEVICE=$(xcrun simctl create "KROMA intro lab" "$DEVICE_TYPE" "$RUNTIME")
+trap 'xcrun simctl shutdown "$DEVICE"; xcrun simctl delete "$DEVICE"' EXIT
+xcrun simctl boot "$DEVICE"
+xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+sleep 15
+xcrun simctl install "$DEVICE" "$APP"
+
+run() {
+  local name=$1 server=$2 folder="$OUT/$1" stub=0 film since
+  mkdir -p "$folder"
+  since=$(date '+%Y-%m-%d %H:%M:%S')
+  if [ "$server" = server ]; then
+    bun .github/intro/stub.ts > "$folder/stub.log" 2>&1 &
+    stub=$!
+    sleep 1
+  fi
+  xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$folder/film.mp4" > /dev/null 2>&1 &
+  film=$!
+  sleep 2
+  xcrun simctl launch "$DEVICE" "$ID"
+  sleep 25
+  kill -INT "$film"
+  wait "$film"
+  xcrun simctl io "$DEVICE" screenshot "$folder/after.png" > /dev/null 2>&1
+  xcrun simctl spawn "$DEVICE" log show --start "$since" --predicate 'process == "KROMA"' --style compact > "$folder/all.log" 2>/dev/null
+  echo "== $KIND $name: $(pgrep -f 'KROMA.app/KROMA' || echo GONE)"
+  grep "IntroLab" "$folder/all.log" | cut -c1-200
+  xcrun simctl terminate "$DEVICE" "$ID"
+  [ "$stub" != 0 ] && kill "$stub"
+  sleep 2
+}
+run 1-first-start server
+run 2-again server
+run 3-no-server alone
+find ~/Library/Logs/DiagnosticReports -name 'KROMA*' -newer .github/intro/apple.sh -exec cp {} "$OUT/" \;
+ls "$OUT"
+exit 0
