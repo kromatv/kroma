@@ -25,7 +25,7 @@ export function TvReleases() {
           <VersionPicker releases={releases} picked={version} onPick={pickVersion} />
         ) : null}
       </BrandBar>
-      <Box flex minH={0} row gap={76} px={64} pt={84}>
+      <Box flex minH={0} px={64} pt={84}>
         {view && releases.length === 0 ? (
           <Text variant="bodyTv" color="textDim">
             {t('releases.empty')}

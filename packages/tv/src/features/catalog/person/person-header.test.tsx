@@ -1,7 +1,7 @@
 import type { PersonDetail } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { Focusable } from '@kromatv/ui/kit';
-import { onScreen, wearsRing } from '@kromatv/ui/testing';
+import { layout, onScreen, wearsRing } from '@kromatv/ui/testing';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { PersonHeader } from '#tv/features/catalog/person/person-header.component';
@@ -52,6 +52,16 @@ function press(key: string) {
   });
 }
 
+function measureBiography(content: number) {
+  const scroller = screen.getByRole('region', { name: 'Biography' }).firstElementChild;
+  const inner = scroller?.firstElementChild;
+  if (!scroller || !inner) {
+    throw new Error('the biography holds no scroller');
+  }
+  layout(scroller, { width: 880, height: 540 });
+  layout(inner, { width: 880, height: content });
+}
+
 const lit = (): string[] =>
   ['Read more', 'Dune'].filter((label) => wearsRing(screen.queryByLabelText(label)));
 
@@ -74,6 +84,21 @@ describe('the TV person header', () => {
     fireEvent.click(screen.getByText('Read more'));
 
     expect(screen.getByText('Show less')).toBeTruthy();
+  });
+
+  it('opens a long biography under the focus, and leaves it for Show less at its end', () => {
+    render(onScreen(<Page person={detail(SENTENCE.repeat(40))} />, { remote: true }));
+    press('ArrowUp');
+
+    press('Enter');
+    measureBiography(900);
+    const opened = wearsRing(screen.getByRole('region', { name: 'Biography' }));
+    measureBiography(900);
+    press('ArrowDown');
+    press('ArrowDown');
+
+    expect(opened).toBe(true);
+    expect(wearsRing(screen.getByLabelText('Show less'))).toBe(true);
   });
 
   it('offers nothing more for a biography that fits', () => {

@@ -1,8 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createRef, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Focusable } from '#ui/components/atoms/focusable';
+import { Focusable, type FocusHandle } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
+import { KitProvider } from '#ui/configure';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { layout, onScreen, wearsRing } from '#ui/testing';
 import { ScrollArea, type ScrollAreaProps } from './scroll-area.component';
@@ -27,30 +28,45 @@ function Between({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-function tags(props: Partial<ScrollAreaProps> = {}) {
+function measure(content: number) {
+  const region = screen.getByRole('region', { name: 'Tags' });
+  const scroller = region.firstElementChild;
+  const inner = scroller?.firstElementChild;
+  if (!scroller || !inner) {
+    throw new Error('the area holds no scroller');
+  }
+  layout(scroller, { width: 100, height: 100 });
+  layout(inner, { width: content, height: content });
+  return scroller;
+}
+
+function Tags(props: Readonly<Partial<ScrollAreaProps>>) {
+  return (
+    <ScrollArea focusable label="Tags" h={100} {...props}>
+      {TAGS.map((tag) => (
+        <Text key={tag}>{tag}</Text>
+      ))}
+    </ScrollArea>
+  );
+}
+
+function show(props: Partial<ScrollAreaProps> = {}) {
   render(
     onScreen(
       <Between>
-        <ScrollArea focusable label="Tags" h={100} {...props}>
-          {TAGS.map((tag) => (
-            <Text key={tag}>{tag}</Text>
-          ))}
-        </ScrollArea>
+        <Tags {...props} />
       </Between>,
       { remote: true },
     ),
   );
-  const region = screen.getByRole('region', { name: 'Tags' });
-  const scroller = region.firstElementChild;
-  const content = scroller?.firstElementChild;
-  if (!scroller || !content) {
-    throw new Error('the area holds no scroller');
-  }
-  layout(scroller, { width: 100, height: 100 });
-  layout(content, { width: 400, height: 400 });
+}
+
+function tags(props: Partial<ScrollAreaProps> = {}) {
+  show(props);
+  measure(400);
   const scroll = vi.fn();
-  Object.assign(scroller, { scroll });
-  return { region, scroll };
+  Object.assign(measure(400), { scroll });
+  return { region: screen.getByRole('region', { name: 'Tags' }), scroll };
 }
 
 describe('an area of plain text', () => {
@@ -70,6 +86,43 @@ describe('an area of plain text', () => {
 
     expect(scroll.mock.lastCall?.[0]?.top).toBe(80);
     expect(wearsRing(region)).toBe(true);
+  });
+
+  it('draws how far down it is, as long as the share of the text it shows', () => {
+    const { region } = tags();
+
+    const heights = Array.from(region.children, (part) => getComputedStyle(part).height);
+
+    expect(heights.at(-1)).toBe('32px');
+  });
+
+  it('takes the bar to the bottom with the text', () => {
+    const { region } = tags();
+    const scroller = measure(400);
+
+    scroller.scrollTop = 300;
+    fireEvent.scroll(scroller);
+
+    const places = Array.from(region.children, (part) => getComputedStyle(part).transform);
+    expect(places.at(-1)).toBe('translateY(36px)');
+  });
+
+  it('draws no bar when it is horizontal', () => {
+    const { region } = tags({ orientation: 'horizontal' });
+
+    expect(region.children).toHaveLength(1);
+  });
+
+  it('draws no bar where no remote drives it', () => {
+    render(
+      <KitProvider>
+        <Tags />
+      </KitProvider>,
+    );
+
+    measure(400);
+
+    expect(screen.getByRole('region', { name: 'Tags' }).children).toHaveLength(1);
   });
 
   it('hands the focus on once it shows its end', () => {
@@ -97,6 +150,47 @@ describe('an area of plain text', () => {
     press('ArrowRight');
 
     expect(scroll.mock.lastCall?.[0]?.left).toBe(80);
+  });
+});
+
+describe('an area whose text fits', () => {
+  it('is no stop, and still named to assistive tech', () => {
+    show();
+    measure(100);
+
+    press('ArrowDown');
+
+    expect(wearsRing(screen.getByRole('button', { name: 'Below' }))).toBe(true);
+    expect(screen.getByRole('region', { name: 'Tags' })).toBeTruthy();
+  });
+
+  it('becomes a stop once its text outgrows it', () => {
+    show();
+    measure(100);
+    measure(400);
+
+    press('ArrowDown');
+
+    expect(wearsRing(screen.getByRole('region', { name: 'Tags' }))).toBe(true);
+  });
+});
+
+describe('the handle of an area', () => {
+  it('takes the focus to it while it is a stop', () => {
+    const handle = createRef<FocusHandle>();
+    const { region } = tags({ focusHandle: handle });
+
+    act(() => handle.current?.focus());
+
+    expect(wearsRing(region)).toBe(true);
+  });
+
+  it('is empty while the text fits', () => {
+    const handle = createRef<FocusHandle>();
+    show({ focusHandle: handle });
+    measure(100);
+
+    expect(handle.current).toBeNull();
   });
 });
 
