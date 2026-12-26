@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkSet, policyProblems } from './check.ts';
+import { checkSet, checkWorkspace, policyProblems } from './check.ts';
 import { syncSet } from './edit.ts';
 import { setOf, write } from './fixture.ts';
 import type { CatalogSet } from './set.ts';
@@ -75,6 +75,15 @@ describe('checkSet', () => {
     expect(problemsOf(set)).toEqual([]);
   });
 
+  it('asks nothing of the plural forms of a language the runtime has no rules for', () => {
+    const set = setOf({
+      ...PAGES,
+      'qaa/nav.json': { 'nav.count': '{count} a', 'nav.count_few': 'b' },
+    });
+
+    expect(problemsOf(set)).toEqual([]);
+  });
+
   it('refuses a plural form the language does not have, and names the ones it has', () => {
     const set = setOf({
       ...PAGES,
@@ -117,14 +126,18 @@ describe('checkSet', () => {
 
   it('refuses a quote of a message that does not exist, or of another file', () => {
     const set = setOf({
-      'fr/nav.json': { 'nav.home': 'Accueil', 'nav.to': 'Vers $t(nav.nope) et $t(cart.pay)' },
+      'fr/nav.json': {
+        'nav.home': 'Accueil',
+        'nav.back': 'Retour vers $t(nav.home)',
+        'nav.to': 'Vers $t(nav.nope) et $t(cart.pay)',
+      },
       'fr/cart.json': { 'cart.pay': 'Payer' },
     });
 
-    const problems = problemsOf(set).join('\n');
-
-    expect(problems).toContain('nav.to quotes nav.nope, which is no message');
-    expect(problems).toContain('nav.to quotes cart.pay: a message only quotes its own file');
+    expect(problemsOf(set)).toEqual([
+      'fr/nav.json: nav.to quotes nav.nope, which is no message',
+      'fr/nav.json: nav.to quotes cart.pay: a message only quotes its own file, the one it loads with',
+    ]);
   });
 
   it('refuses a key kept in another file than the source keeps it in', () => {
@@ -145,6 +158,16 @@ describe('checkSet', () => {
     );
 
     expect(problemsOf(set).join('\n')).toContain('de: stable, and missing 2: lang.fr, nav.count');
+  });
+
+  it('names the first twelve messages a stable language lacks, and counts the rest', () => {
+    const messages = Array.from({ length: 14 }, (_, at) => [`nav.k${10 + at}`, 'x']);
+    const set = setOf(
+      { 'fr/nav.json': Object.fromEntries(messages), 'de/nav.json': {} },
+      { source: 'fr', locales: { de: { stage: 'stable' } } },
+    );
+
+    expect(problemsOf(set).join('\n')).toMatch(/missing 14: nav\.k10, .*nav\.k21 and 2 more$/);
   });
 
   it('holds a stable language to the current source, and says how to confirm', () => {
@@ -172,8 +195,10 @@ describe('checkSet', () => {
     ]);
   });
 
-  it('refuses a set whose source language has no catalog', () => {
-    expect(checkSet(setOf({ 'de/nav.json': {} })).map((problem) => problem.message)).toEqual([
+  it('refuses a set whose source language has no catalog, for that alone', () => {
+    const set = setOf({ 'de/nav.json': {}, 'notes.json': { 'nav.home': 'A button' } });
+
+    expect(checkWorkspace([set]).map((problem) => problem.message)).toEqual([
       'the source language has no catalog',
     ]);
   });

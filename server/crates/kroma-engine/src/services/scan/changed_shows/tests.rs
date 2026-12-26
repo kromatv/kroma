@@ -74,6 +74,20 @@ fn a_scan_that_adds_an_episode_moves_only_the_show_it_belongs_to() {
 }
 
 #[test]
+fn every_show_counts_as_moved_while_the_episodes_held_cannot_be_read() {
+    let state = test_state();
+    let root = tmp_root("unread");
+    episode(root.path(), "Breaking Bad", 1, 1);
+    episode(root.path(), "The Office", 1, 1);
+    indexed(&state, root.path());
+    state.sql("ALTER TABLE items RENAME TO gone");
+
+    let again = walked(&state);
+
+    assert_eq!(again.changed_shows.len(), 2, "{:?}", again.changed_shows);
+}
+
+#[test]
 fn a_scan_that_loses_an_episode_moves_its_show_too() {
     let state = test_state();
     let root = tmp_root("removed");

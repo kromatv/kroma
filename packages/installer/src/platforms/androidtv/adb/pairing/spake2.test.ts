@@ -61,5 +61,6 @@ describe('Spake2', () => {
 
     expect(() => alice.key(offCurve)).toThrow('not a point');
     expect(() => alice.key(Buffer.alloc(31))).toThrow('not a point');
+    expect(() => alice.key(Buffer.alloc(0))).toThrow('not a point');
   });
 });

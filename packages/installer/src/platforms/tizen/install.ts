@@ -26,13 +26,11 @@ interface Package extends Signed {
 }
 
 export function parseSdbSerial(devices: string, host: string): string | null {
-  for (const line of devices.split('\n')) {
-    const [serial = '', state = ''] = line.trim().split(/\s+/);
-    if (serial.startsWith(`${host}:`) && state === 'device') {
-      return serial;
-    }
-  }
-  return null;
+  const listed = devices.split('\n').map((line) => line.trim().split(/\s+/));
+  const set = listed.find(
+    ([serial, state]) => serial?.startsWith(`${host}:`) && state === 'device',
+  );
+  return set?.[0] ?? null;
 }
 
 export async function installTizen(context: InstallContext): Promise<PlatformOptions> {

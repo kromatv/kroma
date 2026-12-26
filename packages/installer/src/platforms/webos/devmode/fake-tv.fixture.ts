@@ -24,6 +24,7 @@ export interface FakeTvOptions {
   sessionReply?: Reply;
   launchReply?: Reply;
   mkdirCode?: number;
+  catCode?: number;
 }
 
 export interface FakeTv {
@@ -126,7 +127,10 @@ function serveSession(session: Session, device: Device): void {
     device.files.set(path, data);
     device.received.set(path, data);
   };
-  session.on('exec', (accept, _reject, info) => {
+  session.on('exec', (accept, reject, info) => {
+    if (info.command === 'reboot') {
+      return reject();
+    }
     device.commands.push(info.command);
     answer(info.command, accept(), device);
   });
@@ -191,9 +195,28 @@ function answer(command: string, channel: ServerChannel, device: Device): void {
   if (command.startsWith('/usr/bin/luna-send-pub')) {
     return luna(command, channel, device);
   }
+  shell(command, channel);
+}
+
+function shell(command: string, channel: ServerChannel): void {
+  const program = PROGRAMS[command];
+  if (program) {
+    return program(channel);
+  }
   channel.stderr.write(`sh: ${command}: not found\n`);
   exit(channel, 127);
 }
+
+const PROGRAMS: Record<string, (channel: ServerChannel) => void> = {
+  yes: (channel) => {
+    channel.write(Buffer.alloc(1_200_000, 'y\n'));
+    exit(channel, 0);
+  },
+  'sleep 60': (channel) => {
+    channel.exit('KILL');
+    channel.end();
+  },
+};
 
 function receive(channel: ServerChannel, path: string, device: Device): void {
   const chunks: Buffer[] = [];
@@ -202,7 +225,7 @@ function receive(channel: ServerChannel, path: string, device: Device): void {
     const data = Buffer.concat(chunks);
     device.files.set(path, data);
     device.received.set(path, data);
-    exit(channel, 0);
+    exit(channel, device.options.catCode ?? 0);
   });
 }
 

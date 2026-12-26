@@ -77,6 +77,16 @@ fn the_copy_a_migration_keeps_is_readable_by_its_owner_only() {
 }
 
 #[test]
+#[cfg(target_os = "linux")]
+fn a_file_whose_rights_cannot_change_is_left_as_it_is() {
+    let kernels = Path::new("/proc/self/status");
+
+    super::restrict(kernels);
+
+    assert_eq!(mode(kernels), 0o444);
+}
+
+#[test]
 fn a_link_is_left_as_it_is() {
     let dir = kroma_testing::temp_dir("private-link");
     let target = dir.path().join("elsewhere.db");

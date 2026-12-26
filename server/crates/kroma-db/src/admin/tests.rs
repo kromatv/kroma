@@ -1,4 +1,5 @@
 use super::*;
+use crate::accounts::test_support::waiting;
 use crate::admin::test_support::*;
 
 #[test]
@@ -79,18 +80,6 @@ fn admin_users_roles_and_mutations() {
     assert_eq!(admin_users(&p).unwrap().len(), 1);
 }
 
-fn waiting(pool: &Pool, username: &str) -> String {
-    let account = crate::WaitingAccount {
-        username,
-        email: None,
-        libraries: &kroma_domain::LibraryScope::All,
-    };
-    match crate::create_waiting_account(pool, &account).unwrap() {
-        crate::Awaited::Account(user) => user.id,
-        other => panic!("{username} should wait, got {other:?}"),
-    }
-}
-
 #[test]
 fn an_account_that_waits_says_where_its_invitation_stands() {
     use kroma_domain::InvitationState::{Absent, Expired, Pending};
@@ -102,7 +91,7 @@ fn an_account_that_waits_says_where_its_invitation_stands() {
         created_by: &owner.id,
         expires_at,
     };
-    let (ana, bo, cy) = (waiting(&p, "ana"), waiting(&p, "bo"), waiting(&p, "cy"));
+    let [ana, bo, cy] = ["ana", "bo", "cy"].map(|name| waiting(&p, name, None).id);
     crate::invite_waiting_account(&p, &invite("live", &ana, 9_999_999_999)).unwrap();
     crate::invite_waiting_account(&p, &invite("lapsed", &bo, 1)).unwrap();
 

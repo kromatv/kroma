@@ -67,9 +67,8 @@ function nameInSource(set: CatalogSet, label: Label): void {
     return;
   }
   const { locale, endonym, key, file } = label;
-  const catalog = readFiles(set, source).get(file) ?? {};
   const name = languageName(locale, source) ?? endonym;
-  writeCatalog(set, source, file, inserted(catalog, key, name));
+  writeCatalog(set, source, file, inserted(readFiles(set, source).get(file), key, name));
 }
 
 function nameInStable(set: CatalogSet, label: Label): string[] {

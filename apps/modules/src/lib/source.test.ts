@@ -1,34 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { jsonResponse, loadCatalog, throughEdge, UNAVAILABLE } from './source';
+import { background, stubEdgeCache } from './edge-cache.fixture';
+import { githubHeaders, jsonResponse, loadCatalog, throughEdge, UNAVAILABLE } from './source';
 import { requestUrl } from './request-url.fixture';
 
 const FRESH = 'https://kroma-modules.cache/catalog-fresh';
 const STALE = 'https://kroma-modules.cache/catalog-stale';
 
 const BODY = JSON.stringify({ schema: 2, modules: [{ id: 'tv.kroma.vpn' }] });
-
-function edgeCache() {
-  const store = new Map<string, Response>();
-  vi.stubGlobal('caches', {
-    default: {
-      match: async (key: string) => store.get(key)?.clone(),
-      put: async (key: string, res: Response) => {
-        store.set(key, res);
-      },
-    },
-  });
-  return store;
-}
-
-function background() {
-  const pending: Promise<unknown>[] = [];
-  return {
-    waitUntil: (p: Promise<unknown>) => {
-      pending.push(p);
-    },
-    settled: () => Promise.all(pending),
-  };
-}
 
 function upstream(body: string, status = 200) {
   const calls: string[] = [];
@@ -51,9 +29,21 @@ describe('jsonResponse', () => {
   });
 });
 
+describe('githubHeaders', () => {
+  it('names the registry, and signs in with the token it was given', () => {
+    const named = { 'user-agent': 'kroma-module-registry' };
+
+    expect(githubHeaders({})).toEqual(named);
+    expect(githubHeaders({ GITHUB_TOKEN: 'ghs_1' })).toEqual({
+      ...named,
+      authorization: 'Bearer ghs_1',
+    });
+  });
+});
+
 describe('loadCatalog', () => {
   it('answers from the fresh edge copy without reaching GitHub', async () => {
-    edgeCache().set(FRESH, jsonResponse(BODY, 300));
+    stubEdgeCache().set(FRESH, jsonResponse(BODY, 300));
     const calls = upstream('never asked for');
 
     expect(await loadCatalog({}, () => {})).toBe(BODY);
@@ -61,7 +51,7 @@ describe('loadCatalog', () => {
   });
 
   it('fills both edge copies in the background on a miss', async () => {
-    const store = edgeCache();
+    const store = stubEdgeCache();
     upstream(BODY);
     const { waitUntil, settled } = background();
 
@@ -74,7 +64,7 @@ describe('loadCatalog', () => {
   });
 
   it('serves the week-old copy when GitHub is down', async () => {
-    edgeCache().set(STALE, jsonResponse(BODY, 604800));
+    stubEdgeCache().set(STALE, jsonResponse(BODY, 604800));
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
@@ -86,7 +76,7 @@ describe('loadCatalog', () => {
   });
 
   it('gives up and logs when neither upstream nor the stale copy can answer', async () => {
-    edgeCache();
+    stubEdgeCache();
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     upstream('not found', 404);
 
@@ -109,7 +99,7 @@ describe('throughEdge', () => {
   const COPIES = { fresh: 'https://c.test/fresh', stale: 'https://c.test/stale', maxAge: 3600 };
 
   it('keeps the fresh copy for the time it was given and the stale one for a week', async () => {
-    const store = edgeCache();
+    const store = stubEdgeCache();
     const { waitUntil, settled } = background();
 
     await throughEdge(COPIES, async () => BODY, waitUntil);
@@ -121,7 +111,7 @@ describe('throughEdge', () => {
   });
 
   it('answers the stale copy when upstream fails', async () => {
-    edgeCache().set(COPIES.stale, jsonResponse(BODY, 604800));
+    stubEdgeCache().set(COPIES.stale, jsonResponse(BODY, 604800));
 
     const body = await throughEdge(
       COPIES,
@@ -133,7 +123,7 @@ describe('throughEdge', () => {
   });
 
   it('throws what upstream threw when there is no copy to fall back on', async () => {
-    edgeCache();
+    stubEdgeCache();
 
     const read = throughEdge(
       COPIES,

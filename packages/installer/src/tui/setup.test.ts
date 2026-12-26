@@ -15,6 +15,7 @@ const kind = (over: Partial<Platform>): Platform => ({
   brands: 'Samsung',
   package: '.wgt',
   notReadyHint: '',
+  setup: () => [],
   sources: () => [],
   resolve: () => Promise.resolve(''),
   install: () => Promise.resolve(),
@@ -26,7 +27,6 @@ const samsung = kind({
   guide: 'samsung-tv',
 });
 const lg = kind({ id: 'webos', label: 'LG', setup: () => ['Turn on Key Server.'] });
-const appleTv = kind({ id: 'appletv', label: 'Apple TV' });
 
 describe('setupText', () => {
   it('numbers the steps of one kind of TV, with this computer address and the guide', () => {
@@ -45,7 +45,7 @@ describe('setupText', () => {
   });
 
   it('gives each kind its own section when several are looked for', () => {
-    expect(setupText([samsung, lg, appleTv], '192.168.1.20')).toEqual({
+    expect(setupText([samsung, lg], '192.168.1.20')).toEqual({
       title: 'Once, on each TV',
       body: [
         'Samsung',
@@ -59,8 +59,8 @@ describe('setupText', () => {
     });
   });
 
-  it('says nothing for kinds that need nothing on the TV', () => {
-    expect(setupText([appleTv], '192.168.1.20')).toBeNull();
+  it('says nothing when no kind was chosen', () => {
+    expect(setupText([], '192.168.1.20')).toBeNull();
   });
 });
 
@@ -80,11 +80,10 @@ describe('showSetup', () => {
     );
   });
 
-  it('shows nothing when no chosen kind needs a step', () => {
-    vi.mocked(platformFor).mockReturnValue(appleTv);
+  it('shows nothing when no kind was chosen', () => {
     vi.mocked(localSubnets).mockReturnValue([]);
 
-    showSetup(['appletv']);
+    showSetup([]);
 
     expect(note).not.toHaveBeenCalled();
   });

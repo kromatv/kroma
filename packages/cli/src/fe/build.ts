@@ -12,10 +12,6 @@ export const NATIVE_SYNTAX = 'es2017';
 
 const STYLES_NAME = REMOTE_STYLES.replace(/\.css$/, '');
 
-function assetFileName(asset: { names: readonly string[] }): string {
-  return asset.names.includes(REMOTE_STYLES) ? REMOTE_STYLES : '[name]-[hash][extname]';
-}
-
 interface Job {
   root: string;
   remote: RemoteOptions;
@@ -55,7 +51,7 @@ function webConfig(job: Job): InlineConfig {
       rolldownOptions: {
         output: {
           chunkFileNames: '[name]-[hash].js',
-          assetFileNames: assetFileName,
+          assetFileNames: '[name][extname]',
         },
       },
     },
@@ -93,19 +89,19 @@ export function remoteOptions(project: Project, ui: Frontend): RemoteOptions {
 }
 
 /** Builds a module's frontend into `outDir` as `remoteEntry.js` + chunks (+
- *  `style.css`) and `native.js` beside them, or does nothing for a module
- *  without one. */
+ *  `style.css`) and `native.js` beside them, and returns `outDir`; `null` for a
+ *  module without one, which builds nothing. */
 export async function buildFrontend(
   project: Project,
   outDir: string,
   mode: Mode,
-): Promise<boolean> {
+): Promise<string | null> {
   const ui = project.ui;
   if (!ui) {
-    return false;
+    return null;
   }
   const job = { root: ui.dir, remote: remoteOptions(project, ui), outDir, mode };
   await build(webConfig(job));
   await build(nativeConfig(job));
-  return true;
+  return outDir;
 }

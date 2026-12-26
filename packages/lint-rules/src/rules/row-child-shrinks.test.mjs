@@ -21,6 +21,7 @@ tester.run('row-child-shrinks', rule, {
     { filename, code: 'const n = <Row><Box minW={8} /></Row>;' },
     { filename, code: 'const n = <Table.Row><Table.Cell minW={0} /></Table.Row>;' },
     { filename, code: 'const n = <Box minW={0} />;' },
+    { filename, code: 'const n = <svg:Row><Box minW={0} /></svg:Row>;' },
   ],
   invalid: [
     { filename, code: 'const n = <Row between><Box minW={0} /><Switch /></Row>;', errors: stuck },

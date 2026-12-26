@@ -5,12 +5,14 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { findLingua, linguaAnswers, linguaUrl, projectOf } from './lingua.ts';
 
-function repository(config: object | null): string {
+const LINGUA = '{ "url": "https://lingua.kroma.tv" }';
+
+function repository(config = LINGUA): string {
   const root = mkdtempSync(join(tmpdir(), 'kroma-i18n-lingua-'));
   const shell = join(root, 'clients', 'web');
   mkdirSync(shell, { recursive: true });
   if (config) {
-    writeFileSync(join(root, 'lingua.json'), JSON.stringify(config));
+    writeFileSync(join(root, 'lingua.json'), config);
   }
   return shell;
 }
@@ -62,34 +64,32 @@ describe('the site a lingua.json names', () => {
 
 describe('where a repository translates', () => {
   it('reads the lingua.json above the dev server root and the project its origin names', async () => {
-    const root = repository({ url: 'https://lingua.kroma.tv' });
+    const root = repository();
 
     const lingua = await findLingua(root, ORIGIN);
 
     expect(lingua).toEqual({ url: 'https://lingua.kroma.tv', project: 'kromatv/kroma' });
   });
 
-  it('says nothing for a repository with no lingua.json', async () => {
-    const root = repository(null);
-
-    expect(await findLingua(root, ORIGIN)).toBeNull();
-  });
-
-  it('says nothing for a lingua.json that is not https', async () => {
-    const root = repository({ url: 'http://lingua.kroma.tv' });
+  it.each([
+    ['no lingua.json', ''],
+    ['a lingua.json that does not parse', '{ "url": '],
+    ['a lingua.json that is not https', '{ "url": "http://lingua.kroma.tv" }'],
+  ])('says nothing for a repository with %s', async (_named, config) => {
+    const root = repository(config);
 
     expect(await findLingua(root, ORIGIN)).toBeNull();
   });
 
   it('reads no lingua.json from above the top of the checkout', async () => {
-    const root = repository({ url: 'https://lingua.kroma.tv' });
+    const root = repository();
     mkdirSync(join(root, '..', '.git'));
 
     expect(await findLingua(root, ORIGIN)).toBeNull();
   });
 
   it('says nothing for a repository with no remote', async () => {
-    const root = repository({ url: 'https://lingua.kroma.tv' });
+    const root = repository();
 
     expect(await findLingua(root, async () => null)).toBeNull();
   });
@@ -97,7 +97,7 @@ describe('where a repository translates', () => {
 
 describe('answering the page', () => {
   it('works the answer out once and gives it to every ask', async () => {
-    const root = repository({ url: 'https://lingua.kroma.tv' });
+    const root = repository();
     const origin = vi.fn(ORIGIN);
     const answer = linguaAnswers(root, origin);
 
@@ -109,7 +109,7 @@ describe('answering the page', () => {
   });
 
   it('reads the project off the origin of the repository the config sits in', async () => {
-    const root = repository({ url: 'https://lingua.kroma.tv' });
+    const root = repository();
     const top = join(root, '..', '..');
     execFileSync('git', ['init', '-q'], { cwd: top });
     execFileSync('git', ['remote', 'add', 'origin', 'https://github.com/kromatv/kroma.git'], {
@@ -125,7 +125,7 @@ describe('answering the page', () => {
   });
 
   it('reads the project a fork was made from off its upstream', async () => {
-    const root = repository({ url: 'https://lingua.kroma.tv' });
+    const root = repository();
     const top = join(root, '..', '..');
     execFileSync('git', ['init', '-q'], { cwd: top });
     execFileSync('git', ['remote', 'add', 'origin', 'git@github.com:ada/kroma.git'], { cwd: top });
@@ -141,7 +141,7 @@ describe('answering the page', () => {
   it('works nothing out for an ask with nothing to answer under', async () => {
     const origin = vi.fn(ORIGIN);
 
-    const said = await linguaAnswers(repository({ url: 'https://lingua.kroma.tv' }), origin)({});
+    const said = await linguaAnswers(repository(), origin)({});
 
     expect([said, origin.mock.calls]).toEqual([null, []]);
   });

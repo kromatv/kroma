@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { changedFiles, type Exec } from './git';
 
-const empty: Exec = () => '';
-
 const padded: Exec = () => '\nserver/Cargo.toml\n  \n';
 
 const listing: Exec = () => 'server/src/main.rs\npackages/ui/src/index.ts\n';
@@ -32,6 +30,6 @@ describe('the files a range changed', () => {
   });
 
   it('reads a range that changed nothing as no files', () => {
-    expect(changedFiles('HEAD..HEAD', empty)).toEqual([]);
+    expect(changedFiles('HEAD..HEAD')).toEqual([]);
   });
 });

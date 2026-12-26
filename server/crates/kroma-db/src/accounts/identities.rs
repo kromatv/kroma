@@ -124,15 +124,16 @@ pub fn sign_in_means(pool: &Pool, user_id: &str) -> Result<SignInMeans> {
         params![user_id],
         |r| Ok((r.get::<_, Option<bool>>(0)?.unwrap_or(false), r.get(1)?)),
     )?;
-    let mut stmt = conn.prepare("SELECT id,issuer FROM identities WHERE user_id = ?1")?;
-    let identities = stmt
-        .query_map(params![user_id], |r| {
+    let identities = conn.query_map(
+        "SELECT id,issuer FROM identities WHERE user_id = ?1",
+        [user_id],
+        |r| {
             Ok(LinkedIdentity {
                 id: r.get(0)?,
                 issuer: r.get(1)?,
             })
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+        },
+    )?;
     Ok(SignInMeans {
         password,
         passkeys,

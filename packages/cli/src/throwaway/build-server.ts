@@ -31,11 +31,9 @@ export async function buildServer(repo: string, io: Io): Promise<string> {
 }
 
 async function executableFrom(stdout: Readable | null): Promise<string | null> {
+  const lines = stdout ? createInterface({ input: stdout }) : [];
   let found: string | null = null;
-  if (!stdout) {
-    return found;
-  }
-  for await (const line of createInterface({ input: stdout })) {
+  for await (const line of lines) {
     found = executableIn(line) ?? found;
   }
   return found;

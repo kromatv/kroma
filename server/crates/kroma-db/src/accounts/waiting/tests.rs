@@ -80,6 +80,7 @@ fn a_name_or_an_address_another_account_holds_makes_no_waiting_account() {
 
     assert!(matches!(same_name, Awaited::UsernameTaken));
     assert!(matches!(same_address, Awaited::EmailTaken));
+    assert!(same_name.account().is_none());
     assert!(nameless.is_err());
     assert_eq!(crate::user_count(&p).unwrap(), 1);
 }

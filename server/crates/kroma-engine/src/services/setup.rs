@@ -6,25 +6,22 @@ use anyhow::Result;
 use crate::db;
 use crate::domain::imports::Status;
 use crate::domain::setup::{Facts, Setup, SetupView};
-use crate::services::settings;
+use crate::services::settings::{self, LibraryDef};
 use crate::state::SharedState;
 
 const IMPORTS_READ: usize = 50;
 
 fn imported(state: &SharedState) -> Result<bool> {
-    let imports = db::imports::list(&state.db, IMPORTS_READ)?;
-    Ok(imports
-        .iter()
-        .any(|import| import.status == Status::Completed))
+    let mut imports = db::imports::list(&state.db, IMPORTS_READ)?.into_iter();
+    Ok(imports.any(|import| import.status == Status::Completed))
 }
 
 fn has_source(state: &SharedState) -> bool {
-    let Ok(defs) = settings::library_defs(&state.settings, &state.config) else {
-        return true;
-    };
-    defs.iter().any(|def| {
+    let owned = |def: &LibraryDef| {
         !settings::is_demo_library(&def.id) && !crate::services::demo::is_demo_library(&def.id)
-    })
+    };
+    let defs = settings::library_defs(&state.settings, &state.config);
+    defs.map_or(true, |defs| defs.iter().any(owned))
 }
 
 fn has_people(state: &SharedState) -> Result<bool> {

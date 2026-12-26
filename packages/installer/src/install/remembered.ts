@@ -24,9 +24,9 @@ export type RememberedSet = z.infer<typeof RememberedSet>;
 export const REMEMBERED = join(homedir(), '.kroma', 'televisions.json');
 
 /** The sets remembered, or none when the file is missing or is not one of ours. */
-export async function rememberedSets(path = REMEMBERED): Promise<RememberedSet[]> {
+export async function rememberedSets(): Promise<RememberedSet[]> {
   try {
-    const text = await readFile(path, 'utf8');
+    const text = await readFile(REMEMBERED, 'utf8');
     if (text.length > MAX_FILE_CHARS) {
       return [];
     }
@@ -38,8 +38,8 @@ export async function rememberedSets(path = REMEMBERED): Promise<RememberedSet[]
 }
 
 /** Remembers what was installed on a set, in place of what its address held before. */
-export async function rememberSet(set: RememberedSet, path = REMEMBERED): Promise<void> {
-  const others = (await rememberedSets(path)).filter((known) => known.host !== set.host);
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, `${JSON.stringify({ televisions: [...others, set] }, null, 2)}\n`);
+export async function rememberSet(set: RememberedSet): Promise<void> {
+  const others = (await rememberedSets()).filter((known) => known.host !== set.host);
+  await mkdir(dirname(REMEMBERED), { recursive: true });
+  await writeFile(REMEMBERED, `${JSON.stringify({ televisions: [...others, set] }, null, 2)}\n`);
 }

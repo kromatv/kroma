@@ -61,6 +61,15 @@ fn a_wait_retries_every_few_milliseconds_and_gives_up_after_thirty_seconds() {
 }
 
 #[test]
+fn a_write_that_waited_its_thirty_seconds_stops_waiting() {
+    super::WAIT_STARTED.set(Instant::now().checked_sub(super::PATIENCE));
+
+    let again = super::wait_for_turn(1);
+
+    assert!(!again);
+}
+
+#[test]
 fn a_new_database_opened_twice_at_once_makes_the_second_wait() {
     for _ in 0..50 {
         let dir = kroma_testing::temp_dir("turns-new");

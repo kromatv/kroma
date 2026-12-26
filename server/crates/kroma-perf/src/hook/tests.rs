@@ -76,6 +76,27 @@ fn the_same_query_for_different_list_lengths_is_one_entry() {
 }
 
 #[test]
+fn a_database_is_reported_under_the_name_the_process_gives_it() {
+    name_databases(|path| Some(default_name(path).replace("perf-named", "the library")));
+
+    let origins =
+        ["/data/perf-named.db", "/data/kroma.db", ""].map(|path| origin_of(Path::new(path)));
+
+    assert_eq!(
+        origins,
+        ["the library", "kroma", "memory"].map(|name| Some(name.to_string()))
+    );
+}
+
+#[test]
+fn a_text_sqlite_does_not_have_reads_as_none() {
+    // SAFETY: null stands for no text.
+    let text = unsafe { text_at(std::ptr::null()) };
+
+    assert!(text.is_empty());
+}
+
+#[test]
 fn an_ignored_database_is_never_traced() {
     install();
     let dir = kroma_testing::temp_dir("perf-hook-ignored");

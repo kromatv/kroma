@@ -59,10 +59,9 @@ async function exchange(socket: TLSSocket, bytes: ByteReader, request: PairReque
 
 /**
  * Pairs this computer with a TV that shows a Wireless debugging pairing code,
- * the way `adb pair` does, and answers the name the TV gives itself. The TV
- * trusts the key from then on.
+ * the way `adb pair` does. The TV trusts the key from then on.
  */
-export async function pairWithCode(request: PairRequest): Promise<string> {
+export async function pairWithCode(request: PairRequest): Promise<void> {
   const timeoutMs = request.timeoutMs ?? TIMEOUT_MS;
   const target = { host: request.host, port: request.port };
   const socket = await secure(target, request.key.privateKey, timeoutMs);
@@ -81,6 +80,4 @@ export async function pairWithCode(request: PairRequest): Promise<string> {
     throw new PairingRefused('the TV refused that pairing code');
   }
   await finish(socket);
-  const end = answer.indexOf(0, 1);
-  return answer.toString('utf8', 1, end === -1 ? answer.length : end);
 }

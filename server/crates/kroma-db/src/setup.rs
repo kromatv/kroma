@@ -15,10 +15,8 @@ fn word<T: DeserializeOwned>(text: String) -> Option<T> {
 }
 
 fn name<T: Serialize>(value: T) -> String {
-    match serde_json::to_value(value) {
-        Ok(Value::String(name)) => name,
-        _ => String::new(),
-    }
+    let named = serde_json::to_value(value).unwrap_or_default();
+    named.as_str().unwrap_or_default().to_owned()
 }
 
 fn list<T: Serialize>(value: &T) -> String {

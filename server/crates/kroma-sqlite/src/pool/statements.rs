@@ -76,6 +76,8 @@ mod tests {
 
     use crate::testing::{TempPool, temp_pool};
 
+    const BY_ID: &str = "SELECT name FROM names WHERE id = ?1";
+
     fn pool_with_names(tag: &str) -> TempPool {
         let pool = temp_pool(tag);
         pool.get()
@@ -123,11 +125,7 @@ mod tests {
     fn query_row_maps_the_row_the_statement_returns() {
         let pool = pool_with_names("statements-row");
 
-        let name: String = pool
-            .query_row("SELECT name FROM names WHERE id = ?1", params![2], |r| {
-                r.get(0)
-            })
-            .unwrap();
+        let name: String = pool.query_row(BY_ID, params![2], |r| r.get(0)).unwrap();
 
         assert_eq!(name, "grace");
     }
@@ -136,9 +134,7 @@ mod tests {
     fn query_row_is_an_error_when_no_row_matches() {
         let pool = pool_with_names("statements-row-none");
 
-        let found = pool.query_row("SELECT name FROM names WHERE id = ?1", params![9], |r| {
-            r.get::<_, String>(0)
-        });
+        let found = pool.query_row(BY_ID, params![9], |r| r.get::<_, String>(0));
 
         assert!(found.is_err());
     }
@@ -147,13 +143,9 @@ mod tests {
     fn query_optional_is_none_when_no_row_matches() {
         let pool = pool_with_names("statements-optional-none");
 
-        let found: Option<String> = pool
-            .query_optional("SELECT name FROM names WHERE id = ?1", params![9], |r| {
-                r.get(0)
-            })
-            .unwrap();
+        let found = pool.query_optional(BY_ID, params![9], |r| r.get::<_, String>(0));
 
-        assert_eq!(found, None);
+        assert_eq!(found.unwrap(), None);
     }
 
     #[test]

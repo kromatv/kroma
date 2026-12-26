@@ -1,5 +1,12 @@
 import { defineRule } from '../define-rule.mjs';
 
+const LIMITS = new Set([
+  'ArrowFunctionExpression',
+  'FunctionExpression',
+  'FunctionDeclaration',
+  'TaggedTemplateExpression',
+]);
+
 export default defineRule(
   'no-nested-templates',
   {
@@ -26,29 +33,11 @@ export default defineRule(
     create(context) {
       return {
         TemplateLiteral(node) {
-          if (node.parent.type === 'TaggedTemplateExpression') {
-            return;
-          }
-          let ancestor = node.parent;
-          while (ancestor) {
-            if (
-              ['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(
-                ancestor.type,
-              )
-            ) {
-              return;
-            }
-            if (ancestor.type === 'TaggedTemplateExpression') {
-              return;
-            }
-            if (ancestor.type === 'TemplateLiteral') {
-              if (ancestor.parent.type === 'TaggedTemplateExpression') {
-                return;
-              }
+          for (let at = node.parent; at && !LIMITS.has(at.type); at = at.parent) {
+            if (at.type === 'TemplateLiteral' && at.parent.type !== 'TaggedTemplateExpression') {
               context.report({ node, messageId: 'violation' });
               return;
             }
-            ancestor = ancestor.parent;
           }
         },
       };

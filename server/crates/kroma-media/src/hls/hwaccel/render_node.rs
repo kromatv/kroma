@@ -38,13 +38,17 @@ fn openable_at(node: &str) -> Result<(), String> {
         .write(true)
         .open(node)
         .map(|_| ())
-        .map_err(|e| match e.kind() {
-            std::io::ErrorKind::PermissionDenied => format!(
-                "{node} is not readable by this user (on DSM, the package user must \
-                 join the `videodriver` group; in Docker, pass --device {node})"
-            ),
-            _ => format!("{node} could not be opened: {e}"),
-        })
+        .map_err(|e| refusal(node, &e))
+}
+
+fn refusal(node: &str, error: &std::io::Error) -> String {
+    match error.kind() {
+        std::io::ErrorKind::PermissionDenied => format!(
+            "{node} is not readable by this user (on DSM, the package user must \
+             join the `videodriver` group; in Docker, pass --device {node})"
+        ),
+        _ => format!("{node} could not be opened: {error}"),
+    }
 }
 
 #[cfg(test)]
@@ -68,6 +72,13 @@ mod tests {
     #[test]
     fn a_node_this_user_can_read_and_write_is_usable() {
         assert_eq!(openable_at("/dev/null"), Ok(()));
+    }
+
+    #[test]
+    fn a_node_kept_from_this_user_says_which_group_opens_it() {
+        let why = refusal(DEFAULT, &std::io::ErrorKind::PermissionDenied.into());
+
+        assert!(why.contains("`videodriver` group"), "{why}");
     }
 
     #[test]

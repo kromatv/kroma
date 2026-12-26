@@ -1,5 +1,5 @@
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 
 use crate::profiler::{Profiler, Window};
 use crate::report::Overview;
@@ -53,10 +53,8 @@ impl Profiler {
 }
 
 fn tagged(kind: &str, row: &impl Serialize) -> Value {
-    let mut value = serde_json::to_value(row).unwrap_or(Value::Null);
-    if let Value::Object(fields) = &mut value {
-        fields.insert("type".into(), Value::String(kind.into()));
-    }
+    let mut value = serde_json::to_value(row).unwrap_or_default();
+    value["type"] = kind.into();
     value
 }
 
@@ -68,10 +66,9 @@ fn meta(overview: &Overview, source: Value) -> Value {
         "generatedAtMs": overview.generated_at_ms,
         "enabled": overview.enabled,
     });
-    if let (Value::Object(fields), Ok(Value::Object(guide))) =
-        (&mut meta, serde_json::from_str(GUIDE))
-    {
-        fields.extend(guide);
+    let guide: Map<String, Value> = serde_json::from_str(GUIDE).unwrap_or_default();
+    for (name, words) in guide {
+        meta[name] = words;
     }
     meta
 }

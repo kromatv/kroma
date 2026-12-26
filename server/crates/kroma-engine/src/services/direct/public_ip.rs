@@ -97,10 +97,8 @@ fn ask(url: &str) -> Option<Ipv4Addr> {
         .max_time(MAX_TIME_SECS)
         .max_bytes(MAX_BYTES)
         .get(url)
+        .and_then(kroma_http::Response::ensure_ok)
         .ok()?;
-    if !(200..300).contains(&res.status) {
-        return None;
-    }
     res.text().trim().parse().ok()
 }
 

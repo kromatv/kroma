@@ -215,13 +215,8 @@ fn connection(host: &str) -> FlowReport {
 }
 
 fn tallied_hosts(journal: &Journal) -> Vec<String> {
-    let mut hosts: Vec<String> = journal
-        .pending
-        .lock()
-        .unwrap()
-        .keys()
-        .map(|key| key.host.clone())
-        .collect();
+    let pending = journal.pending.waiting();
+    let mut hosts: Vec<String> = pending.keys().map(|key| key.host.clone()).collect();
     hosts.sort();
     hosts
 }

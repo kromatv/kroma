@@ -5,7 +5,7 @@ use kroma_media::input;
 use kroma_testing::{temp_dir, TempDir};
 
 use super::*;
-use crate::model::{NotificationEvent, Permission, VideoStream};
+use crate::model::{NotificationEvent, NotificationSubject, Permission, VideoStream};
 use crate::test_support::{seed_movie, seed_show_episode, test_state};
 
 struct Bench {
@@ -138,13 +138,22 @@ fn the_encoder_goes_on_only_while_nobody_is_there_and_someone_still_waits() {
 fn a_title_that_cannot_be_made_smaller_is_waited_for_no_longer_and_nobody_is_told() {
     let bench = Bench::new();
     let unreadable = bench.film();
-    std::fs::write(unreadable.abs_path.as_ref().unwrap(), "not a film").unwrap();
-    bench.wanted("dune");
+    let gone_in_a_blink = MediaItem {
+        duration_ms: Some(1),
+        ..unreadable.clone()
+    };
 
-    make(&bench.ctx(), &unreadable).unwrap();
+    for (film, bytes) in [(&gone_in_a_blink, None), (&unreadable, Some("not a film"))] {
+        if let Some(bytes) = bytes {
+            std::fs::write(film.abs_path.as_ref().unwrap(), bytes).unwrap();
+        }
+        bench.wanted("dune");
 
-    assert!(!bench.still_wanted());
-    assert!(bench.told().is_empty());
+        make(&bench.ctx(), film).unwrap();
+
+        assert!(!bench.still_wanted());
+        assert!(bench.told().is_empty());
+    }
 }
 
 #[test]
@@ -204,6 +213,8 @@ fn an_episode_is_named_by_its_show_and_number() {
     };
 
     let titles = [&bench.item("dune"), &episode].map(ready::title_of);
+    let told = ready::spec(&episode).subject;
 
     assert_eq!(titles, ["Title dune", "Dark S01E01"]);
+    assert_eq!(told, Some(NotificationSubject::episode("e1")));
 }

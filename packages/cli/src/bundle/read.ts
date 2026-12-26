@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   type ArtifactSignature,
   Manifest,
@@ -41,7 +41,7 @@ function iconDataUri(tar: Uint8Array): string | undefined {
 /** Opens and describes one `.kmod`; `null` (with a warning) for a file that is
  *  not one, and for a bundle not named `<id>.kmod` after the module it holds. */
 export function readBundle(path: string): Bundle | null {
-  const file = path.split('/').pop() ?? path;
+  const file = basename(path);
   const bytes = readFileSync(path);
   const tar = toTar(bytes);
   const manifestBytes = tarRead(tar, 'module.json');

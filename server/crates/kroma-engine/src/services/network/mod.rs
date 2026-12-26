@@ -24,6 +24,7 @@ mod permissions;
 mod rules;
 mod sockets;
 mod summary;
+mod tally;
 
 use decide::is_this_machine;
 pub use decide::{decide, CORE, GUARD_LINK_LOCAL, GUARD_LOOPBACK, GUARD_METADATA};

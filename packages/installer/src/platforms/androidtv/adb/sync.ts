@@ -20,7 +20,7 @@ export async function pushFile(
   connection: AdbConnection,
   local: string,
   remote: string,
-  onChunk: (bytes: number) => void = () => undefined,
+  onChunk: (bytes: number) => void,
 ): Promise<void> {
   const stream = await connection.open('sync:');
   try {

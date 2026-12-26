@@ -55,6 +55,24 @@ async fn a_kept_library_becomes_a_source_over_its_folders_with_its_kind() {
 }
 
 #[tokio::test]
+async fn a_source_is_mixed_as_its_library_is_and_a_library_of_music_makes_none() {
+    let disk = this_machine(&["films", "shows"]);
+    let there = household();
+    there.0.lock().unwrap().survey["libraries"][0]["kind"] = json!("mixed");
+    there.0.lock().unwrap().survey["libraries"][1]["kind"] = json!("music");
+    let state = importing_from(&there);
+    let kept = review(vec![
+        answered("1", &[("/data/movies", &at(&disk, "films"))]),
+        answered("2", &[("/data/shows", &at(&disk, "shows"))]),
+    ]);
+
+    import(&state, &Core, &kept);
+
+    let kinds: Vec<_> = sources(&state).into_iter().map(|(_, kind, _)| kind).collect();
+    assert_eq!(kinds, ["mixed"]);
+}
+
+#[tokio::test]
 async fn a_library_over_the_folders_of_a_source_this_server_has_uses_it_and_adds_none() {
     let disk = this_machine(&["films"]);
     let state = importing_from(&household());

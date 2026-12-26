@@ -16,7 +16,7 @@ const BEHIND_EVERY_PAGES: i32 = 1_000;
 const IN_THE_COMMIT_AT_PAGES: i32 = 10_000;
 const PASSES_AT_MOST: usize = 8;
 
-static BEHIND: LazyLock<Option<Sender<Pool>>> = LazyLock::new(start);
+static BEHIND: LazyLock<Sender<Pool>> = LazyLock::new(start);
 
 thread_local! {
     static LOGGED: Cell<Option<i32>> = const { Cell::new(None) };
@@ -56,23 +56,18 @@ pub(super) fn returned(pool: &Pool) {
 }
 
 fn ask(pool: &Pool) {
-    if let Some(behind) = BEHIND.as_ref() {
-        let _ = behind.send(Arc::clone(pool));
-    }
+    let _ = BEHIND.send(Arc::clone(pool));
 }
 
-fn start() -> Option<Sender<Pool>> {
+fn start() -> Sender<Pool> {
     let (behind, asked) = channel();
     let started = thread::Builder::new()
         .name("kroma-wal".into())
         .spawn(move || fold_each(&asked));
-    match started {
-        Ok(_) => Some(behind),
-        Err(error) => {
-            tracing::warn!(%error, "the write-ahead log is folded back in the commits that fill it");
-            None
-        }
+    if let Err(error) = started {
+        tracing::warn!(%error, "the write-ahead log is folded back in the commits that fill it");
     }
+    behind
 }
 
 fn fold_each(asked: &Receiver<Pool>) {

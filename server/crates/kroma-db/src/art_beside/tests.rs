@@ -26,6 +26,15 @@ fn pool_with(pictures: &[Picture]) -> TempPool {
 }
 
 #[test]
+fn a_picture_of_a_role_no_title_wears_is_not_worn() {
+    let mut urls = Urls::default();
+
+    urls.set("banner", "/api/images/banner.webp".into());
+
+    assert_eq!(urls, Urls::default());
+}
+
+#[test]
 fn a_scan_replaces_the_pictures_an_earlier_one_found() {
     let pool = pool_with(&[
         picture("m1", "films", POSTER),

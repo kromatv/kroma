@@ -100,14 +100,12 @@ fn an_entry_read_before_a_concurrent_write_is_not_answered_after_it() {
 #[test]
 fn a_remembered_session_is_forgotten_once_it_expires() {
     let memo = Memo::default();
-    let entry = Entry {
-        value: "ana",
-        until: 100,
-    };
-    memo.keep(0, "tok".into(), entry);
+    let entry = |value| Entry { value, until: 100 };
+    memo.keep(1, "tok".into(), entry("ana"));
+    memo.keep(0, "tok".into(), entry("ana before a change"));
 
-    let before = memo.recall("tok", 0, 99);
-    let at_expiry = memo.recall("tok", 0, 100);
+    let before = memo.recall("tok", 1, 99);
+    let at_expiry = memo.recall("tok", 1, 100);
 
     assert_eq!(before, Some("ana"));
     assert_eq!(at_expiry, None);

@@ -14,12 +14,13 @@ const FILES = {
   'node_modules/react/node_modules/scheduler/index.js': text(10),
   'node_modules/hls.js/hls.js': text(90),
   'src/shared.js': text(5),
+  'src/main.css': 'body{color:red}',
   'src/main.js': [
     "import kit from '../packages/ui/kit.js';",
     "import fr from '../node_modules/@flags/icons/FR.js';",
     "import ch from '../node_modules/@flags/icons/CH.js';",
     "import scheduler from '../node_modules/react/node_modules/scheduler/index.js';",
-    "import shared from './shared.js';",
+    "import shared from './shared.js'; import './main.css';",
     "globalThis.boot = [kit, fr, ch, scheduler, shared, () => import('./player.js')];",
   ].join('\n'),
   'src/player.js':

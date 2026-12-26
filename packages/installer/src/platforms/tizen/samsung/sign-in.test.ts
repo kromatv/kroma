@@ -66,7 +66,7 @@ describe('signIn', () => {
   it('answers what Samsung posts back once the owner has signed in', async () => {
     const body = `code=${encodeURIComponent(code)}`;
 
-    const access = await signIn(posting(body), { firstPort: FIRST_PORT });
+    const access = await signIn(posting(body));
 
     expect(access).toEqual({
       accessToken: 'token-123',

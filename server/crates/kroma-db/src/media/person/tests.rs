@@ -120,6 +120,18 @@ fn a_display_name_finds_what_its_slug_finds_so_older_clients_keep_working() {
 }
 
 #[test]
+fn a_credit_whose_name_is_not_text_is_passed_over() {
+    let pool = seeded_pool();
+    pool.sql("UPDATE items SET metadata = json_set(metadata, '$.cast[0].name', 7) WHERE id = 'm1'");
+
+    let director = resolve_person(&pool, "denis-villeneuve").unwrap().unwrap();
+    let unnamed = resolve_person(&pool, "1234").unwrap();
+
+    assert_eq!(director.movie_ids, ["m1", "m2"]);
+    assert_eq!(unnamed, None);
+}
+
+#[test]
 fn a_stored_person_id_answers_on_its_own() {
     let pool = seeded_pool();
 
