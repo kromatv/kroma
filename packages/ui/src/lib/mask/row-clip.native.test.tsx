@@ -6,7 +6,7 @@ import { RowClip } from './row-clip.component';
 
 const device = vi.hoisted(() => ({ television: true }));
 vi.mock('#ui/lib/input/input-kind', () => ({
-  keyedEdges: (scoped: boolean) => scoped && device.television,
+  keyedEdges: (scoped: unknown) => scoped === true && device.television,
 }));
 vi.mock('./stable-masked-view.component', () => import('./native-mask.fixture'));
 
