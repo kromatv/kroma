@@ -55,6 +55,17 @@ struct KromaTelevisionTests {
     #expect(playing?.runs == false)
   }
 
+  @Test("is taken at its word on a pause, wherever this phone thought it was")
+  func pausesElsewhere() async throws {
+    let server = StubbedServer([
+      .status(204), .status(200, row("playing", at: 160_000)), .status(200, row("paused", at: 160_500)),
+    ])
+
+    let playing = try await television(server).carryOut(.pause, was: Self.was, restedFor: 0)
+
+    #expect(playing == Playing(title: "Heat", position: 160.5, total: 6000, runs: false))
+  }
+
   @Test("names the episode it went on to")
   func namesTheNextEpisode() async throws {
     let item: Json = [

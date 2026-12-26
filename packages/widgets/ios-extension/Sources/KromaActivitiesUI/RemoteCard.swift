@@ -17,34 +17,37 @@ struct RemoteCard: View {
 
 struct RemoteControls: View {
   let activity: ShownActivity
+  var side: CGFloat = 44
 
   var body: some View {
     VStack(spacing: 4) {
       RemoteTimeline(activity: activity)
       HStack(spacing: 0) {
         Group {
-          ActivityButton(activity: activity, action: "back", symbol: "gobackward.10", isMain: false)
-          ActivityTurn(activity: activity)
-          ActivityButton(activity: activity, action: "forward", symbol: "goforward.10", isMain: false)
-          ActivityButton(activity: activity, action: "stop", symbol: "stop.fill", isMain: false)
+          button("back", "gobackward.10")
+          ActivityTurn(activity: activity, side: side)
+          button("forward", "goforward.10")
+          button("stop", "stop.fill")
         }
         .frame(maxWidth: .infinity)
       }
     }
     .environment(\.layoutDirection, .leftToRight)
   }
+
+  private func button(_ action: String, _ symbol: String) -> some View {
+    ActivityButton(activity: activity, action: action, symbol: symbol, isMain: false, side: side)
+  }
 }
 
 struct RemoteTimeline: View {
-  private static let widest: CGFloat = 54
-
   let activity: ShownActivity
 
   var body: some View {
     HStack(spacing: 6) {
-      elapsed.frame(width: Self.widest, alignment: .leading).multilineTextAlignment(.leading)
+      elapsed.frame(width: widest, alignment: .leading).multilineTextAlignment(.leading)
       ActivityMeter(activity: activity).progressViewStyle(.linear)
-      left.frame(width: Self.widest, alignment: .trailing).multilineTextAlignment(.trailing)
+      left.frame(width: widest, alignment: .trailing).multilineTextAlignment(.trailing)
     }
     .font(.caption2)
     .monospacedDigit()
@@ -54,6 +57,7 @@ struct RemoteTimeline: View {
   }
 
   private var clock: ActivityClock { activity.state.clock }
+  private var widest: CGFloat { clock.total < 3600 ? 40 : 54 }
 
   private var elapsed: Text {
     clock.span.map { Text(timerInterval: $0, countsDown: false) } ?? Text(clock.elapsed.asClock)
