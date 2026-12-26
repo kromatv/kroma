@@ -109,7 +109,9 @@ describe('bun run ci rust test', () => {
     );
     expect(partials.filter((at) => existsSync(at))).toEqual([]);
     expect(logged()).toContain('3 run(s) measured, lcov: 3 files');
-    expect(shell.commands().at(-1)).toContain('cargo llvm-cov --features local,gpu --lcov');
+    expect(shell.commands().at(-1)).toContain(
+      'cargo llvm-cov --features local,gpu --ignore-filename-regex /tests/ --lcov',
+    );
   });
 
   it('counts only the runs that left a report', async () => {
