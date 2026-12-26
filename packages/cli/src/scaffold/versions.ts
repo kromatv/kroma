@@ -70,7 +70,7 @@ export function repoRoot(cwd: string): string | null {
 
 function pinned(path: string, key: string): string | undefined {
   const toml = existsSync(path) ? readFileSync(path, 'utf8') : '';
-  return new RegExp(`^${key}\\s*=\\s*"([^"]+)"`, 'm').exec(toml)?.[1];
+  return new RegExp(String.raw`^${key}\s*=\s*"([^"]+)"`, 'm').exec(toml)?.[1];
 }
 
 /** The servers a new module runs on: the release its SDK belongs to, or any
