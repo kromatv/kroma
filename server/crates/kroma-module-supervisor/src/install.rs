@@ -7,7 +7,7 @@ use kroma_module_manifest::{Declared, ModuleManifest};
 
 use super::core_ceiling::{leaves_the_address_alone, within_third_party_ceiling};
 use super::lifecycle::native_build;
-use super::manifests::check_interface;
+use super::manifests::{check_interface, packaged_icon};
 use super::{
     check_manifest_schema, Accept, AsksForMore, Enabled, Supervisor, COMPILED_COPY_FILES, MODULE_COMPONENT, NATIVE_BINARY,
     STAGING_PREFIX,
@@ -18,6 +18,14 @@ mod row;
 
 use bundle::{decompressed_tar, unpack_validated};
 use row::says_what_its_row_showed;
+
+/// What a `.kmod` says of itself, read without installing it.
+#[derive(Debug)]
+pub struct Inspected {
+    pub manifest: ModuleManifest,
+    /// The picture it carries, with its content type.
+    pub icon: Option<(&'static str, Vec<u8>)>,
+}
 
 impl Supervisor {
     fn staged_manifest(
@@ -114,14 +122,18 @@ impl Supervisor {
 
     /// What a `.kmod` declares, without installing it. Refused for the same
     /// reasons an install would be.
-    pub fn inspect(&self, bytes: &[u8]) -> anyhow::Result<ModuleManifest> {
+    pub fn inspect(&self, bytes: &[u8]) -> anyhow::Result<Inspected> {
         let tar_bytes = decompressed_tar(bytes)?;
         let staging = self.staging_dir();
         std::fs::create_dir_all(&staging)?;
         let read = unpack_validated(&tar_bytes, &staging)
-            .and_then(|()| self.staged_manifest(&staging, None));
+            .and_then(|()| self.staged_manifest(&staging, None))
+            .map(|(_, manifest)| Inspected {
+                icon: packaged_icon(&staging),
+                manifest,
+            });
         let _ = std::fs::remove_dir_all(&staging);
-        read.map(|(_, manifest)| manifest)
+        read
     }
 
     fn check_accepted(

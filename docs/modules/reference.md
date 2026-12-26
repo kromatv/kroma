@@ -126,6 +126,7 @@ current folder, or over every `modules/*` below it.
 | `id` | a reverse-DNS id, lowercase, unique: `^[a-z0-9]+(?:\.[a-z0-9-]+)+$` | |
 | `version` | semver; a changed bundle needs a new one | [Publish](publishing.md) |
 | `name`, `description`, `tagline`, `translations` | what the Store shows | [Translate](strings.md#describe-the-module-in-the-store) |
+| `author`, `license`, `repository`, `homepage`, `category` | who made it, under which licence, where its source is, and its shelf in the Store | [Publish](publishing.md#say-who-made-it) |
 | `engines` | what the module needs from its host | [below](#engines) |
 | `dependencies`, `optionalDependencies` | other modules, as `{ "<id>": "<range>" }` | [below](#dependencies) |
 | `definesPoints`, `contributes`, `consumes` | the points it defines, answers and calls | [Points](points.md) |

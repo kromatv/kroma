@@ -155,7 +155,8 @@ uncompressed tar — not something an installer verifies.
   "description": "…",
   "tagline": "One sentence on what it does for a household.",
   "translations": { "fr": { "name": "…", "description": "…", "tagline": "…" } },
-  "author": "…", "homepage": "…", "license": "AGPL-3.0-or-later",
+  "author": "…", "homepage": "https://…", "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/…", "category": "library",
   "keywords": ["notes"], "tags": ["download-client"],
   "engines": { "server": ">=0.1.4" },
   "library": false,
@@ -179,6 +180,11 @@ manifest, so the Store and the guided setup can show a module in the reader's
 language before it is installed. A server keeps a language tag of the form `fr`
 or `pt-BR` and a word of at most 1,000 characters, and reads anything else as
 not said.
+
+`author`, `license`, `repository`, `homepage` and `category` are copied too.
+The Store links to `repository` and `homepage`, so a server keeps only an https
+address there, and a text of at most 200 characters elsewhere. A client puts a
+module whose `category` it does not know with the ones that name none.
 
 A server reads `setup` from its official registry alone. It offers the ids that
 registry serves itself, in its order, and an added registry's `setup` offers

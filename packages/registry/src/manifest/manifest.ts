@@ -16,6 +16,7 @@ export const MANIFEST_SCHEMAS: Record<number, z.ZodType> = { 2: V2, 3: V3 };
 
 export { ConfigSetting, ConfigSettings } from './config.ts';
 export { Helpers } from './helpers.ts';
+export { MODULE_CATEGORIES, ModuleCategory, WebAddress } from './listing.ts';
 export { SettingsScope } from './settings-scope.ts';
 export { CoreScope, Storage } from './storage.ts';
 export {
