@@ -326,6 +326,37 @@ describe('a TV this device drove before it was closed', () => {
     expect(result.current.active?.name).toBe('Salon');
   });
 
+  it('is not driven when another app put the title there', async () => {
+    const { bridge, set } = fakeBridge();
+    const { result } = mount(castClient(), bridge);
+
+    act(() => set({ connected: SALON }));
+
+    expect(result.current.receivers.map((r) => r.name)).toEqual(['Salon']);
+    expect(result.current.active).toBeNull();
+  });
+
+  it('is left alone when a KROMA TV was chosen before its title was found', async () => {
+    kept(CHOOSER, FILM);
+    const { bridge, set } = fakeBridge();
+    const client = castClient([kromaTvPlaying]);
+    let find: ((item: MediaItem) => void) | undefined;
+    vi.mocked(client.media.item).mockReturnValue(
+      new Promise((resolve) => {
+        find = resolve;
+      }),
+    );
+    const { result } = mount(client, bridge);
+    await waitFor(() => expect(result.current.receivers).toHaveLength(2));
+
+    act(() => set({ connected: SALON, media }));
+    act(() => result.current.select(SALON_TV));
+    await act(async () => find?.(film));
+
+    expect(result.current.receivers.at(-1)?.nowPlaying?.item.id).toBe(FILM);
+    expect(result.current.active?.id).toBe(SALON_TV);
+  });
+
   it('stays the one driven when its row takes the name the phone heard', async () => {
     kept(CHOOSER, FILM);
     const { bridge, set } = fakeBridge();
