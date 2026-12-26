@@ -185,7 +185,7 @@ export function rewriteLiterals(paths: readonly string[], from: string, to: stri
   return paths.filter((path) => {
     const text = readFileSync(path, 'utf8');
     const next = QUOTES.reduce(
-      (code, quote) => code.split(`${quote}${from}${quote}`).join(`${quote}${to}${quote}`),
+      (code, quote) => code.replaceAll(`${quote}${from}${quote}`, `${quote}${to}${quote}`),
       text,
     );
     if (next !== text) {

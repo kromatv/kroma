@@ -57,7 +57,7 @@ function loopbackAddress(url: string): Address | null {
   }
   const name = LOOPBACK.get(parsed.hostname);
   const port = Number(parsed.port || 80);
-  return name ? { url: `http://${name}:${port}`, host: name.replace(/[[\]]/g, ''), port } : null;
+  return name ? { url: `http://${name}:${port}`, host: name.replaceAll(/[[\]]/g, ''), port } : null;
 }
 
 function announce(server: DevServer, owner: Owner): void {
