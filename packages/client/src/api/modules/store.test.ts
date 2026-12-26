@@ -44,6 +44,29 @@ describe('StoreModule', () => {
   });
 });
 
+describe('what a catalog row says about its maker', () => {
+  it('keeps the author, the licence, the addresses and the shelf', () => {
+    const about = {
+      author: 'Acme',
+      license: 'MIT',
+      repository: 'https://github.com/acme/notes',
+      homepage: 'https://acme.test',
+      category: 'library',
+    };
+
+    expect(StoreModule.parse({ ...ENTRY, ...about })).toMatchObject(about);
+  });
+
+  it('reads an address a browser should not open, and a shelf it does not know, as not said', () => {
+    const entry = { ...ENTRY, repository: 'javascript:alert(1)', category: 'games' };
+
+    const parsed = StoreModule.parse(entry);
+
+    expect(parsed.repository).toBeNull();
+    expect(parsed.category).toBeNull();
+  });
+});
+
 describe('what a catalog row says a module reaches', () => {
   const ROW = {
     id: 'tv.kroma.torrents',

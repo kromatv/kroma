@@ -154,6 +154,22 @@ describe('decide', () => {
     );
   });
 
+  it('points a module that names no source at the repository it is released from', () => {
+    const named = bundle('tv.kroma.vpn', '0.1.0', 'new');
+    named.manifest.repository = 'https://github.com/acme/vpn';
+
+    const { catalog: out } = decide(
+      [bundle('tv.kroma.indexer', '0.1.0', 'new'), named],
+      catalog(),
+      CONTEXT,
+    );
+
+    expect(out.modules.map((m) => m.repository)).toEqual([
+      `https://github.com/${REPO}`,
+      'https://github.com/acme/vpn',
+    ]);
+  });
+
   it('carries an unchanged module forward at its OWN older tag', () => {
     const live = entry('tv.kroma.mdns', '0.1.0', 'same');
 

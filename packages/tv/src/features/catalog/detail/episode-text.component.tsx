@@ -1,6 +1,15 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { endsAtClock, useLocale, useT } from '@kromatv/ui';
-import { Badge, Icon, Row, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
+import {
+  Badge,
+  Box,
+  ClampedText,
+  Icon,
+  Row,
+  styles,
+  Text,
+  typeSpec as textRoles,
+} from '@kromatv/ui/kit';
 import {
   type EpisodeSeen,
   percentUnderWay,
@@ -11,11 +20,14 @@ interface EpisodeTextProps {
   episode: MediaItem;
   seen: EpisodeSeen;
   lit: boolean;
+  onRecapCut: (cut: boolean) => void;
 }
+
+const RECAP_W = 900;
 
 /** An episode's name, whether it was seen, when it would end if it started now
  * and its recap, which brightens with the row. */
-export function EpisodeText({ episode, seen, lit }: Readonly<EpisodeTextProps>) {
+export function EpisodeText({ episode, seen, lit, onRecapCut }: Readonly<EpisodeTextProps>) {
   const recap = episode.metadata?.overview;
   return (
     <>
@@ -27,9 +39,11 @@ export function EpisodeText({ episode, seen, lit }: Readonly<EpisodeTextProps>) 
       </Row>
       <EndsAt remaining={remainingMs(episode, seen)} />
       {recap ? (
-        <Text lines={3} style={s.recap} color={lit ? 'text/78' : 'text/60'}>
-          {recap}
-        </Text>
+        <Box maxW={RECAP_W}>
+          <ClampedText style={s.recap} color={lit ? 'text/78' : 'text/60'} onCut={onRecapCut}>
+            {recap}
+          </ClampedText>
+        </Box>
       ) : null}
     </>
   );
@@ -70,5 +84,5 @@ function EndsAt({ remaining }: Readonly<{ remaining: number }>) {
 const s = styles({
   title: { shrink: 1 },
   endsAt: { fontSize: textRoles.metaTv.size, fontWeight: '500' },
-  recap: { fontSize: textRoles.metaTv.size, lineHeight: 34, fontWeight: '400', maxW: 900 },
+  recap: { fontSize: textRoles.metaTv.size, lineHeight: 34, fontWeight: '400' },
 });

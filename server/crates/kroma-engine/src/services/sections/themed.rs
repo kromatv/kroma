@@ -131,7 +131,8 @@ impl Board<'_> {
 
     /// The first `max` collections curated for everyone, from today's on.
     pub(super) fn curated_up_to(&self, max: usize) -> Vec<Draft> {
-        super::curated_rows(self.pool, self.locale, max)
+        let today = self.state.home.clocks.day(&self.viewer.user_id, self.viewer.now);
+        super::curated_rows(self.pool, self.locale, (max, today))
             .into_iter()
             .map(|(key, title, reason, ids)| {
                 Draft::rail(format!("curated:{key}"), title, ids)

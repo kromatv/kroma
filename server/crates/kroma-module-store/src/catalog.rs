@@ -9,7 +9,8 @@
 
 use kroma_module_host::HostCtx;
 use kroma_module_manifest::{
-    Contribution, Declared, Helper, ModuleManifest, Permissions, Provides, SettingsScope, Storage,
+    About, Contribution, Declared, Helper, ModuleManifest, Permissions, Provides, SettingsScope,
+    Storage,
 };
 use kroma_module_supervisor::Supervisor;
 use serde_json::{json, Value};
@@ -27,6 +28,9 @@ mod words;
 pub use forms::Form;
 pub use parse::{fetch, Listing, Registries};
 pub use source::{listed_where_installed, update_waits};
+
+/// The longest inline picture a module is shown with, its data URL's length.
+pub(crate) const MAX_ICON_LEN: usize = 128 * 1024;
 
 fn server_version() -> &'static str {
     kroma_engine::services::settings::build_info().version
@@ -70,6 +74,8 @@ pub struct CatalogModule {
     pub tagline: Option<String>,
     /// The module's words in each other language it speaks, by language tag.
     pub translations: kroma_module_manifest::Translations,
+    /// Who made it, its licence and where its source is.
+    pub about: About,
     /// What the module needs from its host, by engine name and semver range.
     pub engines: std::collections::BTreeMap<String, String>,
     pub library: bool,
@@ -214,6 +220,7 @@ pub(super) fn test_module(id: &str, version: &str) -> CatalogModule {
         description: String::new(),
         tagline: None,
         translations: kroma_module_manifest::Translations::new(),
+        about: About::default(),
         engines: std::collections::BTreeMap::new(),
         library: false,
         icon: None,

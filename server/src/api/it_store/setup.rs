@@ -8,6 +8,8 @@ fn row(id: &str, server: &str) -> Value {
         "description": "What it does",
         "tagline": "Find this server from the television.",
         "translations": { "fr": { "tagline": "Retrouvez ce serveur depuis la télévision." } },
+        "author": "KROMA", "license": "AGPL-3.0-or-later", "category": "devices",
+        "repository": format!("https://github.com/kromatv/kroma/tree/main/modules/{id}"),
         "engines": { "server": server },
         "permissions": { "net": { "discovery": ["mdns"] } },
         "artifacts": [{ "target": null, "url": format!("https://x/{id}.kmod"), "size": 2048, "sha256": "aa" }],
@@ -67,6 +69,14 @@ async fn an_offered_row_carries_its_words_size_permissions_and_verdict() {
         offered["translations"]["fr"]["tagline"],
         json!("Retrouvez ce serveur depuis la télévision.")
     );
+    assert_eq!(offered["author"], json!("KROMA"));
+    assert_eq!(offered["license"], json!("AGPL-3.0-or-later"));
+    assert_eq!(offered["category"], json!("devices"));
+    assert_eq!(
+        offered["repository"],
+        json!("https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.mdns")
+    );
+    assert_eq!(offered["homepage"], json!(null));
     assert_eq!(offered["size"], json!(2048));
     assert_eq!(offered["permissions"]["net"]["discovery"], json!(["mdns"]));
     assert_eq!(offered["compatible"], json!(false));

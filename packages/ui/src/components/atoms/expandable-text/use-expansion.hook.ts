@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { LayoutChangeEvent, PressableProps } from 'react-native';
+import { cuts, heightOf } from '#ui/components/atoms/text/text-ghost.component';
 import { motion } from '#ui/core/tokens';
 import { a11yState } from '#ui/lib/a11y/a11y';
 
@@ -11,10 +12,8 @@ interface Expansion {
   offered: boolean;
   height: number | undefined;
   onShown: (event: LayoutChangeEvent) => void;
-  onFull: (event: LayoutChangeEvent) => void;
+  onFull: (height: number) => void;
 }
-
-const heightOf = (event: LayoutChangeEvent) => event.nativeEvent.layout.height;
 
 // Unclamped for the whole growth and until a collapse has finished, or the last lines vanish
 // before the box reaches them.
@@ -30,13 +29,11 @@ function useClosing() {
   return [closing, setClosing] as const;
 }
 
-// Measured on a hidden, unclamped ghost, because react-native-web never fires `onTextLayout`. One
-// pixel of slack for sub-pixel lines.
 function useOverflow({ clamped, expanded }: Readonly<{ clamped: boolean; expanded: boolean }>) {
   const [shown, setShown] = useState(0);
   const [full, setFull] = useState(0);
   return {
-    clampable: full > shown + 1,
+    clampable: cuts(shown, full),
     height: expanded ? full : shown,
     measured: shown > 0,
     onShown: (event: LayoutChangeEvent) => {
@@ -44,7 +41,7 @@ function useOverflow({ clamped, expanded }: Readonly<{ clamped: boolean; expande
         setShown(heightOf(event));
       }
     },
-    onFull: (event: LayoutChangeEvent) => setFull(heightOf(event)),
+    onFull: setFull,
   };
 }
 

@@ -106,12 +106,6 @@ class WebGoogleCast implements GoogleCastBridge {
     return this.order((on, done, failed) => on.pause(new media.PauseRequest(), done, failed));
   }
 
-  seek(positionSec: number): Promise<void> {
-    const request = new this.sdk.chrome.media.SeekRequest();
-    request.currentTime = positionSec;
-    return this.order((on, done, failed) => on.seek(request, done, failed));
-  }
-
   setActiveTracks(ids: number[]): Promise<void> {
     const request = new this.sdk.chrome.media.EditTracksInfoRequest(ids);
     return this.order((on, done, failed) => on.editTracksInfo(request, done, failed));

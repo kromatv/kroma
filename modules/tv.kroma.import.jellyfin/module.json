@@ -5,44 +5,59 @@
   "name": "Jellyfin import",
   "version": "0.1.4",
   "description": "Brings a Jellyfin household over: its libraries, its users, what each person watched and where they stopped. It only reads the Jellyfin server.",
+  "tagline": "Move your household over from Jellyfin, with what everyone has watched.",
   "translations": {
     "fr": {
       "name": "Migration depuis Jellyfin",
-      "description": "Migre depuis Jellyfin les bibliothèques, les comptes, ce que chacun a regardé et là où il s'est arrêté. Le module ne fait que lire le serveur Jellyfin."
+      "description": "Migre depuis Jellyfin les bibliothèques, les comptes, ce que chacun a regardé et là où il s'est arrêté. Le module ne fait que lire le serveur Jellyfin.",
+      "tagline": "Passez de Jellyfin à KROMA sans perdre ce que chacun a déjà vu."
     },
     "de": {
       "name": "Import aus Jellyfin",
-      "description": "Übernimmt einen Haushalt aus Jellyfin: Bibliotheken, Benutzer, was alle angesehen haben und wo sie stehen geblieben sind. Der Jellyfin-Server wird nur gelesen."
+      "description": "Übernimmt einen Haushalt aus Jellyfin: Bibliotheken, Benutzer, was alle angesehen haben und wo sie stehen geblieben sind. Der Jellyfin-Server wird nur gelesen.",
+      "tagline": "Zieh von Jellyfin um und behalte, was alle schon gesehen haben."
     },
     "es": {
       "name": "Importar desde Jellyfin",
-      "description": "Trae desde Jellyfin las bibliotecas, los usuarios, lo que ha visto cada uno y dónde se quedó. Solo lee el servidor de Jellyfin."
+      "description": "Trae desde Jellyfin las bibliotecas, los usuarios, lo que ha visto cada uno y dónde se quedó. Solo lee el servidor de Jellyfin.",
+      "tagline": "Pásate de Jellyfin a KROMA sin perder lo que ya ha visto cada uno."
     },
     "pt": {
       "name": "Importação do Jellyfin",
-      "description": "Traz do Jellyfin as bibliotecas, os usuários, o que cada um assistiu e onde parou. O módulo apenas lê o servidor do Jellyfin."
+      "description": "Traz do Jellyfin as bibliotecas, os usuários, o que cada um assistiu e onde parou. O módulo apenas lê o servidor do Jellyfin.",
+      "tagline": "Troque o Jellyfin pelo KROMA sem perder o que cada um já assistiu."
     },
     "ja": {
       "name": "Jellyfinから移行",
-      "description": "Jellyfinから、ライブラリ、ユーザー、それぞれの視聴履歴と再生位置を移行します。Jellyfinサーバーは読み取るだけです。"
+      "description": "Jellyfinから、ライブラリ、ユーザー、それぞれの視聴履歴と再生位置を移行します。Jellyfinサーバーは読み取るだけです。",
+      "tagline": "Jellyfinから、みんなの視聴履歴ごと引っ越せます。"
     },
     "ko": {
       "name": "Jellyfin에서 가져오기",
-      "description": "Jellyfin에서 라이브러리, 사용자, 각 사용자의 시청 기록과 이어 볼 위치를 가져옵니다. Jellyfin 서버는 읽기만 합니다."
+      "description": "Jellyfin에서 라이브러리, 사용자, 각 사용자의 시청 기록과 이어 볼 위치를 가져옵니다. Jellyfin 서버는 읽기만 합니다.",
+      "tagline": "Jellyfin에서 모두의 시청 기록까지 그대로 옮겨 옵니다."
     },
     "zh-Hans": {
       "name": "从 Jellyfin 迁移",
-      "description": "从 Jellyfin 迁移媒体库、用户，以及每个人的观看记录和播放进度。只读取 Jellyfin 服务器。"
+      "description": "从 Jellyfin 迁移媒体库、用户，以及每个人的观看记录和播放进度。只读取 Jellyfin 服务器。",
+      "tagline": "从 Jellyfin 搬过来，每个人的观看记录都不会丢。"
     },
     "vi": {
       "name": "Chuyển từ Jellyfin",
-      "description": "Chuyển thư viện, người dùng, lịch sử xem và vị trí đang xem dở của từng người từ Jellyfin sang. Mô-đun chỉ đọc máy chủ Jellyfin."
+      "description": "Chuyển thư viện, người dùng, lịch sử xem và vị trí đang xem dở của từng người từ Jellyfin sang. Mô-đun chỉ đọc máy chủ Jellyfin.",
+      "tagline": "Chuyển từ Jellyfin sang KROMA mà vẫn giữ lịch sử xem của mọi người."
     },
     "ar": {
       "name": "الاستيراد من Jellyfin",
-      "description": "تنقل من Jellyfin المكتبات والمستخدمين وما شاهده كل شخص وأين توقّف. تكتفي الوحدة بالقراءة من خادم Jellyfin."
+      "description": "تنقل من Jellyfin المكتبات والمستخدمين وما شاهده كل شخص وأين توقّف. تكتفي الوحدة بالقراءة من خادم Jellyfin.",
+      "tagline": "انتقل من Jellyfin إلى KROMA دون أن يفقد أحد سجل مشاهدته."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.import.jellyfin",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.import.jellyfin",
+  "category": "migration",
   "engines": {
     "server": ">=0.1.39"
   },

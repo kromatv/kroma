@@ -2,41 +2,58 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use anyhow::Result;
+use serde::{Deserialize, Serialize};
 
 use crate::db::{self, Engagement, Pool};
 use crate::state::SharedState;
 
 use super::super::catalog::{Catalog, Title};
+use super::super::order::RowOrder;
 use super::super::rank::Scored;
 use super::super::taste::Taste;
 use super::super::Viewer;
 use super::{asked_before, shown_before, Habits, Model, Sight};
 
-/// The model the home ranks with, read once and kept until another is learnt.
+/// What the server learnt that does better than what is written by hand, each
+/// part `None` while it does not.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Lessons {
+    /// How the home ranks titles.
+    pub titles: Option<Arc<Model>>,
+    /// How a page orders its rows.
+    pub rows: Option<Arc<RowOrder>>,
+}
+
+impl Lessons {
+    /// The lessons `json` holds, none of what this version cannot read.
+    fn read(json: &str) -> Self {
+        let mut lessons: Self = serde_json::from_str(json).unwrap_or_default();
+        lessons.titles = lessons.titles.filter(|model| model.weighs_what_is_read());
+        lessons
+    }
+}
+
+/// What was learnt last, read once and kept until more is learnt.
 #[derive(Default)]
-pub struct LearntMemo(Mutex<Option<Option<Arc<Model>>>>);
+pub struct LearntMemo(Mutex<Option<Lessons>>);
 
 impl LearntMemo {
-    /// The model learnt last, `None` when the home's own weights rank better or
-    /// nothing was learnt yet.
-    pub fn get(&self, pool: &Pool) -> Option<Arc<Model>> {
+    pub fn get(&self, pool: &Pool) -> Lessons {
         let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         held.get_or_insert_with(|| {
             let kept = db::learnt_ranking(pool).unwrap_or_else(|e| {
                 tracing::warn!(target: "reco", "reading what was learnt failed: {e:#}");
                 None
             });
-            kept.and_then(|json| Model::from_json(&json)).map(Arc::new)
+            kept.map(|json| Lessons::read(&json)).unwrap_or_default()
         })
         .clone()
     }
 
-    /// Ranks with `model` from now on, learnt at `at` (Unix seconds), or with
-    /// the home's own weights when there is none.
-    pub fn keep(&self, pool: &Pool, (model, at): (Option<Model>, i64)) -> Result<()> {
-        let json = model.as_ref().map(Model::to_json).transpose()?;
-        db::keep_learnt_ranking(pool, json.as_deref(), at)?;
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(model.map(Arc::new));
+    /// Follows `lessons` from now on, learnt at `at` (Unix seconds).
+    pub fn keep(&self, pool: &Pool, (lessons, at): (Lessons, i64)) -> Result<()> {
+        db::keep_learnt_ranking(pool, Some(&serde_json::to_string(&lessons)?), at)?;
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(lessons);
         Ok(())
     }
 }
@@ -59,7 +76,7 @@ impl Learnt {
         pool: &Pool,
         (user_id, history, now): (&str, &HashMap<String, Engagement>, i64),
     ) -> Option<Self> {
-        let model = state.home.learnt.get(pool)?;
+        let model = state.home.learnt.get(pool).titles?;
         let catalog = state.home.catalog.beside(state, pool);
         let asked = db::asked(pool).unwrap_or_default();
         let shown = db::for_you_shown_to(pool, user_id).unwrap_or_default();

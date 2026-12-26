@@ -15,6 +15,7 @@ interface EpisodeGridProps {
   onPlay: (episode: MediaItem) => void;
   onToggleWatched: (id: ItemId) => void;
   onReport: (episode: MediaItem) => void;
+  onRead: (episode: MediaItem) => void;
 }
 
 /** A season's episodes, one to a line. They mount a few at a time as the focus
@@ -34,6 +35,7 @@ export function EpisodeGrid({ episodes, ...grid }: Readonly<EpisodeGridProps>) {
           onPlay={() => grid.onPlay(episode)}
           onToggleWatched={() => grid.onToggleWatched(episode.id)}
           onReport={() => grid.onReport(episode)}
+          onRead={() => grid.onRead(episode)}
           onFocus={isNearEnd(index) ? grow : undefined}
         />
       ))}

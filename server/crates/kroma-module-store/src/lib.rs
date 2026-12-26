@@ -11,6 +11,7 @@
 mod artifact;
 pub mod catalog;
 pub mod events;
+pub mod inspection;
 pub mod install;
 pub mod offers;
 pub mod plan;

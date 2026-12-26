@@ -6,7 +6,7 @@ use serde_json::json;
 use super::*;
 use crate::point::Point;
 use crate::services::reco::genre::COMEDY;
-use crate::services::sections::fixtures::{seed_many, viewer};
+use crate::services::sections::fixtures::{a_day_from_utc, seed_many, viewer};
 use crate::test_support::test_state_with_embedder;
 
 fn counted(calls: &Arc<AtomicUsize>) -> SharedState {
@@ -70,15 +70,16 @@ fn every_viewer_seen_lately_finds_their_films_and_series_sections_already_built(
     let state = counted(&calls);
     let ann = viewer(&state, "ann");
     db::touch_last_seen(&state.db, &ann).unwrap();
+    a_day_from_utc(&state, &ann);
 
     warm(&state);
 
-    assert!(state
-        .home
-        .holds_bands(&ann, i18n::DEFAULT_LOCALE, Browse::Movies));
-    assert!(state
-        .home
-        .holds_bands(&ann, i18n::DEFAULT_LOCALE, Browse::Shows));
+    let today = state.home.clocks.day(&ann, now_secs());
+    assert_ne!(today, now_secs().div_euclid(86_400));
+    for browse in [Browse::Movies, Browse::Shows] {
+        let day = state.home.bands_day(&ann, i18n::DEFAULT_LOCALE, browse);
+        assert_eq!(day, Some(today));
+    }
 }
 
 #[test]

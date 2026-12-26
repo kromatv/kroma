@@ -16,7 +16,9 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - **DEP**: OpenGL ES Hardware Platform Guide for iOS, "Introduction",
   <https://developer.apple.com/library/archive/documentation/OpenGLES/Conceptual/OpenGLESHardwarePlatformGuide_iOS/Introduction/Introduction.html>.
 - **R3F**: `@react-three/fiber` 9.8.2, `native/dist/*.esm.js`.
-- **THREE**: three 0.186.1, `build/three.cjs`.
+- **THREE**: three 0.186.1, `build/three.cjs` and
+  `examples/jsm/loaders/GLTFLoader.js`.
+- **RN**: react-native-tvos 0.88.2-0, `Libraries/Blob/BlobManager.js`.
 - **RUN**: run here with the Hermes of React Native 0.88.
 - **EMU**: a release build of the phone app on an Android 15 emulator,
   2026-12-25.
@@ -63,6 +65,9 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - React Three Fiber's native entry replaces `URL.createObjectURL` for the whole
   app, claims the touches over its canvas and draws at the full density of the
   screen. (R3F)
+- three.js reads a picture inside a model through a `Blob` made of bytes, which
+  React Native refuses to make: "Creating blobs from 'ArrayBuffer' and
+  'ArrayBufferView' are not supported". (THREE, RN)
 - `require('three')` loads a second copy, `three.cjs`, which calls
   `process.emitWarning`. A phone has no such function. (THREE)
 

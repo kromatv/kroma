@@ -11,6 +11,7 @@ import {
   remote,
 } from '#tv/features/catalog/catalog-stage.fixture';
 import { sintel } from '#tv/features/catalog/discover/sintel.fixture';
+import { seenText } from '#tv/features/catalog/long-text.fixture';
 import { TvDiscoverDetail } from '#tv/features/catalog/discover/tv-discover-detail.component';
 
 const viewer = vi.hoisted((): { permissions: string[]; toast: ReturnType<typeof vi.fn> } => ({
@@ -116,7 +117,7 @@ describe('the page of a title this server has not got', () => {
     expect(screen.getByText('Sintel')).toBeTruthy();
     expect(screen.getByText('Movie · Not in the library')).toBeTruthy();
     expect(screen.getByText('2010 · 15min · Fantasy')).toBeTruthy();
-    expect(screen.getByText('A girl looks for her dragon.')).toBeTruthy();
+    expect(seenText('A girl looks for her dragon.')).toBeTruthy();
     expect(screen.getByText('Halina Reijn')).toBeTruthy();
   });
 
@@ -187,7 +188,7 @@ describe('the page of a title this server has not got', () => {
     await open({ detail: () => Promise.reject(new Error('offline')) });
 
     expect(screen.getByText('2010')).toBeTruthy();
-    expect(screen.getByText('A girl looks for her dragon.')).toBeTruthy();
+    expect(seenText('A girl looks for her dragon.')).toBeTruthy();
     expect(screen.queryByText('Halina Reijn')).toBeNull();
     expect(screen.getByText("Could not load the title's catalogue")).toBeTruthy();
   });
