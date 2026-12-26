@@ -1,6 +1,10 @@
-import type { GoogleCastDevice, GoogleCastMediaStatus, GoogleCastTrack } from '@kromatv/core';
+import {
+  type GoogleCastDevice,
+  type GoogleCastMediaStatus,
+  type GoogleCastTrack,
+  readNote,
+} from '@kromatv/core';
 import { z } from 'zod';
-import { CastCustomData } from './custom-data';
 
 const Device = z.object({
   deviceId: z.string().nonempty(),
@@ -63,11 +67,6 @@ function trackOf(raw: unknown): GoogleCastTrack | null {
   return { id, kind: type, name: name ?? null, language: language ?? null };
 }
 
-function itemIdOf(customData: unknown): string | null {
-  const custom = CastCustomData.safeParse(customData);
-  return custom.success ? custom.data.itemId : null;
-}
-
 const MediaInfo = z.object({
   streamDuration: z
     .number()
@@ -80,12 +79,12 @@ const MediaInfo = z.object({
     .nullish()
     .catch(null)
     .transform((tracks) => (tracks ?? []).map(trackOf).filter((track) => track !== null)),
-  customData: z.unknown().optional().transform(itemIdOf),
+  customData: z.unknown().optional().transform(readNote),
 });
 
-type Held = Pick<GoogleCastMediaStatus, 'itemId' | 'durationSec' | 'tracks'>;
+type Held = Pick<GoogleCastMediaStatus, 'itemId' | 'note' | 'durationSec' | 'tracks'>;
 
-const NOTHING_HELD: Held = { itemId: null, durationSec: null, tracks: [] };
+const NOTHING_HELD: Held = { itemId: null, note: null, durationSec: null, tracks: [] };
 
 const MediaStatus = z.object({
   playerState: PlayerState.nullish()
@@ -111,7 +110,7 @@ function heldOf(info: z.infer<typeof MediaInfo> | null, before: Held | null): He
   if (!info) {
     return before ?? NOTHING_HELD;
   }
-  return { itemId: info.customData, durationSec: info.streamDuration, tracks: info.mediaTracks };
+  return { ...info.customData, durationSec: info.streamDuration, tracks: info.mediaTracks };
 }
 
 /** A media status the SDK reported, or null when the TV holds no media. A TV
@@ -126,14 +125,15 @@ export function parseMediaStatus(
     return null;
   }
   const { playerState, idleReason, streamPosition, activeTrackIds, mediaInfo } = status.data;
-  const { itemId, durationSec, tracks } = heldOf(mediaInfo, before);
+  const held = heldOf(mediaInfo, before);
   return {
-    itemId,
+    itemId: held.itemId,
+    note: held.note,
     state: playerState,
     idleReason: playerState === 'idle' ? idleReason : null,
     positionSec: streamPosition,
-    durationSec,
-    tracks,
+    durationSec: held.durationSec,
+    tracks: held.tracks,
     activeTrackIds,
   };
 }

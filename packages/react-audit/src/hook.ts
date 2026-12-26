@@ -79,13 +79,7 @@ function onUnmount(listener: Unmounted): () => void {
   };
 }
 
-/** Whether a React renderer has actually connected. False means the hook was
- * installed too late, which is the one failure worth telling a caller about. */
-function isConnected(): boolean {
-  return (globalThis as Global).__REACT_DEVTOOLS_GLOBAL_HOOK__?.renderers.size !== 0;
-}
-
 export type { Listener, Unmounted };
-export { installHook, isConnected, onCommit, onUnmount };
+export { installHook, onCommit, onUnmount };
 
 installHook();

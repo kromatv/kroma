@@ -125,7 +125,5 @@ export function leavesWeeks(
     return false;
   }
   const target = addDays(from, 7 * move.step);
-  const first = weeks[0]?.[0] ?? from;
-  const last = weeks.at(-1)?.at(-1) ?? from;
-  return target < first || target > last;
+  return !weeks.some((week) => week.includes(target));
 }

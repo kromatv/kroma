@@ -1,11 +1,16 @@
 import { act, render, screen } from '@testing-library/react';
 import { Dimensions, useWindowDimensions } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { Dialog } from '#ui/components/organisms/dialog';
 import { KitProvider } from '#ui/configure';
 import { useWindowZoom, zoomWindow } from './window-zoom';
 import { WindowZoom } from './window-zoom.component';
+
+interface Listened {
+  addEventListener(type: 'change', handler: () => void): object;
+  removeEventListener?(type: 'change', handler: () => void): void;
+}
 
 let restore = () => {};
 
@@ -46,6 +51,7 @@ describe('zoomWindow', () => {
     const { width, height } = Dimensions.get('window');
 
     expect([width, height]).toEqual([800, 500]);
+    expect(Dimensions.get('window')).toBe(Dimensions.get('window'));
   });
 
   it('reports a resized window shrunk too', () => {
@@ -55,6 +61,18 @@ describe('zoomWindow', () => {
     windowOf(1200, 1000);
 
     expect(screen.getByTestId('probe').textContent).toBe('600@1');
+  });
+
+  it('stops reporting to a listener that was removed', () => {
+    restore = zoomWindow(2);
+    const heard = vi.fn();
+    const source: Listened = Dimensions;
+    source.addEventListener('change', heard);
+
+    source.removeEventListener?.('change', heard);
+    windowOf(1200, 1000);
+
+    expect(heard).not.toHaveBeenCalled();
   });
 
   it("puts the window's own size back", () => {

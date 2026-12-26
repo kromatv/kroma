@@ -1,25 +1,20 @@
+import { z } from 'zod';
+
 const COUNTRY = /^[A-Z]{2}$/;
+
+const FlagModule = z.object({ default: z.string() });
 
 const fetched = new Map<string, string>();
 
 const inFlight = new Map<string, Promise<string | undefined>>();
-
-function svgOf(loaded: unknown): string | undefined {
-  if (typeof loaded !== 'object' || loaded === null || !('default' in loaded)) {
-    return undefined;
-  }
-  return typeof loaded.default === 'string' ? loaded.default : undefined;
-}
 
 async function load(region: string): Promise<string | undefined> {
   try {
     const loaded: unknown = await import(
       `../../../node_modules/country-flag-icons/string/1x1/${region}.js`
     );
-    const svg = svgOf(loaded);
-    if (svg !== undefined) {
-      fetched.set(region, svg);
-    }
+    const { default: svg } = FlagModule.parse(loaded);
+    fetched.set(region, svg);
     return svg;
   } catch {
     return undefined;

@@ -32,7 +32,7 @@ function answer(event: KeyboardEvent, { onStep, onChoose, onClose, onBack }: Ans
   if (event.key === 'Enter') {
     return onChoose(event.metaKey || event.ctrlKey);
   }
-  onStep(STEP[event.key] ?? 0);
+  onStep(Number(STEP[event.key]));
 }
 
 /** Binds a list's keyboard cursor on the capture phase; returns the cursor where the platform draws one. */

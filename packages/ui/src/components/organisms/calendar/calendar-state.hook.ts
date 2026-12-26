@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ControlOf } from '#ui/lib/control';
+import type { ControlSize } from '#ui/lib/field/field-shell';
 import { useDirection } from '#ui/lib/language/direction';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useLocaleDefault, useTDefault } from '#ui/services/i18n';
@@ -83,8 +84,10 @@ function usePress({ control, props, setCursor }: Pressing) {
   return { anchor, press };
 }
 
+type CalendarStateProps = Readonly<CalendarRootProps & { size: ControlSize }>;
+
 interface DaysInput {
-  props: Readonly<CalendarRootProps>;
+  props: CalendarStateProps;
   names: CalendarNames;
   press: (date: string) => void;
   focused: (date: string) => void;
@@ -93,7 +96,7 @@ interface DaysInput {
 
 function useDays({ props, names, press, focused, register }: DaysInput): CalendarDays {
   const t = useTDefault();
-  const { size = 'md', disabled = false, dayHint } = props;
+  const { size, disabled = false, dayHint } = props;
   const hintOf = useStableCallback((date: string) => dayHint?.(date));
   return useMemo(() => {
     const nameOf: CalendarDays['nameOf'] = ({ date, today }) => {
@@ -142,7 +145,7 @@ function viewOf({ props, control, page, today, cursor, anchor, weekStart, key }:
 
 /** Everything a `<Calendar.Root>` publishes: what each day needs, which rarely
  *  changes, and what the grid draws, which follows the focus. */
-function useCalendarState(props: Readonly<CalendarRootProps>) {
+function useCalendarState(props: CalendarStateProps) {
   const locale = useLocaleDefault();
   const names = useMemo(() => calendarNames(locale), [locale]);
   const today = useMemo(() => todayIn(props.timeZone), [props.timeZone]);

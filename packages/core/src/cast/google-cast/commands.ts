@@ -1,5 +1,6 @@
 import type { CastCommand } from '@kromatv/client/cast';
 import type { ItemId } from '@kromatv/client/media';
+import { attempt } from './attempt';
 import type { GoogleCastBridge, GoogleCastMediaStatus } from './bridge';
 import type { Casting, GoogleCastFailure, Playhead } from './casting';
 import type { GoogleCastChoice } from './plan';
@@ -35,15 +36,6 @@ export interface GoogleCastControl {
 
 const REAP_SAFE_MS = 150_000;
 const NOTHING_CAST: Outcome = Promise.resolve('cast.failed');
-
-async function attempt(order: () => Promise<void>): Outcome {
-  try {
-    await order();
-    return null;
-  } catch {
-    return 'cast.failed';
-  }
-}
 
 function pause(control: GoogleCastControl): Outcome {
   if (!control.casting()) {

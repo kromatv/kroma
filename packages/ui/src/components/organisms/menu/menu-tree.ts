@@ -107,9 +107,9 @@ function entryOf(child: ReactElement, walk: Walk, path: string): MenuEntry[] {
 }
 
 function entriesOf(children: ReactNode, walk: Walk, path: string): MenuEntry[] {
-  return directChildren(children).flatMap((child) =>
-    isValidElement(child) ? entryOf(child, walk, `${path}/${String(child.key)}`) : [],
-  );
+  return directChildren(children)
+    .filter((child) => isValidElement(child))
+    .flatMap((child) => entryOf(child, walk, `${path}/${String(child.key)}`));
 }
 
 function levelOf(

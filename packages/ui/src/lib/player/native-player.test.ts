@@ -70,6 +70,12 @@ describe('the native player', () => {
     ]);
   });
 
+  it('counts an os it does not know as an android one', () => {
+    rn.os = 'web';
+
+    expect(nativePlayerOs()).toBe('android');
+  });
+
   it('leaves a samsung set its own buffer', () => {
     rn.os = 'tizen';
 

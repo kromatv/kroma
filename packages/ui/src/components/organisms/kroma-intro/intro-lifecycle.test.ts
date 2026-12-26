@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { EXIT_MS } from './constants';
+import { useFilmPlayback } from './use-film-playback.hook';
 import { useIntroExit } from './use-intro-exit.hook';
 import { useIntroKeys } from './use-intro-keys.hook';
 
@@ -23,6 +24,18 @@ function pressCode(key: string | undefined, keyCode: number) {
   });
   return e;
 }
+
+it('replays nothing where there is no film on the page', () => {
+  const { result } = renderHook(() => {
+    const intro = useIntroExit(vi.fn());
+    useFilmPlayback({ video: { current: null }, intro, loop: false, playable: true });
+    return intro;
+  });
+
+  press('r');
+
+  expect(result.current.exitedRef.current).toBe(true);
+});
 
 describe('useIntroExit', () => {
   beforeEach(() => vi.useFakeTimers());

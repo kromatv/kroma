@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { glowScene } from './glow-bands';
 import { GLOW_ZONES, type GlowLayout, glowLayout, paintGlow } from './glow-paint';
 
-const SCENE = glowScene({ width: 900, height: 1600 }, 16 / 9, { x: 0, y: 0, w: 1, h: 1 });
+const FULL = { x: 0, y: 0, w: 1, h: 1 };
+const SCENE = glowScene({ width: 900, height: 1600 }, 16 / 9, FULL);
 const [TOP, BOTTOM] = SCENE.bands;
 
 function layoutOf(band = TOP): GlowLayout {
@@ -64,6 +65,20 @@ describe('paintGlow', () => {
 
     expect(near).toBeGreaterThan(200);
     expect(far).toBeLessThan(near / 3);
+  });
+
+  it('lights the two sides of a narrow picture alike, each from its own edge', () => {
+    const { bands, picture } = glowScene({ width: 1600, height: 900 }, 1, FULL);
+    const white = GLOW_ZONES.map((): LinearRgb => [1, 1, 1]);
+
+    const [left, right] = bands.map((band) => {
+      const layout = glowLayout(band, picture);
+      const { at } = painted(layout, white);
+      return [at(0, 5), at(layout.columns - 1, 5)];
+    });
+
+    expect(left).toEqual([...(right ?? [])].reverse());
+    expect(left?.[1]).not.toEqual(left?.[0]);
   });
 
   it('keeps each side of the picture in its own colour', () => {

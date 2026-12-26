@@ -1,14 +1,6 @@
+import { byCodeUnit } from '../../bundler/index.ts';
 import type { CompiledRule } from './compile.ts';
 import { withEqualSides } from './equal-sides.ts';
-
-// Not `localeCompare`: this order ends up in a shipped stylesheet, so it must
-// be the same on every machine rather than follow the build's locale.
-function byCodeUnit(a: string, b: string): number {
-  if (a === b) {
-    return 0;
-  }
-  return a < b ? -1 : 1;
-}
 
 /** A rule with its group, in the shape the dev runtime injects. */
 export type RuleEntry = readonly [group: number, css: string];

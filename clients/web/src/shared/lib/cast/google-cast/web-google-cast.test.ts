@@ -6,6 +6,7 @@ import { createWebGoogleCast } from './web-google-cast';
 
 const REMUX: GoogleCastLoad = {
   itemId: 'it1',
+  note: { itemId: 'it1', originSec: 117.5, audioIndex: 1, rung: 0 },
   url: 'https://kroma.example/api/items/it1/hls/aac/120/1/index.m3u8?t=T',
   contentType: 'application/x-mpegURL',
   startSec: 2.5,
@@ -177,7 +178,7 @@ describe('loading a title', () => {
       contentType: 'application/x-mpegURL',
       streamType: 'BUFFERED',
       duration: 7080,
-      customData: { itemId: 'it1' },
+      customData: REMUX.note,
       hlsSegmentFormat: 'fmp4',
       hlsVideoSegmentFormat: 'fmp4',
       metadata: { title: 'Dune', subtitle: '2021', images: [{ args: [REMUX.image] }] },

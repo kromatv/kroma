@@ -1106,3 +1106,4 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-72** (SHIPPED) - A viewer can give the phone some room to fill by itself with what
 - **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all
 - **SURF-74** (SHIPPED) - On an iPhone, the downloads under way stay in the Dynamic Island and
+- **SURF-75** (SHIPPED) - A phone or a browser that drives a television drives it again after

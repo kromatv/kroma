@@ -40,7 +40,7 @@ function lockPage(): () => void {
   const root = doc.documentElement;
   const { body } = doc;
   // Both: the root's overflow wins unless it is `visible`.
-  const lock = classes(LOCK) ?? '';
+  const lock = String(classes(LOCK));
   // A shell's own inline overflow would beat the class, so it is put aside for the lock's
   // duration.
   const held = { root: root.style.overflow, body: body.style.overflow };

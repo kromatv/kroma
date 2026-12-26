@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { msAtOffset, offsetAt, SEGMENT_GAP, segmentWidths, shareBefore } from './seek-track';
+import { msAtOffset, offsetAt, SEGMENT_GAP, shareBefore, widthIn } from './seek-track';
 
 const CHAPTERS = [
   { startMs: 0, endMs: 96_000 }, // cold open, 96s
@@ -11,9 +11,11 @@ const CHAPTERS = [
 
 const WIDTH = 1000;
 
-describe('segmentWidths', () => {
+const widthsIn = (width: number) => CHAPTERS.map(widthIn(CHAPTERS, width));
+
+describe('widthIn', () => {
   it('shares the track out in proportion to each chapter, minus the gaps', () => {
-    const widths = segmentWidths(CHAPTERS, WIDTH);
+    const widths = widthsIn(WIDTH);
     const content = WIDTH - SEGMENT_GAP * (CHAPTERS.length - 1);
     expect(widths.reduce((sum, width) => sum + width, 0)).toBeCloseTo(content, 6);
     expect(widths[0]).toBeCloseTo((content * 96) / 9840, 4);
@@ -21,11 +23,7 @@ describe('segmentWidths', () => {
   });
 
   it('leaves the chapters no width on a track the gaps ate', () => {
-    expect(segmentWidths(CHAPTERS, SEGMENT_GAP * 2)).toEqual([0, 0, 0, 0, 0]);
-  });
-
-  it('has nothing to lay out for a film with no chapters', () => {
-    expect(segmentWidths([], WIDTH)).toEqual([]);
+    expect(widthsIn(SEGMENT_GAP * 2)).toEqual([0, 0, 0, 0, 0]);
   });
 });
 
@@ -64,7 +62,7 @@ describe('offsetAt', () => {
   it('lands inside the segment that holds the moment, not at cur/dur', () => {
     // 49:00 is 180 s into act two.
     const x = offsetAt(2_940_000, CHAPTERS, WIDTH);
-    const [coldOpen = 0, actOne = 0, actTwo = 0] = segmentWidths(CHAPTERS, WIDTH);
+    const [coldOpen = 0, actOne = 0, actTwo = 0] = widthsIn(WIDTH);
     const actTwoLeft = coldOpen + actOne + SEGMENT_GAP * 2;
     expect(x).toBeGreaterThan(actTwoLeft);
     expect(x).toBeLessThan(actTwoLeft + actTwo);
@@ -77,7 +75,7 @@ describe('offsetAt', () => {
   });
 
   it('stands on the end of a chapter, not past the gap, as the next one begins', () => {
-    const [coldOpen] = segmentWidths(CHAPTERS, WIDTH);
+    const [coldOpen] = widthsIn(WIDTH);
 
     expect(offsetAt(96_000, CHAPTERS, WIDTH)).toBe(coldOpen);
   });
@@ -114,7 +112,7 @@ describe('msAtOffset', () => {
   });
 
   it('resolves a press in a gap to the chapter boundary it sits on', () => {
-    const [coldOpen = 0] = segmentWidths(CHAPTERS, WIDTH);
+    const [coldOpen = 0] = widthsIn(WIDTH);
     const inGap = coldOpen + SEGMENT_GAP / 2;
     expect(msAtOffset(inGap, CHAPTERS, WIDTH)).toBe(96_000);
   });

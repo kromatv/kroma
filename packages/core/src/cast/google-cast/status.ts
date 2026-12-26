@@ -42,14 +42,17 @@ export function isOnItsWay({ state }: GoogleCastMediaStatus): boolean {
 }
 
 /** The playhead a report gives, in ms of the title: the TV counts from the
- *  start of what it loaded, which on a remux is `originSec` into the title. */
+ *  start of what it loaded, which on a remux is `originSec` into the title. The
+ *  note on the TV has the last word on it, since another remote of the same
+ *  phone may have loaded the title again. */
 export function reportedPlayhead(
   casting: Casting,
   media: GoogleCastMediaStatus,
   now: number,
 ): Playhead {
+  const { originSec } = media.note ?? casting;
   return {
-    positionMs: Math.round((casting.originSec + media.positionSec) * 1000),
+    positionMs: Math.round((originSec + media.positionSec) * 1000),
     playing: media.state === 'playing',
     at: now,
   };
@@ -78,8 +81,13 @@ export interface Report {
   now: number;
 }
 
-function momentsOf({ casting, media, now }: Report): Pick<Casting, 'pausedAt' | 'playedAt'> {
+function momentsOf({
+  casting,
+  media,
+  now,
+}: Report): Pick<Casting, 'originSec' | 'pausedAt' | 'playedAt'> {
   return {
+    originSec: (media.note ?? casting).originSec,
     pausedAt: media.state === 'paused' ? (casting.pausedAt ?? now) : null,
     playedAt: casting.playedAt ?? (media.state === 'playing' ? now : null),
   };

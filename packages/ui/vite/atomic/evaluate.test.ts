@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { evaluate } from './evaluate.ts';
 import { ModuleLoader, parseModule, resolveModule, scopeOf } from './module-scope.ts';
-import { Unstatic } from './unstatic.ts';
+import { orUnstatic, Unstatic } from './unstatic.ts';
 
 const REPO = join(mkdtempSync(join(tmpdir(), 'kroma-atomic-')), 'repo');
 
@@ -35,15 +35,26 @@ function probe(source: string, file = join(REPO, 'packages/ui/src/probe.ts')): u
   return evaluate(init, scope, loader);
 }
 
+function broken(): never {
+  throw new TypeError('broken');
+}
+
 describe('evaluate', () => {
   it('reads literals, arithmetic, templates and a spread of a local constant', () => {
     const value = probe(`
       const GAP = 9;
       const BASE = { row: true, gap: GAP } as const;
-      const PROBE = { ...BASE, px: -GAP * 2, name: \`x-\${GAP}\`, half: GAP / 2 };
+      const PROBE = { ...BASE, px: -GAP * 2, name: \`x-\${GAP}\`, half: GAP / 2, m: undefined };
     `);
 
-    expect(value).toEqual({ row: true, gap: 9, px: -18, name: 'x-9', half: 4.5 });
+    expect(value).toStrictEqual({
+      row: true,
+      gap: 9,
+      px: -18,
+      name: 'x-9',
+      half: 4.5,
+      m: undefined,
+    });
   });
 
   it('reads a member of a constant, through satisfies and Object.freeze', () => {
@@ -95,6 +106,29 @@ describe('evaluate', () => {
       /does not export nope/,
     );
     expect(() => probe('let v = 1;\nconst PROBE = { v };')).toThrow(/the binding v/);
+    expect(() => probe('const { v } = { v: 1 };\nconst PROBE = { v };')).toThrow(/the binding v/);
+    expect(() => probe('const PROBE = /v/;')).toThrow(/a regular expression/);
+    expect(() => probe('const A = [B];\nconst B = A;\nconst PROBE = A;')).toThrow(
+      /a value nested too deep/,
+    );
+  });
+
+  it('names an export it cannot follow to a const', () => {
+    writeFileSync(
+      join(REPO, 'packages/ui/src/lib/loose.ts'),
+      "let open = 1;\nexport { open };\nexport { Box } from 'elsewhere';",
+    );
+
+    expect(() => probe("import { open } from './lib/loose';\nconst PROBE = open;")).toThrow(
+      /open in .* is not a const/,
+    );
+    expect(() => probe("import { Box } from './lib/loose';\nconst PROBE = Box;")).toThrow(
+      /import from elsewhere/,
+    );
+  });
+
+  it('passes on an error that is no reason to leave a value as written', () => {
+    expect(() => orUnstatic(broken, String)).toThrow('broken');
   });
 
   it('ignores type-only imports and exports when reading bindings', () => {
@@ -155,6 +189,7 @@ describe('resolveModule', () => {
     expect(() => probe('const PROBE = { get x() { return 1; } };')).toThrow(/a Property member/);
     expect(() => probe('const A = 1; const PROBE = A.x;')).toThrow(/a member of number/);
     expect(() => probe('const A = { b: {} }; const PROBE = A.b.c();')).toThrow(/a call to A\.b\.c/);
+    expect(() => probe('const A = {}; const PROBE = A.join();')).toThrow(/a call to A\.join/);
     expect(() => probe("const A = {}; const PROBE = A['x']();")).toThrow(
       /a call to MemberExpression/,
     );

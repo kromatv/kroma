@@ -6,28 +6,14 @@ const SHOW_DELAY_MS = 300;
 
 function useDelayedOpen() {
   const [open, setOpen] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) {
-        clearTimeout(timer.current);
-      }
-    },
-    [],
-  );
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const show = () => {
-    if (!open && timer.current === null) {
-      timer.current = setTimeout(() => {
-        timer.current = null;
-        setOpen(true);
-      }, SHOW_DELAY_MS);
-    }
+    timer.current ??= setTimeout(() => setOpen(true), SHOW_DELAY_MS);
   };
   const hide = () => {
-    if (timer.current) {
-      clearTimeout(timer.current);
-    }
-    timer.current = null;
+    clearTimeout(timer.current);
+    timer.current = undefined;
     setOpen(false);
   };
   return { open, show, hide };

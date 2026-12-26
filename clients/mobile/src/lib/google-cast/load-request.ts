@@ -1,5 +1,4 @@
-import type { GoogleCastLoad } from '@kromatv/core';
-import type { CastCustomData } from './custom-data';
+import type { GoogleCastLoad, GoogleCastNote } from '@kromatv/core';
 
 /** The media of a load, as the SDK's `MediaInfo` spells it, without the
  *  formats every load has. A field the load does not have is absent rather than
@@ -9,14 +8,14 @@ export interface CastMediaInfo {
   contentType: string;
   streamDuration?: number;
   metadata: { type: 'generic'; title: string; subtitle?: string; images?: { url: string }[] };
-  customData: CastCustomData;
+  customData: GoogleCastNote;
 }
 
 /** A load, as the SDK's `MediaLoadRequest` spells it. */
 export interface CastLoadRequest {
   autoplay: true;
   startTime: number;
-  customData: CastCustomData;
+  customData: GoogleCastNote;
   mediaInfo: CastMediaInfo;
 }
 
@@ -35,7 +34,7 @@ function mediaInfoOf(load: GoogleCastLoad): CastMediaInfo {
     contentType: load.contentType,
     ...(load.durationSec ? { streamDuration: load.durationSec } : {}),
     metadata: metadataOf(load),
-    customData: { itemId: load.itemId },
+    customData: load.note,
   };
 }
 
@@ -44,7 +43,7 @@ export function loadRequestFor(load: GoogleCastLoad): CastLoadRequest {
   return {
     autoplay: true,
     startTime: load.startSec,
-    customData: { itemId: load.itemId },
+    customData: load.note,
     mediaInfo: mediaInfoOf(load),
   };
 }
