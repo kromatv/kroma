@@ -858,6 +858,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MOD-143** (SHIPPED) - An admin sees what the server can do now and which module it owes it to, <sub>[README.md](modules/README.md)</sub>
 - **MOD-144** (SHIPPED) - A source of modules is read before it is added, and a `.kmod` before it is <sub>[README.md](modules/README.md)</sub>
 - **MOD-145** (SHIPPED) - A module says what changed for the people who use it, one sentence a day <sub>[README.md](modules/README.md)</sub>
+- **MOD-146** (SHIPPED) - A module shows pictures of its pages, in each language it speaks. Its page <sub>[README.md](modules/README.md)</sub>
 
 ## PLAY - [playback](playback/)
 

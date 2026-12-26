@@ -54,6 +54,8 @@
   "admin.moduleStore.registryRemove": "移除此模块源",
   "admin.moduleStore.report": "反馈问题",
   "admin.moduleStore.requires": "需要以下模块",
+  "admin.moduleStore.screenshot": "第 {number} 张屏幕截图，共 {count} 张",
+  "admin.moduleStore.screenshots": "屏幕截图",
   "admin.moduleStore.seeAll": "查看全部",
   "admin.moduleStore.shelfAll": "全部",
   "admin.moduleStore.shelfDevices": "设备",

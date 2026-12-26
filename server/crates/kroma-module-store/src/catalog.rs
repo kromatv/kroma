@@ -16,6 +16,7 @@ use kroma_module_supervisor::Supervisor;
 use serde_json::{json, Value};
 
 use super::refusal::Refusal;
+use crate::screenshots::{self, Screenshots};
 use kroma_engine::state::SharedState;
 
 mod forms;
@@ -28,6 +29,7 @@ mod words;
 pub use forms::Form;
 pub use parse::{fetch, Listing, Registries};
 pub use source::{listed_where_installed, update_waits};
+pub(crate) use words::is_language;
 
 /// The longest inline picture a module is shown with, its data URL's length.
 pub(crate) const MAX_ICON_LEN: usize = 128 * 1024;
@@ -76,6 +78,8 @@ pub struct CatalogModule {
     pub translations: kroma_module_manifest::Translations,
     /// What changed for the people who use it, in English, by date.
     pub news: kroma_module_manifest::News,
+    /// The pictures of its pages, by the language they are in.
+    pub screenshots: Screenshots,
     /// Who made it, its licence and where its source is.
     pub about: About,
     /// What the module needs from its host, by engine name and semver range.
@@ -183,7 +187,11 @@ pub fn enriched(
     let entries: Vec<Value> = fetched
         .iter()
         .flat_map(|f| f.modules.iter().map(move |m| (m, f.registry.name.as_str())))
-        .map(|(m, source)| row::store_row(m, source, installed_as(m, &manifests, sup)))
+        .map(|(m, source)| {
+            let mut row = row::store_row(m, source, installed_as(m, &manifests, sup));
+            row["screenshots"] = json!(screenshots::served(&state.media_ticket_key, &m.screenshots));
+            row
+        })
         .collect();
     let official = fetched.iter().find(|f| f.registry.official);
     json!({
@@ -223,6 +231,7 @@ pub(super) fn test_module(id: &str, version: &str) -> CatalogModule {
         tagline: None,
         translations: kroma_module_manifest::Translations::new(),
         news: kroma_module_manifest::News::new(),
+        screenshots: Screenshots::new(),
         about: About::default(),
         engines: std::collections::BTreeMap::new(),
         library: false,

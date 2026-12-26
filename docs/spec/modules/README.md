@@ -166,6 +166,10 @@ access a file asks for, before accepting either.
 and in each language it speaks. Its page in the Store shows the newest first, and a waiting
 update shows the newest one the installed version does not tell of.
 
+**MOD-146** (SHIPPED) - A module shows pictures of its pages, in each language it speaks. Its page
+in the Store shows them in a row and opens each one large. The host that keeps them does not learn
+who opened the page.
+
 ### The newest version that runs here
 
 Status: **SHIPPED**, from [RFC 627](../../rfcs/627-version-compatibility.md).
