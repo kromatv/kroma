@@ -45,6 +45,19 @@ fn the_episodes_of_a_show_fold_into_the_show() {
 }
 
 #[test]
+fn the_last_reaction_before_the_cutoff_is_the_one_a_past_holds() {
+    let events = vec![
+        event("ana", "dune", "dune", 10, Viewing::Reacted(Reaction::NotForMe)),
+        event("ana", "dune", "dune", 20, Viewing::Reacted(Reaction::Love)),
+        event("ana", "dune", "dune", 30, Viewing::Reacted(Reaction::Like)),
+    ];
+
+    let past = history_before(&events, "ana", 30);
+
+    assert_eq!(past["dune"].reaction, Some(Reaction::Love));
+}
+
+#[test]
 fn a_target_is_a_title_finished_and_first_touched_inside_the_window() {
     let events = vec![
         event("ana", "dune", "dune", 50, Viewing::Saved),

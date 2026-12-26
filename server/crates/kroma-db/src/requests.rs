@@ -11,6 +11,7 @@ use rusqlite::{params_from_iter, OptionalExtension};
 use super::{params, Connection, Pool, Result, Row, Statements};
 use kroma_domain::{EpisodeRef, MediaRequest, RequestCoverage, RequestKind, RequestStatus};
 
+mod asked;
 mod availability;
 mod calendar;
 mod episode_titles;
@@ -24,6 +25,7 @@ mod wanted;
 #[cfg(test)]
 mod tests;
 
+pub use asked::*;
 pub use availability::*;
 pub use calendar::*;
 pub use episode_titles::*;

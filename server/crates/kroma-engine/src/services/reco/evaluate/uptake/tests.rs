@@ -1,4 +1,5 @@
 use super::*;
+use crate::db::Viewing;
 
 const TODAY: i64 = 20_000;
 const NOW: i64 = TODAY * DAY + 3_600;

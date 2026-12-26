@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::db::{Engagement, TitleFacts, ViewingEvent};
+use crate::db::{Asked, Engagement, ForYouShown, TitleFacts, ViewingEvent};
 use crate::services::sections::VectorCache;
 
 use super::catalog::{Catalog, Title, Traits};
@@ -13,6 +13,7 @@ use super::taste::Taste;
 use super::VECTOR_SEEDS;
 
 mod beside;
+mod learnt;
 mod uptake;
 mod variants;
 
@@ -89,6 +90,22 @@ impl Score {
         let lower = pairs().filter(|(mine, theirs)| mine > theirs).count();
         (higher, lower)
     }
+
+    /// The score as the line a job logs, held against the home's when given.
+    fn line(&self, name: &str, home: Option<&Score>, library: usize) -> String {
+        let against = home.map_or_else(String::new, |home| {
+            let (higher, lower) = self.moved(home);
+            let points = 100.0 * (self.hit_rate() - home.hit_rate());
+            format!(" ({points:+.1} points against the home, {higher} titles placed higher and {lower} lower)")
+        });
+        format!(
+            "{name}: For You held {:.1}% of them{against}, mean reciprocal rank {:.3}, {:.1}% of the library shown, variety {:.2}",
+            100.0 * self.hit_rate(),
+            self.reciprocal_rank(),
+            100.0 * self.coverage(library),
+            self.variety()
+        )
+    }
 }
 
 fn ratio(part: f64, whole: usize) -> f64 {
@@ -108,11 +125,14 @@ fn variety(row: &[&Title]) -> Option<f64> {
     (!pairs.is_empty()).then(|| pairs.iter().map(|d| f64::from(*d)).sum::<f64>() / pairs.len() as f64)
 }
 
-/// What a replay reads: the library, every viewer's dated events, and the
-/// embeddings while a module provides them.
+/// What a replay reads: the library, every viewer's dated events, what they
+/// asked for, what For You showed them, and the embeddings while a module
+/// provides them.
 pub struct Replay<'a> {
     pub library: &'a [TitleFacts],
     pub events: &'a [ViewingEvent],
+    pub asked: &'a [Asked],
+    pub shown: &'a [ForYouShown],
     pub vectors: &'a VectorCache,
 }
 
@@ -148,6 +168,11 @@ impl Replay<'_> {
         }
     }
 
+    fn near(&self, taste: &Taste) -> HashMap<String, f32> {
+        let seeds: Vec<String> = taste.liked.iter().take(VECTOR_SEEDS).map(|(id, _)| id.clone()).collect();
+        self.vectors.nearest_to_any(&seeds)
+    }
+
     fn moment<'t>(&self, target: &'t Target) -> Moment<'t> {
         Moment {
             target,
@@ -160,13 +185,8 @@ impl Replay<'_> {
     fn replay<'s>(&self, catalog: &Catalog, moment: &Moment, scores: impl Iterator<Item = &'s mut (Variant, Score)>) {
         let at = moment.target.at;
         let taste = Taste::read(catalog, &moment.history, at);
-        let open: Vec<&Title> = catalog
-            .titles
-            .iter()
-            .filter(|t| t.facts.added_at <= at && !taste.seen.contains(&t.facts.id))
-            .collect();
-        let seeds: Vec<String> = taste.liked.iter().take(VECTOR_SEEDS).map(|(id, _)| id.clone()).collect();
-        let vectors = self.vectors.nearest_to_any(&seeds);
+        let open = open(catalog, &taste, at);
+        let vectors = self.near(&taste);
         for (variant, score) in scores {
             let signals = Signals {
                 taste: &taste,
@@ -179,6 +199,11 @@ impl Replay<'_> {
             score.record(&rank(&signals, open.iter().copied()), &moment.target.title);
         }
     }
+}
+
+fn open<'c>(catalog: &'c Catalog, taste: &Taste, at: i64) -> Vec<&'c Title> {
+    let arrived = catalog.titles.iter().filter(|title| title.facts.added_at <= at);
+    arrived.filter(|title| !taste.seen.contains(&title.facts.id)).collect()
 }
 
 struct Moment<'t> {
@@ -209,29 +234,11 @@ impl Report {
             home.replays, self.viewers, self.library
         )];
         lines.extend(self.scores.iter().map(|(variant, score)| {
-            let against = against(variant, score, home);
-            format!(
-                "{}: For You held {:.1}% of them{against}, mean reciprocal rank {:.3}, {:.1}% of the library shown, variety {:.2}",
-                variant.name,
-                100.0 * score.hit_rate(),
-                score.reciprocal_rank(),
-                100.0 * score.coverage(self.library),
-                score.variety()
-            )
+            let is_home = variant.weights == Weights::HOME && variant.traits == Traits::HOME;
+            score.line(variant.name, (!is_home).then_some(home), self.library)
         }));
         lines
     }
-}
-
-fn against(variant: &Variant, score: &Score, home: &Score) -> String {
-    if variant.weights == Weights::HOME && variant.traits == Traits::HOME {
-        return String::new();
-    }
-    let (higher, lower) = score.moved(home);
-    format!(
-        " ({:+.1} points against the home, {higher} titles placed higher and {lower} lower)",
-        100.0 * (score.hit_rate() - home.hit_rate())
-    )
 }
 
 #[cfg(test)]

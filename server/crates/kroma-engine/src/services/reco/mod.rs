@@ -7,8 +7,10 @@ pub mod beside;
 pub mod catalog;
 pub mod evaluate;
 pub mod genre;
+pub mod learn;
 pub mod rank;
 pub mod replay;
+mod season;
 mod similar;
 pub mod taste;
 
