@@ -2,6 +2,7 @@
 //! answers with the actor as well as with the titles they are in.
 
 use std::collections::{BTreeSet, HashMap};
+use std::str::Chars;
 
 use tantivy::tokenizer::TextAnalyzer;
 
@@ -156,21 +157,24 @@ pub(super) fn typo_budget(word: &str) -> usize {
 
 /// Whether `a` and `b` are at most `budget` single-character edits apart.
 pub(super) fn within(a: &str, b: &str, budget: usize) -> bool {
-    let a: Vec<char> = a.chars().collect();
-    let b: Vec<char> = b.chars().collect();
-    if a.len().abs_diff(b.len()) > budget {
-        return false;
-    }
-    let mut previous: Vec<usize> = (0..=b.len()).collect();
-    for (i, ca) in a.iter().enumerate() {
-        let mut current = vec![i + 1];
-        for (j, cb) in b.iter().enumerate() {
-            let substitution = previous[j] + usize::from(ca != cb);
-            current.push(substitution.min(previous[j + 1] + 1).min(current[j] + 1));
+    edits_apart(a.chars(), b.chars(), budget)
+}
+
+fn edits_apart(a: Chars, b: Chars, budget: usize) -> bool {
+    let (mut next_a, mut next_b) = (a, b);
+    loop {
+        let (a, b) = (next_a.clone(), next_b.clone());
+        match (next_a.next(), next_b.next()) {
+            (None, None) => return true,
+            (x, y) if x == y => {}
+            _ if budget == 0 => return false,
+            _ => {
+                return edits_apart(next_a.clone(), next_b.clone(), budget - 1)
+                    || edits_apart(next_a, b, budget - 1)
+                    || edits_apart(a, next_b, budget - 1)
+            }
         }
-        previous = current;
     }
-    previous[b.len()] <= budget
 }
 
 #[cfg(test)]
@@ -302,5 +306,8 @@ mod tests {
         assert!(within("hardy", "hardi", 1));
         assert!(!within("hardy", "hard", 0));
         assert!(!within("a", "abcd", 2));
+        assert!(within("abcd", "ab", 2));
+        assert!(within("denis", "dennis", 1));
+        assert!(within("zoé", "zoe", 1));
     }
 }
