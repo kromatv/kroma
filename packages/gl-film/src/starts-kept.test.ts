@@ -12,6 +12,7 @@ execFileSync('/usr/bin/c++', [
   '-std=c++20',
   '-Wall',
   '-Wextra',
+  '-pthread',
   '-o',
   keeper,
   path.join(common, 'Starts.cpp'),
@@ -30,11 +31,25 @@ describe('the lost starts on the disk of a device', () => {
     expect(run(file)).toEqual(['2']);
   });
 
-  it('leave no file behind once they are forgotten', () => {
+  it('leave no file behind once the app went on after they were forgotten', () => {
     const file = path.join(folder, 'forgotten');
 
-    expect(run(file, '1', '0')).toEqual(['0', '1', '0']);
+    expect(run(file, '1', '0', '+')).toEqual(['0', '1', '1', '0']);
     expect(existsSync(file)).toBe(false);
+  });
+
+  it('are still there when the app ends right after they were forgotten', () => {
+    const file = path.join(folder, 'ended');
+
+    run(file, '1', '0');
+
+    expect(run(file)).toEqual(['1']);
+  });
+
+  it('are not forgotten once a new one was counted', () => {
+    const file = path.join(folder, 'counted');
+
+    expect(run(file, '1', '0', '2', '+')).toEqual(['0', '1', '1', '2', '2']);
   });
 
   it('are none on a device that cannot write them', () => {
