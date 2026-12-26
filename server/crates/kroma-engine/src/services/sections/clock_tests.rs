@@ -24,16 +24,20 @@ fn library() -> (SharedState, String) {
     (state, user)
 }
 
-fn picks_of_the_day(state: &SharedState, user: &str) -> (String, String) {
+fn picks_of_the_day(state: &SharedState, user: &str) -> (String, u64, String) {
     let grounds = Grounds::read(state, &state.db, user);
     let (catalog, viewer) = (&grounds.catalog, &grounds.viewer);
     let board = Board::new(state, &state.db, "en", catalog, viewer, &grounds.ctx);
     let hero = featured::pick(state, &state.db, "en", user).unwrap();
-    (board.curated_up_to(1)[0].id.clone(), hero.id().to_string())
+    (
+        board.curated_up_to(1)[0].id.clone(),
+        viewer.salt,
+        hero.id().to_string(),
+    )
 }
 
 #[test]
-fn the_collection_and_the_hero_of_the_day_turn_at_the_viewer_s_midnight() {
+fn the_collection_the_order_and_the_hero_of_the_day_turn_at_the_viewer_s_midnight() {
     let (state, user) = library();
     let here = picks_of_the_day(&state, &user);
 
@@ -42,6 +46,7 @@ fn the_collection_and_the_hero_of_the_day_turn_at_the_viewer_s_midnight() {
 
     assert_ne!(here.0, there.0);
     assert_ne!(here.1, there.1);
+    assert_ne!(here.2, there.2);
 }
 
 #[test]

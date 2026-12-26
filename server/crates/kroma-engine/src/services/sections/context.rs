@@ -40,12 +40,16 @@ impl Context {
         (user_id, now): (&str, OffsetDateTime),
         thresholds: WatchThresholds,
     ) -> Self {
-        let part_of_day = PartOfDay::at(now.hour());
+        let in_progress = db::continue_watching_ids(pool, user_id, thresholds);
+        Self::at(now, in_progress.unwrap_or_default())
+    }
+
+    pub fn at(now: OffsetDateTime, in_progress: Vec<String>) -> Self {
         Self {
             month: u8::from(now.month()),
             weekday: now.weekday(),
-            part_of_day,
-            in_progress: db::continue_watching_ids(pool, user_id, thresholds).unwrap_or_default(),
+            part_of_day: PartOfDay::at(now.hour()),
+            in_progress,
         }
     }
 

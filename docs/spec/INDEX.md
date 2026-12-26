@@ -445,7 +445,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-50** (AGREED) - Under them it lists the rest of the person's filmography, the titles
 - **BROWSE-51** (SHIPPED) - A guest spot as oneself on a talk show is not part of a filmography.
 - **BROWSE-52** (SHIPPED) - A viewer can say they are not interested in a title from its menu on
-- **BROWSE-53** (DESIGN, NOT IMPLEMENTED) - Counting what was shown and never chosen, to retire a
+- **BROWSE-53** (SHIPPED) - The first home, Films page and Series page of each day are noted for
 - **BROWSE-54** (DESIGN, NOT IMPLEMENTED) - Themes read from the provider's keywords. The
 - **BROWSE-55** (SHIPPED) - What the world is watching this week, as the metadata provider ranks
 - **BROWSE-56** (SHIPPED) - The provider's ranking never delays the home. It is read in the
@@ -476,6 +476,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-81** (SHIPPED) - Nothing learnt leaves the server, and learning needs no module and no
 - **BROWSE-82** (SHIPPED) - "For you" on a phone's search screen offers films in the order the
 - **BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the
+- **BROWSE-84** (SHIPPED) - Under the hero, the new episodes and "For you", the rows of a home
 
 ## DISC - [discovery](discovery/)
 
