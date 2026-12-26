@@ -124,6 +124,10 @@ against a real server.
 - It answers a LOAD at once with an `IDLE` status that names no reason, then
   says `BUFFERING` when the first segment is in. An idle status with no reason is
   a title on its way, never one that ended.
+- It hands the load's `customData` back in every status that names the media, to
+  any sender that joins the session (read on 2026-12-26). The senders leave the
+  title there, where in it the TV's clock starts and how it was sent, so the one
+  that was closed can take the title back.
 - An MP4 loaded as a plain file is read by the browser itself, ever further
   ahead: 125 seconds of film were in at a picture of 82 seconds. So the ranges it
   asks for do not say where the title is, and the senders always cast the remux.

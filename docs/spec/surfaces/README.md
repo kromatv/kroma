@@ -190,6 +190,9 @@ web is where the pointer model lives.
 - **SURF-68** (SHIPPED) - On a phone, the player fills the screen when the phone is turned on
   its side and leaves it when the phone stands up again. While the person keeps the phone's
   rotation locked, only the player's own button does either.
+- **SURF-75** (SHIPPED) - A phone or a browser that drives a television drives it again after
+  it was closed and opened, with the title where the television has it, for as long as that
+  title plays.
 - **SURF-25** (SHIPPED) - **Directional, 10-foot**, on every television and on desktop, is a
   focus ring rather than a cursor: everything reachable by up, down, left, right and OK,
   legible across a room, and no interaction that assumes text entry the input cannot supply.
