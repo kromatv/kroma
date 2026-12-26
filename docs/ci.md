@@ -329,6 +329,12 @@ of a few hundred a month, which is why the dependencies go through `bun audit`.
 Snyk's Secure Developer Program lifts the limits for open source projects;
 with it, both Snyk scans could run per pull request.
 
+The findings in test code stay off code scanning: they are made-up tokens and
+keys, and one that was dismissed comes back when its line moves. `ci snyk`
+takes out of the SARIF every result whose rule id ends in `/test`, which is how
+Snyk marks them. The dashboard, the job's log and the table on the run page
+still count them.
+
 Snyk's GitHub integration (the `security/snyk` check on pull requests) imports
 the Dockerfiles, the Gradle modules and the dmg's `requirements.txt`, and draws
 on the same monthly allowance: once it is spent, that check errors with "You
