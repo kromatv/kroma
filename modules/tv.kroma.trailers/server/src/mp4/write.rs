@@ -6,7 +6,7 @@ mod tables;
 use std::fs::File;
 use std::io::Write;
 
-use anyhow::{bail, Result};
+use anyhow::{ensure, Result};
 
 use super::body::boxed;
 use super::layout::plan;
@@ -21,9 +21,8 @@ pub(crate) fn write(out: &mut impl Write, inputs: &mut [File], tracks: &[Track])
     let probe = moov(tracks, &payload, 0);
     let start = (ftyp.len() + probe.len() + payload_header.len()) as u64;
     let moov = moov(tracks, &payload, start);
-    if moov.len() != probe.len() {
-        bail!("the movie header changed size between its two passes");
-    }
+    let same = moov.len() == probe.len();
+    ensure!(same, "the movie header changed size between its two passes");
     out.write_all(&[ftyp, moov, payload_header].concat())?;
     payload.copy(inputs, out)?;
     Ok(start + payload.bytes)
