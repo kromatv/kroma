@@ -49,6 +49,8 @@ pub fn build(state: &SharedState, id: String, prefs: Preferences) -> Result<Payl
     } else {
         Vec::new()
     };
+    let users = prefs.statistics.then(|| crate::db::user_count(&state.db));
+    let titles = prefs.statistics.then(|| library_size(state));
     Ok(Payload {
         schema: SCHEMA,
         id,
@@ -60,11 +62,8 @@ pub fn build(state: &SharedState, id: String, prefs: Preferences) -> Result<Payl
         locales: prefs.usage.then(|| locales::spoken(&devices)),
         modules: prefs.usage.then(|| enabled_official(state)),
         clients: prefs.statistics.then(|| clients::tally(&devices)),
-        users: prefs
-            .statistics
-            .then(|| crate::db::user_count(&state.db))
-            .transpose()?,
-        titles: prefs.statistics.then(|| library_size(state)).transpose()?,
+        users: users.transpose()?,
+        titles: titles.transpose()?,
     })
 }
 
@@ -86,9 +85,8 @@ fn enabled_official(state: &SharedState) -> Vec<String> {
 }
 
 fn active_since() -> String {
-    (OffsetDateTime::now_utc() - Duration::days(ACTIVE_DAYS))
-        .format(&Rfc3339)
-        .unwrap_or_else(|_| "1970-01-01T00:00:00Z".to_string())
+    let since = OffsetDateTime::now_utc() - Duration::days(ACTIVE_DAYS);
+    since.format(&Rfc3339).unwrap_or_default()
 }
 
 #[cfg(test)]

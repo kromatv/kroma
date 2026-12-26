@@ -1,9 +1,7 @@
 //! Who reaches this server: a daily tally of the requests clients make, by the
 //! address they came from, the road they took and the User-Agent they sent.
 
-use std::collections::HashMap;
 use std::net::IpAddr;
-use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +10,8 @@ use crate::db::network_inbound::{self, InboundTally, InboundTotals};
 use crate::db::Pool;
 use crate::services::playback::{cidr_contains, is_lan};
 
-use super::journal::{clipped, merge, saturating_i64, Tally, MAX_PENDING_TALLIES};
+use super::journal::clipped;
+use super::tally::{Tallies, Tally};
 
 const MAX_ADDRESS_CHARS: usize = 64;
 const MAX_USER_AGENT_CHARS: usize = 200;
@@ -81,7 +80,7 @@ struct TallyKey {
 
 #[derive(Default)]
 pub struct InboundJournal {
-    pending: Mutex<HashMap<TallyKey, Tally>>,
+    pending: Tallies<TallyKey>,
 }
 
 impl InboundJournal {
@@ -92,26 +91,14 @@ impl InboundJournal {
             via: arrival.via,
             user_agent: clipped(&arrival.user_agent, MAX_USER_AGENT_CHARS),
         };
-        let delta = Tally {
-            count: 1,
-            bytes_in: saturating_i64(arrival.bytes_in),
-            bytes_out: saturating_i64(arrival.bytes_out),
-            last_at: at_ms,
-        };
-        let mut pending = self.pending.lock().unwrap_or_else(PoisonError::into_inner);
-        if pending.len() >= MAX_PENDING_TALLIES && !pending.contains_key(&key) {
-            return;
-        }
-        merge(pending.entry(key).or_default(), delta);
+        self.pending.add(key, Tally::one(arrival.bytes_in, arrival.bytes_out, at_ms));
     }
 
     /// Write the tallies gathered since the last flush. A failed write keeps
     /// them for the next one.
     pub fn flush(&self, pool: &Pool) -> anyhow::Result<()> {
-        let taken = std::mem::take(&mut *self.pending.lock().unwrap_or_else(PoisonError::into_inner));
-        let deltas: Vec<InboundTally> = taken
-            .iter()
-            .map(|(key, tally)| InboundTally {
+        self.pending.flush(|taken| {
+            let row = |(key, tally): (&TallyKey, &Tally)| InboundTally {
                 day: key.day,
                 address: key.address.clone(),
                 via: key.via.as_str().to_string(),
@@ -120,16 +107,9 @@ impl InboundJournal {
                 bytes_in: tally.bytes_in,
                 bytes_out: tally.bytes_out,
                 last_at: tally.last_at,
-            })
-            .collect();
-        let written = network_inbound::add(pool, &deltas);
-        if written.is_err() {
-            let mut pending = self.pending.lock().unwrap_or_else(PoisonError::into_inner);
-            for (key, tally) in taken {
-                merge(pending.entry(key).or_default(), tally);
-            }
-        }
-        written
+            };
+            network_inbound::add(pool, &taken.iter().map(row).collect::<Vec<_>>())
+        })
     }
 }
 

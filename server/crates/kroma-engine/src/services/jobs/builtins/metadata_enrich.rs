@@ -42,10 +42,9 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
     // Freshly-resolved cast / overview / localized titles only become searchable
     // after a reindex.
     ctx.info("rebuilding search index…");
-    match state.search.reindex_from_db(&state.db) {
-        Ok(()) => ctx.info("search index rebuilt"),
-        Err(e) => ctx.error(format!("search reindex failed: {e:#}")),
-    }
+    let rebuilt = state.search.reindex_from_db(&state.db);
+    let rebuilt = rebuilt.inspect_err(|e| ctx.error(format!("search reindex failed: {e:#}")));
+    let _ = rebuilt.map(|()| ctx.info("search index rebuilt"));
     Ok(())
 }
 
@@ -83,7 +82,7 @@ mod tests {
     fn a_finished_pass_reports_its_counts_and_rebuilds_the_index() {
         let state = test_state_with_tmdb("test-key");
         seed_movie(&state, "itm-1");
-        let _tmdb = FakeTmdb::start(|_| (200, empty_page()));
+        let _tmdb = FakeTmdb::start_shared(|_| (200, empty_page()));
 
         let lines = log_of(JobContext::for_test(state.clone()));
         let joined = lines.join("\n");
@@ -99,7 +98,7 @@ mod tests {
     fn a_cancelled_pass_stops_before_the_reindex() {
         let state = test_state_with_tmdb("test-key");
         seed_movie(&state, "itm-1");
-        let _tmdb = FakeTmdb::start(|_| (200, empty_page()));
+        let _tmdb = FakeTmdb::start_shared(|_| (200, empty_page()));
 
         let lines = log_of(JobContext::cancelled_for_test(state.clone()));
         let joined = lines.join("\n");
@@ -116,7 +115,7 @@ mod tests {
     #[test]
     fn an_empty_catalogue_still_reports_and_reindexes() {
         let state = test_state_with_tmdb("test-key");
-        let _tmdb = FakeTmdb::start(|_| (200, empty_page()));
+        let _tmdb = FakeTmdb::start_shared(|_| (200, empty_page()));
         let joined = log_of(JobContext::for_test(state.clone())).join("\n");
         assert!(joined.contains("enriched 0 of 0 titles"), "{joined}");
         assert!(joined.contains("search index rebuilt"), "{joined}");

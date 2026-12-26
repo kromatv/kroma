@@ -23,10 +23,8 @@ pub(super) const SPEC: Builtin = Builtin {
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
     let data_dir = &ctx.state.config.data_dir;
 
-    let limit = match transcode_cache_limit_bytes(&ctx.state.settings) {
-        0 => "unlimited".to_string(),
-        budget => human_bytes(budget),
-    };
+    let budget = Some(transcode_cache_limit_bytes(&ctx.state.settings)).filter(|bytes| *bytes > 0);
+    let limit = budget.map_or("unlimited".to_string(), human_bytes);
     ctx.info(format!(
         "HLS segment cache: {} / {limit} budget",
         human_bytes(ctx.state.hls.cache_bytes())
@@ -129,6 +127,13 @@ mod tests {
             &state.db,
             BTreeMap::from([("cacheLimit".to_string(), serde_json::json!(label))]),
         );
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_removed_frees_nothing() {
+        let gone = (SystemTime::now(), 5, PathBuf::from("/nowhere/poster.jpg"));
+
+        assert_eq!(trim(vec![gone], 10, |_| false), (10, 0));
     }
 
     #[test]

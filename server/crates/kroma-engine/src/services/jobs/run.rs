@@ -5,6 +5,7 @@ use tracing::{info, warn};
 
 use crate::db;
 use crate::infra::events::ServerEvent;
+use crate::infra::or_warn::OrWarn as _;
 use crate::model::{
     Audience, JobFailedData, NotificationEvent, NotificationSpec, NotificationSubject, Permission,
 };
@@ -50,8 +51,7 @@ pub(super) fn run_job(launch: Launch) {
     launch.manager.running.write().unwrap().remove(&launch.job);
     launch.manager.run_again(&launch.state, launch.job);
     announce(&launch, &outcome);
-    let key = launch.job.as_str();
-    chain_after(&launch.manager, &launch.state, launch.job, key, status);
+    chain_after(&launch.manager, &launch.state, launch.job, status);
 }
 
 fn record_start(launch: &Launch) {
@@ -182,21 +182,12 @@ fn classify_result(
 const FINISH_RETRY_DELAYS_MS: [u64; 8] = [250, 500, 1_000, 2_000, 5_000, 10_000, 20_000, 30_000];
 
 fn finalize_run(pool: &db::Pool, end: &db::RunEnd<'_>) -> bool {
-    let start = &end.start;
-    let mut delays = FINISH_RETRY_DELAYS_MS.iter();
-    loop {
-        match db::end_job_run(pool, end) {
-            Ok(()) => return true,
-            Err(e) => {
-                let Some(&delay) = delays.next().filter(|_| db::is_busy(&e)) else {
-                    warn!(job = start.key, run = %start.id, error = %e, "failed to record job run finish");
-                    return false;
-                };
-                warn!(job = start.key, run = %start.id, error = %e, "failed to record job run finish; retrying");
-                std::thread::sleep(std::time::Duration::from_millis(delay));
-            }
-        }
-    }
+    let what = format!(
+        "failed to record how run {} of {} ended",
+        end.start.id, end.start.key
+    );
+    let ended = db::retry_busy(&FINISH_RETRY_DELAYS_MS, || db::end_job_run(pool, end));
+    ended.or_warn(what).is_some()
 }
 
 fn already_failing(pool: &db::Pool, key: &str, run_id: &str) -> bool {
@@ -205,20 +196,12 @@ fn already_failing(pool: &db::Pool, key: &str, run_id: &str) -> bool {
 
 // A failed or cancelled upstream must not start its dependents: they consume its
 // outputs, and a cancel must not kick off more work.
-fn chain_after(
-    manager: &Arc<JobManager>,
-    state: &SharedState,
-    job: JobKey,
-    key: &'static str,
-    status: &str,
-) {
+fn chain_after(manager: &Arc<JobManager>, state: &SharedState, job: JobKey, status: &str) {
     if status != "success" {
         return;
     }
     for next in manager.jobs_for_trigger(Trigger::AfterJob(job)) {
-        if let Err(e) = manager.trigger_after(state.clone(), next, "chain") {
-            warn!(job = key, next = %next, error = ?e, "chained job did not start");
-        }
+        let _ = manager.trigger_after(state.clone(), next, "chain");
     }
 }
 

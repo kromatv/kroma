@@ -110,8 +110,7 @@ fn rule_of(module: &str) -> String {
 
 fn spelled(action: &Action) -> String {
     match action {
-        Action::Direct => "direct".to_string(),
-        Action::Block => "block".to_string(),
         Action::Network(name) => name.clone(),
+        _ => "direct".to_string(),
     }
 }

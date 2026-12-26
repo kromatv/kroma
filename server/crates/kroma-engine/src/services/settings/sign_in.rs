@@ -146,22 +146,18 @@ pub fn sign_in(settings: &Settings, env: Option<&ProviderEnv>) -> SignIn {
     let mut config = serde_json::from_value::<SignIn>(settings.get(SIGN_IN_KEY))
         .unwrap_or_default()
         .normalised();
-    let policy = config
-        .methods
-        .iter()
-        .position(|m| m.id() == ENV_PROVIDER_ID);
     let Some(env) = env else {
-        if let Some(at) = policy {
-            config.methods.remove(at);
-        }
+        config.methods.retain(|m| m.id() != ENV_PROVIDER_ID);
         return config;
     };
-    let at = policy.unwrap_or_else(|| {
-        config.methods.push(Method::Oidc(Box::default()));
-        config.methods.len() - 1
-    });
-    if let Method::Oidc(provider) = &mut config.methods[at] {
-        provider.id = ENV_PROVIDER_ID.to_string();
+    if config.provider(ENV_PROVIDER_ID).is_none() {
+        let id = ENV_PROVIDER_ID.to_string();
+        config.methods.push(Method::Oidc(Box::new(Provider {
+            id,
+            ..Provider::default()
+        })));
+    }
+    for provider in config.providers_mut().filter(|p| p.id == ENV_PROVIDER_ID) {
         connect_from(provider, env);
         if !env.label.is_empty() {
             provider.label = env.label.clone();
@@ -241,9 +237,7 @@ fn update_provider(settings: &Settings, pool: &Pool, id: &str, change: impl FnOn
         let mut config = serde_json::from_value::<SignIn>(stored)
             .unwrap_or_default()
             .normalised();
-        if let Some(provider) = config.providers_mut().find(|p| p.id == id) {
-            change(provider);
-        }
+        let _ = config.providers_mut().find(|p| p.id == id).map(change);
         json!(config)
     });
 }

@@ -82,10 +82,8 @@ impl Journal {
             return;
         };
         let batch = self.take(now_ms);
-        if batch.journal().is_empty() {
-            return;
-        }
-        if let Err(e) = db::write_run_journal(pool, run_id, &batch.journal()) {
+        let written = db::write_run_journal(pool, run_id, &batch.journal());
+        if let Err(e) = written {
             warn!(run = %run_id, error = %e, "failed to write job logs; kept for the next write");
             self.restore(batch);
         }

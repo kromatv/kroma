@@ -132,37 +132,35 @@ struct Field {
     names: &'static [&'static str],
 }
 
-const SECONDS: Field = numbers(0, 59);
-const MINUTES: Field = numbers(0, 59);
-const HOURS: Field = numbers(0, 23);
-const DAYS: Field = numbers(1, 31);
+const SECONDS: Field = Field {
+    min: 0,
+    max: 59,
+    names: &[],
+};
+const MINUTES: Field = SECONDS;
+const HOURS: Field = Field { max: 23, ..SECONDS };
+const DAYS: Field = Field {
+    min: 1,
+    max: 31,
+    names: &[],
+};
 const MONTHS: Field = Field {
+    min: 1,
+    max: 12,
     names: &[
         "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
     ],
-    ..numbers(1, 12)
 };
 const WEEKDAYS: Field = Field {
+    min: 0,
+    max: 7,
     names: &["sun", "mon", "tue", "wed", "thu", "fri", "sat"],
-    ..numbers(0, 7)
 };
-
-const fn numbers(min: u8, max: u8) -> Field {
-    Field {
-        min,
-        max,
-        names: &[],
-    }
-}
 
 impl Field {
     // The returned flag is whether the field was a bare `*`, which the dom/dow
     // either-or rule needs.
     fn parse(&self, spec: &str) -> Result<(u64, bool)> {
-        let spec = spec.trim();
-        if spec.is_empty() {
-            bail!("empty cron field");
-        }
         let mut mask = 0u64;
         for part in spec.split(',') {
             mask |= self.part(part.trim())?;

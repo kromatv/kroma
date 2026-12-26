@@ -7,6 +7,7 @@ use kroma_http::egress::Decision;
 use kroma_module_host::{NetworkOffer, NetworkSeal};
 
 use super::Network;
+use crate::infra::or_warn::OrWarn as _;
 use crate::point::Point;
 
 pub const NO_NETWORK: &str = "no network is running, and this call may not go direct";
@@ -44,9 +45,7 @@ impl OfferCache {
     #[cfg(test)]
     pub(super) fn age(&self) {
         let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((at, _)) = kept.as_mut() {
-            *at = Instant::now().checked_sub(OFFERS_TTL).unwrap_or(*at);
-        }
+        *kept = kept.take().map(|(at, offers)| (at.checked_sub(OFFERS_TTL).unwrap_or(at), offers));
     }
 }
 
@@ -122,9 +121,7 @@ impl Network {
         let spawned = thread::Builder::new()
             .name("kroma-network-offers".into())
             .spawn(move || asking.0.keep(ask_for_offers(&networks, &providers)));
-        if let Err(error) = spawned {
-            tracing::warn!(%error, "could not ask the network providers again");
-        }
+        spawned.or_warn("could not ask the network providers again");
     }
 }
 

@@ -7,6 +7,7 @@ use std::sync::{Arc, RwLock};
 use serde_json::Value;
 
 use crate::db::Pool;
+use crate::infra::or_warn::OrWarn as _;
 
 use super::keys::defaults;
 use super::library_list::LIBRARIES_KEY;
@@ -20,24 +21,16 @@ pub struct Settings {
 struct Live {
     pool: Pool,
     values: BTreeMap<String, Value>,
-    unread: Unread,
-}
-
-enum Unread {
-    Rows(BTreeSet<String>),
-    Table,
+    unread: Option<BTreeSet<String>>,
 }
 
 impl Live {
     fn read(pool: &Pool) -> Self {
         let mut values = defaults();
-        let unread = match crate::db::settings_all(pool) {
-            Ok(stored) => {
-                values.extend(stored.values);
-                Unread::Rows(stored.unreadable.into_iter().collect())
-            }
-            Err(_) => Unread::Table,
-        };
+        let unread = crate::db::settings_all(pool).ok().map(|stored| {
+            values.extend(stored.values);
+            stored.unreadable.into_iter().collect()
+        });
         Live {
             pool: pool.clone(),
             values,
@@ -47,15 +40,14 @@ impl Live {
 
     fn read_again(&mut self) {
         let again = Live::read(&self.pool);
-        if !matches!(again.unread, Unread::Table) {
+        if again.unread.is_some() {
             *self = again;
         }
     }
 
     fn put(&mut self, key: &str, value: Value, persisted: bool) {
-        if let (true, Unread::Rows(unread)) = (persisted, &mut self.unread) {
-            unread.remove(key);
-        }
+        let written = self.unread.as_mut().filter(|_| persisted);
+        let _ = written.map(|unread| unread.remove(key));
         self.values.insert(key.to_string(), value);
     }
 
@@ -69,16 +61,15 @@ impl Live {
 
     fn forget(&mut self, prefix: &str) {
         self.values.retain(|key, _| !key.starts_with(prefix));
-        if let Unread::Rows(unread) = &mut self.unread {
-            unread.retain(|key| !key.starts_with(prefix));
-        }
+        let unread = self.unread.iter_mut();
+        unread.for_each(|unread| unread.retain(|key| !key.starts_with(prefix)));
     }
 
     fn stored(&self, key: &str) -> Option<Value> {
-        let unread = match &self.unread {
-            Unread::Rows(unread) => unread.contains(key),
-            Unread::Table => true,
-        };
+        let unread = self
+            .unread
+            .as_ref()
+            .is_none_or(|unread| unread.contains(key));
         (!unread).then(|| self.value(key))
     }
 }
@@ -109,14 +100,12 @@ impl Settings {
 
     fn live(&self) -> std::sync::RwLockReadGuard<'_, Live> {
         let live = self.inner.read().unwrap();
-        if !matches!(live.unread, Unread::Table) {
+        if live.unread.is_some() {
             return live;
         }
         drop(live);
         let mut faulted = self.inner.write().unwrap();
-        if matches!(faulted.unread, Unread::Table) {
-            faulted.read_again();
-        }
+        faulted.read_again();
         drop(faulted);
         self.inner.read().unwrap()
     }
@@ -167,6 +156,21 @@ impl Settings {
         let written = crate::db::settings_set(pool, key, &value);
         self.inner.write().unwrap().put(key, value, written.is_ok());
         written
+    }
+
+    /// The value of `key`, made at random the first time it is asked for. One
+    /// that cannot be stored is logged and lasts until the next start.
+    pub fn minted(&self, pool: &Pool, key: &str) -> String {
+        let stored = self.get_str(key);
+        if !stored.trim().is_empty() {
+            return stored;
+        }
+        let made = kroma_primitives::random_token();
+        self.set_internal(pool, key, made.clone().into())
+            .or_warn(format_args!(
+                "could not store `{key}`; the next start makes another"
+            ));
+        made
     }
 
     /// Remove every persisted value whose key starts with `prefix`, past the
