@@ -149,34 +149,66 @@ function roomAt(path: readonly Point[], i: number): number {
   return rooms.reduce((sum, room) => sum + room, 0) / rooms.length;
 }
 
-function strandsOf(written: Written, n: number): Band[] {
-  const line = around(spaced(written.line), written.comes);
-  const path = [...wayTo(line, written), ...line];
-  const gones = path.map(() => 0);
-  path.forEach((p, i) => {
-    gones[i] = i === 0 ? 0 : (gones[i - 1] ?? 0) + away(path[i - 1] ?? p, p);
+/** What a light runs along: its points, how far each is from the first, and what is beside it. */
+interface Way {
+  path: readonly Point[];
+  gones: readonly number[];
+  outs: readonly Point[];
+  rooms: readonly number[];
+}
+
+function gonesOn(path: readonly Point[]): number[] {
+  let gone = 0;
+  return path.map((p, i) => {
+    gone += away(path[i - 1] ?? p, p);
+    return gone;
   });
-  const outs = path.map((p, i): Point => {
+}
+
+const outsOf = (path: readonly Point[]): Point[] =>
+  path.map((p, i) => {
     const on = toward(path[i - 1] ?? p, path[i + 1] ?? p);
     return [-on[1], on[0]];
   });
-  const rooms = path.map((_, i) => (i <= WAY_STEPS ? roomAt(path, i) : 1));
-  const lands = NOTES[written.letter] + written.late;
-  const [comes, whole] = [gones[WAY_STEPS] ?? 0, gones.at(-1) ?? 0];
-  const bandOf = ({ wide, off, wanders, satin }: Strand, strand: number): Band => ({
-    steps: satin === PEN_ONLY ? path.length - 1 : WAY_STEPS,
-    own: [comes, whole, lands, satin, chance(n * 7 + strand), ...toneOf(written.letter, satin)],
-    at: (i, side) => {
-      const out = outs[i] ?? NOWHERE;
-      const k = within((i - RIM_STEPS) / (WAY_STEPS - RIM_STEPS));
-      const spread =
-        Math.sin(Math.PI * (0.1 + 0.9 * k)) ** 0.9 * (1.25 - 0.75 * k) * (rooms[i] ?? 1);
-      const [x, y] = moved(path[i] ?? NOWHERE, out, (off + wanders * k) * spread);
-      const broad = satin === PEN_ONLY ? wide : wide * spread;
-      return [x, y, gones[i] ?? 0, out[0] * broad, out[1] * broad, side];
-    },
-  });
-  return [...STRANDS, { wide: PEN, off: 0, wanders: 0, satin: PEN_ONLY }].map(bandOf);
+
+function wayOf(written: Written): Way {
+  const line = around(spaced(written.line), written.comes);
+  const path = [...wayTo(line, written), ...line];
+  return {
+    path,
+    gones: gonesOn(path),
+    outs: outsOf(path),
+    rooms: path.map((_, i) => (i <= WAY_STEPS ? roomAt(path, i) : 1)),
+  };
+}
+
+const flownAt = (i: number) => within((i - RIM_STEPS) / (WAY_STEPS - RIM_STEPS));
+
+const spreadAt = (k: number, room: number) =>
+  Math.sin(Math.PI * (0.1 + 0.9 * k)) ** 0.9 * (1.25 - 0.75 * k) * room;
+
+/** Where one strand of a light is, at each step of its way. */
+function strandOn(way: Way, { wide, off, wanders, satin }: Strand): Band['at'] {
+  return (i, side) => {
+    const out = way.outs[i] ?? NOWHERE;
+    const k = flownAt(i);
+    const spread = spreadAt(k, way.rooms[i] ?? 1);
+    const [x, y] = moved(way.path[i] ?? NOWHERE, out, (off + wanders * k) * spread);
+    const broad = satin === PEN_ONLY ? wide : wide * spread;
+    return [x, y, way.gones[i] ?? 0, out[0] * broad, out[1] * broad, side];
+  };
+}
+
+function strandsOf(written: Written, n: number): Band[] {
+  const { letter, late } = written;
+  const way = wayOf(written);
+  const timed = [way.gones[WAY_STEPS] ?? 0, way.gones.at(-1) ?? 0, NOTES[letter] + late];
+  const strands = [...STRANDS, { wide: PEN, off: 0, wanders: 0, satin: PEN_ONLY }];
+  return strands.map((strand, i) => ({
+    steps: strand.satin === PEN_ONLY ? way.path.length - 1 : WAY_STEPS,
+    own: [...timed, strand.satin, chance(n * 7 + i), ...toneOf(letter, strand.satin)],
+    at: strandOn(way, strand),
+  }));
 }
 
 /** The lights that leave the wheel and run once around each letter. */
