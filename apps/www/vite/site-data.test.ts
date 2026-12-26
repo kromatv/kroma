@@ -13,13 +13,13 @@ const plugin = (name: string, read: () => Promise<string>) =>
 
 it('answers for its own module only, and says what went wrong whatever was thrown', async () => {
   const other = vi.fn(() => Promise.resolve('other'));
+  const mine = vi.fn<() => Promise<string>>().mockRejectedValue('offline');
   const warn = vi.fn();
 
   const { module } = await runnerImport<{ default: string }>('virtual:mine', {
     configFile: false,
     customLogger: { ...createLogger('silent'), warn: (message) => warn(message) },
-    // oxlint-disable-next-line prefer-promise-reject-errors -- a dependency may reject with anything
-    plugins: [plugin('other', other), plugin('mine', () => Promise.reject('offline'))],
+    plugins: [plugin('other', other), plugin('mine', mine)],
   });
 
   expect(module.default).toBe('nothing');
