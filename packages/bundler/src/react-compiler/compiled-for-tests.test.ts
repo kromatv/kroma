@@ -32,13 +32,14 @@ afterAll(async () => {
   await server.close();
 });
 
-async function codeOf(path: string): Promise<string | undefined> {
+async function served(path: string, source = COUNTER) {
   const file = join(root, path);
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, COUNTER);
-  const result = await server.transformRequest(`/${path}`);
-  return result?.code;
+  writeFileSync(file, source);
+  return await server.transformRequest(`/${path}`);
 }
+
+const codeOf = async (path: string) => (await served(path))?.code;
 
 describe('compiledForTests', () => {
   it('hands a component to the compiler, as an app does', async () => {
@@ -57,6 +58,16 @@ describe('compiledForTests', () => {
 
     expect(code).toContain('Counter');
     expect(code).not.toContain('compiler-runtime');
+  });
+
+  it('leaves a module that holds nothing to compile as written', async () => {
+    const [plugin] = compiledForTests();
+    const source = 'export const twice = (value: number): number => 2 * value;';
+
+    expect(plugin).toMatchObject({ name: 'kroma:oxc-react-compiler' });
+    expect((await served('packages/ui/src/twice.ts', source))?.map).toMatchObject({
+      sourcesContent: [source],
+    });
   });
 
   it('keeps the caches out of the coverage report, and the branches of the source in it', async () => {
