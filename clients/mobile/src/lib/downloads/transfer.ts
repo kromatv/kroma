@@ -90,6 +90,7 @@ export async function runTransfer(
       destination: meta.fileUri,
       headers: client.authHeaders(),
       metadata: meta,
+      isAllowedOverMetered: !order.wifiOnly,
     });
     await driveTask(task, { estimatedTotal: meta.estimatedTotal, hooks, fresh: true });
     return finalizeTransfer(client, meta);

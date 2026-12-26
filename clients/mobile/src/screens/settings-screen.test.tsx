@@ -33,6 +33,9 @@ vi.mock('#mobile/lib/build-info', () => ({
 
 vi.mock('#mobile/lib/offline/kept-art.hook', () => ({ useKeptArtBytes: () => storage.bytes }));
 vi.mock('#mobile/lib/offline/phone-art', () => ({ clearPhoneArt: storage.clear }));
+vi.mock('#mobile/lib/downloads', () => ({
+  useDownloads: () => ({ ahead: { room: 0, taken: [], setRoom: vi.fn() } }),
+}));
 vi.mock('#mobile/lib/downloads/left-behind.hook', () => ({ useLeftBehind: () => storage.left }));
 
 const { default: Settings } = await import('./settings-screen.component');
@@ -90,6 +93,13 @@ describe('the settings screen', () => {
     expect(before).toBe('false');
     expect(onlyMine.getAttribute('aria-checked')).toBe('true');
     expect(localStorage.getItem('kroma.downloads.onlyMyAudio')).toBe('1');
+  });
+
+  it('says how much the phone may download by itself', () => {
+    render(page());
+
+    expect(screen.getByRole('combobox', { name: /offline\.ahead/ })).toBeTruthy();
+    expect(screen.getByText('offline.aheadHint')).toBeTruthy();
   });
 
   it('clears the kept images once asked twice', () => {
