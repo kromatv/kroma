@@ -168,7 +168,10 @@ describe('the base after the television said where it is', () => {
   });
 
   it('is what was said when nothing was heard before, and nothing when it plays nothing', () => {
+    const other = { ...counting, id: 'tv-chambre-02' };
+
     expect(heardBase(null, counting)).toBe(counting);
+    expect(heardBase(other, counting)).toBe(counting);
     expect(heardBase(counting, null)).toBeNull();
   });
 });

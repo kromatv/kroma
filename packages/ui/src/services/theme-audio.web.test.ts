@@ -65,9 +65,12 @@ describe('useThemeAudio', () => {
     expect(created).toHaveLength(0);
   });
 
-  it('loops the theme quietly, fading in rather than starting at full volume', async () => {
+  it.each([
+    ['says when it plays', () => Promise.resolve()],
+    ['is an old one and says nothing', () => undefined],
+  ])('loops the theme quietly, fading in, on an engine that %s', async (_engine, play) => {
     memoryStorage();
-    stubAudio();
+    stubAudio(play);
     const { result } = renderHook(() => useThemeAudio('http://x/theme.mp3'));
     expect(result.current.active).toBe(true);
 

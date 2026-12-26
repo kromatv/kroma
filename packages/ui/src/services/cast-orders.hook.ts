@@ -106,8 +106,13 @@ export function useCastOrders(
   const calls = useMemo(() => {
     const sender = { client, set, latest, remote, refresh, bringBack };
     return {
-      playOn: (receiverId: DeviceId, itemId: ItemId, { positionMs = 0, roomId }: CastFrom = {}) =>
-        start(sender, receiverId, { type: 'play', itemId, positionMs, roomId }),
+      playOn: (receiverId: DeviceId, itemId: ItemId, from?: CastFrom) =>
+        start(sender, receiverId, {
+          type: 'play',
+          itemId,
+          positionMs: from?.positionMs ?? 0,
+          roomId: from?.roomId,
+        }),
       sendTo: (receiverId: DeviceId, command: CastCommand) => order(sender, receiverId, command),
       select: (receiverId: DeviceId | null) => drive(sender, receiverId),
       release: () => release(sender),

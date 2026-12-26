@@ -18,24 +18,25 @@ let players: FakePlayer[] = [];
 let sources: (string | null)[] = [];
 
 function build(setup?: (player: unknown) => void) {
+  const mustBeHeld = () => {
+    if (fake.released) {
+      throw new Error('NotFoundException: native shared object');
+    }
+  };
   const fake = {
     loop: false,
-    play: vi.fn(),
+    play: vi.fn(mustBeHeld),
     pause: vi.fn(),
     released: false,
     reads: 0,
     written: 0,
     get volume() {
       fake.reads += 1;
-      if (fake.released) {
-        throw new Error('NotFoundException: native shared object');
-      }
+      mustBeHeld();
       return fake.written;
     },
     set volume(next: number) {
-      if (fake.released) {
-        throw new Error('NotFoundException: native shared object');
-      }
+      mustBeHeld();
       fake.written = next;
     },
   };
@@ -156,6 +157,17 @@ describe('fading in', () => {
     expect(level()).toBe(0);
   });
 
+  it('fades nothing in on a player the platform already released', () => {
+    renderHook(() => useThemeAudio(THEME)).unmount();
+    act(() => void vi.advanceTimersByTime(FADE_OUT_MS * 2));
+    player().released = true;
+
+    renderHook(() => useThemeAudio(THEME));
+
+    expect(player().play).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('plays nothing when there is no theme', () => {
     renderHook(() => useThemeAudio(null));
     act(() => void vi.advanceTimersByTime(FADE_IN_MS * 2));
@@ -230,10 +242,15 @@ describe('the mute toggle', () => {
     expect(result.current.muted).toBe(false);
   });
 
-  it('survives a player the platform already released', () => {
+  it('survives a player the platform already released, muted and unmuted', () => {
     const { result } = renderHook(() => useThemeAudio(THEME));
     player().released = true;
-    expect(() => act(() => result.current.toggle())).not.toThrow();
+
+    act(() => result.current.toggle());
+    act(() => result.current.toggle());
+
+    expect(result.current.muted).toBe(false);
+    expect(level()).toBe(0);
   });
 });
 

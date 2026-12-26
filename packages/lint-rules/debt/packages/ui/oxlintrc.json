@@ -410,10 +410,7 @@
       }
     },
     {
-      "files": [
-        "packages/ui/src/lib/scroll/focus-scroll.test.tsx",
-        "packages/ui/src/services/cast.test.tsx"
-      ],
+      "files": ["packages/ui/src/lib/scroll/focus-scroll.test.tsx"],
       "rules": {
         "react/globals": "off"
       }

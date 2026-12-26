@@ -340,8 +340,7 @@
     "packages/ui/src/services/direct-connection.hook.ts": 2
   },
   "react/globals": {
-    "packages/ui/src/lib/scroll/focus-scroll.test.tsx": 1,
-    "packages/ui/src/services/cast.test.tsx": 1
+    "packages/ui/src/lib/scroll/focus-scroll.test.tsx": 1
   },
   "react/no-object-type-as-default-prop": {
     "packages/ui/src/components/organisms/menu/menu.test.tsx": 2,
@@ -571,7 +570,7 @@
     "packages/ui/src/lib/surface/surface-bands.test.ts": 1,
     "packages/ui/src/lib/surface/surface-bands.ts": 1,
     "packages/ui/src/services/ai-suggest.test.ts": 1,
-    "packages/ui/src/services/cast.test.tsx": 7,
+    "packages/ui/src/services/cast.test.tsx": 5,
     "packages/ui/src/services/i18n-instance.published.ts": 1,
     "packages/ui/src/services/i18n-instance.test.ts": 2,
     "packages/ui/src/services/i18n-ownership.test.tsx": 2,

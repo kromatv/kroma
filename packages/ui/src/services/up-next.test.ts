@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { KromaClient } from '@kromatv/client';
-import type { MediaItem } from '@kromatv/client/media';
+import { ItemId, type MediaItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
 import type { Translate } from '@kromatv/i18n';
 import { renderHook, waitFor } from '@testing-library/react';
@@ -88,11 +88,14 @@ describe('the cards', () => {
     expect(backdropFor).toHaveBeenCalledWith(MOVIE, expect.any(Number));
   });
 
-  it('falls back to the poster where there is no backdrop', () => {
-    const { client, backdropFor } = stubClient();
+  it('falls back to the poster where there is no backdrop', async () => {
+    const { client, backdropFor } = stubClient([{ ...MOVIE, id: ItemId.parse('m2') }]);
     backdropFor.mockReturnValue(null);
+
     const { result } = renderHook(() => useUpNext(client, t, MOVIE, [MOVIE]));
-    expect(result.current.data.nextEpisodes[0]?.posterUrl).toContain('/poster/');
+
+    await waitFor(() => expect(result.current.postPlay?.artUrl).toContain('/poster/m2'));
+    expect(result.current.data.nextEpisodes[0]?.posterUrl).toContain('/poster/m1');
   });
 
   it('carries the first genre as the category label', () => {
