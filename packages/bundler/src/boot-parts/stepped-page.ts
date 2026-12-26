@@ -7,6 +7,8 @@ const FONTS = /<link rel="preload"[^>]* as="font"[^>]*>/g;
 const SCRIPTS = /<link rel="modulepreload"[^>]* href="([^"]+)"[^>]*>/g;
 const HEAD = /<head>(?:<meta charset=[^>]*>)?/i;
 
+const LEFT_TO_FILL = '<meta name="opening" content="">';
+
 const NEXT_TASK =
   'globalThis.scheduler?.yield?()=>scheduler.yield():()=>new Promise((done)=>setTimeout(done))';
 
@@ -46,14 +48,18 @@ function openedBy(html: string, { script, ahead }: Opening, boot: readonly strin
   const known = JSON.stringify(files).replaceAll('<', String.raw`\u003c`);
   return html
     .replace(SCRIPTS, '')
-    .replace(HEAD, (head) => `${head}<script>{const PAGE_FILES=${known};${script}}</script>`);
+    .replace(
+      HEAD,
+      (head) => `${head}${LEFT_TO_FILL}<script>{const PAGE_FILES=${known};${script}}</script>`,
+    );
 }
 
 /** A built page that runs its script a part at a time, with a frame or a press
  *  let through between two, and that draws what it holds before its style sheets
  *  and its fonts arrive: only the script waits for the sheets. With an `opening`,
- *  the script of that name says what the page asks for, and in which order. A
- *  page that starts from another script comes back unchanged. */
+ *  the script of that name says what the page asks for, and in which order. The empty
+ *  `<meta name="opening">` before it is the place a server may fill with a small copy
+ *  of the picture. A page that starts from another script comes back unchanged. */
 export function steppedPage(html: string, { parts, opening }: PageStart): string {
   const [script, entry] = ENTRY.exec(html) ?? [];
   if (!script || entry !== parts.at(-1)) {

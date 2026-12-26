@@ -71,6 +71,7 @@ pub struct AppState {
     pub viewings: Viewings,
     pub together: crate::services::together::Sweeper,
     pub presence: crate::services::presence::Presence,
+    pub glimpses: crate::services::splash::glimpse::Glimpses,
     pub last_seen: crate::services::last_seen::LastSeen,
     pub progress: Arc<ProgressWriter>,
     pub cast: crate::services::cast::Registry,
@@ -144,7 +145,6 @@ impl AppState {
             network_listeners,
         } = wiring;
         let (instance_id, media_ticket_key) = mint_identities(&settings, &db);
-        let jobs = job_manager(module_jobs, &db, &settings);
         recover_interrupted_work(&db);
         let network = Arc::new(
             network_points(&db, &settings, &contributions)
@@ -164,6 +164,7 @@ impl AppState {
             viewings: Viewings::new(events.clone()),
             together: crate::services::together::Sweeper::default(),
             presence: crate::services::presence::Presence::new(events.clone()),
+            glimpses: Default::default(),
             config,
             ffprobe_available,
             progress: Arc::new(ProgressWriter::new(db.clone())),
@@ -173,6 +174,7 @@ impl AppState {
             account_cache: AccountCache::new(&db),
             metrics: Metrics::new(db.clone()),
             home: HomeMemo::new(&db),
+            jobs: Arc::new(job_manager(module_jobs, &db, &settings)),
             db,
             settings,
             metadata_cache: Arc::new(metadata::Cache::new()),
@@ -191,7 +193,6 @@ impl AppState {
             network,
             vectors: Arc::new(VectorCache::new()),
             trending_lists: TrendingLists::default(),
-            jobs: Arc::new(jobs),
             subtitle_gen: Arc::new(GenRegistry::default()),
             instance_id,
             library_counts: Default::default(),

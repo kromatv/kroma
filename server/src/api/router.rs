@@ -18,7 +18,7 @@ use super::spa::{accepts_html, spa_cache_headers};
 use super::{
     accounts, admin, avatars, cast, chapters, chosen_art, diagnostics, direct, discover, handoff, home,
     images, inbound, invites, mail, media, metadata, modules, monitoring, notifications,
-    online_subs, origin, passkeys, people, pin, playback, plugin, presence, profiling, recommend,
+    online_subs, opening, origin, passkeys, people, pin, playback, plugin, presence, profiling, recommend,
     releases, rematch, remote_art, reports, requests, search, server_status, splash, sso, stream, suggest,
     themes, title_edits, together, trailers, ui_actions, ws,
 };
@@ -194,15 +194,21 @@ fn with_web_shell(app: Router<SharedState>, state: &SharedState) -> Router<Share
     let Some(web_dir) = state.config.web_dir.clone() else {
         return app;
     };
-    let shell = ServeFile::new(web_dir.join("_shell.html"))
+    let shell_path = web_dir.join("_shell.html");
+    let shell = ServeFile::new(&shell_path)
         .precompressed_br()
         .precompressed_gzip();
+    let state = state.clone();
     let navigation_only = move |req: Request| async move {
-        if accepts_html(req.headers()) {
-            shell.oneshot(req).await.into_response()
-        } else {
-            StatusCode::NOT_FOUND.into_response()
+        if !accepts_html(req.headers()) {
+            return StatusCode::NOT_FOUND.into_response();
         }
+        if opening::may_open_on_sign_in(&req) {
+            if let Some(page) = opening::page(&state, &shell_path).await {
+                return page;
+            }
+        }
+        shell.oneshot(req).await.into_response()
     };
     app.fallback_service(
         ServeDir::new(web_dir)

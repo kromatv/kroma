@@ -39,6 +39,7 @@ mod modules;
 mod monitoring;
 mod notifications;
 pub mod online_subs;
+mod opening;
 mod origin;
 mod passkeys;
 mod patch;
@@ -198,6 +199,8 @@ mod it_notification_types;
 mod it_notifications;
 #[cfg(test)]
 mod it_online_subs;
+#[cfg(test)]
+mod it_opening;
 #[cfg(test)]
 mod it_passkeys;
 #[cfg(test)]

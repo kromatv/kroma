@@ -102,6 +102,15 @@ Run in one go, nothing answers meanwhile. So:
   starts with that picture, so the page never waits for the list to know which
   picture to load. The answers wait in the page until the client asks for them
   (`clients/web/src/shared/lib/connection/answers-ahead.ts`).
+- The server writes a copy of that picture, 160 pixels wide and about 3 KB, into
+  the page itself (`server/src/api/opening.rs`), in the empty
+  `<meta name="opening">` the build leaves for it. The page draws it with the logo
+  and replaces it by the picture when that one lands. The tag also holds the number
+  the copy was drawn under, so both show the same film. The copy is made behind the
+  answer to the page before, at most every ten seconds, so no visitor waits for
+  one, and the first page after a start has none.
+- The files of the sign-in page are asked for when the document has loaded, eight
+  in one task: asking for one takes a phone about two milliseconds.
 - `clients/web/src/client.tsx` makes the router, asks for the sign-in page and
   takes over the document in tasks of their own, and the routes are drawn once
   the document is taken over.
@@ -120,8 +129,16 @@ npx lighthouse https://your.server/ --only-categories=performance --preset=deskt
 Two runs on one build can be five points apart, so read the middle one of five.
 
 The speed index is what the sign-in page has the least room in. It falls with
-the time the picture lands, so nothing may be asked for before it. Three things a
-browser does to that page:
+the time the picture lands, so nothing may be asked for before it. The small copy
+counts for most of it: with 300 ms for a round trip to the server it takes about
+0.4 s off the speed index of a desktop and 0.6 s off that of a phone.
+
+Lighthouse takes the median time to a first byte, over every file of the page, as
+the server's own delay. Many small files asked for while larger ones fill the line
+wait behind them, raise that median, and with it the first paint it reports. That
+is why the files of the sign-in page wait for the document to load.
+
+Three things a browser does to that page:
 
 - Chrome holds the first paint a tenth of a second for a font preloaded in the
   head, so the build moves those lines to the body.

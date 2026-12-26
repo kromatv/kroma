@@ -13,6 +13,8 @@ const PAGE_FILES = {
   },
 };
 
+const SMALL_COPY = 'data:image/webp;base64,AAAA';
+
 const server = vi.fn<typeof fetch>(async () => Response.json([]));
 const decode = vi.fn(async () => undefined);
 
@@ -24,10 +26,17 @@ async function openAt(path: string) {
 
 const links = () => [...document.head.querySelectorAll('link')];
 const asked = () => links().map((link) => [link.getAttribute('href'), link.fetchPriority]);
-const pictureRules = () =>
-  [...document.head.querySelectorAll('style')].find((rules) =>
-    rules.textContent.includes('/api/images/splash/7'),
-  );
+const rulesDrawing = (src: string) =>
+  [...document.head.querySelectorAll('style')].find((rules) => rules.textContent.includes(src));
+const pictureRules = () => rulesDrawing('/api/images/splash/7');
+
+function writeInPage(content: string, draw?: string) {
+  const tag = Object.assign(document.createElement('meta'), { name: 'opening', content });
+  if (draw) {
+    tag.dataset.draw = draw;
+  }
+  document.head.append(tag);
+}
 
 beforeEach(() => {
   server.mockClear();
@@ -42,7 +51,8 @@ beforeEach(() => {
 afterEach(() => {
   window.dispatchEvent(new Event('load'));
   links().forEach((link) => link.remove());
-  pictureRules()?.remove();
+  document.querySelector('meta[name="opening"]')?.remove();
+  [SMALL_COPY, '/api/images/splash/'].forEach((src) => rulesDrawing(src)?.remove());
   Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
   history.replaceState(null, '', '/');
 });
@@ -80,6 +90,43 @@ describe('a visitor with no account', () => {
       ['/assets/login.js', 'auto'],
       ['/assets/fr.js', 'auto'],
     ]);
+  });
+
+  it('asks for eight files of the sign-in page at a time', async () => {
+    const scripts = Array.from({ length: 10 }, (_, at) => `/assets/login-${at}.js`);
+    vi.stubGlobal('PAGE_FILES', { ...PAGE_FILES, ahead: { scripts, words: {} } });
+    await openAt('/login');
+
+    window.dispatchEvent(new Event('load'));
+    const atOnce = asked().slice(3);
+
+    expect(atOnce).toEqual(scripts.slice(0, 8).map((file) => [file, 'auto']));
+    await vi.waitFor(() => expect(asked().slice(3)).toEqual(scripts.map((file) => [file, 'auto'])));
+  });
+
+  it('draws the small copy written in the page at once, then the picture it is a copy of', async () => {
+    const show = vi.fn<() => void>();
+    decode.mockReturnValue(
+      new Promise((resolve) => show.mockImplementation(() => resolve(undefined))),
+    );
+    writeInPage(SMALL_COPY, '42');
+
+    await openAt('/login');
+    const atOnce = [SMALL_COPY, '/api/images/splash/42'].map((src) => Boolean(rulesDrawing(src)));
+    show();
+
+    expect(atOnce).toEqual([true, false]);
+    await vi.waitFor(() => expect(rulesDrawing('/api/images/splash/42')).toBeDefined());
+    expect(server.mock.calls[0]?.[0]).toBe(`${location.origin}/api/splash?draw=42`);
+  });
+
+  it('draws a number of its own in a page whose place for a copy is empty', async () => {
+    writeInPage('');
+
+    await openAt('/login');
+
+    expect(server.mock.calls[0]?.[0]).toBe(`${location.origin}/api/splash?draw=7`);
+    await vi.waitFor(() => expect(pictureRules()).toBeDefined());
   });
 
   it('draws the picture behind the lockup once it can be shown', async () => {
