@@ -31,22 +31,47 @@ describe('the brand film of the phone', () => {
   ])('with a session that is %s and kept reads back: %s, has a page to wait for: %s', (...now) => {
     [phone.status, phone.areReadsBack] = now;
 
-    render(<BrandIntro onBegin={vi.fn()} />);
+    render(<BrandIntro onShown={vi.fn()} />);
 
     expect(isPageOpen()).toBe(now[2]);
   });
 
   it('opens onto the page once it is drawn', () => {
     phone.quiet.mockReturnValueOnce(true);
-    const onBegin = vi.fn();
 
-    render(<BrandIntro onBegin={onBegin} />);
+    render(<BrandIntro onShown={vi.fn()} />);
 
-    expect(phone.intro.mock.lastCall?.[0]).toMatchObject({ isAppReady: true, onBegin });
+    expect(phone.intro.mock.lastCall?.[0].isAppReady).toBe(true);
+  });
+
+  it('keeps the splash screen until the film begins', () => {
+    phone.status = 'signedIn';
+    const onShown = vi.fn();
+    render(<BrandIntro onShown={onShown} />);
+    const before = onShown.mock.calls.length;
+
+    phone.intro.mock.lastCall?.[0].onBegin?.();
+
+    expect(before).toBe(0);
+    expect(onShown).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the splash screen until the session is known where the film cannot play', () => {
+    phone.status = 'booting';
+    const onShown = vi.fn();
+    const { rerender } = render(<BrandIntro onShown={onShown} />);
+
+    act(() => phone.intro.mock.lastCall?.[0].onDone());
+    const before = onShown.mock.calls.length;
+    phone.status = 'signedOut';
+    rerender(<BrandIntro onShown={onShown} />);
+
+    expect(before).toBe(0);
+    expect(onShown).toHaveBeenCalledOnce();
   });
 
   it('is gone once it is over', () => {
-    render(<BrandIntro onBegin={vi.fn()} />);
+    render(<BrandIntro onShown={vi.fn()} />);
     const { onDone } = phone.intro.mock.lastCall?.[0] ?? {};
     phone.intro.mockClear();
 
