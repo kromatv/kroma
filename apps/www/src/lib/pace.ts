@@ -8,8 +8,10 @@ const LEAST = 0.5;
 const STEP = 0.75;
 const HELPED = 0.85;
 
-const middleOf = (times: readonly number[]) =>
-  [...times].sort((one, other) => one - other)[Math.floor(times.length / 2)] ?? 0;
+const middleOf = (times: readonly number[]) => {
+  const sorted = [...times].sort((one, other) => one - other);
+  return Math.max(...sorted.slice(0, Math.floor(times.length / 2) + 1));
+};
 
 /** How sharply a picture is drawn: less so while the device is too slow for it, and as before if
  *  that does not make it faster. */

@@ -55,6 +55,8 @@ export class Films extends ShaderMaterial {
       uNew.value = 0;
     }
     uNew.value = MathUtils.damp(uNew.value, 1, PACE, seconds);
-    this.light.lerp(this.#next.set(SCENES[film]?.light ?? '#fff'), 1 - Math.exp(-PACE * seconds));
+    for (const { light } of SCENES.slice(film, film + 1)) {
+      this.light.lerp(this.#next.set(light), 1 - Math.exp(-PACE * seconds));
+    }
   }
 }

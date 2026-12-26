@@ -18,40 +18,28 @@ export interface ChannelBuild {
 const RUN_WINDOW_MS = 45 * 60 * 1000;
 
 // Bounded: an open `\d+` makes the search super-linear on a long run of digits.
-const VERSION = /\d{1,10}\.\d{1,10}\.\d{1,10}(?:[-.][0-9A-Za-z][0-9A-Za-z.]{0,63})?/;
+const VERSION =
+  /\d{1,10}\.\d{1,10}\.\d{1,10}(?:[-.][0-9A-Za-z]{1,64}(?:\.[0-9A-Za-z]{1,64}){0,4})?/;
 const EXTENSION = /\.[A-Za-z][A-Za-z0-9]*$/;
 
 /** The version a file name carries, or null for a name that carries none. */
 export function versionOf(assetName: string): string | null {
-  const found = VERSION.exec(assetName.replace(EXTENSION, ''))?.[0];
-  if (found === undefined) {
-    return null;
-  }
-  // Trimmed here: the pattern that does it backtracks.
-  let end = found.length;
-  while (end > 0 && found[end - 1] === '.') {
-    end--;
-  }
-  return found.slice(0, end);
+  return VERSION.exec(assetName.replace(EXTENSION, ''))?.[0] ?? null;
 }
 
 interface Bucket {
-  version: string | null;
+  version: string;
   at: number;
   downloads: SiteDownload[];
 }
 
 // `0.1.38.3488516` is no stem of `0.1.38.3488548`: the boundary is a separator.
-const isStemOf = (stem: string | null, version: string | null) =>
-  stem !== null &&
-  version !== null &&
-  (version.startsWith(`${stem}-`) || version.startsWith(`${stem}.`));
+const isStemOf = (stem: string, version: string) =>
+  version.startsWith(`${stem}-`) || version.startsWith(`${stem}.`);
 
 function fold(buckets: Bucket[]): Bucket[] {
   // Longest version first, so a bucket is folded into a more specific one.
-  const bySpecificity = [...buckets].sort(
-    (a, b) => (b.version?.length ?? 0) - (a.version?.length ?? 0),
-  );
+  const bySpecificity = [...buckets].sort((a, b) => b.version.length - a.version.length);
 
   const kept: Bucket[] = [];
   for (const bucket of bySpecificity) {
@@ -82,13 +70,13 @@ export function toChannelBuilds(raw: Release | undefined): ChannelBuild[] {
   const buckets = new Map<string, Bucket>();
   for (const asset of raw.assets) {
     const target = classify(asset.name);
-    const at = Date.parse(asset.created_at ?? raw.published_at ?? '');
+    const at = Date.parse(String(asset.created_at ?? raw.published_at));
     if (!target || Number.isNaN(at)) {
       continue;
     }
 
-    const version = versionOf(asset.name);
-    const key = version ?? `at:${at}`;
+    const version = versionOf(asset.name) ?? '';
+    const key = version || `at:${at}`;
     const bucket = buckets.get(key) ?? { version, at, downloads: [] };
     bucket.at = Math.max(bucket.at, at);
     bucket.downloads.push(toDownload(asset, target));
@@ -98,7 +86,7 @@ export function toChannelBuilds(raw: Release | undefined): ChannelBuild[] {
   return fold([...buckets.values()])
     .sort((a, b) => b.at - a.at)
     .map((bucket) => ({
-      version: bucket.version,
+      version: bucket.version || null,
       builtAt: new Date(bucket.at).toISOString(),
       downloads: [...bucket.downloads].sort((a, b) => a.target.localeCompare(b.target)),
     }));

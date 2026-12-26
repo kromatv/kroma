@@ -97,6 +97,10 @@ describe('another', () => {
     expect(wornIn(last)).toEqual(['Headphones', 'Shades', 'Cape', 'Wand', 'Steam']);
   });
 
+  it('is the first one again past the end of the racks', () => {
+    expect(another(() => 1)).toEqual(FIRST);
+  });
+
   it('leaves it to chance when it is not told how', () => {
     expect(WHO).toContain(another().who);
   });

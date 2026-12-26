@@ -5,6 +5,7 @@ const FENCE = /^\s*(`{3,}|~{3,})/;
 const CODE_SPAN = /(`+[^`]*`+)/;
 const INLINE_LINK = /(\]\()([^()\s]+)((?:\s+"[^"]*")?\))/g;
 const DEFINITION = /^(\s{0,3}\[[^\]]+\]:\s+)(\S+)/;
+const GUIDE = /^(\/docs(?:\/([\w-]+))?)(#.*)?$/;
 const BLOCK_START = /^\s*(?:#|>|[-*+]\s|\d+[.)]\s|\||`{3,}|~{3,})/;
 
 /** A guide's source with `rewrite` applied to every link target and link
@@ -25,10 +26,8 @@ export function rewriteMarkdownLinks(source: string, rewrite: (url: string) => s
         fence = marker;
         return line;
       }
-      const definition = DEFINITION.exec(line);
-      if (definition) {
-        const [whole, lead = '', url = ''] = definition;
-        return `${lead}${rewrite(url)}${line.slice(whole.length)}`;
+      if (DEFINITION.test(line)) {
+        return line.replace(DEFINITION, (_, lead: string, url: string) => lead + rewrite(url));
       }
       return line
         .split(CODE_SPAN)
@@ -57,7 +56,12 @@ const plain = (markdown: string): string =>
 export function docSummary(source: string): { title: string; description: string } {
   const lines = source.split('\n');
   const headingAt = lines.findIndex((line) => line.startsWith('# '));
-  const title = headingAt === -1 ? '' : plain(lines[headingAt]?.slice(2) ?? '');
+  const title = plain(
+    lines
+      .slice(headingAt, headingAt + 1)
+      .join('')
+      .slice(2),
+  );
   const body = lines.slice(headingAt + 1);
   const start = body.findIndex((line) => line.trim() !== '' && !BLOCK_START.test(line));
   if (start === -1) {
@@ -89,16 +93,12 @@ export function agentDocs(input: Readonly<AgentDocsInput>): Map<string, string> 
       const locale = localeOf(slug);
       return locale ? `${siteUrl}${docMarkdownPath(slug, locale)}` : undefined;
     };
-    const rewrite = (url: string) => {
-      const target = rewriteDocUrl(url, repoUrl);
-      const guide = /^(\/docs(?:\/([\w-]+))?)(#.*)?$/.exec(target);
-      if (!guide) {
-        return target;
-      }
-      const [, path = '', slug = 'index', hash = ''] = guide;
-      const page = urlOf(slug as DocSlug) ?? siteUrl + path;
-      return `${page}${hash}`;
-    };
+    const rewrite = (url: string) =>
+      rewriteDocUrl(url, repoUrl).replace(
+        GUIDE,
+        (_, path: string, slug: DocSlug = 'index', hash = '') =>
+          `${urlOf(slug) ?? siteUrl + path}${hash}`,
+      );
 
     for (const [slug, source] of Object.entries(guides)) {
       files.set(docMarkdownPath(slug as DocSlug, lang), rewriteMarkdownLinks(source, rewrite));

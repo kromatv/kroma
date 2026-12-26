@@ -16,5 +16,6 @@ export function wheelLedBy(color?: number): string[] {
   if (color === undefined) {
     return [...WHEEL_COLORS];
   }
-  return LED.flatMap((step) => WHEEL_COLORS[(color + step) % WHEEL_COLORS.length] ?? []);
+  const fromIt = [...WHEEL_COLORS, ...WHEEL_COLORS].slice(color);
+  return LED.flatMap((step) => fromIt.slice(step, step + 1));
 }

@@ -1,4 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { DOC_NAV_LABEL, DOC_SECTION_LABEL } from '../components/docs/doc-labels';
 import {
   createDocs,
   type DocModule,
@@ -72,6 +74,17 @@ describe('createDocs', () => {
 
     expect(docs.getDoc('draft-notes', 'en')).toBeUndefined();
     expect(docs.listed()).toEqual([]);
+  });
+
+  it('knows nothing of a guide whose file is missing', () => {
+    expect(createDocs({}, base).getDoc('docker', 'en')).toBeUndefined();
+  });
+
+  it('gives each guide and each section a name of its own', () => {
+    const labels = [...Object.values(DOC_SECTION_LABEL), ...Object.values(DOC_NAV_LABEL)];
+    const names = labels.map((label) => label());
+
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it('lists the guides in reading order, whatever order the files came in', () => {
