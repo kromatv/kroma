@@ -52,8 +52,12 @@ When `deploy.yml` has published a stable release, `public-stores.yml` runs
    `releases/<version>/store`, see [the store
    texts](release-notes.md#the-store-texts). Apple refuses that text on the
    first version of an app, so it is left out there.
-4. It attaches the build and sends the version to App Review. The version goes
-   public as soon as Apple approves it.
+4. It attaches the build and sends the version to App Review.
+
+A version the run made itself goes public as soon as Apple approves it. One that
+was already open keeps the choice made under "App Store Version Release" on App
+Store Connect. The first version of the app is set there to a manual release, so
+somebody presses "Release" on the day it opens.
 
 A platform Apple refuses does not hold the other back. The job then fails with
 Apple's own words, such as a form that is not filled in. A version Apple already
