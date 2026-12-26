@@ -34,7 +34,7 @@ export function usePrefetchRows<T>({
     }
     return aheadRows({ start, end }, travel.down, metrics).flatMap((row) => {
       const first = (row - metrics.headerRows) * columns;
-      return data.slice(first, first + columns).flatMap((item) => art(item, cell) || []);
+      return data.slice(first, first + columns).map((item) => art(item, cell));
     });
   }, [art, cell, columns, data, end, metrics, start, travel.down]);
 

@@ -120,14 +120,14 @@ function Levels({
   hostAt,
 }: Readonly<{
   panel: PanelLevels;
-  rowAt: (depth: number) => (index: number) => MenuRowState;
+  rowAt: (level: MenuLevel, depth: number) => (index: number) => MenuRowState;
   listId: (depth: number) => string;
   at: AnchorPlacement;
   onDismiss: () => void;
   hostAt: (depth: number) => RefObject<View | null>;
 }>) {
   return panel.levels.map((level, depth) => {
-    const shared = { level, listId: listId(depth), rowAt: rowAt(depth) };
+    const shared = { level, listId: listId(depth), rowAt: rowAt(level, depth) };
     if (depth === 0) {
       return <LevelPopup key={level.path} {...shared} at={at} onDismiss={onDismiss} />;
     }

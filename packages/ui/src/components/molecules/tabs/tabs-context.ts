@@ -37,16 +37,12 @@ const STEPS: Readonly<Record<TabsOrientation, Readonly<Record<TextDirection, Ste
 };
 
 function stepFrom(tabs: readonly TabEntry[], from: string, step: -1 | 1): string | undefined {
-  for (let at = tabs.findIndex((tab) => tab.value === from) + step; at >= 0; at += step) {
-    const tab = tabs[at];
-    if (!tab) {
-      return undefined;
-    }
-    if (!tab.disabled) {
-      return tab.value;
-    }
-  }
-  return undefined;
+  const at = Math.max(
+    0,
+    tabs.findIndex((tab) => tab.value === from),
+  );
+  const ahead = step > 0 ? tabs.slice(at + 1) : tabs.slice(0, at).reverse();
+  return ahead.find((tab) => !tab.disabled)?.value;
 }
 
 function tabForKey(key: string, state: TabsState, direction: TextDirection): string | undefined {

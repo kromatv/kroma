@@ -30,31 +30,26 @@ function run({ item, action }: Choice, options: ChoiceOptions): void {
   onClose();
 }
 
-function secondOf(item: CommandItem | undefined): Choice | undefined {
-  const action = item?.actions?.[1];
-  return item && action ? { item, action } : undefined;
-}
-
 /** What choosing a row or one of its actions does: open the row's own list when that is
  *  what the action is, or hand it to `onSelect` and close. Each is stable, since it is a
  *  prop on every row. */
 function useCommandChoice(options: ChoiceOptions) {
-  const choose = useStableCallback((item: CommandItem | undefined) => {
-    if (item) {
-      run({ item, action: item.actions?.[0] }, options);
-    }
-  });
+  const choose = useStableCallback(
+    (item: CommandItem | undefined, action: CommandAction | undefined = item?.actions?.[0]) => {
+      if (item) {
+        run({ item, action }, options);
+      }
+    },
+  );
 
-  const chooseAction = useStableCallback((action: CommandAction) => {
-    if (options.current) {
-      run({ item: options.current, action }, options);
-    }
-  });
+  const chooseAction = useStableCallback((action: CommandAction) =>
+    choose(options.current, action),
+  );
 
   const chooseSecondary = useStableCallback(() => {
-    const second = secondOf(options.current);
+    const second = options.current?.actions?.[1];
     if (second) {
-      run(second, options);
+      chooseAction(second);
     }
   });
 

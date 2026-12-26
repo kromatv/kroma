@@ -32,11 +32,14 @@ const ANYWHERE: Readonly<Record<string, ThumbMove>> = {
   End: { end: 'max' },
 };
 
-const ARROWS: Readonly<Partial<Record<Direction, string>>> = {
+const KEYS: Readonly<Record<Direction, string>> = {
   left: 'ArrowLeft',
   right: 'ArrowRight',
   up: 'ArrowUp',
   down: 'ArrowDown',
+  enter: 'Enter',
+  release: 'Enter',
+  hold: 'Enter',
 };
 
 /** The move a keyboard key asks of a thumb. Only the arrows along the axis step
@@ -51,6 +54,5 @@ export function keyMove(key: string, axis: SliderAxis): ThumbMove | null {
 
 /** The move a remote's direction asks of a thumb, by the same rule as the arrow keys. */
 export function remoteMove(direction: Direction, axis: SliderAxis): ThumbMove | null {
-  const key = ARROWS[direction];
-  return key === undefined ? null : keyMove(key, axis);
+  return keyMove(KEYS[direction], axis);
 }

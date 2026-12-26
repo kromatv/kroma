@@ -6,7 +6,7 @@ import { Chart } from './chart.component';
 
 const SAMPLES = [
   { at: 'now', remote: 0, local: 4 },
-  { at: '', remote: 6, local: 2 },
+  { remote: 6, local: 2 },
   { at: '30s', remote: 3, local: 8 },
 ];
 
@@ -53,7 +53,7 @@ describe('<Chart>', () => {
 
   it('measures the room it is given when it has no width of its own', () => {
     const { container } = render(
-      <Chart.Root data={SAMPLES} height={100}>
+      <Chart.Root data={SAMPLES}>
         <Chart.Line series="remote" />
       </Chart.Root>,
     );
@@ -225,6 +225,7 @@ describe('<Chart>', () => {
     );
     expect(screen.getByText('now')).toBeTruthy();
     expect(screen.getByText('30s')).toBeTruthy();
+    expect(screen.queryByText('undefined')).toBeNull();
   });
 
   it('keys the plot by the series that named themselves', () => {

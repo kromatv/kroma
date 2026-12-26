@@ -226,6 +226,17 @@ describe('KromaIntro playing', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it('replays a film with nothing loaded without seeking in it', async () => {
+    stubMedia(HTMLMediaElement.HAVE_NOTHING, 5);
+    const { video } = await mount();
+    video.currentTime = 3;
+
+    press('r');
+
+    expect(video.currentTime).toBe(3);
+    expect(play).toHaveBeenCalledTimes(3);
+  });
+
   it('plays again from the top when it loops', async () => {
     const { video, onDone } = await mount({ loop: true });
     video.currentTime = 5;
@@ -287,10 +298,12 @@ describe('KromaIntro mounted while the page is hidden', () => {
 
   it('plays the film as soon as the page is shown', async () => {
     await mount();
+    fire(document, 'visibilitychange');
+    const parked = play.mock.calls.length;
     Object.defineProperty(document, 'hidden', { configurable: true, value: false });
 
     fire(document, 'visibilitychange');
 
-    expect(play).toHaveBeenCalled();
+    expect([parked, play.mock.calls.length]).toEqual([0, 1]);
   });
 });

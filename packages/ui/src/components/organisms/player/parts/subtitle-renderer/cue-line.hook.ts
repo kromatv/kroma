@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 const TICK_MS = 120;
 const MAX_LEAD_SEC = 1;
 
-const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-
 interface PlaybackClock {
   positionSec: number;
   playing: boolean;
@@ -15,13 +13,13 @@ function useRunningPosition({ positionSec, playing }: PlaybackClock): () => numb
   const report = useRef({ sec: 0, at: 0 });
 
   useEffect(() => {
-    report.current = { sec: positionSec, at: now() };
+    report.current = { sec: positionSec, at: performance.now() };
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a picture that starts again runs on from now, not from when it stopped.
   }, [positionSec, playing]);
 
   return () => {
     const { sec, at } = report.current;
-    return playing ? sec + Math.min((now() - at) / 1000, MAX_LEAD_SEC) : sec;
+    return playing ? sec + Math.min((performance.now() - at) / 1000, MAX_LEAD_SEC) : sec;
   };
 }
 

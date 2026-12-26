@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
+import { View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { Text } from '#ui/components/atoms/text';
@@ -33,6 +34,21 @@ describe('a header written with nothing but a title', () => {
     );
     expect(bare).not.toContain('Comptes');
     expect(bare).toContain('Utilisateurs');
+  });
+});
+
+describe('a header with children no part claims', () => {
+  it('draws them around the title, in the order they were written', () => {
+    const { container } = render(
+      <PageHeader.Root>
+        <Text>Comptes</Text>
+        <PageHeader.Title>Utilisateurs</PageHeader.Title>
+        <View testID="rule" />
+        <Text>12 personnes</Text>
+      </PageHeader.Root>,
+    );
+
+    expect(container.textContent).toBe('ComptesUtilisateurs12 personnes');
   });
 });
 

@@ -38,7 +38,7 @@ export function setDocumentLanguage(tag: string): void {
 
 /** Whether `element` is a form field or an editable region: where the keys
  *  belong to a caret, so nothing may take the focus from it. */
-export function holdsCaret(element: Element | null): boolean {
+export function holdsCaret(element: Element | null | undefined): boolean {
   if (!element) {
     return false;
   }

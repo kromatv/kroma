@@ -36,7 +36,7 @@ function focusAgain(origin: Element | null): void {
 }
 
 function rememberOrigin(page: Document, inside: Inside): () => void {
-  let origin = inside(page.activeElement) ? null : page.activeElement;
+  let origin = page.activeElement;
   const onFocus = ({ target }: FocusEvent) => {
     if (isElement(target) && !inside(target)) {
       origin = target;

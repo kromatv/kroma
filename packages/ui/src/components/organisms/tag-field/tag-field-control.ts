@@ -26,13 +26,16 @@ interface Typing {
 }
 
 function afterTyping(now: Typing, text: string) {
-  const parts = text.trimStart().split(',');
-  if (parts.length === 1) {
-    return { query: parts[0] ?? '', open: true };
+  const line = text.trimStart();
+  const comma = line.lastIndexOf(',');
+  if (comma < 0) {
+    return { query: line, open: true };
   }
   const pasted = text.length - now.query.length > 1;
-  const rest = pasted ? '' : (parts.pop() ?? '').trimStart();
-  return { value: withNames(now.value, parts, now.max), query: rest, open: true };
+  const end = pasted ? line.length : comma;
+  const names = line.slice(0, end).split(',');
+  const query = line.slice(end + 1).trimStart();
+  return { value: withNames(now.value, names, now.max), query, open: true };
 }
 
 /** The names of a <TagField.Root>, what is typed after them, and whether the

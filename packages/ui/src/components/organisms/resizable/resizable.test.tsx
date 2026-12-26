@@ -51,14 +51,17 @@ const lastDetails = (changed: ReturnType<typeof vi.fn>): ResizableLayoutDetails 
 
 // PanResponder tells moves apart by their timestamp, whole milliseconds in jsdom.
 
-function drag(by: number, upTo = true) {
+const across = (by: number) => ({ clientX: 100 + by, clientY: 100 });
+const down = (by: number) => ({ clientX: 100, clientY: 100 + by });
+
+function drag(by: number, upTo = true, at = across) {
   const strip = screen.getByLabelText('Resize').parentElement as HTMLElement;
   const claimed = Math.sign(by) * 6;
-  mouse('mousedown', strip, { clientX: 100, clientY: 100, button: 0, stamp: 1000 });
-  mouse('mousemove', strip, { clientX: 100 + claimed, clientY: 100, buttons: 1, stamp: 1010 });
-  mouse('mousemove', document.body, { clientX: 100 + by, clientY: 100, buttons: 1, stamp: 1020 });
+  mouse('mousedown', strip, { ...at(0), button: 0, stamp: 1000 });
+  mouse('mousemove', strip, { ...at(claimed), buttons: 1, stamp: 1010 });
+  mouse('mousemove', document.body, { ...at(by), buttons: 1, stamp: 1020 });
   if (upTo) {
-    mouse('mouseup', document.body, { clientX: 100 + by, clientY: 100, stamp: 1030 });
+    mouse('mouseup', document.body, { ...at(by), stamp: 1030 });
   }
 }
 
@@ -113,6 +116,24 @@ describe('Resizable', () => {
     drag(100);
     expect(lastLayout(changed)).toEqual([59.4, 40.6]);
     expect(lastDetails(changed).committed).toBe(true);
+  });
+
+  it('moves the seam of a column down its height', async () => {
+    const changed = await show({ orientation: 'vertical' });
+
+    drag(100, true, down);
+
+    expect(lastLayout(changed)).toEqual([59.4, 40.6]);
+  });
+
+  it('says nothing for a move that leaves the seam where it is', async () => {
+    const changed = await show();
+    drag(100, false);
+    const told = changed.mock.calls.length;
+
+    mouse('mousemove', document.body, { ...across(100), buttons: 1, stamp: 1025 });
+
+    expect(changed).toHaveBeenCalledTimes(told);
   });
 
   it('reports every frame of a drag before it reports the end of one', async () => {

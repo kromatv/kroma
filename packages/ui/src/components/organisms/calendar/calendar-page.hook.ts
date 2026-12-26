@@ -23,8 +23,8 @@ const yearOf = (at: string) => Number(at.slice(0, 4));
 
 function yearsOf({ min, max, today }: Readonly<PageBounds>, months: readonly string[]) {
   const now = yearOf(today);
-  const from = Math.min(min ? yearOf(min) : now - 100, yearOf(months[0] ?? today));
-  const to = Math.max(max ? yearOf(max) : now + 10, yearOf(months.at(-1) ?? today));
+  const from = Math.min(min ? yearOf(min) : now - 100, ...months.map(yearOf));
+  const to = Math.max(max ? yearOf(max) : now + 10, ...months.map(yearOf));
   return Array.from({ length: Math.max(0, to - from + 1) }, (_, at) => String(from + at));
 }
 

@@ -37,12 +37,10 @@ function useMembers() {
 function useFlags() {
   const [flags, setFlags] = useState(NONE);
   const flag = useStableCallback((name: string) => {
-    setFlags((current) => (current.includes(name) ? current : [...current, name]));
+    setFlags((current) => [...current, name]);
   });
   const unflag = useStableCallback((name: string) => {
-    setFlags((current) =>
-      current.includes(name) ? current.filter((each) => each !== name) : current,
-    );
+    setFlags((current) => current.filter((each) => each !== name));
   });
   const clear = useStableCallback(() => setFlags(NONE));
   return { flags, flag, unflag, clear };

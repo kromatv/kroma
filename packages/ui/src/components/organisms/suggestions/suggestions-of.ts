@@ -41,7 +41,7 @@ function writtenParts(children: ReactNode, part: unknown): ReactNode {
 /** An `Item` element as the list holds it, its face read from its `media` part. */
 function suggestionOf(item: ReactElement<SuggestionItemShape>, media: unknown): Suggestion {
   return {
-    key: item.key ?? item.props.value,
+    key: String(item.key),
     name: item.props.value,
     face: writtenParts(item.props.children, media),
     disabled: item.props.disabled === true,
@@ -65,10 +65,12 @@ interface Suggested {
 
 function matched(items: readonly Suggestion[], query: string): Suggestion[] {
   return items
-    .map((item) => ({ item, match: matchText(item.name, query) }))
-    .filter((scored) => scored.match !== null)
-    .sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0))
-    .map((scored) => scored.item);
+    .flatMap((item) => {
+      const match = matchText(item.name, query);
+      return match ? [{ item, score: match.score }] : [];
+    })
+    .sort((a, b) => b.score - a.score)
+    .map(({ item }) => item);
 }
 
 /** The list for a query. Suggestions already in `value` are left out; with

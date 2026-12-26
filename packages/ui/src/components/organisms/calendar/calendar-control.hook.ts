@@ -65,12 +65,12 @@ function report(
   next: readonly string[],
   details: CalendarDetails,
 ): void {
-  const [first, ...rest] = next;
+  const [first] = next;
   if (first === undefined) {
     return;
   }
   if (props.range) {
-    props.onValueChange?.({ from: first, to: rest.at(-1) ?? first }, details);
+    props.onValueChange?.({ from: first, to: String(next.at(-1)) }, details);
   } else if (props.multiple) {
     props.onValueChange?.([...next], details);
   } else {

@@ -2,7 +2,7 @@
 
 import type { Translate } from '@kromatv/i18n';
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AMBIENT_MODES, ambientLabel, useAmbientLight, usePlayerAmbient } from './ambient-light';
 import { TV_FLAGS, WEB_FLAGS } from '../types';
 
@@ -28,6 +28,16 @@ describe('useAmbientLight', () => {
 
   it('falls back to the default on a value it does not know', () => {
     localStorage.setItem('kroma.ambientLight', 'disco');
+
+    const { result } = renderHook(() => useAmbientLight());
+
+    expect(result.current.mode).toBe('moderate');
+  });
+
+  it('falls back to the default where the device refuses to be read', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
 
     const { result } = renderHook(() => useAmbientLight());
 

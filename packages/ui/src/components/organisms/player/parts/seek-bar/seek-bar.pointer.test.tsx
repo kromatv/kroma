@@ -163,6 +163,17 @@ describe('a cursor over the seek bar', () => {
     expect(screen.queryByText('The heist')).toBeNull();
   });
 
+  it('leaves nothing over a bar that holds the focus once it has left', () => {
+    const { surface } = laidOut();
+    act(() => screen.getByRole('slider').focus());
+    fireEvent.mouseMove(surface);
+    fireEvent.pointerMove(surface, { clientX: 800 });
+
+    fireEvent.pointerLeave(surface);
+
+    expect(screen.queryByText('0:10')).toBeNull();
+  });
+
   it('tells where it points, and that it left', () => {
     const onAim = vi.fn();
     const { surface } = laidOut({ onAim });

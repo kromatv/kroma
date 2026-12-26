@@ -75,7 +75,7 @@ interface StallSafety {
 }
 
 function patience(v: HTMLVideoElement | null): number {
-  const length = v?.duration ?? 0;
+  const length = Number(v?.duration);
   return Number.isFinite(length) && length > 0 ? length * 1000 + SAFETY_SLACK_MS : SAFETY_MS;
 }
 

@@ -32,7 +32,7 @@ interface CalendarDays {
 
 interface CalendarView {
   today: string;
-  tabStop: string | null;
+  tabStop: string | undefined;
   autoFocus: boolean;
   weekStart: CalendarWeekday;
   fixedWeeks: boolean;

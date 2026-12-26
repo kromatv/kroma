@@ -1,7 +1,7 @@
 import { type RefObject, useEffectEvent, useRef, useState } from 'react';
-import { PanResponder, type View } from 'react-native';
+import type { View } from 'react-native';
 import { useWindowZoom } from '#ui/lib/layout/window-zoom';
-import { panHandlers } from './pan-gestures';
+import { keptPan, panHandlers } from './pan-gestures';
 import type { ScrubGestureOptions, ScrubHandlers } from './scrub-gesture-types';
 
 /** A vertical drag along `target`, reported as offsets from its top edge. */
@@ -34,12 +34,11 @@ export function useScrubGesture(
   const within = useEffectEvent(() => slop);
 
   const [pan] = useState(() =>
-    PanResponder.create({
+    keptPan({
       onMoveShouldSetPanResponderCapture: (_event, gesture) =>
         Math.abs(gesture.dy) > within() && Math.abs(gesture.dy) > Math.abs(gesture.dx),
       onPanResponderGrant: () => grab(),
       onPanResponderMove: (_event, gesture) => drag(gesture.moveY),
-      onPanResponderTerminationRequest: () => false,
       onPanResponderRelease: () => end(),
       onPanResponderTerminate: () => end(),
     }),

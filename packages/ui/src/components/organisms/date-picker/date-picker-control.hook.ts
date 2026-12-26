@@ -41,12 +41,12 @@ function report(
   next: readonly string[],
   details: DatePickerDetails,
 ): void {
-  const [from, to = from] = next;
-  if (from === undefined || to === undefined) {
+  const [from] = next;
+  if (from === undefined) {
     return;
   }
   if (props.range) {
-    props.onValueChange?.({ from, to }, details);
+    props.onValueChange?.({ from, to: String(next.at(-1)) }, details);
   } else {
     props.onValueChange?.(from, details);
   }

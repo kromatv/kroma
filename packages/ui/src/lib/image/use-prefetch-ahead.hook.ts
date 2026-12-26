@@ -17,7 +17,7 @@ function whenIdle(run: () => void): void {
 
 /** Fetch and decode `uris` in order, a few at a time when the device is idle, so
  *  artwork drawn next is ready before it is shown. A new list replaces the old. */
-export function usePrefetchAhead(uris: readonly string[]): void {
+export function usePrefetchAhead(uris: readonly (string | null)[]): void {
   const backend = useImageBackend();
   const [queue] = useState(() =>
     createPrefetchQueue({

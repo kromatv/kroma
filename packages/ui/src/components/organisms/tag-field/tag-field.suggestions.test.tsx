@@ -160,14 +160,39 @@ describe('the suggestions of a <TagField>', () => {
     expect(screen.queryByText('No such genre')).toBeNull();
   });
 
-  it('closes on Escape and keeps what is typed', () => {
+  it.each(['Escape', 'Tab'])('closes on %s and keeps what is typed', (name) => {
     inEnglish(<Genres />);
     type('dr');
 
-    key('Escape');
+    key(name);
 
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(entry()).toHaveProperty('value', 'dr');
+  });
+
+  it('takes one Escape to close, and leaves the next to the page', () => {
+    inEnglish(<Genres />);
+    type('dr');
+
+    const passedOn = [1, 2].map(() => fireEvent.keyDown(entry(), { key: 'Escape' }));
+
+    expect(passedOn).toEqual([false, true]);
+  });
+
+  it('steps over a suggestion that is off, and stays on the last row', () => {
+    inEnglish(
+      <TagField.Root label="Genres">
+        <TagField.Item value="Drama" />
+        <TagField.Item value="Dream" disabled />
+      </TagField.Root>,
+    );
+    type('dr');
+
+    key('ArrowDown');
+    key('ArrowDown');
+    key('Enter');
+
+    expect(tags()).toEqual(['dr']);
   });
 
   it('reopens on Down after Escape', () => {

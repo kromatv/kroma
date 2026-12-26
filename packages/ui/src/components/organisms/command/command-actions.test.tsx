@@ -37,8 +37,9 @@ const key = (name: string, extra: object = {}) =>
 const chord = () => fireEvent.keyDown(document, CHORD);
 
 const row = (name: string) => screen.queryByRole('button', { name });
+const shownRow = (name: string) => screen.getByRole('button', { name });
 
-const panelField = () => screen.queryByLabelText('Search actions');
+const panelField = () => screen.getByLabelText('Search actions');
 
 beforeEach(() => {
   vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (X11; Linux x86_64)');
@@ -121,7 +122,7 @@ describe('the action panel', () => {
     show();
 
     chord();
-    fireEvent.click(row('Close actions') as HTMLElement);
+    fireEvent.click(shownRow('Close actions'));
 
     expect(row('Uninstall')).toBeNull();
   });
@@ -144,6 +145,27 @@ describe('the action panel', () => {
 
     chord();
     key('ArrowDown');
+    key('Enter');
+
+    expect(onSelect).toHaveBeenCalledWith(ROKU, PLAY);
+  });
+
+  it('runs nothing on Enter when no action answers what is typed', () => {
+    const { onSelect } = show();
+
+    chord();
+    fireEvent.change(panelField(), { target: { value: 'zzz' } });
+    key('Enter');
+
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('moves its cursor to the action a moving pointer is on', () => {
+    const { onSelect } = show();
+
+    chord();
+    fireEvent.mouseMove(document);
+    fireEvent.pointerEnter(shownRow('Play'));
     key('Enter');
 
     expect(onSelect).toHaveBeenCalledWith(ROKU, PLAY);
@@ -174,7 +196,7 @@ describe('the action panel', () => {
     const { onSelect } = show();
 
     chord();
-    fireEvent.click(row('Uninstall') as HTMLElement);
+    fireEvent.click(shownRow('Uninstall'));
 
     expect(onSelect).toHaveBeenCalledWith(ROKU, REMOVE);
   });
@@ -183,7 +205,7 @@ describe('the action panel', () => {
     show();
 
     chord();
-    fireEvent.change(panelField() as HTMLElement, { target: { value: 'unin' } });
+    fireEvent.change(panelField(), { target: { value: 'unin' } });
 
     expect(row('Uninstall')).not.toBeNull();
     expect(row('Play')).toBeNull();
@@ -193,7 +215,7 @@ describe('the action panel', () => {
     show();
 
     chord();
-    fireEvent.change(panelField() as HTMLElement, { target: { value: 'unin' } });
+    fireEvent.change(panelField(), { target: { value: 'unin' } });
     key('Escape');
     chord();
 
@@ -336,7 +358,7 @@ describe('Command.Trigger', () => {
   it('opens the panel', () => {
     show();
 
-    fireEvent.click(row('Actions') as HTMLElement);
+    fireEvent.click(shownRow('Actions'));
 
     expect(row('Uninstall')).not.toBeNull();
   });

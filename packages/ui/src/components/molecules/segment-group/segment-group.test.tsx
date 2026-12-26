@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Badge } from '#ui/components/atoms/badge';
 import { Text } from '#ui/components/atoms/text';
 import { DirectionRoot } from '#ui/lib/language/direction-root.component';
-import { onScreen } from '#ui/testing';
+import { declared, layout, onScreen } from '#ui/testing';
 import { SegmentGroup } from './segment-group.component';
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
@@ -56,6 +56,15 @@ describe('SegmentGroup', () => {
     expect(onValueChange).toHaveBeenCalledWith('b');
   });
 
+  it('leaves a key that is no arrow alone', () => {
+    const onValueChange = vi.fn();
+    render(<Group value="a" onValueChange={onValueChange} />);
+
+    fireEvent.keyDown(screen.getByRole('radiogroup', { name: 'Mode' }), { key: 'x' });
+
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   it('wraps around the row backwards', () => {
     const onValueChange = vi.fn();
     render(<Group value="a" onValueChange={onValueChange} />);
@@ -102,6 +111,19 @@ describe('SegmentGroup', () => {
     view.rerender(onScreen(<Group value="b" onValueChange={() => {}} />));
 
     expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'B' }));
+  });
+
+  it('draws the fill behind the selected segment once both are laid out', () => {
+    render(<Group value="b" onValueChange={() => {}} />);
+
+    layout(screen.getByRole('radio', { name: 'A' }), { x: 3, width: 30 });
+    layout(screen.getByRole('radio', { name: 'B' }), { x: 36, width: 40 });
+
+    const fill = screen.getByRole('radiogroup').firstElementChild ?? document.body;
+    expect([declared(fill, 'transform'), declared(fill, 'width')]).toEqual([
+      'translateX(36px)',
+      '40px',
+    ]);
   });
 
   it('names the part that was rendered outside its Root', () => {

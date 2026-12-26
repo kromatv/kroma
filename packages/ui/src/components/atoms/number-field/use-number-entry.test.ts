@@ -71,6 +71,15 @@ describe('the text of a numeric entry', () => {
     expect(result.current.text).toBe('80');
   });
 
+  it('stays empty when it was emptied and the value outside becomes 0', () => {
+    const { result } = ownedEntry({ value: 64 });
+    act(() => result.current.edit(''));
+
+    act(() => result.current.setValue(0));
+
+    expect(result.current.text).toBe('');
+  });
+
   it('keeps the text as typed when it says the same number in other digits', () => {
     const { result, stored } = ownedEntry({ value: 1 });
 

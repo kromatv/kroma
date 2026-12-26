@@ -2,11 +2,10 @@ import { useEffectEvent, useRef, useState } from 'react';
 import {
   type GestureResponderEvent,
   type GestureResponderHandlers,
-  PanResponder,
   type PanResponderGestureState,
 } from 'react-native';
 import { type CropTransform, type PixelSize, zoomTo } from '#ui/lib/crop/crop-geometry';
-import { panHandlers } from '#ui/lib/pointer/pan-gestures';
+import { claimTouch, keptPan, panHandlers } from '#ui/lib/pointer/pan-gestures';
 import type { CropperState } from './cropper-context.hook';
 
 interface Grip {
@@ -70,12 +69,11 @@ function useCropGestures(cropper: CropperState, box: PixelSize | null): CropGest
   });
 
   const [pan] = useState(() =>
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
+    keptPan({
+      onStartShouldSetPanResponder: claimTouch,
+      onMoveShouldSetPanResponder: claimTouch,
       onPanResponderGrant: (event, gesture) => grab(event, gesture),
       onPanResponderMove: (event, gesture) => move(event, gesture),
-      onPanResponderTerminationRequest: () => false,
       onPanResponderRelease: () => release(),
       onPanResponderTerminate: () => release(),
     }),

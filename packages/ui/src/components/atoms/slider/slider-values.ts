@@ -6,9 +6,9 @@ export interface SliderScale {
 }
 
 function decimalsOf(value: number): number {
-  const [digits = '', exponent = '0'] = String(value).split('e-');
-  const fraction = digits.split('.')[1] ?? '';
-  return fraction.length + Number(exponent);
+  const digits = String(value);
+  const fraction = digits.replace(/^-?\d+\.?|e.*/g, '');
+  return fraction.length + Number(digits.split('e-')[1] ?? 0);
 }
 
 /** `value` held inside the range and rounded to the nearest step from `min`. */

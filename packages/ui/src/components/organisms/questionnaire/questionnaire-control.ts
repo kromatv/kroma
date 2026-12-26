@@ -39,7 +39,7 @@ function settled(answers: QuestionnaireAnswers): string {
 const sameAnswers = (a: QuestionnaireAnswers, b: QuestionnaireAnswers) => settled(a) === settled(b);
 
 const unskip = (skipped: readonly string[], name: string) =>
-  skipped.includes(name) ? { skipped: skipped.filter((each) => each !== name) } : {};
+  skipped.filter((each) => each !== name);
 
 function without(answers: QuestionnaireAnswers, name: string): QuestionnaireAnswers {
   return Object.fromEntries(Object.entries(answers).filter(([key]) => key !== name));
@@ -55,15 +55,15 @@ const questionnaireControl = defineControl('questionnaire', {
   actions: {
     answer: ({ value, skipped }, name: string, next: QuestionnaireAnswer) => ({
       value: { ...value, [name]: next },
-      ...unskip(skipped, name),
+      skipped: unskip(skipped, name),
     }),
     toggle: ({ value, skipped }, name: string, choice: string) => ({
       value: { ...value, [name]: toggled(listOf(value[name]), choice) },
-      ...unskip(skipped, name),
+      skipped: unskip(skipped, name),
     }),
     skip: ({ value, skipped }, name: string) => ({
       value: without(value, name),
-      skipped: skipped.includes(name) ? skipped : [...skipped, name],
+      skipped: [...unskip(skipped, name), name],
     }),
     reset: (_now, to: QuestionnaireAnswers) => ({ value: to, skipped: NONE }),
   },

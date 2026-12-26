@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { renderHook, screen } from '@testing-library/react';
 import { act } from 'react';
 import { TextInput } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { OverlayHost } from '#ui/lib/overlay/overlay-host.component';
 import { wearsRing } from '#ui/testing';
 import { Dialog } from './dialog.component';
+import { useDialogEntryFocus } from './dialog-entry-focus.hook';
 
 const { render } = createInputTestHost();
 
@@ -222,6 +223,14 @@ describe('where a dialog opens the keyboard on a browser', () => {
       </Dialog.Root>,
     );
     view.unmount();
+
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('leaves the focus alone where the panel is no element of a page', () => {
+    const trigger = opener();
+
+    renderHook(() => useDialogEntryFocus({ current: null }));
 
     expect(document.activeElement).toBe(trigger);
   });

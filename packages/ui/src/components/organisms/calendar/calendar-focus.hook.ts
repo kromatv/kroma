@@ -19,13 +19,8 @@ function useCalendarFocus() {
   const pending = useRef<string | null>(null);
   const register = useStableCallback(
     (date: string, handle: DayTarget['handle'], view: DayTarget['view']) => {
-      const target = { handle, view };
-      targets.current.set(date, target);
-      return () => {
-        if (targets.current.get(date) === target) {
-          targets.current.delete(date);
-        }
-      };
+      targets.current.set(date, { handle, view });
+      return () => targets.current.delete(date);
     },
   );
   useLayoutEffect(() => {

@@ -2,7 +2,14 @@ import { flagRegion } from '@kromatv/i18n';
 import { z } from 'zod';
 import type { CalendarWeekday } from './calendar-dates';
 
-const WEEK_INFO = z.object({ firstDay: z.number().int().min(1).max(7) });
+const WEEK_INFO = z.object({
+  firstDay: z
+    .number()
+    .min(1)
+    .max(7)
+    .transform((day) => day % 7)
+    .pipe(z.literal([0, 1, 2, 3, 4, 5, 6])),
+});
 
 const SATURDAY = new Set('AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'.split(' '));
 const SUNDAY = new Set(
@@ -38,13 +45,5 @@ export function regionWeekStart(region: string | null): CalendarWeekday {
  *  likely written in. */
 export function localeWeekStart(locale: string): CalendarWeekday {
   const info = WEEK_INFO.safeParse(weekInfoOf(locale));
-  if (!info.success) {
-    return regionWeekStart(flagRegion(locale));
-  }
-  return toWeekday(info.data.firstDay);
-}
-
-function toWeekday(firstDay: number): CalendarWeekday {
-  const days: readonly CalendarWeekday[] = [1, 2, 3, 4, 5, 6, 0];
-  return days[firstDay - 1] ?? 1;
+  return info.success ? info.data.firstDay : regionWeekStart(flagRegion(locale));
 }
