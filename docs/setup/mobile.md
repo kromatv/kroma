@@ -65,9 +65,20 @@ other.
 
 ## Connect to your server
 
-1. Open KROMA. On your home network, it finds the server on its own. If it
-   does not, enter the server's address, for example `http://192.168.1.50:4040`.
-2. Sign in with your account, or with the invitation link the owner sent you.
+1. Open KROMA. On your home network, it lists the servers it finds. If yours is
+   not there, select **Add a server** and enter its address, for example
+   `http://192.168.1.50:4040`.
+2. Sign in with your account.
+
+If the owner sent you an invitation link and you have no account yet, make it in
+the app:
+
+1. Open the link on your phone, then select **Open in the KROMA app**. You can
+   also copy the link, select **I have an invitation** in the app's list of
+   servers, and paste it there.
+2. Enter your email, a name and a password, or select a provider such as Google
+   if the server offers one.
+3. Choose your picture, then select **Continue**.
 
 Away from home, the app reaches the server only if the server is reachable from
 the internet. See [HTTPS, reverse proxies and remote access](network.md).

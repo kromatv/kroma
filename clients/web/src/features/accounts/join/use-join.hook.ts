@@ -1,13 +1,10 @@
+import { areComplete } from '@kromatv/app';
 import { apiErrorText } from '@kromatv/client';
 import type { InviteToken, SignInButton } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import {
-  EMPTY_ACCOUNT,
-  isComplete,
-  type NewAccount,
-} from '#web/features/accounts/join/new-account';
+import { EMPTY_ACCOUNT, type NewAccount } from '#web/features/accounts/join/new-account';
 import { useSuggestedAvatar } from '#web/features/accounts/join/use-suggested-avatar.hook';
 import { useAttempt } from '#web/features/accounts/use-attempt.hook';
 import { useAuthFlows } from '#web/shared/lib/accounts/use-auth-flows.hook';
@@ -25,7 +22,7 @@ export function useJoin(invite: InviteToken) {
   const [account, setAccount] = useState(EMPTY_ACCOUNT);
   const { busy, error, run } = useAttempt();
   const suggested = useSuggestedAvatar();
-  const ready = isComplete(account);
+  const ready = areComplete(account);
 
   const change = (typed: Partial<NewAccount>) => setAccount((now) => ({ ...now, ...typed }));
   const create = async () => {

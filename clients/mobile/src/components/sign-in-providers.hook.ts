@@ -2,6 +2,7 @@ import { apiErrorText } from '@kromatv/client';
 import type { KromaClient } from '@kromatv/client';
 import {
   DEFAULT_SIGN_IN_METHODS,
+  type InviteToken,
   type SignInButton,
   type SignInMethods,
 } from '@kromatv/client/accounts';
@@ -19,6 +20,8 @@ export interface ProviderGateDeps {
   clientFor: (url: string) => KromaClient;
   t: Translate;
   serverName: string;
+  /** The invitation the person arrived on. */
+  invite?: InviteToken;
   enterApp: () => void;
   /** Opens the welcome of a person who comes in for the first time. */
   welcome: () => void;
@@ -79,7 +82,9 @@ export function useProviderGate(deps: ProviderGateDeps) {
     setError(null);
     setNotice(null);
     try {
-      const end = await authFor(serverUrl, clientFor(serverUrl)).signIn.with(id);
+      const end = await authFor(serverUrl, clientFor(serverUrl)).signIn.with(id, {
+        invite: deps.invite,
+      });
       if (end) {
         settle(end, serverUrl, label);
       }

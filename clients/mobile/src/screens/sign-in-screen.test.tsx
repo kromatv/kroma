@@ -261,6 +261,16 @@ describe('the gate', () => {
     expect(screen.getAllByText('Léo')).toHaveLength(1);
   });
 
+  it('offers no invitation to a person it knows already', async () => {
+    world({ accounts: [account(ATTIC, ANA)], online: { [ATTIC]: { profiles: [ANA, LEO] } } });
+    open();
+
+    fireEvent.click(await screen.findByText('Léo'));
+
+    expect(screen.getByPlaceholderText('auth.password')).toBeTruthy();
+    expect(screen.queryByText('auth.haveInvite')).toBeNull();
+  });
+
   it('enters the admin to add a Kids profile', async () => {
     const admin = account(ATTIC, ANA, ['users.manage']);
     const session = world({ accounts: [account(ATTIC, LEO), admin] });
@@ -413,6 +423,37 @@ describe('the servers', () => {
     press('profiles.add');
 
     expect(await screen.findByText('profiles.serverOffline')).toBeTruthy();
+  });
+
+  it('are the first step of a new phone, with nowhere to go back to', () => {
+    router.params = { phase: 'server' };
+    world({ serverUrl: null });
+
+    open();
+
+    expect(screen.getByText('connect.localServers')).toBeTruthy();
+    expect(back()).toBeNull();
+  });
+
+  it('opens an invitation from the list of servers', () => {
+    world({ servers });
+    open();
+    press('profiles.add');
+
+    press('auth.haveInvite');
+
+    expect(router.push).toHaveBeenCalledExactlyOnceWith('/join');
+  });
+
+  it('opens an invitation from the form of a server', () => {
+    world({ servers });
+    open();
+    press('profiles.add');
+    press('Attic');
+
+    press('auth.haveInvite');
+
+    expect(router.push).toHaveBeenCalledExactlyOnceWith('/join');
   });
 
   it('opens the address screen for a server that is not listed', () => {
