@@ -1,6 +1,6 @@
 fn main() {
     let asked = |flag| std::env::args().any(|arg| arg == flag);
-    println!("it will not say what it holds");
+    print!("it will not say what it holds");
     if asked("--help") || asked("--stop") {
         std::process::abort();
     }
