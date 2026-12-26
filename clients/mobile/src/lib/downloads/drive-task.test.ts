@@ -33,6 +33,18 @@ describe('a task that runs', () => {
     expect(progress).toEqual([shown]);
   });
 
+  it.each([
+    { what: 'the size the server gives', total: 500, of: 500 },
+    { what: 'the size it expects without one', total: -1, of: 1000 },
+  ])('counts the bytes that arrived, of $what', ({ total, of }) => {
+    const fake = fakeTask();
+    const { carried } = drive(fake);
+
+    fake.moves(250, total);
+
+    expect(carried).toEqual([{ done: 250, total: of }]);
+  });
+
   it.each([null, 0])('shows nothing while no size is known (%s)', (estimatedTotal) => {
     const fake = fakeTask();
     const { progress } = drive(fake, { estimatedTotal });

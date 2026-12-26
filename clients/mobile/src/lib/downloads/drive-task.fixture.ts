@@ -1,6 +1,7 @@
 import type { DownloadTask } from '@kesha-antonov/react-native-background-downloader';
 import { vi } from 'vitest';
 import { driveTask } from './drive-task';
+import type { Carried } from './pace/pace-meter';
 import { type TransferHandle, TransferInterrupted } from './transfer-hooks';
 
 type Begin = Parameters<DownloadTask['begin']>[0];
@@ -95,11 +96,13 @@ export function drive(
   { estimatedTotal = 1000, fresh = true, accepted = true }: Choices = {},
 ) {
   const progress: number[] = [];
+  const carried: Carried[] = [];
   const ended: string[] = [];
   const handles: TransferHandle[] = [];
   const hooks = {
     onTask: (handle: TransferHandle) => handles.push(handle) > 0 && accepted,
     onProgress: (moved: number) => progress.push(moved),
+    onBytes: (bytes: Carried) => carried.push(bytes),
     onEnded: (id: string) => ended.push(id),
   };
   const settled = outcomeOf(driveTask(fake.task, { estimatedTotal, fresh, hooks }));
@@ -107,7 +110,7 @@ export function drive(
   if (!handle) {
     throw new Error('the task was given to nobody');
   }
-  return { progress, ended, settled, handle };
+  return { progress, carried, ended, settled, handle };
 }
 
 export const settle = () => vi.advanceTimersByTimeAsync(0);

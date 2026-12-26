@@ -1,6 +1,7 @@
 {
   "format.durationHours": "{hours} س {minutes} د",
   "format.durationMinutes": "{minutes} د",
+  "format.durationSeconds": "{seconds} ث",
   "format.hours": "{hours} س",
   "format.justNow": "الآن",
   "format.never": "أبدًا",

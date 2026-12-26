@@ -105,6 +105,9 @@ download yourself always goes first, and KROMA never deletes it.
 
 If you delete one of these titles, KROMA does not download it again by itself.
 
+At the gate, open **Account** > **Downloads**: it shows the time left for each
+title and for all of them.
+
 ## Open the pages your server's modules add
 
 A module on your server can add a page for every account, such as **Lights**.

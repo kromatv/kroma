@@ -238,6 +238,9 @@ reconciliation cost is not worth paying five times.
   It is off until they do, runs only on Wi-Fi while the app is open and nothing plays, and
   steps aside for a title they ask for. A title it took goes once watched, one they deleted is
   not taken again, and one they downloaded themselves is never touched.
+- **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all
+  of them will be on the device, at the speed of the last few seconds, and say so when
+  nothing arrives. What the device holds is grouped by show, in the order it is watched.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
