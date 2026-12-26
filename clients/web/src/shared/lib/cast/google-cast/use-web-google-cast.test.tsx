@@ -15,7 +15,6 @@ const bridge: GoogleCastBridge = {
   load: async () => undefined,
   play: async () => undefined,
   pause: async () => undefined,
-  seek: async () => undefined,
   setActiveTracks: async () => undefined,
 };
 
