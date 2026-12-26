@@ -9,9 +9,6 @@ const RELEASE_PIPELINE = readdirSync(join(root, WORKFLOWS))
   .filter((name) => name.startsWith('_release-'))
   .concat('release.yml', 'deploy.yml', 'public-stores.yml', 'desktop-autoupdate.yml');
 
-const NPM_ENVIRONMENT =
-  "name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && 'npm' || '' }}";
-
 function read(name: string): string {
   return readFileSync(join(root, WORKFLOWS, name), 'utf8');
 }
@@ -65,18 +62,25 @@ describe('the release pipeline', () => {
 describe('release.yml', () => {
   const release = jobs(read('release.yml'));
 
-  it('publishes to npm only from the three package jobs', () => {
-    const publishing = [...release].filter(([, body]) => body.includes('ci npm publish'));
+  const jobsWith = (text: string) =>
+    [...release].filter(([, body]) => body.includes(text)).map(([job]) => job);
 
-    expect(publishing.map(([job]) => job)).toEqual(['sdk', 'kit', 'tv-installer']);
+  it('publishes to npm from one job, the only one npm trusts', () => {
+    expect(jobsWith('ci npm publish')).toEqual(['npm']);
+    expect(jobsWith('id-token: write # npm')).toEqual(['npm']);
+    expect(release.get('npm')).toContain('environment:\n      name: npm\n');
   });
 
-  it.each(['sdk', 'kit', 'tv-installer'])(
-    'gives the %s job the npm environment on main and on a version tag alone',
-    (job) => {
-      expect(release.get(job)).toContain(`environment:\n      ${NPM_ENVIRONMENT}`);
-    },
-  );
+  it('publishes a build of main or of a version tag alone', () => {
+    expect(release.get('npm')).toContain("needs.version.outputs.channel != 'none'");
+  });
+
+  it('builds nothing and runs no install script where it publishes', () => {
+    const run = scripts(release.get('npm') ?? '').join('\n');
+
+    expect(run).toContain('bun install --frozen-lockfile --ignore-scripts');
+    expect(run).not.toMatch(/\bbuild\b|cargo|ci sdk/);
+  });
 });
 
 describe('desktop-autoupdate.yml', () => {

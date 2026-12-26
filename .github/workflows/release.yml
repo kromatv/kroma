@@ -348,13 +348,9 @@ jobs:
     name: Module SDK
     needs: version
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.targets != 'android'
-    environment:
-      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && 'npm' || '' }}
-      deployment: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # npm trusted publishing and provenance
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -380,22 +376,6 @@ jobs:
           name: kroma-sdk
           path: dist/sdk/*.tgz
           if-no-files-found: error
-      - name: npm supports trusted publishing
-        run: |
-          npm --version
-          node -e "const [a, b, c] = process.argv[1].split('.').map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)" "$(npm --version)"
-      - name: Publish
-        if: needs.version.outputs.channel != 'none'
-        env:
-          DIST_TAG: ${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}
-        run: >-
-          bun run ci npm publish dist/sdk/kromatv-sdk-*.tgz --provenance
-          --tag "$DIST_TAG"
-      - name: latest is this version
-        if: needs.version.outputs.channel == 'stable'
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: .github/scripts/npm-latest-is.sh @kromatv/sdk "$VERSION"
 
   # ------------------------------------------------------------------- Kit ---
 
@@ -415,13 +395,9 @@ jobs:
     name: Design system
     needs: version
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.targets != 'android'
-    environment:
-      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && 'npm' || '' }}
-      deployment: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # npm trusted publishing and provenance
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -446,22 +422,6 @@ jobs:
           name: kroma-ui
           path: packages/ui/dist/*.tgz
           if-no-files-found: error
-      - name: npm supports trusted publishing
-        run: |
-          npm --version
-          node -e "const [a, b, c] = process.argv[1].split('.').map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)" "$(npm --version)"
-      - name: Publish
-        if: needs.version.outputs.channel != 'none'
-        env:
-          DIST_TAG: ${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}
-        run: >-
-          bun run ci npm publish packages/ui/dist/*.tgz --provenance
-          --tag "$DIST_TAG"
-      - name: latest is this version
-        if: needs.version.outputs.channel == 'stable'
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: .github/scripts/npm-latest-is.sh @kromatv/ui "$VERSION"
 
   # ---------------------------------------------------------- TV installer ---
 
@@ -481,13 +441,9 @@ jobs:
     name: TV installer package
     needs: version
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.targets != 'android'
-    environment:
-      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && 'npm' || '' }}
-      deployment: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # npm trusted publishing and provenance
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -512,30 +468,85 @@ jobs:
           name: kroma-installer-npm
           path: packages/installer/dist/npm/*.tgz
           if-no-files-found: error
+
+  # ------------------------------------------------------------------- npm ---
+
+  # The three tarballs above, published from a job that builds nothing: it alone
+  # may ask npm for a token.
+  npm:
+    name: npm packages
+    needs: [version, sdk, kit, tv-installer]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.version.outputs.channel != 'none' }}
+    environment:
+      name: npm
+      deployment: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    timeout-minutes: 45
+    env:
+      DIST_TAG: ${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile --ignore-scripts --filter '@kromatv/ci-tools'
       - name: npm supports trusted publishing
         run: |
           npm --version
           node -e "const [a, b, c] = process.argv[1].split('.').map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)" "$(npm --version)"
-      - name: The package has its first version on npm
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: kroma-{sdk,ui,installer-npm}
+          path: tarballs
+          merge-multiple: true
+      - name: Publish @kromatv/sdk
+        id: sdk
+        if: ${{ !cancelled() && needs.sdk.result == 'success' }}
+        run: bun run ci npm publish ./tarballs/kromatv-sdk-*.tgz --provenance --tag "$DIST_TAG"
+      - name: Publish @kromatv/ui
+        id: kit
+        if: ${{ !cancelled() && needs.kit.result == 'success' }}
+        run: bun run ci npm publish ./tarballs/kromatv-ui-*.tgz --provenance --tag "$DIST_TAG"
+      - name: The installer has its first version on npm
         id: registry
+        if: ${{ !cancelled() && needs.tv-installer.result == 'success' }}
         run: |
           if npm view @kromatv/installer name >/dev/null 2>&1; then
             echo "published=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::@kromatv/installer has no version on npm yet, so nothing is published. See docs/tv-installer-publishing.md."
           fi
-      - name: Publish
-        if: needs.version.outputs.channel != 'none' && steps.registry.outputs.published == 'true'
-        env:
-          DIST_TAG: ${{ needs.version.outputs.channel == 'candidate' && 'canary' || 'latest' }}
+      - name: Publish @kromatv/installer
+        id: installer
+        if: ${{ !cancelled() && steps.registry.outputs.published == 'true' }}
         run: >-
-          bun run ci npm publish packages/installer/dist/npm/kromatv-installer-*.tgz --provenance
+          bun run ci npm publish ./tarballs/kromatv-installer-*.tgz --provenance
           --tag "$DIST_TAG"
       - name: latest is this version
-        if: needs.version.outputs.channel == 'stable' && steps.registry.outputs.published == 'true'
+        if: ${{ !cancelled() && needs.version.outputs.channel == 'stable' }}
         env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: .github/scripts/npm-latest-is.sh @kromatv/installer "$VERSION"
+          SDK: ${{ steps.sdk.outcome }}
+          KIT: ${{ steps.kit.outcome }}
+          INSTALLER: ${{ steps.installer.outcome }}
+        run: |
+          failed=0
+          check() {
+            local outcome=$1 package=$2
+            [[ "$outcome" == success ]] || return 0
+            .github/scripts/npm-latest-is.sh "$package" "$VERSION" || failed=1
+          }
+          check "$SDK" @kromatv/sdk
+          check "$KIT" @kromatv/ui
+          check "$INSTALLER" @kromatv/installer
+          exit "$failed"
 
   # ---------------------------------------------------------------- Canary ---
 
