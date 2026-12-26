@@ -11,6 +11,7 @@ it is too.
 | `types/<pkg>/` declarations | `packages/{module-sdk,ui,core,client,registry,i18n,spatial-nav}` |
 | `types/react-native/` | the declaration files of the React Native fork the kit is typed against, so a module installs no React Native (it and its toolchain are most of a 250 MB `node_modules`; the runtime is the host's) |
 | `tsconfig.module.json` | `packages/cli/tsconfig.module.json` plus `paths` mapping every `@kromatv/*` specifier and `react-native` onto `types/` |
+| `testing/` | what a page test runs against: the packages of `SHARED_MODULES`, built once from source by `packages/module-sdk/vite.testing.config.ts`, and the Vitest preset that points a test at them |
 | `rust/` | the thirteen crates a module links and the four `kroma audit` runs it on, out of `server/crates` (the SDK's own, not the server's) |
 | `templates/` | what `kroma create` renders |
 | `examples/` | the complete modules `kroma create --example` copies, out of `packages/cli/examples` |
@@ -26,11 +27,17 @@ A module's page never carries React, the kit, the SDK, `@kromatv/core` or
 `@kromatv/client`. `kroma build` rewrites every import of a package the host
 provides (`SHARED_MODULES` in `@kromatv/module-sdk`; `@kromatv/sdk` itself is read as
 the SDK) into a read of one global, and the KROMA app fills that global before
-it imports `remoteEntry.js`. So the package holds `.d.ts` files and nothing
-that runs: `tsc` reads the declarations through the preset's `paths`, Vite
+it imports `remoteEntry.js`. So what a module is built against is `.d.ts` files
+and nothing that runs: `tsc` reads the declarations through the preset's `paths`, Vite
 never resolves the packages, and a `@kromatv/*` import the host does not provide
 fails the build with the list of what it does. The kit's `#ui/*` alias resolves
 through the package's `imports` map, also under a `types` condition.
+
+`testing/` is the one exception, and no bundle carries any of it. It is the host
+itself, for a page test to run against, and only the Vitest preset resolves to
+it. It is one build, so a test and the page it draws share each context. It
+leaves out what no test reads: the drawings of the icons, the flags, the intro
+film and every language but English.
 
 ## Versions move in lock-step with the server
 

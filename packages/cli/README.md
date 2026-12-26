@@ -7,7 +7,7 @@ crates a module links, and the `kroma` CLI.
 bunx @kromatv/sdk create                 # a few questions, then a project ready to run
 cd tv.acme.notes
 bunx kroma dev                    # build, install, rebuild on every save
-bunx kroma test                   # its tests
+bunx kroma test                   # its tests, the page's included
 bunx kroma check                  # manifest, types, clippy
 bunx kroma audit                  # start it alone and list what it attempts
 bunx kroma build                  # dist/modules/tv.acme.notes.kmod (+ .sha256)
