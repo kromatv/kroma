@@ -34,7 +34,8 @@ What a film may use, so that it plays on every television:
   or that is kept in smaller sizes, has sides that are powers of two.
 
 A player draws the hardest second of the film before it begins, and takes the
-largest picture that the device can draw in time, of a full HD screen at most.
+largest picture that the device can draw in time, of the screen's own size and
+of a 4K one at most.
 Where even the smallest one is far too slow, twice in a row, it calls `onFail`.
 
 A graphics driver that fails on a film ends the whole app, at every start. So a
