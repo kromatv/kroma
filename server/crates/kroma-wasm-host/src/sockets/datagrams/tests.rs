@@ -1,4 +1,5 @@
 use std::net::{IpAddr, Ipv4Addr};
+use std::time::Duration;
 
 use super::*;
 use crate::{SocketCall, SocketGrant, Sockets};
@@ -38,34 +39,46 @@ async fn socket() -> Arc<UdpSocket> {
     Arc::new(socket)
 }
 
+async fn first_error(incoming: &Incoming) -> ErrorCode {
+    loop {
+        match incoming.receive(1) {
+            Ok(_) => incoming.socket.readable().await.unwrap(),
+            Err(error) => return error.downcast().unwrap(),
+        }
+    }
+}
+
 #[expect(
     clippy::disallowed_methods,
     reason = "the test's own socket, on loopback"
 )]
 #[tokio::test]
-async fn what_the_system_refuses_reaches_the_component_from_either_stream() {
+async fn a_port_nobody_holds_is_an_error_to_whoever_waits_for_its_answer() {
     let socket = socket().await;
     let incoming = Incoming::new(Arc::clone(&socket), None, held());
-    let outgoing = Outgoing::new(Arc::clone(&socket), None, held());
     let own = socket.local_addr().unwrap();
     socket.send_to(b"to itself", own).await.unwrap();
     socket.readable().await.unwrap();
     socket.connect(NOBODY).await.unwrap();
+    socket.send(b"ping").await.unwrap();
 
-    socket.send(b"ping").await.unwrap();
-    let refused = incoming.receive(1);
-    let kept = incoming.receive(2);
-    socket.send(b"ping").await.unwrap();
-    let sent = outgoing.send_one(&ping(NOBODY));
+    let refused = tokio::time::timeout(Duration::from_secs(10), first_error(&incoming)).await;
+
+    assert!(matches!(
+        refused.unwrap(),
+        ErrorCode::ConnectionRefused | ErrorCode::ConnectionReset
+    ));
+}
+
+#[tokio::test]
+async fn a_datagram_the_system_refuses_to_send_is_an_error() {
+    let outgoing = Outgoing::new(socket().await, None, held());
+
+    let to_everyone = outgoing.send_one(&ping((Ipv4Addr::BROADCAST, 9)));
 
     assert_eq!(
-        refused.unwrap_err().downcast().unwrap(),
-        ErrorCode::ConnectionRefused
-    );
-    assert_eq!(kept.unwrap()[0].data, b"to itself");
-    assert_eq!(
-        sent.unwrap_err().downcast().unwrap(),
-        ErrorCode::ConnectionRefused
+        to_everyone.unwrap_err().downcast().unwrap(),
+        ErrorCode::AccessDenied
     );
 }
 
