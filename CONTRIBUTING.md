@@ -23,6 +23,15 @@ kroma/
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts depend on each other,
 and each package has its own README.
 
+## Choose what to work on
+
+- **A bug fix or a documentation fix:** open the pull request. You do not need
+  an issue first.
+- **A feature, or a change across several parts:** open an issue before you write
+  the code, so that we agree on the approach first.
+- **A translation:** use [lingua.kroma.tv](https://lingua.kroma.tv). It sends
+  your changes as a pull request, and you install nothing.
+
 ## Set up your machine
 
 These steps work on macOS and Linux. On Windows, use WSL 2.
@@ -77,11 +86,17 @@ These steps work on macOS and Linux. On Windows, use WSL 2.
 
 ### Get the code
 
+To send a pull request, [fork the repository](https://github.com/kromatv/kroma/fork)
+and clone your fork:
+
 ```bash
-git clone https://github.com/kromatv/kroma.git
+git clone https://github.com/YOUR_NAME/kroma.git
 cd kroma
+git remote add upstream https://github.com/kromatv/kroma.git
 bun install
 ```
+
+To only run KROMA, clone `https://github.com/kromatv/kroma.git` instead.
 
 `bun install` also points Git at the repository's hooks in `.githooks`. If you
 cloned before the hooks existed, run `bun run hooks:install` once.
@@ -153,14 +168,30 @@ of the work: `feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `perf`, `test`,
 `build`, `revert` or `kit`. For example `fix/audio-transcode-fallback`. The
 `pre-push` hook refuses any other name.
 
+A pull request from a fork passes with any name, such as the `patch-1` that
+GitHub's web editor picks.
+
 ## Before you open a pull request
 
-Run the checks CI runs. Each one must pass:
+Run the checks for what you changed. CI runs them all on your pull request, so
+you do not need Rust for a change to the web app.
+
+For any change:
 
 ```bash
 bun run check            # lint and formatting (bun run check:fix repairs what it can)
+```
+
+For a change to TypeScript:
+
+```bash
 bun run typecheck        # every TypeScript package
 bun run test             # the TypeScript tests
+```
+
+For a change to Rust:
+
+```bash
 bun run ci rust clippy   # the server and every module
 bun run ci rust test     # the Rust tests
 ```
@@ -191,6 +222,20 @@ Then check the pull request itself:
 The house lint rules live in [packages/lint-rules](packages/lint-rules/README.md).
 `bun run --cwd packages/lint-rules rules --json` prints what each rule wants,
 and `bun run --cwd packages/lint-rules new <name>` starts a new one.
+
+## After you open a pull request
+
+1. The checks of a pull request from a fork can wait for a maintainer to start
+   them. GitHub then shows **Workflows awaiting approval**, and you have nothing
+   to do.
+2. The checks run without the repository's secrets. SonarCloud is skipped and no
+   preview is deployed, which is normal.
+3. **Required** must pass before a merge. If it fails, open its log: it names the
+   job that failed. A red **Quality gate** does not block the merge.
+4. A maintainer reviews the change. Leave **Allow edits by maintainers** on, so
+   that they can push a small fix to your branch instead of asking you for it.
+5. The pull request is squash-merged under its title. The commits on your branch
+   can have any message, and you do not need to rebase them.
 
 ## Report a bug
 

@@ -52,7 +52,9 @@ required checks were the jobs themselves, a failed `lanes` skipped all three
 and the pull request could merge with nothing run. Adding a job means adding
 it to `required`'s `needs` and to its `LANE_OF` map; branch protection stays
 as it is. The `main` ruleset also requires **Branch name**, which is why that
-check stays a job of its own.
+check stays a job of its own. It accepts any name from a fork: that branch never
+lands here, and its author cannot rename it without opening another pull
+request.
 
 The org runs on GitHub's Free plan: 20 jobs at once across every workflow, 5
 of them on macOS, and a merge to main starts Build & Release, Synology and
