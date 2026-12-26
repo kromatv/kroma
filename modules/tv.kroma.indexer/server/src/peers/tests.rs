@@ -1,4 +1,4 @@
-use kroma::testing::StubHost;
+use kroma::testing::{FakeUpstream, StubHost};
 
 use super::*;
 
@@ -46,6 +46,26 @@ fn endpoint() -> Endpoint {
         categories: vec![2000],
         proxy: None,
     }
+}
+
+#[test]
+fn an_engine_that_refuses_is_quoted_and_one_that_is_gone_is_an_error_of_its_own() {
+    let refusing = FakeUpstream::new().fallback(|_| serde_json::json!({ "Err": "wrong key" }));
+    let served_at = |base: &str| StubHost::new().with_point(ENGINE, Some("torznab"), base, "t");
+    let host = served_at(&refusing.url());
+    let query = Query::Text {
+        query: "dune".into(),
+    };
+
+    let caps_refused = caps(&host, "torznab", &endpoint()).unwrap_err();
+    let refused = search(&host, "torznab", &endpoint(), &query, &Caps::default()).unwrap_err();
+    let gone = caps(&served_at("http://127.0.0.1:1"), "torznab", &endpoint()).unwrap_err();
+
+    assert_eq!(
+        [caps_refused.to_string(), refused.to_string()],
+        ["wrong key"; 2]
+    );
+    assert!(gone.to_string().starts_with("unreachable"), "{gone}");
 }
 
 fn body(query: &Query) -> serde_json::Value {

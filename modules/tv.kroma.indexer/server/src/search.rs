@@ -17,13 +17,7 @@ pub fn run<S: HostStorage>(
     query: &Query,
     categories: &[u32],
 ) -> anyhow::Result<SearchOutcome> {
-    tracing::info!(
-        indexer = %row.name,
-        id = %row.id,
-        kind = %row.kind,
-        categories = ?categories,
-        "indexer search",
-    );
+    tracing::info!(indexer = %row.name, id = %row.id, kind = %row.kind, ?categories, "indexer search");
     if row.kind == admin::KIND_BUILTIN {
         let session = admin::builtin_session(host, host.store(), row)?;
         let outcome = session.search(query, categories);
