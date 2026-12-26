@@ -61,13 +61,9 @@ impl CoreSchema {
 }
 
 fn granted_tables(storage: Option<&Storage>) -> BTreeSet<String> {
-    let Some(scope) = storage.map(|s| &s.core) else {
-        return BTreeSet::new();
-    };
-    scope
-        .read
-        .iter()
-        .chain(&scope.write)
+    storage
+        .into_iter()
+        .flat_map(|s| s.core.read.iter().chain(&s.core.write))
         .filter_map(|entry| entry.split('.').next())
         .map(|table| table.trim().to_ascii_lowercase())
         .filter(|table| !table.is_empty())

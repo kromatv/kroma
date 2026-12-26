@@ -284,13 +284,9 @@ pub async fn fetch_merged(
 /// What the official registry offers a server's guided setup, in its order: the
 /// modules it serves itself and nothing else. An added registry offers nothing.
 pub fn setup_offer(fetched: &[Fetched]) -> Vec<String> {
-    let Some(official) = fetched.iter().find(|f| f.registry.official) else {
-        return Vec::new();
-    };
+    let official = fetched.iter().filter(|f| f.registry.official);
     official
-        .setup
-        .iter()
-        .filter(|id| official.modules.iter().any(|m| &m.id == *id))
+        .flat_map(|f| f.setup.iter().filter(|id| f.modules.iter().any(|m| &m.id == *id)))
         .cloned()
         .collect()
 }
@@ -473,6 +469,30 @@ mod tests {
         assert!(out[1].community && !out[1].official);
         assert_eq!(out[1].name, "Community");
         assert!(out[1].skipped.is_none());
+    }
+
+    #[test]
+    fn the_community_registry_an_operator_made_the_official_one_is_read_once() {
+        let out = considered(COMMUNITY_URL.into(), true, Vec::new());
+
+        assert!(out[0].skipped.is_none());
+        assert_eq!(out[1].skipped, Some(ALREADY_LISTED));
+    }
+
+    #[tokio::test]
+    async fn the_catalog_names_the_version_installed_and_an_update_that_waits() {
+        let t = crate::test_support::test_app();
+        crate::test_support::installed_module(&t, "tv.kroma.torrents", "");
+        let added = reg("Third party", "https://x", false);
+        let fetched = merge(vec![(added, vec![crate::test_support::offered("2.0.0")])]);
+
+        let answer = catalog::enriched(&t.state, &t.supervisor, &fetched);
+
+        let row = &answer["modules"][0];
+        assert_eq!(row["installedVersion"], json!("1.0.0"));
+        assert_eq!(row["updateAvailable"], json!(true));
+        assert_eq!(row["widensPermissions"], json!(true));
+        assert_eq!(answer["setup"], json!([]));
     }
 
     #[test]

@@ -15,6 +15,7 @@ use super::events::Op;
 use super::install::run_unattended;
 use super::plan::{entry_brief, Planner};
 use super::registries;
+use kroma_engine::modules::module_enabled;
 use kroma_engine::state::SharedState;
 
 #[derive(Serialize)]
@@ -181,7 +182,7 @@ pub async fn update_all(
 ) -> Result<UpdateOutcome> {
     let modules = registries::fetch_merged(state, sup).await?;
     let installed = sup.installed_manifests();
-    let enabled = |id: &str| kroma_engine::modules::module_enabled(&state.settings, id);
+    let enabled = |id: &str| module_enabled(&state.settings, id);
     let mut outcome = UpdateOutcome::default();
     let updates = Review::new(&installed, &modules, &enabled).updates(only, &mut outcome);
     if updates.is_empty() {
@@ -193,11 +194,11 @@ pub async fn update_all(
         // Re-plan per module: an earlier update may have pulled a dependency
         // this one no longer needs to.
         let mut planner = Planner::new(state, &modules);
-        let result = match planner.roots(&[update.entry.id.as_str()]) {
-            Ok(()) => run_unattended(sup, &op, &planner.plan).await,
-            Err(e) => Err(e),
+        let result = async {
+            planner.roots(&[update.entry.id.as_str()])?;
+            run_unattended(sup, &op, &planner.plan).await
         };
-        outcome.record(update, result);
+        outcome.record(update, result.await);
     }
     op.finish(outcome.failure().as_deref());
     Ok(outcome)
@@ -212,9 +213,7 @@ pub async fn auto_update(state: &SharedState, sup: &Arc<Supervisor>) -> Vec<Upda
             for f in &outcome.failed {
                 tracing::warn!(module = %f.id, error = %f.error, "module auto-update failed");
             }
-            for u in &outcome.updated {
-                tracing::info!(module = %u.id, from = %u.from, to = %u.to, "auto-updated module");
-            }
+            outcome.updated.iter().for_each(|u| tracing::info!(module = %u.id, from = %u.from, to = %u.to, "auto-updated module"));
             outcome.updated
         }
         Err(e) => {

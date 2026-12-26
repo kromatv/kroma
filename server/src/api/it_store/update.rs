@@ -6,18 +6,19 @@ use crate::api::test_support::{point_store_at, registry_serving, send, test_app,
 const VPN: &str = "tv.kroma.vpn";
 const UNREACHABLE: &str = "https://127.0.0.1:1/2.kmod";
 
-fn installed_from(t: &TestApp, kind: &str) {
-    let dir = t
-        .state
-        .config
-        .data_dir
-        .join(kroma_module_supervisor::INSTALLED_DIR)
-        .join(VPN);
+fn installed(t: &TestApp, kind: &str, manifest: Value) {
+    let id = manifest["id"].as_str().unwrap();
+    let installed = kroma_module_supervisor::INSTALLED_DIR;
+    let dir = t.state.config.data_dir.join(installed).join(id);
     std::fs::create_dir_all(&dir).unwrap();
-    let manifest = json!({ "schemaVersion": 3, "id": VPN, "name": "VPN", "version": "1.0.0" });
     let origin = json!({ "kind": kind, "installedAt": 1, "official": true });
     std::fs::write(dir.join("module.json"), manifest.to_string()).unwrap();
     std::fs::write(dir.join("origin.json"), origin.to_string()).unwrap();
+}
+
+fn installed_from(t: &TestApp, kind: &str) {
+    let manifest = json!({ "schemaVersion": 3, "id": VPN, "name": "VPN", "version": "1.0.0" });
+    installed(t, kind, manifest);
 }
 
 async fn offer(t: &TestApp, version: &str) {
@@ -60,6 +61,23 @@ async fn a_module_no_catalog_installed_waits_for_an_operator() {
         body,
         json!({ "updated": [], "failed": [], "needsConsent": [VPN] })
     );
+}
+
+#[tokio::test]
+async fn an_update_an_enabled_module_could_not_follow_is_not_made() {
+    let t = test_app();
+    installed_from(&t, "registry");
+    let app = json!({
+        "schemaVersion": 3, "id": "tv.kroma.app", "name": "App", "version": "1.0.0",
+        "dependencies": { VPN: "^1" },
+    });
+    installed(&t, "registry", app);
+    offer(&t, "2.0.0").await;
+
+    let body = update(&t, json!({})).await;
+
+    let error = body["failed"][0]["error"].as_str().unwrap_or_default();
+    assert!(error.contains("update tv.kroma.app first"), "{body}");
 }
 
 #[tokio::test]

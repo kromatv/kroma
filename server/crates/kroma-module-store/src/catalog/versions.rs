@@ -2,6 +2,8 @@
 //! full record of it (`GET /m/{id}.json`, RFC 110), for a module whose newest
 //! version this server refuses.
 
+use std::sync::Arc;
+
 use serde_json::{Map, Value};
 
 use super::parse::{parse_module, Registries, REGISTRY_API_VERSION};
@@ -36,17 +38,8 @@ pub(super) async fn runnable(
     let Err(refusal) = compat_verdict(&newest) else {
         return newest;
     };
-    let Some(url) = record_url(index_url, &newest.id) else {
-        return newest;
-    };
-    let record = match registries.document(&url).await {
-        Ok(record) => record,
-        Err(e) => {
-            tracing::debug!(module = %newest.id, error = %format!("{e:#}"), "no module record to fall back on");
-            return newest;
-        }
-    };
-    match newest_runnable(entry, &record, &newest.version) {
+    let record = record_of(registries, index_url, &newest.id).await;
+    match record.and_then(|record| newest_runnable(entry, &record, &newest.version)) {
         Some(mut older) => {
             older.newest = Some(Newest {
                 version: newest.version,
@@ -56,6 +49,13 @@ pub(super) async fn runnable(
         }
         None => newest,
     }
+}
+
+async fn record_of(registries: Registries<'_>, index_url: &str, id: &str) -> Option<Arc<Value>> {
+    let record = registries.document(&record_url(index_url, id)?).await;
+    record
+        .inspect_err(|e| tracing::debug!(module = %id, error = %format!("{e:#}"), "no module record to fall back on"))
+        .ok()
 }
 
 fn is_reverse_dns(id: &str) -> bool {

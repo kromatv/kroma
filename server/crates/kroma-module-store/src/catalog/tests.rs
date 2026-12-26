@@ -150,10 +150,18 @@ fn a_descriptor_is_followed_to_the_index_beside_it_and_a_catalog_is_not() {
     );
 
     let catalog: Value =
-        serde_json::from_str(r#"{ "schema": 2, "modules": [{ "id": "a.b" }] }"#).unwrap();
+        serde_json::from_str(r#"{ "apiVersion": 1, "modules": [{ "id": "a.b" }] }"#).unwrap();
     assert!(index_url(&catalog, "https://r.example/modules.json")
         .unwrap()
         .is_none());
+}
+
+#[tokio::test]
+async fn a_blank_registry_address_reads_as_the_built_in_one() {
+    let t = crate::test_support::test_app();
+    crate::test_support::store_settings(&t, &[("moduleRegistryUrl", json!(" "))]);
+
+    assert_eq!(registry_url(&t.state), crate::DEFAULT_REGISTRY);
 }
 
 #[test]

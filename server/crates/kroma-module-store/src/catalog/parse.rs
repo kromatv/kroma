@@ -80,10 +80,10 @@ pub async fn fetch(registries: Registries<'_>, url: &str) -> anyhow::Result<List
         anyhow::bail!("not an RFC 110 registry: expected a descriptor or a module index");
     };
     let mut modules = Vec::with_capacity(entries.len());
-    for entry in entries {
-        let Some(newest) = parse_module(entry) else {
-            continue;
-        };
+    for (entry, newest) in entries
+        .iter()
+        .filter_map(|entry| Some((entry, parse_module(entry)?)))
+    {
         modules.push(super::versions::runnable(registries, &fetched_from, entry, newest).await);
     }
     Ok(Listing { modules, setup })

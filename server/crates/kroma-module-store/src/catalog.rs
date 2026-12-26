@@ -156,7 +156,7 @@ pub fn compat_verdict(m: &CatalogModule) -> Result<(), Refusal> {
         m.declaration.storage.as_ref(),
         this_server(),
     )
-    .map_err(Refusal::from)?;
+    .map_err(Refusal::Engine)?;
     if pick_artifact(m).is_none() {
         return Err(Refusal::Native);
     }
