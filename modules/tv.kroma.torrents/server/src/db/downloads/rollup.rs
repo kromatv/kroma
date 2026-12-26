@@ -19,8 +19,8 @@ const BYTES: &str =
 
 pub fn download_totals(conn: &Connection) -> rusqlite::Result<DownloadTotals> {
     let mut stmt = conn.prepare("SELECT status, COUNT(*) FROM downloads GROUP BY status")?;
-    let counted = stmt.query_map([], |r| <(String, i64)>::try_from(r))?;
-    let (down, up) = conn.query_row(BYTES, [], |r| <(i64, i64)>::try_from(r))?;
+    let counted = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    let (down, up): (i64, i64) = conn.query_row(BYTES, [], |r| Ok((r.get(0)?, r.get(1)?)))?;
     Ok(DownloadTotals {
         by_status: counted.collect::<rusqlite::Result<_>>()?,
         downloaded_bytes: down.max(0) as u64,
