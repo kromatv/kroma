@@ -85,12 +85,13 @@ async fn until_drained(
 }
 
 /// Cancels the running jobs, gives them time to end, then stops every module,
-/// each running its own shutdown hooks.
+/// each running its own shutdown hooks, and every film being remuxed.
 pub async fn stop_work(state: &SharedState, supervisor: Arc<Supervisor>) {
     info!("shutting down: cancelling running jobs + stopping modules");
     state.jobs.interrupt_all();
     until_idle(|| state.jobs.running_count()).await;
     let _ = tokio::task::spawn_blocking(move || supervisor.stop_all()).await;
+    state.hls.close().await;
 }
 
 async fn until_idle(running: impl Fn() -> usize) {

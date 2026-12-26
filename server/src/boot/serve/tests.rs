@@ -1,6 +1,8 @@
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use kroma_engine::services::direct::FROM_OUTSIDE_KEY;
+use kroma_media::hls::{Asked, AudioMode, StreamMode, VideoMode};
+use kroma_testing::TempDir;
 use serde_json::json;
 use tokio::sync::oneshot;
 use tower::ServiceExt;
@@ -87,6 +89,36 @@ async fn the_api_answers_until_the_stop_is_asked_for_and_the_port_closes() {
     assert!(ended.is_ok());
     assert!(status_of(health).await.is_err());
     assert!(!t.supervisor.host_socket().exists());
+}
+
+async fn opened_film(t: &TestApp) -> TempDir {
+    let folder = kroma_testing::temp_dir("serve-film");
+    let film = kroma_testing::film(folder.path());
+    let asked = Asked {
+        item_id: "film",
+        input: film.to_str().unwrap(),
+        opener: None,
+        audio: 0,
+        mode: StreamMode::new(VideoMode::Copy, AudioMode::Copy),
+        anchor: 0,
+        source: None,
+    };
+    t.state.hls.master(asked).await.unwrap();
+    folder
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_stops_leaves_no_film_being_remuxed() {
+    let t = quiet_app();
+    let _film = opened_film(&t).await;
+    let listener = listen("127.0.0.1:0".parse().unwrap()).await.unwrap();
+    let before = t.state.hls.live().await.len();
+
+    let ended = serving(&t).until(listener, async {}).await;
+
+    assert!(ended.is_ok());
+    assert_eq!(before, 1);
+    assert!(t.state.hls.live().await.is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread")]
