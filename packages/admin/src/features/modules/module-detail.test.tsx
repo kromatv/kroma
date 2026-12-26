@@ -268,7 +268,7 @@ describe('a module the server holds', () => {
   });
 
   it('says why it could not restart', async () => {
-    show();
+    await managed();
     api.restartModule.mockRejectedValue(new Error('it did not come back'));
 
     press(await screen.findByRole('button', { name: 'Restart' }));
