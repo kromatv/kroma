@@ -11,6 +11,8 @@ import { type StyleScope, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { RING_ROOM } from '#ui/core/tokens';
 import { scrollerBleeds } from '#ui/lib/input/input-kind';
 import { useDirection } from '#ui/lib/language/direction';
+import type { RowFade } from '#ui/lib/mask/row-fade';
+import { useRowMask } from '#ui/lib/mask/row-mask.hook';
 import { startInset } from './edge-scroll';
 
 interface RailScrollerProps {
@@ -21,7 +23,7 @@ interface RailScrollerProps {
   range: number;
   edge: number;
   pull: number;
-  mask: ViewStyle | null;
+  fade: RowFade;
   children: ReactNode;
 }
 
@@ -71,7 +73,7 @@ export function RailScroller({
   range,
   edge,
   pull,
-  mask,
+  fade,
   children,
 }: Readonly<RailScrollerProps>) {
   const scope = useStyleScope();
@@ -87,7 +89,7 @@ export function RailScroller({
       scrollEventThrottle={16}
       snapToInterval={pitch}
       decelerationRate="fast"
-      style={[frame, scrollerBleeds() && clipStyles.scroller, mask]}
+      style={[frame, scrollerBleeds() && clipStyles.scroller, useRowMask(fade)]}
       // The full row's width from the first frame: a hard fling bounces off the end of a range
       // that grows.
       contentContainerStyle={[s.row, clipStyles.through, contentStyle, strip]}
