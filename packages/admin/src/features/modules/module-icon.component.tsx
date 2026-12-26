@@ -1,10 +1,11 @@
 import { moduleIconUrl, useAdminHost } from '@kromatv/module-sdk';
-import { Box, Img } from '@kromatv/ui/kit';
+import { Box, type BoxProps, Img } from '@kromatv/ui/kit';
+import type { KnownModule } from '#admin/features/modules/module-relations';
 
 interface ModuleIconProps {
   src: string | null | undefined;
   size: number;
-  radius?: 'sm' | 'xl';
+  radius?: BoxProps['radius'];
 }
 
 /** A module's picture in a square of `size`, or a tinted square while it has
@@ -27,4 +28,11 @@ export function ModuleIcon({ src, size, radius = 'sm' }: Readonly<ModuleIconProp
 /** Where the server serves the picture of a module it holds. */
 export function useInstalledIcon(id: string): string {
   return moduleIconUrl(id, useAdminHost().apiBase);
+}
+
+/** The picture of a module the server holds, else the one its catalog row
+ *  carries. */
+export function useIconOf({ id, installed, entry }: KnownModule): string | null | undefined {
+  const served = useInstalledIcon(id);
+  return entry?.icon ?? (installed ? served : null);
 }

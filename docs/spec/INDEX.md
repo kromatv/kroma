@@ -849,6 +849,10 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MOD-138** (AGREED) - When the automatic rules together would remove more than 20 films and <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-139** (SHIPPED) - A folder inside a library's folder, or one that holds a library's <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-140** (SHIPPED) - A film or an episode that is being downloaded, a better version of it for <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-141** (SHIPPED) - A module's page in the Store names its author and its licence, and leads <sub>[README.md](modules/README.md)</sub>
+- **MOD-142** (SHIPPED) - The Store groups the modules by what they are for. A module says which <sub>[README.md](modules/README.md)</sub>
+- **MOD-143** (SHIPPED) - An admin sees what the server can do now and which module it owes it to, <sub>[README.md](modules/README.md)</sub>
+- **MOD-144** (SHIPPED) - A source of modules is read before it is added, and a `.kmod` before it is <sub>[README.md](modules/README.md)</sub>
 
 ## PLAY - [playback](playback/)
 

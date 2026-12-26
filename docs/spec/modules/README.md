@@ -148,6 +148,20 @@ does for a household, in English and in each other language it chooses to speak.
 the guided setup show those words in the reader's language, and in English where the module
 gives none. A module that gives no sentence still installs and runs.
 
+**MOD-141** (SHIPPED) - A module's page in the Store names its author and its licence, and leads
+to its source code, its site and its bug reports. What a module does not declare is left out of
+the page.
+
+**MOD-142** (SHIPPED) - The Store groups the modules by what they are for. A module says which
+group it belongs to, and one that says nothing is shown among the others.
+
+**MOD-143** (SHIPPED) - An admin sees what the server can do now and which module it owes it to,
+and what a module would add, with that module's install beside it.
+
+**MOD-144** (SHIPPED) - A source of modules is read before it is added, and a `.kmod` before it is
+installed: the admin sees the modules a registry offers, and the name, the version and the
+access a file asks for, before accepting either.
+
 ### The newest version that runs here
 
 Status: **SHIPPED**, from [RFC 627](../../rfcs/627-version-compatibility.md).
