@@ -1,6 +1,5 @@
 import { type ChangedFile, touches } from './changes';
 import type { Duplicate, Span } from './dry';
-import { byFile } from './functions';
 import type { FunctionScore } from './functions';
 import { type Finding, judge } from './limits';
 import { languageOf } from './sources';
@@ -16,8 +15,8 @@ export interface DuplicateFinding {
   inherited: boolean;
 }
 
-const namesakes = (before: readonly FunctionScore[] | undefined, name: string) =>
-  (before ?? []).filter((score) => score.name === name);
+const namesakes = (before: readonly FunctionScore[], { file, name }: FunctionScore) =>
+  before.filter((score) => score.file === file && score.name === name);
 
 /**
  * What the functions a change touched are over, worst kept apart from
@@ -25,22 +24,15 @@ const namesakes = (before: readonly FunctionScore[] | undefined, name: string) =
  * it, against the function of the same name in the base version of its file.
  */
 export function limitFindings({ changes, now, before }: Measurements): Finding[] {
-  const current = byFile(now);
-  const base = byFile(before);
-  const findings: Finding[] = [];
-  for (const change of changes) {
+  return changes.flatMap((change) => {
     const language = languageOf(change.file);
     if (language === undefined) {
-      continue;
+      return [];
     }
-    for (const scored of current.get(change.file) ?? []) {
-      if (touches(change, scored)) {
-        const earlier = namesakes(base.get(change.file), scored.name);
-        findings.push(...judge(language, scored, earlier));
-      }
-    }
-  }
-  return findings;
+    return now
+      .filter((scored) => scored.file === change.file && touches(change, scored))
+      .flatMap((scored) => judge(language, scored, namesakes(before, scored)));
+  });
 }
 
 type Side = 'untouched' | 'inherited' | 'new';
@@ -53,11 +45,10 @@ function sideOf(span: Span, { changes, now, before }: Measurements): Side {
   if (change === undefined || !touches(change, span)) {
     return 'untouched';
   }
-  const inBase = before.filter((score) => score.file === span.file);
   const touched = now.filter(
     (score) => score.file === span.file && touches(change, score) && overlap(score, span),
   );
-  const added = change.added || touched.some((score) => namesakes(inBase, score.name).length === 0);
+  const added = change.added || touched.some((score) => namesakes(before, score).length === 0);
   return added ? 'new' : 'inherited';
 }
 

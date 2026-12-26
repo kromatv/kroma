@@ -60,10 +60,14 @@ describe('fileProblems', () => {
   it('keeps bytes to the answer of a bytes envelope and unit to whole answers and variants', () => {
     const file = contract();
     file.types.Ref = { fields: { blob: 'bytes', nothing: 'unit' } };
-    point(file, 'files').methods = { read: { ask: 'Ref', answer: 'string', envelope: 'bytes' } };
+    point(file, 'files').methods = {
+      read: { ask: 'Ref', answer: 'string', envelope: 'bytes' },
+      list: { answer: '[unit]' },
+    };
 
     expect(fileProblems(file)).toEqual([
       'files/read answer: a bytes envelope answers "bytes"',
+      'files/list answer: "unit" is only a whole answer or a union variant',
       'Ref.blob: "bytes" is only the answer of a bytes envelope',
       'Ref.nothing: "unit" is only a whole answer or a union variant',
     ]);

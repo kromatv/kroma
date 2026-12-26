@@ -33,10 +33,9 @@ function tagsOf(entry: DescribedModule): string[] | undefined {
   if (explicit) {
     return explicit;
   }
-  const points = (entry.contributes ?? [])
-    .map((c) => (c && typeof c === 'object' ? (c as { point?: string }).point : undefined))
-    .filter((p): p is string => typeof p === 'string')
-    .map((p) => p.split('/').pop() as string);
+  const points = (entry.contributes ?? []).map(({ point }) =>
+    point.slice(point.lastIndexOf('/') + 1),
+  );
   return some([...new Set(points)]);
 }
 

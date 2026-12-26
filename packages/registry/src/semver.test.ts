@@ -69,6 +69,8 @@ describe('satisfies', () => {
     expect(satisfies('0.2.0', '^0.1.0')).toBe(false);
     expect(satisfies('1.9.0', '^1.2.0')).toBe(true);
     expect(satisfies('2.0.0', '^1.2.0')).toBe(false);
+    expect(satisfies('0.0.3', '^0.0.3')).toBe(true);
+    expect(satisfies('0.0.4', '^0.0.3')).toBe(false);
   });
 
   it('matches tilde within the minor, and >= upwards', () => {

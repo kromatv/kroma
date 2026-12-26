@@ -23,17 +23,9 @@ export function directlyChanged(changedPaths: string[], graph: Graph): Set<strin
 export function affected(changedPaths: string[], graph: Graph): Set<string> {
   const result = directlyChanged(changedPaths, graph);
   const reverse = dependents(graph);
-  const queue = [...result];
-  while (queue.length > 0) {
-    const current = queue.shift();
-    if (current === undefined) {
-      continue;
-    }
+  for (const current of result) {
     for (const dependent of reverse.get(current) ?? []) {
-      if (!result.has(dependent)) {
-        result.add(dependent);
-        queue.push(dependent);
-      }
+      result.add(dependent);
     }
   }
   return result;
