@@ -1,5 +1,5 @@
 use super::*;
-use kroma_media::hls::{AudioMode, VideoMode};
+use kroma_media::hls::{AudioMode, StreamMode, VideoMode};
 
 fn mode(video: VideoMode, audio: AudioMode) -> StreamMode {
     StreamMode::new(video, audio)

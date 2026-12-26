@@ -259,6 +259,18 @@ pub async fn file<M: ByteMeter>(engine: &HlsEngine, child: Child<'_>, meter: M) 
     answer
 }
 
+/// The second of the title `child` starts at, when it is a media segment.
+pub async fn starts_at(engine: &HlsEngine, child: Child<'_>) -> Option<f64> {
+    let Session {
+        mode,
+        anchor,
+        audio,
+    } = child.session;
+    engine
+        .starts_at(child.id, (mode, anchor, audio), child.name)
+        .await
+}
+
 // A segment that has not been produced yet 404s the same way one that was pruned
 // does, so the miss must never be cached: the URL becomes valid.
 fn missing() -> Response {
