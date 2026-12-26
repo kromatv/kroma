@@ -38,13 +38,8 @@ fn wait_for_turn(count: i32) -> bool {
         WAIT_STARTED.set(Some(now));
     }
     let started = WAIT_STARTED.get().unwrap_or(now);
-    match next_wait(now.duration_since(started)) {
-        Some(wait) => {
-            wait_for_commit(wait);
-            true
-        }
-        None => false,
-    }
+    let wait = next_wait(now.duration_since(started));
+    wait.map(wait_for_commit).is_some()
 }
 
 fn next_wait(waited: Duration) -> Option<Duration> {
