@@ -91,9 +91,7 @@ mod transport {
     }
 
     pub(super) fn split(url: &str) -> Result<(PathBuf, String)> {
-        let rest = url
-            .strip_prefix(SCHEME)
-            .ok_or_else(|| anyhow!("not an {SCHEME} URL: {url}"))?;
+        let rest = url.strip_prefix(SCHEME).unwrap_or_default();
         let cut = rest.find(['/', '?']).unwrap_or(rest.len());
         let (host, target) = rest.split_at(cut);
         if host.is_empty() {
@@ -175,6 +173,7 @@ mod tests {
     #[test]
     fn a_url_naming_no_socket_or_a_broken_escape_is_an_error() {
         assert!(split("http+unix:///api").is_err());
+        assert!(split("http://127.0.0.1/api").is_err());
         assert!(split("http+unix://%2/api").is_err());
         assert!(split("http+unix://%zz/api").is_err());
     }

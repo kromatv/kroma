@@ -125,9 +125,7 @@ impl Connection {
 
 impl Drop for Connection {
     fn drop(&mut self) {
-        if let Ok(backend) = backend() {
-            backend.close(self.handle);
-        }
+        let _ = backend().map(|backend| backend.close(self.handle));
     }
 }
 

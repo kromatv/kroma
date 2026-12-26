@@ -128,7 +128,7 @@ impl Loopback {
                     .collect();
                 running
                     .into_iter()
-                    .map(|call| call.join().unwrap_or_else(|_| bail_panicked()))
+                    .map(|call| call.join().expect("a call does not panic"))
                     .collect()
             })
         }
@@ -197,11 +197,6 @@ impl Loopback {
         }
         transport_for(&url)?.send(&request)
     }
-}
-
-#[cfg(not(target_family = "wasm"))]
-fn bail_panicked() -> Result<Response> {
-    bail!("the call panicked")
 }
 
 #[cfg(test)]

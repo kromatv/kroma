@@ -26,6 +26,7 @@ fn a_get_to_a_served_origin_is_answered_with_its_query_and_headers_received() {
 
     let response = Fetch::new()
         .header("x-api-key", "k")
+        .basic_auth("ana", "pass")
         .query("t", "caps")
         .get("http://get.test/api")
         .unwrap();
@@ -34,7 +35,8 @@ fn a_get_to_a_served_origin_is_answered_with_its_query_and_headers_received() {
     assert_eq!(response.header("x-answered-by"), Some("stand-in"));
     let received = &seen.lock().unwrap()[0];
     assert_eq!((received.method, received.url.as_str()), ("GET", "http://get.test/api?t=caps"));
-    assert_eq!(received.headers, [("x-api-key".to_string(), "k".to_string())]);
+    assert_eq!(received.header("x-api-key"), Some("k"));
+    assert_eq!(received.header("authorization"), Some("Basic YW5hOnBhc3M="));
 }
 
 #[test]
@@ -113,6 +115,19 @@ fn a_received_call_reads_its_path_query_header_and_json() {
     assert_eq!(received.query("missing"), None);
     assert_eq!(received.header("content-type"), Some("application/json"));
     assert_eq!(id["id"], 7);
+}
+
+#[test]
+#[should_panic(expected = "POST http://read.test/ sent no JSON")]
+fn a_call_that_sent_no_json_is_named_when_it_is_read_as_some() {
+    let received = Received {
+        method: "POST",
+        url: "http://read.test/".into(),
+        headers: Vec::new(),
+        body: b"<html>".to_vec(),
+    };
+
+    received.json::<serde_json::Value>();
 }
 
 #[test]

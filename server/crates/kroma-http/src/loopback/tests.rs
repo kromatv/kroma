@@ -97,3 +97,31 @@ fn the_builder_accumulates_headers_and_a_budget() {
     assert_eq!(call.max_time_secs, 5);
     assert_eq!(Loopback::new().max_time_secs, DEFAULT_MAX_TIME_SECS);
 }
+
+#[test]
+fn several_posts_are_answered_in_the_order_they_were_asked() {
+    register(Arc::new(Stub("all://")));
+    let calls = ["all://a", "all://b"].map(|url| (url.to_string(), serde_json::json!({})));
+    let asked = calls.each_ref().map(|(url, _)| Request {
+        method: Method::Post,
+        url,
+        headers: &[],
+        body: None,
+        timeout: Duration::from_secs(1),
+    });
+    let bodies = |answers: Vec<Result<Response>>| -> Vec<String> {
+        answers
+            .into_iter()
+            .map(|answer| answer.unwrap().text())
+            .collect()
+    };
+
+    assert_eq!(
+        bodies(Loopback::new().post_json_all(&calls)),
+        ["POST all://a", "POST all://b"]
+    );
+    assert_eq!(
+        bodies(Stub("all://").send_all(&asked)),
+        ["POST all://a", "POST all://b"]
+    );
+}
