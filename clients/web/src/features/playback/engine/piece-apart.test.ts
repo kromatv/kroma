@@ -22,7 +22,7 @@ function onItsWay() {
     },
   });
   const nearlyIn = vi.fn();
-  const piece = new PieceApart(ADDRESS);
+  const piece = PieceApart.ask(ADDRESS);
   void piece.nearlyIn.then(nearlyIn);
   return {
     piece,

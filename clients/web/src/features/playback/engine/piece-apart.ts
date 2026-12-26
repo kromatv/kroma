@@ -22,24 +22,30 @@ export interface Answer {
 /** A piece of a film asked for with `fetchApart`, whether or not anybody listens
  * yet: who comes later is told of what is in by then at once. */
 export class PieceApart implements Piece {
-  readonly answer: Promise<Answer>;
-  readonly nearlyIn: Promise<void>;
+  #arrive: (answer: Promise<Answer>) => void = () => {};
+  #settle = () => {};
+  readonly answer = new Promise<Answer>((resolve) => {
+    this.#arrive = resolve;
+  });
+  readonly nearlyIn = new Promise<void>((resolve) => {
+    this.#settle = resolve;
+  });
   readonly #asking = new AbortController();
   readonly #askedAt = performance.now();
   readonly #untold = { since: this.#askedAt, bytes: 0 };
-  #settle = () => {};
   #answeredAt = this.#askedAt;
   #headers: Headers | null = null;
   #taken = 0;
   #left = Infinity;
   #listener: Listener | null = null;
 
-  constructor(readonly uri: string) {
-    this.nearlyIn = new Promise((resolve) => {
-      this.#settle = resolve;
-    });
-    this.answer = this.#downloaded();
-    this.answer.then(this.#settle, () => undefined);
+  private constructor(readonly uri: string) {}
+
+  static ask(uri: string): PieceApart {
+    const piece = new PieceApart(uri);
+    piece.#arrive(piece.#downloaded());
+    piece.answer.then(piece.#settle, () => undefined);
+    return piece;
   }
 
   get isGivenUp(): boolean {
