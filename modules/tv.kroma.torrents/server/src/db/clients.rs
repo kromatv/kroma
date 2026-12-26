@@ -126,10 +126,8 @@ const UPDATE_CLIENT: &str = "UPDATE download_clients SET \
 /// stored one, the way an empty password does, so a secret field stays write-only.
 pub fn update_download_client(pool: &Pool, id: &str, changes: &ClientChanges) -> Result<bool> {
     let conn = pool.get()?;
-    let settings = changes
-        .settings
-        .map(|sent| settings_with(&conn, id, sent))
-        .transpose()?;
+    let settings = changes.settings.map(|sent| settings_with(&conn, id, sent));
+    let settings = settings.transpose()?;
     let n = conn.execute(
         UPDATE_CLIENT,
         params![

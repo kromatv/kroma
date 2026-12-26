@@ -353,6 +353,14 @@ mod tests {
     }
 
     #[test]
+    fn how_a_title_was_decided_is_read_back_as_it_was_written_and_as_nothing_when_unknown() {
+        for source in [MatchSource::Auto, MatchSource::Pinned, MatchSource::Unmatched] {
+            assert_eq!(MatchSource::parse(source.as_str()), Some(source));
+        }
+        assert_eq!(MatchSource::parse("guessed"), None);
+    }
+
+    #[test]
     fn a_correction_repins_every_field_the_title_is_made_of() {
         let pool = test_db();
         insert_download(&pool, &download("d1", "downloading", 10)).unwrap();
