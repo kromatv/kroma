@@ -12,6 +12,7 @@ use super::replay::{self, Target};
 use super::taste::Taste;
 use super::VECTOR_SEEDS;
 
+mod beside;
 mod uptake;
 mod variants;
 
