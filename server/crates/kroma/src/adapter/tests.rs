@@ -29,6 +29,10 @@ impl Module for Demo {
             .into()
     }
 
+    fn reads(&self) -> &'static [&'static str] {
+        &["/language"]
+    }
+
     fn state(&self, ctx: &Ctx) -> impl Any + Send + Sync {
         Greeting(format!("hello in {}", ctx.metadata_language()))
     }
@@ -222,6 +226,15 @@ async fn enabling_and_disabling_reach_the_module() {
     served(&adapter).on_disable(host.clone()).await;
 
     assert_eq!(host.topics(), ["demo.enabled"]);
+}
+
+#[test]
+fn the_runtime_is_told_the_reads_a_module_names_and_none_when_it_names_none() {
+    let (naming, bare) = (demo(), bare());
+
+    let named = (served(&naming).reads(), served(&bare).reads());
+
+    assert_eq!(named, (["/language"].as_slice(), [].as_slice()));
 }
 
 #[test]
