@@ -1,34 +1,19 @@
 import { useFormat } from '@kromatv/ui';
 import { Box, type ColorValue, radius as cornerRadius, styles, Text } from '@kromatv/ui/kit';
-import { useQuery } from '@tanstack/react-query';
-import * as FileSystem from 'expo-file-system/legacy';
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
-import { spacing, type } from '#mobile/lib/theme';
+import { type } from '#mobile/lib/theme';
+import type { Disk } from './disk.hook';
 
 const SHORTEST_VISIBLE_BAR = 6;
 
-const useDisk = () =>
-  useQuery({
-    queryKey: ['deviceStorage'],
-    queryFn: async () => ({
-      free: await FileSystem.getFreeDiskStorageAsync(),
-      total: await FileSystem.getTotalDiskCapacityAsync(),
-    }),
-    networkMode: 'always',
-    refetchInterval: 30_000,
-  }).data;
-
 /** How the phone's disk is shared between the downloads, everything else and
- *  what is free. Draws nothing until the phone has said how large it is. */
-export function StorageMeter() {
+ *  what is free. */
+export function StorageMeter({ disk }: Readonly<{ disk: Disk }>) {
   const t = useT();
   const { bytes } = useFormat();
   const { totalBytes: app } = useDownloads();
-  const { free, total } = useDisk() ?? { free: 0, total: 0 };
-  if (total <= 0) {
-    return null;
-  }
+  const { free, total } = disk;
   const other = Math.max(0, total - free - app);
   const appBar = { flex: app / total, minWidth: SHORTEST_VISIBLE_BAR };
 
@@ -58,7 +43,7 @@ function Entry({ tint, label }: Readonly<{ tint?: ColorValue; label: string }>) 
 }
 
 const s = styles({
-  meter: { gap: 10, px: 8, mt: spacing.lg },
+  meter: { gap: 10, px: 22, pt: 16, pb: 14 },
   track: {
     row: true,
     gap: 2,
@@ -69,9 +54,9 @@ const s = styles({
   },
   other: { bg: 'borderStrong', radius: cornerRadius.pill },
   app: { bg: 'accent', radius: cornerRadius.pill },
-  legend: { row: true, wrap: true, justify: 'center', columnGap: spacing.md, rowGap: 6 },
+  legend: { row: true, wrap: true, columnGap: 12, rowGap: 6 },
   entry: { row: true, align: 'center', gap: 6 },
   dot: { w: 8, h: 8, radius: cornerRadius.compact },
   dotOutlined: { border: 'borderStrong', borderWidth: 1.5 },
-  entryLabel: { ...type.small, color: 'textMuted' },
+  entryLabel: { ...type.small },
 });

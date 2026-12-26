@@ -1,6 +1,9 @@
 import type { MediaItem } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import type { DownloadingMode } from '#mobile/lib/downloads';
+import type { Arrival } from '#mobile/lib/downloads/pace/forecast';
+import { DOT } from './dot';
+import { timeLeft } from './time-left';
 
 /** A download that has not finished: `progress` runs from 0 to 1 and is
  *  negative while it is not known. */
@@ -26,21 +29,55 @@ export function transfersOf({ downloading, paused, queuedItems }: Unfinished): T
   ];
 }
 
-function downloadingLabel(t: Translate, progress: number): string {
-  if (progress < 0) {
-    return t('offline.downloading', { percent: '' }).replace('%', '').trim();
-  }
-  return t('offline.downloading', { percent: Math.round(progress * 100) });
+/** What words are said with: the language, a size in it, and the bytes a second
+ *  that arrive. */
+export interface Telling {
+  t: Translate;
+  bytes: (bytes: number) => string;
+  rate: number | null;
 }
 
-/** Where a transfer stands, with the share done once it is known. */
-export function transferLabel(t: Translate, { progress, mode }: Omit<Transfer, 'item'>): string {
-  if (mode === 'queued') {
-    return t('offline.queued');
+type Standing = Pick<Transfer, 'mode' | 'progress'> & Pick<Arrival, 'seconds'>;
+
+function preparingWords({ t }: Telling, { progress }: Standing): string {
+  const label = t('offline.preparing');
+  return progress < 0 ? label : `${label}${DOT}${Math.round(progress * 100)}%`;
+}
+
+function queuedWords({ t }: Telling, { seconds }: Standing): string {
+  return seconds === null
+    ? t('offline.queued')
+    : t('offline.readyIn', { time: timeLeft(t, seconds) });
+}
+
+function movingWords(telling: Telling, { seconds }: Standing): string {
+  const { t, bytes, rate } = telling;
+  if (!rate) {
+    return remaining(telling, null);
   }
-  if (mode === 'downloading') {
-    return downloadingLabel(t, progress);
+  const speed = t('offline.speed', { size: bytes(rate) });
+  return seconds === null ? speed : `${remaining(telling, seconds)}${DOT}${speed}`;
+}
+
+/** The time until everything asked for is here, or why it cannot be told. */
+export function remaining({ t, rate }: Telling, seconds: number | null): string {
+  if (seconds !== null) {
+    return t('offline.timeLeft', { time: timeLeft(t, seconds) });
   }
-  const label = t(mode === 'paused' ? 'offline.paused' : 'offline.preparing');
-  return progress < 0 ? label : `${label} · ${Math.round(progress * 100)}%`;
+  return t(rate === 0 ? 'offline.stalled' : 'offline.measuring');
+}
+
+/** Where a transfer stands: the time it still takes and its speed, or what it
+ *  waits for. */
+export function standingOf(telling: Telling, standing: Standing): string {
+  switch (standing.mode) {
+    case 'paused':
+      return telling.t('offline.paused');
+    case 'preparing':
+      return preparingWords(telling, standing);
+    case 'queued':
+      return queuedWords(telling, standing);
+    default:
+      return movingWords(telling, standing);
+  }
 }

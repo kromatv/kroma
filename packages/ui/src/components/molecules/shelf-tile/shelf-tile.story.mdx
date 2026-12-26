@@ -1,0 +1,51 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Button } from '#ui/components/atoms/button';
+import { Grid } from '#ui/components/atoms/grid';
+import { APPS } from '#ui/components/organisms/showcase/showcase.fixtures';
+import { ShelfTile } from './shelf-tile.component';
+
+export const story = defineStory({
+  group: 'Display',
+  args: { install: true },
+  render: ({ install }) => (
+    <Grid min={300} gap={32} rowGap={24}>
+      {APPS.map((app) => (
+        <ShelfTile.Root key={app.name} onPress={() => undefined}>
+          <ShelfTile.Media src={app.icon} />
+          <ShelfTile.Label>{app.name}</ShelfTile.Label>
+          <ShelfTile.Hint>{app.tagline}</ShelfTile.Hint>
+          {install ? (
+            <ShelfTile.Trailing>
+              <Button size="sm" variant="soft" label="Install" onPress={() => undefined} />
+            </ShelfTile.Trailing>
+          ) : null}
+        </ShelfTile.Root>
+      ))}
+    </Grid>
+  ),
+});
+
+One thing on a shelf of a storefront: its mark, its name and what it is for. The mark and the words are one control that opens its page; the `Trailing` action beside them is a stop of its own. There is no card around it, so a shelf of twenty stays calm.
+
+```tsx
+<ShelfTile.Root onPress={open}>
+  <ShelfTile.Media src={app.icon} />
+  <ShelfTile.Label>{app.name}</ShelfTile.Label>
+  <ShelfTile.Hint>{app.tagline}</ShelfTile.Hint>
+  <ShelfTile.Trailing>
+    <Button size="sm" label="Install" onPress={install} />
+  </ShelfTile.Trailing>
+</ShelfTile.Root>
+```
+
+<Scene name="With nothing to do but open it" args={{ install: false }}>
+  A shelf on a website, where each tile only leads to a page.
+</Scene>
+
+<Do>
+- Put it in a `Grid`, so the tiles of every shelf share their columns.
+</Do>
+
+<Dont>
+- Use it in a settings page. A row that acts there is a `ListRow`.
+</Dont>

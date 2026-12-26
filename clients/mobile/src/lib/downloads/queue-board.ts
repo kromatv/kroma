@@ -1,4 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
+import { PaceMeter } from './pace/pace-meter';
 import { writePaused, writeWanted } from './store';
 import type { TransferHandle } from './transfer-hooks';
 
@@ -17,6 +18,7 @@ export class QueueBoard {
   readonly handles = new Map<string, TransferHandle>();
   readonly attempts = new Map<string, number>();
   readonly items = new Map<string, MediaItem>();
+  readonly pace = new PaceMeter();
   queue: string[] = [];
 
   private readonly cancelled = new Set<string>();
@@ -62,6 +64,7 @@ export class QueueBoard {
 
   park(id: string): void {
     this.paused.add(id);
+    this.pace.rest();
     this.keepPaused();
   }
 
@@ -88,6 +91,10 @@ export class QueueBoard {
     this.leaving.delete(id);
     this.cancelled.delete(id);
     this.handles.delete(id);
+    this.pace.rest();
+    if (this.running.size + this.queue.length === 0) {
+      this.pace.clear();
+    }
     this.unpark(id);
   }
 

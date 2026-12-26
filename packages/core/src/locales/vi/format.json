@@ -1,6 +1,7 @@
 {
   "format.durationHours": "{hours} giờ {minutes} phút",
   "format.durationMinutes": "{minutes} phút",
+  "format.durationSeconds": "{seconds} giây",
   "format.hours": "{hours} giờ",
   "format.justNow": "vừa xong",
   "format.never": "chưa bao giờ",

@@ -1,14 +1,13 @@
 import type { StoreModule } from '@kromatv/client/modules';
 import { type ModuleWording, moduleWords } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
-import { Text } from '@kromatv/ui/kit';
+import { ShelfTile, Text } from '@kromatv/ui/kit';
 import { OFFICIAL_SOURCE } from '#admin/features/modules/module-identity';
 import { useNewestText, useRefusalText } from '#admin/features/modules/module-refusal';
 import {
   StoreAction,
   type StoreItemProps,
 } from '#admin/features/modules/module-store-action.component';
-import { ModuleTile } from '#admin/features/modules/module-tile.component';
 import { canUpdate } from '#admin/shared/module-api/module-api';
 
 const FIRST_SENTENCE = /^.*?(?:。|[.!?](?=\s|$))/s;
@@ -53,14 +52,14 @@ export function StoreTile(props: Readonly<StoreItemProps>) {
   const { m, onOpen } = props;
   const words = moduleWords(m, useLocale());
   return (
-    <ModuleTile
-      icon={m.icon}
-      name={words.name}
-      line={summaryOf(words)}
-      onOpen={onOpen}
-      action={<StoreAction {...props} />}
-    >
+    <ShelfTile.Root onPress={onOpen}>
+      <ShelfTile.Media src={m.icon} />
+      <ShelfTile.Label>{words.name}</ShelfTile.Label>
+      <ShelfTile.Hint>{summaryOf(words)}</ShelfTile.Hint>
       <Notes m={m} />
-    </ModuleTile>
+      <ShelfTile.Trailing>
+        <StoreAction {...props} />
+      </ShelfTile.Trailing>
+    </ShelfTile.Root>
   );
 }

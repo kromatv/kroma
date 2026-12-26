@@ -32,7 +32,10 @@ export async function verifyIntegrity(bytes: Uint8Array, integrity: string): Pro
 }
 
 /** What a substring search reads: everything a store card puts on screen. */
-export type Searchable = Pick<RegistryEntry, 'id' | 'name' | 'description' | 'keywords' | 'tags'>;
+export type Searchable = Pick<
+  RegistryEntry,
+  'id' | 'name' | 'description' | 'tagline' | 'keywords' | 'tags'
+>;
 
 /** Substring match over everything a store card shows. */
 export function matches(entry: Searchable, query: string): boolean {
@@ -44,6 +47,7 @@ export function matches(entry: Searchable, query: string): boolean {
     entry.id,
     entry.name,
     entry.description ?? '',
+    entry.tagline ?? '',
     ...(entry.keywords ?? []),
     ...(entry.tags ?? []),
   ].some((field) => field.toLowerCase().includes(q));

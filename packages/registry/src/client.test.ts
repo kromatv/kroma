@@ -42,12 +42,13 @@ describe('matches', () => {
     id: 'tv.kroma.vpn',
     name: 'VPN',
     description: 'Routes the download engine through a tunnel.',
+    tagline: 'Nothing leaks.',
     keywords: ['wireguard'],
     tags: ['network'],
   };
 
-  it('reads the id, name, description, keywords and tags, case-insensitively', () => {
-    for (const q of ['vpn', 'KROMA.VPN', 'tunnel', 'WireGuard', 'network']) {
+  it('reads the id, name, description, tagline, keywords and tags, case-insensitively', () => {
+    for (const q of ['vpn', 'KROMA.VPN', 'tunnel', 'leaks', 'WireGuard', 'network']) {
       expect(matches(entry, q), q).toBe(true);
     }
     expect(matches(entry, 'whisper')).toBe(false);
