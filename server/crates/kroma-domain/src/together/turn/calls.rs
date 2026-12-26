@@ -9,10 +9,7 @@ impl Turn<'_> {
     pub fn call(&mut self, user_id: &str, part: &Call) -> Result<(), Refused> {
         self.in_call(user_id)?;
         self.heard(user_id)?;
-        self.step(|room, _| {
-            room.set_call(user_id, part);
-            None
-        });
+        self.step(|room, _| room.set_call(user_id, part));
         Ok(())
     }
 
