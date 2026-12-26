@@ -53,7 +53,7 @@ describe('the exports', () => {
     const code = [
       'export function A() {}',
       'const B = 1;',
-      'export { B as C, type D };',
+      "export { B as C, B as 'b-c', type D };",
       "export { E as F } from './e';",
       "export type { G } from './g';",
       "export * from './all';",
@@ -66,6 +66,7 @@ describe('the exports', () => {
     expect(Object.fromEntries(shape.exports)).toEqual({
       A: { local: 'A' },
       C: { local: 'B' },
+      'b-c': { local: 'B' },
       F: { source: './e', imported: 'E' },
     });
     expect(shape.exportAll).toEqual(['./all']);

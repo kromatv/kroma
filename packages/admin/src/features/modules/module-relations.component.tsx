@@ -1,7 +1,6 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { useLocale, useT } from '@kromatv/ui';
-import { Grid, Section, Text } from '@kromatv/ui/kit';
-import { ModuleTile } from '#admin/features/modules/module-tile.component';
+import { Grid, Section, ShelfTile, Text } from '@kromatv/ui/kit';
 import { useIconOf } from '#admin/features/modules/module-icon.component';
 import { wordsOf } from '#admin/features/modules/module-identity';
 import type { KnownModule, Relations } from '#admin/features/modules/module-relations';
@@ -35,18 +34,16 @@ function Related({ module, missed, onOpen }: Readonly<RelatedProps>) {
   const words = wordsOf(module, useLocale());
   const standing = standingOf(module) ?? (missed ? MISSING : null);
   return (
-    <ModuleTile
-      icon={useIconOf(module)}
-      name={words.name}
-      line={words.tagline}
-      onOpen={() => onOpen(module.id)}
-    >
+    <ShelfTile.Root onPress={() => onOpen(module.id)}>
+      <ShelfTile.Media src={useIconOf(module)} />
+      <ShelfTile.Label>{words.name}</ShelfTile.Label>
+      {words.tagline ? <ShelfTile.Hint>{words.tagline}</ShelfTile.Hint> : null}
       {standing ? (
         <Text variant="meta" color={standing.color}>
           {t(standing.title)}
         </Text>
       ) : null}
-    </ModuleTile>
+    </ShelfTile.Root>
   );
 }
 

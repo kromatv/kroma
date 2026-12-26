@@ -17,7 +17,7 @@ let repo: string;
 
 const sources = () => EDITS.map(({ file }) => readFileSync(join(repo, file), 'utf8'));
 
-function pageThat(shows: () => Promise<void>) {
+function pageThat(shows: (looks: (wanted: object) => boolean, wanted: object) => Promise<void>) {
   const page = {
     setDefaultTimeout: vi.fn(),
     goto: vi.fn(),
@@ -62,6 +62,19 @@ describe('devLoop', () => {
     expect(written[0]?.[0]).toContain('const CONTENT_GAP = 21;');
     expect(sources()).toEqual(before);
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('has shown a save once an element is drawn with the value it wrote', async () => {
+    const seen: boolean[] = [];
+    vi.stubGlobal('document', { querySelectorAll: () => [{}] });
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => ' 21PX ' }));
+    pageThat(async (looks, wanted) => {
+      seen.push(looks(wanted));
+    });
+
+    await devLoop(repo);
+
+    expect(seen.slice(0, 2)).toEqual([true, false]);
   });
 
   it('counts the reloads, and gives up on a page that never shows a save', async () => {

@@ -13,7 +13,11 @@
       "tagline": "Vos torrents passent par votre VPN, et rien ne fuit en dehors.",
       "news": {
         "2026-11-10": "Mullvad se connecte en choisissant un pays, et Proton en déposant son fichier."
-      }
+      },
+      "screenshots": [
+        "https://modules.kroma.tv/screenshots/tv.kroma.vpn/tunnel-fr.webp",
+        "https://modules.kroma.tv/screenshots/tv.kroma.vpn/traffic-fr.webp"
+      ]
     },
     "de": {
       "name": "VPN",
@@ -83,6 +87,10 @@
   "news": {
     "2026-11-10": "Mullvad connects when you pick a country, and Proton when you drop its file."
   },
+  "screenshots": [
+    "https://modules.kroma.tv/screenshots/tv.kroma.vpn/tunnel-en.webp",
+    "https://modules.kroma.tv/screenshots/tv.kroma.vpn/traffic-en.webp"
+  ],
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.vpn",

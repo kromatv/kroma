@@ -49,9 +49,12 @@ describe('the keyboard cursor of a list', () => {
 
     fireEvent.keyDown(document.body, { key: 'Escape' });
     fireEvent.keyUp(document.body, { key: 'Escape' });
+    const kept = others.mock.calls.length === 0;
+    fireEvent.keyUp(document.body, { key: 'a' });
 
     expect(onClose).toHaveBeenCalledOnce();
-    expect(others).not.toHaveBeenCalled();
+    expect(kept).toBe(true);
+    expect(others).toHaveBeenCalledOnce();
   });
 
   it('goes back on Backspace where the list has somewhere to go', () => {

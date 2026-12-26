@@ -180,6 +180,20 @@ describe('a ring drawn square around a picture', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('<Focusable label="Affiche">'));
   });
 
+  it('is flagged on a control with no label too', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    screenWith(
+      <FocusRegion>
+        <Focusable autoFocus>
+          <img alt="" />
+        </Focusable>
+      </FocusRegion>,
+    );
+
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('<Focusable label="">'));
+  });
+
   it('is not flagged when a part wears the ring', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 

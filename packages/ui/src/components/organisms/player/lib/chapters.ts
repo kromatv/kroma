@@ -131,6 +131,5 @@ export function currentChapterIndex(chapters: readonly Chapter[], posMs: number)
 
 /** Convenience: the chapter object at `posMs`, or null. */
 export function currentChapter(chapters: readonly Chapter[], posMs: number): Chapter | null {
-  const i = currentChapterIndex(chapters, posMs);
-  return i >= 0 ? (chapters[i] ?? null) : null;
+  return chapters[currentChapterIndex(chapters, posMs)] ?? null;
 }

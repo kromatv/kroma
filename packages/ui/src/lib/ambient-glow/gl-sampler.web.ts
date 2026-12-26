@@ -28,19 +28,17 @@ void main() {
 type GL = WebGLRenderingContext;
 
 function must<T>(value: T | null, what: string): T {
-  if (value === null) {
+  if (!value) {
     throw new Error(`ambient glow: no ${what}`);
   }
   return value;
 }
 
-const check = (ok: unknown, what: string) => must(ok ? true : null, what);
-
 function compile(gl: GL, type: number, source: string): WebGLShader {
   const shader = must(gl.createShader(type), 'shader');
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
-  check(gl.getShaderParameter(shader, gl.COMPILE_STATUS), 'compiled shader');
+  must(gl.getShaderParameter(shader, gl.COMPILE_STATUS), 'compiled shader');
   return shader;
 }
 
@@ -50,7 +48,7 @@ function link(gl: GL): WebGLProgram {
   gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT));
   gl.bindAttribLocation(program, 0, 'a');
   gl.linkProgram(program);
-  check(gl.getProgramParameter(program, gl.LINK_STATUS), 'linked program');
+  must(gl.getProgramParameter(program, gl.LINK_STATUS), 'linked program');
   return program;
 }
 

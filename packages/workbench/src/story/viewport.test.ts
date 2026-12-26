@@ -23,7 +23,7 @@ describe('VIEWPORTS', () => {
   });
 
   it('gives `fit` no size, because it is the component and not a device', () => {
-    expect(VIEWPORTS.fit?.size).toBeNull();
+    expect(VIEWPORTS.fit.size).toBeNull();
     expect(frameSize('fit', false)).toBeNull();
     expect(frameSize('fit', true)).toBeNull();
   });
@@ -63,7 +63,7 @@ describe('frameSize', () => {
 
   it('turns back to exactly where it started', () => {
     for (const name of NAMES) {
-      expect(frameSize(name, false)).toEqual(VIEWPORTS[name]?.size ?? null);
+      expect(frameSize(name, false)).toEqual(VIEWPORTS[name].size);
     }
   });
 });

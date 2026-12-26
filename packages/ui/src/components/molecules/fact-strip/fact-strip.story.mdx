@@ -1,0 +1,63 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { FactStrip } from './fact-strip.component';
+
+export const story = defineStory({
+  group: 'Display',
+  args: { category: 'Downloads', version: '0.7.112', size: '997 KB' },
+  controls: { category: 'text', version: 'text', size: 'text' },
+  render: ({ category, version, size }) => (
+    <FactStrip.Root>
+      <FactStrip.Item>
+        <FactStrip.Label>Category</FactStrip.Label>
+        <FactStrip.Value icon="download">{category}</FactStrip.Value>
+      </FactStrip.Item>
+      <FactStrip.Item>
+        <FactStrip.Label>Version</FactStrip.Label>
+        <FactStrip.Value>{version}</FactStrip.Value>
+      </FactStrip.Item>
+      <FactStrip.Item>
+        <FactStrip.Label>Size</FactStrip.Label>
+        <FactStrip.Value>{size}</FactStrip.Value>
+      </FactStrip.Item>
+    </FactStrip.Root>
+  ),
+});
+
+The few facts that settle a choice, side by side under a title: what an app store shows between an app's name and its description. A phone scrolls the line sideways, so no fact is cut.
+
+```tsx
+<FactStrip.Root>
+  <FactStrip.Item>
+    <FactStrip.Label>Category</FactStrip.Label>
+    <FactStrip.Value icon="download">Downloads</FactStrip.Value>
+  </FactStrip.Item>
+  <FactStrip.Item>
+    <FactStrip.Label>Size</FactStrip.Label>
+    <FactStrip.Value>997 KB</FactStrip.Value>
+  </FactStrip.Item>
+</FactStrip.Root>
+```
+
+<Scene name="In a narrow column">
+  <Box w={300}>
+    <FactStrip.Root>
+      <FactStrip.Item>
+        <FactStrip.Label>Developer</FactStrip.Label>
+        <FactStrip.Value>KROMA</FactStrip.Value>
+      </FactStrip.Item>
+      <FactStrip.Item>
+        <FactStrip.Label>Access</FactStrip.Label>
+        <FactStrip.Value icon="shield-check">Isolated</FactStrip.Value>
+      </FactStrip.Item>
+    </FactStrip.Root>
+  </Box>
+</Scene>
+
+<Do>
+- Keep each `Value` to a word or two: it is drawn on one line and never cut.
+</Do>
+
+<Dont>
+- List everything there is to know. That is a `ListRow.Group`, further down the page.
+</Dont>

@@ -54,6 +54,8 @@
   "admin.moduleStore.registryRemove": "このレジストリを削除",
   "admin.moduleStore.report": "問題を報告",
   "admin.moduleStore.requires": "必要なモジュール",
+  "admin.moduleStore.screenshot": "スクリーンショット {number}/{count}",
+  "admin.moduleStore.screenshots": "スクリーンショット",
   "admin.moduleStore.seeAll": "すべて表示",
   "admin.moduleStore.shelfAll": "すべて",
   "admin.moduleStore.shelfDevices": "デバイス",

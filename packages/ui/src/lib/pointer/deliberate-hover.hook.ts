@@ -9,16 +9,12 @@ import { useStableCallback } from '../parts/stable-callback.hook';
  * every key press until it next moves, and moving it picks up what it rested on.
  */
 function useDeliberateHover<T>(onHover: (target: T) => void): (target: T) => void {
-  const atRest = useRef(true);
+  const atRest = useRef(webDocument() !== null);
   const under = useRef<T | null>(null);
   const report = useStableCallback(onHover);
 
   useEffect(() => {
-    const document = webDocument();
-    if (!document) {
-      atRest.current = false;
-      return undefined;
-    }
+    const page = webDocument();
     const onMove = () => {
       atRest.current = false;
       if (under.current !== null) {
@@ -29,11 +25,11 @@ function useDeliberateHover<T>(onHover: (target: T) => void): (target: T) => voi
     const onKey = () => {
       atRest.current = true;
     };
-    document.addEventListener('mousemove', onMove, true);
-    document.addEventListener('keydown', onKey, true);
+    page?.addEventListener('mousemove', onMove, true);
+    page?.addEventListener('keydown', onKey, true);
     return () => {
-      document.removeEventListener('mousemove', onMove, true);
-      document.removeEventListener('keydown', onKey, true);
+      page?.removeEventListener('mousemove', onMove, true);
+      page?.removeEventListener('keydown', onKey, true);
     };
   }, [report]);
 

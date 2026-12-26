@@ -1,8 +1,8 @@
+import { issuesUrl, licenseUrl } from '@kromatv/core';
 import { useFormat, useT } from '@kromatv/ui';
 import { ListRow, Section, Text } from '@kromatv/ui/kit';
 import type { ModuleAbout } from '@kromatv/client/modules';
 import type { Translate } from '@kromatv/i18n';
-import { issuesUrl, licenseUrl } from '#admin/features/modules/module-about';
 import { sourceName } from '#admin/features/modules/module-identity';
 import { readableRange } from '#admin/features/modules/module-refusal';
 import type { KnownModule } from '#admin/features/modules/module-relations';

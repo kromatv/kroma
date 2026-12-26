@@ -95,7 +95,7 @@ function reachable(id: string, file: string): string {
  * appears nowhere is worse than a build that stops. */
 function pageAt(path: string, module: PageModule): Page {
   const segments = path.split('/');
-  const file = segments.at(-1) ?? path;
+  const file = path.slice(path.lastIndexOf('/') + 1);
   const own = numbered(baseOf(file));
   const section = numbered(segments.at(-2) ?? '');
   const content = contentOf(file, module);

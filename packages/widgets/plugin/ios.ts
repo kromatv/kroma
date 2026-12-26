@@ -41,8 +41,6 @@ const MARK_SET = 'KromaMark.imageset';
 const MARK_FILE = 'mark.png';
 
 const NativeTarget = z.object({ name: z.string() });
-const PhaseEntry = z.object({ value: z.string() });
-const BuildFile = z.object({ fileRef: z.string() });
 const FileReference = z.object({ path: z.string(), lastKnownFileType: z.string().optional() });
 const BuildConfiguration = z.object({ buildSettings: z.record(z.string(), z.unknown()) });
 
@@ -139,19 +137,12 @@ function extensionFiles(platformProjectRoot: string): { sources: string[]; resou
   };
 }
 
-function fileReferenceOf(project: XcodeProject, entry: unknown): unknown {
-  const buildFileId = PhaseEntry.safeParse(entry).data?.value;
-  const fileRef =
-    buildFileId && BuildFile.safeParse(project.pbxBuildFileSection()[buildFileId]).data?.fileRef;
-  return fileRef ? project.pbxFileReferenceSection()[fileRef] : undefined;
-}
-
-function typeResources(project: XcodeProject, phase: { files: unknown[] }): void {
-  for (const entry of phase.files) {
-    const reference = fileReferenceOf(project, entry);
-    if (isFileReference(reference)) {
-      reference.lastKnownFileType =
-        RESOURCE_TYPES[path.extname(reference.path.replaceAll('"', ''))];
+function typeResources(project: XcodeProject, resources: string[]): void {
+  const references = Object.values(project.pbxFileReferenceSection()).filter(isFileReference);
+  for (const reference of references) {
+    const file = reference.path.replaceAll('"', '');
+    if (resources.includes(file)) {
+      reference.lastKnownFileType = RESOURCE_TYPES[path.extname(file)];
     }
   }
 }
@@ -176,13 +167,8 @@ function addExtensionTarget(project: XcodeProject, cfg: ExportedConfigWithProps)
   const { sources, resources } = extensionFiles(cfg.modRequest.platformProjectRoot);
   const target = project.addTarget(TARGET, 'app_extension', TARGET, `${appBundleId}.Widgets`);
   project.addBuildPhase(sources, 'PBXSourcesBuildPhase', 'Sources', target.uuid);
-  const { buildPhase } = project.addBuildPhase(
-    resources,
-    'PBXResourcesBuildPhase',
-    'Resources',
-    target.uuid,
-  );
-  typeResources(project, buildPhase);
+  project.addBuildPhase(resources, 'PBXResourcesBuildPhase', 'Resources', target.uuid);
+  typeResources(project, resources);
   project.addBuildPhase([], 'PBXFrameworksBuildPhase', 'Frameworks', target.uuid);
   configureTarget(project);
 }
