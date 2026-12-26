@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <system_error>
@@ -29,8 +30,9 @@ void setLostStarts(const std::string &file, int starts) {
 
 std::string startsFile(const std::string &folder, const std::string &package) {
   std::error_code unknown;
-  const auto placed = std::filesystem::last_write_time(package, unknown);
-  return folder + "gl-film-" + std::to_string(unknown ? 0 : placed.time_since_epoch().count());
+  const auto placed = std::filesystem::last_write_time(package, unknown).time_since_epoch();
+  const auto second = std::chrono::duration_cast<std::chrono::seconds>(placed).count();
+  return folder + "gl-film-" + std::to_string(unknown ? 0 : second);
 }
 
 } // namespace kroma::film

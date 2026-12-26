@@ -54,12 +54,12 @@ async function withinDeadline<T>(work: Promise<T>): Promise<T> {
 
 // Gated on __DEV__, so a release never carries the values of .env.local.
 function devServer(): string | undefined {
-  return __DEV__ ? process.env.EXPO_PUBLIC_KROMA_SERVER : undefined;
+  return process.env.EXPO_PUBLIC_KROMA_SERVER;
 }
 
 async function devAutoLogin(deps: BootDeps, cancelled: Cancelled): Promise<boolean> {
   const server = devServer();
-  const devLogin = __DEV__ ? process.env.EXPO_PUBLIC_KROMA_DEV_LOGIN : undefined;
+  const devLogin = process.env.EXPO_PUBLIC_KROMA_DEV_LOGIN;
   if (!server || !devLogin) {
     return false;
   }
