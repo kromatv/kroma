@@ -38,10 +38,9 @@ async function answered(load: Promise<void>): Promise<void> {
 }
 
 function castingOf(intent: LoadIntent, planned: PlannedLoad): Casting {
-  const rendition = planned.stream.kind === 'remux' ? intent.choice.subtitleIndex : null;
+  const rendition = intent.choice.subtitleIndex;
   return {
     item: intent.item,
-    stream: planned.stream,
     choice: intent.choice,
     rendition,
     textPending: rendition !== null,

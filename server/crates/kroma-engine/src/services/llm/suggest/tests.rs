@@ -1,16 +1,14 @@
+use serde_json::json;
+
 use super::*;
 use crate::test_support::{seed_movie, test_state};
 
 mod cache;
+mod near;
 mod runs;
 
-fn reply(members: &[&str]) -> String {
-    let list = members
-        .iter()
-        .map(|m| format!("\"{m}\""))
-        .collect::<Vec<_>>()
-        .join(",");
-    format!(r#"{{"reason":{{"en":"Because they rhyme."}},"members":[{list}]}}"#)
+fn reply(numbers: &str) -> String {
+    format!(r#"{{"reason":{{"en":"Because they rhyme."}},"members":[{numbers}]}}"#)
 }
 
 fn seeded() -> crate::state::SharedState {
@@ -19,6 +17,10 @@ fn seeded() -> crate::state::SharedState {
         seed_movie(&state, &format!("itm-{n}"));
     }
     state
+}
+
+fn alone() -> Near {
+    Near::to(&test_state(), "itm-0", MOST_MEMBERS).unwrap()
 }
 
 fn seed() -> TitleFull {
@@ -72,17 +74,16 @@ fn asks_for_a_reason_in_every_language_the_app_speaks() {
 }
 
 #[test]
-fn tells_the_model_to_return_ids_and_never_invent_them() {
+fn tells_the_model_to_answer_with_numbers_of_the_list_alone() {
     let system = rules();
-    assert!(system.contains("never invent ids"));
-    assert!(system.contains("excluding the seed"));
+    assert!(system.contains("the numbers of 8-15 titles"));
+    assert!(system.contains("only numbers that are on the list"));
     assert!(system.contains("STRICT JSON only"));
 }
 
 #[test]
 fn describes_the_seed_the_model_is_reasoning_about() {
-    let user = about(&seed());
-    assert!(user.contains("itm_dune"));
+    let user = about(&seed(), &alone());
     assert!(user.contains("\"Dune\""));
     assert!(user.contains("(2021)"));
     assert!(user.contains("Denis Villeneuve"));
@@ -91,7 +92,7 @@ fn describes_the_seed_the_model_is_reasoning_about() {
 
 #[test]
 fn sends_only_the_leading_cast() {
-    let user = about(&seed());
+    let user = about(&seed(), &alone());
     assert!(
         user.contains("Stellan Skarsgård"),
         "the fifth name is included"
@@ -104,7 +105,7 @@ fn sends_only_the_leading_cast() {
 fn truncates_a_long_synopsis() {
     let mut long = seed();
     long.overview = Some("x".repeat(400));
-    let user = about(&long);
+    let user = about(&long, &alone());
     assert!(user.contains(&"x".repeat(280)));
     assert!(!user.contains(&"x".repeat(281)));
 }
@@ -113,13 +114,13 @@ fn truncates_a_long_synopsis() {
 fn counts_characters_rather_than_bytes_when_truncating() {
     let mut accented = seed();
     accented.overview = Some("é".repeat(400));
-    let user = about(&accented);
+    let user = about(&accented, &alone());
     assert!(user.contains(&"é".repeat(280)));
 }
 
 #[test]
 fn writes_a_dash_for_what_the_title_does_not_have() {
-    let user = about(&bare());
+    let user = about(&bare(), &alone());
     assert!(user.contains("- genres: -"), "{user}");
     assert!(user.contains("- director: -"));
     assert!(user.contains("- cast: -"));
@@ -129,8 +130,8 @@ fn writes_a_dash_for_what_the_title_does_not_have() {
 
 #[test]
 fn parses_a_plain_json_reply() {
-    let spec = parse(r#"{"reason":{"en":"Same director."},"members":["a","b"]}"#).unwrap();
-    assert_eq!(spec.members, vec!["a", "b"]);
+    let spec = parse(r#"{"reason":{"en":"Same director."},"members":[3,"4"]}"#).unwrap();
+    assert_eq!(spec.members, vec![json!(3), json!("4")]);
     assert_eq!(
         spec.reason.get("en").map(String::as_str),
         Some("Same director.")
@@ -139,20 +140,20 @@ fn parses_a_plain_json_reply() {
 
 #[test]
 fn parses_a_reply_wrapped_in_prose_or_fences() {
-    let fenced = "Sure!\n```json\n{\"members\":[\"a\"]}\n```\nHope that helps.";
-    assert_eq!(parse(fenced).unwrap().members, vec!["a"]);
+    let fenced = "Sure!\n```json\n{\"members\":[1]}\n```\nHope that helps.";
+    assert_eq!(parse(fenced).unwrap().members, vec![1]);
 }
 
 #[test]
 fn takes_the_outermost_object() {
-    let spec = parse(r#"{"reason":{"en":"x","fr":"y"},"members":["a"]}"#).unwrap();
+    let spec = parse(r#"{"reason":{"en":"x","fr":"y"},"members":[1]}"#).unwrap();
     assert_eq!(spec.reason.len(), 2);
-    assert_eq!(spec.members, vec!["a"]);
+    assert_eq!(spec.members, vec![1]);
 }
 
 #[test]
 fn defaults_the_fields_the_model_left_out() {
-    let spec = parse(r#"{"members":["a"]}"#).unwrap();
+    let spec = parse(r#"{"members":[1]}"#).unwrap();
     assert!(spec.reason.is_empty());
     let spec = parse(r#"{"reason":{"en":"x"}}"#).unwrap();
     assert!(spec.members.is_empty());

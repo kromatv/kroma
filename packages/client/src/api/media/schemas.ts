@@ -40,14 +40,41 @@ export type ArtKind = z.infer<typeof ArtKind>;
 export const ArtRole = z.enum(['poster', 'backdrop', 'logo', 'still']);
 export type ArtRole = z.infer<typeof ArtRole>;
 
-/** `GET /api/art/{kind}/{id}`: the URL of each picture an admin chose. */
-export const ChosenArt = z.object({
+const ArtUrls = z.object({
   poster: z.string().nullable(),
   backdrop: z.string().nullable(),
   logo: z.string().nullish(),
   still: z.string().nullish(),
 });
+
+/** `GET /api/art/{kind}/{id}`: the URL of each picture an admin chose, and in
+ * `shown` the URL of the one the title shows, whoever chose it. An older server
+ * leaves `shown` out. */
+export const ChosenArt = ArtUrls.extend({ shown: ArtUrls.nullish() });
 export type ChosenArt = z.infer<typeof ChosenArt>;
+
+/** One picture TMDB has for a title: the name it is chosen by, a small copy of
+ * it, the language of the words drawn on it (`fr`), null when it has none, its
+ * size in pixels, and whether the title shows it now. */
+export const ArtOffer = z.object({
+  file: z.string(),
+  previewUrl: z.string(),
+  language: z.string().nullable(),
+  width: z.number(),
+  height: z.number(),
+  current: z.boolean(),
+});
+export type ArtOffer = z.infer<typeof ArtOffer>;
+
+/** `GET /api/art/{kind}/{id}/offers`: the pictures TMDB has for each of a
+ * title's pictures, the reader's language first. */
+export const ArtOffers = z.object({
+  poster: z.array(ArtOffer),
+  backdrop: z.array(ArtOffer),
+  logo: z.array(ArtOffer),
+  still: z.array(ArtOffer),
+});
+export type ArtOffers = z.infer<typeof ArtOffers>;
 
 /** `POST /api/art/{kind}/{id}/{role}`: where the chosen picture is served. */
 export const ArtShown = z.object({ url: z.string() });

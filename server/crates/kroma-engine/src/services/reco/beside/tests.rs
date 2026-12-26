@@ -150,7 +150,7 @@ fn a_film_held_twice_is_offered_once_and_never_beside_itself() {
 }
 
 #[test]
-fn only_films_are_offered_and_a_show_s_provider_id_is_not_a_film_s() {
+fn a_show_s_provider_id_is_not_a_film_s() {
     let facts = vec![
         TitleFacts {
             tmdb_id: Some(1),
@@ -165,7 +165,6 @@ fn only_films_are_offered_and_a_show_s_provider_id_is_not_a_film_s() {
             tmdb_id: Some(2),
             ..film("listed-as-a-show", &[HORROR], &[], "")
         },
-        series("other-show", &[COMEDY]),
     ];
 
     assert_eq!(

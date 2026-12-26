@@ -4087,7 +4087,7 @@
     "status": "SHIPPED",
     "text": "New films and new shows are two rows. A show is new by when its",
     "file": "docs/spec/browse/README.md",
-    "line": 205
+    "line": 210
   },
   {
     "id": "BROWSE-30",
@@ -4097,7 +4097,7 @@
     "status": "SHIPPED",
     "text": "\"New episodes\" lists the shows that were already in the library and",
     "file": "docs/spec/browse/README.md",
-    "line": 208
+    "line": 213
   },
   {
     "id": "BROWSE-31",
@@ -4107,7 +4107,7 @@
     "status": "SHIPPED",
     "text": "\"Trending\" is a ranked row of at most ten. A household of several",
     "file": "docs/spec/browse/README.md",
-    "line": 212
+    "line": 217
   },
   {
     "id": "BROWSE-32",
@@ -4117,7 +4117,7 @@
     "status": "SHIPPED",
     "text": "What the viewer saved and has not finished is a row of the home, the",
     "file": "docs/spec/browse/README.md",
-    "line": 223
+    "line": 228
   },
   {
     "id": "BROWSE-33",
@@ -4127,7 +4127,7 @@
     "status": "SHIPPED",
     "text": "An admin can turn the recently added rows off ([`admin/`](../admin/)).",
     "file": "docs/spec/browse/README.md",
-    "line": 226
+    "line": 231
   },
   {
     "id": "BROWSE-34",
@@ -4137,7 +4137,7 @@
     "status": "SHIPPED",
     "text": "Every word of a query has to land somewhere in a result: its title in",
     "file": "docs/spec/browse/README.md",
-    "line": 235
+    "line": 240
   },
   {
     "id": "BROWSE-35",
@@ -4147,7 +4147,7 @@
     "status": "SHIPPED",
     "text": "The last word may be unfinished, and a typo is forgiven in a title or",
     "file": "docs/spec/browse/README.md",
-    "line": 239
+    "line": 244
   },
   {
     "id": "BROWSE-36",
@@ -4157,7 +4157,7 @@
     "status": "SHIPPED",
     "text": "A query that is the whole title comes before the titles that only",
     "file": "docs/spec/browse/README.md",
-    "line": 243
+    "line": 248
   },
   {
     "id": "BROWSE-37",
@@ -4167,7 +4167,7 @@
     "status": "SHIPPED",
     "text": "A year beside a title is read as the release year and picks the film",
     "file": "docs/spec/browse/README.md",
-    "line": 246
+    "line": 251
   },
   {
     "id": "BROWSE-38",
@@ -4177,7 +4177,7 @@
     "status": "SHIPPED",
     "text": "An episode can be named by its number, however it is written",
     "file": "docs/spec/browse/README.md",
-    "line": 249
+    "line": 254
   },
   {
     "id": "BROWSE-39",
@@ -4187,7 +4187,7 @@
     "status": "SHIPPED",
     "text": "A sequel is found however its number is written: \"2\", \"II\" and \"two\"",
     "file": "docs/spec/browse/README.md",
-    "line": 252
+    "line": 257
   },
   {
     "id": "BROWSE-40",
@@ -4197,7 +4197,7 @@
     "status": "SHIPPED",
     "text": "A title written with a hyphen is found typed as one word, and the",
     "file": "docs/spec/browse/README.md",
-    "line": 255
+    "line": 260
   },
   {
     "id": "BROWSE-41",
@@ -4207,7 +4207,7 @@
     "status": "SHIPPED",
     "text": "A word naming a kind (\"film\", \"series\") beside a title favours that",
     "file": "docs/spec/browse/README.md",
-    "line": 258
+    "line": 263
   },
   {
     "id": "BROWSE-42",
@@ -4217,7 +4217,7 @@
     "status": "SHIPPED",
     "text": "A full name ranks the titles of that person above a title that merely",
     "file": "docs/spec/browse/README.md",
-    "line": 261
+    "line": 266
   },
   {
     "id": "BROWSE-43",
@@ -4227,7 +4227,7 @@
     "status": "SHIPPED",
     "text": "A query nothing answers in full is read again more loosely, in this",
     "file": "docs/spec/browse/README.md",
-    "line": 264
+    "line": 269
   },
   {
     "id": "BROWSE-44",
@@ -4237,7 +4237,7 @@
     "status": "SHIPPED",
     "text": "A query that matches a credited person's name answers with the",
     "file": "docs/spec/browse/README.md",
-    "line": 268
+    "line": 273
   },
   {
     "id": "BROWSE-45",
@@ -4247,7 +4247,7 @@
     "status": "SHIPPED",
     "text": "Search obeys visibility ([`accounts/`](../accounts/)): a title in a",
     "file": "docs/spec/browse/README.md",
-    "line": 271
+    "line": 276
   },
   {
     "id": "BROWSE-46",
@@ -4257,7 +4257,7 @@
     "status": "SHIPPED",
     "text": "A title the asker is in the middle of, or saved, comes before its",
     "file": "docs/spec/browse/README.md",
-    "line": 280
+    "line": 285
   },
   {
     "id": "BROWSE-47",
@@ -4267,7 +4267,7 @@
     "status": "SHIPPED",
     "text": "A show that matches is listed once, without its episodes. A show",
     "file": "docs/spec/browse/README.md",
-    "line": 283
+    "line": 288
   },
   {
     "id": "BROWSE-48",
@@ -4277,7 +4277,7 @@
     "status": "SHIPPED",
     "text": "A title the library holds under two entries is listed once, in",
     "file": "docs/spec/browse/README.md",
-    "line": 286
+    "line": 291
   },
   {
     "id": "BROWSE-49",
@@ -4287,7 +4287,7 @@
     "status": "SHIPPED",
     "text": "A person's page lists the titles of the library that credit them,",
     "file": "docs/spec/browse/README.md",
-    "line": 362
+    "line": 367
   },
   {
     "id": "BROWSE-50",
@@ -4297,7 +4297,7 @@
     "status": "AGREED",
     "text": "Under them it lists the rest of the person's filmography, the titles",
     "file": "docs/spec/browse/README.md",
-    "line": 365
+    "line": 370
   },
   {
     "id": "BROWSE-51",
@@ -4307,7 +4307,7 @@
     "status": "SHIPPED",
     "text": "A guest spot as oneself on a talk show is not part of a filmography.",
     "file": "docs/spec/browse/README.md",
-    "line": 372
+    "line": 377
   },
   {
     "id": "BROWSE-52",
@@ -4337,7 +4337,7 @@
     "status": "DESIGN, NOT IMPLEMENTED",
     "text": "Themes read from the provider's keywords. The",
     "file": "docs/spec/browse/README.md",
-    "line": 378
+    "line": 383
   },
   {
     "id": "BROWSE-55",
@@ -4347,7 +4347,7 @@
     "status": "SHIPPED",
     "text": "What the world is watching this week, as the metadata provider ranks",
     "file": "docs/spec/browse/README.md",
-    "line": 215
+    "line": 220
   },
   {
     "id": "BROWSE-56",
@@ -4357,7 +4357,7 @@
     "status": "SHIPPED",
     "text": "The provider's ranking never delays the home. It is read in the",
     "file": "docs/spec/browse/README.md",
-    "line": 219
+    "line": 224
   },
   {
     "id": "BROWSE-57",
@@ -4367,7 +4367,7 @@
     "status": "SHIPPED",
     "text": "Nothing the home or the search recognises in text depends on one",
     "file": "docs/spec/browse/README.md",
-    "line": 341
+    "line": 346
   },
   {
     "id": "BROWSE-58",
@@ -4377,7 +4377,7 @@
     "status": "SHIPPED",
     "text": "Adding a language is adding its copy. Its words join the vocabulary",
     "file": "docs/spec/browse/README.md",
-    "line": 347
+    "line": 352
   },
   {
     "id": "BROWSE-59",
@@ -4387,7 +4387,7 @@
     "status": "SHIPPED",
     "text": "A synopsis shown on the home is cut by sentence, never by the box:",
     "file": "docs/spec/browse/README.md",
-    "line": 350
+    "line": 355
   },
   {
     "id": "BROWSE-60",
@@ -4397,7 +4397,7 @@
     "status": "SHIPPED",
     "text": "A rank is drawn as a shape in the display face, the same on a",
     "file": "docs/spec/browse/README.md",
-    "line": 354
+    "line": 359
   },
   {
     "id": "BROWSE-61",
@@ -4407,7 +4407,7 @@
     "status": "SHIPPED",
     "text": "While a scan runs, the home gains each title as the scan matches it,",
     "file": "docs/spec/browse/README.md",
-    "line": 228
+    "line": 233
   },
   {
     "id": "BROWSE-62",
@@ -4417,7 +4417,7 @@
     "status": "SHIPPED",
     "text": "The home, search and a person's page obey the viewer's maturity",
     "file": "docs/spec/browse/README.md",
-    "line": 275
+    "line": 280
   },
   {
     "id": "BROWSE-63",
@@ -4427,7 +4427,7 @@
     "status": "SHIPPED",
     "text": "Under a maturity ceiling, a person's page lists only the titles the",
     "file": "docs/spec/browse/README.md",
-    "line": 369
+    "line": 374
   },
   {
     "id": "BROWSE-64",
@@ -4437,7 +4437,7 @@
     "status": "SHIPPED",
     "text": "The Films and Series pages filter by audio language and by subtitle",
     "file": "docs/spec/browse/README.md",
-    "line": 298
+    "line": 303
   },
   {
     "id": "BROWSE-65",
@@ -4447,7 +4447,7 @@
     "status": "SHIPPED",
     "text": "A subtitle file beside a video, and a subtitle downloaded for it,",
     "file": "docs/spec/browse/README.md",
-    "line": 305
+    "line": 310
   },
   {
     "id": "BROWSE-66",
@@ -4457,7 +4457,7 @@
     "status": "SHIPPED",
     "text": "With both filters set, a series passes only when one of its episodes",
     "file": "docs/spec/browse/README.md",
-    "line": 309
+    "line": 314
   },
   {
     "id": "BROWSE-67",
@@ -4467,7 +4467,7 @@
     "status": "SHIPPED",
     "text": "A viewer who may request titles searches TMDB as well as the",
     "file": "docs/spec/browse/README.md",
-    "line": 289
+    "line": 294
   },
   {
     "id": "BROWSE-68",
@@ -4487,7 +4487,7 @@
     "status": "SHIPPED",
     "text": "The Films page and the Series page lay sections across their grid,",
     "file": "docs/spec/browse/README.md",
-    "line": 316
+    "line": 321
   },
   {
     "id": "BROWSE-70",
@@ -4497,7 +4497,7 @@
     "status": "SHIPPED",
     "text": "A section is a title of that kind picked for the viewer, a collection",
     "file": "docs/spec/browse/README.md",
-    "line": 322
+    "line": 327
   },
   {
     "id": "BROWSE-71",
@@ -4507,7 +4507,7 @@
     "status": "SHIPPED",
     "text": "A section shows only titles the grid holds as filtered, none another",
     "file": "docs/spec/browse/README.md",
-    "line": 329
+    "line": 334
   },
   {
     "id": "BROWSE-72",
@@ -4517,7 +4517,7 @@
     "status": "SHIPPED",
     "text": "What the sections pick turns once a day, at the viewer's midnight, and",
     "file": "docs/spec/browse/README.md",
-    "line": 333
+    "line": 338
   },
   {
     "id": "BROWSE-73",
@@ -4638,6 +4638,16 @@
     "text": "Under the hero, the new episodes and \"For you\", the rows of a home",
     "file": "docs/spec/browse/README.md",
     "line": 142
+  },
+  {
+    "id": "BROWSE-85",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 85,
+    "status": "SHIPPED",
+    "text": "When the server has an AI model, a title's page also offers what the",
+    "file": "docs/spec/browse/README.md",
+    "line": 201
   },
   {
     "id": "DISC-1",
@@ -6567,7 +6577,7 @@
     "status": "AGREED",
     "text": "KROMA derives a fixed set of sizes per image, a small grid",
     "file": "docs/spec/media/README.md",
-    "line": 252
+    "line": 258
   },
   {
     "id": "MEDIA-35",
@@ -6577,7 +6587,7 @@
     "status": "AGREED",
     "text": "Derived sizes are cached and served without re-deriving, and a",
     "file": "docs/spec/media/README.md",
-    "line": 255
+    "line": 261
   },
   {
     "id": "MEDIA-36",
@@ -6587,7 +6597,7 @@
     "status": "AGREED",
     "text": "Artwork is never a reason a title fails to appear. A title with no",
     "file": "docs/spec/media/README.md",
-    "line": 257
+    "line": 263
   },
   {
     "id": "MEDIA-37",
@@ -6597,7 +6607,7 @@
     "status": "SHIPPED",
     "text": "KROMA learns a file's streams by **probing** it once, when the",
     "file": "docs/spec/media/README.md",
-    "line": 264
+    "line": 270
   },
   {
     "id": "MEDIA-38",
@@ -6607,7 +6617,7 @@
     "status": "AGREED",
     "text": "A probe is the authoritative stream truth until the file's bytes",
     "file": "docs/spec/media/README.md",
-    "line": 274
+    "line": 280
   },
   {
     "id": "MEDIA-39",
@@ -6617,7 +6627,7 @@
     "status": "AGREED",
     "text": "When a direct play fails in a way that implicates the stream",
     "file": "docs/spec/media/README.md",
-    "line": 277
+    "line": 283
   },
   {
     "id": "MEDIA-40",
@@ -6627,7 +6637,7 @@
     "status": "AGREED",
     "text": "Trust is per-file and durable: a corrected probe is written back,",
     "file": "docs/spec/media/README.md",
-    "line": 282
+    "line": 288
   },
   {
     "id": "MEDIA-41",
@@ -6637,7 +6647,7 @@
     "status": "AGREED",
     "text": "A file whose container opens and whose streams enumerate, but which",
     "file": "docs/spec/media/README.md",
-    "line": 296
+    "line": 302
   },
   {
     "id": "MEDIA-42",
@@ -6647,7 +6657,7 @@
     "status": "AGREED",
     "text": "The title **appears** in the library with whatever *is* known. A",
     "file": "docs/spec/media/README.md",
-    "line": 300
+    "line": 306
   },
   {
     "id": "MEDIA-43",
@@ -6657,7 +6667,7 @@
     "status": "AGREED",
     "text": "The unknown stream is marked **undescribed** and carries its raw",
     "file": "docs/spec/media/README.md",
-    "line": 303
+    "line": 309
   },
   {
     "id": "MEDIA-44",
@@ -6667,7 +6677,7 @@
     "status": "SHIPPED",
     "text": "An undescribed stream is *not direct-playable*, because KROMA will",
     "file": "docs/spec/media/README.md",
-    "line": 305
+    "line": 311
   },
   {
     "id": "MEDIA-45",
@@ -6677,7 +6687,7 @@
     "status": "SHIPPED",
     "text": "A file that will not open at all, a truncated or corrupt container,",
     "file": "docs/spec/media/README.md",
-    "line": 308
+    "line": 314
   },
   {
     "id": "MEDIA-46",
@@ -6687,7 +6697,7 @@
     "status": "AGREED",
     "text": "Undescribed and unreadable are distinct states. The first is \"we",
     "file": "docs/spec/media/README.md",
-    "line": 311
+    "line": 317
   },
   {
     "id": "MEDIA-47",
@@ -6828,6 +6838,16 @@
     "text": "A picture embedded in a video file is read and kept when the file",
     "file": "docs/spec/media/README.md",
     "line": 248
+  },
+  {
+    "id": "MEDIA-61",
+    "domain": "MEDIA",
+    "space": "media",
+    "number": 61,
+    "status": "SHIPPED",
+    "text": "A person who manages the library sees, for each picture they can",
+    "file": "docs/spec/media/README.md",
+    "line": 252
   },
   {
     "id": "MOD-1",
@@ -7067,7 +7087,7 @@
     "status": "AGREED",
     "text": "**First-party is trusted by default.** The official registry is",
     "file": "docs/spec/modules/README.md",
-    "line": 189
+    "line": 203
   },
   {
     "id": "MOD-25",
@@ -7077,7 +7097,7 @@
     "status": "AGREED",
     "text": "**A third-party registry is an explicit operator opt-in.** Adding one",
     "file": "docs/spec/modules/README.md",
-    "line": 191
+    "line": 205
   },
   {
     "id": "MOD-26",
@@ -7087,7 +7107,7 @@
     "status": "AGREED",
     "text": "The operator is told, in plain terms, that a module is code the server",
     "file": "docs/spec/modules/README.md",
-    "line": 193
+    "line": 207
   },
   {
     "id": "MOD-27",
@@ -7097,7 +7117,7 @@
     "status": "AGREED",
     "text": "**Checksums guarantee integrity, never safety**, and the server says so",
     "file": "docs/spec/modules/README.md",
-    "line": 196
+    "line": 210
   },
   {
     "id": "MOD-28",
@@ -7107,7 +7127,7 @@
     "status": "SHIPPED",
     "text": "**Enable.** The server starts the module, and its routes, jobs and UI",
     "file": "docs/spec/modules/README.md",
-    "line": 225
+    "line": 239
   },
   {
     "id": "MOD-29",
@@ -7117,7 +7137,7 @@
     "status": "SHIPPED",
     "text": "**Disable.** The module is stopped, and its **data is kept",
     "file": "docs/spec/modules/README.md",
-    "line": 228
+    "line": 242
   },
   {
     "id": "MOD-30",
@@ -7127,7 +7147,7 @@
     "status": "SHIPPED",
     "text": "**Update.** A newer version replaces the bundle and the module is",
     "file": "docs/spec/modules/README.md",
-    "line": 231
+    "line": 245
   },
   {
     "id": "MOD-31",
@@ -7137,7 +7157,7 @@
     "status": "SHIPPED",
     "text": "`minServer` is re-checked on update, so an update that outgrows the",
     "file": "docs/spec/modules/README.md",
-    "line": 234
+    "line": 248
   },
   {
     "id": "MOD-32",
@@ -7147,7 +7167,7 @@
     "status": "SHIPPED",
     "text": "**Uninstall.** The module is removed entirely. It is the one",
     "file": "docs/spec/modules/README.md",
-    "line": 236
+    "line": 250
   },
   {
     "id": "MOD-33",
@@ -7157,7 +7177,7 @@
     "status": "SHIPPED",
     "text": "The server refuses to uninstall a module another enabled module still",
     "file": "docs/spec/modules/README.md",
-    "line": 239
+    "line": 253
   },
   {
     "id": "MOD-34",
@@ -7167,7 +7187,7 @@
     "status": "SHIPPED",
     "text": "Uninstalling a module never touches media on disk. A downloads module",
     "file": "docs/spec/modules/README.md",
-    "line": 246
+    "line": 260
   },
   {
     "id": "MOD-35",
@@ -7177,7 +7197,7 @@
     "status": "SHIPPED",
     "text": "**A crashed module cannot take down the server.** A module runs in",
     "file": "docs/spec/modules/README.md",
-    "line": 256
+    "line": 270
   },
   {
     "id": "MOD-36",
@@ -7187,7 +7207,7 @@
     "status": "SHIPPED",
     "text": "**An incompatible module never runs by accident.** `minServer` is",
     "file": "docs/spec/modules/README.md",
-    "line": 260
+    "line": 274
   },
   {
     "id": "MOD-37",
@@ -7197,7 +7217,7 @@
     "status": "SHIPPED",
     "text": "**Failure is visible, not silent.** A module that will not start or",
     "file": "docs/spec/modules/README.md",
-    "line": 263
+    "line": 277
   },
   {
     "id": "MOD-38",
@@ -7207,7 +7227,7 @@
     "status": "SHIPPED",
     "text": "The server is forward-compatible with older modules. A module declares",
     "file": "docs/spec/modules/README.md",
-    "line": 301
+    "line": 315
   },
   {
     "id": "MOD-39",
@@ -7217,7 +7237,7 @@
     "status": "SHIPPED",
     "text": "A module installed today keeps working as the server is updated,",
     "file": "docs/spec/modules/README.md",
-    "line": 304
+    "line": 318
   },
   {
     "id": "MOD-40",
@@ -7227,7 +7247,7 @@
     "status": "SHIPPED",
     "text": "A *newer* module may raise its `minServer`, and the Store says so",
     "file": "docs/spec/modules/README.md",
-    "line": 307
+    "line": 321
   },
   {
     "id": "MOD-41",
@@ -7237,7 +7257,7 @@
     "status": "SHIPPED",
     "text": "A module **may** ship UI, and the position is deliberate: a module's",
     "file": "docs/spec/modules/README.md",
-    "line": 330
+    "line": 344
   },
   {
     "id": "MOD-42",
@@ -7247,7 +7267,7 @@
     "status": "AGREED",
     "text": "A module renders **its own admin surface**: configuration, status and",
     "file": "docs/spec/modules/README.md",
-    "line": 334
+    "line": 348
   },
   {
     "id": "MOD-43",
@@ -7257,7 +7277,7 @@
     "status": "SHIPPED",
     "text": "A module's UI is served through the same reverse proxy as its backend",
     "file": "docs/spec/modules/README.md",
-    "line": 337
+    "line": 351
   },
   {
     "id": "MOD-44",
@@ -7267,7 +7287,7 @@
     "status": "AGREED",
     "text": "**The compatibility gate is the early warning.** As the server moves",
     "file": "docs/spec/modules/README.md",
-    "line": 351
+    "line": 365
   },
   {
     "id": "MOD-45",
@@ -7277,7 +7297,7 @@
     "status": "AGREED",
     "text": "**Data is retained.** An incompatible or abandoned module is not",
     "file": "docs/spec/modules/README.md",
-    "line": 355
+    "line": 369
   },
   {
     "id": "MOD-46",
@@ -7287,7 +7307,7 @@
     "status": "AGREED",
     "text": "**The signal is honest.** The person is told the module has not kept",
     "file": "docs/spec/modules/README.md",
-    "line": 358
+    "line": 372
   },
   {
     "id": "MOD-47",
@@ -7297,7 +7317,7 @@
     "status": "SHIPPED",
     "text": "Every capability below could have been core and is a module instead,",
     "file": "docs/spec/modules/README.md",
-    "line": 378
+    "line": 392
   },
   {
     "id": "MOD-48",
@@ -7307,7 +7327,7 @@
     "status": "AGREED",
     "text": "The Store names the registry every module came from, on the listing and",
     "file": "docs/spec/modules/README.md",
-    "line": 199
+    "line": 213
   },
   {
     "id": "MOD-49",
@@ -7317,7 +7337,7 @@
     "status": "AGREED",
     "text": "Installing from a registry the operator added is gated once, per",
     "file": "docs/spec/modules/README.md",
-    "line": 202
+    "line": 216
   },
   {
     "id": "MOD-50",
@@ -7327,7 +7347,7 @@
     "status": "SHIPPED",
     "text": "A module that has disappeared from every configured registry is flagged",
     "file": "docs/spec/modules/README.md",
-    "line": 363
+    "line": 377
   },
   {
     "id": "MOD-51",
@@ -7347,7 +7367,7 @@
     "status": "SHIPPED",
     "text": "The server refuses to **update** a module past the range an enabled",
     "file": "docs/spec/modules/README.md",
-    "line": 241
+    "line": 255
   },
   {
     "id": "MOD-53",
@@ -7657,7 +7677,7 @@
     "status": "AGREED",
     "text": "A module runs inside the server and can call nothing but what the",
     "file": "docs/spec/modules/README.md",
-    "line": 274
+    "line": 288
   },
   {
     "id": "MOD-84",
@@ -7667,7 +7687,7 @@
     "status": "AGREED",
     "text": "A module that ships as a native program is refused at install and never",
     "file": "docs/spec/modules/README.md",
-    "line": 282
+    "line": 296
   },
   {
     "id": "MOD-85",
@@ -7677,7 +7697,7 @@
     "status": "SHIPPED",
     "text": "The official registry describes every version of a module it has",
     "file": "docs/spec/modules/README.md",
-    "line": 158
+    "line": 172
   },
   {
     "id": "MOD-86",
@@ -7687,7 +7707,7 @@
     "status": "SHIPPED",
     "text": "The Store never offers a version whose registry does not describe what",
     "file": "docs/spec/modules/README.md",
-    "line": 162
+    "line": 176
   },
   {
     "id": "MOD-87",
@@ -7697,7 +7717,7 @@
     "status": "SHIPPED",
     "text": "When a module's newest version does not run on this server, the Store",
     "file": "docs/spec/modules/README.md",
-    "line": 165
+    "line": 179
   },
   {
     "id": "MOD-88",
@@ -7707,7 +7727,7 @@
     "status": "SHIPPED",
     "text": "The Store shows the version it would install and, beside it, the newest",
     "file": "docs/spec/modules/README.md",
-    "line": 169
+    "line": 183
   },
   {
     "id": "MOD-89",
@@ -7717,7 +7737,7 @@
     "status": "SHIPPED",
     "text": "Installing, updating, updating everything and automatic updates all take",
     "file": "docs/spec/modules/README.md",
-    "line": 172
+    "line": 186
   },
   {
     "id": "MOD-90",
@@ -7727,7 +7747,7 @@
     "status": "SHIPPED",
     "text": "The Store never downgrades an installed module unless the operator asks.",
     "file": "docs/spec/modules/README.md",
-    "line": 175
+    "line": 189
   },
   {
     "id": "MOD-91",
@@ -7737,7 +7757,7 @@
     "status": "SHIPPED",
     "text": "Each dependency resolves to its own newest version that runs here. A",
     "file": "docs/spec/modules/README.md",
-    "line": 178
+    "line": 192
   },
   {
     "id": "MOD-92",
@@ -7747,7 +7767,7 @@
     "status": "SHIPPED",
     "text": "A module is checked against the module interface the server implements,",
     "file": "docs/spec/modules/README.md",
-    "line": 311
+    "line": 325
   },
   {
     "id": "MOD-93",
@@ -7757,7 +7777,7 @@
     "status": "SHIPPED",
     "text": "`minServer` is the floor for a server capability the module needs. It is",
     "file": "docs/spec/modules/README.md",
-    "line": 316
+    "line": 330
   },
   {
     "id": "MOD-94",
@@ -7857,7 +7877,7 @@
     "status": "AGREED",
     "text": "Each importer is a module, one per kind of server, and a server that",
     "file": "docs/spec/modules/README.md",
-    "line": 421
+    "line": 435
   },
   {
     "id": "MOD-104",
@@ -7867,7 +7887,7 @@
     "status": "AGREED",
     "text": "The servers KROMA can import from are the importers the official",
     "file": "docs/spec/modules/README.md",
-    "line": 429
+    "line": 443
   },
   {
     "id": "MOD-105",
@@ -7877,7 +7897,7 @@
     "status": "AGREED",
     "text": "An importer reads the other server and describes what it found. The",
     "file": "docs/spec/modules/README.md",
-    "line": 432
+    "line": 446
   },
   {
     "id": "MOD-106",
@@ -7887,7 +7907,7 @@
     "status": "AGREED",
     "text": "The sign-in to the other server is the importer's to keep, among its",
     "file": "docs/spec/modules/README.md",
-    "line": 436
+    "line": 450
   },
   {
     "id": "MOD-107",
@@ -7897,7 +7917,7 @@
     "status": "SHIPPED",
     "text": "A module that reaches the core database is checked against the core",
     "file": "docs/spec/modules/README.md",
-    "line": 319
+    "line": 333
   },
   {
     "id": "MOD-108",
@@ -7917,7 +7937,7 @@
     "status": "AGREED",
     "text": "Before an importer installs, the owner sees what it will be able to do,",
     "file": "docs/spec/modules/README.md",
-    "line": 425
+    "line": 439
   },
   {
     "id": "MOD-110",
@@ -7927,7 +7947,7 @@
     "status": "AGREED",
     "text": "A module opens a socket of its own only for a transport (TCP or UDP)",
     "file": "docs/spec/modules/README.md",
-    "line": 285
+    "line": 299
   },
   {
     "id": "MOD-111",
@@ -7937,7 +7957,7 @@
     "status": "AGREED",
     "text": "A socket a module opens obeys the operator's network rules: one they",
     "file": "docs/spec/modules/README.md",
-    "line": 291
+    "line": 305
   },
   {
     "id": "MOD-112",
@@ -8228,6 +8248,46 @@
     "text": "A film or an episode that is being downloaded, a better version of it for",
     "file": "docs/spec/modules/cleanup.md",
     "line": 49
+  },
+  {
+    "id": "MOD-141",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 141,
+    "status": "SHIPPED",
+    "text": "A module's page in the Store names its author and its licence, and leads",
+    "file": "docs/spec/modules/README.md",
+    "line": 151
+  },
+  {
+    "id": "MOD-142",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 142,
+    "status": "SHIPPED",
+    "text": "The Store groups the modules by what they are for. A module says which",
+    "file": "docs/spec/modules/README.md",
+    "line": 155
+  },
+  {
+    "id": "MOD-143",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 143,
+    "status": "SHIPPED",
+    "text": "An admin sees what the server can do now and which module it owes it to,",
+    "file": "docs/spec/modules/README.md",
+    "line": 158
+  },
+  {
+    "id": "MOD-144",
+    "domain": "MOD",
+    "space": "modules",
+    "number": 144,
+    "status": "SHIPPED",
+    "text": "A source of modules is read before it is added, and a `.kmod` before it is",
+    "file": "docs/spec/modules/README.md",
+    "line": 161
   },
   {
     "id": "PLAY-1",

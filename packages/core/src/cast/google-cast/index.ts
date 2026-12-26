@@ -4,7 +4,6 @@ export type {
   GoogleCastLoad,
   GoogleCastMediaStatus,
   GoogleCastSnapshot,
-  GoogleCastTextTrack,
   GoogleCastTrack,
 } from './bridge';
 export type { GoogleCastFailure } from './casting';

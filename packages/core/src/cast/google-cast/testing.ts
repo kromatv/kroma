@@ -62,7 +62,6 @@ function orders(set: (change: Partial<GoogleCastSnapshot>) => void) {
     }),
     play: vi.fn(() => Promise.resolve()),
     pause: vi.fn(() => Promise.resolve()),
-    seek: vi.fn((_positionSec: number) => Promise.resolve()),
     setActiveTracks: vi.fn((_ids: number[]) => Promise.resolve()),
   };
 }
@@ -114,9 +113,7 @@ export function castClient(
         const found = items.find((item) => item.id === id);
         return found ? Promise.resolve(found) : Promise.reject(new Error('missing'));
       }),
-      streamUrl: (id: ItemId) => `/api/items/${id}/stream?t=T`,
       hlsMasterUrl: masterUrl,
-      subtitleUrl: (id: ItemId, index: number) => `/api/items/${id}/subtitles/${index}.vtt?t=T`,
       artwork: { backdropFor: () => null, resolve: () => null },
     },
     playback: {

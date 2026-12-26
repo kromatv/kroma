@@ -14,7 +14,11 @@ vi.mock('#admin/shared/module-api/use-module-api.hook', () => ({ useModuleApi: (
 
 import type { AdminTarget, ModulePanelsProps } from '#admin/shared/platform/admin-platform';
 import { BarDrawsBack } from '#admin/shared/platform/admin-platform.fixture';
-import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
+import {
+  answeringClient,
+  ConsoleStage,
+  measureEveryBox,
+} from '#admin/shared/platform/console.fixture';
 import { UninstallConflictError } from '#admin/shared/module-api/module-api';
 import { ModuleDetailScreen } from '#admin/features/modules/module-detail.component';
 import { OpProgress } from '#admin/features/modules/module-detail-sections.component';
@@ -43,13 +47,21 @@ const KEYS = heldModule('tv.kroma.keys', {
   enabled: false,
   contributes: [{ point: 'tv.kroma.keys/vault' }],
 });
+const SOURCE = {
+  author: 'KROMA',
+  license: 'AGPL-3.0-or-later',
+  repository: 'https://github.com/kromatv/kroma',
+  homepage: 'https://kroma.tv',
+};
 const ROUTER = heldModule('tv.x.router', { name: 'Router', consumes: [{ point: 'network' }] });
 
 const CATALOG = catalogOf([
   catalogRow('tv.kroma.vpn', {
     name: 'VPN',
     installedVersion: '1.0.0',
+    tagline: 'Your downloads, out of sight.',
     engines: { server: '0.4.0' },
+    ...SOURCE,
   }),
   catalogRow('tv.kroma.torrents', {
     name: 'Torrents',
@@ -96,11 +108,12 @@ function Panels({ moduleId, heading }: Readonly<ModulePanelsProps>) {
 interface Stage {
   id?: string;
   opened?: AdminTarget[];
+  pages?: string[];
   user?: typeof OWNER | null;
   inBar?: boolean;
 }
 
-function show({ id = 'tv.kroma.vpn', opened, user = OWNER, inBar }: Stage = {}) {
+function show({ id = 'tv.kroma.vpn', opened, pages, user = OWNER, inBar }: Stage = {}) {
   const page = <ModuleDetailScreen id={id} />;
   inputHost.render(
     <KitProvider config={KEYBOARD}>
@@ -108,6 +121,7 @@ function show({ id = 'tv.kroma.vpn', opened, user = OWNER, inBar }: Stage = {}) 
         client={answeringClient(ANSWERS)}
         user={user}
         opened={opened}
+        pages={pages}
         modulePanels={Panels}
       >
         <ConfirmHost>
@@ -132,6 +146,16 @@ function confirmation(name: string): Element {
   return last;
 }
 
+async function tilesShown() {
+  await screen.findByText('About this module');
+  measureEveryBox(document);
+}
+
+async function managed(stage?: Stage) {
+  show(stage);
+  press(await screen.findByRole('tab', { name: 'Manage' }));
+}
+
 beforeEach(() => {
   windowWidth(1200);
   api.fetchAdminModules.mockResolvedValue([VPN, KEYS, ROUTER]);
@@ -139,18 +163,61 @@ beforeEach(() => {
 });
 
 describe('a module the server holds', () => {
-  it('says what it depends on, what it needs and what needs it', async () => {
+  it('names the modules it needs, saying which are missing, and those that use it', async () => {
+    api.fetchAdminModules.mockResolvedValue([
+      { ...VPN, dependencies: { 'tv.kroma.keys': '^1.0.0', 'tv.kroma.gone': '*' } },
+      KEYS,
+      ROUTER,
+    ]);
+    show();
+    await tilesShown();
+
+    expect(screen.getByText('Needs these modules')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Keys' }).textContent).toContain('Disabled');
+    expect(screen.getByRole('button', { name: 'tv.kroma.gone' }).textContent).toContain('Missing');
+    expect(screen.getByText('Used by')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Router' })).toBeTruthy();
+  });
+
+  it('opens the page of a module it goes with', async () => {
+    const opened: AdminTarget[] = [];
+    show({ opened });
+    await tilesShown();
+
+    press(screen.getByRole('button', { name: 'Router' }));
+
+    expect(opened).toEqual([{ to: '/admin/modules/$id', params: { id: 'tv.x.router' } }]);
+  });
+
+  it('says in its head what it is for, who made it and where it comes from', async () => {
     show();
 
-    expect(await screen.findByText('tv.kroma.keys@^1.0.0 (disabled)')).toBeTruthy();
-    expect(screen.getByText('tv.kroma.gone (optional)')).toBeTruthy();
-    expect(screen.getByText('vault (missing)')).toBeTruthy();
-    expect(screen.getByText('dns (missing)')).toBeTruthy();
-    expect(screen.getByText('Router')).toBeTruthy();
+    expect(await screen.findByText('Your downloads, out of sight.')).toBeTruthy();
+    expect(screen.getAllByText('KROMA').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Official').length).toBeGreaterThan(0);
+    expect(screen.getByText('AGPL-3.0-or-later')).toBeTruthy();
+    expect(screen.getByText('tv.kroma.vpn')).toBeTruthy();
+  });
+
+  it('leads to its source, its site, its bug reports and its licence', async () => {
+    const pages: string[] = [];
+    show({ pages });
+
+    await screen.findByRole('button', { name: 'Source code' });
+    for (const name of ['Source code', 'Website', 'Report a problem', 'Read the license']) {
+      press(screen.getByRole('button', { name }));
+    }
+
+    expect(pages).toEqual([
+      'https://github.com/kromatv/kroma',
+      'https://kroma.tv',
+      'https://github.com/kromatv/kroma/issues',
+      'https://spdx.org/licenses/AGPL-3.0-or-later.html',
+    ]);
   });
 
   it('draws the panels the shell has for it under its settings, then its form', async () => {
-    show();
+    await managed();
 
     expect(await screen.findByText('Panels of tv.kroma.vpn')).toBeTruthy();
     expect(screen.getAllByText('Settings')).toHaveLength(1);
@@ -158,7 +225,7 @@ describe('a module the server holds', () => {
   });
 
   it('shows its latest lines and the connections it tried without declaring them', async () => {
-    show();
+    await managed();
 
     expect(await screen.findByText('tunnel up', { exact: false })).toBeTruthy();
     expect(
@@ -167,7 +234,7 @@ describe('a module the server holds', () => {
   });
 
   it('restarts it and says it came back', async () => {
-    show();
+    await managed();
     api.restartModule.mockResolvedValue({ restarted: true, running: true });
 
     press(await screen.findByRole('button', { name: 'Restart' }));
@@ -242,13 +309,21 @@ describe('the way back from a module', () => {
 });
 
 describe('a module only the catalog offers', () => {
-  it('names what it brings and needs, and the add-ons built for it', async () => {
+  it('names what it needs and the add-ons made for it, with nothing to manage', async () => {
     show({ id: 'tv.kroma.torrents' });
+    await tilesShown();
 
-    expect(await screen.findByText('download-client:rqbit')).toBeTruthy();
-    expect(screen.getByText('search')).toBeTruthy();
-    expect(screen.getByText('tv.kroma.keys (disabled)')).toBeTruthy();
-    expect(screen.getByText('Seeder · v1.0.0')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Keys' }).textContent).toContain('Disabled');
+    expect(screen.getByText('Available add-ons')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Seeder' })).toBeTruthy();
+    expect(screen.queryByRole('tab', { name: 'Manage' })).toBeNull();
+  });
+
+  it('draws no link for a module that names no source', async () => {
+    show({ id: 'tv.kroma.torrents' });
+    await tilesShown();
+
+    expect(screen.queryByText('Links')).toBeNull();
   });
 
   it('opens its install plan', async () => {

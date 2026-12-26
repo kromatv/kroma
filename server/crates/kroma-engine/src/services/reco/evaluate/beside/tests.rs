@@ -99,6 +99,23 @@ fn a_film_the_viewer_had_already_seen_is_not_in_the_way() {
 }
 
 #[test]
+fn a_series_made_of_the_same_things_is_not_in_the_way() {
+    let library = [
+        film("start", &[COMEDY], &["Bill Murray"], ""),
+        film("next", &[COMEDY], &[], ""),
+        film("other", &[ADVENTURE], &[], ""),
+        TitleFacts {
+            cast: vec!["Bill Murray".into()],
+            ..series("kin", &[COMEDY])
+        },
+    ];
+
+    let replayed = replay_in(&library, &[finished("start", 100), finished("next", 101)]);
+
+    assert_eq!(found(&replayed, "as offered").first, 1);
+}
+
+#[test]
 fn the_report_says_how_many_pairs_it_read_then_gives_each_rail_a_line() {
     let (facts, vectors) = (facts(), VectorCache::new());
     let events = [finished("fellowship", 100), finished("towers", 101)];

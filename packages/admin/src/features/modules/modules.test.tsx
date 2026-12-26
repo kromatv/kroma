@@ -1,6 +1,6 @@
-import { ModuleId, type StoreBundleInspection } from '@kromatv/client/modules';
+import { ModuleId } from '@kromatv/client/modules';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, declared, windowWidth } from '@kromatv/ui/testing';
+import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,12 +11,13 @@ const api = await vi.hoisted(async () => {
 
 vi.mock('#admin/shared/module-api/use-module-api.hook', () => ({ useModuleApi: () => api }));
 
-import type { AdminTarget, PickedFile } from '#admin/shared/platform/admin-platform';
+import type { AdminTarget } from '#admin/shared/platform/admin-platform';
 import {
   answeringClient,
   ConsoleStage,
   measureEveryBox,
 } from '#admin/shared/platform/console.fixture';
+import { ImportModuleModal } from '#admin/features/modules/module-import.component';
 import { InstallModal } from '#admin/features/modules/module-install.component';
 import {
   catalogOf,
@@ -24,9 +25,7 @@ import {
   heldModule,
   OWNER,
 } from '#admin/features/modules/module-store.fixture';
-import { RegistriesDrawer } from '#admin/features/modules/module-registries.component';
 import { OpProgress } from '#admin/features/modules/module-store-action.component';
-import { UploadConsentModal } from '#admin/features/modules/module-upload-consent.component';
 import { ModulesScreen } from '#admin/features/modules/modules.component';
 
 const inputHost = createInputTestHost();
@@ -54,8 +53,17 @@ const CATALOG = catalogOf([
     updateAvailable: true,
     size: 2_000_000,
   }),
-  catalogRow('tv.kroma.torrents', { name: 'Torrents', size: 4_000_000, library: true }),
-  catalogRow('tv.kroma.trailers', { name: 'Trailers', installedVersion: '1.0.0' }),
+  catalogRow('tv.kroma.torrents', {
+    name: 'Torrents',
+    size: 4_000_000,
+    library: true,
+    category: 'downloads',
+  }),
+  catalogRow('tv.kroma.trailers', {
+    name: 'Trailers',
+    installedVersion: '1.0.0',
+    category: 'playback',
+  }),
   catalogRow('tv.x.old', {
     name: 'Old',
     compatible: false,
@@ -68,7 +76,6 @@ interface Stage {
   modules?: ReturnType<typeof heldModule>[];
   catalog?: ReturnType<typeof catalogOf>;
   opened?: AdminTarget[];
-  file?: PickedFile;
   refreshed?: () => void;
   user?: typeof OWNER | null;
 }
@@ -77,7 +84,6 @@ function show({
   modules = [VPN, NOTES],
   catalog = CATALOG,
   opened,
-  file,
   refreshed,
   user = OWNER,
 }: Stage = {}) {
@@ -88,17 +94,10 @@ function show({
   });
   inputHost.render(
     <KitProvider config={KEYBOARD}>
-      <ConsoleStage
-        client={client}
-        user={user}
-        opened={opened}
-        file={file}
-        onRefreshModules={refreshed}
-      >
+      <ConsoleStage client={client} user={user} opened={opened} onRefreshModules={refreshed}>
         <ModulesScreen />
         <InstallModal />
-        <UploadConsentModal />
-        <RegistriesDrawer />
+        <ImportModuleModal />
       </ConsoleStage>
     </KitProvider>,
   );
@@ -108,9 +107,13 @@ function press(element: Element) {
   fireEvent.click(element);
 }
 
-async function catalogShown() {
-  await screen.findByRole('radio', { name: 'Updates · 1' });
+async function tilesShown() {
+  await screen.findByRole('heading', { name: 'Downloads' });
   measureEveryBox(document);
+}
+
+async function catalogShown() {
+  await tilesShown();
   await screen.findByText('Torrents');
 }
 
@@ -130,31 +133,38 @@ describe('the modules page', () => {
     expect(api.fetchAdminModules).not.toHaveBeenCalled();
   });
 
-  it('counts what the server holds and what waits for an update on its tabs', async () => {
+  it('counts what the server holds on its tab, and what waits for an update above the shelves', async () => {
     show();
 
     expect(await screen.findByRole('radio', { name: 'Installed · 2' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Updates · 1' })).toBeTruthy();
+    press(await screen.findByRole('button', { name: '1 update(s) available' }));
+
+    expect(await screen.findByRole('button', { name: 'Update all' })).toBeTruthy();
   });
 });
 
 describe('the modules page on a phone', () => {
-  it('keeps the registries and the upload in one menu at the end of the tab row', async () => {
-    windowWidth(390);
-    show();
-    await screen.findByRole('combobox', { name: /^Modules/ });
+  it('keeps the import in the header, and every tab in one picker', async () => {
+    await onPhone();
 
-    expect(screen.queryByRole('button', { name: 'Registries' })).toBeNull();
-    press(screen.getByRole('button', { name: 'More actions' }));
+    expect(await screen.findByRole('button', { name: 'Import .kmod' })).toBeTruthy();
+    press(screen.getByRole('combobox', { name: /^Modules/ }));
 
-    expect(screen.getByRole('menuitem', { name: 'Registries' })).toBeTruthy();
-    expect(screen.getByRole('menuitem', { name: 'Upload .kmod' })).toBeTruthy();
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Discover',
+      'Installed · 2',
+      'Places',
+      'Features',
+      'Registries',
+    ]);
   });
 });
 
 async function onPhone(ask: Parameters<typeof show>[0] = {}) {
   windowWidth(390);
   show(ask);
+  await screen.findAllByRole('heading', { level: 2 });
+  measureEveryBox(document);
   await screen.findByText('Torrents');
 }
 
@@ -165,7 +175,6 @@ describe('the catalog on a phone', () => {
     expect(screen.getByText('A native build, which this server no longer runs')).toBeTruthy();
     expect(screen.getByText('Friends')).toBeTruthy();
     expect(screen.getByText('v1.2.0 available')).toBeTruthy();
-    expect(screen.queryByText('Incompatible')).toBeNull();
   });
 
   it('says in one sentence what each module does', async () => {
@@ -193,15 +202,6 @@ describe('the catalog on a phone', () => {
 
     expect(opened).toEqual([{ to: '/admin/modules/$id', params: { id: 'tv.kroma.trailers' } }]);
   });
-
-  it('waits for the catalog with rows', async () => {
-    windowWidth(390);
-    show();
-    api.fetchStoreCatalog.mockReturnValue(new Promise(() => undefined));
-
-    expect(screen.queryByText('Torrents')).toBeNull();
-    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
-  });
 });
 
 describe('the installed modules on a phone', () => {
@@ -219,21 +219,66 @@ describe('the installed modules on a phone', () => {
 });
 
 describe('the catalog', () => {
-  it('offers every module by name, with what this server can do with each', async () => {
+  it('stands every module on the shelf of its category, with what this server can do', async () => {
     show();
     await catalogShown();
 
-    expect(screen.getAllByText(/^(Old|Torrents|Trailers|VPN)$/).map((n) => n.textContent)).toEqual([
-      'Old',
-      'Torrents',
-      'Trailers',
-      'VPN',
+    expect(screen.getAllByRole('heading', { level: 2 }).map((n) => n.textContent)).toEqual([
+      'Playback',
+      'Downloads',
+      'More modules',
     ]);
     expect(screen.getByText('Incompatible')).toBeTruthy();
     expect(screen.getByText('A native build, which this server no longer runs')).toBeTruthy();
-    expect(screen.getByText('· Friends')).toBeTruthy();
-    expect(screen.getByText('· Library')).toBeTruthy();
-    expect(screen.getByText('· v1.2.0 available')).toBeTruthy();
+    expect(screen.getByText('Friends')).toBeTruthy();
+    expect(screen.getByText('Library')).toBeTruthy();
+    expect(screen.getByText('v1.2.0 available')).toBeTruthy();
+  });
+
+  it('leaves one shelf when its category is picked, and them all again', async () => {
+    show();
+    await catalogShown();
+
+    press(screen.getByRole('button', { name: 'Playback' }));
+    measureEveryBox(document);
+
+    expect(screen.getByText('Trailers')).toBeTruthy();
+    expect(screen.queryByText('Torrents')).toBeNull();
+
+    press(screen.getByRole('button', { name: 'All' }));
+    await catalogShown();
+  });
+
+  it('shows six modules of a long shelf, and the rest once asked', async () => {
+    const many = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) =>
+      catalogRow(`tv.x.${id}`, { name: `Module ${id}`, category: 'downloads' }),
+    );
+    show({ catalog: catalogOf(many) });
+    await tilesShown();
+    expect(screen.queryByText('Module g')).toBeNull();
+
+    press(screen.getByRole('button', { name: 'See all' }));
+    measureEveryBox(document);
+
+    expect(screen.getByText('Module g')).toBeTruthy();
+  });
+
+  it('puts forward the official modules this server lacks, and opens them', async () => {
+    const opened: AdminTarget[] = [];
+    const front = catalogRow('tv.kroma.mdns', {
+      name: 'Discovery',
+      tagline: 'Your TV finds this server.',
+      category: 'devices',
+      official: true,
+      author: 'KROMA',
+    });
+    show({ catalog: catalogOf([front]), opened });
+
+    const cover = await screen.findByRole('button', { name: 'Discovery' });
+    expect(cover.textContent).toContain('Your TV finds this server.');
+    press(cover);
+
+    expect(opened).toEqual([{ to: '/admin/modules/$id', params: { id: 'tv.kroma.mdns' } }]);
   });
 
   it('opens the install plan of a module it does not hold', async () => {
@@ -256,16 +301,6 @@ describe('the catalog', () => {
 
     await waitFor(() => expect(api.updateModules).toHaveBeenCalledWith(['tv.kroma.vpn']));
     await waitFor(() => expect(refreshed).toHaveBeenCalled());
-  });
-
-  it('sets each module icon beside its name, on a padded card', async () => {
-    show();
-    await catalogShown();
-
-    const card = screen.getByRole('button', { name: 'Trailers' });
-
-    expect(declared(card, 'flexDirection')).toBe('row');
-    expect(declared(card, 'paddingTop')).toBe('16px');
   });
 
   it('opens a module page from its card', async () => {
@@ -329,10 +364,8 @@ describe('the installed modules', () => {
     expect(await screen.findByText('Declares nothing')).toBeTruthy();
     expect(screen.getByText('Local build')).toBeTruthy();
     expect(screen.getByText('Inert')).toBeTruthy();
-    expect(screen.getByText('Not running')).toBeTruthy();
-    expect(screen.getByText('v1.2.0 available')).toBeTruthy();
-    expect(screen.getByText('tv.kroma.vpn · v1.0.0 · Registry')).toBeTruthy();
-    expect(screen.getByText('wireguard', { exact: false })).toBeTruthy();
+    expect(screen.getByText('Not running', { exact: false })).toBeTruthy();
+    expect(screen.getAllByText('v1.0.0 · Registry')).toHaveLength(1);
     expect(screen.queryByText('No longer offered')).toBeNull();
   });
 
@@ -342,6 +375,18 @@ describe('the installed modules', () => {
     await tab(/^Installed/);
 
     expect(await screen.findAllByText('No longer offered')).toHaveLength(1);
+  });
+
+  it('keeps the update of one a search leaves, and hides the ones waiting', async () => {
+    show();
+    await tab(/^Installed/);
+    await screen.findByRole('button', { name: 'Update all' });
+
+    fireEvent.change(screen.getByLabelText('Search modules...'), { target: { value: 'vpn' } });
+
+    expect(await screen.findByText('v1.2.0 available')).toBeTruthy();
+    expect(screen.queryByText('Notes')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Update all' })).toBeNull();
   });
 
   it('switches a module off and says what the server warned', async () => {
@@ -368,14 +413,28 @@ describe('the installed modules', () => {
 });
 
 describe('the other tabs', () => {
-  it('lists the points the modules answer and call', async () => {
-    show();
-    await tab(/^Extension points/);
+  it('says what the modules let KROMA do, and installs what is missing', async () => {
+    const importer = catalogRow('tv.kroma.plex', {
+      name: 'Plex',
+      contributes: [{ point: 'importer' }],
+    });
+    show({ catalog: catalogOf([importer]) });
+    api.fetchInstallPlan.mockReturnValue(new Promise(() => {}));
+    await tab(/^Features/);
+    await screen.findByRole('heading', { name: 'What you can add' });
+    measureEveryBox(document);
 
-    expect(await screen.findByText('network')).toBeTruthy();
-    expect(screen.getByText('Unanswered')).toBeTruthy();
-    expect(screen.getByText('VPN · wireguard')).toBeTruthy();
-    expect(screen.getByText('Called by: Notes')).toBeTruthy();
+    press(await screen.findByRole('button', { name: 'Install' }));
+
+    await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.plex', []));
+  });
+
+  it('lists the registries the modules come from', async () => {
+    show();
+    await tab(/^Registries/);
+
+    expect(await screen.findByRole('button', { name: 'Official' })).toBeTruthy();
+    expect(screen.queryByLabelText('Search modules...')).toBeNull();
   });
 
   it('shows the places the enabled modules fill', async () => {
@@ -392,12 +451,12 @@ describe('the other tabs', () => {
       failed: [],
       needsConsent: ['tv.kroma.vpn'],
     });
-    await tab(/^Updates/);
+    await tab(/^Installed/);
 
     press(await screen.findByRole('button', { name: 'Update all' }));
 
     expect(
-      await screen.findByText('Asks for more than before, so it waits for you: tv.kroma.vpn'),
+      await screen.findByText('Asks for more than before, so it waits for you: VPN'),
     ).toBeTruthy();
     expect(api.updateModules).toHaveBeenCalledWith(undefined);
   });
@@ -409,11 +468,11 @@ describe('the other tabs', () => {
       failed: [{ id: 'tv.kroma.vpn', error: 'bad checksum' }],
       needsConsent: [],
     });
-    await tab(/^Updates/);
+    await tab(/^Installed/);
 
     press(await screen.findByRole('button', { name: 'Update all' }));
 
-    expect(await screen.findByText('tv.kroma.vpn: bad checksum')).toBeTruthy();
+    expect(await screen.findByText('VPN: bad checksum')).toBeTruthy();
   });
 
   it('shows the plan of an update that asks for more access', async () => {
@@ -425,7 +484,7 @@ describe('the other tabs', () => {
     });
     show({ catalog: catalogOf([wider]) });
     api.fetchInstallPlan.mockReturnValue(new Promise(() => {}));
-    await tab(/^Updates/);
+    await tab(/^Installed/);
 
     press(await screen.findByRole('button', { name: /^(Update|Review)$/ }));
 
@@ -435,53 +494,11 @@ describe('the other tabs', () => {
 });
 
 describe('the header', () => {
-  const BUNDLE: StoreBundleInspection = {
-    id: 'tv.x.hello',
-    name: 'Hello',
-    version: '0.1.0',
-    widensPermissions: false,
-  };
-
-  it('installs a .kmod the operator picked, once they accept what it declares', async () => {
-    const data = new Blob(['kmod']);
-    const refreshed = vi.fn();
-    show({ file: { name: 'hello.kmod', data }, refreshed });
-    api.inspectBundle.mockResolvedValue(BUNDLE);
-    api.installBundle.mockResolvedValue(undefined);
-
-    press(await screen.findByRole('button', { name: 'Upload .kmod' }));
-    press(await screen.findByRole('button', { name: 'Install' }));
-
-    await waitFor(() => expect(api.installBundle).toHaveBeenCalledWith(data));
-    expect(api.inspectBundle).toHaveBeenCalledWith(data);
-    await waitFor(() => expect(refreshed).toHaveBeenCalled());
-  });
-
-  it('installs nothing when what the file declares is turned down', async () => {
-    show({ file: { name: 'hello.kmod', data: new Blob(['kmod']) } });
-    api.inspectBundle.mockResolvedValue(BUNDLE);
-
-    press(await screen.findByRole('button', { name: 'Upload .kmod' }));
-    press(await screen.findByRole('button', { name: 'Cancel' }));
-
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull());
-    expect(api.installBundle).not.toHaveBeenCalled();
-  });
-
-  it('asks nothing of the server when no file is picked', async () => {
+  it('opens the import of a .kmod', async () => {
     show();
 
-    press(await screen.findByRole('button', { name: 'Upload .kmod' }));
+    press(await screen.findByRole('button', { name: 'Import .kmod' }));
 
-    expect(await screen.findByRole('button', { name: 'Upload .kmod' })).toBeTruthy();
-    expect(api.inspectBundle).not.toHaveBeenCalled();
-  });
-
-  it('opens the registries', async () => {
-    show();
-
-    press(await screen.findByRole('button', { name: 'Registries' }));
-
-    expect(await screen.findByText('Add a registry')).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Import a module' })).toBeTruthy();
   });
 });

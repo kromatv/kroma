@@ -42,7 +42,6 @@ export interface FakeSent {
   loads: CastLoadRequest[];
   tracks: number[][];
   transport: string[];
-  seeks: number[];
 }
 
 /** A Cast SDK in memory: what it answers is `replies`, what it was asked is
@@ -94,7 +93,6 @@ function mediaSide(replies: FakeReplies, sent: FakeSent, on: Emitters) {
         : noted(() => sent.loads.push(request), undefined),
     play: () => noted(() => sent.transport.push('play'), undefined),
     pause: () => noted(() => sent.transport.push('pause'), undefined),
-    seek: (positionSec: number) => noted(() => sent.seeks.push(positionSec), undefined),
     setActiveTracks: (ids: number[]) => noted(() => sent.tracks.push(ids), undefined),
   };
 }
@@ -124,7 +122,6 @@ function freshSent(): FakeSent {
     loads: [],
     tracks: [],
     transport: [],
-    seeks: [],
   };
 }
 
@@ -186,14 +183,11 @@ export function castLoad(over: Partial<GoogleCastLoad> = {}): GoogleCastLoad {
     itemId: 'item-1',
     url: 'https://kroma.example/api/items/item-1/hls/master.m3u8?t=ticket',
     contentType: 'application/vnd.apple.mpegurl',
-    hls: true,
     startSec: 1200,
     durationSec: 5400,
     title: 'The Film',
     subtitle: '2024',
     image: 'https://kroma.example/poster.jpg',
-    textTracks: [],
-    activeTrackIds: [],
     ...over,
   };
 }

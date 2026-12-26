@@ -88,18 +88,19 @@ What the session does:
 
 1. **Picks a stream the TV decodes.** It tries three rungs in order: Google TV (H.264, HEVC
    including 10-bit, VP9; AAC, MP3, Opus, FLAC, Vorbis), the same capped at 1080p, then the
-   Chromecast floor (H.264, AAC and MP3). It plays the file directly when it is MP4, M4V,
-   MOV or WebM with one audio track the rung decodes, and the server's fMP4 remux shaped by
-   the rung otherwise. A LOAD the TV refuses, an error before it showed a picture, or one
-   within 20 seconds of that picture, reloads on the next rung that changes the stream, at
-   the same spot. The rung that worked is kept for that device.
+   Chromecast floor (H.264, AAC and MP3). Every title goes as the server's fMP4 remux shaped
+   by the rung, an MP4 the TV could open as it is included: the remux copies what the rung
+   decodes, and it is what the server follows and stops a TV by. The receiver reads a file up
+   to two minutes ahead of its picture, so its byte ranges do not say where the title is. A
+   LOAD the TV refuses, an error before it showed a picture, or one within 20 seconds of that
+   picture, reloads on the next rung that changes the stream, at the same spot. The rung that
+   worked is kept for that device.
 2. **Opens on the account's languages.** The audio track and subtitle follow the account's
    preferences, as on every other client.
 3. **Changes audio by reloading.** The Default Media Receiver switches text tracks only, so
    another audio track is a reload at the same position.
-4. **Sends subtitles as text.** A direct file side-loads the subtitle's WebVTT route as a
-   text track; the remux carries it as its WebVTT rendition. Image subtitles (PGS, VobSub)
-   stay unavailable, as they are on every client.
+4. **Sends subtitles as text.** The remux carries the chosen one as its WebVTT rendition.
+   Image subtitles (PGS, VobSub) stay unavailable, as they are on every client.
 5. **Keeps the ticket fresh.** It refreshes the session before every LOAD, so the 12-hour
    media ticket in the URL never expires in the middle of a film.
 6. **Survives a long pause.** The server lets a remux go after 180 seconds with no segment
@@ -141,8 +142,7 @@ nothing under 10.
   session, so the admin dashboard and the play history have the title. A TV that reads the
   playlist and asks for no film in 20 seconds is shown as paused. An admin who stops it
   leaves it without film: the receiver gives up within seconds, and a paused one when it is
-  played again. A file sent as it is, in ranges of bytes, is not followed yet, so there the
-  resume point is still the sender's.
+  played again.
 - **Google's script on the web page.** Chromium users load `cast_sender.js` from
   `gstatic.com` after sign-in.
 - **SDK churn on mobile.** The Google Cast iOS SDK leaves CocoaPods after 4.8.6, and
