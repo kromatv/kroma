@@ -210,6 +210,7 @@ pub fn enriched(
         "registryUrl": official.map(|f| f.registry.url.as_str()).unwrap_or_default(),
         "error": official.and_then(|f| f.error.clone()),
         "registries": super::registries::status(fetched),
+        "kromaKeys": signature::KROMA_KEYS,
         "modules": entries,
         "setup": super::registries::setup_offer(fetched),
     })
