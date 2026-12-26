@@ -10,23 +10,21 @@ import { ArtworkPanel } from './artwork-panel.component';
 
 const ArtworkDialog = createCallable(ArtworkPanel);
 
-const calls = vi.hoisted(() => ({
+/** What the dialog asks of the server. */
+export const art = {
   get: vi.fn(),
   offers: vi.fn(),
   choose: vi.fn(),
   chooseLink: vi.fn(),
   chooseOffered: vi.fn(),
   reset: vi.fn(),
-}));
-
-/** What the dialog asks of the server. */
-export const art = calls;
+};
 
 vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({
     client: {
       media: {
-        chosenArt: calls,
+        chosenArt: art,
         artwork: { resolve: (url: string | null) => url },
       },
     },
