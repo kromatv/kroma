@@ -118,25 +118,22 @@ pub fn unlink_identity(pool: &Pool, user_id: &str, id: &str) -> Result<bool> {
 
 pub fn sign_in_means(pool: &Pool, user_id: &str) -> Result<SignInMeans> {
     let conn = pool.get()?;
-    let (password, passkeys) = conn.query_row(
+    let secrets = conn.query_row(
         "SELECT (SELECT password_hash <> '' FROM users WHERE id = ?1),\
          (SELECT COUNT(*) FROM passkeys WHERE user_id = ?1)",
         params![user_id],
         |r| Ok((r.get::<_, Option<bool>>(0)?.unwrap_or(false), r.get(1)?)),
-    )?;
-    let mut stmt = conn.prepare("SELECT id,issuer FROM identities WHERE user_id = ?1")?;
-    let identities = stmt
-        .query_map(params![user_id], |r| {
-            Ok(LinkedIdentity {
-                id: r.get(0)?,
-                issuer: r.get(1)?,
-            })
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    );
+    let (password, passkeys) = secrets?;
+    let linked = "SELECT id,issuer FROM identities WHERE user_id = ?1";
+    let identities = conn.query_map(linked, [user_id], |r| {
+        let (id, issuer) = (r.get(0)?, r.get(1)?);
+        Ok(LinkedIdentity { id, issuer })
+    });
     Ok(SignInMeans {
         password,
         passkeys,
-        identities,
+        identities: identities?,
     })
 }
 

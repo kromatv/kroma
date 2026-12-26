@@ -4,7 +4,7 @@ use anyhow::Result;
 use rusqlite::Row;
 
 use super::{SplashEntry, SplashSample, present_show};
-use crate::{Pool, localize};
+use crate::{Pool, Statements, localize};
 
 // The scan only knows a year when the file name carried one (shows rarely do);
 // the enriched release date fills the gap.
@@ -33,10 +33,7 @@ const SPLASH_SQL: &str = concat!(
 /// catalogue read served without a session.
 pub fn splash_entries(pool: &Pool, sample: SplashSample, locale: &str) -> Result<Vec<SplashEntry>> {
     let conn = pool.get()?;
-    let titles: Vec<(String, SplashEntry)> = conn
-        .prepare(SPLASH_SQL)?
-        .query_map([], splash_row)?
-        .collect::<rusqlite::Result<_>>()?;
+    let titles: Vec<(String, SplashEntry)> = conn.query_map(SPLASH_SQL, [], splash_row)?;
     let mut entries = sample.of(titles, |(id, _)| id);
     localize::overlay_splash(&conn, &mut entries, locale)?;
     Ok(entries.into_iter().map(|(_, e)| e).collect())

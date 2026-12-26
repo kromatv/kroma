@@ -4,7 +4,7 @@ use kroma_domain::title_edit::TitleEdit;
 use kroma_domain::{MediaItem, Metadata, Show, SplashEntry};
 
 use super::{apply, apply_show};
-use crate::art_beside::Art;
+use crate::art_beside::{wear, Art};
 use crate::people_found::People;
 use crate::title_edits;
 use crate::translations::{self, TransData};
@@ -102,12 +102,9 @@ impl Layer {
         let Some(kept) = self.art.urls(id) else {
             return;
         };
-        if let Some(backdrop) = &kept.backdrop {
-            backdrop.clone_into(&mut entry.backdrop_url);
-        }
-        if kept.poster.is_some() {
-            entry.poster_url.clone_from(&kept.poster);
-        }
+        let backdrops = kept.backdrop.iter();
+        backdrops.for_each(|url| entry.backdrop_url.clone_from(url));
+        wear(&mut entry.poster_url, &kept.poster);
     }
 
     pub(super) fn poster_onto(&self, id: &str, meta: Option<&mut Metadata>) {

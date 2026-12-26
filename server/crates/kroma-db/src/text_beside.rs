@@ -78,28 +78,26 @@ fn loaded(id: Option<i64>) -> Option<u64> {
 /// whose folders a scan could not all read, keep what they held as well.
 /// Returns how many texts were written: only the ones that changed.
 pub fn replace(pool: &Pool, texts: &[Text], kept: &HashSet<String>) -> Result<usize> {
-    let rows = texts
-        .iter()
-        .map(|text| {
-            let Text {
-                nfo,
-                tmdb,
-                elsewhere,
-                ..
-            } = text;
-            Ok((
-                nfo.subject_kind,
-                &nfo.subject_id,
-                &nfo.library,
-                &nfo.path,
-                nfo.modified,
-                serde_json::to_string(&text.edit)?,
-                stored(*tmdb),
-                &elsewhere.imdb,
-                stored(elsewhere.tvdb),
-            ))
-        })
-        .collect::<Result<Vec<_>>>()?;
+    let rows = texts.iter().map(|text| {
+        let Text {
+            nfo,
+            tmdb,
+            elsewhere,
+            ..
+        } = text;
+        Ok((
+            nfo.subject_kind,
+            &nfo.subject_id,
+            &nfo.library,
+            &nfo.path,
+            nfo.modified,
+            serde_json::to_string(&text.edit)?,
+            stored(*tmdb),
+            &elsewhere.imdb,
+            stored(elsewhere.tvdb),
+        ))
+    });
+    let rows = rows.collect::<Result<Vec<_>>>()?;
     let table = Rewrite {
         table: &TEXTS,
         kept,
@@ -125,12 +123,8 @@ fn read_row(r: &Row) -> rusqlite::Result<(String, Option<Read>)> {
 
 /// What earlier scans read, by the path of each file.
 pub fn read_before(pool: &Pool) -> Result<HashMap<String, Read>> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT nfo, modified, edit, tmdb_id, imdb_id, tvdb_id FROM text_beside")?;
-    let rows = stmt
-        .query_map([], read_row)?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let texts = "SELECT nfo, modified, edit, tmdb_id, imdb_id, tvdb_id FROM text_beside";
+    let rows: Vec<_> = pool.query_map(texts, [], read_row)?;
     let read = rows
         .into_iter()
         .filter_map(|(path, read)| read.map(|read| (path, read)));

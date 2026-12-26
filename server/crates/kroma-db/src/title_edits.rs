@@ -10,7 +10,7 @@ use kroma_domain::{MediaItem, Show};
 
 use crate::chunked::query_by_subject_ids;
 use crate::metadata_core::{ITEM, SHOW};
-use crate::{params, Connection, Pool, Result};
+use crate::{params, Connection, Pool, Result, Statements};
 
 const KEEP: &str = "INSERT OR REPLACE INTO title_edits \
                     (subject_kind, subject_id, edit, edited_at) VALUES (?1, ?2, ?3, ?4)";
@@ -64,8 +64,8 @@ pub(crate) fn shown(
             )
         },
         |r| Ok((r.get(0)?, r.get(1)?)),
-    )?;
-    Ok(folded(rows))
+    );
+    Ok(folded(rows?))
 }
 
 pub(crate) fn lay_over(
@@ -91,13 +91,12 @@ fn onto_each<T: Editable>(
 }
 
 fn every(conn: &Connection, kind: &str) -> Result<HashMap<String, TitleEdit>> {
-    let mut stmt = conn.prepare(
+    let rows = conn.query_map(
         "SELECT subject_id, edit FROM title_texts WHERE subject_kind = ?1 ORDER BY precedence",
-    )?;
-    let rows = stmt
-        .query_map([kind], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<rusqlite::Result<_>>()?;
-    Ok(folded(rows))
+        [kind],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    );
+    Ok(folded(rows?))
 }
 
 fn folded(rows: Vec<(String, String)>) -> HashMap<String, TitleEdit> {

@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use crate::{params, Connection, Pool, Result};
+use crate::{params, Connection, Pool, Result, Statements};
 
 /// One picture of a title: the `kind` title `id`, and the role the picture has
 /// for it.
@@ -50,10 +50,7 @@ pub fn chosen(pool: &Pool, kind: &str, id: &str) -> Result<HashMap<String, Strin
 
 /// The URL of every chosen picture.
 pub fn urls(conn: &Connection) -> Result<Vec<String>> {
-    Ok(conn
-        .prepare("SELECT DISTINCT url FROM art_chosen")?
-        .query_map([], |r| r.get(0))?
-        .collect::<rusqlite::Result<_>>()?)
+    Ok(conn.column("SELECT DISTINCT url FROM art_chosen", [])?)
 }
 
 #[cfg(test)]

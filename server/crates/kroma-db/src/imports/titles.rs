@@ -41,8 +41,8 @@ pub fn described(pool: &Pool, server_id: &str, ids: &[&str]) -> Result<HashMap<S
             )
         },
         |r| r.get::<_, String>(0),
-    )?;
-    Ok(rows
+    );
+    Ok(rows?
         .iter()
         .filter_map(|described| serde_json::from_str::<Title>(described).ok())
         .map(|title| (title.id.clone(), title))

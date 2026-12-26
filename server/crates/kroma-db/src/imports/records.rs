@@ -51,8 +51,8 @@ pub fn brought(pool: &Pool, ledger: &Ledger<'_>, ids: &[&str]) -> Result<HashMap
             };
             Ok((r.get::<_, String>(0)?, brought))
         },
-    )?;
-    Ok(rows.into_iter().collect())
+    );
+    Ok(rows?.into_iter().collect())
 }
 
 /// What every row of one kind became here, by the other server's id for it.

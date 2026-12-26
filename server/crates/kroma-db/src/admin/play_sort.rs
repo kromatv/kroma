@@ -16,30 +16,26 @@ pub enum PlayColumn {
     WatchedMs,
 }
 
+const TITLE: &[&str] = &["COALESCE(h.show_title,h.title)", "h.season", "h.episode"];
+const COLUMNS: [(PlayColumn, &str, &[&str]); 7] = [
+    (PlayColumn::Username, "username", &["h.username"]),
+    (PlayColumn::Kind, "kind", &["h.kind"]),
+    (PlayColumn::Title, "title", TITLE),
+    (PlayColumn::Player, "player", &["h.player"]),
+    (PlayColumn::Device, "device", &["h.device"]),
+    (PlayColumn::EndedAt, "endedAt", &["h.ended_at"]),
+    (PlayColumn::WatchedMs, "watchedMs", &[TIME_WATCHED]),
+];
+
 impl PlayColumn {
     pub fn parse(name: &str) -> Option<PlayColumn> {
-        match name {
-            "username" => Some(PlayColumn::Username),
-            "kind" => Some(PlayColumn::Kind),
-            "title" => Some(PlayColumn::Title),
-            "player" => Some(PlayColumn::Player),
-            "device" => Some(PlayColumn::Device),
-            "endedAt" => Some(PlayColumn::EndedAt),
-            "watchedMs" => Some(PlayColumn::WatchedMs),
-            _ => None,
-        }
+        let mut columns = COLUMNS.iter();
+        Some(columns.find(|(_, known, _)| *known == name)?.0)
     }
 
-    fn sql(self) -> &'static [&'static str] {
-        match self {
-            PlayColumn::Username => &["h.username"],
-            PlayColumn::Kind => &["h.kind"],
-            PlayColumn::Title => &["COALESCE(h.show_title,h.title)", "h.season", "h.episode"],
-            PlayColumn::Player => &["h.player"],
-            PlayColumn::Device => &["h.device"],
-            PlayColumn::EndedAt => &["h.ended_at"],
-            PlayColumn::WatchedMs => &[TIME_WATCHED],
-        }
+    fn sql(self) -> impl Iterator<Item = &'static str> {
+        let ordered = COLUMNS.iter().filter(move |(column, ..)| *column == self);
+        ordered.flat_map(|(.., sql)| sql.iter().copied())
     }
 }
 
@@ -79,7 +75,6 @@ impl PlaySort {
         let mut parts: Vec<String> = self
             .column
             .sql()
-            .iter()
             .map(|col| format!("{col} {dir}"))
             .collect();
         parts.push("h.id ASC".into());

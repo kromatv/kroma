@@ -48,7 +48,7 @@ pub(super) fn settle_shows(tx: &rusqlite::Transaction, settled: &HashSet<String>
 }
 
 fn store(tx: &rusqlite::Transaction, unsettled: &BTreeSet<String>) -> Result<()> {
-    tx.execute(
+    let stored = tx.execute(
         "INSERT INTO settings (key,value,updated_at) VALUES (?1,?2,?3) \
          ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
         params![
@@ -56,8 +56,8 @@ fn store(tx: &rusqlite::Transaction, unsettled: &BTreeSet<String>) -> Result<()>
             serde_json::to_string(unsettled)?,
             now_or_blank()
         ],
-    )?;
-    Ok(())
+    );
+    Ok(stored.map(drop)?)
 }
 
 pub(super) fn forget_unsettled(tx: &rusqlite::Transaction) -> Result<()> {

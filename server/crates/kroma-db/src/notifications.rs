@@ -112,7 +112,7 @@ fn fold_into_group(
     key: &str,
     n: &StoredNotification,
 ) -> Result<Option<Written>> {
-    let existing: Option<(String, u32)> = conn
+    let existing: rusqlite::Result<Option<(String, u32)>> = conn
         .query_row(
             "SELECT id, count FROM notifications WHERE user_id = ?1 AND group_key = ?2 \
              AND resolved_at IS NULL AND archived_at IS NULL \
@@ -121,8 +121,8 @@ fn fold_into_group(
             params![user_id, key, n.created_at],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
-        .optional()?;
-    let Some((id, count)) = existing else {
+        .optional();
+    let Some((id, count)) = existing? else {
         return Ok(None);
     };
     let params_json = serde_json::to_string(&n.params).unwrap_or_else(|_| "{}".into());

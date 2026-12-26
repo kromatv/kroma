@@ -60,7 +60,7 @@ pub fn set_title_rule(
 /// Every title ruled for `user_id`, named, newest rule first. A rule on a
 /// title the library no longer holds is left out.
 pub fn ruled_titles(pool: &Pool, user_id: &str) -> Result<Vec<RuledTitle>> {
-    let ruled: Vec<Option<RuledTitle>> = pool.query_map(
+    let ruled: Result<Vec<Option<RuledTitle>>> = pool.query_map(
         "SELECT r.title_id, COALESCE(i.title, s.title), s.id IS NOT NULL, r.rule \
          FROM profile_title_rules r \
          LEFT JOIN items i ON i.id = r.title_id AND i.kind != 'episode' \
@@ -78,15 +78,13 @@ pub fn ruled_titles(pool: &Pool, user_id: &str) -> Result<Vec<RuledTitle>> {
                 rule,
             }))
         },
-    )?;
-    Ok(ruled.into_iter().flatten().collect())
+    );
+    Ok(ruled?.into_iter().flatten().collect())
 }
 
 fn stored_rule(rule: TitleRule) -> String {
-    match serde_json::to_value(rule) {
-        Ok(serde_json::Value::String(name)) => name,
-        _ => String::new(),
-    }
+    let named = serde_json::to_value(rule).unwrap_or_default();
+    named.as_str().unwrap_or_default().to_owned()
 }
 
 fn read_rule(stored: &str) -> Option<TitleRule> {

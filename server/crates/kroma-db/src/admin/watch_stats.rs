@@ -163,7 +163,7 @@ pub fn history_since(
     user: Option<&str>,
     kind: Option<WatchKind>,
 ) -> Result<Vec<HistoryRow>> {
-    let mut rows: Vec<HistoryRow> = pool.query_map(
+    let rows: Result<Vec<HistoryRow>> = pool.query_map(
         &format!(
             "SELECT h.ended_at,h.kind,{TIME_WATCHED} \
              FROM play_history h LEFT JOIN items i ON i.id = h.item_id \
@@ -177,7 +177,8 @@ pub fn history_since(
                 watched_ms: r.get(2)?,
             })
         },
-    )?;
+    );
+    let mut rows = rows?;
     rows.retain(|row| kind.is_none_or(|wanted| row.kind == wanted));
     Ok(rows)
 }

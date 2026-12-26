@@ -89,9 +89,7 @@ impl Localized<'_> {
                 logo_url: differing_from(&m.logo_url, &core.logo_url),
                 rev: translations::REV,
             };
-            if !data.is_empty() {
-                self.write(conn, lang, &data)?;
-            }
+            self.write(conn, lang, &data)?;
         }
         Ok(())
     }
@@ -146,9 +144,8 @@ pub fn season_casts(pool: &Pool, show_id: &str) -> Result<HashMap<u32, Vec<CastM
     let mut out = HashMap::new();
     for row in rows {
         let (season, json) = row?;
-        if let Ok(cast) = serde_json::from_str::<Vec<CastMember>>(&json) {
-            out.insert(season, cast);
-        }
+        let cast = serde_json::from_str::<Vec<CastMember>>(&json).ok();
+        out.extend(cast.map(|cast| (season, cast)));
     }
     Ok(out)
 }

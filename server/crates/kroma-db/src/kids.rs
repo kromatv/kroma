@@ -35,9 +35,8 @@ fn placeholder_address(id: &str) -> String {
 /// Create the account with its level, marked as a Kids profile.
 pub fn create_kids_profile(pool: &Pool, new: &NewKidsProfile<'_>) -> Result<User> {
     let id = kroma_primitives::short_hash(&format!("kids|{}", kroma_primitives::random_token()));
-    let conn = pool.get()?;
-    let avatar_url = crate::unworn_avatar(&conn, &id)?;
-    conn.execute(
+    let avatar_url = crate::unworn_avatar(&*pool.get()?, &id)?;
+    let created = pool.execute(
         "INSERT INTO users (id,email,username,password_hash,permissions,created_at,libraries,maturity,avatar_url,kids) \
          VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,1)",
         params![
@@ -51,8 +50,8 @@ pub fn create_kids_profile(pool: &Pool, new: &NewKidsProfile<'_>) -> Result<User
             i64::from(new.level.age()),
             avatar_url,
         ],
-    )?;
-    drop(conn);
+    );
+    created?;
     crate::user_by_id(pool, &id)?.ok_or_else(|| anyhow::anyhow!("the new Kids profile is gone"))
 }
 

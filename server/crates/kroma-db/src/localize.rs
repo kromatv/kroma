@@ -16,6 +16,7 @@
 
 use super::translations::{self, TransData};
 use super::{metadata_core, Connection, Pool, Result};
+use crate::art_beside::wear;
 
 use kroma_domain::{CastMember, Metadata, Season, Show};
 
@@ -75,11 +76,9 @@ fn overlay_season_cast(
         return Ok(());
     }
     let sc_id = format!("{show_id}:{}", season.number);
-    if let Some(t) =
-        translations::resolve_many(conn, "season_cast", &[sc_id.as_str()], locale)?.get(&sc_id)
-    {
-        apply_characters(&mut season.cast, &t.characters);
-    }
+    let texts = translations::resolve_many(conn, "season_cast", &[sc_id.as_str()], locale)?;
+    let characters = texts.get(&sc_id).map(|t| t.characters.as_slice());
+    apply_characters(&mut season.cast, characters.unwrap_or_default());
     Ok(())
 }
 
@@ -87,41 +86,28 @@ fn overlay_season_cast(
 // has no blob metadata yet, i.e. not enriched).
 fn apply(meta: Option<&mut Metadata>, tr: &TransData) {
     let Some(meta) = meta else { return };
-    if tr.title.is_some() {
-        meta.title = tr.title.clone();
-    }
-    if tr.tagline.is_some() {
-        meta.tagline = tr.tagline.clone();
-    }
-    if tr.overview.is_some() {
-        meta.overview = tr.overview.clone();
-    }
+    wear(&mut meta.title, &tr.title);
+    wear(&mut meta.tagline, &tr.tagline);
+    wear(&mut meta.overview, &tr.overview);
     if !tr.genres.is_empty() {
         meta.genres = tr.genres.clone();
     }
-    if tr.poster_url.is_some() {
-        meta.poster_url = tr.poster_url.clone();
-    }
-    if tr.logo_url.is_some() {
-        meta.logo_url = tr.logo_url.clone();
-    }
+    wear(&mut meta.poster_url, &tr.poster_url);
+    wear(&mut meta.logo_url, &tr.logo_url);
     apply_characters(&mut meta.cast, &tr.characters);
 }
 
 // A show's metadata overlay (same fields; shows carry no per-title cast here).
 fn apply_show(show: &mut Show, tr: &TransData) {
     apply(show.metadata.as_mut(), tr);
-    if let Some(t) = &tr.title {
-        show.title = t.clone();
-    }
+    let titles = tr.title.iter();
+    titles.for_each(|title| show.title.clone_from(title));
 }
 
 // Overlay localized character names onto a cast list, aligned by index (the
 // translation was written in the same TMDB cast order the core was stored in).
 fn apply_characters(cast: &mut [CastMember], characters: &[Option<String>]) {
     for (member, ch) in cast.iter_mut().zip(characters.iter()) {
-        if ch.is_some() {
-            member.character = ch.clone();
-        }
+        wear(&mut member.character, ch);
     }
 }

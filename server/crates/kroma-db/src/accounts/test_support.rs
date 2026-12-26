@@ -6,11 +6,11 @@ use kroma_domain::{LibraryScope, Permission, User};
 pub(super) const FUTURE: i64 = 9_999_999_999;
 pub(super) const FILMS: &str = "films";
 
-pub(super) fn films() -> LibraryScope {
+pub(crate) fn films() -> LibraryScope {
     LibraryScope::Only(vec![FILMS.into()])
 }
 
-pub(super) fn waiting(pool: &Pool, username: &str, email: Option<&str>) -> User {
+pub(crate) fn waiting(pool: &Pool, username: &str, email: Option<&str>) -> User {
     let account = WaitingAccount {
         username,
         email,

@@ -8,6 +8,7 @@ use serde_json::{Map, Value};
 
 use super::rows::{dump_query, is_ident, restore_rows};
 use super::{table_exists, BackupDoc};
+use crate::Statements;
 
 const MODULE_STORE: &str = "module.sqlite";
 
@@ -63,16 +64,16 @@ pub(super) fn dump_modules(
     modules
 }
 
+const USER_TABLES: &str = "SELECT name FROM sqlite_master \
+     WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name";
+
 // Every user table in one module's database, whatever they are: the core does
 // not know a module's schema and has no business learning it.
 pub(super) fn dump_store(
     path: &std::path::Path,
 ) -> Result<BTreeMap<String, Vec<Map<String, Value>>>> {
     let conn = open_store(path)?;
-    let names: Vec<String> = conn
-        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")?
-        .query_map([], |r| r.get(0))?
-        .collect::<std::result::Result<_, _>>()?;
+    let names: Vec<String> = conn.column(USER_TABLES, [])?;
     let mut out = BTreeMap::new();
     for name in names {
         out.insert(

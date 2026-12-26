@@ -20,11 +20,9 @@ pub use file_sigs::recorded_file_sigs;
 
 /// Per-stage status tally `(pending, running, done, failed, blocked)`.
 pub fn counts(pool: &Pool, stage: &str) -> Result<(i64, i64, i64, i64, i64)> {
-    let tally: HashMap<String, i64> = pool.query_map(
-        "SELECT status, COUNT(*) FROM pipeline_tasks WHERE stage=?1 GROUP BY status",
-        params![stage],
-        |r| Ok((r.get(0)?, r.get(1)?)),
-    )?;
+    let each = "SELECT status, COUNT(*) FROM pipeline_tasks WHERE stage=?1 GROUP BY status";
+    let tally: HashMap<String, i64> =
+        pool.query_map(each, [stage], |r| Ok((r.get(0)?, r.get(1)?)))?;
     let of = |status: &str| tally.get(status).copied().unwrap_or(0);
     Ok((
         of("pending"),

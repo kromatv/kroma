@@ -6,8 +6,9 @@ use rusqlite::hooks::{AuthAction, AuthContext, Authorization};
 use rusqlite::Connection;
 use serde_json::json;
 
+use super::history::blessed;
 use super::shape::{describe, Column, Table};
-use super::{CORE, CORE_TABLE_VERSIONS};
+use super::CORE;
 
 type CodeSteps = [(&'static str, &'static [&'static str])];
 
@@ -195,19 +196,8 @@ fn artifact(schema: &Schema<'_>, versions: &BTreeMap<String, Versions>) -> Strin
 fn table_versions_json_is_what_the_core_schema_steps_derive() {
     let derived = artifact(&CORE, &derive(&CORE, CODE_STEP_TABLES));
 
-    if std::env::var_os("KROMA_BLESS_SCHEMA").is_some() {
-        std::fs::write(
-            concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/src/schema/table_versions.json"
-            ),
-            &derived,
-        )
-        .unwrap();
-        return;
-    }
     assert!(
-        derived == CORE_TABLE_VERSIONS,
+        derived == blessed("table_versions.json", &derived),
         "schema/table_versions.json is stale; regenerate it with \
          KROMA_BLESS_SCHEMA=1 cargo test -p kroma-db table_versions"
     );

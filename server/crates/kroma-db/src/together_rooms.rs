@@ -32,10 +32,9 @@ pub fn on_every_room<T>(pool: &Pool, mut turn: impl FnMut(&mut KeptRoom) -> T) -
         return Ok(answers);
     }
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let answers = all(&tx)?
-        .into_iter()
-        .map(|room| kept_after(&tx, room, &mut turn))
-        .collect::<Result<Vec<T>>>()?;
+    let rooms = all(&tx)?.into_iter();
+    let answers = rooms.map(|room| kept_after(&tx, room, &mut turn));
+    let answers = answers.collect::<Result<Vec<T>>>()?;
     tx.commit()?;
     Ok(answers)
 }
@@ -97,18 +96,18 @@ fn all(conn: &Connection) -> Result<Vec<KeptRoom>> {
 }
 
 fn keep(conn: &Connection, room: &KeptRoom) -> Result<()> {
-    match room.phase {
+    let kept = match room.phase {
         RoomPhase::Ended => conn.execute(
             "DELETE FROM together_rooms WHERE id = ?1",
             [room.id.as_str()],
-        )?,
+        ),
         _ => conn.execute(
             "INSERT INTO together_rooms (id, body) VALUES (?1, ?2) \
              ON CONFLICT(id) DO UPDATE SET body = excluded.body",
             [room.id.as_str(), &serde_json::to_string(room)?],
-        )?,
+        ),
     };
-    Ok(())
+    Ok(kept.map(drop)?)
 }
 
 #[cfg(test)]

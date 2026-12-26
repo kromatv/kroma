@@ -123,11 +123,12 @@ pub fn queue(pool: &Pool, new: &NewImport<'_>) -> Result<bool> {
             new.started_by,
             new.created_ms
         ],
-    )?;
-    if queued == 1 {
+    );
+    let queued = queued? == 1;
+    if queued {
         tx.commit()?;
     }
-    Ok(queued == 1)
+    Ok(queued)
 }
 
 /// Takes back an import that never started. False when a run has claimed it.
@@ -198,12 +199,11 @@ pub fn fail_interrupted(pool: &Pool, now_ms: i64) -> Result<usize> {
         reason: FailureReason::Interrupted,
         message: None,
     };
-    let ended = pool.execute(
+    pool.execute(
         "UPDATE imports SET status = 'failed', failure = ?1, finished_at = ?2 \
          WHERE status IN ('queued', 'running')",
         params![serde_json::to_string(&failure)?, now_ms],
-    )?;
-    Ok(ended)
+    )
 }
 
 /// Drops the reference to a sign-in the importer no longer keeps from every

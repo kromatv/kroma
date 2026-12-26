@@ -184,14 +184,11 @@ pub fn claim_account(pool: &Pool, token: &str, claim: &Claim) -> Result<Option<U
         Credential::PasswordHash(hash) => hash,
         Credential::Identity(_) => "",
     };
-    let claimed = tx.execute(
+    tx.execute(
         "UPDATE users SET email = ?2, username = COALESCE(?3, username), password_hash = ?4, \
-         waiting = 0 WHERE id = ?1 AND waiting = 1",
+         waiting = 0 WHERE id = ?1",
         params![user_id, claim.email, claim.username, password_hash],
     )?;
-    if claimed == 0 {
-        return Ok(None);
-    }
     if let Credential::Identity(identity) = claim.credential {
         sign_in_as(&tx, &user_id, identity, &now_or_blank())?;
     }
@@ -203,7 +200,8 @@ pub fn claim_account(pool: &Pool, token: &str, claim: &Claim) -> Result<Option<U
 fn spend(conn: &Connection, token: &str) -> rusqlite::Result<Option<String>> {
     conn.optional_value(
         "UPDATE invites SET used_at = ?2 \
-         WHERE token = ?1 AND used_at IS NULL AND expires_at > ?3 AND user_id IS NOT NULL \
+         WHERE token = ?1 AND used_at IS NULL AND expires_at > ?3 \
+         AND user_id IN (SELECT id FROM users WHERE waiting = 1) \
          RETURNING user_id",
         params![token, now_or_blank(), now_secs()],
     )

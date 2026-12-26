@@ -245,6 +245,7 @@ mod tests {
         let all = find_titles(
             &pool,
             &TitleFilter {
+                sort: Some("title".into()),
                 limit: Some(50),
                 ..Default::default()
             },
@@ -252,6 +253,7 @@ mod tests {
         .unwrap();
         assert!(all.iter().all(|t| t.id != "e1"));
         assert_eq!(all.len(), 6); // 5 movies + 1 show
+        assert!(all.is_sorted_by_key(|t| t.title.to_lowercase()));
     }
 
     #[test]

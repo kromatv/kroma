@@ -22,8 +22,8 @@ pub(super) fn hold(conn: &Connection, row: &Keyed<'_>, path: &str) -> Result<Mer
             row.play.account,
             row.play.played_at,
             row.play.duration_ms
-        ])?;
-    Ok(if kept == 1 { Merged::Changed } else { Merged::Gone })
+        ]);
+    Ok(if kept? == 1 { Merged::Changed } else { Merged::Gone })
 }
 
 /// Adds every held play whose file a title now has to the play log, and stops

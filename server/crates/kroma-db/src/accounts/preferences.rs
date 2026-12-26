@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use anyhow::Result;
 use rusqlite::{params, Connection};
 
-use crate::Pool;
+use crate::{Pool, Statements};
 
 const AVATARS: &str = "SELECT avatar_url FROM users WHERE avatar_url IS NOT NULL";
 
@@ -18,10 +18,7 @@ pub fn avatar_urls(pool: &Pool) -> Result<Vec<String>> {
 /// The picture an account being made starts with: a drawn one that no other
 /// account wears, while there is one left.
 pub(crate) fn unworn_avatar(conn: &Connection, user_id: &str) -> rusqlite::Result<String> {
-    let worn = conn
-        .prepare_cached(AVATARS)?
-        .query_map([], |r| r.get(0))?
-        .collect::<rusqlite::Result<HashSet<String>>>()?;
+    let worn: HashSet<String> = conn.column(AVATARS, [])?;
     Ok(kroma_domain::first_avatar_url(user_id, &worn))
 }
 

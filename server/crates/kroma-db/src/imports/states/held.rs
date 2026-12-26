@@ -49,7 +49,7 @@ pub(super) fn hold(
     if kept == holding {
         return Ok(Merged::Unchanged);
     }
-    conn.execute(
+    let written = conn.execute(
         &format!(
             "INSERT INTO import_held_states (abs_path, user_id, {STATE_COLS}) \
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) \
@@ -67,8 +67,8 @@ pub(super) fn hold(
             kept.resume.map(|resume| resume.at),
             kept.listed
         ],
-    )?;
-    Ok(Merged::Changed)
+    );
+    Ok(written.map(|_| Merged::Changed)?)
 }
 
 struct Reached {
