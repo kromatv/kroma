@@ -27,9 +27,9 @@ function NotesPage(props) {
     jsx.jsx(router.Link, { to: "/admin/downloads", search: { tab: "wanted" }, children: jsx.jsx(kit.Text, { children: "Downloads" }) })
   ] });
 }
-function ArchivePage() {
+var ArchivePage = __kromaShared("react").memo(function () {
   return jsx.jsx(kit.Text, { children: "The archived notes" });
-}
+});
 function NotesPanel(props) {
   return jsx.jsx(kit.Text, { children: "Notes panel for " + props.host.auth.userId });
 }

@@ -200,8 +200,11 @@ describe('handleTap', () => {
     expect(route).toBeNull();
   });
 
-  it('falls back to opening the app when the action fails', async () => {
-    const { client } = serverListing([row([REVIEW])], { path: '/approve' });
+  it.each([
+    ['the press', '/actions/approve'],
+    ['the route of an older server', '/r1/approve'],
+  ])('falls back to opening the app when %s fails', async (_what, path) => {
+    const { client } = serverListing([row([REVIEW])], { path });
 
     const route = await handleTap(
       response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
@@ -355,7 +358,8 @@ describe('handleTap', () => {
   });
 
   it('sends a POST to a route under a module', async () => {
-    const retry = { ...REVIEW, id: 'retry', href: '/api/module/tv.kroma.torrents/jobs/7/retry' };
+    const href = '/api/module/tv.kroma.torrents/jobs/7/retry';
+    const retry = { ...REVIEW, id: 'retry', method: undefined, href };
     const { client, calls } = serverListing([row([retry])]);
 
     await handleTap(

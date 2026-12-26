@@ -59,4 +59,8 @@ describe('withKeptAudio', () => {
   it('keeps the default track as the title audio when it survives', () => {
     expect(withKeptAudio(multi, [0, 2]).audio?.language).toBe('eng');
   });
+
+  it('has no title audio when none of its tracks is kept', () => {
+    expect(withKeptAudio(multi, [9]).audio).toBeNull();
+  });
 });

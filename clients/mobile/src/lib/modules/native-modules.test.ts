@@ -160,16 +160,22 @@ describe('createNativeModules', () => {
     expect(runtime.registry.order().map((module) => module.id)).toEqual(['tv.acme.notes']);
   });
 
-  it('drops everything on dispose, and a load still in flight with it', async () => {
-    const { source, listed } = serving('https://h.example', { 'tv.acme.notes': notesNative() });
+  it('drops everything on dispose, a load still in flight with it, and starts over', async () => {
+    const { source, listed, fetched } = serving('https://h.example', {
+      'tv.acme.notes': notesNative(),
+    });
     listed.now = [listing({ id: 'tv.acme.notes' })];
     const runtime = createNativeModules(source);
 
     const loading = runtime.load();
     runtime.dispose();
     await loading;
+    const dropped = runtime.registry.order();
+    await runtime.load();
 
-    expect(runtime.registry.order()).toEqual([]);
+    expect(dropped).toEqual([]);
+    expect(runtime.registry.order()).toHaveLength(1);
+    expect(fetched).toHaveLength(1);
   });
 
   it('loads a module whose setup fails like any other', async () => {

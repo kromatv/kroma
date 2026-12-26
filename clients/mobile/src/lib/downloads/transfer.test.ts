@@ -327,4 +327,8 @@ describe('transferMetaOf', () => {
 
     expect(meta?.fileUri).toBe('file:///docs/i1.mp4');
   });
+
+  it('knows nothing of a transfer another version started', () => {
+    expect(transferMetaOf({ metadata: {} })).toBeNull();
+  });
 });

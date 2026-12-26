@@ -37,8 +37,6 @@ export function transferMetaOf(task: Pick<DownloadTask, 'metadata'>): TransferMe
 const takesRaw = ({ item, audio, size }: TransferOrder) =>
   audio === null && size === undefined && canRawDownload(item);
 
-const extensionOf = (item: MediaItem) => (item.container || 'mp4').toLowerCase();
-
 function buildMeta(order: TransferOrder): TransferMeta {
   const raw = takesRaw(order);
   const small = order.size === 'small';
@@ -49,7 +47,7 @@ function buildMeta(order: TransferOrder): TransferMeta {
     // The remux is chunked, with no Content-Length; the video is copied, so the source's size is
     // close.
     estimatedTotal: small ? null : sourceBytes(item),
-    fileUri: mediaPath(item.id, raw ? extensionOf(item) : 'mp4'),
+    fileUri: mediaPath(item.id, raw ? item.container.toLowerCase() : 'mp4'),
   };
 }
 

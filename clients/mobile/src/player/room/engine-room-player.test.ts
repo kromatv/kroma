@@ -32,6 +32,10 @@ function seeking(target = 62_000) {
   return opened;
 }
 
+const gone = () => {
+  throw new Error('released');
+};
+
 const flushed = () => Promise.resolve().then(() => undefined);
 
 function playingAsAsked(over: Partial<RoomEngine> = {}) {
@@ -64,6 +68,17 @@ describe('where a room reads the phone player', () => {
 });
 
 describe('a room playing and pausing the phone player', () => {
+  it('asks a player the phone took back whether the engine plays, and pauses nothing', () => {
+    const first = engine({ playing: true, player: { ...engine().player, pause: gone } });
+    Object.defineProperty(first.player, 'playing', { get: gone });
+    const { room } = driven(first);
+
+    room.play();
+
+    expect(first.togglePlay).not.toHaveBeenCalled();
+    expect(() => room.pause()).not.toThrow();
+  });
+
   it('starts an engine that is not playing', () => {
     const { room, first } = driven();
 
@@ -401,6 +416,15 @@ describe('the film while someone talks in the room', () => {
     room.drive(next);
 
     expect(next.player.volume).toBe(0.4);
+  });
+
+  it('leaves the volume of a player it already drives alone', () => {
+    const { room, first } = driven();
+    first.player.volume = 0.7;
+
+    room.drive({ ...first, cur: 31 });
+
+    expect(first.player.volume).toBe(0.7);
   });
 
   it('plays at full volume again once the talking stops', () => {

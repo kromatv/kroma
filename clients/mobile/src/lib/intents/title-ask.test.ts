@@ -84,8 +84,11 @@ describe('answerAsk', () => {
     expect(app.play).toHaveBeenCalledWith(next.id, 0);
   });
 
-  it('opens the page when nothing can play', async () => {
-    const app = answers({ upNext: vi.fn(async () => Promise.reject(new Error('offline'))) });
+  it.each([
+    ['the show has nothing next', () => Promise.resolve(null)],
+    ['the server is out of reach', () => Promise.reject(new Error('offline'))],
+  ])('opens the page when %s', async (_why, upNext) => {
+    const app = answers({ upNext });
 
     await answerAsk({ play: true, target: { type: 'show', id: 's1' } }, app);
 

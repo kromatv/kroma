@@ -214,6 +214,21 @@ describe('routing a tap', () => {
     expect(handleTap).toHaveBeenCalledTimes(1);
   });
 
+  it('acts on it once where the build cannot forget it, whoever signs in next', async () => {
+    notifications.clearLastNotificationResponse.mockImplementation(() => {
+      throw new Error('not in this build');
+    });
+    notifications.getLastNotificationResponse.mockReturnValue({ id: 'cold' });
+    const taps = await freshLaunch();
+
+    const { rerender } = renderHook(() => taps());
+    session.client = { ...session.client };
+    rerender();
+    await settle();
+
+    expect(handleTap).toHaveBeenCalledTimes(1);
+  });
+
   it('listens for taps while the app is running', async () => {
     const taps = await freshLaunch();
     renderHook(() => taps());

@@ -186,12 +186,27 @@ describe('watching whether the server answers', () => {
     reach.stop();
   });
 
-  it('leaves the next account online when it stops', async () => {
+  it('asks nothing on coming back to the foreground while the server answers', async () => {
+    const watched = phone();
+    const reach = watchServerReach(watched.platform);
+    await vi.advanceTimersByTimeAsync(0);
+
+    watched.foreground();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(watched.probes()).toBe(1);
+    reach.stop();
+  });
+
+  it.each([
+    ['once the server stayed silent', 0],
+    ['while the server is being asked', undefined],
+  ])('leaves the next account online when it stops %s', async (_when, waited) => {
     const watched = phone();
     watched.answers = false;
     const reach = watchServerReach(watched.platform);
     reach.recheck();
-    await vi.advanceTimersByTimeAsync(0);
+    await (waited === undefined ? undefined : vi.advanceTimersByTimeAsync(waited));
 
     reach.stop();
     await vi.advanceTimersByTimeAsync(60_000);

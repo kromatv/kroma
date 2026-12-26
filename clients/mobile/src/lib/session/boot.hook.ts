@@ -28,10 +28,9 @@ function isPinGated(err: unknown): boolean {
 }
 
 function isRevoked(err: unknown): boolean {
-  if (!(err instanceof KromaApiError) || isPinGated(err)) {
-    return false;
-  }
-  return err.status === 401 || apiErrorBody(err).tokenInvalid === true;
+  return (
+    err instanceof KromaApiError && (err.status === 401 || apiErrorBody(err).tokenInvalid === true)
+  );
 }
 
 function isUnreachable(err: unknown): boolean {
@@ -65,8 +64,9 @@ async function devAutoLogin(deps: BootDeps, cancelled: Cancelled): Promise<boole
   }
   try {
     const url = normalizeServerUrl(server);
-    const [identifier, password] = devLogin.split(':');
-    const result = await deps.makeClient(url).accounts.login(identifier ?? '', password ?? '');
+    const [, password = ''] = devLogin.split(':');
+    const identifier = devLogin.replace(/:.*/, '');
+    const result = await deps.makeClient(url).accounts.login(identifier, password);
     if (cancelled()) {
       return true;
     }

@@ -27,8 +27,8 @@ export function writeLines(lines: readonly QueryLine[]): string {
 }
 
 function parseRow(row: string): QueryLine {
-  const [hash = '', at = '', body = ''] = row.split('\t');
-  return { hash, at: Number(at), body };
+  const [, at = '', body = ''] = row.split('\t');
+  return { hash: row.split('\t', 1).join(''), at: Number(at), body };
 }
 
 function merged(held: QueryLine | undefined, line: QueryLine): QueryLine | undefined {

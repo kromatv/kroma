@@ -50,6 +50,16 @@ describe('ArtVault', () => {
     expect(vault.fileOf(POSTER)).toBeNull();
   });
 
+  it('takes no second copy of a picture its index names', async () => {
+    const { disk, cache } = fakeDisk([DUNE]);
+    cache.set(POSTER, '/caches/sd/abc');
+    const vault = new ArtVault(disk);
+
+    await drawn(vault, POSTER);
+
+    expect(vault.fileOf(POSTER)).toBe(`${FOLDER}${DUNE.file}`);
+  });
+
   it('writes its index a moment after a copy', async () => {
     const { disk, cache, index } = fakeDisk();
     cache.set(POSTER, '/caches/sd/abc');

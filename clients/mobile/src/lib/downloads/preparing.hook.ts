@@ -4,7 +4,7 @@ import { useState } from 'react';
 export function usePreparingIds() {
   const [preparingIds, setPreparingIds] = useState<string[]>([]);
   const preparing = (id: string) => {
-    setPreparingIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
+    setPreparingIds((ids) => [...new Set([...ids, id])]);
   };
   const prepared = (id: string) => {
     setPreparingIds((ids) => (ids.includes(id) ? ids.filter((held) => held !== id) : ids));

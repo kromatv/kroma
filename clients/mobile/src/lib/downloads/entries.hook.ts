@@ -18,11 +18,10 @@ function useStoredIndex(allRef: RefObject<DownloadEntry[]>, show: (all: Download
   useEffect(() => {
     void (async () => {
       const stored = await readIndex();
-      // An adoption may have committed an entry already.
-      if (allRef.current.length === 0) {
-        allRef.current = stored;
-        show(stored);
-      }
+      const held = allRef.current;
+      const isHeld = ({ itemId }: DownloadEntry) => held.some((e) => e.itemId === itemId);
+      allRef.current = [...stored.filter((entry) => !isHeld(entry)), ...held];
+      show(allRef.current);
     })();
   }, [allRef, show]);
 }

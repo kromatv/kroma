@@ -27,13 +27,15 @@ const SIZED = ['/api/images/', '/api/avatars/'];
  * a server-side bucket) for the given DISPLAY width, through the same
  * {@link artworkWidth} the client's own art helpers use. Remote (TMDB fallback)
  * and non-image URLs pass through untouched. */
+export function sizedImageUrl(url: string, displayWidth: number, scale?: number): string;
 export function sizedImageUrl(
   url: string | null | undefined,
   displayWidth: number,
-  scale = 1,
-): string | null {
+  scale?: number,
+): string | null;
+export function sizedImageUrl(url: string | null | undefined, displayWidth: number, scale = 1) {
   if (!url) {
-    return null;
+    return url ?? null;
   }
   if (!SIZED.some((path) => url.includes(path)) || url.includes('?')) {
     return url;

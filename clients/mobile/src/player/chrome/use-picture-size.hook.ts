@@ -6,12 +6,7 @@ import { type LayoutChangeEvent, useWindowDimensions } from 'react-native';
 export function usePictureSize() {
   const window = useWindowDimensions();
   const [measured, setMeasured] = useState({ width: 0, height: 0 });
-  const onLayout = ({ nativeEvent }: LayoutChangeEvent) => {
-    const { width, height } = nativeEvent.layout;
-    setMeasured((current) =>
-      current.width === width && current.height === height ? current : { width, height },
-    );
-  };
+  const onLayout = ({ nativeEvent }: LayoutChangeEvent) => setMeasured(nativeEvent.layout);
   return {
     width: measured.width || window.width,
     height: measured.height || window.height,

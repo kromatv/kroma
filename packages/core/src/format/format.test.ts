@@ -115,6 +115,14 @@ describe('sizedImageUrl', () => {
     expect(sizedImageUrl('/api/avatars/wave.webp', 72)).toBe('/api/avatars/wave.webp?w=160');
   });
 
+  it.each([undefined, null])('has no picture for %s', (url) => {
+    expect(sizedImageUrl(url, 200)).toBeNull();
+  });
+
+  it('leaves the empty address of a picture the server lacks', () => {
+    expect(sizedImageUrl('', 200)).toBe('');
+  });
+
   it('asks for 2x on a retina screen', () => {
     vi.stubGlobal('devicePixelRatio', 2);
     expect(sizedImageUrl('/api/images/abc.webp', 200)).toBe('/api/images/abc.webp?w=480');

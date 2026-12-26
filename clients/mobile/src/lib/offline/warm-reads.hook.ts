@@ -32,7 +32,9 @@ export function useWarmReads(client: Kroma | null): void {
   const downloadedShows = useRef<ShowId[]>([]);
 
   useEffect(() => {
-    downloadedShows.current = entries.flatMap(({ item }) => (item.showId ? [item.showId] : []));
+    downloadedShows.current = entries
+      .map(({ item }) => item.showId)
+      .filter((id) => typeof id === 'string');
   }, [entries]);
 
   useEffect(() => {

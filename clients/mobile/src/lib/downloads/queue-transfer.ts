@@ -1,6 +1,7 @@
 import type { MediaItem } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { Alert } from 'react-native';
+import { messageOf } from '#mobile/lib/message-of';
 import type { QueueBoard } from './queue-board';
 import type { DownloadEntry } from './store';
 import { CANCELLED, type TransferHooks, TransferInterrupted } from './transfer-hooks';
@@ -66,7 +67,7 @@ function trace(message: string): void {
 
 function report({ board, t }: QueueRig, item: MediaItem, error: unknown): Outcome {
   const outcome = outcomeOf(error);
-  const reason = error instanceof Error ? error.message : String(error);
+  const reason = messageOf(error);
   if (outcome === 'interrupted') {
     board.attempts.set(item.id, (board.attempts.get(item.id) ?? 0) + 1);
     trace(`interrupted ${item.id}: ${reason}`);
@@ -89,7 +90,7 @@ function giveSlotBack({ board, ...rig }: QueueRig, id: string, outcome: Outcome)
   board.keepWanted();
   board.untrack(id);
   if (interrupted) {
-    rig.retry(board.attempts.get(id) ?? 1);
+    rig.retry(Number(board.attempts.get(id)));
   } else {
     rig.next();
   }
