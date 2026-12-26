@@ -154,22 +154,16 @@ describe('testing a provider', () => {
     expect(await screen.findByText('Error')).toBeTruthy();
   });
 
-  it('lists the models the provider offers', async () => {
-    ai({ answers: { 'POST /admin/llm/models': { models: ['llama3.2', 'qwen2.5:7b'] } } });
+  it.each([
+    ['2 models available', { models: ['llama3.2', 'qwen2.5:7b'] }],
+    ['Unauthorized', { models: [], error: 'Unauthorized' }],
+  ])('says "%s" once the provider answered for its models', async (said, models) => {
+    ai({ answers: { 'POST /admin/llm/models': models } });
     await open('Local Ollama');
 
     press('Load models');
 
-    expect(await screen.findByText('2 models available')).toBeTruthy();
-  });
-
-  it('says what the provider answered when it lists no model', async () => {
-    ai({ answers: { 'POST /admin/llm/models': { models: [], error: 'Unauthorized' } } });
-    await open('Local Ollama');
-
-    press('Load models');
-
-    expect(await screen.findByText('Unauthorized')).toBeTruthy();
+    expect(await screen.findByText(said)).toBeTruthy();
   });
 });
 

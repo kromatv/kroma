@@ -105,6 +105,11 @@ function carry(x: number, y: number) {
   mouse('mousemove', document.body, { x, y, timeStamp: 2000 });
 }
 
+function dash() {
+  mouse('mousedown', row(), { x: 0, y: 0, timeStamp: 1000 });
+  mouse('mousemove', document.body, { x: -600, y: 20, timeStamp: 2000 });
+}
+
 const letGo = (x: number, y: number) => mouse('mouseup', document.body, { x, y, timeStamp: 9000 });
 
 afterEach(() => {
@@ -184,24 +189,14 @@ describe('the faces over the picture', () => {
     expect(spot()).toEqual(CORNERS.bottomLeft);
   });
 
-  it('follow the pointer, then settle in the nearest corner', () => {
+  it.each([
+    ['the pointer', () => carry(-600, 20)],
+    ['a pointer that leaves them in its first move', dash],
+  ])('follow %s, then settle in the nearest corner', (_, move) => {
     faces();
     measured();
 
-    carry(-600, 20);
-    const held = spot();
-    letGo(-600, 20);
-
-    expect(held).toEqual([182, 41]);
-    expect(spot()).toEqual(CORNERS.topLeft);
-  });
-
-  it('follow a pointer that leaves them in its first move', () => {
-    faces();
-    measured();
-
-    mouse('mousedown', row(), { x: 0, y: 0, timeStamp: 1000 });
-    mouse('mousemove', document.body, { x: -600, y: 20, timeStamp: 2000 });
+    move();
     const held = spot();
     letGo(-600, 20);
 

@@ -84,22 +84,26 @@ it('tells the server that the film is played once it is taken', async () => {
   expect(asked).toEqual([urls.ahead, PLAYLIST]);
 });
 
-it('holds what comes after the beginning until the server knows', async () => {
+type Taken = Awaited<ReturnType<typeof takeAhead>>;
+
+it.each([
+  ['holds what comes', (taken: Taken) => taken?.film.take(`${HLS}/seg_00009.m4s`), null],
+  ['has nothing asked for', (taken: Taken) => taken?.film.last.nearlyIn, undefined],
+])('%s after the beginning until the server knows', async (_, laterOf, known) => {
   const { promise, answer } = pendingAnswer<Response>();
   const { fetched } = serving();
   askAhead(urls);
   await settle();
   fetched.mockReturnValueOnce(promise);
-  const taken = await takeAhead(urls.beginning, signal);
   const settled = vi.fn();
-  const later = taken?.film.take(`${HLS}/seg_00009.m4s`).then(settled);
+  const later = laterOf(await takeAhead(urls.beginning, signal))?.then(settled);
   await vi.advanceTimersByTimeAsync(1000);
   expect(settled).not.toHaveBeenCalled();
 
   answer(new Response('#EXTM3U'));
   await later;
 
-  expect(settled).toHaveBeenCalledWith(null);
+  expect(settled).toHaveBeenCalledWith(known);
 });
 
 it('hands over a file of the beginning before the server knows', async () => {
@@ -125,38 +129,19 @@ it('hands over the list the server answers with, once', async () => {
   expect([await next?.text(), later]).toEqual(['#EXTM3U\nmore of it', null]);
 });
 
+const unreached = () => {
+  throw new TypeError('Failed to fetch');
+};
+
 it.each([
   ['refused it', () => new Response('busy', { status: 503 })],
-  [
-    'was not reached',
-    () => {
-      throw new TypeError('Failed to fetch');
-    },
-  ],
+  ['was not reached', unreached],
 ])('has the player ask for the list itself where the server %s', async (_, answer) => {
   serving({ [PLAYLIST]: answer });
   askAhead(urls);
   const taken = await takeAhead(urls.beginning, signal);
 
   expect(await taken?.film.take(PLAYLIST)).toBeNull();
-});
-
-it('has nothing asked for after the beginning until the server knows', async () => {
-  const { promise, answer } = pendingAnswer<Response>();
-  const { fetched } = serving();
-  askAhead(urls);
-  await settle();
-  fetched.mockReturnValueOnce(promise);
-  const taken = await takeAhead(urls.beginning, signal);
-  const settled = vi.fn();
-  const nearlyIn = taken?.film.last.nearlyIn.then(settled);
-  await vi.advanceTimersByTimeAsync(1000);
-  expect(settled).not.toHaveBeenCalled();
-
-  answer(new Response('#EXTM3U'));
-  await nearlyIn;
-
-  expect(settled).toHaveBeenCalled();
 });
 
 it('has nothing for another film', async () => {

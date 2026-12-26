@@ -29,16 +29,15 @@ async function opened(held?: HeldStart) {
 }
 
 describe('useVideoPlayback held', () => {
-  it('opens a held viewing paused', async () => {
-    const { result } = await opened({ atSec: 30 });
+  const VIEWINGS = [
+    ['a held viewing paused', { atSec: 30 }, false],
+    ['a viewing that is not held playing', undefined, true],
+  ] as const;
 
-    expect(result.current.playing).toBe(false);
-  });
+  it.each(VIEWINGS)('opens %s', async (_, held, playing) => {
+    const { result } = await opened(held);
 
-  it('opens a viewing that is not held playing', async () => {
-    const { result } = await opened();
-
-    expect(result.current.playing).toBe(true);
+    expect(result.current.playing).toBe(playing);
   });
 
   it('opens a held stream where it is held', async () => {
@@ -60,9 +59,9 @@ describe('useVideoPlayback held', () => {
     expect(result.current.anchor).toBe(30);
   });
 
-  it('keeps a held viewing paused on the element a seek opens', async () => {
+  it.each(VIEWINGS)('keeps %s on the element a seek opens', async (_, held, playing) => {
     H.decision = { kind: 'web-mse', aacMaster: false };
-    const { result } = await opened({ atSec: 30 });
+    const { result } = await opened(held);
 
     act(() => {
       result.current.seekTo(80);
@@ -70,7 +69,7 @@ describe('useVideoPlayback held', () => {
     await settle();
 
     expect(result.current.anchor).toBe(80);
-    expect(boundAutoplay()).toBe(false);
+    expect(boundAutoplay()).toBe(playing);
   });
 
   it('opens the next title where it is held, as long as the last while nobody knows', async () => {
@@ -87,17 +86,5 @@ describe('useVideoPlayback held', () => {
     await settle();
 
     expect(result.current).toMatchObject({ anchor: 30, dur: 100 });
-  });
-
-  it('starts a viewing that is not held on the element a seek opens', async () => {
-    H.decision = { kind: 'web-mse', aacMaster: false };
-    const { result } = await opened();
-
-    act(() => {
-      result.current.seekTo(80);
-    });
-    await settle();
-
-    expect(boundAutoplay()).toBe(true);
   });
 });

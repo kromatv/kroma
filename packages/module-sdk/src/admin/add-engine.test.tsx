@@ -195,25 +195,17 @@ describe('addEngine', () => {
     expect(screen.getByText('Add a download client')).toBeTruthy();
   });
 
-  it('answers no when the panel is dismissed', async () => {
+  it.each([
+    ['dismissed', () => click(screen.getByLabelText('Cancel'))],
+    ['closed on Back', () => fireEvent.keyDown(window, { key: 'Escape' })],
+  ])('answers no when the panel is %s', async (_, leave) => {
     const answer = open({
       title: 'Add a download client',
       engines: [engine('transmission')],
       onSubmit: vi.fn(),
     });
 
-    click(screen.getByLabelText('Cancel'));
-    await expect(answer).resolves.toBe(false);
-  });
-
-  it('answers no when the panel is closed on Back', async () => {
-    const answer = open({
-      title: 'Add a download client',
-      engines: [engine('transmission')],
-      onSubmit: vi.fn(),
-    });
-
-    fireEvent.keyDown(window, { key: 'Escape' });
+    leave();
     await expect(answer).resolves.toBe(false);
   });
 

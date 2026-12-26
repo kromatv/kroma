@@ -96,11 +96,14 @@ describe('replaying what is queued', () => {
     expect(await queue.pending()).toEqual([]);
   });
 
-  it('keeps an entry the server never confirmed, and counts the attempt', async () => {
+  it.each([
+    ['the server never confirmed', UNREACHABLE],
+    ['whose credential has to be refreshed', () => Promise.reject(refused(401))],
+  ])('keeps an entry %s, and counts the attempt', async (_, save) => {
     const queue = createProgressQueue(memoryStore());
     await queue.remember(position());
 
-    const report = await queue.replay(ACCOUNT, server({ save: UNREACHABLE }));
+    const report = await queue.replay(ACCOUNT, server({ save }));
 
     expect(report).toEqual({ saved: 0, dropped: 0, kept: 1 });
     expect((await queue.pending())[0]?.attempts).toBe(1);
@@ -170,36 +173,15 @@ describe('replaying what is queued', () => {
     expect(await queue.pending()).toHaveLength(kept);
   });
 
-  it('keeps a title the server failed on, because a later pass may get through', async () => {
+  it.each([
+    ['failed on', { save: () => Promise.reject(refused(503)) }],
+    ['could not be reached for', { current: UNREACHABLE }],
+  ])('keeps every title behind the first one the server %s', async (_, over) => {
     const queue = createProgressQueue(memoryStore());
     await queue.remember(position({ itemId: 'itm-1' as ItemId, capturedAt: CAPTURED_AT }));
     await queue.remember(position({ itemId: 'itm-2' as ItemId, capturedAt: CAPTURED_AT + 1 }));
-    const target = server({ save: () => Promise.reject(refused(503)) });
 
-    const report = await queue.replay(ACCOUNT, target);
-
-    expect(report).toEqual({ saved: 0, dropped: 0, kept: 2 });
-    expect(await queue.pending()).toHaveLength(2);
-  });
-
-  it('keeps an entry past a credential the server asked to be refreshed', async () => {
-    const queue = createProgressQueue(memoryStore());
-    await queue.remember(position());
-    const target = server({ save: () => Promise.reject(refused(401)) });
-
-    const report = await queue.replay(ACCOUNT, target);
-
-    expect(report).toEqual({ saved: 0, dropped: 0, kept: 1 });
-    expect((await queue.pending())[0]?.attempts).toBe(1);
-  });
-
-  it('stops at the first title the server could not be reached for', async () => {
-    const queue = createProgressQueue(memoryStore());
-    await queue.remember(position({ itemId: 'itm-1' as ItemId, capturedAt: CAPTURED_AT }));
-    await queue.remember(position({ itemId: 'itm-2' as ItemId, capturedAt: CAPTURED_AT + 1 }));
-    const target = server({ current: UNREACHABLE });
-
-    const report = await queue.replay(ACCOUNT, target);
+    const report = await queue.replay(ACCOUNT, server(over));
 
     expect(report).toEqual({ saved: 0, dropped: 0, kept: 2 });
     expect(await queue.pending()).toHaveLength(2);

@@ -70,6 +70,13 @@ async function freshLaunch(): Promise<typeof usePushTaps> {
   return (await import('./use-push-taps.hook')).usePushTaps;
 }
 
+async function launched() {
+  const taps = await freshLaunch();
+  const view = renderHook(() => taps());
+  await settle();
+  return { taps, ...view };
+}
+
 beforeEach(() => {
   notifications.clearLastNotificationResponse.mockImplementation(() => {
     notifications.getLastNotificationResponse.mockReturnValue(null);
@@ -188,10 +195,8 @@ describe('keeping the grant alive', () => {
 describe('routing a tap', () => {
   it('acts on the tap that cold-started the app', async () => {
     notifications.getLastNotificationResponse.mockReturnValue({ id: 'cold' });
-    const taps = await freshLaunch();
 
-    renderHook(() => taps());
-    await settle();
+    await launched();
 
     expect(handleTap).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith('/show/abc');
@@ -200,12 +205,10 @@ describe('routing a tap', () => {
   it('does NOT act on it again when the hook re-runs', async () => {
     // `getLastNotificationResponse` keeps its answer for the life of the JavaScript context.
     notifications.getLastNotificationResponse.mockReturnValue({ id: 'cold' });
-    const taps = await freshLaunch();
 
-    const first = renderHook(() => taps());
-    await settle();
+    const { taps, unmount } = await launched();
     expect(handleTap).toHaveBeenCalledTimes(1);
-    first.unmount();
+    unmount();
 
     session.client = { ...session.client };
     renderHook(() => taps());
@@ -230,27 +233,21 @@ describe('routing a tap', () => {
   });
 
   it('listens for taps while the app is running', async () => {
-    const taps = await freshLaunch();
-    renderHook(() => taps());
-    await settle();
+    await launched();
     expect(notifications.addNotificationResponseReceivedListener).toHaveBeenCalled();
   });
 
   it('does not navigate when the tap has no screen on this app', async () => {
     notifications.getLastNotificationResponse.mockReturnValue({ id: 'cold' });
     handleTap.mockResolvedValue(null);
-    const taps = await freshLaunch();
 
-    renderHook(() => taps());
-    await settle();
+    await launched();
 
     expect(push).not.toHaveBeenCalled();
   });
 
   it('routes a tap that arrives while the app is running', async () => {
-    const taps = await freshLaunch();
-    renderHook(() => taps());
-    await settle();
+    await launched();
 
     const [listen] = notifications.addNotificationResponseReceivedListener.mock
       .calls[0] as unknown as [(response: unknown) => void];
@@ -260,9 +257,7 @@ describe('routing a tap', () => {
   });
 
   it('shows an arriving push without making a noise about it', async () => {
-    const taps = await freshLaunch();
-    renderHook(() => taps());
-    await settle();
+    await launched();
 
     const handler = notifications.setNotificationHandler.mock.calls[0]?.[0] as {
       handleNotification: () => Promise<Record<string, boolean>>;
@@ -278,10 +273,8 @@ describe('routing a tap', () => {
   it('does nothing at all on a build with no native push module', async () => {
     native.module = null;
     notifications.getLastNotificationResponse.mockReturnValue({ id: 'cold' });
-    const taps = await freshLaunch();
 
-    renderHook(() => taps());
-    await settle();
+    await launched();
 
     expect(handleTap).not.toHaveBeenCalled();
     expect(notifications.addNotificationResponseReceivedListener).not.toHaveBeenCalled();
@@ -289,10 +282,8 @@ describe('routing a tap', () => {
 
   it('stays out of it while signed out', async () => {
     session.status = 'signedOut';
-    const taps = await freshLaunch();
 
-    renderHook(() => taps());
-    await settle();
+    await launched();
 
     expect(notifications.setNotificationHandler).not.toHaveBeenCalled();
   });

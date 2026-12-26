@@ -514,8 +514,12 @@ describe('row layout', () => {
   });
 });
 
-async function sheetTitled(label: string): Promise<HTMLElement> {
-  const sheet = await screen.findByRole('dialog', { name: label });
+const sheetTitled = (label: string) => screen.findByRole('dialog', { name: label });
+
+async function renamedInSheet(): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Server name: kroma' }));
+  const sheet = await sheetTitled('Server name');
+  fireEvent.change(within(sheet).getByRole('textbox'), { target: { value: 'salon' } });
   return sheet;
 }
 
@@ -550,22 +554,16 @@ describe('on a compact width', () => {
   it('edits it in a sheet titled with its label, and saves what was typed', async () => {
     const { admin } = mount([name]);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Server name: kroma' }));
-    const sheet = await sheetTitled('Server name');
+    const sheet = await renamedInSheet();
     expect(sheet.textContent).toContain('Seen by guests');
-    fireEvent.change(within(sheet).getByRole('textbox'), {
-      target: { value: 'salon' },
-    });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(admin.updateSettings).toHaveBeenCalledWith({ k0: 'salon' }));
   });
 
   it('says under the setting why the server refused what the sheet saved', async () => {
-    mount([group([{ kind: 'text', value: 'kroma', label: 'Server name' }])], { over: refusing() });
-    fireEvent.click(await screen.findByRole('button', { name: 'Server name: kroma' }));
-    const sheet = await sheetTitled('Server name');
-    fireEvent.change(within(sheet).getByRole('textbox'), { target: { value: 'salon' } });
+    mount([name], { over: refusing() });
+    const sheet = await renamedInSheet();
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
 
@@ -576,11 +574,7 @@ describe('on a compact width', () => {
   it('sends nothing when the sheet is cancelled', async () => {
     const { admin } = mount([name]);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Server name: kroma' }));
-    const sheet = await sheetTitled('Server name');
-    fireEvent.change(within(sheet).getByRole('textbox'), {
-      target: { value: 'salon' },
-    });
+    await renamedInSheet();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(admin.updateSettings).not.toHaveBeenCalled();

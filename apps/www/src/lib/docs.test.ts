@@ -87,29 +87,20 @@ describe('createDocs', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('lists the guides in reading order, whatever order the files came in', () => {
-    const docs = createDocs(
-      {
-        [`${english}/troubleshooting.md`]: mod(),
-        [`${english}/README.md`]: mod(),
-        [`${english}/docker.md`]: mod(),
-      },
-      base,
-    );
+  const docs = createDocs(
+    {
+      [`${english}/troubleshooting.md`]: mod(),
+      [`${english}/README.md`]: mod(),
+      [`${english}/docker.md`]: mod(),
+    },
+    base,
+  );
 
+  it('lists the guides in reading order, whatever order the files came in', () => {
     expect(docs.listed()).toEqual(['index', 'docker', 'troubleshooting']);
   });
 
   it('links each guide to the ones present before and after it', () => {
-    const docs = createDocs(
-      {
-        [`${english}/README.md`]: mod(),
-        [`${english}/docker.md`]: mod(),
-        [`${english}/troubleshooting.md`]: mod(),
-      },
-      base,
-    );
-
     expect(docs.neighbours('index')).toEqual({ prev: undefined, next: 'docker' });
     expect(docs.neighbours('docker')).toEqual({ prev: 'index', next: 'troubleshooting' });
     expect(docs.neighbours('synology')).toEqual({});

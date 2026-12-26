@@ -168,26 +168,12 @@ describe('the rooms row of the home', () => {
     ]);
   });
 
-  it('draws nothing when the server holds no rooms', async () => {
-    serving(listing([]));
-
-    const { cache } = await onHome();
-    await settled(cache);
-
-    expect(screen.queryByRole('heading', HEADING)).toBeNull();
-  });
-
-  it('draws nothing when the rooms cannot be read', async () => {
-    serving(() => Response.json({ error: 'down' }, { status: 500 }));
-
-    const { cache } = await onHome();
-    await settled(cache);
-
-    expect(screen.queryByRole('heading', HEADING)).toBeNull();
-  });
-
-  it('draws nothing on a server that answers the rooms with a 404', async () => {
-    serving(() => Response.json({ error: 'not found' }, { status: 404 }));
+  it.each([
+    ['holds no rooms', listing([])],
+    ['cannot read them', () => Response.json({ error: 'down' }, { status: 500 })],
+    ['is too old to have rooms', () => Response.json({ error: 'not found' }, { status: 404 })],
+  ])('draws nothing when the server %s', async (_, rooms) => {
+    serving(rooms);
 
     const { cache } = await onHome();
     await settled(cache);

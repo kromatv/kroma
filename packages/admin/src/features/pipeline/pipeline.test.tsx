@@ -122,6 +122,8 @@ async function reprocessFirstRow() {
   }
 }
 
+const searchField = () => screen.getByPlaceholderText('Search a movie, episode or show…');
+
 describe('the pipeline table', () => {
   it('opens on the titles that need action, with why', async () => {
     board();
@@ -155,17 +157,23 @@ describe('the pipeline table', () => {
     expect(screen.queryByText('Dune')).toBeNull();
   });
 
-  it('narrows to one kind of title from its chip', async () => {
-    board({
-      answers: {
-        'GET /admin/pipeline/elements?status=attention&kind=series&page=0&limit=30': page([
-          SEVERANCE,
-        ]),
-      },
-    });
+  it.each([
+    [
+      'narrows to one kind of title from its chip',
+      'kind=series',
+      () => fireEvent.click(screen.getByRole('button', { name: /Series/ })),
+    ],
+    [
+      'searches the titles once the typing pauses',
+      'kind=all&q=sev',
+      () => fireEvent.change(searchField(), { target: { value: ' sev ' } }),
+    ],
+  ])('%s', async (_, query, narrow) => {
+    const read = `GET /admin/pipeline/elements?status=attention&${query}&page=0&limit=30`;
+    board({ answers: { [read]: page([SEVERANCE]) } });
     await screen.findByText('Dune');
 
-    fireEvent.click(screen.getByRole('button', { name: /Series/ }));
+    narrow();
 
     expect(await screen.findByText('Severance')).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Dune')).toBeNull());
@@ -185,24 +193,6 @@ describe('the pipeline table', () => {
     board({ answers: { [ATTENTION]: page([]) } });
 
     expect(await screen.findByText('No element matches this filter.')).toBeTruthy();
-  });
-
-  it('searches the titles once the typing pauses', async () => {
-    board({
-      answers: {
-        'GET /admin/pipeline/elements?status=attention&kind=all&q=sev&page=0&limit=30': page([
-          SEVERANCE,
-        ]),
-      },
-    });
-    await screen.findByText('Dune');
-
-    fireEvent.change(screen.getByPlaceholderText('Search a movie, episode or show…'), {
-      target: { value: ' sev ' },
-    });
-
-    expect(await screen.findByText('Severance')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText('Dune')).toBeNull());
   });
 
   it('turns to the next page and back', async () => {

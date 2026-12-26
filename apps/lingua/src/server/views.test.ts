@@ -6,6 +6,14 @@ import { ada, confirmTitle, draftPlay, pageContext, seededStore } from './test-s
 import { languageOf } from '#site/lib/language';
 import { homeView, localeView, namespaceView, projectView, siteView } from './views';
 
+const UNREAD = {
+  headSha: 'h',
+  treeSha: 't',
+  config: null,
+  configError: 'lingua.json is missing',
+  at: 1,
+};
+
 async function storeWithWork(): Promise<Store> {
   const store = await seededStore();
   await draftPlay(store);
@@ -72,13 +80,7 @@ describe('projectView', () => {
 
   it('lists no language for a project whose lingua.json does not read', async () => {
     const store = await seededStore();
-    await store.setSynced('o/r', {
-      headSha: 'h',
-      treeSha: 't',
-      config: null,
-      configError: 'lingua.json is missing',
-      at: 1,
-    });
+    await store.setSynced('o/r', UNREAD);
 
     const view = await projectView(pageContext(store, null), 'o/r');
 
@@ -134,30 +136,17 @@ describe('homeView', () => {
 
   it('says why a project cannot be translated', async () => {
     const store = await seededStore();
-    await store.upsertProject({ id: 'o/broken', branch: 'main', pinned: false });
-    await store.setSynced('o/broken', {
-      headSha: 'h',
-      treeSha: 't',
-      config: '{}',
-      configError: null,
-      at: 1,
-    });
-    await store.upsertProject({ id: 'o/missing', branch: 'main', pinned: false });
-    await store.setSynced('o/missing', {
-      headSha: 'h',
-      treeSha: 't',
-      config: null,
-      configError: 'lingua.json is missing',
-      at: 1,
-    });
-    await store.upsertProject({ id: 'o/unlisted', branch: 'main', pinned: false });
-    await store.setSynced('o/unlisted', {
-      headSha: 'h',
-      treeSha: 't',
-      config: JSON.stringify({ projects: [{ path: 'loc' }] }),
-      configError: null,
-      at: 1,
-    });
+    const configs = {
+      'o/broken': { config: '{}', configError: null },
+      'o/missing': {},
+      'o/unlisted': { config: JSON.stringify({ projects: [{ path: 'loc' }] }), configError: null },
+    };
+    await Promise.all(
+      Object.entries(configs).map(async ([id, read]) => {
+        await store.upsertProject({ id, branch: 'main', pinned: false });
+        await store.setSynced(id, { ...UNREAD, ...read });
+      }),
+    );
 
     const view = await homeView(pageContext(store, null));
 

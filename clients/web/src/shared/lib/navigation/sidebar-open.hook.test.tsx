@@ -35,18 +35,15 @@ beforeEach(() => {
 });
 
 describe('the column beside the page', () => {
-  it('stands open on a desktop until told otherwise', async () => {
-    await stage();
-
-    expect(seen().open).toBe(true);
-  });
-
-  it('stands folded on a tablet until told otherwise', async () => {
-    hold.step = 'md';
+  it.each([
+    ['open on a desktop', 'lg', true],
+    ['folded on a tablet', 'md', false],
+  ])('stands %s until told otherwise', async (_, step, open) => {
+    hold.step = step;
 
     await stage();
 
-    expect(seen().open).toBe(false);
+    expect(seen().open).toBe(open);
   });
 
   it('remembers a fold on this device', async () => {

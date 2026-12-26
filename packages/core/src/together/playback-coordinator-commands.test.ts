@@ -167,18 +167,11 @@ describe('PlaybackCoordinator commands', () => {
     expect([player.playing, player.seeks]).toEqual([false, []]);
   });
 
-  it('follows the room its command is answered with', async () => {
-    const { coordinator, player, answer } = coordinated(pausedAt(0, 1));
-    coordinator.play();
-
-    answer({ ...playingFromZero(), seq: 2 });
-    await settle();
-
-    expect(player.playing).toBe(true);
-  });
-
-  it('follows an answer with the seq of the room it holds', async () => {
-    const { coordinator, player, answer } = coordinated(pausedAt(0, 2));
+  it.each([
+    ['the seq after', 1],
+    ['the seq of', 2],
+  ])('follows an answer with %s the room it holds', async (_, held) => {
+    const { coordinator, player, answer } = coordinated(pausedAt(0, held));
     coordinator.play();
 
     answer({ ...playingFromZero(), seq: 2 });

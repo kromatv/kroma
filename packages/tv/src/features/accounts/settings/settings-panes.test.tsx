@@ -186,17 +186,11 @@ describe('SettingsPanes', () => {
     expect(wearsRing(screen.getByRole('button', { name: /^About/ }))).toBe(true);
   });
 
-  it('leaves the screen on Back from the left pane', () => {
-    openFromHome([[QUIT]]);
-    expect(screen.queryByText('Settings')).toBeNull();
-
-    press('Escape');
-
-    expect(screen.getByText('Settings')).toBeTruthy();
-  });
-
-  it('leaves the screen on Back when it has nothing to list', () => {
-    openFromHome([[{ ...QUIT, available: () => false }]]);
+  it.each([
+    ['from the left pane', QUIT],
+    ['when it has nothing to list', { ...QUIT, available: () => false }],
+  ])('leaves the screen on Back %s', (_, pane) => {
+    openFromHome([[pane]]);
     expect(screen.queryByText('Settings')).toBeNull();
 
     press('Escape');

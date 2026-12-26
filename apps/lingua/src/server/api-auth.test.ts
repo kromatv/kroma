@@ -26,11 +26,14 @@ const Authorize = z.object({ url: z.string() });
 
 const pending: PendingSend = { state: 's', project: 'o/r', locale: 'fr', to: '/o/r/fr' };
 
-const gitHubSigningIn = (token: unknown) =>
+const GRANTED = { access_token: 'gho_x', scope: 'public_repo' };
+
+const gitHubSigningIn = (token: unknown, routes: Record<string, () => unknown> = {}) =>
   gitHubFetch({
     routes: {
       'POST /login/oauth/access_token': () => token,
       'GET /user': () => ({ id: 42, login: 'ada' }),
+      ...routes,
     },
   });
 
@@ -174,15 +177,7 @@ describe('sending', () => {
 
   it('sends as the contributor once GitHub grants public_repo, saying when GitHub refused', async () => {
     const headers = { cookie: `${pendingCookie(pending).split(';')[0]}; ${await signedIn()}` };
-    vi.stubGlobal(
-      'fetch',
-      gitHubFetch({
-        routes: {
-          'POST /login/oauth/access_token': () => ({ access_token: 'gho_x', scope: 'public_repo' }),
-          'GET /user': () => ({ id: 42, login: 'ada' }),
-        },
-      }),
-    );
+    vi.stubGlobal('fetch', gitHubSigningIn(GRANTED));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const response = await get('/auth/callback?state=s&code=c', { headers });
@@ -199,16 +194,8 @@ describe('sending', () => {
       at: 1,
     });
     const headers = { cookie: `${pendingCookie(pending).split(';')[0]}; ${await signedIn()}` };
-    vi.stubGlobal(
-      'fetch',
-      gitHubFetch({
-        routes: {
-          'POST /login/oauth/access_token': () => ({ access_token: 'gho_x', scope: 'public_repo' }),
-          'GET /user': () => ({ id: 42, login: 'ada' }),
-          'GET /repos/o/r/commits/main': () => new Response(sha('a')),
-        },
-      }),
-    );
+    const level = { 'GET /repos/o/r/commits/main': () => new Response(sha('a')) };
+    vi.stubGlobal('fetch', gitHubSigningIn(GRANTED, level));
 
     const response = await get('/auth/callback?state=s&code=c', { headers });
 
