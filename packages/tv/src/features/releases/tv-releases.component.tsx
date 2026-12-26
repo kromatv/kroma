@@ -1,12 +1,11 @@
 import { useT } from '@kromatv/ui';
 import { Box, Text, useFocusNav } from '@kromatv/ui/kit';
-import { BrandBar } from '#tv/features/releases/brand-bar.component';
 import { ReleaseStory } from '#tv/features/releases/release-story.component';
 import { useReleasePick } from '#tv/features/releases/use-release-pick.hook';
 import { useReleases } from '#tv/features/releases/use-releases.hook';
 import { VersionPicker } from '#tv/features/releases/version-picker.component';
 import { useNav } from '#tv/shared/navigation/router';
-import { RADIAL_GROUND } from '#tv/shared/ui';
+import { BrandBar, RADIAL_GROUND } from '#tv/shared/ui';
 
 export function TvReleases() {
   const nav = useNav();

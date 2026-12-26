@@ -182,6 +182,8 @@ own line, and it asks first in a dialog that names what goes.
 - On a television, a text that can outgrow its place is a `focusable` `<ScrollArea>`:
   the remote enters it and scrolls it, and its thin bar says that there is more. The
   bar lights up under the remote: a text never wears the focus ring.
+- On a television, a text a page holds to a few lines and cuts opens whole on a page of
+  its own: `<ClampedText>` says when it is cut, OK opens it, and a soft ground marks it.
 - A type role leaves 1.23 of its size to a line, so an accent on a capital is whole: an
   iPhone cuts what is over the line's box.
 - A screen still works with the text at twice its size and at 320 px wide.

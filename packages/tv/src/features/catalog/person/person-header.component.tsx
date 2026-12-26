@@ -1,28 +1,11 @@
 import type { PersonDetail } from '@kromatv/client/media';
 import { personFacts } from '@kromatv/core';
 import { useLocale, useT } from '@kromatv/ui';
-import {
-  Avatar,
-  Box,
-  Chip,
-  DataField,
-  FocusColumn,
-  type FocusHandle,
-  FocusSlot,
-  ScrollArea,
-  styles,
-  Text,
-} from '@kromatv/ui/kit';
-import { useState } from 'react';
+import { Avatar, Box, DataField, FocusColumn, styles, Text } from '@kromatv/ui/kit';
+import { LongText } from '#tv/features/catalog/long-text.component';
 import { UNDER_TOP_NAV } from '#tv/features/catalog/screen-style';
 
-// So the biography cannot push the filmography off the screen.
-const CLAMP_LINES = 4;
-const EXPANDED_H = 540;
-// Counted in characters: measuring text costs a layout pass.
-const EXPANDABLE_CHARS = 340;
 const MEASURE = 880;
-const ROOM = 20;
 
 /**
  * A person's identity block: portrait, roles, name, the life facts the
@@ -74,60 +57,14 @@ export function PersonHeader({
           </Box>
         ) : null}
 
-        {biography ? <Biography text={biography} /> : null}
+        {biography ? (
+          <Box mt={6} maxW={MEASURE}>
+            <LongText lines={4} kicker={t('person.biography')} title={name}>
+              {biography}
+            </LongText>
+          </Box>
+        ) : null}
       </FocusColumn>
-    </Box>
-  );
-}
-
-const readOn = (area: FocusHandle | null) => area?.focus();
-
-function WholeBiography({ text }: Readonly<{ text: string }>) {
-  const t = useT();
-  return (
-    <ScrollArea
-      focusable
-      focusHandle={readOn}
-      label={t('person.biography')}
-      maxH={EXPANDED_H}
-      mx={-ROOM}
-      radius="lg"
-    >
-      <Box px={ROOM} py={8}>
-        <Text variant="bodyTv" color="text/82">
-          {text}
-        </Text>
-      </Box>
-    </ScrollArea>
-  );
-}
-
-function Biography({ text }: Readonly<{ text: string }>) {
-  const t = useT();
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <Box gap={14} mt={6} maxW={MEASURE}>
-      <FocusSlot>
-        {expanded ? (
-          <WholeBiography text={text} />
-        ) : (
-          <Text lines={CLAMP_LINES} variant="bodyTv" color="text/82">
-            {text}
-          </Text>
-        )}
-      </FocusSlot>
-      {text.length > EXPANDABLE_CHARS ? (
-        <Box row>
-          <Chip
-            variant="surface"
-            size="tv"
-            focusScale={1.05}
-            expanded={expanded}
-            label={expanded ? t('person.readLess') : t('person.readMore')}
-            onPress={() => setExpanded((v) => !v)}
-          />
-        </Box>
-      ) : null}
     </Box>
   );
 }
