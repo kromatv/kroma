@@ -5,7 +5,7 @@ import { dirsArg, list, text } from './args';
 export const publish = defineCommand({
   meta: {
     name: 'publish',
-    description: 'Release the module on GitHub and serve its registry from GitHub Pages.',
+    description: 'Release the module on GitHub and make its repository a registry.',
   },
   args: {
     dirs: dirsArg,
@@ -17,7 +17,8 @@ export const publish = defineCommand({
     branch: {
       type: 'string',
       valueHint: 'name',
-      description: 'The branch GitHub Pages serves the registry from (default: gh-pages)',
+      description:
+        'The branch that holds the registry (default: kroma-registry, or gh-pages when it already holds one)',
     },
     from: {
       type: 'string',

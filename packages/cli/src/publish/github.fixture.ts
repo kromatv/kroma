@@ -54,15 +54,6 @@ function commit(gh: FakeGitHub, change: Change): string {
   return `sha${gh.commits.length}`;
 }
 
-function enablePages(gh: FakeGitHub, branch: string): Pages {
-  gh.site = {
-    html_url: 'https://acme.github.io/kroma-notes/',
-    build_type: 'legacy',
-    source: { branch, path: '/' },
-  };
-  return gh.site;
-}
-
 /** A {@link GitHub} on `repo` that keeps everything it is told in memory. */
 export function fakeGitHub(repo = 'acme/kroma-notes'): FakeGitHub {
   const gh: FakeGitHub = {
@@ -82,7 +73,6 @@ export function fakeGitHub(repo = 'acme/kroma-notes'): FakeGitHub {
     readFile: async (branch, path) => gh.branches.get(branch)?.get(path) ?? null,
     commit: async (change) => commit(gh, change),
     pages: async () => gh.site,
-    enablePages: async (branch) => enablePages(gh, branch),
   };
   return gh;
 }

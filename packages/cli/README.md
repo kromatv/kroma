@@ -12,7 +12,7 @@ bunx kroma check                  # manifest, types, clippy
 bunx kroma audit                  # start it alone and list what it attempts
 bunx kroma build                  # dist/modules/tv.acme.notes.kmod (+ .sha256)
 bunx kroma install --server http://kroma.local:4040
-bunx kroma publish                # release on GitHub, registry on GitHub Pages
+bunx kroma publish                # release on GitHub, and make the repository a registry
 ```
 
 Bun 1.4 or newer, and a Rust toolchain with the `wasm32-wasip2` target for a
@@ -84,7 +84,7 @@ that server's log it shows what is about the module, or all of it with
 | `point add\|sync` | Pin a copy of a definer's point contract in `points/` and print the manifest entries; refresh every pin, `--major` for a breaking one. `add --from <path\|url>`. |
 | `stamp [dirs]` | Build every module at the version its release takes: the published one, or the next where its bundle moved. `--published`, `--out`. |
 | `release` | Which packed modules publish on their own tags, against the live catalog. |
-| `publish [dirs]` | Build, sign with your key (`~/.config/kroma/signing-key.pem`, or `KROMA_SIGNING_KEY`), release `<id>@<version>` on GitHub, serve the registry from GitHub Pages and print its URL. `--repo`, `--branch`, `--from`, `--dry-run`. |
+| `publish [dirs]` | Build, sign with your key (`~/.config/kroma/signing-key.pem`, or `KROMA_SIGNING_KEY`), release `<id>@<version>` on GitHub, keep the registry on the `kroma-registry` branch and print the address to add. `--repo`, `--branch`, `--from`, `--dry-run`. |
 
 With no directory given, `build`, `check` and `cargo` run over the
 module in the current directory, or over every `modules/*` below it: the same

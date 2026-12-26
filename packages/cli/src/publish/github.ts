@@ -51,7 +51,6 @@ export interface GitHub {
   readFile(branch: string, path: string): Promise<string | null>;
   commit(change: Change): Promise<string>;
   pages(): Promise<Pages | null>;
-  enablePages(branch: string): Promise<Pages>;
 }
 
 interface Call {
@@ -195,11 +194,6 @@ function readFile(repo: Repo, branch: string, path: string) {
   return maybe(repo, { url, accept: 'application/vnd.github.raw+json' }, (r) => r.text());
 }
 
-function enablePages(repo: Repo, branch: string) {
-  const body = { build_type: 'legacy', source: { branch, path: '/' } };
-  return json(repo, { method: 'POST', url: at(repo, '/pages'), body }, Pages);
-}
-
 /** The one call the client makes to reach GitHub; `fetch` unless a test stands in. */
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -231,6 +225,5 @@ export function restGitHub(options: GitHubOptions): GitHub {
     readFile: (branch, path) => readFile(repo, branch, path),
     commit: (change) => commitFiles(repo, change),
     pages: () => maybe(repo, { url: at(repo, '/pages') }, async (r) => Pages.parse(await r.json())),
-    enablePages: (branch) => enablePages(repo, branch),
   };
 }
