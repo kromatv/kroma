@@ -203,8 +203,11 @@ async fn gate_tmdb(
         db::subjects_access(&pool, &ids)
     })
     .await?;
-    let sees = held.values().any(|title| viewer.sees(title));
-    sees.then_some(()).ok_or_else(out_of_scope)
+    if held.values().any(|title| viewer.sees(title)) {
+        Ok(())
+    } else {
+        Err(out_of_scope())
+    }
 }
 
 fn is_tmdb_title(subject_id: &str) -> bool {

@@ -232,8 +232,8 @@ pub fn upload_path(state_dir: &Path, info_hash: &str) -> PathBuf {
 
 pub fn store(state_dir: &Path, info_hash: &str, bytes: &[u8]) -> Result<PathBuf> {
     let path = upload_path(state_dir, info_hash);
-    let dir = path.parent().unwrap_or(state_dir);
-    std::fs::create_dir_all(dir).context("create the .torrent upload directory")?;
+    let made = path.parent().map_or(Ok(()), std::fs::create_dir_all);
+    made.context("create the .torrent upload directory")?;
     std::fs::write(&path, bytes).context("save the uploaded .torrent")?;
     Ok(path)
 }

@@ -138,6 +138,7 @@ fn the_rules_rank_order_puts_the_best_first_and_the_refused_last() {
             "Show.S01E01.2160p.WEB-DL.x265"
         ]
     );
+    assert!(best_first(&list[2], &list[2]).is_eq());
 }
 
 #[test]

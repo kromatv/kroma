@@ -1,11 +1,12 @@
 //! Accepting callers, dialling what the policy allows, relaying the bytes and
 //! reporting each connection.
 
+use std::io::ErrorKind;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use anyhow::Context;
+use anyhow::anyhow;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, TcpStream};
 
@@ -112,8 +113,7 @@ async fn dial_upstream(proxy: &Upstream, request: &Request) -> Result<TcpStream,
     let dialled = upstream::connect(proxy, &request.host, request.port);
     tokio::time::timeout(CONNECT_BUDGET, dialled)
         .await
-        .context("the upstream proxy did not answer in time")
-        .flatten()
+        .unwrap_or_else(|_| Err(anyhow!("the upstream proxy did not answer in time")))
         .map_err(|e| (Reply::HostUnreachable, format!("{e:#}")))
 }
 
@@ -191,7 +191,7 @@ async fn connect_first(host: &Host, addrs: Vec<SocketAddr>) -> Result<TcpStream,
     let mut failure = format!("could not reach {host}");
     for addr in addrs {
         let dialled = tokio::time::timeout(CONNECT_BUDGET, TcpStream::connect(addr)).await;
-        match dialled.map_err(std::io::Error::from).flatten() {
+        match dialled.unwrap_or_else(|_| Err(ErrorKind::TimedOut.into())) {
             Ok(stream) => {
                 let _ = stream.set_nodelay(true);
                 return Ok(stream);

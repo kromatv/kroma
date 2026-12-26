@@ -128,7 +128,7 @@ impl Loopback {
                     .collect();
                 running
                     .into_iter()
-                    .map(|call| call.join().expect("a call does not panic"))
+                    .map(|call| call.join().unwrap_or_else(|_| bail!("the call panicked")))
                     .collect()
             })
         }

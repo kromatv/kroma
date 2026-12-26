@@ -39,9 +39,13 @@ async fn told_when_due(
     let Some(measure) = asked(state).filter(|asked| is_due(told.as_ref(), asked)) else {
         return told;
     };
-    let noted = tell(state, &measure).await;
-    let noted = noted.inspect_err(|why| warn!("the licence service was not told how far the relays are: {why:#}"));
-    let good_for = noted.map_or(AGAIN_AFTER_A_FAILURE, |()| AGAIN_AFTER);
+    let good_for = match tell(state, &measure).await {
+        Ok(()) => AGAIN_AFTER,
+        Err(why) => {
+            warn!("the licence service was not told how far the relays are: {why:#}");
+            AGAIN_AFTER_A_FAILURE
+        }
+    };
     Some((measure, Instant::now() + good_for))
 }
 

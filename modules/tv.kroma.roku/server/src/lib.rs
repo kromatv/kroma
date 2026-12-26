@@ -35,9 +35,8 @@ impl Module for RokuModule {
     }
 
     async fn on_enable(&self, ctx: Ctx) {
-        let _ = ctx.state::<Roku>().map(|roku| {
-            kroma::tokio::spawn(async move { roku.scan().await.devices() });
-        });
+        let Ok(roku) = ctx.state::<Roku>() else { return };
+        kroma::tokio::spawn(async move { roku.scan().await });
     }
 }
 

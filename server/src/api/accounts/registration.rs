@@ -194,14 +194,20 @@ async fn invited_user(
     joining: Joining,
 ) -> Result<User, Response> {
     let token = joining.token.clone();
-    let rights = query(&state.db, move |pool| {
+    let permissions = query(&state.db, move |pool| {
         db::consume_invite(&pool, token.trim())
     })
-    .await?;
-    let rights = rights.ok_or_else(|| lerr(loc, StatusCode::FORBIDDEN, "auth.inviteInvalid"))?;
+    .await?
+    .ok_or_else(|| lerr(loc, StatusCode::FORBIDDEN, "auth.inviteInvalid"))?;
     let hash = auth::hash_password(&joining.password);
     query(&state.db, move |pool| {
-        let user = db::create_user(&pool, &joining.email, &joining.username, &hash, &rights)?;
+        let user = db::create_user(
+            &pool,
+            &joining.email,
+            &joining.username,
+            &hash,
+            &permissions,
+        )?;
         db::set_whats_new_seen(&pool, &user.id, crate::VERSION)?;
         Ok(user)
     })

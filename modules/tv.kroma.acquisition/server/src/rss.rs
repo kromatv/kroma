@@ -107,6 +107,9 @@ impl<'a, S: HostStorage> Feed<'a, S> {
                 continue;
             };
             matched += 1;
+            if self.held.contains(&release.protocol) {
+                continue;
+            }
             if let Some(pick) = self.pick(title, &Offer { release, indexer })? {
                 keep_best(picks, title, pick);
             }
@@ -118,9 +121,7 @@ impl<'a, S: HostStorage> Feed<'a, S> {
         let key = (title.kind, title.tmdb_id);
         let rows = aired_rows(self.state, key)?;
         let parsed = kroma_scene::parse_release_name(&offer.release.title);
-        let held = self.held.contains(&offer.release.protocol);
-        let target = target_for(title, &parsed, &rows).filter(|_| !held);
-        let Some((target, covered)) = target else {
+        let Some((target, covered)) = target_for(title, &parsed, &rows) else {
             return Ok(None);
         };
         if offer.is_blocked(self.state, key)? {

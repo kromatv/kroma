@@ -204,7 +204,9 @@ fn by_meaning(
         return None;
     }
     let vector = embeddings::embed(&state.embedder, &ask.q);
-    (!vector.is_empty()).then_some(())?;
+    if vector.is_empty() {
+        return None;
+    }
     state.vectors.refresh_if_stale(pool).ok()?;
     let mut near = state.vectors.nearest(&vector, BY_MEANING, &HashSet::new());
     near.retain(|(id, score)| *score >= floor && !found.iter().any(|hit| hit.id() == id));

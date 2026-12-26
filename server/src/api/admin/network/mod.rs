@@ -161,11 +161,12 @@ async fn put_rules(
 ) -> Result<Response, Response> {
     let rules: NetworkRules = serde_json::from_slice(&body)
         .map_err(|e| refused("invalid_body", &format!("not a rules document: {e}")))?;
-    match blocking(move || Ok(state.network.set_rules(rules))).await? {
+    let written = tokio::task::spawn_blocking(move || state.network.set_rules(rules)).await;
+    match written.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())? {
         Ok(()) => Ok(StatusCode::NO_CONTENT.into_response()),
         Err(RulesWriteError::Invalid(error)) => Err(refused(error.code(), &error.to_string())),
         Err(RulesWriteError::Storage(error)) => {
-            tracing::error!("the network rules could not be stored: {error:#}");
+            tracing::error!(error = %format!("{error:#}"), "the network rules could not be stored");
             Err(StatusCode::INTERNAL_SERVER_ERROR.into_response())
         }
     }

@@ -27,9 +27,12 @@ pub async fn install(
     _: SettingsManager,
     Json(target): Json<updates::Target>,
 ) -> Result<Json<updates::Status>, Response> {
-    let installed = blocking(move || Ok(updates::install(&state, target))).await?;
-    let installed = installed.map(Json);
-    installed.map_err(|error| json_error(StatusCode::CONFLICT, &error.to_string()))
+    let installed = tokio::task::spawn_blocking(move || updates::install(&state, target)).await;
+    let died = |_| json_error(StatusCode::INTERNAL_SERVER_ERROR, "Update task failed");
+    installed
+        .map_err(died)?
+        .map(Json)
+        .map_err(|error| json_error(StatusCode::CONFLICT, &error.to_string()))
 }
 
 /// `POST /api/admin/server/restart` → `202` before the server stops gracefully

@@ -31,12 +31,11 @@ impl KeyType for Okm {
 impl SealKey {
     pub(crate) fn derive(secret: &[u8], channel: Channel) -> Result<Self> {
         let mut okm = [0u8; KEY_LEN + ID_LEN];
-        let refused = "deriving the seal key failed";
         Salt::new(HKDF_SHA256, SALT)
             .extract(secret)
             .expand(&[channel.as_str().as_bytes()], Okm)
             .and_then(|okm_of| okm_of.fill(&mut okm))
-            .context(refused)?;
+            .context("deriving the seal key failed")?;
         Self::from_bytes(&okm)
     }
 
@@ -66,10 +65,9 @@ impl SealKey {
         let header = format!("{VERSION}.{}", encode(self.id));
         let mut text = json.as_bytes().to_vec();
         text.resize(text.len().next_multiple_of(BLOCK), b' ');
-        let refused = "sealing failed";
         let nonce = RandomizedNonceKey::new(&AES_256_GCM, &self.key)
             .and_then(|key| key.seal_in_place_append_tag(Aad::from(&header), &mut text))
-            .context(refused)?;
+            .context("sealing failed")?;
         let blob = [nonce.as_ref().as_slice(), &text].concat();
         Ok(format!("{header}.{}", encode(blob)))
     }

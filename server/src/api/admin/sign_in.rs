@@ -74,8 +74,8 @@ fn method_view(method: Method) -> MethodView {
 }
 
 fn redirect_uris(state: &SharedState) -> Vec<String> {
-    let origins = crate::api::passkeys::allowed_origins(state).into_iter();
-    origins
+    crate::api::passkeys::allowed_origins(state)
+        .into_iter()
         .map(|origin| format!("{origin}{CALLBACK_PATH}"))
         .collect()
 }

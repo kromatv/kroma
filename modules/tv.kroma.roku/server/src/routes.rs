@@ -55,7 +55,9 @@ async fn status(ctx: Ctx) -> Result<RokuView> {
 
 #[kroma::post("/roku/scan", requires = "settings.manage")]
 async fn scan(ctx: Ctx) -> Result<RokuView> {
-    Ok(RokuView::of(ctx.state::<Roku>()?.scan().await))
+    let roku = ctx.state::<Roku>()?;
+    roku.scan().await;
+    Ok(RokuView::of(&roku))
 }
 
 #[kroma::post("/roku/add", requires = "settings.manage")]
@@ -63,8 +65,9 @@ async fn add(ctx: Ctx, device: NewDevice) -> Result<RokuView> {
     let roku = ctx.state::<Roku>()?;
     let address = DeviceAddress::parse(&device.ip)
         .ok_or_else(|| Error::bad_request("not an address on this network"))?;
-    let added = roku.add(address).await;
-    added.map_err(|e| Error::new(StatusCode::BAD_GATEWAY, format!("{e:#}")))?;
+    roku.add(address)
+        .await
+        .map_err(|e| Error::new(StatusCode::BAD_GATEWAY, format!("{e:#}")))?;
     Ok(RokuView::of(&roku))
 }
 
@@ -81,13 +84,15 @@ async fn install(ctx: Ctx, serial: String) -> Result<RokuView> {
     if roku.password().is_empty() {
         return Err(Error::bad_request("no developer password"));
     }
-    Ok(RokuView::of(roku.install(&serial, server_url()?).await))
+    roku.install(&serial, server_url()?).await;
+    Ok(RokuView::of(&roku))
 }
 
 #[kroma::post("/roku/{serial}/launch", requires = "settings.manage")]
 async fn launch(ctx: Ctx, serial: String) -> Result<RokuView> {
     let roku = ctx.state::<Roku>()?;
-    Ok(RokuView::of(roku.launch(&serial, server_url()?).await))
+    roku.launch(&serial, server_url()?).await;
+    Ok(RokuView::of(&roku))
 }
 
 fn server_url() -> Result<String> {
@@ -102,6 +107,7 @@ fn server_url() -> Result<String> {
 fn core_for(headers: &HeaderMap) -> Result<Core, Response> {
     let bearer = bearer_from_headers(headers).unwrap_or_default();
     Core::on(lan::core_port(), bearer)
+        .map_err(|e| json_error(StatusCode::INTERNAL_SERVER_ERROR, &format!("{e:#}")))
 }
 
 async fn home(AuthUser(user): AuthUser, headers: HeaderMap) -> Result<Response, Response> {
@@ -137,8 +143,10 @@ async fn detail(
     let strings = strings::for_user(&user);
     let not_found = || json_error(StatusCode::NOT_FOUND, "unknown item");
     let detail = if kind == "show" {
-        let show = core.get(&format!("/shows/{id}")).await;
-        let show = show.map_err(|_| not_found())?;
+        let show = core
+            .get(&format!("/shows/{id}"))
+            .await
+            .map_err(|_| not_found())?;
         let up_next = core.get_or_null(&format!("/shows/{id}/up-next")).await;
         let resume = match up_next
             .get("item")
@@ -150,8 +158,10 @@ async fn detail(
         };
         detail::show_detail(strings, &show, &up_next, resume)
     } else {
-        let item = core.get(&format!("/items/{id}")).await;
-        let item = item.map_err(|_| not_found())?;
+        let item = core
+            .get(&format!("/items/{id}"))
+            .await
+            .map_err(|_| not_found())?;
         let resume = resume_ms(&core, &id).await;
         detail::item_detail(&item, resume)
     };
@@ -229,8 +239,9 @@ mod tests {
 
     #[tokio::test]
     async fn the_channel_draws_what_the_core_answers_that_account() {
-        a_core(catalog);
         let app = TestApp::new(RokuModule).signed_in(User::fixture());
+        app.get("/channel/home").await.expect(500);
+        a_core(catalog);
 
         let home: Value = app.get("/channel/home").await.expect(200).json();
         let film: Value = app.get("/channel/detail/movie/m1").await.json();

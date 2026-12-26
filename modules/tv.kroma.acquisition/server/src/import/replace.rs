@@ -40,12 +40,16 @@ pub(super) fn drop_replaced<S: HostStorage>(state: &S, upgrade: &Upgrade) {
 // The one place the product removes a user's media: say so where they will look
 // for it.
 fn retire_replaced<S: HostStorage>(state: &S, release: &str, path: &str) {
-    let done = match retire_with_subtitles(state, Path::new(path)) {
-        Ok(Retired::Deleted) => format!("deleted {path}"),
-        Ok(Retired::Recycled(to)) => format!("moved {path} to {}", to.display()),
-        Err(e) => return tracing::warn!(target: "acquisition", "could not remove {path}: {e}"),
-    };
-    tracing::info!(target: "acquisition", release, "replaced by the upgrade, {done}");
+    match retire_with_subtitles(state, Path::new(path)) {
+        Ok(Retired::Deleted) => {
+            tracing::info!(target: "acquisition", release = %release, "replaced by the upgrade, deleted {path}");
+        }
+        Ok(Retired::Recycled(to)) => {
+            let to = to.display();
+            tracing::info!(target: "acquisition", release = %release, "replaced by the upgrade, moved {path} to {to}");
+        }
+        Err(e) => tracing::warn!(target: "acquisition", "could not remove {path}: {e}"),
+    }
 }
 
 fn superseded<S: HostStorage>(state: &S, upgrade: &Upgrade) -> anyhow::Result<Vec<String>> {

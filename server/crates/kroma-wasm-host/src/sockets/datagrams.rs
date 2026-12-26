@@ -150,7 +150,7 @@ impl Outgoing {
         }
         let mut context = Context::from_waker(Waker::noop());
         let ready = self.socket.poll_send_ready(&mut context)?.is_ready();
-        self.permitted = u64::from(ready) * DATAGRAMS_AT_ONCE;
+        self.permitted = if ready { DATAGRAMS_AT_ONCE } else { 0 };
         Ok(self.permitted)
     }
 }

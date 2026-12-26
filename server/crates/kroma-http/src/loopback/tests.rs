@@ -1,3 +1,5 @@
+use std::io::{Read, Write};
+
 use super::*;
 
 #[derive(Debug)]
@@ -124,4 +126,19 @@ fn several_posts_are_answered_in_the_order_they_were_asked() {
         bodies(Stub("all://").send_all(&asked)),
         ["POST all://a", "POST all://b"]
     );
+}
+
+#[test]
+fn a_body_that_breaks_off_is_an_error_that_says_so() {
+    let peer = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/", peer.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let (mut stream, _) = peer.accept().unwrap();
+        let _ = stream.read(&mut [0; 1024]);
+        stream.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\nshort").unwrap();
+    });
+
+    let failed = Loopback::new().get(&url).unwrap_err().to_string();
+
+    assert!(failed.starts_with("read the loopback response body: "), "{failed}");
 }

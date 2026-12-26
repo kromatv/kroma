@@ -60,8 +60,10 @@ impl Offer {
     pub fn open(&self, answer: &[u8]) -> Result<Secret> {
         let (ml_kem, x25519) = split(answer, ML_KEM_CIPHERTEXT_LEN)
             .context("the answer is not an X-Wing ciphertext")?;
-        let of_ml_kem = self.ml_kem.decapsulate(Ciphertext::from(ml_kem));
-        let of_ml_kem = of_ml_kem.context("ML-KEM decapsulation failed")?;
+        let of_ml_kem = self
+            .ml_kem
+            .decapsulate(Ciphertext::from(ml_kem))
+            .context("ML-KEM decapsulation failed")?;
         let peer = UnparsedPublicKey::new(&X25519, x25519);
         let refused = anyhow!("the answer holds no usable X25519 key");
         let of_x25519 = agree(&self.x25519, peer, refused, |secret| Ok(secret.to_vec()))?;
@@ -78,9 +80,10 @@ impl Offer {
 pub fn answer(offer: &[u8]) -> Result<(Vec<u8>, Secret)> {
     let (ml_kem, x25519) =
         split(offer, ML_KEM_PUBLIC_LEN).context("the offer is not an X-Wing public key")?;
-    let unusable = "the offer holds no usable ML-KEM-768 key";
-    let ml_kem = EncapsulationKey::new(&ML_KEM_768, ml_kem).context(unusable)?;
-    let (of_ml_kem, ml_kem_secret) = ml_kem.encapsulate().context(unusable)?;
+    let (of_ml_kem, ml_kem_secret) = EncapsulationKey::new(&ML_KEM_768, ml_kem)
+        .context("the offer holds no ML-KEM-768 key")?
+        .encapsulate()
+        .context("ML-KEM encapsulation failed")?;
     let (of_x25519, x25519_secret) = x25519_exchange(x25519)?;
     let secret = combine([ml_kem_secret.as_ref(), &x25519_secret, &of_x25519, x25519])?;
     Ok(([of_ml_kem.as_ref(), &of_x25519].concat(), secret))

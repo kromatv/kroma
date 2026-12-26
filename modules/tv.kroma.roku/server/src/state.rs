@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-use anyhow::{bail, Result};
+use anyhow::{anyhow, bail, Result};
 use serde::Serialize;
 use tracing::{info, warn};
 
@@ -100,15 +100,15 @@ impl Roku {
         );
     }
 
-    pub async fn scan(&self) -> &Self {
+    pub async fn scan(&self) {
         let found = discovery::search().await.unwrap_or_else(|e| {
             warn!(error = %format!("{e:#}"), "roku: discovery failed");
             Vec::new()
         });
-        self.identify(found).await
+        self.identify(found).await;
     }
 
-    async fn identify(&self, found: Vec<discovery::Found>) -> &Self {
+    async fn identify(&self, found: Vec<discovery::Found>) {
         for f in found {
             match device_info(f.address).await {
                 Ok(info) => self.remember(&f, info),
@@ -117,7 +117,6 @@ impl Roku {
                 }
             }
         }
-        self
     }
 
     pub async fn add(&self, address: DeviceAddress) -> Result<()> {
@@ -138,15 +137,13 @@ impl Roku {
     }
 
     fn set_install(&self, serial: &str, status: InstallStatus, message: Option<String>) {
-        let install = Install {
-            status,
-            message,
-            at: Some(now_iso8601()),
-        };
-        let mut devices = self.devices.lock().unwrap();
-        devices
-            .entry(serial.to_string())
-            .and_modify(|d| d.install = install);
+        if let Some(d) = self.devices.lock().unwrap().get_mut(serial) {
+            d.install = Install {
+                status,
+                message,
+                at: Some(now_iso8601()),
+            };
+        }
     }
 
     fn ensure_zip(&self) -> Result<PathBuf> {
@@ -158,40 +155,38 @@ impl Roku {
         Ok(zip)
     }
 
-    pub async fn install(&self, serial: &str, server_url: String) -> &Self {
+    pub async fn install(&self, serial: &str, server_url: String) {
         let Some(device) = self.device(serial) else {
-            return self;
+            return;
         };
         self.set_install(serial, InstallStatus::Installing, None);
-        let refusal = match self.sideload(device.address).await {
-            Ok(Outcome::Installed | Outcome::Unchanged) => None,
-            Ok(Outcome::WrongPassword) => Some("password".into()),
-            Ok(Outcome::Refused(why)) => Some(why),
-            Err(e) => Some(format!("{e:#}")),
+        let (status, message) = match self.sideload(device.address).await {
+            Ok(Outcome::Installed | Outcome::Unchanged) => (InstallStatus::Installed, None),
+            Ok(Outcome::WrongPassword) => (InstallStatus::Failed, Some("password".into())),
+            Ok(Outcome::Refused(why)) => (InstallStatus::Failed, Some(why)),
+            Err(e) => (InstallStatus::Failed, Some(format!("{e:#}"))),
         };
-        info!(serial, ?refusal, "roku: channel install");
-        if refusal.is_some() {
-            self.set_install(serial, InstallStatus::Failed, refusal);
-            return self;
+        info!(serial, ?status, "roku: channel install");
+        self.set_install(serial, status, message);
+        if status == InstallStatus::Installed {
+            self.launch(serial, server_url).await;
         }
-        self.set_install(serial, InstallStatus::Installed, None);
-        self.launch(serial, server_url).await
     }
 
     async fn sideload(&self, address: DeviceAddress) -> Result<Outcome> {
         let (password, zip) = (self.password(), self.ensure_zip()?);
-        run_blocking(move || installer::install(address, &password, &zip)).await?
+        let installing = run_blocking(move || installer::install(address, &password, &zip));
+        installing.await.map_err(|_| anyhow!("install task died"))?
     }
 
-    pub async fn launch(&self, serial: &str, server_url: String) -> &Self {
+    pub async fn launch(&self, serial: &str, server_url: String) {
         let Some(Device { address, .. }) = self.device(serial) else {
-            return self;
+            return;
         };
         let launched = run_blocking(move || ecp::launch_dev(address, &server_url)).await;
-        if let Err(e) = launched.unwrap_or_else(|e| Err(e.into())) {
+        if let Ok(Err(e)) = launched {
             warn!(serial, error = %format!("{e:#}"), "roku: launch failed");
         }
-        self
     }
 }
 
@@ -230,7 +225,8 @@ mod tests {
             serial: serial.into(),
             address,
         });
-        roku.scan().await.identify(answers.into()).await;
+        roku.scan().await;
+        roku.identify(answers.into()).await;
 
         assert_eq!(added, [true, false, false]);
         let serials: Vec<String> = roku.devices().into_iter().map(|d| d.serial).collect();
@@ -245,11 +241,10 @@ mod tests {
         };
         roku.remember(&found, ecp::DeviceInfo::default());
 
-        let install = roku.install(&serial, SERVER.into()).await.device(&serial);
+        roku.install(&serial, SERVER.into()).await;
 
-        install
-            .map(|d| (d.install.status, d.install.message))
-            .unwrap()
+        let install = roku.device(&serial).unwrap().install;
+        (install.status, install.message)
     }
 
     #[tokio::test]
@@ -266,29 +261,17 @@ mod tests {
         std::fs::write(scratch.path().join("file"), "").unwrap();
         let without_a_folder = Roku::new(scratch.path().join("file"));
 
-        assert_eq!(
-            installed_on(&roku, takes).await,
-            (InstallStatus::Installed, None)
-        );
-        assert_eq!(
-            installed_on(&roku, has_it).await,
-            (InstallStatus::Installed, None)
-        );
-        assert_eq!(
-            installed_on(&roku, locked).await,
-            (InstallStatus::Failed, Some("password".into()))
-        );
-        assert_eq!(
-            installed_on(&roku, refuses).await,
-            (
-                InstallStatus::Failed,
-                Some("Install Failure: no room".into())
-            )
-        );
-        assert_eq!(
-            installed_on(&without_a_folder, takes).await.0,
-            InstallStatus::Failed
-        );
+        for (address, status, message) in [
+            (takes, InstallStatus::Installed, None),
+            (has_it, InstallStatus::Installed, None),
+            (locked, InstallStatus::Failed, Some("password")),
+            (refuses, InstallStatus::Failed, Some("Install Failure: no room")),
+        ] {
+            let installed = installed_on(&roku, address).await;
+            assert_eq!(installed, (status, message.map(str::to_string)));
+        }
+        let kept_nowhere = installed_on(&without_a_folder, takes).await;
+        assert_eq!(kept_nowhere.0, InstallStatus::Failed);
     }
 
     #[test]
@@ -334,9 +317,9 @@ mod tests {
 
         roku.install("ghost", SERVER.into()).await;
         roku.launch("ghost", SERVER.into()).await;
+        roku.set_install("ghost", InstallStatus::Installed, None);
 
-        assert!(roku.device("ghost").is_none());
-        assert!(roku.devices().is_empty());
+        assert_eq!(roku.devices(), []);
     }
 
     #[test]

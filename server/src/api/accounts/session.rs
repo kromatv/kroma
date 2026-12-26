@@ -139,19 +139,23 @@ async fn enforce_pin_gate(
     if let Some(secs) = pin::lock_remaining(state, &user.id).await? {
         return Err(pin::locked_response(loc, secs));
     }
-    let stored = pin::fetch_hash(state, &user.id).await?;
-    // No PIN supplied is a silent refresh, not a wrong attempt: ask for it
-    // without counting a failure, so background refreshes can't trip the
-    // brute-force lockout.
-    let Some(pin) = supplied_pin else {
-        let error = i18n::t(loc, "auth.pinRequired", &[]);
-        let asked = json!({ "error": error, "pinRequired": true });
-        return Err((StatusCode::UNAUTHORIZED, Json(asked)).into_response());
-    };
-    let is_right = || stored.is_none_or(|hash| auth::verify_password(pin, &hash));
-    pin::guess(state, &user.id, is_right)
-        .await?
-        .refusing(loc, "auth.pinIncorrect")?;
+    match (supplied_pin, pin::fetch_hash(state, &user.id).await?) {
+        // No PIN hash on record → nothing to gate (treat as verified).
+        (_, None) => {}
+        // No PIN supplied is a silent refresh, not a wrong attempt: ask for it
+        // without counting a failure, so background refreshes can't trip the
+        // brute-force lockout.
+        (None, Some(_)) => {
+            let error = i18n::t(loc, "auth.pinRequired", &[]);
+            let asked = json!({ "error": error, "pinRequired": true });
+            return Err((StatusCode::UNAUTHORIZED, Json(asked)).into_response());
+        }
+        (Some(pin), Some(hash)) => {
+            pin::guess(state, &user.id, || auth::verify_password(pin, &hash))
+                .await?
+                .refusing(loc, "auth.pinIncorrect")?;
+        }
+    }
     pin::reset(state, &user.id).await;
     let tok = access.to_string();
     let _ = query(&state.db, move |pool| {
@@ -274,4 +278,20 @@ pub(crate) async fn auth_result(
         access_token: access,
         user,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::test_support::test_app;
+
+    #[tokio::test]
+    async fn an_account_whose_pin_has_just_been_taken_off_passes_without_one() {
+        let t = test_app();
+        let user = db::user_by_id(&t.state.db, &t.user_id).unwrap().unwrap();
+
+        let passed = enforce_pin_gate(&t.state, "en", &user, "its session", None).await;
+
+        assert!(passed.is_ok());
+    }
 }

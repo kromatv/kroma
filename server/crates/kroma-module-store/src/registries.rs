@@ -284,9 +284,11 @@ pub async fn fetch_merged(
 /// What the official registry offers a server's guided setup, in its order: the
 /// modules it serves itself and nothing else. An added registry offers nothing.
 pub fn setup_offer(fetched: &[Fetched]) -> Vec<String> {
-    let official = fetched.iter().filter(|f| f.registry.official);
+    let Some(official) = fetched.iter().find(|f| f.registry.official) else { return Vec::new() };
     official
-        .flat_map(|f| f.setup.iter().filter(|id| f.modules.iter().any(|m| &m.id == *id)))
+        .setup
+        .iter()
+        .filter(|id| official.modules.iter().any(|m| &m.id == *id))
         .cloned()
         .collect()
 }

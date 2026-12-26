@@ -91,7 +91,9 @@ mod transport {
     }
 
     pub(super) fn split(url: &str) -> Result<(PathBuf, String)> {
-        let rest = url.strip_prefix(SCHEME).unwrap_or_default();
+        let rest = url
+            .strip_prefix(SCHEME)
+            .ok_or_else(|| anyhow!("not an {SCHEME} URL: {url}"))?;
         let cut = rest.find(['/', '?']).unwrap_or(rest.len());
         let (host, target) = rest.split_at(cut);
         if host.is_empty() {

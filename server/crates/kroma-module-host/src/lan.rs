@@ -13,7 +13,8 @@ pub fn announce(service: LanService) -> Result<u64, String> {
 }
 
 pub fn withdraw(announcement: u64) {
-    let _ = outside().map(|outside| outside.withdraw(announcement));
+    let Ok(outside) = outside() else { return };
+    outside.withdraw(announcement);
 }
 
 /// One SSDP search for `target`, and everything that answers within `wait`.

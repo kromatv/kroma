@@ -45,8 +45,9 @@ fn database_name(path: &Path) -> Option<String> {
 pub fn start(state: &SharedState, supervisor: &Arc<Supervisor>) {
     let profiler = kroma_perf::profiler();
     profiler.set_enabled(wanted(&state.settings));
-    let store = open_store(&state.config.data_dir.join("perf.db"));
-    store.into_iter().for_each(|store| profiler.attach(store));
+    if let Some(store) = open_store(&state.config.data_dir.join("perf.db")) {
+        profiler.attach(store);
+    }
     tokio::spawn(roll_over());
     super::memory_timeline::spawn(Arc::clone(supervisor));
 }

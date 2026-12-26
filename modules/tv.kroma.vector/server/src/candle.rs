@@ -18,7 +18,7 @@
 
 use std::path::Path;
 
-use anyhow::{Context, Error, Result};
+use anyhow::{anyhow, Context, Result};
 use candle_core::{Device, Module, Tensor};
 use candle_nn::{embedding, Embedding};
 use candle_transformers::models::bert::{BertEncoder, Config, DTYPE};
@@ -69,7 +69,7 @@ impl MiniLmEmbedder {
         .context("parse config.json")?;
 
         let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json"))
-            .map_err(|e| anyhow::anyhow!("load tokenizer.json: {e}"))?;
+            .map_err(|e| anyhow!("load tokenizer.json: {e}"))?;
 
         let weights = dir.join("model.safetensors");
         let words = Rows::open(&weights, WORDS).context("read the word table")?;
@@ -124,10 +124,7 @@ impl MiniLmEmbedder {
     }
 
     fn embed_inner(&self, text: &str) -> Result<Vec<f32>> {
-        let enc = self
-            .tokenizer
-            .encode(text, true)
-            .map_err(Error::from_boxed)?;
+        let enc = self.tokenizer.encode(text, true).map_err(|e| anyhow!("tokenize: {e}"))?;
 
         // [1, seq_len, 384] → mean-pool over the sequence → [384].
         let out = self.sequence(enc.get_ids())?;

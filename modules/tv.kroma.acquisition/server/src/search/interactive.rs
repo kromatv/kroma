@@ -67,8 +67,8 @@ struct Sweep {
 
 impl Sweep {
     fn run<S: HostStorage>(&self, state: &S, name: &str) -> Result<InteractiveSearchView> {
-        let (targets, asked) = (self.targets.len(), self.indexers.len());
-        tracing::info!(subject = %self.key, title = name, targets, indexers = asked, "interactive search starting");
+        let (targets, indexers) = (self.targets.len(), self.indexers.len());
+        tracing::info!(subject = %self.key, title = %name, targets, indexers, "interactive search starting");
         let (cached, indexers) = self.judged_hits(state)?;
         let releases: Vec<ScoredReleaseView> = cached.iter().map(|c| c.view.clone()).collect();
         let accepted = releases.iter().filter(|r| r.score.is_some()).count();
@@ -111,10 +111,13 @@ fn settle(c: &mut CachedRelease, standing: &Standing, blocked: &[Blocked]) {
 }
 
 fn settle_verdict(c: &mut CachedRelease, files: &[JudgedFile], profile: &kroma_scene::QualityProfile) {
+    let Some(judged) = &c.judged else {
+        return;
+    };
     let units = units_of(&c.view, files);
-    let evaluation = c.judged.as_ref().map(|judged| &judged.evaluation);
-    c.view.verdict = evaluation.map(|candidate| verdict_for(candidate, &units, files, profile));
-    c.view.upgrade = replaces(c.view.verdict);
+    let verdict = verdict_for(&judged.evaluation, &units, files, profile);
+    c.view.verdict = Some(verdict);
+    c.view.upgrade = replaces(Some(verdict));
 }
 
 fn refuse(c: &mut CachedRelease, why: &str) {
@@ -129,7 +132,9 @@ fn refuse(c: &mut CachedRelease, why: &str) {
 pub(crate) fn best_first(a: &CachedRelease, b: &CachedRelease) -> Ordering {
     match (&a.judged, &b.judged) {
         (Some(x), Some(y)) => kroma_scene::rank(y, x),
-        (x, y) => y.is_some().cmp(&x.is_some()),
+        (Some(_), None) => Ordering::Less,
+        (None, Some(_)) => Ordering::Greater,
+        (None, None) => Ordering::Equal,
     }
 }
 

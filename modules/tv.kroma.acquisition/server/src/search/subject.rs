@@ -120,8 +120,8 @@ fn in_reach<S: HostStorage>(
 ) -> Result<Vec<WantedRow>> {
     let mut searched = forced_wanted(ledger);
     if !covers(&searched, scope) {
-        let previews = preview_rows(state, title.kind, title.tmdb_id, scope.season());
-        add_missing(&mut searched, previews?);
+        let previews = preview_rows(state, title.kind, title.tmdb_id, scope.season())?;
+        add_missing(&mut searched, previews);
     }
     Ok(searched)
 }

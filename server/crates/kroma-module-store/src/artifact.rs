@@ -39,8 +39,8 @@ pub(super) async fn verified_artifact(
     let bytes = sup
         .download_artifact(fetch.url, Some(fetch.sha256), on_progress)
         .await
-        .map_err(|e| anyhow!("downloading '{}' failed: {e:#}", entry.id));
-    bytes.and_then(|bytes| fetch.verified(bytes, sup.origin(&entry.id).signer.as_deref()))
+        .map_err(|e| anyhow!("downloading '{}' failed: {e:#}", entry.id))?;
+    fetch.verified(bytes, sup.origin(&entry.id).signer.as_deref())
 }
 
 struct Fetch<'a> {

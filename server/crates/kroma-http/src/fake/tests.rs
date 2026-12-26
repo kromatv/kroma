@@ -193,8 +193,10 @@ fn a_stand_in_shows_the_key_it_was_given_and_answers_only_calls_pinned_to_it() {
     let read = Fetch::new().peer_key("https://bridge.test/api").unwrap();
     let trusted = Fetch::new().pin_key(read.clone()).get("https://bridge.test/api");
     let refused = Fetch::new().pin_key(other).get("https://bridge.test/api");
+    let proxied = Fetch::new().socks5("127.0.0.1:1").max_time(2).peer_key("https://bridge.test/api");
 
     assert_eq!(read, shown_key());
+    assert!(proxied.is_err());
     assert_eq!(trusted.unwrap().status, 200);
     assert!(refused.unwrap_err().to_string().contains("does not show the pinned key"));
     assert_eq!(seen.lock().unwrap().len(), 1);

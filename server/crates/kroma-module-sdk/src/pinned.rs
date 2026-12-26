@@ -24,18 +24,21 @@ pub fn holds(dir: &Path, file: &PinnedFile<'_>) -> bool {
 /// caller downloads a given file at a time: another finds it busy and gets
 /// `false`, as it does when the download fails.
 pub fn ensure(dir: &Path, file: &PinnedFile<'_>, url: &str, fetch: &dyn Fn(&str, &Path) -> bool) -> bool {
-    let install = || {
-        let dest = dir.join(file.name);
-        let _ = std::fs::remove_file(&dest);
-        let part = dir.join(format!("{}.part", file.name));
-        if !fetch(url, &part) || !hashes_to(&part, file.sha256) {
-            let _ = std::fs::remove_file(&part);
-            return false;
-        }
-        std::fs::rename(&part, &dest).is_ok()
-    };
-    let lock = dir.join(format!("{}.lock", file.name));
-    holds(dir, file) || Lock::take(&lock).is_some_and(|_held| holds(dir, file) || install())
+    if holds(dir, file) {
+        return true;
+    }
+    let Some(_lock) = Lock::take(&dir.join(format!("{}.lock", file.name))) else { return false };
+    if holds(dir, file) {
+        return true;
+    }
+    let dest = dir.join(file.name);
+    let _ = std::fs::remove_file(&dest);
+    let part = dir.join(format!("{}.part", file.name));
+    if !fetch(url, &part) || !hashes_to(&part, file.sha256) {
+        let _ = std::fs::remove_file(&part);
+        return false;
+    }
+    std::fs::rename(&part, &dest).is_ok()
 }
 
 /// The fetch [`ensure`] takes outside a test: `purpose` names the `net.connect`

@@ -33,10 +33,7 @@ pub(super) fn until_it_lands<T>(
                     tracing::debug!(error = %format!("{e:#}"), retry_in = ?wait, "{what} failed, retrying");
                     std::thread::sleep(*wait);
                 }
-                None => {
-                    tracing::warn!(error = %format!("{e:#}"), "{what} failed for good");
-                    return Err(e);
-                }
+                None => return Err(e),
             },
         }
     }

@@ -62,7 +62,11 @@ pub(super) fn answer(
         .acceptor(shown.acceptor()?)
         .handle(handle.clone())
         .serve(app.into_make_service_with_connect_info::<SocketAddr>());
-    tokio::spawn(server);
+    tokio::spawn(async move {
+        if let Err(why) = server.await {
+            warn!("the visitors of the relays are answered no more: {why}");
+        }
+    });
     Ok(handle)
 }
 

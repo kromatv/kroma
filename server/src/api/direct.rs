@@ -60,8 +60,9 @@ async fn offer(
 ) -> Response {
     let proxies = &state.config.trusted_proxies;
     if trusted(addr.ip(), proxies) && forwarded_over_https(&headers) {
-        let host = headers.get(header::HOST).and_then(|v| v.to_str().ok());
-        state.direct.origins().learn(host.unwrap_or_default());
+        if let Some(host) = headers.get(header::HOST).and_then(|v| v.to_str().ok()) {
+            state.direct.origins().learn(host);
+        }
     }
     let asker = Asker {
         bind: state.config.socket_addr().ip(),

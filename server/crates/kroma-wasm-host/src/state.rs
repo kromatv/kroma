@@ -286,7 +286,8 @@ impl lan::Host for State {
     }
 
     fn withdraw(&mut self, announcement: u64) {
-        let _ = self.lan().map(|lan| lan.withdraw(announcement));
+        let Ok(lan) = self.lan() else { return };
+        lan.withdraw(announcement);
     }
 
     fn search(&mut self, target: String, wait_ms: u32) -> Result<Vec<lan::Reply>, String> {

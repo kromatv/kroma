@@ -36,7 +36,7 @@ fn stays_inside(path: &Path) -> bool {
 }
 
 fn write_file(body: &mut impl Read, dest: &Path) -> Result<()> {
-    std::fs::create_dir_all(dest.parent().unwrap_or(dest))?;
+    dest.parent().map_or(Ok(()), std::fs::create_dir_all)?;
     std::io::copy(body, &mut File::create(dest)?)?;
     Ok(())
 }

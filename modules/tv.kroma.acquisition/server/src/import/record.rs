@@ -28,10 +28,12 @@ fn settle_wanted<S: HostStorage>(state: &S, row: &DownloadRow) {
         episodes: row.episodes.as_deref(),
         request_id: row.request_id.as_deref(),
     };
-    let what = format!("post-import ledger update of {}", row.id);
-    let _ = until_it_lands(&BUSY_BACKOFF, &what, || {
+    let settled = until_it_lands(&BUSY_BACKOFF, "post-import ledger update", || {
         on_download_imported(state, &imported)
     });
+    if let Err(e) = settled {
+        tracing::warn!(download = %row.id, error = %format!("{e:#}"), "post-import ledger update failed");
+    }
 }
 
 fn record_title<S: HostStorage>(state: &S, tmdb_id: u64, files: &[String]) {

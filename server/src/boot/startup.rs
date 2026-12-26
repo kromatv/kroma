@@ -22,10 +22,17 @@ pub fn outbound() {
 pub fn announce(config: &Config) -> bool {
     kroma_engine::process_started();
     name_this_build();
-    let (db, media_dirs) = (config.db_path(), config.media_dirs.len());
-    info!(host = %config.host, port = config.port, media_dirs, db = %db.display(), "starting KROMA server");
+    info!(
+        host = %config.host,
+        port = config.port,
+        media_dirs = config.media_dirs.len(),
+        db = %config.db_path().display(),
+        "starting KROMA server"
+    );
     let ffprobe_available = found_ffprobe();
-    say_whether_tmdb_answers(&config.tmdb_language);
+    if config.tmdb_api_key.is_some() {
+        say_whether_tmdb_answers(&config.tmdb_language);
+    }
     ffprobe_available
 }
 

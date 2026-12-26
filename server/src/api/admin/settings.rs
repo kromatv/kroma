@@ -159,7 +159,11 @@ fn check_the_new_channel(state: &SharedState) {
         return;
     }
     let state = state.clone();
-    tokio::task::spawn_blocking(move || updates::check(&state));
+    tokio::task::spawn_blocking(move || {
+        updates::check(&state).inspect_err(
+            |error| tracing::warn!(%error, "the update check after a channel change failed"),
+        )
+    });
 }
 
 /// `POST /api/admin/settings/smtp-test` → send a short probe to the caller's own
@@ -173,13 +177,14 @@ pub async fn smtp_test(
     if settings::email_delivery(&state.settings) != EmailDelivery::Smtp {
         return Err(lerr(loc, StatusCode::BAD_REQUEST, "admin.smtpTestDisabled"));
     }
-    let failed = |e: String| {
+    if let Err(e) = email::send_test(&state.settings, &user.email, loc).await {
         let prefix = crate::i18n::t(loc, "admin.smtpTestFailed", &[]);
-        json_error(StatusCode::BAD_GATEWAY, &format!("{prefix}: {e}"))
-    };
-    let sent = email::send_test(&state.settings, &user.email, loc).await;
-    sent.map(|()| Json(json!({ "sentTo": user.email })).into_response())
-        .map_err(failed)
+        return Err(json_error(
+            StatusCode::BAD_GATEWAY,
+            &format!("{prefix}: {e}"),
+        ));
+    }
+    Ok(Json(json!({ "sentTo": user.email })).into_response())
 }
 
 /// `POST /api/admin/settings/relay-test` → register with the relay if need be

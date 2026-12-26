@@ -29,7 +29,10 @@ impl Fetch {
     }
 
     pub(super) fn faked_key(&self, url: &str) -> Option<Result<PeerKey>> {
-        self.socks5.is_none().then(|| fake::serving(url))??;
+        if self.socks5.is_some() {
+            return None;
+        }
+        fake::serving(url)?;
         Some(fake::ruled(self.purpose, "GET", url).and_then(|()| {
             fake::key_shown(url).with_context(|| format!("{url} showed no certificate key"))
         }))

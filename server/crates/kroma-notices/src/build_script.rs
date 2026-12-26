@@ -49,7 +49,7 @@ fn warning_line(message: &str, ci: bool) -> String {
 pub fn emit(file: &str) {
     println!("cargo:rerun-if-changed=Cargo.lock\ncargo:rerun-if-env-changed=CI");
     let set = |key: &str| std::env::var_os(key);
-    Build { set: &set }.write(file).iter().for_each(|line| println!("{line}"));
+    println!("{}", Build { set: &set }.write(file).unwrap_or_default());
 }
 
 #[cfg(test)]

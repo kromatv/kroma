@@ -26,8 +26,16 @@ pub enum State {
 }
 
 impl State {
-    fn stored(self) -> String {
-        json!(self).as_str().unwrap_or_default().to_string()
+    fn stored(self) -> &'static str {
+        match self {
+            State::Queued => "queued",
+            State::Removing => "removing",
+            State::Removed => "removed",
+            State::Stayed => "stayed",
+            State::Failed => "failed",
+            State::Returning => "returning",
+            State::Back => "back",
+        }
     }
 }
 
@@ -204,4 +212,24 @@ pub async fn reopen(ctx: &Ctx, id: i64, reason: &'static str) -> Result<()> {
     let sql = "UPDATE removals SET state = 'removed', reason = ?2 WHERE id = ?1";
     ctx.store().execute(sql, (id, reason)).await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_state_is_stored_under_the_name_it_is_read_back_from() {
+        for state in [
+            State::Queued,
+            State::Removing,
+            State::Removed,
+            State::Stayed,
+            State::Failed,
+            State::Returning,
+            State::Back,
+        ] {
+            assert_eq!(json!(state), state.stored());
+        }
+    }
 }

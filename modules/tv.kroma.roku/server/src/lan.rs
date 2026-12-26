@@ -6,14 +6,14 @@ use std::net::IpAddr;
 use kroma::host::lan;
 
 pub fn server_url() -> Option<String> {
-    on_the_lan(core_port()?, &lan::addresses())
+    on_the_lan(port_in(&core_port()?)?, &lan::addresses())
 }
 
-pub fn core_port() -> Option<u16> {
-    port_in(&std::env::var("KROMA_CORE_PORT").ok()?)
+pub fn core_port() -> Option<String> {
+    std::env::var("KROMA_CORE_PORT").ok()
 }
 
-fn port_in(named: &str) -> Option<u16> {
+pub fn port_in(named: &str) -> Option<u16> {
     named.trim().parse().ok()
 }
 

@@ -32,12 +32,21 @@ pub(crate) fn place() -> Place {
 }
 
 fn named_by(var: impl Fn(&str) -> Option<OsString>) -> Place {
-    let own = var("KROMA_EMBED_MODEL_DIR").map(PathBuf::from);
-    let data = var("KROMA_DATA_DIR").filter(|_| own.is_none());
-    let ours = PathBuf::from(data.clone().unwrap_or_default()).join("models/ml-minilm");
+    if let Some(dir) = var("KROMA_EMBED_MODEL_DIR") {
+        return Place {
+            dir: dir.into(),
+            downloads: None,
+        };
+    }
+    if let Some(data) = var("KROMA_DATA_DIR") {
+        return Place {
+            dir: PathBuf::from(data).join("models").join("ml-minilm"),
+            downloads: Some(FILES),
+        };
+    }
     Place {
-        dir: own.unwrap_or(ours),
-        downloads: data.map(|_| FILES),
+        dir: PathBuf::from("models/ml-minilm"),
+        downloads: None,
     }
 }
 

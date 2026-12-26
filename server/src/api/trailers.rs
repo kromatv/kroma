@@ -117,11 +117,12 @@ pub async fn list(
         move || Ok(ranked(&state, target, tmdb_id, &viewer))
     })
     .await?;
-    let title = title_key(target, tmdb_id);
-    let videos = || trailers.iter().map(|t| t.video.clone());
-    cache(&state)
-        .iter()
-        .for_each(|cache| cache.offer(&title, videos()));
+    if let Some(cache) = cache(&state) {
+        cache.offer(
+            &title_key(target, tmdb_id),
+            trailers.iter().map(|t| t.video.clone()),
+        );
+    }
     Ok(Json(TrailerList { playable, trailers }))
 }
 

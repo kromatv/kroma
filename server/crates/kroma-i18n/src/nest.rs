@@ -99,7 +99,7 @@ pub fn expand_refs(
             continue;
         }
         let value = resolve(key, &own, fallback, &mut done, &mut visiting);
-        out.extend(value.map(|value| (key.clone(), value)));
+        out.insert(key.clone(), value.unwrap_or_else(|| template.clone()));
     }
     out
 }

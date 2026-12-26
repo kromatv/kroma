@@ -194,11 +194,11 @@ pub async fn update_all(
         // Re-plan per module: an earlier update may have pulled a dependency
         // this one no longer needs to.
         let mut planner = Planner::new(state, &modules);
-        let result = async {
-            planner.roots(&[update.entry.id.as_str()])?;
-            run_unattended(sup, &op, &planner.plan).await
+        let result = match planner.roots(&[update.entry.id.as_str()]) {
+            Ok(()) => run_unattended(sup, &op, &planner.plan).await,
+            Err(e) => Err(e),
         };
-        outcome.record(update, result.await);
+        outcome.record(update, result);
     }
     op.finish(outcome.failure().as_deref());
     Ok(outcome)
@@ -213,7 +213,9 @@ pub async fn auto_update(state: &SharedState, sup: &Arc<Supervisor>) -> Vec<Upda
             for f in &outcome.failed {
                 tracing::warn!(module = %f.id, error = %f.error, "module auto-update failed");
             }
-            outcome.updated.iter().for_each(|u| tracing::info!(module = %u.id, from = %u.from, to = %u.to, "auto-updated module"));
+            for u in &outcome.updated {
+                tracing::info!(module = %u.id, from = %u.from, to = %u.to, "auto-updated module");
+            }
             outcome.updated
         }
         Err(e) => {

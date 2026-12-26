@@ -70,6 +70,15 @@ impl Policy for Failing {
     fn record(&self, _flow: Flow) {}
 }
 
+fn a_request() -> Request {
+    Request {
+        caller: CALLER.into(),
+        purpose: "peers".into(),
+        host: Host::Name("tracker.example.org".into()),
+        port: 443,
+    }
+}
+
 async fn echo_server() -> SocketAddr {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -336,6 +345,19 @@ async fn an_upstream_proxy_that_is_not_there_is_answered_host_unreachable() {
     assert_eq!(policy.flow().await.route, Route::Upstream);
 }
 
+#[tokio::test(start_paused = true)]
+async fn an_upstream_proxy_that_says_nothing_is_given_up_on() {
+    let silent = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let proxy = Upstream {
+        address: silent.local_addr().unwrap().to_string(),
+        credentials: None,
+    };
+
+    let refused = dial_upstream(&proxy, &a_request()).await.err();
+
+    assert_eq!(refused.unwrap().1, "the upstream proxy did not answer in time");
+}
+
 #[derive(Default)]
 struct UpstreamPolicy {
     asked: Mutex<Vec<Request>>,
@@ -389,14 +411,7 @@ async fn this_machine_on_one_of_its_own_ports_is_refused_even_where_private_is_a
 
 #[tokio::test]
 async fn a_policy_that_fails_blocks_what_it_was_asked() {
-    let request = Request {
-        caller: CALLER.into(),
-        purpose: "peers".into(),
-        host: Host::Name("tracker.example.org".into()),
-        port: 443,
-    };
-
-    let ruling = decide(Arc::new(Failing), request).await;
+    let ruling = decide(Arc::new(Failing), a_request()).await;
 
     assert!(matches!(ruling.verdict, Verdict::Block(reason) if reason == "the policy failed"));
 }

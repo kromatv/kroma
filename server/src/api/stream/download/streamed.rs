@@ -77,8 +77,7 @@ async fn start(recipe: &Recipe) -> Result<Started, String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     ffmpeg_gate::behind_playback(cmd.as_std_mut());
-    let child = cmd.spawn();
-    let mut child = child.map_err(|e| format!("ffmpeg spawn failed: {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| format!("ffmpeg spawn failed: {e}"))?;
     let mut stdout = child.stdout.take().ok_or("ffmpeg stdout unavailable")?;
     let mut stderr = child.stderr.take().ok_or("ffmpeg stderr unavailable")?;
     let mut head = vec![0u8; HEAD];
@@ -119,8 +118,10 @@ fn reap(exit: Exit, permit: OwnedSemaphorePermit, item_id: String) {
     } = exit;
     tokio::spawn(async move {
         let detail = all_of(&mut stderr).await;
-        let failed = child.wait().await.ok().filter(|status| !status.success());
-        failed.inspect(|status| tracing::warn!(item = %item_id, %status, error = detail.trim(), "download remux exited non-zero"));
+        let ended = child.wait().await.ok();
+        if let Some(status) = ended.filter(|status| !status.success()) {
+            tracing::warn!(item = %item_id, %status, error = detail.trim(), "download remux exited non-zero");
+        }
         drop(permit);
     });
 }

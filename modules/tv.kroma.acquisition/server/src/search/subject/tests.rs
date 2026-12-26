@@ -1,6 +1,8 @@
 use kroma::db::testing::temp_pool;
 use kroma::domain::RequestStatus;
 use kroma::host::testing::StubHost;
+use kroma_module_sdk::requests::testing::FakeTmdb;
+use serde_json::json;
 
 use super::*;
 use crate::search::best::test_world::{monitor, monitored, want, wanted_row};
@@ -21,13 +23,10 @@ fn a_request_and_a_title_never_share_a_cache_slot() {
 
 #[test]
 fn a_subject_reads_from_its_json() {
-    let title: Subject = serde_json::from_value(
-        serde_json::json!({ "type": "title", "kind": "show", "tmdbId": 77 }),
-    )
-    .unwrap();
+    let title: Subject =
+        serde_json::from_value(json!({ "type": "title", "kind": "show", "tmdbId": 77 })).unwrap();
     let request: Subject =
-        serde_json::from_value(serde_json::json!({ "type": "request", "requestId": "r1" }))
-            .unwrap();
+        serde_json::from_value(json!({ "type": "request", "requestId": "r1" })).unwrap();
 
     assert_eq!(
         title,
@@ -177,6 +176,22 @@ fn a_search_past_the_ledger_fails_when_tmdb_cannot_be_asked() {
 
     assert!(off_the_ledger.is_err());
     assert!(not_yet_approved.is_err());
+}
+
+#[test]
+fn a_season_the_ledger_misses_is_searched_as_tmdb_lists_it() {
+    let host = host().with_tmdb_key("k");
+    show_ledger(&host, None);
+    let _tmdb = FakeTmdb::start(|path| match path {
+        "/tv/1" => (200, json!({ "name": "Show", "seasons": [{ "season_number": 2 }] })),
+        _ => (200, json!({ "episodes": [{ "episode_number": 1, "name": "Return" }] })),
+    });
+
+    let second_season = SearchScope::Season { season: 2 };
+    let resolved = resolve(&host, &title(RequestKind::Show, 1), second_season).unwrap();
+
+    let last = resolved.searched.last().unwrap();
+    assert_eq!((last.season, last.episode), (Some(2), Some(1)));
 }
 
 #[test]

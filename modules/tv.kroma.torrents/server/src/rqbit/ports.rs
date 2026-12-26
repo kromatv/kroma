@@ -23,8 +23,8 @@ fn a_port() -> u16 {
 
 fn fresh() -> Ports {
     let api = a_port();
-    let mut others = std::iter::repeat_with(a_port).filter(|port| *port != api);
-    let peers = others.next().unwrap_or(api + 1);
+    let mut drawn = std::iter::repeat_with(a_port);
+    let peers = drawn.find(|port| *port != api).expect("ports are drawn without end");
     Ports { api, peers }
 }
 

@@ -153,7 +153,10 @@ pub async fn change_password(
     }
     let uid = user.id.clone();
     let stored = query(&state.db, move |pool| db::user_password_hash(&pool, &uid)).await?;
-    if !stored.is_some_and(|stored| auth::verify_password(&body.current, &stored)) {
+    let Some(stored) = stored else {
+        return refused(StatusCode::NOT_FOUND, "auth.invalidCredentials");
+    };
+    if !auth::verify_password(&body.current, &stored) {
         return refused(StatusCode::UNAUTHORIZED, "auth.passwordCurrentWrong");
     }
     let hash = auth::hash_password(&body.next);
@@ -173,6 +176,28 @@ pub async fn change_password(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::test_support::test_app;
+
+    #[tokio::test]
+    async fn the_password_of_an_account_that_has_just_gone_is_not_found() {
+        let t = test_app();
+        let gone = db::user_by_id(&t.state.db, &t.user_id).unwrap().unwrap();
+        t.sql("DELETE FROM users");
+        let body = ChangePasswordBody {
+            current: "the old one".into(),
+            next: "a longer one".into(),
+        };
+
+        let refused = change_password(
+            State(t.state.clone()),
+            ReqLocale("en"),
+            AuthToken("its session".into()),
+            AuthMember(gone),
+            Json(body),
+        );
+
+        assert_eq!(refused.await.unwrap_err().status(), StatusCode::NOT_FOUND);
+    }
 
     #[test]
     fn a_failed_login_says_how_long_to_wait_only_once_a_wait_is_armed() {

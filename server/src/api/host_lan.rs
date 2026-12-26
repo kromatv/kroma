@@ -114,7 +114,7 @@ fn noted(module: &str, television: &str, request: &PinnedRequest) {
         .map(|target| target.host)
         .unwrap_or_default();
     let method = &request.method;
-    tracing::info!(module, television, %method, %to, "a television makes a module's request");
+    tracing::info!(module, television, %method, %to, "a television makes a request on its network for a module");
 }
 
 fn failure(failure: LanFailure) -> Response {

@@ -89,7 +89,9 @@ fn config_text(api: &Api, link: &str, options: &AddOptions<'_>) -> String {
 }
 
 fn scrub(config: &mut Option<PathBuf>) {
-    let _ = config.take().map(std::fs::remove_file);
+    if let Some(path) = config.take() {
+        let _ = std::fs::remove_file(path);
+    }
 }
 
 fn config_path(work_dir: &Path, link: &str) -> PathBuf {
@@ -107,11 +109,10 @@ impl Job {
         let spawned = Command::new(CURL)
             .args(["-q", "--config", &config.to_string_lossy()])
             .spawn();
-        let mut config = Some(config);
-        let started = spawned.inspect_err(|_| scrub(&mut config));
+        let spawned = spawned.inspect_err(|_| drop(std::fs::remove_file(&config)));
         Ok(Self {
-            child: started.map_err(|reason| anyhow!(reason).context("start curl"))?,
-            config,
+            child: spawned.map_err(|reason| anyhow!(reason).context("start curl"))?,
+            config: Some(config),
             started: Instant::now(),
             output: Vec::new(),
         })
@@ -183,9 +184,11 @@ impl Adding {
         if job.started.elapsed() >= CONFIG_READ_WINDOW {
             scrub(&mut job.config);
         }
-        let ended = job.child.try_wait().map_err(|reason| anyhow!(reason));
-        let Some(outcome) = ended.map_or_else(|lost| Some(Err(lost)), |code| job.outcome(code?))
-        else {
+        let outcome = match job.child.try_wait() {
+            Ok(ended) => ended.and_then(|code| job.outcome(code)),
+            Err(reason) => Some(Err(anyhow!(reason))),
+        };
+        let Some(outcome) = outcome else {
             return Some(Err(StillAdding.into()));
         };
         scrub(&mut job.config);
@@ -207,8 +210,9 @@ impl Adding {
         scrub(&mut job.config);
         match job.child.try_wait() {
             Ok(Some(code)) => {
-                let landed = job.outcome(code).and_then(Result::ok);
-                let _ = landed.map(|added| self.api.delete(&added.details.info_hash));
+                if let Some(Ok(added)) = job.outcome(code) {
+                    let _ = self.api.delete(&added.details.info_hash);
+                }
             }
             _ => job.child.kill(),
         }
@@ -251,6 +255,15 @@ mod tests {
     }
 
     #[cfg(not(target_family = "wasm"))]
+    fn ended(command: &str) -> Job {
+        let mut ending = job(command, None);
+        while ending.child.try_wait().unwrap().is_none() {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        ending
+    }
+
+    #[cfg(not(target_family = "wasm"))]
     #[test]
     fn an_add_that_still_runs_says_so_once_its_config_is_gone_until_everything_is_cancelled() {
         let work = kroma::testing::temp_dir("adding-running");
@@ -258,7 +271,10 @@ mod tests {
         let adding = Adding::new(Api::new(1, "pw"), work.path().join("adding"));
         std::fs::write(&config, b"").unwrap();
         let running = job("exec sleep 30", Some(config.clone()));
-        adding.jobs.lock().unwrap().insert("link".to_string(), running);
+        adding.jobs.lock().unwrap().extend([
+            ("link".to_string(), running),
+            ("failed".to_string(), ended("exit 7")),
+        ]);
 
         let while_running = adding.poll("link").unwrap().unwrap_err();
         adding.cancel_all();
@@ -266,16 +282,13 @@ mod tests {
 
         assert_eq!(while_running.to_string(), StillAdding.to_string());
         assert!(!config.exists());
-        assert!(adding.poll("link").is_none());
+        assert!(adding.jobs.lock().unwrap().is_empty());
     }
 
     #[cfg(not(target_family = "wasm"))]
     #[test]
     fn a_curl_that_fails_is_quoted_and_one_that_ran_out_of_time_may_be_tried_again() {
-        let mut failing = job("sleep 0.1; echo no route >&2; exit 7", None);
-        while failing.child.try_wait().unwrap().is_none() {
-            std::thread::sleep(Duration::from_millis(10));
-        }
+        let mut failing = ended("sleep 0.1; echo no route >&2; exit 7");
 
         let failed = failing.outcome(7).unwrap().err().unwrap();
         let timed_out = failing.outcome(CURL_TIMED_OUT).unwrap().err().unwrap();

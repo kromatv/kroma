@@ -68,7 +68,7 @@ fn nobody(name: String) -> PersonResponse {
 
 fn warn_namesakes(name: &str, namesakes: &[String]) {
     if !namesakes.is_empty() {
-        tracing::warn!(%name, ?namesakes, "several credited names fold to one person slug");
+        tracing::warn!(answered_with = %name, ?namesakes, "several credited names fold to one person slug");
     }
 }
 

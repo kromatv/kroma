@@ -58,8 +58,8 @@ async fn collected(response: hyper::Response<Incoming>) -> Result<Response> {
         .collect();
     let body = Limited::new(response.into_body(), MAX_BODY_BYTES)
         .collect()
-        .await;
-    let body = body.map_err(|e| anyhow!("read the loopback response body: {e}"))?;
+        .await
+        .map_err(|e| anyhow!("read the loopback response body: {e}"))?;
     Ok(Response {
         status,
         headers,
@@ -87,7 +87,5 @@ where
     runtime().spawn(async move {
         let _ = tx.send(future.await);
     });
-    rx.recv()
-        .context("the loopback exchange ended without a response")
-        .flatten()
+    rx.recv().unwrap_or_else(|_| Err(anyhow!("the loopback exchange ended without a response")))
 }

@@ -71,7 +71,8 @@ impl Semantic {
     }
 
     fn fetch_in_the_background(&self) -> Option<JoinHandle<()>> {
-        let (files, runtime) = (self.place.downloads?, Handle::try_current().ok()?);
+        let files = self.place.downloads?;
+        let runtime = Handle::try_current().ok()?;
         let now = Instant::now();
         let mut next = self.next_fetch.lock().unwrap_or_else(PoisonError::into_inner);
         if next.is_some_and(|at| now < at) {

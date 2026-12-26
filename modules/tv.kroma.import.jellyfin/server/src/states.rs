@@ -24,8 +24,7 @@ fn touched(data: &UserData) -> bool {
 }
 
 fn state(item: &Item) -> Option<WatchState> {
-    let named = item.user_data.as_ref().filter(|_| !item.id.is_empty());
-    let data = named.filter(|data| touched(data))?;
+    let data = item.user_data.as_ref().filter(|data| !item.id.is_empty() && touched(data))?;
     Some(WatchState {
         title: item.id.clone(),
         watched: data.played,

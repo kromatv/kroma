@@ -92,12 +92,22 @@ pub async fn time() -> Response {
 pub async fn rescan(
     State(state): State<SharedState>,
     _: LibraryManager,
-) -> Result<Json<serde_json::Value>, Response> {
-    let job = crate::services::jobs::JobKey("library.scan");
-    let started = state.jobs.trigger(state.clone(), job, "manual");
-    started
-        .map(|run_id| Json(serde_json::json!({ "runId": run_id })))
-        .map_err(|_| json_error(StatusCode::CONFLICT, "a scan is already running"))
+) -> Result<Response, Response> {
+    use crate::services::jobs::{JobKey, TriggerError};
+    match state
+        .jobs
+        .trigger(state.clone(), JobKey("library.scan"), "manual")
+    {
+        Ok(run_id) => Ok(Json(serde_json::json!({ "runId": run_id })).into_response()),
+        Err(TriggerError::AlreadyRunning) => Err(json_error(
+            StatusCode::CONFLICT,
+            "a scan is already running",
+        )),
+        Err(TriggerError::Unknown) => Err(json_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "scan job not registered",
+        )),
+    }
 }
 
 /// `GET /api/licenses`: every third-party crate the server links, its license

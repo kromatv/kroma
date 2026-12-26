@@ -108,6 +108,14 @@ impl Contribution {
             ..Self::new(point)
         }
     }
+
+    /// The point's local name, i.e. without the defining module's id. What the
+    /// wire path is built from.
+    pub fn local(&self) -> &str {
+        self.point
+            .rsplit_once('/')
+            .map_or(self.point.as_str(), |(_, name)| name)
+    }
 }
 
 /// One admin-configurable setting a module exposes. The admin console renders a
@@ -143,10 +151,14 @@ pub struct FeRemote {
 /// A dependency on another module: its `id` and an optional semver range the
 /// depended module's version must satisfy (e.g. `^1.0`). In a manifest the whole
 /// collection is written as a package.json-style `{ id: range }` map (see
-/// [`dep_map`]).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// [`dep_map`]); a single entry also deserializes leniently from a bare `"id"`
+/// string, an `"id@range"` string, or an object `{ id, version }`, so older
+/// array-form manifests keep working.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Dependency {
     pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
 }
 
@@ -159,7 +171,38 @@ impl Dependency {
     }
 }
 
-// A blank or `"*"` range means "no constraint" (`None`).
+impl<'de> Deserialize<'de> for Dependency {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase", untagged)]
+        enum Repr {
+            Str(String),
+            Obj {
+                id: String,
+                version: Option<String>,
+            },
+        }
+        Ok(match Repr::deserialize(deserializer)? {
+            Repr::Str(s) => match s.split_once('@') {
+                Some((id, range)) => Dependency {
+                    id: id.into(),
+                    version: normalize_range(range),
+                },
+                None => Dependency {
+                    id: s,
+                    version: None,
+                },
+            },
+            Repr::Obj { id, version } => Dependency {
+                id,
+                version: version.as_deref().and_then(normalize_range),
+            },
+        })
+    }
+}
+
+// A blank or `"*"` range means "no constraint" (`None`); applied to every
+// input form so they all collapse to the same in-memory shape.
 fn normalize_range(range: &str) -> Option<String> {
     let trimmed = range.trim();
     (!trimmed.is_empty() && trimmed != "*").then(|| trimmed.to_string())

@@ -36,19 +36,18 @@ pub(super) async fn claim(
     joining: Joining,
 ) -> Result<User, Response> {
     let hash = auth::hash_password(&joining.password);
-    let claimed = query(&state.db, move |pool| {
+    query(&state.db, move |pool| {
         let brought = db::Claim {
             email: &joining.email,
             username: Some(&joining.username),
             credential: db::Credential::PasswordHash(&hash),
         };
         let user = db::claim_account(&pool, joining.token.trim(), &brought)?;
-        let id = user.as_ref().map(|user| &user.id);
-        id.map_or(Ok(()), |id| {
-            db::set_whats_new_seen(&pool, id, crate::VERSION)
-        })?;
+        if let Some(user) = &user {
+            db::set_whats_new_seen(&pool, &user.id, crate::VERSION)?;
+        }
         Ok(user)
     })
-    .await?;
-    claimed.ok_or_else(|| lerr(loc, StatusCode::FORBIDDEN, "auth.inviteInvalid"))
+    .await?
+    .ok_or_else(|| lerr(loc, StatusCode::FORBIDDEN, "auth.inviteInvalid"))
 }

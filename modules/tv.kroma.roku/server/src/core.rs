@@ -3,11 +3,11 @@
 //! the Roku shows, and the core decides what that account may see.
 
 use anyhow::{Context, Result};
-use kroma::axum::http::StatusCode;
-use kroma::axum::response::Response;
-use kroma::host::json_error;
-use kroma::http::Loopback;
 use serde_json::Value;
+
+use kroma::http::Loopback;
+
+use crate::lan;
 
 #[derive(Clone)]
 pub struct Core {
@@ -16,9 +16,9 @@ pub struct Core {
 }
 
 impl Core {
-    pub fn on(port: Option<u16>, bearer: String) -> Result<Self, Response> {
-        let unnamed = "KROMA_CORE_PORT names no port";
-        let port = port.ok_or_else(|| json_error(StatusCode::INTERNAL_SERVER_ERROR, unnamed))?;
+    pub fn on(named: Option<String>, bearer: String) -> Result<Self> {
+        let named = named.context("KROMA_CORE_PORT not set")?;
+        let port = lan::port_in(&named).context("KROMA_CORE_PORT is not a port")?;
         Ok(Self {
             base: format!("http://127.0.0.1:{port}"),
             bearer,
@@ -44,10 +44,13 @@ mod tests {
 
     #[test]
     fn the_core_is_reached_on_the_port_the_server_names_and_never_on_a_guess() {
-        let named = Core::on(Some(4040), "channel".into()).map(|core| core.base);
-        let unnamed = Core::on(None, "channel".into()).map(|core| core.base);
+        let base = |named: Option<&str>| {
+            let core = Core::on(named.map(str::to_string), "channel".into());
+            core.map(|core| core.base).map_err(|why| why.to_string())
+        };
 
-        assert_eq!(named.unwrap(), "http://127.0.0.1:4040");
-        assert!(unnamed.is_err());
+        assert_eq!(base(Some("4040")).unwrap(), "http://127.0.0.1:4040");
+        assert_eq!(base(None).unwrap_err(), "KROMA_CORE_PORT not set");
+        assert_eq!(base(Some("web")).unwrap_err(), "KROMA_CORE_PORT is not a port");
     }
 }
