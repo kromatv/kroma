@@ -13,6 +13,7 @@ type Listener = (event: Record<string, unknown>) => void;
 type Ending = { kind: 'done' } | { kind: 'error'; error: string; errorCode: number };
 interface Created {
   url: string;
+  isAllowedOverMetered: boolean;
   metadata: { estimatedTotal: number | null };
 }
 
@@ -141,6 +142,18 @@ beforeEach(() => {
 });
 
 describe('runTransfer', () => {
+  it.each([
+    ['uses any network', whole, true],
+    ['keeps to Wi-Fi for an order that says so', { ...whole, wifiOnly: true as const }, false],
+  ])('%s', async (_what, order, metered) => {
+    const { client } = clientAnswering({ status: 'ready', bytes: 2_000_000 });
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 2_000_000 });
+
+    await runTransfer(client, order, hooks);
+
+    expect(downloader.created[0]?.isAllowedOverMetered).toBe(metered);
+  });
+
   it('downloads the file the server made ahead and holds it to its exact size', async () => {
     const { client, prepare } = clientAnswering({ status: 'ready', bytes: 2_000_000 });
     fs.getInfoAsync.mockResolvedValue({ exists: true, size: 2_000_000 });

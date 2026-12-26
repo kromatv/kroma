@@ -1,7 +1,8 @@
-import { Box, styles } from '@kromatv/ui/kit';
+import { Box, ListRow, styles } from '@kromatv/ui/kit';
 import type { ReactElement } from 'react';
-import { FlatList } from 'react-native';
+import { FlatList, ScrollView } from 'react-native';
 import { useClearWatchedAction } from '#mobile/components/clear-watched-action.hook';
+import { AheadLine } from '#mobile/components/downloads/ahead-line.component';
 import { SavedRow } from '#mobile/components/downloads/saved-row.component';
 import { StorageMeter } from '#mobile/components/downloads/storage-meter.component';
 import { TransferRow } from '#mobile/components/downloads/transfer-row.component';
@@ -30,18 +31,34 @@ export default function DownloadsScreen() {
   const any = entries.length + unfinished.length > 0;
 
   return (
-    <Screen padded={false} scrolls={any}>
+    <Screen padded={false} scrolls>
       <PageHeader title={t('offline.downloads')} action={useClearWatchedAction()} />
-      {any ? (
-        <DownloadList entries={entries} unfinished={unfinished} />
-      ) : (
-        <EmptyPage
-          art={<PageKromie scene="holiday" />}
-          title={t('offline.empty')}
-          hint={t('offline.emptyHint')}
-        />
-      )}
+      {any ? <DownloadList entries={entries} unfinished={unfinished} /> : <NoDownloads />}
     </Screen>
+  );
+}
+
+function NoDownloads() {
+  const t = useT();
+  return (
+    <ScrollView {...useUnderBar()} contentContainerStyle={s.none}>
+      <Box style={s.head}>
+        <Ahead />
+      </Box>
+      <EmptyPage
+        art={<PageKromie scene="holiday" />}
+        title={t('offline.empty')}
+        hint={t('offline.emptyHint')}
+      />
+    </ScrollView>
+  );
+}
+
+function Ahead() {
+  return (
+    <ListRow.Group>
+      <AheadLine />
+    </ListRow.Group>
   );
 }
 
@@ -57,7 +74,10 @@ function DownloadList({
       renderItem={({ item }) => <SavedRow entry={item} />}
       contentContainerStyle={s.list}
       ListHeaderComponent={
-        unfinished.length > 0 ? <Box style={s.unfinished}>{unfinished}</Box> : null
+        <Box style={s.before}>
+          <Ahead />
+          {unfinished.length > 0 ? <Box style={s.unfinished}>{unfinished}</Box> : null}
+        </Box>
       }
       ListFooterComponent={<StorageMeter />}
     />
@@ -65,6 +85,9 @@ function DownloadList({
 }
 
 const s = styles({
+  none: { grow: 1, pb: spacing.xl },
   list: { gap: 4, px: spacing.md, pb: spacing.xl, ...boxed(contentWidth.reading) },
-  unfinished: { gap: 4, mb: spacing.sm },
+  head: { px: spacing.md, ...boxed(contentWidth.reading) },
+  before: { gap: spacing.md, mb: spacing.sm },
+  unfinished: { gap: 4 },
 });

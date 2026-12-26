@@ -8,13 +8,16 @@ import { radius, type } from '#mobile/lib/theme';
 interface DownloadFaceProps {
   item: MediaItem;
   art: string | null;
-  detail: string;
+  facts: readonly (string | null)[];
   leftAt?: ProgressEntry;
 }
 
 /** What a row of the downloads page shows of its title: the picture under a
- *  play mark and how much of it was watched, the name, and `detail` below it. */
-export function DownloadFace({ item, art, detail, leftAt }: Readonly<DownloadFaceProps>) {
+ *  play mark and how much of it was watched, the name, and below it which
+ *  episode it is, then `facts`. */
+export function DownloadFace({ item, art, facts, leftAt }: Readonly<DownloadFaceProps>) {
+  const { title, detail } = continueLabel(item);
+
   return (
     <>
       <Box>
@@ -28,10 +31,10 @@ export function DownloadFace({ item, art, detail, leftAt }: Readonly<DownloadFac
       </Box>
       <Box style={s.text}>
         <Text lines={2} style={s.title}>
-          {continueLabel(item).title}
+          {title}
         </Text>
-        <Text lines={1} style={s.detail}>
-          {detail}
+        <Text lines={2} style={s.detail}>
+          {[detail, ...facts].filter(Boolean).join(' · ')}
         </Text>
       </Box>
     </>

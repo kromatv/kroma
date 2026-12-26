@@ -1,4 +1,8 @@
 {
+  "offline.ahead": "Automatische Downloads",
+  "offline.aheadHint": "Deine nächsten Folgen und deine Liste werden im WLAN geladen. Was du gesehen hast, wird gelöscht.",
+  "offline.aheadOff": "Aus",
+  "offline.aheadTaken": "Automatisch",
   "offline.cancelDownload": "Download abbrechen",
   "offline.clear": "Leeren",
   "offline.clearImages": "Bild-Cache leeren?",

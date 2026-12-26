@@ -1,6 +1,9 @@
 import type { KromaClient } from '@kromatv/client';
+import type { MediaItem } from '@kromatv/client/media';
 import { type RefObject, useCallback, useEffect, useMemo, useRef } from 'react';
+import { Alert } from 'react-native';
 import { useT } from '#mobile/lib/i18n';
+import { useIsTaken } from './ahead/taken.hook';
 import { useDownloadOrder } from './download-order.hook';
 import type { EntryIndex } from './entries.hook';
 import { usePrepareAhead } from './prepare-ahead.hook';
@@ -27,12 +30,25 @@ function usePumpKept(client: KromaClient | null, pump: Pump, pumpRef: RefObject<
   }, [client, pumpRef]);
 }
 
+function useFailure() {
+  const t = useT();
+  const isTaken = useIsTaken();
+  return useCallback(
+    (item: MediaItem) => {
+      if (!isTaken(item.id)) {
+        Alert.alert(item.metadata?.title ?? item.title, t('offline.failed'));
+      }
+    },
+    [isTaken, t],
+  );
+}
+
 /** What the queue's transfers work with, and `pump`, which starts the titles
  * there is room for. The queue pumps itself when a session opens, a transfer
  * ends, a retry is due or the network is back. */
 export function useQueuePump(client: KromaClient | null, parts: PumpParts) {
   const { board, upsertEntry, preparing, prepared } = parts;
-  const t = useT();
+  const failed = useFailure();
   const orderFor = useDownloadOrder();
   const askAhead = usePrepareAhead(client, orderFor);
   const wake = useWakeKeeper();
@@ -40,8 +56,8 @@ export function useQueuePump(client: KromaClient | null, parts: PumpParts) {
   const next = useCallback(() => pumpRef.current?.(), []);
   const retry = useRetry(next);
   const rig = useMemo<QueueRig>(
-    () => ({ board, t, wake, upsertEntry, preparing, prepared, askAhead, retry, next }),
-    [board, t, wake, upsertEntry, preparing, prepared, askAhead, retry, next],
+    () => ({ board, wake, upsertEntry, preparing, prepared, askAhead, failed, retry, next }),
+    [board, wake, upsertEntry, preparing, prepared, askAhead, failed, retry, next],
   );
 
   const pump = useCallback(() => {
