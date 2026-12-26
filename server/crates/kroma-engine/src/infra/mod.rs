@@ -15,6 +15,7 @@ pub mod metrics;
 pub mod nfo;
 pub mod probe;
 pub mod reach;
+pub(crate) mod read_through;
 pub mod storyboard;
 pub mod subtitles;
 pub mod theme;

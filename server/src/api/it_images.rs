@@ -247,3 +247,24 @@ async fn a_master_no_wider_than_the_ask_answers_it_every_time() {
     assert_eq!(again, first);
     assert_eq!(first, (StatusCode::OK, kept, serde_json::Value::Null));
 }
+
+#[tokio::test]
+async fn a_width_nothing_cut_is_answered_by_the_master_once_the_renditions_are_held() {
+    let t = test_app();
+    let master = kept_image(&t, "facade.webp", "");
+    std::fs::write(master, W500_WEBP).expect("a master 500 wide");
+    crate::infra::image::hold_cut_renditions(t.state.config.data_dir.clone())
+        .await
+        .expect("the folder was read");
+
+    let narrower = kept_for(&t, "/api/images/facade.webp?w=240").await;
+    let wider = kept_for(&t, "/api/images/facade.webp?w=780").await;
+
+    let kept = "public, max-age=31536000, immutable".to_string();
+    let not_kept = "no-store".to_string();
+    assert_eq!(
+        narrower,
+        (StatusCode::OK, not_kept, serde_json::Value::Null)
+    );
+    assert_eq!(wider, (StatusCode::OK, kept, serde_json::Value::Null));
+}

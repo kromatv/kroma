@@ -1,8 +1,9 @@
 use std::os::unix::fs::MetadataExt;
 
 use super::super::super::test_support::{cut_behind, put_image, scoped_dir};
+use super::super::held::HELD;
 use super::super::{
-    forget_sized_rendition, held_sized_rendition, hold_cut_renditions, sized_rendition, HELD,
+    forget_sized_rendition, held_sized_rendition, hold_cut_renditions, sized_rendition,
 };
 use super::*;
 
