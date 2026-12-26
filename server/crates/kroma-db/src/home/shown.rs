@@ -1,5 +1,5 @@
 use anyhow::Result;
-use rusqlite::params;
+use rusqlite::{params, ToSql};
 
 use crate::Pool;
 
@@ -46,21 +46,23 @@ pub fn note_for_you_shown(pool: &Pool, head: ForYouHead) -> Result<()> {
 
 /// Every title For You showed on `since` or a later day, the earliest first.
 pub fn for_you_shown_since(pool: &Pool, since: i64) -> Result<Vec<ForYouShown>> {
-    let conn = pool.get()?;
-    let mut read = conn.prepare(
-        "SELECT user_id, title_id, day FROM for_you_shown WHERE day >= ?1 \
-         ORDER BY day, user_id, title_id",
-    )?;
-    let shown = read
-        .query_map(params![since], |r| {
-            Ok(ForYouShown {
-                user_id: r.get(0)?,
-                title_id: r.get(1)?,
-                day: r.get(2)?,
-            })
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(shown)
+    read(pool, "day >= ?1 ORDER BY day, user_id, title_id", since)
+}
+
+/// Every title For You showed `user_id`, the earliest first.
+pub fn for_you_shown_to(pool: &Pool, user_id: &str) -> Result<Vec<ForYouShown>> {
+    read(pool, "user_id = ?1 ORDER BY day, title_id", user_id)
+}
+
+fn read(pool: &Pool, which: &str, value: impl ToSql) -> Result<Vec<ForYouShown>> {
+    let sql = format!("SELECT user_id, title_id, day FROM for_you_shown WHERE {which}");
+    pool.query_map(&sql, params![value], |r| {
+        Ok(ForYouShown {
+            user_id: r.get(0)?,
+            title_id: r.get(1)?,
+            day: r.get(2)?,
+        })
+    })
 }
 
 #[cfg(test)]

@@ -123,6 +123,18 @@ own once the viewer liked at least two titles that carry it.
 **BROWSE-21** (SHIPPED) - Recommendations need no module. A module that embeds titles sharpens
 the order when it is installed and is not missed when it is not.
 
+**BROWSE-80** (SHIPPED) - How much each of these counts is learnt from what the viewers of the
+server went on to finish, every night: for the household first, then for each viewer. So are
+the hour they watch at, the season, what they asked for, and a title offered for days and left
+there. What was learnt orders the home only while it would have placed the titles they finished
+higher than the server's own weights do, for certain and not by chance.
+
+**BROWSE-81** (SHIPPED) - Nothing learnt leaves the server, and learning needs no module and no
+language model.
+
+**BROWSE-82** (SHIPPED) - "For you" on a phone's search screen offers films in the order the
+viewer's home ranks them, to somebody who has watched nothing yet too.
+
 ## Rows that make a claim
 
 Status: **SHIPPED**

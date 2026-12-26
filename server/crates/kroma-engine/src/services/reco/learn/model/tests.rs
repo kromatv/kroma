@@ -11,59 +11,79 @@ fn reading(told: &[(Signal, f32)]) -> Reading {
     reading
 }
 
-fn titles() -> (Catalog, [Reading; 4]) {
-    let catalog = Catalog::build(
-        ["asked", "fresh", "plain", "rated"]
-            .iter()
-            .map(|id| film(id, &[], &[], ""))
-            .collect(),
-    );
-    let readings = [
+const TITLES: [&str; 4] = ["asked", "fresh", "plain", "rated"];
+
+fn readings() -> [Reading; 4] {
+    [
         reading(&[(Signal::AskedFor, 1.0)]),
         reading(&[(Signal::Fresh, 1.0)]),
         reading(&[]),
         reading(&[(Signal::Rating, 1.0)]),
-    ];
-    (catalog, readings)
+    ]
+}
+
+fn scores(model: &Model, viewer: &str) -> HashMap<String, f32> {
+    let catalog = Catalog::build(TITLES.iter().map(|id| film(id, &[], &[], "")).collect());
+    let pool: Vec<&Title> = catalog.titles.iter().collect();
+    let ranked = model.rank((viewer, 0), (&pool, &readings()));
+    assert!(ranked.windows(2).all(|pair| pair[0].score >= pair[1].score));
+    ranked
+        .iter()
+        .map(|scored| (scored.title.facts.id.clone(), scored.score))
+        .collect()
 }
 
 fn first(model: &Model, viewer: &str) -> String {
-    let (catalog, readings) = titles();
-    let pool: Vec<&Title> = catalog.titles.iter().collect();
-    model.rank(viewer, (&pool, &readings))[0]
-        .title
-        .facts
-        .id
-        .clone()
+    let scores = scores(model, viewer);
+    let best = scores.into_iter().max_by(|a, b| a.1.total_cmp(&b.1));
+    best.unwrap().0
 }
 
 fn taking(viewer: &str, taken: usize, times: usize) -> Vec<Choice> {
-    let (_, readings) = titles();
     (0..times)
-        .map(|_| Choice::new(viewer, (&readings, taken), 0))
+        .map(|_| Choice::new(viewer, (&readings(), taken), 0))
         .collect()
 }
 
 #[test]
-fn before_anything_is_learnt_titles_score_as_the_home_weighs_them() {
-    let (catalog, readings) = titles();
+fn before_anything_is_learnt_titles_stand_as_the_home_weighs_them() {
+    let scores = scores(&Model::learn(&[], 8.0), "ana");
+
+    let near = |id: &str, wanted: f32| (scores[id] - wanted).abs() <= 0.03;
+    assert!(
+        near("fresh", 1.0) && near("rated", 0.17 / 0.40),
+        "{scores:?}"
+    );
+    assert_eq!((scores["asked"], scores["plain"]), (0.0, 0.0));
+}
+
+#[test]
+fn titles_nothing_tells_apart_all_score_the_same() {
+    let catalog = Catalog::build(vec![film("a", &[], &[], ""), film("b", &[], &[], "")]);
     let pool: Vec<&Title> = catalog.titles.iter().collect();
 
-    let ranked = Model::learn(&[], 8.0).rank("ana", (&pool, &readings));
+    let alike = Model::learn(&[], 8.0).rank(("ana", 0), (&pool, &[Reading::default(); 2]));
 
-    let scored: Vec<(&str, f32)> = ranked
+    let told: Vec<(&str, f32)> = alike
         .iter()
         .map(|s| (s.title.facts.id.as_str(), s.score))
         .collect();
-    assert_eq!(
-        scored,
-        [
-            ("fresh", 0.40),
-            ("rated", 0.17),
-            ("asked", 0.0),
-            ("plain", 0.0)
-        ]
-    );
+    assert_eq!(told, [("a", 0.0), ("b", 0.0)]);
+}
+
+#[test]
+fn a_model_is_read_back_unless_it_weighs_other_signals() {
+    let mut choices = taking("ana", 0, 30);
+    choices.extend(taking("bob", 3, 12));
+    let model = Model::learn(&choices, 1.0);
+
+    let json = model.to_json().unwrap();
+    let older = json.replacen("embeddings", "something else", 1);
+
+    assert_eq!(Model::from_json(&json), Some(model));
+    assert_ne!(older, json);
+    assert_eq!(Model::from_json(&older), None);
+    assert_eq!(Model::from_json("not a model"), None);
 }
 
 #[test]
@@ -108,4 +128,14 @@ fn what_viewers_turn_from_is_told_first_when_it_counts_most() {
         (fresh.home - model.warmth * 0.40 * spread).abs() < 1e-4,
         "{fresh:?}"
     );
+}
+
+#[test]
+fn scores_run_from_nought_to_one_when_what_was_learnt_only_pulls_down() {
+    let scores = scores(&Model::learn(&taking("ana", 2, 30), 1.0), "ana");
+
+    let (low, high) = span(scores.values().copied()).unwrap();
+    assert!((0.0..=0.03).contains(&low), "{scores:?}");
+    assert!((low + high - 1.0).abs() <= 0.03, "{scores:?}");
+    assert!((scores["plain"] - 1.0).abs() <= 0.03, "{scores:?}");
 }

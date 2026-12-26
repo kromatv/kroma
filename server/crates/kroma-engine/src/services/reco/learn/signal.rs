@@ -18,6 +18,7 @@ pub enum Signal {
     Rating,
     Votes,
     Household,
+    Trending,
     Fresh,
     JustIn,
     Lately,
@@ -35,7 +36,7 @@ const HOME: Weights = Weights::HOME;
 
 /// Every signal with the name a job gives it and what it counts for in the
 /// home's own weights, `0.0` for one the home does not read.
-pub const SIGNALS: [(Signal, &str, f32); 26] = [
+pub const SIGNALS: [(Signal, &str, f32); 27] = [
     (Signal::Genres, "genres", HOME.taste),
     (Signal::Cast, "actors", HOME.taste),
     (Signal::Directors, "directors", HOME.taste),
@@ -51,6 +52,7 @@ pub const SIGNALS: [(Signal, &str, f32); 26] = [
     (Signal::Rating, "rating", HOME.quality),
     (Signal::Votes, "how many rated it", 0.0),
     (Signal::Household, "household", HOME.social),
+    (Signal::Trending, "trending", HOME.social),
     (Signal::Fresh, "added this month", HOME.fresh),
     (Signal::JustIn, "added these days", 0.0),
     (Signal::Lately, "added this half-year", 0.0),

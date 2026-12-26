@@ -1,7 +1,9 @@
 use std::collections::HashMap;
 
+use serde::{Deserialize, Serialize};
+
 use super::super::catalog::Title;
-use super::super::rank::Scored;
+use super::super::rank::{best_first, span, swayed, Scored, Weights};
 use super::choice::{fit, likelihood, spread, Choice, Start};
 use super::{Reading, SIGNALS};
 
@@ -9,8 +11,9 @@ const WARMTHS: [f32; 7] = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0];
 const VIEWER_HOLD: f64 = 4.0;
 
 /// How a household's choices weigh the signals, and how each viewer's own do.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Model {
+    signals: Vec<String>,
     warmth: f32,
     start: Reading,
     household: Reading,
@@ -41,17 +44,14 @@ impl Model {
                 hold,
             },
         );
-        let mut by_viewer: HashMap<&str, Vec<&Choice>> = HashMap::new();
-        for choice in choices {
-            by_viewer.entry(&choice.viewer).or_default().push(choice);
-        }
         let own = Start {
             weights: &household,
             hold: hold * VIEWER_HOLD,
         };
         Self {
+            signals: names(),
             warmth,
-            viewers: by_viewer
+            viewers: by_viewer(choices)
                 .into_iter()
                 .map(|(viewer, choices)| (viewer.to_string(), fit(&choices, &own)))
                 .collect(),
@@ -59,6 +59,17 @@ impl Model {
             start,
             household,
         }
+    }
+
+    /// The model `json` holds. `None` when it weighs other signals than this
+    /// version reads.
+    pub fn from_json(json: &str) -> Option<Self> {
+        let model: Self = serde_json::from_str(json).ok()?;
+        (model.signals == names()).then_some(model)
+    }
+
+    pub fn to_json(&self) -> serde_json::Result<String> {
+        serde_json::to_string(self)
     }
 
     /// The same model, every viewer ranked for as the household is.
@@ -69,28 +80,27 @@ impl Model {
         }
     }
 
-    /// `pool` scored for `viewer` from its `readings`, the best first, on the
-    /// scale the home's own weights score on.
+    /// `pool` scored for `viewer` from its `readings`, the best first, on 0..1
+    /// before the wobble a title has that day.
     pub fn rank<'a>(
         &self,
-        viewer: &str,
+        (viewer, salt): (&str, u64),
         (pool, readings): (&[&'a Title], &[Reading]),
     ) -> Vec<Scored<'a>> {
         let weights = self.viewers.get(viewer).unwrap_or(&self.household);
-        let mut scored: Vec<Scored> = pool
+        let pulls: Vec<f32> = readings
             .iter()
-            .zip(readings)
-            .map(|(title, reading)| Scored {
-                title,
-                score: weighed(weights, reading) / self.warmth,
-            })
+            .map(|reading| weights.iter().zip(reading).map(|(w, r)| w * r).sum())
             .collect();
-        scored.sort_by(|a, b| {
-            b.score
-                .total_cmp(&a.score)
-                .then_with(|| a.title.facts.id.cmp(&b.title.facts.id))
-        });
-        scored
+        let (low, spread) = span(pulls.iter().copied()).unwrap_or((0.0, 1.0));
+        best_first(pool.iter().zip(pulls).map(|(title, pull)| Scored {
+            title,
+            score: swayed(
+                (pull - low) / spread,
+                Weights::HOME.sway,
+                (salt, &title.facts.id),
+            ),
+        }))
     }
 
     /// What was learnt of every signal, the one that counts most first.
@@ -109,8 +119,19 @@ impl Model {
     }
 }
 
-fn weighed(weights: &Reading, reading: &Reading) -> f32 {
-    weights.iter().zip(reading).map(|(w, r)| w * r).sum()
+fn by_viewer(choices: &[Choice]) -> HashMap<&str, Vec<&Choice>> {
+    let mut theirs: HashMap<&str, Vec<&Choice>> = HashMap::new();
+    for choice in choices {
+        theirs.entry(&choice.viewer).or_default().push(choice);
+    }
+    theirs
+}
+
+fn names() -> Vec<String> {
+    SIGNALS
+        .iter()
+        .map(|(_, name, _)| (*name).to_string())
+        .collect()
 }
 
 fn home(warmth: f32) -> Reading {

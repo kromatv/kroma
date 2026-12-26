@@ -14,9 +14,12 @@ use super::VECTOR_SEEDS;
 
 mod beside;
 mod learnt;
+mod past;
 mod uptake;
 mod variants;
 
+pub use learnt::Contest;
+pub use past::Past;
 pub use uptake::Uptake;
 pub use variants::VARIANTS;
 
@@ -89,6 +92,22 @@ impl Score {
         let higher = pairs().filter(|(mine, theirs)| mine < theirs).count();
         let lower = pairs().filter(|(mine, theirs)| mine > theirs).count();
         (higher, lower)
+    }
+
+    /// How much higher than `home` this score placed the same titles, each
+    /// place counted by how many times higher it is, and how much of that
+    /// chance alone would explain.
+    fn lead(&self, home: &Score) -> (f64, f64) {
+        let leads: Vec<f64> = self
+            .places
+            .iter()
+            .zip(&home.places)
+            .map(|(mine, theirs)| ((theirs + 1) as f64 / (mine + 1) as f64).ln())
+            .collect();
+        let count = leads.len().max(1) as f64;
+        let mean = leads.iter().sum::<f64>() / count;
+        let spread = leads.iter().map(|lead| (lead - mean).powi(2)).sum::<f64>() / count;
+        (mean, (spread / count).sqrt())
     }
 
     /// The score as the line a job logs, held against the home's when given.

@@ -14,13 +14,14 @@ mod season;
 mod similar;
 pub mod taste;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::db::{self, Pool};
 use crate::state::SharedState;
 
 pub use beside::{Nearness, Seed};
+pub use learn::{Learnt, LearntMemo};
 pub use catalog::{Catalog, Feature, Title, Traits};
 pub use rank::{Scored, Signals, Weights};
 pub use taste::Taste;
@@ -80,6 +81,13 @@ pub struct Viewer {
     pub taste: Taste,
     pub history: HashMap<String, db::Engagement>,
     pub social: HashMap<String, f32>,
+    /// What the rest of the household watched, on 0..1, and what everybody
+    /// watches these days: `social` is the higher of the two.
+    pub kin: HashMap<String, f32>,
+    pub trending: HashMap<String, f32>,
+    /// How the ranking that learns reads them, `None` while the home ranks with
+    /// its own weights.
+    pub learnt: Option<Learnt>,
     /// How many accounts of the household have played anything.
     pub household: usize,
     /// The library's titles the world is watching this week, the most watched first.
@@ -104,45 +112,34 @@ impl Viewer {
             HashMap::new()
         });
         let taste = Taste::read(catalog, &history, now);
-        let seeds: Vec<String> = taste
-            .liked
-            .iter()
-            .take(VECTOR_SEEDS)
-            .map(|(id, _)| id.clone())
-            .collect();
-        let vectors = state.vectors.nearest_to_any(&seeds);
+        let seeds: Vec<String> = taste.liked.iter().take(VECTOR_SEEDS).map(|(id, _)| id.clone()).collect();
         let plays = db::household_plays(pool).unwrap_or_default();
-        let household = plays
-            .iter()
-            .map(|(user, _)| user.as_str())
-            .collect::<std::collections::HashSet<_>>()
-            .len();
-        let world: Vec<String> = state
-            .home
-            .world
-            .ranked(state)
-            .iter()
-            .filter_map(|(show, tmdb)| catalog.by_provider(*show, *tmdb))
-            .map(|title| title.facts.id.clone())
-            .collect();
-        let trending = db::trending_ids(pool, TREND_DEPTH).unwrap_or_default();
-        let mut social = rank::cowatched(&plays, user_id);
-        for (share, ranked) in [(WORLD_SHARE, world.clone()), (TREND_SHARE, trending)] {
-            for (id, score) in rank::by_place(ranked) {
-                let held = social.entry(id).or_default();
-                *held = held.max(share * score);
-            }
-        }
+        let world = world_of(state, catalog);
+        let kin = rank::cowatched(&plays, user_id);
+        let trending = trends([(WORLD_SHARE, world.clone()), (TREND_SHARE, trending_ids(pool))]);
         Self {
             user_id: user_id.to_string(),
+            social: highest(kin.clone().into_iter().chain(trending.clone())),
+            kin,
+            trending,
+            learnt: Learnt::read(state, pool, (user_id, &history, now)),
+            household: plays.iter().map(|(user, _)| user).collect::<HashSet<_>>().len(),
+            world,
+            vectors: state.vectors.nearest_to_any(&seeds),
+            salt: rank::salt(user_id, now.div_euclid(DAY)),
             taste,
             history,
-            social,
-            household,
-            world,
-            vectors,
-            salt: rank::salt(user_id, now.div_euclid(DAY)),
             now,
+        }
+    }
+
+    /// `pool` scored for this viewer, the best first: by what the server learnt
+    /// from its viewers' choices where that ranks better than the home's own
+    /// weights, by those otherwise.
+    pub fn rank<'a>(&self, pool: impl IntoIterator<Item = &'a Title>) -> Vec<Scored<'a>> {
+        match &self.learnt {
+            Some(learnt) => learnt.rank(self, pool.into_iter().collect()),
+            None => rank::rank(&self.signals(), pool),
         }
     }
 
@@ -156,6 +153,33 @@ impl Viewer {
             weights: Weights::HOME,
         }
     }
+}
+
+fn world_of(state: &SharedState, catalog: &Catalog) -> Vec<String> {
+    let ranked = state.home.world.ranked(state);
+    let held = ranked.iter().filter_map(|(show, tmdb)| catalog.by_provider(*show, *tmdb));
+    held.map(|title| title.facts.id.clone()).collect()
+}
+
+fn trending_ids(pool: &Pool) -> Vec<String> {
+    db::trending_ids(pool, TREND_DEPTH).unwrap_or_default()
+}
+
+fn trends(rankings: [(f32, Vec<String>); 2]) -> HashMap<String, f32> {
+    highest(
+        rankings
+            .into_iter()
+            .flat_map(|(share, ranked)| rank::by_place(ranked).map(move |(id, score)| (id, share * score))),
+    )
+}
+
+fn highest(scores: impl IntoIterator<Item = (String, f32)>) -> HashMap<String, f32> {
+    let mut held: HashMap<String, f32> = HashMap::new();
+    for (id, score) in scores {
+        let highest = held.entry(id).or_default();
+        *highest = highest.max(score);
+    }
+    held
 }
 
 #[cfg(test)]

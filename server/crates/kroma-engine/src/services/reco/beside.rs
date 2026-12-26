@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::catalog::{Catalog, Title};
-use super::rank::{quality, shared_genres, span, Scored};
+use super::rank::{best_first, quality, shared_genres, span, Scored};
 
 const LISTED: usize = 20;
 
@@ -121,32 +121,23 @@ impl Seed<'_> {
 fn nearest<'t>(read: &[Beside<'t>], nearness: &Nearness) -> Vec<Scored<'t>> {
     let traits = span(read.iter().map(|b| b.traits));
     let vector = span(read.iter().filter_map(|b| b.vector));
-    let mut scored: Vec<Scored> = read
-        .iter()
-        .map(|beside| {
-            let within = |span: Option<(f32, f32)>, value: Option<f32>| {
-                span.zip(value)
-                    .map(|((low, spread), value)| (value - low) / spread)
-            };
-            let score = mean([
-                (nearness.traits, within(traits, Some(beside.traits))),
-                (nearness.vector, within(vector, beside.vector)),
-                (nearness.listed, Some(beside.listed)),
-                (nearness.rating, Some(quality(beside.title))),
-                (nearness.kindred, Some(beside.kindred)),
-            ]);
-            Scored {
-                title: beside.title,
-                score,
-            }
-        })
-        .collect();
-    scored.sort_by(|a, b| {
-        b.score
-            .total_cmp(&a.score)
-            .then_with(|| a.title.facts.id.cmp(&b.title.facts.id))
-    });
-    scored
+    best_first(read.iter().map(|beside| {
+        let within = |span: Option<(f32, f32)>, value: Option<f32>| {
+            span.zip(value)
+                .map(|((low, spread), value)| (value - low) / spread)
+        };
+        let score = mean([
+            (nearness.traits, within(traits, Some(beside.traits))),
+            (nearness.vector, within(vector, beside.vector)),
+            (nearness.listed, Some(beside.listed)),
+            (nearness.rating, Some(quality(beside.title))),
+            (nearness.kindred, Some(beside.kindred)),
+        ]);
+        Scored {
+            title: beside.title,
+            score,
+        }
+    }))
 }
 
 fn mean(signals: [(f32, Option<f32>); 5]) -> f32 {

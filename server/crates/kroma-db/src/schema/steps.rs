@@ -89,4 +89,5 @@ pub(super) const STEPS: &[Step] = &[
     sql_step!("0064_together_rooms"),
     sql_step!("0065_push_seal"),
     sql_step!("0066_small_downloads"),
+    sql_step!("0067_learnt_ranking"),
 ];

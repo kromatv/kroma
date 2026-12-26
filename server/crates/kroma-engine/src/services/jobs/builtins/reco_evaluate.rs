@@ -9,10 +9,7 @@
 use kroma_primitives::now_secs;
 
 use super::prelude::*;
-use crate::db;
-use crate::services::reco::evaluate::{Replay, Uptake};
-use crate::services::reco::replay;
-use crate::services::settings::played_percent;
+use crate::services::reco::evaluate::{Past, Uptake};
 
 const DAYS: i64 = 180;
 
@@ -26,36 +23,34 @@ pub(super) const SPEC: Builtin = Builtin {
 
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
     let state = &ctx.state;
-    let events = db::viewing_events(&state.db, played_percent(&state.settings))?;
+    let past = Past::read(state)?;
     let now = now_secs();
-    let targets = replay::targets(&events, now - DAYS * 86_400);
+    let targets = past.targets(now - DAYS * 86_400);
     if targets.is_empty() {
         ctx.warn(format!("nobody finished a title over the last {DAYS} days: there is nothing to replay"));
         return Ok(());
     }
-    state.vectors.refresh_if_stale(&state.db)?;
-    let library = db::title_facts(&state.db)?;
-    ctx.info(format!("replaying {} titles against {} viewing events…", targets.len(), events.len()));
-    let (asked, shown) = (db::asked(&state.db)?, db::for_you_shown_since(&state.db, 0)?);
-    let replay = Replay { library: &library, events: &events, asked: &asked, shown: &shown, vectors: &state.vectors };
+    ctx.info(format!("replaying {} titles against {} viewing events…", targets.len(), past.events.len()));
+    let replay = past.replay(&state.vectors);
     let report = replay.run(&targets, |done, total| {
         ctx.progress(done, total);
         !ctx.cancelled()
     });
-    let lines = report.lines(DAYS).into_iter().chain(over_all_time(ctx, &replay));
-    for line in lines.chain([Uptake::of(&shown, &events, now).line()]) {
+    let lines = report.lines(DAYS).into_iter().chain(over_all_time(ctx, &past));
+    for line in lines.chain([Uptake::of(&past.shown, &past.events, now).line()]) {
         ctx.info(line);
     }
     Ok(())
 }
 
-fn over_all_time(ctx: &JobContext, replay: &Replay) -> Vec<String> {
+fn over_all_time(ctx: &JobContext, past: &Past) -> Vec<String> {
     if ctx.cancelled() {
         return Vec::new();
     }
-    let targets = replay::targets(replay.events, 0);
+    let targets = past.targets(0);
+    let replay = past.replay(&ctx.state.vectors);
     let mut lines = replay.beside(&targets);
-    lines.extend(replay.learnt(&targets, || !ctx.cancelled()));
+    lines.extend(replay.learnt(&targets, || !ctx.cancelled()).lines());
     lines
 }
 

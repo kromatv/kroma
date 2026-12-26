@@ -144,6 +144,10 @@
       "broke": 15,
       "changed": 15
     },
+    "learnt_ranking": {
+      "broke": 67,
+      "changed": 67
+    },
     "libraries": {
       "broke": 1,
       "changed": 1
@@ -334,5 +338,5 @@
       "changed": 1
     }
   },
-  "version": 66
+  "version": 67
 }
