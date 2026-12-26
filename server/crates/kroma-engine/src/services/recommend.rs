@@ -8,6 +8,8 @@ use anyhow::Result;
 use crate::db::{self, Pool};
 use crate::model::MediaItem;
 use crate::services::embeddings;
+use crate::services::reco::{Nearness, Seed};
+use crate::services::settings::played_percent;
 use crate::state::SharedState;
 
 /// The row one viewer is shown: who it is for, and how many titles it holds.
@@ -17,17 +19,28 @@ pub struct Row<'a> {
     pub len: usize,
 }
 
-/// "More like this" for `id`: its nearest neighbours, the genre guard, and the
-/// recently added titles that top the rail up, never one the viewer turned down.
+/// "More like this" for `id`, and what the end of a film offers: the rest of
+/// its saga, then the films nearest to it, what the viewer has seen after what
+/// they have not, and never one they turned down. The newest films when the
+/// library knows nothing of `id`.
 #[tracing::instrument(level = "trace", skip_all)]
 pub fn similar(state: &SharedState, id: &str, row: Row<'_>) -> Result<Vec<MediaItem>> {
     let refused = turned_down(&state.db, row.viewer)?;
-    state.vectors.refresh_if_stale(&state.db)?;
-    let mut raw = state.vectors.similar(id, db::similar_depth(row.len + refused.len()));
-    raw.retain(|(title, _)| !refused.contains(title));
-    let mut items = db::similar_items_from(&state.db, id, raw, row.len)?;
-    items.retain(|item| !refused.contains(&item.id));
-    Ok(items)
+    let catalog = state.home.catalog.beside(state, &state.db);
+    let mut ids: Vec<String> = match catalog.get(id) {
+        Some(title) => {
+            state.vectors.refresh_if_stale(&state.db)?;
+            let vectors = state.vectors.nearest_to_any(std::slice::from_ref(&title.facts.id));
+            let seed = Seed { title, vectors: &vectors, seen: &seen(state, row.viewer)? };
+            let read = seed.read(&catalog, |other| !refused.contains(&other.facts.id));
+            let offered = seed.offer(&read, &Nearness::RAIL);
+            offered.into_iter().map(|title| title.facts.id.clone()).collect()
+        }
+        None => db::recently_added_ids(&state.db, row.len + refused.len() + 1)?,
+    };
+    ids.retain(|other| other != id && !refused.contains(other));
+    ids.truncate(row.len);
+    db::items_by_ids(&state.db, &ids.iter().map(String::as_str).collect::<Vec<_>>())
 }
 
 /// "For You": the unwatched titles nearest to what the viewer watched
@@ -44,6 +57,12 @@ pub fn for_you(state: &SharedState, row: Row<'_>) -> Result<Vec<MediaItem>> {
     let mut ranked = state.vectors.for_you(&watched, db::ranking_depth(row.len) + refused.len());
     ranked.retain(|(title, _)| !refused.contains(title));
     db::recommended_from(&state.db, &ranked, row.len)
+}
+
+fn seen(state: &SharedState, viewer: &str) -> Result<HashSet<String>> {
+    let history = db::engagements(&state.db, viewer, played_percent(&state.settings))?;
+    let touched = history.into_iter().filter(|(_, engagement)| engagement.started > 0 || engagement.plays > 0);
+    Ok(touched.map(|(id, _)| id).collect())
 }
 
 fn turned_down(pool: &Pool, viewer: &str) -> Result<HashSet<String>> {
@@ -76,11 +95,11 @@ mod tests {
         state.sql(
             "INSERT OR IGNORE INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
         );
-        for (id, genre, vector) in CATALOG {
+        for (tmdb, (id, genre, vector)) in CATALOG.into_iter().enumerate() {
             state.sql(
                 &format!(
                     "INSERT INTO items (id,kind,title,container,library,added_at,metadata) \
-                     VALUES ('{id}','movie','{id}','mkv','lib','t','{{\"tmdbId\":1,\"tmdbUrl\":\"x\",\"genres\":[\"{genre}\"]}}')"
+                     VALUES ('{id}','movie','{id}','mkv','lib','t','{{\"tmdbId\":{tmdb},\"tmdbUrl\":\"x\",\"genres\":[\"{genre}\"]}}')"
                 ),
             );
             db::set_item_vector(&state.db, id, vector).unwrap();
@@ -120,13 +139,39 @@ mod tests {
     }
 
     #[test]
-    fn similar_ranks_the_titles_of_the_same_genre_first_then_the_nearest_others() {
+    fn similar_ranks_the_films_made_of_the_same_things_first_then_the_nearest_others() {
         let state = test_state();
         seed_catalog(&state);
 
         let rail = similar(&state, "a", row(3)).unwrap();
 
         assert_eq!(ids(rail), ["b", "d", "e"]);
+    }
+
+    #[test]
+    fn similar_puts_a_film_the_viewer_has_started_after_the_others() {
+        let state = test_state();
+        seed_catalog(&state);
+        seed_play(&state, "u1", "b", now_secs());
+
+        let mine = similar(&state, "a", row(4)).unwrap();
+        let theirs = similar(&state, "a", Row { viewer: "u2", len: 4 }).unwrap();
+
+        assert_eq!(ids(mine).last().unwrap(), "b");
+        assert_eq!(ids(theirs).first().unwrap(), "b");
+    }
+
+    #[test]
+    fn similar_offers_the_newest_films_beside_a_title_the_library_does_not_rank() {
+        let state = test_state();
+        seed_catalog(&state);
+        let user = turned_down_by(&state, "nope", "b");
+
+        let rail = similar(&state, "an-episode", Row { viewer: &user, len: 4 }).unwrap();
+
+        let mut rail = ids(rail);
+        rail.sort();
+        assert_eq!(rail, ["a", "c", "d", "e"]);
     }
 
     #[test]

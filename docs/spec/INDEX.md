@@ -469,6 +469,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-74** (SHIPPED) - Saying so counts against what the title is twice as much as dropping a
 - **BROWSE-75** (SHIPPED) - A viewer can rate a title from its page on every surface, and from its
 - **BROWSE-76** (SHIPPED) - A title the viewer likes counts for what it is as much as one they
+- **BROWSE-77** (SHIPPED) - A film's page offers the films to watch beside it. The other parts of
+- **BROWSE-78** (SHIPPED) - What the viewer has already watched or started comes after what they
+- **BROWSE-79** (SHIPPED) - A film the library holds twice is offered once, and never beside
 
 ## DISC - [discovery](discovery/)
 

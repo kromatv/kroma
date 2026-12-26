@@ -73,18 +73,6 @@ impl VectorCache {
         scored
     }
 
-    /// Nearest `n` `(id, score)` to a seed item (similar / "because you watched").
-    /// Empty if the seed has no stored vector.
-    pub fn similar(&self, id: &str, n: usize) -> Vec<(String, f32)> {
-        let snap = self.snapshot();
-        let Some((_, seed)) = snap.iter().find(|(vid, _)| vid == id) else {
-            return Vec::new();
-        };
-        let seed = seed.clone();
-        let exclude: HashSet<&str> = std::iter::once(id).collect();
-        self.nearest(&seed, n, &exclude)
-    }
-
     /// For every title but the seeds themselves, its cosine to the nearest of
     /// `seeds`. Empty when no seed has a stored vector: one centroid of
     /// everything somebody liked sits between their tastes and resembles none.
@@ -170,7 +158,6 @@ mod tests {
         let c = VectorCache::default();
         assert!(c.vectors_for(&["a".into()]).is_empty());
         assert!(c.nearest(&[1.0, 0.0], 5, &HashSet::new()).is_empty());
-        assert!(c.similar("a", 5).is_empty());
         assert!(c.for_you(&["a".into()], 5).is_empty());
     }
 
@@ -200,16 +187,6 @@ mod tests {
         let ids: Vec<&str> = out.iter().map(|(id, _)| id.as_str()).collect();
         assert!(!ids.contains(&"a"));
         assert_eq!(ids, vec!["c", "b"]); // 0.6 then 0.0
-    }
-
-    #[test]
-    fn similar_excludes_seed_and_handles_missing() {
-        let c = cache_with(vecs());
-        let out = c.similar("a", 5);
-        let ids: Vec<&str> = out.iter().map(|(id, _)| id.as_str()).collect();
-        assert!(!ids.contains(&"a"));
-        assert_eq!(ids, vec!["c", "b"]);
-        assert!(c.similar("zzz", 5).is_empty());
     }
 
     #[test]

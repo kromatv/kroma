@@ -1,7 +1,8 @@
 //! `recommendations.evaluate` replays every title a viewer went on to finish
 //! over the last 180 days and logs how often For You would have offered it,
 //! with the home's weights, with each signal taken out in turn and with each
-//! trait the home does not count yet, then how much of what For You actually
+//! trait the home does not count yet, then how high the next film they finished
+//! stood beside the one before it, then how much of what For You actually
 //! showed was played.
 
 use kroma_primitives::now_secs;
@@ -40,7 +41,8 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
         ctx.progress(done, total);
         !ctx.cancelled()
     });
-    for line in report.lines(DAYS) {
+    let beside = if ctx.cancelled() { Vec::new() } else { replay.beside(&replay::targets(&events, 0)) };
+    for line in report.lines(DAYS).into_iter().chain(beside) {
         ctx.info(line);
     }
     let shown = db::for_you_shown_since(&state.db, since.div_euclid(86_400))?;

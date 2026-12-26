@@ -151,6 +151,22 @@ own threshold.
 months, evening themes in the evening, family themes at the weekend. Seasonal themes come
 first.
 
+## Beside a title
+
+Status: **SHIPPED**
+
+**BROWSE-77** (SHIPPED) - A film's page offers the films to watch beside it. The other parts of
+its saga come first, the one after it leading, then the films made of the same things: the
+people in them and behind them, their genres, themes and studios, what the metadata provider
+lists next to it, and how they read when a module embeds titles.
+
+**BROWSE-78** (SHIPPED) - What the viewer has already watched or started comes after what they
+have not, a saga apart, and a title they turned down is never offered. The first film offered,
+the one the end of a film proposes, is one they have not seen while the library holds one.
+
+**BROWSE-79** (SHIPPED) - A film the library holds twice is offered once, and never beside
+itself.
+
 ## Rows that list facts
 
 Status: **SHIPPED**
