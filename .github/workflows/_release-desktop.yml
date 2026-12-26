@@ -34,7 +34,7 @@ jobs:
   desktop:
     name: Desktop ${{ matrix.label }}
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && 'release' || '' }}
       deployment: false
     if: ${{ (github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","desktop"]'), github.event.inputs.targets)) }}
     strategy:

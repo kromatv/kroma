@@ -10,7 +10,7 @@ on:
   workflow_run:
     workflows: ['Build & Release', 'CI', 'Desktop auto-update']
     types: [completed]
-    branches: [main]
+    branches: [main, 'release/**']
 
 permissions: {}
 
