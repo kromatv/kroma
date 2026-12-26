@@ -111,6 +111,34 @@ fn a_free_model_that_does_not_answer_is_replaced_by_the_free_ones_most_used() {
 }
 
 #[test]
+fn a_free_model_that_always_reasons_is_asked_last_where_reasoning_is_off() {
+    for (reasoning, first) in [
+        (false, "particle-ai/particle-1:free"),
+        (true, "z-ai/glm-5.3:free"),
+    ] {
+        let llm = FakeLlm::routed(|body| match body["model"].as_str() {
+            None => (
+                200,
+                json!({ "data": [
+                    { "id": "z-ai/glm-5.3:free", "reasoning": { "mandatory": true } },
+                    { "id": "particle-ai/particle-1:free", "reasoning": { "mandatory": false } },
+                ] }),
+            ),
+            Some(NEMOTRON) => down(),
+            Some(model) => answered_by(model),
+        });
+        let main = LlmProvider {
+            reasoning,
+            ..provider("openrouter", llm.base(), NEMOTRON)
+        };
+
+        let reply = for_provider(&main).unwrap().complete("SYS", "ping", 16);
+
+        assert_eq!(reply.unwrap(), first);
+    }
+}
+
+#[test]
 fn only_free_models_are_asked_for_and_a_paid_one_in_the_list_is_left_out() {
     let server = RecordingServer::replying(
         200,
