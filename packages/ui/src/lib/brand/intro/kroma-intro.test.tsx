@@ -66,8 +66,12 @@ const press = (key: string) => {
   return event;
 };
 
+const stageOf = () => screen.getByRole('img', { name: 'KROMA' });
+
+const ground = () => getComputedStyle(stageOf()).backgroundColor;
+
 function touch(): void {
-  const stage = screen.getByRole('img', { name: 'KROMA' });
+  const stage = stageOf();
   fireEvent.mouseDown(stage);
   fireEvent.mouseUp(stage);
 }
@@ -87,6 +91,18 @@ describe('the brand film over the app', () => {
     expect(waiting).toBeNull();
     expect(film.props?.begun).toBe(Date.now() - 50);
     expect(onBegin).toHaveBeenCalledOnce();
+  });
+
+  it('hides the app under it until the wheel may open onto it', () => {
+    const { appIsReady } = begin();
+
+    pass(1000);
+    const waiting = ground();
+    appIsReady();
+    pass(1000);
+
+    expect(waiting).not.toBe('rgba(0, 0, 0, 0)');
+    expect(ground()).toBe('rgba(0, 0, 0, 0)');
   });
 
   it('begins without a sound that does not come', () => {

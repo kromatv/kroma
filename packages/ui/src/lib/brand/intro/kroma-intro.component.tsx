@@ -35,7 +35,7 @@ export function KromaIntro(props: Readonly<KromaIntroProps>) {
       <View
         role="img"
         aria-label="KROMA"
-        style={[s.stage, begun === null && s.dark]}
+        style={[s.stage, !mayEnd && s.dark]}
         onStartShouldSetResponder={() => true}
         onResponderRelease={press}
       >

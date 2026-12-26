@@ -35,4 +35,7 @@ What a film may use, so that it plays on every television:
 
 A player draws the hardest second of the film before it begins, and takes the
 largest picture that the device can draw in time, of a full HD screen at most.
-Where even the smallest one is far too slow it calls `onFail`.
+Where even the smallest one is far too slow, twice in a row, it calls `onFail`.
+
+On Android the film lies over the whole window, a splash screen included, so it
+shows nothing of its own until it begins.

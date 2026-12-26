@@ -53,10 +53,17 @@ describe('the player of a film', () => {
     expect(heard.isReady).toHaveBeenCalledOnce();
   });
 
+  it('tries the smallest picture again before it gives up, since a start is a busy moment', () => {
+    const { heard, canvas } = screen({ takes: [900, 700, 500, 300, 40] });
+
+    expect(canvas?.width).toBe(720);
+    expect(heard.isReady).toHaveBeenCalledOnce();
+  });
+
   it.each([
     ['has no chip', { chip: null }],
     ['refuses the film', { chip: fakeChip({ linked: false }) }],
-    ['is far too slow for it', { takes: [900, 700, 500, 300] }],
+    ['is far too slow for it', { takes: [900, 700, 500, 300, 300] }],
   ])('gives up on a device that %s', (_, device: Screen) => {
     const { heard, player } = screen(device);
 
