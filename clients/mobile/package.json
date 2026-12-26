@@ -33,6 +33,7 @@
     "@kromatv/build-info": "workspace:*",
     "@kromatv/client": "workspace:*",
     "@kromatv/core": "workspace:*",
+    "@kromatv/gl-film": "workspace:*",
     "@kromatv/i18n": "workspace:*",
     "@kromatv/kromies": "workspace:*",
     "@kromatv/lan-beacon": "workspace:*",

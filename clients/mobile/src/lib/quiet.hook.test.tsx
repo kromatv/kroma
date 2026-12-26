@@ -5,13 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { deferred } from '#mobile/lib/deferred.fixture';
 import { useQuiet } from './quiet.hook';
 
-function openedOn(answer: Promise<string>) {
+function openedOn(answer: Promise<string>, page?: { isOpen: boolean }) {
   const queries = new QueryClient();
   void queries.query({ queryKey: ['home'], queryFn: () => answer });
   const wrapper = ({ children }: Readonly<{ children: ReactNode }>) => (
     <QueryClientProvider client={queries}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useQuiet(), { wrapper });
+  return renderHook((now) => useQuiet(now), { wrapper, initialProps: page });
 }
 
 describe('useQuiet', () => {
@@ -21,6 +21,17 @@ describe('useQuiet', () => {
     const before = result.current;
 
     home.resolve('home');
+
+    await waitFor(() => expect(result.current).toBe(true));
+    expect(before).toBe(false);
+  });
+
+  it('waits for a page only from when it is open', async () => {
+    const { result, rerender } = openedOn(Promise.resolve('home'), { isOpen: false });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const before = result.current;
+
+    rerender({ isOpen: true });
 
     await waitFor(() => expect(result.current).toBe(true));
     expect(before).toBe(false);
