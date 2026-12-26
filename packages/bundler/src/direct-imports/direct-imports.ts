@@ -103,10 +103,7 @@ function shapesOnDisk() {
     forget: (file: string): void => {
       shapes.delete(file);
     },
-    shape: (file: string): ModuleShape | null => {
-      if (!isSource(file)) {
-        return null;
-      }
+    shape: (file: string): ModuleShape => {
       const read = shapes.get(file) ?? shapeOf(readFileSync(file, 'utf8'), file);
       shapes.set(file, read);
       return read;
@@ -133,7 +130,7 @@ export function directImports(): Plugin {
           const found = await this.resolve(specifier, from);
           return found && isSource(found.id) ? found.id : null;
         };
-        const sent = await sendNames({ shape, resolve }, code, id.split('?')[0] ?? id);
+        const sent = await sendNames({ shape, resolve }, code, id.replace(/\?.*/s, ''));
         for (const file of sent.through) {
           this.addWatchFile(file);
         }

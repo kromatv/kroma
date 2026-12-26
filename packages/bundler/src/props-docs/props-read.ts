@@ -142,10 +142,7 @@ async function partProps(
   const type = await checker.getTypeAtLocation(part.value);
   const signatures = type && (await checker.getSignaturesOfType(type, SignatureKind.Call));
   const signature = signatures?.[0];
-  if (!signature) {
-    return undefined;
-  }
-  const parameter = await checker.getParameterType(signature, 0);
+  const parameter = signature && (await checker.getParameterType(signature, 0));
   return parameter && (await propsOfType(parameter, checker, fileOf));
 }
 

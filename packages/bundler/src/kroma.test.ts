@@ -1,6 +1,7 @@
+import fs from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin, UserConfig } from 'vite';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kroma } from './kroma';
 
 const flat = (plugins: unknown[]): Plugin[] =>
@@ -38,11 +39,12 @@ describe('kroma', () => {
     );
   });
 
-  it('compiles MDX only when asked, and places TanStack Start before React when given', () => {
+  it('compiles MDX and counts the boot script only when asked, and places TanStack Start before React when given', () => {
     const plain = names(kroma());
     const start = names(kroma({ start: {} }));
 
     expect(names(kroma({ mdx: true }))).toHaveLength(plain.length + 1);
+    expect(names(kroma({ bootScript: 900 }))).toEqual([...plain, 'kroma:boot-script']);
     expect(start.findIndex((name) => name.startsWith('tanstack'))).toBeLessThan(
       start.findIndex((name) => name.startsWith('vite:react')),
     );
@@ -68,5 +70,17 @@ describe('kroma', () => {
     expect(config.define?.__KROMA_VERSION__).toBeTypeOf('string');
     expect(config.ssr?.noExternal).toContain('@kromatv/ui');
     expect(config.optimizeDeps?.include).toContain('react-native-web');
+  });
+
+  it('builds a tree that names no version as a development one', () => {
+    const plugins = kroma();
+    vi.stubEnv('KROMA_VERSION', '');
+    vi.spyOn(fs, 'readFileSync').mockImplementation(() => {
+      throw new Error('no such file');
+    });
+
+    const { define } = shellConfig(plugins);
+
+    expect(define).toMatchObject({ __KROMA_VERSION__: '"dev"' });
   });
 });

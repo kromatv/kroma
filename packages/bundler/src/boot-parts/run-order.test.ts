@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { runOrder } from './run-order';
 
-const importsOf = (graph: Record<string, string[]>) => (id: string) => graph[id] ?? [];
+const importsOf = (graph: Record<string, string[]>) => (id: string) => graph[id];
 
 it('puts a module after all it imports, in the order they are written', () => {
   const graph = importsOf({ main: ['a', 'b'], a: ['shared'], b: ['shared', 'late'] });

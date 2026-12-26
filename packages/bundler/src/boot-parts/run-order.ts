@@ -1,4 +1,5 @@
-export type ImportsOf = (id: string) => readonly string[];
+/** What a module imports, or nothing for one the graph does not hold. */
+export type ImportsOf = (id: string) => readonly string[] | undefined;
 
 /** Everything `entries` load before they run, each after all it imports. */
 export function runOrder(entries: readonly string[], importsOf: ImportsOf): string[] {
@@ -11,7 +12,7 @@ export function runOrder(entries: readonly string[], importsOf: ImportsOf): stri
       order.add(id);
     } else if (!met.has(id)) {
       met.add(id);
-      const imported = [...importsOf(id)].reverse().map((to) => ({ id: to, ready: false }));
+      const imported = [...(importsOf(id) ?? [])].reverse().map((to) => ({ id: to, ready: false }));
       waiting.push({ id, ready: true }, ...imported);
     }
   }

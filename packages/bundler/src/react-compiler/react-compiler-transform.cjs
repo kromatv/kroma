@@ -22,7 +22,7 @@ function optionsOf({ sourcemap = true, reportDiagnostics = false } = {}) {
 function compiled(filename, result) {
   if (result.fatal) {
     throw new SyntaxError(
-      `${filename}: ${result.errors.map((error) => error.codeframe ?? error.message).join('\n')}`,
+      `${filename}: ${result.errors.map(({ codeframe, message }) => [codeframe, message].find(Boolean)).join('\n')}`,
     );
   }
   return result;

@@ -28,7 +28,7 @@ function keepScheme(root: Root, theme: string): void {
   root.walkAtRules('media', (at) => {
     const scheme = COLOR_SCHEME.exec(at.params)?.[1];
     if (scheme === theme) {
-      at.replaceWith(at.nodes ?? []);
+      at.replaceWith(at.nodes);
     } else if (scheme) {
       at.remove();
     }

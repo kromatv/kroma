@@ -70,7 +70,7 @@ function pairGuidance(tree) {
  * untouched. */
 export function remarkStoryScenes() {
   return (tree, file) => {
-    if (!String(file.path ?? '').endsWith(SUFFIX)) {
+    if (!file.path.endsWith(SUFFIX)) {
       return;
     }
     const doc = String(file.value);

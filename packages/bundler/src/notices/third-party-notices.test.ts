@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -120,6 +120,15 @@ describe('thirdPartyNotices', () => {
 
     expect(file?.source).toContain('  Unicode CLDR 48.0  Unicode-3.0');
     expect(file?.source).toContain('Unicode text');
+  });
+
+  it('lists no files where none of them names its terms', () => {
+    const { root, module } = project();
+    rmSync(join(root, 'fonts', 'third-party.json'));
+
+    const [file] = build({ title: 'T' }, root, module);
+
+    expect(file?.source).not.toContain('Files\n=====');
   });
 
   it('runs for the client environment, never for the server render', () => {
