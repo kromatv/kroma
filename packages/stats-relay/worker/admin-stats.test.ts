@@ -92,17 +92,18 @@ describe('GET /v1/admin/stats', () => {
     expect(res.status).toBe(401);
   });
 
-  it.each([{}, { cookie: 'theme=dark' }, { cookie: 'XCF_Authorization=a.b.c' }])(
-    'turns away a caller whose headers hold no assertion: %j',
-    async (headers) => {
-      const res = await send(collector(), get(PATH, headers), CONFIGURED);
+  it.each<Record<string, string>>([
+    {},
+    { cookie: 'theme=dark' },
+    { cookie: 'XCF_Authorization=a.b.c' },
+  ])('turns away a caller whose headers hold no assertion: %j', async (headers) => {
+    const res = await send(collector(), get(PATH, headers), CONFIGURED);
 
-      expect(res.status).toBe(401);
-      expect(await res.json()).toEqual({ error: 'no access assertion' });
-      expect(res.headers.get('cache-control')).toBe('no-store, private');
-      expect(res.headers.get('access-control-allow-origin')).toBeNull();
-    },
-  );
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'no access assertion' });
+    expect(res.headers.get('cache-control')).toBe('no-store, private');
+    expect(res.headers.get('access-control-allow-origin')).toBeNull();
+  });
 
   it('turns away somebody who is not an administrator, and logs why without who', async () => {
     const headers = { 'cf-access-jwt-assertion': await said({ email: 'someone@else.example' }) };
