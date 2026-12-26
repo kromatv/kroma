@@ -80,6 +80,22 @@ pub struct NewFlow {
     pub redirect_uri: String,
 }
 
+impl NewFlow {
+    fn opened(self, started: &Started, verifier: String) -> Flow {
+        Flow {
+            id: started.id.clone(),
+            provider_id: self.provider_id,
+            fingerprint: self.fingerprint,
+            intent: self.intent,
+            origin: self.origin,
+            return_to: self.return_to,
+            redirect_uri: self.redirect_uri,
+            nonce: started.nonce.clone(),
+            verifier,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Collected {
     /// No such flow, or one of the two halves is wrong. The two read alike.
@@ -174,17 +190,7 @@ impl Flows {
         open.insert(
             started.id.clone(),
             Entry {
-                flow: Flow {
-                    id: started.id.clone(),
-                    provider_id: new.provider_id,
-                    fingerprint: new.fingerprint,
-                    intent: new.intent,
-                    origin: new.origin,
-                    return_to: new.return_to,
-                    redirect_uri: new.redirect_uri,
-                    nonce: started.nonce.clone(),
-                    verifier,
-                },
+                flow: new.opened(&started, verifier),
                 secret: digest(&started.secret),
                 state: started.state.clone(),
                 address,
