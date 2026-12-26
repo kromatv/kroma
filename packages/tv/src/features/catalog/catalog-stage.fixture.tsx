@@ -1,6 +1,6 @@
 import type { KromaClient } from '@kromatv/client';
 import { fakeClient } from '@kromatv/client/test';
-import { createInputTestHost, layout, onScreen, wearsRing } from '@kromatv/ui/testing';
+import { createInputTestHost, layout, onScreen } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { vi } from 'vitest';
@@ -112,12 +112,11 @@ function measure(container: HTMLElement) {
 const nameOf = (control: HTMLElement) =>
   control.getAttribute('aria-label') ?? control.textContent ?? '';
 
-const holdsRing = (control: HTMLElement) =>
-  [control, ...control.querySelectorAll('*')].some(wearsRing);
-
 /** The name of the control the remote is on, or null when it is on none. */
 export function focused(): string | null {
-  const control = screen.queryAllByRole('button').find(holdsRing);
+  const control = screen
+    .queryAllByRole('button')
+    .find((one) => one === one.ownerDocument.activeElement);
   return control ? nameOf(control) : null;
 }
 

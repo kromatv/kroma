@@ -1,4 +1,4 @@
-use super::test_support::{beat, ping, played_for, rewind, test_pool};
+use super::test_support::{beat, ended_ago, ping, played_for, rewind, test_pool};
 use super::*;
 
 fn from(name: &str, ip: &str, network: &str) -> Watcher {
@@ -36,6 +36,47 @@ fn upsert_creates_then_refreshes() {
     assert_eq!(list[0].watcher.network, "LAN");
     assert!(reg.contains("s1"));
     assert!(!reg.contains("nope"));
+}
+
+#[test]
+fn a_playhead_stands_still_from_the_last_beat_that_moved_it() {
+    let reg = Registry::new();
+    beat(&reg, ping("s1", 1000, "playing"), "u1");
+    let since = |reg: &Registry| reg.get("s1").expect("the session").stood_still();
+    std::thread::sleep(Duration::from_millis(30));
+
+    beat(&reg, ping("s1", 1000, "playing"), "u1");
+    let same_place = since(&reg);
+    beat(&reg, ping("s1", 2000, "playing"), "u1");
+
+    assert!(same_place >= Duration::from_millis(30), "{same_place:?}");
+    assert!(since(&reg) < same_place);
+    assert!(reg.get("s2").is_none());
+}
+
+#[test]
+fn a_player_that_goes_on_asking_stays_out() {
+    let reg = Registry::new();
+    ended_ago(&reg, "s1", 50);
+    ended_ago(&reg, "s2", 61);
+
+    assert!(reg.keep_out("s1"));
+    assert!(!reg.keep_out("s2"));
+    assert!(!reg.keep_out("s3"));
+
+    let since = reg.terminated.read().unwrap()["s1"].elapsed();
+    assert!(since < Duration::from_secs(5), "{since:?}");
+}
+
+#[test]
+fn a_session_an_admin_ended_opens_again_once_it_is_readmitted() {
+    let reg = Registry::new();
+    beat(&reg, ping("s1", 0, "playing"), "u1");
+    reg.terminate("s1");
+
+    reg.readmit("s1");
+
+    assert!(!reg.is_recently_terminated("s1"));
 }
 
 #[test]

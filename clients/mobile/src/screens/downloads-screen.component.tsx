@@ -8,6 +8,7 @@ import { TransferRow } from '#mobile/components/downloads/transfer-row.component
 import { transfersOf } from '#mobile/components/downloads/transfers';
 import { WaitingRow } from '#mobile/components/downloads/waiting-row.component';
 import { EmptyPage } from '#mobile/components/empty-page.component';
+import { PageKromie } from '#mobile/components/kromie/page-kromie.component';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { Screen } from '#mobile/components/ui';
 import { type DownloadEntry, useDownloads } from '#mobile/lib/downloads';
@@ -34,7 +35,11 @@ export default function DownloadsScreen() {
       {any ? (
         <DownloadList entries={entries} unfinished={unfinished} />
       ) : (
-        <EmptyPage icon="download" title={t('offline.empty')} hint={t('offline.emptyHint')} />
+        <EmptyPage
+          art={<PageKromie scene="holiday" />}
+          title={t('offline.empty')}
+          hint={t('offline.emptyHint')}
+        />
       )}
     </Screen>
   );

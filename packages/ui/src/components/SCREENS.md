@@ -87,9 +87,10 @@ the page's one edge. What is inside a card starts on the card's.
 - An empty block is one line in the block's own list. An empty page is an
   `<EmptyState>` with no card around it, and it does not repeat the header's button
   that adds.
-- In the phone app, the empty "My list" has a live Kromie in place of the icon, through
-  the `art` of `<EmptyPage>`. It is drawn in 3D and costs battery, so another page gets
-  one only when it is a whole page, seen rarely, with nothing else on it.
+- In the phone app, three empty pages have a live Kromie in place of the icon, through
+  the `art` of `<EmptyPage>`: "My list", the downloads and the notifications. It is drawn
+  in 3D and costs battery, so another page gets one only when it is a whole page, seen
+  rarely, with nothing else on it. A filter that finds nothing keeps its icon.
 
 ## When something fails
 
@@ -139,6 +140,9 @@ explains a group goes under it, once.
 It never shares a line with Save. `<DeleteLine>` is the last thing in the body, on its
 own line, and it asks first in a dialog that names what goes.
 
+On a page of settings it is a row like the others: `<ListRow.Root tone="danger">`, alone
+in the last group of the page, with a hint that says what goes.
+
 ## Forms
 
 - One column. Label over the field, always there: a placeholder is an example, not a
@@ -179,6 +183,11 @@ own line, and it asks first in a dialog that names what goes.
 - On a television, on its 1920 px canvas: 29 px for what is read, 26 px for a control,
   24 px for what comes with it, and nothing under 23 px, the smallest size Apple allows
   on tvOS. Only the `Tv` roles are used there.
+- On a television, a text that can outgrow its place is a `focusable` `<ScrollArea>`:
+  the remote enters it and scrolls it, and its thin bar says that there is more. The
+  bar lights up under the remote: a text never wears the focus ring.
+- On a television, a text a page holds to a few lines and cuts opens whole on a page of
+  its own: `<ClampedText>` says when it is cut, OK opens it, and a soft ground marks it.
 - A type role leaves 1.23 of its size to a line, so an accent on a capital is whole: an
   iPhone cuts what is over the line's box.
 - A screen still works with the text at twice its size and at 320 px wide.

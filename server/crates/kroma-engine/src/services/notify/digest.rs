@@ -1,9 +1,10 @@
 //! The media digest: "what's new in the library", batched via a watermark in
 //! `settings` rather than emitted per-item (a big re-scan would mean thousands
 //! of pushes). New films become one "N new titles" to every account, counting
-//! only the films that account may see; new episodes become one per show, to
-//! that show's followers who may see it. The watermark is seeded, not
-//! reported, on the first run, so adopting this on an existing library is silent.
+//! only the films that account may see and naming the one that suits it most;
+//! new episodes become one per show, to that show's followers who may see it.
+//! The watermark is seeded, not reported, on the first run, so adopting this on
+//! an existing library is silent.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -16,6 +17,7 @@ use kroma_domain::{
 };
 
 use crate::db::{self, TitleAccess};
+use crate::services::recommend;
 use crate::services::viewer::Viewer;
 use crate::state::SharedState;
 
@@ -121,7 +123,8 @@ fn announce_movies(
         let seen = (0..movies.len())
             .filter(|&i| sees(reader, &access, &movies[i].id))
             .collect();
-        audiences.entry(seen).or_default().push(reader.user.clone());
+        let told = best_first(state, reader, (movies, seen));
+        audiences.entry(told).or_default().push(reader.user.clone());
     }
     let sent = audiences.into_iter().map(|(seen, users)| {
         let shown: Vec<&AddedTitle> = seen.into_iter().map(|i| &movies[i]).collect();
@@ -130,27 +133,44 @@ fn announce_movies(
     Ok(sent.sum())
 }
 
+fn best_first(
+    state: &SharedState,
+    reader: &Viewer,
+    (movies, mut seen): (&[AddedTitle], Vec<usize>),
+) -> Vec<usize> {
+    if seen.len() < 2 {
+        return seen;
+    }
+    let ids: Vec<&str> = seen.iter().map(|&i| movies[i].id.as_str()).collect();
+    let best = recommend::suits_most(state, &reader.user.id, &ids).unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "digest: cannot tell which new film suits a reader");
+        None
+    });
+    if let Some(at) = best.and_then(|best| ids.iter().position(|id| *id == best)) {
+        seen.swap(0, at);
+    }
+    seen
+}
+
 // A single new film names itself and links straight to it; a batch reports the
 // count and opens the list.
 fn movies_spec(movies: &[&AddedTitle]) -> Option<NotificationSpec> {
     match movies {
         [] => None,
         [movie] => Some(movie_spec(movie)),
-        [newest, ..] => Some(
+        [named, ..] => Some(
             NotificationSpec::new(
                 NotificationEvent::MediaAdded,
                 "notifications.media.added.title",
                 "notifications.media.added.body",
             )
             .param("count", movies.len().to_string())
-            // Name the newest anyway: "12 new titles" is a lot less enticing than
-            // knowing one of them is the film you have been waiting for.
-            .param("title", newest.title.clone())
+            .param("title", named.title.clone())
             .data(&MediaAddedData {
                 count: movies.len() as u32,
                 item_id: None,
             })
-            .image(newest.poster_url.clone())
+            .image(named.poster_url.clone())
             .link("/movies"),
         ),
     }
