@@ -1,29 +1,26 @@
-name: Live intro Android lab
+name: Live intro Apple lab
 on:
   push:
-    branches: [ci/live-intro-android-lab]
+    branches: [ci/live-intro-apple-lab]
 concurrency:
-  group: live-intro-android-lab
+  group: live-intro-apple-lab
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
-  android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 70
+  apple:
+    runs-on: xcode-27
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { kind: tv, app: tv-native, cache: ccache-androidtv-release-v2- }
-          - { kind: phone, app: mobile, cache: ccache-mobile-release-v2- }
+          - { kind: tv, app: tv-native, sdk: appletvsimulator, platform: tvOS Simulator }
+          - { kind: phone, app: mobile, sdk: iphonesimulator, platform: iOS Simulator }
     env:
-      CCACHE_SLOPPINESS: pch_defines,time_macros
-      CCACHE_COMPILERCHECK: content
-      CMAKE_C_COMPILER_LAUNCHER: ccache
-      CMAKE_CXX_COMPILER_LAUNCHER: ccache
       EXPO_PUBLIC_KROMA_SERVER: http://localhost:4040
       EXPO_PUBLIC_KROMA_DEV_LOGIN: owner@kroma.test:lab
+      LANG: en_US.UTF-8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -33,51 +30,41 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-        with:
-          gradle-version: '9.4.1'
-          cache-read-only: true
-      - run: bun install --frozen-lockfile
-      - run: |
-          sudo apt-get update -q || true
-          sudo apt-get install -y -q --no-install-recommends ccache
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ccache
-          key: ${{ matrix.cache }}lab
-          restore-keys: ${{ matrix.cache }}
-      - name: Fetch the system image
+      - name: Select Xcode
         run: |
-          sudo chmod 666 /dev/kvm
-          IMAGE='system-images;android-35;google_apis;x86_64'
-          [ '${{ matrix.kind }}' = tv ] && IMAGE='system-images;android-36;android-tv;x86_64'
-          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator platform-tools "$IMAGE" > /tmp/sdk.log 2>&1 || tail -20 /tmp/sdk.log
+          set -euo pipefail
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+          xcrun simctl list runtimes
+      - run: bun install --frozen-lockfile
       - name: Build the app
         working-directory: clients/${{ matrix.app }}
-        env:
-          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g
-          KROMA_VERSION_CODE: '1'
         run: |
           set -euo pipefail
           EXPO_PUBLIC_LAB_SESSION=$(node "$GITHUB_WORKSPACE/.github/intro/session.mjs")
           export EXPO_PUBLIC_LAB_SESSION
-          if [ '${{ matrix.kind }}' = tv ]; then export EXPO_TV=1; fi
-          npx expo prebuild --platform android --no-install
-          gradle -p android assembleRelease --build-cache -PreactNativeArchitectures=x86_64 > /tmp/build.log 2>&1 || { grep -E "^e:|error:|FAILED|What went wrong" -A4 /tmp/build.log | head -60; tail -40 /tmp/build.log; exit 1; }
-          gradle --stop
+          if [ '${{ matrix.kind }}' = tv ]; then export EXPO_TV=1 REACT_NATIVE_NODE_MODULES_DIR="$PWD/node_modules"; fi
+          npx expo prebuild --platform ios --no-install
+          (cd ios && pod install > /tmp/pods.log 2>&1) || { tail -40 /tmp/pods.log; exit 1; }
+          cd ios
+          xcodebuild -workspace KROMA.xcworkspace -scheme KROMA \
+            -configuration Release -sdk ${{ matrix.sdk }} \
+            -destination 'generic/platform=${{ matrix.platform }}' \
+            -derivedDataPath /tmp/lab-dd \
+            -skipPackagePluginValidation -skipMacroValidation \
+            ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO \
+            build > /tmp/build.log 2>&1 || { grep -E "error:" /tmp/build.log | sort -u | head -30; tail -40 /tmp/build.log; exit 1; }
+          grep -E "gl-film.*warning:" /tmp/build.log | sort -u | head -20 || true
       - name: Open it
         run: |
-          pip3 install --break-system-packages --quiet pillow
+          pip3 install --break-system-packages --quiet pillow || pip3 install --quiet pillow
           python3 .github/intro/art.py > /dev/null
-          bash .github/intro/android.sh ${{ matrix.kind }} clients/${{ matrix.app }}/android/app/build/outputs/apk/release/app-release.apk
+          bash .github/intro/apple.sh ${{ matrix.kind }} /tmp/lab-dd/Build/Products/Release-${{ matrix.sdk }}/KROMA.app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: intro-${{ matrix.kind }}
+          name: intro-apple-${{ matrix.kind }}
           path: /tmp/intro-out
           retention-days: 5
           if-no-files-found: ignore
