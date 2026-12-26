@@ -59,16 +59,8 @@ describe('pushData', () => {
     expect(pushData(notification({ subject: 'not json' })).subject).toBeUndefined();
   });
 
-  it('reads a notification that carries no payload at all', () => {
-    const d = pushData(notification(undefined));
-    expect(d.actions).toEqual([]);
-    expect(d.link).toBeUndefined();
-  });
-
-  it('still opens the app on a payload that is not an object', () => {
-    const d = pushData(notification('nonsense'));
-    expect(d.actions).toEqual([]);
-    expect(d.link).toBeUndefined();
+  it.each([undefined, 'nonsense'])('still opens the app on a payload of %s', (data) => {
+    expect(pushData(notification(data))).toEqual({ actions: [] });
   });
 });
 
@@ -131,71 +123,52 @@ function sent(calls: { method: string; path: string }[]): string[] {
     .map((c) => `${c.method} ${c.path}`);
 }
 
-function all(calls: { method: string; path: string }[]): string[] {
-  return calls.map((c) => `${c.method} ${c.path}`);
+const ITEM = { id: 'n1', link: '/movie/ab12', actions: [APPROVE] };
+const RAN = ['POST /requests/r1/approve', 'POST /notifications/n1/interacted'];
+const BODY = 'expo.modules.notifications.actions.DEFAULT';
+const PRESSED = { json: { href: null, unread: 0, unseen: 0 } };
+
+async function tapped(
+  { client, calls }: ReturnType<typeof serverListing>,
+  push: Record<string, unknown>,
+  button = 'default',
+) {
+  const route = await handleTap(response(push, button), client);
+  return { route, sent: sent(calls), all: calls.map((c) => `${c.method} ${c.path}`) };
 }
 
 describe('handleTap', () => {
-  it('runs the action the server lists for the tapped button and does not navigate', async () => {
-    const { client, calls } = serverListing([row([REVIEW])]);
+  it.each([
+    ['the action the server lists', ITEM],
+    ['what the signed-in server lists, never the href', { id: 'n1', actions: [PAUSE_ALL] }],
+  ])('runs %s for the tapped button, and does not navigate', async (_, push) => {
+    const tap = await tapped(serverListing([row([REVIEW])]), push, 'approve');
 
-    const route = await handleTap(
-      response({ id: 'n1', link: '/admin/requests', actions: [APPROVE] }, 'approve'),
-      client,
-    );
-
-    expect(sent(calls)).toEqual(['POST /requests/r1/approve', 'POST /notifications/n1/interacted']);
-    expect(route).toBeNull();
+    expect(tap).toMatchObject({ sent: RAN, route: null });
   });
 
-  it('runs what the signed-in server lists, never the href the push carries', async () => {
-    const { client, calls } = serverListing([row([REVIEW])]);
+  it.each([
+    ['the server lists no such button', serverListing([row([])]), 'approve'],
+    ['the signed-in server has no such notification', serverListing([]), 'approve'],
+    ['the server cannot be asked', serverListing([], { path: '/notifications' }), 'approve'],
+    ['the payload does not describe the button', serverListing([row([REVIEW])]), 'deny'],
+    ['the server refused the press', current({ ok: false, status: 409, json: {} }), 'approve'],
+  ])('opens the app and sends nothing when %s', async (_, server, button) => {
+    const tap = await tapped(server, ITEM, button);
 
-    await handleTap(response({ id: 'n1', actions: [PAUSE_ALL] }, 'approve'), client);
-
-    expect(sent(calls)).toEqual(['POST /requests/r1/approve', 'POST /notifications/n1/interacted']);
-  });
-
-  it('opens the app and sends nothing when the server lists no such button on that notification', async () => {
-    const { client, calls } = serverListing([row([])]);
-
-    const route = await handleTap(
-      response({ id: 'n1', link: '/movie/ab12', actions: [PAUSE_ALL] }, 'approve'),
-      client,
-    );
-
-    expect(sent(calls)).toEqual([]);
-    expect(route).toEqual(screen('/item/ab12'));
-  });
-
-  it('opens the app and sends nothing when the signed-in server has no such notification', async () => {
-    const { client, calls } = serverListing([]);
-
-    const route = await handleTap(
-      response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
-      client,
-    );
-
-    expect(sent(calls)).toEqual([]);
-    expect(route).toEqual(screen('/item/ab12'));
+    expect(tap).toMatchObject({ sent: [], route: screen('/item/ab12') });
   });
 
   it('asks nothing of the server for a push that names no notification', async () => {
-    const { client, calls } = serverListing([row([REVIEW])]);
+    const tap = await tapped(serverListing([row([REVIEW])]), { ...ITEM, id: undefined }, 'approve');
 
-    const route = await handleTap(
-      response({ link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
-      client,
-    );
-
-    expect(calls).toEqual([]);
-    expect(route).toEqual(screen('/item/ab12'));
+    expect(tap).toMatchObject({ all: [], route: screen('/item/ab12') });
   });
 
   it('still settles the tap when the server cannot record the press', async () => {
-    const { client } = serverListing([row([REVIEW])], { path: '/interacted' });
+    const server = serverListing([row([REVIEW])], { path: '/interacted' });
 
-    const route = await handleTap(response({ id: 'n1', actions: [APPROVE] }, 'approve'), client);
+    const { route } = await tapped(server, ITEM, 'approve');
 
     expect(route).toBeNull();
   });
@@ -204,51 +177,31 @@ describe('handleTap', () => {
     ['the press', '/actions/approve'],
     ['the route of an older server', '/r1/approve'],
   ])('falls back to opening the app when %s fails', async (_what, path) => {
-    const { client } = serverListing([row([REVIEW])], { path });
+    const { route } = await tapped(serverListing([row([REVIEW])], { path }), ITEM, 'approve');
 
-    const route = await handleTap(
-      response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
-      client,
-    );
-
-    expect(route).toEqual(screen('/item/ab12'));
-  });
-
-  it('falls back to opening the app when the server cannot be asked', async () => {
-    const { client, calls } = serverListing([], { path: '/notifications' });
-
-    const route = await handleTap(
-      response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
-      client,
-    );
-
-    expect(sent(calls)).toEqual([]);
     expect(route).toEqual(screen('/item/ab12'));
   });
 
   it('navigates on a body tap, translating the web link', async () => {
-    const { client, calls } = serverListing([row([REVIEW], '/watch/ef56')]);
+    const server = serverListing([row([REVIEW], '/watch/ef56')]);
 
-    const route = await handleTap(
-      response(
-        { id: 'n1', link: '/watch/ef56', actions: [APPROVE] },
-        'expo.modules.notifications.actions.DEFAULT',
-      ),
-      client,
-    );
+    const tap = await tapped(server, { ...ITEM, link: '/watch/ef56' }, BODY);
 
-    expect(sent(calls)).toEqual([]);
-    expect(route).toEqual(screen('/player/ef56'));
+    expect(tap).toMatchObject({ sent: [], route: screen('/player/ef56') });
   });
 
-  it('opens a push about the console on its console screen', async () => {
-    const { client } = serverListing([]);
+  it.each([
+    ['a push about a request on the console', { link: '/admin/requests/r1' }, '/admin/requests/r1'],
+    ['a push about the reports on the console', { link: '/admin/reports' }, '/admin/reports'],
+    [
+      'what the push is about rather than where it says it points',
+      { subject: { kind: 'show', id: 'shw' }, link: '/requests' },
+      '/show/shw',
+    ],
+  ])('opens %s', async (_, push, href) => {
+    const { route } = await tapped(serverListing([]), push);
 
-    const queue = await handleTap(response({ link: '/admin/requests/r1' }, 'default'), client);
-    const reports = await handleTap(response({ link: '/admin/reports' }, 'default'), client);
-
-    expect(queue).toEqual(screen('/admin/requests/r1'));
-    expect(reports).toEqual(screen('/admin/reports'));
+    expect(route).toEqual(screen(href));
   });
 
   it('opens what the listed notification opens rather than what the push carries', async () => {
@@ -258,9 +211,7 @@ describe('handleTap', () => {
       subject: { kind: 'request', id: 'r1' },
       data: { requestId: 'r1', kind: 'movie', tmdbId: 438631, status: 'approved' },
     };
-    const { client } = serverListing([approved]);
-
-    const route = await handleTap(response({ id: 'n1', link: '/requests' }, 'default'), client);
+    const { route } = await tapped(serverListing([approved]), { id: 'n1', link: '/requests' });
 
     expect(route).toEqual(screen('/discover/movie/438631'));
   });
@@ -274,34 +225,9 @@ describe('handleTap', () => {
   });
 
   it('does not navigate when the push points nowhere', async () => {
-    const { client } = serverListing([]);
-
-    const route = await handleTap(response({}, 'default'), client);
+    const { route } = await tapped(serverListing([]), {});
 
     expect(route).toBeNull();
-  });
-
-  it('opens what the push is about rather than where it says it points', async () => {
-    const { client } = serverListing([]);
-
-    const route = await handleTap(
-      response({ subject: { kind: 'show', id: 'shw' }, link: '/requests' }, 'default'),
-      client,
-    );
-
-    expect(route).toEqual(screen('/show/shw'));
-  });
-
-  it('ignores an action id the payload does not describe', async () => {
-    const { client, calls } = serverListing([row([REVIEW])]);
-
-    const route = await handleTap(
-      response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'deny'),
-      client,
-    );
-
-    expect(sent(calls)).toEqual([]);
-    expect(route).toEqual(screen('/item/ab12'));
   });
 
   it.each([
@@ -338,15 +264,11 @@ describe('handleTap', () => {
       href: '/api/module/tv.kroma.vpn/connect?then=x',
     },
   ])('opens the app and sends nothing for $name', async ({ kind, method, href }) => {
-    const { client, calls } = serverListing([row([{ ...REVIEW, kind, method, href }])]);
+    const server = serverListing([row([{ ...REVIEW, kind, method, href }])]);
 
-    const route = await handleTap(
-      response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
-      client,
-    );
+    const tap = await tapped(server, ITEM, 'approve');
 
-    expect(sent(calls)).toEqual([]);
-    expect(route).toEqual(screen('/item/ab12'));
+    expect(tap).toMatchObject({ sent: [], route: screen('/item/ab12') });
   });
 
   it('sends the approve button as one POST with the session', async () => {
@@ -360,14 +282,11 @@ describe('handleTap', () => {
   it('sends a POST to a route under a module', async () => {
     const href = '/api/module/tv.kroma.torrents/jobs/7/retry';
     const retry = { ...REVIEW, id: 'retry', method: undefined, href };
-    const { client, calls } = serverListing([row([retry])]);
+    const push = { id: 'n1', actions: [{ ...retry, label: undefined }] };
 
-    await handleTap(
-      response({ id: 'n1', actions: [{ ...retry, label: undefined }] }, 'retry'),
-      client,
-    );
+    const tap = await tapped(serverListing([row([retry])]), push, 'retry');
 
-    expect(sent(calls)).toEqual([
+    expect(tap.sent).toEqual([
       'POST /module/tv.kroma.torrents/jobs/7/retry',
       'POST /notifications/n1/interacted',
     ]);
@@ -375,59 +294,29 @@ describe('handleTap', () => {
 });
 
 describe('handleTap on a server that presses buttons', () => {
-  it('presses the tapped button and stays in the background once it ran', async () => {
-    const { client, calls } = current({ json: { href: null, unread: 0, unseen: 0 } });
+  it.each([
+    ['the tapped button', [APPROVE], 'approve'],
+    ['a button the banner names by its verb', [], 'later'],
+  ])('presses %s and stays in the background once it ran', async (_, actions, button) => {
+    const tap = await tapped(current(PRESSED), { id: 'n1', actions }, button);
 
-    const route = await handleTap(response({ id: 'n1', actions: [APPROVE] }, 'approve'), client);
-
-    expect(all(calls)).toEqual(['POST /notifications/n1/actions/approve']);
-    expect(route).toBeNull();
+    expect(tap).toMatchObject({ all: [`POST /notifications/n1/actions/${button}`], route: null });
   });
 
-  it('presses a button the banner names by its verb', async () => {
-    const { client, calls } = current({ json: { href: null, unread: 0, unseen: 0 } });
+  it.each([
+    ['where a link button answered', '/movies/ab12', '/item/ab12'],
+    ['the room a Join button invites to', '/together/r1', '/together/r1'],
+  ])('opens %s', async (_, href, opened) => {
+    const server = current({ json: { href, unread: 0, unseen: 0 } });
 
-    await handleTap(response({ id: 'n1', actions: [] }, 'later'), client);
+    const { route } = await tapped(server, { id: 'n1', actions: [] }, 'join');
 
-    expect(all(calls)).toEqual(['POST /notifications/n1/actions/later']);
-  });
-
-  it('opens where a link button answered', async () => {
-    const { client } = current({ json: { href: '/movies/ab12', unread: 0, unseen: 0 } });
-
-    const route = await handleTap(response({ id: 'n1', actions: [] }, 'watch'), client);
-
-    expect(route).toEqual(screen('/item/ab12'));
-  });
-
-  it('opens the room a Join button invites to', async () => {
-    const { client } = current({ json: { href: '/together/r1', unread: 0, unseen: 0 } });
-
-    const route = await handleTap(response({ id: 'n1', actions: [] }, 'join'), client);
-
-    expect(route).toEqual(screen('/together/r1'));
-  });
-
-  it('opens the app, and runs nothing again, when the server refused the press', async () => {
-    const { client, calls } = current({ ok: false, status: 409, json: { error: 'settled' } });
-
-    const route = await handleTap(
-      response({ id: 'n1', link: '/movie/ab12', actions: [APPROVE] }, 'approve'),
-      client,
-    );
-
-    expect(sent(calls)).toEqual([]);
-    expect(route).toEqual(screen('/item/ab12'));
+    expect(route).toEqual(screen(opened));
   });
 
   it('opens a body tap without pressing anything', async () => {
-    const { client, calls } = current({ json: { href: null, unread: 0, unseen: 0 } });
+    const tap = await tapped(current(PRESSED), { id: 'n1', actions: [APPROVE] }, BODY);
 
-    await handleTap(
-      response({ id: 'n1', actions: [APPROVE] }, 'expo.modules.notifications.actions.DEFAULT'),
-      client,
-    );
-
-    expect(all(calls)).toEqual(['GET /notifications']);
+    expect(tap.all).toEqual(['GET /notifications']);
   });
 });

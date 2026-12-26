@@ -233,38 +233,35 @@ describe('a television player in a room', () => {
     expect(player.positionMs()).toBe(5000);
   });
 
-  it('plays a rebuilt source the room plays', () => {
+  it.each([
+    ['plays a rebuilt source the room plays', 42, false],
+    ['does not start a finished title over', 7199, true],
+  ])('%s', (_, at, paused) => {
     const { engine, player, on } = ready();
     player.play();
-    engine.paused = true;
+    Object.assign(engine, { at, paused: true });
 
     on.onReady();
 
-    expect(engine.paused).toBe(false);
-  });
-
-  it('does not start a finished title over', () => {
-    const { engine, player, on } = ready();
-    player.play();
-    engine.at = 7199;
-    engine.paused = true;
-
-    on.onReady();
-
-    expect(engine.paused).toBe(true);
+    expect(engine.paused).toBe(paused);
   });
 });
 
 describe('a play or pause made without the player’s controls', () => {
-  it('is heard once the engine keeps to it', () => {
-    const { engine, player, on, toggles } = ready();
-    player.play();
+  it.each<[string, (rig: ReturnType<typeof ready>) => unknown, PlayerToggle[]]>([
+    ['is heard once the engine keeps to it', () => undefined, ['pause']],
+    ['is not heard at the end of the title', ({ engine }) => (engine.at = 7199), []],
+    ['is not heard while the player seeks', ({ player }) => void player.seek(90_000), []],
+  ])('%s', (_, happen, heard) => {
+    const rig = ready();
+    rig.player.play();
+    happen(rig);
 
-    engine.paused = true;
-    on.onPause();
+    rig.engine.paused = true;
+    rig.on.onPause();
     vi.advanceTimersByTime(HEARD_MS);
 
-    expect(toggles).toEqual(['pause']);
+    expect(rig.toggles).toEqual(heard);
   });
 
   it('is not heard when the room asked for it', () => {
@@ -298,30 +295,6 @@ describe('a play or pause made without the player’s controls', () => {
     vi.advanceTimersByTime(HEARD_MS);
 
     expect(engine.paused).toBe(true);
-    expect(toggles).toEqual([]);
-  });
-
-  it('is not heard at the end of the title', () => {
-    const { engine, player, on, toggles } = ready();
-    player.play();
-    engine.at = 7199;
-
-    engine.paused = true;
-    on.onPause();
-    vi.advanceTimersByTime(HEARD_MS);
-
-    expect(toggles).toEqual([]);
-  });
-
-  it('is not heard while the player seeks', () => {
-    const { engine, player, on, toggles } = ready();
-    player.play();
-    void player.seek(90_000);
-
-    engine.paused = true;
-    on.onPause();
-    vi.advanceTimersByTime(HEARD_MS);
-
     expect(toggles).toEqual([]);
   });
 

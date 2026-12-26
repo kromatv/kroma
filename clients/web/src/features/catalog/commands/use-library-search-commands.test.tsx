@@ -71,6 +71,13 @@ const EPISODE = {
   },
 };
 
+const ORPHAN = { type: 'episode', item: { id: 'e2', title: 'Pilote' } };
+
+const undated = (metadata: object) => ({
+  type: 'show',
+  show: { ...SHOW.show, year: null, metadata },
+});
+
 function wrapper({ children }: Readonly<{ children: ReactNode }>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -120,117 +127,93 @@ describe('useLibrarySearchCommands', () => {
     expect(mocks.search).toHaveBeenCalledWith('dune', { limit: 6 });
   });
 
-  it('opens a movie on its own page', async () => {
+  it.each<[string, object, object]>([
+    [
+      'opens a movie on its own page, with its year and how long it runs',
+      MOVIE,
+      {
+        label: 'Dune',
+        image: 'item-poster',
+        subtitle: 'content.film · 2021 · format.runtimeHours',
+        to: '/movies/$id',
+        params: { id: 'm1' },
+      },
+    ],
+    [
+      'opens a show on its own page, with its year and how many seasons it has',
+      SHOW,
+      {
+        label: 'Dark',
+        image: 'show-poster',
+        subtitle: 'content.series · 2017 · content.seasonCount',
+        to: '/shows/$id',
+        params: { id: 's1' },
+      },
+    ],
+    [
+      'opens an episode on that season of its show, under its own title and its number',
+      EPISODE,
+      {
+        label: 'Secrets',
+        subtitle: 'Dark · S01E02',
+        to: '/shows/$id',
+        params: { id: 's1' },
+        search: { season: 1 },
+        hash: 'episodes',
+      },
+    ],
+    [
+      'opens the show alone for an episode of no known season',
+      { ...EPISODE, item: { ...EPISODE.item, season: null } },
+      { search: undefined, hash: 'episodes' },
+    ],
+    [
+      'opens an episode with no show on its own page',
+      ORPHAN,
+      { to: '/movies/$id', params: { id: 'e2' } },
+    ],
+  ])('%s', async (_, hit, row) => {
+    await typing('dune', hit);
+
+    expect(titles()[0]).toMatchObject(row);
+  });
+
+  it.each<[string, object, string]>([
+    [
+      'takes a show’s year from its release date when it has no year of its own',
+      undated({ releaseDate: '2005-03-24' }),
+      'content.series · 2005 · content.seasonCount',
+    ],
+    [
+      'leaves out the year when not even its release date is known',
+      undated({}),
+      'content.series · content.seasonCount',
+    ],
+    [
+      'leaves out a runtime too short to print as anything but zero',
+      { type: 'movie', item: { ...MOVIE.item, durationMs: 12_000 } },
+      'content.film · 2021',
+    ],
+    [
+      'leaves out what it does not know rather than a gap',
+      { type: 'movie', item: { id: 'm3', kind: 'video', title: 'Holiday', year: null } },
+      '',
+    ],
+  ])('%s', async (_, hit, subtitle) => {
+    await typing('dune', hit);
+
+    expect(titles()[0]?.subtitle).toBe(subtitle);
+  });
+
+  it.each([
+    ['says a title was already watched', ['m1'], 'content.watched'],
+    ['says nothing of a title not watched yet', [], undefined],
+  ])('%s', async (_, watched, meta) => {
+    mocks.watched = watched;
+
     await typing('dune', MOVIE);
 
-    expect(titles()[0]).toMatchObject({
-      label: 'Dune',
-      to: '/movies/$id',
-      params: { id: 'm1' },
-    });
-  });
-
-  it('says a movie is a movie, its year and how long it runs', async () => {
-    await typing('dune', MOVIE);
-
-    expect(titles()[0]).toMatchObject({
-      image: 'item-poster',
-      subtitle: 'content.film · 2021 · format.runtimeHours',
-    });
-  });
-
-  it('says a show is a show, its year and how many seasons it has', async () => {
-    await typing('dark', SHOW);
-
-    expect(titles()[0]).toMatchObject({
-      image: 'show-poster',
-      subtitle: 'content.series · 2017 · content.seasonCount',
-    });
-  });
-
-  it('takes a show’s year from its release date when it has no year of its own', async () => {
-    const undated = {
-      type: 'show',
-      show: { ...SHOW.show, year: null, metadata: { releaseDate: '2005-03-24' } },
-    };
-
-    await typing('office', undated);
-
-    expect(titles()[0]?.subtitle).toContain('2005');
-  });
-
-  it('names an episode by its own title, then its show and its number', async () => {
-    await typing('secrets', EPISODE);
-
-    expect(titles()[0]).toMatchObject({ label: 'Secrets', subtitle: 'Dark · S01E02' });
-  });
-
-  it('leaves out a runtime too short to print as anything but zero', async () => {
-    const clip = { type: 'movie', item: { ...MOVIE.item, durationMs: 12_000 } };
-
-    await typing('dune', clip);
-
-    expect(titles()[0]?.subtitle).toBe('content.film · 2021');
-  });
-
-  it('leaves out what it does not know rather than a gap', async () => {
-    const bare = { type: 'movie', item: { id: 'm3', kind: 'video', title: 'Holiday', year: null } };
-
-    await typing('holiday', bare);
-
-    expect(titles()[0]?.subtitle).toBe('');
-  });
-
-  it('leaves out the year when not even its release date is known', async () => {
-    const undated = { type: 'show', show: { ...SHOW.show, year: null, metadata: {} } };
-
-    await typing('dark', undated);
-
-    expect(titles()[0]?.subtitle).toBe('content.series · content.seasonCount');
-  });
-
-  it('says a title was already watched', async () => {
-    mocks.watched = ['m1'];
-
-    await typing('dune', MOVIE);
-
-    expect(titles()[0]?.meta).toBe('content.watched');
-  });
-
-  it('says nothing of a title not watched yet', async () => {
-    await typing('dune', MOVIE);
-
-    expect(titles()[0]?.meta).toBeUndefined();
-  });
-
-  it('opens a show on its own page', async () => {
-    await typing('dark', SHOW);
-
-    expect(titles()[0]).toMatchObject({ label: 'Dark', to: '/shows/$id', params: { id: 's1' } });
-  });
-
-  it('opens an episode on its show, and says which show it belongs to', async () => {
-    await typing('secrets', EPISODE);
-
-    expect(titles()[0]).toMatchObject({ to: '/shows/$id', params: { id: 's1' } });
-  });
-
-  it('opens an episode’s show on that episode’s season', async () => {
-    await typing('secrets', EPISODE);
-
-    expect(titles()[0]).toMatchObject({ search: { season: 1 }, hash: 'episodes' });
-  });
-
-  it('opens the show alone for an episode of no known season', async () => {
-    await typing('secrets', { ...EPISODE, item: { ...EPISODE.item, season: null } });
-
-    expect(titles()[0]).toMatchObject({ search: undefined, hash: 'episodes' });
-  });
-
-  it('opens an episode with no show on its own page', async () => {
-    await typing('pilote', { type: 'episode', item: { id: 'e2', title: 'Pilote' } });
-
-    expect(titles()[0]).toMatchObject({ to: '/movies/$id', params: { id: 'e2' } });
+    expect(titles()[0]?.meta).toBe(meta);
   });
 
   it('gives each title an id of its own, since two can share a route', async () => {
@@ -239,73 +222,43 @@ describe('useLibrarySearchCommands', () => {
     expect(new Set(titles().map((row) => row.id)).size).toBe(2);
   });
 
-  it('keeps every hit when none is named what was typed, as it found them in a cast', async () => {
-    await typing('tom hardy', MOVIE, SHOW);
+  it.each([
+    ['keeps every hit when none is named what was typed, as in a cast', 'tom hardy', true],
+    ['leaves every hit to match once one is named what was typed', 'dun', false],
+    ['counts a typo the menu forgives as being named what was typed', 'dnue', false],
+  ])('%s', async (_, query, always) => {
+    await typing(query, MOVIE, SHOW);
 
-    expect(titles().map((row) => row.always)).toEqual([true, true]);
+    expect(titles().map((row) => row.always)).toEqual([always, always]);
   });
 
-  it('leaves every hit to match once one is named what was typed', async () => {
-    await typing('dun', MOVIE, SHOW);
+  it.each<[string, object, string[]]>([
+    [
+      'a movie be played, listed, marked as watched and turned down',
+      MOVIE,
+      ['play', 'addToList', 'markWatched', 'notInterested'],
+    ],
+    [
+      'a show be listed, marked as watched and turned down, having nothing to play yet',
+      SHOW,
+      ['addToList', 'markWatched', 'notInterested'],
+    ],
+    ['an episode be played and marked as watched', EPISODE, ['play', 'markWatched']],
+  ])('lets %s', async (_, hit, actions) => {
+    await typing('dune', hit);
 
-    expect(titles().map((row) => row.always)).toEqual([false, false]);
+    expect(actionLabels()).toEqual(actions.map((action) => `content.${action}`));
   });
 
-  it('counts a typo the menu forgives as being named what was typed', async () => {
-    await typing('dnue', MOVIE, SHOW);
+  it.each([
+    ['a movie opens on its details', MOVIE, 'commands.actionOpenTitle'],
+    ['a show opens on its details', SHOW, 'commands.actionOpenTitle'],
+    ['an episode opens on its show, which is where it goes', EPISODE, 'commands.actionOpenShow'],
+    ['an episode with no show opens on its details', ORPHAN, 'commands.actionOpenTitle'],
+  ])('says %s', async (_, hit, label) => {
+    await typing('dune', hit);
 
-    expect(titles()[1]?.always).toBe(false);
-  });
-
-  it('lets a movie be played, listed, marked as watched and turned down', async () => {
-    await typing('dune', MOVIE);
-
-    expect(actionLabels()).toEqual([
-      'content.play',
-      'content.addToList',
-      'content.markWatched',
-      'content.notInterested',
-    ]);
-  });
-
-  it('lets a show be listed, marked as watched and turned down, having nothing to play yet', async () => {
-    await typing('dark', SHOW);
-
-    expect(actionLabels()).toEqual([
-      'content.addToList',
-      'content.markWatched',
-      'content.notInterested',
-    ]);
-  });
-
-  it('lets an episode be played and marked as watched', async () => {
-    await typing('secrets', EPISODE);
-
-    expect(actionLabels()).toEqual(['content.play', 'content.markWatched']);
-  });
-
-  it('says a movie opens on its details', async () => {
-    await typing('dune', MOVIE);
-
-    expect(titles()[0]?.primaryLabel).toBe('commands.actionOpenTitle');
-  });
-
-  it('says a show opens on its details', async () => {
-    await typing('dark', SHOW);
-
-    expect(titles()[0]?.primaryLabel).toBe('commands.actionOpenTitle');
-  });
-
-  it('says an episode opens on its show, which is where it goes', async () => {
-    await typing('secrets', EPISODE);
-
-    expect(titles()[0]?.primaryLabel).toBe('commands.actionOpenShow');
-  });
-
-  it('says an episode with no show opens on its details', async () => {
-    await typing('pilote', { type: 'episode', item: { id: 'e2', title: 'Pilote' } });
-
-    expect(titles()[0]?.primaryLabel).toBe('commands.actionOpenTitle');
+    expect(titles()[0]?.primaryLabel).toBe(label);
   });
 
   it('says the search page shows the results', () => {
@@ -322,28 +275,16 @@ describe('useLibrarySearchCommands', () => {
     expect(titles()[0]?.actions?.[0]).toMatchObject({ to: '/watch/$id', params: { id: 'm1' } });
   });
 
-  it('offers to take a title off the list when it is on it', async () => {
-    mocks.listed = ['m1'];
+  it.each<['listed' | 'refused' | 'watched', string, string]>([
+    ['listed', 'take a title off the list when it is on it', 'content.removeFromList'],
+    ['refused', 'recommend a title turned down again', 'content.interestedAgain'],
+    ['watched', 'unmark a title already watched', 'content.markUnwatched'],
+  ])('with a title %s, offers to %s', async (marked, _, label) => {
+    mocks[marked] = ['m1'];
 
     await typing('dune', MOVIE);
 
-    expect(actionLabels()).toContain('content.removeFromList');
-  });
-
-  it('offers to recommend a title the viewer turned down again', async () => {
-    mocks.refused = ['m1'];
-
-    await typing('dune', MOVIE);
-
-    expect(actionLabels()).toContain('content.interestedAgain');
-  });
-
-  it('offers to unmark a title already watched', async () => {
-    mocks.watched = ['m1'];
-
-    await typing('dune', MOVIE);
-
-    expect(actionLabels()).toContain('content.markUnwatched');
+    expect(actionLabels()).toContain(label);
   });
 
   it('adds a title to the list when asked', async () => {
