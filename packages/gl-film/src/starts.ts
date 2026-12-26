@@ -3,12 +3,10 @@ import { AppState } from 'react-native';
 /** Starts in a row that a film may not live through, before the app goes without it. */
 const MOST = 2;
 
-/** For how long a driver can still end the app after a film is taken down. */
-const TAKEN_DOWN_MS = 2000;
-
 /** Keeps a number on the disk, for this build of the app alone. */
 export interface KeptStarts {
   lostStarts: () => number;
+  /** Kept at once, but for 0: that one waits until the app has gone on for two seconds. */
   setLostStarts: (lost: number) => void;
 }
 
@@ -43,15 +41,12 @@ export function startsOf(kept: KeptStarts): Starts {
     const watch = AppState.addEventListener('change', (state) =>
       state === 'active' ? lose() : live(),
     );
-    const settle = () => {
+    return () => {
       watch.remove();
       films -= 1;
       if (films === 0) {
         live();
       }
-    };
-    return () => {
-      setTimeout(settle, TAKEN_DOWN_MS);
     };
   };
   return { mayPlay: lost < MOST, begin };

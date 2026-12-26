@@ -19,6 +19,7 @@ void glfilm_drop(int32_t film);
 int32_t glfilm_lost_starts(const char *file);
 
 /// On the disk once it returns: a driver can end the app, or the whole device, at any moment after.
+/// None is only kept once the app has gone on for two seconds and no other number came.
 void glfilm_set_lost_starts(const char *file, int32_t starts);
 
 /// Null when no such film is kept, or the chip refuses it.

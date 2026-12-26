@@ -64,13 +64,11 @@ describe('a film on a device', () => {
   });
 
   it('counts the start as lost before anything reaches the chip, until it is gone', async () => {
-    vi.useFakeTimers();
     const { films, unmount } = await open(7);
     const [counted] = films.setLostStarts.mock.invocationCallOrder;
     const [handedOver] = films.keep.mock.invocationCallOrder;
 
     unmount();
-    vi.advanceTimersByTime(2000);
 
     expect(counted).toBeLessThan(handedOver ?? 0);
     expect(films.setLostStarts.mock.calls).toEqual([[1], [0]]);

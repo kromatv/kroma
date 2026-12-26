@@ -1,5 +1,5 @@
 import { AppState, type AppStateStatus } from 'react-native';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type KeptStarts, startsOf } from './starts';
 
 function disk(lost = 0) {
@@ -22,10 +22,6 @@ function phone() {
   return { hears, turn: (state: AppStateStatus) => hears.forEach((hear) => hear(state)) };
 }
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
 describe('the starts that a film did not live through', () => {
   it('counts a start as lost from before the film is there', () => {
     const { kept, films } = disk();
@@ -43,15 +39,13 @@ describe('the starts that a film did not live through', () => {
     expect(startsOf(disk(lost).films).mayPlay).toBe(mayPlay);
   });
 
-  it('forgets the lost ones once a film was taken down and the app went on', () => {
+  it('forgets the lost ones once a film was taken down', () => {
     const { kept, films } = disk(1);
     const { hears } = phone();
 
     const settle = startsOf(films).begin();
-    settle();
-    vi.advanceTimersByTime(1999);
     const before = kept.lost;
-    vi.advanceTimersByTime(1);
+    settle();
 
     expect(before).toBe(2);
     expect(kept.lost).toBe(0);
@@ -77,12 +71,10 @@ describe('the starts that a film did not live through', () => {
     const starts = startsOf(films);
 
     const first = starts.begin();
-    first();
     const second = starts.begin();
-    vi.advanceTimersByTime(5000);
+    first();
     const between = kept.lost;
     second();
-    vi.advanceTimersByTime(2000);
 
     expect(between).toBe(1);
     expect(kept.lost).toBe(0);

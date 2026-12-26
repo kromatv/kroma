@@ -6,9 +6,33 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <system_error>
+#include <thread>
 
 namespace kroma::film {
+
+namespace {
+
+std::mutex keeping;
+unsigned told = 0;
+
+void keep(const std::string &file, const std::string &number) {
+  const auto kept = open(file.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+  if (kept < 0) return;
+  if (write(kept, number.data(), number.size()) > 0) fsync(kept);
+  close(kept);
+}
+
+void forgetAfter(const std::string &file, std::chrono::milliseconds lived) {
+  std::thread([file, lived, asked = told] {
+    std::this_thread::sleep_for(lived);
+    const std::lock_guard alone(keeping);
+    if (told == asked) unlink(file.c_str());
+  }).detach();
+}
+
+} // namespace
 
 int lostStarts(const std::string &file) {
   std::ifstream kept(file);
@@ -16,16 +40,14 @@ int lostStarts(const std::string &file) {
   return kept >> starts ? starts : 0;
 }
 
-void setLostStarts(const std::string &file, int starts) {
+void setLostStarts(const std::string &file, int starts, std::chrono::milliseconds lived) {
+  const std::lock_guard alone(keeping);
+  ++told;
   if (starts == 0) {
-    unlink(file.c_str());
-    return;
+    forgetAfter(file, lived);
+  } else {
+    keep(file, std::to_string(starts));
   }
-  const auto kept = open(file.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
-  if (kept < 0) return;
-  const auto number = std::to_string(starts);
-  if (write(kept, number.data(), number.size()) > 0) fsync(kept);
-  close(kept);
 }
 
 std::string startsFile(const std::string &folder, const std::string &package) {
