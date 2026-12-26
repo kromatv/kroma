@@ -37,12 +37,9 @@ pub async fn image(
 
 /// `art` from the disk, downloaded there first when it is not kept yet.
 pub(super) async fn served(state: &SharedState, art: Art<'_>) -> Response {
-    let fetched = remote_art::fetch(&state.config.data_dir, remote_art::PROVIDER, art).await;
-    let Some(path) = fetched else {
-        return json_error(StatusCode::NOT_FOUND, "image not found");
-    };
-    match tokio::fs::read(&path).await {
-        Ok(bytes) => (
+    let picture = remote_art::picture(&state.config.data_dir, remote_art::PROVIDER, art).await;
+    match picture {
+        Some(bytes) => (
             [
                 (header::CONTENT_TYPE, art.content_type()),
                 (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
@@ -55,14 +52,14 @@ pub(super) async fn served(state: &SharedState, art: Art<'_>) -> Response {
             bytes,
         )
             .into_response(),
-        Err(_) => json_error(StatusCode::NOT_FOUND, "image not found"),
+        None => json_error(StatusCode::NOT_FOUND, "image not found"),
     }
 }
 
 /// Replaces every provider image URL in a JSON answer with this server's path
 /// for it, so no client is handed an address that makes its device ask the
-/// provider. The pictures already kept that the answer names are read behind
-/// it, before the client asks for them.
+/// provider. The pictures the answer names are read behind it, the provider's
+/// downloaded when they are not kept yet, before the client asks for them.
 pub async fn serve_art(State(state): State<SharedState>, req: Request, next: Next) -> Response {
     let res = next.run(req).await;
     let json = res
@@ -82,6 +79,10 @@ pub async fn serve_art(State(state): State<SharedState>, req: Request, next: Nex
     let Some(text) = remote_art::rewrite(&state.media_ticket_key, answer) else {
         return Response::from_parts(parts, Body::from(bytes));
     };
+    if state.config.tmdb_enrich {
+        let named = remote_art::first_named_in(&state.media_ticket_key, &text);
+        remote_art::fetch_ahead(&state.config.data_dir, remote_art::PROVIDER, &named);
+    }
     parts.headers.remove(header::CONTENT_LENGTH);
     Response::from_parts(parts, Body::from(text))
 }

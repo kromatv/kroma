@@ -46,7 +46,7 @@ managed there and the variables are ignored.
 | --- | --- | --- |
 | `KROMA_TMDB_API_KEY` | KROMA's own key | Your own key for [TMDB](https://www.themoviedb.org), which provides posters and summaries. |
 | `KROMA_TMDB_LANGUAGE` | `en-US` | The language of titles and summaries, such as `fr-FR`. |
-| `KROMA_TMDB_ENRICH` | `1` | `0` skips TMDB during scans. |
+| `KROMA_TMDB_ENRICH` | `1` | `0` skips TMDB during scans, and fetches its pictures only when a page asks for them. |
 
 ## Transcoding
 

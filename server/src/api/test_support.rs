@@ -190,6 +190,12 @@ pub fn test_app_with_tmdb() -> TestApp {
     build_app(Some("test-tmdb-key"), &[], None)
 }
 
+/// Like [`test_app`] but free to ask the metadata provider on its own. Only name
+/// pictures already on disk: anything else goes to the network.
+pub fn test_app_reading_provider_art() -> TestApp {
+    build_app_with(None, &[], |config| config.tmdb_enrich = true)
+}
+
 /// Like [`test_app`] but with a built web SPA on the same origin, as the
 /// single-binary deploy has. `files` are written verbatim under the served
 /// directory; `_shell.html` is the client-side-routing fallback.

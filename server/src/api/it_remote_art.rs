@@ -2,9 +2,12 @@
 //! (`remote_art.rs`): the rewrite of an API answer and the signed image route.
 //! No network is reached: the one image asked for is already on disk.
 
+use std::time::Duration;
+
 use axum::http::{header, StatusCode};
 
-use crate::api::test_support::{raw, test_app, TestApp};
+use crate::api::it_player_files::runs;
+use crate::api::test_support::{raw, test_app, test_app_reading_provider_art, TestApp};
 use crate::model::{Audience, NotificationEvent, NotificationSpec};
 use crate::services::remote_art;
 
@@ -16,9 +19,7 @@ fn kept(t: &TestApp, name: &str, bytes: &[u8]) {
     std::fs::write(dir.join(name), bytes).expect("kept image");
 }
 
-#[tokio::test]
-async fn an_answer_names_a_provider_poster_by_this_servers_path_for_it() {
-    let t = test_app();
+fn notified_with_the_poster(t: &TestApp) {
     let spec = NotificationSpec::new(
         NotificationEvent::RequestAvailable,
         "notifications.request.available.title",
@@ -27,6 +28,36 @@ async fn an_answer_names_a_provider_poster_by_this_servers_path_for_it() {
     .param("title", "Dune")
     .image(Some(POSTER.to_string()));
     crate::services::notify::emit(&t.state, &Audience::user(&t.user_id), &spec);
+}
+
+async fn asking_fetches_the_pictures(t: &TestApp) -> bool {
+    kept(t, "w342-aBc123.jpg", b"the poster");
+    notified_with_the_poster(t);
+    for _ in 0..50 {
+        t.owner().get("/api/notifications").await;
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        if runs("pictures.fetched") > 0 {
+            return true;
+        }
+    }
+    false
+}
+
+#[tokio::test]
+async fn the_provider_pictures_of_an_answer_are_fetched_behind_it_unless_its_use_is_off() {
+    let _serial = crate::api::it_performance::SERIAL.lock().await;
+    let (off, on) = (test_app(), test_app_reading_provider_art());
+
+    let without = asking_fetches_the_pictures(&off).await;
+    let with = asking_fetches_the_pictures(&on).await;
+
+    assert!(!without && with);
+}
+
+#[tokio::test]
+async fn an_answer_names_a_provider_poster_by_this_servers_path_for_it() {
+    let t = test_app();
+    notified_with_the_poster(&t);
 
     let (status, inbox) = t.owner().get("/api/notifications").await;
 
