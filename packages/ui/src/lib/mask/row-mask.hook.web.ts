@@ -19,11 +19,11 @@ function ramps(reach: number, depth: number): string {
     at: `${Math.round(y)}px`,
   }));
   const rise = stops.map(({ ink, at }) => `${ink} ${at}`);
-  const fall = stops.reverse().map(({ ink, at }) => `${ink} calc(100% - ${at})`);
+  const fall = stops.map(({ ink, at }) => `${ink} calc(100% - ${at})`);
+  fall.reverse();
   return `linear-gradient(90deg, ${[...rise, ...fall].join(', ')})`;
 }
 
-// The ramps never change: a side that is whole has its own slid out of the box.
 function slid({ left, right }: RowSides, depth: number) {
   const before = left ? 0 : depth;
   const after = right ? 0 : depth;
