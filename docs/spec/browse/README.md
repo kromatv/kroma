@@ -27,6 +27,10 @@ there are.
 within a day, so the page is not the same every morning and does not shuffle between two
 visits an hour apart.
 
+**BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the
+server is: the evening and weekend rows, the season, and the midnight at which a day's picks
+turn. A client that does not tell its clock is given the last one that account told.
+
 ## How a section asks to be drawn
 
 Status: **SHIPPED**

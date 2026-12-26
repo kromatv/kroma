@@ -475,6 +475,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-80** (SHIPPED) - How much each of these counts is learnt from what the viewers of the
 - **BROWSE-81** (SHIPPED) - Nothing learnt leaves the server, and learning needs no module and no
 - **BROWSE-82** (SHIPPED) - "For you" on a phone's search screen offers films in the order the
+- **BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the
 
 ## DISC - [discovery](discovery/)
 

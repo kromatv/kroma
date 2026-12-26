@@ -1,13 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { checkEndpoint, type Endpoint } from '../../endpoints.fixture';
 import { createKromaClient, type KromaClient } from '../../kroma-client';
-import { recordingClient, ticketedClient } from '../../kroma-client.fixture';
+import { recordingClient, recordRequest, ticketedClient } from '../../kroma-client.fixture';
 import { ItemId, LibraryId, SeasonId, ShowId } from './ids';
 
 const item = ItemId.parse('i1');
 const spaced = ItemId.parse('i 1');
 const show = ShowId.parse('s1');
 const library = LibraryId.parse('lib1');
+
+const HERE = `utcOffset=${0 - new Date().getTimezoneOffset()}`;
 
 const HEAT_EDIT = {
   title: 'Heat',
@@ -85,18 +87,18 @@ describe('the media endpoints', () => {
       method: 'GET',
       path: '/themed?q=christmas+%26+co',
     },
-    { name: 'home', call: (c) => c.media.home(), method: 'GET', path: '/home' },
+    { name: 'home', call: (c) => c.media.home(), method: 'GET', path: `/home?${HERE}` },
     {
       name: 'homeCards',
       call: (c) => c.media.homeCards(),
       method: 'GET',
-      path: '/home?view=card',
+      path: `/home?view=card&${HERE}`,
     },
     {
       name: 'homeCards naming its layouts',
       call: (c) => c.media.homeCards({ layouts: ['hero', 'ranked'] }),
       method: 'GET',
-      path: '/home?view=card&layouts=hero%2Cranked',
+      path: `/home?view=card&layouts=hero%2Cranked&${HERE}`,
     },
     { name: 'featured', call: (c) => c.media.featured(), method: 'GET', path: '/home/featured' },
     {
@@ -210,6 +212,26 @@ describe('the media endpoints', () => {
       body: HEAT_EDIT,
     },
   ])('$name', checkEndpoint);
+});
+
+describe('the clock of the caller', () => {
+  it.each([
+    ['ahead of', -780, 780],
+    ['behind', 300, -300],
+    ['on', 0, 0],
+  ])('goes with a home and its sections, in minutes, when it is %s UTC', async (_, zone, sent) => {
+    vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(zone);
+
+    const home = await recordRequest((c) => c.media.homeCards());
+    const bands = await recordRequest((c) =>
+      c.media.bandCards('movies', { sort: 'added', day: 3 }),
+    );
+
+    expect(home.path).toBe(`/home?view=card&utcOffset=${sent}`);
+    expect(bands.path).toBe(
+      `/home/bands?browse=movies&view=card&sort=added&day=3&utcOffset=${sent}`,
+    );
+  });
 });
 
 describe('the URL builders, which make no request', () => {
