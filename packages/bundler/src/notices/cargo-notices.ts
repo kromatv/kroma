@@ -47,9 +47,7 @@ function reached({ packages, resolve }: Metadata): Package[] {
   const links = new Map(resolve.nodes.map((node) => [node.id, linkedBy(node)]));
   const seen = new Set<string>(resolve.root ? [resolve.root] : []);
   for (const id of seen) {
-    for (const linked of links.get(id) ?? []) {
-      seen.add(linked);
-    }
+    links.get(id)?.forEach((linked) => seen.add(linked));
   }
   return packages.filter((pkg) => seen.has(pkg.id) && pkg.source !== null);
 }

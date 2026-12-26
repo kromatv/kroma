@@ -190,7 +190,7 @@ jobs:
           # local modules under modules/, which are pods, and for targets/, whose
           # sources prebuild copies into the project. A patch moves its package
           # to another folder of node_modules, which the pods' project names.
-          key: ios-tvnative-v4-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'clients/tv-native/package.json', 'clients/tv-native/app.json', 'clients/tv-native/app.config.ts', 'clients/tv-native/plugins/**', 'clients/tv-native/modules/*/expo-module.config.json', 'clients/tv-native/modules/*/ios/**', 'clients/tv-native/targets/**', 'packages/room-call/*.json', 'packages/room-call/ios/**', 'patches/**') }}
+          key: ios-tvnative-v4-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'clients/tv-native/package.json', 'clients/tv-native/app.json', 'clients/tv-native/app.config.ts', 'clients/tv-native/plugins/**', 'clients/tv-native/modules/*/expo-module.config.json', 'clients/tv-native/modules/*/ios/**', 'clients/tv-native/targets/**', 'packages/room-call/*.json', 'packages/room-call/ios/**', 'packages/gl-film/*.json', 'packages/gl-film/*.podspec', 'packages/gl-film/common/**', 'packages/gl-film/ios/**', 'patches/**') }}
 
       # The build number is minutes-since-2020, so a restored project carries
       # the one from the run that cached it and App Store Connect would refuse

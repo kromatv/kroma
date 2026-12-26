@@ -99,12 +99,11 @@ function drawn(column: TableColumn | undefined, step: number): boolean {
 }
 
 function lastDrawn(columns: readonly TableColumn[], count: number, step: number): number {
-  for (let at = count - 1; at >= 0; at -= 1) {
-    if (drawn(columns[at], step)) {
-      return at;
-    }
+  let at = count - 1;
+  while (at > 0 && !drawn(columns[at], step)) {
+    at -= 1;
   }
-  return -1;
+  return at;
 }
 
 function minWidthOf(columns: readonly GridColumn[], step: number): number {

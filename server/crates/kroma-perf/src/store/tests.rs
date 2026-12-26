@@ -48,19 +48,14 @@ fn open_connection() -> (kroma_testing::TempDir, Connection) {
     (dir, connection)
 }
 
-fn tag() -> Tag {
-    Tag {
-        boot: "b1".into(),
-        build: "1".into(),
-    }
-}
+const BOOT: (i64, &str, &str) = (HOUR_MS, "b1", "1");
 
 #[test]
 fn an_hour_written_twice_by_one_boot_counts_once() {
     let (_dir, connection) = open_connection();
 
-    write_hour(&connection, &hour_with(HOUR_MS, 2), &tag()).unwrap();
-    write_hour(&connection, &hour_with(HOUR_MS, 5), &tag()).unwrap();
+    write_bucket(&connection, &hour_with(HOUR_MS, 2), BOOT).unwrap();
+    write_bucket(&connection, &hour_with(HOUR_MS, 5), BOOT).unwrap();
 
     let count: i64 = connection
         .query_row("SELECT count(*) FROM history", [], |r| r.get(0))
@@ -72,12 +67,12 @@ fn an_hour_written_twice_by_one_boot_counts_once() {
 fn hours_older_than_two_days_fold_into_one_day_per_build() {
     let (_dir, connection) = open_connection();
     let now = 10 * DAY_MS;
-    write_hour(&connection, &hour_with(2 * DAY_MS, 1), &tag()).unwrap();
-    write_hour(&connection, &hour_with(2 * DAY_MS + HOUR_MS, 2), &tag()).unwrap();
-    write_hour(&connection, &hour_with(now - HOUR_MS, 4), &tag()).unwrap();
+    write_bucket(&connection, &hour_with(2 * DAY_MS, 1), BOOT).unwrap();
+    write_bucket(&connection, &hour_with(2 * DAY_MS + HOUR_MS, 2), BOOT).unwrap();
+    write_bucket(&connection, &hour_with(now - HOUR_MS, 4), BOOT).unwrap();
 
     tidy(&connection, now).unwrap();
-    write_hour(&connection, &hour_with(2 * DAY_MS + 2 * HOUR_MS, 8), &tag()).unwrap();
+    write_bucket(&connection, &hour_with(2 * DAY_MS + 2 * HOUR_MS, 8), BOOT).unwrap();
     tidy(&connection, now).unwrap();
 
     let rows: Vec<(i64, i64, String)> = connection

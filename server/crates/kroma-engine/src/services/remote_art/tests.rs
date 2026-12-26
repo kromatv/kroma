@@ -50,8 +50,11 @@ fn only_a_rendition_and_a_plain_file_name_make_an_image() {
     ] {
         assert_eq!(Art::parse(size, file), None, "{size}/{file}");
     }
-    assert!(Art::parse("original", "poster.png").is_some());
-    assert!(Art::parse("h632", "face.jpg").is_some());
+    let media = |size, file| Art::parse(size, file).unwrap().content_type();
+    assert_eq!(media("original", "poster.png"), "image/png");
+    assert_eq!(media("original", "poster.webp"), "image/webp");
+    assert_eq!(media("w500", "logo.svg"), "image/svg+xml");
+    assert_eq!(media("h632", "face.jpg"), "image/jpeg");
 }
 
 #[test]

@@ -30,6 +30,10 @@ describe('stageCard', () => {
     expect(card.scale).toBeCloseTo(free - (CARD_MARGIN * 2) / 1920, 5);
   });
 
+  it('shrinks by the width alone while the stage has no height yet', () => {
+    expect(stageCard(1920, 0).scale).toBe(stageCard(1920, 1080).scale);
+  });
+
   it('letterboxes a picture wider than the stage', () => {
     const { picture } = measure(1600, 1200, 2.35);
     expect(picture.width).toBeCloseTo(1600, 5);

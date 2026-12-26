@@ -91,7 +91,7 @@ function externalProblems(value: unknown, union: Union, scope: Scope): string[] 
 }
 
 function taggedProblems(value: unknown, union: Union, scope: Scope): string[] {
-  const tag = union.tag ?? '';
+  const tag = String(union.tag);
   if (!isObject(value)) {
     return mismatch(scope, value, 'an object');
   }

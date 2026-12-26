@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { answer, catalogue, deviceEntries, isApiCall, SESSION_ENTRIES } from './stub';
+import { describe, expect, it, vi } from 'vitest';
+import { answer, catalogue, deviceEntries, isApiCall, SESSION_ENTRIES, stubApi } from './stub';
 
 const MOVIES = catalogue(2);
 
@@ -44,6 +44,19 @@ describe('the stubbed server', () => {
 
   it('answers an object for a call it was never taught', () => {
     expect(body('/settings/unheard-of')).toEqual({});
+  });
+
+  it('answers the calls of a page in place of its server', async () => {
+    const url = 'http://probe.local/api/movies';
+    const fulfill = vi.fn();
+    const call = { request: () => ({ url: () => url }), fulfill };
+
+    await stubApi(
+      { route: async (isCall, respond) => isCall(new URL(url)) && respond(call) },
+      MOVIES,
+    );
+
+    expect(fulfill).toHaveBeenCalledWith(answer(url, MOVIES));
   });
 
   it('leaves a source module whose path names an api folder to the dev server', () => {

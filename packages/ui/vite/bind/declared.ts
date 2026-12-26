@@ -2,8 +2,8 @@
 // top level, and the ones it imports from another file of the workspace.
 
 import { child, nameOf, type Node } from '../atomic/ast.ts';
-import type { ModuleLoader, ModuleScope } from '../atomic/module-scope.ts';
-import { Unstatic } from '../atomic/unstatic.ts';
+import type { ImportBinding, ModuleLoader, ModuleScope } from '../atomic/module-scope.ts';
+import { orUnstatic } from '../atomic/unstatic.ts';
 
 const KIT_SOURCES: ReadonlySet<string> = new Set([
   '#ui/core',
@@ -39,21 +39,22 @@ export function hookOf(init: Node, scope: ModuleScope): Hook | null {
 const followed = new WeakMap<ModuleScope, Map<string, Hook | null>>();
 
 function exportedHook(file: string, name: string, loader: ModuleLoader): Hook | null {
-  try {
-    const { init, scope } = loader.exportOf(file, name, 0);
-    return hookOf(init, scope);
-  } catch (error) {
-    if (error instanceof Unstatic) {
-      return null;
-    }
-    throw error;
-  }
+  return orUnstatic(
+    () => {
+      const { init, scope } = loader.exportOf(file, name, 0);
+      return hookOf(init, scope);
+    },
+    () => null,
+  );
 }
 
-function importedHook(name: string, scope: ModuleScope, loader: ModuleLoader): Hook | null {
-  const binding = scope.imports.get(name);
-  const file = binding && !IS_HOOK.test(name) ? loader.resolve(binding.source, scope.file) : null;
-  if (!binding || !file) {
+function importedHook(
+  binding: ImportBinding,
+  scope: ModuleScope,
+  loader: ModuleLoader,
+): Hook | null {
+  const file = loader.resolve(binding.source, scope.file);
+  if (!file) {
     return null;
   }
   const door = loader.scope(file);
@@ -67,5 +68,9 @@ function importedHook(name: string, scope: ModuleScope, loader: ModuleLoader): H
 /** Which hook binds `name` in this module, or null for a name that is no style. */
 export function boundBy(name: string, scope: ModuleScope, loader: ModuleLoader): Hook | null {
   const init = scope.consts.get(name);
-  return init ? hookOf(init, scope) : importedHook(name, scope, loader);
+  if (init) {
+    return hookOf(init, scope);
+  }
+  const binding = scope.imports.get(name);
+  return binding && !IS_HOOK.test(name) ? importedHook(binding, scope, loader) : null;
 }

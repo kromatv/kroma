@@ -23,16 +23,9 @@ export async function lowerBlockScoping(code: string): Promise<string> {
 }
 
 /** What `nativeProblem` reads of a file the build emitted. */
-export interface Emitted {
-  type: string;
-  imports?: readonly string[];
-  dynamicImports?: readonly string[];
-}
-
-function importsOf(entry: Emitted): string[] {
-  const all = [...(entry.imports ?? []), ...(entry.dynamicImports ?? [])];
-  return all.filter((file) => file !== NATIVE_ENTRY);
-}
+export type Emitted =
+  | { type: 'asset' }
+  | { type: 'chunk'; imports: readonly string[]; dynamicImports: readonly string[] };
 
 /** Why `bundle` is not one self-contained `NATIVE_ENTRY`, or `null` when it is. */
 export function nativeProblem(bundle: Readonly<Record<string, Emitted>>): string | null {
@@ -44,7 +37,7 @@ export function nativeProblem(bundle: Readonly<Record<string, Emitted>>): string
   if (others.length > 0) {
     return `${NATIVE_ENTRY} must be the only file of the native build, not beside ${others.join(', ')}`;
   }
-  const imported = importsOf(entry);
+  const imported = [...entry.imports, ...entry.dynamicImports].filter((f) => f !== NATIVE_ENTRY);
   if (imported.length > 0) {
     return `${NATIVE_ENTRY} imports ${imported.join(', ')}, which a native host cannot load`;
   }

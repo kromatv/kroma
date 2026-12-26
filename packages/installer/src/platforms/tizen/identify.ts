@@ -13,6 +13,15 @@ export const TIZEN_PORTS = {
   detail: [SDB_PORT],
 } as const;
 
+const ENTITIES = [
+  ['&quot;', '"'],
+  ['&apos;', "'"],
+  ['&#39;', "'"],
+  ['&lt;', '<'],
+  ['&gt;', '>'],
+  ['&amp;', '&'],
+] as const;
+
 export async function identifyTizen(
   host: string,
   openPorts: ReadonlySet<number>,
@@ -55,17 +64,6 @@ function isTelevision(info: SamsungInfo): boolean {
 }
 
 // The set reports its owner's name HTML-escaped: `75&quot; The Frame`.
-function unescapeName(name: string | undefined): string {
-  const entities: Record<string, string> = {
-    '&quot;': '"',
-    '&apos;': "'",
-    '&#39;': "'",
-    '&lt;': '<',
-    '&gt;': '>',
-    '&amp;': '&',
-  };
-  return (name ?? '').replace(
-    /&(?:quot|apos|#39|lt|gt|amp);/g,
-    (entity) => entities[entity] ?? entity,
-  );
+function unescapeName(name = ''): string {
+  return ENTITIES.reduce((text, [entity, character]) => text.replaceAll(entity, character), name);
 }

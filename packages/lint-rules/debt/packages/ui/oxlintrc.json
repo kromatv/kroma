@@ -96,9 +96,6 @@
         "packages/ui/src/components/organisms/keyboard/key.component.tsx",
         "packages/ui/src/components/organisms/keyboard/search-keyboard/search-keyboard.component.tsx",
         "packages/ui/src/components/organisms/keyboard/url-keyboard/url-keyboard.component.tsx",
-        "packages/ui/src/components/organisms/kroma-intro/intro-shell.component.tsx",
-        "packages/ui/src/components/organisms/kroma-intro/kroma-intro.fixtures.tsx",
-        "packages/ui/src/components/organisms/kroma-intro/use-intro-exit.hook.ts",
         "packages/ui/src/components/organisms/menu/menu.component.tsx",
         "packages/ui/src/components/organisms/menu/menu.fixtures.tsx",
         "packages/ui/src/components/organisms/nearby-tv-list/nearby-tv-list.component.tsx",
@@ -224,11 +221,7 @@
       }
     },
     {
-      "files": [
-        "packages/ui/audit/perf-report.test.tsx",
-        "packages/ui/bundler/bundler.ts",
-        "packages/ui/src/lib/brand/native-film.component.tsx"
-      ],
+      "files": ["packages/ui/audit/perf-report.test.tsx", "packages/ui/bundler/bundler.ts"],
       "rules": {
         "eslint/no-console": "off"
       }
@@ -408,10 +401,7 @@
       }
     },
     {
-      "files": [
-        "packages/ui/src/lib/scroll/focus-scroll.test.tsx",
-        "packages/ui/src/services/cast.test.tsx"
-      ],
+      "files": ["packages/ui/src/lib/scroll/focus-scroll.test.tsx"],
       "rules": {
         "react/globals": "off"
       }
@@ -567,7 +557,6 @@
         "packages/ui/src/core/tokens/typography.ts",
         "packages/ui/src/core/use-breakpoint.hook.ts",
         "packages/ui/src/lib/a11y/control-role.ts",
-        "packages/ui/src/lib/a11y/name-of.ts",
         "packages/ui/src/lib/crop/crop-image.test.ts",
         "packages/ui/src/lib/crop/crop-keys.native.test.ts",
         "packages/ui/src/lib/device/lan-reach.test.ts",
@@ -848,7 +837,6 @@
         "packages/ui/src/core/tokens/typography.test.ts",
         "packages/ui/src/core/use-breakpoint.hook.ts",
         "packages/ui/src/lib/a11y/control-role.ts",
-        "packages/ui/src/lib/a11y/name-of.ts",
         "packages/ui/src/lib/crop/crop-image.test.ts",
         "packages/ui/src/lib/device/lan-reach.test.ts",
         "packages/ui/src/lib/device/lan-reach.ts",

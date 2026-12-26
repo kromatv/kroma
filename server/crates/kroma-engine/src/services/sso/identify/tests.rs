@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use kroma_primitives::now_secs;
 use serde_json::{json, Value};
 
@@ -65,16 +67,17 @@ impl Round {
     }
 
     fn sign_in_at(&self, claims: Value, at: i64) -> Result<Identity, IdentifyError> {
-        let (started, url) = self.authorize();
-        let back = self.idp.approve(&url, claims);
-        let code = back
-            .split("code=")
-            .nth(1)
-            .unwrap()
-            .split('&')
-            .next()
-            .unwrap();
-        let flow = self.flows.arrive(&started.state, now_secs()).unwrap();
+        let (_, url) = self.authorize();
+        self.back_from(&self.idp.approve(&url, claims), at)
+    }
+
+    fn back_from(&self, address: &str, at: i64) -> Result<Identity, IdentifyError> {
+        let (_, query) = address.split_once('?').unwrap();
+        let carried: HashMap<String, String> = form_urlencoded::parse(query.as_bytes())
+            .into_owned()
+            .collect();
+        let (state, code) = (&carried["state"], &carried["code"]);
+        let flow = self.flows.arrive(state, code, now_secs()).unwrap().flow;
         identify(&self.directory, &self.provider, &flow, code, at)
     }
 
@@ -142,7 +145,7 @@ fn a_code_is_redeemed_once() {
         .split('&')
         .next()
         .unwrap();
-    let flow = round.flows.arrive(&started.state, now_secs()).unwrap();
+    let flow = round.flows.arrive(&started.state, "grant", now_secs()).unwrap().flow;
     identify(&round.directory, &round.provider, &flow, code, now_secs()).unwrap();
 
     let replayed = identify(&round.directory, &round.provider, &flow, code, now_secs());
@@ -169,7 +172,7 @@ fn a_code_cannot_be_redeemed_by_a_flow_that_did_not_ask_for_it() {
         .next()
         .unwrap();
     let (other, _) = round.authorize();
-    let thief = round.flows.arrive(&other.state, now_secs()).unwrap();
+    let thief = round.flows.arrive(&other.state, "grant", now_secs()).unwrap().flow;
 
     let stolen = identify(&round.directory, &round.provider, &thief, code, now_secs());
 
@@ -241,6 +244,58 @@ fn claims_the_token_left_out_come_from_user_info() {
 }
 
 #[test]
+fn the_page_of_the_development_provider_signs_in_whoever_is_picked() {
+    let round = Round::new();
+    let (_, url) = round.authorize();
+    let open = |url: &str| kroma_http::Loopback::new().get(url).unwrap();
+    let sent_to = |url: &str| open(url).header("location").unwrap().to_string();
+
+    let page = open(&url).text();
+    let picked = sent_to(&format!("{url}&as=noah"));
+    let denied = sent_to(&format!("{url}&deny=1"));
+
+    assert_eq!(page.matches("class=\"who\"").count(), 3);
+    assert!(page.contains("noah@home.test · family, kids") && page.contains("no group"));
+    assert_eq!(denied, round.idp.deny(&url));
+    let noah = round.back_from(&picked, now_secs()).unwrap();
+    assert_eq!(noah.person.subject, "dev-noah");
+}
+
+#[test]
+fn the_provider_turns_away_a_secret_in_the_wrong_place_and_a_token_it_never_gave() {
+    let round = Round::new();
+    let (metadata, _) = round
+        .directory
+        .lookup(&round.provider.issuer, now_secs())
+        .unwrap();
+    round.idp.accept_the_secret_in_the_body_only();
+
+    let sent = exchange::redeem(&metadata, &round.provider, "code", "verifier", REDIRECT);
+    let read = exchange::user_info(&metadata, "made-up", "sub-lea");
+
+    let refusal = ExchangeError::Refused(400, Some("invalid_client".into()));
+    assert_eq!(sent.err(), Some(refusal));
+    assert_eq!(read, None);
+}
+
+#[test]
+fn a_provider_no_longer_there_and_one_with_no_secret_are_told_apart() {
+    let mut round = Round::new();
+    let (mut metadata, _) = round
+        .directory
+        .lookup(&round.provider.issuer, now_secs())
+        .unwrap();
+    round.provider.client_secret.clear();
+
+    let public = exchange::redeem(&metadata, &round.provider, "code", "verifier", REDIRECT);
+    metadata.token_endpoint = "http://127.0.0.1:1".into();
+    let gone = exchange::redeem(&metadata, &round.provider, "code", "verifier", REDIRECT);
+
+    assert!(matches!(public, Err(ExchangeError::Refused(400, _))));
+    assert!(matches!(gone, Err(ExchangeError::Unreachable(_))));
+}
+
+#[test]
 fn groups_are_asked_for_when_the_provider_offers_the_scope() {
     let plain = Round::new();
     let with_groups = Round::new();
@@ -296,16 +351,16 @@ fn a_typed_issuer_may_differ_from_the_published_one_by_a_trailing_slash_only() {
 }
 
 #[test]
-fn nothing_listening_reads_as_unreachable() {
-    let gone = {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        format!("http://{}", listener.local_addr().unwrap())
-    };
+fn a_provider_nothing_answers_for_any_longer_reads_as_unreachable() {
+    let mut round = Round::new();
+    let (started, _) = round.authorize();
+    let flow = round.flows.arrive(&started.state, "grant", now_secs()).unwrap().flow;
+    round.provider.issuer = "http://127.0.0.1:1".into();
 
-    assert!(matches!(
-        discover(&gone),
-        Err(DiscoveryError::Unreachable(_))
-    ));
+    let gone = identify(&round.directory, &round.provider, &flow, "code", now_secs());
+
+    let unreachable = |e: &DiscoveryError| matches!(e, DiscoveryError::Unreachable(_));
+    assert!(matches!(gone, Err(IdentifyError::Discovery(e)) if unreachable(&e)));
 }
 
 #[test]

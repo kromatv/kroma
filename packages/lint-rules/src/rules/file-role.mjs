@@ -38,9 +38,6 @@ function isNamedPart(id, init) {
 }
 
 function functionsIn(declaration) {
-  if (!declaration) {
-    return [];
-  }
   if (declaration.type === 'VariableDeclaration') {
     return declaration.declarations
       .filter(({ id, init }) => id.type === 'Identifier' && isNamedPart(id, init))
@@ -58,7 +55,7 @@ function exportedFunctions(node, locals) {
   if (node.declaration) {
     return functionsIn(node.declaration);
   }
-  if (node.exportKind === 'type' || !node.specifiers) {
+  if (node.exportKind === 'type') {
     return [];
   }
   const values = node.specifiers.filter((specifier) => specifier.exportKind !== 'type');

@@ -11,7 +11,7 @@ vi.mock('./sign-in', () => ({ signIn }));
 vi.mock('./request', () => ({ requestCertificates }));
 
 const access = { accessToken: 'token-123', userId: 'user-456', email: 'owner@example.com' };
-const obtained = { directory: '/kept', duids: ['1900A2C4D6E8'] };
+const obtained = { duids: ['1900A2C4D6E8'] };
 const SIGN_IN = 'https://account.samsung.com/mobile/account/check.do?serviceID=v285zxnl3h';
 
 const running = process.platform;

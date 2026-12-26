@@ -18,10 +18,11 @@ pub(super) fn title_of(item: &MediaItem) -> String {
     }
 }
 
-fn spec(item: &MediaItem) -> NotificationSpec {
-    let subject = match item.kind {
-        Kind::Movie => NotificationSubject::movie(&item.id),
-        _ => NotificationSubject::episode(&item.id),
+pub(super) fn spec(item: &MediaItem) -> NotificationSpec {
+    let subject = if item.kind == Kind::Movie {
+        NotificationSubject::movie(&item.id)
+    } else {
+        NotificationSubject::episode(&item.id)
     };
     let poster = item.metadata.as_ref().and_then(|meta| meta.poster_url.clone());
     NotificationSpec::new(

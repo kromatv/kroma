@@ -186,10 +186,25 @@ describe('the community registry', () => {
   });
 });
 
+const shown = (id: string, summary: string) => ({
+  id,
+  name: id,
+  version: '1.0.0',
+  summary,
+  icon: null,
+});
+
 describe('communityRegistries', () => {
   it('lists each registry with the modules it serves, as the page shows them', async () => {
     listing(LUMEN);
-    web();
+    web({
+      ...AUTHORS,
+      'https://lumen.test/index.json': [
+        row('io.lumen.notes'),
+        { ...row('io.lumen.lists'), tagline: undefined, description: 'Lists.' },
+        { ...row('io.lumen.bare'), tagline: undefined },
+      ],
+    });
 
     const registries = await communityRegistries({}, () => {});
 
@@ -197,13 +212,9 @@ describe('communityRegistries', () => {
       {
         ...LUMEN,
         modules: [
-          {
-            id: 'io.lumen.notes',
-            name: 'io.lumen.notes',
-            version: '1.0.0',
-            summary: 'Hi.',
-            icon: null,
-          },
+          shown('io.lumen.notes', 'Hi.'),
+          shown('io.lumen.lists', 'Lists.'),
+          shown('io.lumen.bare', ''),
         ],
       },
     ]);

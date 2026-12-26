@@ -51,10 +51,6 @@ impl LlmClient for Failover {
         self.clients.iter().any(|c| c.available())
     }
 
-    fn supports_tools(&self) -> bool {
-        self.clients.iter().any(|c| c.supports_tools())
-    }
-
     fn complete(&self, system: &str, user: &str, max_tokens: u32) -> Result<String> {
         self.first_answer(|client| client.complete(system, user, max_tokens))
     }
@@ -171,7 +167,6 @@ mod tests {
         assert_eq!(two.describe(), "failover[main → spare]");
         assert_eq!(one.describe(), "main");
         assert!(two.available());
-        assert!(!two.supports_tools());
         assert!(!none.available());
     }
 }

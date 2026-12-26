@@ -5,6 +5,7 @@ use std::sync::{Arc, PoisonError};
 use std::thread::{self, JoinHandle};
 
 use crate::db::Pool;
+use crate::infra::or_warn::OrWarn as _;
 use crate::state::SharedState;
 
 use super::{Held, HomeMemo, Inputs, Key, Shelf, Stamp};
@@ -72,13 +73,8 @@ where
                 self.build_and_keep(&state, &pool, stamp)
             });
         };
-        thread::Builder::new()
-            .name("kroma-home".into())
-            .spawn(work)
-            .inspect_err(
-                |e| tracing::warn!(target: "sections", "the home could not be built behind: {e}"),
-            )
-            .ok()
+        let built = thread::Builder::new().name("kroma-home".into()).spawn(work);
+        built.or_warn("the home could not be built behind")
     }
 }
 

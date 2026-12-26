@@ -189,8 +189,8 @@ async fn a_dependent_still_running_when_its_upstream_ends_runs_once_more_after_i
         .trigger(state.clone(), JobKey("test.chained"), "manual")
         .expect("triggered");
 
-    chain_after(&manager, &state, JobKey("test.job"), "test.job", "success");
-    chain_after(&manager, &state, JobKey("test.job"), "test.job", "success");
+    chain_after(&manager, &state, JobKey("test.job"), "success");
+    chain_after(&manager, &state, JobKey("test.job"), "success");
 
     assert_eq!(manager.running_count(), 1);
     CHAIN_GATE.store(true, Ordering::Relaxed);
@@ -207,19 +207,9 @@ async fn a_dependent_still_running_when_its_upstream_ends_runs_once_more_after_i
 #[test]
 fn chain_after_does_not_fire_dependents_on_non_success() {
     let state = test_support::test_state();
-    chain_after(
-        &state.jobs,
-        &state,
-        JobKey("test.remote.ok"),
-        "test.remote.ok",
-        "failed",
-    );
-    chain_after(
-        &state.jobs,
-        &state,
-        JobKey("test.remote.ok"),
-        "test.remote.ok",
-        "cancelled",
-    );
+    for status in ["failed", "cancelled"] {
+        chain_after(&state.jobs, &state, JobKey("test.remote.ok"), status);
+    }
+
     assert_eq!(state.jobs.running_count(), 0);
 }

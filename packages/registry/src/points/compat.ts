@@ -1,4 +1,4 @@
-import type { MethodDef, PointContract, PointsFile, SlotContract } from './file.ts';
+import type { MethodDef, PointContract, PointsFile } from './file.ts';
 import { type Expr, exprText, parseExpr } from './expr.ts';
 import {
   askBytesOf,
@@ -255,16 +255,6 @@ function pointChanges(a: PointContract, b: PointContract, ctx: Ctx): Change[] {
   ];
 }
 
-const kindChanges = (a: string, b: string, ctx: Ctx): Change[] =>
-  a === b ? [] : breaking(ctx, `kind ${a} became ${b}`);
-
-function slotChanges(a: SlotContract, b: SlotContract, ctx: Ctx): Change[] {
-  return [
-    ...kindChanges(a.kind, b.kind, ctx),
-    ...refChanges(a.props, b.props, within(ctx, ' props')),
-  ];
-}
-
 /** Where a change to the slot `local` is reported: apart from every point's. */
 export const slotAt = (local: string): string => `slot ${local}`;
 
@@ -283,7 +273,7 @@ export function compat(old: PointsFile, next: PointsFile): Change[] {
     ...keyed(old.slots ?? {}, next.slots ?? {}, {
       gone: (local) => breaking(ctxOf(slotAt(local)), 'removed'),
       added: (local) => additive(ctxOf(slotAt(local)), 'added'),
-      both: (local, a, b) => slotChanges(a, b, ctxOf(slotAt(local))),
+      both: (local, a, b) => refChanges(a.props, b.props, within(ctxOf(slotAt(local)), ' props')),
     }),
   ];
 }

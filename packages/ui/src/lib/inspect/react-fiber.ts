@@ -8,8 +8,8 @@ const FORWARD_REF = 11;
 const MEMO = 14;
 const SIMPLE_MEMO = 15;
 const OFFSCREEN = 22;
-const COMPONENT_TAGS: ReadonlySet<number> = new Set([0, CLASS, FORWARD_REF, MEMO, SIMPLE_MEMO]);
-const HOOK_TAGS: ReadonlySet<number> = new Set([0, FORWARD_REF, SIMPLE_MEMO]);
+const COMPONENT_TAGS: ReadonlySet<unknown> = new Set([0, CLASS, FORWARD_REF, MEMO, SIMPLE_MEMO]);
+const HOOK_TAGS: ReadonlySet<unknown> = new Set([0, FORWARD_REF, SIMPLE_MEMO]);
 
 /** One field of an object React keeps, or undefined for anything else. */
 export function field(value: unknown, key: string): unknown {
@@ -21,25 +21,22 @@ function fiberAt(value: unknown, key: string): Fiber | null {
   return typeof found === 'object' && found !== null ? found : null;
 }
 
-function tag(fiber: Fiber): number {
-  const value = field(fiber, 'tag');
-  return typeof value === 'number' ? value : -1;
-}
+const tag = (fiber: Fiber): unknown => field(fiber, 'tag');
 
 /** The fiber a mounted class instance sits on. */
 export function fiberOfInstance(instance: unknown): Fiber | null {
   return fiberAt(instance, '_reactInternals');
 }
 
-/** The root a fiber belongs to, and the tree that root last committed. */
-export function committedTree(fiber: Fiber): { root: object; current: Fiber } | null {
-  let at: Fiber | null = fiber;
+/** The root a fiber belongs to, and the tree that root last committed, each
+ *  null for a fiber under none. */
+export function committedTree(fiber: Fiber | null): { root: Fiber | null; current: Fiber | null } {
+  let at = fiber;
   while (at && tag(at) !== HOST_ROOT) {
     at = fiberAt(at, 'return');
   }
-  const root = at && fiberAt(at, 'stateNode');
-  const current = root && fiberAt(root, 'current');
-  return root && current ? { root, current } : null;
+  const root = fiberAt(at, 'stateNode');
+  return { root, current: fiberAt(root, 'current') };
 }
 
 export function childOf(fiber: Fiber): Fiber | null {

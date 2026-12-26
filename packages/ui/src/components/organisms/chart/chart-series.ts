@@ -9,13 +9,12 @@ type Column = readonly (number | null)[];
 type MarkElement = ReactElement<ChartTraceProps & ChartBarProps>;
 
 const MARKS = new Map<unknown, ChartMark>([
-  [Line, 'line'],
   [Area, 'area'],
   [Bar, 'bar'],
 ]);
 
 export function isMark(node: ReactNode): node is MarkElement {
-  return isValidElement(node) && MARKS.has(node.type);
+  return isValidElement(node) && (node.type === Line || MARKS.has(node.type));
 }
 
 const markOf = ({ type }: MarkElement): ChartMark => MARKS.get(type) ?? 'line';

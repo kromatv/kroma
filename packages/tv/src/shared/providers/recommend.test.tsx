@@ -30,6 +30,8 @@ const section = (id: string, layout: CardSection['layout']): CardSection => ({
   items: [SILO],
 });
 
+const noop = () => undefined;
+
 let seen: ReturnType<typeof useRecommend>;
 
 function Capture() {
@@ -89,6 +91,20 @@ describe('RecommendProvider', () => {
     expect(seen.featured).toEqual(SILO);
   });
 
+  it('says when the server answered for all of it', async () => {
+    let answer: (title: SectionItem | null) => void = noop;
+    const featured = new Promise<SectionItem | null>((resolve) => {
+      answer = resolve;
+    });
+    await boot([section('recent', 'rail')], () => featured);
+    const before = seen.isAnswered;
+
+    await act(async () => answer(null));
+
+    expect(before).toBe(false);
+    expect(seen.isAnswered).toBe(true);
+  });
+
   it('keeps the home it was given when the featured title cannot be fetched', async () => {
     const home = [section('recent', 'rail')];
 
@@ -99,6 +115,7 @@ describe('RecommendProvider', () => {
     expect(featured).toHaveBeenCalledTimes(1);
     expect(seen.sections).toEqual(home);
     expect(seen.featured).toBeNull();
+    expect(seen.isAnswered).toBe(true);
   });
 
   it('asks the server again when the rows are refreshed', async () => {

@@ -1,8 +1,13 @@
+import base64
 import io
 import json
+import os
+import sys
+import tempfile
 import unittest
 import urllib.error
-from unittest.mock import patch
+from pathlib import Path
+from unittest.mock import Mock, patch
 
 import asc_api as asc
 
@@ -11,7 +16,43 @@ def http_error(code: int, body: bytes = b"") -> urllib.error.HTTPError:
     return urllib.error.HTTPError(f"{asc.API}/x", code, "error", {}, io.BytesIO(body))
 
 
+def signer(key: Mock) -> dict:
+    primitives = Mock()
+    primitives.serialization.load_pem_private_key.side_effect = lambda pem, password: {b"the key": key}[pem]
+    asymmetric = Mock()
+    asymmetric.utils.decode_dss_signature.side_effect = {b"a DER signature": (1, 2)}.pop
+    return {
+        "cryptography": Mock(),
+        "cryptography.hazmat": Mock(),
+        "cryptography.hazmat.primitives": primitives,
+        "cryptography.hazmat.primitives.asymmetric": asymmetric,
+    }
+
+
+def decoded(part: str) -> bytes:
+    return base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))
+
+
 class AscApiTests(unittest.TestCase):
+    def test_a_token_lasts_ten_minutes_and_carries_the_raw_signature_pair(self):
+        key = Mock()
+        key.sign.return_value = b"a DER signature"
+
+        with tempfile.TemporaryDirectory() as scratch:
+            Path(scratch, "asc.p8").write_bytes(b"the key")
+            env = {"ASC_KEY_ID": "K1", "ASC_ISSUER_ID": "I1", "RUNNER_TEMP": scratch}
+            with patch.dict(sys.modules, signer(key)), patch.dict(os.environ, env, clear=True), \
+                    patch.object(asc.time, "time", return_value=1000.5):
+                header, claims, signature = asc.token().split(".")
+
+        self.assertEqual(json.loads(decoded(header)), {"alg": "ES256", "kid": "K1", "typ": "JWT"})
+        self.assertEqual(
+            json.loads(decoded(claims)),
+            {"iss": "I1", "iat": 1000, "exp": 1600, "aud": "appstoreconnect-v1"},
+        )
+        self.assertEqual(decoded(signature), bytes(31) + b"\x01" + bytes(31) + b"\x02")
+        self.assertEqual(key.sign.call_args.args[0], f"{header}.{claims}".encode())
+
     def test_a_get_sends_the_bearer_token_and_answers_the_parsed_json(self):
         answer = io.BytesIO(b'{"data": [1]}')
 

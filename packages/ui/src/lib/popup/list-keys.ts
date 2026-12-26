@@ -6,7 +6,7 @@ export interface ListKeysAt {
   active: number;
   setActive: (index: number) => void;
   disabledAt?: (index: number) => boolean;
-  labelAt?: (index: number) => string;
+  labelAt?: (index: number) => string | undefined;
   onPick: (index: number) => void;
   onClose: () => void;
 }
@@ -62,7 +62,7 @@ export function typedWith({ buffer, last }: Typed, key: string): Typed {
 /** Activates the first row that takes it and whose label starts with `start`. */
 export function findTyped({ count, disabledAt, labelAt, setActive }: ListKeysAt, start: string) {
   for (let index = 0; index < count; index += 1) {
-    if (!disabledAt?.(index) && labelAt?.(index).toLowerCase().startsWith(start)) {
+    if (!disabledAt?.(index) && labelAt?.(index)?.toLowerCase().startsWith(start)) {
       setActive(index);
       return;
     }

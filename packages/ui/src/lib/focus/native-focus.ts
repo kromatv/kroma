@@ -14,19 +14,15 @@ export interface NativeFocusHost {
 }
 
 function createNativeFocusHost(): NativeFocusHost {
-  const claims: string[] = [];
+  let claims: string[] = [];
   const { subscribe, notify } = createListeners();
   return {
     claim: (claim) => {
-      claims.push(claim);
+      claims = [...claims, claim];
       notify();
     },
     release: (claim) => {
-      const at = claims.indexOf(claim);
-      if (at < 0) {
-        return;
-      }
-      claims.splice(at, 1);
+      claims = claims.filter((held) => held !== claim);
       notify();
     },
     holder: () => claims.at(-1) ?? null,

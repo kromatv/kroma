@@ -165,6 +165,12 @@ impl Urls {
     }
 }
 
+pub(crate) fn wear<T: Clone>(worn: &mut Option<T>, kept: &Option<T>) {
+    if kept.is_some() {
+        worn.clone_from(kept);
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Art(HashMap<String, Urls>);
 
@@ -194,15 +200,9 @@ impl Art {
         let (Some(urls), Some(meta)) = (self.0.get(id), meta) else {
             return;
         };
-        if urls.poster.is_some() {
-            meta.poster_url.clone_from(&urls.poster);
-        }
-        if urls.backdrop.is_some() {
-            meta.backdrop_url.clone_from(&urls.backdrop);
-        }
-        if urls.logo.is_some() {
-            meta.logo_url.clone_from(&urls.logo);
-        }
+        wear(&mut meta.poster_url, &urls.poster);
+        wear(&mut meta.backdrop_url, &urls.backdrop);
+        wear(&mut meta.logo_url, &urls.logo);
     }
 
     pub(crate) fn paint_still(&self, id: &str, meta: &mut Option<Metadata>) {

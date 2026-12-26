@@ -8,7 +8,7 @@ const ENTRY = '/repo/node_modules/start/entry.js';
 function slices(graph: Record<string, string[]>, size: number, costs: Record<string, number> = {}) {
   const [entry = ''] = Object.keys(graph);
   return bootSlices([entry], {
-    importsOf: (id) => graph[id] ?? [],
+    importsOf: (id) => graph[id],
     costOf: (id) => costs[id] ?? 1,
     size,
   });

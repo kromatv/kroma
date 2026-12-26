@@ -145,19 +145,20 @@ async fn a_host_with_no_slot_left_refuses_a_master_before_it_spawns_anything() {
     let s = Arc::new(s);
     let input = dir.path().join("never-opened.mkv");
     let asked = Asked {
-        item_id: "itB",
+        item_id: "itA",
         input: input.to_str().expect("a path"),
         opener: Some(VIEWER),
         audio: 0,
         mode: StreamMode::new(VideoMode::H264At(Rung::P1080), AudioMode::Copy),
-        anchor: 0,
+        anchor: 2700,
         source: None,
     };
 
     let answer = s.master(&asked, Detail::Pieces).await;
 
     assert_eq!(answer.err(), Some(Refusal::Busy));
-    assert!(!input.exists(), "nothing read the file it was refused for");
+    let left = s.inner.lock().await[TRANSCODE].clone();
+    assert!(left.is_superseded_transcode(), "it goes once its reader does");
 }
 
 #[tokio::test]

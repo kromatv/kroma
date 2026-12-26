@@ -89,3 +89,17 @@ fn a_guarded_store_keeps_a_copy_before_its_upgrade() {
     assert_eq!(upgraded, Migrated::Upgraded { from: 1, to: 2 });
     assert!(dir.path().join("module.sqlite.pre-v1").exists());
 }
+
+#[test]
+fn the_store_a_test_opens_beside_the_core_is_empty_and_a_file_of_its_own() {
+    let dir = kroma_testing::temp_dir("store-beside-core");
+    let core = open(&dir.path().join("core.sqlite")).unwrap();
+    let core = crate::testing::TempPool::over(core, dir);
+    core.sql("CREATE TABLE requests (id INTEGER)");
+
+    let store = core.store();
+
+    let read = store.get().unwrap().execute_batch("SELECT 1 FROM requests");
+    assert!(read.is_err());
+    assert_ne!(store.path(), core.path());
+}

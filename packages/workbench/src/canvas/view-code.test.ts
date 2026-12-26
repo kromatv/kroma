@@ -85,6 +85,12 @@ describe('viewCode', () => {
     );
   });
 
+  it('writes the controls into a render whose every parameter it could read', () => {
+    const read = { ...plain(), code: '({ label }) => <Chip label={label} />' };
+
+    expect(viewCode(read, 'preview', { label: 'HDR' })).toBe('<Chip label="HDR" />');
+  });
+
   it('shows nothing on the matrix, which is every variant at once', () => {
     expect(viewCode(written(), 'matrix', {})).toBeNull();
   });

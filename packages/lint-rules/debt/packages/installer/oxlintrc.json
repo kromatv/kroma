@@ -27,7 +27,6 @@
         "packages/installer/src/platforms/androidtv/adb/connection.ts",
         "packages/installer/src/platforms/androidtv/adb/fake-adbd.fixture.ts",
         "packages/installer/src/platforms/androidtv/adb/install-apk.ts",
-        "packages/installer/src/platforms/androidtv/adb/pairing/fake-pairing.fixture.ts",
         "packages/installer/src/platforms/androidtv/adb/pairing/spake2.ts",
         "packages/installer/src/platforms/androidtv/adb/sync.ts",
         "packages/installer/src/platforms/androidtv/identify.ts",
@@ -93,7 +92,6 @@
         "packages/installer/src/platforms/tizen/native.test.ts",
         "packages/installer/src/platforms/tizen/signing.test.ts",
         "packages/installer/src/platforms/webos/install.test.ts",
-        "packages/installer/src/shared/asn1.ts",
         "packages/installer/src/shared/x509.ts",
         "packages/installer/src/tui/ansi.test.ts"
       ],

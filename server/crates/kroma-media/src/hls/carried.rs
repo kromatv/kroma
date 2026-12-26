@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use super::covered::Answer;
 use super::delay::{Delays, delayed, undelayed};
@@ -32,9 +32,8 @@ impl Carried {
     }
 
     fn remember(&self, idx: u64, sets: Sets) {
-        if let Ok(mut after) = self.after.lock() {
-            after.insert(idx, sets);
-        }
+        let mut after = self.after.lock().unwrap_or_else(PoisonError::into_inner);
+        after.insert(idx, sets);
     }
 
     fn nearest(&self, idx: u64) -> (u64, Sets) {

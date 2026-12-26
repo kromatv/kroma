@@ -1,7 +1,5 @@
 //! Why an import stopped before its end.
 
-use std::fmt;
-
 use crate::model::imports::{Failure, FailureReason};
 use crate::services::importers::Unanswered;
 
@@ -29,21 +27,6 @@ impl Halt {
             Self::Internal(_) => (FailureReason::Internal, None),
         };
         Some(Failure { reason, message })
-    }
-}
-
-impl fmt::Display for Halt {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Cancelled => f.write_str("the import was cancelled"),
-            Self::Importer(Unanswered::Absent) => f.write_str("the importer is not running"),
-            Self::Importer(Unanswered::Failed(said)) => write!(f, "the importer failed: {said}"),
-            Self::Importer(Unanswered::Unreadable(_)) => {
-                f.write_str("the importer gave an answer this server cannot read")
-            }
-            Self::RepeatedCursor => f.write_str("the importer gave the same cursor twice"),
-            Self::Internal(error) => write!(f, "{error:#}"),
-        }
     }
 }
 

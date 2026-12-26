@@ -87,6 +87,8 @@ describe('kromaNames', () => {
     const plugin = started();
     const info = vi.fn();
 
+    plugin.buildEnd.call({ info });
+    expect(info).not.toHaveBeenCalled();
     plugin.transform.handler('', BOX);
     plugin.buildStart();
     plugin.transform.handler('', BOX);

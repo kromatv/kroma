@@ -1,7 +1,7 @@
 use std::num::NonZeroU32;
 use std::ops::Range;
 
-use super::boxes::{Child, children, first, raise, read_time, read_u32, reduce, top, write_u32};
+use super::boxes::{Child, children, first, raise, read_time, read_u32, reduce, top};
 use super::retime::{clocks, header_field, track_timescale};
 
 const RATE_BYTES: usize = 4;
@@ -95,12 +95,9 @@ fn without_opening(mut init: Vec<u8>, track: u32) -> Vec<u8> {
         return init;
     };
     let [.., elst] = nest;
-    let Some(count) = read_u32(&init, elst.body + 4) else {
-        return init;
-    };
     let removed = entry.len();
     init.drain(entry);
-    write_u32(&mut init, elst.body + 4, count - 1);
+    reduce(&mut init, (elst.body + 4, 0), 1_u32);
     for parent in &nest {
         reduce(&mut init, (parent.start, 0), removed);
     }

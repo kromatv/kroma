@@ -129,9 +129,8 @@ pub fn get_request(conn: &Connection, id: &str) -> rusqlite::Result<Option<Media
 
 /// Where a request stands, `None` when there is no such request.
 pub fn request_status(conn: &Connection, id: &str) -> rusqlite::Result<Option<RequestStatus>> {
-    let stored: Option<String> = conn
-        .query_row("SELECT status FROM requests WHERE id = ?1", [id], |r| r.get(0))
-        .optional()?;
+    let stored: Option<String> =
+        conn.optional_value("SELECT status FROM requests WHERE id = ?1", [id])?;
     Ok(stored.map(|status| RequestStatus::parse(&status).unwrap_or(RequestStatus::Pending)))
 }
 

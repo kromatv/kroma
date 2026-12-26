@@ -2,9 +2,10 @@ use std::collections::HashSet;
 use std::thread::{self, ScopedJoinHandle};
 use std::time::Duration;
 
-use tracing::{info, warn};
+use tracing::info;
 
 use crate::db::{self, metadata_core};
+use crate::infra::or_warn::OrWarn as _;
 use crate::model::{MediaItem, Show};
 use crate::services::activity;
 use crate::state::SharedState;
@@ -32,13 +33,9 @@ pub fn maybe_spawn(state: &SharedState, changed_shows: &HashSet<String>) {
     if !state.config.tmdb_enrich {
         return;
     }
-    let jobs = match jobs_after_scan(state, changed_shows) {
-        Ok(jobs) => jobs,
-        Err(e) => {
-            warn!(error = %e, "could not read the catalog; enrichment waits for the nightly stage");
-            return;
-        }
-    };
+    let jobs = jobs_after_scan(state, changed_shows)
+        .or_warn("could not read the catalog; enrichment waits for the nightly stage")
+        .unwrap_or_default();
     if jobs.is_empty() {
         return;
     }

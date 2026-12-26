@@ -39,7 +39,7 @@ function admits(setting: Setting, value: Value): boolean {
   if (typeof value === 'number') {
     return value >= (setting.min ?? -Infinity) && value <= (setting.max ?? Infinity);
   }
-  return setting.type !== 'select' || (setting.options ?? []).includes(String(value));
+  return setting.type !== 'select' || Boolean(setting.options?.includes(String(value)));
 }
 
 function defaultProblem(setting: Setting): string | null {

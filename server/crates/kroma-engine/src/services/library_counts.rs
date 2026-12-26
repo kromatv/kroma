@@ -9,6 +9,7 @@ use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
 use crate::db::{self, Pool};
+use crate::infra::or_warn::OrWarn as _;
 
 const FRESH_FOR: Duration = Duration::from_secs(30);
 
@@ -59,12 +60,8 @@ impl LibraryCounts {
         let me = Arc::clone(self);
         let pool = pool.clone();
         Some(tokio::task::spawn_blocking(move || {
-            match read(&pool) {
-                Ok(counts) => me.store(counts),
-                Err(e) => {
-                    tracing::warn!(target: "library", "re-reading the library counts failed: {e:#}")
-                }
-            }
+            let read = read(&pool).map(|counts| me.store(counts));
+            read.or_warn("re-reading the library counts failed");
             me.refreshing.store(false, Ordering::Release);
         }))
     }
@@ -156,5 +153,10 @@ mod tests {
         counts.refresh_behind(&pool).unwrap().await.unwrap();
 
         assert_eq!(counts.current(&pool).await.unwrap().libraries, 1);
+        counts.refreshing.store(true, Ordering::Release);
+        assert!(
+            counts.refresh_behind(&pool).is_none(),
+            "one refresh runs at a time"
+        );
     }
 }

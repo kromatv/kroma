@@ -10,15 +10,21 @@ const { render } = createInputTestHost();
 
 const noop = () => {};
 
-function Team({ onEmail = noop, open }: Readonly<{ onEmail?: () => void; open?: boolean }>) {
+function Team({
+  onEmail = noop,
+  open,
+  alone = false,
+}: Readonly<{ onEmail?: () => void; open?: boolean; alone?: boolean }>) {
   return (
     <Menu.Root label="Account" defaultOpen={open}>
       <Menu.Trigger />
       <Menu.Item onSelect={() => {}}>Team</Menu.Item>
-      <Menu.Submenu label="Invite users">
-        <Menu.Item onSelect={onEmail}>Email</Menu.Item>
-        <Menu.Item onSelect={() => {}}>Message</Menu.Item>
-      </Menu.Submenu>
+      {alone ? null : (
+        <Menu.Submenu label="Invite users">
+          <Menu.Item onSelect={onEmail}>Email</Menu.Item>
+          <Menu.Item onSelect={() => {}}>Message</Menu.Item>
+        </Menu.Submenu>
+      )}
       <Menu.Item onSelect={() => {}}>New Team</Menu.Item>
     </Menu.Root>
   );
@@ -87,6 +93,45 @@ describe('a <Menu.Submenu> under a pointer', () => {
     fireEvent.pointerEnter(screen.getByLabelText('New Team'));
 
     expect(opened).toBe(2);
+    expect(menus()).toHaveLength(1);
+  });
+
+  it('keeps the row the keys are on when the pointer comes back to the row it hangs off', () => {
+    render(<Team />);
+    const trigger = openTeam();
+    fireEvent.pointerEnter(inviteRow());
+    fireEvent.pointerEnter(screen.getByLabelText('Message'));
+
+    fireEvent.pointerEnter(inviteRow());
+
+    expect(trigger.getAttribute('aria-activedescendant')).toBe(
+      screen.getByLabelText('Message').getAttribute('id'),
+    );
+  });
+
+  it('stays closed under the arrow while it is disabled', () => {
+    render(
+      <Menu.Root label="Account">
+        <Menu.Trigger />
+        <Menu.Submenu label="Invite users" disabled>
+          <Menu.Item onSelect={noop}>Email</Menu.Item>
+        </Menu.Submenu>
+      </Menu.Root>,
+    );
+    const trigger = openTeam();
+
+    fireEvent.keyDown(trigger, { key: 'ArrowRight' });
+
+    expect(menus()).toHaveLength(1);
+  });
+
+  it('closes when its row leaves the menu', () => {
+    const { rerender } = render(<Team />);
+    openTeam();
+    fireEvent.pointerEnter(inviteRow());
+
+    rerender(<Team alone />);
+
     expect(menus()).toHaveLength(1);
   });
 

@@ -41,6 +41,7 @@ pub(super) struct Pool<'a> {
     pub(super) ctx: &'a JobContext,
     workers: usize,
     paused: AtomicBool,
+    poll: Duration,
 }
 
 impl<'a> Pool<'a> {
@@ -49,6 +50,7 @@ impl<'a> Pool<'a> {
             ctx,
             workers,
             paused: AtomicBool::new(false),
+            poll: Duration::from_secs(PAUSE_POLL_S),
         }
     }
 
@@ -74,7 +76,7 @@ impl<'a> Pool<'a> {
     /// the pause and the resume once each.
     pub(super) fn give_way(&self) {
         while !self.ctx.cancelled() && self.someone_there() {
-            thread::sleep(Duration::from_secs(PAUSE_POLL_S));
+            thread::sleep(self.poll);
         }
     }
 
@@ -150,16 +152,21 @@ mod tests {
     fn a_live_session_holds_the_pool_until_it_ends() {
         let state = test_state();
         let ctx = JobContext::for_test(state.clone());
-        let pool = Pool::new(&ctx, 1);
+        let mut pool = Pool::new(&ctx, 1);
+        pool.poll = Duration::from_millis(1);
         someone_watches(&state);
         let mut rx = state.events.subscribe();
 
-        let held = (pool.someone_there(), pool.someone_there());
-        state.playback.remove("watching");
-        let freed = pool.someone_there();
+        thread::scope(|scope| {
+            let held = scope.spawn(|| pool.give_way());
+            while !pool.paused.load(Ordering::Relaxed) {
+                thread::yield_now();
+            }
+            assert!(pool.someone_there());
+            assert!(!held.is_finished());
+            state.playback.remove("watching");
+        });
 
-        assert_eq!(held, (true, true));
-        assert!(!freed);
         assert_eq!(
             logged(&mut rx),
             [

@@ -124,17 +124,14 @@ fn server_package(name: &str) -> Option<(String, u64, &str)> {
     Some((version.to_owned(), build.parse().ok()?, arch))
 }
 
-fn order(latest: &Latest, version: &str, build: u64) -> Ordering {
-    let (Ok(theirs), Ok(ours)) = (
-        semver::Version::parse(&latest.version),
-        semver::Version::parse(version),
-    ) else {
-        return Ordering::Equal;
-    };
-    theirs.cmp(&ours).then_with(|| match latest.build {
-        Some(theirs) if build > 0 => theirs.cmp(&build),
-        _ => Ordering::Equal,
-    })
+fn order(latest: &Latest, version: &str, build: u64) -> Option<Ordering> {
+    let theirs = semver::Version::parse(&latest.version).ok()?;
+    let ours = semver::Version::parse(version).ok()?;
+    let by_build = latest
+        .build
+        .filter(|_| build > 0)
+        .map(|theirs| theirs.cmp(&build));
+    Some(theirs.cmp(&ours).then(by_build.unwrap_or(Ordering::Equal)))
 }
 
 /// Whether `latest` is newer than the running `version` built as `build`:
@@ -142,5 +139,5 @@ fn order(latest: &Latest, version: &str, build: u64) -> Ordering {
 /// earlier build of a version hears that a later one shipped. A local build
 /// (number 0) is only ever behind a higher version.
 pub fn is_newer(latest: &Latest, version: &str, build: u64) -> bool {
-    order(latest, version, build) == Ordering::Greater
+    order(latest, version, build) == Some(Ordering::Greater)
 }

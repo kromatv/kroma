@@ -1,12 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { audit } from './audit';
 import { build } from './build';
 import { cargo } from './cargo';
 import { check } from './check';
 import { create } from './create';
 import { dev } from './dev';
+import { i18n } from './i18n';
 import { install } from './install';
 import { login } from './login';
+import { point } from './point';
 import { publish } from './publish';
 import { registry } from './registry';
 import { release } from './release';
@@ -15,55 +18,63 @@ import { stamp } from './stamp';
 import { test } from './test';
 
 const handlers = vi.hoisted(() => ({
+  audit: vi.fn(),
+  build: vi.fn(),
+  cargo: vi.fn(),
+  check: vi.fn(),
   create: vi.fn(),
   dev: vi.fn(),
-  build: vi.fn(),
-  check: vi.fn(),
-  test: vi.fn(),
-  audit: vi.fn(),
+  i18n: vi.fn(),
   install: vi.fn(),
   login: vi.fn(),
-  cargo: vi.fn(),
-  registry: vi.fn(),
-  serve: vi.fn(),
-  release: vi.fn(),
+  pointAdd: vi.fn(),
+  pointSync: vi.fn(),
   publish: vi.fn(),
+  registry: vi.fn(),
+  release: vi.fn(),
+  serve: vi.fn(),
   stamp: vi.fn(),
+  test: vi.fn(),
 }));
 
 vi.mock('../exit-after', () => ({ exitAfter: (work: Promise<number>) => work }));
+vi.mock('../commands/audit', () => ({ auditCommand: handlers.audit }));
+vi.mock('../commands/build', () => ({ buildCommand: handlers.build }));
+vi.mock('../commands/cargo', () => ({ cargoCommand: handlers.cargo }));
+vi.mock('../commands/check', () => ({ checkCommand: handlers.check }));
 vi.mock('../commands/create', () => ({ createCommand: handlers.create }));
 vi.mock('../commands/dev', () => ({ devCommand: handlers.dev }));
-vi.mock('../commands/build', () => ({ buildCommand: handlers.build }));
-vi.mock('../commands/check', () => ({ checkCommand: handlers.check }));
-vi.mock('../commands/test', () => ({ testCommand: handlers.test }));
-vi.mock('../commands/audit', () => ({ auditCommand: handlers.audit }));
+vi.mock('../commands/i18n', () => ({ i18nCommand: handlers.i18n }));
 vi.mock('../commands/install', () => ({ installCommand: handlers.install }));
 vi.mock('../commands/login', () => ({ loginCommand: handlers.login }));
-vi.mock('../commands/cargo', () => ({ cargoCommand: handlers.cargo }));
-vi.mock('../commands/registry', () => ({ registryCommand: handlers.registry }));
-vi.mock('../commands/serve', () => ({ serveCommand: handlers.serve }));
-vi.mock('../commands/release', () => ({ releaseCommand: handlers.release }));
 vi.mock('../commands/publish', () => ({ publishCommand: handlers.publish }));
+vi.mock('../commands/registry', () => ({ registryCommand: handlers.registry }));
+vi.mock('../commands/release', () => ({ releaseCommand: handlers.release }));
+vi.mock('../commands/serve', () => ({ serveCommand: handlers.serve }));
 vi.mock('../commands/stamp', () => ({ stampCommand: handlers.stamp }));
+vi.mock('../commands/test', () => ({ testCommand: handlers.test }));
+vi.mock('../commands/point', () => ({
+  pointAdd: handlers.pointAdd,
+  pointSync: handlers.pointSync,
+}));
 
-type Run = (context: { args: Record<string, unknown>; rawArgs: string[] }) => Promise<unknown>;
-
-function runOf(command: { run?: unknown }): Run {
-  return command.run as Run;
-}
-
-beforeEach(() => {
-  for (const handler of Object.values(handlers)) {
-    handler.mockReset().mockResolvedValue(0);
-  }
+const Runs = z.object({
+  run: z.custom<(context: object) => unknown>((value) => typeof value === 'function'),
 });
+const { add, sync } = z.object({ add: Runs, sync: Runs }).parse(point.subCommands);
 
-describe('create', () => {
-  it('hands the flags on, leaving unset ones undefined', async () => {
-    await runOf(create)({ args: { id: 'tv.acme.notes', 'in-repo': true, yes: true }, rawArgs: [] });
+type Args = Record<string, unknown>;
 
-    expect(handlers.create).toHaveBeenCalledWith({
+const run = async (command: { run?: unknown }, args: Args, rawArgs: string[] = []) =>
+  Runs.parse(command).run({ args, rawArgs });
+
+const CASES: [string, { run?: unknown }, Args, keyof typeof handlers, Args][] = [
+  [
+    'create: its flags, leaving unset ones undefined',
+    create,
+    { id: 'tv.acme.notes', 'in-repo': true, yes: true },
+    'create',
+    {
       dir: undefined,
       id: 'tv.acme.notes',
       name: undefined,
@@ -74,191 +85,180 @@ describe('create', () => {
       inRepo: true,
       install: true,
       yes: true,
-    });
-  });
-
-  it('skips the install when asked', async () => {
-    await runOf(create)({ args: { install: false, storage: false }, rawArgs: [] });
-
-    expect(handlers.create).toHaveBeenCalledWith(
-      expect.objectContaining({ install: false, storage: false }),
-    );
-  });
-});
-
-describe('dev', () => {
-  it('hands the directory and server flags on', async () => {
-    await runOf(dev)({
-      args: { dir: 'm', server: 's', token: 'k', 'server-bin': 'b', 'server-image': 'i' },
-      rawArgs: [],
-    });
-
-    expect(handlers.dev).toHaveBeenCalledWith({
-      dir: 'm',
-      server: 's',
-      token: 'k',
-      serverBin: 'b',
-      serverImage: 'i',
-    });
-  });
-});
-
-describe('build', () => {
-  it('picks the release profile by default and the dev one with debug', async () => {
-    await runOf(build)({ args: { _: ['a'], out: 'o' }, rawArgs: [] });
-    await runOf(build)({ args: { _: [], debug: true }, rawArgs: [] });
-
-    expect(handlers.build.mock.calls).toEqual([
-      [{ dirs: ['a'], out: 'o', profile: 'release-kmod' }],
-      [{ dirs: [], out: undefined, profile: 'dev' }],
-    ]);
-  });
-});
-
-describe('audit', () => {
-  it('hands the directories on, and the JSON flag when it is set', async () => {
-    await runOf(audit)({ args: { _: ['a'] }, rawArgs: [] });
-    await runOf(audit)({ args: { _: [], json: true }, rawArgs: [] });
-
-    expect(handlers.audit.mock.calls).toEqual([
-      [{ dirs: ['a'], json: false }],
-      [{ dirs: [], json: true }],
-    ]);
-  });
-});
-
-describe('check', () => {
-  it('runs both checks unless one is switched off', async () => {
-    await runOf(check)({ args: { _: ['a'] }, rawArgs: [] });
-    await runOf(check)({ args: { _: [], rust: false, ts: false }, rawArgs: [] });
-
-    expect(handlers.check.mock.calls).toEqual([
-      [{ dirs: ['a'], rust: true, ts: true }],
-      [{ dirs: [], rust: false, ts: false }],
-    ]);
-  });
-});
-
-describe('test', () => {
-  it('hands every word on, for the command to tell folders from names', async () => {
-    await runOf(test)({ args: { _: ['modules/a', 'a_note'] }, rawArgs: [] });
-
-    expect(handlers.test).toHaveBeenCalledWith({ args: ['modules/a', 'a_note'] });
-  });
-});
-
-describe('install', () => {
-  it('hands the id, file and server flags on', async () => {
-    await runOf(install)({ args: { id: 'i', file: 'f', from: 'd', server: 's' }, rawArgs: [] });
-
-    expect(handlers.install).toHaveBeenCalledWith({
-      id: 'i',
-      file: 'f',
-      from: 'd',
-      server: 's',
-      token: undefined,
-    });
-  });
-});
-
-describe('login', () => {
-  it('hands the server and credentials on', async () => {
-    await runOf(login)({
-      args: { server: 's', email: 'e', password: 'p', browser: true },
-      rawArgs: [],
-    });
-
-    expect(handlers.login).toHaveBeenCalledWith({
-      server: 's',
-      email: 'e',
-      password: 'p',
-      browser: true,
-    });
-  });
-
-  it('keeps the browser closed on --no-browser', async () => {
-    await runOf(login)({ args: { browser: false }, rawArgs: [] });
-
-    expect(handlers.login).toHaveBeenCalledWith(expect.objectContaining({ browser: false }));
-  });
-});
-
-describe('cargo', () => {
-  it('drops the double dash from the raw arguments', async () => {
-    await runOf(cargo)({ args: {}, rawArgs: ['--', 'test', '-p', 'x'] });
-
-    expect(handlers.cargo).toHaveBeenCalledWith(['test', '-p', 'x']);
-  });
-});
-
-describe('registry', () => {
-  it('hands the source, output, base and signing flag on', async () => {
-    await runOf(registry)({ args: { from: 'f', out: 'o', base: 'b' }, rawArgs: [] });
-    await runOf(registry)({ args: { sign: true }, rawArgs: [] });
-
-    expect(handlers.registry.mock.calls).toEqual([
-      [{ from: 'f', out: 'o', base: 'b', sign: false }],
-      [{ from: undefined, out: undefined, base: undefined, sign: true }],
-    ]);
-  });
-});
-
-describe('serve', () => {
-  it('turns the port into a number when given', async () => {
-    await runOf(serve)({ args: { from: 'f', port: '8080' }, rawArgs: [] });
-    await runOf(serve)({ args: {}, rawArgs: [] });
-
-    expect(handlers.serve.mock.calls).toEqual([
-      [{ from: 'f', port: 8080 }],
-      [{ from: undefined, port: undefined }],
-    ]);
-  });
-});
-
-describe('release', () => {
-  it('hands the repo and the dry-run and strict flags on', async () => {
-    await runOf(release)({ args: { repo: 'o/n', 'dry-run': true }, rawArgs: [] });
-
-    expect(handlers.release).toHaveBeenCalledWith({
+    },
+  ],
+  [
+    'create: no install when asked',
+    create,
+    { install: false, storage: false },
+    'create',
+    expect.objectContaining({ install: false, storage: false }),
+  ],
+  [
+    'dev: the directory and the server flags',
+    dev,
+    { dir: 'm', server: 's', token: 'k', 'server-bin': 'b', 'server-image': 'i' },
+    'dev',
+    { dir: 'm', server: 's', token: 'k', serverBin: 'b', serverImage: 'i' },
+  ],
+  [
+    'build: the release profile by default',
+    build,
+    { _: ['a'], out: 'o' },
+    'build',
+    { dirs: ['a'], out: 'o', profile: 'release-kmod' },
+  ],
+  [
+    'build: the dev profile with debug',
+    build,
+    { _: [], debug: true },
+    'build',
+    { dirs: [], out: undefined, profile: 'dev' },
+  ],
+  ['audit: the directories', audit, { _: ['a'] }, 'audit', { dirs: ['a'], json: false }],
+  ['audit: the JSON flag', audit, { _: [], json: true }, 'audit', { dirs: [], json: true }],
+  [
+    'check: both checks by default',
+    check,
+    { _: ['a'] },
+    'check',
+    { dirs: ['a'], rust: true, ts: true },
+  ],
+  [
+    'check: the ones switched off',
+    check,
+    { _: [], rust: false, ts: false },
+    'check',
+    { dirs: [], rust: false, ts: false },
+  ],
+  [
+    'test: every word, for the command to tell folders from names',
+    test,
+    { _: ['modules/a', 'a_note'] },
+    'test',
+    { args: ['modules/a', 'a_note'] },
+  ],
+  [
+    'install: the id, the file and the server flags',
+    install,
+    { id: 'i', file: 'f', from: 'd', server: 's' },
+    'install',
+    { id: 'i', file: 'f', from: 'd', server: 's', token: undefined },
+  ],
+  [
+    'login: the server and the credentials',
+    login,
+    { server: 's', email: 'e', password: 'p', browser: true },
+    'login',
+    { server: 's', email: 'e', password: 'p', browser: true },
+  ],
+  [
+    'login: a closed browser on --no-browser',
+    login,
+    { browser: false },
+    'login',
+    expect.objectContaining({ browser: false }),
+  ],
+  [
+    'registry: the source, the output and the base',
+    registry,
+    { from: 'f', out: 'o', base: 'b' },
+    'registry',
+    { from: 'f', out: 'o', base: 'b', sign: false },
+  ],
+  [
+    'registry: the signing flag',
+    registry,
+    { sign: true },
+    'registry',
+    { from: undefined, out: undefined, base: undefined, sign: true },
+  ],
+  [
+    'serve: the port as a number',
+    serve,
+    { from: 'f', port: '8080' },
+    'serve',
+    { from: 'f', port: 8080 },
+  ],
+  ['serve: no port when none is given', serve, {}, 'serve', { from: undefined, port: undefined }],
+  [
+    'release: the repository and the dry-run and strict flags',
+    release,
+    { repo: 'o/n', 'dry-run': true },
+    'release',
+    {
       repo: 'o/n',
       published: undefined,
       from: undefined,
       out: undefined,
       dryRun: true,
       strict: false,
-    });
+    },
+  ],
+  [
+    'publish: the directories, the repository, the branch and the dry-run flag',
+    publish,
+    { _: ['m'], repo: 'o/n', branch: 'pages', 'dry-run': true },
+    'publish',
+    { dirs: ['m'], repo: 'o/n', branch: 'pages', from: undefined, dryRun: true },
+  ],
+  [
+    'stamp: the directories and the catalog',
+    stamp,
+    { _: ['modules/tv.acme.notes'], published: 'catalog.json' },
+    'stamp',
+    { dirs: ['modules/tv.acme.notes'], published: 'catalog.json', out: undefined },
+  ],
+  [
+    'point add: the definer and the source',
+    add,
+    { definer: 'core', from: 'core.json' },
+    'pointAdd',
+    { definer: 'core', from: 'core.json' },
+  ],
+  ['point sync: the major flag', sync, { major: true }, 'pointSync', { major: true }],
+];
+
+beforeEach(() => {
+  for (const handler of Object.values(handlers)) {
+    handler.mockReset().mockResolvedValue(0);
+  }
+});
+
+it.each(CASES)('hands on %s', async (...[, command, args, handler, options]) => {
+  expect(await run(command, args)).toBe(0);
+  expect(handlers[handler]).toHaveBeenCalledWith(options);
+});
+
+describe('cargo', () => {
+  it('drops the double dash from the raw arguments', async () => {
+    await run(cargo, {}, ['--', 'test', '-p', 'x']);
+
+    expect(handlers.cargo).toHaveBeenCalledWith(['test', '-p', 'x'], process.cwd());
   });
 });
 
-describe('publish', () => {
-  it('hands the directories, the repository, the branch and the dry-run flag on', async () => {
-    await runOf(publish)({
-      args: { _: ['m'], repo: 'o/n', branch: 'pages', 'dry-run': true },
-      rawArgs: [],
-    });
-
-    expect(handlers.publish).toHaveBeenCalledWith({
-      dirs: ['m'],
-      repo: 'o/n',
-      branch: 'pages',
-      from: undefined,
-      dryRun: true,
-    });
+describe('i18n', () => {
+  afterEach(() => {
+    process.exitCode = undefined;
   });
-});
 
-describe('stamp', () => {
-  it('hands the directories and the catalog on and exits 0 once the bundles are built', async () => {
-    const code = await runOf(stamp)({
-      args: { _: ['modules/tv.acme.notes'], published: 'catalog.json' },
-      rawArgs: [],
-    });
+  it('exits with the code of the command it hands every word to', async () => {
+    handlers.i18n.mockResolvedValue(3);
 
-    expect(code).toBe(0);
-    expect(handlers.stamp).toHaveBeenCalledWith({
-      dirs: ['modules/tv.acme.notes'],
-      published: 'catalog.json',
-      out: undefined,
-    });
+    await run(i18n, {}, ['check', '--strict']);
+
+    expect(handlers.i18n).toHaveBeenCalledWith({ argv: ['check', '--strict'] });
+    expect(process.exitCode).toBe(3);
+  });
+
+  it('prints why it failed and exits 1', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    handlers.i18n.mockRejectedValue(new Error('no module here'));
+
+    await run(i18n, {});
+
+    expect(error).toHaveBeenCalledWith('no module here');
+    expect(process.exitCode).toBe(1);
   });
 });

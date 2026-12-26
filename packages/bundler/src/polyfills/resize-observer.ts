@@ -1,11 +1,5 @@
 type Schedule = (run: () => void) => void;
 
-interface Watched {
-  target: Element;
-  width: number;
-  height: number;
-}
-
 interface Box {
   width: number;
   height: number;
@@ -57,14 +51,13 @@ function entryOf(target: Element, border: Box): ResizeObserverEntry {
   };
 }
 
-function changed(watched: Watched): ResizeObserverEntry | null {
-  const border = borderBox(watched.target);
-  if (border.width === watched.width && border.height === watched.height) {
-    return null;
+function changed([target, seen]: [Element, Box]): ResizeObserverEntry[] {
+  const border = borderBox(target);
+  if (border.width === seen.width && border.height === seen.height) {
+    return [];
   }
-  watched.width = border.width;
-  watched.height = border.height;
-  return entryOf(watched.target, border);
+  Object.assign(seen, border);
+  return [entryOf(target, border)];
 }
 
 function report(error: unknown): void {
@@ -110,7 +103,7 @@ function registry(schedule: Schedule): Registry {
 }
 
 class LegacyObserver implements ResizeObserver {
-  private readonly watched: Watched[] = [];
+  private readonly watched = new Map<Element, Box>();
 
   constructor(
     private readonly callback: ResizeObserverCallback,
@@ -118,28 +111,25 @@ class LegacyObserver implements ResizeObserver {
   ) {}
 
   observe(target: Element): void {
-    if (this.watched.some((w) => w.target === target)) {
+    if (this.watched.has(target)) {
       return;
     }
-    this.watched.push({ target, width: -1, height: -1 });
+    this.watched.set(target, { width: -1, height: -1 });
     this.shared.observers.add(this);
     this.shared.queue();
   }
 
   unobserve(target: Element): void {
-    const at = this.watched.findIndex((w) => w.target === target);
-    if (at >= 0) {
-      this.watched.splice(at, 1);
-    }
+    this.watched.delete(target);
   }
 
   disconnect(): void {
-    this.watched.length = 0;
+    this.watched.clear();
     this.shared.observers.delete(this);
   }
 
   deliver(): void {
-    const entries = this.watched.map(changed).filter((e) => e !== null);
+    const entries = Array.from(this.watched).flatMap(changed);
     if (entries.length === 0) {
       return;
     }

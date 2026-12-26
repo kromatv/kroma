@@ -15,7 +15,7 @@ const reported = (code, ...tokens) => ({
 tester.run('no-unresolved-color-tokens', rule, {
   valid: [
     "const node = <div style={{ background: color('bg') }} />;",
-    "const node = <div style={{ background: '#0A0A0C', color: 'white' }} />;",
+    "const node = <div style={{ background: '#0A0A0C', color: 'white', stroke: 0 }} />;",
     "const node = <div style={{ mixBlendMode: 'overlay', backgroundClip: 'text' }} />;",
     "const node = <div style={{ background: 'url(data:image/svg+xml;utf8,<svg fill=accent/>)' }} />;",
     "const node = <div style={{ background: 'linear-gradient(red, blue) text' }} />;",
@@ -26,6 +26,10 @@ tester.run('no-unresolved-color-tokens', rule, {
     "const style = { background: 'bg' }; const node = <Box style={style} />;",
     "const node = <path fill={tokenColor('text')} stroke='none' />;",
     'const node = <div style={{ boxShadow: `0 0 0 2px ${accent}` }} />;',
+    'const node = <div style={{ boxShadow: `0 0 0 accent${wash}` }} />;',
+    "const node = <use xlink:href='accent' />;",
+    "total = 'accent';",
+    "element.style.setProperty('color');",
     "let base = { background: 'bg' }; const node = <div style={base} />;",
     'const node = <div style={s.root} />;',
     "import { Path } from '#ui/components/atoms/path'; const node = <Path fill='accent' />;",
@@ -49,6 +53,7 @@ tester.run('no-unresolved-color-tokens', rule, {
     reported("const node = <div style={{ background: on ? 'accent' : '#000' }} />;", 'accent'),
     reported("const node = <div style={{ background: tone ?? 'surface2' }} />;", 'surface2'),
     reported("const node = <div style={{ ['background-color']: 'surface1' }} />;", 'surface1'),
+    reported("const node = <div style={{ [side]: 'bg', 'border-color': 'bg' }} />;", 'bg'),
     reported("const node = <div style={{ background: 'bg' as const }} />;", 'bg'),
     reported(
       "const SHADE = { background: 'bg' }; const node = <div style={{ ...SHADE, opacity: 1 }} />;",

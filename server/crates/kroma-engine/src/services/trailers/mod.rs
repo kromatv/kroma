@@ -167,13 +167,7 @@ impl Trailers {
 
     fn run(&self, video: &str, resolve: &Resolver) {
         let part = self.dir.join(format!("{video}.mp4.part"));
-        let fetched = fs::create_dir_all(&self.dir)
-            .map_err(anyhow::Error::from)
-            .and_then(|()| point::fetch_into(resolve, video, &part))
-            .and_then(|bytes| {
-                fs::rename(&part, self.path(video))?;
-                Ok(bytes)
-            });
+        let fetched = self.fetch(video, &part, resolve);
         let mut jobs = self
             .jobs
             .lock()
@@ -193,12 +187,16 @@ impl Trailers {
         self.evict();
     }
 
+    fn fetch(&self, video: &str, part: &Path, resolve: &Resolver) -> anyhow::Result<u64> {
+        fs::create_dir_all(&self.dir)?;
+        let bytes = point::fetch_into(resolve, video, part)?;
+        fs::rename(part, self.path(video))?;
+        Ok(bytes)
+    }
+
     fn evict(&self) {
-        let Ok(entries) = fs::read_dir(&self.dir) else {
-            return;
-        };
+        let entries = fs::read_dir(&self.dir).into_iter().flatten().flatten();
         let mut files: Vec<(SystemTime, u64, PathBuf)> = entries
-            .flatten()
             .filter(|e| e.path().extension().is_some_and(|ext| ext == "mp4"))
             .filter_map(|e| {
                 let meta = e.metadata().ok()?;
@@ -222,6 +220,7 @@ impl Trailers {
 mod tests {
     use super::*;
 
+    use kroma_requests::testing::{reply, serve};
     use kroma_testing::temp_dir;
 
     fn absent() -> Resolver {
@@ -287,6 +286,44 @@ mod tests {
 
         assert_eq!(settled, Preparation::Failed);
         assert_eq!(cache.prepare("qu5n7RALVpE", absent()), Preparation::Failed);
+    }
+
+    fn module_holding(slices: [&'static str; 3]) -> Resolver {
+        let left = Mutex::new(slices.into_iter());
+        let base = serve(move |stream, asked| match asked.target.as_str() {
+            "/_port/trailer/fetch" => reply(stream, 200, b"{\"Ok\":{\"bytes\":6}}"),
+            _ => reply(stream, 200, left.lock().unwrap().next().unwrap().as_bytes()),
+        });
+        Arc::new(move || Some((base.clone(), "token".into())))
+    }
+
+    #[test]
+    fn a_trailer_is_copied_a_slice_at_a_time_and_dropped_when_the_module_stops() {
+        let dir = temp_dir("trailers-cache");
+        let cache = Trailers::new(dir.path().join("trailers"), 1 << 30);
+
+        cache.run("aaaaaaaaaaa", &module_holding(["abc", "def", "forgotten"]));
+        cache.run("bbbbbbbbbbb", &module_holding(["abc", "", ""]));
+
+        let whole = cache.file("aaaaaaaaaaa").unwrap();
+        assert_eq!(std::fs::read(whole).unwrap(), b"abcdef");
+        assert_eq!(std::fs::read_dir(&cache.dir).unwrap().count(), 1);
+        let jobs = cache.jobs.lock().unwrap();
+        assert!(matches!(jobs.get("bbbbbbbbbbb"), Some(Job::Failed(_))));
+    }
+
+    #[test]
+    fn a_fourth_trailer_waits_while_three_are_being_fetched() {
+        let dir = temp_dir("trailers-cache");
+        let cache = Arc::new(Trailers::new(dir.path().to_path_buf(), 1 << 30));
+        let busy = ["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"];
+        let busy = busy.map(|video| (video.to_string(), Job::Preparing));
+        cache.jobs.lock().unwrap().extend(busy);
+
+        let asked = ["aaaaaaaaaaa", "ddddddddddd"].map(|video| cache.prepare(video, absent()));
+
+        assert_eq!(asked, [Preparation::Preparing; 2]);
+        assert_eq!(cache.jobs.lock().unwrap().len(), MAX_PREPARING);
     }
 
     #[test]

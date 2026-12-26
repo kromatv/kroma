@@ -128,6 +128,19 @@ mod tests {
     }
 
     #[test]
+    fn a_track_that_cannot_take_its_place_is_an_error_and_leaves_nothing_behind() {
+        let dir = kroma_testing::temp_dir("audio-decode-taken");
+        let clip = tone(dir.path(), 1);
+        let taken = dir.path().join("pcm");
+        std::fs::create_dir(&taken).unwrap();
+
+        let written = decode(&clip, 0, MONO_16K, &taken, &|| false);
+
+        assert!(written.unwrap_err().contains("could not be moved"));
+        assert_eq!(names_in(dir.path()), ["pcm", "tone.wav"]);
+    }
+
+    #[test]
     fn a_shape_no_decode_writes_is_refused_before_ffmpeg_starts() {
         let dir = kroma_testing::temp_dir("audio-decode-shape");
         let pcm = Pcm {

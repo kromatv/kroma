@@ -69,9 +69,8 @@ impl ImageCache {
             at_ms: kroma_primitives::now_ms(),
         };
         *self.last() = Some(measure);
-        if let Ok(kept) = serde_json::to_vec(&measure) {
-            let _ = std::fs::write(self.data_dir.join(LAST_MEASURE), kept);
-        }
+        let kept = serde_json::to_vec(&measure).unwrap_or_default();
+        let _ = std::fs::write(self.data_dir.join(LAST_MEASURE), kept);
         usage
     }
 

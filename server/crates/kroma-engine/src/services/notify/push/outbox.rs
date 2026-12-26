@@ -5,6 +5,7 @@ use kroma_module_host::HostStorage;
 use kroma_domain::Notification;
 
 use crate::db::Pool;
+use crate::infra::or_warn::OrWarn as _;
 
 use super::credentials::{credentials, sender_for};
 use super::deliver::{deliver_until, Delivery};
@@ -41,9 +42,6 @@ pub fn send_behind<S: HostStorage>(state: &S, pushes: Vec<Push>) -> Option<JoinH
             }
         });
     };
-    thread::Builder::new()
-        .name("kroma-push".into())
-        .spawn(work)
-        .inspect_err(|e| tracing::warn!(target: "notify", "the pushes could not be sent: {e}"))
-        .ok()
+    let spawned = thread::Builder::new().name("kroma-push".into()).spawn(work);
+    spawned.or_warn("the pushes could not be sent")
 }

@@ -19,6 +19,7 @@ tester.run('file-role', plugin.rules['file-role'], {
     named('colors.ts', 'export function tint() { return 1; }'),
     named('colors.ts', 'export const PALETTE = { red: 1 };'),
     named('types.ts', 'export interface Tone { name: string }'),
+    named('types.ts', 'interface Tone { name: string }\nexport type { Tone };'),
     named('session.tsx', `export function SessionProvider() { return <div />; }\n${hook}`),
     named(
       'choice-list.component.tsx',
@@ -51,6 +52,7 @@ tester.run('file-role', plugin.rules['file-role'], {
     ),
     broken('card.tsx', 'export default function Card() { return <div />; }', 'missing'),
     broken('button.hook.tsx', component, 'missing'),
+    broken('focus.ts', "export { useFocus } from './use-focus.hook';", 'missing'),
     broken('colors.hook.ts', 'export function tint() { return 1; }', 'wrong'),
     broken(
       'session.component.tsx',

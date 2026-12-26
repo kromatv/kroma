@@ -24,6 +24,15 @@ pub struct Returned {
 }
 
 impl Returned {
+    /// The keys of `started` once its browser was sent to `location`.
+    pub fn from(started: &Value, location: &str) -> Returned {
+        Returned {
+            flow_id: started["flowId"].as_str().expect("flowId").to_string(),
+            secret: started["secret"].as_str().expect("secret").to_string(),
+            code: query_value(location, "code"),
+        }
+    }
+
     pub fn keys(&self) -> Value {
         json!({ "flowId": self.flow_id, "secret": self.secret, "code": self.code })
     }
@@ -89,11 +98,7 @@ impl ProviderRound {
         let (status, location) = self.follow(&redirect).await;
         assert_eq!(status, StatusCode::SEE_OTHER);
         assert!(location.starts_with(&format!("{ORIGIN}/sso?")), "{location}");
-        Returned {
-            flow_id: started["flowId"].as_str().expect("flowId").to_string(),
-            secret: started["secret"].as_str().expect("secret").to_string(),
-            code: query_value(&location, "code"),
-        }
+        Returned::from(started, &location)
     }
 
     pub async fn finish(&self, returned: &Returned) -> (StatusCode, Value) {

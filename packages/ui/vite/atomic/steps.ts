@@ -5,6 +5,8 @@ import { Unstatic } from './unstatic.ts';
 
 const STEP_GROUP = 4;
 
+type Longhands = Readonly<Record<string, unknown>>;
+
 interface Step {
   readonly at: number;
   readonly value: string | number;
@@ -24,20 +26,15 @@ function stated(value: unknown, property: string): string | number {
   throw new Unstatic(`a ${property} stated per breakpoint as ${typeof value}`);
 }
 
-function stepsOf(perStep: readonly Record<string, unknown>[], property: string): Step[] {
-  const steps: Step[] = [{ at: 0, value: stated(perStep[0]?.[property], property) }];
-  for (let at = 1; at < perStep.length; at++) {
-    const layer = perStep[at];
-    if (!layer) {
-      throw new Unstatic('a missing breakpoint layer');
-    }
+function stepsOf(perStep: readonly Longhands[], property: string): Step[] {
+  const steps: Step[] = [];
+  for (const [at, layer] of perStep.entries()) {
     if (!(property in layer)) {
       throw new Unstatic(`a ${property} stated at some breakpoints and not others`);
     }
-    if (same(layer[property], steps.at(-1)?.value)) {
-      continue;
+    if (at === 0 || !same(layer[property], steps.at(-1)?.value)) {
+      steps.push({ at, value: stated(layer[property], property) });
     }
-    steps.push({ at, value: stated(layer[property], property) });
   }
   return steps;
 }
@@ -79,28 +76,17 @@ function readsPerStep(property: string, steps: readonly Step[]): [string, Compil
  * build writes. A single entry is a layer that names no breakpoint at all, and
  * passes through untouched.
  */
-export function compileSteps(perStep: readonly Record<string, unknown>[]): StepLayer {
-  const base = perStep[0];
-  if (!base) {
-    throw new Unstatic('no breakpoint layers');
-  }
+export function compileSteps(perStep: readonly Longhands[]): StepLayer {
+  const all: Longhands = Object.assign({}, ...perStep);
   if (perStep.length === 1) {
-    return { values: base, rules: [] };
+    return { values: all, rules: [] };
   }
   const values: Record<string, unknown> = {};
   const rules: CompiledRule[] = [];
-  for (const layer of perStep) {
-    for (const property of Object.keys(layer)) {
-      if (property in base) {
-        continue;
-      }
-      throw new Unstatic(`a ${property} stated at some breakpoints and not others`);
-    }
-  }
-  for (const property of Object.keys(base)) {
+  for (const property of Object.keys(all)) {
     const steps = stepsOf(perStep, property);
     if (steps.length === 1) {
-      values[property] = base[property];
+      values[property] = all[property];
       continue;
     }
     const [text, stepRules] = readsPerStep(property, steps);

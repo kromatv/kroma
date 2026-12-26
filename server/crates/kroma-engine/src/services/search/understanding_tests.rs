@@ -275,7 +275,7 @@ fn a_title_kept_from_the_profile_does_not_take_a_place_and_its_episodes_answer_a
 fn a_name_answers_with_the_person_as_well_as_their_titles() {
     let e = engine_of(
         &[
-            movie("a", "Inception", Some(meta("Inception", "", &[], &["Tom Hardy"]))),
+            movie("a", "Inception", Some(meta("Inception", "", &[], &["Tom Hardy", "?"]))),
             movie("b", "Venom", Some(meta("Venom", "", &[], &["Tom Hardy"]))),
         ],
         &[],
@@ -332,6 +332,7 @@ fn a_theme_is_carried_by_a_title_or_a_synopsis_in_any_wording_given() {
     let carried = e.carrying(&["christmas", "père noël", "noel"]);
     let empty = SearchEngine::new().unwrap();
     assert!(empty.carrying(&["christmas"]).is_empty());
+    assert!(e.carrying(&["", "?!"]).is_empty());
 
     assert_eq!(carried.get("title").copied(), Some(1.0));
     assert!(carried["synopsis"] < 1.0);

@@ -57,7 +57,6 @@ impl Point {
                     .ok_or(Silence::Absent)?;
                 stub_bytes(f, method, &sent)?
             }
-            Answer::Absent => return Err(Silence::Absent),
         };
         if answer.len() > allowance.bytes {
             return Err(Silence::TooLarge);
