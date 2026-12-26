@@ -23,7 +23,7 @@ const finished = { id: 500, run_number: 40, run_attempt: 1, workflow_id: 6, head
 interface Github {
   jobs: (typeof iphone)[];
   annotation?: string;
-  runs?: { run_number: number; conclusion: string | null }[];
+  runs?: { run_number: number; event: string; conclusion: string | null }[];
 }
 
 let page: string[];
@@ -56,7 +56,10 @@ beforeEach(() => {
 
 describe('unstarted', () => {
   it('starts again the jobs that GitHub never gave a runner', async () => {
-    github({ jobs: [android, iphone], runs: [{ run_number: 40, conclusion: 'failure' }] });
+    github({
+      jobs: [android, iphone],
+      runs: [{ run_number: 40, event: 'push', conclusion: 'failure' }],
+    });
 
     await main();
 
@@ -82,7 +85,7 @@ describe('unstarted', () => {
   });
 
   it('leaves the jobs to a newer run, which builds the same change', async () => {
-    github({ jobs: [iphone], runs: [{ run_number: 41, conclusion: null }] });
+    github({ jobs: [iphone], runs: [{ run_number: 41, event: 'push', conclusion: null }] });
 
     await main();
 
@@ -91,7 +94,15 @@ describe('unstarted', () => {
   });
 
   it('does not count on a newer run that was cancelled', async () => {
-    github({ jobs: [iphone], runs: [{ run_number: 41, conclusion: 'cancelled' }] });
+    github({ jobs: [iphone], runs: [{ run_number: 41, event: 'push', conclusion: 'cancelled' }] });
+
+    await main();
+
+    expect(shell.commands).toEqual([RESTART]);
+  });
+
+  it('does not count on the pull request of a fork, whose branch is named main too', async () => {
+    github({ jobs: [iphone], runs: [{ run_number: 41, event: 'pull_request', conclusion: null }] });
 
     await main();
 

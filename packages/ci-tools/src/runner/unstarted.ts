@@ -26,7 +26,11 @@ const Annotations = z.array(z.object({ message: z.string().nullable() }));
 
 const Runs = z.object({
   workflow_runs: z.array(
-    z.object({ run_number: z.number().int(), conclusion: z.string().nullable() }),
+    z.object({
+      run_number: z.number().int(),
+      event: z.string(),
+      conclusion: z.string().nullable(),
+    }),
   ),
 });
 
@@ -59,7 +63,10 @@ async function overtaken(repo: Repo, run: EndedRun): Promise<boolean> {
     ),
   );
   return workflow_runs.some(
-    (other) => other.run_number > run.run_number && other.conclusion !== 'cancelled',
+    (other) =>
+      other.run_number > run.run_number &&
+      other.event !== 'pull_request' &&
+      other.conclusion !== 'cancelled',
   );
 }
 
