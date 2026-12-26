@@ -56,7 +56,7 @@ pub async fn home(
     })
     .await?;
     let list = visibility::keep_sections(&viewer, list);
-    sections::note_shown(&state, &viewer.user.id, &list);
+    sections::note_shown(&state, (&viewer.user.id, None), &list);
     let list = sections::adapt(&list, sections::Accepts::parse(q.layouts.as_deref()));
     Ok(match q.view {
         Some(ListView::Card) => Json(cards(&list)).into_response(),
@@ -128,6 +128,7 @@ pub async fn bands(
     })
     .await?;
     let list = visibility::keep_sections(&viewer, list);
+    sections::note_shown(&state, (&viewer.user.id, Some(browse)), &list);
     Ok(match q.view {
         Some(ListView::Card) => Json(cards(&list)).into_response(),
         None => Json(list.as_slice()).into_response(),
