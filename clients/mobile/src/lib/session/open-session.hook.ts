@@ -37,7 +37,8 @@ function useSessionState() {
   return {
     state: { status, serverUrl, client, user },
     setServerUrl,
-    refreshUser: (fresh: User) => setUser((shown) => (shown?.id === fresh.id ? fresh : shown)),
+    refreshUser: (fresh: User) =>
+      setUser((shown) => (shown?.id === fresh.id ? { ...shown, ...fresh } : shown)),
     setSignedOut: () => setStatus('signedOut'),
     show: (nextClient: QueryClient | null, nextUser: User | null) => {
       setClient(nextClient);

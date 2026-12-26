@@ -34,7 +34,9 @@ function updateUser(accounts: AccountStore, { state, refreshUser }: OpenSession,
   refreshUser(user);
   if (serverUrl) {
     accounts.persist(
-      accounts.ref.current.map((a) => (sameAccount(a, serverUrl, user.id) ? { ...a, user } : a)),
+      accounts.ref.current.map((a) =>
+        sameAccount(a, serverUrl, user.id) ? { ...a, user: { ...a.user, ...user } } : a,
+      ),
     );
   }
 }

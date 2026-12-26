@@ -90,6 +90,25 @@ async fn a_kids_session_keeps_its_player_languages_but_not_its_name_or_picture()
 }
 
 #[tokio::test]
+async fn a_session_that_changes_its_language_is_still_told_whether_it_is_a_kids_one() {
+    let t = test_app();
+    let (_, session) = kids_session(&t).await;
+    let german = json!({ "language": "de" });
+
+    let (_, kid) = t
+        .signed_in(&session)
+        .patch("/api/auth/me", german.clone())
+        .await;
+    let (_, owner) = t.owner().patch("/api/auth/me", german).await;
+
+    assert_eq!(
+        (&kid["user"]["kids"], &kid["user"]["language"]),
+        (&json!(true), &json!("de"))
+    );
+    assert_eq!(owner["user"]["kids"], json!(false));
+}
+
+#[tokio::test]
 async fn a_kids_session_sees_no_module_and_reaches_no_module_route() {
     let t = test_app();
     let (_, session) = kids_session(&t).await;

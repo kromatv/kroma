@@ -57,19 +57,9 @@ pub async fn update_me(
         loc,
         user,
     };
-    if let Some(name) = &body.username {
-        edit.rename(name.as_deref().unwrap_or_default().trim())
-            .await?;
-    }
-    if let Some(email) = &body.email {
-        edit.readdress(email.as_deref().unwrap_or_default().trim())
-            .await?;
-    }
-    if let Some(avatar) = &body.avatar {
-        edit.wear(avatar.as_deref()).await?;
-    }
-    edit.set_languages(body).await?;
-    Ok(Json(json!({ "user": edit.user })).into_response())
+    edit.apply(body).await?;
+    let user = super::kids::session_user(&state, edit.user).await?;
+    Ok(Json(json!({ "user": user })).into_response())
 }
 
 struct AccountEdit<'a> {
@@ -79,6 +69,21 @@ struct AccountEdit<'a> {
 }
 
 impl AccountEdit<'_> {
+    async fn apply(&mut self, body: UpdateMeBody) -> Result<(), Response> {
+        if let Some(name) = &body.username {
+            self.rename(name.as_deref().unwrap_or_default().trim())
+                .await?;
+        }
+        if let Some(email) = &body.email {
+            self.readdress(email.as_deref().unwrap_or_default().trim())
+                .await?;
+        }
+        if let Some(avatar) = &body.avatar {
+            self.wear(avatar.as_deref()).await?;
+        }
+        self.set_languages(body).await
+    }
+
     fn refused(&self, status: StatusCode, key: &str) -> Response {
         lerr(self.loc, status, key)
     }
