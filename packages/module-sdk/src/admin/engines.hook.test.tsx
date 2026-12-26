@@ -57,6 +57,7 @@ describe('useEnabledEngines', () => {
     const { result } = renderHook(() => useEnabledEngines('tv.kroma.torrents/client'), {
       wrapper: wrapper([
         mod({ id: 'off', enabled: false, contributes: [answers('tv.kroma.torrents/client')] }),
+        mod({ id: 'bare', contributes: undefined }),
         mod({ id: 'on', contributes: [answers('tv.kroma.torrents/client')] }),
       ]),
     });

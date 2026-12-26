@@ -112,6 +112,15 @@ describe('addEngine', () => {
     expect(screen.getByLabelText('Save').getAttribute('aria-disabled')).toBeNull();
   });
 
+  it('asks for the name alone, and holds Save, when no engine is there to add', () => {
+    void open({ title: 'Add a download client', engines: [], onSubmit: vi.fn() });
+
+    fill('Name', 'Salon');
+
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    expect(screen.getByLabelText('Save').getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('submits a select field as the option that was picked', async () => {
     const onSubmit = vi.fn(async () => {});
     void open({

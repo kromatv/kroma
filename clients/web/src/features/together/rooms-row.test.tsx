@@ -1,3 +1,4 @@
+import { metadata } from '@kromatv/client/test';
 import { AppPlatformContext, type LandscapeTile } from '@kromatv/app';
 import { listedRoom, stubServer, testPlatform } from '@kromatv/app/test';
 import { I18nProvider } from '@kromatv/ui';
@@ -28,7 +29,13 @@ vi.mock('@kromatv/app', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   LandscapeRail: ({ tiles }: { tiles: readonly LandscapeTile[] }) =>
     tiles.map((tile) => (
-      <button key={tile.key} type="button" aria-label={tile.title} onClick={tile.onPress}>
+      <button
+        key={tile.key}
+        type="button"
+        aria-label={tile.title}
+        data-art={tile.art}
+        onClick={tile.onPress}
+      >
         {tile.detail}
         {tile.over}
       </button>
@@ -38,6 +45,8 @@ vi.mock('@kromatv/app', async (importOriginal) => ({
 import { RoomsRow } from './rooms-row.component';
 
 type Rooms = () => Response;
+
+const DUNE = metadata({ title: 'Dune', backdropUrl: '/api/images/dune.webp' });
 
 const HEADING = { name: 'Watching together now' };
 
@@ -49,7 +58,7 @@ const listing =
 function serving(rooms: Rooms) {
   stubServer({
     'GET /together/rooms': rooms,
-    'GET /items/m1': () => Response.json(mediaItem({ id: 'm1', title: 'Dune' })),
+    'GET /items/m1': () => Response.json(mediaItem({ id: 'm1', title: 'Dune', metadata: DUNE })),
     'GET /items/m2': () => Response.json(mediaItem({ id: 'm2', title: 'Arrival' })),
   });
 }
@@ -119,13 +128,14 @@ describe('the rooms row of the home', () => {
     ).toBeTruthy();
   });
 
-  it('shows the faces of who watches on the card', async () => {
+  it('shows the faces of who watches on the card, over the backdrop of the title', async () => {
     serving(listing([listedRoom('room-1', 'm1', ['Ana', 'Léo'])]));
 
     await onHome();
 
     const card = await screen.findByRole('button', { name: 'Dune' });
     expect(within(card).getByRole('group', { name: 'Ana, Léo' })).toBeTruthy();
+    expect(card.dataset.art).toContain('/api/images/dune.webp');
   });
 
   it('opens the room a card is pressed for', async () => {

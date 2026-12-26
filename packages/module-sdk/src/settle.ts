@@ -39,7 +39,7 @@ function orderedOrDropped(
   try {
     registry.order();
   } catch (error) {
-    const why = `dependency cycle (${error instanceof Error ? error.message : String(error)})`;
+    const why = `dependency cycle (${String(error)})`;
     for (const module of kept) {
       registry.unregister(module.id);
       dropped(module.id, why);

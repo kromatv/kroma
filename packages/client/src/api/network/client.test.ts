@@ -9,6 +9,8 @@ const UPDATE: RulesUpdate = {
   ],
 };
 
+const ORDER = { middleware: [{ module: 'tv.kroma.vpn', required: true }] };
+
 describe('the network endpoints', () => {
   it.each<Endpoint>([
     {
@@ -66,6 +68,13 @@ describe('the network endpoints', () => {
       call: (c) => c.network.publicRoute(),
       method: 'GET',
       path: '/admin/network/public-route',
+    },
+    {
+      name: 'save the order of the middleware',
+      call: (c) => c.network.saveMiddleware(ORDER),
+      method: 'PUT',
+      path: '/admin/network/middleware',
+      body: ORDER,
     },
     {
       name: 'relay',

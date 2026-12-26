@@ -217,7 +217,7 @@ describe('secret rows', () => {
   });
 
   it('clears a stored key on an explicit request', async () => {
-    const { container, admin } = mount([secret(true)]);
+    const { container, admin } = mount([secret(true), group([{ key: 'mtu', value: '1420' }])]);
     await waitFor(() => expect(container.textContent).toContain('Auth key'));
     const clear = [...container.querySelectorAll('[role="button"]')].find((b) =>
       b.textContent?.includes('Clear'),
@@ -225,6 +225,7 @@ describe('secret rows', () => {
     fireEvent.click(clear as HTMLElement);
     await waitFor(() => expect(admin.updateSettings).toHaveBeenCalledWith({ k0: '' }));
     expect(container.textContent).toContain('Not set');
+    expect(container.textContent).toContain('1420');
   });
 });
 

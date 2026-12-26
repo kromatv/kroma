@@ -65,9 +65,9 @@ function timeLeft(entry: ContinueItem, t: Translate): string {
   if (entry.positionMs <= 0) {
     return t('content.upNext');
   }
-  const total = entry.durationMs ?? entry.item.durationMs ?? 0;
+  const total = Number(entry.durationMs ?? entry.item.durationMs);
   const time = formatRuntime(t, total - entry.positionMs);
-  return time ? t('widgets.timeLeft', { time }) : '';
+  return time && t('widgets.timeLeft', { time });
 }
 
 function toEntry(entry: ContinueItem, image: WidgetImage | null, t: Translate): ContinueEntry {

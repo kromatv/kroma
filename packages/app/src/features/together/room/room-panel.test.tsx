@@ -211,11 +211,13 @@ describe('the conversation in the room panel', () => {
   });
 
   it('offers Send only once there is something to send', () => {
-    const { open } = staged();
+    const { open, together } = staged();
     open();
 
     write('   ');
+    fireEvent.keyDown(field(), { key: 'Enter' });
 
+    expect(together.message).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
   });
 

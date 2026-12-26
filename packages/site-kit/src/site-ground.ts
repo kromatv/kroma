@@ -7,4 +7,4 @@ import { getRequestHeader } from '@tanstack/react-start/server';
  *  the theme switch writes, so a server render and its hydration agree. */
 export const visitorGround = createIsomorphicFn()
   .server((): ThemeMode => readMode(getRequestHeader('cookie') ?? ''))
-  .client((): ThemeMode => readMode());
+  .client(readMode);

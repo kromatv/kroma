@@ -66,12 +66,12 @@ export type SmallDownload = z.infer<typeof SmallDownload>;
 export function preparedDownloadApi(ctx: RequestContext) {
   return {
     /** Ask again until it is `ready` or `stream`, or `preparing` with `follow`. */
-    prepare: (id: ItemId, choice: DownloadChoice = {}) =>
+    prepare: (id: ItemId, choice: DownloadChoice) =>
       ctx.post('/items/:id/download/prepare', PreparedDownload, {
         params: { id },
         query: downloadQuery(choice),
       }),
-    small: (id: ItemId, { audio }: Pick<DownloadChoice, 'audio'> = {}) =>
+    small: (id: ItemId, { audio }: Pick<DownloadChoice, 'audio'>) =>
       ctx.get('/items/:id/download/small', SmallDownload, {
         params: { id },
         query: downloadQuery({ audio }),

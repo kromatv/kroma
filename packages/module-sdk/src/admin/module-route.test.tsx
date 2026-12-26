@@ -110,6 +110,15 @@ describe('useModuleMutation', () => {
     expect(calls[0]?.body).toEqual({ body: 'rewatch' });
   });
 
+  it('leaves the place of a parameter its input does not hold empty', async () => {
+    const { wrapper, calls } = host(() => ({ json: { body: 'rewatch' } }));
+    const { result } = renderHook(() => useModuleMutation(ADD), { wrapper });
+
+    await act(() => result.current.run({ body: 'rewatch' }));
+
+    expect(calls[0]?.path).toBe('/admin/m/tv.kroma.notes/notes/');
+  });
+
   it('posts without reading an answer the route does not declare', async () => {
     const { wrapper, calls } = host(() => ({ json: { ignored: true } }));
     const { result } = renderHook(() => useModuleMutation({ ...ADD, answer: null }), { wrapper });

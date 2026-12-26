@@ -120,6 +120,7 @@ describe('the gate config', () => {
         image: '/api/auth/logos/keycloak.svg?v=1',
         brand,
       },
+      { id: 'p1', kind: 'oidc' },
       { id: 'passkey', kind: 'passkey' },
       { id: 'future', kind: 'magic-link' },
     ],
@@ -137,6 +138,7 @@ describe('the gate config', () => {
         image: '/api/auth/logos/keycloak.svg?v=1',
         brand,
       },
+      { id: 'p1', label: '', icon: 'key' },
     ]);
     expect(offersSignIn(methods, 'passkey')).toBe(true);
     expect(offersSignIn(methods, 'password')).toBe(false);
@@ -162,7 +164,7 @@ describe('the gate config', () => {
   it('keeps a kind it does not know, for a client that will', () => {
     const config = AuthConfig.parse({ publicUserList: false, hasAccounts: true, signIn: offered });
 
-    expect(config.signIn?.methods[2]).toEqual({ id: 'future', kind: 'magic-link' });
+    expect(config.signIn?.methods[3]).toEqual({ id: 'future', kind: 'magic-link' });
   });
 
   it('reads a server too old to name them, which offers passwords and passkeys', () => {

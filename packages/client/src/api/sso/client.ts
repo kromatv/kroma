@@ -20,7 +20,7 @@ import {
 export default function ssoApi(ctx: RequestContext) {
   return {
     /** Public. `invite` for a person who arrived on an invitation. */
-    start: (provider: ProviderId, options: { invite?: InviteToken; from?: FlowReturn } = {}) =>
+    start: (provider: ProviderId, options: { invite?: InviteToken; from?: FlowReturn }) =>
       ctx.post('/auth/sso/start', FlowStarted, {
         auth: 'public',
         body: { provider, invite: options.invite, ...options.from },

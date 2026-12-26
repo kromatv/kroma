@@ -83,9 +83,10 @@ describe('an account with a password', () => {
 
   it('sends nothing before the password is typed', async () => {
     asking(WITH_PASSWORD);
-    await screen.findByLabelText('Password');
+    const field = await screen.findByLabelText('Password');
 
     await press('Delete my account');
+    fireEvent.keyDown(field, { key: 'Enter' });
 
     expect(deleted).not.toHaveBeenCalled();
   });

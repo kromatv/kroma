@@ -26,7 +26,8 @@ export function useEngineDraft(engines: readonly EngineChoice[]): EngineDraft {
   const [name, setName] = useState('');
   const [drafts, setDrafts] = useState<Record<string, Values>>({});
   const engine = engines.find(({ id }) => id === picked) ?? engines[0];
-  const { id = '', fields = [] }: Partial<EngineChoice> = engine ?? {};
+  const id = String(engine?.id);
+  const fields = engine?.fields ?? [];
   const values = drafts[id] ?? {};
   const setField = (key: string, value: string) =>
     setDrafts((all) => ({ ...all, [id]: { ...all[id], [key]: value } }));
