@@ -45,6 +45,8 @@ function server(
   };
 }
 
+const refused = (status: number) => new KromaApiError(status, `answered ${status}`);
+
 const UNREACHABLE = () => {
   throw new TypeError('network request failed');
 };
@@ -154,45 +156,25 @@ describe('replaying what is queued', () => {
     expect(target.saved.map(([itemId]) => itemId)).toEqual(['earlier', 'later']);
   });
 
-  it('drops a title the server turned down as a bad request', async () => {
+  it.each([
+    ['drops a title the server turned down as a bad request', refused(400), 0],
+    ['keeps a title the server answered with a 500, which is it failing', refused(500), 1],
+    ['drops an entry on an answer this build cannot read', new KromaSchemaError('PUT', []), 0],
+  ])('%s', async (_, error, kept) => {
     const queue = createProgressQueue(memoryStore());
     await queue.remember(position());
-    const target = server({
-      save: async () => {
-        throw new KromaApiError(400, 'PUT /progress/itm-1 failed (400)');
-      },
-    });
 
-    const report = await queue.replay(ACCOUNT, target);
+    const report = await queue.replay(ACCOUNT, server({ save: () => Promise.reject(error) }));
 
-    expect(report).toEqual({ saved: 0, dropped: 1, kept: 0 });
-    expect(await queue.pending()).toEqual([]);
-  });
-
-  it('keeps a title the server answered with a 500, because that is the server failing', async () => {
-    const queue = createProgressQueue(memoryStore());
-    await queue.remember(position());
-    const target = server({
-      save: async () => {
-        throw new KromaApiError(500, 'PUT /progress/itm-1 failed (500)');
-      },
-    });
-
-    const report = await queue.replay(ACCOUNT, target);
-
-    expect(report).toEqual({ saved: 0, dropped: 0, kept: 1 });
-    expect(await queue.pending()).toHaveLength(1);
+    expect(report).toEqual({ saved: 0, dropped: 1 - kept, kept });
+    expect(await queue.pending()).toHaveLength(kept);
   });
 
   it('keeps a title the server failed on, because a later pass may get through', async () => {
     const queue = createProgressQueue(memoryStore());
     await queue.remember(position({ itemId: 'itm-1' as ItemId, capturedAt: CAPTURED_AT }));
     await queue.remember(position({ itemId: 'itm-2' as ItemId, capturedAt: CAPTURED_AT + 1 }));
-    const target = server({
-      save: async () => {
-        throw new KromaApiError(503, 'PUT /progress/itm-1 failed (503)');
-      },
-    });
+    const target = server({ save: () => Promise.reject(refused(503)) });
 
     const report = await queue.replay(ACCOUNT, target);
 
@@ -200,29 +182,10 @@ describe('replaying what is queued', () => {
     expect(await queue.pending()).toHaveLength(2);
   });
 
-  it('spends an entry on an answer this build cannot read', async () => {
-    const queue = createProgressQueue(memoryStore());
-    await queue.remember(position());
-    const target = server({
-      save: async () => {
-        throw new KromaSchemaError('PUT /progress/itm-1', []);
-      },
-    });
-
-    const report = await queue.replay(ACCOUNT, target);
-
-    expect(report).toEqual({ saved: 0, dropped: 1, kept: 0 });
-    expect(await queue.pending()).toEqual([]);
-  });
-
   it('keeps an entry past a credential the server asked to be refreshed', async () => {
     const queue = createProgressQueue(memoryStore());
     await queue.remember(position());
-    const target = server({
-      save: async () => {
-        throw new KromaApiError(401, 'PUT /progress/itm-1 failed (401)');
-      },
-    });
+    const target = server({ save: () => Promise.reject(refused(401)) });
 
     const report = await queue.replay(ACCOUNT, target);
 

@@ -15,6 +15,12 @@ import {
   useModuleQuery,
 } from './module-route';
 
+interface Sent {
+  method?: string;
+  path: string;
+  body?: unknown;
+}
+
 const Note = z.object({ body: z.string() });
 const Notes = z.array(Note);
 
@@ -99,75 +105,46 @@ describe('useModuleQuery', () => {
 });
 
 describe('useModuleMutation', () => {
-  it('sends the path parameters in the path and the other fields as the body', async () => {
-    const { wrapper, calls } = host(() => ({ json: { body: 'rewatch' } }));
-    const { result } = renderHook(() => useModuleMutation(ADD), { wrapper });
+  it.each<[string, MutationRoute<unknown>, Record<string, unknown>, Sent]>([
+    [
+      'sends the path parameters in the path and the other fields as the body',
+      ADD,
+      { item: 'movie-1', body: 'rewatch' },
+      { method: 'POST', path: '/notes/movie-1', body: { body: 'rewatch' } },
+    ],
+    [
+      'leaves the place of a parameter its input does not hold empty',
+      ADD,
+      { body: 'rewatch' },
+      { path: '/notes/' },
+    ],
+    [
+      'puts the value under body as the whole body',
+      { ...TAG, answer: Note },
+      { item: 'movie-1', body: ['seen'] },
+      { method: 'PUT', path: '/tags/movie-1', body: ['seen'] },
+    ],
+    [
+      'deletes with no body',
+      REMOVE,
+      { item: 'movie-1' },
+      { method: 'DELETE', path: '/notes/movie-1', body: undefined },
+    ],
+  ])('%s, and reads the answer the route declares', async (...[, route, input, sent]) => {
+    const { wrapper, calls } = host(() => ({ json: { body: 'kept' } }));
+    const { result } = renderHook(() => useModuleMutation(route), { wrapper });
 
-    const answer = await act(() => result.current.run({ item: 'movie-1', body: 'rewatch' }));
+    const answer = await act(() => result.current.run(input));
 
-    expect(answer).toEqual({ body: 'rewatch' });
-    expect(calls[0]?.path).toBe('/admin/m/tv.kroma.notes/notes/movie-1');
-    expect(calls[0]?.body).toEqual({ body: 'rewatch' });
+    expect(answer).toEqual({ body: 'kept' });
+    expect(calls[0]).toMatchObject({ ...sent, path: `/admin/m/tv.kroma.notes${sent.path}` });
   });
 
-  it('leaves the place of a parameter its input does not hold empty', async () => {
-    const { wrapper, calls } = host(() => ({ json: { body: 'rewatch' } }));
-    const { result } = renderHook(() => useModuleMutation(ADD), { wrapper });
-
-    await act(() => result.current.run({ body: 'rewatch' }));
-
-    expect(calls[0]?.path).toBe('/admin/m/tv.kroma.notes/notes/');
-  });
-
-  it('posts without reading an answer the route does not declare', async () => {
-    const { wrapper, calls } = host(() => ({ json: { ignored: true } }));
-    const { result } = renderHook(() => useModuleMutation({ ...ADD, answer: null }), { wrapper });
-
-    const answer = await act(() => result.current.run({ item: 'movie-1', body: 'rewatch' }));
-
-    expect(answer).toBeUndefined();
-    expect(calls[0]?.method).toBe('POST');
-  });
-
-  it('puts the value under body as the whole body', async () => {
-    const { wrapper, calls } = host(() => ({}));
-    const { result } = renderHook(() => useModuleMutation(TAG), { wrapper });
+  it.each([ADD, TAG, REMOVE])('reads no answer that a $method does not declare', async (route) => {
+    const { wrapper } = host(() => ({ json: { ignored: true } }));
+    const { result } = renderHook(() => useModuleMutation({ ...route, answer: null }), { wrapper });
 
     const answer = await act(() => result.current.run({ item: 'movie-1', body: ['seen'] }));
-
-    expect(answer).toBeUndefined();
-    expect(calls[0]?.method).toBe('PUT');
-    expect(calls[0]?.path).toBe('/admin/m/tv.kroma.notes/tags/movie-1');
-    expect(calls[0]?.body).toEqual(['seen']);
-  });
-
-  it('reads what a put answers when the route declares it', async () => {
-    const { wrapper } = host(() => ({ json: { body: 'seen' } }));
-    const { result } = renderHook(() => useModuleMutation({ ...TAG, answer: Note }), { wrapper });
-
-    const answer = await act(() => result.current.run({ item: 'movie-1', body: ['seen'] }));
-
-    expect(answer).toEqual({ body: 'seen' });
-  });
-
-  it('deletes with no body and reads the answer the route declares', async () => {
-    const { wrapper, calls } = host(() => ({ json: { body: 'gone' } }));
-    const { result } = renderHook(() => useModuleMutation(REMOVE), { wrapper });
-
-    const answer = await act(() => result.current.run({ item: 'movie-1' }));
-
-    expect(answer).toEqual({ body: 'gone' });
-    expect(calls[0]?.method).toBe('DELETE');
-    expect(calls[0]?.body).toBeUndefined();
-  });
-
-  it('deletes without reading an answer the route does not declare', async () => {
-    const { wrapper } = host(() => ({}));
-    const { result } = renderHook(() => useModuleMutation({ ...REMOVE, answer: null }), {
-      wrapper,
-    });
-
-    const answer = await act(() => result.current.run({ item: 'movie-1' }));
 
     expect(answer).toBeUndefined();
   });

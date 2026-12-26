@@ -16,29 +16,24 @@ function transport(over: Partial<HeldSeekTransport> = {}): HeldSeekTransport {
   };
 }
 
+const held = (first: Partial<HeldSeekTransport> = {}) =>
+  renderHook((over: Partial<HeldSeekTransport>) => useHeldSeek(transport(over)), {
+    initialProps: first,
+  });
+
 beforeEach(() => vi.useFakeTimers());
 
 describe('what the chrome draws after a seek is committed', () => {
-  it('draws the target rather than where the film still is', () => {
-    const { result } = renderHook(() => useHeldSeek(transport()));
+  it('draws the target rather than where the film still is, and the wait at it', () => {
+    const { result } = held();
 
     act(() => result.current.seekTo(300));
 
-    expect(result.current.cur).toBe(300);
-  });
-
-  it('shows the wait at the target, so the viewer sees it working', () => {
-    const { result } = renderHook(() => useHeldSeek(transport()));
-
-    act(() => result.current.seekTo(300));
-
-    expect(result.current.waiting).toBe(true);
+    expect(result.current).toMatchObject({ cur: 300, waiting: true });
   });
 
   it('lets go once playback arrives', () => {
-    const { result, rerender } = renderHook(({ cur }) => useHeldSeek(transport({ cur })), {
-      initialProps: { cur: 60 },
-    });
+    const { result, rerender } = held();
     act(() => result.current.seekTo(300));
 
     rerender({ cur: 299.2 });
@@ -48,9 +43,7 @@ describe('what the chrome draws after a seek is committed', () => {
   });
 
   it('goes back to the film after twenty seconds of a seek that never lands', () => {
-    const { result, rerender } = renderHook(({ cur }) => useHeldSeek(transport({ cur })), {
-      initialProps: { cur: 60 },
-    });
+    const { result, rerender } = held();
     act(() => result.current.seekTo(300));
 
     act(() => {
@@ -63,7 +56,7 @@ describe('what the chrome draws after a seek is committed', () => {
 
   it('replaces a pending seek rather than queueing behind it', () => {
     const seekTo = vi.fn();
-    const { result } = renderHook(() => useHeldSeek(transport({ seekTo })));
+    const { result } = held({ seekTo });
 
     act(() => result.current.seekTo(300));
     act(() => result.current.seekTo(420));
@@ -73,7 +66,7 @@ describe('what the chrome draws after a seek is committed', () => {
   });
 
   it('holds a dropped scrub handle where it was dropped', () => {
-    const { result } = renderHook(() => useHeldSeek(transport({ seekPreview: 450 })));
+    const { result } = held({ seekPreview: 450 });
 
     act(() => result.current.scrubCommit?.());
 
@@ -82,7 +75,7 @@ describe('what the chrome draws after a seek is committed', () => {
 
   it('counts a skip from where the chrome draws, not from the stale element', () => {
     const seekTo = vi.fn();
-    const { result } = renderHook(() => useHeldSeek(transport({ seekTo })));
+    const { result } = held({ seekTo });
 
     act(() => result.current.skip(-20));
     act(() => result.current.seekTo(300));
@@ -95,7 +88,7 @@ describe('what the chrome draws after a seek is committed', () => {
     ['past the end of the film, which nothing would ever reach', 600, 600],
     ['short of where it was asked on a film whose end nobody knows', 0, 9_000],
   ])('never aims %s', (_where, dur, cur) => {
-    const { result } = renderHook(() => useHeldSeek(transport({ dur })));
+    const { result } = held({ dur });
 
     act(() => result.current.seekTo(9_000));
 
@@ -103,7 +96,7 @@ describe('what the chrome draws after a seek is committed', () => {
   });
 
   it('holds nothing when a scrub ends with no handle dropped', () => {
-    const { result } = renderHook(() => useHeldSeek(transport()));
+    const { result } = held();
 
     act(() => result.current.scrubCommit?.());
 
@@ -130,9 +123,7 @@ describe('what the chrome draws after a seek is committed', () => {
       waiting: true,
     },
   ])('$when', ({ tick, cur, waiting }) => {
-    const { result, rerender } = renderHook((props) => useHeldSeek(transport(props)), {
-      initialProps: { cur: 60, waiting: false },
-    });
+    const { result, rerender } = held();
     act(() => result.current.seekTo(480));
 
     rerender({ cur: tick, waiting: false });
@@ -141,28 +132,15 @@ describe('what the chrome draws after a seek is committed', () => {
     expect(result.current.waiting).toBe(waiting);
   });
 
-  it('lets go the moment a shell that names its streams opens a new one', () => {
-    const { result, rerender } = renderHook(
-      ({ cur, anchor }) => useHeldSeek(transport({ cur, anchor })),
-      { initialProps: { cur: 60, anchor: 0 } },
-    );
+  it.each([
+    ['lets go the moment a shell that names its streams opens a new one', 477, 477, false],
+    ['ignores a tick of the stream the seek left, however far it runs', 0, 480, true],
+  ])('%s', (...[, anchor, cur, waiting]) => {
+    const { result, rerender } = held({ anchor: 0 });
     act(() => result.current.seekTo(480));
 
-    rerender({ cur: 477, anchor: 477 });
+    rerender({ cur: 477, anchor });
 
-    expect(result.current.cur).toBe(477);
-    expect(result.current.waiting).toBe(false);
-  });
-
-  it('ignores a tick of the stream the seek left, however far it runs', () => {
-    const { result, rerender } = renderHook(
-      ({ cur, anchor }) => useHeldSeek(transport({ cur, anchor })),
-      { initialProps: { cur: 60, anchor: 0 } },
-    );
-    act(() => result.current.seekTo(480));
-
-    rerender({ cur: 470, anchor: 0 });
-
-    expect(result.current.cur).toBe(480);
+    expect(result.current).toMatchObject({ cur, waiting });
   });
 });

@@ -12,20 +12,29 @@ import {
 
 installHarness();
 
+const ENGLISH = { index: 0, language: 'eng', codec: 'subrip', url: '/0.vtt' };
+
+async function opened(...subs: Parameters<typeof movie>[0]) {
+  const item = movie(subs);
+  const { result } = renderHook(() => useWebSubtitles(item, t));
+  await settle();
+  return result;
+}
+
+async function later(run: () => void) {
+  act(run);
+  await settle();
+}
+
 describe('useWebSubtitles generation lifecycle', () => {
   it('onComplete selects the freshly produced track', async () => {
-    const item = movie([{ index: 0, language: 'eng', codec: 'subrip', url: '/0.vtt' }]);
-    const { result } = renderHook(() => useWebSubtitles(item, t));
-    await settle();
+    const result = await opened(ENGLISH);
 
     H.downloadedSubtitles.mockResolvedValue([
       { id: 'dA', language: 'fr', url: '/a.vtt' },
       { id: 'dB', language: 'de', url: '/b.vtt' },
     ]);
-    await act(async () => {
-      H.lastGenOpts?.onComplete('dB');
-      await new Promise<void>((r) => setTimeout(r, 0));
-    });
+    await later(() => H.lastGenOpts?.onComplete('dB'));
     expect(result.current.activeIndex).toBe(1001); // 1000 + index of 'dB'
   });
 
@@ -34,9 +43,7 @@ describe('useWebSubtitles generation lifecycle', () => {
       { id: 'd1', language: 'fr', url: '/1.vtt' },
       { id: 'd2', language: 'de', url: '/2.vtt' },
     ]);
-    const item = movie([]);
-    const { result } = renderHook(() => useWebSubtitles(item, t));
-    await settle();
+    const result = await opened();
 
     act(() => result.current.setActive(1001)); // the 'd2' track
     act(() => result.current.subtitleGen.onDelete('d1'));
@@ -45,8 +52,7 @@ describe('useWebSubtitles generation lifecycle', () => {
   });
 
   it('cancels a running generation by the id the panel showed', async () => {
-    const { result } = renderHook(() => useWebSubtitles(movie([]), t));
-    await settle();
+    const result = await opened();
 
     act(() => result.current.subtitleGen.onCancel('g1'));
 
@@ -55,9 +61,7 @@ describe('useWebSubtitles generation lifecycle', () => {
 
   it('reports canCreate from caps and dispatches transcribe/translate requests', async () => {
     H.subtitleCapabilities.mockResolvedValue({ transcribe: true, translate: true });
-    const item = movie([{ index: 0, language: 'eng', codec: 'subrip', url: '/0.vtt' }]);
-    const { result } = renderHook(() => useWebSubtitles(item, t));
-    await settle();
+    const result = await opened(ENGLISH);
 
     expect(result.current.subtitleGen.canCreate).toBe(true);
 
@@ -80,23 +84,17 @@ describe('useWebSubtitles generation lifecycle', () => {
   });
 
   it('refreshes the track list and the queue once a generation is accepted', async () => {
-    const item = movie([{ index: 0, language: 'eng', codec: 'subrip', url: '/0.vtt' }]);
-    const { result } = renderHook(() => useWebSubtitles(item, t));
-    await settle();
+    const result = await opened(ENGLISH);
 
     H.downloadedSubtitles.mockResolvedValue([{ id: 'dz', language: 'fr', url: '/z.vtt' }]);
-    await act(async () => {
-      result.current.subtitleGen.onStart({ mode: 'transcribe', lang: 'fr' });
-      await new Promise<void>((r) => setTimeout(r, 0));
-    });
+    await later(() => result.current.subtitleGen.onStart({ mode: 'transcribe', lang: 'fr' }));
     expect(H.refresh).toHaveBeenCalled();
     expect(result.current.subtitles.at(-1)).toMatchObject({ index: 1000, subId: 'dz' });
   });
 
   it('translates a downloaded track by its id rather than its stream index', async () => {
     H.downloadedSubtitles.mockResolvedValue([{ id: 'd1', language: 'fr', url: '/1.vtt' }]);
-    const { result } = renderHook(() => useWebSubtitles(movie([]), t));
-    await settle();
+    const result = await opened();
 
     act(() =>
       result.current.subtitleGen.onStart({ mode: 'translate', lang: 'en', sourceIndex: 1000 }),
@@ -109,8 +107,7 @@ describe('useWebSubtitles generation lifecycle', () => {
   });
 
   it('falls back to the first offered language for one it does not know', async () => {
-    const { result } = renderHook(() => useWebSubtitles(movie([]), t));
-    await settle();
+    const result = await opened();
     act(() => result.current.subtitleGen.onStart({ mode: 'transcribe', lang: 'zz' }));
     expect(H.generateSubtitle).toHaveBeenCalledWith(
       'movie-1',
@@ -119,9 +116,7 @@ describe('useWebSubtitles generation lifecycle', () => {
   });
 
   it('dispatches nothing for a translate whose source track has no url', async () => {
-    const item = movie([{ index: 0, language: 'fra', codec: 'PGS', url: null }]);
-    const { result } = renderHook(() => useWebSubtitles(item, t));
-    await settle();
+    const result = await opened({ index: 0, language: 'fra', codec: 'PGS', url: null });
     act(() =>
       result.current.subtitleGen.onStart({ mode: 'translate', lang: 'en', sourceIndex: 0 }),
     );
@@ -130,29 +125,21 @@ describe('useWebSubtitles generation lifecycle', () => {
 
   it('survives a generation request the server rejects', async () => {
     H.generateSubtitle.mockRejectedValue(new Error('no whisper module'));
-    const item = movie([{ index: 0, language: 'eng', codec: 'subrip', url: '/0.vtt' }]);
-    const { result } = renderHook(() => useWebSubtitles(item, t));
-    await settle();
+    const result = await opened(ENGLISH);
 
-    await act(async () => {
+    await later(() => {
       result.current.subtitleGen.onStart({ mode: 'transcribe', lang: 'fr' });
       result.current.subtitleGen.onStart({ mode: 'translate', lang: 'en', sourceIndex: 0 });
-      await new Promise<void>((r) => setTimeout(r, 0));
     });
     expect(H.generateSubtitle).toHaveBeenCalledTimes(2);
     expect(result.current.activeIndex).toBeNull();
   });
 
   it('survives a track list that cannot be re-read after a generation', async () => {
-    const item = movie([{ index: 0, language: 'eng', codec: 'subrip', url: '/0.vtt' }]);
-    const { result } = renderHook(() => useWebSubtitles(item, t));
-    await settle();
+    const result = await opened(ENGLISH);
 
     H.downloadedSubtitles.mockRejectedValue(new Error('offline'));
-    await act(async () => {
-      result.current.subtitleGen.onStart({ mode: 'transcribe', lang: 'fr' });
-      await new Promise<void>((r) => setTimeout(r, 0));
-    });
+    await later(() => result.current.subtitleGen.onStart({ mode: 'transcribe', lang: 'fr' }));
     expect(result.current.subtitles).toHaveLength(1);
   });
 
@@ -161,8 +148,7 @@ describe('useWebSubtitles generation lifecycle', () => {
       { id: 'g1', status: 'running' },
       { id: 'g2', status: 'done' },
     ];
-    const { result } = renderHook(() => useWebSubtitles(movie([]), t));
-    await settle();
+    const result = await opened();
     expect(result.current.subtitleGen.pending).toEqual([{ id: 'g1', status: 'running' }]);
   });
 });
@@ -171,9 +157,7 @@ describe('useWebSubtitles resilience', () => {
   it('keeps the embedded tracks when the catalogue cannot answer', async () => {
     H.downloadedSubtitles.mockRejectedValue(new Error('offline'));
     H.subtitleCapabilities.mockRejectedValue(new Error('offline'));
-    const item = movie([{ index: 0, language: 'eng', codec: 'subrip', url: '/0.vtt' }]);
-    const { result } = renderHook(() => useWebSubtitles(item, t));
-    await settle();
+    const result = await opened(ENGLISH);
     expect(result.current.subtitles).toHaveLength(1);
     expect(result.current.subtitleGen.canCreate).toBe(false);
   });
@@ -181,38 +165,27 @@ describe('useWebSubtitles resilience', () => {
   it('keeps a downloaded track playable when the art resolver declines its url', async () => {
     H.resolveArt.mockReturnValue(null);
     H.downloadedSubtitles.mockResolvedValue([{ id: 'd1', language: 'fr', url: '/raw.vtt' }]);
-    const { result } = renderHook(() => useWebSubtitles(movie([]), t));
-    await settle();
+    const result = await opened();
     expect(result.current.subtitles[0]?.url).toBe('/raw.vtt');
   });
 
   it('leaves subtitles off when no track speaks the preferred language', async () => {
     H.user = { subtitleLanguage: 'de' };
-    const item = movie([{ index: 0, language: 'eng', codec: 'subrip', url: '/0.vtt' }]);
-    const { result } = renderHook(() => useWebSubtitles(item, t));
-    await settle();
+    const result = await opened(ENGLISH);
     expect(result.current.activeIndex).toBeNull();
   });
 
   it('leaves the selection alone when the finished generation is not in the list', async () => {
-    const { result } = renderHook(() => useWebSubtitles(movie([]), t));
-    await settle();
+    const result = await opened();
     H.downloadedSubtitles.mockResolvedValue([{ id: 'other', language: 'fr', url: '/o.vtt' }]);
-    await act(async () => {
-      H.lastGenOpts?.onComplete('missing');
-      await new Promise<void>((r) => setTimeout(r, 0));
-    });
+    await later(() => H.lastGenOpts?.onComplete('missing'));
     expect(result.current.activeIndex).toBeNull();
   });
 
   it('survives a completion whose refresh fails', async () => {
-    const { result } = renderHook(() => useWebSubtitles(movie([]), t));
-    await settle();
+    const result = await opened();
     H.downloadedSubtitles.mockRejectedValue(new Error('offline'));
-    await act(async () => {
-      H.lastGenOpts?.onComplete('d1');
-      await new Promise<void>((r) => setTimeout(r, 0));
-    });
+    await later(() => H.lastGenOpts?.onComplete('d1'));
     expect(result.current.activeIndex).toBeNull();
   });
 });
