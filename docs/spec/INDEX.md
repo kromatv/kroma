@@ -703,6 +703,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MEDIA-58** (SHIPPED) - A picture embedded in a film's video file, a Matroska attachment
 - **MEDIA-59** (SHIPPED) - A picture embedded in an episode's video file that is wider than
 - **MEDIA-60** (SHIPPED) - A picture embedded in a video file is read and kept when the file
+- **MEDIA-61** (SHIPPED) - A person who manages the library sees, for each picture they can
 
 ## MOD - [modules](modules/)
 

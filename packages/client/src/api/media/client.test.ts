@@ -185,6 +185,20 @@ describe('the media endpoints', () => {
       path: '/art/item/i%201/poster',
     },
     {
+      name: 'chosenArt.offers',
+      call: (c) => c.media.chosenArt.offers('season', SeasonId.parse('s1:2')),
+      method: 'GET',
+      path: '/art/season/s1%3A2/offers',
+    },
+    {
+      name: 'chosenArt.chooseOffered',
+      call: (c) =>
+        c.media.chosenArt.chooseOffered({ kind: 'show', id: show, role: 'logo' }, 'heat.png'),
+      method: 'POST',
+      path: '/art/show/s1/logo/offer',
+      body: { file: 'heat.png' },
+    },
+    {
       name: 'chosenArt.reset',
       call: (c) => c.media.chosenArt.reset({ kind: 'item', id: spaced, role: 'backdrop' }),
       method: 'DELETE',

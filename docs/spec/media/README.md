@@ -249,6 +249,12 @@ episode, a **thumb**. These are media too, and are treated with the same discipl
   is probed, so showing it reads the video again only once its kept copy was cleared. A
   library probed before embedded pictures were read has them read once, in the background,
   one file at a time.
+- **MEDIA-61** (SHIPPED) - A person who manages the library sees, for each picture they can
+  upload (MEDIA-50, MEDIA-54, MEDIA-55, MEDIA-56), the one the title shows now, whether they
+  chose it, and every picture TMDB has for it, with its size and the language of its text.
+  They choose one with a single press, and it is kept as if it was uploaded. A poster or a
+  logo in the reader's language comes first, and so does a backdrop or a thumbnail with no
+  text. A title KROMA did not recognize has none to offer.
 - **MEDIA-34** (AGREED) - KROMA derives a fixed set of sizes per image, a small grid
   thumbnail through a full-bleed backdrop, so a client requests a size and never the original.
   The original is retained as the master.
