@@ -62,8 +62,9 @@ public actor RemotePresses {
 
 extension ActivityMoment {
   fileprivate var playing: Playing {
-    let passed = runs ? Date().timeIntervalSince(at) : 0
-    return Playing(position: min(elapsed + passed, total), total: total > 0 ? total : nil, runs: !resting)
+    let position = elapsed + (runs ? Date().timeIntervalSince(at) : 0)
+    let end = total > 0 ? total : nil
+    return Playing(position: min(position, end ?? .infinity), total: end, runs: !resting)
   }
 
   fileprivate func after(_ order: RemoteOrder) -> ActivityMoment {
@@ -83,7 +84,7 @@ extension ActivityMoment {
     var next = self
     next.elapsed = playing.position
     next.total = playing.total ?? total
-    next.runs = playing.runs
+    next.runs = playing.runs && playing.total != nil
     next.resting = !playing.runs
     next.at = Date()
     return next

@@ -17,7 +17,7 @@ struct TvTarget: Codable, Equatable, Sendable {
   }
 
   func line(for playing: Playing) -> String {
-    playing.episode.map { "\($0) · \(device)" } ?? playingOn
+    playing.episode.map { "\($0)\u{A0}· \(device)" } ?? playingOn
   }
 }
 

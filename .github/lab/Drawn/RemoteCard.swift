@@ -60,8 +60,10 @@ struct RemoteTimeline: View {
   }
 
   private var left: Text {
-    clock.span.map { Text("-\(Text(timerInterval: $0, countsDown: true))") }
-      ?? Text("-\((clock.total - clock.elapsed).asClock)")
+    if let span = clock.span {
+      return Text("-\(Text(timerInterval: span, countsDown: true))")
+    }
+    return Text(clock.total > 0 ? "-\((clock.total - clock.elapsed).asClock)" : "")
   }
 }
 
