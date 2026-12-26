@@ -89,6 +89,22 @@ You can also pick it in the phone's own settings:
 - **Android 13 or later:** open **Settings** > **Apps** > **KROMA** >
   **Language**. A language picked in KROMA shows there too.
 
+## Have something to watch before a flight
+
+A download started at the gate depends on the airport's network. KROMA can fill
+the phone while you are at home instead: the next episodes of the shows you are
+watching, then your list.
+
+1. Open **Account** > **Settings**, or **Account** > **Downloads**.
+2. Under **Automatic downloads**, choose how much room KROMA may use on the
+   phone.
+
+KROMA downloads these titles on Wi-Fi only, while the app is open and nothing
+plays. It deletes each one after you watch it, and takes the next. A title you
+download yourself always goes first, and KROMA never deletes it.
+
+If you delete one of these titles, KROMA does not download it again by itself.
+
 ## Open the pages your server's modules add
 
 A module on your server can add a page for every account, such as **Lights**.

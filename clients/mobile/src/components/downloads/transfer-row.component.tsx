@@ -40,7 +40,7 @@ export function TransferRow({ transfer }: Readonly<{ transfer: Transfer }>) {
       <DownloadFace
         item={item}
         art={artwork.backdropFor(item) ?? artwork.posterFor(item)}
-        detail={transferLabel(t, transfer)}
+        facts={[transferLabel(t, transfer)]}
       />
       <Box style={s.ring}>
         <ProgressRing progress={paused ? Math.max(0, progress) : progress} size={36} />

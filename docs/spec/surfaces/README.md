@@ -233,6 +233,11 @@ reconciliation cost is not worth paying five times.
   browses, stops as soon as somebody does, and goes on from there later. It measures itself
   first, so a modest server makes a plainer picture and one that is too slow offers none.
   The person who asked is told when theirs is ready, and can give it up before that.
+- **SURF-72** (SHIPPED) - A viewer can give the phone some room to fill by itself with what
+  they are likely to watch next: the next episodes of what they are watching, then their list.
+  It is off until they do, runs only on Wi-Fi while the app is open and nothing plays, and
+  steps aside for a title they ask for. A title it took goes once watched, one they deleted is
+  not taken again, and one they downloaded themselves is never touched.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
