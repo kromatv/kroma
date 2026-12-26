@@ -73,11 +73,11 @@ describe('steppedPage', () => {
     const opened = (script = 'open(PAGE_FILES)', html = page()) =>
       steppedPage(html, { parts: PARTS, opening: { script, ahead } });
 
-    it('hands its script every file, right after the encoding, and preloads none itself', () => {
+    it('hands its script every file, right after the encoding and the place a server fills, and preloads none itself', () => {
       const files = { boot: PARTS, later: ['/assets/home-L0k9J8h7.js'], ahead };
 
       expect(opened()).toContain(
-        `<head><meta charSet="utf-8"/><script>{const PAGE_FILES=${JSON.stringify(files)};open(PAGE_FILES)}</script>`,
+        `<head><meta charSet="utf-8"/><meta name="opening" content=""><script>{const PAGE_FILES=${JSON.stringify(files)};open(PAGE_FILES)}</script>`,
       );
       expect(opened()).not.toContain('modulepreload');
     });
@@ -85,7 +85,9 @@ describe('steppedPage', () => {
     it('opens the head of a page that names no encoding', () => {
       const bare = page().replace('<meta charSet="utf-8"/>', '');
 
-      expect(opened('open()', bare)).toContain('<head><script>{const PAGE_FILES=');
+      expect(opened('open()', bare)).toContain(
+        '<head><meta name="opening" content=""><script>{const PAGE_FILES=',
+      );
     });
 
     it('writes a script as it is, whatever a replacement would read in it', () => {

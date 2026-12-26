@@ -33,7 +33,6 @@ run() {
   xcrun simctl terminate "$DEVICE" tv.kroma.app
   kill "$stub"
 }
-run patient 1 170
-run normal 0 90
-xcrun simctl spawn "$DEVICE" log show --last 6m --predicate 'process == "KROMA"' --style compact 2>/dev/null \
+run patient 1 360
+xcrun simctl spawn "$DEVICE" log show --last 9m --predicate 'process == "KROMA"' --style compact 2>/dev/null \
   | grep -iE "error|exception|fatal|EXGL|expo-gl" | tail -60 > "$OUT/log.txt"

@@ -2,9 +2,10 @@
 //! Real requests through the wired router; asserts status + JSON shape.
 
 use axum::http::StatusCode;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::api::test_support::{raw, seed_access_token, store_settings, test_app};
+use crate::db;
 
 mod faults;
 
@@ -31,6 +32,31 @@ async fn me_requires_a_valid_bearer() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["user"]["id"], json!(t.user_id));
     assert_eq!(body["user"]["username"], json!("owner"));
+}
+
+#[tokio::test]
+async fn a_television_is_a_device_of_the_account_only_once_its_code_is_right() {
+    let t = test_app();
+    let devices = || {
+        db::list_access_tokens(&t.state.db, &t.user_id)
+            .unwrap()
+            .len()
+    };
+    let owner = t.owner();
+    let enter =
+        |code: Value| owner.post("/api/auth/quickconnect/authorize", json!({ "code": code }));
+    let (_, shown) = t
+        .signed_out()
+        .post("/api/auth/quickconnect/initiate", None)
+        .await;
+    let before = devices();
+
+    let (wrong, _) = enter(json!("no such code")).await;
+    let after_a_wrong_code = devices();
+    let (right, _) = enter(shown["code"].clone()).await;
+
+    assert_eq!((wrong, after_a_wrong_code), (StatusCode::NOT_FOUND, before));
+    assert_eq!((right, devices()), (StatusCode::NO_CONTENT, before + 1));
 }
 
 #[tokio::test]

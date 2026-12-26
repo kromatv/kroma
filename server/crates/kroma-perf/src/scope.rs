@@ -7,8 +7,8 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use crate::segment::{Counters, Segment};
-use crate::stats::{Part, Repeat, Run};
+use crate::segment::Segment;
+use crate::stats::{repeats, Part, Run};
 
 const EVENTS_KEPT: usize = 400;
 
@@ -44,7 +44,6 @@ pub struct Event {
 pub(crate) struct Trace {
     pub segments: u32,
     pub kinds: BTreeMap<&'static str, Part>,
-    pub counters: Counters,
     pub parts: HashMap<u64, Part>,
     pub events: Vec<Event>,
     pub dropped_events: u32,
@@ -105,19 +104,16 @@ impl Scope {
     pub(crate) fn add(&self, segment: &Segment) {
         let elapsed_us = segment.elapsed_ns / 1_000;
         let offset_us = (self.0.started.elapsed().as_micros() as u64).saturating_sub(elapsed_us);
+        let once = Part {
+            count: 1,
+            total_ns: segment.elapsed_ns,
+        };
         let mut trace = self.0.trace.lock().unwrap();
         trace.segments += 1;
         if !segment.nested {
-            count_into(
-                trace.kinds.entry(segment.kind).or_default(),
-                segment.elapsed_ns,
-            );
+            trace.kinds.entry(segment.kind).or_default().add(&once);
         }
-        trace.counters.add(&segment.counters);
-        count_into(
-            trace.parts.entry(segment.key).or_default(),
-            segment.elapsed_ns,
-        );
+        trace.parts.entry(segment.key).or_default().add(&once);
         if trace.events.len() < EVENTS_KEPT {
             trace.events.push(Event {
                 key: segment.key,
@@ -132,22 +128,14 @@ impl Scope {
 
     pub(crate) fn run_record(&self, status: Option<u16>, bytes: Option<u64>) -> Run {
         let trace = self.0.trace.lock().unwrap();
-        let worst_repeat = trace
-            .parts
-            .iter()
-            .max_by_key(|(_, part)| part.count)
-            .map(|(key, part)| Repeat {
-                key: *key,
-                count: u32::try_from(part.count).unwrap_or(u32::MAX),
-            })
-            .unwrap_or_default();
+        let worst_repeat = repeats(&trace.parts).max_by_key(|repeat| repeat.count);
         Run {
             elapsed_ns: self.0.started.elapsed().as_nanos() as u64,
             status,
             bytes,
             segments: trace.segments,
             kinds: trace.kinds.clone(),
-            worst_repeat,
+            worst_repeat: worst_repeat.unwrap_or_default(),
             parts: trace.parts.clone(),
         }
     }
@@ -176,11 +164,6 @@ pub fn carry<R>(work: impl FnOnce() -> R) -> impl FnOnce() -> R {
     }
 }
 
-fn count_into(part: &mut Part, nanos: u64) {
-    part.count += 1;
-    part.total_ns = part.total_ns.saturating_add(nanos);
-}
-
 pub(crate) fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -191,6 +174,8 @@ pub(crate) fn now_ms() -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::segment::Counters;
+    use crate::stats::Repeat;
 
     fn segment(key: u64, ms: u64) -> Segment {
         Segment {
@@ -252,6 +237,24 @@ mod tests {
         assert_eq!(run.segments, 218);
         assert_eq!(run.worst_repeat, Repeat { key: 1, count: 217 });
         assert_eq!(run.parts[&2].total_ns, 30_000_000);
+    }
+
+    #[test]
+    fn two_scopes_never_share_an_id() {
+        let of = || Scope::new(ScopeKind::Job, "scan".into()).id();
+
+        assert_ne!(of(), of());
+    }
+
+    #[test]
+    fn a_step_of_the_waterfall_is_told_in_microseconds() {
+        let scope = Scope::new(ScopeKind::Job, "scan".into());
+
+        scope.add(&segment(4, 3_600_000));
+
+        let event = scope.0.trace.lock().unwrap().events[0];
+        assert_eq!((event.offset_us, event.duration_us), (0, 3_600_000_000));
+        assert_eq!((event.key, event.rows), (4, 3));
     }
 
     #[test]

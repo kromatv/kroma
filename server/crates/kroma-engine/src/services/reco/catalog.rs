@@ -25,6 +25,38 @@ pub enum Feature {
     Studio(String),
 }
 
+/// The kinds of [`Feature`] a taste can be read apart by, each its place in
+/// what [`super::Taste::by_kind`] answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Genre,
+    Cast,
+    Director,
+    Decade,
+    Form,
+    Theme,
+    Studio,
+}
+
+impl Kind {
+    pub const COUNT: usize = 7;
+}
+
+impl Feature {
+    /// A saga is a theme like another.
+    pub fn kind(&self) -> Kind {
+        match self {
+            Self::Genre(_) | Self::NamedGenre(_) => Kind::Genre,
+            Self::Cast(_) => Kind::Cast,
+            Self::Director(_) => Kind::Director,
+            Self::Decade(_) => Kind::Decade,
+            Self::Show(_) => Kind::Form,
+            Self::Keyword(_) | Self::Collection(_) => Kind::Theme,
+            Self::Studio(_) => Kind::Studio,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Title {
     pub facts: TitleFacts,

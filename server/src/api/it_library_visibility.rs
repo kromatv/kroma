@@ -377,8 +377,14 @@ async fn a_gap_in_a_library_outside_the_grant_is_absent_from_the_missing_feed() 
     let (movies_lib, _shows_lib) = demo_library_ids();
     grant_libraries(&t.state, &narrow_id, &[movies_lib]);
     let show = demo_show_id("Planet Earth II");
-    let gap = [(1, 9, Some("2020-01-01".to_string()))];
-    db::replace_show_gaps(&t.state.db, &show, 7, "Planet Earth II", None, &gap, 1).unwrap();
+    let gaps = db::ShowGaps {
+        show_id: &show,
+        tmdb_id: 7,
+        title: "Planet Earth II",
+        poster_url: None,
+        episodes: &[(1, 9, Some("2020-01-01".to_string()))],
+    };
+    db::replace_show_gaps(&t.state.db, &gaps, 1).unwrap();
 
     let (_, hidden) = t
         .signed_in(&narrow)

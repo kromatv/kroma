@@ -5,7 +5,8 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{seed_library, store_settings, test_app};
+use crate::api::test_support::{demo_library_ids, seed_library, store_settings, test_app};
+use crate::db;
 
 #[tokio::test]
 async fn admin_users_requires_authentication() {
@@ -196,6 +197,28 @@ async fn admin_libraries_lists_a_seeded_definition() {
     assert_eq!(libs.len(), 1);
     assert_eq!(libs[0]["id"], json!(id));
     assert_eq!(libs[0]["name"], json!("Mes Films"));
+}
+
+#[tokio::test]
+async fn each_library_counts_its_own_titles_and_a_scan_says_it_started() {
+    let t = test_app();
+    let (films, shows) = demo_library_ids();
+    let kept = json!([
+        { "id": films, "name": "Films", "kind": "movies", "folders": ["/films"], "autoScan": true },
+        { "id": shows, "name": "Shows", "kind": "shows", "folders": ["/shows"], "autoScan": true },
+    ]);
+    store_settings(&t, &[("libraries", kept)]);
+    let held = db::library_stats(&t.state.db).unwrap();
+    let titles = |id: &str| held.iter().find(|stat| stat.id == id).unwrap().item_count;
+
+    let (_, body) = t.owner().get("/api/admin/libraries").await;
+    let scan = format!("/api/admin/libraries/{films}/scan");
+    let (_, scanned) = t.owner().post(&scan, None).await;
+
+    assert_ne!(titles(&films), titles(&shows));
+    assert_eq!(body["libraries"][0]["itemCount"], titles(&films));
+    assert_eq!(body["libraries"][1]["itemCount"], titles(&shows));
+    assert_eq!(scanned, json!({ "started": true }));
 }
 
 #[tokio::test]

@@ -39,6 +39,14 @@ impl Traits {
         studio: 0.0,
     };
 
+    /// What two titles are held side by side with. A saga is left out: what
+    /// is offered beside a title already leads with it.
+    pub const BESIDE: Self = Self {
+        keywords: 0.8,
+        studio: 0.3,
+        ..Self::HOME
+    };
+
     pub(super) fn of(&self, facts: &TitleFacts) -> RawTitle {
         let mut raw = Raw { traits: *self, features: Vec::new() };
         let genres = raw.genres(facts);

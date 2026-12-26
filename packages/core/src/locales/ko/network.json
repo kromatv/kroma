@@ -128,7 +128,6 @@
   "network.tabMiddleware": "미들웨어",
   "network.tabRules": "규칙",
   "network.tabSettings": "설정",
-  "network.unsaved": "저장되지 않은 변경 사항",
   "network.verdictAll": "전체",
   "network.verdictAllowed": "허용",
   "network.verdictBlocked": "차단",

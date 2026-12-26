@@ -63,7 +63,6 @@
   "monitoring.colState": "State",
   "monitoring.colStatus": "Airing",
   "monitoring.colTitle": "Title",
-  "monitoring.colTracked": "Monitored",
   "monitoring.empty": "The library is empty.",
   "monitoring.episodeDateUnknown": "Date to come",
   "monitoring.episodeUnnamed": "Untitled",

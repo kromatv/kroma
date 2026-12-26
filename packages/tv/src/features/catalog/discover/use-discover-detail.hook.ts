@@ -2,6 +2,7 @@ import { type DiscoverDetail, type DiscoverEntry, tmdbKindOf } from '@kromatv/cl
 import type { RequestKind } from '@kromatv/client/requests';
 import { useEffect, useState } from 'react';
 import { useClient } from '#tv/shared/navigation/router';
+import { whenAnswered } from '@kromatv/core/react';
 
 type DiscoverFiche =
   | { state: 'reading' }
@@ -20,22 +21,12 @@ export function useDiscoverDetail(kind: RequestKind, tmdbId: number): DiscoverFi
   } | null>(null);
 
   useEffect(() => {
-    let live = true;
-    client.discovery.detail(tmdbKindOf(kind), tmdbId).then(
-      (detail) => {
-        if (live) {
-          setSettled({ client, kind, tmdbId, fiche: { state: 'read', detail } });
-        }
-      },
-      () => {
-        if (live) {
-          setSettled({ client, kind, tmdbId, fiche: { state: 'refused' } });
-        }
-      },
+    const settle = (fiche: DiscoverFiche) => setSettled({ client, kind, tmdbId, fiche });
+    return whenAnswered(
+      client.discovery.detail(tmdbKindOf(kind), tmdbId),
+      (detail) => settle({ state: 'read', detail }),
+      () => settle({ state: 'refused' }),
     );
-    return () => {
-      live = false;
-    };
   }, [client, kind, tmdbId]);
 
   return settled?.client === client && settled.kind === kind && settled.tmdbId === tmdbId

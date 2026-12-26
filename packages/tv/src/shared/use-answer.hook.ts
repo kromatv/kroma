@@ -1,6 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import { useEffect, useState } from 'react';
 import { useClient } from '#tv/shared/navigation/router';
+import { whenAnswered } from '@kromatv/core/react';
 
 /** A question to the server. Declared outside the component, since a new one
  * asks again. */
@@ -23,19 +24,13 @@ export function useAnswer<Key, Value>(ask: Ask<Key, Value>, key: Key): Answer<Va
   );
 
   useEffect(() => {
-    let live = true;
-    const settle = (answer: Partial<Answer<Value>>) => {
-      if (live) {
-        setHeld({ client, key, ...UNANSWERED, ...answer });
-      }
-    };
-    ask(client, key).then(
+    const settle = (answer: Partial<Answer<Value>>) =>
+      setHeld({ client, key, ...UNANSWERED, ...answer });
+    return whenAnswered(
+      ask(client, key),
       (value) => settle({ value }),
-      (error: unknown) => settle({ error: error instanceof Error ? error.message : String(error) }),
+      (error) => settle({ error: error instanceof Error ? error.message : String(error) }),
     );
-    return () => {
-      live = false;
-    };
   }, [ask, client, key]);
 
   return held?.client === client && held.key === key ? held : UNANSWERED;

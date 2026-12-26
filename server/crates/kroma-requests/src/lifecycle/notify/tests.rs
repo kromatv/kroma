@@ -1,4 +1,5 @@
 use super::*;
+use crate::db;
 use crate::lifecycle::test_fixtures::{param, req, req_by, user};
 use crate::lifecycle::test_support::{seed_movie_item, seed_show, seed_user, test_host};
 use crate::model::LibraryScope;
@@ -14,12 +15,7 @@ fn only_the_four_outcomes_worth_interrupting_someone_for_notify() {
         RequestStatus::Failed,
     ];
     for status in silent {
-        notify_requester(
-            &host,
-            &req_by(RequestKind::Movie, status, "u1"),
-            status,
-            "/requests",
-        );
+        notify_requester(&host, &req_by(RequestKind::Movie, status, "u1"), status);
     }
     assert!(
         host.notifications().is_empty(),
@@ -32,12 +28,7 @@ fn only_the_four_outcomes_worth_interrupting_someone_for_notify() {
         RequestStatus::Available,
         RequestStatus::PartiallyAvailable,
     ] {
-        notify_requester(
-            &host,
-            &req_by(RequestKind::Movie, status, "u1"),
-            status,
-            "/requests",
-        );
+        notify_requester(&host, &req_by(RequestKind::Movie, status, "u1"), status);
     }
     let sent = host.notifications();
     assert_eq!(sent.len(), 4);
@@ -64,7 +55,7 @@ fn a_request_filed_before_accounts_existed_has_nobody_to_tell() {
     let host = test_host();
     let orphan = req(RequestKind::Movie, RequestStatus::Approved);
     assert!(orphan.requested_by.is_none());
-    notify_requester(&host, &orphan, RequestStatus::Approved, "/requests");
+    notify_requester(&host, &orphan, RequestStatus::Approved);
     assert!(host.notifications().is_empty());
 }
 
@@ -73,11 +64,11 @@ fn a_denial_carries_the_moderators_note_and_only_a_denial_does() {
     let host = test_host();
     let mut denied = req_by(RequestKind::Movie, RequestStatus::Denied, "u1");
     denied.note = Some("we already have this in 4K".into());
-    notify_requester(&host, &denied, RequestStatus::Denied, "/requests");
+    notify_requester(&host, &denied, RequestStatus::Denied);
 
     let mut approved = denied.clone();
     approved.status = RequestStatus::Approved;
-    notify_requester(&host, &approved, RequestStatus::Approved, "/requests");
+    notify_requester(&host, &approved, RequestStatus::Approved);
 
     let sent = host.notifications();
     assert_eq!(
@@ -94,12 +85,13 @@ fn only_a_ready_to_watch_notification_gets_a_button() {
     let host = test_host();
     let mut ready = req_by(RequestKind::Movie, RequestStatus::Available, "u1");
     ready.poster_url = Some("https://img.example/p.jpg".into());
-    notify_requester(&host, &ready, RequestStatus::Available, "/movie/abc");
+    seed_user(&host, "u1");
+    seed_movie_item(&host, "abc", 42);
+    notify_requester(&host, &ready, RequestStatus::Available);
     notify_requester(
         &host,
         &req_by(RequestKind::Movie, RequestStatus::Approved, "u1"),
         RequestStatus::Approved,
-        "/requests",
     );
 
     let sent = host.notifications();
@@ -109,9 +101,9 @@ fn only_a_ready_to_watch_notification_gets_a_button() {
     let watch = &available.actions[0];
     assert_eq!(watch.id, "watch");
     assert_eq!(watch.kind, crate::model::ActionKind::Link);
-    assert_eq!(watch.href, "/movie/abc");
+    assert_eq!(watch.href, "/movies/abc");
     assert_eq!(watch.method, None);
-    assert_eq!(available.link.as_deref(), Some("/movie/abc"));
+    assert_eq!(available.link.as_deref(), Some("/movies/abc"));
     assert_eq!(
         available.image_url.as_deref(),
         Some("https://img.example/p.jpg")
@@ -213,7 +205,7 @@ fn a_requesters_row_names_the_request_and_the_moderator_who_decided_it() {
     denied.id = "req-7".into();
     denied.reviewed_by = Some("mod-1".into());
 
-    notify_requester(&host, &denied, RequestStatus::Denied, "/requests");
+    notify_requester(&host, &denied, RequestStatus::Denied);
 
     let spec = &host.notifications()[0].1;
     assert_eq!(
@@ -229,7 +221,7 @@ fn an_arrival_the_server_reached_on_its_own_names_no_actor() {
     let host = test_host();
     let arrived = req_by(RequestKind::Movie, RequestStatus::Available, "u1");
 
-    notify_requester(&host, &arrived, RequestStatus::Available, "/requests");
+    notify_requester(&host, &arrived, RequestStatus::Available);
 
     assert_eq!(host.notifications()[0].1.actor_id, None);
 }
@@ -240,7 +232,7 @@ fn a_key_names_the_event_the_request_and_the_status_it_reached() {
     let mut req = req_by(RequestKind::Movie, RequestStatus::Denied, "u1");
     req.id = "req-7".into();
 
-    notify_requester(&host, &req, RequestStatus::Denied, "/requests");
+    notify_requester(&host, &req, RequestStatus::Denied);
 
     assert_eq!(
         host.notifications()[0].1.dedupe_key.as_deref(),

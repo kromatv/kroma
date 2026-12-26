@@ -1,7 +1,42 @@
-use axum::http::StatusCode;
-use serde_json::json;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
-use crate::api::test_support::{point_store_at, registry_serving, test_app};
+use axum::http::StatusCode;
+use serde_json::{json, Value};
+
+use crate::api::test_support::{point_store_at, registry_serving, stub_service, test_app};
+
+// Its one module gains a version each time the registry is asked.
+async fn registry_that_moves_on() -> String {
+    let asked = Arc::new(AtomicUsize::new(0));
+    let index = axum::routing::get(move || {
+        let version = format!("1.0.{}", asked.fetch_add(1, Ordering::SeqCst));
+        async move { axum::Json(json!([{ "schemaVersion": 3, "id": "tv.kroma.lib", "version": version }])) }
+    });
+    let base = stub_service(axum::Router::new().route("/index.json", index)).await;
+    format!("{base}/index.json")
+}
+
+#[tokio::test]
+async fn the_catalog_is_drawn_from_the_last_read_and_read_again_behind_the_answer() {
+    let t = test_app();
+    point_store_at(&t, &registry_that_moves_on().await);
+    let version = async || {
+        let (_, body) = t.owner().get("/api/admin/store/catalog").await;
+        body["modules"][0]["version"].clone()
+    };
+    let mut bus = t.state.events.subscribe();
+
+    let first = version().await;
+    t.supervisor.catalogs_grow_old();
+    let kept = version().await;
+    let envelope = bus.recv().await.unwrap();
+    let told: Value = serde_json::from_str(envelope.payload_unrouted()).unwrap();
+    let read_again = version().await;
+
+    assert_eq!([first, kept, read_again], ["1.0.0", "1.0.0", "1.0.1"]);
+    assert_eq!(told, json!({ "type": "store.updated" }));
+}
 
 #[tokio::test]
 async fn store_catalog_requires_settings_manage() {

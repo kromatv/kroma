@@ -24,10 +24,12 @@ const AHEAD: Point = [0, 0];
 
 const GONE = { inputRange: [0, 1], outputRange: [1, 0] };
 
-function useFade(toValue: number): Animated.Value {
+/** Fades the live one in, and takes it away at once: a view that is gone has nothing to fade. */
+function useFadeIn(toValue: 0 | 1): Animated.Value {
   const [there] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    Animated.timing(there, { toValue, duration: FADE, useNativeDriver: true }).start();
+    const duration = toValue * FADE;
+    Animated.timing(there, { toValue, duration, useNativeDriver: true }).start();
   }, [there, toValue]);
   return there;
 }
@@ -91,7 +93,7 @@ function named(label: string | undefined) {
 export function Theatre({ label, fallback, paused, shown, children }: Readonly<TheatreProps>) {
   const frameloop = useAppFrameloop({ paused });
   const [open, setOpen] = useState(false);
-  const there = useFade(open ? 1 : 0);
+  const there = useFadeIn(open ? 1 : 0);
   const { box, at, heard } = useBox();
 
   return (

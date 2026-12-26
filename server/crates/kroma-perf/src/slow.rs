@@ -1,13 +1,13 @@
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::ring::Ring;
 use crate::scope::{Event, Scope};
-use crate::stats::{Part, Repeat, Run};
+use crate::stats::{repeats, Part, Repeat, Run};
 
 pub(crate) const SLOW_MS: u64 = 250;
 pub(crate) const REPEATS_FLAGGED: u32 = 20;
-const KEPT: usize = 300;
 const REPEATS_LISTED: usize = 5;
 
 /// One request worth looking at after the fact: slower than the threshold, or
@@ -34,14 +34,7 @@ impl SlowRequest {
 
     pub(crate) fn of(scope: &Scope, run: &Run) -> SlowRequest {
         let trace = scope.0.trace.lock().unwrap();
-        let mut repeats: Vec<Repeat> = trace
-            .parts
-            .iter()
-            .map(|(key, part)| Repeat {
-                key: *key,
-                count: u32::try_from(part.count).unwrap_or(u32::MAX),
-            })
-            .collect();
+        let mut repeats: Vec<Repeat> = repeats(&trace.parts).collect();
         repeats.sort_by_key(|r| std::cmp::Reverse(r.count));
         repeats.truncate(REPEATS_LISTED);
         SlowRequest {
@@ -64,37 +57,7 @@ impl SlowRequest {
     }
 }
 
-/// The most recent slow requests, newest last, and how many of the newest a
-/// store has not taken yet.
-#[derive(Default)]
-pub(crate) struct SlowRing {
-    kept: VecDeque<SlowRequest>,
-    unsaved: usize,
-}
-
-impl SlowRing {
-    pub fn push(&mut self, request: SlowRequest) {
-        if self.kept.len() == KEPT {
-            self.kept.pop_front();
-        }
-        self.kept.push_back(request);
-        self.unsaved = (self.unsaved + 1).min(KEPT);
-    }
-
-    pub fn list(&self) -> Vec<SlowRequest> {
-        self.kept.iter().cloned().collect()
-    }
-
-    pub fn find(&self, id: u64) -> Option<SlowRequest> {
-        self.kept.iter().find(|r| r.id == id).cloned()
-    }
-
-    pub fn take_unsaved(&mut self) -> Vec<SlowRequest> {
-        let unsaved = std::mem::take(&mut self.unsaved);
-        let from = self.kept.len() - unsaved;
-        self.kept.iter().skip(from).cloned().collect()
-    }
-}
+pub(crate) type SlowRing = Ring<SlowRequest, 300>;
 
 #[cfg(test)]
 mod tests {
@@ -111,15 +74,6 @@ mod tests {
         }
     }
 
-    fn request(id: u64) -> SlowRequest {
-        SlowRequest {
-            id,
-            name: "GET /api/x".into(),
-            status: Some(200),
-            ..SlowRequest::default()
-        }
-    }
-
     #[test]
     fn a_fast_request_with_a_loop_of_queries_is_kept() {
         assert!(SlowRequest::worth_keeping(&run(5, REPEATS_FLAGGED)));
@@ -131,27 +85,11 @@ mod tests {
     }
 
     #[test]
-    fn a_store_takes_each_slow_request_once() {
-        let mut ring = SlowRing::default();
-        ring.push(request(1));
-        ring.take_unsaved();
-        ring.push(request(2));
+    fn a_slow_request_is_told_in_microseconds() {
+        let scope = Scope::new(crate::scope::ScopeKind::Request, "GET /api/x".into());
 
-        let taken: Vec<u64> = ring.take_unsaved().iter().map(|r| r.id).collect();
+        let slow = SlowRequest::of(&scope, &run(300, 1));
 
-        assert_eq!(taken, vec![2]);
-        assert!(ring.take_unsaved().is_empty());
-    }
-
-    #[test]
-    fn the_ring_drops_the_oldest_when_full() {
-        let mut ring = SlowRing::default();
-
-        for id in 0..(KEPT as u64 + 1) {
-            ring.push(request(id));
-        }
-
-        assert!(ring.find(0).is_none());
-        assert_eq!(ring.list().len(), KEPT);
+        assert_eq!((slow.id, slow.total_us), (scope.id(), 300_000));
     }
 }

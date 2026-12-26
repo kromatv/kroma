@@ -3,7 +3,7 @@
 
 use anyhow::{Result, anyhow};
 use kroma::db::{self, WantedRow};
-use kroma::domain::{MediaRequest, MonitoredTitle, RequestKind};
+use kroma::domain::{MonitoredTitle, RequestKind, TitleRef};
 use kroma::host::HostStorage;
 use serde::Deserialize;
 
@@ -67,18 +67,20 @@ fn resolve_request<S: HostStorage>(state: &S, id: &str, scope: SearchScope) -> R
     // A pending request has no ledger yet: search as if it were approved, so a
     // moderator can look before green-lighting.
     if ledger.is_empty() {
-        kroma_module_sdk::requests::lifecycle::preview_wanted(state, &req, &mut ledger)?;
+        ledger = kroma_module_sdk::requests::lifecycle::preview_wanted(state, &req)?;
     }
-    let mut searched = forced_wanted(&ledger);
-    searched.extend(rows_outside_request(state, &req, &searched, scope)?);
+    let title = TitleRef {
+        kind: req.kind,
+        tmdb_id: req.tmdb_id,
+    };
     Ok(Resolved {
+        searched: in_reach(state, title, (&ledger, scope))?,
         kind: req.kind,
         tmdb_id: req.tmdb_id,
         title: req.title,
         year: req.year,
         request_id: Some(req.id),
         ledger,
-        searched,
     })
 }
 
@@ -93,13 +95,7 @@ fn resolve_title<S: HostStorage>(
     let monitored = db::get_monitored(&conn, kind, tmdb_id)?;
     let request_id = db::find_open_request(&conn, kind, tmdb_id)?.map(|r| r.id);
     drop(conn);
-    let mut searched = forced_wanted(&ledger);
-    if !covers(&searched, scope) {
-        let season = scope.season();
-        let previews =
-            kroma_module_sdk::requests::monitoring::preview_rows(state, kind, tmdb_id, season)?;
-        add_missing(&mut searched, previews);
-    }
+    let searched = in_reach(state, TitleRef { kind, tmdb_id }, (&ledger, scope))?;
     let (title, year) = name_of(monitored, searched.first());
     Ok(Resolved {
         kind,
@@ -110,6 +106,27 @@ fn resolve_title<S: HostStorage>(
         ledger,
         searched,
     })
+}
+
+// What `scope` looks for and the ledger has no row of comes from TMDB and is
+// never persisted, so a grab of it flips no ledger row: the availability pass
+// picks the file up once it lands.
+fn in_reach<S: HostStorage>(
+    state: &S,
+    title: TitleRef,
+    (ledger, scope): (&[WantedRow], SearchScope),
+) -> Result<Vec<WantedRow>> {
+    let mut searched = forced_wanted(ledger);
+    if !covers(&searched, scope) {
+        let previews = kroma_module_sdk::requests::monitoring::preview_rows(
+            state,
+            title.kind,
+            title.tmdb_id,
+            scope.season(),
+        )?;
+        add_missing(&mut searched, previews);
+    }
+    Ok(searched)
 }
 
 fn name_of(
@@ -154,23 +171,6 @@ fn forced_wanted(ledger: &[WantedRow]) -> Vec<WantedRow> {
             w
         })
         .collect()
-}
-
-// The rows are synthesized from TMDB and never persisted, so a grab of one flips
-// no ledger row: the availability pass picks the file up once it lands.
-fn rows_outside_request<S: HostStorage>(
-    state: &S,
-    req: &MediaRequest,
-    wanted: &[WantedRow],
-    scope: SearchScope,
-) -> Result<Vec<WantedRow>> {
-    let Some(season) = scope.season() else {
-        return Ok(Vec::new());
-    };
-    if wanted.iter().any(|w| w.season == Some(season)) {
-        return Ok(Vec::new());
-    }
-    kroma_module_sdk::requests::request_ledger::preview_season_rows(state, req, season)
 }
 
 #[cfg(test)]

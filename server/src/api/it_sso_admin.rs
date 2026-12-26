@@ -421,6 +421,28 @@ async fn a_provider_may_fill_each_of_its_fields_to_the_limit() {
 }
 
 #[tokio::test]
+async fn a_server_signs_in_with_at_most_eight_providers() {
+    let t = test_app();
+    let idp = FakeProvider::start();
+    let saved = async |count: usize| {
+        let named = |n: usize| {
+            let mut input = provider_input(&idp);
+            input["id"] = json!(format!("provider-{n}"));
+            input
+        };
+        let providers: Vec<Value> = (0..count).map(named).collect();
+        save(&t, &t.token, config_with(json!(providers))).await
+    };
+
+    let (eight, _) = saved(8).await;
+    let (nine, refused) = saved(9).await;
+
+    assert_eq!(eight, StatusCode::NO_CONTENT);
+    assert_eq!(nine, StatusCode::BAD_REQUEST);
+    assert_eq!(refused["code"], json!("sso.tooManyProviders"));
+}
+
+#[tokio::test]
 async fn a_provider_is_saved_without_the_blanks_and_the_repeats_typed_around_it() {
     let t = test_app();
     let idp = FakeProvider::start();

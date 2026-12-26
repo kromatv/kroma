@@ -1,68 +1,10 @@
-use std::ops::Range;
-
-use super::boxes::{Child, reduce, top, write_u32};
+use super::boxes::top;
 use super::covered::Answer;
-use super::fragment::{Track, only, tracks};
+use super::excerpt::excerpt;
+use super::fragment::{only, tracks};
 use super::samples::{Sample, samples_of};
 
 const NON_SYNC: u32 = 0x01_0000;
-const ENTRIES_AT: usize = 12;
-const ENTRY: usize = 16;
-const PLAIN_HEADER: usize = 8;
-
-struct Plan {
-    moof: Child,
-    mdat: Child,
-    tracks: Vec<Track>,
-    at: usize,
-    kept: Vec<Sample>,
-    removed: Vec<Range<usize>>,
-}
-
-impl Plan {
-    fn losing(&self) -> &Track {
-        &self.tracks[self.at]
-    }
-
-    fn entries(&self) -> Range<usize> {
-        let trun = &self.losing().trun;
-        trun.body + ENTRIES_AT..trun.inner().end
-    }
-
-    fn fewer_entry_bytes(&self) -> usize {
-        self.entries().len() - self.kept.len() * ENTRY
-    }
-
-    fn removed_before(&self, at: usize) -> usize {
-        self.removed
-            .iter()
-            .filter(|range| range.end <= at)
-            .map(Range::len)
-            .sum()
-    }
-
-    fn removed_bytes(&self) -> usize {
-        self.removed_before(usize::MAX)
-    }
-
-    fn sound(&self) -> bool {
-        let track = self.losing();
-        let plain = [&self.moof, &self.mdat, &track.traf, &track.trun]
-            .into_iter()
-            .all(|parent| parent.body - parent.start == PLAIN_HEADER);
-        plain && self.laid_out()
-    }
-
-    fn laid_out(&self) -> bool {
-        let end = self.mdat.inner().end;
-        let fits = self.removed.iter().all(|range| range.end <= end);
-        let apart = self.tracks.iter().all(|track| {
-            track.data >= self.mdat.body
-                && !self.removed.iter().any(|range| range.contains(&track.data))
-        });
-        fits && apart
-    }
-}
 
 pub(super) fn opened(segment: Vec<u8>, idx: Option<u64>, answer: Option<&Answer>) -> Vec<u8> {
     let opening = answer.map_or(0, |answer| answer.first);
@@ -74,46 +16,27 @@ pub(super) fn opened(segment: Vec<u8>, idx: Option<u64>, answer: Option<&Answer>
 }
 
 fn without_leading_pictures(segment: Vec<u8>) -> Vec<u8> {
-    match plan(&segment) {
-        Some(plan) => rebuilt(&segment, &plan),
-        None => segment,
-    }
-}
-
-fn plan(segment: &[u8]) -> Option<Plan> {
-    let moof = only(segment, 0..segment.len(), b"moof")?;
-    let mdat = top(segment, b"mdat").filter(|mdat| mdat.start >= moof.inner().end)?;
-    let tracks = tracks(segment, &moof)?;
-    let (at, samples, leading) = tracks
-        .iter()
-        .enumerate()
-        .find_map(|(at, track)| leading_of(segment, at, track))?;
-    let plan = Plan {
-        removed: removed(&tracks[at], &samples, &leading),
-        kept: folded(&samples, &leading),
-        moof,
-        mdat,
-        tracks,
-        at,
+    let Some((pictures, leading)) = leading_of(&segment) else {
+        return segment;
     };
-    plan.sound().then_some(plan)
+    excerpt(&segment, |moment| {
+        moment.track != pictures || !leading.contains(&moment.index)
+    })
+    .unwrap_or(segment)
 }
 
-fn leading_of(
-    segment: &[u8],
-    at: usize,
-    track: &Track,
-) -> Option<(usize, Vec<Sample>, Vec<usize>)> {
-    let samples = samples(segment, track)?;
-    let leading = leading(&samples, track.trun.version(segment));
-    (!leading.is_empty()).then_some((at, samples, leading))
-}
-
-fn samples(segment: &[u8], track: &Track) -> Option<Vec<Sample>> {
-    let samples = samples_of(segment, track)?;
-    // Only a run that writes out every field of every sample is this long.
-    let entries = track.trun.body + ENTRIES_AT + samples.len() * ENTRY;
-    (entries == track.trun.inner().end).then_some(samples)
+// The track that has them, and which of its samples they are.
+fn leading_of(segment: &[u8]) -> Option<(u32, Vec<usize>)> {
+    let moof = only(segment, 0..segment.len(), b"moof")?;
+    let media = top(segment, b"mdat")?;
+    let tracks = tracks(segment, &moof)?;
+    if tracks.iter().any(|track| track.data < media.body) {
+        return None;
+    }
+    tracks.iter().find_map(|track| {
+        let leading = leading(&samples_of(segment, track)?, track.trun.version(segment));
+        (!leading.is_empty()).then_some((track.id(segment)?, leading))
+    })
 }
 
 fn leading(samples: &[Sample], version: u8) -> Vec<usize> {
@@ -133,83 +56,6 @@ fn leading(samples: &[Sample], version: u8) -> Vec<usize> {
         }
     }
     leading
-}
-
-fn removed(track: &Track, samples: &[Sample], leading: &[usize]) -> Vec<Range<usize>> {
-    let mut at = track.data;
-    let mut removed = Vec::new();
-    for (index, sample) in samples.iter().enumerate() {
-        let end = at.saturating_add(usize::try_from(sample.size).unwrap_or(usize::MAX));
-        if leading.contains(&index) {
-            removed.push(at..end);
-        }
-        at = end;
-    }
-    removed
-}
-
-fn folded(samples: &[Sample], leading: &[usize]) -> Vec<Sample> {
-    let mut kept: Vec<Sample> = Vec::with_capacity(samples.len());
-    for (index, sample) in samples.iter().enumerate() {
-        match kept.last_mut() {
-            Some(last) if leading.contains(&index) => {
-                last.duration = last.duration.saturating_add(sample.duration);
-            }
-            _ => kept.push(*sample),
-        }
-    }
-    kept
-}
-
-fn rebuilt(segment: &[u8], plan: &Plan) -> Vec<u8> {
-    let mut head = segment.to_vec();
-    resized(&mut head, plan);
-    readdressed(&mut head, plan);
-    spliced(&head, plan)
-}
-
-fn resized(head: &mut [u8], plan: &Plan) {
-    let fewer = plan.fewer_entry_bytes();
-    let track = plan.losing();
-    for parent in [&plan.moof, &track.traf, &track.trun] {
-        reduce(head, (parent.start, 0), fewer);
-    }
-    reduce(head, (plan.mdat.start, 0), plan.removed_bytes());
-    let count = u32::try_from(plan.kept.len()).unwrap_or(u32::MAX);
-    write_u32(head, track.trun.body + 4, count);
-}
-
-fn readdressed(head: &mut [u8], plan: &Plan) {
-    let moved = plan.moof.start + plan.fewer_entry_bytes();
-    for track in &plan.tracks {
-        let offset = track
-            .data
-            .saturating_sub(moved + plan.removed_before(track.data));
-        write_u32(
-            head,
-            track.trun.body + 8,
-            u32::try_from(offset).unwrap_or(u32::MAX),
-        );
-    }
-}
-
-fn spliced(head: &[u8], plan: &Plan) -> Vec<u8> {
-    let entries = plan.entries();
-    let mut out = Vec::with_capacity(head.len());
-    out.extend_from_slice(head.get(..entries.start).unwrap_or_default());
-    out.extend(
-        plan.kept
-            .iter()
-            .flat_map(Sample::fields)
-            .flat_map(u32::to_be_bytes),
-    );
-    let mut at = entries.end;
-    for range in &plan.removed {
-        out.extend_from_slice(head.get(at..range.start).unwrap_or_default());
-        at = range.end;
-    }
-    out.extend_from_slice(head.get(at..).unwrap_or_default());
-    out
 }
 
 #[cfg(test)]

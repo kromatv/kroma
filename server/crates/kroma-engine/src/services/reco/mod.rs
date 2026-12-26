@@ -3,11 +3,14 @@
 //! here needs a module: an embedder sharpens the ranking when one answers and
 //! is not missed when none does.
 
+pub mod beside;
 pub mod catalog;
 pub mod evaluate;
 pub mod genre;
+pub mod learn;
 pub mod rank;
 pub mod replay;
+mod season;
 mod similar;
 pub mod taste;
 
@@ -17,7 +20,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use crate::db::{self, Pool};
 use crate::state::SharedState;
 
-pub use catalog::{Catalog, Feature, Title};
+pub use beside::{Nearness, Seed};
+pub use catalog::{Catalog, Feature, Title, Traits};
 pub use rank::{Scored, Signals, Weights};
 pub use taste::Taste;
 
@@ -26,6 +30,7 @@ pub use taste::Taste;
 #[derive(Default)]
 pub struct CatalogMemo {
     held: Mutex<Option<(Stamp, Arc<Catalog>)>>,
+    beside: Mutex<Option<(Arc<Catalog>, Arc<Catalog>)>>,
 }
 
 type Stamp = (u64, (usize, usize, usize));
@@ -50,6 +55,22 @@ impl CatalogMemo {
         let catalog = Arc::new(Catalog::build(facts));
         *held = Some((version, catalog.clone()));
         catalog
+    }
+
+    /// The same titles weighed by [`Traits::BESIDE`], built from the catalogue
+    /// in hand the first time a title is looked at.
+    pub fn beside(&self, state: &SharedState, pool: &Pool) -> Arc<Catalog> {
+        let home = self.get(state, pool);
+        let mut held = self.beside.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((from, beside)) = held.as_ref() {
+            if Arc::ptr_eq(from, &home) {
+                return beside.clone();
+            }
+        }
+        let facts = home.titles.iter().map(|title| title.facts.clone()).collect();
+        let beside = Arc::new(Catalog::build_with(facts, &Traits::BESIDE));
+        *held = Some((home, beside.clone()));
+        beside
     }
 }
 

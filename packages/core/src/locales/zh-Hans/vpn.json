@@ -62,6 +62,5 @@
   "vpn.savedSwitch": "使用中的服务器",
   "vpn.sealed": "隧道已生效 · 出口 IP {ip}",
   "vpn.test": "测试",
-  "vpn.testFailed": "测试失败",
   "vpn.title": "VPN（WireGuard）"
 }

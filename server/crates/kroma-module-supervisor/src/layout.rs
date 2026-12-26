@@ -53,7 +53,6 @@ impl Supervisor {
             let id = entry.file_name().to_string_lossy().into_owned();
             let own = entry.path();
             let installed_here = entry.file_type()?.is_dir()
-                && !id.starts_with('.')
                 && validate_id(&id).is_ok()
                 && is_file(&own.join(MANIFEST));
             if installed_here {

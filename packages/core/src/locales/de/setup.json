@@ -94,7 +94,6 @@
   "setup.languageTitle": "Hallo.",
   "setup.mediaAddMore": "Weiteren Ordner hinzufügen",
   "setup.mediaFailed": "Dieser Ordner konnte nicht hinzugefügt werden. Prüfe, ob der Server ihn lesen kann, und versuche es dann erneut.",
-  "setup.mediaFolders": "{count} Dateien",
   "setup.mediaHint": "Aus jedem Ordner wird eine Bibliothek. KROMA erkennt selbst, ob er Filme oder Serien enthält.",
   "setup.mediaLiveSub": "Der Scan läuft im Hintergrund. Du kannst weitermachen, er hört nicht auf.",
   "setup.mediaLiveTitle": "Deine Bibliothek entsteht",

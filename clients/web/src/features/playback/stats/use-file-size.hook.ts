@@ -1,6 +1,7 @@
 import type { ItemId } from '@kromatv/client/media';
 import { useEffect, useState } from 'react';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
+import { whenAnswered } from '@kromatv/core/react';
 
 function totalBytes(headers: Pick<Headers, 'get'>): number {
   const range = headers.get('Content-Range');
@@ -14,18 +15,13 @@ export function useFileSize(itemId: ItemId): number {
   const { media } = useWebRuntime().client;
   const [bytes, setBytes] = useState(0);
   useEffect(() => {
-    let cancelled = false;
-    fetch(media.streamUrl(itemId), { headers: { Range: 'bytes=0-1' } })
-      .then((response) => {
-        const total = totalBytes(response.headers);
-        if (!cancelled && total > 0) {
-          setBytes(total);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+    const start = fetch(media.streamUrl(itemId), { headers: { Range: 'bytes=0-1' } });
+    return whenAnswered(start, ({ headers }) => {
+      const total = totalBytes(headers);
+      if (total > 0) {
+        setBytes(total);
+      }
+    });
   }, [itemId, media]);
   return bytes;
 }

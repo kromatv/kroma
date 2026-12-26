@@ -18,6 +18,15 @@ pub trait Module: Send + Sync + 'static {
         Routes::new()
     }
 
+    /// The [`routes`](Self::routes) the host may ask a second instance for while
+    /// this module's one instance is busy, by path, such as `/downloads`: a
+    /// `GET` of one waits for no other call and no background work. That
+    /// instance has its own memory and ran no [`on_enable`](Self::on_enable), so
+    /// a route named here answers from the databases alone.
+    fn reads(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// The `/_port/<point>/<method>` routes answering the points `module.json`
     /// contributes. Only the host, and a peer it hands this module's port
     /// token to, reach them.

@@ -23,7 +23,6 @@
   "roku.failedPassword": "设备拒绝了开发者密码。",
   "roku.launch": "打开频道",
   "roku.needPassword": "请先保存开发者密码。",
-  "roku.lastSeen": "上次发现：{when}",
   "roku.pairHint": "频道在设备上打开后会显示一个代码。与其他电视一样，用已登录此服务器的手机或浏览器批准即可。",
   "roku.address": "地址",
   "roku.addressHint": "适用于扫描不到设备的网络：设备会在“设置”>“网络”>“关于”中显示其地址。必须是此网络中的地址，不能是名称。",

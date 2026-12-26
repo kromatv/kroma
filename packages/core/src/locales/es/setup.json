@@ -94,7 +94,6 @@
   "setup.languageTitle": "Hola.",
   "setup.mediaAddMore": "Añadir otra carpeta",
   "setup.mediaFailed": "No se ha podido añadir esta carpeta. Comprueba que el servidor puede leerla y vuelve a intentarlo.",
-  "setup.mediaFolders": "{count} archivos",
   "setup.mediaHint": "Cada carpeta se convierte en una biblioteca. KROMA averigua si contiene películas o series.",
   "setup.mediaLiveSub": "El escaneo se hace en segundo plano. Puedes seguir: no se detiene.",
   "setup.mediaLiveTitle": "Tu biblioteca está tomando forma",

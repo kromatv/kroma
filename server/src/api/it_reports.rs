@@ -120,7 +120,7 @@ async fn resolve_dismiss_reopen_and_delete_transitions() {
 }
 
 #[tokio::test]
-async fn queue_filters_by_status_and_category() {
+async fn the_queue_is_filtered_by_status_category_and_kind() {
     let t = test_app();
     let m = t.member("filterer").1;
     let movie = demo_item_id("The Matrix");
@@ -140,10 +140,34 @@ async fn queue_filters_by_status_and_category() {
     assert_eq!(list.len(), 1);
     assert_eq!(list[0]["category"], json!("audio"));
 
-    let (_, body) = t.owner().get("/api/admin/reports?status=open").await;
-    assert_eq!(body["reports"].as_array().unwrap().len(), 2);
-    let (_, body) = t.owner().get("/api/admin/reports?status=resolved").await;
-    assert_eq!(body["reports"].as_array().unwrap().len(), 0);
+    let shown = async |query: &str| {
+        let uri = format!("/api/admin/reports?{query}");
+        let (_, body) = t.owner().get(&uri).await;
+        body["reports"].as_array().map(Vec::len)
+    };
+    assert_eq!(shown("status=open").await, Some(2));
+    assert_eq!(shown("kind=movie").await, Some(2));
+    assert_eq!(shown("kind=show").await, Some(0));
+    assert_eq!(shown("status=resolved").await, Some(0));
+}
+
+#[tokio::test]
+async fn a_report_somebody_settled_is_settled_in_every_moderators_inbox() {
+    let t = test_app();
+    let (_, reader) = t.member("reader");
+    let report = json!({ "subjectKind": "movie", "subjectId": demo_item_id("The Matrix"), "category": "video" });
+    let (_, filed) = t.signed_in(&reader).post("/api/reports", report).await;
+    let news = async || t.owner().get("/api/notifications").await.1["notifications"][0].clone();
+    let before = news().await;
+
+    let resolve = format!(
+        "/api/admin/reports/{}/resolve",
+        filed["id"].as_str().unwrap()
+    );
+    t.owner().post(&resolve, None).await;
+
+    assert_eq!(before["resolved"], json!(false));
+    assert_eq!(news().await["resolved"], json!(true));
 }
 
 #[tokio::test]

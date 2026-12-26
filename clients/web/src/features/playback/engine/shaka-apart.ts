@@ -52,7 +52,7 @@ export interface ShakaLibrary {
  * right after the one before it. Whatever goes wrong there is asked for again by
  * Shaka itself, which knows what to make of it. */
 export function askApart({ net, util }: ShakaLibrary): FilmLine<PieceApart> {
-  const line = new FilmLine((uri) => new PieceApart(uri));
+  const line = new FilmLine((uri) => PieceApart.ask(uri));
   const usual: SchemePlugin = (...ask) => net.HttpFetchPlugin.parse(...ask);
   const apart: SchemePlugin = (...ask) => {
     const [uri, request, type] = ask;

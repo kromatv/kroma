@@ -159,6 +159,7 @@ mod tests {
         assert!(cd.is_ascii(), "header value must be ASCII: {cd}");
         assert!(cd.contains("filename=\"Am_lie.mp4\""));
         assert!(cd.contains("filename*=UTF-8''Am%C3%A9lie.mp4"));
+        assert!(content_disposition("Spider-Man 2").contains("filename=\"Spider-Man 2.mp4\""));
         assert!(content_disposition("???").contains("filename=\"download.mp4\""));
     }
 }

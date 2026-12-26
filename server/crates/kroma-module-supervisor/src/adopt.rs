@@ -68,8 +68,7 @@ fn adoptable(tables: &[String]) -> Result<Vec<&str>> {
 }
 
 fn is_identifier(name: &str) -> bool {
-    !name.is_empty()
-        && !name.starts_with(|c: char| c.is_ascii_digit())
+    name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
@@ -313,6 +312,8 @@ mod tests {
             "  Users  ",
             "\"users\"",
             "users; DROP TABLE users",
+            "1st",
+            "",
         ] {
             let error = adopt_tables(&core, &store, &[declared.to_string()]).unwrap_err();
             assert!(format!("{error:#}").contains(declared), "{error:#}");

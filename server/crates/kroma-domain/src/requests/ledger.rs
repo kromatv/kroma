@@ -53,8 +53,8 @@ pub struct LedgerEpisode {
     pub rating: Option<f32>,
     pub on_disk: bool,
     pub wanted_id: Option<String>,
-    /// An OPEN request asks for this episode, so monitoring keeps it whatever
-    /// it is told (LIB-54).
+    /// An OPEN request still waits for this episode, so monitoring keeps it
+    /// whatever it is told (LIB-54).
     pub held_by_request: bool,
     /// The wanted row's status (`wanted` | `grabbed` | `available`), or `None`
     /// when the request does not cover this episode.

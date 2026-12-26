@@ -72,9 +72,15 @@ fn a_title_can_be_searched_from_the_day_it_airs() {
     assert!(is_searchable(&airs(None), today));
     assert!(is_searchable(&airs(Some("2026-07-16")), today));
     assert!(!is_searchable(&airs(Some("2026-07-17")), today));
-    assert_eq!(AirDate::of(Some("2026-07-16"), today).upcoming(), None);
+}
+
+#[test]
+fn a_film_that_is_out_has_no_next_date() {
+    let film = |date| detail(RequestKind::Movie, 42, Some(date));
+
+    assert_eq!(next_air_date(&film("2026-07-16"), "2026-07-16"), None);
     assert_eq!(
-        AirDate::of(Some("2026-07-17"), today).upcoming(),
+        next_air_date(&film("2026-07-17"), "2026-07-16"),
         Some("2026-07-17")
     );
 }
@@ -84,7 +90,7 @@ fn refresh_wanted_noop_on_empty_ledger() {
     let host = test_host();
     let request = req(RequestKind::Show, RequestStatus::Approved);
     let detail = raw_detail(None, None);
-    refresh_wanted(&host, &request, &detail, "2026-07-16").unwrap();
+    refresh_wanted(&host, &request, &detail).unwrap();
     let conn = host.db().get().unwrap();
     assert!(db::wanted_for_request(&conn, &request.id)
         .unwrap()
@@ -121,7 +127,6 @@ fn refresh_never_creates_a_ledger_for_a_request_nobody_approved() {
         &host,
         &req,
         &detail(RequestKind::Movie, 42, Some("2026-01-01")),
-        "2026-07-16",
     )
     .unwrap();
 
@@ -141,7 +146,6 @@ fn refresh_backfills_a_missing_air_date_and_leaves_the_row_alone_otherwise() {
         &host,
         &req,
         &detail(RequestKind::Movie, 42, Some("2026-03-04")),
-        "2026-07-16",
     )
     .unwrap();
 
@@ -159,7 +163,6 @@ fn refresh_backfills_a_missing_air_date_and_leaves_the_row_alone_otherwise() {
         &host,
         &req,
         &detail(RequestKind::Movie, 42, Some("2030-01-01")),
-        "2026-07-16",
     )
     .unwrap();
     let conn = host.db().get().unwrap();

@@ -1,9 +1,10 @@
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
 use crate::disks::{self, DiskUse, Disks};
+use crate::ring::Ring;
 
 const KIB: u64 = 1024;
 const READINGS_KEPT: usize = 24 * 60;
@@ -40,10 +41,7 @@ pub fn sqlite_held() -> (u64, u64) {
             rusqlite::ffi::sqlite3_memory_highwater(0),
         )
     };
-    (
-        u64::try_from(used).unwrap_or(0),
-        u64::try_from(peak).unwrap_or(0),
-    )
+    (used.cast_unsigned(), peak.cast_unsigned())
 }
 
 /// The kernel's running counts at one moment: this process's memory, major
@@ -119,8 +117,7 @@ pub struct MemoryReading {
 
 #[derive(Default)]
 pub(crate) struct Timeline {
-    readings: VecDeque<MemoryReading>,
-    unsaved: usize,
+    readings: Ring<MemoryReading, READINGS_KEPT>,
     last: Option<Counted>,
 }
 
@@ -131,7 +128,7 @@ impl Timeline {
             let before = before.as_ref().map_or(count(counted), count);
             count(counted).saturating_sub(before)
         };
-        let reading = MemoryReading {
+        self.readings.push(MemoryReading {
             at_ms,
             resident_bytes: counted.process.resident_bytes,
             swapped_bytes: counted.process.swapped_bytes,
@@ -144,22 +141,19 @@ impl Timeline {
                 disks::used_since(&counted.disks, &before.disks)
             }),
             held: held.into_iter().collect(),
-        };
-        if self.readings.len() == READINGS_KEPT {
-            self.readings.pop_front();
-        }
-        self.readings.push_back(reading);
-        self.unsaved = READINGS_KEPT.min(self.unsaved + 1);
+        });
     }
 
     pub(crate) fn since(&self, since_ms: i64) -> Vec<MemoryReading> {
-        let first = self.readings.partition_point(|r| r.at_ms < since_ms);
-        self.readings.range(first..).cloned().collect()
+        let readings = self.readings.iter();
+        readings
+            .skip_while(|r| r.at_ms < since_ms)
+            .cloned()
+            .collect()
     }
 
     pub(crate) fn take_unsaved(&mut self) -> Vec<MemoryReading> {
-        let from = self.readings.len() - std::mem::take(&mut self.unsaved);
-        self.readings.range(from..).cloned().collect()
+        self.readings.take_unsaved()
     }
 }
 

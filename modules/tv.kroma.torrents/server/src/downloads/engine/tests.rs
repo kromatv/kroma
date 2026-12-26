@@ -1,10 +1,12 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use kroma::host::NetworkSeal;
 use kroma::host::testing::StubHost;
 
 use super::*;
+use crate::downloads::QueueNow;
 use crate::downloads::test_support::{added, host_over, manager_with_helper, restarted};
 use crate::rqbit::test_support::{StubApi, dumping_to, helper_script, read_dump};
 
@@ -174,4 +176,46 @@ fn a_row_that_never_reached_the_engine_goes_back_to_the_queue_after_a_disable() 
             .status,
         "downloading"
     );
+}
+
+fn shown(manager: &DownloadManager) -> QueueNow {
+    db::queue_now(manager.store()).unwrap()
+}
+
+async fn shown_as_starting(manager: &DownloadManager) {
+    while shown(manager).starting_since.is_none() {
+        kroma::tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
+#[tokio::test]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
+async fn a_helper_that_does_not_answer_yet_is_shown_as_starting() {
+    let host = host_over("engine-shown-starting", &[]);
+    helper_dumping_its_command(host.data_dir());
+    let silent = StubApi::serving(&[]);
+    ports_at(host.data_dir(), silent.port, 27_222);
+    let helper = host.data_dir().join("fake-rqbit");
+    let manager = manager_with_helper("engine-shown-starting", &host, helper);
+
+    let starting = kroma::tokio::select! {
+        () = manager.ensure_rqbit(&host) => false,
+        () = shown_as_starting(&manager) => true,
+    };
+
+    assert!(starting);
+}
+
+#[tokio::test]
+#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
+async fn a_helper_is_shown_as_ready_from_its_start_to_its_end() {
+    let (host, _stub, manager, _dump) = world("engine-shown", host_over("engine-shown", &[]));
+
+    manager.ensure_rqbit(&host).await;
+    let started = shown(&manager);
+    manager.stop_rqbit();
+    let stopped = shown(&manager);
+
+    assert_eq!((started.engine_ready, started.starting_since), (true, None));
+    assert!(!stopped.engine_ready);
 }

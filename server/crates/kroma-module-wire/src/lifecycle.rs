@@ -1,10 +1,11 @@
 //! What a module asks its host to do once, whatever number of instances it runs:
 //! bring its own database to its last step, register its jobs and the event
-//! topics it wants. The host reads it on [`LIFECYCLE_PATH`] from the first
-//! instance, before that instance starts, and tells every instance its [`Role`]
-//! in [`ROLE_ENV`]. A module that finds no role runs its whole startup itself,
-//! which is what a host from before this expects, and a module that answers
-//! without [`LIFECYCLE_HEADER`] was built before it.
+//! topics it wants, learn which routes it answers while busy. The host reads it
+//! on [`LIFECYCLE_PATH`] from the first instance, before that instance starts,
+//! and tells every instance its [`Role`] in [`ROLE_ENV`]. A module that finds no
+//! role runs its whole startup itself, which is what a host from before this
+//! expects, and a module that answers without [`LIFECYCLE_HEADER`] was built
+//! before it.
 
 use serde::{Deserialize, Serialize};
 
@@ -38,6 +39,8 @@ pub struct Lifecycle {
     pub migrations: Option<Migrations>,
     pub jobs: Vec<JobSpec>,
     pub events: Vec<String>,
+    /// The paths another instance answers a `GET` of while the first is busy.
+    pub reads: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub api: Option<Api>,
 }

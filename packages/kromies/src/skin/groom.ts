@@ -178,10 +178,7 @@ function plant(body: BufferGeometry, count: number): InstancedBufferGeometry {
 /** The hairs of a body, planted once for every Kromie that wears as many. */
 export function groomed(body: BufferGeometry, count: number): InstancedBufferGeometry {
   const planted = GROOMED.get(body) ?? new Map<number, InstancedBufferGeometry>();
-  const lab: any = globalThis;
-  const from = performance.now();
   const hairs = planted.get(count) ?? plant(body, count);
-  lab.__lab?.('plant', { count, ms: performance.now() - from });
   GROOMED.set(body, planted.set(count, hairs));
   return hairs;
 }

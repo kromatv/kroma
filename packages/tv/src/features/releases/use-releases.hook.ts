@@ -2,6 +2,7 @@ import type { ReleasesView } from '@kromatv/client/releases';
 import { useEffect, useState } from 'react';
 import { useAuth } from '#tv/shared/providers/auth';
 import { useClient } from '#tv/shared/navigation/router';
+import { whenAnswered } from '@kromatv/core/react';
 
 /** Null until the session is ready and the list has landed, and whenever the
  *  request fails. */
@@ -10,23 +11,10 @@ export function useReleases(): ReleasesView | null {
   const { ready, user } = useAuth();
   const [view, setView] = useState<ReleasesView | null>(null);
 
-  useEffect(() => {
-    if (!ready || !user) {
-      return undefined;
-    }
-    let cancelled = false;
-    client.releases
-      .list()
-      .then((next) => {
-        if (!cancelled) {
-          setView(next);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [client, ready, user]);
+  useEffect(
+    () => (ready && user ? whenAnswered(client.releases.list(), setView) : undefined),
+    [client, ready, user],
+  );
 
   return view;
 }

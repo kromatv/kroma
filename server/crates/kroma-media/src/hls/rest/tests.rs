@@ -1,3 +1,5 @@
+use std::os::unix::process::ExitStatusExt;
+
 use kroma_testing::is_paused;
 
 use super::super::naming::session_dir;
@@ -29,6 +31,23 @@ async fn a_remux_nobody_has_read_for_a_while_rests_until_it_is_read() {
     assert!(!rests(&s, ANOTHER).await);
     read(&s, FILM).await;
     assert!(!rests(&s, FILM).await);
+}
+
+#[tokio::test]
+async fn closing_ends_every_remux_even_one_at_rest() {
+    let (s, _dir) = registry("rest-closed", 8, &[(FILM, LONG_UNREAD), (ANOTHER, LIVE)]).await;
+    s.rest_unread().await;
+    let open = s.all().await;
+
+    s.close().await;
+
+    assert_eq!(open.len(), 2);
+    assert!(s.all().await.is_empty());
+    for (key, session) in open {
+        let ended = session.child.lock().await.wait().await;
+        let signal = ended.expect("an ended program").signal();
+        assert_eq!(signal, Some(libc::SIGKILL), "{key}");
+    }
 }
 
 #[tokio::test]

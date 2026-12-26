@@ -52,6 +52,9 @@ impl Pool {
         self.migrate(lifecycle.migrations.as_ref())?;
         self.register(&lifecycle);
         self.widen();
+        if self.instances == 1 {
+            self.readers.open(&lifecycle.reads);
+        }
         Ok(())
     }
 

@@ -146,7 +146,7 @@ pub struct HomeMemo {
     hero: Shelf<SectionItem>,
     bands: Shelf<Arc<Vec<Section>>>,
     candidates: Slot<Arc<Vec<HeroCandidate>>>,
-    pub(super) catalog: crate::services::reco::CatalogMemo,
+    pub(in crate::services) catalog: crate::services::reco::CatalogMemo,
     pub(crate) world: super::world::WorldTrending,
     pub(super) phrases: Phrases,
     pub(super) noted: super::shown::Noted,

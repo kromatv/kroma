@@ -49,3 +49,22 @@ fn a_catalogue_is_read_once_until_it_changes() {
     assert!(Arc::ptr_eq(&first, &again));
     assert_eq!((again.titles.len(), changed.titles.len()), (0, 1));
 }
+
+#[test]
+fn the_catalogue_of_a_title_page_weighs_themes_and_follows_the_home_s() {
+    let (state, memo) = (test_state(), CatalogMemo::default());
+    seed_library(&state, "lib-movies", "movies");
+    seed_movie(&state, "a");
+    state.sql(r#"UPDATE items SET metadata = json('{"tmdbId":1,"tmdbUrl":"x","taste":{"keywords":["heist"]}}') WHERE id = 'a'"#);
+    let heist = Feature::Keyword("heist".into());
+
+    let (home, beside) = (memo.get(&state, &state.db), memo.beside(&state, &state.db));
+    let again = memo.beside(&state, &state.db);
+    seed_movie(&state, "b");
+    let changed = memo.beside(&state, &state.db);
+
+    assert_eq!(home.get("a").unwrap().weight_of(&heist), 0.0);
+    assert!(beside.get("a").unwrap().weight_of(&heist) > 0.0);
+    assert!(Arc::ptr_eq(&beside, &again));
+    assert_eq!(changed.titles.len(), 2);
+}

@@ -1,6 +1,6 @@
 use super::*;
-use crate::lifecycle::test_fixtures::{ep, req};
-use crate::model::MediaRequest;
+use crate::lifecycle::test_fixtures::{ep, req, user};
+use crate::model::{CreateRequestBody, MediaRequest, Permission};
 
 #[test]
 fn a_request_for_one_season_monitors_that_season_and_no_new_one() {
@@ -82,15 +82,118 @@ fn an_episode_announced_after_its_request_was_met_still_joins() {
     assert_eq!(searches(&host), 1);
 }
 
+fn partly_delivered_request_for_season_one() -> (StubHost, FakeTmdb) {
+    let (host, tmdb) = (host(), tmdb());
+    approved(&host, Some(vec![1]), None);
+    exec(
+        &host,
+        "UPDATE wanted SET status = 'available' WHERE episode = 1",
+    );
+    exec(&host, "UPDATE requests SET status = 'partially_available'");
+    (host, tmdb)
+}
+
 #[test]
-fn an_episode_an_open_request_asked_for_comes_back() {
-    let (host, _tmdb) = settled_request_for_season_one();
-    exec(&host, "UPDATE requests SET status = 'approved'");
-    exec(&host, "DELETE FROM wanted WHERE episode = 2");
+fn an_episode_an_open_request_has_received_is_switched_off_for_good() {
+    let (host, _tmdb) = partly_delivered_request_for_season_one();
+    set_episodes(&host, SHOW, &switches(&[], &[(1, 1, false)])).unwrap();
+    let searched = searches(&host);
 
     a_day_later(&host);
 
-    assert!(held(&host).contains(&(Some(1), Some(2))));
+    assert_eq!(held(&host), [(Some(1), Some(2))]);
+    assert_eq!(searches(&host), searched);
+}
+
+#[test]
+fn an_episode_an_open_request_waits_for_cannot_be_switched_off() {
+    for status in ["wanted", "grabbed"] {
+        let (host, _tmdb) = partly_delivered_request_for_season_one();
+        exec(
+            &host,
+            &format!("UPDATE wanted SET status = '{status}' WHERE episode = 2"),
+        );
+
+        set_episodes(&host, SHOW, &switches(&[(1, false)], &[])).unwrap();
+
+        assert_eq!(held(&host), [(Some(1), Some(2))], "{status}");
+    }
+}
+
+#[test]
+fn an_episode_a_preset_leaves_out_after_its_open_request_received_it_stays_out() {
+    let (host, _tmdb) = (host(), tmdb());
+    approved(&host, None, Some(vec![ep(1, 1), ep(2, 1)]));
+    exec(
+        &host,
+        "UPDATE wanted SET status = 'available' WHERE season = 2",
+    );
+    monitor_show(&host, &with_preset(MonitorPreset::None));
+
+    a_day_later(&host);
+
+    assert_eq!(held(&host), [(Some(1), Some(1))]);
+}
+
+#[test]
+fn an_episode_switched_off_with_its_season_leaves_the_season_known_whole() {
+    let (host, _tmdb) = (host(), tmdb());
+    approved(&host, None, Some(vec![ep(1, 1), ep(2, 1)]));
+    exec(
+        &host,
+        "UPDATE wanted SET status = 'available' WHERE season = 2",
+    );
+
+    let title = set_episodes(&host, SHOW, &switches(&[(2, false)], &[])).unwrap();
+
+    assert_eq!(title.known_episodes.get(&2), Some(&2));
+    assert_eq!(held(&host), [(Some(1), Some(1))]);
+}
+
+#[test]
+fn an_episode_announced_in_a_season_an_open_request_asked_for_joins_it() {
+    let (host, first) = partly_delivered_request_for_season_one();
+    set_episodes(&host, SHOW, &switches(&[], &[(1, 1, false)])).unwrap();
+    drop(first);
+    let _later = refresh::later_tmdb(&[1]);
+
+    a_day_later(&host);
+
+    assert_eq!(held(&host), [(Some(1), Some(2)), (Some(1), Some(3))]);
+}
+
+fn ask_again(host: &StubHost, seasons: Option<Vec<u32>>) {
+    let someone = user("u2", vec![Permission::RequestsAuto]);
+    let body = CreateRequestBody {
+        kind: RequestKind::Show,
+        tmdb_id: SHOW,
+        seasons,
+        episodes: None,
+    };
+    crate::lifecycle::create_request(host, &someone, &body).unwrap();
+}
+
+#[test]
+fn asking_an_open_request_for_more_leaves_an_episode_switched_off_alone() {
+    let (host, _tmdb) = partly_delivered_request_for_season_one();
+    set_episodes(&host, SHOW, &switches(&[], &[(1, 1, false)])).unwrap();
+
+    ask_again(&host, Some(vec![2]));
+
+    assert_eq!(
+        held(&host),
+        [(Some(1), Some(2)), (Some(2), Some(1)), (Some(2), Some(2))]
+    );
+}
+
+#[test]
+fn asking_an_open_request_for_an_episode_switched_off_monitors_it_again() {
+    let (host, _tmdb) = partly_delivered_request_for_season_one();
+    set_episodes(&host, SHOW, &switches(&[], &[(1, 1, false)])).unwrap();
+
+    ask_again(&host, None);
+
+    assert!(held(&host).contains(&(Some(1), Some(1))));
 }
 
 fn approved(host: &StubHost, seasons: Option<Vec<u32>>, episodes: Option<Vec<EpisodeRef>>) {
@@ -117,7 +220,11 @@ fn an_episode_taken_out_of_a_request_does_not_come_back() {
     let (host, _tmdb) = (host(), tmdb());
     approved(&host, Some(vec![1]), None);
 
-    crate::lifecycle::set_coverage(&host, "r1", None, Some(vec![ep(1, 1)])).unwrap();
+    let first = crate::model::RequestCoverage {
+        seasons: None,
+        episodes: Some(vec![ep(1, 1)]),
+    };
+    crate::lifecycle::set_coverage(&host, "r1", first).unwrap();
     a_day_later(&host);
 
     assert_eq!(held(&host), [(Some(1), Some(1))]);

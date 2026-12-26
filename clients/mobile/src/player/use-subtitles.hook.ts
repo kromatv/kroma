@@ -7,6 +7,7 @@ import type { DownloadEntry } from '#mobile/lib/downloads';
 import { type ChosenTracks, openingSubtitle } from '#mobile/lib/chosen-tracks';
 import { readCues } from './subtitle-cues';
 import { downloadedTracks, streamedTracks, type SubView } from './subtitle-tracks';
+import { whenAnswered } from '@kromatv/core/react';
 
 export interface Subtitles {
   tracks: SubView[];
@@ -46,16 +47,12 @@ const without =
     failed: new Set(selection.failed).add(index),
   });
 
-function readTrack({ index, url }: SubView, take: (step: Step) => void): () => void {
-  let cancelled = false;
-  const settle = (step: Step) => !cancelled && take(step);
-  readCues(url)
-    .then((cues) => settle(showing(index, cues)))
-    .catch(() => settle(without(index)));
-  return () => {
-    cancelled = true;
-  };
-}
+const readTrack = ({ index, url }: SubView, take: (step: Step) => void) =>
+  whenAnswered(
+    readCues(url),
+    (cues) => take(showing(index, cues)),
+    () => take(without(index)),
+  );
 
 interface Listed {
   tracks: SubView[];
@@ -68,14 +65,7 @@ function useSubtitleTracks({ client, item, offline }: SubtitledTitle): Listed {
     if (offline) {
       return undefined;
     }
-    let cancelled = false;
-    client.subtitles
-      .downloaded(item.id)
-      .then((found) => !cancelled && setGenerated(found))
-      .catch(() => !cancelled && setGenerated([]));
-    return () => {
-      cancelled = true;
-    };
+    return whenAnswered(client.subtitles.downloaded(item.id), setGenerated, () => setGenerated([]));
   }, [client, item.id, offline]);
 
   return offline
@@ -86,7 +76,7 @@ function useSubtitleTracks({ client, item, offline }: SubtitledTitle): Listed {
 /** What a title is opened with: the subtitle the viewer picked in it, and the
  *  language of their account. */
 interface OpensOn {
-  chosen?: ChosenTracks['subtitle'];
+  chosen?: NonNullable<ChosenTracks['subtitle']>;
   preferredLanguage?: string | null;
 }
 

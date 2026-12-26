@@ -75,8 +75,16 @@ fn fill_stale_langs(eng: &Engine, job: &Job, tmdb_id: u64) {
         .cloned()
         .collect();
     let by_lang = with_title_art(eng, resolved.by_lang);
-    if let Err(e) = db::fill_languages(&eng.pool, job.kind(), &job.id, &by_lang, &asked) {
+    if let Err(e) = localized(eng, job).fill(&by_lang, &asked) {
         warn!(id = %job.id, error = %e, "failed to fill missing languages");
+    }
+}
+
+fn localized<'a>(eng: &'a Engine, job: &'a Job) -> db::Localized<'a> {
+    db::Localized {
+        pool: &eng.pool,
+        kind: job.kind(),
+        id: &job.id,
     }
 }
 
@@ -129,8 +137,7 @@ fn store(eng: &Engine, job: &Job, meta: &Metadata) -> anyhow::Result<()> {
 // already stored.
 fn store_beside(eng: &Engine, job: &Job, found: &Found) {
     rename_if_pinned(eng, job, &found.meta);
-    if let Err(e) = db::store_localized(&eng.pool, job.kind(), &job.id, &found.meta, &found.by_lang)
-    {
+    if let Err(e) = localized(eng, job).store(&found.meta, &found.by_lang) {
         warn!(id = %job.id, error = %e, "failed to store localized metadata cache");
     }
     if let Err(e) = db::set_item_vector(&eng.pool, &job.id, &found.vector) {

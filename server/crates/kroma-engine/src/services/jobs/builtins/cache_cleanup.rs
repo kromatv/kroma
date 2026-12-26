@@ -2,10 +2,13 @@
 //! elsewhere) and enforces the `cacheLimit` budget on the poster/backdrop
 //! image cache, evicting oldest-first.
 
-use std::path::Path;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use super::prelude::*;
 use crate::infra::folder_usage::FolderUsage;
+use crate::infra::image::drop_copies;
 use crate::services::image_cache::uploaded_pictures;
 use crate::services::settings::{image_cache_limit_bytes, transcode_cache_limit_bytes};
 
@@ -55,6 +58,34 @@ fn enforce_image_limit(ctx: &JobContext, images: &Path) {
         return;
     };
 
+    let enough = |left: u64| left <= limit || ctx.cancelled();
+    let originals = used.saturating_sub(drop_copies(&ctx.state.config.data_dir));
+    let (left, removed) = trim(oldest_first(images, &protected), originals, enough);
+    ctx.info(format!(
+        "image cache over limit ({} > {}): removed {removed} files, {} left",
+        human_bytes(used),
+        human_bytes(limit),
+        human_bytes(left),
+    ));
+}
+
+type Aged = (SystemTime, u64, PathBuf);
+
+fn trim(files: Vec<Aged>, used: u64, enough: impl Fn(u64) -> bool) -> (u64, usize) {
+    let (mut left, mut removed) = (used, 0);
+    for (_, size, path) in files {
+        if enough(left) {
+            break;
+        }
+        if std::fs::remove_file(&path).is_ok() {
+            left = left.saturating_sub(size);
+            removed += 1;
+        }
+    }
+    (left, removed)
+}
+
+fn oldest_first(images: &Path, protected: &HashSet<String>) -> Vec<Aged> {
     let mut files: Vec<_> = walkdir::WalkDir::new(images)
         .into_iter()
         .filter_map(std::result::Result::ok)
@@ -66,23 +97,7 @@ fn enforce_image_limit(ctx: &JobContext, images: &Path) {
         })
         .collect();
     files.sort();
-
-    let (mut remaining, mut removed) = (used, 0);
-    for (_, size, path) in files {
-        if remaining <= limit || ctx.cancelled() {
-            break;
-        }
-        if std::fs::remove_file(&path).is_ok() {
-            remaining = remaining.saturating_sub(size);
-            removed += 1;
-        }
-    }
-    ctx.info(format!(
-        "image cache over limit ({} > {}): removed {removed} files, {} left",
-        human_bytes(used),
-        human_bytes(limit),
-        human_bytes(remaining),
-    ));
+    files
 }
 
 fn human_bytes(bytes: u64) -> String {
@@ -103,6 +118,7 @@ mod tests {
     use super::*;
     use std::collections::BTreeMap;
 
+    use crate::infra::image::put_beside_others;
     use crate::services::jobs::test_support::run_log;
     use crate::services::jobs::JobContext;
     use crate::state::SharedState;
@@ -148,7 +164,7 @@ mod tests {
     fn names(dir: &std::path::Path) -> Vec<String> {
         let mut v: Vec<String> = std::fs::read_dir(dir)
             .unwrap()
-            .filter_map(|e| e.ok())
+            .filter_map(Result::ok)
             .filter(|e| e.file_type().map(|t| t.is_file()).unwrap_or(false))
             .map(|e| e.file_name().to_string_lossy().into_owned())
             .collect();
@@ -212,6 +228,22 @@ mod tests {
 
         enforce_image_limit(&JobContext::for_test(state.clone()), &images);
         assert_eq!(names(&images), vec!["new.jpg"]);
+    }
+
+    #[test]
+    fn the_copies_of_the_pictures_go_before_any_original() {
+        let state = test_state();
+        set_limit(&state, "1 Go");
+        let images = images_dir(&state);
+        let small = images.join("small.webp");
+        sparse(&images.join("poster.jpg"), GB, 1);
+        sparse(&small, 100, 9);
+        put_beside_others(&state.config.data_dir, &small);
+        std::fs::remove_file(small).unwrap();
+
+        enforce_image_limit(&JobContext::for_test(state.clone()), &images);
+
+        assert_eq!(names(&images), vec!["poster.jpg"]);
     }
 
     #[test]

@@ -87,6 +87,22 @@ finds every instance busy.
   so the memory a model or a cache took goes back to the machine. The next call
   starts a new primary, which runs `on_enable` again. Any other primary stays.
 
+A module that keeps state in memory runs one instance, and a call then waits
+for the call or the background work before it. Its `reads` names the routes
+that wait for neither: while the instance is busy, a `GET` of one goes to a
+worker of its own, two at a time, which stops a minute after its last call.
+What such a route shows has to be in a database, so work that holds live
+figures in memory writes the ones a page needs there. The downloads module does
+this: its queue is drawn while its engine is being asked. A module that
+declares more than one instance has no use for `reads`, and a server from
+before it sends every call to the one instance.
+
+```rust
+fn reads(&self) -> &'static [&'static str] {
+    &["/downloads", "/downloads/limits"]
+}
+```
+
 A bundle built with an SDK from before instances had roles runs its whole
 startup itself, in every instance. The host runs one instance of it until it
 is rebuilt, and says so in the module's log.

@@ -1,9 +1,10 @@
 import { type ExpoWebGLRenderingContext, GLView } from 'expo-gl';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useReducer, useState } from 'react';
 import { PixelRatio, StyleSheet, View } from 'react-native';
 import { Boundary } from './boundary';
 import { type Frameloop, SHARPEST } from './canvas';
 import { type GlRoot, openRoot } from './gl-root';
+import type { GiveUp, Sight } from './pace';
 
 const SAMPLES = 4;
 
@@ -11,76 +12,115 @@ const SAMPLES = 4;
  *  screen, and a screen has more than fur needs. */
 const DRAWN = Math.min(1, SHARPEST / PixelRatio.get());
 
+/** Milliseconds until OpenGL begins. It holds the app when it does, so what stands in for the scene
+ *  is on the screen by then. */
+const SOON = 50;
+
 interface GlPictureProps {
   frameloop: Frameloop;
   /** Whether the scene is there, and can be drawn. */
   set: boolean;
-  /** Told `true` when the first frame is on the screen, and `false` when the view goes. */
+  /** Told whether the scene is on the screen. */
   onOpen: (isOpen: boolean) => void;
   children: ReactNode;
 }
 
-type Fail = (why: Error) => void;
-
-function useRoot(onFail: Fail) {
-  const [root, setRoot] = useState<GlRoot | null>(null);
-  const create = (gl: ExpoWebGLRenderingContext) => {
-    try {
-      setRoot(openRoot(gl));
-    } catch (cause) {
-      onFail(new Error('the scene cannot start', { cause }));
-    }
-  };
-  useEffect(() => root?.close, [root]);
-  return { root, create };
+interface Life {
+  root: GlRoot | null;
+  stage: 'set' | Sight;
 }
 
-function useOpened(root: GlRoot | null, onOpen: GlPictureProps['onOpen'], onFail: Fail) {
-  const [opened, setOpened] = useState(false);
+/** A phone may take a view back and make another, so what a root tells counts only while it is the
+ *  one on the screen. */
+function next(life: Life, news: Life): Life {
+  return news.stage === 'set' || news.root === life.root ? news : life;
+}
+
+type Fail = (why: Error) => void;
+
+interface Act {
+  root: GlRoot | null;
+  /** Whether it is time for it. */
+  isOn: boolean;
+  tell: (news: Life) => void;
+  onFail: Fail;
+}
+
+function useOpening({ root, isOn, tell, onFail }: Act): void {
   useEffect(() => {
-    const asked = { still: true };
-    const open = () => {
-      if (asked.still) {
-        setOpened(true);
-        onOpen(true);
+    if (root && isOn) {
+      root.open().then((sight) => tell({ root, stage: sight }), onFail);
+    }
+  }, [root, isOn, tell, onFail]);
+}
+
+function usePlay({ root, isOn, tell, onFail }: Act): void {
+  useEffect(() => {
+    const giveUp: GiveUp = (why) =>
+      why === 'gone'
+        ? tell({ root, stage: 'gone' })
+        : onFail(new Error('this phone is too slow to draw it'));
+    return isOn ? root?.play(giveUp) : undefined;
+  }, [root, isOn, tell, onFail]);
+}
+
+function useLife({ frameloop, set, onOpen }: GlPictureProps, onFail: Fail) {
+  const [{ root, stage }, tell] = useReducer(next, { root: null, stage: 'set' });
+  const isDue = set && stage === 'set' && frameloop !== 'never';
+  const isOpen = stage === 'open';
+  useEffect(() => root?.close, [root]);
+  useOpening({ root, isOn: isDue, tell, onFail });
+  usePlay({ root, isOn: isOpen && frameloop === 'always', tell, onFail });
+  useEffect(() => {
+    onOpen(isOpen);
+    return () => onOpen(false);
+  }, [isOpen, onOpen]);
+  return { root, isOpen, tell };
+}
+
+/** Begins a scene in the view that the phone made, and again in each one that it makes later. */
+function useView(tell: (news: Life) => void, onFail: Fail) {
+  const [gl, setGl] = useState<ExpoWebGLRenderingContext | null>(null);
+  useEffect(() => {
+    if (!gl) {
+      return undefined;
+    }
+    tell({ root: null, stage: 'set' });
+    const begin = () => {
+      try {
+        tell({ root: openRoot(gl), stage: 'set' });
+      } catch (cause) {
+        onFail(new Error('the scene cannot start', { cause }));
       }
     };
-    if (!opened) {
-      root?.open().then(open, onFail);
-    }
-    return () => {
-      asked.still = false;
-    };
-  }, [root, opened, onOpen, onFail]);
-  useEffect(() => () => onOpen(false), [onOpen]);
-  return opened;
+    const soon = setTimeout(begin, SOON);
+    return () => clearTimeout(soon);
+  }, [gl, tell, onFail]);
+  return setGl;
 }
 
 /** The canvas of a stage in an app: a view that OpenGL draws in. */
-export function GlPicture({ frameloop, set, onOpen, children }: Readonly<GlPictureProps>) {
+export function GlPicture(props: Readonly<GlPictureProps>) {
+  const { frameloop, children } = props;
   const [failure, setFailure] = useState<Error | null>(null);
-  const { root, create } = useRoot(setFailure);
-  const opened = useOpened(set && frameloop !== 'never' ? root : null, onOpen, setFailure);
+  const { root, isOpen, tell } = useLife(props, setFailure);
+  const begin = useView(tell, setFailure);
 
   useEffect(() => {
     root?.set(
       <Boundary fallback={null} onError={setFailure}>
         {children}
       </Boundary>,
-      opened && frameloop === 'demand' ? 'demand' : 'never',
+      isOpen && frameloop === 'demand' ? 'demand' : 'never',
     );
-  }, [root, opened, frameloop, children]);
-  useEffect(
-    () => (opened && frameloop === 'always' ? root?.play(setFailure) : undefined),
-    [root, opened, frameloop],
-  );
+  }, [root, isOpen, frameloop, children]);
 
   if (failure) {
     throw failure;
   }
   return (
     <View style={s.drawn}>
-      <GLView style={StyleSheet.absoluteFill} msaaSamples={SAMPLES} onContextCreate={create} />
+      <GLView style={StyleSheet.absoluteFill} msaaSamples={SAMPLES} onContextCreate={begin} />
     </View>
   );
 }

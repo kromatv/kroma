@@ -497,6 +497,23 @@ describe('a person who changed their profile', () => {
     );
   });
 
+  it('stays in the Kids experience when the server that answers does not say', async () => {
+    const session = await phoneOf(person('leo', { kids: true, language: 'fr' }));
+
+    act(() => session.current.setUser(person('leo', { language: 'de' })));
+
+    expect(session.current.user).toMatchObject({ kids: true, language: 'de' });
+    await waitFor(async () => expect((await loadAccounts())[0]?.user.kids).toBe(true));
+  });
+
+  it('leaves the Kids experience when the server says so', async () => {
+    const session = await phoneOf(person('leo', { kids: true }));
+
+    act(() => session.current.setUser(person('leo', { kids: false })));
+
+    expect(session.current.user?.kids).toBe(false);
+  });
+
   it('is remembered so, and not shown in the place of who is in now', async () => {
     const session = await phoneOf(mia);
     act(() => session.current.adopt(ATTIC, signInOf(leo)));

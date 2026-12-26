@@ -17,7 +17,7 @@ use crate::api::{etag, sent};
 use crate::db;
 use crate::i18n::ContentLocale;
 use crate::model::{MediaCard, MediaItem, Show, ShowCard, ShowLanguages};
-use crate::services::settings;
+use crate::services::{player_files, settings};
 use crate::state::SharedState;
 use axum::routing::get;
 use axum::Router;
@@ -219,6 +219,7 @@ pub async fn get_item(
     if let Some(abs) = item.abs_path.clone() {
         convert_ahead(&state, abs);
     }
+    player_files::read_ahead(&state, &item, viewer.user.subtitle_language.as_deref());
     viewer.relabel(item.metadata.as_mut());
     Ok(Json(item).into_response())
 }

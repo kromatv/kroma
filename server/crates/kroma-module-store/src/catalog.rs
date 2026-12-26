@@ -25,7 +25,7 @@ mod versions;
 mod words;
 
 pub use forms::Form;
-pub use parse::{fetch, Listing};
+pub use parse::{fetch, Listing, Registries};
 pub use source::{listed_where_installed, update_waits};
 
 fn server_version() -> &'static str {
@@ -197,7 +197,7 @@ fn installed_as<'a>(
     let manifest = manifests.iter().find(|installed| installed.id == m.id)?;
     Some(row::Installed {
         manifest,
-        update_waits: update_waits(m, manifest, &sup.origin(&m.id)),
+        update_waits: update_waits(m, manifest, &sup.shipped(&m.id).origin),
     })
 }
 

@@ -62,7 +62,7 @@ impl<'a> Cue<'a> {
     fn read(block: &'a str) -> Option<Self> {
         let (head, tail) = block.split_once(" --> ")?;
         let (name, from) = head.split_at(head.rfind('\n').map_or(0, |line| line + 1));
-        let (to, rest) = tail.split_at(tail.find(char::is_whitespace)?);
+        let (to, rest) = tail.split_at(tail.find(char::is_whitespace).unwrap_or(tail.len()));
         Some(Self {
             name,
             from: instant(from)?,
@@ -178,6 +178,20 @@ mod tests {
         let styled = "STYLE\n::cue { color: red }\n\n00:x.000 --> 00:01.000\nOdd";
 
         assert_eq!(stretch(0, 0, 1).of(styled), format!("WEBVTT\n\n{styled}"));
+    }
+
+    #[test]
+    fn a_cue_that_ends_the_subtitle_with_no_text_stands_in_its_own_stretch_alone() {
+        let cues = "00:01.000 --> 00:02.000\nSaid\n\n18:55.217 --> 18:55.227";
+
+        assert_eq!(
+            stretch(0, 0, 6000).of(cues),
+            "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nSaid"
+        );
+        assert_eq!(
+            stretch(0, 1_134_000, 1_140_000).of(cues),
+            "WEBVTT\n\n00:18:55.217 --> 00:18:55.227"
+        );
     }
 
     #[test]

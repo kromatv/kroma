@@ -16,7 +16,9 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - **DEP**: OpenGL ES Hardware Platform Guide for iOS, "Introduction",
   <https://developer.apple.com/library/archive/documentation/OpenGLES/Conceptual/OpenGLESHardwarePlatformGuide_iOS/Introduction/Introduction.html>.
 - **R3F**: `@react-three/fiber` 9.8.2, `native/dist/*.esm.js`.
-- **THREE**: three 0.186.1, `build/three.cjs`.
+- **THREE**: three 0.186.1, `build/three.cjs` and
+  `examples/jsm/loaders/GLTFLoader.js`.
+- **RN**: react-native-tvos 0.88.2-0, `Libraries/Blob/BlobManager.js`.
 - **RUN**: run here with the Hermes of React Native 0.88.
 - **EMU**: a release build of the phone app on an Android 15 emulator,
   2026-12-25.
@@ -37,6 +39,10 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - `GLView.takeSnapshotAsync` is the one way to hear that the queue is done
   without waiting for it. It writes a picture to the cache, to be deleted. On
   iOS its `rect` has to be a point wide at least, or the app closes. (SRC)
+- Android takes the surface of the view away while another page is over it, and
+  its context ends there. Back on screen the view makes a new one and calls
+  `onContextCreate` again. What is asked of the old one is ignored, and
+  `takeSnapshotAsync` fails with "GLContext not found". (SRC, EMU)
 - An iOS simulator draws OpenGL ES without a GPU, a few frames a second at best.
   (SIM)
 - `msaaSamples` smooths the edges on iOS. Android ignores it. (DOC, SRC)
@@ -59,6 +65,9 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - React Three Fiber's native entry replaces `URL.createObjectURL` for the whole
   app, claims the touches over its canvas and draws at the full density of the
   screen. (R3F)
+- three.js reads a picture inside a model through a `Blob` made of bytes, which
+  React Native refuses to make: "Creating blobs from 'ArrayBuffer' and
+  'ArrayBufferView' are not supported". (THREE, RN)
 - `require('three')` loads a second copy, `three.cjs`, which calls
   `process.emitWarning`. A phone has no such function. (THREE)
 
@@ -72,12 +81,15 @@ the traps on the way. Each fact names its source. Read 2026-12-25.
 - `pace.ts` then asks every two seconds whether the phone keeps up. More than 15
   frames behind, it draws half as many. Behind again, it gives up and the
   picture comes back.
-- `gl-picture.component.tsx` draws a smaller view and scales it back up, so a
-  Kromie has two pixels for each point.
+- `gl-picture.component.tsx` puts the scene into each new context of the view,
+  with the picture in between.
+- It draws a smaller view and scales it back up, so a Kromie has two pixels for
+  each point.
 - `use-app-frameloop.hook.ts` stops the drawing as soon as the app is no longer
   the active one.
 - `model-loader.native.ts` unpacks the models with meshoptimizer's decoder in
   plain JavaScript, kept in `src/vendor/`.
 - `clients/expo-build/kromies-metro.ts` gives Metro React Three Fiber's web
   build and the ES modules of three.js, so an app has one of each.
-- `clients/mobile/plugins/with-kept-gl.ts` keeps both in the Android app.
+- `clients/mobile/plugins/with-kept-gl.ts` keeps, in the Android app, the two
+  names a release build strips.

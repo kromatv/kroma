@@ -90,6 +90,9 @@ Bun.serve({
     if (request.method === 'GET' && url.pathname === '/api/my-list') {
       return json('[]');
     }
+    if (request.method === 'GET' && url.pathname === '/api/notifications') {
+      return json('{"notifications":[],"unread":0,"unseen":0}');
+    }
     const found = request.method === 'GET' ? (sorted.get(path) ?? byPath.get(path.split('?')[0])) : undefined;
     if (found) {
       return json(found);

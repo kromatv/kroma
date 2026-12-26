@@ -1,6 +1,5 @@
 /** Frames that may wait to be drawn. A phone with more of them falls behind. */
-const lab: any = globalThis;
-const PATIENT_WAITING = 1;
+const MOST_WAITING = 15;
 
 /** Frames between two questions. */
 const BETWEEN = 120;
@@ -14,50 +13,95 @@ const HALF = 30;
 /** Seconds that a Kromie moves on at once, at most, after a pause. */
 const LEAP = 0.1;
 
+/** Whether what is drawn is on the screen, or the phone took the view back. */
+export type Sight = 'open' | 'gone';
+
+/** Told why the drawing ended: the phone is too slow for it, or took the view away. */
+export type GiveUp = (why: 'slow' | 'gone') => void;
+
 interface Show {
   /** Asks for the picture as it is so many seconds later. */
   draw: (seconds: number) => void;
   /** Resolves once everything asked for is drawn. */
-  drawn: () => Promise<void>;
-  giveUp: (why: Error) => void;
+  drawn: () => Promise<Sight>;
+  giveUp: GiveUp;
+}
+
+interface Pace {
+  /** When the last frame was drawn. */
+  last: number;
+  /** Milliseconds between two frames, at least. */
+  step: number;
+  /** Whether the phone still has to say that it is done. */
+  isAsked: boolean;
+  /** Frames since it was asked, or since it answered. */
+  waiting: number;
+}
+
+const lab: any = globalThis;
+
+function isBehind({ waiting }: Pace): boolean {
+  if (lab.__patient) {
+    return waiting >= 1;
+  }
+  return waiting >= MOST_WAITING;
+}
+
+function isDue(pace: Pace, now: number): boolean {
+  return now - pace.last >= pace.step && !(pace.isAsked && isBehind(pace));
+}
+
+/** Why there is nothing more to draw after an answer, if that is so. */
+function endOf(pace: Pace, sight: Sight): 'slow' | 'gone' | null {
+  if (sight === 'gone') {
+    return 'gone';
+  }
+  return !lab.__patient && isBehind(pace) && pace.step === HALF ? 'slow' : null;
+}
+
+function answered(pace: Pace): Pace {
+  if (lab.__patient) {
+    return { ...pace, isAsked: false, waiting: BETWEEN };
+  }
+  return isBehind(pace)
+    ? { ...pace, isAsked: false, waiting: BETWEEN, step: HALF }
+    : { ...pace, isAsked: false, waiting: 0 };
+}
+
+function isToAsk({ isAsked, waiting }: Pace): boolean {
+  return !isAsked && waiting >= BETWEEN;
 }
 
 /** Draws frame after frame, until it is told to stop. What an app asks of OpenGL waits in a line
  *  with no end, so a phone that is too slow would show each frame later than the one before it, and
  *  hang. Here it draws half as many, and then none. */
 export function play({ draw, drawn, giveUp }: Show): () => void {
-  const MOST_WAITING = lab.__patient ? PATIENT_WAITING : 15;
-  let [frame, last, step] = [0, 0, WHOLE];
-  let [asked, waiting] = [false, BETWEEN];
+  let pace: Pace = { last: 0, step: WHOLE, isAsked: false, waiting: BETWEEN };
+  let frame = 0;
+  lab.__plays = (lab.__plays ?? 0) + 1;
 
-  const answer = () => {
-    const late = waiting >= MOST_WAITING;
-    [asked, waiting] = [false, late ? BETWEEN : 0];
-    lab.__lab?.('answer', { late, step });
-    if (lab.__patient) {
-      waiting = BETWEEN;
+  const stop = () => cancelAnimationFrame(frame);
+  const hear = (sight: Sight) => {
+    const end = endOf(pace, sight);
+    if (end) {
+      stop();
+      giveUp(end);
       return;
     }
-    if (late && step === HALF) {
-      giveUp(new Error('this phone is too slow to draw it'));
-    }
-    step = late ? HALF : step;
-  };
-  const ask = () => {
-    [asked, waiting] = [true, 0];
-    drawn().then(answer, giveUp);
+    pace = answered(pace);
   };
   const next = (now: number) => {
     frame = requestAnimationFrame(next);
-    if (now - last < step || (asked && waiting >= MOST_WAITING)) {
+    if (!isDue(pace, now)) {
       return;
     }
-    draw(Math.min((now - last) / 1000, LEAP));
-    [last, waiting] = [now, waiting + 1];
-    if (!asked && waiting >= BETWEEN) {
-      ask();
+    draw(Math.min((now - pace.last) / 1000, LEAP));
+    pace = { ...pace, last: now, waiting: pace.waiting + 1 };
+    if (isToAsk(pace)) {
+      pace = { ...pace, isAsked: true, waiting: 0 };
+      void drawn().then(hear);
     }
   };
   frame = requestAnimationFrame(next);
-  return () => cancelAnimationFrame(frame);
+  return stop;
 }

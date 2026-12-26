@@ -2,7 +2,6 @@ use serde_json::json;
 
 use kroma_module_host::{Event, HostStorage};
 
-use crate::db;
 use crate::model::{
     ActionSpec, ActionVerb, Audience, MediaRequest, NotificationEvent,
     NotificationSpec, NotificationSubject, Permission, PushCategory, RequestEventData,
@@ -29,49 +28,22 @@ pub(crate) fn notify_requester<S: HostStorage>(
     state: &S,
     req: &MediaRequest,
     status: RequestStatus,
-    link: &str,
 ) {
-    let Some(user_id) = req.requested_by.as_deref() else {
+    let (Some(user_id), Some(news)) = (req.requested_by.as_deref(), news_of(status)) else {
         return;
     };
-    let (event, key) = match status {
-        RequestStatus::Approved => (NotificationEvent::RequestApproved, "approved"),
-        RequestStatus::Denied => (NotificationEvent::RequestDenied, "denied"),
-        RequestStatus::Available | RequestStatus::PartiallyAvailable => {
-            (NotificationEvent::RequestAvailable, "available")
-        }
-        RequestStatus::Pending
-        | RequestStatus::Searching
-        | RequestStatus::Downloading
-        | RequestStatus::Importing
-        | RequestStatus::Failed => return,
-    };
-    let available = matches!(
-        status,
-        RequestStatus::Available | RequestStatus::PartiallyAvailable
-    );
-    let mut spec = NotificationSpec::new(
-        event,
-        &format!("notifications.request.{key}.title"),
-        &format!("notifications.request.{key}.body"),
-    )
-    .param("title", req.title.clone())
-    .subject(NotificationSubject::request(&req.id))
-    .dedupe_key(transition_key(event, &req.id, status))
-    .data(&facts(req, status))
-    .image(req.poster_url.clone())
-    .link(link);
+    let link = request_link(state, req);
+    let mut spec = about(req, status, news)
+        .dedupe_key(transition_key(news.0, &req.id, status))
+        .link(&link);
     if let Some(reviewer) = req.reviewed_by.as_deref() {
         spec = spec.actor(reviewer);
     }
-    if let Some(note) = req
-        .note
-        .as_deref()
-        .filter(|_| status == RequestStatus::Denied)
-    {
+    let denied = status == RequestStatus::Denied;
+    if let Some(note) = req.note.as_deref().filter(|_| denied) {
         spec = spec.param("note", note);
     }
-    if available {
+    if news.0 == NotificationEvent::RequestAvailable {
         spec = spec
             .push_category(PushCategory::MediaAvailable)
             .action(ActionSpec::says(ActionVerb::Watch, link));
@@ -80,41 +52,56 @@ pub(crate) fn notify_requester<S: HostStorage>(
 }
 
 pub(super) fn notify_moderators<S: HostStorage>(state: &S, req: &MediaRequest, requester: &User) {
-    let spec = NotificationSpec::new(
-        NotificationEvent::RequestSubmitted,
-        "notifications.request.submitted.title",
-        "notifications.request.submitted.body",
-    )
-    .param("title", req.title.clone())
-    .param("user", requester.username.clone())
-    .subject(NotificationSubject::request(&req.id))
-    .actor(&requester.id)
-    .data(&facts(req, req.status))
-    .image(req.poster_url.clone())
-    .link(format!("/admin/requests/{}", req.id))
-    .push_category(PushCategory::RequestReview)
-    .action(ActionSpec::says(
-        ActionVerb::Approve,
-        format!("/api/requests/{}/approve", req.id),
-    ))
-    .action(ActionSpec::says(
-        ActionVerb::Deny,
-        format!("/api/requests/{}/deny", req.id),
-    ));
+    let decided = |verb: ActionVerb, route: &str| {
+        ActionSpec::says(verb, format!("/api/requests/{}/{route}", req.id))
+    };
+    let news = (NotificationEvent::RequestSubmitted, "submitted");
+    let spec = about(req, req.status, news)
+        .param("user", requester.username.clone())
+        .actor(&requester.id)
+        .link(format!("/admin/requests/{}", req.id))
+        .push_category(PushCategory::RequestReview)
+        .action(decided(ActionVerb::Approve, "approve"))
+        .action(decided(ActionVerb::Deny, "deny"));
     state.notify(&Audience::permission(Permission::RequestsManage), &spec);
 }
 
-fn transition_key(event: NotificationEvent, req_id: &str, status: RequestStatus) -> String {
-    format!("{}:{}:{}", event.as_str(), req_id, status.as_str())
+type News = (NotificationEvent, &'static str);
+
+fn news_of(status: RequestStatus) -> Option<News> {
+    match status {
+        RequestStatus::Approved => Some((NotificationEvent::RequestApproved, "approved")),
+        RequestStatus::Denied => Some((NotificationEvent::RequestDenied, "denied")),
+        RequestStatus::Available | RequestStatus::PartiallyAvailable => {
+            Some((NotificationEvent::RequestAvailable, "available"))
+        }
+        RequestStatus::Pending
+        | RequestStatus::Searching
+        | RequestStatus::Downloading
+        | RequestStatus::Importing
+        | RequestStatus::Failed => None,
+    }
 }
 
-fn facts(req: &MediaRequest, status: RequestStatus) -> RequestEventData {
-    RequestEventData {
+fn about(req: &MediaRequest, status: RequestStatus, (event, key): News) -> NotificationSpec {
+    NotificationSpec::new(
+        event,
+        &format!("notifications.request.{key}.title"),
+        &format!("notifications.request.{key}.body"),
+    )
+    .param("title", req.title.clone())
+    .subject(NotificationSubject::request(&req.id))
+    .data(&RequestEventData {
         request_id: req.id.clone(),
         kind: req.kind,
         tmdb_id: req.tmdb_id,
         status,
-    }
+    })
+    .image(req.poster_url.clone())
+}
+
+fn transition_key(event: NotificationEvent, req_id: &str, status: RequestStatus) -> String {
+    format!("{}:{}:{}", event.as_str(), req_id, status.as_str())
 }
 
 pub(super) fn settle_review<S: HostStorage>(state: &S, req_id: &str, reviewer: Option<&str>) {
@@ -125,21 +112,11 @@ pub(super) fn settle_review<S: HostStorage>(state: &S, req_id: &str, reviewer: O
     );
 }
 
-pub(super) fn request_link<S: HostStorage>(state: &S, req: &MediaRequest) -> String {
+fn request_link<S: HostStorage>(state: &S, req: &MediaRequest) -> String {
     let local = title_for_requester(state, req).ok().flatten();
     match (req.kind, local) {
         (RequestKind::Movie, Some(id)) => format!("/movies/{id}"),
         (RequestKind::Show, Some(id)) => format!("/shows/{id}"),
         (_, None) => "/requests".to_string(),
     }
-}
-
-pub(super) fn notify_transition<S: HostStorage>(state: &S, id: &str, status: RequestStatus) {
-    let Ok(conn) = state.db().get() else { return };
-    let Ok(Some(req)) = db::get_request(&conn, id) else {
-        return;
-    };
-    drop(conn);
-    let link = request_link(state, &req);
-    notify_requester(state, &req, status, &link);
 }

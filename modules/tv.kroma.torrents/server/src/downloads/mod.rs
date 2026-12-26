@@ -33,6 +33,7 @@ mod gate;
 mod grab;
 mod ledger;
 pub mod matching;
+mod now;
 mod prefetch;
 mod reseed;
 mod supervise;
@@ -44,6 +45,7 @@ mod watching;
 
 pub use engine::LiveStat;
 pub use gate::active_proxy_url;
+pub use now::QueueNow;
 pub use throughput::{bps_setting, DOWN_KBPS_KEY, MAX_ACTIVE_KEY, UP_KBPS_KEY};
 pub use watching::{Viewing, BROWSING_TOPIC, VIEWING_TOPICS};
 
@@ -61,9 +63,9 @@ pub struct DownloadManager {
     paused_by_killswitch: Mutex<Vec<String>>,
     paused_by_disable: Mutex<Vec<String>>,
     observed: Mutex<throughput::Observed>,
+    shown: now::Shown,
     watching: Mutex<watching::Watching>,
     bandwidth: Mutex<crate::bandwidth::meter::Meter>,
-    starting_since: Mutex<Option<i64>>,
     engine_gate: kroma::tokio::sync::Mutex<()>,
     retiring: Mutex<Option<Arc<RqbitEngine>>>,
     start_failures: AtomicU32,
@@ -103,9 +105,9 @@ impl DownloadManager {
             paused_by_killswitch: Mutex::new(Vec::new()),
             paused_by_disable: Mutex::new(Vec::new()),
             observed: Mutex::default(),
+            shown: now::Shown::default(),
             watching: Mutex::default(),
             bandwidth: Mutex::new(crate::bandwidth::meter::Meter::default()),
-            starting_since: Mutex::new(None),
             engine_gate: kroma::tokio::sync::Mutex::new(()),
             retiring: Mutex::new(None),
             start_failures: AtomicU32::new(0),

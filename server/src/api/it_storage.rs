@@ -37,6 +37,23 @@ async fn cache_clear_wipes_the_transcode_and_image_dirs() {
 }
 
 #[tokio::test]
+async fn cache_clear_drops_the_copies_of_the_pictures_too() {
+    let t = test_app();
+    let data = t.state.config.data_dir.clone();
+    let images = data.join("images");
+    std::fs::create_dir_all(&images).unwrap();
+    let poster = images.join("poster.webp.w320.jpg");
+    std::fs::write(&poster, b"poster").unwrap();
+    crate::infra::image::put_beside_others(&data, &poster);
+
+    let (status, body) = t.owner().post("/api/admin/cache/clear", None).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert!(body["freedBytes"].as_u64().unwrap() > 12);
+    assert!(crate::infra::image::read_picture(&data, &poster).is_err());
+}
+
+#[tokio::test]
 async fn cache_clear_keeps_the_pictures_only_the_cache_holds() {
     let t = test_app();
     let (owner, _) = t.member("cache-portrait");

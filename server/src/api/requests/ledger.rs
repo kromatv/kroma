@@ -48,12 +48,9 @@ pub async fn coverage(
     State(state): State<SharedState>,
     _: RequestsManager,
     Path(id): Path<String>,
-    Json(body): Json<crate::model::RequestCoverageBody>,
+    Json(covers): Json<crate::model::RequestCoverage>,
 ) -> Result<Response, Response> {
-    let req = service(move || {
-        crate::services::requests::set_coverage(&state, &id, body.seasons, body.episodes)
-    })
-    .await?;
+    let req = service(move || crate::services::requests::set_coverage(&state, &id, covers)).await?;
     Ok(Json(req).into_response())
 }
 

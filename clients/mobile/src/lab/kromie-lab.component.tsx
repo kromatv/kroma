@@ -48,10 +48,31 @@ function framesOver(from: number, to: number) {
 
 const shoot = (name: string) => post(`shot/${name}`, {});
 
-async function measure(scene: string, ms: number) {
-  const from = performance.now();
-  await wait(ms);
-  await post('kromie', { scene, ...framesOver(from, performance.now()) });
+async function until(is: () => boolean, ms: number) {
+  const end = performance.now() + ms;
+  while (!is() && performance.now() < end) {
+    await wait(200);
+  }
+}
+
+async function visit(path: string, name: string) {
+  const plays = lab.__plays ?? 0;
+  go(path);
+  await wait(400);
+  await shoot(`${name}-1-still`);
+  await until(() => (lab.__plays ?? 0) > plays, 130_000);
+  await post('kromie', { name, plays: lab.__plays, took: Math.round(performance.now() - opened) });
+  await wait(2500);
+  await shoot(`${name}-2-live`);
+  lab.__greet?.();
+  await wait(1500);
+  await shoot(`${name}-3-greets`);
+  await wait(1200);
+  await shoot(`${name}-4-greets`);
+  await wait(5000);
+  await shoot(`${name}-5-alone`);
+  router.back();
+  await wait(1500);
 }
 
 async function play() {
@@ -60,26 +81,8 @@ async function play() {
     .then((answer) => answer.json())
     .then(({ patient }) => patient);
   opened = performance.now();
-  go('/mylist');
-  await wait(250);
-  await shoot('1-just-opened');
-  await wait(7000);
-  await shoot('2-live');
-  await measure('eats', 5000);
-  for (const name of ['3-first-tap', '4-second-tap', '5-third-tap']) {
-    lab.__greet?.();
-    await wait(900);
-    await shoot(name);
-    await wait(3600);
-  }
-  go('/');
-  await wait(2500);
-  await measure('on another tab', 2000);
-  go('/mylist');
-  await wait(1500);
-  await shoot('6-back');
-  await measure('back', 2000);
-  await post('kromie', { scene: 'notes', notes });
+  await visit('/downloads', 'downloads');
+  await visit('/notifications', 'notifications');
   await post('done', {});
 }
 

@@ -28,14 +28,14 @@ impl Lifetimes {
 }
 
 #[derive(Debug, Clone, Copy)]
-struct Idle {
+pub(super) struct Idle {
     running: bool,
     since: Duration,
     bytes: usize,
 }
 
 impl Idle {
-    fn of(parked: &Parked, now: Instant) -> Self {
+    pub(super) fn of(parked: &Parked, now: Instant) -> Self {
         Self {
             running: parked.running || parked.programs.any_running(),
             since: now.saturating_duration_since(parked.since),
@@ -43,7 +43,7 @@ impl Idle {
         }
     }
 
-    fn outlived(self, lifetime: Duration) -> bool {
+    pub(super) fn outlived(self, lifetime: Duration) -> bool {
         !self.running && self.since >= lifetime
     }
 }
@@ -58,6 +58,7 @@ impl Pool {
             *idle = kept;
             spent
         };
+        self.readers.reclaim(self.lifetimes, now);
         if spent.iter().any(|parked| parked.role == Role::Primary) {
             self.primary_up.store(false, Ordering::Release);
         }

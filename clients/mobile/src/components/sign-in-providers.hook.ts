@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { makeClient } from '#mobile/lib/device';
 import { authFor } from '#mobile/lib/provider-sign-in';
 import type { AuthSession } from '#mobile/lib/session';
+import { whenAnswered } from '@kromatv/core/react';
 
 export interface ProviderGateDeps {
   session: Pick<AuthSession, 'serverUrl' | 'adopt' | 'requestLocale'>;
@@ -32,18 +33,9 @@ function useSignInMethods({ session, clientFor }: ProviderGateDeps): SignInMetho
     if (!serverUrl) {
       return undefined;
     }
-    let cancelled = false;
-    clientFor(serverUrl)
-      .accounts.config()
-      .then((config) => {
-        if (!cancelled) {
-          setMethods(config.signIn ?? DEFAULT_SIGN_IN_METHODS);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+    return whenAnswered(clientFor(serverUrl).accounts.config(), (config) =>
+      setMethods(config.signIn ?? DEFAULT_SIGN_IN_METHODS),
+    );
   }, [serverUrl, clientFor]);
   return methods;
 }

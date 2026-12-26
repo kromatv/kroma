@@ -1,5 +1,7 @@
 //! The covers behind the anonymous sign-in screen.
 
+pub mod glimpse;
+
 use anyhow::Result;
 
 use super::remote_art::Art;

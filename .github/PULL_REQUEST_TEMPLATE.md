@@ -10,7 +10,7 @@
 
 ## Checks
 
-- [ ] `bun run lint` and `bun run test` pass, or I said below which failed and why
+- [ ] `bun run check`, `bun run typecheck` and `bun run test` pass, or I said below which failed and why
 - [ ] `cargo clippy` and `cargo test` pass, if the server changed
 - [ ] Follows `CODE_STYLE.md` — no comments narrating the work, exported API only
 - [ ] One idea. If it grew a second, it was split.

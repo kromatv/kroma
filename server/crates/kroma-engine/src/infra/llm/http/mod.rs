@@ -168,24 +168,28 @@ pub fn list_models(provider: &str, base_url: &str, api_key: &str) -> Result<Vec<
     let provider = provider_for(provider);
     let base = resolve_base(base_url, provider.default_base())
         .ok_or_else(|| anyhow!("a base URL is required to list models"))?;
-    let mut ids = listed_ids(
+    let listed = listed(
         &provider.models_url(&base),
         &provider.headers(api_key.trim()),
     )?;
+    let mut ids = ids_of(&listed);
     ids.sort();
     ids.dedup();
     Ok(ids)
 }
 
-fn listed_ids(url: &str, headers: &[(&str, String)]) -> Result<Vec<String>> {
+fn listed(url: &str, headers: &[(&str, String)]) -> Result<Vec<Value>> {
     let v = get_json(url, headers)?;
     let models = v.get("data").and_then(Value::as_array);
-    Ok(models
-        .into_iter()
-        .flatten()
+    Ok(models.cloned().unwrap_or_default())
+}
+
+fn ids_of(models: &[Value]) -> Vec<String> {
+    models
+        .iter()
         .filter_map(|m| m.get("id").and_then(Value::as_str))
         .map(str::to_string)
-        .collect())
+        .collect()
 }
 
 #[cfg(test)]

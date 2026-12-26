@@ -64,6 +64,12 @@ where
         None
     }
 
+    /// The paths of the `GET` routes a second instance answers while the
+    /// module's one instance is busy.
+    fn reads(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     fn jobs(&self) -> Vec<ModuleJob<S>> {
         Vec::new()
     }
