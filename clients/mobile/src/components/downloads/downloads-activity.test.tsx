@@ -178,9 +178,11 @@ describe('the button on the Lock Screen', () => {
     render(<DownloadsActivity />);
 
     act(() => press('pause'));
-    act(() => press('resume'));
-
     expect(held.downloads.pause.mock.calls).toEqual([[HEAT.id]]);
+    expect(held.downloads.resume).not.toHaveBeenCalled();
+
+    act(() => press('resume'));
+    expect(held.downloads.pause).toHaveBeenCalledOnce();
     expect(held.downloads.resume.mock.calls).toEqual([[DUNDIES.id]]);
   });
 });
