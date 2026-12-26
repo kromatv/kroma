@@ -16,17 +16,24 @@ echo no | avdmanager create avd -f -n lab -k "$IMAGE" -d "$DEVICE" > /dev/null
 if [ "$KIND" = tv ]; then
   printf 'hw.ramSize=4096\nhw.cpu.ncore=4\ndisk.dataPartition.size=6G\nhw.lcd.width=1920\nhw.lcd.height=1080\nhw.lcd.density=320\n' >> "$ANDROID_AVD_HOME/lab.avd/config.ini"
 fi
-emulator -avd lab -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -memory 4096 > "$OUT/emulator.log" 2>&1 &
-for _ in $(seq 100); do
-  sleep 3
-  [ "$(timeout 5 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
-done
-sleep 25
-adb devices
-for _ in 1 2 3; do timeout 240 adb install -r -g "$APK" | tail -1 | tee /dev/stderr | grep -q Success && break; sleep 10; done
-adb reverse tcp:4040 tcp:4040
+ADB=$(command -v adb)
+adb() { timeout 60 "$ADB" "$@"; }
 
-told() { timeout 20 adb logcat -d -s IntroLab:I ReactNativeJS:V | grep -c "$1"; }
+start() {
+  if pkill -f qemu-system 2> /dev/null; then sleep 20; fi
+  emulator -avd lab -no-window -gpu "$1" -no-snapshot -no-audio -no-boot-anim -wipe-data -memory 4096 > "$OUT/emulator-$1.log" 2>&1 &
+  for _ in $(seq 80); do
+    sleep 3
+    [ "$(timeout 5 "$ADB" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+  done
+  sleep 25
+  timeout 240 "$ADB" install -r -g "$APK" | tail -1
+  adb reverse tcp:4040 tcp:4040
+  alive
+}
+alive() { [ "$(timeout 10 "$ADB" shell echo here 2> /dev/null | tr -d '\r')" = here ]; }
+
+told() { timeout 20 "$ADB" logcat -d -s IntroLab:I ReactNativeJS:V | grep -c "$1"; }
 wait_for() {
   local waited=0
   while [ "$(told "$1")" = 0 ] && [ "$waited" -lt "$2" ]; do sleep 1; waited=$((waited + 1)); done
@@ -43,11 +50,11 @@ run() {
     sleep 1
   fi
   if [ "$film" = film ]; then
-    timeout 60 adb shell screenrecord --bit-rate 12000000 --time-limit 30 /sdcard/film.mp4 &
+    adb shell screenrecord --bit-rate 12000000 --time-limit 30 /sdcard/film.mp4 &
     recorder=$!
     sleep 1
   fi
-  timeout 60 adb shell monkey -p "$APP" -c "android.intent.category.$LAUNCHER" 1 > /dev/null 2>&1
+  adb shell monkey -p "$APP" -c "android.intent.category.$LAUNCHER" 1 > /dev/null 2>&1
   if [ "$skip" = skip ]; then
     wait_for 'IntroLab begun' 40
     sleep 1
@@ -55,10 +62,10 @@ run() {
   fi
   wait_for 'IntroLab done' 50
   sleep 3
-  timeout 60 adb exec-out screencap -p > "$folder/after.png"
-  if [ "$film" = film ]; then wait "$recorder"; sleep 2; timeout 60 adb pull -q /sdcard/film.mp4 "$folder/film.mp4"; fi
-  timeout 60 adb logcat -d > "$folder/all.log"
-  timeout 60 adb logcat -b crash -d > "$folder/crash.log"
+  adb exec-out screencap -p > "$folder/after.png"
+  if [ "$film" = film ]; then wait "$recorder"; sleep 2; adb pull -q /sdcard/film.mp4 "$folder/film.mp4"; fi
+  adb logcat -d > "$folder/all.log"
+  adb logcat -b crash -d > "$folder/crash.log"
   echo "== $KIND $name: $(adb shell pidof $APP || echo GONE)"
   grep -E "IntroLab|Displayed $APP|FATAL|GlFilm|gl-film" "$folder/all.log" | cut -c1-220
   grep -m5 -A12 "$APP" "$folder/crash.log"
@@ -67,11 +74,22 @@ run() {
   sleep 2
 }
 
-run 1-first-start server watch film
-run 2-again server watch still
-run 3-again server watch still
-run 4-skip server skip still
-run 5-no-server alone watch still
-run 6-skip-no-server alone skip still
-adb emu kill
+walk() {
+  run 1-first-start server watch film
+  run 2-again server watch film
+  alive || return 1
+  run 3-skip server skip film
+  run 4-no-server alone watch still
+  run 5-skip-no-server alone skip still
+  alive
+}
+MODES=swiftshader_indirect
+[ "$KIND" = tv ] && MODES='swangle_indirect swiftshader_indirect lavapipe'
+for MODE in $MODES; do
+  echo "#### $MODE"
+  if start "$MODE" && walk; then break; fi
+  echo "the device died with $MODE"
+  tail -5 "$OUT/emulator-$MODE.log"
+done
+timeout 20 "$ADB" emu kill
 exit 0
