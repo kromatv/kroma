@@ -5,6 +5,7 @@ import { type DownloadEntry, deleteEntryFiles, readIndex, writeIndex } from './s
 export interface EntryIndex {
   entries: DownloadEntry[];
   everyone: DownloadEntry[];
+  loaded: boolean;
   hasEntry: (itemId: string) => boolean;
   upsertEntry: (itemId: string, entry: DownloadEntry) => void;
   share: (itemId: string) => void;
@@ -18,7 +19,8 @@ function useStoredIndex(
   allRef: RefObject<DownloadEntry[]>,
   show: (all: DownloadEntry[]) => void,
   commit: Commit,
-) {
+): boolean {
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     void (async () => {
       const stored = await readIndex();
@@ -26,12 +28,14 @@ function useStoredIndex(
       if (adopted.length === 0) {
         allRef.current = stored;
         show(stored);
-        return;
+      } else {
+        const ids = new Set(adopted.map((entry) => entry.itemId));
+        commit([...stored.filter((entry) => !ids.has(entry.itemId)), ...adopted]);
       }
-      const ids = new Set(adopted.map((entry) => entry.itemId));
-      commit([...stored.filter((entry) => !ids.has(entry.itemId)), ...adopted]);
+      setLoaded(true);
     })();
   }, [allRef, show, commit]);
+  return loaded;
 }
 
 function useClaimUnowned(all: DownloadEntry[], account: DownloadAccount | null, commit: Commit) {
@@ -83,8 +87,9 @@ function useDrop(allRef: RefObject<DownloadEntry[]>, commit: Commit) {
 }
 
 /** The downloads on the phone, `everyone`'s, of which `entries` are the
- *  signed-in account's. `hasEntry` answers for every account: one file serves
- *  each owner. `drop` deletes downloads for all their owners. */
+ *  signed-in account's, once the disk was read (`loaded`). `hasEntry` answers for
+ *  every account: one file serves each owner. `drop` deletes downloads for all
+ *  their owners. */
 export function useEntries(account: DownloadAccount | null): EntryIndex {
   const [all, setAll] = useState<DownloadEntry[]>([]);
   // A state updater runs twice under StrictMode, so what writes files reads this instead.
@@ -96,7 +101,7 @@ export function useEntries(account: DownloadAccount | null): EntryIndex {
     void writeIndex(next);
   }, []);
 
-  useStoredIndex(allRef, setAll, commit);
+  const loaded = useStoredIndex(allRef, setAll, commit);
   useClaimUnowned(all, account, commit);
   const { share, remove } = useOwnership(allRef, account, commit);
   const drop = useDrop(allRef, commit);
@@ -110,5 +115,5 @@ export function useEntries(account: DownloadAccount | null): EntryIndex {
     commit([...allRef.current.filter((e) => e.itemId !== itemId), owned]);
   };
 
-  return { entries, everyone: all, hasEntry, upsertEntry, share, remove, drop };
+  return { entries, everyone: all, loaded, hasEntry, upsertEntry, share, remove, drop };
 }

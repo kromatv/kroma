@@ -25,6 +25,7 @@ export function cancelTransfer(board: QueueBoard, id: string): void {
     board.keepWanted();
     return;
   }
+  board.leave(id);
   const handle = board.handles.get(id);
   if (handle) {
     handle.cancel();

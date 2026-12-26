@@ -1,6 +1,4 @@
 import type { MediaItem } from '@kromatv/client/media';
-import type { Translate } from '@kromatv/i18n';
-import { Alert } from 'react-native';
 import { messageOf } from '#mobile/lib/message-of';
 import type { QueueBoard } from './queue-board';
 import type { DownloadEntry } from './store';
@@ -14,12 +12,12 @@ const UNKNOWN_PROGRESS = -1;
 /** What a transfer of the queue works on. */
 export interface QueueRig {
   board: QueueBoard;
-  t: Translate;
   wake: WakeKeeper;
   upsertEntry: (itemId: string, entry: DownloadEntry) => void;
   preparing: (itemId: string) => void;
   prepared: (itemId: string) => void;
   askAhead: (queue: string[], items: Map<string, MediaItem>) => void;
+  failed: (item: MediaItem) => void;
   retry: (attempt: number) => void;
   next: () => void;
 }
@@ -65,7 +63,7 @@ function trace(message: string): void {
   console.log(`[downloads] ${message}`);
 }
 
-function report({ board, t }: QueueRig, item: MediaItem, error: unknown): Outcome {
+function report({ board, failed }: QueueRig, item: MediaItem, error: unknown): Outcome {
   const outcome = outcomeOf(error);
   const reason = messageOf(error);
   if (outcome === 'interrupted') {
@@ -73,7 +71,7 @@ function report({ board, t }: QueueRig, item: MediaItem, error: unknown): Outcom
     trace(`interrupted ${item.id}: ${reason}`);
   } else if (outcome === 'failed') {
     trace(`FAILED ${item.id}: ${reason}`);
-    Alert.alert(item.metadata?.title ?? item.title, t('offline.failed'));
+    failed(item);
   }
   return outcome;
 }
@@ -81,10 +79,11 @@ function report({ board, t }: QueueRig, item: MediaItem, error: unknown): Outcom
 function giveSlotBack({ board, ...rig }: QueueRig, id: string, outcome: Outcome): void {
   const interrupted = outcome === 'interrupted';
   board.release(id);
+  const askedAgain = outcome === 'cancelled' && board.holds(id);
   rig.prepared(id);
   if (interrupted) {
     board.lineUp([id, ...board.queue.filter((queued) => queued !== id)]);
-  } else {
+  } else if (!askedAgain) {
     board.forget(id);
   }
   board.keepWanted();

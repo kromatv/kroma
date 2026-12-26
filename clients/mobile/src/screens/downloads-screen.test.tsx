@@ -44,6 +44,7 @@ const held = vi.hoisted(() => {
       paused,
       queuedItems,
       waiting,
+      ahead: { room: 0, taken: new Array<string>(), setRoom: vi.fn() },
       totalBytes: 0,
       start: vi.fn(),
       canDownload: () => true,
@@ -121,6 +122,7 @@ beforeEach(() => {
   });
   Object.assign(held.disk, { free: 0, total: 0 });
   held.leftAt = {};
+  held.downloads.ahead.taken = [];
 });
 
 describe('the downloads on this phone', () => {
@@ -130,6 +132,17 @@ describe('the downloads on this phone', () => {
     expect(screen.getByText('offline.empty')).toBeTruthy();
     expect(screen.getByText('offline.emptyHint')).toBeTruthy();
     expect(screen.getByText('a kromie, holiday')).toBeTruthy();
+  });
+
+  it.each([
+    ['nothing', []],
+    ['a film', [kept(HEAT)]],
+  ])('offers to download by itself on a phone that holds %s', (_what, entries) => {
+    held.downloads.entries = entries;
+
+    openScreen(<Downloads />);
+
+    expect(screen.getByRole('combobox', { name: /offline\.ahead/ })).toBeTruthy();
   });
 
   it('names a film with its length and its size', () => {
@@ -151,6 +164,15 @@ describe('the downloads on this phone', () => {
     openScreen(<Downloads />);
 
     expect(document.body.innerHTML.match(/width: \d+%/g)).toEqual(['width: 50%']);
+  });
+
+  it('tells a title the phone took by itself from one downloaded by hand', () => {
+    held.downloads.entries = [kept(HEAT), kept(DUNDIES)];
+    held.downloads.ahead.taken = [DUNDIES.id];
+
+    openScreen(<Downloads />);
+
+    expect(screen.getAllByText(/offline\.aheadTaken$/)).toHaveLength(1);
   });
 
   it('names an episode by its show and its number', () => {
@@ -208,7 +230,7 @@ describe('a download on its way', () => {
     openScreen(<Downloads />);
 
     expect(screen.getByText('offline.preparing')).toBeTruthy();
-    expect(screen.getByText('offline.preparing · 50%')).toBeTruthy();
+    expect(screen.getByText('S02E01 · offline.preparing · 50%')).toBeTruthy();
   });
 
   it('pauses or cancels from its row', () => {
@@ -233,7 +255,7 @@ describe('a download on its way', () => {
     alertButton('offline.resume')?.onPress?.();
     alertButton('offline.cancelDownload')?.onPress?.();
 
-    expect(screen.getByText('offline.paused · 25%')).toBeTruthy();
+    expect(screen.getByText('S02E01 · offline.paused · 25%')).toBeTruthy();
     expect(held.downloads.resume).toHaveBeenCalledWith('e1');
     expect(held.downloads.cancel).toHaveBeenCalledWith('e1');
     expect(alertButton('offline.pause')).toBeUndefined();
@@ -253,6 +275,16 @@ describe('a download on its way', () => {
   });
 });
 
+describe('the episodes of one show', () => {
+  it('are told apart while they wait their turn', () => {
+    held.downloads.queuedItems = [DUNDIES];
+
+    openScreen(<Downloads />);
+
+    expect(screen.getByText('S02E01 · offline.queued')).toBeTruthy();
+  });
+});
+
 describe('a title that waits for its smaller version', () => {
   it('says how far the server is, once it started', () => {
     held.downloads.waiting = [
@@ -264,7 +296,7 @@ describe('a title that waits for its smaller version', () => {
 
     expect(screen.getByText('Heat')).toBeTruthy();
     expect(screen.getByText('offline.smaller · 40%')).toBeTruthy();
-    expect(screen.getByText('offline.smaller · offline.queued')).toBeTruthy();
+    expect(screen.getByText('S02E01 · offline.smaller · offline.queued')).toBeTruthy();
     expect(screen.queryByText('offline.empty')).toBeNull();
   });
 
