@@ -198,6 +198,11 @@ the one the end of a film proposes, is one they have not seen while the library 
 **BROWSE-79** (SHIPPED) - A film the library holds twice is offered once, and never beside
 itself.
 
+**BROWSE-85** (SHIPPED) - When the server has an AI model, a title's page also offers what the
+model picks for a fan of it, with one line on what ties them together. The model picks only
+among the library's films and series nearest to that title, less the few the row above opens
+with. A library too small to pick from shows no such row.
+
 ## Rows that list facts
 
 Status: **SHIPPED**
