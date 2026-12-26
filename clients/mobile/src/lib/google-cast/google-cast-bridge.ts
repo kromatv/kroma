@@ -1,4 +1,4 @@
-import type { GoogleCastBridge, GoogleCastLoad } from '@kromatv/core';
+import type { GoogleCastBridge } from '@kromatv/core';
 import { loadRequestFor } from './load-request';
 import type { GoogleCastSdk } from './sdk';
 import { wireSdk } from './sdk-wiring';
@@ -58,13 +58,6 @@ async function connect(parts: Parts, deviceId: string | undefined): Promise<bool
   return opened;
 }
 
-async function load(sdk: GoogleCastSdk, request: GoogleCastLoad): Promise<void> {
-  await sdk.load(loadRequestFor(request));
-  if (request.activeTrackIds.length > 0) {
-    await sdk.setActiveTracks(request.activeTrackIds);
-  }
-}
-
 /** A `GoogleCastBridge` over the phone's Cast SDK. It listens to the SDK and
  *  runs discovery only while something subscribes or a `connect` is waiting. */
 export function createGoogleCastBridge(sdk: GoogleCastSdk): GoogleCastBridge {
@@ -88,10 +81,9 @@ export function createGoogleCastBridge(sdk: GoogleCastSdk): GoogleCastBridge {
       await sdk.endSession();
       store.write({ connected: null, media: null });
     },
-    load: (request) => load(sdk, request),
+    load: (request) => sdk.load(loadRequestFor(request)),
     play: () => sdk.play(),
     pause: () => sdk.pause(),
-    seek: (positionSec) => sdk.seek(positionSec),
     setActiveTracks: (ids) => sdk.setActiveTracks(ids),
   };
 }

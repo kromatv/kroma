@@ -15,7 +15,7 @@ use crate::state::SharedState;
 use super::Browse;
 
 const FOR_YOU: &str = "for-you";
-const HEAD: usize = 8;
+pub(super) const HEAD: usize = 8;
 const DAY_MS: i64 = 86_400_000;
 
 type Page = (String, &'static str);

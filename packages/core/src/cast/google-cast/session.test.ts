@@ -47,8 +47,7 @@ function lastLoad(bridge: ReturnType<typeof fakeBridge>['bridge']) {
 async function casting(items: MediaItem[] = [castItem()], startMs = 0) {
   const ctx = setup({ items });
   expect(await ctx.session.play(CHOOSER, FILM, startMs)).toBeNull();
-  const anchored = items[0]?.container === 'mkv' && startMs > 0;
-  ctx.set({ media: mediaStatus({ positionSec: anchored ? 2.5 : startMs / 1000 }) });
+  ctx.set({ media: mediaStatus({ positionSec: startMs > 0 ? 2.5 : 0 }) });
   return ctx;
 }
 
@@ -215,7 +214,8 @@ describe('starting a title', () => {
     await session.play(CHOOSER, FILM, 30_000);
 
     expect(refreshSession).toHaveBeenCalled();
-    expect(lastLoad(bridge)).toMatchObject({ itemId: 'it1', startSec: 30, hls: false });
+    expect(lastLoad(bridge)).toMatchObject({ itemId: 'it1', startSec: 2.5 });
+    expect(lastLoad(bridge).url).toContain('/hls/copy/30/1/');
     expect(bridge.pause).not.toHaveBeenCalled();
     expect(session.receivers()[0]?.nowPlaying?.item.id).toBe('it1');
   });
@@ -488,13 +488,10 @@ describe('transport orders', () => {
     expect(await send(ctx, { type: 'pause' })).toBe('cast.failed');
   });
 
-  it.each([
-    ['a remux paused a moment', REMUX, 10_000],
-    ['a file, however long it was paused', castItem(), 151_000],
-  ])('resumes %s where it is', async (_name, item, pausedFor) => {
-    const ctx = await casting([item], 60_000);
+  it('resumes a title paused a moment where it is', async () => {
+    const ctx = await casting([REMUX], 60_000);
     ctx.set({ media: mediaStatus({ positionSec: 2.5, state: 'paused' }) });
-    await vi.advanceTimersByTimeAsync(pausedFor);
+    await vi.advanceTimersByTimeAsync(10_000);
 
     await send(ctx, { type: 'resume' });
 
@@ -502,7 +499,7 @@ describe('transport orders', () => {
     expect(ctx.bridge.load).toHaveBeenCalledTimes(1);
   });
 
-  it('reloads a remux paused past the reap instead of resuming it', async () => {
+  it('reloads a title paused past the reap instead of resuming it', async () => {
     const ctx = await casting([REMUX], 600_000);
     ctx.set({ media: mediaStatus({ positionSec: 2.5, state: 'paused' }) });
     await vi.advanceTimersByTimeAsync(151_000);
@@ -512,15 +509,6 @@ describe('transport orders', () => {
     expect(ctx.bridge.play).not.toHaveBeenCalled();
     expect(ctx.bridge.pause).not.toHaveBeenCalled();
     expect(lastLoad(ctx.bridge).url).toContain('/hls/copy/600/1/');
-  });
-
-  it('seeks the file itself on the TV', async () => {
-    const ctx = await casting();
-
-    expect(await send(ctx, { type: 'seek', positionMs: 40_000 })).toBeNull();
-
-    expect(ctx.bridge.seek).toHaveBeenCalledWith(40);
-    expect(ctx.session.position()).toBe(40_000);
   });
 
   it.each([
@@ -533,17 +521,20 @@ describe('transport orders', () => {
 
     await send(ctx, { type: 'skip', deltaMs });
 
-    expect(ctx.bridge.seek).toHaveBeenCalledWith(to);
+    expect(lastLoad(ctx.bridge).url).toContain(`/hls/copy/${to}/1/`);
   });
 
-  it('seeks a remux by reloading at a new anchor', async () => {
-    const ctx = await casting([REMUX], 600_000);
+  it.each([
+    ['an MKV', REMUX],
+    ['an MP4', castItem({ durationMs: 7_200_000 })],
+  ])('seeks %s by reloading at a new anchor', async (_name, item) => {
+    const ctx = await casting([item], 600_000);
 
     await send(ctx, { type: 'seek', positionMs: 1_200_000 });
 
-    expect(ctx.bridge.seek).not.toHaveBeenCalled();
     expect(lastLoad(ctx.bridge)).toMatchObject({ startSec: 2.5 });
     expect(lastLoad(ctx.bridge).url).toContain('/hls/copy/1200/1/');
+    expect(ctx.session.position()).toBe(1_200_000);
   });
 
   it('pauses again after a seek made while paused', async () => {
@@ -588,7 +579,8 @@ describe('transport orders', () => {
 
     await send(ctx, { type: 'play', itemId: ItemId.parse('it2'), positionMs: 5000 });
 
-    expect(lastLoad(ctx.bridge)).toMatchObject({ itemId: 'it2', startSec: 5 });
+    expect(lastLoad(ctx.bridge)).toMatchObject({ itemId: 'it2', startSec: 2.5 });
+    expect(lastLoad(ctx.bridge).url).toContain('/hls/copy/5/1/');
   });
 
   it('stops the TV, saves the spot and ends the session', async () => {
@@ -652,22 +644,11 @@ describe('track orders', () => {
     expect(ctx.bridge.load).toHaveBeenCalledTimes(1);
   });
 
-  it('switches a side-loaded subtitle on and off without a reload', async () => {
-    const ctx = await casting();
-
-    await send(ctx, { type: 'setSubtitle', index: 0 });
-    expect(ctx.bridge.setActiveTracks).toHaveBeenLastCalledWith([1]);
-    expect(ctx.session.receivers()[0]?.nowPlaying?.subtitleIndex).toBe(0);
-
-    await send(ctx, { type: 'setSubtitle', index: null });
-    expect(ctx.bridge.setActiveTracks).toHaveBeenLastCalledWith([]);
-    expect(ctx.bridge.load).toHaveBeenCalledTimes(1);
-  });
-
-  it('reloads a remux with the subtitle in its master, then shows it', async () => {
+  it('reloads with the subtitle in the master, then shows it', async () => {
     const ctx = await casting([DUBBED], 600_000);
 
     await send(ctx, { type: 'setSubtitle', index: 1 });
+    expect(ctx.session.receivers()[0]?.nowPlaying?.subtitleIndex).toBe(1);
     expect(lastLoad(ctx.bridge).url).toContain('subtitle=1');
     expect(ctx.bridge.setActiveTracks).not.toHaveBeenCalled();
 
@@ -677,7 +658,7 @@ describe('track orders', () => {
     expect(ctx.bridge.pause).not.toHaveBeenCalled();
   });
 
-  it('hides and shows the subtitle a remux already carries without a reload', async () => {
+  it('hides and shows the subtitle the stream already carries without a reload', async () => {
     const ctx = await casting([DUBBED], 600_000);
     await send(ctx, { type: 'setSubtitle', index: 1 });
     const text = { id: 4, kind: 'text' as const, name: null, language: 'fr' };
