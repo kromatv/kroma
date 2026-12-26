@@ -166,7 +166,8 @@ processes, declared in the manifest. See
 Modules release **independently of the server**, each on its own tag.
 `.github/workflows/modules.yml` owns it, triggered by a push touching
 `modules/**` or anything a bundle is built from (the module SDK/runtime crates,
-`packages/cli`, the pinned toolchain).
+the request workflows in `kroma-requests`, `packages/cli`, the pinned
+toolchain).
 
 ```
 modules.yml

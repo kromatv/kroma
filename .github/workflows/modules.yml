@@ -33,6 +33,7 @@ on:
       - 'server/crates/kroma-module-*/**'
       - 'server/crates/kroma/**'
       - 'server/crates/kroma-macros/**'
+      - 'server/crates/kroma-requests/**'
       - 'packages/cli/**'
       - 'packages/module-sdk/**'
       - 'rust-toolchain.toml'
