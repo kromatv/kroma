@@ -5,9 +5,9 @@ import { Divider } from '@kromatv/ui/kit/atoms/divider';
 import { Img } from '@kromatv/ui/kit/atoms/img';
 import { Text } from '@kromatv/ui/kit/atoms/text';
 import { CopyButton } from '@kromatv/ui/kit/molecules/copy-button';
-import { EmptyState } from '@kromatv/ui/kit/molecules/empty-state';
+import { ListRow } from '@kromatv/ui/kit/molecules/list-row';
+import { Section } from '@kromatv/ui/kit/molecules/section';
 import { site } from '@kromatv/site-meta';
-import { RegistryUrl } from '#site/components/registry-url.component';
 import { type CommunityModule, type CommunityRegistry, descriptorUrl } from '#site/lib/community';
 
 const HOW_TO_LIST = `${site.repo}/blob/main/docs/modules/publishing.md#list-it-on-moduleskromatv`;
@@ -102,40 +102,26 @@ function RegistryCard({ registry: r }: Readonly<{ registry: CommunityRegistry }>
   );
 }
 
-function Listed({ registries }: Readonly<{ registries: readonly CommunityRegistry[] }>) {
-  if (registries.length === 0) {
-    return (
-      <EmptyState.Root size="sm" icon="users">
-        <EmptyState.Title>No community registry yet</EmptyState.Title>
-        <EmptyState.Hint>Publish yours with kroma publish, then ask for it here.</EmptyState.Hint>
-      </EmptyState.Root>
-    );
-  }
+function HowToList({ first }: Readonly<{ first: boolean }>) {
   return (
-    <Row gap={16} wrap align="stretch">
-      {registries.map((r) => (
-        <RegistryCard key={r.id} registry={r} />
-      ))}
-    </Row>
+    <ListRow.Root icon="users" href={HOW_TO_LIST} role="link" chevron="external-link">
+      <ListRow.Label>{first ? 'Be the first to list yours' : 'List yours'}</ListRow.Label>
+      <ListRow.Hint>
+        Publish it with kroma publish, then open a pull request that adds its registry.
+      </ListRow.Hint>
+    </ListRow.Root>
   );
 }
 
-function HowToList() {
+function Address({ url }: Readonly<{ url: string }>) {
   return (
-    <Row gap={8} wrap align="center">
-      <Text color="textDim" variant="meta">
-        Wrote a module? Publish it with kroma publish, then open a pull request that adds your
-        registry to apps/modules/community.json.
-      </Text>
-      <Button
-        variant="ghost"
-        size="sm"
-        iconRight="chevron-right"
-        label="How to list a registry"
-        href={HOW_TO_LIST}
-        role="link"
-      />
-    </Row>
+    <ListRow.Root icon="link">
+      <ListRow.Label>{url.replace(/^https?:\/\//, '')}</ListRow.Label>
+      <ListRow.Hint>Add it on your server under Admin, Modules, Registries.</ListRow.Hint>
+      <ListRow.Trailing>
+        <CopyButton value={url} label="Copy the address" iconOnly />
+      </ListRow.Trailing>
+    </ListRow.Root>
   );
 }
 
@@ -146,22 +132,25 @@ export function CommunityRegistries({
   registries,
 }: Readonly<{ registry: string; registries: readonly CommunityRegistry[] }>) {
   return (
-    <Column gap={20} nativeID="community">
-      <Column gap={4}>
-        <Text variant="overline" color="accentText">
-          Community
-        </Text>
-        <Text color="textDim" variant="meta">
-          Registries their authors publish and maintain, gathered at one URL. Each was reviewed when
-          it joined this list, and serves only the ids under its own prefix.
-        </Text>
-      </Column>
-      <RegistryUrl
-        url={registry}
-        note="Or turn on Community under Admin → Modules → Registries on a KROMA server."
-      />
-      <Listed registries={registries} />
-      <HowToList />
-    </Column>
+    <Section.Root nativeID="community">
+      <Section.Header>
+        <Section.Title size="shelf">From the community</Section.Title>
+      </Section.Header>
+      <Text color="textMuted">
+        Modules their authors publish and maintain, gathered at one address. Each registry was
+        reviewed when it joined, and serves only the modules under its own name.
+      </Text>
+      {registries.length > 0 ? (
+        <Row gap={16} wrap align="stretch">
+          {registries.map((r) => (
+            <RegistryCard key={r.id} registry={r} />
+          ))}
+        </Row>
+      ) : null}
+      <ListRow.Group>
+        <Address url={registry} />
+        <HowToList first={registries.length === 0} />
+      </ListRow.Group>
+    </Section.Root>
   );
 }

@@ -31,6 +31,8 @@ export type { AvatarGroupEllipsisProps, AvatarGroupRootProps } from './avatar-gr
 export { AvatarGroup } from './avatar-group';
 export type { BackButtonProps } from './back-button';
 export { BackButton } from './back-button';
+export type { BannerRootProps } from './banner';
+export { Banner } from './banner';
 export type {
   BreadcrumbLinkProps,
   BreadcrumbRootProps,
@@ -70,6 +72,8 @@ export type { DropzoneRejection, DropzoneRootProps } from './dropzone';
 export { Dropzone } from './dropzone';
 export type { EmptyStateLayout, EmptyStateRootProps, EmptyStateSize } from './empty-state';
 export { EmptyState } from './empty-state';
+export type { FactStripRootProps, FactStripValueProps } from './fact-strip';
+export { FactStrip } from './fact-strip';
 export type { FieldInputProps, FieldRootProps, FieldTextareaProps } from './field';
 export { Field } from './field';
 export type { HintKey, HintProps } from './hint';
@@ -153,6 +157,8 @@ export type { SectionRootProps } from './section';
 export { Section } from './section';
 export type { SegmentGroupRootProps } from './segment-group';
 export { SegmentGroup, segmentGroupVariants } from './segment-group';
+export type { ShelfTileRootProps } from './shelf-tile';
+export { ShelfTile } from './shelf-tile';
 export type { StatCardRootProps, StatCardValueProps } from './stat-card';
 export { StatCard } from './stat-card';
 export type {

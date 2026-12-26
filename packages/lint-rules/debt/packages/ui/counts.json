@@ -608,8 +608,7 @@
     "packages/ui/src/services/up-next.test.ts": 2
   },
   "typescript/no-unnecessary-type-conversion": {
-    "packages/ui/src/components/molecules/button-group/button-group.component.tsx": 1,
-    "packages/ui/src/components/molecules/list-row/list-group.component.tsx": 1
+    "packages/ui/src/components/molecules/button-group/button-group.component.tsx": 1
   },
   "typescript/no-unnecessary-type-parameters": {
     "packages/ui/src/lib/pointer/hover-passthrough.hook.ts": 1

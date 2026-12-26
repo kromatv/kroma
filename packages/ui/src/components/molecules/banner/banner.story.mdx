@@ -1,0 +1,41 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Button } from '#ui/components/atoms/button';
+import { APPS } from '#ui/components/organisms/showcase/showcase.fixtures';
+import { Banner } from './banner.component';
+
+export const story = defineStory({
+  group: 'Display',
+  args: { title: 'Downloads', subtitle: 'One queue for everything on its way.' },
+  controls: { title: 'text', subtitle: 'text' },
+  render: ({ title, subtitle }) => (
+    <Banner.Root ramp={APPS[1].ramp}>
+      <Banner.Media src={APPS[1].icon} />
+      <Banner.Title>{title}</Banner.Title>
+      <Banner.Subtitle>{subtitle}</Banner.Subtitle>
+      <Banner.Actions>
+        <Button label="Install" onPress={() => undefined} />
+      </Banner.Actions>
+    </Banner.Root>
+  ),
+});
+
+The head of a page about one thing, painted with that thing's own colours: its mark, its name, what it is for and what can be done with it. On a phone the `Actions` go under the words and take the whole line.
+
+```tsx
+<Banner.Root ramp={app.ramp}>
+  <Banner.Media src={app.icon} />
+  <Banner.Title>{app.name}</Banner.Title>
+  <Banner.Subtitle>{app.tagline}</Banner.Subtitle>
+  <Banner.Actions>
+    <Button label="Install" onPress={install} />
+  </Banner.Actions>
+</Banner.Root>
+```
+
+<Do>
+- Give a `ramp` dark enough for white text at both ends: 4.5:1 at least.
+</Do>
+
+<Dont>
+- Head a list or a settings page with it. That is `PageHeader`.
+</Dont>

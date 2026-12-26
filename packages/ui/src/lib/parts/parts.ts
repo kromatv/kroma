@@ -3,6 +3,7 @@ import {
   Fragment,
   isValidElement,
   type JSXElementConstructor,
+  type Key,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -51,4 +52,10 @@ function partsOf<P>(children: ReactNode, part: JSXElementConstructor<P>): ReactE
   );
 }
 
-export { directChildren, partsOf, sortParts };
+/** The key of a child a Root wraps in a box of its own: the one it was written
+ * with, else its place. */
+function childKey(child: ReactNode, at: number): Key {
+  return isValidElement(child) && child.key !== null ? child.key : at;
+}
+
+export { childKey, directChildren, partsOf, sortParts };
