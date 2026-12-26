@@ -41,7 +41,7 @@ function Mark({ current, state }: Readonly<{ current: boolean; state: OfferState
   );
 }
 
-function Caption({ language, size }: ReturnType<typeof offerCaption>) {
+function Caption({ language, size }: Readonly<ReturnType<typeof offerCaption>>) {
   return (
     <>
       <Text variant="meta" lines={1} mt={8}>
