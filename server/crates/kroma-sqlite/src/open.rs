@@ -52,9 +52,7 @@ pub(crate) fn scoped_pool_at(
     max_idle: usize,
     scope: Option<crate::authorizer::Scope>,
 ) -> Result<Pool> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).ok();
-    }
+    let _ = path.parent().map(std::fs::create_dir_all);
     let pool = Arc::new(PoolInner {
         path: path.to_path_buf(),
         idle: Mutex::new(Vec::new()),

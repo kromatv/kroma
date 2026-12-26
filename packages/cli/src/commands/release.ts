@@ -2,9 +2,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { foldHistory } from '@kromatv/registry';
 import { readBundles } from '../bundle/read';
+import { workingDir } from '../project';
 import { localSigner, type Signer, signerOn, type SignerSource } from '../publish/signing';
 import { versions } from '../scaffold/versions';
-import { DEFAULT_CATALOG, defaultHistory, loadHistory, loadPublished } from './published';
+import { defaultHistory, loadHistory, loadPublished } from './published';
 import { resolveDir } from './registry';
 import { decide, type Plan } from './release-decision';
 import { report } from './release-report';
@@ -48,8 +49,7 @@ function signerFor(options: ReleaseOptions): Signer | null {
 }
 
 function packed(options: ReleaseOptions, signer: Signer | null) {
-  const cwd = options.cwd ?? process.cwd();
-  const bundles = readBundles(resolveDir(options.from, 'dist/modules', cwd));
+  const bundles = readBundles(resolveDir(options.from, 'dist/modules', workingDir(options)));
   return signer ? bundles.map((bundle) => signer.sign(bundle)) : bundles;
 }
 
@@ -75,10 +75,11 @@ function published(documents: Published, signer: Signer | null, options: Release
  *  every published one that carries no signature too. */
 export async function releaseCommand(options: ReleaseOptions): Promise<number> {
   const repo = repoOf(options);
-  const { cwd = process.cwd(), strict = false } = options;
+  const { strict = false } = options;
+  const cwd = workingDir(options);
   const signer = signerFor(options);
   const bundles = packed(options, signer);
-  const live = await loadPublished(options.published ?? DEFAULT_CATALOG);
+  const live = await loadPublished(options.published);
   const known = await loadHistory(options.publishedHistory ?? defaultHistory(repo));
   const kept = withoutDeleted(live, cwd);
   const now = new Date().toISOString();

@@ -17,9 +17,7 @@ export function flagRegion(code: string): string | null {
   if (named) {
     return COUNTRY.test(named) ? named.toUpperCase() : null;
   }
-  const [language = ''] = code.split('-');
-  if (NO_ONE_COUNTRY.has(code) || NO_ONE_COUNTRY.has(language)) {
-    return null;
-  }
-  return likelyRegion(code);
+  return NO_ONE_COUNTRY.has(code) || NO_ONE_COUNTRY.has(code.replace(/-.*/, ''))
+    ? null
+    : likelyRegion(code);
 }

@@ -19,7 +19,7 @@ export interface PageFilesOptions {
 }
 
 function catalogOf({ facadeModuleId }: Rolldown.OutputChunk) {
-  const [, path] = facadeModuleId?.split(CATALOGS) ?? [];
+  const path = facadeModuleId?.split(CATALOGS)[1];
   return path === undefined ? null : parseCatalogPath(path);
 }
 
@@ -44,13 +44,14 @@ export function pageFiles(
   { base, boot }: PageFilesOptions,
 ): PageFiles {
   const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
-  const named = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
-  const chunksOf = (names: Iterable<string>) => [...names].flatMap((name) => named.get(name) ?? []);
+  const importsOf = new Map(chunks.map(({ fileName, imports }) => [fileName, imports]));
+  const chunksOf = (names: readonly string[]) =>
+    chunks.filter(({ fileName }) => names.includes(fileName));
   const fetched = chunks.filter(({ facadeModuleId }) => facadeModuleId?.startsWith(`${page}?`));
   const loaded = runOrder([...boot, ...fetched.map(({ fileName }) => fileName)], (name) =>
-    chunksOf([name]).flatMap(({ imports }) => imports),
+    importsOf.get(name),
   );
-  const later = new Set(chunksOf(loaded).flatMap(({ dynamicImports }) => dynamicImports));
+  const later = chunksOf(loaded).flatMap(({ dynamicImports }) => dynamicImports);
   return {
     scripts: loaded.filter((name) => !boot.includes(name)).map((name) => base + name),
     words: wordsOf(chunksOf(later), base),

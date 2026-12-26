@@ -1,11 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,15 +10,11 @@ function plain(): string {
 }
 
 function repo(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'kroma-create-repo-'));
-  mkdirSync(join(dir, 'server'), { recursive: true });
-  mkdirSync(join(dir, 'modules'), { recursive: true });
-  writeFileSync(
-    join(dir, 'server', 'Cargo.toml'),
-    '[package]\nname = "kroma-server"\nversion = "1.2.3"\n',
-  );
-  writeFileSync(join(dir, 'rust-toolchain.toml'), '[toolchain]\nchannel = "1.99.0"\n');
-  writeFileSync(join(dir, 'package.json'), '{ "name": "kroma" }\n');
+  const dir = plain();
+  mkdirSync(join(dir, 'modules'));
+  put(join(dir, 'server', 'Cargo.toml'), '[package]\nname = "kroma-server"\nversion = "1.2.3"\n');
+  put(join(dir, 'rust-toolchain.toml'), '[toolchain]\nchannel = "1.99.0"\n');
+  put(join(dir, 'package.json'), { name: 'kroma' });
   return dir;
 }
 
@@ -45,12 +34,7 @@ function json(at: string, rel: string): Record<string, unknown> {
   return JSON.parse(readFileSync(join(at, rel), 'utf8'));
 }
 
-function printed(): string {
-  return vi
-    .mocked(console.log)
-    .mock.calls.map((call) => call.join(' '))
-    .join('\n');
-}
+const printed = () => vi.mocked(console.log).mock.calls.flat().join('\n');
 
 beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -117,22 +101,13 @@ describe('createCommand outside a checkout', () => {
     await create(cwd, { name: 'Notes', description: 'Jot things down' });
 
     expect(json(join(cwd, 'tv.acme.notes'), 'module.json')).toMatchObject({
+      $schema: 'https://modules.kroma.tv/schemas/3/manifest.json',
+      schemaVersion: 3,
       id: 'tv.acme.notes',
       name: 'Notes',
       description: 'Jot things down',
       version: '0.1.0',
       feRemote: { module: './remoteEntry.js' },
-    });
-  });
-
-  it('writes the manifest against schema 3, the one a component is', async () => {
-    const cwd = plain();
-
-    await create(cwd);
-
-    expect(json(join(cwd, 'tv.acme.notes'), 'module.json')).toMatchObject({
-      $schema: 'https://modules.kroma.tv/schemas/3/manifest.json',
-      schemaVersion: 3,
     });
   });
 
@@ -217,6 +192,15 @@ describe('createCommand outside a checkout', () => {
     expect(existsSync(join(cwd, 'tv.acme.first', 'tv.acme.second', '.git'))).toBe(false);
   });
 
+  it('writes into the folder it runs in when that is the one asked for', async () => {
+    const cwd = plain();
+
+    await create(cwd, { dir: '.', kind: 'ui' });
+
+    expect(tree(cwd)).toContain('module.json');
+    expect(printed()).toContain('created tv.acme.notes in . (');
+  });
+
   it('refuses to write over a directory that already holds something', async () => {
     const cwd = plain();
     put(join(cwd, 'tv.acme.notes', 'README.md'), 'mine\n');
@@ -299,6 +283,14 @@ describe('createCommand inside a checkout', () => {
       dependencies: { '@kromatv/module-sdk': 'workspace:*', '@kromatv/ui': 'workspace:*' },
     });
     expect(json(at, 'tsconfig.json')).toMatchObject({ extends: '../../tsconfig.base.json' });
+  });
+
+  it('needs no package for a component alone, whose crates are in the workspace', async () => {
+    const cwd = repo();
+
+    await create(cwd, { kind: 'server', install: true });
+
+    expect(tree(join(cwd, 'modules', 'tv.acme.notes'))).not.toContain('package.json');
   });
 
   it('tells to run the CLI of the checkout from its root, since npm has no kroma to run', async () => {

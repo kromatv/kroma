@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getCacheKey, type TransformInput, transform } from './mdx-transformer.cjs';
 
 const VARIABLE = 'KROMA_METRO_BABEL_TRANSFORMER';
@@ -88,6 +88,18 @@ describe('the transformer Metro reaches a .docs.mdx through', () => {
     wraps("module.exports = { transform: (input) => input, getCacheKey: () => 'upstream' };");
 
     expect(getCacheKey()).toMatch(/^upstream\$[0-9a-f]{64}$/);
+  });
+
+  it('names nothing, under a key of its own, when the names are turned off', async () => {
+    wraps(ECHO);
+    const input = going('packages/ui/src/components/atoms/box/box.component.tsx', '');
+    const named = getCacheKey();
+    vi.stubEnv('KROMA_NAMES', '0');
+
+    const out = await transform({ ...input, options: { projectRoot: REPO } });
+
+    expect(out).toMatchObject({ src: '' });
+    expect(getCacheKey()).not.toBe(named);
   });
 
   it('keys on its own source alone where the wrapped transformer has no key', () => {

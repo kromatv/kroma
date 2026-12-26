@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fill, syncSet } from './edit.ts';
 import { has, moduleOf, read, setOf } from './fixture.ts';
-import { lockPath, readCatalogs, readFiles, writeCatalog } from './set.ts';
+import { localesOf, lockPath, readCatalogs, readFiles, writeCatalog } from './set.ts';
 
 describe('writeCatalog', () => {
   it('keeps the schema pointer a file already has', () => {
@@ -44,7 +44,9 @@ describe('the layout of a module', () => {
   });
 
   it('is one file per language before it has any locales', () => {
-    expect(moduleOf({}).layout).toBe('flat');
+    const set = moduleOf({});
+
+    expect([set.layout, localesOf(set)]).toEqual(['flat', []]);
   });
 
   it('is one folder per language once its locales hold folders', () => {

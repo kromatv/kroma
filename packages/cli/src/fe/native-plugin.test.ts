@@ -1,9 +1,11 @@
 import { compileFunction } from 'node:vm';
 import type { Plugin } from 'vite';
 import { describe, expect, it } from 'vitest';
-import { kromaNative, lowerBlockScoping, nativeProblem } from './native-plugin';
+import { type Emitted, kromaNative, lowerBlockScoping, nativeProblem } from './native-plugin';
 
 const LEXICAL = /\b(?:let|const)\b/;
+
+const chunk = (...imports: string[]): Emitted => ({ type: 'chunk', imports, dynamicImports: [] });
 
 type Finish = (bundle: Record<string, unknown>) => string[];
 
@@ -59,10 +61,7 @@ describe('kromaNative', () => {
   const finish = finishOf(kromaNative());
 
   it('leaves the stylesheets out and accepts the one native entry', () => {
-    const bundle = {
-      'native.js': { type: 'chunk', imports: [], dynamicImports: [] },
-      'style-1a2b.css': { type: 'asset' },
-    };
+    const bundle = { 'native.js': chunk(), 'style-1a2b.css': { type: 'asset' } };
 
     const errors = finish(bundle);
 
@@ -71,15 +70,13 @@ describe('kromaNative', () => {
   });
 
   it('fails the build when the output is not one native entry', () => {
-    expect(finish({ 'page.js': { type: 'chunk', imports: [], dynamicImports: [] } })).toEqual([
-      'the native build emitted no native.js',
-    ]);
+    expect(finish({ 'page.js': chunk() })).toEqual(['the native build emitted no native.js']);
   });
 });
 
 describe('nativeProblem', () => {
   it('passes one chunk whose inlined dynamic imports name only itself', () => {
-    const bundle = { 'native.js': { type: 'chunk', imports: [], dynamicImports: ['native.js'] } };
+    const bundle = { 'native.js': { ...chunk(), dynamicImports: ['native.js'] } };
 
     expect(nativeProblem(bundle)).toBeNull();
   });
@@ -89,18 +86,13 @@ describe('nativeProblem', () => {
   });
 
   it('fails a native entry with another file beside it', () => {
-    const bundle = {
-      'native.js': { type: 'chunk', imports: [], dynamicImports: [] },
-      'page-1a2b.js': { type: 'chunk', imports: [], dynamicImports: [] },
-    };
+    const bundle = { 'native.js': chunk(), 'page-1a2b.js': chunk() };
 
     expect(nativeProblem(bundle)).toMatch(/not beside page-1a2b\.js/);
   });
 
   it('fails a native entry that still imports something', () => {
-    const bundle = {
-      'native.js': { type: 'chunk', imports: ['virtual:kroma-shared:react'], dynamicImports: [] },
-    };
+    const bundle = { 'native.js': chunk('virtual:kroma-shared:react') };
 
     expect(nativeProblem(bundle)).toMatch(/imports virtual:kroma-shared:react/);
   });

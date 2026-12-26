@@ -152,16 +152,12 @@ impl Inner {
         match hold {
             Hold::Busy | Hold::Unmeasured => return,
             Hold::Swapping(pages_per_s) => {
-                warn!(
-                    pages_per_s,
-                    "media passes wait: the host is swapping memory back in"
-                );
+                warn!(%pages_per_s, "media passes wait: the host is swapping memory back in");
             }
-            Hold::Short { need, room } => warn!(
-                need_mib = need / MIB,
-                room_mib = room / MIB,
-                "media passes wait: not enough memory free beside the system's reserve"
-            ),
+            Hold::Short { need, room } => {
+                let (need_mib, room_mib) = (need / MIB, room / MIB);
+                warn!(%need_mib, %room_mib, "media passes wait: not enough memory free beside the system's reserve");
+            }
         }
         self.warned = Some(now);
     }

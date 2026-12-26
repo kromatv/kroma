@@ -1,17 +1,9 @@
+import { variableOf } from './names.mjs';
+
 const KIT = /^(?:#ui\/core(?:\/(?:styles|recipe))?|@kromatv\/ui(?:\/kit)?)$/;
 const MAKERS = new Set(['styles', 'sv', 'svFor']);
 
 export const nameOf = (node) => node?.property?.name ?? node?.name;
-
-export function variableOf(context, identifier) {
-  for (let scope = context.sourceCode.getScope(identifier); scope; scope = scope.upper) {
-    const variable = scope.set.get(identifier.name);
-    if (variable) {
-      return variable;
-    }
-  }
-  return null;
-}
 
 const callee = (node) => (node?.type === 'CallExpression' ? node.callee : null);
 

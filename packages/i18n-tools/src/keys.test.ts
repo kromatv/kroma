@@ -142,9 +142,11 @@ describe('rewriteLiterals', () => {
   it('replaces the key where it is a whole string literal, in any quote', () => {
     const dir = mkdtempSync(join(tmpdir(), 'kroma-i18n-code-'));
     const file = join(dir, 'page.tsx');
+    const other = join(dir, 'other.tsx');
     writeFileSync(file, "t('nav.home'); t(\"nav.home\"); t(`nav.home`); t('nav.homeTitle');");
+    writeFileSync(other, "t('nav.homeTitle');");
 
-    const changed = rewriteLiterals([file], 'nav.home', 'nav.start');
+    const changed = rewriteLiterals([file, other], 'nav.home', 'nav.start');
 
     expect(changed).toEqual([file]);
     expect(readFileSync(file, 'utf8')).toBe(

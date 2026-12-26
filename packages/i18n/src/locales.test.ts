@@ -18,6 +18,15 @@ describe('createLocales', () => {
     expect(locales.normalizeLocale('English')).toBe('en');
     expect(locales.normalizeLocale('Français')).toBe('fr');
     expect(locales.normalizeLocale('Deutsch')).toBeNull();
+    expect(locales.normalizeLocale(null)).toBeNull();
+  });
+
+  it('takes the locale asked for, then the first the device speaks, then the default', () => {
+    vi.stubGlobal('navigator', { languages: ['ko', 'fr-CH'] });
+    const detected = [locales.detectLocale('en-GB'), locales.detectLocale('ko')];
+    vi.stubGlobal('navigator', { languages: ['ko'] });
+
+    expect([...detected, locales.detectLocale()]).toEqual(['en', 'fr', 'en']);
   });
 
   it('exposes the codes, the default, and the name and label key of each locale', () => {
@@ -156,6 +165,10 @@ describe('directionOf', () => {
     const misread = LEFT_TO_RIGHT.filter((tag) => directionOf(tag) !== 'ltr');
 
     expect(misread).toEqual([]);
+  });
+
+  it('reads a tag that names no language left to right', () => {
+    expect(directionOf('x-klingon')).toBe('ltr');
   });
 
   it('lets an explicit script overrule the language it is written for', () => {

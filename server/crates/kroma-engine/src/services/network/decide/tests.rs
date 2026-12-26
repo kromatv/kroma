@@ -54,6 +54,20 @@ fn assert_verdict(
 }
 
 #[test]
+fn an_address_is_only_in_a_range_of_its_own_family() {
+    let cases = [
+        ("fd00::12", "fd00::/8", true),
+        ("fe80::1", "fd00::/8", false),
+        ("10.0.0.1", "::/0", false),
+        ("10.0.0.1", "not a range", false),
+    ];
+
+    for (ip, range, expected) in cases {
+        assert_eq!(in_range(ip.parse().unwrap(), range), expected, "{ip} in {range}");
+    }
+}
+
+#[test]
 fn the_first_matching_rule_wins() {
     let rules = policy(
         DefaultAction::Allow,

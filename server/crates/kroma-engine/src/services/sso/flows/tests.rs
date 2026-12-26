@@ -231,8 +231,9 @@ fn addresses_of_one_ipv6_prefix_share_one_allowance() {
     }
 
     let same_prefix = flows.start(new_flow(), "2001:db8:1:1::ffff", NOW);
-    let next_prefix = flows.start(new_flow(), "2001:db8:1:2::1", NOW);
+    let others = ["2001:db8:1:2::1", "a proxy that hides it"];
+    let others = others.map(|address| flows.start(new_flow(), address, NOW).is_some());
 
     assert!(same_prefix.is_none());
-    assert!(next_prefix.is_some());
+    assert_eq!(others, [true, true]);
 }

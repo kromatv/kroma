@@ -30,7 +30,7 @@ export async function readDocument({
     return outlineStyle !== '' && outlineStyle !== 'none' && Number.parseFloat(outlineWidth) > 0;
   });
   const name = (el: Element) =>
-    `${el.getAttribute('role') ?? el.tagName.toLowerCase()}:${el.getAttribute('aria-label') ?? el.textContent ?? ''}`.slice(
+    `${el.getAttribute('role') ?? el.tagName.toLowerCase()}:${el.getAttribute('aria-label') ?? el.textContent}`.slice(
       0,
       40,
     );

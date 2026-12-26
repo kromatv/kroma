@@ -1,4 +1,5 @@
 import { basename } from 'node:path';
+import { messageOf } from '../../shared/message-of';
 import type { LogLine } from '../../shared/run';
 import { transferProgress } from '../../shared/transfer-progress';
 import { type InstallContext, stringOption } from '../platform';
@@ -23,11 +24,10 @@ function reason(error: unknown): Error {
   if (error instanceof AdbUnpaired) {
     return new Error(`${error.message}: ${PAIRING_STEPS}, then give the code with --pairing-code`);
   }
-  const message = error instanceof Error ? error.message : String(error);
-  if (message.includes('ECONNREFUSED') || message.includes('did not answer adb')) {
-    return new Error('the TV refused adb: turn Network debugging on in Developer options');
-  }
-  return error instanceof Error ? error : new Error(message);
+  const message = messageOf(error);
+  return /ECONNREFUSED|did not answer adb/.test(message)
+    ? new Error('the TV refused adb: turn Network debugging on in Developer options')
+    : new Error(message, { cause: error });
 }
 
 async function connect(host: string, typed: string | undefined, log: LogLine) {

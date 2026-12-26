@@ -13,7 +13,7 @@ export interface BootGraph {
 function installedFirst(order: readonly string[], importsOf: ImportsOf): string[] {
   const own = new Set<string>();
   for (const id of order) {
-    if (!id.includes(INSTALLED) || importsOf(id).some((to) => own.has(to))) {
+    if (!id.includes(INSTALLED) || importsOf(id)?.some((to) => own.has(to))) {
       own.add(id);
     }
   }
@@ -29,21 +29,24 @@ export function bootSlices(
   entries: readonly string[],
   { importsOf, costOf, size }: BootGraph,
 ): string[][] {
-  const ranked = installedFirst(runOrder(entries, importsOf), importsOf);
-  const placeOf = new Map(ranked.map((id, place) => [id, place]));
+  const ahead = new Set(installedFirst(runOrder(entries, importsOf), importsOf));
+  const awaited = new Set<string>();
   const parts: string[][] = [];
   let part: string[] = [];
   let cost = 0;
-  let furthest = 0;
-  ranked.forEach((id, place) => {
+  for (const id of ahead) {
     part.push(id);
     cost += costOf(id);
-    furthest = Math.max(furthest, ...importsOf(id).map((to) => placeOf.get(to) ?? 0));
-    if (cost >= size && furthest <= place) {
+    ahead.delete(id);
+    awaited.delete(id);
+    importsOf(id)
+      ?.filter((to) => ahead.has(to))
+      .forEach((to) => awaited.add(to));
+    if (cost >= size && awaited.size === 0) {
       parts.push(part);
       part = [];
       cost = 0;
     }
-  });
+  }
   return parts;
 }

@@ -36,7 +36,7 @@ pub(super) fn join(
         return Err(Broken::Failed("the title has no picture".to_owned()));
     };
     let list = work.join("list");
-    std::fs::write(&list, listed(&pieces)).map_err(|e| Broken::Failed(e.to_string()))?;
+    std::fs::write(&list, listed(&pieces))?;
     let whole = work.join("whole");
     let mut cmd = Command::new("ffmpeg");
     cmd.args(["-y", "-v", "error", "-nostdin", "-itsoffset"])

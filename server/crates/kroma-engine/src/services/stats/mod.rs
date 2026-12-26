@@ -17,6 +17,7 @@ use serde_json::json;
 use time::OffsetDateTime;
 
 use crate::db::Pool;
+use crate::infra::or_warn::OrWarn as _;
 use crate::services::settings::Settings;
 use crate::state::SharedState;
 
@@ -48,6 +49,31 @@ pub enum Report {
     Refused(u16),
 }
 
+impl Report {
+    /// The line an operator reads, `None` for a run that had nothing to do yet.
+    pub fn line(&self) -> Option<String> {
+        Some(match self {
+            Self::NotYet => return None,
+            Self::Off => "anonymous statistics are off; nothing was sent".into(),
+            Self::DevBuild => {
+                "a development build reports only to KROMA_STATS_URL, which is unset; nothing was sent".into()
+            }
+            Self::Deferred(status) => {
+                format!("the statistics endpoint answered {status}; the next run is the retry")
+            }
+            Self::Refused(status) => format!(
+                "the statistics endpoint refused this payload ({status}); nothing was recorded, \
+                 and this server will offer it again tomorrow"
+            ),
+            Self::Sent(payload) => format!(
+                "sent: {}",
+                serde_json::to_string(payload).unwrap_or_default()
+            ),
+        })
+    }
+}
+
+#[derive(Debug, PartialEq)]
 enum Outcome {
     Accepted,
     Transient(u16),
@@ -72,7 +98,7 @@ fn report(
     if !prefs.base {
         return Ok(Report::Off);
     }
-    let id = ensure_stats_id(&state.settings, &state.db);
+    let id = ensure_identity(&state.settings, &state.db);
     let last = state.settings.get_str(SENT_KEY);
     if !due(&id, &last, OffsetDateTime::now_utc()) {
         return Ok(Report::NotYet);
@@ -84,12 +110,9 @@ fn report(
     }
     // A refusal is stamped like a delivery: the collector answered, so the next
     // attempt belongs tomorrow rather than in an hour.
-    let stamped = state
-        .settings
-        .set_internal(&state.db, SENT_KEY, json!(kroma_primitives::now_iso8601()));
-    if let Err(error) = stamped {
-        tracing::warn!(%error, "could not store the send date; the next start sends again today");
-    }
+    let now = json!(kroma_primitives::now_iso8601());
+    let stamped = state.settings.set_internal(&state.db, SENT_KEY, now);
+    stamped.or_warn("could not store the send date; the next start sends again today");
     Ok(match outcome {
         Outcome::Refused(status) => Report::Refused(status),
         _ => Report::Sent(Box::new(payload)),
@@ -103,19 +126,7 @@ fn report(
 /// Called at boot and again whenever the switch is written, so the settings page
 /// always has an identifier to show.
 pub fn ensure_identity(settings: &Settings, pool: &Pool) -> String {
-    ensure_stats_id(settings, pool)
-}
-
-fn ensure_stats_id(settings: &Settings, pool: &Pool) -> String {
-    let existing = settings.get_str(ID_KEY);
-    if !existing.trim().is_empty() {
-        return existing;
-    }
-    let id = kroma_primitives::random_token();
-    if let Err(error) = settings.set_internal(pool, ID_KEY, json!(id.clone())) {
-        tracing::warn!(%error, "could not store the statistics id; the next start mints another");
-    }
-    id
+    settings.minted(pool, ID_KEY)
 }
 
 fn post(url: &str, payload: &Payload) -> Result<Outcome> {

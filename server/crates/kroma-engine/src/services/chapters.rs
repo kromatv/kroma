@@ -102,6 +102,18 @@ mod tests {
     }
 
     #[test]
+    fn an_item_whose_file_is_gone_has_no_chapters_and_an_unknown_one_no_answer() {
+        let state = test_state();
+        seed_movie(&state, "m");
+        state.sql("DELETE FROM files");
+
+        let gone = for_item(&state.db, "m").unwrap();
+        let unknown = for_item(&state.db, "nobody").unwrap();
+
+        assert_eq!((gone, unknown), (Some(Vec::new()), None));
+    }
+
+    #[test]
     fn answers_none_for_a_file_probed_before_chapters_were_kept_without_probing_it() {
         let state = test_state();
         seed_movie(&state, "m");

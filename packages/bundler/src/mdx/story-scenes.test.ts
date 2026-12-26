@@ -102,7 +102,11 @@ describe('the lifted scenes', () => {
     ['a spread attribute', '<Scene {...all} />', /spread attribute/],
     ['args in quotes', '<Scene name="A" args="loud" />', /object in braces/],
     ['args with no value', '<Scene name="A" args />', /object in braces/],
-    ['markdown inside a fixed take', '<Scene name="A">\n  <b>\n    *a* {\n  </b>\n</Scene>', /./],
+    [
+      'markdown inside a fixed take',
+      '<Scene name="A">\n  <b>\n    `{`\n  </b>\n</Scene>',
+      /one JSX element/,
+    ],
     [
       'a call that is not story.take',
       '<Scene name="A">\n  {story.live((a) => a)}\n</Scene>',

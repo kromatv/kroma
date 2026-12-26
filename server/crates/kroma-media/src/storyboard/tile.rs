@@ -56,10 +56,12 @@ fn measure(input: &str, dur_s: f64, need: Footprint) -> Decode {
         info!("storyboard decode path: software (no /dev/dri)");
         return Decode::Keyframes;
     }
+    race(input, dur_s, need).unwrap_or(Decode::Keyframes)
+}
+
+fn race(input: &str, dur_s: f64, need: Footprint) -> Option<Decode> {
     let at = (dur_s * 0.5) as u32;
-    let Ok(scratch) = tempfile::Builder::new().prefix("kroma-sb-probe-").tempdir() else {
-        return Decode::Keyframes;
-    };
+    let scratch = tempfile::Builder::new().prefix("kroma-sb-probe-").tempdir().ok()?;
     let frame = scratch.path().join("frame.png");
     let by = |decode| {
         let grabber = Grabber {
@@ -73,10 +75,8 @@ fn measure(input: &str, dur_s: f64, need: Footprint) -> Decode {
         Some(started.elapsed())
     };
     // Warm the GOP into cache, and confirm software decode works at all.
-    if by(Decode::Keyframes).is_none() {
-        return Decode::Keyframes;
-    }
-    quicker(by)
+    by(Decode::Keyframes)?;
+    Some(quicker(by))
 }
 
 // Interleaved and best of two, so scheduling noise and any residual warming do
@@ -92,17 +92,12 @@ fn quicker(mut timed: impl FnMut(Decode) -> Option<Duration>) -> Decode {
     let faster = software
         .zip(hardware)
         .is_some_and(|(sw, hw)| hw < sw.mul_f64(HWACCEL_MARGIN));
-    info!(
-        hwaccel = faster,
-        sw = ?software,
-        hw = ?hardware,
-        "storyboard decode path: {}",
-        if faster { "hardware (-hwaccel auto)" } else { "software" },
-    );
-    match faster {
-        true => Decode::Hardware,
-        false => Decode::Keyframes,
-    }
+    let (decode, path) = match faster {
+        true => (Hardware, "hardware (-hwaccel auto)"),
+        false => (Keyframes, "software"),
+    };
+    info!(hwaccel = faster, sw = ?software, hw = ?hardware, "storyboard decode path: {path}");
+    decode
 }
 
 /// How the frames of one film are read for its tiles.

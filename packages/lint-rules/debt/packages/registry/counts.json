@@ -5,14 +5,12 @@
   },
   "typescript/consistent-type-assertions": {
     "packages/registry/src/build.test.ts": 3,
-    "packages/registry/src/build.ts": 2,
     "packages/registry/src/client.ts": 1,
     "packages/registry/src/history.ts": 1,
     "packages/registry/src/spec.ts": 1
   },
   "typescript/no-unsafe-type-assertion": {
     "packages/registry/src/build.test.ts": 2,
-    "packages/registry/src/build.ts": 1,
     "packages/registry/src/client.ts": 1,
     "packages/registry/src/history.ts": 1,
     "packages/registry/src/spec.ts": 1

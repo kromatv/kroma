@@ -30,7 +30,7 @@ function flagOf(param) {
 }
 
 function keyName(key) {
-  return key?.type === 'Identifier' ? key.name : null;
+  return key.type === 'Identifier' ? key.name : null;
 }
 
 function ownName(node) {

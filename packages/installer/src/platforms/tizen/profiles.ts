@@ -4,7 +4,7 @@ import { PROFILES_XML, type ProfileKey } from './certificate/profile';
 import type { SigningKey } from './certificate/signing-key';
 
 const PROFILE_BLOCK = /<profile\s+name="([^"]*)"\s*>([\s\S]*?)<\/profile>/g;
-const PROFILE_ITEM = /<profileitem\b([^>]*)\/>/g;
+const PROFILE_ITEM = /<profileitem\b[^>]*\/>/g;
 const ATTRIBUTE = /(\w{1,64})="([^"]*)"/g;
 const ACTIVE = /<profiles[^>]*\bactive="([^"]*)"/;
 const AUTHOR = '0';
@@ -35,7 +35,7 @@ export interface ParsedProfiles {
 
 export function parseProfiles(xml: string): ParsedProfiles {
   const profiles = new Map<string, Map<string, RawKey>>();
-  for (const [, name = '', body = ''] of xml.matchAll(PROFILE_BLOCK)) {
+  for (const [name, body] of Object.entries(named(xml, PROFILE_BLOCK))) {
     profiles.set(name, keysOf(body));
   }
   return { active: ACTIVE.exec(xml)?.[1] ?? null, profiles };
@@ -43,8 +43,8 @@ export function parseProfiles(xml: string): ParsedProfiles {
 
 function keysOf(profile: string): Map<string, RawKey> {
   const keys = new Map<string, RawKey>();
-  for (const [, item = ''] of profile.matchAll(PROFILE_ITEM)) {
-    const { distributor = '', key, password = '' } = attributesOf(item);
+  for (const [item] of profile.matchAll(PROFILE_ITEM)) {
+    const { distributor = '', key, password = '' } = named(item, ATTRIBUTE);
     if (key) {
       keys.set(distributor, { key, password });
     }
@@ -52,10 +52,8 @@ function keysOf(profile: string): Map<string, RawKey> {
   return keys;
 }
 
-function attributesOf(item: string): Partial<Record<string, string>> {
-  return Object.fromEntries(
-    [...item.matchAll(ATTRIBUTE)].map(([, name = '', value = '']) => [name, value]),
-  );
+function named(text: string, pattern: RegExp): Record<string, string> {
+  return Object.fromEntries(Array.from(text.matchAll(pattern), ([, name, value]) => [name, value]));
 }
 
 /**

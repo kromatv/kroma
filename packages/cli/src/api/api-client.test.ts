@@ -7,7 +7,7 @@ import type { Project } from '../project';
 import { API_CLIENT, writeApiClient } from './api-client';
 import type { ApiTable } from './api-table';
 import { clientSource } from './client-source';
-import { fakeCargo } from './fake-cargo.fixture';
+import { fakeProgram } from '../fake-program.fixture';
 
 const KROMA = '[package]\nname = "kroma-notes"\n\n[dependencies]\nkroma = "0.1"\n';
 
@@ -41,7 +41,7 @@ beforeEach(() => {
 describe('writeApiClient', () => {
   it('writes the client of the routes the server declares, and says where', async () => {
     const notes = project(KROMA);
-    fakeCargo(dir, { stdout: JSON.stringify(TABLE) });
+    fakeProgram(dir, 'cargo', { stdout: JSON.stringify(TABLE) });
 
     const written = await writeApiClient(notes, join(dir, 'target'));
 
@@ -52,7 +52,7 @@ describe('writeApiClient', () => {
   it('leaves a client that already matches the routes alone', async () => {
     const notes = project(KROMA);
     writeFileSync(client(), clientSource(TABLE, '@kromatv/sdk'));
-    fakeCargo(dir, { stdout: JSON.stringify(TABLE) });
+    fakeProgram(dir, 'cargo', { stdout: JSON.stringify(TABLE) });
 
     const written = await writeApiClient(notes, join(dir, 'target'));
 
@@ -61,7 +61,7 @@ describe('writeApiClient', () => {
 
   it('writes nothing for a server that declares no routes', async () => {
     const notes = project(KROMA);
-    fakeCargo(dir, { stdout: JSON.stringify({ routes: [] }) });
+    fakeProgram(dir, 'cargo', { stdout: JSON.stringify({ routes: [] }) });
 
     const written = await writeApiClient(notes, join(dir, 'target'));
 
@@ -73,7 +73,7 @@ describe('writeApiClient', () => {
     const notes = project(
       '[package]\nname = "kroma-notes"\n\n[dependencies]\nkroma-module-sdk = "0.1"\n',
     );
-    const ran = fakeCargo(dir, {});
+    const ran = fakeProgram(dir, 'cargo', {});
 
     const written = await writeApiClient(notes, join(dir, 'target'));
 
@@ -83,7 +83,7 @@ describe('writeApiClient', () => {
 
   it('asks nothing of a module with no front end to write the client into', async () => {
     const notes = { ...project(KROMA), ui: null };
-    const ran = fakeCargo(dir, {});
+    const ran = fakeProgram(dir, 'cargo', {});
 
     const written = await writeApiClient(notes, join(dir, 'target'));
 

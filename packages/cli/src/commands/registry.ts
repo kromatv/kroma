@@ -11,6 +11,7 @@ import {
 } from '@kromatv/registry';
 import type { Entry } from '../bundle/catalog';
 import { type Bundle, readBundles, toEntries } from '../bundle/read';
+import { workingDir } from '../project';
 import { localSigner, signerOn, type SignerSource } from '../publish/signing';
 
 export interface RegistryOptions {
@@ -74,7 +75,7 @@ function signedIfAsked(bundles: Bundle[], options: RegistryOptions): Bundle[] {
 /** `kroma registry`: the packed bundles as a static RFC 110 registry, every
  *  field read out of the bundles themselves, under one base URL. */
 export function registryCommand(options: RegistryOptions): number {
-  const cwd = options.cwd ?? process.cwd();
+  const cwd = workingDir(options);
   const modulesDir = resolveDir(options.from, 'dist/modules', cwd);
   const outDir = resolveDir(options.out, 'dist/registry', cwd);
   const base = (options.base ?? '').replace(/\/$/, '');

@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use rusqlite::{Connection, Row};
+use rusqlite::Connection;
 
 use kroma_domain::people::{self, Credit, CreditedTitle, PersonMatch};
 use kroma_domain::slug::{slug_eq, slugify};
@@ -121,14 +121,16 @@ impl Credits {
         let mut rows = stmt.query([])?;
         let mut at = HashMap::new();
         while let Some(row) = rows.next()? {
-            if let Some(read) = ReadCredit::of(row)? {
-                let title = self.title_index(&mut at, read.title_id, title);
-                self.rows.push(CreditRow {
-                    title,
-                    name: read.name,
-                    tmdb_id: read.tmdb_id,
-                });
-            }
+            let Ok(name) = row.get_ref(1)?.as_str() else {
+                continue;
+            };
+            let tmdb_id = row.get_ref(2)?.as_i64_or_null()?;
+            let title = self.title_index(&mut at, row.get(0)?, title);
+            self.rows.push(CreditRow {
+                title,
+                name: name.into(),
+                tmdb_id: tmdb_id.and_then(|id| u64::try_from(id).ok()),
+            });
         }
         Ok(())
     }
@@ -143,29 +145,6 @@ impl Credits {
             self.titles.push(title(id.clone()));
             self.titles.len() - 1
         })
-    }
-}
-
-struct ReadCredit {
-    title_id: String,
-    name: Box<str>,
-    tmdb_id: Option<u64>,
-}
-
-impl ReadCredit {
-    fn of(row: &Row) -> Result<Option<Self>> {
-        let Ok(name) = row.get_ref(1)?.as_str() else {
-            return Ok(None);
-        };
-        let tmdb_id = row
-            .get_ref(2)?
-            .as_i64_or_null()?
-            .and_then(|id| u64::try_from(id).ok());
-        Ok(Some(Self {
-            title_id: row.get(0)?,
-            name: name.into(),
-            tmdb_id,
-        }))
     }
 }
 

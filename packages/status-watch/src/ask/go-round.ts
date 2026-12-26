@@ -31,7 +31,7 @@ export const askOnce: Ask = (probe) => {
  * try to a relay that could not be reached takes the `detour`, when there is one.
  */
 export async function goRound(
-  ask: Ask = askOnce,
+  ask: Ask,
   {
     services = SERVICES,
     restMs = SECOND_TRY_MS,

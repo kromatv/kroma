@@ -7,8 +7,11 @@ export const REPORTS = join(root, '.vitest-reports');
 
 export const VITEST = join(root, 'node_modules/.bin/vitest');
 
+/** Without the cache on disk: a project given a module while another one is still writing it
+ *  there never learns its source map, and the file is counted a second time, at the wrong lines. */
 export const COVERAGE = [
   '--coverage',
+  '--fsModuleCache=false',
   '--coverage.reporter=lcov',
   '--coverage.reporter=text-summary',
 ];

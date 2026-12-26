@@ -256,6 +256,7 @@ describe('the keys of a module', () => {
     [['new', 'nav.old', 'x', 'Old'], '"Old" is not <locale>=<text>'],
     [['new', 'nav.old', 'x', '--file', 'lang'], 'nav.old cannot live in lang.json'],
     [['rename', 'nav.home'], 'usage: kroma i18n rename'],
+    [['mv', 'nav.home'], 'usage: kroma i18n mv'],
     [['rm'], 'usage: kroma i18n rm'],
     [['rm', 'nav.nope'], 'nav.nope is no message'],
   ])('refuses %j', async (argv, why) => {

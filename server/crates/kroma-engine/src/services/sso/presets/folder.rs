@@ -106,10 +106,7 @@ fn mark_fault(media: &str, body: &[u8]) -> Option<&'static str> {
     if media == PNG {
         return (!body.starts_with(PNG_SIGNATURE)).then_some("is not a PNG");
     }
-    match std::str::from_utf8(body) {
-        Ok(svg) => svg_fault(svg),
-        Err(_) => Some("is not one SVG"),
-    }
+    std::str::from_utf8(body).map_or(Some("is not one SVG"), svg_fault)
 }
 
 struct Folder<'a> {

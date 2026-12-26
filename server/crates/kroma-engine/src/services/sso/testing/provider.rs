@@ -3,6 +3,7 @@
 //! sign the next token wrongly, which is what the hostile tests are for.
 
 use std::collections::HashMap;
+use std::future::IntoFuture as _;
 use std::sync::{Arc, Mutex};
 
 use axum::routing::{get, post};
@@ -88,7 +89,7 @@ fn query_of(url: &str) -> HashMap<String, String> {
         .collect()
 }
 
-fn serve(listener: std::net::TcpListener, shared: Arc<Shared>) {
+fn serve(listener: std::net::TcpListener, shared: Arc<Shared>) -> std::io::Result<()> {
     let app = Router::new()
         .route("/.well-known/openid-configuration", get(discovery))
         .route("/jwks", get(keys))
@@ -96,15 +97,12 @@ fn serve(listener: std::net::TcpListener, shared: Arc<Shared>) {
         .route("/userinfo", get(user_info))
         .route("/authorize", get(super::page::authorize))
         .with_state(shared);
-    tokio::runtime::Builder::new_current_thread()
+    let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
-        .build()
-        .expect("a runtime for the provider")
-        .block_on(async move {
-            let listener =
-                tokio::net::TcpListener::from_std(listener).expect("adopt the listener");
-            let _ = axum::serve(listener, app).await;
-        });
+        .build()?;
+    let _entered = runtime.enter();
+    let listener = tokio::net::TcpListener::from_std(listener)?;
+    runtime.block_on(axum::serve(listener, app).into_future())
 }
 
 impl FakeProvider {
@@ -113,21 +111,16 @@ impl FakeProvider {
     /// listens: generating one is slow in an unoptimised build, and a request
     /// that waited on it would outlast the caller's timeout.
     pub fn start() -> FakeProvider {
+        FakeProvider::start_on(0)
+    }
+
+    /// Like [`FakeProvider::start`], on `port`.
+    pub fn start_on(port: u16) -> FakeProvider {
         rsa_key();
-        let (provider, listener) = FakeProvider::bound(0);
+        let (provider, listener) = FakeProvider::bound(port);
         let shared = provider.shared.clone();
         std::thread::spawn(move || serve(listener, shared));
         provider
-    }
-
-    /// Serves on `port` until the process ends, for a developer's browser.
-    pub fn run(port: u16) {
-        let (provider, listener) = FakeProvider::bound(port);
-        provider.offer_scope("groups");
-        println!("sign-in provider at {}", provider.issuer);
-        println!("  client id      {CLIENT_ID}");
-        println!("  client secret  {CLIENT_SECRET}");
-        serve(listener, provider.shared);
     }
 
     fn bound(port: u16) -> (FakeProvider, std::net::TcpListener) {

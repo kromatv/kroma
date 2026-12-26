@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { confirm, intro, isCancel, log, note, outro, select, text } from '@clack/prompts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { exec } from '../exec';
+import { put } from '../module-files.fixture';
 import { type CreateOptions, createCommand } from './create';
 
 const spinning = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
@@ -152,6 +153,16 @@ describe('createCommand, the install', () => {
       quiet: true,
     });
     expect(spinning.stop).toHaveBeenCalledWith('installed');
+  });
+
+  it('installs from the root of a checkout, where the workspace links are', async () => {
+    put(join(cwd, 'server', 'Cargo.toml'));
+    put(join(cwd, 'modules', 'README.md'));
+
+    await create({ id: 'tv.acme.notes', kind: 'ui', install: true });
+
+    expect(spinning.start).toHaveBeenCalledWith('bun install (workspace links)');
+    expect(exec).toHaveBeenCalledWith('bun', ['install'], { cwd, quiet: true });
   });
 
   it('answers 1 and quotes what bun said when the install failed', async () => {

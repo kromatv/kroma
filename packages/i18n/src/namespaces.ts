@@ -128,10 +128,8 @@ export class Namespaces {
       return held;
     }
     const forget = () => {
-      if (this.pendingByLocale.get(locale) === all) {
-        this.pendingByLocale.delete(locale);
-        this.landedByLocale.set(locale, markLanded(all));
-      }
+      this.pendingByLocale.delete(locale);
+      this.landedByLocale.set(locale, markLanded(all));
     };
     const all: Promise<void> = Promise.all(flying).then(forget, forget);
     this.pendingByLocale.set(locale, all);

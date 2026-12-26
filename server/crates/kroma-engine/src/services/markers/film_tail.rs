@@ -84,10 +84,7 @@ impl FilmTail {
     fn dark_share(&self, from_ms: u64, to_ms: u64) -> f32 {
         let end = self.index(to_ms).min(self.frames.len());
         let span = &self.frames[self.index(from_ms).min(end)..end];
-        if span.is_empty() {
-            return 0.0;
-        }
-        span.iter().filter(|f| dark(f)).count() as f32 / span.len() as f32
+        span.iter().filter(|f| dark(f)).count() as f32 / span.len().max(1) as f32
     }
 }
 

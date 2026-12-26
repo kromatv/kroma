@@ -99,11 +99,19 @@ async fn the_sweep_ends_a_room_whose_members_all_went_silent() {
     assert_eq!(kept(&state), None);
 }
 
-#[tokio::test]
-async fn a_wake_ends_the_rest_of_a_sweep_with_no_room() {
+#[tokio::test(start_paused = true)]
+async fn the_sweeps_go_on_once_woken_for_as_long_as_the_server_lives() {
+    let state = test_state();
     let sweeper = Sweeper::default();
+    sweeper.spawn_sweep(&state);
+    tokio::time::sleep(SWEEP_EVERY).await;
+    db::together_rooms::open(&state.db, &stalled_at(now_ms() - 20_000)).unwrap();
 
     sweeper.wake();
+    tokio::time::sleep(SWEEP_EVERY).await;
 
-    rested(&sweeper.0, Rest::UntilWoken).await;
+    assert_eq!(kept(&state).unwrap().phase, RoomPhase::Playing);
+    drop(state);
+    tokio::time::sleep(SWEEP_EVERY).await;
+    assert_eq!(Arc::strong_count(&sweeper.0), 1);
 }

@@ -5,15 +5,15 @@ const PROPERTIES = ['gap', 'rowGap', 'columnGap'] as const;
 type GapProperty = (typeof PROPERTIES)[number];
 
 function parse(property: GapProperty, value: string, was: Gaps): Gaps {
-  const [first = '', second = first] = value.trim().split(/\s+/);
+  const first = value.replace(/\s.*/, '');
   if (property === 'gap') {
-    return { row: first, column: second };
+    return { row: first, column: value.replace(/^\S+\s+/, '') };
   }
   return property === 'rowGap' ? { ...was, row: first } : { ...was, column: first };
 }
 
 const text = (value: unknown): string =>
-  typeof value === 'string' || typeof value === 'number' ? `${value}` : '';
+  typeof value === 'string' || typeof value === 'number' ? `${value}`.trim() : '';
 
 function patch(target: object, name: string, descriptor: PropertyDescriptor): () => void {
   const original = Object.getOwnPropertyDescriptor(target, name);
@@ -30,17 +30,11 @@ function patch(target: object, name: string, descriptor: PropertyDescriptor): ()
 function styleOwners(view: Window & typeof globalThis) {
   const owners = new WeakMap<object, HTMLElement>();
   const inline = Object.getOwnPropertyDescriptor(view.HTMLElement.prototype, 'style');
-  const read: unknown = inline ? Reflect.get(inline, 'get') : undefined;
-  if (!inline || typeof read !== 'function') {
-    return null;
-  }
   const restore = patch(view.HTMLElement.prototype, 'style', {
     ...inline,
-    get(this: HTMLElement): unknown {
-      const style: unknown = Reflect.apply(read, this, []);
-      if (typeof style === 'object' && style !== null) {
-        owners.set(style, this);
-      }
+    get(this: HTMLElement): object {
+      const style: object = inline?.get?.call(this);
+      owners.set(style, this);
       return style;
     },
   });
@@ -75,10 +69,10 @@ function gapProperty(
  */
 export function inlineGaps(doc: Document, layout: GapLayout): () => void {
   const view = doc.defaultView;
-  const styles = view ? styleOwners(view) : null;
-  if (!styles) {
+  if (!view) {
     return () => {};
   }
+  const styles = styleOwners(view);
   const declaration: object = Object.getPrototypeOf(doc.createElement('div').style);
   const restores = [
     styles.restore,

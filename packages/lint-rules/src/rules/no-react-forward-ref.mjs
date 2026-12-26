@@ -1,4 +1,10 @@
 import { defineRule } from '../define-rule.mjs';
+import { spelled, variableOf } from '../names.mjs';
+
+const WHOLE = new Set(['ImportDefaultSpecifier', 'ImportNamespaceSpecifier']);
+
+const isWholeReact = ({ node, parent }) =>
+  parent?.source?.value === 'react' && WHOLE.has(node.type);
 
 export default defineRule(
   'no-react-forward-ref',
@@ -40,7 +46,7 @@ export default defineRule(
           for (const specifier of node.specifiers) {
             if (
               specifier.type === 'ImportSpecifier' &&
-              (specifier.imported.name ?? specifier.imported.value) === 'forwardRef'
+              spelled(specifier.imported) === 'forwardRef'
             ) {
               report(specifier);
             }
@@ -51,7 +57,7 @@ export default defineRule(
             return;
           }
           for (const specifier of node.specifiers) {
-            if ((specifier.local.name ?? specifier.local.value) === 'forwardRef') {
+            if (spelled(specifier.local) === 'forwardRef') {
               report(specifier);
             }
           }
@@ -61,24 +67,9 @@ export default defineRule(
           if (property !== 'forwardRef' || node.object.type !== 'Identifier') {
             return;
           }
-          let scope = context.sourceCode.getScope(node);
-          while (scope) {
-            const variable = scope.set.get(node.object.name);
-            if (variable) {
-              if (
-                variable.defs.some(
-                  (definition) =>
-                    definition.parent?.source?.value === 'react' &&
-                    ['ImportDefaultSpecifier', 'ImportNamespaceSpecifier'].includes(
-                      definition.node.type,
-                    ),
-                )
-              ) {
-                report(node);
-              }
-              return;
-            }
-            scope = scope.upper;
+          const definitions = variableOf(context, node.object)?.defs ?? [];
+          if (definitions.some(isWholeReact)) {
+            report(node);
           }
         },
       };

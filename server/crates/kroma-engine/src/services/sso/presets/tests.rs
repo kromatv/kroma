@@ -103,11 +103,13 @@ fn a_folder_that_does_not_make_a_preset_says_why() {
     let typo = manifest(r#","isuer":"x""#);
     let shouting = manifest(r##","brand":{"fill":"#FFAA00","ink":"#ffffff","mark":"mark.svg"}"##);
     let missing = manifest(r##","brand":{"fill":"#ffaa00","ink":"#ffffff","mark":"white.svg"}"##);
+    let unmarked = manifest(r#","mark":"logo.svg""#);
     let plain = manifest("").replace("https://id.example.com/docs", "http://id.example.com/docs");
 
     assert!(problem_of("home", typo).contains("does not read"));
     assert!(problem_of("home", shouting).contains("six lower-case hex digits"));
     assert!(problem_of("home", missing).contains("`white.svg`, which is not in the folder"));
+    assert!(problem_of("home", unmarked).contains("its mark `logo.svg` is not in the folder"));
     assert!(problem_of("home", plain).contains("must be https addresses"));
     assert!(problem_of("Home", manifest("")).contains("lower-case letters"));
     assert!(problem_of("home", manifest("").replace("drawn here", " ")).contains("the source of its mark"));

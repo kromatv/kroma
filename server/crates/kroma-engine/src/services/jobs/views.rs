@@ -107,11 +107,7 @@ mod tests {
         let state = test_state();
         let infos = state.jobs.list(&state);
         assert!(!infos.is_empty(), "the built-ins are registered at startup");
-        assert!(
-            infos.iter().any(|i| i.key == KNOWN),
-            "{:?}",
-            infos.iter().map(|i| &i.key).collect::<Vec<_>>()
-        );
+        assert!(infos.iter().any(|i| i.key == KNOWN), "{infos:?}");
     }
 
     #[test]

@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { Catalog } from '../bundle/catalog';
 import { type Bundle, readBundles } from '../bundle/read';
-import { findProjects } from '../project';
+import { findProjects, workingDir } from '../project';
 import { type GitHub, restGitHub } from '../publish/github';
 import { resolveRepo, resolveToken } from '../publish/origin';
 import { pagesFiles, pagesTarget, publishedCatalog } from '../publish/pages';
@@ -35,9 +35,7 @@ export interface PublishDeps {
 
 async function buildHere(dirs: readonly string[], cwd: string): Promise<Bundle[]> {
   const ids = new Set(findProjects(dirs, cwd).map((p) => p.manifest.id));
-  if ((await buildCommand({ dirs, cwd })) !== 0) {
-    throw new Error('the build failed, nothing was published');
-  }
+  await buildCommand({ dirs, cwd });
   return readBundles(join(cwd, 'dist', 'modules')).filter((b) => ids.has(b.manifest.id));
 }
 
@@ -151,9 +149,7 @@ function signingLine(signer: Signer | null, source: SignerSource): string {
 
 function printPublished(registry: string, signer: Signer | null): number {
   console.log(`\nregistry: ${registry}\n  add it under Admin > Modules > Registries`);
-  if (signer) {
-    console.log(`  signed with ${signer.publicKey}`);
-  }
+  console.log(`  signed with ${signer?.publicKey}`);
   console.log(`  list it on modules.kroma.tv: ${COMMUNITY_GUIDE}`);
   return 0;
 }
@@ -170,7 +166,7 @@ export async function publishCommand(
   options: PublishOptions,
   deps: PublishDeps = realDeps,
 ): Promise<number> {
-  const cwd = options.cwd ?? process.cwd();
+  const cwd = workingDir(options);
   const branch = options.branch ?? 'gh-pages';
   const gh = await connect(options, cwd, deps);
   const signer = signerFor(options, deps.signer);
