@@ -10,7 +10,7 @@ use crate::tmdb::discover::DiscoverRawDetail;
 
 use super::today_ymd;
 use super::wanted::build_wanted_rows_from;
-use crate::monitoring::{fetch_detail, is_open};
+use crate::monitoring::{fetch_detail, is_open, SwitchedOff};
 
 #[cfg(test)]
 mod tests;
@@ -101,7 +101,7 @@ fn next_air_date<'a>(detail: &'a DiscoverRawDetail, today: &str) -> Option<&'a s
 
 // Adds rows and air dates, never deletes or changes a status. Answers the rows that became
 // searchable. An empty ledger stays empty, or a search would grab before the request is approved.
-// A settled one is not extended: its title's monitoring knows what a person switched off.
+// A settled one is not extended, and an open one leaves out what a person switched off.
 fn refresh_wanted<S: HostStorage>(
     state: &S,
     req: &MediaRequest,
@@ -114,8 +114,10 @@ fn refresh_wanted<S: HostStorage>(
     let today = today_ymd();
     let held = held::by_unit(&rows);
     let held_as = |row: &db::WantedRow| held.get(&(row.season, row.episode)).copied();
+    let off = SwitchedOff::of(state, req)?;
     let (known, missing): (Vec<_>, Vec<_>) = build_wanted_rows_from(state, req, detail)?
         .into_iter()
+        .filter(|row| !off.holds(row))
         .partition(|row| held_as(row).is_some());
     let dated = known
         .iter()

@@ -43,8 +43,8 @@ keeping it under MOD-120, so one abandoned show does not hold the disk forever.
 **MOD-122** (SHIPPED) - A film or a show someone saved (BROWSE-32) is kept until that person has
 watched it, however long that takes. A saved show keeps each episode they have not watched.
 
-**MOD-123** (SHIPPED) - What an open request asked for is kept until the request is settled
-(LIB-54).
+**MOD-123** (SHIPPED) - What an open request asked for is kept until the request is settled, the
+episodes it has already received included.
 
 **MOD-140** (SHIPPED) - A film or an episode that is being downloaded, a better version of it for
 example, is kept until that download is over.

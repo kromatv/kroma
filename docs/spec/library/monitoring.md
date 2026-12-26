@@ -45,9 +45,12 @@ or for many at once, and they are monitored alongside what the preset chose.
 **LIB-69** (AGREED) - A preset is applied once. Afterwards each season and each episode is
 switched on its own, and applying a preset again chooses the episodes again, LIB-54 aside.
 
-**LIB-54** (AGREED) - Nothing a person switches takes an episode away from a request that is
-still open: not a preset, not a season, not the episode itself. What someone asked for stays
-monitored until their request is settled, and the switch leaves it on.
+**LIB-54** (AGREED) - Nothing a person switches takes an episode away from an open request that
+still waits for it: not a preset, not a season, not the episode itself. The episode stays
+monitored until its file arrives or the request is settled, and the switch leaves it on.
+
+**LIB-124** (AGREED) - An episode an open request has already received is switched like any other,
+even while the rest of that request is still awaited.
 
 **LIB-55** (AGREED) - A season is monitored when its episodes are: switching a season on
 monitors every episode in it and the ones announced in it later, and switching it off
@@ -55,6 +58,9 @@ unmonitors them all, LIB-54 aside.
 
 **LIB-56** (AGREED) - An episode announced in a monitored season joins monitored. An episode a
 person switched off stays off when the show is next read from its provider.
+
+**LIB-125** (AGREED) - Asking for more of a show whose request is still open leaves an episode a
+person switched off as it is, unless the new ask covers that episode too.
 
 **LIB-57** (AGREED) - A monitored show may **take new seasons**: a season its provider announces
 after the show was monitored joins, every episode of it monitored. The presets that look ahead

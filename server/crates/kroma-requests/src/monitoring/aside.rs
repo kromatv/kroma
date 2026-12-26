@@ -19,8 +19,7 @@ pub struct SetAside {
 }
 
 /// Stops monitoring one film, or `episodes` of a show that stays monitored.
-/// Reads nothing from TMDB. What an open request asked for stays, as with
-/// [`super::unmonitor`].
+/// Reads nothing from TMDB. What an open request still waits for stays.
 pub fn set_aside<S: HostStorage>(
     state: &S,
     title: TitleRef,

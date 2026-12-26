@@ -11,7 +11,7 @@ use crate::model::{MonitoredTitle, RequestKind};
 use crate::tmdb::discover::DiscoverRawDetail;
 
 use super::title::{
-    apply_detail, fetch_detail, follow_seasons, movie_air_date, note_known, roster, rows_of,
+    apply_detail, fetch_detail, follow_seasons, knows, movie_air_date, note_known, roster, rows_of,
 };
 use super::RosterEpisode;
 
@@ -137,10 +137,7 @@ impl<S: HostStorage> Refresh<'_, S> {
         title: &MonitoredTitle,
         unheld: impl Iterator<Item = &'e RosterEpisode>,
     ) -> Vec<db::WantedRow> {
-        let is_new = |episode: &&RosterEpisode| {
-            let known = title.known_episodes.get(&episode.season);
-            known.is_none_or(|&known| episode.episode > known)
-        };
+        let is_new = |e: &&RosterEpisode| !knows(title, e.season, e.episode);
         let rows = rows_of(title, self.detail.imdb_id.as_deref());
         unheld.filter(is_new).map(|e| rows.episode(e)).collect()
     }

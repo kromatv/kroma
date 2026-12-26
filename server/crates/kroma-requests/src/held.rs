@@ -41,7 +41,7 @@ pub(crate) fn title_rows<S: HostStorage>(
     Ok(db::wanted_for_title(&conn, kind, tmdb_id)?)
 }
 
-/// The rows of a title that no open request asked for.
+/// The rows of a title that no open request still waits for.
 pub(crate) fn free_rows<S: HostStorage>(
     state: &S,
     kind: RequestKind,

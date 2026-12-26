@@ -13,7 +13,7 @@ use crate::model::{
 use super::availability::match_one;
 use super::notify::{notify_moderators, publish};
 use super::review::approve_request;
-use super::wanted::materialize_wanted;
+use super::wanted::widen_wanted;
 use crate::monitoring::fetch_detail;
 
 #[cfg(test)]
@@ -116,7 +116,7 @@ fn widen<S: HostStorage>(
         seasons: existing.seasons.clone(),
         episodes: existing.episodes.clone(),
     };
-    let joined = covered.clone().joined(asked);
+    let joined = covered.clone().joined(asked.clone());
     if joined == covered {
         return Ok(());
     }
@@ -125,7 +125,7 @@ fn widen<S: HostStorage>(
         existing.status,
         RequestStatus::Approved | RequestStatus::PartiallyAvailable
     ) {
-        materialize_wanted(state, &existing.id)?;
+        widen_wanted(state, &existing.id, asked)?;
     }
     publish(state, &existing.id, existing.status);
     Ok(())

@@ -565,7 +565,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-51** (AGREED) - A movie or a show can be **monitored**: the server wants to hold it. <sub>[monitoring.md](library/monitoring.md)</sub>
 - **LIB-52** (AGREED) - Inside a monitored show, each episode is monitored or not, on its own. <sub>[monitoring.md](library/monitoring.md)</sub>
 - **LIB-53** (AGREED) - A show is monitored with one of these presets, each of which leaves the <sub>[monitoring.md](library/monitoring.md)</sub>
-- **LIB-54** (AGREED) - Nothing a person switches takes an episode away from a request that is <sub>[monitoring.md](library/monitoring.md)</sub>
+- **LIB-54** (AGREED) - Nothing a person switches takes an episode away from an open request that <sub>[monitoring.md](library/monitoring.md)</sub>
 - **LIB-55** (AGREED) - A season is monitored when its episodes are: switching a season on <sub>[monitoring.md](library/monitoring.md)</sub>
 - **LIB-56** (AGREED) - An episode announced in a monitored season joins monitored. An episode a <sub>[monitoring.md](library/monitoring.md)</sub>
 - **LIB-57** (AGREED) - A monitored show may **take new seasons**: a season its provider announces <sub>[monitoring.md](library/monitoring.md)</sub>
@@ -635,6 +635,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-121** (SHIPPED) - When a new version of KROMA reads another title in the name of a file <sub>[README.md](library/README.md)</sub>
 - **LIB-122** (SHIPPED) - A title is compared over all of its letters, whatever script it is <sub>[README.md](library/README.md)</sub>
 - **LIB-123** (AGREED) - A monitored title reads as complete only when the library holds something <sub>[monitoring.md](library/monitoring.md)</sub>
+- **LIB-124** (AGREED) - An episode an open request has already received is switched like any other, <sub>[monitoring.md](library/monitoring.md)</sub>
+- **LIB-125** (AGREED) - Asking for more of a show whose request is still open leaves an episode a <sub>[monitoring.md](library/monitoring.md)</sub>
 
 ## MEDIA - [media](media/)
 
@@ -823,7 +825,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MOD-120** (SHIPPED) - A film is kept for each person who started it, past the resume threshold <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-121** (SHIPPED) - A person who has played nothing of the film or the show for 90 days stops <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-122** (SHIPPED) - A film or a show someone saved (BROWSE-32) is kept until that person has <sub>[cleanup.md](modules/cleanup.md)</sub>
-- **MOD-123** (SHIPPED) - What an open request asked for is kept until the request is settled <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-123** (SHIPPED) - What an open request asked for is kept until the request is settled, the <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-124** (SHIPPED) - An admin can mark a film, a show, a season or an episode to keep, and it <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-125** (SHIPPED) - Everything the rules match is one list. For each film or episode it says <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-126** (SHIPPED) - The space shown is what the disk gains once the file has left the recycle <sub>[cleanup.md](modules/cleanup.md)</sub>
