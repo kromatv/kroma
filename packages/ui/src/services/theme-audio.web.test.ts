@@ -48,18 +48,25 @@ function audioAt(i = 0): FakeAudio {
   return a;
 }
 
+const after = (ms: number) =>
+  act(async () => {
+    await Promise.resolve();
+    vi.advanceTimersByTime(ms);
+  });
+
+const THEME = 'http://x/theme.mp3';
 const MUTE_KEY = 'kroma.theme.muted';
 
 beforeEach(() => {
   created = [];
+  memoryStorage();
+  stubAudio();
   // `waitFor` polls on timers that plain fake ones freeze.
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
 describe('useThemeAudio', () => {
   it('reports inactive and builds nothing without a theme', () => {
-    memoryStorage();
-    stubAudio();
     const { result } = renderHook(() => useThemeAudio(null));
     expect(result.current.active).toBe(false);
     expect(created).toHaveLength(0);
@@ -69,26 +76,21 @@ describe('useThemeAudio', () => {
     ['says when it plays', () => Promise.resolve()],
     ['is an old one and says nothing', () => undefined],
   ])('loops the theme quietly, fading in, on an engine that %s', async (_engine, play) => {
-    memoryStorage();
     stubAudio(play);
-    const { result } = renderHook(() => useThemeAudio('http://x/theme.mp3'));
+    const { result } = renderHook(() => useThemeAudio(THEME));
     expect(result.current.active).toBe(true);
 
     const a = audioAt();
-    expect(a.src).toBe('http://x/theme.mp3');
+    expect(a.src).toBe(THEME);
     expect(a.loop).toBe(true);
     expect(a.volume).toBe(0);
     expect(a.play).toHaveBeenCalled();
 
-    await act(async () => {
-      await Promise.resolve();
-      vi.advanceTimersByTime(FADE_IN_MS);
-    });
+    await after(FADE_IN_MS);
     expect(a.volume).toBeCloseTo(TARGET_VOLUME, 5);
   });
 
   it('leaves the next theme to its fade when the one before starts late', async () => {
-    memoryStorage();
     const starts: (() => void)[] = [];
     stubAudio(() => new Promise<void>((resolve) => starts.push(resolve)));
     const { rerender } = renderHook(({ url }) => useThemeAudio(url), {
@@ -97,135 +99,92 @@ describe('useThemeAudio', () => {
     rerender({ url: 'http://x/next.mp3' });
 
     starts[1]?.();
-    await act(async () => {
-      await Promise.resolve();
-      vi.advanceTimersByTime(FADE_IN_MS / 2);
-    });
+    await after(FADE_IN_MS / 2);
     starts[0]?.();
-    await act(async () => {
-      await Promise.resolve();
-      vi.advanceTimersByTime(FADE_IN_MS / 2);
-    });
+    await after(FADE_IN_MS / 2);
 
     expect(audioAt(1).volume).toBeCloseTo(TARGET_VOLUME, 5);
   });
 
-  it('stays silent when the device is already muted', async () => {
+  it('stays silent when the device is already muted', () => {
     memoryStorage({ [MUTE_KEY]: '1' });
-    stubAudio();
-    const { result } = renderHook(() => useThemeAudio('http://x/theme.mp3'));
+    const { result } = renderHook(() => useThemeAudio(THEME));
 
     expect(result.current.muted).toBe(true);
     expect(audioAt().play).not.toHaveBeenCalled();
   });
 
   it('survives a browser that refuses to autoplay', async () => {
-    memoryStorage();
     stubAudio(() => Promise.reject(new Error('NotAllowedError')));
-    renderHook(() => useThemeAudio('http://x/theme.mp3'));
+    renderHook(() => useThemeAudio(THEME));
 
     // Every browser blocks autoplay with sound.
-    await act(async () => {
-      await Promise.resolve();
-      vi.advanceTimersByTime(FADE_IN_MS);
-    });
+    await after(FADE_IN_MS);
     expect(audioAt().play).toHaveBeenCalled();
   });
 
-  it('retries on the first gesture when autoplay was blocked', async () => {
-    memoryStorage();
-    stubAudio();
-    renderHook(() => useThemeAudio('http://x/theme.mp3'));
+  it('retries on the first gesture when autoplay was blocked', () => {
+    renderHook(() => useThemeAudio(THEME));
     const a = audioAt();
 
     a.paused = true;
     a.play.mockClear();
-    await act(async () => {
-      document.dispatchEvent(new Event('pointerdown'));
-      await Promise.resolve();
-    });
+    document.dispatchEvent(new Event('pointerdown'));
     expect(a.play).toHaveBeenCalled();
   });
 
-  it('does not restart a theme that is already playing when a gesture arrives', async () => {
-    memoryStorage();
-    stubAudio();
-    renderHook(() => useThemeAudio('http://x/theme.mp3'));
+  it('does not restart a theme that is already playing when a gesture arrives', () => {
+    renderHook(() => useThemeAudio(THEME));
     const a = audioAt();
     a.play.mockClear();
 
-    await act(async () => {
-      document.dispatchEvent(new Event('pointerdown'));
-      await Promise.resolve();
-    });
+    document.dispatchEvent(new Event('pointerdown'));
     expect(a.play).not.toHaveBeenCalled();
   });
 
   it('persists the mute choice so it survives the trip to another page', async () => {
     const store = memoryStorage();
-    stubAudio();
-    const { result } = renderHook(() => useThemeAudio('http://x/theme.mp3'));
+    const { result } = renderHook(() => useThemeAudio(THEME));
 
-    await act(async () => {
-      await Promise.resolve();
-      vi.advanceTimersByTime(FADE_IN_MS);
-    });
+    await after(FADE_IN_MS);
 
-    await act(async () => {
-      result.current.toggle();
-    });
+    act(() => result.current.toggle());
     expect(result.current.muted).toBe(true);
     expect(store.get(MUTE_KEY)).toBe('1');
 
-    await act(async () => {
-      vi.advanceTimersByTime(1000);
-    });
+    await after(1000);
     expect(audioAt().volume).toBe(0);
     expect(audioAt().pause).toHaveBeenCalled();
   });
 
   it('unmuting plays again and fades back to the quiet level', async () => {
     const store = memoryStorage({ [MUTE_KEY]: '1' });
-    stubAudio();
-    const { result } = renderHook(() => useThemeAudio('http://x/theme.mp3'));
+    const { result } = renderHook(() => useThemeAudio(THEME));
     const a = audioAt();
     a.play.mockClear();
 
-    await act(async () => {
-      result.current.toggle();
-    });
+    act(() => result.current.toggle());
     expect(result.current.muted).toBe(false);
     expect(store.get(MUTE_KEY)).toBe('0');
     expect(a.play).toHaveBeenCalled();
 
-    await act(async () => {
-      vi.advanceTimersByTime(400);
-    });
+    await after(400);
     expect(a.volume).toBeCloseTo(TARGET_VOLUME, 5);
   });
 
   it('fades out AND pauses on unmount, so the theme cannot outlive the page', async () => {
-    memoryStorage();
-    stubAudio();
-    const { unmount } = renderHook(() => useThemeAudio('http://x/theme.mp3'));
+    const { unmount } = renderHook(() => useThemeAudio(THEME));
     const a = audioAt();
 
-    await act(async () => {
-      await Promise.resolve();
-      vi.advanceTimersByTime(FADE_IN_MS);
-    });
+    await after(FADE_IN_MS);
     unmount();
 
-    await act(async () => {
-      vi.advanceTimersByTime(FADE_OUT_MS);
-    });
+    await after(FADE_OUT_MS);
     expect(a.volume).toBe(0);
     expect(a.pause).toHaveBeenCalled();
   });
 
   it('a theme change stops the previous element even mid fade-in', async () => {
-    memoryStorage();
-    stubAudio();
     const { rerender } = renderHook(({ url }) => useThemeAudio(url), {
       initialProps: { url: 'http://x/one.mp3' },
     });
@@ -236,9 +195,7 @@ describe('useThemeAudio', () => {
       rerender({ url: 'http://x/two.mp3' });
       await Promise.resolve();
     });
-    await act(async () => {
-      vi.advanceTimersByTime(FADE_OUT_MS + FADE_IN_MS);
-    });
+    await after(FADE_OUT_MS + FADE_IN_MS);
 
     expect(created).toHaveLength(2);
     expect(first.pause).toHaveBeenCalled();

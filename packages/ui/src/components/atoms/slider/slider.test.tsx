@@ -32,6 +32,13 @@ function draw(props: Partial<SliderProps> = {}, { remote = false } = {}) {
   return { changed, committed, container };
 }
 
+function drawRightToLeft() {
+  const changed = vi.fn();
+  const slider = <Slider label="Price" size="sm" defaultValue={[50]} onValueChange={changed} />;
+  const { container } = render(onScreen(<Box dir="rtl">{slider}</Box>));
+  return { changed, container };
+}
+
 function thumbs(): HTMLElement[] {
   return screen.getAllByRole('slider');
 }
@@ -145,14 +152,7 @@ describe('Slider under a keyboard', () => {
   });
 
   it('mirrors the arrows right to left', () => {
-    const changed = vi.fn();
-    render(
-      onScreen(
-        <Box dir="rtl">
-          <Slider label="Price" size="sm" defaultValue={[50]} onValueChange={changed} />
-        </Box>,
-      ),
-    );
+    const { changed } = drawRightToLeft();
 
     key('ArrowRight');
 
@@ -341,14 +341,7 @@ describe('Slider under a pointer', () => {
   });
 
   it('reads a horizontal track from the right, right to left', () => {
-    const changed = vi.fn();
-    const { container } = render(
-      onScreen(
-        <Box dir="rtl">
-          <Slider label="Price" size="sm" defaultValue={[50]} onValueChange={changed} />
-        </Box>,
-      ),
-    );
+    const { changed, container } = drawRightToLeft();
     const hit = measured(container);
 
     mouse('mousedown', hit, { x: 8 + 20, y: 20, stamp: 1000 });

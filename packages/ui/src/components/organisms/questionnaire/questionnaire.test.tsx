@@ -120,29 +120,26 @@ describe('a multiple item', () => {
   });
 });
 
+function write(value: string, { over }: { over: string }) {
+  render(
+    <KitProvider config={{ entry: { physicalKeyboard: true } }}>
+      <Plan defaultValue={{ direction: over }} />
+    </KitProvider>,
+  );
+  fireEvent.change(screen.getByLabelText('Another agent feature'), { target: { value } });
+}
+
 describe('a written answer', () => {
   it('replaces the pick it is written over', () => {
-    render(
-      <KitProvider config={{ entry: { physicalKeyboard: true } }}>
-        <Plan defaultValue={{ direction: 'approvals' }} />
-      </KitProvider>,
-    );
-    const entry = screen.getByLabelText('Another agent feature');
-
-    fireEvent.change(entry, { target: { value: 'Cost tracking' } });
+    write('Cost tracking', { over: 'approvals' });
 
     expect(checked('radio', 'Approval checkpoints')).toBe('false');
     expect(screen.getByDisplayValue('Cost tracking')).toBeTruthy();
   });
 
   it('is no answer once it is erased', () => {
-    render(
-      <KitProvider config={{ entry: { physicalKeyboard: true } }}>
-        <Plan defaultValue={{ direction: 'Cost tracking' }} />
-      </KitProvider>,
-    );
+    write('', { over: 'Cost tracking' });
 
-    fireEvent.change(screen.getByLabelText('Another agent feature'), { target: { value: '' } });
     press('Next');
 
     expect(shown(REQUIRED)).toBe(true);

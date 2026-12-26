@@ -46,29 +46,30 @@ beforeEach(() => {
 });
 
 describe('choosing from the list', () => {
-  it('runs the first action on Enter', () => {
-    const { onSelect, onClose } = show();
+  it.each([
+    { run: 'the first action', on: 'Enter', item: ROKU, held: {}, ran: OPEN },
+    {
+      run: 'the second action',
+      on: 'Ctrl with Enter',
+      item: ROKU,
+      held: { ctrlKey: true },
+      ran: PLAY,
+    },
+    {
+      run: 'the second action',
+      on: 'Command with Enter',
+      item: ROKU,
+      held: { metaKey: true },
+      ran: PLAY,
+    },
+    { run: 'no action of a row without any', on: 'Enter', item: BARE, held: {}, ran: undefined },
+  ])('runs $run on $on', ({ item, held, ran }) => {
+    const { onSelect, onClose } = show([item]);
 
-    key('Enter');
+    key('Enter', held);
 
-    expect(onSelect).toHaveBeenCalledWith(ROKU, OPEN);
+    expect(onSelect).toHaveBeenCalledWith(item, ran);
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('runs the second action on Ctrl with Enter', () => {
-    const { onSelect } = show();
-
-    key('Enter', { ctrlKey: true });
-
-    expect(onSelect).toHaveBeenCalledWith(ROKU, PLAY);
-  });
-
-  it('runs the second action on Command with Enter', () => {
-    const { onSelect } = show();
-
-    key('Enter', { metaKey: true });
-
-    expect(onSelect).toHaveBeenCalledWith(ROKU, PLAY);
   });
 
   it('does nothing on Ctrl with Enter when there is no second action', () => {
@@ -78,14 +79,6 @@ describe('choosing from the list', () => {
 
     expect(onSelect).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it('hands over no action for a row that has none', () => {
-    const { onSelect } = show([BARE]);
-
-    key('Enter');
-
-    expect(onSelect).toHaveBeenCalledWith(BARE, undefined);
   });
 });
 
@@ -140,14 +133,17 @@ describe('the action panel', () => {
     expect(document.activeElement).toBe(search);
   });
 
-  it('runs the action under its cursor on Enter', () => {
+  it.each([
+    ['the action under its cursor', ['ArrowDown', 'Enter'], PLAY],
+    ['the last action once its cursor wrapped past the first', ['ArrowUp', 'Enter'], REMOVE],
+    ['what the list’s own cursor is on once it closed', ['ArrowDown', 'Escape', 'Enter'], OPEN],
+  ])('runs %s', (_which, pressed, ran) => {
     const { onSelect } = show();
 
     chord();
-    key('ArrowDown');
-    key('Enter');
+    pressed.forEach((name) => key(name));
 
-    expect(onSelect).toHaveBeenCalledWith(ROKU, PLAY);
+    expect(onSelect).toHaveBeenCalledWith(ROKU, ran);
   });
 
   it('runs nothing on Enter when no action answers what is typed', () => {
@@ -169,27 +165,6 @@ describe('the action panel', () => {
     key('Enter');
 
     expect(onSelect).toHaveBeenCalledWith(ROKU, PLAY);
-  });
-
-  it('wraps its cursor at both ends', () => {
-    const { onSelect } = show();
-
-    chord();
-    key('ArrowUp');
-    key('Enter');
-
-    expect(onSelect).toHaveBeenCalledWith(ROKU, REMOVE);
-  });
-
-  it('leaves the list’s cursor where it was', () => {
-    const { onSelect } = show();
-
-    chord();
-    key('ArrowDown');
-    key('Escape');
-    key('Enter');
-
-    expect(onSelect).toHaveBeenCalledWith(ROKU, OPEN);
   });
 
   it('runs an action that was pressed', () => {

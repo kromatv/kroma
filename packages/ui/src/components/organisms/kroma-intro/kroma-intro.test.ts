@@ -38,7 +38,7 @@ function press(key: string) {
   });
 }
 
-function fire(target: EventTarget | undefined, type: string) {
+function fire(target: EventTarget | null | undefined, type: string) {
   act(() => {
     target?.dispatchEvent(new Event(type));
   });
@@ -82,18 +82,13 @@ describe('KromaIntro when nothing can play', () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it('hands off at once when the engine can play no source', async () => {
-    const { sources, onDone } = await mount();
+  it.each([
+    ['the engine can play no source', 'source:last-child'],
+    ['the film fails to decode', 'video'],
+  ])('hands off at once when %s', async (_why, failing) => {
+    const { container, onDone } = await mount();
 
-    fire(sources.at(-1), 'error');
-
-    expect(onDone).toHaveBeenCalledTimes(1);
-  });
-
-  it('hands off at once when the film fails to decode', async () => {
-    const { video, onDone } = await mount();
-
-    fire(video, 'error');
+    fire(container.querySelector(failing), 'error');
 
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -170,12 +165,9 @@ describe('KromaIntro playing', () => {
     const { container } = await mount();
 
     const overlay = container.querySelector<HTMLElement>('.kroma-intro')?.style;
-    expect([overlay?.top, overlay?.right, overlay?.bottom, overlay?.left]).toEqual([
-      '0px',
-      '0px',
-      '0px',
-      '0px',
-    ]);
+    expect([overlay?.top, overlay?.right, overlay?.bottom, overlay?.left]).toEqual(
+      Array.from({ length: 4 }, () => '0px'),
+    );
   });
 
   it('paints the overlay and the film on a ground the browser accepts', async () => {

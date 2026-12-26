@@ -1,8 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { SERIES_COLORS } from '#ui/core/tokens';
 import { layout } from '#ui/testing';
 import { Chart } from './chart.component';
+import type { ChartPoint } from './chart-scale';
 
 const SAMPLES = [
   { at: 'now', remote: 0, local: 4 },
@@ -11,6 +13,13 @@ const SAMPLES = [
 ];
 
 const paths = (container: HTMLElement) => [...container.querySelectorAll('path')];
+
+const draw = (mark: ReactElement, data: readonly ChartPoint[] = SAMPLES) =>
+  render(
+    <Chart.Root data={data} width={200} height={100}>
+      {mark}
+    </Chart.Root>,
+  );
 
 function cornersPerBar(data: Record<string, number>): number[] {
   cleanup();
@@ -77,11 +86,7 @@ describe('<Chart>', () => {
   });
 
   it('draws an area as a wash under its own trace', () => {
-    const { container } = render(
-      <Chart.Root data={SAMPLES} width={200} height={100}>
-        <Chart.Area series="local" />
-      </Chart.Root>,
-    );
+    const { container } = draw(<Chart.Area series="local" />);
     const [wash, trace] = paths(container);
     expect(wash?.getAttribute('d')).toMatch(/Z$/);
     expect(wash?.getAttribute('fill')).toBe(SERIES_COLORS[0]);
@@ -89,11 +94,7 @@ describe('<Chart>', () => {
   });
 
   it('takes the paint the mark asks for over the slot its position earns', () => {
-    const { container } = render(
-      <Chart.Root data={SAMPLES} width={200} height={100}>
-        <Chart.Line series="remote" color="#123456" />
-      </Chart.Root>,
-    );
+    const { container } = draw(<Chart.Line series="remote" color="#123456" />);
     expect(paths(container)[0]?.getAttribute('stroke')).toBe('#123456');
   });
 
@@ -112,21 +113,13 @@ describe('<Chart>', () => {
 
   it('keeps an all-zero series on the floor rather than dividing by zero', () => {
     const flat = [{ v: 0 }, { v: 0 }, { v: 0 }];
-    const { container } = render(
-      <Chart.Root data={flat} width={200} height={100}>
-        <Chart.Line series="v" curve="linear" />
-      </Chart.Root>,
-    );
+    const { container } = draw(<Chart.Line series="v" curve="linear" />, flat);
     expect(paths(container)[0]?.getAttribute('d')).toBe('M0 100L100 100L200 100');
   });
 
   it('smooths a trace by default, and joins the samples straight when told to', () => {
     const rising = [{ v: 0 }, { v: 5 }, { v: 2 }];
-    const { container, rerender } = render(
-      <Chart.Root data={rising} width={200} height={100}>
-        <Chart.Line series="v" />
-      </Chart.Root>,
-    );
+    const { container, rerender } = draw(<Chart.Line series="v" />, rising);
     expect(paths(container)[0]?.getAttribute('d')).toContain('C');
     rerender(
       <Chart.Root data={rising} width={200} height={100}>
@@ -137,11 +130,7 @@ describe('<Chart>', () => {
   });
 
   it('draws a lone sample as a dot, centred on both axes', () => {
-    const { container } = render(
-      <Chart.Root data={[{ v: 5 }]} width={200} height={100}>
-        <Chart.Line series="v" />
-      </Chart.Root>,
-    );
+    const { container } = draw(<Chart.Line series="v" />, [{ v: 5 }]);
     expect(paths(container)[0]?.getAttribute('d')).toBe('M100 50L100 50');
   });
 
@@ -162,11 +151,7 @@ describe('<Chart>', () => {
   });
 
   it('hides the box of an unnamed plot, not only its drawing', () => {
-    const { container } = render(
-      <Chart.Root data={SAMPLES} width={200} height={100}>
-        <Chart.Line series="remote" />
-      </Chart.Root>,
-    );
+    const { container } = draw(<Chart.Line series="remote" />);
 
     const box = container.querySelector('svg')?.parentElement;
 

@@ -8,7 +8,8 @@ import type { WakeReach } from '@kromatv/core';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { type CastFailure, CastProvider, useCast } from './cast';
+import { pass } from '#ui/timers.fixture';
+import { CastProvider, useCast } from './cast';
 
 interface Socket extends Pick<KromaEventsOptions, 'token' | 'refresh' | 'onOpen'> {
   connect: Mock;
@@ -48,13 +49,13 @@ const salon = (over: Partial<CastReceiver> = {}): CastReceiver =>
     ...over,
   }) as CastReceiver;
 
-const playing = (positionMs: number) =>
+const playing = (positionMs: number, state = 'playing') =>
   salon({
     nowPlaying: {
       item: { id: 'it1', title: 'The Matrix' },
       positionMs,
       durationMs: 8_160_000,
-      state: 'playing',
+      state,
       audioTracks: [],
       subtitles: [],
     },
@@ -75,14 +76,30 @@ function mount(client: KromaClient | null, enabled = true, reach?: WakeReach) {
   return renderHook(() => useCast(), { wrapper });
 }
 
+const refusing = (error: KromaApiError) =>
+  castClient({ command: vi.fn(() => Promise.reject(error)) });
+
+const hear = (event: object) => act(() => events.onEvent?.(event));
+
+async function listed(...given: Parameters<typeof mount>) {
+  const { result } = mount(...given);
+  await waitFor(() => expect(result.current.receivers).toHaveLength(1));
+  return result;
+}
+
+async function driving(client: KromaClient) {
+  const result = await listed(client);
+  act(() => result.current.select(SALON_ID));
+  return result;
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
 describe('the roster', () => {
   it('lists the live receivers once signed in', async () => {
-    const { result } = mount(castClient());
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
+    const result = await listed(castClient());
     expect(result.current.available).toBe(true);
     expect(result.current.active).toBeNull();
   });
@@ -99,7 +116,7 @@ describe('the roster', () => {
     const { result } = mount(client);
     await waitFor(() => expect(client.cast.receivers).toHaveBeenCalledTimes(1));
 
-    act(() => events.onEvent?.({ type: 'cast.receiver', receiver: playing(1000) }));
+    hear({ type: 'cast.receiver', receiver: playing(1000) });
     await waitFor(() => expect(result.current.receivers[0]?.nowPlaying?.state).toBe('playing'));
     expect(client.cast.receivers).toHaveBeenCalledTimes(1);
 
@@ -124,13 +141,10 @@ describe('the roster', () => {
   it('drops the selection when the chosen TV goes away', async () => {
     const receivers = vi.fn(async () => [salon()]);
     const client = castClient({ receivers });
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
-    act(() => result.current.select(SALON_ID));
-    await waitFor(() => expect(result.current.active?.id).toBe(SALON_ID));
+    const result = await driving(client);
 
     receivers.mockResolvedValue([]);
-    act(() => events.onEvent?.({ type: 'cast.receiver.gone', receiverId: SALON_ID }));
+    hear({ type: 'cast.receiver.gone', receiverId: SALON_ID });
 
     await waitFor(() => expect(result.current.active).toBeNull());
     expect(result.current.receivers).toHaveLength(0);
@@ -142,8 +156,8 @@ describe('the roster', () => {
     await waitFor(() => expect(result.current.receivers).toHaveLength(2));
     act(() => result.current.select(SALON_ID));
 
-    act(() => events.onEvent?.({ type: 'cast.receiver.gone', receiverId: SALON_ID }));
-    act(() => events.onEvent?.({ type: 'cast.receiver', receiver: salon() }));
+    hear({ type: 'cast.receiver.gone', receiverId: SALON_ID });
+    hear({ type: 'cast.receiver', receiver: salon() });
 
     expect(result.current.receivers).toHaveLength(2);
     expect(result.current.active).toBeNull();
@@ -152,11 +166,10 @@ describe('the roster', () => {
   it('lists a TV that went away again when the server can bring it back', async () => {
     const receivers = vi.fn(async () => [salon()]);
     const client = castClient({ receivers });
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
+    const result = await listed(client);
 
     receivers.mockResolvedValue([salon({ asleep: true })]);
-    act(() => events.onEvent?.({ type: 'cast.receiver.gone', receiverId: SALON_ID }));
+    hear({ type: 'cast.receiver.gone', receiverId: SALON_ID });
 
     await waitFor(() => expect(result.current.receivers[0]?.asleep).toBe(true));
   });
@@ -168,12 +181,9 @@ const asleepClient = (wake: Wake = vi.fn(async () => ({ steps: [] }))) =>
 describe('a TV that is off', () => {
   it('is brought back with the title to start, instead of being sent an order', async () => {
     const client = asleepClient();
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
+    const result = await listed(client);
 
-    await act(async () => {
-      await result.current.playOn(SALON_ID, ItemId.parse('it1'), { positionMs: 60_000 });
-    });
+    await act(() => result.current.playOn(SALON_ID, ItemId.parse('it1'), { positionMs: 60_000 }));
 
     expect(client.cast.wake).toHaveBeenCalledWith(SALON_ID, {
       type: 'play',
@@ -187,8 +197,7 @@ describe('a TV that is off', () => {
 
   it('is brought back with nothing to play when it is only selected', async () => {
     const client = asleepClient();
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
+    const result = await listed(client);
 
     act(() => result.current.select(SALON_ID));
 
@@ -201,8 +210,7 @@ describe('a TV that is off', () => {
     const wake = vi.fn<Wake>(async () => ({
       steps: [{ type: 'samsung', address: '192.168.1.20', appId: 'KROMA' }],
     }));
-    const { result } = mount(asleepClient(wake), true, reach);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
+    const result = await listed(asleepClient(wake), true, reach);
 
     act(() => result.current.select(SALON_ID));
 
@@ -211,12 +219,10 @@ describe('a TV that is off', () => {
 
   it('takes the remote the moment it arrives, and is no longer waking', async () => {
     const client = asleepClient();
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
-    act(() => result.current.select(SALON_ID));
+    const result = await driving(client);
     await waitFor(() => expect(result.current.waking).toBe(SALON_ID));
 
-    act(() => events.onEvent?.({ type: 'cast.receiver', receiver: salon() }));
+    hear({ type: 'cast.receiver', receiver: salon() });
 
     await waitFor(() => expect(result.current.waking).toBeNull());
     expect(events.send).toHaveBeenCalledWith(
@@ -226,9 +232,7 @@ describe('a TV that is off', () => {
 
   it('gives the selection up when it does not come back in time', async () => {
     const client = asleepClient();
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
-    act(() => result.current.select(SALON_ID));
+    const result = await driving(client);
     await waitFor(() => expect(result.current.waking).toBe(SALON_ID));
 
     await act(async () => {
@@ -245,13 +249,9 @@ describe('a TV that is off', () => {
       throw new KromaApiError(404, 'gone');
     });
     const client = asleepClient(wake);
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
+    const result = await listed(client);
 
-    let failure: CastFailure | null = null;
-    await act(async () => {
-      failure = await result.current.playOn(SALON_ID, ItemId.parse('it1'));
-    });
+    const failure = await act(() => result.current.playOn(SALON_ID, ItemId.parse('it1')));
 
     expect(failure).toBe('cast.gone');
     expect(result.current.waking).toBeNull();
@@ -262,12 +262,9 @@ describe('a TV that is off', () => {
 describe('sending', () => {
   it('starts a title and takes over that TV', async () => {
     const client = castClient();
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
+    const result = await listed(client);
 
-    await act(async () => {
-      await result.current.playOn(SALON_ID, ItemId.parse('it1'), { positionMs: 60_000 });
-    });
+    await act(() => result.current.playOn(SALON_ID, ItemId.parse('it1'), { positionMs: 60_000 }));
     expect(client.cast.command).toHaveBeenCalledWith(SALON_ID, {
       type: 'play',
       itemId: 'it1',
@@ -279,8 +276,7 @@ describe('sending', () => {
 
   it('starts a title in the room people watch it in together', async () => {
     const client = castClient();
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
+    const result = await listed(client);
 
     await act(async () => {
       await result.current.playOn(SALON_ID, ItemId.parse('it1'), {
@@ -296,55 +292,29 @@ describe('sending', () => {
   });
 
   it('reports a TV that went away, and stops driving it', async () => {
-    const client = castClient({
-      command: vi.fn(async () => {
-        throw new KromaApiError(404, 'gone');
-      }),
-    });
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
-    act(() => result.current.select(SALON_ID));
+    const client = refusing(new KromaApiError(404, 'gone'));
+    const result = await driving(client);
 
-    let failure: CastFailure | null | undefined;
-    await act(async () => {
-      failure = await result.current.send({ type: 'pause' });
-    });
+    const failure = await act(() => result.current.send({ type: 'pause' }));
     expect(failure).toBe('cast.gone');
     expect(result.current.error).toBe('cast.gone');
     expect(result.current.active).toBeNull();
   });
 
   it('keeps driving the TV when the title is the thing that went missing', async () => {
-    const client = castClient({
-      command: vi.fn(async () => {
-        throw new KromaApiError(404, 'no such item', { code: 'error.itemNotFound' });
-      }),
-    });
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
-    act(() => result.current.select(SALON_ID));
+    const client = refusing(new KromaApiError(404, 'no such item', { code: 'error.itemNotFound' }));
+    const result = await driving(client);
 
-    let failure: CastFailure | null | undefined;
-    await act(async () => {
-      failure = await result.current.playOn(SALON_ID, ItemId.parse('gone'));
-    });
+    const failure = await act(() => result.current.playOn(SALON_ID, ItemId.parse('gone')));
 
     expect(failure).toBe('cast.titleGone');
     expect(result.current.active?.id).toBe(SALON_ID);
   });
 
   it('distinguishes a failed send from a missing TV', async () => {
-    const client = castClient({
-      command: vi.fn(async () => {
-        throw new KromaApiError(500, 'boom');
-      }),
-    });
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
-    act(() => result.current.select(SALON_ID));
-    await act(async () => {
-      await result.current.send({ type: 'pause' });
-    });
+    const client = refusing(new KromaApiError(500, 'boom'));
+    const result = await driving(client);
+    await act(() => result.current.send({ type: 'pause' }));
     expect(result.current.error).toBe('cast.failed');
     expect(result.current.active?.id).toBe(SALON_ID);
   });
@@ -352,10 +322,7 @@ describe('sending', () => {
   it('sends nothing when no TV is selected', async () => {
     const client = castClient();
     const { result } = mount(client);
-    let failure: CastFailure | null | undefined;
-    await act(async () => {
-      failure = await result.current.send({ type: 'pause' });
-    });
+    const failure = await act(() => result.current.send({ type: 'pause' }));
     expect(failure).toBe('cast.failed');
     expect(client.cast.command).not.toHaveBeenCalled();
   });
@@ -364,71 +331,34 @@ describe('sending', () => {
 describe('the position', () => {
   it('runs between heartbeats and resets on the next one', async () => {
     const client = castClient({ receivers: vi.fn(async () => [playing(30_000)]) });
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
-    act(() => result.current.select(SALON_ID));
+    const result = await driving(client);
 
     const start = result.current.position();
     expect(start).toBeGreaterThanOrEqual(30_000);
-    await act(async () => {
-      vi.advanceTimersByTime(3000);
-    });
+    pass(3000);
     expect(result.current.position()).toBeGreaterThanOrEqual(start + 2500);
 
-    act(() =>
-      events.onEvent?.({
-        type: 'cast.position',
-        receiverId: SALON_ID,
-        positionMs: 90_000,
-        durationMs: 8_160_000,
-        state: 'playing',
-      }),
-    );
+    hear({ ...playing(90_000).nowPlaying, type: 'cast.position', receiverId: SALON_ID });
     expect(result.current.position()).toBeGreaterThanOrEqual(90_000);
     expect(result.current.position()).toBeLessThan(95_000);
   });
 
   it('is where a seek was sent at once, and a report that left before it does not pull it back', async () => {
     const client = castClient({ receivers: vi.fn(async () => [playing(30_000)]) });
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
-    act(() => result.current.select(SALON_ID));
+    const result = await driving(client);
 
-    await act(async () => {
-      await result.current.send({ type: 'seek', positionMs: 300_000 });
-    });
-    act(() =>
-      events.onEvent?.({
-        type: 'cast.position',
-        receiverId: SALON_ID,
-        positionMs: 31_000,
-        durationMs: 8_160_000,
-        state: 'playing',
-      }),
-    );
+    await act(() => result.current.send({ type: 'seek', positionMs: 300_000 }));
+    hear({ ...playing(31_000).nowPlaying, type: 'cast.position', receiverId: SALON_ID });
 
     expect(result.current.position()).toBeGreaterThanOrEqual(300_000);
     expect(result.current.position()).toBeLessThan(301_000);
   });
 
   it('holds still while the TV is paused', async () => {
-    const paused = salon({
-      nowPlaying: {
-        item: { id: 'it1', title: 'The Matrix' },
-        positionMs: 42_000,
-        durationMs: 8_160_000,
-        state: 'paused',
-        audioTracks: [],
-        subtitles: [],
-      },
-    } as unknown as Partial<CastReceiver>);
+    const paused = playing(42_000, 'paused');
     const client = castClient({ receivers: vi.fn(async () => [paused]) });
-    const { result } = mount(client);
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
-    act(() => result.current.select(SALON_ID));
-    await act(async () => {
-      vi.advanceTimersByTime(5000);
-    });
+    const result = await driving(client);
+    pass(5000);
     expect(result.current.position()).toBe(42_000);
   });
 });
@@ -444,9 +374,7 @@ describe('being one of the TV s remotes', () => {
   });
 
   it('announces itself again on every connection, which the server forgot with the last', async () => {
-    const { result } = mount(castClient());
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
-    act(() => result.current.select(SALON_ID));
+    await driving(castClient());
     events.send.mockClear();
 
     act(() => events.onOpen?.());
@@ -457,8 +385,7 @@ describe('being one of the TV s remotes', () => {
   });
 
   it('announces itself when it takes a TV, and lets go when it stops', async () => {
-    const { result } = mount(castClient());
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
+    const result = await listed(castClient());
 
     act(() => result.current.select(SALON_ID));
     expect(events.send).toHaveBeenCalledWith({
@@ -472,21 +399,16 @@ describe('being one of the TV s remotes', () => {
   });
 
   it('stands down when the television disconnects it', async () => {
-    const { result } = mount(castClient());
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
-    act(() => result.current.select(SALON_ID));
-    await waitFor(() => expect(result.current.active?.id).toBe(SALON_ID));
+    const result = await driving(castClient());
 
-    act(() => events.onEvent?.({ type: 'cast.kicked', receiverId: SALON_ID }));
+    hear({ type: 'cast.kicked', receiverId: SALON_ID });
     await waitFor(() => expect(result.current.active).toBeNull());
     expect(result.current.error).toBe('cast.kicked');
   });
 
   it('ignores a disconnect meant for another set', async () => {
-    const { result } = mount(castClient());
-    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
-    act(() => result.current.select(SALON_ID));
-    act(() => events.onEvent?.({ type: 'cast.kicked', receiverId: 'tv-chambre-02' }));
+    const result = await driving(castClient());
+    hear({ type: 'cast.kicked', receiverId: 'tv-chambre-02' });
     expect(result.current.active?.id).toBe(SALON_ID);
   });
 });
