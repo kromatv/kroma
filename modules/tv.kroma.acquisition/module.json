@@ -57,6 +57,11 @@
       "tagline": "اطلب فيلمًا أو مسلسلًا، وسيجده KROMA وينزّله لك."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.acquisition",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.acquisition",
+  "category": "downloads",
   "engines": {
     "server": ">=0.1.39"
   },

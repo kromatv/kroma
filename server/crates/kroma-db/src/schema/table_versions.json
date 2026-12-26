@@ -261,6 +261,10 @@
       "broke": 1,
       "changed": 1
     },
+    "rows_shown": {
+      "broke": 68,
+      "changed": 68
+    },
     "season_meta": {
       "broke": 1,
       "changed": 1
@@ -338,5 +342,5 @@
       "changed": 1
     }
   },
-  "version": 67
+  "version": 68
 }

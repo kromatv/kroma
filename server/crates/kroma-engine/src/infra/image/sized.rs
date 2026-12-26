@@ -10,7 +10,7 @@ use super::encode::{cwebp, shrink_to, width_of, Picture, Webp};
 use super::images_dir;
 use super::pack::{put_beside_others, read_picture};
 use super::rendition::rendition;
-use super::webp_header::width_in;
+use super::webp_header::{is_see_through, width_in};
 
 mod held;
 mod listed;
@@ -86,7 +86,8 @@ pub fn master_at(data_dir: &Path, name: &str, width: u32) -> Option<(Vec<u8>, Si
 
 /// Cuts the rendition of `name` at `width` on the blocking pool, encoded by
 /// `cwebp -resize` when available, else ffmpeg to JPEG (many ffmpeg builds lack
-/// a WebP encoder but all have mjpeg). Two are cut at once across the server,
+/// a WebP encoder but all have mjpeg). JPEG has no transparency, so a picture
+/// that has some then answers with its master. Two are cut at once across the server,
 /// and one name at one width once. `None` when it is already being cut or too
 /// many wait.
 pub fn make_sized_rendition_behind(
@@ -242,6 +243,9 @@ fn encode(src: &Path, width: u32) -> Option<SizedRendition> {
     };
     if publish(&webp, |tmp| cwebp(src, tmp, resized)) {
         return Some(SizedRendition::Made(webp, "image/webp"));
+    }
+    if is_see_through(src) {
+        return None;
     }
     let jpeg = sized_path(src, width, "jpg");
     rendition(src, jpeg, &["-vf", &shrink_to(width), "-q:v", "4"])

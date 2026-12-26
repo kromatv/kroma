@@ -53,6 +53,11 @@
       "tagline": "شاهد أفلامك ومسلسلاتك بعيدًا عن المنزل."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.remote",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.remote",
+  "category": "network",
   "engines": {
     "server": ">=0.1.40"
   },

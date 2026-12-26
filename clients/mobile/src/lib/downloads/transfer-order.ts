@@ -9,15 +9,24 @@ import { sourceBytes, withSmallPicture } from './smaller/picture';
 import { currentPath, mediaPath } from './store';
 import type { TransferHooks } from './transfer-hooks';
 
+const DownloadChoice = z.object({
+  copy: z.array(z.string()).optional(),
+  video: z.array(z.string()).optional(),
+  audio: z.array(z.number()).optional(),
+  size: z.literal('small').optional(),
+});
+
 const TransferMeta = z.object({
   item: MediaItem,
   fileUri: z.string().nonempty(),
   raw: z.boolean(),
   estimatedTotal: z.number().nullable(),
   exact: z.boolean().optional(),
+  choice: DownloadChoice.optional(),
 });
 /** Stored as the native task's metadata, so a transfer that outlives the app
- * can be re-adopted from its own snapshot on the next launch. */
+ * can be re-adopted from its own snapshot on the next launch. `choice` is what
+ * the server made the file for, absent for a file it sends as it is. */
 export type TransferMeta = z.infer<typeof TransferMeta>;
 
 /** A title to download, the audio tracks to keep by `index` (null: every one),
@@ -39,6 +48,13 @@ const takesRaw = ({ item, audio, size }: TransferOrder) =>
 
 const extensionOf = (item: MediaItem) => (item.container || 'mp4').toLowerCase();
 
+const choiceOf = (order: TransferOrder) => ({
+  copy: downloadCopyCodecs(),
+  video: mobileVideoCodecs(),
+  audio: order.audio ?? undefined,
+  size: order.size,
+});
+
 function buildMeta(order: TransferOrder): TransferMeta {
   const raw = takesRaw(order);
   const small = order.size === 'small';
@@ -46,6 +62,7 @@ function buildMeta(order: TransferOrder): TransferMeta {
   return {
     item,
     raw,
+    choice: raw ? undefined : choiceOf(order),
     // The remux is chunked, with no Content-Length; the video is copied, so the source's size is
     // close.
     estimatedTotal: small ? null : sourceBytes(item),
@@ -60,13 +77,6 @@ function settledMeta(meta: TransferMeta, settled: SettledDownload): TransferMeta
     : { ...meta, item };
 }
 
-const choiceOf = (order: TransferOrder) => ({
-  copy: downloadCopyCodecs(),
-  video: mobileVideoCodecs(),
-  audio: order.audio ?? undefined,
-  size: order.size,
-});
-
 /** Where the file this order downloads stands on the server, which starts
  * making it when nothing is. */
 export const askToPrepare = (client: KromaClient, order: TransferOrder) =>
@@ -79,6 +89,14 @@ export function prepareAhead(client: KromaClient, order: TransferOrder): void {
     return;
   }
   void askToPrepare(client, order).catch(() => undefined);
+}
+
+/** Tells the server that the phone has the whole file, so the one it made for
+ * it goes. One that is not told deletes it a day later. */
+export function discardMade(client: KromaClient, { item, choice }: TransferMeta): void {
+  if (choice) {
+    void client.media.download.discard(item.id, choice).catch(() => undefined);
+  }
 }
 
 /** What the transfer of this order writes and where from, once the server has

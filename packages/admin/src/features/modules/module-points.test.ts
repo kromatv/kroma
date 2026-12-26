@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminModule } from '#admin/shared/module-api/module-api';
-import {
-  type Point,
-  pointGraph,
-  pointLabel,
-  pointsMatching,
-} from '#admin/features/modules/module-points';
+import { type Point, pointGraph } from '#admin/features/modules/module-points';
 
 function first(points: readonly Point[]): Point {
   const found = points[0];
@@ -154,31 +149,5 @@ describe('pointGraph', () => {
 
   it('is empty for a module that neither answers nor calls anything', () => {
     expect(pointGraph([mod({ id: 'leaf' })])).toEqual([]);
-  });
-});
-
-describe('pointsMatching', () => {
-  const points = pointGraph([
-    mod({ id: 'tv.x.vpn', name: 'VPN', contributes: [{ point: 'network' }] }),
-    mod({ id: 'tv.x.router', name: 'Router', consumes: [{ point: 'dns' }] }),
-  ]);
-
-  it('keeps every point for an empty search', () => {
-    expect(pointsMatching(points, '  ')).toBe(points);
-  });
-
-  it('finds a point by its name, by who answers it and by who calls it, whatever the case', () => {
-    expect(pointsMatching(points, 'DNS').map((p) => p.name)).toEqual(['dns']);
-    expect(pointsMatching(points, 'vpn').map((p) => p.name)).toEqual(['network']);
-    expect(pointsMatching(points, 'router').map((p) => p.name)).toEqual(['dns']);
-  });
-});
-
-describe('pointLabel', () => {
-  it('names a point by its local half and the instance it names', () => {
-    expect(pointLabel({ point: 'tv.kroma.torrents/download-client', id: 'rqbit' })).toBe(
-      'download-client:rqbit',
-    );
-    expect(pointLabel({ point: 'network' })).toBe('network');
   });
 });

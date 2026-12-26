@@ -34,6 +34,7 @@
   "account.currentPin": "現在のPIN",
   "account.delete": "自分のアカウントを削除",
   "account.deleteOnlyAdmin": "このサーバーを管理できるのはあなただけです。先に、アカウントと設定を管理する権限をほかの人に付与してください。",
+  "account.deleteSub": "プロフィール、マイリスト、視聴履歴がこのサーバーから消去されます。",
   "account.deleteText": "プロフィール、マイリスト、視聴履歴、デバイスがこのサーバーから消去されます。元に戻すことはできません。映画とシリーズは残ります。",
   "account.deleteTitle": "アカウントを削除しますか？",
   "account.devices": "デバイス",

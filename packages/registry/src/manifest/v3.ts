@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { ConfigSettings } from './config.ts';
 import { Helpers } from './helpers.ts';
+import { ModuleCategory, WebAddress } from './listing.ts';
 import { Ui } from './ui.ts';
 import { ArtifactRef, Manifest as V2 } from './v2.ts';
 import { ModuleTranslations } from './words.ts';
@@ -20,6 +21,12 @@ export const Manifest = V2.omit({ seam: true }).extend({
     ),
   translations: ModuleTranslations.nullish().describe(
     'The name, description and tagline in each other language the module speaks, by language tag such as fr or pt-BR. A word left out, and a language not listed, read in English.',
+  ),
+  repository: WebAddress.nullish().describe(
+    "Where the module's source code lives, as an https address, down to its folder in a repository that holds several. The Store links to it. kroma publish fills in the GitHub repository it publishes to.",
+  ),
+  category: ModuleCategory.nullish().describe(
+    'The shelf of the Store this module goes on. A module that names none goes on the last one, with the others that name none.',
   ),
   dataDirs: z
     .array(z.string().regex(/^[A-Za-z0-9_-]+$/))
@@ -59,6 +66,7 @@ export function speaksCurrentSchema(manifest: Pick<Manifest, 'schemaVersion'>): 
 /** The least a registry document can be built from: a manifest, an icon, and
  *  the one build it ships. */
 export const DescribedModule = Manifest.extend({
+  category: z.string().nullish(),
   icon: z.string().nullish(),
   artifacts: z.array(ArtifactRef),
 });

@@ -3,8 +3,10 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { mediaItem, metadata } from '#tv/shared/media.fixtures';
 import { openCatalog, pick } from '#tv/features/catalog/catalog-stage.fixture';
+import { cutText, seenText } from '#tv/features/catalog/long-text.fixture';
 import { EpisodeRow } from '#tv/features/catalog/detail/episode-row.component';
 
+const RECAP = 'Jack wakes in the jungle and finds the other survivors.';
 const PILOT = mediaItem({
   id: 'ep1',
   title: 'Lost',
@@ -12,10 +14,10 @@ const PILOT = mediaItem({
   season: 1,
   episode: 1,
   durationMs: 45 * 60_000,
-  metadata: metadata({ overview: 'Jack wakes in the jungle and finds the other survivors.' }),
+  metadata: metadata({ overview: RECAP }),
 });
 
-const actions = { onPlay: vi.fn(), onToggleWatched: vi.fn(), onReport: vi.fn() };
+const actions = { onPlay: vi.fn(), onToggleWatched: vi.fn(), onReport: vi.fn(), onRead: vi.fn() };
 
 interface Row {
   episode?: MediaItem;
@@ -35,7 +37,7 @@ describe('what an episode’s row says', () => {
     await open();
 
     expect(screen.getByText('Pilot')).toBeTruthy();
-    expect(screen.getByText(/Jack wakes in the jungle/)).toBeTruthy();
+    expect(seenText(RECAP)).toBeTruthy();
     expect(screen.getByText('Episode 1')).toBeTruthy();
     expect(screen.getByText('45min')).toBeTruthy();
     expect(screen.getByText(/ends at/)).toBeTruthy();
@@ -82,5 +84,20 @@ describe('the buttons of an episode’s row', () => {
     await pick(name);
 
     expect(done).toHaveBeenCalledOnce();
+  });
+
+  it('offers to read a recap the row cuts', async () => {
+    await open();
+    cutText(RECAP);
+
+    await pick('Read more');
+
+    expect(actions.onRead).toHaveBeenCalledOnce();
+  });
+
+  it('offers nothing to read for a recap the row shows whole', async () => {
+    await open();
+
+    expect(screen.queryByRole('button', { name: 'Read more' })).toBeNull();
   });
 });

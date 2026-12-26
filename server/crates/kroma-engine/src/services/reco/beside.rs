@@ -57,12 +57,12 @@ pub struct Beside<'a> {
 }
 
 impl Seed<'_> {
-    /// What each signal says of every film of `catalog` that `open` keeps.
+    /// What each signal says of every title of `catalog` that `open` keeps.
     pub fn read<'t>(&self, catalog: &'t Catalog, open: impl Fn(&Title) -> bool) -> Vec<Beside<'t>> {
         catalog
             .titles
             .iter()
-            .filter(|title| !title.facts.show && open(title))
+            .filter(|title| open(title))
             .map(|title| Beside {
                 title,
                 traits: self.title.resemblance(title),

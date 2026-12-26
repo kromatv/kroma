@@ -10,6 +10,7 @@ import {
   remote,
   walk,
 } from '#tv/features/catalog/catalog-stage.fixture';
+import { cutText, seenText } from '#tv/features/catalog/long-text.fixture';
 import { pendingAnswer } from '#tv/shared/pending-answer.fixture';
 import { TvMovieDetail } from '#tv/features/catalog/tv-movie-detail.component';
 
@@ -23,12 +24,13 @@ vi.mock('#tv/shared/providers/reactions', () => ({
   useReactions: () => ({ of: () => null, set: () => undefined }),
 }));
 
+const PLOT = 'A duke takes a desert planet.';
 const DUNE = mediaCard({
   id: 'm1',
   title: 'Dune',
   year: 2021,
   durationMs: 155 * 60_000,
-  metadata: metadata({ rating: 8.1, overview: 'A duke takes a desert planet.' }),
+  metadata: metadata({ rating: 8.1, overview: PLOT }),
 });
 const FULL = mediaItem({
   id: 'm1',
@@ -86,7 +88,31 @@ describe('a film page under a remote', () => {
     await remote('Escape');
 
     expect(screen.queryByRole('menu')).toBeNull();
-    expect(screen.getByText('A duke takes a desert planet.')).toBeTruthy();
+    expect(seenText(PLOT)).toBeTruthy();
+  });
+});
+
+describe('the summary of a film the page cuts', () => {
+  it('is one press up from the buttons, and OK opens the whole of it', async () => {
+    const { nav } = await open();
+    cutText(PLOT);
+
+    const above = await walk(['ArrowUp']);
+    await pick(PLOT);
+
+    expect(above).toEqual([expect.stringContaining(PLOT)]);
+    expect(nav().route).toEqual({
+      name: 'reading',
+      params: { kicker: 'Movie', title: 'Dune', text: PLOT },
+    });
+  });
+
+  it('is nowhere to stop when the page shows it whole', async () => {
+    await open();
+
+    const above = await walk(['ArrowUp']);
+
+    expect(above).toEqual(['Play']);
   });
 });
 

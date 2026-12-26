@@ -1,116 +1,48 @@
 import type { StoreCatalog, StoreModule } from '@kromatv/client/modules';
-import { moduleWords } from '@kromatv/core';
-import { useFormat, useLocale, useT } from '@kromatv/ui';
+import { useLocale, useT } from '@kromatv/ui';
 import {
   Box,
-  CardSkeleton,
-  Focusable,
+  Button,
+  Chip,
   Grid,
+  Icon,
   ListRow,
   Row,
+  ScrollArea,
+  Section,
+  Skeleton,
   Surface,
-  styles,
-  TableSkeleton,
   Text,
-  useBreakpoint,
 } from '@kromatv/ui/kit';
-import { canUpdate, matchesQuery } from '#admin/shared/module-api/module-api';
-import { ModuleIcon } from '#admin/features/modules/module-icon.component';
-import { OFFICIAL_SOURCE, sourceName } from '#admin/features/modules/module-identity';
-import { NoMatch } from '#admin/features/modules/module-installed.component';
+import { useState } from 'react';
+import { Featured } from '#admin/features/modules/module-featured.component';
+import { NoMatch } from '#admin/features/modules/module-no-match.component';
 import type { ActiveModule } from '#admin/features/modules/module-ops';
 import {
-  refusedAsInstalled,
-  useNewestText,
-  useRefusalText,
-} from '#admin/features/modules/module-refusal';
-import {
-  StoreAction,
-  type StoreItemProps,
-} from '#admin/features/modules/module-store-action.component';
-import { StoreRow } from '#admin/features/modules/module-store-row.component';
+  featuredIn,
+  foundIn,
+  SHELF,
+  type Shelf,
+  shelvesOf,
+  type StockedShelf,
+} from '#admin/features/modules/module-shelves';
+import { StoreTile } from '#admin/features/modules/module-store-tile.component';
 
-function offeredSize(m: StoreModule): number | null {
-  const offered = m.compatible && (!m.installedVersion || m.updateAvailable);
-  return offered && m.size ? m.size : null;
+const TILE = 320;
+const ON_FRONT = 6;
+
+interface StoreFrontProps {
+  catalog: StoreCatalog | null;
+  query: string;
+  active: Map<string, ActiveModule>;
+  updates: number;
+  onOpen: (id: string) => void;
+  onInstall: (id: string) => void;
+  onUpdate: (id: string) => void;
+  onUpdates: () => void;
 }
 
-function Facts({ m }: Readonly<{ m: StoreModule }>) {
-  const t = useT();
-  const fmt = useFormat();
-  const size = offeredSize(m);
-  const official = m.source === OFFICIAL_SOURCE;
-  const version = `v${m.installedVersion ?? m.version}`;
-  return (
-    <Row wrap gap={6} mt={2}>
-      <Text variant="meta" color="textDim">
-        {size === null ? version : `${version} · ${fmt.bytes(size)}`}
-      </Text>
-      <Text variant="meta" color={official ? 'accentText' : 'textDim'}>
-        · {sourceName(t, m.source)}
-      </Text>
-      {m.library ? (
-        <Text variant="meta" color="textDim">
-          · {t('admin.modulesLibraryChip')}
-        </Text>
-      ) : null}
-      {canUpdate(m) ? (
-        <Text variant="meta" color="accentText">
-          · {t('admin.modulesUpdateChip', { version: m.version })}
-        </Text>
-      ) : null}
-    </Row>
-  );
-}
-
-function Notes({ m, description }: Readonly<{ m: StoreModule; description: string }>) {
-  const refusal = useRefusalText(m);
-  const newest = useNewestText(m);
-  return (
-    <>
-      {description ? (
-        <Text variant="meta" color="textMuted" lines={2} mt={4}>
-          {description}
-        </Text>
-      ) : null}
-      {refusal ? (
-        <Text variant="meta" color={m.updateBlocked ? 'textDim' : 'danger'} mt={4}>
-          {refusal}
-        </Text>
-      ) : null}
-      {newest ? (
-        <Text variant="meta" color="textDim" mt={4}>
-          {newest}
-        </Text>
-      ) : null}
-    </>
-  );
-}
-
-function StoreCard(props: Readonly<StoreItemProps>) {
-  const { m, onOpen } = props;
-  const words = moduleWords(m, useLocale());
-  const dimmed = !m.compatible && (!m.installedVersion || refusedAsInstalled(m));
-  return (
-    <Surface elevated pad="none" radius="xl" flex opacity={dimmed ? 0.7 : 1}>
-      <Focusable label={words.name} onPress={onOpen} style={s.card}>
-        <Box mt={2}>
-          <ModuleIcon src={m.icon} size={40} />
-        </Box>
-        <Box flex minW={0}>
-          <Row between gap={12}>
-            <Text variant="label" flex={1}>
-              {words.name}
-            </Text>
-            <StoreAction {...props} />
-          </Row>
-          <Facts m={m} />
-          <Notes m={m} description={words.description} />
-        </Box>
-      </Focusable>
-    </Surface>
-  );
-}
+type TileHandlers = Pick<StoreFrontProps, 'active' | 'onOpen' | 'onInstall' | 'onUpdate'>;
 
 function CatalogDown({ error }: Readonly<{ error: string }>) {
   const t = useT();
@@ -129,92 +61,193 @@ function CatalogDown({ error }: Readonly<{ error: string }>) {
   );
 }
 
-function Loading() {
-  if (useBreakpoint() === 'base') {
-    return <TableSkeleton rows={6} />;
-  }
+function TileSkeleton() {
   return (
-    <Box aria-busy>
-      <Grid min={320} gap={12}>
-        <CardSkeleton />
-        <CardSkeleton />
-        <CardSkeleton />
-        <CardSkeleton />
+    <Row gap={14} align="center">
+      <Skeleton w={60} h={60} radius="lg" />
+      <Box flex gap={8}>
+        <Skeleton w="45%" h={14} radius="sm" />
+        <Skeleton w="85%" h={12} radius="sm" />
+      </Box>
+    </Row>
+  );
+}
+
+function Loading() {
+  return (
+    <Box gap={32} aria-busy>
+      <Skeleton w="100%" h={208} radius="xl" />
+      <Grid min={TILE} gap={32} rowGap={24}>
+        <TileSkeleton />
+        <TileSkeleton />
+        <TileSkeleton />
+        <TileSkeleton />
+        <TileSkeleton />
+        <TileSkeleton />
       </Grid>
     </Box>
   );
 }
 
-interface StoreGridProps {
-  catalog: StoreCatalog | null;
-  query: string;
-  active: Map<string, ActiveModule>;
-  onOpen: (id: string) => void;
-  onInstall: (id: string) => void;
-  onUpdate: (id: string) => void;
-}
-
-function shownIn(catalog: StoreCatalog, query: string): StoreModule[] {
-  return catalog.modules
-    .filter((m) => matchesQuery(m, query))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-function StoreItems({ items }: Readonly<{ items: readonly StoreItemProps[] }>) {
-  if (useBreakpoint() === 'base') {
-    return (
-      <ListRow.Group>
-        {items.map((item) => (
-          <StoreRow key={item.m.id} {...item} />
-        ))}
-      </ListRow.Group>
-    );
-  }
+function Tiles({
+  modules,
+  active,
+  ...on
+}: Readonly<TileHandlers & { modules: readonly StoreModule[] }>) {
   return (
-    <Grid min={320} gap={12}>
-      {items.map((item) => (
-        <StoreCard key={item.m.id} {...item} />
+    <Grid min={TILE} gap={32} rowGap={24}>
+      {modules.map((m) => (
+        <StoreTile
+          key={m.id}
+          m={m}
+          op={active.get(m.id)}
+          onOpen={() => on.onOpen(m.id)}
+          onInstall={() => on.onInstall(m.id)}
+          onUpdate={() => on.onUpdate(m.id)}
+        />
       ))}
     </Grid>
   );
 }
 
-/** Every module the registries offer, with this server's verdict on each.
- *  Only a catalog with no module at all and an error is a failure: one
- *  registry down among several still leaves a catalog to browse. */
-export function StoreGrid({ catalog, query, active, ...on }: Readonly<StoreGridProps>) {
+interface ShelfChipsProps {
+  shelves: readonly StockedShelf[];
+  picked: Shelf | null;
+  onPick: (shelf: Shelf | null) => void;
+}
+
+function ShelfChips({ shelves, picked, onPick }: Readonly<ShelfChipsProps>) {
+  const t = useT();
+  return (
+    <ScrollArea orientation="horizontal" label={t('admin.moduleStore.shelves')}>
+      <Row gap={8} py={2}>
+        <Chip
+          variant="outline"
+          label={t('admin.moduleStore.shelfAll')}
+          active={picked === null}
+          onPress={() => onPick(null)}
+        />
+        {shelves.map(({ shelf }) => (
+          <Chip
+            key={shelf}
+            variant="outline"
+            icon={SHELF[shelf].icon}
+            label={t(SHELF[shelf].title)}
+            active={picked === shelf}
+            onPress={() => onPick(shelf)}
+          />
+        ))}
+      </Row>
+    </ScrollArea>
+  );
+}
+
+function UpdatesLine({ count, onPress }: Readonly<{ count: number; onPress: () => void }>) {
+  const t = useT();
+  if (count === 0) {
+    return null;
+  }
+  return (
+    <ListRow.Group>
+      <ListRow.Root chevron onPress={onPress}>
+        <ListRow.Leading>
+          <Icon name="circle-arrow-up" size={20} color="accentText" />
+        </ListRow.Leading>
+        <ListRow.Label>{t('admin.modulesUpdatesCount', { count })}</ListRow.Label>
+      </ListRow.Root>
+    </ListRow.Group>
+  );
+}
+
+function ShelfSection({
+  stocked,
+  onAll,
+  ...handlers
+}: Readonly<TileHandlers & { stocked: StockedShelf; onAll: () => void }>) {
+  const t = useT();
+  const { shelf, modules } = stocked;
+  return (
+    <Section.Root gap={0}>
+      <Section.Header>
+        <Section.Title size="shelf">{t(SHELF[shelf].title)}</Section.Title>
+        {modules.length > ON_FRONT ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            iconRight="chevron-right"
+            label={t('admin.moduleStore.seeAll')}
+            onPress={onAll}
+          />
+        ) : null}
+      </Section.Header>
+      <Tiles modules={modules.slice(0, ON_FRONT)} {...handlers} />
+    </Section.Root>
+  );
+}
+
+interface ShopProps extends Omit<StoreFrontProps, 'catalog'> {
+  catalog: StoreCatalog;
+}
+
+function Front({
+  catalog,
+  updates,
+  onUpdates,
+  shelves,
+  onShelf,
+  ...handlers
+}: Readonly<
+  Omit<ShopProps, 'query'> & {
+    shelves: readonly StockedShelf[];
+    onShelf: (shelf: Shelf) => void;
+  }
+>) {
+  return (
+    <>
+      <UpdatesLine count={updates} onPress={onUpdates} />
+      <Featured modules={featuredIn(catalog)} onOpen={handlers.onOpen} />
+      {shelves.map((stocked) => (
+        <ShelfSection
+          key={stocked.shelf}
+          stocked={stocked}
+          onAll={() => onShelf(stocked.shelf)}
+          {...handlers}
+        />
+      ))}
+    </>
+  );
+}
+
+function Shop({ query, ...shop }: Readonly<ShopProps>) {
+  const locale = useLocale();
+  const [picked, setPicked] = useState<Shelf | null>(null);
+  const shelves = shelvesOf(shop.catalog.modules, locale);
+  const onShelves = shelves
+    .filter(({ shelf }) => picked === null || shelf === picked)
+    .flatMap(({ modules }) => modules);
+  const shown = foundIn(onShelves, query, locale);
+  const whole = picked === null && !query.trim();
+  return (
+    <Box gap={28}>
+      <ShelfChips shelves={shelves} picked={picked} onPick={setPicked} />
+      {whole ? <Front {...shop} shelves={shelves} onShelf={setPicked} /> : null}
+      {whole || shown.length === 0 ? null : <Tiles {...shop} modules={shown} />}
+      {shown.length === 0 ? <NoMatch query={query} /> : null}
+    </Box>
+  );
+}
+
+/** The store's front: the shelves to pick from, the modules the official
+ *  registry puts forward, then every shelf. Picking a shelf or typing a search
+ *  leaves only the modules that answer. Only a catalog with no module at all
+ *  and an error is a failure: one registry down among several still leaves a
+ *  catalog to browse. */
+export function StoreFront({ catalog, ...shop }: Readonly<StoreFrontProps>) {
   if (!catalog) {
     return <Loading />;
   }
   if (catalog.modules.length === 0 && catalog.error) {
     return <CatalogDown error={catalog.error} />;
   }
-  const shown = shownIn(catalog, query);
-  if (shown.length === 0) {
-    return <NoMatch query={query} />;
-  }
-  return (
-    <StoreItems
-      items={shown.map((m) => ({
-        m,
-        op: active.get(m.id),
-        onOpen: () => on.onOpen(m.id),
-        onInstall: () => on.onInstall(m.id),
-        onUpdate: () => on.onUpdate(m.id),
-      }))}
-    />
-  );
+  return <Shop catalog={catalog} {...shop} />;
 }
-
-const s = styles({
-  card: {
-    row: true,
-    align: 'flex-start',
-    gap: 12,
-    p: 16,
-    radius: 'xl',
-    flex: true,
-    ':hover': { bg: 'tint/4' },
-    ':press': { bg: 'tint/8' },
-  },
-});

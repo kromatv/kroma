@@ -3,7 +3,6 @@
 
 use std::path::Path;
 use std::process::Stdio;
-use std::sync::OnceLock;
 
 use tokio::process::{Child, Command};
 
@@ -11,7 +10,8 @@ use crate::input;
 
 use super::hwaccel::Pipeline;
 use super::listing::{GROUP_SECONDS, PIECE_SECONDS};
-use super::naming::{INIT, contains};
+use super::naming::INIT;
+use super::pace::Pace;
 use super::prelude;
 use super::produced::PLAYLIST;
 use super::start::seeks;
@@ -20,11 +20,6 @@ use super::{StreamMode, VideoMode};
 /// The write pattern handed to `-hls_segment_filename`; `naming::seg_index`
 /// parses what it produces.
 pub const SEGMENT_PATTERN: &str = "seg_%05d.m4s";
-// Multiple of realtime ffmpeg may read at, so concurrent sessions don't
-// thrash the mount; above 1.0 so clients can still build a forward buffer.
-const READRATE: &str = "2.0";
-// Seconds read at full speed before READRATE throttling starts (ffmpeg >= 6.1).
-const READRATE_BURST: &str = "60";
 
 /// A keyframe every piece of the opening, then every group, counted from the
 /// first frame OUT rather than from the source clock: a seek runs under
@@ -55,19 +50,6 @@ pub(super) fn ffmpeg_output(args: &[&str]) -> Vec<u8> {
         .unwrap_or_default()
 }
 
-/// `-readrate_initial_burst` only exists from ffmpeg 6.1; older builds get a
-/// plain `-readrate` and a slightly slower first segment. ffmpeg is asked once
-/// per process.
-pub fn detect_burst() -> bool {
-    static LISTED: OnceLock<bool> = OnceLock::new();
-    *LISTED.get_or_init(|| {
-        contains(
-            &ffmpeg_output(&["-hide_banner", "-h", "full"]),
-            b"readrate_initial_burst",
-        )
-    })
-}
-
 /// One remux of `input`: the stream wanted out of it, from `start_secs`, and
 /// what the picture is re-encoded on where it is.
 pub struct Remux<'a> {
@@ -75,7 +57,7 @@ pub struct Remux<'a> {
     pub audio: u32,
     pub mode: StreamMode,
     pub start_secs: f64,
-    pub burst: bool,
+    pub pace: Pace,
     pub pipeline: Pipeline,
     /// Whether the [`prelude`] is written beside the segments.
     pub(super) prelude: bool,
@@ -158,10 +140,7 @@ impl Remux<'_> {
                 .arg(format!("{:.3}", self.start_secs));
         }
         // Input option: must come before `-i`.
-        cmd.args(["-readrate", READRATE]);
-        if self.burst {
-            cmd.args(["-readrate_initial_burst", READRATE_BURST]);
-        }
+        cmd.args(self.pace.args());
         cmd.args(input::file(self.input));
         if seeking {
             cmd.args(["-copyts", "-start_at_zero"]); // keep source timestamps so video + audio stay on one timeline

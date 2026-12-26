@@ -34,6 +34,7 @@
   "account.currentPin": "PIN actual",
   "account.delete": "Eliminar mi cuenta",
   "account.deleteOnlyAdmin": "Eres la única persona que puede administrar este servidor. Da antes a otra persona permiso para gestionar cuentas y ajustes.",
+  "account.deleteSub": "Tu perfil, tu lista y tu historial se borran de este servidor.",
   "account.deleteText": "Tu perfil, tu lista, tu historial y tus dispositivos se borran de este servidor. No se puede deshacer. Las películas y las series se quedan.",
   "account.deleteTitle": "¿Eliminar tu cuenta?",
   "account.devices": "Dispositivos",

@@ -1,22 +1,18 @@
 //! The catalogue's HLS routes: an item's media playlist for one (mode, anchor,
 //! audio) session and the child init/segment files ffmpeg writes for it.
 
-use std::net::SocketAddr;
-
-use axum::extract::{ConnectInfo, Path, State};
+use axum::extract::State;
 use axum::http::{header, HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Redirect, Response};
 
-use kroma_media::hls::{HlsEngine, Refusal, StreamMode, Variant};
-use kroma_media::program::{self, Child, Opening, Session};
+use kroma_media::hls::{HlsEngine, Refusal, Variant};
+use kroma_media::program::{self, Opening, Session};
 use tracing::info;
 
 use crate::api::error::json_error;
-use crate::api::media_ticket::MediaViewer;
-use crate::api::visibility::{self, Title};
 use crate::state::SharedState;
 
-use super::byte_sink;
+use super::hls_child::HlsChild;
 use super::hls_master::{in_place, seconds_left, starts_at, Master};
 use super::hls_wanted::HlsWanted;
 use super::media_file::mounted_file;
@@ -44,6 +40,9 @@ pub async fn hls_master(
 ) -> Result<Response, Response> {
     if wanted.is_elsewhere() {
         return Ok(redirect(&wanted, MASTER));
+    }
+    if let Some(tv) = &wanted.tv {
+        tv.open(&state);
     }
     let file = mounted_file(&wanted.item).await?;
     let (program, asked, sink) = (wanted.program(), wanted.over(file), wanted.sink.clone());
@@ -99,14 +98,21 @@ pub async fn hls_media(
     if wanted.is_elsewhere() {
         return Ok(redirect(&wanted, if is_stocked { STOCKED } else { PARTS }));
     }
+    if let Some(tv) = &wanted.tv {
+        tv.admitted(&state)?;
+    }
     let file = mounted_file(&wanted.item).await?;
     let (program, over, sink) = (wanted.program(), wanted.over(file), wanted.sink.clone());
-    if is_stocked {
+    let answer = if is_stocked {
         program.stocked(&state.hls, &over, sink).await
     } else {
         program.parts(&state.hls, &over, sink).await
     }
-    .map_err(refused)
+    .map_err(refused)?;
+    if let Some(tv) = wanted.tv {
+        tokio::spawn(tv.wait(state));
+    }
+    Ok(answer)
 }
 
 /// `GET /api/items/:id/hls/:mode/:anchor/:audio/subtitles.m3u8?subtitle=` → the
@@ -229,30 +235,20 @@ fn refused(refusal: Refusal) -> Response {
 
 /// `GET /api/items/:id/hls/:mode/:anchor/:audio/:file` → a child file (init or
 /// media segment) of the `(mode, anchor, audio)` session. A not-yet-produced
-/// segment is polled for until ffmpeg flushes it.
+/// segment is polled for until ffmpeg flushes it. A Google Cast TV is followed
+/// by what it asks for here, and refused once an admin ended what it plays.
 pub async fn hls_file(
     State(state): State<SharedState>,
-    MediaViewer(viewer): MediaViewer,
-    Path((id, mode, anchor, audio, file)): Path<(String, String, u64, u32, String)>,
-    ConnectInfo(addr): ConnectInfo<SocketAddr>,
-    headers: HeaderMap,
-) -> Response {
-    let Some(mode) = StreamMode::parse(&mode) else {
-        return json_error(StatusCode::BAD_REQUEST, "bad mode");
-    };
-    if let Err(resp) = visibility::gate(&state, &viewer, Title::Item(&id)).await {
-        return resp;
+    asked: HlsChild,
+) -> Result<Response, Response> {
+    if let Some(tv) = &asked.tv {
+        tv.admitted(&state)?;
     }
-    let child = Child {
-        id: &id,
-        session: Session {
-            mode,
-            anchor,
-            audio,
-        },
-        name: &file,
-    };
-    program::file(&state.hls, child, byte_sink(&state, &headers, &addr)).await
+    let answer = program::file(&state.hls, asked.child(), asked.sink.clone()).await;
+    if answer.status().is_success() {
+        asked.sent(state);
+    }
+    Ok(answer)
 }
 
 // Item ids are hex `short_hash`es (optionally joined by a colon), so they need no

@@ -60,6 +60,9 @@ const held = vi.hoisted(() => {
   };
 });
 
+vi.mock('#mobile/components/kromie/page-kromie.component', () => ({
+  PageKromie: ({ scene }: { scene: string }) => <p>{`a kromie, ${scene}`}</p>,
+}));
 vi.mock('expo-router', async () => (await import('./signed-in-phone.fixture')).routerStub);
 vi.mock('expo-file-system/legacy', () => ({
   getFreeDiskStorageAsync: async () => held.disk.free,
@@ -121,11 +124,12 @@ beforeEach(() => {
 });
 
 describe('the downloads on this phone', () => {
-  it('says there is none on a phone that holds nothing', () => {
+  it('says there is none on a phone that holds nothing, beside a Kromie', () => {
     openScreen(<Downloads />);
 
     expect(screen.getByText('offline.empty')).toBeTruthy();
     expect(screen.getByText('offline.emptyHint')).toBeTruthy();
+    expect(screen.getByText('a kromie, holiday')).toBeTruthy();
   });
 
   it('names a film with its length and its size', () => {

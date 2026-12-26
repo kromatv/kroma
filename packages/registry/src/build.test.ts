@@ -68,6 +68,22 @@ describe('buildModuleRecord', () => {
     expect(version?.artifacts[0]?.integrity).toBe(sriFromHex('ab'.repeat(32)));
   });
 
+  it('says where the source is and which shelf the module goes on, in both documents', () => {
+    const described = entry({
+      repository: 'https://github.com/acme/notes',
+      homepage: 'https://acme.test',
+      category: 'library',
+    });
+    const said = {
+      repository: 'https://github.com/acme/notes',
+      homepage: 'https://acme.test',
+      category: 'library',
+    };
+
+    expect(buildModuleRecord(described)).toMatchObject(said);
+    expect(buildIndex([described])[0]).toMatchObject(said);
+  });
+
   it('derives tags from the points it answers when none are explicit', () => {
     expect(buildModuleRecord(entry()).tags).toEqual(['download-client']);
   });

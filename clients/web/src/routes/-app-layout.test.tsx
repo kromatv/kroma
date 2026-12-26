@@ -9,10 +9,6 @@ vi.mock('@kromatv/app', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/app')>()),
   useInboxStream: app.listen,
 }));
-vi.mock('@kromatv/ui', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@kromatv/ui')>()),
-  CastProvider: ({ children }: { children: ReactNode }) => <div data-testid="cast">{children}</div>,
-}));
 vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/ui/kit')>()),
   useSidebar: () => ({ width: hold.width }),
@@ -20,6 +16,9 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   Outlet: () => <div>page</div>,
+}));
+vi.mock('#web/app/app-cast.component', () => ({
+  AppCast: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock('#web/app/sidebar.component', () => ({
   AppSidebar: ({ children }: { children: ReactNode }) => (

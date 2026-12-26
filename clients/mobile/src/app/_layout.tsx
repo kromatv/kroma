@@ -1,7 +1,6 @@
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { AppPlatformContext } from '@kromatv/app';
-import { lanBeacon } from '@kromatv/lan-beacon';
-import { CastProvider, I18nProvider as KitI18nProvider, useDirectConnection } from '@kromatv/ui';
+import { I18nProvider as KitI18nProvider, useDirectConnection } from '@kromatv/ui';
 import { expoGlass } from '@kromatv/ui/expo-glass';
 import { expoImageBackend } from '@kromatv/ui/expo-image';
 import {
@@ -18,14 +17,13 @@ import {
 } from '@kromatv/ui/kit';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BlurView } from 'expo-blur';
-import * as Device from 'expo-device';
 import { useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandIntro } from '#mobile/components/brand-intro.component';
+import { PhoneCast } from '#mobile/components/cast/phone-cast.component';
 import { KitSafeInsets } from '#mobile/components/kit-safe-insets.component';
 import { RootStack } from '#mobile/components/root-stack.component';
 import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
@@ -33,7 +31,6 @@ import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
 import { createDeviceStore } from '#mobile/lib/device-store';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
-import { useGoogleCastBridge } from '#mobile/lib/google-cast/use-google-cast-bridge.hook';
 import { I18nProvider, useI18n } from '#mobile/lib/i18n';
 import { useNotificationStream } from '#mobile/lib/notifications';
 import { usePushTaps } from '#mobile/lib/notifications/use-push-taps.hook';
@@ -52,7 +49,6 @@ import { PHONE_NETWORK } from '#mobile/lib/network-change';
 import { SessionProvider, useSession } from '#mobile/lib/session';
 import { useSystemLook } from '#mobile/lib/system-look.hook';
 import { MOBILE, mobileTheme } from '#mobile/lib/theme';
-import { tvReach } from '#mobile/lib/tv-reach';
 import { useUnsentLanguages } from '#mobile/lib/unsent-languages.hook';
 import { PlaybackOwnerProvider } from '#mobile/player/playback-owner';
 import { useKeyboardEscape } from '../../modules/escape-key';
@@ -113,7 +109,6 @@ function Shell() {
   const ground = useTheme();
   const theme = overArtwork ? MOBILE : mobileTheme(ground, user);
   const owner = useOfflineOwner(client, user);
-  const googleCast = useGoogleCastBridge();
   const { queryClient, ready } = useAccountQueries(owner);
   useKeepUser(owner, user);
 
@@ -130,14 +125,7 @@ function Shell() {
           <KitI18nBridge>
             <ProgressQueueProvider client={client} userId={user?.id ?? null}>
               <DownloadsProvider client={client} account={downloadAccount}>
-                <CastProvider
-                  client={client}
-                  enabled={status === 'signedIn'}
-                  deviceName={Device.modelName ?? (Platform.OS === 'ios' ? 'iPhone' : 'Android')}
-                  lan={lanBeacon ?? undefined}
-                  googleCast={googleCast}
-                  reach={tvReach}
-                >
+                <PhoneCast>
                   <NotificationStream />
                   <DirectRoute />
                   <WarmReads />
@@ -147,7 +135,7 @@ function Shell() {
                     <RootStack theme={theme} orientation={upright} />
                   </BottomSheetModalProvider>
                   <BrandIntro ready={status !== 'booting'} />
-                </CastProvider>
+                </PhoneCast>
               </DownloadsProvider>
             </ProgressQueueProvider>
           </KitI18nBridge>

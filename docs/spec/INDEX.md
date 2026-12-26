@@ -36,7 +36,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-27** (SHIPPED) - Deletion destroys the account's credentials, all of its sessions and <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-28** (SHIPPED) - Everything per-server survives. Libraries, media, metadata and <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-29** (SHIPPED) - The owner account cannot be deleted while it is the only admin. <sub>[README.md](accounts/README.md)</sub>
-- **ACCT-30** (SHIPPED) - A person deletes their own account from their profile, on the phone and <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-30** (SHIPPED) - A person deletes their own account from its settings, on the phone and <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-31** (SHIPPED) - Revocation stops a session doing anything new. It cannot fetch, refresh <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-32** (AGREED) - Bytes already downloaded for offline viewing sit in local storage the <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-33** (AGREED) - The guarantee is that a revoked device gains nothing new and loses its <sub>[README.md](accounts/README.md)</sub>
@@ -445,7 +445,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-50** (AGREED) - Under them it lists the rest of the person's filmography, the titles
 - **BROWSE-51** (SHIPPED) - A guest spot as oneself on a talk show is not part of a filmography.
 - **BROWSE-52** (SHIPPED) - A viewer can say they are not interested in a title from its menu on
-- **BROWSE-53** (DESIGN, NOT IMPLEMENTED) - Counting what was shown and never chosen, to retire a
+- **BROWSE-53** (SHIPPED) - The first home, Films page and Series page of each day are noted for
 - **BROWSE-54** (DESIGN, NOT IMPLEMENTED) - Themes read from the provider's keywords. The
 - **BROWSE-55** (SHIPPED) - What the world is watching this week, as the metadata provider ranks
 - **BROWSE-56** (SHIPPED) - The provider's ranking never delays the home. It is read in the
@@ -475,6 +475,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-80** (SHIPPED) - How much each of these counts is learnt from what the viewers of the
 - **BROWSE-81** (SHIPPED) - Nothing learnt leaves the server, and learning needs no module and no
 - **BROWSE-82** (SHIPPED) - "For you" on a phone's search screen offers films in the order the
+- **BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the
+- **BROWSE-84** (SHIPPED) - Under the hero, the new episodes and "For you", the rows of a home
+- **BROWSE-85** (SHIPPED) - When the server has an AI model, a title's page also offers what the
 
 ## DISC - [discovery](discovery/)
 
@@ -703,6 +706,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MEDIA-58** (SHIPPED) - A picture embedded in a film's video file, a Matroska attachment
 - **MEDIA-59** (SHIPPED) - A picture embedded in an episode's video file that is wider than
 - **MEDIA-60** (SHIPPED) - A picture embedded in a video file is read and kept when the file
+- **MEDIA-61** (SHIPPED) - A person who manages the library sees, for each picture they can
 
 ## MOD - [modules](modules/)
 
@@ -846,6 +850,10 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MOD-138** (AGREED) - When the automatic rules together would remove more than 20 films and <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-139** (SHIPPED) - A folder inside a library's folder, or one that holds a library's <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-140** (SHIPPED) - A film or an episode that is being downloaded, a better version of it for <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-141** (SHIPPED) - A module's page in the Store names its author and its licence, and leads <sub>[README.md](modules/README.md)</sub>
+- **MOD-142** (SHIPPED) - The Store groups the modules by what they are for. A module says which <sub>[README.md](modules/README.md)</sub>
+- **MOD-143** (SHIPPED) - An admin sees what the server can do now and which module it owes it to, <sub>[README.md](modules/README.md)</sub>
+- **MOD-144** (SHIPPED) - A source of modules is read before it is added, and a `.kmod` before it is <sub>[README.md](modules/README.md)</sub>
 
 ## PLAY - [playback](playback/)
 
@@ -1089,3 +1097,4 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-68** (SHIPPED) - On a phone, the player fills the screen when the phone is turned on
 - **SURF-69** (SHIPPED) - With its server out of reach, the app says that it is offline, never
 - **SURF-70** (SHIPPED) - A downloaded title opens where the person left it, on this device or
+- **SURF-71** (SHIPPED) - A file the server made for a download leaves the server's disk once

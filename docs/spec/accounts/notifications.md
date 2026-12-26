@@ -44,7 +44,10 @@ who act on it hear about it.
 **ACCT-39** (SHIPPED) - New media is announced as a **digest**, never per file. A scan that
 adds four hundred films is one row, a run of new episodes is one row per show, and the first
 digest on a library that already has contents announces nothing, so turning this on does not
-greet everyone with the whole catalogue.
+greet everyone with the whole catalogue. The row of a scan that brought several films counts
+them and names one: for each person, the one their home would put first
+([`browse/`](../browse/), BROWSE-82), and the newest where they have already watched or turned
+down every one.
 
 **ACCT-40** (SHIPPED) - A job that fails again on its next run says nothing. Only the first
 failure of a run of them is told, because the second telling adds no fact and the first is

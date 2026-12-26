@@ -79,7 +79,8 @@ vi.mock(
 const { default: Home } = await import('./home-screen.component');
 const { openPage, phone, resetPhone } = await import('#mobile/screens/title-screen.fixture');
 
-const HOME = `/home?view=card&layouts=${HOME_LAYOUTS.join('%2C')}`;
+const CLOCK = 0 - new Date().getTimezoneOffset();
+const HOME = `/home?view=card&layouts=${HOME_LAYOUTS.join('%2C')}&utcOffset=${CLOCK}`;
 const FILM = { type: 'movie', item: film() };
 
 const section = (id: string, layout: string, items: object[] = [FILM]) => ({

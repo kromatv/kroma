@@ -25,7 +25,7 @@ mod small;
 mod streamed;
 
 use super::byte_sink;
-pub use prepare::prepare_download;
+pub use prepare::{discard_download, prepare_download};
 use recipe::{downloadable, recipe_of};
 pub use small::{give_up_small, small_offer};
 

@@ -3,6 +3,12 @@
 
 use axum::http::{header, HeaderMap};
 
+#[cfg(test)]
+mod it_follows;
+mod watching;
+
+pub use watching::Watching;
+
 const USER_AGENT_TOKEN: &str = "CrKey";
 
 /// Whether a Google Cast TV is asking. Every one of them says `CrKey` in its

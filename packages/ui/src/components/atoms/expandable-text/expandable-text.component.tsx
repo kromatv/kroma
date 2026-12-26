@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { Text, type TextProps } from '#ui/components/atoms/text';
+import { TextGhost } from '#ui/components/atoms/text/text-ghost.component';
 import { styles } from '#ui/core';
 import { HeightGlide } from '#ui/lib/motion/height-glide.component';
 import { GROW_MS, useExpansion } from './use-expansion.hook';
@@ -57,16 +58,9 @@ function ExpandableText({
           {children}
         </Text>
       </HeightGlide>
-      {/* `aria-hidden` as well, because react-native-web does not implement `accessible={false}`. */}
-      <Text
-        accessible={false}
-        aria-hidden
-        variant={variant}
-        style={[style, s.ghost]}
-        onLayout={onFull}
-      >
+      <TextGhost variant={variant} style={style} onHeight={onFull}>
         {children}
-      </Text>
+      </TextGhost>
       {/* Hover fires on the browser targets alone, so the phone and the television keep the plain
           label. */}
       {offered ? (
@@ -79,7 +73,6 @@ function ExpandableText({
 }
 
 const s = styles({
-  ghost: { absolute: true, start: 0, end: 0, top: 0, opacity: 0, pointerEvents: 'none' },
   more: { fontWeight: '700', mt: 2 },
 });
 

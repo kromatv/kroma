@@ -96,7 +96,6 @@ function fakeBridge(initial: Partial<GoogleCastSnapshot> = {}) {
     load: vi.fn((_request: GoogleCastLoad) => Promise.resolve()),
     play: vi.fn(() => Promise.resolve()),
     pause: vi.fn(() => Promise.resolve()),
-    seek: vi.fn((_positionSec: number) => Promise.resolve()),
     setActiveTracks: vi.fn((_ids: number[]) => Promise.resolve()),
   } satisfies GoogleCastBridge;
   return { bridge, set };
@@ -107,8 +106,7 @@ function castClient(kroma: CastReceiver[] = []) {
     cast: { receivers: vi.fn(async () => kroma), command: vi.fn(async () => 1) },
     media: {
       item: vi.fn(async () => film),
-      streamUrl: (id: ItemId) => `/api/items/${id}/stream?t=T`,
-      subtitleUrl: (id: ItemId, index: number) => `/api/items/${id}/subtitles/${index}.vtt`,
+      hlsMasterUrl: (id: ItemId) => `/api/items/${id}/hls/copy/index.m3u8?t=T`,
       artwork: { backdropFor: () => null, resolve: () => null },
     },
     playback: {
@@ -224,7 +222,9 @@ describe('casting to a Google Cast device', () => {
     });
 
     expect(failure).toBeNull();
-    expect(bridge.load.mock.lastCall?.[0].url).toMatch(/^https?:\/\/.+\/api\/items\/it1\/stream/);
+    expect(bridge.load.mock.lastCall?.[0].url).toMatch(
+      /^https?:\/\/.+\/api\/items\/it1\/hls\/copy/,
+    );
     expect(result.current.active?.nowPlaying?.item.id).toBe(FILM);
     expect(result.current.position()).toBe(30_000);
   });

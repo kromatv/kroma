@@ -30,6 +30,7 @@ mod listing;
 mod live;
 mod mode;
 mod naming;
+mod pace;
 mod params;
 mod part;
 mod prelude;
@@ -231,6 +232,18 @@ impl HlsEngine {
     ) -> Option<(Vec<u8>, &'static str)> {
         let key = session_key(item_id, mode, anchor, audio);
         self.sessions.file(&key, name).await
+    }
+
+    /// The second of the film the media segment `name` of a session starts at,
+    /// or `None` for a file that is none.
+    pub async fn starts_at(
+        &self,
+        item_id: &str,
+        (mode, anchor, audio): (StreamMode, u64, u32),
+        name: &str,
+    ) -> Option<f64> {
+        let key = session_key(item_id, mode, anchor, audio);
+        self.sessions.starts_at(&key, name).await
     }
 }
 

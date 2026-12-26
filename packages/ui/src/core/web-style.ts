@@ -35,6 +35,8 @@ export interface WebStyle {
   backgroundPosition?: Wide<'backgroundPosition'>;
   backgroundSize?: Wide<'backgroundSize'>;
   maskImage?: string;
+  maskPosition?: string;
+  maskSize?: string;
   WebkitMaskImage?: string;
   backdropFilter?: string;
   WebkitBackdropFilter?: string;

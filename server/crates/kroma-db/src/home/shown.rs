@@ -3,7 +3,7 @@ use rusqlite::{params, ToSql};
 
 use crate::Pool;
 
-const KEPT_DAYS: i64 = 120;
+pub(super) const KEPT_DAYS: i64 = 120;
 
 /// A title For You put at the head of a viewer's row on one day.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -124,12 +124,24 @@ against a real server.
 - It answers a LOAD at once with an `IDLE` status that names no reason, then
   says `BUFFERING` when the first segment is in. An idle status with no reason is
   a title on its way, never one that ended.
+- An MP4 loaded as a plain file is read by the browser itself, ever further
+  ahead: 125 seconds of film were in at a picture of 82 seconds. So the ranges it
+  asks for do not say where the title is, and the senders always cast the remux.
 - It plays HLS with Shaka Player and wants 10 seconds of film
   (`autoResumeDuration`, which only a receiver of one's own can set) before the
   first picture. It reads a growing playlist again about every 8 seconds, so
   told of 6 seconds of film it shows nothing until the next reading. The server
   therefore answers a Cast TV once 12 seconds are listed (`HlsEngine::stocked`).
 - A request with no answer after 10 seconds is asked again, four times in all.
+- Once the picture is on, it asks for the next segment when it holds about 10
+  seconds of film, and about 17 with Google's older player
+  (`use_shaka_for_hls: false`), measured on segments of 6 to 8 seconds. Paused,
+  it asks for no more film, and goes on reading the playlist. The server takes
+  the start of the last segment it sent, less 15 seconds, for what the TV shows
+  (`server/src/api/google_cast/watching.rs`).
+- A segment refused with `410` is asked for four times in three seconds, then the
+  title ends `IDLE` with the reason `ERROR`. A playlist refused that way is asked
+  for again every second, and ends nothing while the TV is paused.
 - **A master playlist has to name its codecs.** Shaka takes a master without
   `CODECS` for H.264 with AAC (`defaultVideoCodec`, `defaultAudioCodec` in
   [`player_configuration.js`](https://github.com/shaka-project/shaka-player/blob/main/lib/util/player_configuration.js),

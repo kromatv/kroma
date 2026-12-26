@@ -388,7 +388,7 @@ another user's watch state is untouched even where it points at the same titles.
 Ownership must first pass to another account, so a server is never left with no one able to run
 it. Someone invited as an admin counts once they have joined.
 
-**ACCT-30** (SHIPPED) - A person deletes their own account from their profile, on the phone and
+**ACCT-30** (SHIPPED) - A person deletes their own account from its settings, on the phone and
 on the web, which revokes their access on the spot. They give their password first, where the
 account has one. An admin deleting another user is an [`admin/`](../admin/) action.
 

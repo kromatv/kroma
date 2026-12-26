@@ -5,44 +5,59 @@
   "name": "qBittorrent engine",
   "version": "0.3.27",
   "description": "Lets the Downloads module send torrents to your qBittorrent, through its web interface. Turn it off to take qBittorrent out of the download clients you can add.",
+  "tagline": "Send your torrents to the qBittorrent you already run.",
   "translations": {
     "fr": {
       "name": "Moteur qBittorrent",
-      "description": "Permet au module Téléchargements d'envoyer les torrents à votre qBittorrent, par son interface web. Désactivez-le pour retirer qBittorrent des clients de téléchargement proposés."
+      "description": "Permet au module Téléchargements d'envoyer les torrents à votre qBittorrent, par son interface web. Désactivez-le pour retirer qBittorrent des clients de téléchargement proposés.",
+      "tagline": "Envoyez vos torrents au qBittorrent que vous utilisez déjà."
     },
     "de": {
       "name": "qBittorrent-Engine",
-      "description": "Damit kann das Modul Downloads Torrents über die Weboberfläche an dein qBittorrent senden. Schalte es aus, um qBittorrent aus der Auswahl der Download-Clients zu entfernen."
+      "description": "Damit kann das Modul Downloads Torrents über die Weboberfläche an dein qBittorrent senden. Schalte es aus, um qBittorrent aus der Auswahl der Download-Clients zu entfernen.",
+      "tagline": "Schickt deine Torrents an dein eigenes qBittorrent."
     },
     "es": {
       "name": "Motor qBittorrent",
-      "description": "Permite que el módulo Descargas envíe torrents a tu qBittorrent a través de su interfaz web. Desactívalo para quitar qBittorrent de los clientes de descarga que se pueden añadir."
+      "description": "Permite que el módulo Descargas envíe torrents a tu qBittorrent a través de su interfaz web. Desactívalo para quitar qBittorrent de los clientes de descarga que se pueden añadir.",
+      "tagline": "Envía tus torrents al qBittorrent que ya usas."
     },
     "pt": {
       "name": "Mecanismo qBittorrent",
-      "description": "Permite que o módulo Downloads envie torrents para o seu qBittorrent pela interface web dele. Desative para tirar o qBittorrent da lista de clientes de download que podem ser adicionados."
+      "description": "Permite que o módulo Downloads envie torrents para o seu qBittorrent pela interface web dele. Desative para tirar o qBittorrent da lista de clientes de download que podem ser adicionados.",
+      "tagline": "Envie seus torrents para o qBittorrent que você já usa."
     },
     "ja": {
       "name": "qBittorrentエンジン",
-      "description": "ダウンロードモジュールからWebインターフェイス経由でqBittorrentへトレントを送れるようにします。オフにすると、追加できるダウンロードクライアントからqBittorrentが外れます。"
+      "description": "ダウンロードモジュールからWebインターフェイス経由でqBittorrentへトレントを送れるようにします。オフにすると、追加できるダウンロードクライアントからqBittorrentが外れます。",
+      "tagline": "いつものqBittorrentにトレントを送ります。"
     },
     "ko": {
       "name": "qBittorrent 엔진",
-      "description": "다운로드 모듈이 웹 인터페이스를 통해 qBittorrent로 토렌트를 보낼 수 있게 합니다. 끄면 추가할 수 있는 다운로드 클라이언트 목록에서 qBittorrent가 빠집니다."
+      "description": "다운로드 모듈이 웹 인터페이스를 통해 qBittorrent로 토렌트를 보낼 수 있게 합니다. 끄면 추가할 수 있는 다운로드 클라이언트 목록에서 qBittorrent가 빠집니다.",
+      "tagline": "이미 쓰고 있는 qBittorrent로 토렌트를 보냅니다."
     },
     "zh-Hans": {
       "name": "qBittorrent 引擎",
-      "description": "让下载模块通过网页界面把种子发送到你的 qBittorrent。停用后，可添加的下载客户端中将不再有 qBittorrent。"
+      "description": "让下载模块通过网页界面把种子发送到你的 qBittorrent。停用后，可添加的下载客户端中将不再有 qBittorrent。",
+      "tagline": "把种子发送到你已在使用的 qBittorrent。"
     },
     "vi": {
       "name": "Trình tải qBittorrent",
-      "description": "Cho phép mô-đun Nội dung tải xuống gửi torrent sang qBittorrent của bạn qua giao diện web. Tắt mô-đun này để bỏ qBittorrent khỏi danh sách trình tải xuống có thể thêm."
+      "description": "Cho phép mô-đun Nội dung tải xuống gửi torrent sang qBittorrent của bạn qua giao diện web. Tắt mô-đun này để bỏ qBittorrent khỏi danh sách trình tải xuống có thể thêm.",
+      "tagline": "Gửi torrent sang qBittorrent bạn đang dùng."
     },
     "ar": {
       "name": "محرك qBittorrent",
-      "description": "تتيح لوحدة التنزيلات إرسال ملفات التورنت إلى qBittorrent لديك عبر واجهة الويب الخاصة به. عطّلها لإزالة qBittorrent من عملاء التنزيل التي يمكن إضافتها."
+      "description": "تتيح لوحدة التنزيلات إرسال ملفات التورنت إلى qBittorrent لديك عبر واجهة الويب الخاصة به. عطّلها لإزالة qBittorrent من عملاء التنزيل التي يمكن إضافتها.",
+      "tagline": "أرسل ملفات التورنت إلى qBittorrent الذي تستخدمه أصلًا."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.engine.qbittorrent",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.engine.qbittorrent",
+  "category": "downloads",
   "engines": {
     "server": ">=0.1.39"
   },

@@ -1,5 +1,6 @@
 //! What is installed on disk: the manifests, their icons and the cached listing.
 
+use std::path::Path;
 use std::sync::{Arc, RwLock};
 
 use kroma_module_manifest::{ModuleManifest, Provides};
@@ -124,15 +125,14 @@ impl Supervisor {
     /// A runtime-installed module's packaged icon bytes, svg preferred over png.
     pub fn icon(&self, id: &str) -> Option<(&'static str, Vec<u8>)> {
         super::install::validate_id(id).ok()?;
-        let dir = self.installed_dir(id);
-        if let Ok(bytes) = std::fs::read(dir.join("icon.svg")) {
-            return Some(("image/svg+xml", bytes));
-        }
-        if let Ok(bytes) = std::fs::read(dir.join("icon.png")) {
-            return Some(("image/png", bytes));
-        }
-        None
+        packaged_icon(&self.installed_dir(id))
     }
+}
+
+pub(super) fn packaged_icon(dir: &Path) -> Option<(&'static str, Vec<u8>)> {
+    [("icon.svg", "image/svg+xml"), ("icon.png", "image/png")]
+        .into_iter()
+        .find_map(|(name, mime)| Some((mime, std::fs::read(dir.join(name)).ok()?)))
 }
 
 // Checked at install and at spawn: an installed module can predate the server, and a field that

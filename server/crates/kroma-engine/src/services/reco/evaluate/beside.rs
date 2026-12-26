@@ -150,7 +150,9 @@ struct Pair<'t> {
 
 impl Pair<'_> {
     fn leaves_open(&self, title: &Title) -> bool {
-        title.facts.added_at <= self.next.at && !self.seen.contains(&title.facts.id)
+        !title.facts.show
+            && title.facts.added_at <= self.next.at
+            && !self.seen.contains(&title.facts.id)
     }
 }
 

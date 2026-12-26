@@ -72,5 +72,20 @@ fn a_finished_film_is_replayed_and_every_variant_reported() {
     assert!(lines[1].contains("1 titles first watched by 1 viewers over the last 180 days"), "{lines:?}");
     assert!(lines.iter().any(|line| line.starts_with("info: home: For You held")), "{lines:?}");
     assert!(lines.iter().any(|line| line.starts_with("info: taste alone:")), "{lines:?}");
-    assert!(lines.last().unwrap().contains("For You has noted nothing it showed yet"), "{lines:?}");
+    assert!(lines[lines.len() - 2].contains("For You has noted nothing it showed yet"), "{lines:?}");
+    assert!(lines.last().unwrap().contains("No page was noted yet"), "{lines:?}");
+}
+
+#[test]
+fn the_rows_that_held_what_was_finished_are_told_of() {
+    let days: Vec<u32> = (1..=12).collect();
+    let state = finished_days_ago(&days);
+    for n in 12..60 {
+        seed_movie(&state, &format!("itm-{n}"));
+    }
+
+    run(&JobContext::for_test(state.clone())).unwrap();
+
+    let lines = run_log(&state);
+    assert!(lines.iter().any(|line| line.starts_with("info: The rows of the home, over the")), "{lines:?}");
 }

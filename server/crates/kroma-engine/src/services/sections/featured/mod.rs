@@ -12,7 +12,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::db::{self, HeroCandidate, Pool};
 use crate::model::SectionItem;
-use crate::services::jobs::now_ms;
+use crate::services::jobs::now_secs;
 use crate::state::SharedState;
 
 use score::{presentable, rank, rotation_index, DAY_MS};
@@ -41,11 +41,11 @@ pub fn pick(state: &SharedState, pool: &Pool, locale: &str, user_id: &str) -> Op
             .collect()
     };
     let trend = gather::trend_scores(pool);
-    let (day, day_start) = today(now_ms());
+    let day = state.home.clocks.day(user_id, now_secs());
 
     let candidates = gate(&all, &seen);
-    let top = rank(&candidates, &taste, &trend, day_start, ROTATION_POOL);
-    let winner = *top.get(rotation_index(day, user_id, top.len()))?;
+    let top = rank(&candidates, &taste, &trend, day * DAY_MS, ROTATION_POOL);
+    let winner = *top.get(rotation_index(day.max(0) as u64, user_id, top.len()))?;
     let mut hero = db::entities_by_ids(pool, &[winner.id.as_str()]).unwrap_or_else(|e| {
         tracing::error!(target: "sections", "featured: reading the winner failed: {e:#}");
         Vec::new()
@@ -73,14 +73,6 @@ fn gate<'a>(all: &'a [HeroCandidate], seen: &HashSet<String>) -> Vec<&'a HeroCan
     }
 }
 
-// Scoring runs on the day start, not the wall clock: freshness moves
-// continuously, and re-ranking against it per request would slide the hero
-// through the day instead of holding it.
-fn today(now_ms: i64) -> (u64, i64) {
-    let day = now_ms.div_euclid(DAY_MS);
-    (day as u64, day * DAY_MS)
-}
-
 #[cfg(test)]
 mod tests {
     use super::fixtures::{candidate, meta, seed_user, shown};
@@ -105,15 +97,6 @@ mod tests {
             [],
         )
         .unwrap();
-    }
-
-    #[test]
-    fn scoring_clock_is_quantized_to_the_day() {
-        let (day, start) = today(1_700_000_000_000);
-        assert_eq!(start % DAY_MS, 0);
-        assert_eq!(today(start), (day, start));
-        assert_eq!(today(start + DAY_MS - 1), (day, start));
-        assert_eq!(today(start + DAY_MS), (day + 1, start + DAY_MS));
     }
 
     #[test]

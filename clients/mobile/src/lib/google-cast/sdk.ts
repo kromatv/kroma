@@ -35,18 +35,16 @@ export interface GoogleCastSdk {
   load(request: CastLoadRequest): Promise<void>;
   play(): Promise<void>;
   pause(): Promise<void>;
-  seek(positionSec: number): Promise<void>;
   setActiveTracks(ids: number[]): Promise<void>;
 }
 
-function mediaInfoFor({ hls, ...info }: CastMediaInfo): MediaInfo {
-  const formats = hls
-    ? {
-        hlsSegmentFormat: MediaHlsSegmentFormat.FMP4,
-        hlsVideoSegmentFormat: MediaHlsVideoSegmentFormat.FMP4,
-      }
-    : {};
-  return { ...info, ...formats, streamType: MediaStreamType.BUFFERED };
+function mediaInfoFor(info: CastMediaInfo): MediaInfo {
+  return {
+    ...info,
+    hlsSegmentFormat: MediaHlsSegmentFormat.FMP4,
+    hlsVideoSegmentFormat: MediaHlsVideoSegmentFormat.FMP4,
+    streamType: MediaStreamType.BUFFERED,
+  };
 }
 
 function onSession(listener: (event: CastSessionEvent) => void): CastSubscription {
@@ -92,7 +90,6 @@ function reactNativeGoogleCast(): GoogleCastSdk {
     load: (request) => media.loadMedia({ ...request, mediaInfo: mediaInfoFor(request.mediaInfo) }),
     play: () => media.play(),
     pause: () => media.pause(),
-    seek: (positionSec) => media.seek({ position: positionSec }),
     setActiveTracks: (ids) => media.setActiveTrackIds(ids),
   };
 }

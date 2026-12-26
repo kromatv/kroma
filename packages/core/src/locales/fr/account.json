@@ -34,6 +34,7 @@
   "account.currentPin": "Code PIN actuel",
   "account.delete": "Supprimer mon compte",
   "account.deleteOnlyAdmin": "Vous êtes la seule personne à pouvoir gérer ce serveur. Donnez d'abord à quelqu'un d'autre le droit de gérer les comptes et les réglages.",
+  "account.deleteSub": "Votre profil, votre liste et votre historique sont effacés de ce serveur.",
   "account.deleteText": "Votre profil, votre liste, votre historique et vos appareils sont effacés de ce serveur, sans retour possible. Les films et les séries restent.",
   "account.deleteTitle": "Supprimer votre compte ?",
   "account.devices": "Appareils",
