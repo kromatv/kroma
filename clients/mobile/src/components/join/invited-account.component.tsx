@@ -31,7 +31,7 @@ function JoinFields({ join }: Readonly<{ join: ReturnType<typeof useJoin> }>) {
 
 /** The new account of an invited person: its fields where the server takes
  *  passwords, and the providers it can be made through instead. */
-export function JoinForm({ invitation }: Readonly<{ invitation: OpenInvitation }>) {
+export function InvitedAccount({ invitation }: Readonly<{ invitation: OpenInvitation }>) {
   const t = useT();
   const join = useJoin(invitation);
   return (

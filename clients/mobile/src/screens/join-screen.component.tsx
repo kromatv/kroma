@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { JoinForm } from '#mobile/components/join/join-form.component';
+import { InvitedAccount } from '#mobile/components/join/invited-account.component';
 import { JoinLink } from '#mobile/components/join/join-link.component';
 import { useInvitation } from '#mobile/components/join/use-invitation.hook';
 import { OnboardingScreen } from '#mobile/components/onboarding-screen.component';
@@ -12,7 +12,7 @@ function Join({ link }: Readonly<{ link: string }>) {
   return (
     <OnboardingScreen onBack={leave}>
       {invitation.opened ? (
-        <JoinForm invitation={invitation.opened} />
+        <InvitedAccount invitation={invitation.opened} />
       ) : (
         <JoinLink invitation={invitation} />
       )}
