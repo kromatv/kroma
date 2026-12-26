@@ -17,6 +17,33 @@ repository.
   server checks it when it installs the module and each time it starts it. See
   [the reference](reference.md#engines).
 
+## Say who made it
+
+The module's page in the Store shows who made it, under which licence, and
+links to its source code. Write it in `module.json`:
+
+```json
+{
+  "author": "Acme",
+  "license": "MIT",
+  "repository": "https://github.com/acme/kroma-notes",
+  "homepage": "https://acme.example/notes",
+  "category": "library"
+}
+```
+
+- `license` is an [SPDX identifier](https://spdx.org/licenses/).
+- `repository` is the https address of the source code. Name the module's own
+  folder when the repository holds several. Without it, `kroma publish` gives
+  the registry the GitHub repository it publishes to.
+- `homepage` is the https address of a page about the module, if it has one.
+- `category` is the shelf of the Store the module goes on: `playback`,
+  `library`, `downloads`, `devices`, `network` or `migration`. A module that
+  names none goes on the last shelf.
+
+Every field is optional. A server reads an address that is not https, or a text
+of more than 200 characters, as not said.
+
 ## Build and install a bundle
 
 Build the bundle:
