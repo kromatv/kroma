@@ -35,10 +35,23 @@ beforeEach(() => {
 });
 
 describe('the pictures of a gallery, one at a time', () => {
-  it('opens on the picture it is given', () => {
-    const { container } = render(pager(2));
+  it.each([0, 1, 2])('opens on the picture it is given, number %i', (at) => {
+    const { container } = render(pager(at));
 
-    expect(rowOf(container).scrollLeft).toBe(2 * WIDTH);
+    expect(rowOf(container).scrollLeft).toBe(at * WIDTH);
+  });
+
+  it('jumps without running past the pictures between', () => {
+    const { container, rerender } = render(pager(0));
+    const row = rowOf(container);
+    const scroll = vi.fn();
+    row.scroll = scroll;
+
+    rerender(pager(2));
+
+    expect(scroll).toHaveBeenCalledWith(
+      expect.objectContaining({ left: 2 * WIDTH, behavior: 'auto' }),
+    );
   });
 
   it('jumps to another picture, and does not report that one back', () => {

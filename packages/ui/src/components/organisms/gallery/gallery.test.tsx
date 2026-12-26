@@ -75,7 +75,20 @@ describe('<Gallery>', () => {
     expect(viewer.getByText('2 / 4')).toBeTruthy();
   });
 
-  it('steps to the next picture, and no further than the last', () => {
+  it('steps to the next picture and back', () => {
+    show();
+    openSettled(PAGES[1].name);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    const forward = screen.queryByText('3 / 4');
+    vi.setSystemTime(Date.now() + PRESS_GUARD_MS);
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+
+    expect(forward).toBeTruthy();
+    expect(screen.getByText('2 / 4')).toBeTruthy();
+  });
+
+  it('goes no further than the last picture', () => {
     show(PAGES.slice(0, 2));
     openSettled(PAGES[0].name);
 
