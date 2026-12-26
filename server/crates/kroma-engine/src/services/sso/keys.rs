@@ -71,72 +71,53 @@ impl Jwk {
     }
 
     fn accepts(&self, alg: Algorithm, signed: &[u8], signature: &[u8]) -> bool {
-        match alg {
+        let accepted = match alg {
             Algorithm::Rs256 => self.accepts_rs256(signed, signature),
             Algorithm::Es256 => self.accepts_es256(signed, signature),
             Algorithm::Es384 => self.accepts_es384(signed, signature),
             Algorithm::EdDsa => self.accepts_eddsa(signed, signature),
-        }
+        };
+        accepted.is_some()
     }
 
-    fn accepts_rs256(&self, signed: &[u8], signature: &[u8]) -> bool {
-        let (Some(n), Some(e)) = (decoded(&self.n), decoded(&self.e)) else {
-            return false;
-        };
-        let Ok(key) = PublicKey::new_with_size_limits(
-            BoxedUint::from_be_slice_vartime(&n),
-            BoxedUint::from_be_slice_vartime(&e),
-            PublicKey::MIN_SIZE..=MAX_RSA_BITS,
-        ) else {
-            return false;
-        };
-        key.size() * 8 >= MIN_RSA_BITS && key.pkcs1v15_verify::<Sha256>(signed, signature).is_ok()
+    fn accepts_rs256(&self, signed: &[u8], signature: &[u8]) -> Option<()> {
+        let n = BoxedUint::from_be_slice_vartime(&decoded(&self.n)?);
+        let e = BoxedUint::from_be_slice_vartime(&decoded(&self.e)?);
+        let key = PublicKey::new_with_size_limits(n, e, PublicKey::MIN_SIZE..=MAX_RSA_BITS).ok()?;
+        (key.size() * 8 >= MIN_RSA_BITS).then_some(())?;
+        key.pkcs1v15_verify::<Sha256>(signed, signature).ok()
     }
 
-    fn accepts_es256(&self, signed: &[u8], signature: &[u8]) -> bool {
-        if self.crv.as_deref() != Some("P-256") {
-            return false;
-        }
-        let (Some(x), Some(y)) = (coordinate(&self.x), coordinate(&self.y)) else {
-            return false;
-        };
+    fn accepts_es256(&self, signed: &[u8], signature: &[u8]) -> Option<()> {
+        self.on_curve("P-256")?;
+        let (x, y) = (coordinate(&self.x)?, coordinate(&self.y)?);
         let point = p256::EncodedPoint::from_affine_coordinates(&x.into(), &y.into(), false);
-        let Ok(key) = p256::ecdsa::VerifyingKey::from_encoded_point(&point) else {
-            return false;
-        };
-        let Ok(signature) = p256::ecdsa::Signature::from_slice(signature) else {
-            return false;
-        };
-        key.verify(signed, &signature).is_ok()
+        let key = p256::ecdsa::VerifyingKey::from_encoded_point(&point).ok()?;
+        let signature = p256::ecdsa::Signature::from_slice(signature).ok()?;
+        key.verify(signed, &signature).ok()
     }
 
-    fn accepts_es384(&self, signed: &[u8], signature: &[u8]) -> bool {
+    fn accepts_es384(&self, signed: &[u8], signature: &[u8]) -> Option<()> {
         const COORDINATE: usize = 48;
-        if self.crv.as_deref() != Some("P-384") {
-            return false;
-        }
-        let (Some(x), Some(y)) = (decoded(&self.x), decoded(&self.y)) else {
-            return false;
-        };
-        if x.len() != COORDINATE || y.len() != COORDINATE {
-            return false;
-        }
+        self.on_curve("P-384")?;
+        let (x, y) = (decoded(&self.x)?, decoded(&self.y)?);
+        (x.len() == COORDINATE && y.len() == COORDINATE).then_some(())?;
         let point = [&[0x04][..], &x, &y].concat();
         ring::signature::UnparsedPublicKey::new(&ring::signature::ECDSA_P384_SHA384_FIXED, point)
             .verify(signed, signature)
-            .is_ok()
+            .ok()
     }
 
-    fn accepts_eddsa(&self, signed: &[u8], signature: &[u8]) -> bool {
-        if self.crv.as_deref() != Some("Ed25519") {
-            return false;
-        }
-        let Some(key) = decoded(&self.x) else {
-            return false;
-        };
+    fn accepts_eddsa(&self, signed: &[u8], signature: &[u8]) -> Option<()> {
+        self.on_curve("Ed25519")?;
+        let key = decoded(&self.x)?;
         ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key)
             .verify(signed, signature)
-            .is_ok()
+            .ok()
+    }
+
+    fn on_curve(&self, curve: &str) -> Option<()> {
+        (self.crv.as_deref() == Some(curve)).then_some(())
     }
 }
 

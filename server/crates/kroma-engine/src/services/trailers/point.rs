@@ -38,23 +38,15 @@ fn call(
 /// Have the module fetch `video`, then copy the finished file it holds into
 /// `dest` a slice at a time, and let it forget its own copy.
 pub(super) fn fetch_into(resolve: &Resolver, video: &str, dest: &Path) -> Result<u64> {
-    let answer: Result<Fetched, String> = call(
-        resolve,
-        "fetch",
-        &json!({ "video": video, "maxHeight": MAX_HEIGHT }),
-        FETCH_SECONDS,
-    )?
-    .json()?;
+    let asked = json!({ "video": video, "maxHeight": MAX_HEIGHT });
+    let answer: Result<Fetched, String> = call(resolve, "fetch", &asked, FETCH_SECONDS)?.json()?;
     let fetched = answer.map_err(|reason| anyhow!(reason))?;
+    dest.parent().map_or(Ok(()), std::fs::create_dir_all)?;
     let mut out = File::create(dest)?;
     let mut offset = 0u64;
     while offset < fetched.bytes {
-        let slice = call(
-            resolve,
-            "read",
-            &json!({ "video": video, "offset": offset, "length": SLICE_BYTES }),
-            120,
-        )?;
+        let asked = json!({ "video": video, "offset": offset, "length": SLICE_BYTES });
+        let slice = call(resolve, "read", &asked, 120)?;
         if slice.body.is_empty() {
             bail!(
                 "the module stopped answering at byte {offset} of {}",

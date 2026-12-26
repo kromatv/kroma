@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -242,9 +242,7 @@ impl GenRegistry {
     }
 
     fn mutate(&self, id: &str, f: impl FnOnce(&mut Entry)) {
-        if let Some(e) = self.inner.lock().unwrap().get_mut(id) {
-            f(e);
-        }
+        let _ = self.inner.lock().unwrap().get_mut(id).map(f);
     }
 }
 
@@ -313,12 +311,13 @@ impl Handle {
 
 impl Drop for Handle {
     fn drop(&mut self) {
-        let Ok(mut map) = self.reg.inner.lock() else {
-            return;
-        };
-        if let Some(entry) = map.get_mut(&self.id).filter(|e| e.running()) {
-            entry.fail("interrupted");
-        }
+        let mut map = self
+            .reg
+            .inner
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let running = map.get_mut(&self.id).filter(|e| e.running());
+        let _ = running.map(|entry| entry.fail("interrupted"));
     }
 }
 
@@ -460,11 +459,9 @@ mod tests {
         }
     }
 
-    fn started(admission: Admission) -> Handle {
-        match admission {
-            Admission::Started(handle) => handle,
-            _ => panic!("the generation was not started"),
-        }
+    fn started(by: Admission) -> Handle {
+        let Admission::Started(it) = by else { panic!() };
+        it
     }
 
     #[test]

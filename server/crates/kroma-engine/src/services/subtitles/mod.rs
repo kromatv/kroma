@@ -150,8 +150,8 @@ impl Generation<'_> {
             return Err("the generated subtitle came out empty".to_string());
         }
         let sub = self.cached(&vtt)?;
-        db::insert_downloaded_sub(&self.state.db, &sub)
-            .map_err(|e| format!("could not record the subtitle in the database: {e}"))?;
+        let recorded = db::insert_downloaded_sub(&self.state.db, &sub);
+        recorded.map_err(|e| format!("could not record the subtitle in the database: {e}"))?;
         Ok(sub)
     }
 
@@ -193,11 +193,11 @@ impl Generation<'_> {
         } = &self.spec;
         let id = mode.track_id(item_id, target_lang);
         let dir = downloaded_dir(&self.state.config.data_dir);
-        std::fs::create_dir_all(&dir)
-            .map_err(|e| format!("could not create the subtitle cache dir: {e}"))?;
+        let made = std::fs::create_dir_all(&dir);
+        made.map_err(|e| format!("could not create the subtitle cache dir: {e}"))?;
         let path = dir.join(format!("{id}.vtt"));
-        std::fs::write(&path, vtt)
-            .map_err(|e| format!("could not write the subtitle file: {e}"))?;
+        let written = std::fs::write(&path, vtt);
+        written.map_err(|e| format!("could not write the subtitle file: {e}"))?;
         Ok(DownloadedSub {
             id,
             item_id: item_id.clone(),

@@ -108,9 +108,8 @@ fn nearest_to<'v>(centroids: &[Vec<f32>], vecs: &'v [Embedded]) -> Vec<Vec<&'v E
     let mut groups = vec![Vec::new(); centroids.len()];
     for entry in vecs {
         let near = |c: &usize| dot(&centroids[*c], &entry.1);
-        if let Some(best) = (0..centroids.len()).max_by(|a, b| near(a).total_cmp(&near(b))) {
-            groups[best].push(entry);
-        }
+        let best = (0..centroids.len()).max_by(|a, b| near(a).total_cmp(&near(b)));
+        groups[best.unwrap_or(0)].push(entry);
     }
     groups
 }

@@ -71,9 +71,7 @@ pub struct Catalog {
 
 static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
     let (catalog, problems) = read(files::PRESET_FILES);
-    for problem in problems {
-        tracing::error!("{problem}");
-    }
+    problems.iter().for_each(|it| tracing::error!("{it}"));
     catalog
 });
 

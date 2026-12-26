@@ -5,6 +5,7 @@ use super::context::PartOfDay;
 use super::fixtures::{finished, plain, plenty, Page, DAY, NOW};
 use crate::db::{Engagement, TitleFacts};
 use crate::services::reco::catalog::test_support::film;
+use crate::services::reco::catalog::Feature;
 use crate::services::reco::genre::{COMEDY, HORROR};
 use crate::test_support;
 
@@ -65,6 +66,28 @@ fn a_title_says_the_first_reason_there_is_to_offer_it() {
     ] {
         assert_eq!(said(quiet), None, "{quiet}");
     }
+}
+
+#[test]
+fn a_title_names_the_person_or_the_genre_it_shares_with_what_the_viewer_finished() {
+    let giallo = |id: &str| TitleFacts {
+        genre_names: vec!["Giallo".into()],
+        ..film(id, &[], &[], "")
+    };
+    let said = |shared: &dyn Fn(&str) -> TitleFacts| {
+        let page = Page::after(vec![shared("seen"), shared("next")], [("seen", finished())]);
+        note(&page, "next").unwrap_or_default()
+    };
+
+    assert_eq!(
+        said(&|id| film(id, &[], &["Ada"], "")),
+        "For you · with Ada"
+    );
+    assert_eq!(said(&|id| film(id, &[], &[], "Bo")), "For you · from Bo");
+    assert_eq!(said(&giallo), "For you · giallo");
+    let page = Page::of(vec![plain("next")]);
+    let next = page.catalog.get("next").unwrap();
+    assert_eq!(page.board().for_its(next, &Feature::Decade(2010)), None);
 }
 
 #[test]

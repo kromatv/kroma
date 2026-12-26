@@ -167,7 +167,7 @@ impl<'a> Board<'a> {
         is_acclaimed(title).then(|| self.t("content.noteAcclaimed", &[]))
     }
 
-    fn for_its(&self, title: &Title, feature: &Feature) -> Option<String> {
+    pub(super) fn for_its(&self, title: &Title, feature: &Feature) -> Option<String> {
         match feature {
             Feature::Genre(id) => {
                 let genre = genre::label(self.locale, *id)?;

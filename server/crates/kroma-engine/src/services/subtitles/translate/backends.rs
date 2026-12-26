@@ -28,11 +28,8 @@ pub(super) fn build_backends(settings: &Settings) -> Vec<Backend> {
                 temperature: TRANSLATE_TEMP,
                 ..p.clone()
             })?;
-            let name = if p.name.trim().is_empty() {
-                p.provider.clone()
-            } else {
-                p.name.clone()
-            };
+            let named = Some(&p.name).filter(|name| !name.trim().is_empty());
+            let name = named.unwrap_or(&p.provider);
             Some(Backend {
                 label: format!("{name} ({})", p.model),
                 client,
