@@ -76,6 +76,16 @@ beforeEach(() => {
 });
 
 describe('the rule editor', () => {
+  it.each([
+    ['allow' as const, /^Everything goes out direct\./],
+    ['block' as const, /^Everything is blocked\./],
+  ])('says what no rule means where the default is to %s', async (defaultAction, said) => {
+    api.rules.mockResolvedValue({ ...RULES_VIEW, defaultAction, rules: [] });
+    inputHost.render(<RuleEditor onDirtyChange={vi.fn()} />, { wrapper: Providers });
+
+    expect(await screen.findByText(said)).toBeTruthy();
+  });
+
   it('names a module by the name its manifest gives', async () => {
     await mount();
 
