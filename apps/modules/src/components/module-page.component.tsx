@@ -8,6 +8,7 @@ import { ModuleHistory } from '#site/components/module-history.component';
 import { ModuleInformation } from '#site/components/module-information.component';
 import { ModuleInstall } from '#site/components/module-install.component';
 import { ModuleRelated } from '#site/components/module-related.component';
+import { ModuleScreenshots } from '#site/components/module-screenshots.component';
 import { ModuleStory } from '#site/components/module-story.component';
 import { SitePage } from '#site/components/site-page.component';
 import type { VersionRow } from '#site/lib/history';
@@ -28,6 +29,7 @@ function Details({ module, modules, history }: Readonly<DetailsProps>) {
       <ModuleInstall name={module.name} />
       <Box style={s.columns}>
         <Box style={s.main}>
+          <ModuleScreenshots addresses={module.screenshots} />
           <ModuleStory module={module} />
           <ModuleHistory rows={history} />
         </Box>

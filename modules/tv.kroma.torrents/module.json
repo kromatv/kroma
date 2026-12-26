@@ -15,7 +15,8 @@
         "2026-12-26": "La page Téléchargements s'ouvre tout de suite, même quand le moteur de téléchargement tarde à répondre.",
         "2026-12-23": "Un téléchargement que son client perd de vue un instant n'est plus marqué comme échoué.",
         "2026-12-20": "Les téléchargements cèdent la place dès que quelqu'un navigue, pas seulement pendant la lecture."
-      }
+      },
+      "screenshots": ["https://modules.kroma.tv/screenshots/tv.kroma.torrents/queue-fr.webp"]
     },
     "de": {
       "name": "Downloads",
@@ -103,6 +104,7 @@
     "2026-12-23": "A download that its client loses sight of for a moment is no longer marked as failed.",
     "2026-12-20": "Downloads give way while someone browses, not only while a title plays."
   },
+  "screenshots": ["https://modules.kroma.tv/screenshots/tv.kroma.torrents/queue-en.webp"],
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.torrents",

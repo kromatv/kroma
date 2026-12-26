@@ -623,6 +623,8 @@
     "admin.moduleStore.registryRemove": "7dae1621 ae504175",
     "admin.moduleStore.report": "1af4ea65 c110f8e0",
     "admin.moduleStore.requires": "c0cd1978 9cf91f96",
+    "admin.moduleStore.screenshot": "12f6eb17 a132868e",
+    "admin.moduleStore.screenshots": "a3735b3b 562fe9a1",
     "admin.moduleStore.seeAll": "ca468c09 32dd2ea4 mt",
     "admin.moduleStore.shelfAll": "cf3b9694 f7b0ae71",
     "admin.moduleStore.shelfDevices": "2e2c619c 51582139",
