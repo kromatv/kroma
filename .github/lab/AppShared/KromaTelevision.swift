@@ -34,11 +34,11 @@ struct KromaTelevision: Television {
     guard (200..<300).contains(answer.status) else {
       throw TelevisionError("the server refused the order: \(answer.status)")
     }
-    return try await settled(session, on: was.after(order))
+    return try await settled(session, after: order, on: was.after(order))
   }
 
   /** What the TV says once it did as it was told, or what it last said when it did not. */
-  private func settled(_ session: KromaSession, on wanted: Playing) async throws -> Playing? {
+  private func settled(_ session: KromaSession, after order: RemoteOrder, on wanted: Playing) async throws -> Playing? {
     var said: Playing?
     for _ in 0..<Self.looks {
       try await wait(Self.pause)
@@ -46,11 +46,18 @@ struct KromaTelevision: Television {
       guard let now = said else {
         return nil
       }
-      if now.runs == wanted.runs, abs(now.position - wanted.position) <= Self.near {
+      if Self.did(order, now, wanted) {
         return now
       }
     }
     return said
+  }
+
+  private static func did(_ order: RemoteOrder, _ now: Playing, _ wanted: Playing) -> Bool {
+    if case .skip = order {
+      return abs(now.position - wanted.position) <= near
+    }
+    return now.runs == wanted.runs
   }
 
   private func playing(_ session: KromaSession) async throws -> Playing? {

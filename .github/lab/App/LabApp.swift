@@ -1,4 +1,7 @@
+import OSLog
 import SwiftUI
+
+private let log = Logger(subsystem: "lab", category: "lab")
 
 typealias Said = KromaActivityAttributes.ContentState
 
@@ -21,6 +24,8 @@ final class Lab: ObservableObject {
   }
 
   func answer(_ press: ActivityPress) async {
+    log.notice("LAB answers \(press.action)")
+    defer { log.notice("LAB settled \(press.action)") }
     UserDefaults.standard.set((UserDefaults.standard.stringArray(forKey: "presses") ?? []) + [press.action], forKey: "presses")
     let passed = Date().timeIntervalSince(state.clock.at)
     state.resting = press.action == "pause"
@@ -63,6 +68,7 @@ final class Lab: ObservableObject {
   }
 
   func run(_ scene: String) async {
+    said = "busy"
     let clock = { (elapsed: Double, total: Double, runs: Bool) in ActivityClock(elapsed: elapsed, total: total, at: Date(), runs: runs) }
     switch scene {
     case "several":

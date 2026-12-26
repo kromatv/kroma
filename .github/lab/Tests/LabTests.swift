@@ -12,13 +12,31 @@ final class LabTests: XCTestCase {
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/lab-shots/\(name).png"))
   }
 
-  private func press(_ button: String) -> Bool {
+  private func say(_ text: String) {
+    print("LAB \(Date().formatted(.iso8601.time(includingFractionalSeconds: true))) \(text)")
+  }
+
+  /// Presses `button` and says after how long `next` stands there.
+  @discardableResult
+  private func press(_ button: String, then next: String? = nil, _ name: String? = nil) -> Bool {
     let found = springboard.buttons[button].firstMatch
     guard found.waitForExistence(timeout: 5) else {
-      print("LAB no button \(button)\n\(springboard.debugDescription)")
+      say("no button \(button)")
       return false
     }
     found.tap()
+    let from = Date()
+    say("pressed \(button)")
+    if let next {
+      let seen = springboard.buttons[next].firstMatch.waitForExistence(timeout: 30)
+      say("\(next) \(seen ? "seen" : "NOT seen") after \(Date().timeIntervalSince(from))")
+    } else {
+      sleep(4)
+    }
+    if let name {
+      sleep(1)
+      shoot(name)
+    }
     return true
   }
 
@@ -38,36 +56,77 @@ final class LabTests: XCTestCase {
     sleep(1)
   }
 
-  private func island() -> XCUICoordinate {
-    springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.025))
+  private func expand() {
+    springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.025)).press(forDuration: 1.2)
+    sleep(2)
   }
 
-  private func scene(_ name: String) {
+  private func run(_ name: String) {
     app.activate()
     sleep(1)
     app.buttons[name].tap()
-    sleep(3)
-    print("LAB \(name): \(app.staticTexts["said"].label) presses \(app.staticTexts["presses"].label)")
+    let said = app.staticTexts["said"]
+    let isDone = NSPredicate(format: "label == 'shown' OR label == 'ended' OR label BEGINSWITH 'refused'")
+    let done = XCTNSPredicateExpectation(predicate: isDone, object: said)
+    _ = XCTWaiter.wait(for: [done], timeout: 40)
+    say("\(name): \(said.label) presses \(app.staticTexts["presses"].label)")
+  }
+
+  private func scene(_ name: String) {
+    run(name)
     XCUIDevice.shared.press(.home)
     sleep(3)
     shoot("\(name)-compact")
-    island().press(forDuration: 1.2)
-    sleep(2)
+    expand()
     shoot("\(name)-expanded")
   }
 
-  private func pressAndShoot(_ button: String, _ name: String) {
-    if press(button) {
-      sleep(3)
-      shoot(name)
-    }
+  private func allow() {
+    XCUIDevice.shared.press(.home)
+    lock()
+    press("Allow", "allowed-lock")
+    unlock()
+  }
+
+  func testActivities() {
+    app.launch()
+    scene("several")
+    allow()
+    expand()
+    press("Pause", then: "Reprendre", "paused-expanded")
+    press("Reprendre", then: "Pause", "resumed-expanded")
+    XCUIDevice.shared.press(.home)
+    sleep(2)
+    lock()
+    press("Pause", then: "Reprendre", "paused-lock")
+    unlock()
+    sleep(1)
+    shoot("paused-compact")
+    scene("measuring")
+    XCUIDevice.shared.press(.home)
+    run("short")
+    XCUIDevice.shared.press(.home)
+    sleep(2)
+    lock()
+    shoot("short-lock")
+    sleep(50)
+    lock()
+    shoot("stale-lock")
+    unlock()
+    run("done")
+    lock()
+    shoot("done-lock")
+    unlock()
+    run("end")
   }
 
   func testRemote() {
     app.launch()
     scene("cast")
-    pressAndShoot("Avancer de 10 s", "cast-forward-expanded")
-    pressAndShoot("Pause", "cast-paused-expanded")
+    allow()
+    expand()
+    press("Avancer de 10 s", "cast-forward-expanded")
+    press("Pause", then: "Lecture", "cast-paused-expanded")
     XCUIDevice.shared.press(.home)
     sleep(2)
     shoot("cast-paused-compact")
@@ -75,56 +134,17 @@ final class LabTests: XCTestCase {
     sleep(2)
     lock()
     shoot("cast-paused-lock")
-    pressAndShoot("Lecture", "cast-closed-app-resumed-lock")
-    pressAndShoot("Reculer de 10 s", "cast-closed-app-back-lock")
-    pressAndShoot("Arrêter la diffusion", "cast-stopped-lock")
+    press("Lecture", then: "Pause", "cast-closed-app-resumed-lock")
+    press("Reculer de 10 s", "cast-closed-app-back-lock")
+    press("Arrêter la diffusion", "cast-stopped-lock")
     unlock()
     scene("kroma")
     XCUIDevice.shared.press(.home)
     lock()
     shoot("kroma-lock")
-    pressAndShoot("Pause", "kroma-paused-lock")
-    pressAndShoot("Lecture", "kroma-next-episode-lock")
-    pressAndShoot("Arrêter la diffusion", "kroma-stopped-lock")
+    press("Pause", then: "Lecture", "kroma-paused-lock")
+    press("Lecture", then: "Pause", "kroma-next-episode-lock")
+    press("Arrêter la diffusion", "kroma-stopped-lock")
     unlock()
-  }
-
-  func testActivities() {
-    app.launch()
-    scene("several")
-    if press("Pause") {
-      sleep(3)
-      shoot("paused-expanded")
-    }
-    XCUIDevice.shared.press(.home)
-    sleep(2)
-    shoot("paused-compact")
-    lock()
-    shoot("paused-lock")
-    if press("Reprendre") {
-      sleep(3)
-      shoot("resumed-lock")
-    }
-    unlock()
-    scene("measuring")
-    XCUIDevice.shared.press(.home)
-    scene("short")
-    XCUIDevice.shared.press(.home)
-    lock()
-    shoot("short-lock")
-    sleep(45)
-    lock()
-    shoot("stale-lock")
-    unlock()
-    scene("several")
-    XCUIDevice.shared.press(.home)
-    app.activate()
-    app.buttons["done"].tap()
-    sleep(2)
-    lock()
-    shoot("done-lock")
-    unlock()
-    app.activate()
-    print("LAB end: presses \(app.staticTexts["presses"].label)")
   }
 }

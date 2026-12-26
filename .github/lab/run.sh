@@ -25,7 +25,7 @@ xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --
 xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab -destination "id=$DEVICE" -derivedDataPath /tmp/lab-dd \
   > /tmp/lab-shots/test.log 2>&1
 grep -E "^LAB|Test Case|error:|\*\*" /tmp/lab-shots/test.log | head -80
-xcrun simctl spawn "$DEVICE" log show --last 6m --predicate 'process == "LabWidgets" OR process == "Lab" OR process == "liveactivitiesd"' --style compact 2>/dev/null \
-  | grep -iE "error|fail|intent|exceed" | tail -80 > /tmp/lab-shots/app.log || true
+xcrun simctl spawn "$DEVICE" log show --last 14m --info --style compact --predicate 'process == "LabWidgets" OR process == "Lab" OR process == "liveactivitiesd" OR (process == "SpringBoard" AND (subsystem CONTAINS[c] "activit" OR category CONTAINS[c] "activit" OR eventMessage CONTAINS "dev.lab"))' 2>/dev/null \
+  | gzip > /tmp/lab-shots/app.log.gz || true
 kill %1 %2
 ls -la /tmp/lab-shots

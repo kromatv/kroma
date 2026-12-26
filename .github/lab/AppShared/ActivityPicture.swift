@@ -9,18 +9,21 @@ enum ActivityPicture {
   private static let longestSide = 200
   private static let quality = 0.8
 
-  static func keep(_ image: WidgetPayloadImage, for kind: String) async -> Bool {
+  static func fetch(_ image: WidgetPayloadImage) async -> Data? {
     guard WidgetPayloadImage.isWebURL(image.url), let url = URL(string: image.url) else {
-      return false
+      return nil
     }
     var request = URLRequest(url: url, timeoutInterval: 10)
     image.headers.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
     guard let (data, response) = try? await URLSession.shared.data(for: request),
-      (response as? HTTPURLResponse)?.statusCode == 200,
-      let jpeg = thumbnail(of: data)
+      (response as? HTTPURLResponse)?.statusCode == 200
     else {
-      return false
+      return nil
     }
+    return thumbnail(of: data)
+  }
+
+  static func keep(_ jpeg: Data, for kind: String) -> Bool {
     let account = KromaActivityAttributes.pictureAccount(kind)
     return (try? SharedKeychain.widgets.write(jpeg, account: account)) != nil
   }

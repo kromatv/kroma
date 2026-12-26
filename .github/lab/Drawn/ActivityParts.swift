@@ -58,13 +58,14 @@ struct ActivityButton: View {
   let action: String
   let symbol: String
   var isMain = true
+  var side: CGFloat = 44
 
   var body: some View {
     Button(intent: PressActivityIntent(kind: activity.attributes.kind, action: action)) {
       Image(systemName: symbol)
         .font(.system(size: 17, weight: .semibold))
         .foregroundStyle(.white)
-        .frame(width: 44, height: 44)
+        .frame(width: side, height: side)
         .background(.white.opacity(isMain ? 0.16 : 0), in: Circle())
         .contentShape(Circle())
     }
@@ -75,13 +76,15 @@ struct ActivityButton: View {
 
 struct ActivityTurn: View {
   let activity: ShownActivity
+  var side: CGFloat = 44
 
   var body: some View {
     if !activity.isDone {
       ActivityButton(
         activity: activity,
         action: activity.state.resting ? "resume" : "pause",
-        symbol: activity.state.resting ? "play.fill" : "pause.fill"
+        symbol: activity.state.resting ? "play.fill" : "pause.fill",
+        side: side
       )
     }
   }

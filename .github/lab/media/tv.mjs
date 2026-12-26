@@ -1,5 +1,5 @@
 import fs from 'node:fs'; import http from 'node:http'; import tls from 'node:tls'; import { execSync } from 'node:child_process';
-const t0 = Date.now(); const log = (...a) => fs.appendFileSync('/tmp/lab-shots/tv.log', `${((Date.now() - t0) / 1000).toFixed(1)} ${a.join(' ')}\n`);
+const log = (...a) => fs.appendFileSync('/tmp/lab-shots/tv.log', `${new Date().toISOString().slice(11, 23)} ${a.join(' ')}\n`);
 execSync('openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/tv.key -out /tmp/tv.crt -days 30 -subj /CN=tv', { stdio: 'ignore' });
 const varint = (n) => { const b = []; do { b.push((n & 127) | (n > 127 ? 128 : 0)); n >>>= 7; } while (n); return Buffer.from(b); };
 const str = (f, s) => { const b = Buffer.from(s); return Buffer.concat([Buffer.from([(f << 3) | 2]), varint(b.length), b]); };
