@@ -29,9 +29,9 @@ export function translatedCount(rows: readonly RowView[]): number {
   return rows.filter((row) => !isUntranslated(row)).length;
 }
 
-const FORM_ORDER = ['zero', 'one', 'two', 'few', 'many', 'other'];
+const FORM_ORDER: readonly (string | null)[] = ['zero', 'one', 'two', 'few', 'many', 'other'];
 
-const formRank = (row: RowView) => FORM_ORDER.indexOf(row.plural ?? 'other');
+const formRank = (row: RowView) => FORM_ORDER.indexOf(row.plural);
 
 /** The rows of one catalog file, each plural form kept with the message it is a form of, in CLDR order: `one` before `other`. */
 export function groupRows(rows: readonly RowView[]): MessageGroup[] {
@@ -139,9 +139,11 @@ export function listedKeys(
   return new Set(shown.map((g) => g.key));
 }
 
+const notesOf = ({ rows }: MessageGroup): string[] => rows.slice(0, 1).flatMap((row) => row.notes);
+
 /** The notes every message of a section carries, which the editor shows once above them all. */
 export function sharedNotes(groups: readonly MessageGroup[]): string[] {
-  const [first, ...rest] = groups.map((group) => group.rows[0]?.notes ?? []);
+  const [first, ...rest] = groups.map(notesOf);
   if (!first || rest.length === 0) {
     return [];
   }
@@ -149,6 +151,6 @@ export function sharedNotes(groups: readonly MessageGroup[]): string[] {
 }
 
 /** The notes of `group` the editor did not already show in `shared`. */
-export function ownNotes({ rows }: MessageGroup, shared: readonly string[]): string[] {
-  return (rows[0]?.notes ?? []).filter((note) => !shared.includes(note));
+export function ownNotes(group: MessageGroup, shared: readonly string[]): string[] {
+  return notesOf(group).filter((note) => !shared.includes(note));
 }

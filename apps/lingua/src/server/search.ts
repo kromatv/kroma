@@ -3,19 +3,16 @@ import { searchMessages } from '#site/lib/message-search';
 import type { IndexedProject, MessageHit } from '#site/lib/views';
 import { rowsByFile } from './standing';
 import type { Context } from './views';
-import { openProject, readLocales } from './workspace';
+import { openedAs, openProject, readLocales } from './workspace';
 
 /** Every project with the languages the viewer can open in it, for the command menu. */
 export async function projectIndex({ store, viewer }: Context): Promise<IndexedProject[]> {
   const projects = await store.projects();
-  const opened = await Promise.all(
-    projects.map((project) => openProject(store, project.id, viewer)),
-  );
-  return opened.flatMap((found) =>
-    found
-      ? [{ id: found.project.id, languages: (found.workspace?.locales ?? []).map(languageOf) }]
-      : [],
-  );
+  const opened = await Promise.all(projects.map((project) => openedAs(store, project, viewer)));
+  return opened.map(({ project, workspace }) => ({
+    id: project.id,
+    languages: (workspace?.locales ?? []).map(languageOf),
+  }));
 }
 
 /** The messages of `locale` in project `id` whose key, source or translation mention `query`, the closest first. */

@@ -1,7 +1,10 @@
 import { LocaleTag } from '#site/core/config';
 import type { Language, Stage } from '#site/lib/views';
 
-const english = new Intl.DisplayNames(['en'], { type: 'language' });
+const namesIn = (locale: string) =>
+  new Intl.DisplayNames([locale], { type: 'language', fallback: 'none' });
+
+const english = namesIn('en');
 
 /** A language tag named in English and in itself, falling back to the tag. */
 export function languageOf(tag: string): Language {
@@ -9,7 +12,7 @@ export function languageOf(tag: string): Language {
     return {
       tag,
       name: english.of(tag) ?? tag,
-      nativeName: new Intl.DisplayNames([tag], { type: 'language' }).of(tag) ?? tag,
+      nativeName: namesIn(tag).of(tag) ?? tag,
     };
   } catch {
     return { tag, name: tag, nativeName: tag };
@@ -38,7 +41,7 @@ function typedTag(query: string): Language | null {
     return null;
   }
   try {
-    const [tag = trimmed] = Intl.getCanonicalLocales(trimmed);
+    const tag = new Intl.Locale(trimmed).toString();
     const language = languageOf(tag);
     return language.name === tag ? null : language;
   } catch {

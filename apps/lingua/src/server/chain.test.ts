@@ -30,6 +30,7 @@ describe('chainProof', () => {
     expect(await chainProven(env, 'o/other', proof)).toBe(false);
     expect(await chainProven(env, 'o/r', null)).toBe(false);
     expect(await chainProven({}, 'o/r', proof)).toBe(false);
+    expect(await chainProof({}, 'o/r')).toBeNull();
   });
 });
 

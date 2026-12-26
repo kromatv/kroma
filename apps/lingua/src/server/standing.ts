@@ -1,5 +1,5 @@
 import { stageOf } from '@kromatv/i18n/model';
-import { baseOf, merged, type Source } from '@kromatv/i18n-tools/source';
+import { merged } from '@kromatv/i18n-tools/source';
 import type { Messages } from '#site/core/catalog';
 import { inspect, type Standing } from '#site/core/lock';
 import { type Row, rowsFor } from '#site/core/rows';
@@ -33,18 +33,17 @@ async function standingIn(reading: Reading, locale: string) {
   return { target, standing };
 }
 
-function stoodIn(source: Source, at: { target: Messages; standing: Map<string, Standing> }) {
+function stoodIn(at: { target: Messages; standing: Map<string, Standing> }) {
   return (row: Row): Stood => {
     const current = at.target[row.key] ?? null;
-    const base = baseOf(source, row.key) ?? row.key;
-    return { row, current, state: rowStateOf(current ?? '', at.standing.get(base)) };
+    return { row, current, state: rowStateOf(current ?? '', at.standing.get(row.base)) };
   };
 }
 
 /** Every row `locale` owes, file by file, with where each stands against the source and the lock. */
 export async function rowsByFile(reading: Reading, locale: string): Promise<RowsByFile> {
   const at = await standingIn(reading, locale);
-  const stood = stoodIn(reading.source, at);
+  const stood = stoodIn(at);
   return new Map(
     [...reading.source.files].map(([file, messages]) => [
       file,

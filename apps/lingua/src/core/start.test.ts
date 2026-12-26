@@ -74,6 +74,24 @@ describe('startLocale', () => {
     expect(shelf.files.get('loc/fr/lang.json')).toBe(french);
   });
 
+  it('names a language Intl has no name for by its tag, in the file its namespace names', () => {
+    const english = '{ "lang.en": "English" }';
+    const shelf = shelfHolding({ 'i18n.json': POLICY, 'en/words.json': english });
+
+    const started = startLocale(shelf, policy(), 'xx');
+
+    expect(started).toBe(true);
+    expect(JSON.parse(shelf.files.get('loc/en/lang.json') ?? '')).toEqual({ 'lang.xx': 'xx' });
+    expect(JSON.parse(shelf.files.get('loc/xx/lang.json') ?? '')).toEqual({ 'lang.xx': 'xx' });
+  });
+
+  it('lists a language of a project whose source holds no message yet', () => {
+    const shelf = shelfHolding({ 'i18n.json': POLICY });
+
+    expect(startLocale(shelf, policy(), 'de')).toBe(true);
+    expect([...shelf.files.keys()]).toEqual(['loc/i18n.json']);
+  });
+
   it('starts nothing for a language the project has, or without an i18n.json', () => {
     const listed = startLocale(shelfHolding({ 'i18n.json': POLICY }), policy(), 'fr');
     const unread = startLocale(shelfHolding({}), policy(), 'de');

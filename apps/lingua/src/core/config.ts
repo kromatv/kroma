@@ -26,9 +26,10 @@ const FolderPath = z
 /** `lingua.json` at a repository's root: the folder of the i18n project to translate, and where its Lingua runs. */
 export const LinguaConfig = z.object({
   url: z.url({ protocol: /^https$/ }).optional(),
-  projects: z
-    .array(z.object({ path: FolderPath }))
-    .length(1, 'must name exactly one project: Lingua translates one per repository'),
+  projects: z.tuple(
+    [z.object({ path: FolderPath })],
+    'must name exactly one project: Lingua translates one per repository',
+  ),
 });
 export type LinguaConfig = z.infer<typeof LinguaConfig>;
 
@@ -97,8 +98,7 @@ export function pathOf(root: string, place: Place): string {
 
 /** The folder of the project `config` names. */
 export function rootOf(config: LinguaConfig): string {
-  const [project] = config.projects;
-  return project?.path ?? '';
+  return config.projects[0].path;
 }
 
 /** Read `lingua.json` text, or say in one sentence why it is not usable. */
@@ -115,8 +115,8 @@ export function parseConfig(
   if (result.success) {
     return { ok: true, config: result.data };
   }
-  const issue = result.error.issues[0];
-  const where = issue?.path.join('.') ?? '';
-  const field = where ? where + ': ' : '';
-  return { ok: false, error: `${CONFIG_PATH}: ${field}${issue?.message ?? 'invalid'}` };
+  const problems = result.error.issues.map(({ path, message }) =>
+    [path.join('.'), message].filter(Boolean).join(': '),
+  );
+  return { ok: false, error: [CONFIG_PATH, ...problems].slice(0, 2).join(': ') };
 }

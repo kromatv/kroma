@@ -1,5 +1,5 @@
 import { notesFor } from '@kromatv/i18n-tools/notes-for';
-import { baseOf, folderFileOf, merged, type Source } from '@kromatv/i18n-tools/source';
+import { folderFileOf, merged, type Source } from '@kromatv/i18n-tools/source';
 import type { Messages } from '#site/core/catalog';
 import { check } from '#site/core/checks';
 import { stableLocales } from '#site/core/policy';
@@ -21,7 +21,14 @@ import { type Env, oauthCredentials } from './env';
 import { localeSummary, rowsByFile, type Stood, tally } from './standing';
 import { syncOf } from './sync-state';
 import { pendingOf, type Work, viewerWork } from './work';
-import { type Opened, openProject, type Reading, readLocales, type Workspace } from './workspace';
+import {
+  openedAs,
+  type Opened,
+  openProject,
+  type Reading,
+  readLocales,
+  type Workspace,
+} from './workspace';
 
 /** What every page is computed from: the store, the bindings, and who is asking. */
 export interface Context {
@@ -61,8 +68,8 @@ async function offered(store: Store, id: string, viewer: User | null) {
 /** `/`. */
 export async function homeView({ store, viewer }: Context): Promise<HomeView> {
   const projects = await store.projects();
-  const opened = await Promise.all(projects.map((project) => openProject(store, project.id, null)));
-  return { viewer: asViewer(viewer), projects: opened.flatMap((o) => (o ? [summaryOf(o)] : [])) };
+  const opened = await Promise.all(projects.map((project) => openedAs(store, project, null)));
+  return { viewer: asViewer(viewer), projects: opened.map(summaryOf) };
 }
 
 /** `/$owner/$repo`. */
@@ -122,7 +129,6 @@ export async function localeView(
 }
 
 interface Around {
-  source: Source;
   keys: ReadonlySet<string>;
   referenced: { language: Language; messages: Messages }[];
   work: Work;
@@ -133,17 +139,13 @@ function aroundOf(
   reading: Reading,
   file: string,
   rest: Pick<Around, 'work' | 'workspace'> & { references: readonly string[] },
-): Around | null {
-  const sourceFile = reading.source.files.get(file);
-  if (!sourceFile) {
-    return null;
-  }
+): Around {
   const referenced = rest.references.map((tag) => ({
     language: languageOf(tag),
     messages: merged(localeFiles(reading.shelf, tag)),
   }));
-  const keys = new Set(Object.keys(sourceFile));
-  return { source: reading.source, keys, referenced, work: rest.work, workspace: rest.workspace };
+  const keys = new Set(Object.keys({ ...reading.source.files.get(file) }));
+  return { keys, referenced, work: rest.work, workspace: rest.workspace };
 }
 
 function draftOf(work: Work, key: string): Pick<RowView, 'draft' | 'proposed'> {
@@ -160,7 +162,6 @@ function issuesOf(row: Stood['row'], shown: string, keys: ReadonlySet<string>): 
 
 function rowView({ row, current, state }: Stood, around: Around): RowView {
   const { draft, proposed } = draftOf(around.work, row.key);
-  const base = baseOf(around.source, row.key) ?? row.key;
   return {
     key: row.key,
     source: row.source,
@@ -174,8 +175,8 @@ function rowView({ row, current, state }: Stood, around: Around): RowView {
     plural: row.plural,
     issues: issuesOf(row, draft ?? current ?? '', around.keys),
     state,
-    notes: notesFor(around.workspace.notes, base),
-    confirmed: around.work.confirms.some((c) => c.key === base),
+    notes: notesFor(around.workspace.notes, row.base),
+    confirmed: around.work.confirms.some((c) => c.key === row.base),
   };
 }
 
@@ -192,18 +193,19 @@ export async function namespaceView(
   const { opened, workspace } = found;
   const references = stableLocales(workspace.policy).filter((tag) => tag !== at.locale);
   const reading = await readLocales(store, { id, workspace }, [at.locale, ...references]);
-  const work = await viewerWork(store, viewer, { project: id, locale: at.locale });
-  const around = aroundOf(reading, at.file, { references, work, workspace });
-  if (!around) {
+  const byFile = await rowsByFile(reading, at.locale);
+  const rows = byFile.get(at.file);
+  if (!rows) {
     return null;
   }
-  const byFile = await rowsByFile(reading, at.locale);
+  const work = await viewerWork(store, viewer, { project: id, locale: at.locale });
+  const around = aroundOf(reading, at.file, { references, work, workspace });
   return {
     viewer: asViewer(viewer),
     project: summaryOf(opened),
     locale: localeSummary(workspace, languageOf(at.locale), byFile),
     file: at.file,
-    rows: (byFile.get(at.file) ?? []).map((stood) => rowView(stood, around)),
+    rows: rows.map((stood) => rowView(stood, around)),
     ...pendingOf(work),
     proposal: work.proposal,
   };

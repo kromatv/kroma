@@ -38,11 +38,14 @@ const stateOf = (response: Response | null) =>
   new URL(response?.headers.get('location') ?? '').searchParams.get('state') ?? '';
 
 describe('signing in', () => {
-  it('explains that it cannot start before the OAuth App is set', async () => {
-    const response = await get('/auth/login', {}, {});
+  it.each(['/auth/login', '/auth/callback'])(
+    'explains at %s that no OAuth App is set',
+    async (path) => {
+      const response = await get(path, {}, {});
 
-    expect(response?.headers.get('location')).toBe('/problem?reason=sign-in-unavailable');
-  });
+      expect(response?.headers.get('location')).toBe('/problem?reason=sign-in-unavailable');
+    },
+  );
 
   it('sends the browser to GitHub with a state whose secret only this browser holds', async () => {
     const response = await get('/auth/login?to=/o/r/fr');
