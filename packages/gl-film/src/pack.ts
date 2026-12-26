@@ -16,7 +16,7 @@ function padded(bytes: Uint8Array): Uint8Array {
 }
 
 function text(words: string): Chunk[] {
-  const letters = Uint8Array.from(words, (letter) => letter.charCodeAt(0));
+  const letters = Uint8Array.from(words, (letter) => letter.codePointAt(0) ?? 0);
   return [whole(letters.length), padded(letters)];
 }
 

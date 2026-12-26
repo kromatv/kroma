@@ -26,7 +26,7 @@ int keepFilm(std::span<const std::byte> bytes) {
   if (!film) return 0;
   auto &kept = shelf();
   const std::scoped_lock hold(kept.lock);
-  kept.films.emplace(++kept.last, std::move(film));
+  kept.films.try_emplace(++kept.last, std::move(film));
   return kept.last;
 }
 

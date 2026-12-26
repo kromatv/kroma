@@ -1,5 +1,6 @@
 #include "../Film.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -21,7 +22,7 @@ std::vector<std::byte> bytesOf(const char *path) {
 
 void tell(const Step &step) {
   std::cout << "step " << step.program << ' ' << step.body << ' ' << step.into << ' ' << step.first << ' '
-            << static_cast<int>(step.blend) << ' ' << step.power;
+            << std::ranges::find(kBlends, step.blend) - kBlends.begin() << ' ' << step.power;
   for (const auto &read : step.reads) std::cout << ' ' << read.name << '=' << read.picture;
   for (const auto &one : step.numbers) {
     std::cout << ' ' << one.name << '=' << one.size << 'x' << one.count << '@' << one.from;

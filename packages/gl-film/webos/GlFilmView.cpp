@@ -1,6 +1,6 @@
 #include "Projector.h"
 #include "Shelf.h"
-#include "Timeline.h"
+#include "Showing.h"
 
 #include "expo/ExpoModuleRegistry.h"
 #include "expo/ModuleDefinition.h"
@@ -27,24 +27,22 @@ class GlFilmView final : public rnwebos::expo::ExpoView {
     rest();
   }
 
-  void setFilm(const folly::dynamic &value) {
-    film_ = filmOf(value.isNumber() ? static_cast<int>(value.asDouble()) : 0);
+  void setFilm(const folly::dynamic &number) {
+    showing_.setFilm(number);
     projector_.reset();
-    isOpened_ = false;
   }
 
-  void setBegun(const folly::dynamic &value) {
-    timeline_.cue(value.isNumber() ? value.asDouble() : 0);
-    isOver_ = false;
+  void setBegun(const folly::dynamic &time) {
+    showing_.setBegun(time);
   }
 
-  void setMayEnd(const folly::dynamic &value) {
-    if (value.isBool() && value.getBool()) timeline_.letEnd();
+  void setMayEnd(const folly::dynamic &mayEnd) {
+    showing_.setMayEnd(mayEnd);
   }
 
- protected:
+ private:
   void didUpdateProps() override {
-    if (timeline_.plays() && !isOver_ && !frames_) {
+    if (showing_.plays() && !frames_) {
       frames_ = rnwebos::MainLoop::get().addFrameCallback([this](auto) { onFrame(); });
     }
     invalidate();
@@ -56,39 +54,26 @@ class GlFilmView final : public rnwebos::expo::ExpoView {
 
   void drawContent(SkCanvas &canvas, float alpha) override {
     const auto [wide, tall] = pixelSize();
-    if (!film_ || wide <= 0 || tall <= 0) return;
-    if (!isOpened_) open(canvas, {wide, tall});
+    if (wide <= 0 || tall <= 0) return;
+    if (showing_.opens()) open(canvas, {wide, tall});
     if (!projector_) return;
-    const auto second = film_->secondAt(timeline_.played());
+    const auto second = showing_.second();
     SkPaint paint;
     paint.setAlphaf(alpha);
     const auto whole = SkRect::MakeWH(static_cast<float>(wide), static_cast<float>(tall));
     canvas.drawImageRect(projector_->draw(second), whole, SkSamplingOptions(SkFilterMode::kLinear), &paint);
-    tell(second);
+    showing_.drawn(second, [this](const char *news) { dispatchEvent(news, folly::dynamic::object()); });
   }
 
- private:
   void open(SkCanvas &canvas, Size screen) {
-    isOpened_ = true;
-    isShown_ = false;
     auto *recording = canvas.recordingContext();
     auto *skia = recording != nullptr ? recording->asDirectContext() : nullptr;
-    if (skia != nullptr) projector_ = Projector::open(*skia, film_, screen);
+    if (skia != nullptr) projector_ = Projector::open(*skia, showing_.film(), screen);
     if (!projector_) dispatchEvent("onFail", folly::dynamic::object());
   }
 
-  void tell(double second) {
-    if (!isShown_) {
-      isShown_ = true;
-      dispatchEvent("onReady", folly::dynamic::object());
-    }
-    if (second < film_->seconds || isOver_) return;
-    isOver_ = true;
-    dispatchEvent("onEnd", folly::dynamic::object());
-  }
-
   void onFrame() {
-    if (isOver_) {
+    if (showing_.isOver()) {
       rest();
     } else {
       invalidate();
@@ -100,13 +85,9 @@ class GlFilmView final : public rnwebos::expo::ExpoView {
     frames_.reset();
   }
 
-  Timeline timeline_;
+  Showing showing_;
   std::unique_ptr<Projector> projector_;
   std::optional<rnwebos::MainLoop::Id> frames_;
-  std::shared_ptr<const Film> film_;
-  bool isOpened_{false};
-  bool isShown_{false};
-  bool isOver_{false};
 };
 
 class GlFilmModule final : public rnwebos::expo::Module {

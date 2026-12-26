@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <utility>
@@ -27,8 +28,13 @@ constexpr double kFast = 9;
 constexpr double kSlowest = 66;
 
 void blendAs(Blend blend) {
-  constexpr std::array<GLenum, 5> kOnto{GL_ZERO, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_COLOR, GL_SRC_ALPHA};
-  glBlendFunc(blend == Blend::Cut ? GL_ZERO : GL_ONE, kOnto[static_cast<std::size_t>(blend)]);
+  switch (blend) {
+    case Blend::None: glBlendFunc(GL_ONE, GL_ZERO); break;
+    case Blend::Over: glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); break;
+    case Blend::Add: glBlendFunc(GL_ONE, GL_ONE); break;
+    case Blend::Screen: glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_COLOR); break;
+    case Blend::Cut: glBlendFunc(GL_ZERO, GL_SRC_ALPHA); break;
+  }
 }
 
 void tell(GLint place, const Numbers &numbers, const float *own) {
@@ -61,13 +67,13 @@ Size scaled(Size screen, double by) {
 
 std::unique_ptr<Reel> Reel::open(std::shared_ptr<const Film> film) {
   if (!film) return nullptr;
-  std::unique_ptr<Reel> reel(new Reel(std::move(film)));
+  auto reel = std::make_unique<Reel>(OnlyOpened{}, std::move(film));
   if (reel->build()) return reel;
   reel->release();
   return nullptr;
 }
 
-Reel::Reel(std::shared_ptr<const Film> film) : film_(std::move(film)), now_(film_->stride) {}
+Reel::Reel(OnlyOpened, std::shared_ptr<const Film> film) : film_(std::move(film)), now_(film_->stride) {}
 
 const Film &Reel::film() const {
   return *film_;
@@ -102,14 +108,16 @@ void Reel::wire(const Step &step) {
   }
   std::size_t offset = 0;
   for (const auto &[name, size] : film_->bodies[step.body].layout) {
-    const auto place = glGetAttribLocation(program, name.c_str());
-    if (place >= 0) wired.aims.push_back({static_cast<GLuint>(place), size, offset});
+    if (const auto place = glGetAttribLocation(program, name.c_str()); place >= 0) {
+      wired.aims.push_back({static_cast<GLuint>(place), size, offset});
+    }
     offset += static_cast<std::size_t>(size) * sizeof(float);
   }
   wired.stride = static_cast<GLsizei>(offset);
   for (const auto &numbers : step.numbers) {
-    const auto place = glGetUniformLocation(program, numbers.name.c_str());
-    if (place >= 0) wired.hands.push_back({place, &numbers});
+    if (const auto place = glGetUniformLocation(program, numbers.name.c_str()); place >= 0) {
+      wired.hands.push_back({place, &numbers});
+    }
   }
   steps_.push_back(std::move(wired));
 }
@@ -145,7 +153,7 @@ void Reel::drawBody(const WiredStep &wired) {
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, bodies_[body].index);
   for (const auto &[place, size, offset] : wired.aims) {
     glEnableVertexAttribArray(place);
-    glVertexAttribPointer(place, size, GL_FLOAT, GL_FALSE, wired.stride, reinterpret_cast<const void *>(offset));
+    glVertexAttribPointer(place, size, GL_FLOAT, GL_FALSE, wired.stride, std::bit_cast<const void *>(offset));
   }
   const auto count = static_cast<GLsizei>(film_->bodies[body].index.size());
   glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_SHORT, nullptr);
@@ -181,8 +189,9 @@ std::optional<Size> Reel::fit(Size screen) {
     took = tryOut(size);
     if (took < kFast) return size;
   }
-  const auto smallest = scaled(screen, most * kSizes.back());
-  if (took < kSlowest || tryOut(smallest) < kSlowest) return smallest;
+  if (const auto smallest = scaled(screen, most * kSizes.back()); took < kSlowest || tryOut(smallest) < kSlowest) {
+    return smallest;
+  }
   return std::nullopt;
 }
 

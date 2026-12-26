@@ -8,10 +8,15 @@ namespace kroma::film {
 
 /// Draws a film into an image object, with a context of its own. Main thread only.
 class Projector {
+  struct OnlyOpened {
+    explicit OnlyOpened() = default;
+  };
+
  public:
   /// Null when this canvas has no OpenGL ES, or its chip cannot draw the film fast enough at any size.
   static std::unique_ptr<Projector> open(Evas_Object *image, std::shared_ptr<const Film> film, Size screen);
 
+  Projector(OnlyOpened, Evas_Object *image, Evas_GL *gl);
   ~Projector();
 
   Projector(const Projector &) = delete;
@@ -21,8 +26,6 @@ class Projector {
   void draw(double second);
 
  private:
-  Projector(Evas_Object *image, Evas_GL *gl);
-
   bool begin(std::shared_ptr<const Film> film, Size screen);
   bool keepSurface(Size size);
   void dropSurface();

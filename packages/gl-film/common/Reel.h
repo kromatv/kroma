@@ -21,10 +21,15 @@ struct Target {
 
 /// A film on the chip. Every call needs the context it was opened on.
 class Reel {
+  struct OnlyOpened {
+    explicit OnlyOpened() = default;
+  };
+
  public:
   /// Null when the chip refuses the film.
   static std::unique_ptr<Reel> open(std::shared_ptr<const Film> film);
 
+  Reel(OnlyOpened, std::shared_ptr<const Film> film);
   Reel(const Reel &) = delete;
   Reel &operator=(const Reel &) = delete;
 
@@ -70,8 +75,6 @@ class Reel {
     std::vector<Aim> aims;
     std::vector<Hand> hands;
   };
-
-  explicit Reel(std::shared_ptr<const Film> film);
 
   bool build();
   void keepBody(const Body &body);

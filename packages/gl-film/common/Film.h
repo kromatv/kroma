@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -33,7 +34,10 @@ struct Picture {
   std::vector<std::byte> dots;
 };
 
-enum class Blend : std::int32_t { None, Over, Add, Screen, Cut };
+enum class Blend { None, Over, Add, Screen, Cut };
+
+/// As `src/pack.ts` numbers them.
+inline constexpr std::array kBlends{Blend::None, Blend::Over, Blend::Add, Blend::Screen, Blend::Cut};
 
 struct Read {
   std::string name;
