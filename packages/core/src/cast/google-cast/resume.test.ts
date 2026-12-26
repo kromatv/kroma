@@ -86,13 +86,13 @@ describe('a phone that slept while the TV played on', () => {
 describe('a title at rest', () => {
   it('is told of once its pause is saved', async () => {
     const { report, save, onRest } = await castFilm();
-    const saving = Promise.withResolvers<{ watched: boolean }>();
-    save.mockReturnValueOnce(saving.promise);
+    const answers: ((saved: { watched: boolean }) => void)[] = [];
+    save.mockReturnValueOnce(new Promise((resolve) => void answers.push(resolve)));
 
     report(400, 'paused');
     await settled();
     expect(onRest).not.toHaveBeenCalled();
-    saving.resolve({ watched: false });
+    answers[0]?.({ watched: false });
     await settled();
 
     expect(onRest).toHaveBeenCalledOnce();
