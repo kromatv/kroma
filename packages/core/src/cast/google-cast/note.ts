@@ -14,7 +14,11 @@ export const GoogleCastNote = z.object({
 });
 export type GoogleCastNote = z.infer<typeof GoogleCastNote>;
 
-const Named = GoogleCastNote.pick({ itemId: true });
+const Named = GoogleCastNote.pick({ itemId: true })
+  .transform(({ itemId }) => itemId)
+  .nullable()
+  .catch(null);
+const Left = GoogleCastNote.nullable().catch(null);
 
 /** The title a TV's `customData` names, and the whole note. A sender from before
  *  notes named the title alone. */
@@ -22,10 +26,7 @@ export function readNote(customData: unknown): {
   itemId: string | null;
   note: GoogleCastNote | null;
 } {
-  return {
-    itemId: Named.safeParse(customData).data?.itemId ?? null,
-    note: GoogleCastNote.safeParse(customData).data ?? null,
-  };
+  return { itemId: Named.parse(customData), note: Left.parse(customData) };
 }
 
 /** The note a load of `casting` leaves. */
