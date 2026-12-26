@@ -1,14 +1,12 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { hashString } from '@kromatv/core';
-import type { ActivityStore, LiveActivity, PicturedActivity } from '@kromatv/widgets/activities';
+import type { ActivityStore, LiveActivity } from '@kromatv/widgets/activities';
 import { type RefObject, useEffect, useRef } from 'react';
 import { useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
-import { useClient } from '#mobile/lib/session';
+import { usePosterImage } from '#mobile/lib/poster-image.hook';
 import { doneMoment, downloadsMoment } from './downloads-moment';
 import { useUnderWay } from './under-way.hook';
 
-const POSTER_WIDTH = 160;
 const SETTLED_MS = 5_000;
 
 /** The activity as it was last told, and the title it was about. */
@@ -21,18 +19,12 @@ type LastToldRef = RefObject<LastTold | null>;
 
 const ignored = () => undefined;
 
-function usePosterOf(item: MediaItem | undefined): PicturedActivity['picture'] {
-  const { artwork } = useClient().media;
-  const url = item && artwork.posterFor(item, POSTER_WIDTH);
-  return url ? { url, file: hashString(url).toString(36) } : null;
-}
-
 /** Shows the downloads under way in their Live Activity, at each change of them. */
 export function useDownloadsTold(store: ActivityStore, lastRef: LastToldRef): void {
   const { pace } = useDownloads();
   const { transfers, whole, telling } = useUnderWay();
   const [current] = transfers;
-  const picture = usePosterOf(current?.item);
+  const picture = usePosterImage(current?.item);
   const run = new Set([...Object.keys(pace.read().carried), ...transfers.map((t) => t.item.id)]);
 
   useEffect(() => {

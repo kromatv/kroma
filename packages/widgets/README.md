@@ -202,8 +202,9 @@ width it asked for), so a republish downloads only what changed.
 
 An iPhone keeps something under way in the Dynamic Island and on the Lock Screen.
 Android has nothing like it that an app draws itself, so these are written in
-SwiftUI (`ios-extension/Sources/KromaActivitiesUI/`), one view for every kind,
-and take their colours from the same tokens as the widgets.
+SwiftUI (`ios-extension/Sources/KromaActivitiesUI/`) and take their colours from
+the same tokens as the widgets. There are two kinds: `downloads`, and `remote`, the
+film on the TV this phone drives with the buttons of a remote.
 
 `@kromatv/widgets/activities` gives the app its `activities`, or null where there
 are none:
@@ -222,6 +223,11 @@ are none:
 - A button runs `PressActivityIntent`. The extension declares it so the button has
   an intent to name, the app (`clients/mobile/app-intents/`) one of the same name
   and parameter, which is the one iOS runs, in the app's process.
+- JavaScript answers the buttons of the downloads, started for it if need be. The
+  buttons of the remote are answered natively, by
+  `clients/mobile/modules/tv-remote/`: the TV hears them in a fraction of a second
+  with the app closed. That code moves the activity through `ActivityStore`'s
+  `moment(of:)`, `say(_:for:)` and `end(_:)`.
 
 What iOS allows and does is in
 [`docs/reference/ios-live-activities.md`](../../docs/reference/ios-live-activities.md).

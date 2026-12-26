@@ -128,6 +128,14 @@ against a real server.
   any sender that joins the session (read on 2026-12-26). The senders leave the
   title there, where in it the TV's clock starts and how it was sent, so the one
   that was closed can take the title back.
+- It seeks a stream that is still being written, in all three of its players
+  (Shaka 4.15, Shaka 4.3 and Google's own, read on 2026-12-26): at once, both ways,
+  playing or paused, and its answer says where it landed. A second past the end of
+  what is listed becomes that end, with no failure.
+- It takes a LOAD made of the `media` it reports with another address in it, which
+  is how a sender that kept nothing plays the same title from another second. It
+  switches no subtitle on for a sender that left it out of the load, but keeps the
+  track numbers.
 - An MP4 loaded as a plain file is read by the browser itself, ever further
   ahead: 125 seconds of film were in at a picture of 82 seconds. So the ranges it
   asks for do not say where the title is, and the senders always cast the remux.

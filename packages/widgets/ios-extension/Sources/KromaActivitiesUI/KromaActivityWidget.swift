@@ -7,12 +7,20 @@ struct KromaActivityWidget: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: KromaActivityAttributes.self) { context in
       let activity = ShownActivity(context)
-      ActivityCard(activity: activity)
+      card(activity)
         .activityBackgroundTint(activity.ground.opacity(0.9))
         .activitySystemActionForegroundColor(.white)
         .widgetURL(activity.destination)
     } dynamicIsland: { context in
       island(ShownActivity(context))
+    }
+  }
+
+  @ViewBuilder private func card(_ activity: ShownActivity) -> some View {
+    if activity.isRemote {
+      RemoteCard(activity: activity)
+    } else {
+      ActivityCard(activity: activity)
     }
   }
 
@@ -25,13 +33,19 @@ struct KromaActivityWidget: Widget {
         ActivityTitles(activity: activity).frame(maxWidth: .infinity, alignment: .leading)
       }
       DynamicIslandExpandedRegion(.trailing) {
-        ActivityTurn(activity: activity)
+        if !activity.isRemote {
+          ActivityTurn(activity: activity)
+        }
       }
       DynamicIslandExpandedRegion(.bottom) {
-        ActivityProgress(activity: activity)
+        if activity.isRemote {
+          RemoteControls(activity: activity)
+        } else {
+          ActivityProgress(activity: activity)
+        }
       }
     } compactLeading: {
-      ActivitySymbol(activity: activity)
+      ActivityMark(activity: activity)
     } compactTrailing: {
       ActivityRing(activity: activity)
     } minimal: {

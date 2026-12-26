@@ -1,8 +1,10 @@
 # iOS: Live Activities
 
-What the iPhone app relies on to keep its downloads in the Dynamic Island and on
-the Lock Screen. The code is `packages/widgets/ios/Activity*.swift` and
-`packages/widgets/ios-extension/Sources/KromaActivitiesUI/`. Read 2026-12-26.
+What the iPhone app relies on to keep its downloads and the remote of a TV in the
+Dynamic Island and on the Lock Screen. The code is
+`packages/widgets/ios/Activity*.swift`,
+`packages/widgets/ios-extension/Sources/KromaActivitiesUI/` and, for the remote's
+buttons, `clients/mobile/modules/tv-remote/`. Read 2026-12-26.
 
 ## Sources
 
@@ -14,6 +16,8 @@ the Lock Screen. The code is `packages/widgets/ios/Activity*.swift` and
   <https://developer.apple.com/documentation/widgetkit/displaying-dynamic-dates>.
 - **AI**: Apple, `LiveActivityIntent`,
   <https://developer.apple.com/documentation/appintents/liveactivityintent>.
+- **KC**: Apple, "Restricting keychain item accessibility",
+  <https://developer.apple.com/documentation/security/restricting-keychain-item-accessibility>.
 
 ## Facts
 
@@ -35,3 +39,5 @@ the Lock Screen. The code is `packages/widgets/ios/Activity*.swift` and
   the date it was given. (AK)
 - The system performs a `LiveActivityIntent` in the app's process, which it
   starts without opening the app when it does not run. (AI)
+- A keychain item is readable with the phone locked only when it was stored as
+  `kSecAttrAccessibleAfterFirstUnlock` or its this-device-only twin. (KC)

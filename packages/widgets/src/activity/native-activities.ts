@@ -3,7 +3,7 @@ import type { ActivityStore, NativeActivities } from './activity-store';
 import { activityStore } from './activity-store';
 
 export type { ActivityStore } from './activity-store';
-export type { ActivityLabels, LiveActivity, PicturedActivity } from './activity';
+export type { LiveActivity, PicturedActivity } from './activity';
 
 const native = requireOptionalNativeModule<NativeActivities>('KromaActivities');
 

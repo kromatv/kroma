@@ -1,7 +1,17 @@
 import type { LiveActivity, PicturedActivity } from './activity';
 
+/** What may differ from one moment of an activity to the next. */
+export type ActivityChange = Partial<Omit<LiveActivity, 'kind' | 'labels'>>;
+
+/** A film on a TV a quarter of the way, with 5400 seconds left, changed by `change`. */
+export function onTv(change: ActivityChange = {}): PicturedActivity {
+  const { activity, picture } = pictured({ elapsed: 1800, total: 7200, ...change });
+  const labels = { pause: 'Pause', resume: 'Play', back: 'Back', forward: 'Forward', stop: 'Stop' };
+  return { activity: { ...activity, kind: 'remote', labels }, picture };
+}
+
 /** A download a quarter of the way, with 300 seconds left, changed by `change`. */
-export function pictured(change: Partial<LiveActivity> = {}): PicturedActivity {
+export function pictured(change: ActivityChange = {}): PicturedActivity {
   return {
     activity: {
       kind: 'downloads',

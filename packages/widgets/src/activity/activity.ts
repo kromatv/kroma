@@ -1,21 +1,26 @@
 import type { WidgetImage } from '../publish/widget-store';
 
 /** What a Live Activity can follow. One of each is on screen at a time. */
-export type ActivityKind = 'downloads';
+export type ActivityKind = LiveActivity['kind'];
 
-/** The texts its views need besides the ones of the moment, in the reader's
- * language: its buttons, the time left around `{time}`, and what stands there once
- * that time is over and nothing newer was said. */
-export type ActivityLabels = { pause: string; resume: string; timeLeft: string; late: string };
+/** The texts the views of the downloads need besides the ones of the moment, in the
+ * reader's language: their buttons, the time left around `{time}`, and what stands
+ * there once that time is over and nothing newer was said. */
+export type DownloadsLabels = { pause: string; resume: string; timeLeft: string; late: string };
+
+/** The buttons of the remote of a TV, in the reader's language. */
+export type RemoteLabels = Record<'pause' | 'resume' | 'back' | 'forward' | 'stop', string>;
+
+type Told =
+  | { kind: 'downloads'; labels: DownloadsLabels }
+  | { kind: 'remote'; labels: RemoteLabels };
 
 /** A Live Activity at one moment. `elapsed` of `total` seconds are behind it, and
  * while it `runs` iOS moves the bar and counts the time left by itself, with the
  * app asleep. `resting` is a pause the person asked for. */
-export type LiveActivity = {
-  kind: ActivityKind;
+export type LiveActivity = Told & {
   /** Where a press on it goes. */
   href: string;
-  labels: ActivityLabels;
   title: string;
   detail: string;
   elapsed: number;

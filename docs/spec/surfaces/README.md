@@ -193,6 +193,10 @@ web is where the pointer model lives.
 - **SURF-75** (SHIPPED) - A phone or a browser that drives a television drives it again after
   it was closed and opened, with the title where the television has it, for as long as that
   title plays.
+- **SURF-76** (SHIPPED) - On an iPhone, the title on the television it drives stays in the
+  Dynamic Island and on the lock screen, with where it is and the buttons of a remote: pause
+  and play, ten seconds back or forward, and stop. They work with the app closed, on a
+  television that runs KROMA and on a Google Cast one.
 - **SURF-25** (SHIPPED) - **Directional, 10-foot**, on every television and on desktop, is a
   focus ring rather than a cursor: everything reachable by up, down, left, right and OK,
   legible across a room, and no interaction that assumes text entry the input cannot supply.

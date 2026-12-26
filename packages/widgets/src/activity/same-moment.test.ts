@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { LiveActivity } from './activity';
-import { pictured } from './activity.fixture';
+import { type ActivityChange, onTv, pictured } from './activity.fixture';
 import { sameMoment } from './same-moment';
 
 const AT = 1_000_000;
 const TEN_SECONDS_ON = AT + 10_000;
 
-const same = (from: Partial<LiveActivity>, to: Partial<LiveActivity>, now = TEN_SECONDS_ON) =>
+const same = (from: ActivityChange, to: ActivityChange, now = TEN_SECONDS_ON) =>
   sameMoment({ ...pictured(from), at: AT }, pictured(to), now);
 
 describe('what a Live Activity still tells by itself', () => {
@@ -38,5 +37,15 @@ describe('what a Live Activity still tells by itself', () => {
     expect(same({ ...still, elapsed: 0.5 }, { ...still, elapsed: 0.505 })).toBe(true);
     expect(same({ ...still, elapsed: 0.5 }, { ...still, elapsed: 0.52 })).toBe(false);
     expect(same({ ...still, total: 0 }, { ...still, elapsed: 0 })).toBe(true);
+  });
+
+  it('is not a film somebody moved by ten seconds', () => {
+    const film = { ...onTv(), at: AT };
+    const paused = { ...onTv({ runs: false, resting: true }), at: AT };
+
+    expect(sameMoment(film, onTv({ elapsed: 1811 }), TEN_SECONDS_ON)).toBe(true);
+    expect(sameMoment(film, onTv({ elapsed: 1820 }), TEN_SECONDS_ON)).toBe(false);
+    expect(sameMoment(paused, onTv({ runs: false, resting: true, elapsed: 1802 }), AT)).toBe(true);
+    expect(sameMoment(paused, onTv({ runs: false, resting: true, elapsed: 1790 }), AT)).toBe(false);
   });
 });

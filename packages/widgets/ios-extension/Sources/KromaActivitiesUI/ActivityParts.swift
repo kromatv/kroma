@@ -8,11 +8,24 @@ struct ActivitySymbol: View {
   }
 }
 
+struct ActivityMark: View {
+  let activity: ShownActivity
+
+  var body: some View {
+    if activity.isRemote, activity.picture != nil {
+      ActivityPictureView(activity: activity, height: 24, corner: 4)
+    } else {
+      ActivitySymbol(activity: activity)
+    }
+  }
+}
+
 struct ActivityPictureView: View {
   private static let aspect = 2.0 / 3
 
   let activity: ShownActivity
   let height: CGFloat
+  var corner: CGFloat = 8
 
   var body: some View {
     if let picture = activity.picture {
@@ -20,7 +33,7 @@ struct ActivityPictureView: View {
         .resizable()
         .scaledToFill()
         .frame(width: height * Self.aspect, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .accessibilityHidden(true)
     } else {
       ActivitySymbol(activity: activity).font(.system(size: 32)).accessibilityHidden(true)
@@ -40,24 +53,36 @@ struct ActivityTitles: View {
   }
 }
 
+struct ActivityButton: View {
+  let activity: ShownActivity
+  let action: String
+  let symbol: String
+  var isMain = true
+
+  var body: some View {
+    Button(intent: PressActivityIntent(kind: activity.attributes.kind, action: action)) {
+      Image(systemName: symbol)
+        .font(.system(size: 17, weight: .semibold))
+        .foregroundStyle(.white)
+        .frame(width: 44, height: 44)
+        .background(.white.opacity(isMain ? 0.16 : 0), in: Circle())
+        .contentShape(Circle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(activity.label(action))
+  }
+}
+
 struct ActivityTurn: View {
   let activity: ShownActivity
 
   var body: some View {
-    if !activity.state.isDone {
-      Button(intent: PressActivityIntent(kind: activity.attributes.kind, action: action)) {
-        Image(systemName: activity.state.resting ? "play.fill" : "pause.fill")
-          .font(.system(size: 17, weight: .semibold))
-          .foregroundStyle(.white)
-          .frame(width: 44, height: 44)
-          .background(.white.opacity(0.16), in: Circle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(activity.label(action))
+    if !activity.isDone {
+      ActivityButton(
+        activity: activity,
+        action: activity.state.resting ? "resume" : "pause",
+        symbol: activity.state.resting ? "play.fill" : "pause.fill"
+      )
     }
-  }
-
-  private var action: String {
-    activity.state.resting ? "resume" : "pause"
   }
 }
