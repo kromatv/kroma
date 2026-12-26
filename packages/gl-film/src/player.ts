@@ -43,15 +43,13 @@ function fits(canvas: HTMLCanvasElement, reel: Reel): boolean {
   const most = Math.sqrt(MOST / Math.max(1, clientWidth * clientHeight));
   const dense = Math.min(window.devicePixelRatio, most);
   let took = 0;
-  for (const size of SIZES) {
+  const isFast = SIZES.some((size) => {
     canvas.width = Math.max(1, Math.round(clientWidth * dense * size));
     canvas.height = Math.max(1, Math.round(clientHeight * dense * size));
     took = reel.tryOut();
-    if (took < FAST) {
-      return true;
-    }
-  }
-  return took < SLOWEST;
+    return took < FAST;
+  });
+  return isFast || took < SLOWEST || reel.tryOut() < SLOWEST;
 }
 
 function reelOn(canvas: HTMLCanvasElement, film: GlFilm): Reel | null {

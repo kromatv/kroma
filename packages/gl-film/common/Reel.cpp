@@ -167,18 +167,23 @@ double Reel::millisecondsFor(const Target &target) {
 std::optional<Size> Reel::fit(Size screen) {
   const auto dots = std::max(1.0, static_cast<double>(screen.wide) * screen.tall);
   const auto most = std::min(1.0, std::sqrt(kMostDots / dots));
-  std::optional<Size> found;
-  for (const auto by : kSizes) {
-    const auto size = scaled(screen, most * by);
+  const auto tryOut = [this](Size size) {
     const auto texture = keepTexture({size.wide, size.tall, false, false, {}});
     const auto frame = keepFrame(texture);
     const auto took = millisecondsFor({frame, size});
     glDeleteFramebuffers(1, &frame);
     glDeleteTextures(1, &texture);
-    if (took < kSlowest) found = size;
-    if (took < kFast) break;
+    return took;
+  };
+  double took = 0;
+  for (const auto by : kSizes) {
+    const auto size = scaled(screen, most * by);
+    took = tryOut(size);
+    if (took < kFast) return size;
   }
-  return found;
+  const auto smallest = scaled(screen, most * kSizes.back());
+  if (took < kSlowest || tryOut(smallest) < kSlowest) return smallest;
+  return std::nullopt;
 }
 
 void Reel::release() {

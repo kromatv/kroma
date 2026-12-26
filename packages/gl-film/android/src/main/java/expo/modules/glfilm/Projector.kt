@@ -63,11 +63,13 @@ internal class Projector(
 
   override fun onDrawFrame(gl: GL10?) {
     if (reel == 0L || !fitted.contentEquals(size)) {
-      GLES20.glClearColor(0f, 0f, 0f, 1f)
-      GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+      showWhatIsUnder()
       return
     }
     tell(Reels.draw(reel, timeline.seconds, timeline.freed, size[0], size[1]))
+    if (!timeline.plays) {
+      showWhatIsUnder()
+    }
     count()
   }
 
@@ -83,6 +85,11 @@ internal class Projector(
       drawn = 0
       slowest = 0L
     }
+  }
+
+  private fun showWhatIsUnder() {
+    GLES20.glClearColor(0f, 0f, 0f, 0f)
+    GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
   }
 
   private fun tell(wasLast: Boolean) {

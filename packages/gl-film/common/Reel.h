@@ -34,7 +34,7 @@ class Reel {
   void draw(double second, const Target &target);
 
   /// The largest picture this chip can keep up with on a screen of that size, or nothing when even the
-  /// smallest is too slow. It draws the film's hardest second into a picture of its own.
+  /// smallest is too slow, twice in a row. It draws the film's hardest second into a picture of its own.
   std::optional<Size> fit(Size screen);
 
   /// Frees what the chip holds. Not needed when the context goes away.
