@@ -84,29 +84,32 @@ pub fn cache_path(data_dir: &Path, abs: &str, index: usize) -> PathBuf {
     data_dir.join("subs").join(format!("{key}.vtt"))
 }
 
-/// The text tracks of `subs` not yet cached, as `(0:s:<index>, cache_path)` pairs.
-/// Image subs and already-extracted tracks are dropped, so an empty result means
-/// "nothing to do".
+/// The text tracks of `subs`, as `(0:s:<index>, cache_path)` pairs, extracted yet
+/// or not. Image subs are dropped.
+pub fn text_tracks(data_dir: &Path, abs: &str, subs: &[SubtitleTrack]) -> Vec<(usize, PathBuf)> {
+    subs.iter()
+        .enumerate()
+        .filter(|(_, s)| is_text_codec(&s.codec))
+        .map(|(i, _)| (i, cache_path(data_dir, abs, i)))
+        .collect()
+}
+
+/// The [`text_tracks`] not yet extracted, so an empty result means "nothing to do".
 pub fn pending_text_tracks(
     data_dir: &Path,
     abs: &str,
     subs: &[SubtitleTrack],
 ) -> Vec<(usize, PathBuf)> {
-    subs.iter()
-        .enumerate()
-        .filter(|(_, s)| is_text_codec(&s.codec))
-        .map(|(i, _)| (i, cache_path(data_dir, abs, i)))
-        .filter(|(_, path)| !path.exists())
-        .collect()
+    let mut pending = text_tracks(data_dir, abs, subs);
+    pending.retain(|(_, path)| !path.exists());
+    pending
 }
 
 /// Delete every cached WebVTT for `abs`'s text tracks so a reprocess rebuilds them
 /// from scratch. Best-effort.
 pub fn invalidate(data_dir: &Path, abs: &str, subs: &[SubtitleTrack]) {
-    for (i, s) in subs.iter().enumerate() {
-        if is_text_codec(&s.codec) {
-            let _ = std::fs::remove_file(cache_path(data_dir, abs, i));
-        }
+    for (_, path) in text_tracks(data_dir, abs, subs) {
+        let _ = std::fs::remove_file(path);
     }
 }
 
