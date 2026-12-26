@@ -11,7 +11,14 @@ async function castFilm() {
   const { bridge, set } = fakeBridge();
   const client = castClient([castItem({ durationMs: 2 * HOUR })]);
   const onRest = vi.fn();
-  const session = new GoogleCastSession({ bridge, client, t: keyOnly, absolute: onPage, onRest });
+  const session = new GoogleCastSession({
+    bridge,
+    client,
+    t: keyOnly,
+    absolute: onPage,
+    masterStart: (_url, at) => Promise.resolve(at),
+    onRest,
+  });
   session.subscribe(() => undefined);
   await session.play(CHOOSER, FILM, 0);
   const report = (positionSec: number, state: 'playing' | 'paused' = 'playing') =>
@@ -73,10 +80,11 @@ describe('a phone that slept while the TV played on', () => {
   });
 
   it('saves again once the TV took an order', async () => {
-    const { session, save } = await castFilm();
+    const { session, report, save } = await castFilm();
     sleep(HOUR);
 
     await session.send({ type: 'seek', positionMs: 600_000 });
+    report(0);
     await vi.advanceTimersByTimeAsync(10_000);
 
     expect(save).toHaveBeenLastCalledWith('it1', 610_000, 2 * HOUR);
