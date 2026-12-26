@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useGreeting } from './greeting.hook';
+import { type Act, useGreeting } from './greeting.hook';
 
-const EATS = { mood: 'joy', move: 'munch' };
+const EATS: Act = { mood: 'joy', move: 'munch' };
 
 function tapped(kromie: { current: ReturnType<typeof useGreeting> }) {
   act(() => kromie.current.greet());
@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe('useGreeting', () => {
   it('eats until it is tapped, and again once it has greeted', () => {
-    const { result } = renderHook(() => useGreeting());
+    const { result } = renderHook(() => useGreeting(EATS));
     const alone = result.current.act;
 
     const met = tapped(result);
@@ -34,7 +34,7 @@ describe('useGreeting', () => {
   });
 
   it('greets in another way each time, then starts over', () => {
-    const { result } = renderHook(() => useGreeting());
+    const { result } = renderHook(() => useGreeting(EATS));
 
     const moves = [1, 2, 3, 4].map(() => tapped(result).move);
 
@@ -42,7 +42,7 @@ describe('useGreeting', () => {
   });
 
   it('keeps greeting as long as it is tapped', () => {
-    const { result } = renderHook(() => useGreeting());
+    const { result } = renderHook(() => useGreeting(EATS));
 
     tapped(result);
     later(3000);
