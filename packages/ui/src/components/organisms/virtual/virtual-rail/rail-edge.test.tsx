@@ -3,56 +3,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { declared } from '#ui/testing';
 import { edgeWidth, RailEdge } from './rail-edge.component';
 
-const FADE_PX = 200;
-const BLEED_PX = 32;
-
 function strip(side: 'start' | 'end', shown = true): HTMLElement {
   const { container } = render(
-    <RailEdge side={side} shown={shown} arrow={false} onPress={vi.fn()} width={FADE_PX} />,
+    <RailEdge side={side} shown={shown} arrow={false} onPress={vi.fn()} />,
   );
   return container.firstElementChild as HTMLElement;
 }
 
-function stops(css: string): (readonly [number, number])[] {
-  return [...css.matchAll(/rgba?\(10, 10, 12(?:, ([\d.]+))?\) (\d+)px/g)].map(
-    ([, alpha, at]) => [alpha === undefined ? 1 : Number(alpha), Number(at)] as const,
-  );
-}
-
 describe('a rail edge', () => {
-  it('covers the row with the page ground rather than masking it away', () => {
-    const edge = strip('start');
-
-    expect(declared(edge, 'mask-image')).toBeNull();
-    expect(declared(edge, 'background-image') ?? '').toContain('linear-gradient(to right');
-  });
-
-  it('runs its fade from the far end at the other side of the row', () => {
-    const edge = strip('end');
-
-    expect(declared(edge, 'background-image') ?? '').toContain('linear-gradient(to left');
-  });
-
-  it('holds the ground solid across the bleed, then clears over the fade', () => {
-    const edge = strip('start');
-
-    const curve = stops(declared(edge, 'background-image') ?? '');
-
-    expect(curve.filter(([, at]) => at <= BLEED_PX).every(([alpha]) => alpha === 1)).toBe(true);
-    expect(curve.at(-1)).toEqual([0, BLEED_PX + FADE_PX]);
-  });
-
-  it('thins monotonically, so the row never comes back through a band', () => {
-    const edge = strip('start');
-
-    const curve = stops(declared(edge, 'background-image') ?? '');
-
-    for (let at = 1; at < curve.length; at++) {
-      const [alpha, position] = curve[at] ?? [0, 0];
-      const [before, previous] = curve[at - 1] ?? [0, 0];
-      expect(alpha).toBeLessThanOrEqual(before);
-      expect(position).toBeGreaterThanOrEqual(previous);
-    }
+  it('lays no colour over the row, whose own mask fades it', () => {
+    expect(declared(strip('start'), 'background-image')).toBeNull();
   });
 
   it('hides an end that cannot scroll instead of half-fading it', () => {
@@ -70,7 +30,7 @@ describe('the paging arrow of a rail edge', () => {
     ['end', 'Show next'],
   ] as const)('pages the row from its %s, and says which way', (side, label) => {
     const onPress = vi.fn();
-    render(<RailEdge side={side} shown arrow onPress={onPress} width={FADE_PX} />);
+    render(<RailEdge side={side} shown arrow onPress={onPress} />);
 
     fireEvent.click(screen.getByRole('button', { name: label }));
 
@@ -78,13 +38,13 @@ describe('the paging arrow of a rail edge', () => {
   });
 
   it('stays out of the tab order', () => {
-    render(<RailEdge side="end" shown arrow onPress={vi.fn()} width={FADE_PX} />);
+    render(<RailEdge side="end" shown arrow onPress={vi.fn()} />);
 
     expect(screen.getByRole('button').getAttribute('tabindex')).toBe('-1');
   });
 
   it('shows only for a pointer', () => {
-    render(<RailEdge side="end" shown arrow={false} onPress={vi.fn()} width={FADE_PX} />);
+    render(<RailEdge side="end" shown arrow={false} onPress={vi.fn()} />);
 
     expect(declared(screen.getByRole('button'), 'opacity')).toBe('0');
   });
