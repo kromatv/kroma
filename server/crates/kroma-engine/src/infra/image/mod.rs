@@ -10,6 +10,7 @@ mod link;
 mod localize;
 mod rendition;
 mod sized;
+mod small;
 mod upload;
 mod webp_header;
 
@@ -24,6 +25,7 @@ pub use sized::{
     forget_sized_rendition, held_sized_rendition, hold_cut_renditions,
     make_sized_rendition_behind, sized_rendition, SizedRendition,
 };
+pub use small::small_copy;
 pub use upload::store_upload;
 
 use std::path::{Path, PathBuf};
