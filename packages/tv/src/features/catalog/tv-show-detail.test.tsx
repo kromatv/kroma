@@ -10,6 +10,7 @@ import {
   remote,
   walk,
 } from '#tv/features/catalog/catalog-stage.fixture';
+import { cutText } from '#tv/features/catalog/long-text.fixture';
 import { pendingAnswer } from '#tv/shared/pending-answer.fixture';
 import { TvShowDetail } from '#tv/features/catalog/tv-show-detail.component';
 
@@ -186,6 +187,24 @@ describe('what a series page says', () => {
 
     expect(screen.getByText("Couldn't load the episodes. gone")).toBeTruthy();
     expect(screen.queryByText('Loading episodes…')).toBeNull();
+  });
+});
+
+describe('the recap of an episode the page cuts', () => {
+  it('opens under the series and the number of the episode', async () => {
+    const recap = 'A sheriff walks out of the silo.';
+    const cut = { ...FREEDOM, metadata: metadata({ overview: recap }) };
+    const { nav } = await open({
+      detail: async () => ({ ...DETAIL, seasons: [{ number: 1, episodes: [cut, HOLSTON] }] }),
+    });
+    cutText(recap);
+
+    await pick('Read more');
+
+    expect(nav().route).toEqual({
+      name: 'reading',
+      params: { kicker: 'Silo · S01E01', title: 'Freedom Day', text: recap },
+    });
   });
 });
 

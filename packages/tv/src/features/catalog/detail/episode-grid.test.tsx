@@ -9,7 +9,7 @@ const EPISODES = Array.from({ length: 20 }, (_, at) =>
 );
 const [FIRST, SECOND] = EPISODES;
 
-const asked = { play: vi.fn(), toggle: vi.fn(), report: vi.fn() };
+const asked = { play: vi.fn(), toggle: vi.fn(), report: vi.fn(), read: vi.fn() };
 
 const SeasonScreen = () => (
   <EpisodeGrid
@@ -20,6 +20,7 @@ const SeasonScreen = () => (
     onPlay={asked.play}
     onToggleWatched={asked.toggle}
     onReport={asked.report}
+    onRead={asked.read}
   />
 );
 

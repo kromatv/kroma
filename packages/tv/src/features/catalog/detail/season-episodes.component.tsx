@@ -1,7 +1,7 @@
 import type { MediaItem, Season } from '@kromatv/client/media';
 import { episodeTag } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, Row, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
+import { Box, FocusColumn, Row, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 import { EpisodeGrid } from '#tv/features/catalog/detail/episode-grid.component';
 import { SeasonAbout } from '#tv/features/catalog/detail/season-about.component';
 import { sectionLabel } from '#tv/features/catalog/detail/section-label';
@@ -21,27 +21,44 @@ interface SeasonEpisodesProps {
 export function SeasonEpisodes(page: Readonly<SeasonEpisodesProps>) {
   const { season, showTitle, progress, backdrop } = page;
   const { artwork } = useClient().media;
-  const { go } = useNav();
+  const opens = useEpisodeScreens(showTitle);
   const watched = useWatched();
-  const report = (episode: MediaItem) => {
-    const title = [showTitle, episodeTag(episode)].filter(Boolean).join(' · ');
-    go('report', { kind: 'episode', id: episode.id, title });
-  };
   return (
-    <Box mt={40} gap={18}>
-      <SeasonAbout season={season} />
-      <EpisodesHeader episodes={season.episodes} />
-      <EpisodeGrid
-        episodes={season.episodes}
-        stillFor={(episode, width) => artwork.backdropFor(episode, width) ?? backdrop}
-        isWatched={watched.has}
-        progressOf={progress.of}
-        onPlay={(item) => go('player', { item })}
-        onToggleWatched={progress.toggleWatched}
-        onReport={report}
-      />
+    <Box mt={40}>
+      <FocusColumn>
+        <SeasonAbout season={season} showTitle={showTitle} />
+      </FocusColumn>
+      <Box gap={18}>
+        <EpisodesHeader episodes={season.episodes} />
+        <EpisodeGrid
+          episodes={season.episodes}
+          stillFor={(episode, width) => artwork.backdropFor(episode, width) ?? backdrop}
+          isWatched={watched.has}
+          progressOf={progress.of}
+          onToggleWatched={progress.toggleWatched}
+          {...opens}
+        />
+      </Box>
     </Box>
   );
+}
+
+/** The screens an episode's row opens. */
+function useEpisodeScreens(showTitle: string) {
+  const { go } = useNav();
+  const nameOf = (episode: MediaItem) =>
+    [showTitle, episodeTag(episode)].filter(Boolean).join(' · ');
+  return {
+    onPlay: (item: MediaItem) => go('player', { item }),
+    onReport: (item: MediaItem) =>
+      go('report', { kind: 'episode', id: item.id, title: nameOf(item) }),
+    onRead: (item: MediaItem) =>
+      go('reading', {
+        kicker: nameOf(item),
+        title: item.episodeTitle ?? item.title,
+        text: item.metadata?.overview ?? '',
+      }),
+  };
 }
 
 function EpisodesHeader({ episodes }: Readonly<{ episodes: readonly MediaItem[] }>) {
