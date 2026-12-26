@@ -17,5 +17,5 @@ export function useQueueBoard() {
         queued: setQueuedIds,
       }),
   );
-  return { board, active, pausedIds, queuedIds, activeItems };
+  return { board, pace: board.pace, active, pausedIds, queuedIds, activeItems };
 }

@@ -1,7 +1,7 @@
 use super::*;
 use crate::db::TitleFacts;
 use crate::services::reco::catalog::test_support::{film, series};
-use crate::services::reco::genre::{ADVENTURE, COMEDY, HORROR, SCIENCE_FICTION};
+use crate::services::reco::genre::{ADVENTURE, ANIMATION, COMEDY, HORROR, SCIENCE_FICTION};
 use crate::services::reco::Traits;
 
 fn part_of(saga: u64, id: &str, year: u32) -> TitleFacts {
@@ -311,4 +311,76 @@ fn close_embeddings_are_told_apart_on_the_whole_of_their_share() {
     );
 
     assert_eq!(offered[0], "near");
+}
+
+fn about(themes: &[&str], facts: TitleFacts) -> TitleFacts {
+    TitleFacts {
+        keywords: themes.iter().map(ToString::to_string).collect(),
+        ..facts
+    }
+}
+
+#[test]
+fn a_film_on_the_same_themes_leads_then_one_of_the_same_genre_then_one_with_the_same_lead() {
+    let facts = vec![
+        about(
+            &["time loop", "winter"],
+            film("seed", &[SCIENCE_FICTION], &["Bill Murray"], ""),
+        ),
+        about(
+            &["golf", "heist"],
+            film("lead", &[COMEDY], &["Bill Murray"], ""),
+        ),
+        about(
+            &["robot", "ocean"],
+            film("genre", &[SCIENCE_FICTION], &[], ""),
+        ),
+        about(&["time loop", "winter"], film("themes", &[HORROR], &[], "")),
+    ];
+
+    assert_eq!(library(facts).rail("seed"), ["themes", "genre", "lead"]);
+}
+
+#[test]
+fn of_two_films_as_near_the_drawn_one_leads_beside_a_drawn_one_and_the_best_known_elsewhere() {
+    let rated = |votes, facts: TitleFacts| TitleFacts {
+        votes: Some(votes),
+        ..facts
+    };
+    let drawn = vec![
+        rated(900, film("seed", &[ANIMATION, COMEDY], &[], "")),
+        rated(900, film("filmed", &[ADVENTURE], &[], "")),
+        rated(900, film("drawn", &[ANIMATION], &[], "")),
+    ];
+    let known = vec![
+        rated(900, film("seed", &[COMEDY], &[], "")),
+        rated(40, film("obscure", &[COMEDY], &[], "")),
+        rated(9_000, film("known", &[COMEDY], &[], "")),
+    ];
+
+    assert_eq!(library(drawn).rail("seed"), ["drawn", "filmed"]);
+    assert_eq!(library(known).rail("seed"), ["known", "obscure"]);
+}
+
+#[test]
+fn the_first_of_the_list_leads_the_same_genre_and_the_last_of_it_does_not() {
+    let rail = |place: usize| {
+        let mut also_liked: Vec<u64> = (100..119).collect();
+        also_liked.insert(place, 1);
+        let facts = vec![
+            TitleFacts {
+                also_liked,
+                ..film("seed", &[COMEDY], &[], "")
+            },
+            film("genre", &[COMEDY], &[], ""),
+            TitleFacts {
+                tmdb_id: Some(1),
+                ..film("listed", &[HORROR], &[], "")
+            },
+        ];
+        library(facts).rail("seed")
+    };
+
+    assert_eq!(rail(0), ["listed", "genre"]);
+    assert_eq!(rail(19), ["genre", "listed"]);
 }

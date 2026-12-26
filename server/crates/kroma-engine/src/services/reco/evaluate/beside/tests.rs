@@ -170,10 +170,20 @@ fn what_the_lists_taught_is_tried_as_one_more_rail() {
 
 #[test]
 fn a_tie_counting_twice_leaves_the_others_as_they_are() {
-    let doubled = twice(Tie::Rating).ties;
+    let doubled = twice(Tie::Themes).ties;
 
-    assert_eq!(doubled[Tie::Rating as usize], 0.3);
-    assert_eq!(doubled[Tie::Traits as usize], 1.0);
+    assert_eq!(doubled[Tie::Themes as usize], 52.0);
+    assert_eq!(doubled[Tie::Genres as usize], 4.6);
+}
+
+#[test]
+fn a_rail_without_a_tie_leaves_that_one_out_and_keeps_the_others() {
+    let named = |name: &str| RAILS.iter().find(|rail| rail.name == name).unwrap();
+
+    let without = named("without themes").nearness;
+
+    assert_eq!(without, Nearness::RAIL.with(Tie::Themes, 0.0));
+    assert_ne!(without, named("as offered").nearness);
 }
 
 #[test]

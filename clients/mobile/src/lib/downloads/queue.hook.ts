@@ -3,6 +3,7 @@ import type { MediaItem } from '@kromatv/client/media';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { type EntryIndex, useEntries } from './entries.hook';
 import type { DownloadAccount } from './owners';
+import type { PaceMeter } from './pace/pace-meter';
 import { usePreparingIds } from './preparing.hook';
 import type { QueueBoard } from './queue-board';
 import { useQueueBoard } from './queue-board.hook';
@@ -20,6 +21,7 @@ export interface TransferQueue {
   preparingIds: string[];
   queuedIds: string[];
   activeItems: Map<string, MediaItem>;
+  pace: PaceMeter;
   loaded: boolean;
   canDownload: (item: MediaItem) => boolean;
   holds: (itemId: string) => boolean;
