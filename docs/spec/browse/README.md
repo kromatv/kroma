@@ -148,7 +148,9 @@ titles that credit them.
 **BROWSE-24** (SHIPPED) - A themed row is a rule before it is a ranking. A title is a member
 only when its genres allow it and none of them is one the theme excludes, and, where the theme
 names something a genre cannot (Christmas, a heist, a true story), when its own title or
-synopsis says so, in whatever language either was stored.
+synopsis says so, in whatever language either was stored. A word that means something else in
+another of those languages does not say so: a "planeta natal" is no Christmas. A row that says
+it holds films holds no series.
 
 **BROWSE-25** (SHIPPED) - A slasher set at Christmas is therefore not in the Christmas row, and
 neither is a family film that never mentions Christmas.

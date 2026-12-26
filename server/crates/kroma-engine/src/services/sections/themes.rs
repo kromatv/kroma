@@ -30,6 +30,8 @@ pub struct Theme {
     pub any: &'static [u32],
     /// And none of these.
     pub none: &'static [u32],
+    /// Whether a series can belong, or only a film.
+    pub shows: bool,
     /// And, when given, one of the words or phrases of this `vocab.*` key in a
     /// title or a synopsis. The key is read in every language the app ships,
     /// so a synopsis counts in whichever one it was stored.
@@ -66,9 +68,10 @@ impl Theme {
         self.evidence.is_none() && self.vibe.is_some()
     }
 
-    fn admits_genres(&self, title: &Title) -> bool {
+    fn admits(&self, title: &Title) -> bool {
         let wanted = self.any.is_empty() || self.any.iter().any(|g| title.has_genre(*g));
-        wanted && !self.none.iter().any(|g| title.has_genre(*g))
+        let kind = self.shows || !title.facts.show;
+        kind && wanted && !self.none.iter().any(|g| title.has_genre(*g))
     }
 
     /// The titles of `pool` that belong, each with how strongly it says so
@@ -84,7 +87,7 @@ impl Theme {
             search.carrying(&wordings)
         });
         pool.into_iter()
-            .filter(|title| self.admits_genres(title))
+            .filter(|title| self.admits(title))
             .filter_map(|title| match &said {
                 Some(said) => said.get(&title.facts.id).map(|strength| (title, *strength)),
                 None => Some((title, 1.0)),

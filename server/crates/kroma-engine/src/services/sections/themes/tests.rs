@@ -2,7 +2,8 @@ use super::super::context::{Context, PartOfDay};
 use super::*;
 use crate::db::TitleFacts;
 use crate::services::reco::genre::{
-    ACTION, ANIMATION, COMEDY, CRIME, FAMILY, HORROR, MYSTERY, THRILLER, WAR,
+    ACTION, ADVENTURE, ANIMATION, COMEDY, CRIME, DRAMA, FAMILY, FANTASY, HORROR, MYSTERY, ROMANCE,
+    THRILLER, WAR,
 };
 use crate::services::reco::Catalog;
 use crate::services::vocab;
@@ -87,6 +88,47 @@ fn a_theme_is_carried_in_whatever_language_the_synopsis_was_stored() {
 
     assert_eq!(member_ids(theme("christmas"), &catalog, &search), ["fr"]);
     assert_eq!(member_ids(theme("heist"), &catalog, &search), ["en"]);
+}
+
+#[test]
+fn a_word_that_means_something_else_in_another_language_lets_nothing_in() {
+    let catalog = Catalog::build(vec![
+        facts("asgard", &[ACTION, ADVENTURE]),
+        facts("falls", &[DRAMA, FANTASY]),
+        facts("sorry", &[COMEDY, ROMANCE]),
+        facts("memory", &[COMEDY]),
+        facts("natal", &[FAMILY]),
+        facts("sea", &[COMEDY]),
+    ]);
+    let search = engine(&[
+        ("asgard", "Asgard", "Il doit empêcher la destruction de son monde natal."),
+        ("falls", "Falls", "Os dois irmãos voltam à sua terra natal."),
+        ("sorry", "Sorry", "Il a été quitté, puis un coup de foudre change tout."),
+        ("memory", "Memory", "Un golpe en la cabeza le borra la memoria."),
+        ("natal", "A Noite", "Uma família se reúne na véspera de Natal."),
+        ("sea", "Sea", "Deux familles se disputent la même maison tout l'été."),
+    ]);
+
+    assert_eq!(member_ids(theme("christmas"), &catalog, &search), ["natal"]);
+    assert_eq!(member_ids(theme("summer"), &catalog, &search), ["sea"]);
+    assert!(member_ids(theme("heist"), &catalog, &search).is_empty());
+}
+
+#[test]
+fn a_series_is_no_film_of_a_row_that_says_it_holds_films() {
+    let series = |id: &str, genre| TitleFacts {
+        show: true,
+        ..facts(id, &[genre])
+    };
+    let catalog = Catalog::build(vec![
+        facts("scream", &[HORROR]),
+        series("asylum", HORROR),
+        series("friends", FAMILY),
+    ]);
+    let search = engine(&[]);
+
+    assert_eq!(member_ids(theme("halloween"), &catalog, &search), ["scream"]);
+    assert_eq!(member_ids(theme("family"), &catalog, &search), ["friends"]);
 }
 
 #[test]
