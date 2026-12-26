@@ -42,6 +42,8 @@ fn replay_in(facts: &[TitleFacts], events: &[ViewingEvent]) -> Vec<(Rail, Found)
     let past = Replay {
         library: facts,
         events,
+        asked: &[],
+        shown: &[],
         vectors: &vectors,
     };
     past.rails(&replay::targets(events, 0))
@@ -103,6 +105,8 @@ fn the_report_says_how_many_pairs_it_read_then_gives_each_rail_a_line() {
     let past = Replay {
         library: &facts,
         events: &events,
+        asked: &[],
+        shown: &[],
         vectors: &vectors,
     };
 
@@ -126,6 +130,8 @@ fn nothing_is_said_when_no_two_films_follow_each_other() {
     let past = Replay {
         library: &facts,
         events: &events,
+        asked: &[],
+        shown: &[],
         vectors: &vectors,
     };
 

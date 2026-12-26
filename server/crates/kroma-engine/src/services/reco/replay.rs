@@ -4,6 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::db::{Engagement, Viewing, ViewingEvent};
+use crate::model::Reaction;
 
 /// A title a viewer went on to finish, and the moment they first touched it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,6 +22,7 @@ struct Fold<'a> {
     plays: u32,
     last_at: i64,
     listed: bool,
+    reaction: Option<Reaction>,
 }
 
 impl<'a> Fold<'a> {
@@ -37,6 +39,7 @@ impl<'a> Fold<'a> {
             }
             Viewing::Play => self.plays += 1,
             Viewing::Saved => self.listed = true,
+            Viewing::Reacted(reaction) => self.reaction = Some(reaction),
         }
     }
 
@@ -48,7 +51,7 @@ impl<'a> Fold<'a> {
             plays: self.plays,
             last_at: self.last_at,
             listed: self.listed,
-            ..Engagement::default()
+            reaction: self.reaction,
         }
     }
 }
@@ -82,10 +85,11 @@ pub fn household_before(events: &[ViewingEvent], cutoff: i64) -> Vec<(String, St
 }
 
 /// The titles each viewer finished and first touched at or after `since`,
-/// the earliest first. Saving a title does not count as touching it.
+/// the earliest first. Saving a title or saying what they think of it does not
+/// count as touching it.
 pub fn targets(events: &[ViewingEvent], since: i64) -> Vec<Target> {
     let mut first: HashMap<(&str, &str), (i64, bool)> = HashMap::new();
-    for event in events.iter().filter(|e| e.what != Viewing::Saved) {
+    for event in events.iter().filter(|e| e.what.is_watching()) {
         let entry = first
             .entry((&event.user_id, &event.title))
             .or_insert((event.at, false));

@@ -8,11 +8,11 @@ use std::collections::{HashMap, HashSet};
 use crate::db::Engagement;
 use crate::model::Reaction;
 
-use super::catalog::{Catalog, Feature, Title};
+use super::catalog::{Catalog, Feature, Kind, Title};
 use super::similar;
 
 mod interests;
-mod leaning;
+pub(super) mod leaning;
 
 use leaning::Leaning;
 
@@ -152,6 +152,12 @@ impl Taste {
     /// How well a title fits, on -1..1: the cosine between it and the taste.
     pub fn affinity(&self, title: &Title) -> f32 {
         self.all.fit(title)
+    }
+
+    /// [`Self::affinity`] in the share each kind of feature has of it, by
+    /// [`Kind`].
+    pub fn by_kind(&self, title: &Title) -> [f32; Kind::COUNT] {
+        self.all.fit_by_kind(title)
     }
 
     /// How well a title fits what the viewer watched in the last 14 days, on

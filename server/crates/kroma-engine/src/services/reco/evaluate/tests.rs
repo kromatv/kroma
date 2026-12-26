@@ -53,7 +53,7 @@ fn saga() -> Vec<ViewingEvent> {
 
 fn report(library: &[TitleFacts], events: &[ViewingEvent], targets: &[Target]) -> Report {
     let vectors = VectorCache::new();
-    let replay = Replay { library, events, vectors: &vectors };
+    let replay = Replay { library, events, asked: &[], shown: &[], vectors: &vectors };
     replay.run(targets, |_, _| true)
 }
 
@@ -99,7 +99,7 @@ fn a_replay_ends_where_its_caller_says_so() {
     let events = saga();
     let targets = replay::targets(&events, 101 * DAY);
     let vectors = VectorCache::new();
-    let replay = Replay { library: &library, events: &events, vectors: &vectors };
+    let replay = Replay { library: &library, events: &events, asked: &[], shown: &[], vectors: &vectors };
     let mut seen = Vec::new();
 
     let report = replay.run(&targets, |done, total| {
