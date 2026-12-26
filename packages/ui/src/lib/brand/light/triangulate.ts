@@ -68,5 +68,5 @@ export const rightward = (line: readonly Point[]): Point[] => leftward(line).rev
 export function trianglesOf(lines: readonly (readonly Point[])[]): number[] {
   let index = 0;
   const [outer = [], ...holes] = lines.map((line) => line.map((at) => ({ at, index: index++ })));
-  return clipped(holes.reduce<Corner[]>(bridged, outer));
+  return clipped(holes.reduce<Corner[]>((loop, hole) => bridged(loop, hole), outer));
 }

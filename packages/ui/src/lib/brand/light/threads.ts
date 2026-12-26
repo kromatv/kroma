@@ -105,7 +105,11 @@ function around(line: readonly Point[], from: Point): Point[] {
       return { run, i, fits };
     }),
   );
-  const { run, i } = runs.reduce((best, one) => (one.fits > best.fits ? one : best));
+  const { run, i } = runs.reduce((best, one) => (one.fits > best.fits ? one : best), {
+    run: line,
+    i: 0,
+    fits: Number.NEGATIVE_INFINITY,
+  });
   return [...run.slice(i), ...run, ...run].slice(0, run.length + CLOSES);
 }
 
@@ -220,5 +224,5 @@ export const threads = () =>
       ['aKind', 4],
       ['aTone', 4],
     ],
-    WRITTEN.flatMap(strandsOf),
+    WRITTEN.flatMap((written, n) => strandsOf(written, n)),
   );

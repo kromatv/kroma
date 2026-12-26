@@ -9,11 +9,11 @@ Evas_GL_API *evasGl = nullptr;
 std::unique_ptr<Projector> Projector::open(Evas_Object *image, std::shared_ptr<const Film> film, Size screen) {
   auto *gl = film ? evas_gl_new(evas_object_evas_get(image)) : nullptr;
   if (gl == nullptr) return nullptr;
-  std::unique_ptr<Projector> projector(new Projector(image, gl));
+  auto projector = std::make_unique<Projector>(OnlyOpened{}, image, gl);
   return projector->begin(std::move(film), screen) ? std::move(projector) : nullptr;
 }
 
-Projector::Projector(Evas_Object *image, Evas_GL *gl) : image_(image), gl_(gl) {}
+Projector::Projector(OnlyOpened, Evas_Object *image, Evas_GL *gl) : image_(image), gl_(gl) {}
 
 Projector::~Projector() {
   evas_object_image_native_surface_set(image_, nullptr);

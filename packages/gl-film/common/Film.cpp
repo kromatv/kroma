@@ -77,7 +77,7 @@ class Reader {
 
 Body readBody(Reader &from) {
   Body body;
-  body.layout = from.list([&] {
+  body.layout = from.list([&from] {
     auto name = from.text();
     return Attribute{std::move(name), from.wholeFrom(1, kMostNumbersInOne + 1)};
   });
@@ -85,8 +85,8 @@ Body readBody(Reader &from) {
   body.index = from.row<std::uint16_t>();
   std::size_t stride = 0;
   for (const auto &attribute : body.layout) stride += static_cast<std::size_t>(attribute.size);
-  const auto count = stride == 0 ? 0 : body.points.size() / stride;
-  if (std::ranges::any_of(body.index, [count](std::uint16_t corner) { return corner >= count; })) {
+  if (const auto count = stride == 0 ? 0 : body.points.size() / stride;
+      std::ranges::any_of(body.index, [count](std::uint16_t corner) { return corner >= count; })) {
     throw std::out_of_range("a corner of a body");
   }
   return body;
@@ -100,8 +100,10 @@ Picture readPicture(Reader &from) {
   picture.endless = from.whole() != 0;
   picture.farToo = from.whole() != 0;
   picture.dots = from.row<std::byte>();
-  const auto whole = static_cast<std::size_t>(picture.wide) * static_cast<std::size_t>(picture.tall) * 4;
-  if (!picture.dots.empty() && picture.dots.size() != whole) throw std::out_of_range("the dots of a picture");
+  if (const auto whole = static_cast<std::size_t>(picture.wide) * static_cast<std::size_t>(picture.tall) * 4;
+      !picture.dots.empty() && picture.dots.size() != whole) {
+    throw std::out_of_range("the dots of a picture");
+  }
   return picture;
 }
 
@@ -111,8 +113,10 @@ Numbers readNumbers(Reader &from, std::size_t stride) {
   numbers.size = from.wholeFrom(1, kMostNumbersInOne + 1);
   numbers.count = from.wholeFrom(1, static_cast<std::int64_t>(stride) + 1);
   numbers.from = from.placeIn(stride);
-  const auto end = numbers.from + static_cast<std::size_t>(numbers.size) * static_cast<std::size_t>(numbers.count);
-  if (end > stride) throw std::out_of_range("the numbers of a step");
+  if (const auto held = static_cast<std::size_t>(numbers.size) * static_cast<std::size_t>(numbers.count);
+      held > stride - numbers.from) {
+    throw std::out_of_range("the numbers of a step");
+  }
   return numbers;
 }
 
@@ -122,13 +126,13 @@ Step readStep(Reader &from, const Film &film) {
   step.body = from.placeIn(film.bodies.size());
   step.into = from.wholeFrom(kScreen, static_cast<std::int64_t>(film.pictures.size()));
   step.first = from.whole() != 0;
-  step.blend = static_cast<Blend>(from.wholeFrom(0, static_cast<std::int64_t>(Blend::Cut) + 1));
+  step.blend = kBlends[from.placeIn(kBlends.size())];
   step.power = from.placeIn(film.stride);
-  step.reads = from.list([&] {
+  step.reads = from.list([&from, &film] {
     auto name = from.text();
     return Read{std::move(name), from.placeIn(film.pictures.size())};
   });
-  step.numbers = from.list([&] { return readNumbers(from, film.stride); });
+  step.numbers = from.list([&from, &film] { return readNumbers(from, film.stride); });
   return step;
 }
 
@@ -143,13 +147,13 @@ Film readWhole(Reader from) {
   film.rest = {from.one<float>(), from.one<float>(), from.one<float>()};
   film.moments = from.row<float>();
   if (film.moments.empty() || film.moments.size() % film.stride != 0) throw std::out_of_range("the moments");
-  film.programs = from.list([&] {
+  film.programs = from.list([&from] {
     auto vertex = from.text();
     return Program{std::move(vertex), from.text()};
   });
-  film.bodies = from.list([&] { return readBody(from); });
-  film.pictures = from.list([&] { return readPicture(from); });
-  film.steps = from.list([&] { return readStep(from, film); });
+  film.bodies = from.list([&from] { return readBody(from); });
+  film.pictures = from.list([&from] { return readPicture(from); });
+  film.steps = from.list([&from, &film] { return readStep(from, film); });
   return film;
 }
 

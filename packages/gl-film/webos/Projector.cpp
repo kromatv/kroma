@@ -9,6 +9,7 @@
 
 #include <SDL3/SDL_video.h>
 
+#include <bit>
 #include <utility>
 
 namespace kroma::film {
@@ -20,8 +21,8 @@ constexpr GLuint kMostReads = 4;
 
 /// With OpenGL ES 3 Skia leaves samplers on the units, which would rule over the film's own textures.
 void clearSamplers() {
-  using BindSampler = void (*)(GLuint unit, GLuint sampler);
-  static const auto bind = reinterpret_cast<BindSampler>(SDL_GL_GetProcAddress("glBindSampler"));
+  using BindSampler = void (*)(GLuint, GLuint);
+  static const auto bind = std::bit_cast<BindSampler>(SDL_GL_GetProcAddress("glBindSampler"));
   if (bind == nullptr) return;
   for (GLuint unit = 0; unit < kMostReads; ++unit) bind(unit, 0);
 }
@@ -29,14 +30,14 @@ void clearSamplers() {
 } // namespace
 
 std::unique_ptr<Projector> Projector::open(GrDirectContext &skia, std::shared_ptr<const Film> film, Size screen) {
-  std::unique_ptr<Projector> projector(new Projector(skia));
+  auto projector = std::make_unique<Projector>(OnlyOpened{}, skia);
   clearSamplers();
   const bool isOpen = projector->begin(std::move(film), screen);
   skia.resetContext();
   return isOpen ? std::move(projector) : nullptr;
 }
 
-Projector::Projector(GrDirectContext &skia) : skia_(sk_ref_sp(&skia)) {}
+Projector::Projector(OnlyOpened, GrDirectContext &skia) : skia_(sk_ref_sp(&skia)) {}
 
 Projector::~Projector() {
   if (reel_) reel_->release();

@@ -1,6 +1,6 @@
 #include "Projector.h"
 #include "Shelf.h"
-#include "Timeline.h"
+#include "Showing.h"
 
 #include "expo/ExpoModuleRegistry.h"
 #include "expo/ModuleDefinition.h"
@@ -28,22 +28,20 @@ class GlFilmView final : public rntizen::expo::ExpoView {
     evas_object_image_pixels_get_callback_set(image_, nullptr, nullptr);
   }
 
-  void setFilm(const folly::dynamic &value) {
-    film_ = filmOf(value.isNumber() ? static_cast<int>(value.asDouble()) : 0);
+  void setFilm(const folly::dynamic &number) {
+    showing_.setFilm(number);
     projector_.reset();
-    isOpened_ = false;
   }
 
-  void setBegun(const folly::dynamic &value) {
-    timeline_.cue(value.isNumber() ? value.asDouble() : 0);
-    isOver_ = false;
+  void setBegun(const folly::dynamic &time) {
+    showing_.setBegun(time);
   }
 
-  void setMayEnd(const folly::dynamic &value) {
-    if (value.isBool() && value.getBool()) timeline_.letEnd();
+  void setMayEnd(const folly::dynamic &mayEnd) {
+    showing_.setMayEnd(mayEnd);
   }
 
- protected:
+ private:
   void didUpdateProps() override {
     show();
   }
@@ -54,33 +52,24 @@ class GlFilmView final : public rntizen::expo::ExpoView {
     show();
   }
 
- private:
   void show() {
     const auto &rect = canvasRect();
-    if (film_ && !isOpened_ && rect.width > 0 && rect.height > 0) open({rect.width, rect.height});
+    if (rect.width > 0 && rect.height > 0 && showing_.opens()) open({rect.width, rect.height});
     if (!projector_) return;
     evas_object_image_pixels_dirty_set(image_, EINA_TRUE);
-    if (timeline_.plays() && !isOver_ && animator_ == nullptr) animator_ = ecore_animator_add(onTick, this);
+    if (showing_.plays() && animator_ == nullptr) animator_ = ecore_animator_add(onTick, this);
   }
 
   void open(Size screen) {
-    isOpened_ = true;
-    isShown_ = false;
-    projector_ = Projector::open(image_, film_, screen);
+    projector_ = Projector::open(image_, showing_.film(), screen);
     if (!projector_) dispatchEvent("onFail", folly::dynamic::object());
   }
 
   void draw() {
     if (!projector_) return;
-    const auto second = film_->secondAt(timeline_.played());
+    const auto second = showing_.second();
     projector_->draw(second);
-    if (!isShown_) {
-      isShown_ = true;
-      dispatchEvent("onReady", folly::dynamic::object());
-    }
-    if (second < film_->seconds || isOver_) return;
-    isOver_ = true;
-    dispatchEvent("onEnd", folly::dynamic::object());
+    showing_.drawn(second, [this](const char *news) { dispatchEvent(news, folly::dynamic::object()); });
   }
 
   void rest() {
@@ -94,7 +83,7 @@ class GlFilmView final : public rntizen::expo::ExpoView {
 
   static Eina_Bool onTick(void *data) {
     auto *view = static_cast<GlFilmView *>(data);
-    if (view->projector_ && !view->isOver_) {
+    if (view->projector_ && !view->showing_.isOver()) {
       evas_object_image_pixels_dirty_set(view->image_, EINA_TRUE);
       return ECORE_CALLBACK_RENEW;
     }
@@ -103,13 +92,9 @@ class GlFilmView final : public rntizen::expo::ExpoView {
   }
 
   Evas_Object *const image_;
-  Timeline timeline_;
+  Showing showing_;
   std::unique_ptr<Projector> projector_;
   Ecore_Animator *animator_{nullptr};
-  std::shared_ptr<const Film> film_;
-  bool isOpened_{false};
-  bool isShown_{false};
-  bool isOver_{false};
 };
 
 class GlFilmModule final : public rntizen::expo::Module {

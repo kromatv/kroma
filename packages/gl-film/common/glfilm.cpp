@@ -23,7 +23,7 @@ void glfilm_drop(int32_t film) {
 
 glfilm_reel *glfilm_open(int32_t film) {
   auto reel = Reel::open(kroma::film::filmOf(film));
-  return reel ? new glfilm_reel{std::move(reel)} : nullptr;
+  return reel ? std::make_unique<glfilm_reel>(glfilm_reel{std::move(reel)}).release() : nullptr;
 }
 
 bool glfilm_fit(glfilm_reel *reel, int32_t *wide, int32_t *tall) {
@@ -42,5 +42,5 @@ bool glfilm_draw(glfilm_reel *reel, glfilm_played played, uint32_t frame, int32_
 }
 
 void glfilm_close(glfilm_reel *reel) {
-  delete reel;
+  const std::unique_ptr<glfilm_reel> last(reel);
 }

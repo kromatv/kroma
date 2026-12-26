@@ -2,10 +2,13 @@
 
 #include <jni.h>
 
+#include <bit>
+#include <cstdint>
+
 namespace {
 
 glfilm_reel *reelAt(jlong reel) {
-  return reinterpret_cast<glfilm_reel *>(reel);
+  return std::bit_cast<glfilm_reel *>(static_cast<std::uintptr_t>(reel));
 }
 
 } // namespace
@@ -25,7 +28,7 @@ JNIEXPORT void JNICALL Java_expo_modules_glfilm_Reels_drop(JNIEnv *, jobject, ji
 }
 
 JNIEXPORT jlong JNICALL Java_expo_modules_glfilm_Reels_open(JNIEnv *, jobject, jint film) {
-  return reinterpret_cast<jlong>(glfilm_open(film));
+  return static_cast<jlong>(std::bit_cast<std::uintptr_t>(glfilm_open(film)));
 }
 
 JNIEXPORT jboolean JNICALL Java_expo_modules_glfilm_Reels_fit(JNIEnv *env, jobject, jlong reel, jintArray size) {
