@@ -12,6 +12,8 @@ interface Token {
   kind: TokenKind;
 }
 
+const KIND_NAMES: readonly string[] = KINDS;
+
 const tsx = parser.configure({
   dialect: 'jsx ts',
   props: [styleTags({ 'JSXMemberExpression/"."': t.tagName })],
@@ -26,6 +28,14 @@ const highlighter = tagHighlighter([
   { tag: [t.paren, t.brace, t.squareBracket], class: 'brace' },
   { tag: [t.lineComment, t.blockComment], class: 'comment' },
 ]);
+
+function isKind(name: string): name is TokenKind {
+  return KIND_NAMES.includes(name);
+}
+
+function kindOf(classes: string): TokenKind {
+  return isKind(classes) ? classes : 'plain';
+}
 
 /** Every character of `code`, in order and with nothing lost: the tokens
  * concatenate back to the input. */
@@ -45,7 +55,7 @@ function tokenize(code: string): Token[] {
 
   highlightTree(tsx.parse(code), highlighter, (from, to, classes) => {
     push(from, 'plain');
-    KINDS.filter((kind) => kind === classes).forEach((kind) => push(to, kind));
+    push(to, kindOf(classes));
   });
   push(code.length, 'plain');
   return out;

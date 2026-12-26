@@ -27,7 +27,7 @@ function usePanelLevels(root: MenuLevel) {
     level,
     actives,
     deepest,
-    activeAt: (depth: number) => Number(actives[depth]),
+    activeAt: (depth: number) => actives[depth] ?? -1,
     highlight: (depth: number, index: number) => setActives(upTo(depth, index)),
     open: (depth: number, index: number, first: number) =>
       setActives([...upTo(depth, index), first]),

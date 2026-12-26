@@ -278,17 +278,16 @@ describe('sending', () => {
     const client = castClient();
     const result = await listed(client);
 
-    await act(async () => {
-      await result.current.playOn(SALON_ID, ItemId.parse('it1'), {
-        positionMs: 60_000,
-        roomId: RoomId.parse('room-1'),
-      });
-    });
-
-    expect(client.cast.command).toHaveBeenCalledWith(
-      SALON_ID,
-      expect.objectContaining({ type: 'play', itemId: 'it1', roomId: 'room-1' }),
+    await act(() =>
+      result.current.playOn(SALON_ID, ItemId.parse('it1'), { roomId: RoomId.parse('room-1') }),
     );
+
+    expect(client.cast.command).toHaveBeenCalledWith(SALON_ID, {
+      type: 'play',
+      itemId: 'it1',
+      positionMs: 0,
+      roomId: 'room-1',
+    });
   });
 
   it('reports a TV that went away, and stops driving it', async () => {

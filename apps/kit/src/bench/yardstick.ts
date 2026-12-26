@@ -1,8 +1,11 @@
-const WORDS = Array.from({ length: 4000 }, (_, step) => `word-${step % 64}`);
+const WORDS = Array.from({ length: 64 }, (_, at) => `word-${at}`);
+
+const STEPS = 4000;
 
 function work(): number {
   const seen = new Map<string, { at: number; next: string }>();
-  for (const [step, word] of WORDS.entries()) {
+  for (let step = 0; step < STEPS; step += 1) {
+    const word = WORDS[step % WORDS.length] ?? '';
     seen.set(word, { at: step + (seen.get(word)?.at ?? 0), next: `${word}-${step % 8}` });
   }
   return seen.size;

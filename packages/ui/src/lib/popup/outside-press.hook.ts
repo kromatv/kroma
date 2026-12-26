@@ -41,7 +41,7 @@ export function useOutsidePress(at: OutsidePressAt): boolean {
       return undefined;
     }
     const onDown = (event: Event) => {
-      const popups = [...new Set(live.current.nested?.current).add(listId)];
+      const popups = [listId, ...(live.current.nested?.current ?? [])];
       if (landsOutside({ win, within, popups }, event.target)) {
         live.current.onOutside();
       }

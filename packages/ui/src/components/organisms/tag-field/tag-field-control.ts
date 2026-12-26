@@ -27,14 +27,13 @@ interface Typing {
 
 function afterTyping(now: Typing, text: string) {
   const line = text.trimStart();
-  const comma = line.lastIndexOf(',');
-  if (comma < 0) {
+  const parts = line.split(',');
+  if (parts.length === 1) {
     return { query: line, open: true };
   }
   const pasted = text.length - now.query.length > 1;
-  const end = pasted ? line.length : comma;
-  const names = line.slice(0, end).split(',');
-  const query = line.slice(end + 1).trimStart();
+  const names = pasted ? parts : parts.slice(0, -1);
+  const query = pasted ? '' : line.slice(line.lastIndexOf(',') + 1).trimStart();
   return { value: withNames(now.value, names, now.max), query, open: true };
 }
 

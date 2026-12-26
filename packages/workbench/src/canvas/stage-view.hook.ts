@@ -10,9 +10,10 @@ function usePreviewTheme() {
   const [theme, setTheme] = useState('kroma');
 
   const pickTheme = (next: string) => {
-    for (const chosen of PREVIEW_THEMES.filter((candidate) => candidate.id === next)) {
+    const chosen = PREVIEW_THEMES.find((candidate) => candidate.id === next);
+    if (chosen) {
       applyTheme(chosen.theme, chosen.light);
-      setTheme(next);
+      setTheme(chosen.id);
     }
   };
 

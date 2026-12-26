@@ -76,11 +76,29 @@ export function useAnchoredPlacement(
   const [placement, setPlacement] = useState<AnchorPlacement | null>(null);
   useLayoutEffect(() => {
     const fit = { minWidth, matchWidth, maxHeight, align, grow };
-    return followWindow(() =>
-      measureAnchor(anchor, (rect) => setPlacement(placeUnder(rect, viewport(), fit))),
-    );
+    return followAnchor(anchor, (rect) => setPlacement(placeUnder(rect, viewport(), fit)));
   }, [anchor, minWidth, matchWidth, maxHeight, align, grow]);
   return placement;
+}
+
+/** Measures `anchor` now and whenever the window moves it. Answers the way to
+ *  stop, which also drops a measure still on its way. */
+export function followAnchor(
+  anchor: RefObject<unknown>,
+  into: (rect: AnchorRect) => void,
+): () => void {
+  let live = true;
+  const stop = followWindow(() =>
+    measureAnchor(anchor, (rect) => {
+      if (live) {
+        into(rect);
+      }
+    }),
+  );
+  return () => {
+    live = false;
+    stop();
+  };
 }
 
 /** Runs `settle` now, then whenever the window changes size and on any scroll a

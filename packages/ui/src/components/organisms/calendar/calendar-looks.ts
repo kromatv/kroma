@@ -21,7 +21,7 @@ export function pickedOf({ value, range, anchor, cursor }: Picking): Picked {
     return { values: value, span: null };
   }
   const [from, to] = anchor === null ? value : [anchor, cursor];
-  return { values: [], span: from && to ? ordered(from, to) : null };
+  return { values: [], span: from === undefined ? null : ordered(from, to ?? from) };
 }
 
 function spanLook(date: string, span: Picked['span']): DayLook | null {

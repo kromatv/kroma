@@ -52,13 +52,15 @@ function useCommandPages({ items, query, setQuery }: PagesOptions) {
   const depth = page ? trail.length : 0;
   const scope = scopeOf(depth, query);
 
-  const back = useStableCallback(() =>
-    trail.slice(-1).forEach((step) => {
-      setResume({ scope: scopeOf(trail.length - 1, step.query), row: step.from });
-      setTrail(trail.slice(0, -1));
-      setQuery(step.query);
-    }),
-  );
+  const back = useStableCallback(() => {
+    const step = trail.at(-1);
+    if (!step) {
+      return;
+    }
+    setResume({ scope: scopeOf(trail.length - 1, step.query), row: step.from });
+    setTrail(trail.slice(0, -1));
+    setQuery(step.query);
+  });
 
   const enter = useStableCallback((item: CommandItem, from: number) => {
     setTrail([...trail, { id: item.id, from, query }]);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { Dimensions } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { ANCHOR_GAP } from './anchor';
@@ -37,6 +37,22 @@ describe('an anchored panel under Metro resolution', () => {
     );
 
     expect(result.current).toMatchObject({ left: 40, top: 130 + ANCHOR_GAP, width: 180 });
+  });
+
+  it('drops a measure that answers once another place was asked for', () => {
+    const answers: ((...box: number[]) => void)[] = [];
+    const anchor = { current: { measureInWindow: answers.push.bind(answers) } };
+    const { result, rerender } = renderHook(
+      (minWidth) => useAnchoredPlacement(anchor, { minWidth, maxHeight: 320 }),
+      { initialProps: 180 },
+    );
+    rerender(240);
+
+    act(() => answers[0]?.(40, 100, 200, 30));
+    const late = result.current;
+    act(() => answers[1]?.(40, 100, 200, 30));
+
+    expect([late, result.current?.width]).toEqual([null, 240]);
   });
 
   it('follows the window React Native reports where there is no page', () => {

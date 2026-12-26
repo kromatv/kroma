@@ -94,16 +94,20 @@ describe('SegmentGroup', () => {
     expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'B' }));
   });
 
-  it('draws the fill behind the selected segment once both are laid out', () => {
-    render(<Group value="b" onValueChange={() => {}} />);
+  it('draws the fill behind the selected segment, and moves it with the selection', () => {
+    const { rerender } = render(<Group value="b" onValueChange={() => {}} />);
 
     layout(screen.getByRole('radio', { name: 'A' }), { x: 3, width: 30 });
     layout(screen.getByRole('radio', { name: 'B' }), { x: 36, width: 40 });
 
     const fill = screen.getByRole('radiogroup').firstElementChild ?? document.body;
+    const before = [declared(fill, 'transform'), declared(fill, 'width')];
+    rerender(onScreen(<Group value="a" onValueChange={() => {}} />));
+
+    expect(before).toEqual(['translateX(36px)', '40px']);
     expect([declared(fill, 'transform'), declared(fill, 'width')]).toEqual([
-      'translateX(36px)',
-      '40px',
+      'translateX(3px)',
+      '30px',
     ]);
   });
 

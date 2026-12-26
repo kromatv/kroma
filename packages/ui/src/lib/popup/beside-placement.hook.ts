@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useLayoutEffect, useState } from 'react';
 import type { AnchorRect } from '#ui/lib/popup/anchor';
-import { followWindow, measureAnchor, viewport } from '#ui/lib/popup/anchored-panel';
+import { followAnchor, viewport } from '#ui/lib/popup/anchored-panel';
 import { useDirection } from '#ui/lib/language/direction';
 import type { Size } from '#ui/lib/layout/size';
 import { useWindowZoom } from '#ui/lib/layout/window-zoom';
@@ -28,14 +28,12 @@ function useMeasured(anchor: RefObject<unknown>, popup?: RefObject<unknown>) {
   const [trigger, setTrigger] = useState<AnchorRect | null>(null);
   const [size, setSize] = useState<Size | null>(null);
   useLayoutEffect(
-    () =>
-      followWindow(() => {
-        measureAnchor(anchor, (rect) => setTrigger(laidOut(rect, zoom)));
-        if (popup) {
-          measureAnchor(popup, (rect) => setSize(laidOut(rect, zoom)));
-        }
-      }),
-    [anchor, popup, zoom],
+    () => followAnchor(anchor, (rect) => setTrigger(laidOut(rect, zoom))),
+    [anchor, zoom],
+  );
+  useLayoutEffect(
+    () => popup && followAnchor(popup, (rect) => setSize(laidOut(rect, zoom))),
+    [popup, zoom],
   );
   return { trigger, size, setSize };
 }

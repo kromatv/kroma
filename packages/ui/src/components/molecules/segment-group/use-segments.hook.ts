@@ -1,5 +1,5 @@
 import type { TextDirection } from '@kromatv/i18n';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { View } from 'react-native';
 import { useDirection } from '#ui/lib/language/direction';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
@@ -19,12 +19,23 @@ const ACROSS: Readonly<Record<TextDirection, Steps>> = {
 
 /** Where the selected segment was laid out, once it was. */
 export function useThumbBox(value: string) {
-  const [boxes, setBoxes] = useState<Readonly<Record<string, Box2D>>>({});
-  // Stable: it goes into the context, and a new closure would draw every segment again.
-  const report = useStableCallback((segment: string, box: Box2D) =>
-    setBoxes((prev) => ({ ...prev, [segment]: box })),
-  );
-  return { thumb: boxes[value] ?? null, report };
+  const boxes = useRef(new Map<string, Box2D>());
+  const [thumb, setThumb] = useState<Box2D | null>(null);
+  // Stable, not an effect event: it goes into the context, and a new closure would draw every
+  // segment again.
+  const report = useStableCallback((segment: string, box: Box2D) => {
+    boxes.current.set(segment, box);
+    if (segment === value) {
+      setThumb(box);
+    }
+  });
+  useEffect(() => {
+    const at = boxes.current.get(value);
+    if (at) {
+      setThumb(at);
+    }
+  }, [value]);
+  return { thumb, report };
 }
 
 interface SegmentKeys {
