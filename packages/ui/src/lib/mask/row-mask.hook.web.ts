@@ -2,10 +2,10 @@ import { useState } from 'react';
 import type { ViewStyle } from 'react-native';
 import { sharedStyle, useStyleScope } from '#ui/core';
 import { motion } from '#ui/core/tokens';
-import { useDirection } from '#ui/lib/language/direction';
 import { ease } from '#ui/lib/motion/ease';
 import { easedStops } from './eased';
 import type { RowFade } from './row-fade';
+import { type RowSides, useRowSides } from './row-sides.hook';
 
 const GLIDE = {
   transitionProperty: 'mask-size, mask-position',
@@ -23,13 +23,8 @@ function ramps(reach: number, depth: number): string {
   return `linear-gradient(90deg, ${[...rise, ...fall].join(', ')})`;
 }
 
-interface Sides {
-  left: boolean;
-  right: boolean;
-}
-
 // The ramps never change: a side that is whole has its own slid out of the box.
-function slid({ left, right }: Sides, depth: number) {
+function slid({ left, right }: RowSides, depth: number) {
   const before = left ? 0 : depth;
   const after = right ? 0 : depth;
   return {
@@ -41,13 +36,13 @@ function slid({ left, right }: Sides, depth: number) {
 /** What the box that clips a row wears to dissolve its ends, rings and shadows included: a real mask, so whatever is truly behind the row shows. None until the row first fades. */
 export function useRowMask({ start, end, reach, ramp }: Readonly<RowFade>): ViewStyle | null {
   const scope = useStyleScope();
-  const ltr = useDirection() === 'ltr';
+  const sides = useRowSides({ start, end });
   const [worn, setWorn] = useState(false);
   if ((start || end) && !worn) {
     setWorn(true);
   }
   const depth = reach + ramp;
-  const place = slid(ltr ? { left: start, right: end } : { left: end, right: start }, depth);
+  const place = slid(sides, depth);
   const maskImage = worn ? ramps(reach, depth) : 'none';
   return sharedStyle(
     `row-mask:${worn}:${reach}:${place.maskPosition}:${place.maskSize}`,
