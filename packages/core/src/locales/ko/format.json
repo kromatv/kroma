@@ -1,6 +1,7 @@
 {
   "format.durationHours": "{hours}시간 {minutes}분",
   "format.durationMinutes": "{minutes}분",
+  "format.durationSeconds": "{seconds}초",
   "format.hours": "{hours}시간",
   "format.justNow": "방금",
   "format.never": "없음",

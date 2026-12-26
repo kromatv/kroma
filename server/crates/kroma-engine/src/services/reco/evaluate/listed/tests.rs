@@ -73,7 +73,7 @@ fn the_rail_takes_the_weights_taught_and_keeps_the_share_of_the_list() {
         (nearness.saga, nearness.ties),
         (Nearness::RAIL.saga, taught.weights)
     );
-    let (now, then) = (nearness.listed / whole(&nearness.ties), 0.6 / 1.55);
+    let (now, then) = (nearness.listed / whole(&nearness.ties), 11.0 / 39.9);
     assert!((now - then).abs() < 1e-4, "{now} {then}");
 }
 

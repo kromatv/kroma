@@ -1103,3 +1103,4 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-70** (SHIPPED) - A downloaded title opens where the person left it, on this device or
 - **SURF-71** (SHIPPED) - A file the server made for a download leaves the server's disk once
 - **SURF-72** (SHIPPED) - A viewer can give the phone some room to fill by itself with what
+- **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all

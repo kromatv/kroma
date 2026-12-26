@@ -22,6 +22,7 @@ export function cancelTransfer(board: QueueBoard, id: string): void {
   if (board.queue.includes(id)) {
     board.lineUp(board.queue.filter((queued) => queued !== id));
     board.forget(id);
+    board.pace.drop(id);
     board.keepWanted();
     return;
   }
