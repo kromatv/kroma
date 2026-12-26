@@ -30,7 +30,7 @@ fn episode(root: &Path, show: &str, season: u32, number: u32) {
 fn walked(state: &SharedState) -> ScanData {
     let defs = crate::services::settings::library_defs(&state.settings, &state.config).unwrap();
     let mut data = scan_all(&defs);
-    HeldEpisodes::read(&state.db).unwrap().note_changed(&mut data);
+    HeldEpisodes::read(&state.db).note_changed(&mut data);
     data
 }
 
@@ -71,6 +71,20 @@ fn a_scan_that_adds_an_episode_moves_only_the_show_it_belongs_to() {
         .collect();
     assert_eq!(moved.len(), 1, "{:?}", again.changed_shows);
     assert_eq!(moved[0].title, "Breaking Bad");
+}
+
+#[test]
+fn every_show_counts_as_moved_while_the_episodes_held_cannot_be_read() {
+    let state = test_state();
+    let root = tmp_root("unread");
+    episode(root.path(), "Breaking Bad", 1, 1);
+    episode(root.path(), "The Office", 1, 1);
+    indexed(&state, root.path());
+    state.sql("ALTER TABLE items RENAME TO gone");
+
+    let again = walked(&state);
+
+    assert_eq!(again.changed_shows.len(), 2, "{:?}", again.changed_shows);
 }
 
 #[test]

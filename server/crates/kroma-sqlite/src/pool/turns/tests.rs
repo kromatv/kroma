@@ -56,3 +56,12 @@ fn a_wait_retries_every_few_milliseconds_and_gives_up_after_thirty_seconds() {
     assert_eq!(last, Some(Duration::from_millis(1)));
     assert_eq!(spent, None);
 }
+
+#[test]
+fn a_write_that_waited_its_thirty_seconds_stops_waiting() {
+    super::WAIT_STARTED.set(Instant::now().checked_sub(super::PATIENCE));
+
+    let again = super::wait_for_turn(1);
+
+    assert!(!again);
+}
