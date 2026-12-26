@@ -48,7 +48,7 @@ export function watchProject(
   const roots = WATCHED.map((r) => join(project.dir, r)).filter((r) => existsSync(r));
   for (const root of roots) {
     watch(root, { recursive: true, signal }, (_event, name) => {
-      const file = join(root, String(name));
+      const file = join(root, name ?? '');
       const part = partOf(project, file);
       if (!part) {
         return;

@@ -42,7 +42,7 @@ const YEAR_IN_NAME: Readonly<Record<string, number>> = {
  * answers null.
  */
 export function webosRuntime(models: readonly (string | undefined)[]): Runtime | null {
-  const dated = models.map((model) => releaseOf(String(model).toUpperCase())).find(Boolean);
+  const dated = models.map((model) => releaseOf(model?.toUpperCase() ?? '')).find(Boolean);
   return dated
     ? {
         name: 'webOS',
@@ -54,6 +54,7 @@ export function webosRuntime(models: readonly (string | undefined)[]): Runtime |
 }
 
 function releaseOf(model: string) {
-  const year = /OLED\d{2}[A-Z]([0-9X])/.exec(model) ?? /\d{2}([A-Z]{2})\d/.exec(model);
-  return WEBOS_BY_MODEL_YEAR[Number(YEAR_IN_NAME[String(year?.[1])])];
+  const named = /OLED\d{2}[A-Z]([0-9X])/.exec(model) ?? /\d{2}([A-Z]{2})\d/.exec(model);
+  const year = YEAR_IN_NAME[named?.[1] ?? ''];
+  return year === undefined ? undefined : WEBOS_BY_MODEL_YEAR[year];
 }

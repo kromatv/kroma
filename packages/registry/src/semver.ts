@@ -32,7 +32,10 @@ function sign(a: string | number, b: string | number): number {
 }
 
 function comparePart(a: string | number, b: string | number): number {
-  return sign(Number(typeof a === 'string'), Number(typeof b === 'string')) || sign(a, b);
+  if (typeof a === typeof b) {
+    return sign(a, b);
+  }
+  return typeof a === 'number' ? -1 : 1;
 }
 
 function comparePrerelease(a: Version['prerelease'], b: Version['prerelease']): number {

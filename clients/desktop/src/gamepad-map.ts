@@ -124,8 +124,8 @@ function hatDirections(pad: Gamepad, state: PadState): EmitKey[] {
     pad.axes.length >= 8
       ? dominantDirection(trustedAxis(pad, state, 6), trustedAxis(pad, state, 7))
       : [];
-  const single = state.hat9Ready ? pad.axes.slice(9, 10).flatMap((v) => decodeHat9(v)) : [];
-  return [...pair, ...single];
+  const hat = state.hat9Ready ? pad.axes[9] : undefined;
+  return [...pair, ...(hat === undefined ? [] : decodeHat9(hat))];
 }
 
 /** The keys a pad is asserting this frame (buttons + left stick + hat D-pad). */

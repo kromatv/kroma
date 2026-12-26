@@ -23,7 +23,8 @@ function describe(project: Project): string {
   if (!server?.bin) {
     return 'library, no component';
   }
-  return `bin ${server.bin}${server.features.join(',').replace(/^.+$/, ' [+$&]')}`;
+  const extras = server.features.length ? ` [+${server.features.join(',')}]` : '';
+  return `bin ${server.bin}${extras}`;
 }
 
 async function buildServer(

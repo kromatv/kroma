@@ -90,14 +90,13 @@ export function pointsFindings(project: Project): Finding[] {
   ];
 }
 
-const LABELS = { error: 'error', warning: style.yellow('warning'), note: style.dim('note') };
-
 /** `pointsFindings` for `kroma check`: prints the warnings and notes under the
  *  module's heading, and returns the errors as problems. */
 export function pointProblems(project: Project): string[] {
   const findings = pointsFindings(project);
   for (const finding of findings.filter((f) => f.level !== 'error')) {
-    console.log(`  ${LABELS[finding.level]} ${finding.text}`);
+    const label = finding.level === 'warning' ? style.yellow('warning') : style.dim('note');
+    console.log(`  ${label} ${finding.text}`);
   }
   return findings
     .filter((f) => f.level === 'error')

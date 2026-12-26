@@ -7,6 +7,7 @@ const SQRT_MINUS_ONE = power(2n, (P - 1n) / 4n);
 const COFACTOR = 8n;
 const POINT_BYTES = 32;
 const SIGN_BIT = 255n;
+const NOT_A_POINT = 'the other side sent a SPAKE2 message that is not a point';
 
 interface Point {
   x: bigint;
@@ -81,6 +82,9 @@ function encode(point: Point): Buffer {
 }
 
 function decode(bytes: Uint8Array): Point {
+  if (bytes.length !== POINT_BYTES) {
+    throw new Error(NOT_A_POINT);
+  }
   const encoded = fromLittleEndian(bytes);
   const y = mod(encoded & (2n ** SIGN_BIT - 1n));
   const u = mod(y * y - 1n);
@@ -90,8 +94,8 @@ function decode(bytes: Uint8Array): Point {
   if (mod(x * x) !== wanted) {
     x = mod(x * SQRT_MINUS_ONE);
   }
-  if (bytes.length !== POINT_BYTES || mod(x * x) !== wanted) {
-    throw new Error('the other side sent a SPAKE2 message that is not a point');
+  if (mod(x * x) !== wanted) {
+    throw new Error(NOT_A_POINT);
   }
   if ((x & 1n) !== encoded >> SIGN_BIT) {
     x = mod(-x);

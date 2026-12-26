@@ -28,7 +28,7 @@ function strictFindings() {
         env: { OXLINT_TSGOLINT_PATH: TSGOLINT, ...process.env },
       },
     );
-    if (run.error || run.status > 1 || !run.stdout.startsWith('{')) {
+    if (run.error || ![0, 1].includes(run.status) || !run.stdout.startsWith('{')) {
       throw new Error(`oxlint did not finish: ${run.error ?? (run.stderr || run.stdout)}`);
     }
     return tally(JSON.parse(run.stdout).diagnostics);

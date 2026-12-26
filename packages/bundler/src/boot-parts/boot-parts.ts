@@ -15,7 +15,7 @@ const PART_COST = 1_200_000;
 const CALL_COST = 2_000;
 
 function costOf(context: Rolldown.PluginContext, id: string): number {
-  const code = String(context.getModuleInfo(id)?.code);
+  const code = context.getModuleInfo(id)?.code ?? '';
   return code.length + CALL_COST * callsOnLoad(context.parse(code));
 }
 

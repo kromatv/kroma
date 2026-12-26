@@ -31,7 +31,11 @@ function attributeValue(html: string, from: number): string {
     const end = html.indexOf(quote, from + 1);
     return end === -1 ? html.slice(from + 1) : html.slice(from + 1, end);
   }
-  return String(/^[^\s>]*/.exec(html.slice(from))?.[0]);
+  let end = from;
+  while (end < html.length && !/[\s>]/.test(html.charAt(end))) {
+    end++;
+  }
+  return html.slice(from, end);
 }
 
 const LEADS_AWAY = 'a link leads where this message may not';

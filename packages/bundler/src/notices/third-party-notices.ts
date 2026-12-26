@@ -36,7 +36,7 @@ function linkedCrates(manifest: string, targets: readonly string[]): Notice[] | 
       throw error;
     }
     console.warn(
-      `[third-party-notices] no Rust crates listed, cargo metadata failed: ${String(error)}`,
+      `[third-party-notices] no Rust crates listed, cargo metadata failed: ${error instanceof Error ? error.message : String(error)}`,
     );
     return null;
   }

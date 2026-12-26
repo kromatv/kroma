@@ -19,8 +19,14 @@ function stamp(...args: string[]) {
   return import('./stamp-mobile-version.ts');
 }
 
-it('writes the version and the build number each store compares', async () => {
-  await stamp('1.2.3', '3500000');
+it.each([
+  ['the build number it is given', ['1.2.3', '3500000'], 3_500_000],
+  ['the minutes since 2020 when it is given none', ['1.2.3'], 7],
+  ['the minutes since 2020 when the run resolved none', ['1.2.3', ''], 7],
+])('stamps the version and %s', async (_, args, build) => {
+  vi.useFakeTimers({ now: new Date('2020-01-01T00:07:59Z') });
+
+  await stamp(...args);
 
   const [path, written] = fs.writeFileSync.mock.calls[0] ?? [];
   expect(path).toBe('clients/mobile/app.json');
@@ -28,18 +34,14 @@ it('writes the version and the build number each store compares', async () => {
     expo: {
       name: 'KROMA',
       version: '1.2.3',
-      ios: { supportsTablet: true, buildNumber: '3500000' },
-      android: { package: 'tv.kroma', versionCode: 35_000_000 },
+      ios: { supportsTablet: true, buildNumber: String(build) },
+      android: { package: 'tv.kroma', versionCode: build * 10 },
     },
   });
 });
 
-it.each([
-  [['1.2'], 'exit 1'],
-  [[], 'exit 1'],
-  [['1.2.3', ''], 'Android build number'],
-])('writes nothing when given %j', async (args, refusal) => {
-  await expect(stamp(...args)).rejects.toThrow(refusal);
+it.each([[['1.2']], [[]]])('writes nothing when given %j', async (args) => {
+  await expect(stamp(...args)).rejects.toThrow('exit 1');
 
   expect(fs.writeFileSync).not.toHaveBeenCalled();
 });

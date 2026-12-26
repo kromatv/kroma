@@ -68,7 +68,7 @@ async function* lines(stream: Readable): AsyncGenerator<string> {
   for await (const chunk of stream) {
     carry += decoder.decode(chunk as Uint8Array, { stream: true });
     const parts = carry.split('\n');
-    carry = parts.splice(-1).join('');
+    carry = parts.pop() ?? '';
     for (const part of parts) {
       yield part.trimEnd();
     }

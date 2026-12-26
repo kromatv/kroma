@@ -95,13 +95,15 @@ describe('pointsFindings', () => {
 });
 
 describe('pointProblems', () => {
-  it('prints warnings and returns errors named after the module', () => {
-    const dir = moduleIn(root, {
-      id: 'tv.acme.deluge',
+  it('prints notes and warnings, and returns the errors named after the module', () => {
+    const [other, id] = ['tv.acme.lists', 'tv.acme.deluge'];
+    moduleIn(root, { id: other }, { [other]: contractOf(other, 2) });
+    const manifest = {
+      id,
       definesPoints: [{ name: 'x' }],
       consumes: [{ point: `${ENGINES}/client` }],
-    });
-    put(join(dir, 'points', 'tv.acme.deluge.json'), contractOf('tv.acme.deluge'));
+    };
+    const dir = moduleIn(root, manifest, { [id]: contractOf(id), [other]: contractOf(other) });
 
     const problems = pointProblems(openProject(dir));
 
@@ -109,8 +111,9 @@ describe('pointProblems', () => {
       'tv.acme.deluge: tv.acme.deluge/client: in the contract but not in definesPoints',
       'tv.acme.deluge: tv.acme.deluge/x: in definesPoints but not in the contract',
     ]);
-    expect(vi.mocked(console.log).mock.calls.flat().join('\n')).toContain(
-      'no points/tv.acme.engines.json for the points of tv.acme.engines it speaks',
-    );
+    expect(vi.mocked(console.log).mock.calls.flat()).toEqual([
+      expect.stringMatching(/warning.* no points\/tv\.acme\.engines\.json for the points of/),
+      expect.stringMatching(/note.* points\/tv\.acme\.lists\.json client: 1 revision/),
+    ]);
   });
 });

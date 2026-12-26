@@ -22,7 +22,8 @@ const manifestIn = (dir: string) =>
 
 function named(dir: string): boolean {
   try {
-    return manifestIn(dir).name.length > 0;
+    manifestIn(dir);
+    return true;
   } catch {
     return false;
   }

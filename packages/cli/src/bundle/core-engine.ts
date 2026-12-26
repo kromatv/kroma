@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CoreScope } from '@kromatv/registry';
 import { z } from 'zod';
@@ -26,8 +26,9 @@ export type TableVersions = z.infer<typeof TableVersions>;
 /** The core schema this CLI was built with: shipped beside it in the SDK, read
  *  from the server's tree in this repository. */
 export function readTableVersions(): TableVersions {
+  const shipped = join(CLI_ROOT, TABLE_VERSIONS_FILE);
   const repo = repoRoot(CLI_ROOT);
-  const path = repo ? join(repo, IN_REPO) : join(CLI_ROOT, TABLE_VERSIONS_FILE);
+  const path = existsSync(shipped) || !repo ? shipped : join(repo, IN_REPO);
   return TableVersions.parse(JSON.parse(readFileSync(path, 'utf8')));
 }
 

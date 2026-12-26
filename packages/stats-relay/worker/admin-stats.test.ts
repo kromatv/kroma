@@ -92,10 +92,10 @@ describe('GET /v1/admin/stats', () => {
     expect(res.status).toBe(401);
   });
 
-  it.each(['', 'theme=dark', 'XCF_Authorization=a.b.c'])(
-    'turns away a caller whose cookie holds no assertion: %j',
-    async (cookie) => {
-      const res = await send(collector(), get(PATH, { cookie }), CONFIGURED);
+  it.each([{}, { cookie: 'theme=dark' }, { cookie: 'XCF_Authorization=a.b.c' }])(
+    'turns away a caller whose headers hold no assertion: %j',
+    async (headers) => {
+      const res = await send(collector(), get(PATH, headers), CONFIGURED);
 
       expect(res.status).toBe(401);
       expect(await res.json()).toEqual({ error: 'no access assertion' });

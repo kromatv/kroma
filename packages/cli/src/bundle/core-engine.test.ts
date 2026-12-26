@@ -66,8 +66,11 @@ describe('readTableVersions', () => {
     expect(read.tables.downloads?.changed).toBeGreaterThanOrEqual(19);
   });
 
-  it('reads the one shipped in the SDK outside this repository', () => {
-    place.sdk = mkdtempSync(join(tmpdir(), 'kroma-sdk-'));
+  it('reads the one shipped in the SDK, even for a module inside a checkout', () => {
+    const checkout = mkdtempSync(join(tmpdir(), 'kroma-checkout-'));
+    put(join(checkout, 'server', 'Cargo.toml'));
+    put(join(checkout, 'modules', 'README.md'));
+    place.sdk = join(checkout, 'modules', 'tv.acme.notes', 'node_modules', '@kromatv', 'sdk');
     put(join(place.sdk, 'table_versions.json'), versions);
 
     const read = readTableVersions();

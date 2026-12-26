@@ -54,11 +54,14 @@ describe('buildCommand', () => {
     expect(existsSync(feOutDir(openProject(project)))).toBe(false);
   });
 
-  it('packs the component cargo built with the features the crate asks for', async () => {
+  it.each([
+    [[], [], ''],
+    [['local', 'gpu'], ['--features', 'local,gpu'], ' [+local,gpu]'],
+  ])('packs the component cargo built with the features %j', async (features, asked, said) => {
     const project = join(dir, 'modules', 'tv.acme.notes');
     const target = join(dir, 'target');
     put(join(project, 'module.json'), manifestOf());
-    const kmod = '[package.metadata.kmod]\nfeatures = ["local", "gpu"]';
+    const kmod = `[package.metadata.kmod]\nfeatures = ${JSON.stringify(features)}`;
     const crate = `[package]\nname = "notes"\n${kmod}\n[[bin]]\nname = "module"\n`;
     put(join(project, 'server', 'Cargo.toml'), crate);
     put(join(target, 'wasm32-wasip2', 'release-kmod', 'module.wasm'), '\0asm');
@@ -67,8 +70,8 @@ describe('buildCommand', () => {
 
     await buildCommand({ dirs: [], cwd: dir });
 
-    expect(ran()).toEqual(expect.arrayContaining(['--bin', 'module', '--features', 'local,gpu']));
-    expect(console.log).toHaveBeenCalledWith('\ntv.acme.notes (bin module [+local,gpu])');
+    expect(ran()).toEqual(expect.arrayContaining(['--bin', 'module', ...asked]));
+    expect(console.log).toHaveBeenCalledWith(`\ntv.acme.notes (bin module${said})`);
     expect(existsSync(join(dir, 'dist', 'modules', 'tv.acme.notes.kmod'))).toBe(true);
   });
 

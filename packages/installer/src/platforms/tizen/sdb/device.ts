@@ -93,7 +93,7 @@ async function attempt(
   commands: readonly string[],
   log?: LogLine,
 ): Promise<SdbResult> {
-  let first = NOTHING_RAN;
+  let first: SdbResult | null = null;
   for (const command of commands) {
     log?.(`> ${command}`);
     const result = await shell(connection, command).then(parseResult, refusedAs);
@@ -101,9 +101,9 @@ async function attempt(
     if (settles(result)) {
       return result;
     }
-    first = first === NOTHING_RAN ? result : first;
+    first ??= result;
   }
-  return first;
+  return first ?? NOTHING_RAN;
 }
 
 function settles({ verdict, output }: SdbResult): boolean {
