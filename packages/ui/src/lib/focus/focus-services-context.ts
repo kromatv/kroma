@@ -6,11 +6,8 @@ export const FocusServicesProvider = Context.Provider;
 export const useFocusServicesParent = () => useContext(Context);
 export function useFocusServices() {
   const provided = useContext(Context);
-  const [owned] = useState(() => (provided ? null : createFocusServices()));
+  const [owned] = useState(() => provided ?? createFocusServices());
   const services = provided ?? owned;
-  if (!services) {
-    throw new Error('Focus services require their owning host');
-  }
   useEffect(() => (provided ? undefined : services.source.retain()), [provided, services]);
   return services;
 }

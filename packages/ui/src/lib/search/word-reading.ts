@@ -86,7 +86,7 @@ function bestLanding(
 }
 
 function inOrder(words: Iterable<Letters>): boolean {
-  const starts = Array.from(words, ({ at }) => at[0] ?? 0);
+  const starts = [...words].flatMap(({ at }) => at.slice(0, 1));
   return starts.every((start, at) => start >= (starts[at - 1] ?? 0));
 }
 

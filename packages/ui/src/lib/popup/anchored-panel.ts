@@ -75,20 +75,10 @@ export function useAnchoredPlacement(
   const { minWidth, matchWidth = false, maxHeight, align = 'start', grow = false } = at;
   const [placement, setPlacement] = useState<AnchorPlacement | null>(null);
   useLayoutEffect(() => {
-    let live = true;
-    const stop = followWindow(() => {
-      measureAnchor(anchor, (rect) => {
-        if (live) {
-          setPlacement(
-            placeUnder(rect, viewport(), { minWidth, matchWidth, maxHeight, align, grow }),
-          );
-        }
-      });
-    });
-    return () => {
-      live = false;
-      stop();
-    };
+    const fit = { minWidth, matchWidth, maxHeight, align, grow };
+    return followWindow(() =>
+      measureAnchor(anchor, (rect) => setPlacement(placeUnder(rect, viewport(), fit))),
+    );
   }, [anchor, minWidth, matchWidth, maxHeight, align, grow]);
   return placement;
 }

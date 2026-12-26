@@ -25,8 +25,8 @@ const COVERAGE = 12;
 
 /** The characters that `count` letters come from, from the letter `from` on. */
 function rangeOf({ at }: Letters, from: number, count: number): TextRange {
-  const first = at[from] ?? 0;
-  return [first, (at[from + count - 1] ?? first) + 1];
+  const taken = at.slice(from, from + count);
+  return [Math.min(...taken), Math.max(...taken) + 1];
 }
 
 function joinedRanges(ranges: readonly TextRange[]): TextRange[] {

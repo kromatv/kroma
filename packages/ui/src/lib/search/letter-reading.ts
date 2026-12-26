@@ -46,12 +46,13 @@ function readCompact(needle: string, words: readonly Letters[]): Reading | null 
 
 function lettersFrom(start: number, needle: string, text: string): number[] {
   const hits = [start];
+  let last = start;
   for (const char of needle.slice(1)) {
-    const next = text.indexOf(char, (hits.at(-1) ?? start) + 1);
-    if (next < 0) {
+    last = text.indexOf(char, last + 1);
+    if (last < 0) {
       break;
     }
-    hits.push(next);
+    hits.push(last);
   }
   return hits;
 }
@@ -59,12 +60,12 @@ function lettersFrom(start: number, needle: string, text: string): number[] {
 function scatterFrom(start: number, needle: string, letters: Letters): Reading | null {
   const hits = lettersFrom(start, needle, letters.text);
   const ranges = hits.map((at) => rangeOf(letters, at, 1));
-  const found = new Set(ranges.map(([from]) => from)).size;
-  const span = (ranges.at(-1)?.[1] ?? 0) - (ranges[0]?.[0] ?? 0);
-  if (hits.length < needle.length || span > found * WIDEST_SCATTER) {
+  const found = new Set(ranges.map(([from]) => from));
+  const span = Math.max(...ranges.map(([, to]) => to)) - Math.min(...found);
+  if (hits.length < needle.length || span > found.size * WIDEST_SCATTER) {
     return null;
   }
-  return { score: STRENGTH.scattered + COVERAGE * (found / span), ranges };
+  return { score: STRENGTH.scattered + COVERAGE * (found.size / span), ranges };
 }
 
 /** The letters of the query in order, spread out from the first letter of a word. */

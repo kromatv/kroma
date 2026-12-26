@@ -43,7 +43,7 @@ function placesOfWords(chars: readonly string[]): number[][] {
 }
 
 function lettersAt(places: readonly number[], folded: readonly string[]): Letters {
-  const each = places.map((at) => ({ at, letters: folded[at] ?? '' }));
+  const each = places.map((at) => ({ at, letters: String(folded[at]) }));
   return {
     text: each.map(({ letters }) => letters).join(''),
     at: each.flatMap(({ at, letters }) => Array.from({ length: letters.length }, () => at)),

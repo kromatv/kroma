@@ -1,5 +1,4 @@
 import { sharedLease } from '#ui/core/shared-lease';
-import { webWindow } from '../dom/dom';
 
 interface Ring {
   element: HTMLElement;
@@ -8,16 +7,13 @@ interface Ring {
 
 const LIFTED = '1';
 const SEARCH = 4;
-const NO_STOP = () => undefined;
-
-const px = (value: string): number => Number.parseFloat(value) || 0;
 
 function ringNear(start: Element | null, view: Window): Ring | null {
   let element = start;
   for (let step = 0; step < SEARCH && element instanceof HTMLElement; step += 1) {
     const style = view.getComputedStyle(element);
-    if (style.outlineStyle !== 'none' && px(style.outlineWidth) > 0) {
-      const reach = px(style.outlineOffset) + px(style.outlineWidth);
+    if (style.outlineStyle !== 'none' && Number.parseFloat(style.outlineWidth) > 0) {
+      const reach = Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
       return reach > 0 ? { element, reach } : null;
     }
     element = element.parentElement;
@@ -114,9 +110,6 @@ function listen(view: Window): () => void {
  *  pokes out of rises one step, up to the first that holds it whole. */
 export function createRingLift() {
   return {
-    retain: sharedLease(() => {
-      const view = webWindow();
-      return view ? listen(view) : NO_STOP;
-    }),
+    retain: sharedLease(() => listen(window)),
   };
 }

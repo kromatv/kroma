@@ -67,14 +67,14 @@ function paintFor(authored: string, scope: StyleScope): Paint {
   );
 }
 
-const inkOf = ({ color }: AnyStyle = {}): string => (typeof color === 'string' ? color : 'text');
+const inkOf = ({ color }: AnyStyle): string => (typeof color === 'string' ? color : 'text');
 
 export function resolveIcon(
   {
     name,
     size = DEFAULT_ICON_SIZE,
     style,
-    color = inkOf(StyleSheet.flatten(style)),
+    color = inkOf({ ...StyleSheet.flatten(style) }),
     thickness = DEFAULT_ICON_THICKNESS,
   }: Readonly<IconProps>,
   lookup: (name: string) => Glyph = glyphFor,

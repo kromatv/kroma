@@ -3,13 +3,15 @@ import { builtOnce } from './built-once';
 import type { Language } from './language';
 
 const SIZES = [
-  'format.size.bytes',
-  'format.size.kilobytes',
-  'format.size.megabytes',
-  'format.size.gigabytes',
-  'format.size.terabytes',
-  'format.size.petabytes',
+  ['format.size.bytes', 0],
+  ['format.size.kilobytes', 0],
+  ['format.size.megabytes', 1],
+  ['format.size.gigabytes', 1],
+  ['format.size.terabytes', 1],
+  ['format.size.petabytes', 1],
 ] as const;
+
+const [SMALLEST, ...LARGER] = SIZES;
 
 const NUMBER_SAMPLE = /^12(\D?)345(\D)6$/u;
 
@@ -38,13 +40,13 @@ const decimalFormats = builtOnce((digits: number) =>
 );
 
 function groupDigits(n: number, { groupSeparator, decimalSeparator }: Separators): string {
-  const [whole = '', fraction] = String(Math.abs(n)).split('.');
-  const head = whole.length % 3 || 3;
-  const groups = [whole.slice(0, head)];
-  for (let at = head; at < whole.length; at += 3) {
-    groups.push(whole.slice(at, at + 3));
+  const digits = String(Math.abs(n));
+  const whole = String(Math.trunc(Math.abs(n)));
+  const groups: string[] = [];
+  for (let end = whole.length; end > 0; end -= 3) {
+    groups.unshift(whole.slice(Math.max(end - 3, 0), end));
   }
-  const tail = fraction ? `${decimalSeparator}${fraction.slice(0, 3)}` : '';
+  const tail = digits.slice(whole.length, whole.length + 4).replace('.', decimalSeparator);
   return `${n < 0 ? '-' : ''}${groups.join(groupSeparator)}${tail}`;
 }
 
@@ -66,13 +68,17 @@ export function decimal({ locale, t }: Language, n: number, digits = 1): string 
 /** A byte size in the locale's units: `1,5 Go` in French, `1.5 GB` in English.
  *  Zero and negatives render as the smallest unit rather than empty. */
 export function formatBytes(language: Language, bytes: number): string {
-  const counted = Math.max(bytes || 0, 0);
-  // Clamped: a fractional byte count logs negative, and would read half a byte back as 512.
-  const step = Math.floor(Math.log(counted) / Math.log(1024));
-  const i = Math.max(0, Math.min(SIZES.length - 1, step));
-  const v = counted / 1024 ** i;
-  const size = decimal(language, v, v >= 100 || i <= 1 ? 0 : 1);
-  return language.t(SIZES[i] ?? SIZES[0], { size });
+  let size = Math.max(bytes || 0, 0);
+  let unit: (typeof SIZES)[number] = SMALLEST;
+  for (const larger of LARGER) {
+    if (size < 1024) {
+      break;
+    }
+    size /= 1024;
+    unit = larger;
+  }
+  const [key, digits] = unit;
+  return language.t(key, { size: decimal(language, size, size >= 100 ? 0 : digits) });
 }
 
 /** A size already counted in gigabytes, such as a budget a reader picks, in

@@ -1,4 +1,3 @@
-import { webWindow } from '../dom/dom';
 import { firstHost } from './host-box';
 import { type Fiber, hostNodeOf } from './react-fiber';
 import { type TextClip, textClip } from './text-clip';
@@ -11,22 +10,17 @@ function lineHeightOf(style: CSSStyleDeclaration): number {
   return Number.isFinite(line) ? line : 0;
 }
 
-function elementOf(host: Fiber | null): Element | null {
-  const node = host && hostNodeOf(host);
-  return typeof Element === 'function' && node instanceof Element ? node : null;
-}
-
 /** What a component's text loses to its box: on the web, how far the first
  *  host element's scroll box reaches past its client box on each axis it
  *  clips, an ellipsis and a line clamp included, its line height read from
  *  its computed style (`normal` as 1.2 of its font size). */
 export function hostClip(fiber: Fiber): TextClip | null {
-  const element = elementOf(firstHost(fiber));
-  const view = webWindow();
-  if (!element || !view) {
+  const host = firstHost(fiber);
+  const element = host && hostNodeOf(host);
+  if (!(element instanceof Element)) {
     return null;
   }
-  const style = view.getComputedStyle(element);
+  const style = getComputedStyle(element);
   return textClip({
     overflowX: style.overflowX,
     overflowY: style.overflowY,

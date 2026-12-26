@@ -11,18 +11,9 @@ function nameOf(node: ReactNode): string | undefined {
     return node || undefined;
   }
   if (Array.isArray(node)) {
-    for (const child of node as ReactNode[]) {
-      const found = nameOf(child);
-      if (found !== undefined) {
-        return found;
-      }
-    }
-    return undefined;
+    return node.map((child: ReactNode) => nameOf(child)).find(Boolean);
   }
-  if (!isValidElement(node)) {
-    return undefined;
-  }
-  return nameOf((node.props as { children?: ReactNode }).children);
+  return isValidElement<{ children?: ReactNode }>(node) ? nameOf(node.props.children) : undefined;
 }
 
 export { nameOf };

@@ -50,6 +50,8 @@ type Edge = 'top' | 'bottom' | 'left' | 'right';
 const EDGE = 12;
 const MIN_ROOM = 160;
 
+const MIRRORED: Record<AnchorAlign, AnchorAlign> = { start: 'end', center: 'center', end: 'start' };
+
 const OPPOSITE: Record<Edge, Edge> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
 
 function edgeOf(side: AnchorSide, direction: TextDirection): Edge {
@@ -91,17 +93,10 @@ function lineUp(at: { from: number; length: number; size: number; align: AnchorA
   return at.align === 'start' ? at.from : at.from + at.length - at.size;
 }
 
-function crossAlign(align: AnchorAlign, direction: TextDirection): AnchorAlign {
-  if (align === 'center' || direction === 'ltr') {
-    return align;
-  }
-  return align === 'start' ? 'end' : 'start';
-}
-
 function pointAt(edge: Edge, trigger: AnchorRect, at: BesideAt): AnchorPoint {
   const { size, gap = ANCHOR_GAP } = at;
   if (edge === 'top' || edge === 'bottom') {
-    const align = crossAlign(at.align, at.direction);
+    const align = at.direction === 'ltr' ? at.align : MIRRORED[at.align];
     return {
       left: lineUp({ from: trigger.left, length: trigger.width, size: size.width, align }),
       top: edge === 'top' ? trigger.top - gap - size.height : trigger.top + trigger.height + gap,

@@ -14,10 +14,6 @@ interface PressScope {
   popups: readonly string[];
 }
 
-function popupIds(listId: string, nested: RefObject<ReadonlySet<string>> | undefined): string[] {
-  return [listId, ...(nested?.current ?? [])];
-}
-
 function landsOutside({ win, within, popups }: Readonly<PressScope>, target: EventTarget | null) {
   if (!(target instanceof Node)) {
     return false;
@@ -45,7 +41,7 @@ export function useOutsidePress(at: OutsidePressAt): boolean {
       return undefined;
     }
     const onDown = (event: Event) => {
-      const popups = popupIds(listId, live.current.nested);
+      const popups = [...new Set(live.current.nested?.current).add(listId)];
       if (landsOutside({ win, within, popups }, event.target)) {
         live.current.onOutside();
       }

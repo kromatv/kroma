@@ -53,6 +53,16 @@ describe('withLocalAddressSpace', () => {
     ]);
   });
 
+  it.each([URL, Request])('reads the address a request names in a %o', async (Input) => {
+    onPage('https:');
+    const fetchFn = vi.fn(async () => new Response());
+    const input = new Input('http://192.168.1.2:4040/api/health');
+
+    await withLocalAddressSpace(fetchFn)(input);
+
+    expect(fetchFn).toHaveBeenCalledWith(input, { targetAddressSpace: 'local' });
+  });
+
   it('hands back the fetch it was given anywhere but an https page', () => {
     const fetchFn = vi.fn(async () => new Response()) as unknown as typeof fetch;
     onPage('file:');

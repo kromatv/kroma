@@ -148,7 +148,7 @@ export function edgeColor(
 
 const shellDefinition = styles({ ring: { ring: 'focusLift' } });
 
-export function fieldRing(scope: StyleScope = DEFAULT_STYLE_SCOPE): TextStyle {
+export function fieldRing(scope: StyleScope): TextStyle {
   return resolveStyles(shellDefinition, scope).ring;
 }
 

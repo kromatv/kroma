@@ -1,5 +1,4 @@
 import { type RefObject, useCallback, useLayoutEffect, useState } from 'react';
-import type { LayoutChangeEvent } from 'react-native';
 import type { AnchorRect } from '#ui/lib/popup/anchor';
 import { followWindow, measureAnchor, viewport } from '#ui/lib/popup/anchored-panel';
 import { useDirection } from '#ui/lib/language/direction';
@@ -17,7 +16,7 @@ export interface BesidePlacement {
   /** Null until the trigger and the popup have both been measured. */
   point: AnchorPoint | null;
   /** For the popup's own box, so a popup whose size changes is placed again. */
-  onLayout: (event: LayoutChangeEvent) => void;
+  onLayout: (event: { nativeEvent: { layout: Size } }) => void;
 }
 
 function laidOut({ left, top, width, height }: AnchorRect, zoom: number): AnchorRect {
@@ -28,28 +27,16 @@ function useMeasured(anchor: RefObject<unknown>, popup?: RefObject<unknown>) {
   const zoom = useWindowZoom();
   const [trigger, setTrigger] = useState<AnchorRect | null>(null);
   const [size, setSize] = useState<Size | null>(null);
-  useLayoutEffect(() => {
-    let live = true;
-    const stop = followWindow(() => {
-      measureAnchor(anchor, (rect) => {
-        if (live) {
-          setTrigger(laidOut(rect, zoom));
+  useLayoutEffect(
+    () =>
+      followWindow(() => {
+        measureAnchor(anchor, (rect) => setTrigger(laidOut(rect, zoom)));
+        if (popup) {
+          measureAnchor(popup, (rect) => setSize(laidOut(rect, zoom)));
         }
-      });
-      if (popup) {
-        measureAnchor(popup, (rect) => {
-          if (live) {
-            const { width, height } = laidOut(rect, zoom);
-            setSize({ width, height });
-          }
-        });
-      }
-    });
-    return () => {
-      live = false;
-      stop();
-    };
-  }, [anchor, popup, zoom]);
+      }),
+    [anchor, popup, zoom],
+  );
   return { trigger, size, setSize };
 }
 
@@ -72,10 +59,7 @@ export function useBesidePlacement(
   const direction = useDirection();
   const { trigger, size, setSize } = useMeasured(anchor, popup);
   const onLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      const { width, height } = event.nativeEvent.layout;
-      setSize({ width, height });
-    },
+    (event: { nativeEvent: { layout: Size } }) => setSize(event.nativeEvent.layout),
     [setSize],
   );
   const point =

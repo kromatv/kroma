@@ -2,6 +2,7 @@
 
 import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import { useCopy } from './use-copy.hook';
@@ -36,11 +37,17 @@ afterEach(() => {
   withoutClipboard();
 });
 
+const Asked = () => String(useCopy().available);
+
 describe('useCopy', () => {
   it('reports the platform has no clipboard, so the control renders nothing at all', () => {
     withoutClipboard();
     const { result } = renderHook(useCopy);
     expect(result.current.available).toBe(false);
+  });
+
+  it('is available in a prerendered page, which has no clipboard to ask yet', () => {
+    expect(renderToString(createElement(Asked))).toBe('true');
   });
 
   it('writes the text and confirms, then goes back to resting on its own', async () => {
