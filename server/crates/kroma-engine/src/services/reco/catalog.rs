@@ -61,7 +61,8 @@ impl Feature {
 pub struct Title {
     pub facts: TitleFacts,
     pub genres: Vec<u32>,
-    /// Unit-length, so a dot product between two titles is a cosine.
+    /// Unit-length, so a dot product between two titles is a cosine, and in
+    /// the order of the features.
     pub features: Vec<(Feature, f32)>,
 }
 
@@ -79,10 +80,37 @@ impl Title {
 
     /// Cosine of the two titles' features: 1.0 for twins, 0.0 for strangers.
     pub fn resemblance(&self, other: &Title) -> f32 {
-        self.features
-            .iter()
-            .map(|(feature, weight)| weight * other.weight_of(feature))
-            .sum()
+        self.shared(other).map(|(_, weight)| weight).sum()
+    }
+
+    /// [`Self::resemblance`] read apart for each [`Kind`]: the cosine of what
+    /// the two titles have of that kind, 0.0 where one of them has nothing.
+    pub fn resemblance_by_kind(&self, other: &Title) -> [f32; Kind::COUNT] {
+        let mut alike = [0.0; Kind::COUNT];
+        for (feature, weight) in self.shared(other) {
+            alike[feature.kind() as usize] += weight;
+        }
+        let (mine, theirs) = (self.held_by_kind(), other.held_by_kind());
+        std::array::from_fn(|k| alike[k] / (mine[k] * theirs[k]).sqrt().max(f32::MIN_POSITIVE))
+    }
+
+    // Both titles hold their features in order, so one walk meets them all.
+    fn shared<'t>(&'t self, other: &'t Title) -> impl Iterator<Item = (&'t Feature, f32)> {
+        let mut theirs = other.features.iter().peekable();
+        self.features.iter().filter_map(move |(feature, weight)| {
+            while theirs.next_if(|(other, _)| other < feature).is_some() {}
+            theirs
+                .next_if(|(other, _)| other == feature)
+                .map(|(_, other)| (feature, weight * other))
+        })
+    }
+
+    fn held_by_kind(&self) -> [f32; Kind::COUNT] {
+        let mut held = [0.0; Kind::COUNT];
+        for (feature, weight) in &self.features {
+            held[feature.kind() as usize] += weight * weight;
+        }
+        held
     }
 }
 
