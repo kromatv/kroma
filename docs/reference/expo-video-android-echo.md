@@ -24,6 +24,9 @@ player's own answer to a change out of `volume` and `playbackParameters`. Read
   and so on until the player is released. Each turn sends a `volumeChange` to
   JavaScript. (SRC)
 - `playbackRate` is written the same way, with `onPlaybackParametersChanged`. (SRC)
+- Two volumes set one after the other sent up to 4,032 events in a second and a
+  half, and the first one could win. With the patch they send two, and the last
+  one wins. (EMU)
 - An event waiting for JavaScript holds a global reference, and Android closes
   an app that holds 51,200 of them. The fade of the opening film got there in
   seconds while JavaScript was busy. (EMU)
