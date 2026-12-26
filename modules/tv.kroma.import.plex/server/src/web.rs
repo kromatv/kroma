@@ -34,13 +34,8 @@ pub(crate) trait Web: Send + Sync {
     fn post(&self, call: &Call, form: &[(&str, &str)]) -> Result<Answer>;
 }
 
-impl From<Response> for Answer {
-    fn from(response: Response) -> Self {
-        Self {
-            status: response.status,
-            body: response.body,
-        }
-    }
+fn answered(Response { status, body, .. }: Response) -> Answer {
+    Answer { status, body }
 }
 
 pub(crate) struct Live;
@@ -69,11 +64,10 @@ fn prepared(call: &Call) -> Fetch {
 
 impl Web for Live {
     fn get(&self, call: &Call) -> Result<Answer> {
-        prepared(call).get(&call.url).map(Answer::from)
+        prepared(call).get(&call.url).map(answered)
     }
 
     fn post(&self, call: &Call, form: &[(&str, &str)]) -> Result<Answer> {
-        let answered = prepared(call).post_form(&call.url, form);
-        answered.map(Answer::from)
+        prepared(call).post_form(&call.url, form).map(answered)
     }
 }

@@ -59,6 +59,7 @@ fn a_test_of_no_module_calls_out_for_whatever_purpose_it_names() {
     }
 }
 
+#[cfg(feature = "testing")]
 #[test]
 fn the_same_test_run_beside_a_module_json_that_does_not_declare_the_purpose_fails() {
     let module = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/purpose_fixture/server");

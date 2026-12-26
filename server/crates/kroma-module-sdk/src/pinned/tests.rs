@@ -4,7 +4,6 @@ use std::time::{Duration, SystemTime};
 use kroma_testing::temp_dir;
 
 use super::*;
-use crate::testing::{FakeUpstream, Received};
 
 const ABC_SHA256: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
@@ -153,8 +152,11 @@ fn takes_over_a_download_whose_caller_died_long_ago() {
     assert_eq!(leftovers(dir.path()), ["model.safetensors"]);
 }
 
+#[cfg(feature = "testing")]
 #[test]
 fn a_download_keeps_what_the_server_sent_and_fails_when_it_refuses() {
+    use crate::testing::{FakeUpstream, Received};
+
     let dir = temp_dir("pinned");
     let server = FakeUpstream::new().get("/abc", |_: &Received| "abc");
     let fetch = download("weights", 5);

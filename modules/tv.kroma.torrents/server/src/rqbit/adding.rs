@@ -256,7 +256,7 @@ mod tests {
 
     #[cfg(not(target_family = "wasm"))]
     fn ended(command: &str) -> Job {
-        let mut ending = job(command, None);
+        let ending = job(command, None);
         while ending.child.try_wait().unwrap().is_none() {
             std::thread::sleep(Duration::from_millis(10));
         }

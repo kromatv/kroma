@@ -448,6 +448,7 @@ async fn a_closed_kill_switch_reads_nothing() {
 #[tokio::test]
 async fn a_release_of_a_protocol_the_kill_switch_holds_is_counted_and_left() {
     let mut fakes = Fakes::new().offering(&[DUNE_1080]);
+    fakes.releases[0]["protocol"] = json!("torrent");
     fakes.held = vec!["torrent"];
     let host = wanting_dune(&fakes).await;
 

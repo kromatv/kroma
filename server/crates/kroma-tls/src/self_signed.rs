@@ -98,7 +98,7 @@ fn collect_sans(extra: &[String]) -> Vec<rcgen::SanType> {
     ips.sort();
     ips.dedup();
 
-    let names = dns.into_iter().flat_map(|name| name.try_into());
+    let names = dns.into_iter().flat_map(TryInto::try_into);
     names
         .map(SanType::DnsName)
         .chain(ips.into_iter().map(SanType::IpAddress))

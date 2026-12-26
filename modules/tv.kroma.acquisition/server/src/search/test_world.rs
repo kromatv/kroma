@@ -114,13 +114,9 @@ fn resolving(fakes: &Fakes) -> axum::Router {
         )
 }
 
-pub(crate) async fn host(fakes: &Fakes) -> StubHost {
-    let releases = fakes.releases.clone();
-    let indexers = fakes.indexers.clone();
-    let search_error = fakes.search_error.clone();
-    let grab_error = fakes.grab_error.clone();
-    let (grabs, gate, held) = (fakes.grabs.clone(), fakes.gate, fakes.held.clone());
-    let router = axum::Router::new()
+fn ruled(fakes: &Fakes) -> axum::Router {
+    let (gate, held) = (fakes.gate, fakes.held.clone());
+    axum::Router::new()
         .route(
             "/_port/tv.kroma.torrents/grab/gate-open",
             post(move |Json(_): Json<Value>| async move { Json(gate) }),
@@ -129,6 +125,15 @@ pub(crate) async fn host(fakes: &Fakes) -> StubHost {
             "/_port/tv.kroma.torrents/grab/held",
             post(move || async move { Json(held) }),
         )
+}
+
+pub(crate) async fn host(fakes: &Fakes) -> StubHost {
+    let releases = fakes.releases.clone();
+    let indexers = fakes.indexers.clone();
+    let search_error = fakes.search_error.clone();
+    let grab_error = fakes.grab_error.clone();
+    let grabs = fakes.grabs.clone();
+    let router = ruled(fakes)
         .route(
             "/_port/tv.kroma.torrents/grab/grab",
             post(move |Json(spec): Json<Value>| {

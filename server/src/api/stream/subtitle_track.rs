@@ -107,8 +107,7 @@ async fn cache_path(
 ) -> Result<std::path::PathBuf, Response> {
     let (abs, data_dir, index) = (asked.abs.to_string(), data_dir.to_path_buf(), asked.index);
     let found = tokio::task::spawn_blocking(move || subtitles::cache_path(&data_dir, &abs, index));
-    let died = |_| json_error(StatusCode::INTERNAL_SERVER_ERROR, "subtitle cache error");
-    found.await.map_err(died)
+    found.await.map_err(|_| json_error(StatusCode::INTERNAL_SERVER_ERROR, "subtitle cache error"))
 }
 
 async fn extracted_alone(asked: &Asked<'_>, cache: &std::path::Path) -> Option<Vec<u8>> {

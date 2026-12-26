@@ -25,12 +25,14 @@ async fn a_new_server_saves_no_backup_by_itself() {
 }
 
 #[tokio::test]
-async fn the_owner_turns_scheduled_backups_on() {
+async fn the_owner_turns_scheduled_backups_on_and_says_how_many_are_kept() {
     let t = test_app();
 
-    change(&t, json!({ "enabled": true })).await;
+    change(&t, json!({ "enabled": true, "keep": 5 })).await;
 
-    assert_eq!(schedule_of(&t).await["enabled"], true);
+    let schedule = schedule_of(&t).await;
+    assert_eq!(schedule["enabled"], true);
+    assert_eq!(schedule["keep"], 5);
 }
 
 #[tokio::test]
@@ -64,15 +66,6 @@ async fn a_folder_named_through_dot_dot_is_refused() {
     let (status, _) = change(&t, json!({ "folder": asked })).await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
-}
-
-#[tokio::test]
-async fn the_number_of_backups_kept_is_the_owners() {
-    let t = test_app();
-
-    change(&t, json!({ "keep": 5 })).await;
-
-    assert_eq!(schedule_of(&t).await["keep"], 5);
 }
 
 #[tokio::test]

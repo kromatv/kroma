@@ -70,13 +70,10 @@ impl<'a> Suite<'a> {
         let argv = self.argv(&self.args.iter().map(String::as_str).collect::<Vec<_>>());
         let sink: LogSink = Arc::new(|line: &str| println!("{line}"));
         let world = TestWorld::new();
-        match self.binary.run(world.grant(sink), &argv) {
-            Ok(code) => code,
-            Err(error) => {
-                eprintln!("{}", crate::outcome::stopped(&error));
-                i32::from(crate::FAILED)
-            }
-        }
+        self.binary.run(world.grant(sink), &argv).unwrap_or_else(|error| {
+            eprintln!("{}", crate::outcome::stopped(&error));
+            i32::from(crate::FAILED)
+        })
     }
 
     fn listed(&self) -> Result<Vec<String>> {

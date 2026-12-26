@@ -94,7 +94,8 @@ fn a_machine_with_neither_ffprobe_nor_curl_is_told_what_it_goes_without() {
     let test = "boot::tests::a_machine_with_neither_ffprobe_nor_curl_is_told_what_it_goes_without";
     let Some(mut bare) = alone(test) else {
         let _written_before_the_end = tracing::init_tracing(Path::new("/dev/null/logs"));
-        assert!(!startup::announce(&Config::default()));
+        let config = Config { tmdb_api_key: Some("a key".into()), ..Config::default() };
+        assert!(!startup::announce(&config));
         return;
     };
 

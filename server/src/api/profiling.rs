@@ -68,10 +68,9 @@ async fn reads_the_cost(state: &SharedState, bearer: Option<String>, build: Buil
 
 fn report(response: &mut Response, finished: &Finished) {
     let headers = response.headers_mut();
-    if let Ok(value) = HeaderValue::from_str(&finished.server_timing()) {
-        headers.insert(SERVER_TIMING, value);
-    }
     headers.insert(TIMING_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+    let Ok(value) = HeaderValue::from_str(&finished.server_timing()) else { return };
+    headers.insert(SERVER_TIMING, value);
 }
 
 static NAMED_METHODS: [Method; 7] = [
