@@ -34,8 +34,8 @@ export interface TodoOptions {
 }
 
 function shown(message: Message): string | Readonly<Record<string, string>> {
-  const forms = Object.keys(message.forms);
-  return forms.length === 1 ? (message.forms[message.key] ?? message.forms) : message.forms;
+  const { [message.key]: general, ...variants } = message.forms;
+  return Object.keys(variants).length === 0 ? String(general) : message.forms;
 }
 
 function categoriesFor(
@@ -92,11 +92,9 @@ export function todo(
     prefixes.length === 0 || prefixes.some((prefix) => key.startsWith(prefix));
   const entries: Record<string, TodoEntry> = {};
   const add = (keys: readonly string[], state: TodoEntry['state']) => {
-    for (const key of keys.filter(wanted)) {
-      const original = source.messages.get(key);
-      if (original) {
-        entries[key] = entryFor(desk, original, state);
-      }
+    const asked = new Set(keys.filter(wanted));
+    for (const original of [...source.messages.values()].filter(({ key }) => asked.has(key))) {
+      entries[original.key] = entryFor(desk, original, state);
     }
   };
   add(status.outdated, 'outdated');

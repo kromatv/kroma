@@ -9,7 +9,7 @@ vi.mock('../cargo', async (importActual) => ({
 }));
 
 import { manifestOf, put } from '../module-files.fixture';
-import { fakeCargo } from '../api/fake-cargo.fixture';
+import { fakeProgram } from '../fake-program.fixture';
 import { cargo } from '../cargo';
 import { checkCommand } from './check';
 
@@ -61,7 +61,7 @@ describe('checkCommand', () => {
     moduleAt('notes', 'tv.acme.notes');
     moduleAt('lists', 'tv.acme.lists');
 
-    const code = await checkCommand({ dirs: [], rust: false, ts: false, cwd: dir });
+    const code = await checkCommand({ dirs: [], cwd: dir });
 
     expect(code).toBe(0);
   });
@@ -227,7 +227,10 @@ describe('checkCommand', () => {
       '[package]\nname = "kroma-notes"\n\n[dependencies]\nkroma = "0.1"\n\n[[bin]]\nname = "module"\n',
     );
     vi.mocked(cargo).mockResolvedValue(0);
-    fakeCargo(dir, { stderr: 'error: could not compile `kroma-notes`\n', exitCode: 101 });
+    fakeProgram(dir, 'cargo', {
+      stderr: 'error: could not compile `kroma-notes`\n',
+      exitCode: 101,
+    });
 
     const code = await checkCommand({ dirs: [], ts: false, cwd: dir });
 
@@ -235,13 +238,16 @@ describe('checkCommand', () => {
     expect(said()).toContain('tv.acme.notes: could not read its routes');
   });
 
-  it('lints a library crate here only, since it builds no component', async () => {
+  it('names a library crate clippy refuses, linted here only since it builds no component', async () => {
     modules();
     moduleAt('scene', 'tv.acme.scene');
     crateAt('scene', '[package]\nname = "kroma-scene"\n');
-    vi.mocked(cargo).mockResolvedValue(0);
+    vi.mocked(cargo).mockResolvedValue(101);
 
-    await checkCommand({ dirs: [], ts: false, cwd: dir });
+    const code = await checkCommand({ dirs: [], ts: false, cwd: dir });
+
+    expect(code).toBe(1);
+    expect(said()).toContain('tv.acme.scene: clippy failed');
 
     expect(vi.mocked(cargo).mock.calls.map(([, args]) => args)).toEqual([
       ['clippy', '--all-targets', '--', '-D', 'warnings'],
@@ -261,6 +267,25 @@ describe('checkCommand', () => {
     expect(codes).toEqual([1, 0]);
     expect(said()).toContain('migrations/0001_notes.sql is not locked yet');
   });
+
+  it.each([
+    [0, 0, ''],
+    [2, 1, 'tv.acme.notes: tsc failed'],
+  ])(
+    'types the frontend from the folder of its tsconfig: tsc exits %i',
+    async (exitCode, code, says) => {
+      modules();
+      moduleAt('notes', 'tv.acme.notes', 'export default {};\n');
+      const ui = join(dir, 'modules', 'notes', 'ui');
+      put(join(ui, 'tsconfig.json'), {});
+      const ran = fakeProgram(dir, 'bun', { exitCode });
+
+      expect(await checkCommand({ dirs: [], rust: false, cwd: dir })).toBe(code);
+
+      expect(ran().slice(2)).toEqual(['x', 'tsc', '--noEmit', '-p', ui]);
+      expect(said()).toContain(says);
+    },
+  );
 
   it('reports a frontend with no tsconfig beside it, and its imports all the same', async () => {
     modules();

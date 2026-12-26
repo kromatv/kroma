@@ -1,7 +1,6 @@
+import { quotedIn } from '@kromatv/i18n/model';
 import { fileOf } from '@kromatv/i18n-tools';
 import type { Located } from './sets.ts';
-
-const QUOTE = /\$t\(\s*([\w.-]+)\s*\)/g;
 
 /**
  * Why `text` may not be written under `form`, for what it quotes with
@@ -12,7 +11,7 @@ const QUOTE = /\$t\(\s*([\w.-]+)\s*\)/g;
  * locale has no second file to quote.
  */
 export function quoteRefusal({ set, source }: Located, form: string, text: string): string | null {
-  for (const [, quoted = ''] of text.matchAll(QUOTE)) {
+  for (const quoted of quotedIn(text)) {
     if (!Object.hasOwn(source.catalog, quoted)) {
       return `${form} quotes ${quoted}, which is no message of ${set.name}`;
     }

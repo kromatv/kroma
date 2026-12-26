@@ -1,4 +1,5 @@
 import { connect, type Socket } from 'node:net';
+import { messageOf } from '../../../shared/message-of';
 import type { AdbKey } from './key';
 import {
   A_AUTH,
@@ -39,6 +40,8 @@ export interface HandshakeOptions {
 export class AdbUnpaired extends Error {}
 
 class TlsKeyRefused extends Error {}
+
+type Arrival = Packet | Error;
 
 interface Wait {
   ms: number;
@@ -99,8 +102,8 @@ export class AdbConnection {
   banner: Banner = { props: {}, features: [] };
   maxPayload = 4096;
   private readonly streams = new Map<number, AdbStream>();
-  private readonly inbox: Packet[] = [];
-  private waiting: ((packet: Packet | Error) => void) | null = null;
+  private readonly inbox: Arrival[] = [];
+  private waiting: ((arrival: Arrival) => void) | null = null;
   private failure: Error | null = null;
   private connected = false;
   private secured = false;
@@ -164,7 +167,7 @@ export class AdbConnection {
           this.receive(packet);
         }
       } catch (error) {
-        this.fail(error instanceof Error ? error : new Error(String(error)));
+        this.fail(new Error(messageOf(error), { cause: error }));
         socket.destroy();
       }
     });
@@ -221,41 +224,35 @@ export class AdbConnection {
   }
 
   private async next(wait: Wait): Promise<Packet> {
-    try {
-      return this.inbox.shift() ?? (await this.arrival(wait));
-    } catch (error) {
-      throw this.secured && this.failure ? new TlsKeyRefused() : error;
+    const arrival = this.inbox.shift() ?? (await this.arrival(wait));
+    if (arrival instanceof Error) {
+      throw this.secured && this.failure ? new TlsKeyRefused() : arrival;
     }
+    return arrival;
   }
 
-  private arrival({ ms, lapsed }: Wait): Promise<Packet> {
-    if (this.failure) {
-      return Promise.reject(this.failure);
-    }
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.waiting = null;
-        reject(lapsed());
-      }, ms);
-      this.waiting = (packet) => {
+  private arrival({ ms, lapsed }: Wait): Promise<Arrival> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.waiting?.(lapsed()), ms);
+      this.waiting = (arrival) => {
         clearTimeout(timer);
         this.waiting = null;
-        if (packet instanceof Error) {
-          reject(packet);
-        } else {
-          resolve(packet);
-        }
+        resolve(arrival);
       };
     });
   }
 
+  private arrived(arrival: Arrival): void {
+    if (this.waiting) {
+      this.waiting(arrival);
+    } else {
+      this.inbox.push(arrival);
+    }
+  }
+
   private receive(packet: Packet): void {
     if (!this.connected) {
-      if (this.waiting) {
-        this.waiting(packet);
-      } else {
-        this.inbox.push(packet);
-      }
+      this.arrived(packet);
       return;
     }
     const stream = this.streams.get(packet.arg1);
@@ -278,7 +275,7 @@ export class AdbConnection {
       return;
     }
     this.failure = error;
-    this.waiting?.(error);
+    this.arrived(error);
     for (const stream of this.streams.values()) {
       stream.fail(error);
     }

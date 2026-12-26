@@ -22,6 +22,7 @@ tester.run('styles-read-in-component', rule, {
     `${RECIPE} const Go = () => <Box style={v().root} />;`,
     `${RECIPE} export const kinds = v.options.kind; export const all = { v };`,
     `${RECIPE} const bound = (go) => useSv(v)(go);`,
+    `${RECIPE} register(v);`,
     "import { styles } from './mine'; const s = styles({}); export const row = s.row;",
     'const s = styles({}); export const row = s.row;',
     "import { styles } from '#ui/core'; const rowOf = () => { const s = styles({}); return s.row; };",

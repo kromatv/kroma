@@ -81,6 +81,7 @@ describe('what the page may ask of the catalogs', () => {
   it('tells the page where a repository with no lingua.json translates: nowhere', async () => {
     const at = serving(kromaI18nDevtools({ adapter: 'kroma' }));
 
+    at.ask('kroma:i18n:lingua', {});
     at.ask('kroma:i18n:lingua', { at: 4 });
 
     await vi.waitFor(() =>

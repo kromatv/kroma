@@ -26,10 +26,13 @@ tester.run('no-physical-side', rule, {
     { filename, code: 'const n = <Header left={<Back />} right={<Close />} />;' },
     { filename, code: 'const n = <Box start={12} ps={4} />;' },
     { filename, code: 'const room = { left: 52, bottom: 20 };' },
+    { filename, code: 'const n = <View style={{ [side]: 8 }} />;' },
+    { filename, code: 'const n = <Text textAlign="center" />;' },
+    { filename, code: 'const n = <use xlink:left="4" />;' },
   ],
   invalid: [
     { filename, code: 'const s = styles({ lead: { paddingLeft: 12 } });', errors: side },
-    { filename, code: 'const s = { marginRight: 4 };', errors: side },
+    { filename, code: "const s = { 'marginRight': 4 };", errors: side },
     { filename, code: 'const s = style({ borderLeftWidth: 1 });', errors: side },
     { filename, code: 'const s = style({ borderTopRightRadius: 8 });', errors: side },
     {
@@ -46,7 +49,7 @@ tester.run('no-physical-side', rule, {
     { filename, code: "const s = sharedStyle('k', { right: inset });", errors: side },
     { filename, code: 'const n = <Box pl={12} />;', errors: side },
     { filename, code: 'const n = <Box mr="auto" />;', errors: side },
-    { filename, code: 'const n = <Box left={12} />;', errors: side },
+    { filename, code: 'const n = <Box left={-12} />;', errors: side },
     { filename, code: "const s = styles({ label: { textAlign: 'left' } });", errors: align },
     { filename, code: 'const n = <Text textAlign="right" />;', errors: align },
     {

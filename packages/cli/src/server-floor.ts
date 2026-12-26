@@ -6,7 +6,7 @@ export const UNRELEASED = '0.0.0';
 /** The release a version belongs to: `0.1.41-canary.12` is a build of `0.1.41`,
  *  and a server built with it calls itself that. */
 export function releaseOf(version: string): string {
-  return version.split(/[-+]/)[0] ?? version;
+  return version.replace(/[-+].*/s, '');
 }
 
 /** What a module needs from the server, as its manifest declares it. */

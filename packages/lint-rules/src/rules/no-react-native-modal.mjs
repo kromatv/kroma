@@ -1,8 +1,5 @@
 import { defineRule } from '../define-rule.mjs';
-
-function nameOf(node) {
-  return node.name ?? node.value;
-}
+import { spelled } from '../names.mjs';
 
 function readsHost(object, type, hosts) {
   return object.type === type && hosts.has(object.name);
@@ -15,7 +12,7 @@ function importsOf(node, hosts, report) {
   for (const specifier of node.specifiers) {
     if (specifier.type !== 'ImportSpecifier') {
       hosts.add(specifier.local.name);
-    } else if (nameOf(specifier.imported) === 'Modal' && specifier.importKind !== 'type') {
+    } else if (spelled(specifier.imported) === 'Modal' && specifier.importKind !== 'type') {
       report(specifier);
     }
   }
@@ -26,7 +23,7 @@ function reExportsOf(node, report) {
     return;
   }
   for (const specifier of node.specifiers) {
-    if (nameOf(specifier.local) === 'Modal') {
+    if (spelled(specifier.local) === 'Modal') {
       report(specifier);
     }
   }

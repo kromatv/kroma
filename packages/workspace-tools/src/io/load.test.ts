@@ -22,6 +22,8 @@ write('packages/core/package.json', {
 });
 write('packages/broken/package.json', '{ not json');
 write('packages/unnamed/package.json', { version: '1.0.0' });
+write('packages/bare/package.json', { name: '@kromatv/bare' });
+write('packages/huge/package.json', { name: '@kromatv/huge', padding: ' '.repeat(1_000_000) });
 write('modules/tv.kroma.vpn/module.json', {
   id: 'tv.kroma.vpn',
   version: '0.4.1',
@@ -64,6 +66,11 @@ describe('the JS workspace projects', () => {
 
   it('skips a package.json with no name, which nothing could depend on', () => {
     expect(graph.projects.map((p) => p.dir)).not.toContain('packages/unnamed');
+  });
+
+  it('falls back to 0.0.0 for a package that states no version, and skips one past a megabyte', () => {
+    expect(named('@kromatv/bare')?.version).toBe('0.0.0');
+    expect(named('@kromatv/huge')).toBeUndefined();
   });
 
   it('reads nothing from a workspace root that is not there', () => {

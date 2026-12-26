@@ -34,6 +34,15 @@ describe('manifestEntries', () => {
     ]);
   });
 
+  it('asks no id of a point every module answers', () => {
+    const { points, ...contract } = contractOf(ENGINES);
+    const client = { ...points.client, answers: 'every' };
+
+    const entries = manifestEntries(PointsFile.parse({ ...contract, points: { client } }));
+
+    expect(entries[0]).toBe('contributes: { "point": "tv.acme.engines/client", "version": 1 }');
+  });
+
   it('gives each slot the contract opens a ui entry to fill it', () => {
     const slot = { kind: 'panel', version: 1, revision: 1, props: 'Ref' };
     const file = PointsFile.parse({ ...contractOf(ENGINES), slots: { 'client.settings': slot } });

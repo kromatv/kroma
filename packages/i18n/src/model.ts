@@ -1,7 +1,7 @@
 // Every import here has its extension: Node loads this file as written when a Vite config imports
 // it.
 export { renderModuleTypes } from './catalog-types.ts';
-export { tokensIn } from './interpolate.ts';
+export { quotedIn, tokensIn } from './interpolate.ts';
 export { type CatalogPath, namespaceOf, namespaceOfFile, parseCatalogPath } from './layout.ts';
 export { LABEL_NAMESPACE, labelKey } from './locales.ts';
 export {

@@ -34,6 +34,7 @@ describe('agent guidance contract', () => {
   });
   it('rejects missing visitors and diagnostics', () => {
     assert.throws(() => defineRule('example', rule.guidance, {}));
+    assert.throws(() => defineRule('example', rule.guidance, { create() {} }));
   });
   it('rejects invalid names', () => {
     assert.throws(() => defineRule('../escape', rule.guidance, rule));

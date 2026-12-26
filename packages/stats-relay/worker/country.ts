@@ -10,8 +10,7 @@ const EdgeFacts = z.object({ cf: z.object({ country: z.string() }).partial() }).
 
 /** The country the edge placed this request in, or `null`. */
 export function country(request: Request): string | null {
-  const facts = EdgeFacts.safeParse(request);
-  const seen = facts.success ? facts.data.cf?.country : undefined;
+  const seen = EdgeFacts.safeParse(request).data?.cf?.country;
   const code = (seen ?? request.headers.get('cf-ipcountry') ?? '').trim().toUpperCase();
   return /^[A-Z]{2}$/.test(code) && !NOT_A_PLACE.has(code) ? code : null;
 }

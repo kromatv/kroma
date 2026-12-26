@@ -35,15 +35,9 @@ export function takeNamespace(clause: string): [string | null, string] {
   if (star < 0) {
     return [null, clause];
   }
-  const [, ns] = splitAs(clause.slice(star + 1).split(',')[0] ?? '');
-  const rest =
-    clause.slice(0, star) +
-    clause
-      .slice(star + 1)
-      .split(',')
-      .slice(1)
-      .join(',');
-  return [ns ?? null, rest];
+  const end = `${clause},`.indexOf(',', star);
+  const [, ns] = splitAs(clause.slice(star + 1, end));
+  return [ns ?? null, clause.slice(0, star) + clause.slice(end + 1)];
 }
 
 /** The names one static `import` or `export ... from` statement takes from its

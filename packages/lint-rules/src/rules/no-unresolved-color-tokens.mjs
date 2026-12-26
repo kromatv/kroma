@@ -1,4 +1,5 @@
 import { defineRule } from '../define-rule.mjs';
+import { keyName, variableOf } from '../names.mjs';
 import { tokensIn } from './kit-colour-tokens.mjs';
 
 const RAW_SOURCES =
@@ -23,13 +24,6 @@ function camel(property) {
   return property.replaceAll(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 }
 
-function keyName(property) {
-  if (property.computed) {
-    return property.key.type === 'Literal' ? String(property.key.value) : '';
-  }
-  return property.key.name ?? String(property.key.value);
-}
-
 function unwrap(node) {
   let inner = node;
   while (inner && WRAPPERS.has(inner.type)) {
@@ -45,20 +39,8 @@ function branches(node) {
   return node.type === 'LogicalExpression' ? [node.left, node.right] : [];
 }
 
-function lookup(context, identifier) {
-  let scope = context.sourceCode.getScope(identifier);
-  while (scope) {
-    const variable = scope.set.get(identifier.name);
-    if (variable) {
-      return variable.defs[0];
-    }
-    scope = scope.upper;
-  }
-  return undefined;
-}
-
 function constInit(context, identifier) {
-  const definition = lookup(context, identifier);
+  const definition = variableOf(context, identifier)?.defs[0];
   return definition?.parent?.kind === 'const' ? definition.node.init : undefined;
 }
 
@@ -70,7 +52,7 @@ function isRawElement(context, opening) {
   if (root.type !== 'JSXIdentifier' || (root === opening.name && /^[a-z]/.test(root.name))) {
     return true;
   }
-  const definition = lookup(context, root);
+  const definition = variableOf(context, root)?.defs[0];
   return definition?.type === 'ImportBinding' && RAW_SOURCES.test(definition.parent.source.value);
 }
 
