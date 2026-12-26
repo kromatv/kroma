@@ -114,7 +114,6 @@ enum Call<'a> {
     Activate { to: &'a str, token: &'a str },
 }
 
-// The link a question is answered with, empty for a message that was sent.
 async fn perform(base: &str, session: &relay::Session, call: &Call<'_>) -> Result<String, RelayError> {
     match call {
         Call::Send { to, rendered } => relay::send(base, session, to, rendered)
