@@ -226,7 +226,17 @@ describe('release', () => {
       out: undefined,
       dryRun: true,
       strict: false,
+      sign: false,
+      signPublished: false,
     });
+  });
+
+  it('hands both signing flags on', async () => {
+    await runOf(release)({ args: { sign: true, 'sign-published': true }, rawArgs: [] });
+
+    expect(handlers.release).toHaveBeenCalledWith(
+      expect.objectContaining({ sign: true, signPublished: true }),
+    );
   });
 });
 
