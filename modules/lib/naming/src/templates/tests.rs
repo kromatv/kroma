@@ -223,7 +223,6 @@ fn an_unconfigured_server_names_files_the_same_way_either_default_would() {
         season_folder: DEFAULT_SEASON_FOLDER.into(),
         episode_file: DEFAULT_EPISODE_FILE.into(),
         case: Casing::default(),
-        ..blank()
     };
 
     assert_ne!(
