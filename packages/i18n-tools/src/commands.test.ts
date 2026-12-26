@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { check, moveCommand, status } from './commands.ts';
 import { newCommand, removeCommand, renameCommand, unusedCommand } from './key-commands.ts';
-import { read, setOf } from './fixture.ts';
+import { has, read, setOf } from './fixture.ts';
 import type { CatalogSet } from './set.ts';
 import { sync } from './sync-command.ts';
 import { fillCommand, todoCommand } from './work-commands.ts';
@@ -67,8 +67,32 @@ describe('status', () => {
     expect(text).toContain('| `de` Deutsch | beta | 2 | 0 | 0 | 0 | 2 | 50.0% |');
   });
 
+  it('names the first thirty keys left to do, and every one of them when asked for all', () => {
+    const messages = Array.from({ length: 32 }, (_, at) => [`nav.k${10 + at}`, 'x']);
+    const set = setOf({ 'fr/nav.json': Object.fromEntries(messages), 'de/nav.json': {} });
+
+    const [some, every] = [['de'], ['de', '--all']].map((args) => run(status, set, args).text);
+
+    expect(some).toMatch(/^de: draft.*  nav\.k39\n  and 2 more$/s);
+    expect(every).toMatch(/  nav\.k41$/);
+  });
+
   it('refuses a language nobody started, and says how to start it', () => {
     expect(() => run(status, app(), ['it'])).toThrow('kroma i18n add it');
+  });
+});
+
+describe('sync', () => {
+  it('names each language whose files now follow the source', () => {
+    const set = setOf({
+      'fr/nav.json': { 'nav.home': 'Accueil' },
+      'de/nav/more.json': { 'nav.home': 'Start' },
+    });
+
+    const { text } = run(sync, set);
+
+    expect(text).toBe('app  de: files follow fr\napp  de: lock updated');
+    expect(has(set, 'de/nav/more.json')).toBe(false);
   });
 });
 
@@ -122,9 +146,11 @@ describe('unused', () => {
     mkdirSync(join(set.dir, 'node_modules'));
     writeFileSync(join(set.dir, 'node_modules', 'dep.js'), "t('nav.back')");
 
-    const { text } = run(unusedCommand, set, ['--json']);
+    const data = run(unusedCommand, set, ['--json']);
+    const { text } = run(unusedCommand, set);
 
-    expect(JSON.parse(text)).toEqual(['nav.back']);
+    expect(JSON.parse(data.text)).toEqual(['nav.back']);
+    expect(text).toMatch(/^1 messages no source file names\.[^]*\n {2}nav\.back$/);
   });
 });
 
@@ -148,6 +174,17 @@ describe('new, rename and rm', () => {
     expect(removed.text).toBe('nav.find removed from de, fr');
   });
 
+  it('leaves the code as it is when asked to rename a message in the catalogs alone', () => {
+    const set = app();
+    const page = join(set.dir, 'page.tsx');
+    writeFileSync(page, "t('nav.home')");
+
+    const { text } = run(renameCommand, set, ['nav.home', 'nav.start', '--keep-code']);
+
+    expect(text).toBe('nav.home is now nav.start in de, fr');
+    expect(readFileSync(page, 'utf8')).toBe("t('nav.home')");
+  });
+
   it('refuse a text that is not written as locale=text', () => {
     expect(() => run(newCommand, app(), ['nav.search', 'Recherche', 'Suche'])).toThrow(
       'is not <locale>=<text>',
@@ -156,9 +193,16 @@ describe('new, rename and rm', () => {
 });
 
 describe('mv', () => {
-  it('says where the messages went, and how many', () => {
-    const { text } = run(moveCommand, app(), ['nav.back', 'nav/history.json']);
+  it('says where the messages went, and how many, or that none did', () => {
+    const set = app();
 
-    expect(text).toBe('Moved to nav/history.json in every language: 1 of them.');
+    const said = ['nav.back', 'nav.nope'].map(
+      (prefix) => run(moveCommand, set, [prefix, 'nav/history.json']).text,
+    );
+
+    expect(said).toEqual([
+      'Moved to nav/history.json in every language: 1 of them.',
+      'No message starts with nav.nope, or they are in nav/history.json already.',
+    ]);
   });
 });

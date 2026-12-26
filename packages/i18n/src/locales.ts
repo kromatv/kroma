@@ -127,15 +127,10 @@ export function createLocales<
     );
   };
 
-  const detectLocale = (preferred?: string | null): L => {
-    for (const tag of [preferred, ...deviceLanguageTags()]) {
-      const locale = normalizeLocale(tag);
-      if (locale) {
-        return locale;
-      }
-    }
-    return defaultLocale;
-  };
+  const detectLocale = (preferred?: string | null): L =>
+    [preferred, ...deviceLanguageTags()]
+      .map((tag) => normalizeLocale(tag))
+      .find((locale) => locale !== null) ?? defaultLocale;
 
   const LOCALES = offered(names, codes, beta);
 

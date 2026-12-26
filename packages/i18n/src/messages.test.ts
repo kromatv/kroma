@@ -29,6 +29,7 @@ describe('variantOf', () => {
   it('leaves a key alone when nothing it could be a variant of exists', () => {
     expect(variantOf('filter.kind_other', new Set(['filter.name']))).toBeNull();
     expect(variantOf('status.other', new Set(['status']))).toBeNull();
+    expect(variantOf('cart.seats_taken_one', new Set(['cart.items']))).toBeNull();
   });
 });
 

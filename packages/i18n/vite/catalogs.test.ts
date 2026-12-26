@@ -346,6 +346,7 @@ describe('the plugin', () => {
       'fr/lang.json': { 'lang.fr': 'Français', 'lang.de': 'Allemand' },
       'de/lang.json': { 'lang.de': 'Deutsch' },
       'it/nav.json': { 'nav.home': 'Inizio' },
+      'es/lang.json': { 'lang.fr': 'Francés' },
     });
     const hooks = plugin(dir);
     hooks.configResolved.call(null);
@@ -357,6 +358,7 @@ describe('the plugin', () => {
       fr: 'Français',
       de: 'Deutsch',
       it: 'it',
+      es: 'es',
     });
   });
 
@@ -432,7 +434,7 @@ describe('the plugin', () => {
     expect(saves).toBe(0);
   });
 
-  it('tells the project after a catalog appears, and not for any other new file', () => {
+  it('tells the project after a catalog or its policy appears, and not for any other new file', () => {
     const dir = folder(TWO);
     let saves = 0;
     const hooks = plugin(dir, { onSave: () => (saves += 1) });
@@ -440,9 +442,10 @@ describe('the plugin', () => {
     const { fire } = watched(hooks);
 
     fire('add', join(dir, 'fr/admin.json'));
+    fire('add', join(dir, 'i18n.json'));
     fire('add', join(dir, 'fr/notes.md'));
 
-    expect(saves).toBe(1);
+    expect(saves).toBe(2);
   });
 
   it('leaves an id that is not its own to the other plugins', () => {

@@ -14,12 +14,9 @@ export function namedIn(texts: Iterable<string>): Named {
   const exact = new Set<string>();
   const prefixes = new Set<string>();
   for (const text of texts) {
-    for (const [, literal = '', built] of text.matchAll(LITERAL)) {
-      if (built !== undefined || literal.endsWith('.')) {
-        prefixes.add(literal);
-      } else {
-        exact.add(literal);
-      }
+    for (const [, literal, built] of text.matchAll(LITERAL)) {
+      const isHead = built !== undefined || literal?.endsWith('.');
+      (isHead ? prefixes : exact).add(String(literal));
     }
   }
   return { exact, prefixes };

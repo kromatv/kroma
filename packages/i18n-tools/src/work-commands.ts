@@ -10,41 +10,30 @@ import { type TodoEntry, todo } from './todo.ts';
 
 const Translations = z.record(z.string(), z.record(z.string(), z.string()));
 
+type Work = Record<string, Record<string, TodoEntry>>;
+
+const holding = (work: [set: string, entries: Work[string]][]): Work =>
+  Object.fromEntries(work.filter(([, entries]) => Object.keys(entries).length > 0));
+
 function todoFor(
   sets: readonly CatalogSet[],
   { locale, only, prefixes }: { locale: string; only?: string; prefixes: readonly string[] },
-): Record<string, Record<string, TodoEntry>> {
+): Work {
   const reference = primary(sets).project.fallback;
-  const work: Record<string, Record<string, TodoEntry>> = {};
-  for (const set of sets) {
-    if (only !== undefined && set.name !== only) {
-      continue;
-    }
-    if (locale === set.project.source) {
-      continue;
-    }
-    const entries = todo(set, locale, { reference, prefixes });
-    if (Object.keys(entries).length > 0) {
-      work[set.name] = entries;
-    }
-  }
-  return work;
+  const asked = sets.filter(
+    ({ name, project }) => (only === undefined || name === only) && locale !== project.source,
+  );
+  return holding(asked.map((set) => [set.name, todo(set, locale, { reference, prefixes })]));
 }
 
-function firstOf(
-  work: Readonly<Record<string, Record<string, TodoEntry>>>,
-  limit: number,
-): Record<string, Record<string, TodoEntry>> {
-  const taken: Record<string, Record<string, TodoEntry>> = {};
-  let left = limit;
-  for (const [set, entries] of Object.entries(work)) {
-    const some = Object.entries(entries).slice(0, Math.max(left, 0));
-    if (some.length > 0) {
-      taken[set] = Object.fromEntries(some);
-    }
+function firstOf(work: Work, limit: number): Work {
+  let left = Math.max(limit, 0);
+  const taken = Object.entries(work).map(([set, entries]): [string, Work[string]] => {
+    const some = Object.entries(entries).slice(0, left);
     left -= some.length;
-  }
-  return taken;
+    return [set, Object.fromEntries(some)];
+  });
+  return holding(taken);
 }
 
 export function todoCommand(context: Context, args: string[]): number {

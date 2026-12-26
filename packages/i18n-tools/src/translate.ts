@@ -111,7 +111,7 @@ export async function translate(
   const work = Object.entries(todo(set, locale, { reference, prefixes })).slice(0, limit);
   const written: string[] = [];
   const refused: Translated['refused'] = [];
-  const answered = new Set<string>();
+  const answered = new Set<string | null>();
   for (const group of chunks(work, batch)) {
     const messages = Object.fromEntries(group);
     const answers = await translator({
@@ -126,7 +126,7 @@ export async function translate(
     syncSet(set);
     markMachine(set, locale, Object.keys(kept));
     for (const key of Object.keys(kept)) {
-      answered.add(baseOf(source, key) ?? key);
+      answered.add(baseOf(source, key));
     }
     onBatch?.(answered.size, work.length);
   }

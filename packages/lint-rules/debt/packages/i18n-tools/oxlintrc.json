@@ -46,11 +46,7 @@
       }
     },
     {
-      "files": [
-        "packages/i18n-tools/src/edit.ts",
-        "packages/i18n-tools/src/fixture.ts",
-        "packages/i18n-tools/src/keys.ts"
-      ],
+      "files": ["packages/i18n-tools/src/fixture.ts"],
       "rules": {
         "typescript/consistent-type-assertions": "off"
       }
@@ -62,11 +58,7 @@
       }
     },
     {
-      "files": [
-        "packages/i18n-tools/src/edit.ts",
-        "packages/i18n-tools/src/fixture.ts",
-        "packages/i18n-tools/src/keys.ts"
-      ],
+      "files": ["packages/i18n-tools/src/fixture.ts"],
       "rules": {
         "typescript/no-unsafe-type-assertion": "off"
       }

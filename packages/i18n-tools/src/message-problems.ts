@@ -4,6 +4,7 @@ import {
   namespaceOf,
   namespaceOfFile,
   pluralCategories,
+  quotedIn,
   tokensIn,
   variablesOf,
   variantOf,
@@ -26,8 +27,6 @@ export interface Checked {
   readonly bin: string;
 }
 
-const REF = /\$t\(\s*([\w.-]+)\s*\)/g;
-
 function misplaced({ set, source, bin }: Checked, file: string, key: string): string | null {
   if (set.layout === 'flat') {
     return null;
@@ -44,7 +43,7 @@ function misplaced({ set, source, bin }: Checked, file: string, key: string): st
 
 function quoteProblems({ set, source }: Checked, key: string, template: string): string[] {
   const problems: string[] = [];
-  for (const [, quoted = ''] of template.matchAll(REF)) {
+  for (const quoted of quotedIn(template)) {
     if (source.catalog[quoted] === undefined) {
       problems.push(`${key} quotes ${quoted}, which is no message`);
     } else if (
@@ -100,28 +99,23 @@ export function translationProblems(checked: Checked, status: LocaleStatus): Pro
   const strays = status.strays.map((key) =>
     at(key)(`${key} is no message of ${source.locale}: run \`${bin} prune\``),
   );
-  const wrong = [...status.messages].flatMap(([key, translation]) =>
-    besideSource(source, key, translation).map(at(key)),
-  );
+  const wrong = [...source.messages].flatMap(([key, original]) => {
+    const translation = status.messages.get(key);
+    return translation ? besideSource(source.locale, original, translation).map(at(key)) : [];
+  });
   return [...strays, ...wrong];
 }
 
-function besideSource(source: Source, key: string, translation: Message): string[] {
-  const original = source.messages.get(key);
-  if (!original) {
-    return [];
-  }
+function besideSource(from: string, original: Message, translation: Message): string[] {
   const forms = Object.keys(translation.forms).join(', ');
   const headless = generalForm(translation) === undefined;
   const known = variablesOf(original);
   const unpassed = Object.entries(translation.forms).flatMap(([form, template]) => {
     const unknown = tokensIn(template).filter((name) => !known.has(name));
     const names = `{${unknown.join('}, {')}}`;
-    return unknown.length > 0
-      ? [`${form} names ${names}, which ${source.locale} never passes`]
-      : [];
+    return unknown.length > 0 ? [`${form} names ${names}, which ${from} never passes`] : [];
   });
-  return [...(headless ? [`${forms} has no ${key} beside it`] : []), ...unpassed];
+  return [...(headless ? [`${forms} has no ${original.key} beside it`] : []), ...unpassed];
 }
 
 /** The plural forms a language does not have. */

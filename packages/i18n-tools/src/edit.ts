@@ -9,7 +9,7 @@ import {
   readFiles,
   writeCatalog,
 } from './set.ts';
-import { baseOf, inSourceOrder, type Source } from './source.ts';
+import { baseOf, inserted, inSourceOrder, type Source, without } from './source.ts';
 import { fileOf, inspectLocale, readSource } from './status.ts';
 
 function translations(set: CatalogSet, source: Source): string[] {
@@ -35,16 +35,13 @@ export function mirror(set: CatalogSet, source: Source, locale: string): string[
   if (texts.every(({ file, home }) => file === home)) {
     return [];
   }
-  const placed: LocaleFiles = new Map();
+  const placed: LocaleFiles = new Map(Array.from(files.keys(), (file) => [file, {}]));
   for (const { key, text, home } of texts) {
-    const into = placed.get(home) ?? {};
-    into[key] = text;
-    placed.set(home, into);
+    placed.set(home, { ...placed.get(home), [key]: text });
   }
-  const touched = [...new Set([...files.keys(), ...placed.keys()])];
-  return touched.filter((file) =>
-    writeCatalog(set, locale, file, inSourceOrder(placed.get(file) ?? {}, source)),
-  );
+  return [...placed]
+    .filter(([file, own]) => writeCatalog(set, locale, file, inSourceOrder(own, source)))
+    .map(([file]) => file);
 }
 
 export interface Synced {
@@ -69,6 +66,13 @@ export function syncSet(set: CatalogSet): Synced {
   return { mirrored, locked };
 }
 
+/** Throws where `key` does not belong to the namespace `file` holds. */
+export function refuseForeign(set: CatalogSet, file: string, key: string): void {
+  if (set.layout === 'folder' && namespaceOfFile(file) !== namespaceOf(key)) {
+    throw new Error(`${key} cannot live in ${file}.json: its namespace is ${namespaceOf(key)}`);
+  }
+}
+
 /**
  * Move every message whose key starts with `prefix` into `file`, in the source
  * language and then in every other. This is how a namespace that has grown too
@@ -80,30 +84,27 @@ export function move(set: CatalogSet, prefix: string, file: string): string[] {
     throw new Error(`${set.name} keeps one file per language`);
   }
   const source = readSource(set);
-  const keys = [...source.home.keys()].filter((key) => key.startsWith(prefix));
-  const foreign = keys.find((key) => namespaceOf(key) !== namespaceOfFile(file));
-  if (foreign !== undefined) {
-    throw new Error(
-      `${foreign} cannot live in ${file}.json: its namespace is ${namespaceOf(foreign)}`,
-    );
+  const moving = new Map(
+    Object.entries(source.catalog).filter(
+      ([key]) => key.startsWith(prefix) && source.home.get(key) !== file,
+    ),
+  );
+  const keys = [...moving.keys()];
+  keys.forEach((key) => refuseForeign(set, file, key));
+  const files: LocaleFiles = new Map(
+    Array.from(readFiles(set, source.locale), ([name, catalog]) => [
+      name,
+      without(catalog, (key) => moving.has(key)),
+    ]),
+  );
+  for (const [key, text] of moving) {
+    files.set(file, inserted(files.get(file), key, text));
   }
-  const moving = keys.filter((key) => source.home.get(key) !== file);
-  if (moving.length === 0) {
-    return [];
-  }
-  const files = readFiles(set, source.locale);
-  const into = files.get(file) ?? {};
-  for (const key of moving) {
-    const from = files.get(source.home.get(key) as string) ?? {};
-    into[key] = from[key] as string;
-    delete from[key];
-  }
-  files.set(file, Object.fromEntries(Object.entries(into).sort(([a], [b]) => (a < b ? -1 : 1))));
   for (const [name, catalog] of files) {
     writeCatalog(set, source.locale, name, catalog);
   }
   syncSet(set);
-  return moving;
+  return keys;
 }
 
 export interface Filled {
@@ -124,7 +125,7 @@ export function fill(
 ): Filled {
   const source = readSource(set);
   const files = readFiles(set, locale);
-  const touched = new Set<string>();
+  const touched: LocaleFiles = new Map();
   const written: string[] = [];
   const rejected: string[] = [];
   for (const [key, text] of Object.entries(entries)) {
@@ -140,11 +141,11 @@ export function fill(
     } else {
       catalog[key] = text;
     }
-    touched.add(file);
+    touched.set(file, catalog);
     written.push(key);
   }
-  for (const file of touched) {
-    writeCatalog(set, locale, file, inSourceOrder(files.get(file) ?? {}, source));
+  for (const [file, catalog] of touched) {
+    writeCatalog(set, locale, file, inSourceOrder(catalog, source));
   }
   return { written, rejected };
 }
@@ -157,8 +158,12 @@ export function prune(set: CatalogSet, locale: string): string[] {
     return [];
   }
   for (const [file, catalog] of readFiles(set, locale)) {
-    const kept = Object.fromEntries(Object.entries(catalog).filter(([key]) => !gone.has(key)));
-    writeCatalog(set, locale, file, kept);
+    writeCatalog(
+      set,
+      locale,
+      file,
+      without(catalog, (key) => gone.has(key)),
+    );
   }
   return [...strays];
 }
@@ -167,12 +172,11 @@ export function prune(set: CatalogSet, locale: string): string[] {
  *  keeps them apart until someone has read them. Call it after a sync. */
 export function markMachine(set: CatalogSet, locale: string, keys: readonly string[]): void {
   const source = readSource(set);
+  const written = new Set(keys.map((key) => baseOf(source, key)));
   const lock: Lock = new Map(inspectLocale(set, source, locale).nextLock);
-  for (const key of keys) {
-    const message = baseOf(source, key);
-    const entry = message === null ? undefined : lock.get(message);
-    if (message !== null && entry) {
-      lock.set(message, { ...entry, machine: true });
+  for (const [key, entry] of lock) {
+    if (written.has(key)) {
+      lock.set(key, { ...entry, machine: true });
     }
   }
   writeLock(lockPath(set, locale), lock);

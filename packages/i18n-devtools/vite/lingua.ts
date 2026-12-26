@@ -96,10 +96,7 @@ function readJson(file: string): unknown {
  *  remote of the directory it sits in names. That remote is `upstream` where
  *  the checkout has one, which is how a fork names the repository Lingua
  *  reads, else `origin`. `null` where either is missing. */
-export async function findLingua(
-  root: string,
-  remoteOf: RemoteOf = canonicalRemote,
-): Promise<Lingua | null> {
+export async function findLingua(root: string, remoteOf: RemoteOf): Promise<Lingua | null> {
   const config = configAbove(root);
   const url = config && linguaUrl(readJson(config));
   if (!config || !url) {

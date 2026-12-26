@@ -6,12 +6,13 @@ import {
   catalogLayout,
   completeLocales,
   keysByFile,
+  readLocale,
   scanCatalogs,
   TYPES_FILE,
   writeCatalogTypes,
 } from './folder.ts';
 
-function folder(files: Record<string, object>): string {
+function folder(files: Record<string, object | null>): string {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-catalogs-'));
   for (const [path, content] of Object.entries(files)) {
     const full = join(dir, path);
@@ -83,6 +84,14 @@ describe('keysByFile', () => {
   });
 });
 
+describe('readLocale', () => {
+  it('merges every file of one locale, and none of another', () => {
+    const dir = folder({ ...TWO, 'de/nav.json': { 'nav.home': 'Start' } });
+
+    expect(readLocale(dir, 'fr')).toEqual({ 'about.title': 'À propos', 'admin.title': 'Console' });
+  });
+});
+
 describe('writeCatalogTypes', () => {
   it('writes the declaration once and leaves it alone while nothing moved', () => {
     const dir = folder(TWO);
@@ -135,7 +144,7 @@ describe('completeLocales', () => {
       'i18n.json': { source: 'fr' },
       'fr/cart.json': { 'cart.items': '{count} articles', 'cart.items_one': 'Un article' },
       'en/cart.json': { 'cart.items': '{count} items' },
-      'de/cart.json': {},
+      'de/cart.json': null,
     });
 
     expect(completeLocales(dir, 'cart', scanCatalogs(dir), 'fr').sort()).toEqual(['en', 'fr']);

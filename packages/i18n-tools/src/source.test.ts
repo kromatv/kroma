@@ -21,6 +21,7 @@ describe('inSourceOrder', () => {
       'nav.count_many': 'm',
       'aa.extra': 'a',
       'nav.home': 'Accueil',
+      'zz.last': 'z',
     };
 
     expect(Object.keys(inSourceOrder(catalog, source))).toEqual([
@@ -29,6 +30,7 @@ describe('inSourceOrder', () => {
       'nav.back',
       'aa.extra',
       'zz.extra',
+      'zz.last',
     ]);
   });
 });

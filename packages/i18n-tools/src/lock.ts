@@ -20,11 +20,19 @@ export type Lock = Map<string, LockEntry>;
 
 const VERSION = 1;
 const MACHINE = 'mt';
-const ENTRY = /^([0-9a-f]{8}) ([0-9a-f]{8})(?: (mt))?$/;
+
+const Entry = z
+  .string()
+  .regex(/^[0-9a-f]{8} [0-9a-f]{8}(?: mt)?$/)
+  .transform((entry): LockEntry => ({
+    source: entry.slice(0, 8),
+    translation: entry.slice(9, 17),
+    ...(entry.endsWith(MACHINE) ? { machine: true } : null),
+  }));
 
 const LockFile = z.strictObject({
   version: z.literal(VERSION),
-  messages: z.record(z.string(), z.string().regex(ENTRY)),
+  messages: z.record(z.string(), Entry),
 });
 
 /** A message's templates as one short digest: the base and every plural
@@ -38,16 +46,7 @@ export function digest(message: Pick<Message, 'key' | 'forms'>): string {
 }
 
 export function parseLock(text: string): Lock {
-  const { messages } = LockFile.parse(JSON.parse(text));
-  const lock: Lock = new Map();
-  for (const [key, entry] of Object.entries(messages)) {
-    const [, source = '', translation = '', machine] = ENTRY.exec(entry) ?? [];
-    lock.set(
-      key,
-      machine === MACHINE ? { source, translation, machine: true } : { source, translation },
-    );
-  }
-  return lock;
+  return new Map(Object.entries(LockFile.parse(JSON.parse(text)).messages));
 }
 
 /** A lock that is missing or unreadable is an empty one: every translation on

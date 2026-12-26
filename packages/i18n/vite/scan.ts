@@ -34,16 +34,13 @@ function isPrefix(literal: string, keys: readonly string[]): boolean {
  *  the source language keeps in it. */
 export function keysNamedIn(code: string, keys: ReadonlyMap<string, readonly string[]>): Usage {
   const usage: Usage = new Map();
-  const judged = new Set<string>();
   const read = code
     .split('\n')
     .filter((line) => !isComment(line))
     .join('\n');
-  for (const [, literal = ''] of read.matchAll(KEY_LITERAL)) {
-    if (judged.has(literal)) {
-      continue;
-    }
-    judged.add(literal);
+  for (const literal of new Set(
+    Array.from(read.matchAll(KEY_LITERAL), ([quoted]) => quoted.slice(1)),
+  )) {
     const namespace = namespaceOf(literal);
     for (const [file, own] of keys) {
       if (namespaceOfFile(file) !== namespace) {

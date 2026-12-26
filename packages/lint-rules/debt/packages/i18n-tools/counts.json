@@ -8,7 +8,7 @@
     "packages/i18n-tools/src/translate.ts": 1
   },
   "eslint/max-params": {
-    "packages/i18n-tools/src/keys.ts": 3,
+    "packages/i18n-tools/src/keys.ts": 1,
     "packages/i18n-tools/src/set.ts": 1,
     "packages/i18n-tools/src/translate.ts": 3,
     "packages/i18n-tools/src/workspace.ts": 1
@@ -24,17 +24,13 @@
     "packages/i18n-tools/src/report.ts": 1
   },
   "typescript/consistent-type-assertions": {
-    "packages/i18n-tools/src/edit.ts": 2,
-    "packages/i18n-tools/src/fixture.ts": 1,
-    "packages/i18n-tools/src/keys.ts": 1
+    "packages/i18n-tools/src/fixture.ts": 1
   },
   "typescript/no-non-null-assertion": {
     "packages/i18n-tools/src/status.test.ts": 1
   },
   "typescript/no-unsafe-type-assertion": {
-    "packages/i18n-tools/src/edit.ts": 2,
-    "packages/i18n-tools/src/fixture.ts": 1,
-    "packages/i18n-tools/src/keys.ts": 1
+    "packages/i18n-tools/src/fixture.ts": 1
   },
   "unicorn/consistent-function-scoping": {
     "packages/i18n-tools/src/translate.test.ts": 1
