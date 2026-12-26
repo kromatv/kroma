@@ -184,13 +184,18 @@ impl Loopback {
 
     fn send(&self, method: Method, url: &str, body: Option<(&str, &[u8])>) -> Result<Response> {
         let url = self.with_query(url);
-        transport_for(&url)?.send(&Request {
+        let request = Request {
             method,
             url: &url,
             headers: &self.headers,
             body,
             timeout: Duration::from_secs(u64::from(self.max_time_secs)),
-        })
+        };
+        #[cfg(feature = "testing")]
+        if let Some(answer) = crate::fake::serving(&url) {
+            return Ok(answer(&(&request).into()));
+        }
+        transport_for(&url)?.send(&request)
     }
 }
 

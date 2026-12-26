@@ -55,6 +55,25 @@ fn a_post_carries_its_body_and_its_content_type() {
 }
 
 #[test]
+fn a_call_to_another_kroma_process_is_answered_by_the_stand_in_too() {
+    let seen = recorded("http://127.0.0.1:4040", "[]");
+
+    let loopback = crate::Loopback::new().header("x-token", "t");
+    let read = loopback.get("http://127.0.0.1:4040/api/home").unwrap();
+    loopback
+        .post_bytes("http://127.0.0.1:4040/api/log", "text/plain", b"hi")
+        .unwrap();
+
+    assert_eq!(read.text(), "[]");
+    let seen = seen.lock().unwrap();
+    assert_eq!((seen[0].method, seen[0].path()), ("GET", "/api/home"));
+    assert_eq!(
+        (seen[1].header("content-type"), seen[1].text()),
+        (Some("text/plain"), "hi".into())
+    );
+}
+
+#[test]
 fn a_download_from_a_served_origin_writes_the_body_to_the_file() {
     recorded("http://download.test", "nzb bytes");
     let dir = kroma_testing::temp_dir("fake-download");

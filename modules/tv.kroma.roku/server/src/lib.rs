@@ -35,9 +35,9 @@ impl Module for RokuModule {
     }
 
     async fn on_enable(&self, ctx: Ctx) {
-        if let Ok(roku) = ctx.state::<Roku>() {
-            kroma::tokio::spawn(async move { roku.scan().await });
-        }
+        let _ = ctx.state::<Roku>().map(|roku| {
+            kroma::tokio::spawn(async move { roku.scan().await.devices() });
+        });
     }
 }
 
@@ -57,6 +57,17 @@ mod tests {
             module_dir(std::path::Path::new("/data")),
             std::path::PathBuf::from("/data/modules/tv.kroma.roku")
         );
+    }
+
+    #[tokio::test]
+    async fn being_turned_on_looks_for_the_boxes_without_waiting_for_them() {
+        let host = kroma::testing::StubHost::new();
+        let ctx = kroma::testing::ctx(kroma::testing::with_state(&RokuModule, host));
+
+        RokuModule.on_enable(ctx.clone()).await;
+        kroma::tokio::task::yield_now().await;
+
+        assert!(ctx.state::<Roku>().unwrap().devices().is_empty());
     }
 
     #[test]
