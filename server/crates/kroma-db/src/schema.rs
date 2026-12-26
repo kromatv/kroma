@@ -66,7 +66,11 @@ pub(crate) fn legacy_database(path: &Path) -> Pool {
 }
 
 #[cfg(test)]
+mod every_row;
+#[cfg(test)]
 mod history;
+#[cfg(test)]
+mod shipped;
 
 #[cfg(test)]
 mod tests {
