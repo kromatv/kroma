@@ -43,7 +43,7 @@ function assertion(request: Request): string | undefined {
   if (header) {
     return header;
   }
-  const cookie = request.headers.get('cookie') ?? '';
+  const cookie = String(request.headers.get('cookie'));
   return /(?:^|;\s*)CF_Authorization=([^;]+)/.exec(cookie)?.[1];
 }
 

@@ -31,16 +31,12 @@ function attributeValue(html: string, from: number): string {
     const end = html.indexOf(quote, from + 1);
     return end === -1 ? html.slice(from + 1) : html.slice(from + 1, end);
   }
-  let end = from;
-  while (end < html.length && !/[\s>]/.test(html[end] ?? '')) {
-    end++;
-  }
-  return html.slice(from, end);
+  return String(/^[^\s>]*/.exec(html.slice(from))?.[0]);
 }
 
 const LEADS_AWAY = 'a link leads where this message may not';
 
-const named = (found: RegExpExecArray) => (found[1] ?? '').toLowerCase();
+const named = (found: RegExpExecArray) => String(found[1]).toLowerCase();
 
 function refuseMarkup(html: string): string | null {
   const tag = FORBIDDEN_TAG.exec(html);

@@ -103,6 +103,14 @@ describe('the activation link', () => {
     expect(await marks(env).active(ORIGIN)).toBe(false);
   });
 
+  it('leaves the address out where the relay never saw one', async () => {
+    const blob = await sealPending(SECRET, { a: OWNER, o: ORIGIN, t: 'tok', i: '', e: now() + 60 });
+
+    const res = await worker.fetch(get(`/confirm/${blob}`), env);
+
+    expect(res.headers.get('location')).toBe(`${ORIGIN}/verify-email?token=tok&activate=${blob}`);
+  });
+
   it('activates the server on the post and sends the browser back to finish the verification', async () => {
     const blob = await pendingFor();
 
