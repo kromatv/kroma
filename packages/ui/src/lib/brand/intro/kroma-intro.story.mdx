@@ -1,0 +1,33 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Stage } from './kroma-intro.fixtures';
+
+export const story = defineStory({
+  group: 'Brand',
+  width: { min: 320, max: 620 },
+  args: {
+    appIsReady: true,
+  },
+  render: ({ appIsReady }) => <Stage appIsReady={Boolean(appIsReady)} />,
+});
+
+The brand film the televisions, the desktop and the phone open with: threads of light come out of the black, wind up into the wheel, and each of the four letters is written on its own note. Then the wheel opens, and the app is what is behind it.
+
+It is drawn by the graphics chip as it plays, from shaders, so it is as sharp as the screen and takes its shape. `@kromatv/gl-film` plays it on each platform. A device that cannot draw it goes to the app at once.
+
+```tsx
+{showIntro && <KromaIntro isAppReady={isReady} onDone={() => setShowIntro(false)} />}
+```
+
+<Scene name="An app that is not ready" args={{ appIsReady: false }}>
+  The logo breathes until the app is ready, for twelve seconds at most.
+</Scene>
+
+<Do>
+- Mount it over an app that is already there and loading, and say when its first page can be shown.
+- Take a splash away in `onBegin`: until then the film is black.
+</Do>
+
+<Dont>
+- Add a button to skip it. OK, Play, Back and a touch do.
+- Play it again in the same launch.
+</Dont>

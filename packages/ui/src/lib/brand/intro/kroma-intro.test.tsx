@@ -1,0 +1,278 @@
+import type { GlFilmViewProps } from '@kromatv/gl-film';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { AccessibilityInfo } from 'react-native';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LENGTH, OPENS } from '#ui/lib/brand/light/score';
+import { fakeTimers, pass } from '#ui/timers.fixture';
+
+const film = vi.hoisted((): { props: GlFilmViewProps | null } => ({ props: null }));
+
+vi.mock('@kromatv/gl-film', () => ({
+  GlFilmView: (props: GlFilmViewProps) => {
+    film.props = props;
+    return null;
+  },
+}));
+
+const { KromaIntro } = await import('./kroma-intro.component');
+
+fakeTimers();
+
+const NOW = 1_000_000;
+const media = HTMLMediaElement.prototype;
+const play = vi.fn<() => Promise<void>>();
+const pause = vi.fn();
+let audio: HTMLAudioElement | null = null;
+
+beforeEach(() => {
+  vi.setSystemTime(NOW);
+  play.mockReset().mockResolvedValue(undefined);
+  pause.mockReset();
+  vi.spyOn(media, 'play').mockImplementation(play);
+  vi.spyOn(media, 'pause').mockImplementation(pause);
+  vi.stubGlobal('Audio', function FakeAudio(src: string) {
+    audio = Object.assign(document.createElement('audio'), { src });
+    return audio;
+  });
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+});
+
+function open() {
+  const told = { onBegin: vi.fn(), onDone: vi.fn() };
+  const { rerender } = render(<KromaIntro isAppReady={false} {...told} />);
+  return { ...told, appIsReady: () => rerender(<KromaIntro isAppReady {...told} />) };
+}
+
+const loaded = () => act(() => film.props?.onReady?.());
+
+const hearing = (second: number) =>
+  act(() => {
+    if (audio) {
+      audio.currentTime = second;
+      audio.dispatchEvent(new Event('playing'));
+    }
+  });
+
+function begin() {
+  const intro = open();
+  loaded();
+  hearing(0);
+  return intro;
+}
+
+const press = (key: string) => {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  act(() => void document.body.dispatchEvent(event));
+  return event;
+};
+
+function touch(): void {
+  const stage = screen.getByRole('img', { name: 'KROMA' });
+  fireEvent.mouseDown(stage);
+  fireEvent.mouseUp(stage);
+}
+
+describe('the brand film over the app', () => {
+  it('begins with its sound, from the second that is heard', () => {
+    const { onBegin } = open();
+    const before = play.mock.calls.length;
+
+    loaded();
+    pass(100);
+    const waiting = film.props?.begun;
+    hearing(0.05);
+    pass(0);
+
+    expect(before).toBe(0);
+    expect(waiting).toBeNull();
+    expect(film.props?.begun).toBe(Date.now() - 50);
+    expect(onBegin).toHaveBeenCalledOnce();
+  });
+
+  it('begins without a sound that does not come', () => {
+    open();
+
+    loaded();
+    pass(400);
+
+    expect(film.props?.begun).toBe(Date.now());
+  });
+
+  it('moves a sound that comes late to where the film is', () => {
+    open();
+    loaded();
+    pass(1400);
+
+    hearing(0);
+
+    expect(audio?.currentTime).toBeCloseTo(1);
+  });
+
+  it('leaves a sound alone that is where the film is', () => {
+    begin();
+    pass(1000);
+
+    hearing(1.05);
+
+    expect(audio?.currentTime).toBe(1.05);
+  });
+
+  it('waits for the app, and may end shortly after it is ready', () => {
+    const { appIsReady } = begin();
+    pass(9000);
+    const waiting = film.props?.mayEnd;
+
+    appIsReady();
+    pass(400);
+
+    expect(waiting).toBe(false);
+    expect(film.props?.mayEnd).toBe(true);
+  });
+
+  it('opens onto an app that is still not ready after twelve seconds', () => {
+    begin();
+
+    pass(12_000);
+
+    expect(film.props?.mayEnd).toBe(true);
+  });
+
+  it('is over once, when the film is', () => {
+    const { onDone } = begin();
+
+    act(() => film.props?.onEnd?.());
+    act(() => film.props?.onEnd?.());
+
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it('is over by itself when the end of the film is not told', () => {
+    const { onDone, appIsReady } = begin();
+    appIsReady();
+
+    pass(400);
+    pass(LENGTH * 1000 + 1500);
+
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a device that cannot show the brand film', () => {
+  it('goes to the app at once', () => {
+    const { onDone } = open();
+
+    act(() => film.props?.onFail?.());
+
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it('goes to the app when the film takes too long to be there', () => {
+    const { onDone } = open();
+
+    pass(4000);
+
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it('goes to the app for somebody who asked for less motion', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const { onDone } = open();
+
+    await act(async () => undefined);
+    pass(0);
+
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it('waits for a page that opened behind another one, and gives up in the end', () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    const { onDone } = open();
+    loaded();
+    pass(1000);
+    const waiting = play.mock.calls.length;
+
+    hidden.mockReturnValue(false);
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    const shown = play.mock.calls.length;
+    hidden.mockReturnValue(true);
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    pass(16_000);
+
+    expect([waiting, shown]).toEqual([0, 1]);
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+});
+
+describe('skipping the brand film', () => {
+  it.each(['Enter', 'Escape', 'GoBack', 'MediaPlayPause'])('%s goes to the logo', (key) => {
+    begin();
+    pass(1000);
+
+    const event = press(key);
+    pass(300);
+
+    expect(film.props?.begun).toBe(NOW + 1000 - OPENS * 1000);
+    expect(event.defaultPrevented).toBe(true);
+    expect(audio?.volume).toBe(0);
+    expect(pause).toHaveBeenCalled();
+  });
+
+  it('keeps the other keys of the remote from the app', () => {
+    begin();
+
+    const event = press('ArrowDown');
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(film.props?.begun).toBe(NOW);
+  });
+
+  it('leaves the keys that no remote has to the page', () => {
+    begin();
+
+    expect(press('a').defaultPrevented).toBe(false);
+  });
+
+  it('does nothing once the logo stands', () => {
+    begin();
+    pass(5000);
+
+    press('Enter');
+
+    expect(film.props?.begun).toBe(NOW);
+  });
+
+  it('goes to the app when the film has not begun', () => {
+    const { onDone } = open();
+
+    press('Enter');
+
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it('is what a touch does', () => {
+    begin();
+    pass(1000);
+
+    touch();
+
+    expect(film.props?.begun).toBe(NOW + 1000 - OPENS * 1000);
+  });
+
+  it('comes after the sound, in a browser that keeps it silent until a touch', async () => {
+    play.mockRejectedValueOnce(new DOMException('no touch yet', 'NotAllowedError'));
+    open();
+    loaded();
+    await act(async () => undefined);
+    pass(1400);
+    const begun = film.props?.begun;
+
+    touch();
+    hearing(0);
+    const asked = play.mock.calls.length;
+    touch();
+
+    expect(asked).toBe(2);
+    expect(audio?.currentTime).toBeCloseTo(1);
+    expect(film.props?.begun).toBeLessThan(begun ?? 0);
+  });
+});

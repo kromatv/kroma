@@ -71,12 +71,11 @@ failing the stage if one is left. None of those names is on npm, so a bare one
 would resolve to `any` in a consumer. `kit:smoke` type checks a file of kit types
 that must not be `any`.
 
-## What the staged package deliberately drops
+## What the staged package leaves out
 
-The brand intro's two films are 11.5 MB, and `<KromaIntro>` hands off at once
-when it has no film to play. A design system shipping someone else's logo reel
-is 11.5 MB nobody asked for, so the build strips both. A consumer who wants a
-film passes its own through `videoSrc`.
+The brand intro is KROMA's own, so it is behind a door of its own,
+`@kromatv/ui/intro`, which the build does not take: neither its film nor its
+sound is in the package.
 
 ## Icons
 
