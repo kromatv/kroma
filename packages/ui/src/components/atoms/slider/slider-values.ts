@@ -7,7 +7,7 @@ export interface SliderScale {
 
 function decimalsOf(value: number): number {
   const digits = String(value);
-  const fraction = digits.replace(/^-?\d+\.?|e.*/g, '');
+  const fraction = digits.replace(/(?:^-?\d+\.?)|(?:e.*)/g, '');
   return fraction.length + Number(digits.split('e-')[1] ?? 0);
 }
 

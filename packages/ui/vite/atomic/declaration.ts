@@ -52,7 +52,7 @@ export function compileDeclaration(decl: object): CompiledLeaf {
   const states: Record<string, Record<string, unknown>> = {};
   for (const name of piece.declared) {
     const coat = layer(
-      perStep.map((step) => Object.assign({}, step.states[name])),
+      Array.from(perStep, (step) => ({ ...step.states[name] })),
       `_${name}`,
     );
     rules.push(...coat.rules);

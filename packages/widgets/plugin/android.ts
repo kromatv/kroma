@@ -102,7 +102,7 @@ function localeFolder(locale: string): string {
   if (/^[^-_]+[-_][A-Za-z]{2}$/.test(locale)) {
     return `values-${locale.slice(0, -3).toLowerCase()}-r${locale.slice(-2).toUpperCase()}`;
   }
-  return `values-b+${locale.split(/[-_]/).join('+')}`;
+  return `values-b+${locale.replaceAll(/[-_]/g, '+')}`;
 }
 
 function folderOf(folders: Map<string, Map<string, string>>, folder: string): Map<string, string> {
