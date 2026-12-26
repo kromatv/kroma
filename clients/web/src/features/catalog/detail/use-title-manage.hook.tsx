@@ -118,7 +118,7 @@ function libraryEntries(props: ManagedTitle, follow: Follow, t: Translate) {
         { icon: 'pencil', label: t('titleInfo.seasonAction'), edit: info },
         t,
       )}
-      <Menu.Item icon="photo" onSelect={() => void ArtworkDialog.call({ kind, id, title, shown })}>
+      <Menu.Item icon="photo" onSelect={() => void ArtworkDialog.call({ kind, id, title })}>
         {t('artwork.action')}
       </Menu.Item>
       {seasonEntries(

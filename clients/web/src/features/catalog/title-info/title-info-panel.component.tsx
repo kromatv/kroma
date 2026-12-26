@@ -1,6 +1,6 @@
 import { apiErrorText } from '@kromatv/client';
 import { useT } from '@kromatv/ui';
-import { Box, Callout, Dialog, Spinner, Text } from '@kromatv/ui/kit';
+import { Box, Dialog, Spinner, Text } from '@kromatv/ui/kit';
 import { TitleDialogHeading } from '#web/features/catalog/title-info/title-dialog-heading.component';
 import type { ReadyInfo } from '#web/features/catalog/title-info/title-info-fields.component';
 import {
@@ -9,6 +9,7 @@ import {
   TitleSections,
 } from '#web/features/catalog/title-info/title-info-sections.component';
 import { unknownLanguage } from '#web/features/catalog/title-info/title-origin-draft';
+import { TitleDialogFailure } from '#web/features/catalog/title-info/title-dialog-failure.component';
 import type { TitleShown } from '#web/features/catalog/title-info/title-shown';
 import {
   type InfoSubject,
@@ -25,14 +26,6 @@ const SECTIONS = {
   season: SeasonSections,
 } as const;
 
-function Failure({ text }: Readonly<{ text: string | null }>) {
-  return text ? (
-    <Callout.Root tone="danger">
-      <Callout.Title>{text}</Callout.Title>
-    </Callout.Root>
-  ) : null;
-}
-
 function InfoBody({ info, kind }: Readonly<{ info: ReadyInfo; kind: InfoSubject['kind'] }>) {
   const t = useT();
   const Sections = SECTIONS[kind];
@@ -42,14 +35,18 @@ function InfoBody({ info, kind }: Readonly<{ info: ReadyInfo; kind: InfoSubject[
         {t('titleInfo.hint')}
       </Text>
       <Sections info={info} />
-      <Failure text={info.failure} />
+      <TitleDialogFailure text={info.failure} />
     </Box>
   );
 }
 
 function Loading({ error }: Readonly<{ error: unknown }>) {
   const t = useT();
-  return error ? <Failure text={apiErrorText(error, t('titleInfo.loadFailed'))} /> : <Spinner />;
+  return error ? (
+    <TitleDialogFailure text={apiErrorText(error, t('titleInfo.loadFailed'))} />
+  ) : (
+    <Spinner />
+  );
 }
 
 function Actions({ info, onCancel }: Readonly<{ info: ReadyInfo; onCancel: () => void }>) {
