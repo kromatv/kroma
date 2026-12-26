@@ -1,4 +1,4 @@
-use super::{create_user, create_waiting_account, Awaited, DeviceHints, WaitingAccount};
+use super::{create_user, create_waiting_account, DeviceHints, WaitingAccount};
 use crate::testing::TempPool;
 use crate::Pool;
 use kroma_domain::{LibraryScope, Permission, User};
@@ -16,10 +16,10 @@ pub(crate) fn waiting(pool: &Pool, username: &str, email: Option<&str>) -> User 
         email,
         libraries: &films(),
     };
-    match create_waiting_account(pool, &account).unwrap() {
-        Awaited::Account(user) => *user,
-        other => panic!("{username} should wait, got {other:?}"),
-    }
+    create_waiting_account(pool, &account)
+        .unwrap()
+        .account()
+        .unwrap()
 }
 
 pub(super) fn pool() -> TempPool {

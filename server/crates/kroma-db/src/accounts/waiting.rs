@@ -28,6 +28,16 @@ pub enum Awaited {
     EmailTaken,
 }
 
+impl Awaited {
+    /// The account, `None` when its name or its address is another's.
+    pub fn account(self) -> Option<User> {
+        match self {
+            Self::Account(user) => Some(*user),
+            _ => None,
+        }
+    }
+}
+
 /// An account with a name, its library visibility and no credential, which
 /// nobody can sign in to until its invitation is redeemed (ACCT-94). It starts
 /// with playback alone. A name or an address another account holds writes

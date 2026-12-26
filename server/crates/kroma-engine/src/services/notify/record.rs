@@ -53,9 +53,6 @@ pub fn attempt(
     status: DeliveryStatus,
     error: Option<String>,
 ) {
-    let Ok(conn) = db.get() else {
-        return;
-    };
     let delivery = NewDelivery {
         id: short_hash(&format!("delivery|{}|{}", sub.user_id, random_token())),
         user_id: &sub.user_id,
@@ -67,9 +64,9 @@ pub fn attempt(
         error: error.map(|said| readable(said, &sub.endpoint)),
         created_at: now_ms(),
     };
-    if let Err(e) = record(&conn, &delivery) {
-        tracing::debug!(error = %e, status = status.as_str(), "could not record a push attempt");
-    }
+    let recorded = db.get().and_then(|conn| record(&conn, &delivery));
+    let _ =
+        recorded.inspect_err(|e| tracing::debug!(error = %e, "could not record a push attempt"));
 }
 
 /// Write down that a push was stopped before it was built, once per device that
@@ -82,13 +79,7 @@ pub fn withheld<S: HostStorage>(
     notification_id: &str,
     status: DeliveryStatus,
 ) {
-    let subs = {
-        let Ok(conn) = state.db().get() else {
-            return;
-        };
-        kroma_db::push_subs::subscriptions_for_user(&conn, user_id).unwrap_or_default()
-    };
-    for sub in subs {
+    for sub in super::push::subscriptions_of(state.db(), user_id) {
         attempt(state.db(), notification_id, &sub, status, None);
     }
 }

@@ -10,7 +10,8 @@ use std::time::Instant;
 use kroma_http::address::WebTarget;
 use kroma_http::egress::{self, Exchange, Outgoing};
 use lettre::{
-    message::{Attachment, MultiPart, SinglePart},
+    error::Error as BuildError,
+    message::{Attachment, MessageBuilder, MultiPart, SinglePart},
     transport::smtp::{authentication::Credentials, response::Response, Error},
     AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
 };
@@ -33,19 +34,12 @@ pub(super) async fn send_smtp(
         LOGO_PNG.to_vec(),
         "image/png".parse().map_err(|e| format!("logo mime: {e}"))?,
     );
-    let msg = Message::builder()
-        .from(smtp_from(settings)?.parse().map_err(|e| format!("from: {e}"))?)
-        .to(to.parse().map_err(|e| format!("to: {e}"))?)
-        .subject(rendered.subject.clone())
-        .multipart(
-            MultiPart::related()
-                .singlepart(SinglePart::plain(rendered.text.clone()))
-                .singlepart(SinglePart::html(rendered.html.clone()))
-                .singlepart(logo),
-        )
-        .map_err(|e| e.to_string())?;
-
-    deliver(settings, msg).await
+    let parts = MultiPart::related()
+        .singlepart(SinglePart::plain(rendered.text.clone()))
+        .singlepart(SinglePart::html(rendered.html.clone()))
+        .singlepart(logo);
+    let msg = addressed(settings, to)?.subject(rendered.subject.clone());
+    deliver(settings, msg.multipart(parts)).await
 }
 
 /// A short plain-text probe to the admin's own address, proving host, port,
@@ -53,29 +47,24 @@ pub(super) async fn send_smtp(
 /// settings group. Deliberately not the skeleton: this diagnoses the channel,
 /// not the template.
 pub async fn send_test(settings: &Settings, to: &str, locale: &str) -> Result<(), String> {
-    let msg = Message::builder()
-        .from(smtp_from(settings)?.parse().map_err(|e| format!("from: {e}"))?)
-        .to(to.parse().map_err(|e| format!("to: {e}"))?)
-        .subject(i18n::t(locale, "email.test.subject", &[]))
-        .singlepart(SinglePart::plain(i18n::t(
-            locale,
-            "email.test.text",
-            &[],
-        )))
-        .map_err(|e| e.to_string())?;
-
-    deliver(settings, msg).await
+    let text = SinglePart::plain(i18n::t(locale, "email.test.text", &[]));
+    let subject = i18n::t(locale, "email.test.subject", &[]);
+    let msg = addressed(settings, to)?.subject(subject);
+    deliver(settings, msg.singlepart(text)).await
 }
 
-fn smtp_from(settings: &Settings) -> Result<String, String> {
+fn addressed(settings: &Settings, to: &str) -> Result<MessageBuilder, String> {
     let from = settings.get_str("smtpFrom");
     if from.is_empty() {
         return Err("smtpFrom is empty".into());
     }
-    Ok(from)
+    Ok(Message::builder()
+        .from(from.parse().map_err(|e| format!("from: {e}"))?)
+        .to(to.parse().map_err(|e| format!("to: {e}"))?))
 }
 
-async fn deliver(settings: &Settings, msg: Message) -> Result<(), String> {
+async fn deliver(settings: &Settings, msg: Result<Message, BuildError>) -> Result<(), String> {
+    let msg = msg.map_err(|e| e.to_string())?;
     let host = settings.get_str("smtpHost");
     if host.is_empty() {
         return Err("smtpHost is empty".into());
@@ -98,10 +87,8 @@ async fn deliver(settings: &Settings, msg: Message) -> Result<(), String> {
         None => {
             exchange.bytes_out = msg.formatted().len() as u64;
             let sent = send(settings, &exchange.host, port, msg).await;
-            exchange.status = match &sent {
-                Ok(response) => Some(response.code().into()),
-                Err(error) => error.status().map(u16::from),
-            };
+            let code = sent.as_ref().map_or_else(Error::status, |said| Some(said.code()));
+            exchange.status = code.map(u16::from);
             sent.map(|_| ()).map_err(|e| e.to_string())
         }
     };

@@ -526,6 +526,27 @@ mod tests {
     }
 
     #[test]
+    fn an_android_row_on_a_server_that_holds_a_token_builds_a_request_that_carries_it() {
+        let account = crate::test_support::test_fcm_account("http://127.0.0.1:1");
+        let google = Fcm {
+            key: Arc::new(fcm::FcmKey::new(&account).unwrap()),
+            access_token: "ya29".into(),
+        };
+        let senders = Senders {
+            fcm: Some(google),
+            ..Senders::default()
+        };
+        let n = notification();
+
+        let built = build(&senders, &subscription(PushTransport::Fcm), &outgoing(&n), 0);
+
+        let request = built.unwrap().expect("Google is configured here");
+        assert!(request.url.contains("/projects/kroma-test/"), "{}", request.url);
+        assert_eq!(request.headers[0].1, "Bearer ya29");
+        assert!(String::from_utf8_lossy(&request.body).contains("DEVICE-TOKEN"));
+    }
+
+    #[test]
     fn a_token_apple_rejects_as_wrong_environment_is_retried_at_the_other_host() {
         let n = notification();
         let out = Outgoing {

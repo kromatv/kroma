@@ -15,9 +15,11 @@ pub use relay::{RelayError, RELAY_URL};
 pub use render::{render_html, render_strings, ResetStrings};
 pub use smtp::send_test;
 
+use serde::Serialize;
 use serde_json::json;
 
 use crate::db::Pool;
+use crate::infra::or_warn::OrWarn as _;
 use crate::services::settings::{email_delivery, EmailDelivery, Settings};
 
 const PURPOSE: &str = "email";
@@ -60,25 +62,14 @@ pub fn render(email: &OutboundEmail) -> Rendered {
 /// answer while nobody has activated this server there: the owner carries the
 /// link by hand, and the relay test is what asks them. `Refused` is a mailbox
 /// closed to this server: it opted out, bounced, or reported it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Delivery {
     Manual,
     Smtp,
     Relay,
     Inactive,
     Refused,
-}
-
-impl Delivery {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Manual => "manual",
-            Self::Smtp => "smtp",
-            Self::Relay => "relay",
-            Self::Inactive => "inactive",
-            Self::Refused => "refused",
-        }
-    }
 }
 
 /// The relay this server speaks to, and the origin it speaks for: the public
@@ -113,12 +104,7 @@ async fn register(
     let instance = relay::register(target.url, target.origin, &identity).await?;
     let named = settings.set_internal(pool, INSTANCE, json!(instance));
     let origin = settings.set_internal(pool, INSTANCE_ORIGIN, json!(target.origin));
-    if let Err(error) = named.and(origin) {
-        tracing::warn!(
-            %error,
-            "registered with the mail relay but could not store the session; the next send registers again"
-        );
-    }
+    named.and(origin).or_warn("could not store the mail relay's session; the next send registers again");
     tracing::info!(origin = target.origin, "registered with the mail relay");
     Ok(relay::Session { instance, identity })
 }
@@ -128,19 +114,13 @@ enum Call<'a> {
     Activate { to: &'a str, token: &'a str },
 }
 
-enum Answer {
-    Sent,
-    Link(String),
-}
-
-async fn perform(base: &str, session: &relay::Session, call: &Call<'_>) -> Result<Answer, RelayError> {
+// The link a question is answered with, empty for a message that was sent.
+async fn perform(base: &str, session: &relay::Session, call: &Call<'_>) -> Result<String, RelayError> {
     match call {
         Call::Send { to, rendered } => relay::send(base, session, to, rendered)
             .await
-            .map(|()| Answer::Sent),
-        Call::Activate { to, token } => relay::activate(base, session, to, token)
-            .await
-            .map(Answer::Link),
+            .map(|()| String::new()),
+        Call::Activate { to, token } => relay::activate(base, session, to, token).await,
     }
 }
 
@@ -149,15 +129,14 @@ async fn with_session(
     pool: &Pool,
     target: &RelayTarget<'_>,
     call: Call<'_>,
-) -> Result<Answer, RelayError> {
+) -> Result<String, RelayError> {
     let session = session(settings, pool, target).await?;
-    match perform(target.url, &session, &call).await {
-        Err(RelayError::Unregistered) => {
-            let session = register(settings, pool, target, session.identity).await?;
-            perform(target.url, &session, &call).await
-        }
-        other => other,
+    let answer = perform(target.url, &session, &call).await;
+    if answer != Err(RelayError::Unregistered) {
+        return answer;
     }
+    let session = register(settings, pool, target, session.identity).await?;
+    perform(target.url, &session, &call).await
 }
 
 /// Deliver by the configured mode. `target` is needed only on the relay, and
@@ -206,11 +185,8 @@ pub async fn ask_activation(
         to: &email.to,
         token,
     };
-    let url = match with_session(settings, pool, target, call).await {
-        Ok(Answer::Link(url)) => url,
-        Ok(Answer::Sent) => return Err("the relay answered a question with a delivery".into()),
-        Err(e) => return Err(e.to_string()),
-    };
+    let answer = with_session(settings, pool, target, call).await;
+    let url = answer.map_err(|e| e.to_string())?;
     let question = OutboundEmail {
         to: email.to.clone(),
         locale: email.locale,
@@ -223,10 +199,8 @@ pub async fn ask_activation(
         to: &email.to,
         rendered: &rendered,
     };
-    with_session(settings, pool, target, call)
-        .await
-        .map(|_| Delivery::Relay)
-        .map_err(|e| e.to_string())
+    let sent = with_session(settings, pool, target, call).await;
+    sent.map(|_| Delivery::Relay).map_err(|e| e.to_string())
 }
 
 /// A short probe to the owner's own address through the relay: proves the
@@ -296,7 +270,6 @@ mod tests {
             .expect("a delivery");
 
         assert_eq!(delivery, Delivery::Manual);
-        assert_eq!(delivery.as_str(), "manual");
     }
 
     #[tokio::test]
@@ -383,6 +356,66 @@ mod tests {
         assert!(err.contains("unreachable"), "{err}");
         assert!(!settings.get_str(IDENTITY_KEY).is_empty());
         assert!(settings.get_str(INSTANCE).is_empty());
+    }
+
+    async fn answered_by(
+        statuses: Vec<(u16, Value)>,
+        ask: impl AsyncFn(&Settings, &Pool, &RelayTarget<'_>) -> Result<Delivery, String>,
+    ) -> (Result<Delivery, String>, usize) {
+        let (pool, settings) = settings();
+        configure(&pool, &settings, &[("emailDelivery", json!("relay"))]);
+        let asked = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let seen = std::sync::Arc::clone(&asked);
+        let url = kroma_requests::testing::serve(move |stream, _| {
+            let nth = seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let (status, body) = &statuses[nth];
+            kroma_requests::testing::reply(stream, *status, "", body.to_string().as_bytes());
+        });
+        let origin = "https://kroma.test";
+        let answer = ask(&settings, &pool, &RelayTarget { url: &url, origin }).await;
+        (answer, asked.load(std::sync::atomic::Ordering::SeqCst))
+    }
+
+    #[tokio::test]
+    async fn a_relay_that_forgot_this_server_is_registered_with_again() {
+        let sending = async |settings: &Settings, pool: &Pool, target: &RelayTarget<'_>| {
+            send(settings, pool, Some(target), &outbound()).await
+        };
+        let registered = || (200, json!({ "instance": "v1.SEALED" }));
+
+        let sent = answered_by(
+            vec![registered(), (401, json!({})), registered(), (200, json!({}))],
+            sending,
+        );
+        let closed = answered_by(vec![registered(), (410, json!({}))], sending);
+
+        assert_eq!(sent.await, (Ok(Delivery::Relay), 4));
+        assert_eq!(closed.await, (Ok(Delivery::Refused), 2));
+    }
+
+    #[tokio::test]
+    async fn a_question_the_relay_does_not_take_says_why() {
+        let asking = async |settings: &Settings, pool: &Pool, target: &RelayTarget<'_>| {
+            ask_activation(settings, pool, target, &outbound(), "token").await
+        };
+        let registered = json!({ "instance": "v1.SEALED" });
+        let refusals = [
+            (vec![(200, json!({}))], "the relay refused: no instance in the answer"),
+            (vec![(200, registered.clone()), (200, json!({}))], "the relay refused: no url in the answer"),
+            (vec![(200, registered.clone()), (410, json!({}))], "the mailbox is closed to this server"),
+            (
+                vec![(200, registered.clone()), (403, json!({ "error": "activation required" }))],
+                "the relay has not been activated for this server",
+            ),
+            (
+                [(200, registered), (401, json!({}))].into_iter().cycle().take(4).collect(),
+                "the relay does not know this server",
+            ),
+        ];
+
+        for (answers, said) in refusals {
+            assert_eq!(answered_by(answers, asking).await.0, Err(said.to_string()));
+        }
     }
 
     #[tokio::test]

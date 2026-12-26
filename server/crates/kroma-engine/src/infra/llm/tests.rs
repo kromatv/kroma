@@ -202,7 +202,6 @@ fn a_free_model_says_what_stands_behind_it() {
     let client = for_provider(&provider("openrouter", "http://x", NEMOTRON)).unwrap();
 
     assert!(client.available());
-    assert!(client.supports_tools());
     assert_eq!(
         client.describe(),
         format!(

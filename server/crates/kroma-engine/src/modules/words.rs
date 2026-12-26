@@ -12,9 +12,8 @@ const FALLBACK_LOCALE: &str = "en";
 pub struct ModuleWords(Option<I18n>);
 
 fn catalog(path: &Path) -> Option<(String, String)> {
-    if path.extension()? != "json" || std::fs::metadata(path).ok()?.len() > MAX_CATALOG_BYTES {
-        return None;
-    }
+    let is_read = path.extension()? == "json" && path.metadata().ok()?.len() <= MAX_CATALOG_BYTES;
+    is_read.then_some(())?;
     let code = path.file_stem()?.to_str()?.to_string();
     Some((code, std::fs::read_to_string(path).ok()?))
 }

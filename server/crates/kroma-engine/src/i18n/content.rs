@@ -113,15 +113,10 @@ pub fn content_locale(reader: &str) -> &'static str {
     REAL.content_locale(reader)
 }
 
-/// The content locales a reader is served from, in order and each once:
-/// [`content_locale`], the project's fallback, then [`super::DEFAULT_LOCALE`].
-pub fn content_chain(reader: &str) -> Vec<&'static str> {
-    REAL.content_chain(reader)
-}
-
 /// What a reader is shown out of a `locale -> value` map: the first hit along
-/// [`content_chain`], else the value under the smallest key, so the same map
-/// always answers the same.
+/// [`content_locale`], the project's fallback and [`super::DEFAULT_LOCALE`],
+/// else the value under the smallest key, so the same map always answers the
+/// same.
 pub fn pick<'m, V>(
     by: impl IntoIterator<Item = (&'m String, &'m V)>,
     reader: &str,

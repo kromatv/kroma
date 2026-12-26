@@ -62,7 +62,7 @@ pub fn suggest_for(
 
 fn ask(state: &SharedState, seed: &TitleFull, max_tokens: u32) -> Result<Option<Spec>> {
     let llm = crate::infra::llm::from_settings(&state.settings);
-    if !llm.available() || !llm.supports_tools() {
+    if !llm.available() {
         return Ok(None);
     }
     let tools = CatalogTools::new(state.db.clone(), None);

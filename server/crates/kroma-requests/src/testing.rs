@@ -1,6 +1,7 @@
 //! A fake TMDB, for the tests of what goes through it, here and in the core.
 
-use std::io::{BufRead, BufReader, Write};
+use std::collections::HashMap;
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 
@@ -84,36 +85,74 @@ pub fn serve_json(
 
 /// Like [`serve_json`], but answering with the raw bytes `route(path)` returns.
 pub fn serve_bytes(route: impl Fn(&str) -> (u16, Vec<u8>) + Send + 'static) -> (String, Seen) {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-    let port = listener.local_addr().unwrap().port();
-    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = Seen::default();
     let log = Arc::clone(&seen);
-
-    std::thread::spawn(move || {
-        for (mut stream, full) in listener.incoming().map_while(Result::ok).filter_map(asked) {
-            let path = full.split('?').next().unwrap_or("").to_string();
-            log.lock().unwrap().push(full);
-
-            let (status, payload) = route(&path);
-            let head = format!(
-                "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n",
-                payload.len()
-            );
-            let _ = stream.write_all(head.as_bytes());
-            let _ = stream.write_all(&payload);
-            let _ = stream.flush();
-        }
+    let base = serve(move |stream, asked| {
+        let path = asked.target.split('?').next().unwrap_or("").to_string();
+        log.lock().unwrap().push(asked.target);
+        let (status, body) = route(&path);
+        reply(stream, status, "", &body);
     });
-
-    (format!("http://127.0.0.1:{port}"), seen)
+    (base, seen)
 }
 
-fn asked(stream: TcpStream) -> Option<(TcpStream, String)> {
-    let mut head = BufReader::new(stream.try_clone().ok()?)
-        .lines()
-        .map_while(Result::ok)
-        .take_while(|line| !line.is_empty());
-    let target = head.next()?.split_whitespace().nth(1)?.to_string();
-    head.for_each(drop);
-    Some((stream, target))
+/// A request a local server was sent, the names of its headers in lower case.
+#[derive(Clone)]
+pub struct Asked {
+    pub target: String,
+    pub headers: HashMap<String, String>,
+    pub body: String,
+}
+
+impl Asked {
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers.get(name).map(String::as_str)
+    }
+}
+
+/// A local HTTP server handing `on` each request it reads, with the stream to
+/// [`reply`] on. Returns its base URL.
+pub fn serve(on: impl Fn(&TcpStream, Asked) + Send + 'static) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming().map_while(Result::ok) {
+            let _ = read(&stream).map(|asked| on(&stream, asked));
+        }
+    });
+    base
+}
+
+/// Answers a request with `status`, extra `headers`, each ending in CRLF, and a
+/// JSON `body`.
+pub fn reply(mut stream: &TcpStream, status: u16, headers: &str, body: &[u8]) {
+    let head = format!(
+        "HTTP/1.1 {status} X\r\n{headers}Content-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    let _ = stream.write_all(&[head.as_bytes(), body].concat());
+}
+
+fn read(stream: &TcpStream) -> Option<Asked> {
+    let mut reader = BufReader::new(stream);
+    let lines = reader.by_ref().lines().map_while(Result::ok);
+    let mut lines = lines.take_while(|line| !line.is_empty());
+    let target = lines.next()?.split_whitespace().nth(1)?.to_string();
+    let named = lines.filter_map(|line| {
+        let (name, value) = line.split_once(':')?;
+        Some((name.to_ascii_lowercase(), value.trim().to_string()))
+    });
+    let headers: HashMap<String, String> = named.collect();
+    let length = headers.get("content-length").and_then(|v| v.parse().ok());
+    let mut body = Vec::new();
+    reader
+        .take(length.unwrap_or(0))
+        .read_to_end(&mut body)
+        .ok()?;
+    let body = String::from_utf8_lossy(&body).into_owned();
+    Some(Asked {
+        target,
+        headers,
+        body,
+    })
 }

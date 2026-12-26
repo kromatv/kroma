@@ -14,6 +14,16 @@ use crate::services::jobs::JobKey;
 use crate::services::settings::whole_number;
 use crate::state::AppState;
 
+// Bus wire shape is one flat object: `{ "type": <topic>, ...fields }`.
+fn on_the_wire(event: Event) -> Option<serde_json::Value> {
+    let serde_json::Value::Object(mut obj) = event.payload else {
+        tracing::warn!(topic = %event.topic, "module event payload is not a JSON object; dropping");
+        return None;
+    };
+    obj.insert("type".to_string(), event.topic.into());
+    Some(serde_json::Value::Object(obj))
+}
+
 fn forbidden(user: &User) -> Response {
     json_error(
         StatusCode::FORBIDDEN,
@@ -91,23 +101,15 @@ impl HostCtx for AppState {
     }
 
     fn publish(&self, event: Event) {
-        // Bus wire shape is one flat object: `{ "type": <topic>, ...fields }`.
-        let serde_json::Value::Object(mut obj) = event.payload else {
-            tracing::warn!(topic = %event.topic, "module event payload is not a JSON object; dropping");
-            return;
-        };
-        obj.insert("type".to_string(), serde_json::Value::String(event.topic));
-        self.events.publish_value(serde_json::Value::Object(obj));
+        if let Some(wire) = on_the_wire(event) {
+            self.events.publish_value(wire);
+        }
     }
 
     fn publish_to(&self, user_id: &str, event: Event) {
-        let serde_json::Value::Object(mut obj) = event.payload else {
-            tracing::warn!(topic = %event.topic, "module event payload is not a JSON object; dropping");
-            return;
-        };
-        obj.insert("type".to_string(), serde_json::Value::String(event.topic));
-        self.events
-            .publish_value_to(user_id, serde_json::Value::Object(obj));
+        if let Some(wire) = on_the_wire(event) {
+            self.events.publish_value_to(user_id, wire);
+        }
     }
 
     fn reserves_topic(&self, topic: &str) -> bool {
@@ -130,9 +132,9 @@ impl HostCtx for AppState {
     }
 
     fn trigger_job(&self, key: &'static str, reason: &'static str) {
-        if let Some(state) = self.shared() {
-            let _ = state.jobs.trigger(state.clone(), JobKey(key), reason);
-        }
+        let _ = self
+            .shared()
+            .map(|state| state.jobs.trigger(state.clone(), JobKey(key), reason));
     }
 
     fn network_seal(&self) -> kroma_module_host::NetworkSeal {
@@ -327,6 +329,14 @@ mod tests {
         assert!(!before);
         assert!(state.setting_bool("httpsEnabled", false));
         assert!(!state.setting_bool("httpsRedirect", false));
+    }
+
+    #[test]
+    fn the_core_has_one_database_and_no_network_of_its_own() {
+        let state = test_state();
+
+        assert!(std::ptr::eq(state.store(), state.db()));
+        assert_eq!(state.network_seal(), kroma_module_host::NetworkSeal::None);
     }
 
     #[test]

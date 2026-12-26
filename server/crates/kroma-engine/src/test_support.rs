@@ -340,27 +340,15 @@ impl FakeLlm {
     pub(crate) fn routed(
         route: impl Fn(&serde_json::Value) -> (u16, serde_json::Value) + Send + 'static,
     ) -> Self {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
-        let port = listener.local_addr().unwrap().port();
-        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen: Arc<std::sync::Mutex<Vec<serde_json::Value>>> = Arc::default();
         let log = Arc::clone(&seen);
-
-        std::thread::spawn(move || {
-            for stream in listener.incoming() {
-                let Ok(mut stream) = stream else { break };
-                let Some(request) = read_json_request(&stream) else {
-                    continue;
-                };
-                let (status, reply) = route(&request);
-                log.lock().unwrap().push(request);
-                write_json_reply(&mut stream, status, &reply);
-            }
+        let base = kroma_requests::testing::serve(move |stream, asked| {
+            let request = serde_json::from_str(&asked.body).unwrap_or_default();
+            let (status, answer) = route(&request);
+            log.lock().unwrap().push(request);
+            kroma_requests::testing::reply(stream, status, "", answer.to_string().as_bytes());
         });
-
-        Self {
-            base: format!("http://127.0.0.1:{port}"),
-            seen,
-        }
+        Self { base, seen }
     }
 
     /// The endpoint's base URL, for `llmBaseUrl`.
@@ -390,53 +378,8 @@ impl FakeLlm {
 
     /// Point a state's LLM settings at this endpoint.
     pub(crate) fn configure(&self, state: &SharedState) {
-        use kroma_module_host::HostCtx as _;
-        state.set_settings(std::collections::BTreeMap::from([
-            ("llmEnabled".to_string(), serde_json::json!(true)),
-            ("llmProvider".to_string(), serde_json::json!("openai")),
-            ("llmBaseUrl".to_string(), serde_json::json!(self.base)),
-            ("llmModel".to_string(), serde_json::json!("test-model")),
-            ("llmApiKey".to_string(), serde_json::json!("test-key")),
-        ]));
+        self.configure_settings(&state.settings, &state.db);
     }
-}
-
-fn read_json_request(stream: &std::net::TcpStream) -> Option<serde_json::Value> {
-    use std::io::{BufRead, BufReader, Read};
-
-    let mut reader = BufReader::new(stream.try_clone().ok()?);
-    let mut line = String::new();
-    if reader.read_line(&mut line).unwrap_or(0) == 0 {
-        return None;
-    }
-    let mut len = 0usize;
-    loop {
-        let mut header = String::new();
-        if reader.read_line(&mut header).unwrap_or(0) == 0 || header == "\r\n" {
-            break;
-        }
-        if let Some(v) = header.to_ascii_lowercase().strip_prefix("content-length:") {
-            len = v.trim().parse().unwrap_or(0);
-        }
-    }
-    let mut body = vec![0u8; len];
-    if len > 0 {
-        let _ = reader.read_exact(&mut body);
-    }
-    Some(serde_json::from_slice(&body).unwrap_or(serde_json::Value::Null))
-}
-
-fn write_json_reply(stream: &mut std::net::TcpStream, status: u16, reply: &serde_json::Value) {
-    use std::io::Write;
-
-    let payload = reply.to_string();
-    let head = format!(
-        "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n",
-        payload.len()
-    );
-    let _ = stream.write_all(head.as_bytes());
-    let _ = stream.write_all(payload.as_bytes());
-    let _ = stream.flush();
 }
 
 /// Like [`test_state`], but reading the release feed at `releases_url`.
@@ -509,6 +452,22 @@ pub(crate) fn write_wav(path: &std::path::Path, channels: u16, samples: &[i16]) 
     out.extend_from_slice(&(data.len() as u32).to_le_bytes());
     out.extend_from_slice(&data);
     std::fs::write(path, out).expect("write the test wav");
+}
+
+/// A service account whose key is the test provider's, and whose token endpoint
+/// is `token_uri`.
+pub(crate) fn test_fcm_account(token_uri: &str) -> String {
+    use rsa::pkcs8::EncodePrivateKey as _;
+
+    let key =
+        crate::services::sso::testing::signing::rsa_key().to_pkcs8_pem(rsa::pkcs8::LineEnding::LF);
+    serde_json::json!({
+        "project_id": "kroma-test",
+        "client_email": "push@kroma-test.iam",
+        "private_key": key.unwrap().to_string(),
+        "token_uri": token_uri,
+    })
+    .to_string()
 }
 
 /// A throwaway Apple `.p8` auth key (PKCS#8 P-256), built here rather than

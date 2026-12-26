@@ -244,10 +244,11 @@ impl DeclaredTypes {
     pub fn current(&self) -> Arc<NotificationTypes> {
         let listing = (self.read)();
         let mut built = self.built.lock().unwrap();
-        if let Some((seen, types)) = built.as_ref() {
-            if Arc::ptr_eq(seen, &listing) {
-                return types.clone();
-            }
+        let current = built
+            .as_ref()
+            .filter(|(seen, _)| Arc::ptr_eq(seen, &listing));
+        if let Some((_, types)) = current {
+            return types.clone();
         }
         let types = Arc::new(NotificationTypes::from_modules(&listing));
         *built = Some((listing, types.clone()));

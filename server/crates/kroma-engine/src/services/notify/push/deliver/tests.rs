@@ -7,53 +7,17 @@ use crate::services::notify::push::credentials::{credentials, keys_for};
 use crate::services::notify::push::test_support::notification;
 use crate::services::notify::push::{is_subscribed, public_key, send_behind, VAPID_PRIVATE_KEY};
 
-use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::TcpStream;
 use std::sync::{mpsc, Arc, Mutex};
-use std::thread;
 use std::time::Instant;
 
 use kroma_db::push_subs::{self, NewSubscription};
 use kroma_domain::{DeliveryStatus, NotificationDelivery, PushTransport};
+use kroma_requests::testing::{reply, serve};
 
 struct FakeService {
     endpoint: String,
     hits: Arc<Mutex<usize>>,
-}
-
-fn answer(mut stream: TcpStream, status: u16, body: &str) {
-    let resp = format!(
-        "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-        body.len()
-    );
-    let _ = stream.write_all(resp.as_bytes());
-    let _ = stream.flush();
-}
-
-fn drain_request(stream: &TcpStream) -> bool {
-    let Ok(clone) = stream.try_clone() else {
-        return false;
-    };
-    let mut reader = BufReader::new(clone);
-    let mut line = String::new();
-    if reader.read_line(&mut line).unwrap_or(0) == 0 {
-        return false;
-    }
-    let mut len = 0usize;
-    loop {
-        let mut header = String::new();
-        if reader.read_line(&mut header).unwrap_or(0) == 0 || header == "\r\n" {
-            break;
-        }
-        if let Some(v) = header.to_ascii_lowercase().strip_prefix("content-length:") {
-            len = v.trim().parse().unwrap_or(0);
-        }
-    }
-    if len > 0 {
-        let mut body = vec![0u8; len];
-        let _ = reader.read_exact(&mut body);
-    }
-    true
 }
 
 impl FakeService {
@@ -62,13 +26,15 @@ impl FakeService {
     }
 
     fn answering_with(status: u16, body: String) -> Self {
-        Self::listening("abc", move |stream, _| answer(stream, status, &body))
+        Self::listening("abc", move |stream, _| {
+            reply(stream, status, "", body.as_bytes())
+        })
     }
 
     fn quoting_the_address(status: u16) -> Self {
         Self::listening(ADDRESS, move |stream, endpoint| {
             let body = format!("BadDeviceToken: {endpoint} is not registered");
-            answer(stream, status, &body);
+            reply(stream, status, "", body.as_bytes());
         })
     }
 
@@ -76,26 +42,17 @@ impl FakeService {
         Self::listening("abc", |_, _| {})
     }
 
-    fn listening(address: &str, reply: impl Fn(TcpStream, &str) + Send + 'static) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-        let endpoint = format!("http://{}/push/{address}", listener.local_addr().unwrap());
+    fn listening(address: &str, answer: impl Fn(&TcpStream, &str) + Send + 'static) -> Self {
+        let address = format!("/push/{address}");
         let hits = Arc::new(Mutex::new(0usize));
-        let service = Self {
-            endpoint: endpoint.clone(),
-            hits: Arc::clone(&hits),
-        };
-
-        thread::spawn(move || {
-            for stream in listener.incoming() {
-                let Ok(stream) = stream else { break };
-                if drain_request(&stream) {
-                    *hits.lock().unwrap() += 1;
-                    reply(stream, &endpoint);
-                }
-            }
+        let seen = Arc::clone(&hits);
+        let base = serve(move |stream, asked| {
+            *seen.lock().unwrap() += 1;
+            let host = asked.header("host").unwrap_or_default();
+            answer(stream, &format!("http://{host}{}", asked.target));
         });
-
-        service
+        let endpoint = base + &address;
+        Self { endpoint, hits }
     }
 
     fn hits(&self) -> usize {
@@ -165,6 +122,28 @@ fn a_push_the_service_accepts_is_counted() {
         1,
         "a working endpoint is kept"
     );
+}
+
+#[test]
+fn a_request_keeps_its_own_headers_and_content_type() {
+    let service = crate::test_support::recording_server::RecordingServer::replying(200, "");
+    let header = |name: &str, value: &str| (name.to_string(), value.to_string());
+    let request = kroma_push::PushRequest {
+        url: service.base().to_string(),
+        headers: vec![
+            header("Content-Type", "application/json"),
+            header("apns-topic", "tv.kroma.app"),
+        ],
+        body: b"{}".to_vec(),
+        http2: true,
+    };
+
+    send(&request).unwrap();
+
+    let asked = &service.requests()[0];
+    assert_eq!(asked.header("content-type"), Some("application/json"));
+    assert_eq!(asked.header("apns-topic"), Some("tv.kroma.app"));
+    assert_eq!(asked.body, "{}");
 }
 
 #[test]
@@ -501,15 +480,11 @@ fn a_delivery_past_its_deadline_contacts_no_more_endpoints() {
 }
 
 fn answering_once_told(told: mpsc::Receiver<()>) -> String {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-    let endpoint = format!("http://{}/push/abc", listener.local_addr().unwrap());
-    thread::spawn(move || {
-        let (stream, _) = listener.accept().expect("accept");
-        drain_request(&stream);
+    let base = serve(move |stream, _| {
         told.recv().expect("told to answer");
-        answer(stream, 201, "");
+        reply(stream, 201, "", b"");
     });
-    endpoint
+    format!("{base}/push/abc")
 }
 
 #[test]

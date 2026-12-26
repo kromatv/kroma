@@ -101,11 +101,14 @@ fn outgoing<'a>(
     }
 }
 
-fn subscriptions_of(db: &Pool, user_id: &str) -> Vec<PushSubscription> {
-    let Ok(conn) = db.get() else {
-        return Vec::new();
-    };
-    push_subs::subscriptions_for_user(&conn, user_id).unwrap_or_default()
+pub(in crate::services::notify) fn subscriptions_of(
+    db: &Pool,
+    user_id: &str,
+) -> Vec<PushSubscription> {
+    let read = db
+        .get()
+        .and_then(|conn| Ok(push_subs::subscriptions_for_user(&conn, user_id)?));
+    read.unwrap_or_default()
 }
 
 /// Sends one "push is working" message to a user's own devices, deliberately
@@ -189,11 +192,9 @@ fn answer_to(
     mut request: kroma_push::PushRequest,
 ) -> anyhow::Result<kroma_http::Response> {
     let response = send_to(sub, &request)?;
-    if !transports::retry(sub, &mut request, response.status, &response.text()) {
-        return Ok(response);
-    }
-    tracing::debug!(endpoint = %sub.endpoint, "retrying push after an adjustable rejection");
-    send_to(sub, &request)
+    let is_adjusted = transports::retry(sub, &mut request, response.status, &response.text());
+    let again = is_adjusted.then(|| send_to(sub, &request));
+    again.unwrap_or(Ok(response))
 }
 
 fn settled(db: &Pool, sub: &PushSubscription, response: &kroma_http::Response) -> Attempt {
@@ -216,9 +217,7 @@ fn settled(db: &Pool, sub: &PushSubscription, response: &kroma_http::Response) -
 }
 
 fn unanswered(db: &Pool, sub: &PushSubscription, error: &anyhow::Error) -> Attempt {
-    if sub.transport == PushTransport::WebPush {
-        strike(db, sub);
-    }
+    let _ = (sub.transport == PushTransport::WebPush).then(|| strike(db, sub));
     Attempt::failed(format!("{error:#}"))
 }
 
@@ -241,11 +240,9 @@ fn send_to(
     sub: &PushSubscription,
     request: &kroma_push::PushRequest,
 ) -> anyhow::Result<kroma_http::Response> {
-    let fetch = match sub.transport {
-        PushTransport::WebPush => public_reach(kroma_http::Fetch::new().purpose("push")),
-        _ => kroma_http::Fetch::new().purpose("push"),
-    };
-    post(fetch, request)
+    let is_web = sub.transport == PushTransport::WebPush;
+    let fetch = kroma_http::Fetch::new().purpose("push");
+    post(if is_web { public_reach(fetch) } else { fetch }, request)
 }
 
 pub(super) fn send(request: &kroma_push::PushRequest) -> anyhow::Result<kroma_http::Response> {
@@ -261,16 +258,11 @@ fn post(
     if request.http2 {
         fetch = fetch.http2();
     }
-    let mut content_type = "application/octet-stream";
-    for (name, value) in &request.headers {
-        if name.eq_ignore_ascii_case("content-type") {
-            content_type = match value.as_str() {
-                "application/json" => "application/json",
-                "application/x-www-form-urlencoded" => "application/x-www-form-urlencoded",
-                _ => "application/octet-stream",
-            };
-            continue; // `post_bytes` sets it; sending it twice confuses curl
-        }
+    // `post_bytes` sets the content type; sending it twice confuses curl.
+    let is_type = |(name, _): &&(String, String)| name.eq_ignore_ascii_case("content-type");
+    let content_type = request.headers.iter().find(is_type);
+    let content_type = content_type.map_or("application/octet-stream", |(_, value)| value);
+    for (name, value) in request.headers.iter().filter(|header| !is_type(header)) {
         fetch = fetch.header(name, value.clone());
     }
     fetch.post_bytes(&request.url, content_type, &request.body)

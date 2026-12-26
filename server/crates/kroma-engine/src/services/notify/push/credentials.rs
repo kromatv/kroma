@@ -1,9 +1,11 @@
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use kroma_module_host::HostStorage;
+use kroma_push::fcm::FcmKey;
 use kroma_push::webpush::VapidKey;
 use serde_json::json;
 
+use crate::infra::or_warn::OrWarn as _;
 use crate::services::jobs::now_ms;
 
 use super::deliver::send;
@@ -61,7 +63,7 @@ pub(super) struct Credentials {
 pub(super) struct Keys {
     pub(super) web: Option<Arc<VapidKey>>,
     apns: Option<Arc<kroma_push::apns::ApnsKey>>,
-    fcm: Option<Arc<kroma_push::fcm::FcmKey>>,
+    fcm: Option<Arc<FcmKey>>,
 }
 
 type Cached = Mutex<Option<(Credentials, Arc<Keys>)>>;
@@ -126,7 +128,7 @@ fn parse(credentials: &Credentials) -> Keys {
         ),
         fcm: usable(
             &credentials.fcm_service_account,
-            kroma_push::fcm::FcmKey::new,
+            FcmKey::new,
             "FCM credentials are unusable; Android push disabled",
         ),
     }
@@ -151,42 +153,32 @@ pub fn sender<S: HostStorage>(state: &S) -> Sender {
 
 pub(super) fn sender_for(credentials: &Credentials, subject: String) -> Sender {
     let keys = keys_for(credentials);
+    // The token exchange is a network call: once per emission, not per device.
+    let google = |key: Arc<FcmKey>| {
+        let access_token = fcm_access_token(&key);
+        let access_token = access_token.or_warn("no FCM access token; Android push skipped")?;
+        Some(transports::Fcm { key, access_token })
+    };
     transports::Senders {
         web: keys
             .web
             .clone()
             .map(|key| transports::WebPush { key, subject }),
         apns: keys.apns.clone().map(|key| transports::Apns { key }),
-        // The token exchange is a network call: once per emission, not per device.
-        fcm: keys
-            .fcm
-            .clone()
-            .and_then(|key| match fcm_access_token(&key) {
-                Ok(access_token) => Some(transports::Fcm { key, access_token }),
-                Err(e) => {
-                    tracing::warn!(
-                        error = %e,
-                        "could not obtain an FCM access token; Android push skipped"
-                    );
-                    None
-                }
-            }),
+        fcm: keys.fcm.clone().and_then(google),
     }
 }
 
-fn fcm_access_token(key: &kroma_push::fcm::FcmKey) -> anyhow::Result<String> {
+fn fcm_access_token(key: &FcmKey) -> anyhow::Result<String> {
     let now = now_ms() / 1_000;
     if let Some(token) = key.cached_token(now) {
         return Ok(token);
     }
-    let request = key.token_request(now)?;
-    let response = send(&request)?;
-    if !(200..300).contains(&response.status) {
-        anyhow::bail!(
-            "token endpoint returned {}: {}",
-            response.status,
-            response.text()
-        );
-    }
-    key.store_token(&response.text(), now)
+    let response = send(&key.token_request(now)?)?;
+    let (status, said) = (response.status, response.text());
+    anyhow::ensure!(
+        (200..300).contains(&status),
+        "token endpoint returned {status}: {said}"
+    );
+    key.store_token(&said, now)
 }

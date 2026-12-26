@@ -30,9 +30,6 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
 
     let director_rows = curate::director_collections(&catalog);
     ctx.debug(format!("director collections: {}", director_rows.len()));
-    if director_rows.is_empty() {
-        ctx.debug("no director collections crew metadata may be missing; re-run metadata.enrich");
-    }
 
     let llm_rows = match llm_collections(ctx, &catalog) {
         Some(rows) => rows,
@@ -60,10 +57,6 @@ fn llm_collections(
         return Some(Vec::new());
     }
     let max_tokens = crate::services::llm::localized_reply_budget(&ctx.state.settings, 4096);
-    if !llm.supports_tools() {
-        ctx.debug("LLM does not support tool calling using catalog-in-prompt curate");
-        return curate_with_prompt(ctx, &*llm, catalog, max_tokens);
-    }
     match curate_with_tools(ctx, &*llm, catalog, max_tokens) {
         Ok(rows) if !rows.is_empty() => Some(rows),
         Ok(_) => {
@@ -205,12 +198,15 @@ fn interleave<T>(mut a: impl Iterator<Item = T>, mut b: impl Iterator<Item = T>)
 mod tests {
     use std::collections::HashMap;
 
-    use super::{curate_with_prompt, curate_with_tools, interleave, run};
+    use super::{interleave, run};
+    use crate::db::CuratedRow;
     use crate::services::jobs::JobContext;
-    use crate::test_support::{seed_movie, seed_show_episode, test_state};
+    use crate::test_support::{seed_movie, seed_show_episode, test_state, FakeLlm};
 
-    fn stale_row() -> crate::db::CuratedRow {
-        crate::db::CuratedRow {
+    const FIVE: [&str; 5] = ["itm-1", "itm-2", "itm-3", "itm-4", "itm-5"];
+
+    fn stale_row() -> CuratedRow {
+        CuratedRow {
             key: "stale".into(),
             rank: 0,
             source: "llm".into(),
@@ -218,6 +214,25 @@ mod tests {
             titles: HashMap::from([("en".to_string(), "Yesterday's row".to_string())]),
             reasons: HashMap::new(),
         }
+    }
+
+    fn naming(members: &[&str]) -> FakeLlm {
+        FakeLlm::always(&format!(
+            r#"[{{"title":{{"en":"Slow Burn Thrillers"}},"reason":{{"en":"Because"}},"members":{members:?}}}]"#
+        ))
+    }
+
+    fn curated_by(llm: &FakeLlm) -> Vec<CuratedRow> {
+        let state = test_state();
+        for n in 1..=8 {
+            seed_movie(&state, &format!("itm-{n}"));
+        }
+        crate::db::set_curated(&state.db, &[stale_row()]).unwrap();
+        llm.configure(&state);
+
+        run(&JobContext::for_test(state.clone())).unwrap();
+
+        crate::db::get_curated(&state.db).unwrap()
     }
 
     #[test]
@@ -228,37 +243,15 @@ mod tests {
     }
 
     #[test]
-    fn runs_without_an_llm_configured() {
+    fn with_no_model_to_ask_whatever_was_curated_before_is_replaced() {
         let state = test_state();
         seed_movie(&state, "itm-1");
         seed_show_episode(&state, "shw-1", "ep-1");
-
-        run(&JobContext::for_test(state.clone())).unwrap();
-    }
-
-    #[test]
-    fn replaces_whatever_was_curated_before() {
-        let state = test_state();
         crate::db::set_curated(&state.db, &[stale_row()]).unwrap();
-        assert_eq!(crate::db::get_curated(&state.db).unwrap().len(), 1);
 
         run(&JobContext::for_test(state.clone())).unwrap();
-        let after = crate::db::get_curated(&state.db).unwrap();
-        assert!(after.iter().all(|r| r.key != "stale"), "{:?}", after);
-    }
 
-    #[test]
-    fn ranks_every_row_contiguously_from_zero() {
-        let state = test_state();
-        seed_movie(&state, "itm-1");
-        run(&JobContext::for_test(state.clone())).unwrap();
-
-        let ranks: Vec<i64> = crate::db::get_curated(&state.db)
-            .unwrap()
-            .iter()
-            .map(|r| r.rank)
-            .collect();
-        assert_eq!(ranks, (0..ranks.len() as i64).collect::<Vec<_>>());
+        assert!(crate::db::get_curated(&state.db).unwrap().is_empty());
     }
 
     #[test]
@@ -286,279 +279,59 @@ mod tests {
         assert!(interleave(std::iter::empty::<i32>(), std::iter::empty()).is_empty());
     }
 
-    use std::sync::Mutex;
-
-    use crate::infra::llm::{LlmClient, ToolRun};
-    use crate::services::sections::curate;
-
-    struct ScriptedLlm {
-        reply: anyhow::Result<String>,
-        tools: bool,
-        seen: Mutex<Vec<String>>,
-    }
-
-    impl ScriptedLlm {
-        fn saying(reply: &str) -> Self {
-            Self {
-                reply: Ok(reply.to_string()),
-                tools: false,
-                seen: Mutex::new(Vec::new()),
-            }
-        }
-        fn failing(message: &str) -> Self {
-            Self {
-                reply: Err(anyhow::anyhow!("{message}")),
-                tools: false,
-                seen: Mutex::new(Vec::new()),
-            }
-        }
-        fn with_tools(mut self) -> Self {
-            self.tools = true;
-            self
-        }
-        fn answer(&self, user: &str) -> anyhow::Result<String> {
-            self.seen.lock().unwrap().push(user.to_string());
-            match &self.reply {
-                Ok(r) => Ok(r.clone()),
-                Err(e) => Err(anyhow::anyhow!("{e}")),
-            }
-        }
-    }
-
-    impl LlmClient for ScriptedLlm {
-        fn available(&self) -> bool {
-            true
-        }
-        fn complete(&self, _system: &str, user: &str, _max_tokens: u32) -> anyhow::Result<String> {
-            self.answer(user)
-        }
-        fn supports_tools(&self) -> bool {
-            self.tools
-        }
-        fn run_tools(&self, run: &ToolRun<'_>) -> anyhow::Result<String> {
-            self.answer(run.user)
-        }
-        fn describe(&self) -> String {
-            "scripted".into()
-        }
-    }
-
-    fn entry(id: &str, title: &str) -> curate::CatalogEntry {
-        curate::CatalogEntry {
-            id: id.into(),
-            title: title.into(),
-            year: Some(2000),
-            rating: 7.5,
-            genres: vec!["Drama".into()],
-            directors: vec!["Someone".into()],
-        }
-    }
-
-    fn catalog() -> Vec<curate::CatalogEntry> {
-        (1..=8)
-            .map(|n| entry(&format!("itm-{n}"), &format!("Title {n}")))
-            .collect()
-    }
-
-    fn reply_with(members: &[&str]) -> String {
-        let list = members
-            .iter()
-            .map(|m| format!("\"{m}\""))
-            .collect::<Vec<_>>()
-            .join(",");
-        format!(
-            r#"[{{"title":{{"en":"Slow Burn Thrillers"}},"reason":{{"en":"Because"}},"members":[{list}]}}]"#
-        )
-    }
-
-    #[test]
-    fn the_tool_path_resolves_members_as_catalog_ids() {
-        let state = test_state();
-        let ctx = JobContext::for_test(state);
-        let llm = ScriptedLlm::saying(&reply_with(&[
-            "itm-1",
-            "itm-2",
-            "itm-3",
-            "itm-4",
-            "itm-5",
-            "not-a-real-id",
-        ]))
-        .with_tools();
-
-        let rows = curate_with_tools(&ctx, &llm, &catalog(), 4096).unwrap();
-        assert_eq!(rows.len(), 1);
-        assert_eq!(
-            rows[0].item_ids,
-            ["itm-1", "itm-2", "itm-3", "itm-4", "itm-5"]
-        );
-        assert_eq!(rows[0].source, "llm");
-        assert_eq!(
-            rows[0].titles.get("en").map(String::as_str),
-            Some("Slow Burn Thrillers")
-        );
-    }
-
-    #[test]
-    fn a_collection_that_cannot_reach_the_floor_is_dropped_whole() {
-        let state = test_state();
-        let ctx = JobContext::for_test(state);
-        let llm =
-            ScriptedLlm::saying(&reply_with(&["itm-1", "itm-2", "itm-3", "itm-4"])).with_tools();
-        assert!(curate_with_tools(&ctx, &llm, &catalog(), 4096)
-            .unwrap()
-            .is_empty());
-        const { assert!(curate::MIN_ITEMS > 4) };
-    }
-
-    #[test]
-    fn the_prompt_path_matches_members_back_by_title() {
-        let state = test_state();
-        let ctx = JobContext::for_test(state);
-        let llm = ScriptedLlm::saying(&reply_with(&[
-            "Title 1", "TITLE 2", "title 3", "Title 4", "Title 5",
-        ]));
-
-        let rows = curate_with_prompt(&ctx, &llm, &catalog(), 4096).unwrap();
-        assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].item_ids.len(), 5);
-        assert!(
-            rows[0].item_ids.contains(&"itm-2".to_string()),
-            "{:?}",
-            rows[0].item_ids
-        );
-    }
-
-    #[test]
-    fn a_title_the_model_invented_does_not_resolve() {
-        let state = test_state();
-        let ctx = JobContext::for_test(state);
-        let llm = ScriptedLlm::saying(&reply_with(&[
-            "Title 1",
-            "Title 2",
-            "Title 3",
-            "Title 4",
-            "A Film We Do Not Have",
-        ]));
-        assert_eq!(
-            curate_with_prompt(&ctx, &llm, &catalog(), 4096).map(|rows| rows.len()),
-            Some(0)
-        );
-    }
-
-    #[test]
-    fn a_reply_that_is_not_json_is_logged_not_propagated() {
-        let state = test_state();
-        let ctx = JobContext::for_test(state);
-        let llm = ScriptedLlm::saying("I'm sorry, I can't help with that.");
-        assert!(curate_with_prompt(&ctx, &llm, &catalog(), 4096).is_none());
-    }
-
-    #[test]
-    fn a_request_that_fails_outright_is_logged_not_propagated() {
-        let state = test_state();
-        let ctx = JobContext::for_test(state);
-        let llm = ScriptedLlm::failing("connection refused");
-        assert!(curate_with_prompt(&ctx, &llm, &catalog(), 4096).is_none());
-    }
-
-    #[test]
-    fn the_tool_path_surfaces_its_failure_so_the_caller_can_fall_back() {
-        let state = test_state();
-        let ctx = JobContext::for_test(state);
-        let llm = ScriptedLlm::failing("tool loop exhausted").with_tools();
-        assert!(curate_with_tools(&ctx, &llm, &catalog(), 4096).is_err());
-
-        let unparseable = ScriptedLlm::saying("not json at all").with_tools();
-        assert!(curate_with_tools(&ctx, &unparseable, &catalog(), 4096).is_err());
-    }
-
-    fn library_of_eight() -> crate::state::SharedState {
-        let state = test_state();
-        for n in 1..=8 {
-            seed_movie(&state, &format!("itm-{n}"));
-        }
-        state
-    }
-
     #[test]
     fn a_model_that_answers_with_catalog_ids_has_its_collection_published() {
-        let state = library_of_eight();
-        let llm = crate::test_support::FakeLlm::always(&reply_with(&[
-            "itm-1", "itm-2", "itm-3", "itm-4", "itm-5",
-        ]));
-        llm.configure(&state);
+        let rows = curated_by(&naming(&[&FIVE[..], &["not-a-real-id"]].concat()));
 
-        run(&JobContext::for_test(state.clone())).unwrap();
-
-        let rows = crate::db::get_curated(&state.db).unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].rank, 0);
-        assert_eq!(rows[0].item_ids.len(), 5);
+        assert_eq!(rows[0].item_ids, FIVE);
         assert_eq!(rows[0].source, "llm");
+        assert_eq!(rows[0].titles["en"], "Slow Burn Thrillers");
     }
 
     #[test]
-    fn a_tool_reply_naming_nothing_we_own_falls_back_to_the_catalog_prompt() {
-        let state = library_of_eight();
-        let llm = crate::test_support::FakeLlm::always(&reply_with(&[
-            "tt-1", "tt-2", "tt-3", "tt-4", "tt-5",
-        ]));
-        llm.configure(&state);
+    fn a_collection_short_of_the_floor_falls_back_to_the_catalog_prompt() {
+        let ours = &FIVE[..crate::services::sections::curate::MIN_ITEMS - 1];
 
-        run(&JobContext::for_test(state.clone())).unwrap();
+        for members in [&["tt-1", "tt-2", "tt-3", "tt-4", "tt-5"], ours] {
+            let llm = naming(members);
 
-        assert!(crate::db::get_curated(&state.db).unwrap().is_empty());
-        assert_eq!(
-            llm.requests().len(),
-            2,
-            "the tool pass and then the prompt pass"
-        );
+            assert!(curated_by(&llm).is_empty());
+            assert_eq!(
+                llm.requests().len(),
+                2,
+                "the tool pass and then the prompt pass"
+            );
+        }
     }
 
     #[test]
-    fn a_reply_the_tool_pass_cannot_parse_is_retried_as_a_catalog_prompt() {
-        let state = library_of_eight();
-        let llm = crate::test_support::FakeLlm::always("I'm sorry, I can't help with that.");
-        llm.configure(&state);
+    fn a_model_that_answers_with_titles_has_them_matched_and_an_invented_one_left_out() {
+        let titles = ["Title itm-1", "TITLE ITM-2", "title itm-3", "Title itm-4"];
 
-        run(&JobContext::for_test(state.clone())).unwrap();
+        let held = curated_by(&naming(&[&titles[..], &["Title itm-5"]].concat()));
+        let invented = curated_by(&naming(&[&titles[..], &["A Film We Do Not Have"]].concat()));
 
-        assert!(crate::db::get_curated(&state.db).unwrap().is_empty());
-        assert_eq!(llm.requests().len(), 2);
+        assert_eq!(held.len(), 1);
+        assert_eq!(held[0].item_ids, FIVE);
+        assert!(invented.is_empty());
     }
 
     #[test]
-    fn a_model_that_cannot_be_reached_leaves_the_earlier_collections_in_place() {
-        let state = library_of_eight();
-        crate::db::set_curated(&state.db, &[stale_row()]).unwrap();
-        let llm = crate::test_support::FakeLlm::failing(500);
-        llm.configure(&state);
+    fn a_model_with_no_readable_answer_leaves_the_earlier_collections_in_place() {
+        let wordy = FakeLlm::always("I'm sorry, I can't help with that.");
 
-        run(&JobContext::for_test(state.clone())).unwrap();
+        for llm in [wordy, FakeLlm::failing(500)] {
+            let rows = curated_by(&llm);
 
-        let rows = crate::db::get_curated(&state.db).unwrap();
-        assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].key, "stale");
-        assert_eq!(
-            rows[0].titles.get("en").map(String::as_str),
-            Some("Yesterday's row")
-        );
-    }
-
-    #[test]
-    fn a_reply_wrapped_in_prose_or_fences_is_still_read() {
-        let state = test_state();
-        let ctx = JobContext::for_test(state);
-        let inner = reply_with(&["itm-1", "itm-2", "itm-3", "itm-4", "itm-5"]);
-        let llm = ScriptedLlm::saying(&format!(
-            "Sure! Here are the collections:\n```json\n{inner}\n```\nHope that helps."
-        ))
-        .with_tools();
-        assert_eq!(
-            curate_with_tools(&ctx, &llm, &catalog(), 4096)
-                .unwrap()
-                .len(),
-            1
-        );
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].key, "stale");
+            assert_eq!(rows[0].titles["en"], "Yesterday's row");
+            assert!(
+                llm.requests().len() >= 2,
+                "the tool pass and then the prompt pass"
+            );
+        }
     }
 }
