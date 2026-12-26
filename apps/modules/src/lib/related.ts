@@ -14,8 +14,8 @@ const optionalOf = ({ optionalDependencies }: ListedModule) =>
 
 const needsOf = (module: ListedModule) => Object.keys(dependenciesOf(module));
 
-const answers = (module: ListedModule, other: ListedModule) =>
-  (module.contributes ?? []).some(({ point }) => point.startsWith(`${other.id}/`));
+const answers = ({ contributes }: ListedModule, definer: ListedModule) =>
+  (contributes ?? []).some(({ point }) => point.startsWith(`${definer.id}/`));
 
 /** The modules of the catalog that `module` needs, and those it goes with. */
 export function relatedTo(module: ListedModule, modules: readonly ListedModule[]): Related {
