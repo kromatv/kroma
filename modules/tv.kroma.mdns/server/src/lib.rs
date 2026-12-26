@@ -68,13 +68,10 @@ impl Module for MdnsModule {
             warn!("mDNS: no KROMA_CORE_PORT; not advertising");
             return;
         };
-        let Ok(held) = ctx.state::<Announcement>() else {
-            return;
-        };
-        match advertise(port, "KROMA") {
-            Ok(announcement) => held.hold(announcement),
-            Err(e) => warn!(error = %format!("{e:#}"), "mDNS advertising unavailable"),
-        }
+        let held = ctx.state::<Announcement>().ok();
+        let announced = advertise(port, "KROMA").map(|id| held.map(|held| held.hold(id)));
+        let refused = |e| warn!(error = %format!("{e:#}"), "mDNS advertising unavailable");
+        announced.map_or_else(refused, drop);
     }
 
     async fn on_disable(&self, ctx: Ctx) {
@@ -95,9 +92,7 @@ mod tests {
     static CORE_PORT: Mutex<()> = Mutex::new(());
 
     fn with_core_port<T>(f: impl FnOnce() -> T) -> T {
-        let _held = CORE_PORT
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let _held = CORE_PORT.lock().unwrap_or_else(PoisonError::into_inner);
         f()
     }
 
