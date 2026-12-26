@@ -27,6 +27,9 @@ the Lock Screen. The code is `packages/widgets/ios/Activity*.swift` and
 - iOS may refuse to start an activity whose picture is larger than the activity.
   (AK)
 - The Lock Screen may cut an activity higher than 160 points. (AK)
+- The expanded Dynamic Island cuts what its regions put in their corners, along a
+  curve of about 26 points. Eight points in from the edges clears it. (Seen on a
+  simulated iPhone, iOS 26.)
 - iOS ignores animations in the views. (AK) A `ProgressView` given a
   `timerInterval` fills by itself (PV), and a timer `Text` counts by itself
   (DD), with the app asleep.
