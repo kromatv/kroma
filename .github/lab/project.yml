@@ -41,6 +41,9 @@ targets:
       path: Widgets/Widgets.entitlements
       properties:
         keychain-access-groups: ["LAB.tv.kroma.widgets"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.lab.Lab.Widgets
   LabTests:
     type: bundle.ui-testing
     platform: iOS
