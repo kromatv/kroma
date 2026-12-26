@@ -40,6 +40,9 @@ function measure(content: number) {
   return scroller;
 }
 
+const barOf = (region: HTMLElement) =>
+  region.lastElementChild ? getComputedStyle(region.lastElementChild).backgroundColor : null;
+
 function Tags(props: Readonly<Partial<ScrollAreaProps>>) {
   return (
     <ScrollArea focusable label="Tags" h={100} {...props}>
@@ -75,7 +78,7 @@ describe('an area of plain text', () => {
 
     press('ArrowDown');
 
-    expect(wearsRing(region)).toBe(true);
+    expect(document.activeElement).toBe(region);
   });
 
   it('scrolls a step on Down while it holds the focus', () => {
@@ -85,7 +88,7 @@ describe('an area of plain text', () => {
     press('ArrowDown');
 
     expect(scroll.mock.lastCall?.[0]?.top).toBe(80);
-    expect(wearsRing(region)).toBe(true);
+    expect(document.activeElement).toBe(region);
   });
 
   it('draws how far down it is, as long as the share of the text it shows', () => {
@@ -107,10 +110,23 @@ describe('an area of plain text', () => {
     expect(places.at(-1)).toBe('translateY(36px)');
   });
 
-  it('draws no bar when it is horizontal', () => {
+  it('lights its bar under the remote, with no ring around the text', () => {
+    const { region } = tags();
+    const away = barOf(region);
+
+    press('ArrowDown');
+
+    expect(away).not.toBe(barOf(region));
+    expect(wearsRing(region)).toBe(false);
+  });
+
+  it('draws no bar when it is horizontal, and wears the ring in its place', () => {
     const { region } = tags({ orientation: 'horizontal' });
 
+    press('ArrowDown');
+
     expect(region.children).toHaveLength(1);
+    expect(wearsRing(region)).toBe(true);
   });
 
   it('draws no bar where no remote drives it', () => {
@@ -171,7 +187,7 @@ describe('an area whose text fits', () => {
 
     press('ArrowDown');
 
-    expect(wearsRing(screen.getByRole('region', { name: 'Tags' }))).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Tags' }));
   });
 });
 
@@ -182,7 +198,7 @@ describe('the handle of an area', () => {
 
     act(() => handle.current?.focus());
 
-    expect(wearsRing(region)).toBe(true);
+    expect(document.activeElement).toBe(region);
   });
 
   it('is empty while the text fits', () => {

@@ -1,6 +1,6 @@
 import type { ReleasesView } from '@kromatv/client/releases';
 import { fakeClient } from '@kromatv/client/test';
-import { createInputTestHost, layout, onScreen, wearsRing } from '@kromatv/ui/testing';
+import { createInputTestHost, layout, onScreen } from '@kromatv/ui/testing';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, TvNavProvider } from '#tv/shared/navigation/router';
@@ -116,7 +116,7 @@ describe('the text of a row longer than the screen', () => {
 
     press(key);
 
-    expect(wearsRing(textOf('Fixed'))).toBe(true);
+    expect(document.activeElement).toBe(textOf('Fixed'));
   });
 
   it('hands the focus back to its row on Left', async () => {

@@ -92,12 +92,12 @@ describe('the TV person header', () => {
 
     press('Enter');
     measureBiography(900);
-    const opened = wearsRing(screen.getByRole('region', { name: 'Biography' }));
+    const opened = document.activeElement;
     measureBiography(900);
     press('ArrowDown');
     press('ArrowDown');
 
-    expect(opened).toBe(true);
+    expect(opened).toBe(screen.getByRole('region', { name: 'Biography' }));
     expect(wearsRing(screen.getByLabelText('Show less'))).toBe(true);
   });
 

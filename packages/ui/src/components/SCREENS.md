@@ -180,7 +180,8 @@ own line, and it asks first in a dialog that names what goes.
   24 px for what comes with it, and nothing under 23 px, the smallest size Apple allows
   on tvOS. Only the `Tv` roles are used there.
 - On a television, a text that can outgrow its place is a `focusable` `<ScrollArea>`:
-  the remote enters it and scrolls it, and its thin bar says that there is more.
+  the remote enters it and scrolls it, and its thin bar says that there is more. The
+  bar lights up under the remote: a text never wears the focus ring.
 - A type role leaves 1.23 of its size to a line, so an accent on a capital is whole: an
   iPhone cuts what is over the line's box.
 - A screen still works with the text at twice its size and at 320 px wide.

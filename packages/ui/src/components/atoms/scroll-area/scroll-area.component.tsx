@@ -8,7 +8,7 @@ import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
 import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
 import { QUIET_SCROLLER } from '#ui/lib/scroll/quiet-scroller';
 import type { ScrollAxis } from '#ui/lib/scroll/use-scroll-extent.hook';
-import { ScrollThumb } from './scroll-thumb.component';
+import { ScrollThumb, type ScrollThumbProps } from './scroll-thumb.component';
 import { useKeyScroll } from './use-key-scroll.hook';
 
 type ScrollOrientation = 'vertical' | 'horizontal';
@@ -96,28 +96,34 @@ function KeyedArea({ axis, label, focusHandle, frame, children }: Readonly<Keyed
       </Box>
     );
   }
+  const bar = driven && axis === 'y' ? { offset, ...size } : null;
   return (
-    <AreaStop frame={frame} label={label} focusHandle={focusHandle} onKey={onKey}>
+    <AreaStop frame={frame} label={label} focusHandle={focusHandle} onKey={onKey} bar={bar}>
       {view}
-      {driven && axis === 'y' ? <ScrollThumb offset={offset} {...size} /> : null}
     </AreaStop>
   );
 }
 
 interface AreaStopProps extends Omit<KeyedAreaProps, 'axis'> {
   onKey: FocusableProps['onKey'];
+  bar: Omit<ScrollThumbProps, 'lit'> | null;
 }
 
-function AreaStop({ frame, children, ...stop }: Readonly<AreaStopProps>) {
+function AreaStop({ frame, bar, children, ...stop }: Readonly<AreaStopProps>) {
   return (
     <Box asChild {...frame} overflow="hidden">
       <Focusable
         {...stop}
         // oxlint-disable-next-line jsx-a11y/aria-role -- React Native's vocabulary, not ARIA's - react-native-web renders `summary` as the ARIA `region`.
         role="summary"
-        ring="inside"
+        ring={bar ? false : 'inside'}
       >
-        {children}
+        {({ focused }) => (
+          <>
+            {children}
+            {bar ? <ScrollThumb {...bar} lit={focused} /> : null}
+          </>
+        )}
       </Focusable>
     </Box>
   );
