@@ -13,6 +13,7 @@ vi.mock('react-native', async (importOriginal) => {
   };
 });
 
+import * as vlcPlane from '#tv/shared/playback/vlc-plane';
 import { availableEngines, ENGINE_LABEL_KEY, type EnginePref } from './engine-pref';
 
 function fakeStorage(initial: Record<string, string> = {}) {
@@ -135,6 +136,11 @@ describe('availableEngines', () => {
     expect(availableEngines()).toEqual(['auto', 'remux']);
     platform.current = { OS: 'android', isTV: true };
     expect(availableEngines()).toEqual(['auto', 'remux']);
+  });
+
+  it('offers VLC on a shell that draws it', () => {
+    vi.spyOn(vlcPlane, 'vlcAvailable').mockReturnValue(true);
+    expect(availableEngines()).toContain('vlc');
   });
 
   it('drops shaka on the legacy tier, which does not ship it', () => {

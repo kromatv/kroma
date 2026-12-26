@@ -83,10 +83,15 @@ describe('a television player whose engine is still opening', () => {
     expect(engine.paused).toBe(true);
   });
 
-  it('is not ready to play', () => {
-    const { player } = opened();
+  it('is not ready to play, even once it can when it was let go', () => {
+    const { player, on } = opened();
+    const before = player.readiness();
+    player.close();
 
-    expect(player.readiness()).toEqual({ playable: false, stalled: false });
+    on.onReady();
+
+    expect(before).toEqual({ playable: false, stalled: false });
+    expect(player.readiness()).toEqual(before);
   });
 
   it('seeks where the paused room went once it can play', async () => {

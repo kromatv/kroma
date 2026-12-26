@@ -67,6 +67,7 @@ describe('the consent of the person in front of the television', () => {
     consent.decline();
     stop();
     consent.allow();
+    consent.decline();
 
     expect(await lights).toBe(true);
     expect(await roku).toBe(false);

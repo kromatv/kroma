@@ -30,8 +30,8 @@ function useFocusOnFirst({ index, held }: { index: number; held: boolean }) {
  * to the first button of the entry it lands on. */
 export function useHeroKeys(slides: readonly HeroSlide[]): HeroKeys {
   const { back, ahead } = useLineKeys();
-  const [focused, setFocused] = useState<HeroButton | null>(null);
-  const held = focused !== null;
+  const [focused, setFocused] = useState<readonly HeroButton[]>([]);
+  const held = focused.length > 0;
   const { index, page, touch } = useHeroPager({ count: slides.length, held });
   const primary = useFocusOnFirst({ index, held });
 
@@ -43,7 +43,7 @@ export function useHeroKeys(slides: readonly HeroSlide[]): HeroKeys {
 
   const onKey: OnKey = (direction) => {
     touch();
-    const to = pages.find(({ key, from }) => key === direction && from === focused);
+    const to = pages.find(({ key, from }) => key === direction && focused.includes(from));
     if (!to || slides.length < 2) {
       return false;
     }
@@ -51,8 +51,8 @@ export function useHeroKeys(slides: readonly HeroSlide[]): HeroKeys {
     return true;
   };
   const holds: HeroKeys['holds'] = (button) => ({
-    onFocus: () => setFocused(button),
-    onBlur: () => setFocused((at) => (at === button ? null : at)),
+    onFocus: () => setFocused((on) => [...on, button]),
+    onBlur: () => setFocused((on) => on.filter((one) => one !== button)),
   });
 
   return { index, primary, onKey, holds };

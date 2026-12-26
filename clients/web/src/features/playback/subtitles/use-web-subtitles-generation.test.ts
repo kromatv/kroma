@@ -118,14 +118,6 @@ describe('useWebSubtitles generation lifecycle', () => {
     );
   });
 
-  it('dispatches nothing when there is no language to generate into', async () => {
-    H.genLangs = [];
-    const { result } = renderHook(() => useWebSubtitles(movie([]), t));
-    await settle();
-    act(() => result.current.subtitleGen.onStart({ mode: 'transcribe', lang: 'fr' }));
-    expect(H.generateSubtitle).not.toHaveBeenCalled();
-  });
-
   it('dispatches nothing for a translate whose source track has no url', async () => {
     const item = movie([{ index: 0, language: 'fra', codec: 'PGS', url: null }]);
     const { result } = renderHook(() => useWebSubtitles(item, t));

@@ -12,13 +12,11 @@ type Actions = readonly ContributedAction[];
 
 const listed = new WeakMap<KromaClient, Promise<Actions>>();
 
-async function read(client: KromaClient): Promise<Actions> {
-  try {
-    return (await client.ui.actions()).actions;
-  } catch {
-    return [];
-  }
-}
+const read = (client: KromaClient): Promise<Actions> =>
+  client.ui.actions().then(
+    ({ actions }) => actions,
+    () => [],
+  );
 
 function actionsOf(client: KromaClient): Promise<Actions> {
   const known = listed.get(client) ?? read(client);

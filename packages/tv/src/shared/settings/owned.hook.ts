@@ -10,10 +10,6 @@ export function useOwned<T>(
 ): T {
   const storage = useDeviceStore();
   const provided = useContext(context);
-  const [owned] = useState(() => (provided ? null : create(storage)));
-  const value = provided ?? owned;
-  if (!value) {
-    throw new Error('A preference lost its owning root');
-  }
-  return value;
+  const [owned] = useState(() => provided ?? create(storage));
+  return provided ?? owned;
 }

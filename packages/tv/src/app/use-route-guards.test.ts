@@ -142,15 +142,18 @@ describe('the television’s route guards', () => {
     expect(mocks.clearDeepLink).toHaveBeenCalled();
   });
 
-  it('keep a deep link until the catalogue holds its title', () => {
-    mocks.user = {};
-    mocks.deepLink = { type: 'show', id: 's1' };
+  it.each<'show' | 'movie'>(['show', 'movie'])(
+    'keep a deep link to a %s until the catalogue holds it',
+    (type) => {
+      mocks.user = {};
+      mocks.deepLink = { type, id: 't1' };
 
-    renderHook(() => useRouteGuards());
+      renderHook(() => useRouteGuards());
 
-    expect(mocks.reset).not.toHaveBeenCalled();
-    expect(mocks.clearDeepLink).not.toHaveBeenCalled();
-  });
+      expect(mocks.reset).not.toHaveBeenCalled();
+      expect(mocks.clearDeepLink).not.toHaveBeenCalled();
+    },
+  );
 
   it('open the room a deep link names at once, then forget the link', () => {
     mocks.user = {};

@@ -13,7 +13,6 @@ export function useReleasePick(): ReleasePick {
   const [picked, setPicked] = useState({ version: 0, row: 0 });
   const pickVersion = (version: number) =>
     setPicked((current) => (current.version === version ? current : { version, row: 0 }));
-  const pickRow = (row: number) =>
-    setPicked((current) => (current.row === row ? current : { ...current, row }));
+  const pickRow = (row: number) => setPicked((current) => ({ ...current, row }));
   return { ...picked, pickVersion, pickRow };
 }

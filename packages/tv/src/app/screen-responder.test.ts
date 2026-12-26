@@ -1,9 +1,13 @@
+// @vitest-environment jsdom
+
 import { DeviceId } from '@kromatv/client';
 import { type Screen, ScreenRequestId } from '@kromatv/client/diagnostics';
 import type { ClientMessage, ServerEvent } from '@kromatv/client/events';
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createEventTap } from '#tv/shared/events/event-tap';
 import { createScreenResponder } from '#tv/app/screen-responder';
+import { useScreenResponder } from '#tv/app/use-screen-responder.hook';
 
 const SELF = { screenId: DeviceId.parse('tv-salon-01'), name: 'Salon', platform: 'Tizen' };
 
@@ -95,4 +99,23 @@ describe('the screen responder', () => {
 
     expect(sent).toEqual([]);
   });
+});
+
+it('answers for a mounted television under the name it goes by now', async () => {
+  const tap = createEventTap();
+  const { socket, sent } = fakeSocket();
+  tap.attach(socket);
+  const { rerender } = renderHook((self) => useScreenResponder(tap, self), { initialProps: SELF });
+  rerender({ ...SELF, name: 'Chambre' });
+
+  tap.opened();
+  tap.heard(request('tv-salon-01'));
+
+  const screen = expect.objectContaining({ truncated: false });
+  await vi.waitFor(() =>
+    expect(sent).toEqual([
+      { type: 'screen.hello', ...SELF, name: 'Chambre' },
+      { type: 'screen.reply', requestId: REQUEST_ID, screen },
+    ]),
+  );
 });

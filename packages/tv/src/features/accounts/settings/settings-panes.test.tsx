@@ -9,6 +9,7 @@ import { TvNavProvider, TvOutlet, useNav } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import type { SettingsPane } from './panes';
 import { SettingsPanes } from './settings-panes.component';
+import { useSettingsPopup } from './settings-popups';
 
 vi.mock('#tv/shared/providers/handoff-beacon', () => ({ useHandoffBeacon: () => null }));
 
@@ -90,6 +91,11 @@ const QUIT: SettingsPane = {
   description: 'settings.quitAppDesc',
   run: () => {},
 };
+
+function Popup() {
+  useSettingsPopup(true);
+  return null;
+}
 
 function Home() {
   const nav = useNav();
@@ -196,6 +202,16 @@ describe('SettingsPanes', () => {
     press('Escape');
 
     expect(screen.getByText('Settings')).toBeTruthy();
+  });
+
+  it('leaves Back to a popup open over it', () => {
+    openFromHome([
+      [{ kind: 'panel', id: 'about', icon: 'info-circle', label: 'about.title', Panel: Popup }],
+    ]);
+
+    press('Escape');
+
+    expect(screen.queryByText('Settings')).toBeNull();
   });
 
   it('has a back button only over a screen to go back to', () => {

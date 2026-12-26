@@ -12,10 +12,15 @@ export type GenQuality = z.infer<typeof GenQuality>;
 /** Whisper model tiers offered by the generate sheet, in order. */
 export const GEN_QUALITIES = GenQuality.options;
 
+interface GenLanguage {
+  code: string;
+  label: string;
+}
+
 /** Target / spoken languages offered by the generate sheet. `code` is the
  * Whisper hint; `label` is the track name, chosen so the server resolves it back
  * to a language code. One source of truth for every client's generate UI. */
-export const GEN_LANGS: ReadonlyArray<{ code: string; label: string }> = [
+export const GEN_LANGS: readonly [GenLanguage, ...GenLanguage[]] = [
   { code: 'fr', label: 'Français' },
   { code: 'en', label: 'English' },
   { code: 'es', label: 'Español' },

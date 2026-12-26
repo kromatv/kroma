@@ -32,7 +32,7 @@ export interface ClientControls {
    * resolving undefined when there is no handler or the session is
    * unrecoverable. Also serves the event socket, whose refused handshake carries
    * no readable 401 but needs the same one notion of "get me a fresh bearer". */
-  refreshSession(): Promise<string | undefined>;
+  refreshSession: () => Promise<string | undefined>;
   /** Sent as `Accept-Language`; the server localises admin labels and error
    * messages to match. */
   setLocale(locale?: string): void;
