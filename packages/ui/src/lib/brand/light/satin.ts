@@ -21,13 +21,16 @@ function thread(along: number, turns: number, seed: number): number {
 
 const ACROSS = Array.from({ length: WIDE }, (_, i) => i / WIDE);
 
-/** How bright a row of the satin is, dot by dot. */
-function rowOf(along: number, { count, turns, seed }: (typeof WEAVES)[number]): number[] {
-  const threads = Array.from({ length: count + 1 }, (_, i) => thread(along, turns, seed + i * 7.3));
-  return ACROSS.map((across) => {
-    const at = Math.floor(across * count);
-    return mix(threads[at] ?? 0, threads[at + 1] ?? 0, ease(across * count - at));
-  });
+/** Tells how bright a row of the satin is, dot by dot. */
+function weave({ count, turns, seed }: (typeof WEAVES)[number]): (along: number) => number[] {
+  const places = ACROSS.map((across) => Math.floor(across * count));
+  const parts = ACROSS.map((across, i) => ease(across * count - (places[i] ?? 0)));
+  return (along) => {
+    const threads = Array.from({ length: count + 1 }, (_, i) =>
+      thread(along, turns, seed + i * 7.3),
+    );
+    return places.map((at, i) => mix(threads[at] ?? 0, threads[at + 1] ?? 0, parts[i] ?? 0));
+  };
 }
 
 const SEAM = ACROSS.map((across) => Math.exp(-(((across - 0.9) / 0.045) ** 2)));
@@ -36,8 +39,9 @@ const SEAM = ACROSS.map((across) => Math.exp(-(((across - 0.9) / 0.045) ** 2)));
  *  threads begins, and how much it hides. */
 export function satin(): FilmPicture {
   const dots = new Uint8Array(WIDE * LONG * 4);
+  const weaves = WEAVES.map(weave);
   for (let row = 0; row < LONG; row++) {
-    const [folds = [], fibres = [], hairs = []] = WEAVES.map((kind) => rowOf(row / LONG, kind));
+    const [folds = [], fibres = [], hairs = []] = weaves.map((rowAt) => rowAt(row / LONG));
     SEAM.forEach((seam, i) => {
       const [fold = 0, fibre = 0, hair = 0] = [folds[i], fibres[i], hairs[i]];
       const light = 0.05 + 0.55 * fold + 0.3 * fibre + 0.2 * hair + 0.25 * seam;
