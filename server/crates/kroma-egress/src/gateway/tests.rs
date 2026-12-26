@@ -23,6 +23,13 @@ impl TestPolicy {
         })
     }
 
+    fn allowing_private() -> Arc<Self> {
+        Self::answering(Verdict::Direct(Reach {
+            private_allowed: true,
+            ..Reach::default()
+        }))
+    }
+
     async fn flow(&self) -> Flow {
         for _ in 0..100 {
             if let Some(flow) = self.flows.lock().unwrap().first().cloned() {
@@ -47,6 +54,20 @@ impl Policy for TestPolicy {
     fn record(&self, flow: Flow) {
         self.flows.lock().unwrap().push(flow);
     }
+}
+
+struct Failing;
+
+impl Policy for Failing {
+    fn caller_of(&self, _credential: &str) -> Option<String> {
+        None
+    }
+
+    fn decide(&self, _request: &Request) -> Ruling {
+        panic!("the rules are gone")
+    }
+
+    fn record(&self, _flow: Flow) {}
 }
 
 async fn echo_server() -> SocketAddr {
@@ -132,10 +153,7 @@ async fn socks_connect(
 #[tokio::test]
 async fn an_allowed_connection_is_relayed_and_reported_with_its_bytes() {
     let echo = echo_server().await;
-    let policy = TestPolicy::answering(Verdict::Direct(Reach {
-        private_allowed: true,
-        ..Reach::default()
-    }));
+    let policy = TestPolicy::allowing_private();
     let gateway = serving(policy.clone()).await;
 
     let (mut stream, answer) = socks_connect(gateway, CREDENTIAL, "127.0.0.1", echo.port()).await;
@@ -156,10 +174,7 @@ async fn an_allowed_connection_is_relayed_and_reported_with_its_bytes() {
 
 #[tokio::test]
 async fn a_caller_offering_no_credentials_is_refused_before_naming_a_destination() {
-    let policy = TestPolicy::answering(Verdict::Direct(Reach {
-        private_allowed: true,
-        ..Reach::default()
-    }));
+    let policy = TestPolicy::allowing_private();
     let gateway = serving(policy.clone()).await;
     let mut stream = dial(gateway).await;
 
@@ -173,10 +188,7 @@ async fn a_caller_offering_no_credentials_is_refused_before_naming_a_destination
 
 #[tokio::test]
 async fn a_credential_the_policy_does_not_know_is_refused() {
-    let policy = TestPolicy::answering(Verdict::Direct(Reach {
-        private_allowed: true,
-        ..Reach::default()
-    }));
+    let policy = TestPolicy::allowing_private();
     let gateway = serving(policy.clone()).await;
 
     let (_stream, answer) = socks_connect(gateway, "guessed", "127.0.0.1", 9).await;
@@ -219,10 +231,7 @@ async fn a_name_that_resolves_to_this_machine_is_refused_unless_private_is_allow
 
 #[tokio::test]
 async fn link_local_stays_unreachable_even_when_private_is_allowed() {
-    let policy = TestPolicy::answering(Verdict::Direct(Reach {
-        private_allowed: true,
-        ..Reach::default()
-    }));
+    let policy = TestPolicy::allowing_private();
     let gateway = serving(policy.clone()).await;
 
     let (_plain, plain) = socks_connect(gateway, CREDENTIAL, "169.254.169.254", 80).await;
@@ -234,10 +243,7 @@ async fn link_local_stays_unreachable_even_when_private_is_allowed() {
 
 #[tokio::test]
 async fn a_destination_refusing_every_address_is_answered_connection_refused() {
-    let policy = TestPolicy::answering(Verdict::Direct(Reach {
-        private_allowed: true,
-        ..Reach::default()
-    }));
+    let policy = TestPolicy::allowing_private();
     let gateway = serving(policy.clone()).await;
 
     let (_stream, answer) = socks_connect(gateway, CREDENTIAL, "127.0.0.1", 1).await;
@@ -250,10 +256,7 @@ async fn a_destination_refusing_every_address_is_answered_connection_refused() {
 
 #[tokio::test]
 async fn a_name_that_does_not_resolve_is_answered_host_unreachable() {
-    let policy = TestPolicy::answering(Verdict::Direct(Reach {
-        private_allowed: true,
-        ..Reach::default()
-    }));
+    let policy = TestPolicy::allowing_private();
     let gateway = serving(policy.clone()).await;
 
     let (_stream, answer) = socks_connect(gateway, CREDENTIAL, "nowhere.invalid", 443).await;
@@ -269,10 +272,7 @@ async fn a_name_that_does_not_resolve_is_answered_host_unreachable() {
 
 #[tokio::test]
 async fn anything_but_connect_is_refused() {
-    let policy = TestPolicy::answering(Verdict::Direct(Reach {
-        private_allowed: true,
-        ..Reach::default()
-    }));
+    let policy = TestPolicy::allowing_private();
     let gateway = serving(policy.clone()).await;
     let mut stream = dial(gateway).await;
     stream.write_all(&[0x05, 0x01, 0x02]).await.unwrap();
@@ -322,6 +322,20 @@ async fn an_upstream_route_hands_the_name_itself_to_the_upstream_proxy() {
     assert_eq!(policy.flow().await.route, Route::Upstream);
 }
 
+#[tokio::test]
+async fn an_upstream_proxy_that_is_not_there_is_answered_host_unreachable() {
+    let policy = TestPolicy::answering(Verdict::Upstream(Upstream {
+        address: "127.0.0.1:1".into(),
+        credentials: None,
+    }));
+    let gateway = serving(policy.clone()).await;
+
+    let (_stream, answer) = socks_connect(gateway, CREDENTIAL, "tracker.example.org", 443).await;
+
+    assert_eq!(answer, 0x04);
+    assert_eq!(policy.flow().await.route, Route::Upstream);
+}
+
 #[derive(Default)]
 struct UpstreamPolicy {
     asked: Mutex<Vec<Request>>,
@@ -347,10 +361,7 @@ impl Policy for UpstreamPolicy {
 #[tokio::test]
 async fn a_name_that_resolves_to_loopback_is_refused_unless_it_is_localhost() {
     let echo = echo_server().await;
-    let policy = TestPolicy::answering(Verdict::Direct(Reach {
-        private_allowed: true,
-        ..Reach::default()
-    }));
+    let policy = TestPolicy::allowing_private();
     let gateway = serving(policy.clone()).await;
 
     let (_stream, answer) = socks_connect(gateway, CREDENTIAL, "127.1", echo.port()).await;
@@ -374,6 +385,57 @@ async fn this_machine_on_one_of_its_own_ports_is_refused_even_where_private_is_a
     let (_literal, literal) = socks_connect(gateway, CREDENTIAL, "127.0.0.1", echo.port()).await;
 
     assert_eq!((named, literal), (0x02, 0x02));
+}
+
+#[tokio::test]
+async fn a_policy_that_fails_blocks_what_it_was_asked() {
+    let request = Request {
+        caller: CALLER.into(),
+        purpose: "peers".into(),
+        host: Host::Name("tracker.example.org".into()),
+        port: 443,
+    };
+
+    let ruling = decide(Arc::new(Failing), request).await;
+
+    assert!(matches!(ruling.verdict, Verdict::Block(reason) if reason == "the policy failed"));
+}
+
+#[tokio::test]
+async fn a_caller_that_leaves_ends_the_relay_and_only_a_cut_copy_is_an_error() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let (mut gone, left) = tokio::io::duplex(10);
+    drop(left);
+    let (mut leaving, far) = tokio::io::duplex(10);
+
+    let unanswered = relay(&mut gone, dial(address).await, Route::Direct).await;
+    let _ = listener.accept().await.unwrap();
+    let target = dial(address).await;
+    let (mut peer, _) = listener.accept().await.unwrap();
+    peer.write_all(b"late").await.unwrap();
+    let (cut, ()) = tokio::join!(relay(&mut leaving, target, Route::Direct), async {
+        drop(far);
+    });
+
+    assert_eq!(unanswered.error, None);
+    assert!(cut.error.unwrap().contains("broken pipe"));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_listener_that_fails_ends_the_gateway() {
+    let (broken, _) = std::os::unix::net::UnixStream::pair().unwrap();
+    broken.set_nonblocking(true).unwrap();
+    let broken = std::net::TcpListener::from(std::os::fd::OwnedFd::from(broken));
+
+    let serving = serve_tcp(
+        TcpListener::from_std(broken).unwrap(),
+        TestPolicy::allowing_private(),
+    );
+
+    let ended = tokio::time::timeout(Duration::from_secs(5), serving).await;
+    assert!(ended.is_ok());
 }
 
 fn landing<'a>(host: &'a Host, reach: &'a Reach) -> Landing<'a> {
