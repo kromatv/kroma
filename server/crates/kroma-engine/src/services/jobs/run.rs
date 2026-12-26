@@ -201,7 +201,9 @@ fn chain_after(manager: &Arc<JobManager>, state: &SharedState, job: JobKey, stat
         return;
     }
     for next in manager.jobs_for_trigger(Trigger::AfterJob(job)) {
-        let _ = manager.trigger_after(state.clone(), next, "chain");
+        if let Err(e) = manager.trigger_after(state.clone(), next, "chain") {
+            warn!(%job, %next, error = ?e, "chained job did not start");
+        }
     }
 }
 

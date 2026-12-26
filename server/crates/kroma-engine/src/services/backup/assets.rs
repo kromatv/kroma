@@ -2,7 +2,7 @@
 //! posters and backdrops admins chose, and the subtitles this server generated
 //! or downloaded.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
@@ -77,24 +77,30 @@ fn images(doc: &BackupDoc, data_dir: &Path) -> Assets {
 
 fn subtitles(doc: &mut BackupDoc, data_dir: &Path) -> Assets {
     let dir = downloaded_dir(data_dir);
-    let mut read: BTreeMap<String, Option<Vec<u8>>> = BTreeMap::new();
-    let mut is_packed = |name: &str| {
-        let bytes = read.entry(name.to_string());
-        bytes
-            .or_insert_with(|| std::fs::read(dir.join(name)).ok())
-            .is_some()
+    let mut out = Assets::new();
+    let mut packed: HashSet<String> = HashSet::new();
+    let Some(rows) = doc.tables.get_mut(SUBTITLES) else {
+        return out;
     };
-    let rows = doc.tables.get_mut(SUBTITLES);
-    let _ = rows.map(|rows| rows.retain(|row| file_name(row).is_some_and(&mut is_packed)));
-    let packed = read.into_iter().filter_map(|(name, bytes)| {
-        let folder = Folder::Subtitles;
-        bytes.map(|bytes| Asset {
-            folder,
-            name,
+    rows.retain(|row| {
+        let Some(name) = file_name(row) else {
+            return false;
+        };
+        if packed.contains(name) {
+            return true;
+        }
+        let Ok(bytes) = std::fs::read(dir.join(name)) else {
+            return false;
+        };
+        packed.insert(name.to_string());
+        out.push(Asset {
+            folder: Folder::Subtitles,
+            name: name.to_string(),
             bytes,
-        })
+        });
+        true
     });
-    packed.collect()
+    out
 }
 
 fn file_name(row: &Map<String, Value>) -> Option<&str> {
@@ -121,6 +127,8 @@ fn is_safe_name(name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use super::*;
     use crate::services::backup::test_support::{fresh, seed_subtitle, seed_user_with_avatar};
 
@@ -164,6 +172,18 @@ mod tests {
 
         assert!(files.is_empty());
         assert!(doc.tables[SUBTITLES].is_empty());
+    }
+
+    #[test]
+    fn a_file_two_subtitles_share_is_packed_once_and_a_row_that_names_none_is_left_out() {
+        let (pool, dir) = fresh("sub-shared");
+        seed_subtitle(&pool, dir.path(), "s1", b"WEBVTT");
+        let mut doc = restored(&[Some("/data/s1.vtt"), None, Some("/data/s1.vtt")]);
+
+        let files = gather(&mut doc, dir.path());
+
+        assert_eq!(files.len(), 1);
+        assert_eq!(doc.tables[SUBTITLES].len(), 2);
     }
 
     #[test]

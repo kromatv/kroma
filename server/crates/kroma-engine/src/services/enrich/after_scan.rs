@@ -25,6 +25,8 @@ pub(super) fn spawn(state: &SharedState, eng: Engine, jobs: Vec<Job>) {
         eng.bus
             .publish(ServerEvent::EnrichCompleted { resolved, total });
         let reindexed = search.reindex_from_db(&eng.pool);
-        reindexed.or_warn("search reindex after enrichment failed");
+        if reindexed.or_warn("search reindex after enrichment failed").is_some() {
+            info!("search index rebuilt after enrichment");
+        }
     });
 }

@@ -89,13 +89,17 @@ pub(super) enum Need {
     AtLeast(usize),
 }
 
-/// Build a query from a parsed one. One with no tokens matches nothing.
+/// Build a query from a parsed one. Returns `None` when there are no tokens, so
+/// the caller returns an empty result set rather than matching everything.
 pub(super) fn build(
     fields: &Fields,
     parsed: &Parsed,
     common: &[bool],
     need: Need,
-) -> Box<dyn Query> {
+) -> Option<Box<dyn Query>> {
+    if parsed.tokens.is_empty() {
+        return None;
+    }
     let mut clauses: Vec<Clause> = words(parsed, common)
         .iter()
         .map(|word| {
@@ -113,7 +117,7 @@ pub(super) fn build(
     if let Need::AtLeast(count) = need {
         query.set_minimum_number_should_match(count);
     }
-    Box::new(query)
+    Some(Box::new(query))
 }
 
 struct Word<'a> {

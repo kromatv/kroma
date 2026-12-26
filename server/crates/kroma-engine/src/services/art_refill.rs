@@ -107,8 +107,10 @@ pub async fn refill(state: &SharedState, name: &str) -> bool {
 }
 
 async fn owner_of(state: &SharedState, url: &str) -> Option<db::ArtOwner> {
-    let searches = Arc::clone(&state.art_refills.searches);
-    let permit = searches.acquire_owned().await;
+    let permit = Arc::clone(&state.art_refills.searches)
+        .acquire_owned()
+        .await
+        .ok()?;
     let pool = state.db.clone();
     let asked = url.to_string();
     let found = tokio::task::spawn_blocking(kroma_perf::carry(move || {
@@ -130,9 +132,12 @@ async fn refill_beside(state: &SharedState, path: PathBuf, url: String) -> bool 
     };
     let lock = state.art_refills.lock_for(&url);
     let _held = lock.lock().await;
+    if path.exists() {
+        return true;
+    }
     let pool = state.db.clone();
     let cached = tokio::task::spawn_blocking(kroma_perf::carry(move || {
-        let cached = path.exists() || cache_kept(&source, &path);
+        let cached = cache_kept(&source, &path);
         if !cached {
             let _ = db::art_beside::forget(&pool, &url);
         }
@@ -147,8 +152,11 @@ fn cache_kept(source: &db::art_beside::Source, out: &Path) -> bool {
         let width = art_beside::max_width(&source.role);
         return image::cache_picture_beside(picture, out, width);
     };
-    let video = picture;
-    art_embedded::extract(image::Attached { video, stream }, out, &source.role)
+    let attached = image::Attached {
+        video: picture,
+        stream,
+    };
+    art_embedded::extract(attached, out, &source.role)
 }
 
 async fn refill_portrait(state: &SharedState, url: String) -> bool {

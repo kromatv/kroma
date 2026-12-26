@@ -21,16 +21,24 @@ pub struct Settings {
 struct Live {
     pool: Pool,
     values: BTreeMap<String, Value>,
-    unread: Option<BTreeSet<String>>,
+    unread: Unread,
+}
+
+enum Unread {
+    Rows(BTreeSet<String>),
+    Table,
 }
 
 impl Live {
     fn read(pool: &Pool) -> Self {
         let mut values = defaults();
-        let unread = crate::db::settings_all(pool).ok().map(|stored| {
-            values.extend(stored.values);
-            stored.unreadable.into_iter().collect()
-        });
+        let unread = match crate::db::settings_all(pool) {
+            Ok(stored) => {
+                values.extend(stored.values);
+                Unread::Rows(stored.unreadable.into_iter().collect())
+            }
+            Err(_) => Unread::Table,
+        };
         Live {
             pool: pool.clone(),
             values,
@@ -40,14 +48,15 @@ impl Live {
 
     fn read_again(&mut self) {
         let again = Live::read(&self.pool);
-        if again.unread.is_some() {
+        if !matches!(again.unread, Unread::Table) {
             *self = again;
         }
     }
 
     fn put(&mut self, key: &str, value: Value, persisted: bool) {
-        let written = self.unread.as_mut().filter(|_| persisted);
-        let _ = written.map(|unread| unread.remove(key));
+        if let (true, Unread::Rows(unread)) = (persisted, &mut self.unread) {
+            unread.remove(key);
+        }
         self.values.insert(key.to_string(), value);
     }
 
@@ -61,15 +70,16 @@ impl Live {
 
     fn forget(&mut self, prefix: &str) {
         self.values.retain(|key, _| !key.starts_with(prefix));
-        let unread = self.unread.iter_mut();
-        unread.for_each(|unread| unread.retain(|key| !key.starts_with(prefix)));
+        if let Unread::Rows(unread) = &mut self.unread {
+            unread.retain(|key| !key.starts_with(prefix));
+        }
     }
 
     fn stored(&self, key: &str) -> Option<Value> {
-        let unread = self
-            .unread
-            .as_ref()
-            .is_none_or(|unread| unread.contains(key));
+        let unread = match &self.unread {
+            Unread::Rows(unread) => unread.contains(key),
+            Unread::Table => true,
+        };
         (!unread).then(|| self.value(key))
     }
 }
@@ -100,12 +110,14 @@ impl Settings {
 
     fn live(&self) -> std::sync::RwLockReadGuard<'_, Live> {
         let live = self.inner.read().unwrap();
-        if live.unread.is_some() {
+        if !matches!(live.unread, Unread::Table) {
             return live;
         }
         drop(live);
         let mut faulted = self.inner.write().unwrap();
-        faulted.read_again();
+        if matches!(faulted.unread, Unread::Table) {
+            faulted.read_again();
+        }
         drop(faulted);
         self.inner.read().unwrap()
     }

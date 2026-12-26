@@ -132,10 +132,13 @@ fn portable_rows(table: &str) -> String {
 // The portable tables this database has. A module present on one server and
 // absent on another leaves its tables out, and that is no error.
 fn present_tables(conn: &Connection) -> Result<Vec<&'static str>> {
-    let each = TABLES.iter();
-    let each = each.map(|&table| Ok(table_exists(conn, table)?.then_some(table)));
-    let there = each.collect::<Result<Vec<_>>>()?;
-    Ok(there.into_iter().flatten().collect())
+    let mut present = Vec::new();
+    for &table in TABLES {
+        if table_exists(conn, table)? {
+            present.push(table);
+        }
+    }
+    Ok(present)
 }
 
 /// Dump every portable table, plus every installed module's own database, to a

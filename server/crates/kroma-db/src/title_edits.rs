@@ -64,8 +64,8 @@ pub(crate) fn shown(
             )
         },
         |r| Ok((r.get(0)?, r.get(1)?)),
-    );
-    Ok(folded(rows?))
+    )?;
+    Ok(folded(rows))
 }
 
 pub(crate) fn lay_over(
@@ -95,8 +95,8 @@ fn every(conn: &Connection, kind: &str) -> Result<HashMap<String, TitleEdit>> {
         "SELECT subject_id, edit FROM title_texts WHERE subject_kind = ?1 ORDER BY precedence",
         [kind],
         |r| Ok((r.get(0)?, r.get(1)?)),
-    );
-    Ok(folded(rows?))
+    )?;
+    Ok(folded(rows))
 }
 
 fn folded(rows: Vec<(String, String)>) -> HashMap<String, TitleEdit> {

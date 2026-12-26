@@ -27,7 +27,10 @@ pub const DETECTION_VERSION: &str = "2";
 /// marker was written.
 pub fn detect_movie(ctx: &JobContext, item: &MediaItem) -> Result<bool> {
     let mode = ctx.state.settings.get_str("introDetection");
-    let Some(path) = item.abs_path.as_deref().filter(|_| mode != "off") else {
+    if mode == "off" {
+        return Ok(false);
+    }
+    let Some(path) = item.abs_path.as_deref() else {
         return Ok(false);
     };
     let probe = probe_file(Path::new(path), ctx.state.ffprobe_available).unwrap_or_default();

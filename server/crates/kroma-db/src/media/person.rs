@@ -121,11 +121,14 @@ impl Credits {
         let mut rows = stmt.query([])?;
         let mut at = HashMap::new();
         while let Some(row) = rows.next()? {
+            let Ok(name) = row.get_ref(1)?.as_str() else {
+                continue;
+            };
             let tmdb_id = row.get_ref(2)?.as_i64_or_null()?;
             let title = self.title_index(&mut at, row.get(0)?, title);
             self.rows.push(CreditRow {
                 title,
-                name: row.get_ref(1)?.as_str().unwrap_or_default().into(),
+                name: name.into(),
                 tmdb_id: tmdb_id.and_then(|id| u64::try_from(id).ok()),
             });
         }

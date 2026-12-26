@@ -16,26 +16,30 @@ pub enum PlayColumn {
     WatchedMs,
 }
 
-const TITLE: &[&str] = &["COALESCE(h.show_title,h.title)", "h.season", "h.episode"];
-const COLUMNS: [(PlayColumn, &str, &[&str]); 7] = [
-    (PlayColumn::Username, "username", &["h.username"]),
-    (PlayColumn::Kind, "kind", &["h.kind"]),
-    (PlayColumn::Title, "title", TITLE),
-    (PlayColumn::Player, "player", &["h.player"]),
-    (PlayColumn::Device, "device", &["h.device"]),
-    (PlayColumn::EndedAt, "endedAt", &["h.ended_at"]),
-    (PlayColumn::WatchedMs, "watchedMs", &[TIME_WATCHED]),
-];
-
 impl PlayColumn {
     pub fn parse(name: &str) -> Option<PlayColumn> {
-        let mut columns = COLUMNS.iter();
-        Some(columns.find(|(_, known, _)| *known == name)?.0)
+        match name {
+            "username" => Some(PlayColumn::Username),
+            "kind" => Some(PlayColumn::Kind),
+            "title" => Some(PlayColumn::Title),
+            "player" => Some(PlayColumn::Player),
+            "device" => Some(PlayColumn::Device),
+            "endedAt" => Some(PlayColumn::EndedAt),
+            "watchedMs" => Some(PlayColumn::WatchedMs),
+            _ => None,
+        }
     }
 
-    fn sql(self) -> impl Iterator<Item = &'static str> {
-        let ordered = COLUMNS.iter().filter(move |(column, ..)| *column == self);
-        ordered.flat_map(|(.., sql)| sql.iter().copied())
+    fn sql(self) -> &'static [&'static str] {
+        match self {
+            PlayColumn::Username => &["h.username"],
+            PlayColumn::Kind => &["h.kind"],
+            PlayColumn::Title => &["COALESCE(h.show_title,h.title)", "h.season", "h.episode"],
+            PlayColumn::Player => &["h.player"],
+            PlayColumn::Device => &["h.device"],
+            PlayColumn::EndedAt => &["h.ended_at"],
+            PlayColumn::WatchedMs => &[TIME_WATCHED],
+        }
     }
 }
 
@@ -75,6 +79,7 @@ impl PlaySort {
         let mut parts: Vec<String> = self
             .column
             .sql()
+            .iter()
             .map(|col| format!("{col} {dir}"))
             .collect();
         parts.push("h.id ASC".into());
@@ -106,5 +111,24 @@ mod tests {
         assert_eq!(PlaySort::parse("ended_at:asc"), None);
         assert_eq!(PlaySort::parse("h.title; DROP TABLE users:asc"), None);
         assert_eq!(PlaySort::default().column, PlayColumn::EndedAt);
+    }
+
+    #[test]
+    fn each_column_orders_by_its_own_field_and_a_tie_by_the_play() {
+        let columns = ["username", "kind", "title", "player", "device", "watchedMs"];
+
+        let clauses = columns.map(|name| PlaySort::parse(&format!("{name}:asc")).unwrap().clause());
+
+        assert_eq!(
+            clauses,
+            [
+                "h.username ASC, h.id ASC",
+                "h.kind ASC, h.id ASC",
+                "COALESCE(h.show_title,h.title) ASC, h.season ASC, h.episode ASC, h.id ASC",
+                "h.player ASC, h.id ASC",
+                "h.device ASC, h.id ASC",
+                &format!("{TIME_WATCHED} ASC, h.id ASC"),
+            ]
+        );
     }
 }

@@ -78,7 +78,8 @@ impl<'a> Described<'a> {
         match title.kind {
             TitleKind::Movie => self.film(title),
             TitleKind::Episode => self.episode(title),
-            _ => self.series(title),
+            TitleKind::Series => self.series(title),
+            TitleKind::Other => Ok(None),
         }
     }
 
@@ -131,16 +132,16 @@ impl<'a> Described<'a> {
         if let Some(show) = db::imports::show_by_ids(self.pool, &ids)? {
             return Ok(vec![show]);
         }
-        let named = name(series.title.as_deref());
-        let is_called = |show: &Named| named.as_ref().is_some_and(|name| called(show, name, &ids));
-        let read = self
-            .shows
-            .take()
-            .map_or_else(|| db::imports::shows_by_name(self.pool), Ok)?;
-        let shows = self.shows.insert(read);
+        let Some(named) = name(series.title.as_deref()) else {
+            return Ok(Vec::new());
+        };
+        let shows = match &mut self.shows {
+            Some(read) => read,
+            unread => unread.insert(db::imports::shows_by_name(self.pool)?),
+        };
         Ok(shows
             .iter()
-            .filter(|show| same_year(series.year, show.year) && is_called(show))
+            .filter(|show| same_year(series.year, show.year) && called(show, &named, &ids))
             .map(|show| show.id.clone())
             .collect())
     }

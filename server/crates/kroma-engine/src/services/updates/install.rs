@@ -190,11 +190,14 @@ pub fn install(state: &SharedState, target: Target) -> Result<Status> {
 /// no live playback (including paused players). Failed releases require a
 /// manual retry instead of repeatedly backing up/restarting unattended.
 pub fn install_automatically(state: &SharedState) -> Result<Option<Status>> {
-    let _guard = exclusive();
     let Some(target) = unattended_target(state) else {
         return Ok(None);
     };
+    let _guard = exclusive();
     refuse_unless_free(state)?;
+    if !unattended_now(state) {
+        return Ok(Some(super::status(state)));
+    }
     let status = verified(state)?;
     if !still_offered(&status, &target) {
         return Ok(Some(status));

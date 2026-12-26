@@ -1,7 +1,6 @@
 //! HTTP range streaming of original media files. The server never transcodes
 //! it just serves bytes, honouring the `Range` header so clients can seek.
 
-use std::fs::Metadata;
 use std::io::SeekFrom;
 use std::path::Path;
 use std::pin::Pin;
@@ -72,8 +71,14 @@ where
 /// size and modification time, so a download can resume; a `Range` whose
 /// `If-Range` names neither is answered with the whole file.
 pub async fn stream_file<M: ByteMeter>(path: &Path, req_headers: &HeaderMap, meter: M) -> Response {
-    let Ok((file, metadata)) = opened(path).await else {
+    let Ok(file) = File::open(path).await else {
         return json_error(StatusCode::NOT_FOUND, "media file not found on disk");
+    };
+    let Ok(metadata) = file.metadata().await else {
+        return json_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "could not stat media file",
+        );
     };
     let validators = Validators::of(&metadata);
     let asked = honoured(req_headers, validators.as_ref());
@@ -83,12 +88,6 @@ pub async fn stream_file<M: ByteMeter>(path: &Path, req_headers: &HeaderMap, met
         validators.stamp(resp.headers_mut());
     }
     resp
-}
-
-async fn opened(path: &Path) -> std::io::Result<(File, Metadata)> {
-    let file = File::open(path).await?;
-    let metadata = file.metadata().await?;
-    Ok((file, metadata))
 }
 
 /// [`stream_file`] over any seekable reader of `len` bytes.

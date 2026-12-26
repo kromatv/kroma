@@ -10,9 +10,10 @@ pub(super) const SPEC: Builtin = Builtin {
 };
 
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
-    let operation = updates::install_automatically(&ctx.state)?.and_then(|status| status.operation);
-    let idle = "no automatic update is ready, or the server is in use".to_string();
-    ctx.info(operation.as_ref().map_or(idle, prepared));
+    match updates::install_automatically(&ctx.state)?.and_then(|status| status.operation) {
+        Some(op) => ctx.info(prepared(&op)),
+        None => ctx.info("no automatic update is ready, or the server is in use"),
+    }
     Ok(())
 }
 

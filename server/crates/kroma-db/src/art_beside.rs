@@ -188,9 +188,9 @@ impl Art {
                 )
             },
             |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get(2)?)),
-        );
+        )?;
         let mut art = Self::default();
-        for (id, role, url) in rows? {
+        for (id, role, url) in rows {
             art.0.entry(id).or_default().set(&role, url);
         }
         Ok(art)

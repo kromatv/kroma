@@ -24,8 +24,10 @@ pub(super) const SPEC: Builtin = Builtin {
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
     let data_dir = &ctx.state.config.data_dir;
 
-    let budget = Some(transcode_cache_limit_bytes(&ctx.state.settings)).filter(|bytes| *bytes > 0);
-    let limit = budget.map_or("unlimited".to_string(), human_bytes);
+    let limit = match transcode_cache_limit_bytes(&ctx.state.settings) {
+        0 => "unlimited".to_string(),
+        budget => human_bytes(budget),
+    };
     ctx.info(format!(
         "HLS segment cache: {} / {limit} budget",
         human_bytes(ctx.state.hls.cache_bytes())

@@ -135,8 +135,10 @@ impl<'a> Known<'a> {
         let data = &per_lang[&primary_lang(per_lang, &self.eng.language)];
         store_episode_stills(self.eng, &needs.missing, data);
         store_episode_guide(self, number, data);
-        let stored = needs.cast.then(|| self.store_cast(number, data));
-        stored.unwrap_or_else(|| self.stored_cast(number))
+        if needs.cast {
+            return self.store_cast(number, data);
+        }
+        self.stored_cast(number)
     }
 
     fn store_cast(&self, number: u32, data: &SeasonData) -> Vec<CastMember> {

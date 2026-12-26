@@ -178,10 +178,8 @@ fn values<'a>(probed: &'a str, key: &'a str) -> impl Iterator<Item = &'a str> {
 }
 
 async fn whole_before(input: &Path, broken: f64) -> Option<Entry> {
-    let mut steps = STEPS_BACK.into_iter();
-    loop {
-        let from = (broken - steps.next()?).max(0.0);
-        let found = keyframe(input, from).await?;
+    for back in STEPS_BACK {
+        let found = keyframe(input, (broken - back).max(0.0)).await?;
         if found.whole {
             return Some(Entry {
                 start: found.secs,
@@ -189,6 +187,7 @@ async fn whole_before(input: &Path, broken: f64) -> Option<Entry> {
             });
         }
     }
+    None
 }
 
 async fn keyframe(input: &Path, at: f64) -> Option<Keyframe> {

@@ -64,9 +64,9 @@ pub fn attempt(
         error: error.map(|said| readable(said, &sub.endpoint)),
         created_at: now_ms(),
     };
-    let recorded = db.get().and_then(|conn| record(&conn, &delivery));
-    let _ =
-        recorded.inspect_err(|e| tracing::debug!(error = %e, "could not record a push attempt"));
+    if let Err(e) = db.get().and_then(|conn| record(&conn, &delivery)) {
+        tracing::debug!(error = %e, status = status.as_str(), "could not record a push attempt");
+    }
 }
 
 /// Write down that a push was stopped before it was built, once per device that

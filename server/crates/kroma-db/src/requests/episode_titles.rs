@@ -34,7 +34,9 @@ pub fn fill_episode_titles(
 }
 
 fn guide_key(entry: &CalendarEntry, shows: &HashMap<u64, String>) -> Option<String> {
-    (entry.kind == RequestKind::Show).then_some(())?;
+    if entry.kind != RequestKind::Show {
+        return None;
+    }
     let show = shows.get(&entry.tmdb_id)?;
     Some(format!("{show}:{}:{}", entry.season?, entry.episode?))
 }

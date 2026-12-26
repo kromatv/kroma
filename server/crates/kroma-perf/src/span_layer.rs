@@ -34,17 +34,19 @@ where
     S: Subscriber + for<'a> LookupSpan<'a>,
 {
     fn on_new_span(&self, _attrs: &Attributes<'_>, id: &Id, ctx: Context<'_, S>) {
-        if let Some(span) = ctx.span(id).filter(|_| profiler().enabled()) {
+        if !profiler().enabled() {
+            return;
+        }
+        if let Some(span) = ctx.span(id) {
             span.extensions_mut().insert(Opened(Instant::now()));
         }
     }
 
     fn on_close(&self, id: Id, ctx: Context<'_, S>) {
-        let opened = ctx.span(&id).and_then(|span| {
-            let elapsed = span.extensions().get::<Opened>()?.0.elapsed();
-            Some((span, elapsed))
-        });
-        let Some((span, elapsed)) = opened else {
+        let Some(span) = ctx.span(&id) else {
+            return;
+        };
+        let Some(elapsed) = span.extensions().get::<Opened>().map(|o| o.0.elapsed()) else {
             return;
         };
         let meta = span.metadata();

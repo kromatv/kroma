@@ -167,8 +167,7 @@ impl Trailers {
 
     fn run(&self, video: &str, resolve: &Resolver) {
         let part = self.dir.join(format!("{video}.mp4.part"));
-        let fetched = point::fetch_into(resolve, video, &part)
-            .and_then(|bytes| Ok(fs::rename(&part, self.path(video)).map(|()| bytes)?));
+        let fetched = self.fetch(video, &part, resolve);
         let mut jobs = self
             .jobs
             .lock()
@@ -188,6 +187,13 @@ impl Trailers {
         self.evict();
     }
 
+    fn fetch(&self, video: &str, part: &Path, resolve: &Resolver) -> anyhow::Result<u64> {
+        fs::create_dir_all(&self.dir)?;
+        let bytes = point::fetch_into(resolve, video, part)?;
+        fs::rename(part, self.path(video))?;
+        Ok(bytes)
+    }
+
     fn evict(&self) {
         let entries = fs::read_dir(&self.dir).into_iter().flatten().flatten();
         let mut files: Vec<(SystemTime, u64, PathBuf)> = entries
@@ -203,7 +209,9 @@ impl Trailers {
             if total <= self.cap_bytes {
                 break;
             }
-            total -= fs::remove_file(&path).map_or(0, |()| len);
+            if fs::remove_file(&path).is_ok() {
+                total -= len;
+            }
         }
     }
 }
@@ -283,13 +291,8 @@ mod tests {
     fn module_holding(slices: [&'static str; 3]) -> Resolver {
         let left = Mutex::new(slices.into_iter());
         let base = serve(move |stream, asked| match asked.target.as_str() {
-            "/_port/trailer/fetch" => reply(stream, 200, "", b"{\"Ok\":{\"bytes\":6}}"),
-            _ => reply(
-                stream,
-                200,
-                "",
-                left.lock().unwrap().next().unwrap().as_bytes(),
-            ),
+            "/_port/trailer/fetch" => reply(stream, 200, b"{\"Ok\":{\"bytes\":6}}"),
+            _ => reply(stream, 200, left.lock().unwrap().next().unwrap().as_bytes()),
         });
         Arc::new(move || Some((base.clone(), "token".into())))
     }

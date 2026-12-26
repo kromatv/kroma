@@ -64,7 +64,8 @@ fn kind_of(kind: LibraryKind) -> &'static str {
     match kind {
         LibraryKind::Movies => "movies",
         LibraryKind::Shows => "shows",
-        LibraryKind::Mixed | LibraryKind::Other => "mixed",
+        LibraryKind::Mixed => "mixed",
+        LibraryKind::Other => "",
     }
 }
 

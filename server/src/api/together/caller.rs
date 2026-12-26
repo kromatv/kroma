@@ -133,6 +133,6 @@ fn room_not_found() -> Response {
 }
 
 fn refused(why: Refused) -> Response {
-    tracing::debug!(?why, "a call on a room was refused");
+    tracing::debug!(%why, "a call on a room was refused");
     room_not_found()
 }

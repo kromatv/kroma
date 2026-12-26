@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
-use kroma_media::offline::small::{Outcome, Source};
+use kroma_media::offline::small::{Outcome, Source, Standing};
 
 use crate::db::{self, small_downloads};
 use crate::model::{Category, MediaItem};
@@ -58,8 +58,10 @@ fn run(ctx: &JobContext) -> anyhow::Result<()> {
         if ctx.cancelled() {
             break;
         }
-        let item = db::get_item(&ctx.state.db, &item_id)?;
-        item.map(|item| make(ctx, &item)).transpose()?;
+        match db::get_item(&ctx.state.db, &item_id)? {
+            Some(item) => make(ctx, &item)?,
+            None => drop(small_downloads::settle(&ctx.state.db, &item_id)?),
+        }
     }
     Ok(())
 }
@@ -95,8 +97,9 @@ fn attempt(ctx: &JobContext, item: &MediaItem, source: &Source) -> Outcome {
             return false;
         }
         looked.set(Some(Instant::now()));
-        let share = small.standing(source).share();
-        ctx.progress((share * 1000.0) as usize, 1000);
+        if let Standing::Unmade { progress } = small.standing(source) {
+            ctx.progress((progress.unwrap_or(0.0) * 1000.0) as usize, 1000);
+        }
         called_off(ctx, &item.id)
     })
 }

@@ -53,6 +53,10 @@ impl From<std::io::Error> for Broken {
     }
 }
 
+fn failed(what: &str) -> impl Fn(std::io::Error) -> Broken + '_ {
+    move |error| Broken::Failed(format!("{what}: {error}"))
+}
+
 /// Spawn `cmd`, wait up to `dur` (killing it on timeout), and **capture stderr**
 /// so a failure can explain itself. `Ok(())` on a clean exit; `Err(reason)` on a
 /// spawn error (ffmpeg missing), a non-zero exit (with the stderr tail), or a
@@ -96,9 +100,9 @@ pub fn run_timed(mut cmd: Command, terms: &Terms) -> Result<Duration, Broken> {
     cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
-    let not_started = |e| format!("could not start ffmpeg (is it installed and on PATH?): {e}");
-    let started = cmd.spawn().map_err(not_started);
-    let mut child = started.map_err(Broken::Failed)?;
+    let mut child = cmd
+        .spawn()
+        .map_err(failed("could not start ffmpeg (is it installed and on PATH?)"))?;
     // Drain stderr on a side thread so a chatty child can never deadlock on a full
     // pipe buffer while we poll for the timeout.
     let drain = child
@@ -125,7 +129,7 @@ fn ended(child: &mut Child, terms: &Terms) -> Result<ExitStatus, Broken> {
     // hundreds), while a long montage never busy-spins.
     let mut backoff = Duration::from_millis(2);
     loop {
-        if let Some(status) = child.try_wait()? {
+        if let Some(status) = child.try_wait().map_err(failed("waiting on ffmpeg failed"))? {
             return Ok(status);
         }
         if let Some(broken) = called_off(terms, start.elapsed()) {

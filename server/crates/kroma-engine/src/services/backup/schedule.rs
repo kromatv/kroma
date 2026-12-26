@@ -82,8 +82,8 @@ fn target(plan: &Schedule) -> Result<PathBuf> {
         return folders::picked_folder(&plan.folder).map_err(|why| refusal(&plan.folder, why));
     }
     let folder = PathBuf::from(&plan.folder);
-    let created = std::fs::create_dir_all(&folder);
-    created.with_context(|| format!("could not create {}", plan.folder))?;
+    std::fs::create_dir_all(&folder)
+        .with_context(|| format!("could not create {}", folder.display()))?;
     Ok(folder)
 }
 
@@ -128,8 +128,8 @@ pub fn saved_in(folder: &Path) -> Result<Vec<PathBuf>> {
 fn prune(folder: &Path, keep: u32) -> Result<usize> {
     let old: Vec<PathBuf> = saved_in(folder)?.into_iter().skip(keep as usize).collect();
     for file in &old {
-        let removed = std::fs::remove_file(file);
-        removed.with_context(|| format!("could not remove {}", file.display()))?;
+        std::fs::remove_file(file)
+            .with_context(|| format!("could not remove {}", file.display()))?;
     }
     Ok(old.len())
 }

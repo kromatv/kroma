@@ -61,9 +61,12 @@ fn ask(pool: &Pool) {
 
 fn start() -> Sender<Pool> {
     let (behind, asked) = channel();
-    let _ = thread::Builder::new()
+    let started = thread::Builder::new()
         .name("kroma-wal".into())
         .spawn(move || fold_each(&asked));
+    if let Err(error) = started {
+        tracing::warn!(%error, "the write-ahead log is folded back in the commits that fill it");
+    }
     behind
 }
 

@@ -113,9 +113,9 @@ async fn post(url: String, body: Value) -> Result<Value, RelayError> {
             .max_time(MAX_TIME_SECS)
             .post_json(&url, &body)
     })
-    .await;
-    let response = response.map_err(anyhow::Error::from).flatten();
-    let response = response.map_err(|e| RelayError::Transient(e.to_string()))?;
+    .await
+    .map_err(|e| RelayError::Transient(e.to_string()))?
+    .map_err(|e| RelayError::Transient(e.to_string()))?;
     outcome(response.status, &response.text())
 }
 
@@ -124,19 +124,20 @@ async fn post(url: String, body: Value) -> Result<Value, RelayError> {
 /// Returns the sealed instance to keep.
 pub async fn register(base: &str, origin: &str, identity: &RelayIdentity) -> Result<String, RelayError> {
     let answer = post(format!("{base}/v1/register"), register_body(origin, identity)).await?;
-    named(&answer, "instance")
-}
-
-fn named(answer: &Value, field: &str) -> Result<String, RelayError> {
-    let missing = || RelayError::Refused(format!("no {field} in the answer"));
-    answer[field].as_str().map(str::to_string).ok_or_else(missing)
+    answer["instance"]
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| RelayError::Refused("no instance in the answer".into()))
 }
 
 /// The link the owner's mailbox may click to activate this origin, for the
 /// server to write its own message around.
 pub async fn activate(base: &str, session: &Session, to: &str, token: &str) -> Result<String, RelayError> {
     let answer = post(format!("{base}/v1/activate"), activate_body(session, to, token)).await?;
-    named(&answer, "url")
+    answer["url"]
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| RelayError::Refused("no link in the answer".into()))
 }
 
 /// Send one rendered message to `to`, as SMTP would.

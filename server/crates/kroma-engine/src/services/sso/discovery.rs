@@ -199,12 +199,15 @@ impl Directory {
             let keys = fetch_keys(&metadata)?;
             Ok((metadata, keys))
         });
-        let failed = read.as_ref().err().cloned().map(Reading::Failed);
-        let failed = failed.map(|reading| (issuer.to_string(), Attempt { at: now, reading }));
-        let mut attempts = held(&self.attempts);
-        attempts.remove(issuer);
-        attempts.extend(failed);
-        drop(attempts);
+        match &read {
+            Ok(_) => {
+                held(&self.attempts).remove(issuer);
+            }
+            Err(failed) => {
+                let reading = Reading::Failed(failed.clone());
+                held(&self.attempts).insert(issuer.to_string(), Attempt { at: now, reading });
+            }
+        }
         let (metadata, keys) = read?;
         self.remember(
             issuer,
@@ -226,7 +229,9 @@ impl Directory {
             return None;
         }
         known.keys_read_at = now;
-        known.keys = fetch_keys(&known.metadata).unwrap_or(known.keys);
+        if let Ok(keys) = fetch_keys(&known.metadata) {
+            known.keys = keys;
+        }
         self.remember(issuer, known.clone());
         Some(known.keys)
     }

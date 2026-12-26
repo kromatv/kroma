@@ -167,7 +167,9 @@ pub fn identify(
         let user_info = tokens
             .access_token
             .and_then(|access| exchange::user_info(&metadata, &access, &token.subject));
-        fill_missing(&mut claims, user_info.unwrap_or_default());
+        if let Some(user_info) = user_info {
+            fill_missing(&mut claims, user_info);
+        }
     }
     Ok(Identity {
         issuer: metadata.issuer,

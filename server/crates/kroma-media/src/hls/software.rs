@@ -37,17 +37,15 @@ impl Effort {
     /// A source nobody probed reads as `Realtime`: it may well be the 4K the
     /// re-encode exists for, and guessing low here is the guess that stalls.
     pub fn choose(source: Option<(u32, u32)>, target: Option<(u32, u32)>) -> Self {
-        let pinned = std::env::var("KROMA_ENCODE_EFFORT").unwrap_or_default();
-        let fits = |source| Self::for_load(load(source, target.unwrap_or(source), cores()));
-        Self::named(&pinned)
-            .or_else(|| source.map(fits))
-            .unwrap_or(Self::Realtime)
-    }
-
-    fn named(label: &str) -> Option<Self> {
-        [Self::Quality, Self::Realtime]
-            .into_iter()
-            .find(|effort| effort.label() == label)
+        match std::env::var("KROMA_ENCODE_EFFORT").ok().as_deref() {
+            Some("quality") => return Self::Quality,
+            Some("realtime") => return Self::Realtime,
+            _ => {}
+        }
+        let Some(source) = source else {
+            return Self::Realtime;
+        };
+        Self::for_load(load(source, target.unwrap_or(source), cores()))
     }
 
     /// The decoder flags this tier asks for, which precede `-i`.
@@ -140,13 +138,6 @@ mod tests {
     #[test]
     fn an_unprobed_source_reads_as_the_4k_the_re_encode_exists_for() {
         assert_eq!(Effort::choose(None, Some(HD)), Effort::Realtime);
-    }
-
-    #[test]
-    fn an_operator_names_a_tier_by_the_label_it_is_logged_under() {
-        let named = ["quality", "realtime", "fast"].map(Effort::named);
-
-        assert_eq!(named, [Some(Effort::Quality), Some(Effort::Realtime), None]);
     }
 
     #[test]

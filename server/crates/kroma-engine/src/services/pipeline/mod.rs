@@ -76,7 +76,9 @@ pub const STAGE_KEYS: &[(&str, &str, &str)] = &[
 pub fn recover_on_boot(pool: &crate::db::Pool) {
     let reset = crate::db::pipeline::reset_running(pool, None);
     let reset = reset.or_warn("pipeline: failed to reset stranded running tasks");
-    let _ = reset.map(|n| tracing::info!("pipeline: {n} stranded running task(s) back to pending"));
+    if let Some(reset) = reset.filter(|n| *n > 0) {
+        tracing::info!(reset, "pipeline: reset stranded running tasks to pending");
+    }
 }
 
 #[cfg(test)]

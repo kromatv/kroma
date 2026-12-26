@@ -151,8 +151,9 @@ fn run(segment: &[u8], trun: &Child) -> Option<Run> {
 
 fn stamped(mut segment: Vec<u8>, stamps: &[(usize, u8)]) -> Vec<u8> {
     for (at, stamp) in stamps {
-        let header = segment.get_mut(*at).into_iter();
-        header.for_each(|byte| *byte = with_ref_idc(*byte, *stamp));
+        if let Some(header) = segment.get_mut(*at) {
+            *header = with_ref_idc(*header, *stamp);
+        }
     }
     segment
 }

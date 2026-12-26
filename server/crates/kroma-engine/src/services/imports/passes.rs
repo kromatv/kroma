@@ -72,11 +72,13 @@ impl Passage<'_> {
             .filter(|title| title.kind != TitleKind::Other)
             .collect();
         db::imports::describe(self.pool(), &self.server_id, &played)?;
-        let offers = played.iter().map(|title| {
-            let key = Key::of(&title.id, title)?.about(&title.id);
-            Ok(Offer { key, row: *title })
-        });
-        let offers = offers.collect::<Result<Vec<_>>>()?;
+        let offers = played
+            .iter()
+            .map(|title| {
+                let key = Key::of(&title.id, title)?.about(&title.id);
+                Ok(Offer { key, row: *title })
+            })
+            .collect::<Result<Vec<_>>>()?;
         let shelf = Shelf::of(Kind::Title);
         let (keys, rows) = split(self.fresh(shelf, offers)?);
         if rows.is_empty() {
@@ -124,8 +126,8 @@ impl Passage<'_> {
                 let key = Key::of(&state.title, state)?.about(&state.title);
                 let row = StateRow { state, title };
                 Ok(Offer { key, row })
-            });
-        let offers = offers.collect::<Result<Vec<_>>>()?;
+            })
+            .collect::<Result<Vec<_>>>()?;
         let shelf = Shelf {
             kind: Kind::State,
             scope: &person.user.id,
@@ -188,8 +190,8 @@ impl Passage<'_> {
                     account,
                 };
                 Ok(Offer { key, row })
-            });
-        let offers = offers.collect::<Result<Vec<_>>>()?;
+            })
+            .collect::<Result<Vec<_>>>()?;
         let shelf = Shelf::of(Kind::Play);
         let (keys, rows) = split(self.fresh(shelf, offers)?);
         if rows.is_empty() {

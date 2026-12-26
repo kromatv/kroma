@@ -84,7 +84,7 @@ pub fn emit_to<S: HostStorage>(state: &S, recipients: &[User], spec: &Notificati
     }
     let types = types::types_of(state);
     let Some(spec) = types.complete(spec) else {
-        tracing::warn!(kind = ?spec.module_type, "notify: no installed module declares this type");
+        tracing::warn!(r#type = spec.module_type.as_deref().unwrap_or_default(), "notify: no installed module declares this type");
         return 0;
     };
     let delivery = Delivery {

@@ -12,13 +12,12 @@ use crate::{Pool, Statements};
 pub fn claim_batch(pool: &Pool, stage: &str, limit: usize, now: i64) -> Result<Vec<Subject>> {
     let mut conn = pool.get()?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let picked: rusqlite::Result<Vec<Subject>> = tx.query_map(
+    let picked: Vec<Subject> = tx.query_map(
         "SELECT subject_id, COALESCE(input_sig,'') FROM pipeline_tasks \
          WHERE stage=?1 AND status='pending' ORDER BY priority DESC, enqueued_at LIMIT ?2",
         params![stage, limit as i64],
         |r| Ok((r.get(0)?, r.get(1)?)),
-    );
-    let picked = picked?;
+    )?;
     for (id, _) in &picked {
         tx.execute(
             "UPDATE pipeline_tasks SET status='running', started_at=?3, updated_at=?3 \

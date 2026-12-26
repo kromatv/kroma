@@ -157,7 +157,8 @@ pub(super) fn breaking_bad() -> FakeTmdb {
     FakeTmdb::start(|path| match path {
         "/tv/1396" => (200, show_detail("Breaking Bad", &[1, 2])),
         "/tv/1396/season/1" => (200, episodes(&[1, 2, 3], "2008-01-20")),
-        _ => (200, episodes(&[1, 2], "2009-03-08")),
+        "/tv/1396/season/2" => (200, episodes(&[1, 2], "2009-03-08")),
+        _ => (404, json!({})),
     })
 }
 

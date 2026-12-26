@@ -1,9 +1,9 @@
-use super::super::{Call, Change, KeptRoom};
+use super::super::{Call, KeptRoom};
 
 const MAX_CAMERAS: usize = 4;
 
 impl KeptRoom {
-    pub(crate) fn set_call(&mut self, user_id: &str, part: &Call) -> Option<Change> {
+    pub(crate) fn set_call(&mut self, user_id: &str, part: &Call) {
         let cameras = self
             .members
             .iter()
@@ -15,7 +15,8 @@ impl KeptRoom {
             camera,
             ..part.clone()
         });
-        self.member_mut(user_id)?.call = kept;
-        None
+        if let Some(member) = self.member_mut(user_id) {
+            member.call = kept;
+        }
     }
 }

@@ -31,9 +31,11 @@ pub fn decode(
         let mut pass = Command::new("ffmpeg");
         pass.args(kroma_primitives::pcm::decode_args(input, track, pcm, tmp));
         run_capturing_cancellable(pass, budget, Footprint::LIGHT, cancel)?;
-        let bytes = std::fs::metadata(tmp).map_or(0, |written| written.len());
-        let landed = std::fs::rename(tmp, out).map(|()| bytes);
-        landed.map_err(|error| format!("no decoded track at {}: {error}", out.display()))
+        let written = std::fs::metadata(tmp)
+            .map_err(|error| format!("the decoded track is missing: {error}"))?;
+        std::fs::rename(tmp, out)
+            .map_err(|_| format!("the decoded track could not be moved to {}", out.display()))?;
+        Ok(written.len())
     })
 }
 
@@ -123,6 +125,19 @@ mod tests {
 
         assert_eq!(written, Err("cancelled".to_string()));
         assert_eq!(names_in(dir.path()), ["tone.wav"]);
+    }
+
+    #[test]
+    fn a_track_that_cannot_take_its_place_is_an_error_and_leaves_nothing_behind() {
+        let dir = kroma_testing::temp_dir("audio-decode-taken");
+        let clip = tone(dir.path(), 1);
+        let taken = dir.path().join("pcm");
+        std::fs::create_dir(&taken).unwrap();
+
+        let written = decode(&clip, 0, MONO_16K, &taken, &|| false);
+
+        assert!(written.unwrap_err().contains("could not be moved"));
+        assert_eq!(names_in(dir.path()), ["pcm", "tone.wav"]);
     }
 
     #[test]

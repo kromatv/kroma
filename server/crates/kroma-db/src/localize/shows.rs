@@ -122,10 +122,11 @@ fn overlay_listed(
         .collect();
     let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
     let tr = translations::resolve_many(conn, "episode_guide", &refs, locale)?;
-    let listed = season.missing.iter_mut().zip(&ids);
-    for (ep, t) in listed.filter_map(|(ep, id)| Some((ep, tr.get(id)?))) {
-        wear(&mut ep.title, &t.title);
-        wear(&mut ep.overview, &t.overview);
+    for (ep, id) in season.missing.iter_mut().zip(&ids) {
+        if let Some(t) = tr.get(id) {
+            wear(&mut ep.title, &t.title);
+            wear(&mut ep.overview, &t.overview);
+        }
     }
     Ok(())
 }

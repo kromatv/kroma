@@ -112,11 +112,20 @@ pub fn ensure(data_dir: &Path) -> bool {
 fn write_missing(base: &Path, plan: &[Title]) -> bool {
     let is_there = |title: &Title| base.join(title.rel).is_file();
     let missing: Vec<&Title> = plan.iter().filter(|title| !is_there(title)).collect();
-    info!(titles = missing.len(), path = %base.display(), "writing what the demo library is missing");
+    if missing.is_empty() {
+        return true;
+    }
+    if !ffmpeg_available() {
+        warn!("no ffmpeg on PATH: the demo library stays row-only (nothing will play)");
+        return false;
+    }
+    info!(titles = missing.len(), path = %base.display(), "writing the demo library");
     for title in missing {
         write(title, &base.join(title.rel)).or_warn(format_args!("could not write {}", title.rel));
     }
-    if plan.iter().any(is_there) {
+    let present = plan.iter().filter(|title| is_there(title)).count();
+    if present > 0 {
+        info!(present, total = plan.len(), "demo library ready");
         return true;
     }
     // Leaving the empty folders behind would read as a configured library
@@ -125,6 +134,10 @@ fn write_missing(base: &Path, plan: &[Title]) -> bool {
     let _ = std::fs::remove_dir_all(base);
     warn!("no demo title could be written; falling back to the row-only demo");
     false
+}
+
+fn ffmpeg_available() -> bool {
+    run(&["-version".into()]).is_ok()
 }
 
 fn write(title: &Title, out: &Path) -> anyhow::Result<()> {

@@ -74,18 +74,6 @@ pub enum Standing {
     Refused,
 }
 
-impl Standing {
-    /// How much of an unfinished one is made, from 0 to 1.
-    pub fn share(&self) -> f64 {
-        match self {
-            Self::Unmade {
-                progress: Some(share),
-            } => *share,
-            _ => 0.0,
-        }
-    }
-}
-
 /// How a run at a small picture ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -222,10 +210,10 @@ impl Making<'_> {
         if piece.file(work).is_file() {
             return Ok(());
         }
-        if !piece.has_pictures(&self.source.input) {
-            piece.skip(work)?;
-        } else {
+        if piece.has_pictures(&self.source.input) {
             piece.encode((self.source, rung), (work, STUCK), self.stop)?;
+        } else {
+            piece.skip(work)?;
         }
         Ok(())
     }

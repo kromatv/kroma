@@ -30,6 +30,9 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
 
     let director_rows = curate::director_collections(&catalog);
     ctx.debug(format!("director collections: {}", director_rows.len()));
+    if director_rows.is_empty() {
+        ctx.debug("no director collections crew metadata may be missing; re-run metadata.enrich");
+    }
 
     let llm_rows = match llm_collections(ctx, &catalog) {
         Some(rows) => rows,

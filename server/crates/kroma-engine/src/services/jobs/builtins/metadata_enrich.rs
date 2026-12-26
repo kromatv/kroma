@@ -42,9 +42,10 @@ pub(super) fn run(ctx: &JobContext) -> Result<()> {
     // Freshly-resolved cast / overview / localized titles only become searchable
     // after a reindex.
     ctx.info("rebuilding search index…");
-    let rebuilt = state.search.reindex_from_db(&state.db);
-    let rebuilt = rebuilt.inspect_err(|e| ctx.error(format!("search reindex failed: {e:#}")));
-    let _ = rebuilt.map(|()| ctx.info("search index rebuilt"));
+    match state.search.reindex_from_db(&state.db) {
+        Ok(()) => ctx.info("search index rebuilt"),
+        Err(e) => ctx.error(format!("search reindex failed: {e:#}")),
+    }
     Ok(())
 }
 

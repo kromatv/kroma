@@ -169,7 +169,7 @@ fn rename_if_pinned(eng: &Engine, job: &Job, meta: &Metadata) {
         db::set_item_title(&eng.pool, &job.id, title)
     };
     renamed.or_warn(format_args!(
-        "{}: failed to rename the title after a pinned match",
+        "{}: failed to rename catalog title after a pinned match",
         job.id
     ));
 }

@@ -192,9 +192,11 @@ fn answer_to(
     mut request: kroma_push::PushRequest,
 ) -> anyhow::Result<kroma_http::Response> {
     let response = send_to(sub, &request)?;
-    let is_adjusted = transports::retry(sub, &mut request, response.status, &response.text());
-    let again = is_adjusted.then(|| send_to(sub, &request));
-    again.unwrap_or(Ok(response))
+    if !transports::retry(sub, &mut request, response.status, &response.text()) {
+        return Ok(response);
+    }
+    tracing::debug!(endpoint = %sub.endpoint, "retrying push after an adjustable rejection");
+    send_to(sub, &request)
 }
 
 fn settled(db: &Pool, sub: &PushSubscription, response: &kroma_http::Response) -> Attempt {
@@ -217,7 +219,9 @@ fn settled(db: &Pool, sub: &PushSubscription, response: &kroma_http::Response) -
 }
 
 fn unanswered(db: &Pool, sub: &PushSubscription, error: &anyhow::Error) -> Attempt {
-    let _ = (sub.transport == PushTransport::WebPush).then(|| strike(db, sub));
+    if sub.transport == PushTransport::WebPush {
+        strike(db, sub);
+    }
     Attempt::failed(format!("{error:#}"))
 }
 
@@ -240,9 +244,11 @@ fn send_to(
     sub: &PushSubscription,
     request: &kroma_push::PushRequest,
 ) -> anyhow::Result<kroma_http::Response> {
-    let is_web = sub.transport == PushTransport::WebPush;
     let fetch = kroma_http::Fetch::new().purpose("push");
-    post(if is_web { public_reach(fetch) } else { fetch }, request)
+    match sub.transport {
+        PushTransport::WebPush => post(public_reach(fetch), request),
+        _ => post(fetch, request),
+    }
 }
 
 pub(super) fn send(request: &kroma_push::PushRequest) -> anyhow::Result<kroma_http::Response> {

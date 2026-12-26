@@ -154,8 +154,9 @@ pub fn all_for_kind(pool: &Pool, kind: &str) -> Result<HashMap<String, Vec<Trans
     let mut out: HashMap<String, Vec<TransData>> = HashMap::new();
     for row in rows {
         let (id, json) = row?;
-        let data = serde_json::from_str::<TransData>(&json);
-        out.entry(id).or_default().extend(data);
+        if let Ok(data) = serde_json::from_str::<TransData>(&json) {
+            out.entry(id).or_default().push(data);
+        }
     }
     Ok(out)
 }
@@ -164,13 +165,12 @@ pub fn all_for_kind(pool: &Pool, kind: &str) -> Result<HashMap<String, Vec<Trans
 /// entirely, or written before [`REV`] and so missing whatever that revision
 /// added.
 pub fn stale_langs(pool: &Pool, kind: &str, id: &str, langs: &[&str]) -> Result<Vec<String>> {
-    let stored: Result<HashMap<String, String>> = pool.query_map(
+    let stored: HashMap<String, String> = pool.query_map(
         "SELECT lang, data FROM translations \
          WHERE subject_kind=?1 AND subject_id=?2 AND source=?3",
         params![kind, id, TMDB],
         |r| Ok((r.get(0)?, r.get(1)?)),
-    );
-    let stored = stored?;
+    )?;
     let is_current = |lang: &str| {
         let data = stored
             .get(lang)

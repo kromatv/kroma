@@ -68,8 +68,8 @@ fn log(conn: &Connection, row: &Keyed<'_>, item: &str) -> Result<Merged> {
             row.play.played_at,
             row.play.duration_ms.unwrap_or(0),
             row.server_id
-        ]);
-    Ok(if written? == 1 {
+        ])?;
+    Ok(if written == 1 {
         Merged::Changed
     } else {
         Merged::Gone
@@ -98,8 +98,10 @@ fn add(conn: &Connection, server_id: &str, play: &NewPlay<'_>) -> Result<Merged>
 pub fn add_plays(pool: &Pool, server_id: &str, plays: &[NewPlay<'_>]) -> Result<Vec<Merged>> {
     let mut conn = pool.get()?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let added = plays.iter().map(|play| add(&tx, server_id, play));
-    let added = added.collect::<Result<Vec<_>>>()?;
+    let added = plays
+        .iter()
+        .map(|play| add(&tx, server_id, play))
+        .collect::<Result<Vec<_>>>()?;
     if plays
         .iter()
         .any(|play| matches!(play.place, Place::File(_)))

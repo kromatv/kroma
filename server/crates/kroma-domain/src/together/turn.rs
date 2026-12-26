@@ -1,6 +1,8 @@
 mod calls;
 mod seats;
 
+use std::fmt;
+
 use super::{
     Change, Frame, Invitation, KeptRoom, MemberReport, NextTitle, PeerId, Room, RoomCommand, RoomPhase,
     Settled, Told, Watcher,
@@ -16,6 +18,19 @@ pub enum Refused {
     NotWatching,
     Full,
 }
+
+impl fmt::Display for Refused {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Gone => "the room is gone",
+            Self::Uninvited => "neither in the room nor invited to it",
+            Self::NotWatching => "not watching in the room",
+            Self::Full => "the room is full",
+        })
+    }
+}
+
+impl std::error::Error for Refused {}
 
 /// One call's work on a room at one instant. It first settles what time alone
 /// changed, then collects every frame the members are owed: each change bumps

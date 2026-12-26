@@ -108,7 +108,7 @@ fn note_failure(warned: &AtomicBool, reason: &str, detail: &str) {
     if warned.swap(true, Ordering::Relaxed) {
         debug!(reason, detail, "TMDB request failed");
     } else {
-        warn!(%reason, %detail, "TMDB failed: check the API key and the network");
+        warn!(%reason, %detail, "TMDB enrichment request failed: check KROMA_TMDB_API_KEY and network connectivity; further failures are logged at debug level");
     }
 }
 

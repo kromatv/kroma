@@ -91,8 +91,10 @@ impl<'p> Pass<'p> {
     }
 
     fn next(&self) -> Option<Job> {
-        let is_going = !self.cancelled.load(Ordering::Relaxed);
-        is_going.then(|| self.queue.lock().unwrap().pop()).flatten()
+        if self.cancelled.load(Ordering::Relaxed) {
+            return None;
+        }
+        self.queue.lock().unwrap().pop()
     }
 
     fn count(&self, outcome: Outcome) {
@@ -110,9 +112,11 @@ impl<'p> Pass<'p> {
     }
 
     fn announce(&self, done: usize) {
-        let total = self.total;
-        let progress = ServerEvent::EnrichProgress { done, total };
-        let is_told = done.is_multiple_of(ANNOUNCED_EVERY);
-        let _ = is_told.then(|| self.eng.bus.publish(progress));
+        if done.is_multiple_of(ANNOUNCED_EVERY) {
+            let total = self.total;
+            self.eng
+                .bus
+                .publish(ServerEvent::EnrichProgress { done, total });
+        }
     }
 }

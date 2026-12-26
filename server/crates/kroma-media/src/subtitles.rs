@@ -1,7 +1,7 @@
 //! Text subtitle streams of one input, written out as WebVTT.
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
@@ -69,9 +69,9 @@ pub fn extract_vtt_as(
     let Some((_, first)) = demux.tracks.first() else {
         return Ok(0);
     };
-    let _ = first.parent().map(std::fs::create_dir_all);
+    make_its_folder(first)?;
     let tmps: Vec<PathBuf> = demux.tracks.iter().map(|(_, out)| unique_tmp(out)).collect();
-    let _released = crate::page_cache::release_while_reading(std::path::Path::new(demux.input));
+    let _released = crate::page_cache::release_while_reading(Path::new(demux.input));
     let outcome = crate::ffmpeg_run::run_capturing_cancellable(
         pass(input::file_as(demux.format, demux.input), demux.tracks, &tmps),
         timeout,
@@ -108,7 +108,13 @@ fn pass(source: Vec<OsString>, tracks: &[(usize, PathBuf)], tmps: &[PathBuf]) ->
     cmd
 }
 
-fn wrote_anything(vtt: &std::path::Path) -> bool {
+pub(crate) fn make_its_folder(out: &Path) -> Result<(), String> {
+    let dir = out.parent().unwrap_or(out);
+    std::fs::create_dir_all(dir)
+        .map_err(|e| format!("could not create the subtitle output dir: {e}"))
+}
+
+fn wrote_anything(vtt: &Path) -> bool {
     std::fs::metadata(vtt).is_ok_and(|m| m.len() > 0)
 }
 

@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use kroma_requests::testing::{Asked, reply, serve};
+use kroma_requests::testing::{Asked, reply_with, serve};
 
 pub(crate) struct RecordingServer {
     base: String,
@@ -21,7 +21,7 @@ impl RecordingServer {
         let (log, body) = (Arc::clone(&seen), body.to_string());
         let base = serve(move |stream, asked| {
             log.lock().unwrap().push(asked);
-            reply(stream, status, &headers, body.as_bytes());
+            reply_with(stream, (status, &headers), body.as_bytes());
         });
         Self { base, seen }
     }

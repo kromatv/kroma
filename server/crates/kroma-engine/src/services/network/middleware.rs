@@ -125,9 +125,10 @@ impl Middleware {
     fn skipped(&self, skip: Skip) {
         tracing::warn!(module = %skip.module, caller = %skip.caller, host = %skip.host, blocked = skip.blocked, "a network middleware did not answer in time");
         let mut skips = self.skips.lock().unwrap_or_else(PoisonError::into_inner);
+        if skips.len() == SKIPS_KEPT {
+            skips.pop_front();
+        }
         skips.push_back(skip);
-        let past = skips.len().saturating_sub(SKIPS_KEPT);
-        skips.drain(..past);
     }
 }
 

@@ -63,7 +63,9 @@ fn show_onto(item: &mut MediaItem, shows: &Layer) {
     if let Some(name) = shows.title(show) {
         item.show_title = Some(name.to_string());
     }
-    shows.poster_onto(show, item.metadata.as_mut());
+    if item.kind == Kind::Episode {
+        shows.poster_onto(show, item.metadata.as_mut());
+    }
 }
 
 /// Overlay `locale` onto home-section items (a mix of movies and shows).

@@ -24,7 +24,9 @@ impl Drop for Lowered {
         if thread::current().id() != self.thread {
             return;
         }
-        let _ = self.before.map(set);
+        if let Some(before) = self.before {
+            set(before);
+        }
     }
 }
 

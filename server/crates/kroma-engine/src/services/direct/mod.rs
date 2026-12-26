@@ -139,9 +139,12 @@ impl Direct {
         }
         let addresses = local_addresses();
         let primary = kroma_http::address::primary_address();
-        let lan = lan_addresses(&addresses, primary, asker.bind).into_iter();
-        let lan = lan.map(|ip| format!("http://{ip}:{}", asker.port));
-        let routes = lan.take(MAX_ROUTES).chain(self.public_route().url());
+        let routes = lan_addresses(&addresses, primary, asker.bind)
+            .into_iter()
+            .take(MAX_ROUTES)
+            .map(|ip| format!("http://{ip}:{}", asker.port))
+            .chain(self.public_route().url())
+            .collect();
         let public_v4 = match asker.client.to_canonical() {
             IpAddr::V4(v4) if kroma_http::address::is_public(IpAddr::V4(v4)) => {
                 self.public_ip.known(now).await
@@ -149,7 +152,7 @@ impl Direct {
             _ => None,
         };
         Offer {
-            routes: routes.collect(),
+            routes,
             same_network: same_network(asker.client, public_v4, &global_v6(&addresses)),
             challenge,
         }

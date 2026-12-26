@@ -77,8 +77,9 @@ fn overlay_season_cast(
     }
     let sc_id = format!("{show_id}:{}", season.number);
     let texts = translations::resolve_many(conn, "season_cast", &[sc_id.as_str()], locale)?;
-    let characters = texts.get(&sc_id).map(|t| t.characters.as_slice());
-    apply_characters(&mut season.cast, characters.unwrap_or_default());
+    if let Some(t) = texts.get(&sc_id) {
+        apply_characters(&mut season.cast, &t.characters);
+    }
     Ok(())
 }
 
@@ -100,8 +101,9 @@ fn apply(meta: Option<&mut Metadata>, tr: &TransData) {
 // A show's metadata overlay (same fields; shows carry no per-title cast here).
 fn apply_show(show: &mut Show, tr: &TransData) {
     apply(show.metadata.as_mut(), tr);
-    let titles = tr.title.iter();
-    titles.for_each(|title| show.title.clone_from(title));
+    if let Some(title) = &tr.title {
+        show.title.clone_from(title);
+    }
 }
 
 // Overlay localized character names onto a cast list, aligned by index (the

@@ -57,16 +57,15 @@ pub(super) fn store_episode_guide(known: &Known<'_>, season: u32, data: &SeasonD
     let listed: Vec<ListedEpisode> = data
         .episodes
         .iter()
-        .map(|art| {
-            let url = art.still_url.as_deref();
-            let still_url = url.and_then(|url| image::cache_remote(&eng.data_dir, url));
-            ListedEpisode {
-                episode: art.episode,
-                title: art.name.clone(),
-                overview: art.overview.clone(),
-                air_date: art.air_date.clone(),
-                still_url,
-            }
+        .map(|art| ListedEpisode {
+            episode: art.episode,
+            title: art.name.clone(),
+            overview: art.overview.clone(),
+            air_date: art.air_date.clone(),
+            still_url: art
+                .still_url
+                .as_deref()
+                .and_then(|url| image::cache_remote(&eng.data_dir, url)),
         })
         .collect();
     let stored = db::replace_episode_guide(&eng.pool, show, season, &listed);
@@ -77,12 +76,11 @@ pub(super) fn store_episode_guide(known: &Known<'_>, season: u32, data: &SeasonD
 
 pub(super) fn store_episode_stills(eng: &Engine, missing: &[&MediaItem], data: &SeasonData) {
     let by_number = by_number(data);
-    let told = missing.iter().filter_map(|episode| {
-        let art = by_number.get(&episode.episode?)?;
-        (art.still_url.is_some() || art.overview.is_some()).then_some((episode, art))
-    });
-    for (episode, art) in told {
-        store_still(eng, episode, art);
+    for episode in missing {
+        let art = episode.episode.and_then(|number| by_number.get(&number));
+        if let Some(art) = art.filter(|art| art.still_url.is_some() || art.overview.is_some()) {
+            store_still(eng, episode, art);
+        }
     }
 }
 
@@ -90,8 +88,9 @@ fn store_still(eng: &Engine, episode: &MediaItem, art: &EpisodeArt) {
     let id = &episode.id;
     let meta = image::localize(&eng.data_dir, episode_metadata(art));
     let stored = db::set_item_metadata(&eng.pool, id, &meta);
-    let stored = stored.map(|()| eng.bus.publish(ServerEvent::ItemUpdated { id: id.clone() }));
-    stored.or_warn(format_args!("{id}: failed to store episode metadata"));
+    if stored.or_warn(format_args!("{id}: failed to store episode metadata")).is_some() {
+        eng.bus.publish(ServerEvent::ItemUpdated { id: id.clone() });
+    }
 }
 
 pub(super) fn store_episode_translations(

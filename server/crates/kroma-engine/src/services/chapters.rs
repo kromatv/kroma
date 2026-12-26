@@ -17,8 +17,10 @@ pub fn for_item(pool: &Pool, item_id: &str) -> anyhow::Result<Option<Vec<Chapter
     let Some(item) = db::get_item(pool, item_id)? else {
         return Ok(None);
     };
-    let kept = item.default_file_id.map(|id| db::file_chapters(pool, &id));
-    let mut chapters = kept.transpose()?.flatten().unwrap_or_default();
+    let Some(file_id) = item.default_file_id else {
+        return Ok(Some(Vec::new()));
+    };
+    let mut chapters = db::file_chapters(pool, &file_id)?.unwrap_or_default();
     chapters.sort_by_key(|chapter| chapter.start_ms);
     Ok(Some(chapters))
 }
@@ -32,8 +34,9 @@ pub fn read_the_files_probed_before(pool: &Pool, ffprobe: bool) -> anyhow::Resul
             let _permit = ffmpeg_gate::acquire(Footprint::LIGHT);
             probe_file(Path::new(&path), ffprobe)
         };
-        let kept = probed.map(|result| store(pool, &file_id, &result.chapters));
-        kept.transpose()?;
+        if let Some(result) = probed {
+            store(pool, &file_id, &result.chapters)?;
+        }
     }
     Ok(())
 }
@@ -96,6 +99,18 @@ mod tests {
             chapters.iter().map(|c| c.start_ms).collect::<Vec<_>>(),
             vec![0, 96_000]
         );
+    }
+
+    #[test]
+    fn an_item_whose_file_is_gone_has_no_chapters_and_an_unknown_one_no_answer() {
+        let state = test_state();
+        seed_movie(&state, "m");
+        state.sql("DELETE FROM files");
+
+        let gone = for_item(&state.db, "m").unwrap();
+        let unknown = for_item(&state.db, "nobody").unwrap();
+
+        assert_eq!((gone, unknown), (Some(Vec::new()), None));
     }
 
     #[test]

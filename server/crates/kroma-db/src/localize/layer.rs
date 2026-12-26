@@ -102,8 +102,9 @@ impl Layer {
         let Some(kept) = self.art.urls(id) else {
             return;
         };
-        let backdrops = kept.backdrop.iter();
-        backdrops.for_each(|url| entry.backdrop_url.clone_from(url));
+        if let Some(backdrop) = &kept.backdrop {
+            entry.backdrop_url.clone_from(backdrop);
+        }
         wear(&mut entry.poster_url, &kept.poster);
     }
 

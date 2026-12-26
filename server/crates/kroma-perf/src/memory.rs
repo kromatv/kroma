@@ -161,7 +161,9 @@ fn field(text: &str, name: &str) -> Option<u64> {
     text.lines().find_map(|line| {
         line.strip_prefix(name)?
             .split_whitespace()
-            .find_map(|word| word.parse().ok())
+            .next()?
+            .parse()
+            .ok()
     })
 }
 

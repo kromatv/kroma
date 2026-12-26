@@ -91,7 +91,7 @@ pub fn serve_bytes(route: impl Fn(&str) -> (u16, Vec<u8>) + Send + 'static) -> (
         let path = asked.target.split('?').next().unwrap_or("").to_string();
         log.lock().unwrap().push(asked.target);
         let (status, body) = route(&path);
-        reply(stream, status, "", &body);
+        reply(stream, status, &body);
     });
     (base, seen)
 }
@@ -117,15 +117,21 @@ pub fn serve(on: impl Fn(&TcpStream, Asked) + Send + 'static) -> String {
     let base = format!("http://{}", listener.local_addr().unwrap());
     std::thread::spawn(move || {
         for stream in listener.incoming().map_while(Result::ok) {
-            let _ = read(&stream).map(|asked| on(&stream, asked));
+            if let Some(asked) = read(&stream) {
+                on(&stream, asked);
+            }
         }
     });
     base
 }
 
-/// Answers a request with `status`, extra `headers`, each ending in CRLF, and a
-/// JSON `body`.
-pub fn reply(mut stream: &TcpStream, status: u16, headers: &str, body: &[u8]) {
+/// Answers a request with `status` and a JSON `body`.
+pub fn reply(stream: &TcpStream, status: u16, body: &[u8]) {
+    reply_with(stream, (status, ""), body);
+}
+
+/// Like [`reply`], with extra `headers`, each ending in CRLF.
+pub fn reply_with(mut stream: &TcpStream, (status, headers): (u16, &str), body: &[u8]) {
     let head = format!(
         "HTTP/1.1 {status} X\r\n{headers}Content-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n",
         body.len()

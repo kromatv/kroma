@@ -12,8 +12,9 @@ const RELEASES: &[(&str, &str)] = &[
 
 pub(super) fn blessed(file: &str, derived: &str) -> String {
     let path = format!("{}/src/schema/{file}", env!("CARGO_MANIFEST_DIR"));
-    let bless = std::env::var_os("KROMA_BLESS_SCHEMA");
-    let _ = bless.map(|_| std::fs::write(&path, derived));
+    if std::env::var_os("KROMA_BLESS_SCHEMA").is_some() {
+        std::fs::write(&path, derived).unwrap();
+    }
     std::fs::read_to_string(path).unwrap()
 }
 
@@ -34,15 +35,14 @@ fn dump(conn: &Connection) -> String {
     .collect()
 }
 
-fn mismatches(expected: &BTreeMap<String, Table>, found: &BTreeMap<String, Table>) -> String {
+fn mismatches(expected: &BTreeMap<String, Table>, found: &BTreeMap<String, Table>) -> Vec<String> {
     let names: BTreeSet<&String> = expected.keys().chain(found.keys()).collect();
-    let both = names
-        .iter()
-        .map(|name| (name, expected.get(*name), found.get(*name)));
-    let differing: Vec<_> = both.filter(|(_, wanted, got)| wanted != got).collect();
-    differing
-        .first()
-        .map_or_else(String::new, |first| format!("{first:#?}"))
+    names
+        .into_iter()
+        .map(|name| (name, expected.get(name), found.get(name)))
+        .filter(|(_, wanted, got)| wanted != got)
+        .map(|differing| format!("{differing:#?}"))
+        .collect()
 }
 
 #[test]
@@ -69,7 +69,10 @@ fn a_database_adopted_from_the_legacy_schema_matches_a_fresh_one() {
 
     kroma_sqlite::migrate(&mut adopted, &CORE, None).unwrap();
 
-    assert_eq!(mismatches(&describe(&fresh()), &describe(&adopted)), "");
+    assert_eq!(
+        mismatches(&describe(&fresh()), &describe(&adopted)),
+        Vec::<String>::new()
+    );
 }
 
 #[test]
@@ -82,7 +85,11 @@ fn every_release_since_v0_1_30_upgrades_to_the_schema_a_fresh_install_gets() {
 
         kroma_sqlite::migrate(&mut conn, &CORE, None).unwrap();
 
-        assert_eq!(mismatches(&expected, &describe(&conn)), "", "{release}");
+        assert_eq!(
+            mismatches(&expected, &describe(&conn)),
+            Vec::<String>::new(),
+            "{release}"
+        );
         assert_eq!(
             kroma_sqlite::user_version(&conn).unwrap(),
             CORE.latest(),

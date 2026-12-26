@@ -155,8 +155,8 @@ pub(super) fn sender_for(credentials: &Credentials, subject: String) -> Sender {
     let keys = keys_for(credentials);
     // The token exchange is a network call: once per emission, not per device.
     let google = |key: Arc<FcmKey>| {
-        let access_token = fcm_access_token(&key);
-        let access_token = access_token.or_warn("no FCM access token; Android push skipped")?;
+        let access_token = fcm_access_token(&key)
+            .or_warn("could not obtain an FCM access token; Android push skipped")?;
         Some(transports::Fcm { key, access_token })
     };
     transports::Senders {

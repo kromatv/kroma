@@ -84,7 +84,9 @@ impl Jwk {
         let n = BoxedUint::from_be_slice_vartime(&decoded(&self.n)?);
         let e = BoxedUint::from_be_slice_vartime(&decoded(&self.e)?);
         let key = PublicKey::new_with_size_limits(n, e, PublicKey::MIN_SIZE..=MAX_RSA_BITS).ok()?;
-        (key.size() * 8 >= MIN_RSA_BITS).then_some(())?;
+        if key.size() * 8 < MIN_RSA_BITS {
+            return None;
+        }
         key.pkcs1v15_verify::<Sha256>(signed, signature).ok()
     }
 
@@ -101,7 +103,9 @@ impl Jwk {
         const COORDINATE: usize = 48;
         self.on_curve("P-384")?;
         let (x, y) = (decoded(&self.x)?, decoded(&self.y)?);
-        (x.len() == COORDINATE && y.len() == COORDINATE).then_some(())?;
+        if x.len() != COORDINATE || y.len() != COORDINATE {
+            return None;
+        }
         let point = [&[0x04][..], &x, &y].concat();
         ring::signature::UnparsedPublicKey::new(&ring::signature::ECDSA_P384_SHA384_FIXED, point)
             .verify(signed, signature)

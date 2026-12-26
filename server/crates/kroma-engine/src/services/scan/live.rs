@@ -85,7 +85,7 @@ pub(super) fn sync_walk_in(
     if dropped > 0 && after_batch(dropped).is_break() {
         return Ok(Walked::Stopped { dropped });
     }
-    let held = HeldEpisodes::read(walk.db)?;
+    let held = HeldEpisodes::read(walk.db);
     let mut write = |batch: &ScanBatch<'_>| write_batch(walk.db, batch, after_batch);
     let data = match scan_in_batches(walk.defs, size, &mut write) {
         Ok(data) => data,
@@ -152,7 +152,7 @@ fn after_removing(dropped: usize, error: anyhow::Error) -> anyhow::Error {
 /// Write the built-in demo catalogue, for a server with no library to walk.
 pub fn seed_demo(_turn: &WalkTurn, db: &Pool) -> anyhow::Result<ScanData> {
     let mut data = crate::services::demo::demo_data();
-    HeldEpisodes::read(db)?.note_changed(&mut data);
+    HeldEpisodes::read(db).note_changed(&mut data);
     db::sync_all(db, &data.libraries, &data.shows, &data.items, &data.mtimes)?;
     Ok(data)
 }

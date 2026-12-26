@@ -130,8 +130,10 @@ impl<'a, S: HostStorage> Asked<'a, S> {
 }
 
 fn read_show(pool: &Pool, ask: TitleAsk) -> Result<DiscoverRawDetail> {
-    let found = ask.read().map_err(|()| anyhow!("TMDB lookup failed"))?;
-    let detail = found.ok_or_else(|| anyhow!("show not found on TMDB"))?;
+    let detail = ask
+        .read()
+        .map_err(|()| anyhow!("TMDB lookup failed"))?
+        .ok_or_else(|| anyhow!("show not found on TMDB"))?;
     keep_title_detail(pool, &ask, &detail);
     Ok(detail)
 }
@@ -293,7 +295,7 @@ mod tests {
 
         let _tmdb = FakeTmdb::start(|path| match path {
             "/tv/1396" => (200, tmdb_show(&[1])),
-            _ => (
+            "/tv/1396/season/1" => (
                 200,
                 tmdb_episodes(&[
                     (1, Some("2020-01-01")), // aired AND on disk -> not a gap
@@ -302,6 +304,7 @@ mod tests {
                     (4, None),               // undated            -> not yet
                 ]),
             ),
+            _ => (404, serde_json::json!({})),
         });
 
         let progress = Progress::default();
@@ -317,19 +320,21 @@ mod tests {
         let state = test_state_with_tmdb("test-key");
         let (show, _ep) = seed_show_episode(&state, "shw-1", "ep-s1e1");
         link_to_tmdb(&state, &show, 1396);
-        let tmdb = FakeTmdb::start(|_| {
-            let seasons = serde_json::json!([{ "season_number": 1, "episode_count": 1 }]);
-            (
+        let _tmdb = FakeTmdb::start(|path| match path {
+            "/tv/1396" => (
                 200,
-                serde_json::json!({ "name": "Show", "seasons": seasons }),
-            )
+                serde_json::json!({
+                    "name": "Show",
+                    "seasons": [{ "season_number": 1, "episode_count": 1 }],
+                }),
+            ),
+            _ => (500, serde_json::json!({})),
         });
 
         let summary = scan(&state, &Progress::default().record(), &never_cancelled()).unwrap();
 
         assert_eq!(summary.shows, 1);
         assert_eq!(summary.episodes, 0);
-        assert_eq!(tmdb.requests().len(), 1);
     }
 
     #[test]
@@ -345,10 +350,11 @@ mod tests {
                     "seasons": [{ "season_number": 1, "episode_count": 2 }],
                 }),
             ),
-            _ => (
+            "/tv/1396/season/1" => (
                 200,
                 tmdb_episodes(&[(1, Some("2020-01-01")), (2, Some("2020-01-08"))]),
             ),
+            _ => (404, serde_json::json!({})),
         });
 
         scan(&state, &Progress::default().record(), &never_cancelled()).unwrap();

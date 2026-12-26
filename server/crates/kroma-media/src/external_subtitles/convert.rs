@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::subtitles::{extract_vtt_as, timeout_for, Demux};
+use crate::subtitles::{extract_vtt_as, make_its_folder, timeout_for, Demux};
 use crate::tmp_file::unique_tmp;
 
 use super::decode::text_of;
@@ -44,9 +44,10 @@ fn staged_copy(file: &Path, out: &Path) -> Result<PathBuf, String> {
     let bytes =
         std::fs::read(file).map_err(|e| format!("could not read {}: {e}", file.display()))?;
     let staged = staging_beside(out, file);
-    let _ = staged.parent().map(std::fs::create_dir_all);
-    let written = std::fs::write(&staged, text_of(&bytes)).map(|()| staged);
-    written.map_err(|e| format!("could not stage {}: {e}", file.display()))
+    make_its_folder(&staged)?;
+    std::fs::write(&staged, text_of(&bytes))
+        .map_err(|e| format!("could not stage {}: {e}", file.display()))?;
+    Ok(staged)
 }
 
 fn format_of(file: &Path) -> Option<&'static str> {
@@ -126,6 +127,17 @@ mod tests {
 
         let read = std::fs::read_to_string(&out).unwrap_or_default();
         assert!(!read.contains("hidden"), "{read}");
+    }
+
+    #[test]
+    fn a_subtitle_with_nowhere_to_land_says_so() {
+        let dir = scratch("nowhere");
+        let file = dir.path().join("Film.en.srt");
+        std::fs::write(&file, "1\n00:00:01,000 --> 00:00:02,000\nHello\n").unwrap();
+
+        let refused = to_vtt(&file, &file.join("out.vtt"), &|| false).unwrap_err();
+
+        assert!(refused.contains("could not create the subtitle output dir"), "{refused}");
     }
 
     #[test]

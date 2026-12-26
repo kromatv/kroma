@@ -104,7 +104,7 @@ async fn register(
     let instance = relay::register(target.url, target.origin, &identity).await?;
     let named = settings.set_internal(pool, INSTANCE, json!(instance));
     let origin = settings.set_internal(pool, INSTANCE_ORIGIN, json!(target.origin));
-    named.and(origin).or_warn("could not store the mail relay's session; the next send registers again");
+    named.and(origin).or_warn("registered with the mail relay but could not store the session; the next send registers again");
     tracing::info!(origin = target.origin, "registered with the mail relay");
     Ok(relay::Session { instance, identity })
 }
@@ -185,8 +185,9 @@ pub async fn ask_activation(
         to: &email.to,
         token,
     };
-    let answer = with_session(settings, pool, target, call).await;
-    let url = answer.map_err(|e| e.to_string())?;
+    let url = with_session(settings, pool, target, call)
+        .await
+        .map_err(|e| e.to_string())?;
     let question = OutboundEmail {
         to: email.to.clone(),
         locale: email.locale,
@@ -199,8 +200,10 @@ pub async fn ask_activation(
         to: &email.to,
         rendered: &rendered,
     };
-    let sent = with_session(settings, pool, target, call).await;
-    sent.map(|_| Delivery::Relay).map_err(|e| e.to_string())
+    with_session(settings, pool, target, call)
+        .await
+        .map(|_| Delivery::Relay)
+        .map_err(|e| e.to_string())
 }
 
 /// A short probe to the owner's own address through the relay: proves the
@@ -369,7 +372,7 @@ mod tests {
         let url = kroma_requests::testing::serve(move |stream, _| {
             let nth = seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             let (status, body) = &statuses[nth];
-            kroma_requests::testing::reply(stream, *status, "", body.to_string().as_bytes());
+            kroma_requests::testing::reply(stream, *status, body.to_string().as_bytes());
         });
         let origin = "https://kroma.test";
         let answer = ask(&settings, &pool, &RelayTarget { url: &url, origin }).await;
@@ -401,7 +404,7 @@ mod tests {
         let registered = json!({ "instance": "v1.SEALED" });
         let refusals = [
             (vec![(200, json!({}))], "the relay refused: no instance in the answer"),
-            (vec![(200, registered.clone()), (200, json!({}))], "the relay refused: no url in the answer"),
+            (vec![(200, registered.clone()), (200, json!({}))], "the relay refused: no link in the answer"),
             (vec![(200, registered.clone()), (410, json!({}))], "the mailbox is closed to this server"),
             (
                 vec![(200, registered.clone()), (403, json!({ "error": "activation required" }))],

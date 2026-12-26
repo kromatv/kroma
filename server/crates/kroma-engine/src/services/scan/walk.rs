@@ -117,7 +117,12 @@ impl Skipped {
 
     fn warn(&self, folder: &Path, what: &str) {
         if let Some(example) = &self.first {
-            warn!(?folder, count = self.count, ?example, "{what}");
+            warn!(
+                folder = %folder.display(),
+                count = self.count,
+                example = %example.display(),
+                "{what}"
+            );
         }
     }
 }

@@ -78,12 +78,15 @@ impl Folders {
     /// that is in one of those folders.
     pub fn new(files: Vec<PathBuf>, videos: impl IntoIterator<Item = PathBuf>) -> Self {
         let mut folders: HashMap<PathBuf, Folder> = HashMap::new();
-        let named = files.into_iter().filter_map(|file| {
-            let stem = file.file_stem()?.to_string_lossy().to_lowercase();
-            Some((file.parent()?.to_path_buf(), stem, file))
-        });
-        for (dir, stem, file) in named {
-            folders.entry(dir).or_default().hold(stem, file);
+        for file in files {
+            let (Some(dir), Some(stem)) = (file.parent(), file.file_stem()) else {
+                continue;
+            };
+            let stem = stem.to_string_lossy().to_lowercase();
+            folders
+                .entry(dir.to_path_buf())
+                .or_default()
+                .hold(stem, file);
         }
         for video in videos {
             if let Some(folder) = video.parent().and_then(|dir| folders.get_mut(dir)) {

@@ -156,7 +156,7 @@ impl Inner {
             }
             Hold::Short { need, room } => {
                 let (need_mib, room_mib) = (need / MIB, room / MIB);
-                warn!(%need_mib, %room_mib, "media passes wait: not enough memory is free");
+                warn!(%need_mib, %room_mib, "media passes wait: not enough memory free beside the system's reserve");
             }
         }
         self.warned = Some(now);

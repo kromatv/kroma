@@ -50,9 +50,11 @@ pub fn detect() -> HwAccel {
 
 /// [`detect`] with the sentence that explains it.
 pub fn detected() -> Detection {
+    if let Some(accel) = env_pin() {
+        return held_to(accel);
+    }
     let chosen = *CHOSEN.read().unwrap_or_else(PoisonError::into_inner);
-    let surveyed = || decide(SURVEY.get_or_init(survey_this_host), chosen);
-    env_pin().map_or_else(surveyed, held_to)
+    decide(SURVEY.get_or_init(survey_this_host), chosen)
 }
 
 fn held_to(accel: HwAccel) -> Detection {
@@ -85,8 +87,12 @@ pub fn pinned_by_env() -> bool {
 /// encodes shell out, and the alternative is paying for them inside the request
 /// that starts a session.
 pub fn prime() {
-    let Detection { accel, reason } = detected();
-    tracing::info!(accel = %accel.label(), %reason, "video re-encodes have an encoder");
+    let d = detected();
+    if d.accel.is_device() {
+        tracing::info!(accel = d.accel.label(), reason = %d.reason, "video re-encodes run on hardware");
+    } else {
+        tracing::warn!(reason = %d.reason, "video re-encodes run on the CPU");
+    }
 }
 
 fn env_pin() -> Option<HwAccel> {
@@ -132,17 +138,14 @@ fn survey(encoders: &[u8]) -> Survey {
             },
         };
     }
-    let mut passed = listed;
+    let mut passed = Vec::new();
     let mut refused = Vec::new();
-    passed.retain(|accel| {
-        let refusal = usable(*accel).err();
-        refused.extend(
-            refusal
-                .iter()
-                .map(|why| format!("{}: {why}", accel.label())),
-        );
-        refusal.is_none()
-    });
+    for accel in listed {
+        match usable(accel) {
+            Ok(()) => passed.push(accel),
+            Err(why) => refused.push(format!("{}: {why}", accel.label())),
+        }
+    }
     Survey {
         automatic: automatic(&passed, &refused),
         usable: passed,

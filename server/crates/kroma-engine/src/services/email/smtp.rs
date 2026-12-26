@@ -10,7 +10,6 @@ use std::time::Instant;
 use kroma_http::address::WebTarget;
 use kroma_http::egress::{self, Exchange, Outgoing};
 use lettre::{
-    error::Error as BuildError,
     message::{Attachment, MessageBuilder, MultiPart, SinglePart},
     transport::smtp::{authentication::Credentials, response::Response, Error},
     AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
@@ -39,7 +38,7 @@ pub(super) async fn send_smtp(
         .singlepart(SinglePart::html(rendered.html.clone()))
         .singlepart(logo);
     let msg = addressed(settings, to)?.subject(rendered.subject.clone());
-    deliver(settings, msg.multipart(parts)).await
+    deliver(settings, msg.multipart(parts).map_err(|e| e.to_string())?).await
 }
 
 /// A short plain-text probe to the admin's own address, proving host, port,
@@ -50,7 +49,7 @@ pub async fn send_test(settings: &Settings, to: &str, locale: &str) -> Result<()
     let text = SinglePart::plain(i18n::t(locale, "email.test.text", &[]));
     let subject = i18n::t(locale, "email.test.subject", &[]);
     let msg = addressed(settings, to)?.subject(subject);
-    deliver(settings, msg.singlepart(text)).await
+    deliver(settings, msg.singlepart(text).map_err(|e| e.to_string())?).await
 }
 
 fn addressed(settings: &Settings, to: &str) -> Result<MessageBuilder, String> {
@@ -63,8 +62,7 @@ fn addressed(settings: &Settings, to: &str) -> Result<MessageBuilder, String> {
         .to(to.parse().map_err(|e| format!("to: {e}"))?))
 }
 
-async fn deliver(settings: &Settings, msg: Result<Message, BuildError>) -> Result<(), String> {
-    let msg = msg.map_err(|e| e.to_string())?;
+async fn deliver(settings: &Settings, msg: Message) -> Result<(), String> {
     let host = settings.get_str("smtpHost");
     if host.is_empty() {
         return Err("smtpHost is empty".into());
@@ -87,8 +85,10 @@ async fn deliver(settings: &Settings, msg: Result<Message, BuildError>) -> Resul
         None => {
             exchange.bytes_out = msg.formatted().len() as u64;
             let sent = send(settings, &exchange.host, port, msg).await;
-            let code = sent.as_ref().map_or_else(Error::status, |said| Some(said.code()));
-            exchange.status = code.map(u16::from);
+            exchange.status = match &sent {
+                Ok(response) => Some(response.code().into()),
+                Err(error) => error.status().map(u16::from),
+            };
             sent.map(|_| ()).map_err(|e| e.to_string())
         }
     };

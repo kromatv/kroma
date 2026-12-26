@@ -72,10 +72,10 @@ impl Point {
     /// The id of every module answering this point right now.
     pub fn answering(&self) -> Vec<String> {
         match &self.answer {
-            Answer::Live(resolve) => {
-                let found = resolve(self.name).into_iter();
-                found.map(|found| found.module_id).collect()
-            }
+            Answer::Live(resolve) => resolve(self.name)
+                .into_iter()
+                .map(|found| found.module_id)
+                .collect(),
             Answer::Stub(answering) => answering.iter().map(|(module, _)| module.clone()).collect(),
         }
     }
@@ -129,17 +129,17 @@ impl Point {
         body: &B,
     ) -> Vec<(String, Option<T>)> {
         match &self.answer {
-            Answer::Live(resolve) => {
-                let found = resolve(self.name).into_iter();
-                let asked = found.map(|found| (self.ask(&found, method, body), found.module_id));
-                asked.map(|(answer, module)| (module, answer)).collect()
-            }
-            Answer::Stub(answering) => {
-                let asked = answering.iter();
-                asked
-                    .map(|(module, stub)| (module.clone(), stubbed(stub, method, body)))
-                    .collect()
-            }
+            Answer::Live(resolve) => resolve(self.name)
+                .into_iter()
+                .map(|found| {
+                    let answer = self.ask(&found, method, body);
+                    (found.module_id, answer)
+                })
+                .collect(),
+            Answer::Stub(answering) => answering
+                .iter()
+                .map(|(module, stub)| (module.clone(), stubbed(stub, method, body)))
+                .collect(),
         }
     }
 

@@ -70,10 +70,11 @@ pub fn redeem(
         .max_time(MAX_TIME_SECS)
         .max_bytes(MAX_RESPONSE_BYTES)
         .header("Accept", "application/json");
-    let secret = Some(provider.client_secret.as_str()).filter(|secret| !secret.is_empty());
-    if secret.is_none() || posts_its_secret(metadata) {
+    if provider.client_secret.is_empty() {
         fields.push(("client_id", client_id));
-        fields.extend(secret.map(|secret| ("client_secret", secret)));
+    } else if posts_its_secret(metadata) {
+        fields.push(("client_id", client_id));
+        fields.push(("client_secret", &provider.client_secret));
     } else {
         let credentials = format!(
             "{}:{}",
@@ -85,8 +86,9 @@ pub fn redeem(
             format!("Basic {}", STANDARD.encode(credentials)),
         );
     }
-    let response = request.post_form(&metadata.token_endpoint, &fields);
-    let response = response.map_err(|e| ExchangeError::Unreachable(format!("{e:#}")))?;
+    let response = request
+        .post_form(&metadata.token_endpoint, &fields)
+        .map_err(|e| ExchangeError::Unreachable(format!("{e:#}")))?;
     if !(200..300).contains(&response.status) {
         let said = response.json::<TokenRefusal>().ok().and_then(|r| r.error);
         return Err(ExchangeError::Refused(response.status, said));
@@ -113,7 +115,10 @@ pub fn user_info(
         .max_bytes(MAX_RESPONSE_BYTES)
         .header("Accept", "application/json")
         .header("Authorization", format!("Bearer {access_token}"))
-        .get(endpoint);
-    let claims: Map<String, Value> = response.ok()?.ensure_ok().ok()?.json().ok()?;
+        .get(endpoint)
+        .ok()?
+        .ensure_ok()
+        .ok()?;
+    let claims: Map<String, Value> = response.json().ok()?;
     (claims.get("sub").and_then(Value::as_str) == Some(subject)).then_some(claims)
 }

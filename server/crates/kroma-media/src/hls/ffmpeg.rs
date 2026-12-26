@@ -67,8 +67,10 @@ impl Remux<'_> {
     /// Starts ffmpeg writing this remux into `dir`.
     pub async fn spawn_into(&self, dir: &Path) -> std::io::Result<Child> {
         tokio::fs::create_dir_all(dir.join(prelude::DIR)).await?;
-        let log = tokio::fs::File::create(dir.join("ffmpeg.log")).await?;
-        let log = Stdio::from(log.into_std().await);
+        let log = match tokio::fs::File::create(dir.join("ffmpeg.log")).await {
+            Ok(file) => Stdio::from(file.into_std().await),
+            Err(_) => Stdio::null(),
+        };
         self.command(dir)
             .stdin(Stdio::null())
             .stdout(Stdio::null())

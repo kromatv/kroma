@@ -19,15 +19,15 @@ pub(super) fn apply_editions(item: &mut MediaItem, mut files: Vec<MediaFile>) ->
 // preferred file leads and each edition's runtime is its own preferred file's.
 fn editions_of(files: &[MediaFile]) -> Vec<Edition> {
     let mut editions: Vec<Edition> = Vec::new();
-    let named = files
-        .iter()
-        .filter_map(|file| Some((file, file.edition_id.as_ref()?)));
-    for (file, id) in named {
-        if editions.iter().any(|e| e.id == *id) {
+    for file in files {
+        let Some(id) = file.edition_id.as_deref() else {
+            continue;
+        };
+        if editions.iter().any(|e| e.id == id) {
             continue;
         }
         editions.push(Edition {
-            id: id.clone(),
+            id: id.to_string(),
             name: edition_cut(file.edition.as_deref()).map(str::to_owned),
             duration_ms: file.duration_ms,
         });

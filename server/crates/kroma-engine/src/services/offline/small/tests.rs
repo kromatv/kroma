@@ -2,7 +2,6 @@ use std::path::Path;
 use std::process::Command;
 
 use kroma_media::input;
-use kroma_media::offline::small::Standing;
 use kroma_testing::{temp_dir, TempDir};
 
 use super::*;
@@ -145,7 +144,9 @@ fn a_title_that_cannot_be_made_smaller_is_waited_for_no_longer_and_nobody_is_tol
     };
 
     for (film, bytes) in [(&gone_in_a_blink, None), (&unreadable, Some("not a film"))] {
-        let _ = bytes.map(|bytes| std::fs::write(film.abs_path.as_ref().unwrap(), bytes).unwrap());
+        if let Some(bytes) = bytes {
+            std::fs::write(film.abs_path.as_ref().unwrap(), bytes).unwrap();
+        }
         bench.wanted("dune");
 
         make(&bench.ctx(), film).unwrap();

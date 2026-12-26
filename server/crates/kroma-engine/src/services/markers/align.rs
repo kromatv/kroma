@@ -49,10 +49,12 @@ fn pieces(a: &[u32], b: &[u32], min_items: usize) -> Vec<Run> {
             .into_iter()
             .filter(|r| r.a.len() >= min_items)
         {
-            let is_new = !runs
+            if !runs
                 .iter()
-                .any(|kept| overlaps(&kept.a, &run.a) && overlaps(&kept.b, &run.b));
-            runs.extend(is_new.then_some(run));
+                .any(|kept| overlaps(&kept.a, &run.a) && overlaps(&kept.b, &run.b))
+            {
+                runs.push(run);
+            }
         }
     }
     runs
@@ -161,7 +163,10 @@ fn peak_shifts(a: &[u32], b: &[u32]) -> Vec<isize> {
     order.sort_by_key(|&(_, votes)| std::cmp::Reverse(votes));
     let mut peaks: Vec<usize> = Vec::new();
     for (i, _) in order {
-        if peaks.len() < PEAKS && peaks.iter().all(|&p| p.abs_diff(i) > PEAK_SPREAD) {
+        if peaks.len() == PEAKS {
+            break;
+        }
+        if peaks.iter().all(|&p| p.abs_diff(i) > PEAK_SPREAD) {
             peaks.push(i);
         }
     }

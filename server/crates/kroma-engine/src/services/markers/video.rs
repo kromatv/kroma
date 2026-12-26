@@ -226,8 +226,8 @@ fn run_scan(args: Vec<OsString>, need: Footprint, path: &Path) -> Result<Vec<Fra
 
 fn pace(path: &Path, duration_s: f64) -> Vec<OsString> {
     let bytes_per_s = std::fs::metadata(path).map_or(0.0, |m| m.len() as f64 / duration_s.max(1.0));
-    let paced = readrate(bytes_per_s).map(|rate| ["-readrate".into(), format!("{rate:.2}").into()]);
-    paced.into_iter().flatten().collect()
+    let paced = |rate| vec!["-readrate".into(), format!("{rate:.2}").into()];
+    readrate(bytes_per_s).map(paced).unwrap_or_default()
 }
 
 fn readrate(bytes_per_s: f64) -> Option<f64> {

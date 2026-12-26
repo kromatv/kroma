@@ -1,5 +1,3 @@
-use std::sync::LazyLock;
-
 use super::super::catalog::Traits;
 use super::super::rank::Weights;
 use super::Variant;
@@ -29,7 +27,7 @@ const INTERESTS: f32 = 0.25;
 /// The home first, then the home without one signal at a time, then the home
 /// with each trait and signal it does not count yet, then with the signals
 /// that matter most counting twice.
-pub static VARIANTS: LazyLock<[Variant; 19]> = LazyLock::new(|| [
+pub const VARIANTS: [Variant; 19] = [
     variant("home", Weights::HOME, Traits::HOME),
     variant("without the rating", Weights { quality: 0.0, ..Weights::HOME }, Traits::HOME),
     variant("without freshness", Weights { fresh: 0.0, ..Weights::HOME }, Traits::HOME),
@@ -61,8 +59,8 @@ pub static VARIANTS: LazyLock<[Variant; 19]> = LazyLock::new(|| [
     ),
     variant("with freshness counting twice", Weights { fresh: 2.0 * Weights::HOME.fresh, ..Weights::HOME }, Traits::HOME),
     variant("with the household counting twice", Weights { social: 2.0 * Weights::HOME.social, ..Weights::HOME }, Traits::HOME),
-]);
+];
 
-fn variant(name: &'static str, weights: Weights, traits: Traits) -> Variant {
+const fn variant(name: &'static str, weights: Weights, traits: Traits) -> Variant {
     Variant { name, weights, traits }
 }

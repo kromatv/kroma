@@ -41,7 +41,6 @@ pub(super) fn fetch_into(resolve: &Resolver, video: &str, dest: &Path) -> Result
     let asked = json!({ "video": video, "maxHeight": MAX_HEIGHT });
     let answer: Result<Fetched, String> = call(resolve, "fetch", &asked, FETCH_SECONDS)?.json()?;
     let fetched = answer.map_err(|reason| anyhow!(reason))?;
-    dest.parent().map_or(Ok(()), std::fs::create_dir_all)?;
     let mut out = File::create(dest)?;
     let mut offset = 0u64;
     while offset < fetched.bytes {

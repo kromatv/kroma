@@ -118,8 +118,10 @@ pub fn start(state: &SharedState, request: Request) -> Result<Started, StartErro
     if !db::imports::queue(&state.db, &new)? {
         return Err(StartError::Busy);
     }
-    let triggered = state.jobs.trigger(state.clone(), JOB, "manual");
-    let run_id = triggered.map_or_else(|_| run_of(state, &id), |run_id| Ok(Some(run_id)))?;
+    let run_id = match state.jobs.trigger(state.clone(), JOB, "manual") {
+        Ok(run_id) => Some(run_id),
+        Err(_) => run_of(state, &id)?,
+    };
     Ok(Started { id, run_id })
 }
 

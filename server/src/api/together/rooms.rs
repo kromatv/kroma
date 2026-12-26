@@ -8,7 +8,7 @@ use super::caller::{AtRoom, Caller};
 use crate::api::error::json_error;
 use crate::api::util::blocking;
 use crate::api::visibility::{self, Title};
-use crate::model::together::{Opening, Room, RoomStart, Watcher};
+use crate::model::together::{Opening, Refused, Room, RoomStart, Watcher};
 use crate::services::together;
 
 #[derive(Debug, Deserialize)]
@@ -53,7 +53,7 @@ pub async fn start(caller: Caller, Json(body): Json<RoomStart>) -> Result<Json<R
             rooms.start(&opening)
         })
         .await?
-        .map_err(|_| json_error(StatusCode::FAILED_DEPENDENCY, "the room is full"))?;
+        .map_err(unopened)?;
     caller.shown(started).await.map(Json)
 }
 
@@ -97,4 +97,8 @@ pub async fn invite(
             .await?;
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+fn unopened(why: Refused) -> Response {
+    json_error(StatusCode::FAILED_DEPENDENCY, &why.to_string())
 }

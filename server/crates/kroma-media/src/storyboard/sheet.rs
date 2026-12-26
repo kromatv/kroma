@@ -34,8 +34,10 @@ pub fn montage(scratch: &Path, plan: &Plan, out: &Path) -> Result<(), String> {
     ])
     .arg(out);
     run_capturing(cmd, TIMEOUT).map_err(|e| format!("mosaic assembly failed: {e}"))?;
-    let nothing = "mosaic assembly reported success but produced no sheet".to_string();
-    out.exists().then_some(()).ok_or(nothing)
+    match out.exists() {
+        true => Ok(()),
+        false => Err("mosaic assembly reported success but produced no sheet".to_string()),
+    }
 }
 
 /// `src` re-encoded as JPEG, for a box with no WebP encoder and for a caller

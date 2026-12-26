@@ -116,8 +116,8 @@ pub fn allows(
             params![user_id, kind.name],
             |r| choice_at(r, 0),
         )
-        .optional();
-    Ok(choice?.unwrap_or_default().under(&switches, kind.pushes))
+        .optional()?;
+    Ok(choice.unwrap_or_default().under(&switches, kind.pushes))
 }
 
 /// Write a user's choices in one transaction: every category given, and every

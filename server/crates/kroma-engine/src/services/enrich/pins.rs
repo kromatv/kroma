@@ -135,7 +135,7 @@ pub(super) fn identified(eng: &Engine, mut job: Job) -> Job {
         Subject::Movie
     };
     db::imports::answer_identities(&eng.pool, subject, &unasked, found).or_warn(format_args!(
-        "{}: failed to keep TMDB's answer for an imported identity",
+        "{}: failed to keep what TMDB answered for an imported identity",
         job.id
     ));
     let answer = db::text_beside::Answer {
@@ -143,7 +143,7 @@ pub(super) fn identified(eng: &Engine, mut job: Job) -> Job {
         found,
     };
     db::text_beside::answer(&eng.pool, kind_of(subject), answer).or_warn(format_args!(
-        "{}: failed to keep TMDB's answer for the ids a .nfo names",
+        "{}: failed to keep what TMDB answered for the ids a .nfo names",
         job.id
     ));
     job.pin = job.pin.or(found);

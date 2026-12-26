@@ -154,8 +154,8 @@ impl SearchEngine {
     /// The titles and the people `raw` finds for `asker`, best first.
     ///
     /// A query is first read for what it asks beyond its words (a year, a kind,
-    /// an episode number). When that reading finds nothing it is read as one
-    /// word, then for most of its words.
+    /// an episode number). When that reading finds nothing it is read word for
+    /// word, then as one word, then for most of its words.
     pub fn answer(&self, raw: &str, limit: usize, asker: &Asker) -> Answer {
         let active = self.active.read().unwrap().clone();
         let words = normalize(&active._index, raw);
@@ -166,6 +166,9 @@ impl SearchEngine {
         let read = parse::parse(&words, Lexicon::shared());
         let literal = parse::literal(&words);
         let mut hits = run.titles(&read, Need::All);
+        if hits.is_empty() && read != literal {
+            hits = run.titles(&literal, Need::All);
+        }
         if hits.is_empty() && words.len() >= MIN_WORDS_TO_RELAX {
             hits = run.titles(&parse::literal(&[words.concat()]), Need::All);
         }

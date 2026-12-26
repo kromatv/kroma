@@ -16,6 +16,9 @@ impl JobManager {
     /// for the stage's next schedule.
     pub fn resume_interrupted(self: Arc<Self>, state: SharedState) {
         let stages = self.cut_short_stages(&state.db);
+        if stages.is_empty() {
+            return;
+        }
         tokio::spawn(async move {
             tokio::time::sleep(SETTLE).await;
             for job in stages {

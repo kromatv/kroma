@@ -1,7 +1,7 @@
 //! The episode to play next, and the ones after it.
 
 use anyhow::Result;
-use rusqlite::{params, Connection, OptionalExtension, Row};
+use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::hydrate::{attach_files, attach_files_batch};
 use crate::{Pool, Statements};
@@ -93,10 +93,13 @@ pub fn following_episodes(pool: &Pool, item_id: &str, n: usize) -> Result<Vec<Me
         return Ok(Vec::new());
     }
     let conn = pool.get()?;
-    let placed = "SELECT show_id, season, episode FROM items WHERE id = ?1";
-    let coords = |r: &Row<'_>| Ok((r.get(0)?, r.get(1)?, r.get(2)?));
-    let coords: Option<(Option<String>, Option<i64>, Option<i64>)> =
-        conn.query_row(placed, [item_id], coords).optional()?;
+    let coords: Option<(Option<String>, Option<i64>, Option<i64>)> = conn
+        .query_row(
+            "SELECT show_id, season, episode FROM items WHERE id = ?1",
+            params![item_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?;
     let Some((Some(show_id), Some(season), Some(episode))) = coords else {
         return Ok(Vec::new());
     };

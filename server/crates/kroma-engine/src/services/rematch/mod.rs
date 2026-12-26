@@ -148,8 +148,9 @@ pub fn apply(state: &SharedState, subject: Subject, id: &str, tmdb_id: Option<u6
     // The metadata stage tracks movies and shows alike under the `item` subject
     // kind (see `services::pipeline::stages::metadata`).
     db::pipeline::enqueue(&state.db, "metadata", "item", id, HIGH, now_ms())?;
-    let job = state.jobs.resolve("pipeline.metadata");
-    let _ = job.map(|job| state.jobs.trigger(state.clone(), job, "rematch"));
+    if let Some(job) = state.jobs.resolve("pipeline.metadata") {
+        let _ = state.jobs.trigger(state.clone(), job, "rematch");
+    }
     Ok(())
 }
 

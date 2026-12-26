@@ -23,7 +23,9 @@ pub(super) fn start(store: Arc<Store>, key: String, recipe: Recipe) {
             let outcome = make(&store, &key, &recipe);
             store.finish(&key, outcome);
         });
-    let _ = spawned.map_err(|error| left.finish(&named, Err(error.to_string())));
+    if let Err(error) = spawned {
+        left.finish(&named, Err(error.to_string()));
+    }
 }
 
 fn make(store: &Store, key: &str, recipe: &Recipe) -> Result<(), String> {

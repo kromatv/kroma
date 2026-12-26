@@ -185,7 +185,12 @@ pub fn walk_libraries(
             unreadable,
             dropped,
         } => {
-            warn!(?dropped, unreadable, "the libraries gave no item, so none was pruned (mount offline?)");
+            warn!(
+                libraries = walk.defs.len(),
+                unreadable,
+                libraries_removed = dropped,
+                "configured libraries produced no items; kept their stored titles and pruned none (mount offline?)"
+            );
             Ok(Scanned::MountOffline { dropped })
         }
     }

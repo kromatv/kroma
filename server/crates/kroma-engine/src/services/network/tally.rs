@@ -56,11 +56,14 @@ impl<K: Eq + Hash> Tallies<K> {
         write: impl FnOnce(&HashMap<K, Tally>) -> Result<T, E>,
     ) -> Result<T, E> {
         let taken = std::mem::take(&mut *self.waiting());
-        write(&taken).inspect_err(|_| {
-            taken
-                .into_iter()
-                .for_each(|(key, tally)| self.add(key, tally))
-        })
+        let written = write(&taken);
+        if written.is_err() {
+            let mut waiting = self.waiting();
+            for (key, tally) in taken {
+                waiting.entry(key).or_default().merge(tally);
+            }
+        }
+        written
     }
 
     pub(super) fn waiting(&self) -> MutexGuard<'_, HashMap<K, Tally>> {

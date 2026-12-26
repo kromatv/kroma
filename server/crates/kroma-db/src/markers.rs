@@ -38,12 +38,12 @@ pub fn credits_start_ms(conn: &Connection, item_id: &str) -> rusqlite::Result<Op
 
 /// Unknown kinds are skipped, so a future kind cannot break older clients.
 pub fn markers_for_item(conn: &Connection, item_id: &str) -> rusqlite::Result<Vec<Marker>> {
-    let rows: rusqlite::Result<Vec<Option<Marker>>> = conn.query_map(
+    let rows: Vec<Option<Marker>> = conn.query_map(
         "SELECT kind, start_ms, end_ms FROM markers WHERE item_id = ?1 ORDER BY start_ms",
         params![item_id],
         |r| marker_at(r, 0),
-    );
-    Ok(rows?.into_iter().flatten().collect())
+    )?;
+    Ok(rows.into_iter().flatten().collect())
 }
 
 /// [`markers_for_item`] over many items; ids absent from the result have none.

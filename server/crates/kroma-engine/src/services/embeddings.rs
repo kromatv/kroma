@@ -92,10 +92,11 @@ mod tests {
         let point = Point::stub("embedder", |method, body| match method {
             "meta" => Some(json!({ "dim": 384, "relevance_floor": 0.32 })),
             "embed" => Some(json!(vec![0.1_f32; 3])),
-            _ => {
+            "embed_batch" => {
                 let n = body["texts"].as_array().map_or(0, Vec::len);
                 Some(json!(vec![vec![0.1_f32; 3]; n]))
             }
+            _ => None,
         });
 
         assert_eq!(dim(&point), 384);

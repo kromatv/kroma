@@ -242,7 +242,9 @@ impl GenRegistry {
     }
 
     fn mutate(&self, id: &str, f: impl FnOnce(&mut Entry)) {
-        let _ = self.inner.lock().unwrap().get_mut(id).map(f);
+        if let Some(e) = self.inner.lock().unwrap().get_mut(id) {
+            f(e);
+        }
     }
 }
 
@@ -316,8 +318,9 @@ impl Drop for Handle {
             .inner
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let running = map.get_mut(&self.id).filter(|e| e.running());
-        let _ = running.map(|entry| entry.fail("interrupted"));
+        if let Some(entry) = map.get_mut(&self.id).filter(|e| e.running()) {
+            entry.fail("interrupted");
+        }
     }
 }
 
@@ -459,9 +462,11 @@ mod tests {
         }
     }
 
-    fn started(by: Admission) -> Handle {
-        let Admission::Started(it) = by else { panic!() };
-        it
+    fn started(admission: Admission) -> Handle {
+        match admission {
+            Admission::Started(handle) => handle,
+            _ => panic!("the generation was not started"),
+        }
     }
 
     #[test]

@@ -65,7 +65,10 @@ impl Report {
                 "the statistics endpoint refused this payload ({status}); nothing was recorded, \
                  and this server will offer it again tomorrow"
             ),
-            Self::Sent(payload) => format!("sent: {}", json!(payload)),
+            Self::Sent(payload) => format!(
+                "sent: {}",
+                serde_json::to_string(payload).unwrap_or_default()
+            ),
         })
     }
 }
@@ -81,8 +84,10 @@ enum Outcome {
 /// switched it off.
 pub fn run(state: &SharedState) -> Result<Report> {
     let configured = std::env::var("KROMA_STATS_URL").ok();
-    let url = endpoint(cfg!(debug_assertions), configured);
-    url.map_or(Ok(Report::DevBuild), |url| report(state, |payload| post(&url, payload)))
+    let Some(url) = endpoint(cfg!(debug_assertions), configured) else {
+        return Ok(Report::DevBuild);
+    };
+    report(state, |payload| post(&url, payload))
 }
 
 fn report(

@@ -51,14 +51,17 @@ fn measure(input: &str, dur_s: f64, need: Footprint) -> Decode {
     // No GPU device node means `-hwaccel auto` can only fall back to software,
     // so the head-to-head (four more full keyframe decodes, ~10 s on a weak
     // NAS) would be pure startup waste. A GPU-less Synology box lands here.
-    let has_a_device = cfg!(not(target_os = "linux")) || Path::new("/dev/dri").exists();
-    let raced = has_a_device.then(|| race(input, dur_s, need));
-    raced.flatten().unwrap_or(Decode::Keyframes)
+    #[cfg(target_os = "linux")]
+    if !Path::new("/dev/dri").exists() {
+        info!("storyboard decode path: software (no /dev/dri)");
+        return Decode::Keyframes;
+    }
+    race(input, dur_s, need).unwrap_or(Decode::Keyframes)
 }
 
 fn race(input: &str, dur_s: f64, need: Footprint) -> Option<Decode> {
     let at = (dur_s * 0.5) as u32;
-    let scratch = tempfile::tempdir().ok()?;
+    let scratch = tempfile::Builder::new().prefix("kroma-sb-probe-").tempdir().ok()?;
     let frame = scratch.path().join("frame.png");
     let by = |decode| {
         let grabber = Grabber {
@@ -89,8 +92,11 @@ fn quicker(mut timed: impl FnMut(Decode) -> Option<Duration>) -> Decode {
     let faster = software
         .zip(hardware)
         .is_some_and(|(sw, hw)| hw < sw.mul_f64(HWACCEL_MARGIN));
-    let decode = if faster { Hardware } else { Keyframes };
-    info!(?decode, sw = ?software, hw = ?hardware, "storyboard decode path");
+    let (decode, path) = match faster {
+        true => (Hardware, "hardware (-hwaccel auto)"),
+        false => (Keyframes, "software"),
+    };
+    info!(hwaccel = faster, sw = ?software, hw = ?hardware, "storyboard decode path: {path}");
     decode
 }
 
@@ -177,9 +183,10 @@ pub fn fill_gaps(scratch: &Path, count: u32) {
         )))
         .args(["-frames:v", "1"])
         .arg(&black);
-    let _ = run_capturing(cmd, TILE_TIMEOUT);
-    for index in missing {
-        let _ = std::fs::copy(&black, scratch.join(name_of(index)));
+    if run_capturing(cmd, TILE_TIMEOUT).is_ok() {
+        for index in missing {
+            let _ = std::fs::copy(&black, scratch.join(name_of(index)));
+        }
     }
 }
 

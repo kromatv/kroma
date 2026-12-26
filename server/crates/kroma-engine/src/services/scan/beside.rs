@@ -126,12 +126,12 @@ type Seasons = BTreeMap<u32, Vec<PathBuf>>;
 
 fn episodes_by_show(items: &HashMap<String, MediaItem>) -> HashMap<&str, Seasons> {
     let mut episodes: HashMap<&str, Seasons> = HashMap::new();
-    let of_a_show = |item: &&MediaItem| item.kind == Kind::Episode && item.show_id.is_some();
-    for item in items.values().filter(of_a_show) {
-        let show = item.show_id.as_deref().unwrap_or_default();
-        let season = episodes.entry(show).or_default();
-        let videos = season.entry(item.season.unwrap_or(0)).or_default();
-        videos.extend(videos_of(item));
+    for item in items.values().filter(|item| item.kind == Kind::Episode) {
+        if let Some(show) = item.show_id.as_deref() {
+            let season = episodes.entry(show).or_default();
+            let videos = season.entry(item.season.unwrap_or(0)).or_default();
+            videos.extend(videos_of(item));
+        }
     }
     episodes
 }

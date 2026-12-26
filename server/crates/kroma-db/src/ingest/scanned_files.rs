@@ -102,8 +102,10 @@ pub(super) fn sync_files<'a>(
     let mut statements = FileStatements::prepare(tx)?;
     let mut written = 0;
     for item in items {
-        let files = item.files.iter();
-        for (file, path) in files.filter_map(|file| Some((file, file.abs_path.as_ref()?))) {
+        for file in &item.files {
+            let Some(path) = file.abs_path.as_deref() else {
+                continue;
+            };
             written += statements.write(&ScannedFile {
                 item: &item.id,
                 file,
@@ -141,8 +143,7 @@ impl<'tx> FileStatements<'tx> {
                     item: row.get(1)?,
                 })
             })
-            .optional();
-        let stored = stored?;
+            .optional()?;
         let written = self.write_unprobed(scanned, stored.as_ref())?;
         if let Some(stored) = stored.filter(|stored| stored.item != scanned.item) {
             let title = Renamed {

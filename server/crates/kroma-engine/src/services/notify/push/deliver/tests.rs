@@ -27,14 +27,14 @@ impl FakeService {
 
     fn answering_with(status: u16, body: String) -> Self {
         Self::listening("abc", move |stream, _| {
-            reply(stream, status, "", body.as_bytes())
+            reply(stream, status, body.as_bytes())
         })
     }
 
     fn quoting_the_address(status: u16) -> Self {
         Self::listening(ADDRESS, move |stream, endpoint| {
             let body = format!("BadDeviceToken: {endpoint} is not registered");
-            reply(stream, status, "", body.as_bytes());
+            reply(stream, status, body.as_bytes());
         })
     }
 
@@ -482,7 +482,7 @@ fn a_delivery_past_its_deadline_contacts_no_more_endpoints() {
 fn answering_once_told(told: mpsc::Receiver<()>) -> String {
     let base = serve(move |stream, _| {
         told.recv().expect("told to answer");
-        reply(stream, 201, "", b"");
+        reply(stream, 201, b"");
     });
     format!("{base}/push/abc")
 }

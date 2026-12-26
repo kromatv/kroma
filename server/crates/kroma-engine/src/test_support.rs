@@ -346,7 +346,7 @@ impl FakeLlm {
             let request = serde_json::from_str(&asked.body).unwrap_or_default();
             let (status, answer) = route(&request);
             log.lock().unwrap().push(request);
-            kroma_requests::testing::reply(stream, status, "", answer.to_string().as_bytes());
+            kroma_requests::testing::reply(stream, status, answer.to_string().as_bytes());
         });
         Self { base, seen }
     }

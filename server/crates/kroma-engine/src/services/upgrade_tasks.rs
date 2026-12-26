@@ -45,7 +45,10 @@ pub fn run_pending(state: &SharedState, tasks: &[UpgradeTask]) -> Result<()> {
             }
             Err(e) => {
                 db::upgrade_tasks::record_failure(&state.db, task.name, &format!("{e:#}"))?;
-                tracing::warn!(task = task.name, "failed, retried at the next boot: {e:#}");
+                tracing::warn!(
+                    task = task.name,
+                    "upgrade task failed, retried at the next boot: {e:#}"
+                );
             }
         }
     }
