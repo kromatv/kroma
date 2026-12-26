@@ -1,12 +1,10 @@
 import type { Mood, MoveName } from '@kromatv/kromies';
 import { useEffect, useState } from 'react';
 
-interface Act {
+export interface Act {
   mood: Mood;
   move: MoveName;
 }
-
-const ALONE: Act = { mood: 'joy', move: 'munch' };
 
 const GREETINGS: readonly Act[] = [
   { mood: 'laugh', move: 'wave' },
@@ -16,8 +14,9 @@ const GREETINGS: readonly Act[] = [
 
 const GREETS_FOR_MS = 3200;
 
-/** What a Kromie does: it eats its popcorn, and greets whoever taps it, each time in another way. */
-export function useGreeting() {
+/** What a Kromie does: what it does alone, until somebody taps it. It greets them, each time in
+ *  another way. */
+export function useGreeting(alone: Act) {
   const [taps, setTaps] = useState(0);
   const [greeted, setGreeted] = useState(0);
 
@@ -26,6 +25,6 @@ export function useGreeting() {
     return () => clearTimeout(done);
   }, [taps]);
 
-  const met = GREETINGS[(taps - 1) % GREETINGS.length] ?? ALONE;
-  return { act: taps > greeted ? met : ALONE, greet: () => setTaps((before) => before + 1) };
+  const met = GREETINGS[(taps - 1) % GREETINGS.length] ?? alone;
+  return { act: taps > greeted ? met : alone, greet: () => setTaps((before) => before + 1) };
 }

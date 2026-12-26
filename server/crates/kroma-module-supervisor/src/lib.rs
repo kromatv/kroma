@@ -55,6 +55,7 @@ pub use component::{FolderRoots, Folders, ModuleMemory};
 pub use endpoint::Endpoint;
 pub use frontend::Frontend;
 pub use host_api::host_router;
+pub use install::Inspected;
 pub use origin::{Accept, AsksForMore, BinStamp, Origin, Source};
 pub use post_json::{post_json, JsonPost};
 pub use proxy::proxy_to;

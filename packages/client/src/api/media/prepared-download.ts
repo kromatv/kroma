@@ -71,6 +71,13 @@ export function preparedDownloadApi(ctx: RequestContext) {
         params: { id },
         query: downloadQuery(choice),
       }),
+    /** Says that the phone has the whole file, so the server deletes the one it
+     * made for it. A server that predates this keeps it for a while. */
+    discard: (id: ItemId, choice: DownloadChoice = {}) =>
+      ctx.delete('/items/:id/download/prepare', {
+        params: { id },
+        query: downloadQuery(choice),
+      }),
     small: (id: ItemId, { audio }: Pick<DownloadChoice, 'audio'> = {}) =>
       ctx.get('/items/:id/download/small', SmallDownload, {
         params: { id },

@@ -5,44 +5,59 @@
   "name": "Trailers",
   "version": "0.1.3",
   "description": "Plays a title's trailer right in the KROMA player: it fetches the YouTube video TMDB lists for it and turns it into one MP4, with no extra program to install.",
+  "tagline": "Watch the trailer without leaving KROMA.",
   "translations": {
     "fr": {
       "name": "Bandes-annonces",
-      "description": "Lit la bande-annonce d'un titre directement dans le lecteur KROMA : le module récupère la vidéo YouTube indiquée par TMDB et en fait un seul fichier MP4, sans programme à installer."
+      "description": "Lit la bande-annonce d'un titre directement dans le lecteur KROMA : le module récupère la vidéo YouTube indiquée par TMDB et en fait un seul fichier MP4, sans programme à installer.",
+      "tagline": "Regardez la bande-annonce sans quitter KROMA."
     },
     "de": {
       "name": "Trailer",
-      "description": "Spielt den Trailer eines Titels direkt im KROMA-Player ab: Das Modul holt das YouTube-Video, das TMDB nennt, und macht daraus eine einzige MP4-Datei, ganz ohne Zusatzprogramm."
+      "description": "Spielt den Trailer eines Titels direkt im KROMA-Player ab: Das Modul holt das YouTube-Video, das TMDB nennt, und macht daraus eine einzige MP4-Datei, ganz ohne Zusatzprogramm.",
+      "tagline": "Schau den Trailer, ohne KROMA zu verlassen."
     },
     "es": {
       "name": "Tráileres",
-      "description": "Reproduce el tráiler de un título en el propio reproductor de KROMA: obtiene el vídeo de YouTube que indica TMDB y lo convierte en un único MP4, sin instalar ningún programa adicional."
+      "description": "Reproduce el tráiler de un título en el propio reproductor de KROMA: obtiene el vídeo de YouTube que indica TMDB y lo convierte en un único MP4, sin instalar ningún programa adicional.",
+      "tagline": "Mira el tráiler sin salir de KROMA."
     },
     "pt": {
       "name": "Trailers",
-      "description": "Reproduz o trailer de um título direto no player do KROMA: busca o vídeo do YouTube indicado pelo TMDB e o transforma em um único MP4, sem precisar instalar outro programa."
+      "description": "Reproduz o trailer de um título direto no player do KROMA: busca o vídeo do YouTube indicado pelo TMDB e o transforma em um único MP4, sem precisar instalar outro programa.",
+      "tagline": "Assista ao trailer sem sair do KROMA."
     },
     "ja": {
       "name": "予告編",
-      "description": "作品の予告編をKROMAのプレーヤーでそのまま再生します。TMDBに登録されたYouTube動画を取得して1つのMP4にまとめるので、追加のプログラムは不要です。"
+      "description": "作品の予告編をKROMAのプレーヤーでそのまま再生します。TMDBに登録されたYouTube動画を取得して1つのMP4にまとめるので、追加のプログラムは不要です。",
+      "tagline": "KROMAを離れずに予告編を見られます。"
     },
     "ko": {
       "name": "예고편",
-      "description": "작품의 예고편을 KROMA 플레이어에서 바로 재생합니다. TMDB에 등록된 YouTube 동영상을 가져와 하나의 MP4로 만들며, 별도 프로그램을 설치할 필요가 없습니다."
+      "description": "작품의 예고편을 KROMA 플레이어에서 바로 재생합니다. TMDB에 등록된 YouTube 동영상을 가져와 하나의 MP4로 만들며, 별도 프로그램을 설치할 필요가 없습니다.",
+      "tagline": "KROMA를 벗어나지 않고 예고편을 볼 수 있습니다."
     },
     "zh-Hans": {
       "name": "预告片",
-      "description": "直接在 KROMA 播放器中播放作品的预告片：获取 TMDB 列出的 YouTube 视频，并合成为一个 MP4 文件，无需安装其他程序。"
+      "description": "直接在 KROMA 播放器中播放作品的预告片：获取 TMDB 列出的 YouTube 视频，并合成为一个 MP4 文件，无需安装其他程序。",
+      "tagline": "不用离开 KROMA，就能看预告片。"
     },
     "vi": {
       "name": "Trailer",
-      "description": "Phát trailer của phim ngay trong trình phát KROMA: mô-đun lấy video YouTube mà TMDB liệt kê rồi gộp thành một tệp MP4, không cần cài thêm chương trình nào."
+      "description": "Phát trailer của phim ngay trong trình phát KROMA: mô-đun lấy video YouTube mà TMDB liệt kê rồi gộp thành một tệp MP4, không cần cài thêm chương trình nào.",
+      "tagline": "Xem trailer ngay trong KROMA."
     },
     "ar": {
       "name": "الإعلانات التشويقية",
-      "description": "تشغّل الإعلان التشويقي لأي عمل داخل مشغّل KROMA مباشرةً: تجلب فيديو YouTube الذي تذكره TMDB وتحوّله إلى ملف MP4 واحد، دون تثبيت أي برنامج إضافي."
+      "description": "تشغّل الإعلان التشويقي لأي عمل داخل مشغّل KROMA مباشرةً: تجلب فيديو YouTube الذي تذكره TMDB وتحوّله إلى ملف MP4 واحد، دون تثبيت أي برنامج إضافي.",
+      "tagline": "شاهد الإعلان التشويقي دون مغادرة KROMA."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.trailers",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.trailers",
+  "category": "playback",
   "component": {
     "instances": 2
   },

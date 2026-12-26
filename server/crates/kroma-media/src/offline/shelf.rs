@@ -16,7 +16,7 @@ const REFUSED: &str = "refused";
 const IN_USE: Duration = Duration::from_secs(6 * 3600);
 const DAY: Duration = Duration::from_secs(24 * 3600);
 const IDLE_LIMITS: [(&str, Duration); 4] = [
-    (FINISHED, DAY.saturating_mul(3)),
+    (FINISHED, DAY),
     (PICTURE, DAY.saturating_mul(14)),
     (PIECES, DAY.saturating_mul(14)),
     (REFUSED, DAY),

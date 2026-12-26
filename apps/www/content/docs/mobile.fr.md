@@ -106,7 +106,7 @@ appareils sont effacés de ce serveur, sans retour possible. Les films et les
 séries restent.
 
 1. Ouvrez **Compte**, puis touchez votre photo ou votre nom. Dans un navigateur,
-   ouvrez les réglages de votre compte, onglet **Profil**.
+   ouvrez les réglages de votre compte, onglet **Sécurité**.
 2. En bas de la page, choisissez **Supprimer mon compte**.
 3. Saisissez votre mot de passe, puis choisissez de nouveau **Supprimer mon
    compte**. L'application retire aussi du téléphone ce que votre compte y avait

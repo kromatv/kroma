@@ -11,6 +11,9 @@ vi.mock('expo-router', async () => ({
 }));
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', () => ({ useClient: () => signedInPhone.client }));
+vi.mock('#mobile/components/kromie/page-kromie.component', () => ({
+  PageKromie: ({ scene }: { scene: string }) => <p>{`a kromie, ${scene}`}</p>,
+}));
 vi.mock('#mobile/components/notification-row.component', () => ({
   NotificationRow: ({
     row,
@@ -79,13 +82,14 @@ describe('the inbox', () => {
     expect(screen.getByText('Dune, can be archived')).toBeTruthy();
   });
 
-  it('says it is empty', async () => {
+  it('says it is empty, beside a Kromie', async () => {
     signedInPhone.answers['/notifications'] = inbox([], COUNTS);
 
     openScreen(<Notifications />);
 
     expect(await screen.findByText('notifications.empty')).toBeTruthy();
     expect(screen.getByText('notifications.emptyHint')).toBeTruthy();
+    expect(screen.getByText('a kromie, asleep')).toBeTruthy();
   });
 
   it('asks again when the server failed and the viewer retries', async () => {
@@ -133,7 +137,7 @@ describe('the rows an inbox shows', () => {
     expect(screen.queryByText(/^Dune/)).toBeNull();
   });
 
-  it('says that nothing is unread', async () => {
+  it('says that nothing is unread, which is no occasion for a Kromie', async () => {
     signedInPhone.answers['/notifications'] = inbox([row('Dune')], COUNTS);
     openScreen(<Notifications />);
     await screen.findByText(/^Dune/);
@@ -141,6 +145,7 @@ describe('the rows an inbox shows', () => {
     fireEvent.click(screen.getByText('notifications.filterUnread'));
 
     expect(screen.getByText('notifications.emptyUnread')).toBeTruthy();
+    expect(screen.queryByText(/a kromie/)).toBeNull();
   });
 
   it('goes back to every row', async () => {

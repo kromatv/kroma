@@ -7,8 +7,9 @@ import {
   type WakeReach,
 } from '@kromatv/core';
 import { useCallback, useMemo } from 'react';
+import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { useBringBack } from './cast-bring-back.hook';
-import type { Cast } from './cast-context';
+import type { Cast, CastFailure } from './cast-context';
 import { applyCastEvent } from './cast-events';
 import { useGoogleCastRoute } from './cast-google-route.hook';
 import { useGoogleCast } from './cast-google.hook';
@@ -18,6 +19,7 @@ import { useCastOrders } from './cast-orders.hook';
 import { livePosition } from './cast-position';
 import { useCastRemote } from './cast-remote.hook';
 import { useCastRoster } from './cast-roster.hook';
+import { useCastTermination } from './cast-termination.hook';
 
 export interface CastSessionOptions {
   /** Null while a shell is still resolving its session; treated as "not yet". */
@@ -37,9 +39,20 @@ export interface CastSessionOptions {
   /** This device's Google Cast sender, when the shell has one. Its devices are
    * listed after the KROMA TVs and driven through the same calls. */
   googleCast?: GoogleCastBridge;
+  /** The signed-in account. An administrator's stop reaches a title on a Google
+   * Cast device only when it is given. */
+  userId?: string | null;
+  /** Hears that an administrator took a title off a Google Cast device, with
+   * what they wrote, `''` for nothing. */
+  onStopped?: (message: string) => void;
+  /** Hears a title on a Google Cast device pause or leave it, once the server
+   * has its position. */
+  onRest?: () => void;
 }
 
-function useKromaTvs(options: Omit<CastSessionOptions, 'googleCast'>) {
+type KromaTvOptions = Omit<CastSessionOptions, 'googleCast' | 'userId' | 'onStopped' | 'onRest'>;
+
+function useKromaTvs(options: KromaTvOptions) {
   const { client, enabled, deviceName, reach = httpReach, lan } = options;
   const session = enabled ? client : null;
   const held = useCastHeld(session);
@@ -80,15 +93,22 @@ function useListed({ receivers, activeId, set }: CastHeld, google: CastReceiver[
   return { listed, active };
 }
 
+function useGoogleTvs(options: CastSessionOptions, onFailure: (failure: CastFailure) => void) {
+  const { client, enabled, googleCast: bridge, userId = null, onStopped } = options;
+  const onRest = useStableCallback(() => options.onRest?.());
+  const google = useGoogleCast({ bridge, client, enabled, onFailure, onRest });
+  useCastTermination({ client, userId, google, onStopped });
+  return google;
+}
+
 /** The one cast session of an app: which televisions there are, which one this
  *  device drives, and the orders it sends. Kept up to date by the server's
  *  events, so it renders only when something changed; a view that draws the
  *  playhead counts from the last position by itself. */
-export function useCastSession({ googleCast, ...options }: CastSessionOptions): Cast {
-  const { client, enabled } = options;
+export function useCastSession(options: CastSessionOptions): Cast {
   const { held, orders, heard } = useKromaTvs(options);
   const { activeId, base, error, set } = held;
-  const google = useGoogleCast({ bridge: googleCast, client, enabled, onFailure: set.error });
+  const google = useGoogleTvs(options, set.error);
   const { listed, active } = useListed(held, google.receivers);
   const position = useCallback(() => livePosition(active, base), [active, base]);
   const routed = useGoogleCastRoute({

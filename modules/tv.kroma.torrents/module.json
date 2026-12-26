@@ -5,44 +5,59 @@
   "name": "Downloads",
   "version": "0.7.22",
   "description": "Your downloads queue, with its own torrent client, rqbit, which it fetches and runs for you. Transmission, qBittorrent, SABnzbd and NZBGet plug in through their own modules, and each download goes to a client that speaks its protocol, torrent or Usenet.",
+  "tagline": "One queue for every download, with a torrent client built in.",
   "translations": {
     "fr": {
       "name": "Téléchargements",
-      "description": "Votre file de téléchargements, avec son propre client torrent, rqbit, que KROMA récupère et lance pour vous. Transmission, qBittorrent, SABnzbd et NZBGet s'y branchent par leurs propres modules, et chaque téléchargement part vers un client qui prend en charge son protocole, torrent ou Usenet."
+      "description": "Votre file de téléchargements, avec son propre client torrent, rqbit, que KROMA récupère et lance pour vous. Transmission, qBittorrent, SABnzbd et NZBGet s'y branchent par leurs propres modules, et chaque téléchargement part vers un client qui prend en charge son protocole, torrent ou Usenet.",
+      "tagline": "Une seule file pour tous vos téléchargements, avec un client torrent intégré."
     },
     "de": {
       "name": "Downloads",
-      "description": "Deine Download-Warteschlange mit eigenem Torrent-Client, rqbit, den KROMA für dich herunterlädt und startet. Transmission, qBittorrent, SABnzbd und NZBGet kommen über eigene Module dazu, und jeder Download geht an einen Client, der sein Protokoll beherrscht: Torrent oder Usenet."
+      "description": "Deine Download-Warteschlange mit eigenem Torrent-Client, rqbit, den KROMA für dich herunterlädt und startet. Transmission, qBittorrent, SABnzbd und NZBGet kommen über eigene Module dazu, und jeder Download geht an einen Client, der sein Protokoll beherrscht: Torrent oder Usenet.",
+      "tagline": "Eine Warteschlange für alle Downloads, Torrent-Client inklusive."
     },
     "es": {
       "name": "Descargas",
-      "description": "Tu cola de descargas, con su propio cliente de torrents, rqbit, que KROMA descarga y ejecuta por ti. Transmission, qBittorrent, SABnzbd y NZBGet se conectan mediante sus propios módulos, y cada descarga va a un cliente compatible con su protocolo: torrent o Usenet."
+      "description": "Tu cola de descargas, con su propio cliente de torrents, rqbit, que KROMA descarga y ejecuta por ti. Transmission, qBittorrent, SABnzbd y NZBGet se conectan mediante sus propios módulos, y cada descarga va a un cliente compatible con su protocolo: torrent o Usenet.",
+      "tagline": "Una sola cola para todas tus descargas, con cliente de torrents incluido."
     },
     "pt": {
       "name": "Downloads",
-      "description": "Sua fila de downloads, com um cliente de torrent próprio, o rqbit, que o KROMA baixa e executa para você. Transmission, qBittorrent, SABnzbd e NZBGet se conectam por módulos próprios, e cada download vai para um cliente compatível com o protocolo dele: torrent ou Usenet."
+      "description": "Sua fila de downloads, com um cliente de torrent próprio, o rqbit, que o KROMA baixa e executa para você. Transmission, qBittorrent, SABnzbd e NZBGet se conectam por módulos próprios, e cada download vai para um cliente compatível com o protocolo dele: torrent ou Usenet.",
+      "tagline": "Uma única fila para todos os downloads, com cliente de torrent incluído."
     },
     "ja": {
       "name": "ダウンロード",
-      "description": "ダウンロードキューと、KROMAが取得して実行する専用のトレントクライアント「rqbit」を備えています。Transmission、qBittorrent、SABnzbd、NZBGetはそれぞれのモジュールで追加でき、各ダウンロードはそのプロトコル（トレントまたはUsenet）に対応したクライアントに送られます。"
+      "description": "ダウンロードキューと、KROMAが取得して実行する専用のトレントクライアント「rqbit」を備えています。Transmission、qBittorrent、SABnzbd、NZBGetはそれぞれのモジュールで追加でき、各ダウンロードはそのプロトコル（トレントまたはUsenet）に対応したクライアントに送られます。",
+      "tagline": "すべてのダウンロードを1つのキューに。トレントクライアントも内蔵。"
     },
     "ko": {
       "name": "다운로드",
-      "description": "다운로드 대기열과 함께, KROMA가 직접 받아 실행하는 자체 토렌트 클라이언트 rqbit를 제공합니다. Transmission, qBittorrent, SABnzbd, NZBGet은 각자의 모듈로 연결되며, 각 다운로드는 해당 프로토콜(토렌트 또는 유즈넷)을 지원하는 클라이언트로 전달됩니다."
+      "description": "다운로드 대기열과 함께, KROMA가 직접 받아 실행하는 자체 토렌트 클라이언트 rqbit를 제공합니다. Transmission, qBittorrent, SABnzbd, NZBGet은 각자의 모듈로 연결되며, 각 다운로드는 해당 프로토콜(토렌트 또는 유즈넷)을 지원하는 클라이언트로 전달됩니다.",
+      "tagline": "모든 다운로드를 한 대기열에서 관리하고, 토렌트 클라이언트도 들어 있습니다."
     },
     "zh-Hans": {
       "name": "下载",
-      "description": "下载队列，自带由 KROMA 自动获取并运行的种子客户端 rqbit。Transmission、qBittorrent、SABnzbd 和 NZBGet 通过各自的模块接入，每个下载任务都会交给支持其协议（种子或 Usenet）的客户端。"
+      "description": "下载队列，自带由 KROMA 自动获取并运行的种子客户端 rqbit。Transmission、qBittorrent、SABnzbd 和 NZBGet 通过各自的模块接入，每个下载任务都会交给支持其协议（种子或 Usenet）的客户端。",
+      "tagline": "所有下载集中在一个队列，自带种子客户端。"
     },
     "vi": {
       "name": "Nội dung tải xuống",
-      "description": "Hàng đợi tải xuống, kèm trình tải torrent riêng là rqbit, do KROMA tự tải về và chạy. Transmission, qBittorrent, SABnzbd và NZBGet được thêm qua mô-đun riêng, và mỗi mục tải xuống được gửi tới trình tải hỗ trợ giao thức của nó: torrent hoặc Usenet."
+      "description": "Hàng đợi tải xuống, kèm trình tải torrent riêng là rqbit, do KROMA tự tải về và chạy. Transmission, qBittorrent, SABnzbd và NZBGet được thêm qua mô-đun riêng, và mỗi mục tải xuống được gửi tới trình tải hỗ trợ giao thức của nó: torrent hoặc Usenet.",
+      "tagline": "Một hàng đợi cho mọi mục tải xuống, có sẵn trình tải torrent."
     },
     "ar": {
       "name": "التنزيلات",
-      "description": "قائمة انتظار تنزيلاتك، مع عميل تورنت خاص بها هو rqbit، يجلبه KROMA ويشغّله لك. تتصل Transmission وqBittorrent وSABnzbd وNZBGet عبر وحدات خاصة بها، ويذهب كل تنزيل إلى عميل يدعم بروتوكوله: تورنت أو Usenet."
+      "description": "قائمة انتظار تنزيلاتك، مع عميل تورنت خاص بها هو rqbit، يجلبه KROMA ويشغّله لك. تتصل Transmission وqBittorrent وSABnzbd وNZBGet عبر وحدات خاصة بها، ويذهب كل تنزيل إلى عميل يدعم بروتوكوله: تورنت أو Usenet.",
+      "tagline": "قائمة واحدة لكل تنزيلاتك، مع عميل تورنت مدمج."
     }
   },
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/kromatv/kroma/tree/main/modules/tv.kroma.torrents",
+  "homepage": "https://modules.kroma.tv/module/tv.kroma.torrents",
+  "category": "downloads",
   "engines": {
     "server": ">=0.1.39"
   },

@@ -17,6 +17,7 @@ import { TvMovieDetail } from '#tv/features/catalog/tv-movie-detail.component';
 import { TvPerson } from '#tv/features/catalog/tv-person.component';
 import { TvSearch } from '#tv/features/catalog/tv-search.component';
 import { TvShowDetail } from '#tv/features/catalog/tv-show-detail.component';
+import { TvReading } from '#tv/features/reading/tv-reading.component';
 import { TvReleases } from '#tv/features/releases/tv-releases.component';
 import { TvReport } from '#tv/features/reports/tv-report.component';
 
@@ -41,4 +42,5 @@ export const SCREENS: Omit<TvScreens, 'player' | 'trailer'> = {
   discover: TvDiscoverDetail,
   report: TvReport,
   releases: TvReleases,
+  reading: TvReading,
 };
