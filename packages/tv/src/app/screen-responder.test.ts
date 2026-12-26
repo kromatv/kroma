@@ -102,6 +102,7 @@ describe('the screen responder', () => {
 });
 
 it('answers for a mounted television under the name it goes by now', async () => {
+  await import('@kromatv/ui/inspect');
   const tap = createEventTap();
   const { socket, sent } = fakeSocket();
   tap.attach(socket);

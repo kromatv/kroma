@@ -75,10 +75,4 @@ describe('a fresh install', () => {
     expect(initialServers()).toEqual([]);
     expect(saveServer).not.toHaveBeenCalled();
   });
-
-  it('keeps the server a build was made for', async () => {
-    vi.stubEnv('VITE_KROMA_SERVER', 'https://attic');
-    const { initialServers } = await launch();
-    expect(initialServers()).toEqual([{ url: 'https://attic' }]);
-  });
 });

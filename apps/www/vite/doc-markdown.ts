@@ -5,7 +5,7 @@ const FENCE = /^\s*(`{3,}|~{3,})/;
 const CODE_SPAN = /(`+[^`]*`+)/;
 const INLINE_LINK = /(\]\()([^()\s]+)((?:\s+"[^"]*")?\))/g;
 const DEFINITION = /^(\s{0,3}\[[^\]]+\]:\s+)(\S+)/;
-const GUIDE = /^(\/docs(?:\/([\w-]+))?)(#.*)?$/;
+const GUIDE = /^(\/docs(?:\/([\w-]+))?)(?=#|$)/;
 const BLOCK_START = /^\s*(?:#|>|[-*+]\s|\d+[.)]\s|\||`{3,}|~{3,})/;
 
 /** A guide's source with `rewrite` applied to every link target and link
@@ -92,8 +92,7 @@ export function agentDocs(input: Readonly<AgentDocsInput>): Map<string, string> 
     const rewrite = (url: string) =>
       rewriteDocUrl(url, repoUrl).replace(
         GUIDE,
-        (_, path: string, slug: DocSlug = 'index', hash = '') =>
-          `${urlOf(slug) ?? siteUrl + path}${hash}`,
+        (_, path: string, slug: DocSlug = 'index') => urlOf(slug) ?? siteUrl + path,
       );
 
     for (const [slug, source] of Object.entries(guides)) {

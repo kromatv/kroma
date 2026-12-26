@@ -18,7 +18,6 @@
         "packages/admin/src/features/network/network-flow-filters.component.tsx",
         "packages/admin/src/features/network/network-inbound-table.component.tsx",
         "packages/admin/src/features/network/network-middleware.component.tsx",
-        "packages/admin/src/features/network/network-presets.ts",
         "packages/admin/src/features/network/network-rule-action.tsx",
         "packages/admin/src/features/network/network-rule-dialog.component.tsx",
         "packages/admin/src/features/network/network-rule-editor.component.tsx",

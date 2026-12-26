@@ -1,6 +1,5 @@
 {
   "eslint/complexity": {
-    "modules/tv.kroma.acquisition/ui/src/fact-labels.ts": 1,
     "modules/tv.kroma.acquisition/ui/src/release-numbers.component.tsx": 1,
     "modules/tv.kroma.acquisition/ui/src/release-sort.ts": 1
   },
