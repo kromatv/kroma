@@ -59,9 +59,11 @@ pub async fn library(
     _: LibraryManager,
 ) -> Result<Response, Response> {
     let today = crate::services::requests::today_ymd();
+    let shared = state.clone();
     let rows = query(&state.db, move |pool| {
+        let held = shared.listings.library_titles(&pool)?;
         let conn = pool.get()?;
-        Ok(db::library_index(&conn, &today)?)
+        Ok(db::library_index(&conn, held.to_vec(), &today)?)
     })
     .await?;
     Ok(Json(rows).into_response())

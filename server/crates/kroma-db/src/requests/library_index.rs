@@ -7,6 +7,9 @@ use super::monitored_summaries;
 use crate::media::present_show;
 use crate::Statements;
 
+/// Every table [`library_titles`] reads: a write to one can change the titles.
+pub const LIBRARY_TITLES_FROM: &[&str] = &["items", "shows", "files", "metadata_core"];
+
 const MOVIES: &str = "SELECT i.id, i.title, \
         COALESCE(i.year, CAST(substr(c.release_date, 1, 4) AS INTEGER)), \
         COALESCE(c.tmdb_id, json_extract(i.metadata, '$.tmdbId')), \
@@ -67,7 +70,8 @@ fn held_titles(
     })
 }
 
-fn library_rows(conn: &Connection) -> rusqlite::Result<Vec<LibraryTitle>> {
+/// Every title the library holds, with nothing yet of what monitoring wants.
+pub fn library_titles(conn: &Connection) -> rusqlite::Result<Vec<LibraryTitle>> {
     let mut rows = held_titles(conn, RequestKind::Movie, MOVIES)?;
     rows.extend(held_titles(conn, RequestKind::Show, SHOWS)?);
     Ok(rows)
@@ -110,11 +114,14 @@ fn follow(row: &mut LibraryTitle, summary: MonitoredSummary, next_air_date: Opti
     row.next_air_date = next_air_date;
 }
 
-/// Every title the library holds and every title monitoring wants, as one list.
+/// `rows`, the [`library_titles`], and every title monitoring wants, as one list.
 /// `today` dates "missing" and the next airing against the server's own clock,
 /// so the index agrees with the search gate.
-pub fn library_index(conn: &Connection, today: &str) -> rusqlite::Result<Vec<LibraryTitle>> {
-    let mut rows = library_rows(conn)?;
+pub fn library_index(
+    conn: &Connection,
+    mut rows: Vec<LibraryTitle>,
+    today: &str,
+) -> rusqlite::Result<Vec<LibraryTitle>> {
     let airings = next_airings(conn, today)?;
     let held = first_of_each_title(&rows);
     for summary in monitored_summaries(conn, today)? {
@@ -140,6 +147,10 @@ mod tests {
     use kroma_domain::MinAvailability;
 
     const SEVERANCE: u64 = 95396;
+
+    fn index(conn: &Connection) -> Vec<LibraryTitle> {
+        library_index(conn, library_titles(conn).unwrap(), "2026-01-10").unwrap()
+    }
 
     fn wanted(id: &str, episode: u32, air: Option<&str>) -> WantedRow {
         WantedRow {
@@ -201,7 +212,7 @@ mod tests {
         let conn = p.get().unwrap();
         seed(&conn);
 
-        let rows = library_index(&conn, "2026-01-10").unwrap();
+        let rows = index(&conn);
 
         let dune = rows.iter().find(|r| r.title == "Dune").unwrap();
         assert!(!dune.monitored);
@@ -228,7 +239,7 @@ mod tests {
              UPDATE metadata_core SET release_date = '2022-02-17' WHERE subject_id = 's1';",
         );
 
-        let rows = library_index(&conn, "2026-01-10").unwrap();
+        let rows = index(&conn);
 
         let show = rows.iter().find(|r| r.title == "Severance").unwrap();
         assert_eq!(show.year, Some(2022));
@@ -243,7 +254,7 @@ mod tests {
         insert_wanted(&p, &[wanted("w1", 3, None), wanted("w2", 4, Some("2026-02-01"))], 1)
             .unwrap();
 
-        let rows = library_index(&conn, "2026-01-10").unwrap();
+        let rows = index(&conn);
 
         let show = rows.iter().find(|r| r.title == "Severance").unwrap();
         assert!(show.monitored);
@@ -259,7 +270,7 @@ mod tests {
         seed(&conn);
         upsert_monitored(&p, &monitored_show(1399, "Game of Thrones")).unwrap();
 
-        let rows = library_index(&conn, "2026-01-10").unwrap();
+        let rows = index(&conn);
 
         let added = rows.iter().find(|r| r.title == "Game of Thrones").unwrap();
         assert!(added.monitored);
