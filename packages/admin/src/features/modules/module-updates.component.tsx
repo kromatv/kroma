@@ -2,12 +2,15 @@ import type { StoreModule } from '@kromatv/client/modules';
 import { moduleWords } from '@kromatv/core';
 import { useFormat, useLocale, useT } from '@kromatv/ui';
 import { Button, Icon, ListRow, Row, Section, Text } from '@kromatv/ui/kit';
+import { updateNote } from '#admin/features/modules/module-news';
 import type { ActiveModule, OpModule } from '#admin/features/modules/module-ops';
+import type { KnownModule } from '#admin/features/modules/module-relations';
 import { ModuleRow } from '#admin/features/modules/module-row.component';
 import { OpProgress } from '#admin/features/modules/module-store-action.component';
 
 interface UpdateRowProps {
   m: StoreModule;
+  installed: KnownModule['installed'];
   op: OpModule | undefined;
   busy: boolean;
   onUpdate: () => void;
@@ -34,9 +37,11 @@ function Versions({ m }: Readonly<{ m: StoreModule }>) {
   );
 }
 
-function UpdateRow({ m, op, busy, onUpdate, onOpen }: Readonly<UpdateRowProps>) {
+function UpdateRow({ m, installed, op, busy, onUpdate, onOpen }: Readonly<UpdateRowProps>) {
   const t = useT();
-  const { name } = moduleWords(m, useLocale());
+  const locale = useLocale();
+  const { name } = moduleWords(m, locale);
+  const note = updateNote({ installed, entry: m }, locale);
   const review = t(m.widensPermissions ? 'admin.modulesReview' : 'admin.modulesUpdate');
   const action = op ? (
     <OpProgress op={op} />
@@ -46,12 +51,14 @@ function UpdateRow({ m, op, busy, onUpdate, onOpen }: Readonly<UpdateRowProps>) 
   return (
     <ModuleRow icon={m.icon} name={name} onOpen={onOpen} action={action}>
       <Versions m={m} />
+      {note ? <ListRow.Hint>{note}</ListRow.Hint> : null}
     </ModuleRow>
   );
 }
 
 interface UpdatesProps {
   updates: readonly StoreModule[];
+  known: ReadonlyMap<string, KnownModule>;
   active: Map<string, ActiveModule>;
   busy: boolean;
   error: string | null;
@@ -62,7 +69,7 @@ interface UpdatesProps {
 
 /** The installed modules the catalog has newer versions of, updated one by one
  *  or all together. Nothing when there is none and nothing went wrong. */
-export function Updates({ updates, active, busy, error, ...on }: Readonly<UpdatesProps>) {
+export function Updates({ updates, known, active, busy, error, ...on }: Readonly<UpdatesProps>) {
   const t = useT();
   if (updates.length === 0 && !error) {
     return null;
@@ -92,6 +99,7 @@ export function Updates({ updates, active, busy, error, ...on }: Readonly<Update
           <UpdateRow
             key={m.id}
             m={m}
+            installed={known.get(m.id)?.installed}
             op={active.get(m.id)}
             busy={busy}
             onUpdate={() => on.onUpdate(m.id)}
