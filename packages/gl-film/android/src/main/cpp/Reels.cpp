@@ -1,0 +1,48 @@
+#include "glfilm.h"
+
+#include <jni.h>
+
+namespace {
+
+glfilm_reel *reelAt(jlong reel) {
+  return reinterpret_cast<glfilm_reel *>(reel);
+}
+
+} // namespace
+
+extern "C" {
+
+JNIEXPORT jint JNICALL Java_expo_modules_glfilm_Reels_keep(JNIEnv *env, jobject, jbyteArray bytes) {
+  const auto length = static_cast<size_t>(env->GetArrayLength(bytes));
+  auto *raw = env->GetByteArrayElements(bytes, nullptr);
+  const auto film = glfilm_keep(raw, length);
+  env->ReleaseByteArrayElements(bytes, raw, JNI_ABORT);
+  return film;
+}
+
+JNIEXPORT void JNICALL Java_expo_modules_glfilm_Reels_drop(JNIEnv *, jobject, jint film) {
+  glfilm_drop(film);
+}
+
+JNIEXPORT jlong JNICALL Java_expo_modules_glfilm_Reels_open(JNIEnv *, jobject, jint film) {
+  return reinterpret_cast<jlong>(glfilm_open(film));
+}
+
+JNIEXPORT jboolean JNICALL Java_expo_modules_glfilm_Reels_fit(JNIEnv *env, jobject, jlong reel, jintArray size) {
+  jint sides[2];
+  env->GetIntArrayRegion(size, 0, 2, sides);
+  if (!glfilm_fit(reelAt(reel), &sides[0], &sides[1])) return JNI_FALSE;
+  env->SetIntArrayRegion(size, 0, 2, sides);
+  return JNI_TRUE;
+}
+
+JNIEXPORT jboolean JNICALL Java_expo_modules_glfilm_Reels_draw(
+    JNIEnv *, jobject, jlong reel, jdouble seconds, jdouble freed, jint wide, jint tall) {
+  return glfilm_draw(reelAt(reel), {seconds, freed}, 0, wide, tall) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL Java_expo_modules_glfilm_Reels_close(JNIEnv *, jobject, jlong reel) {
+  glfilm_close(reelAt(reel));
+}
+
+} // extern "C"

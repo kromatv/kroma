@@ -43,7 +43,7 @@
     "./bundler": "./bundler/index.ts",
     "./workbench-config": "./src/workbench-config.tsx",
     "./mount-root": "./src/lib/dom/mount-root.tsx",
-    "./native-film": "./src/native-film.ts",
+    "./intro": "./src/intro.ts",
     "./lockup": "./src/lib/brand/lockup-paths.ts",
     "./splash-look": "./src/lib/brand/splash-look.ts",
     "./css": "./src/styles/css.ts",
@@ -70,6 +70,7 @@
   "dependencies": {
     "@kromatv/client": "workspace:*",
     "@kromatv/core": "workspace:*",
+    "@kromatv/gl-film": "workspace:*",
     "@kromatv/i18n": "workspace:*",
     "@kromatv/spatial-nav": "workspace:*",
     "@lezer/highlight": "^1.2.5",

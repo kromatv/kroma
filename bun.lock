@@ -306,6 +306,7 @@
         "@kromatv/build-info": "workspace:*",
         "@kromatv/client": "workspace:*",
         "@kromatv/core": "workspace:*",
+        "@kromatv/gl-film": "workspace:*",
         "@kromatv/i18n": "workspace:*",
         "@kromatv/kromies": "workspace:*",
         "@kromatv/lan-beacon": "workspace:*",
@@ -400,6 +401,7 @@
         "@kromatv/build-info": "workspace:*",
         "@kromatv/client": "workspace:*",
         "@kromatv/core": "workspace:*",
+        "@kromatv/gl-film": "workspace:*",
         "@kromatv/lan-beacon": "workspace:*",
         "@kromatv/lan-reach": "workspace:*",
         "@kromatv/media3-ffmpeg": "workspace:*",
@@ -839,6 +841,27 @@
       },
       "optionalPeers": [
         "react",
+        "react-native",
+      ],
+    },
+    "packages/gl-film": {
+      "name": "@kromatv/gl-film",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/node": "^22.20.8",
+        "@types/react": "^19.3.0",
+        "expo": "~58.1.4",
+        "react": "19.3.0",
+        "react-native": "npm:react-native-tvos@0.88.2-0",
+        "typescript": "^7.1.2",
+      },
+      "peerDependencies": {
+        "expo": "*",
+        "react": "^19.3.0",
+        "react-native": "*",
+      },
+      "optionalPeers": [
+        "expo",
         "react-native",
       ],
     },
@@ -1346,6 +1369,7 @@
       "dependencies": {
         "@kromatv/client": "workspace:*",
         "@kromatv/core": "workspace:*",
+        "@kromatv/gl-film": "workspace:*",
         "@kromatv/i18n": "workspace:*",
         "@kromatv/spatial-nav": "workspace:*",
         "@lezer/highlight": "^1.2.5",
@@ -2077,6 +2101,8 @@
     "@kromatv/core": ["@kromatv/core@workspace:packages/core"],
 
     "@kromatv/desktop": ["@kromatv/desktop@workspace:clients/desktop"],
+
+    "@kromatv/gl-film": ["@kromatv/gl-film@workspace:packages/gl-film"],
 
     "@kromatv/i18n": ["@kromatv/i18n@workspace:packages/i18n"],
 

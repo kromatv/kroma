@@ -59,6 +59,10 @@ import { useKeyboardEscape } from '../../modules/escape-key';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
+function hideSplash(): void {
+  SplashScreen.hideAsync().catch(() => undefined);
+}
+
 // Stated before the first render: a swap after one repaints the whole tree. `phone` gives a field
 // a real keyboard, and opens a <Select> and a <Menu> as sheets.
 const MOBILE_KIT = Object.freeze({
@@ -119,7 +123,7 @@ function Shell() {
 
   useEffect(() => {
     if (status !== 'booting') {
-      SplashScreen.hideAsync().catch(() => undefined);
+      hideSplash();
     }
   }, [status]);
 
@@ -146,7 +150,7 @@ function Shell() {
                     {/* Innermost: a theme swap remounts what is under it. */}
                     <RootStack theme={theme} orientation={upright} />
                   </BottomSheetModalProvider>
-                  <BrandIntro ready={status !== 'booting'} />
+                  <BrandIntro onBegin={hideSplash} />
                 </CastProvider>
               </DownloadsProvider>
             </ProgressQueueProvider>

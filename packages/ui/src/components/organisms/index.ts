@@ -107,8 +107,6 @@ export {
   URL_ROWS,
   UrlKeyboard,
 } from './keyboard';
-export type { KromaIntroProps } from './kroma-intro';
-export { KromaIntro } from './kroma-intro';
 export type {
   LanguagePickerDetails,
   LanguagePickerReason,
