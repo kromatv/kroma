@@ -35,16 +35,20 @@ final class GlFilmView: ExpoView {
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
-    screen.frame = bounds
-    CATransaction.commit()
+    fitScreen()
     openIfAwake()
   }
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
     openIfAwake()
+  }
+
+  private func fitScreen() {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    screen.frame = bounds
+    CATransaction.commit()
   }
 
   private func openIfAwake() {
@@ -55,6 +59,7 @@ final class GlFilmView: ExpoView {
     guard projector == nil, film > 0, !bounds.isEmpty, !isInBackground, let window else {
       return
     }
+    fitScreen()
     let opened = Projector(film: film, screen: screen, timeline: timeline) { [weak self] news in
       DispatchQueue.main.async {
         self?.tell(news)
