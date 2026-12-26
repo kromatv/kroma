@@ -44,6 +44,10 @@ on:
         type: string
         required: true
 
+env:
+  KROMA_VERSION: ${{ inputs.triplet }}
+  KROMA_BUILD: ${{ inputs.build }}
+
 jobs:
   mobile-android:
     name: Mobile Android (APK + Play bundle)

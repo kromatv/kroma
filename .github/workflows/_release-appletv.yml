@@ -51,6 +51,10 @@ on:
         type: string
         required: true
 
+env:
+  KROMA_VERSION: ${{ inputs.triplet }}
+  KROMA_BUILD: ${{ inputs.build }}
+
 jobs:
   appletv:
     name: Apple TV .ipa (TestFlight)
@@ -216,7 +220,6 @@ jobs:
       - name: Prebuild the tvOS project
         if: steps.signing.outputs.ready == 'true' && steps.ios-cache.outputs.cache-hit != 'true'
         env:
-          KROMA_VERSION: ${{ inputs.triplet }}
           KROMA_VERSION_CODE: ${{ inputs.build }}
           USE_CCACHE: '1'
         run: |

@@ -47,6 +47,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.v.outputs.version }}
+      build: ${{ steps.resolve.outputs.build }}
       tag: ${{ steps.v.outputs.tag }}
       sha: ${{ steps.v.outputs.sha }}
     steps:
@@ -122,6 +123,9 @@ jobs:
       deployment: false
     permissions:
       contents: write # upload signed bundles + latest.json to the release
+    env:
+      KROMA_VERSION: ${{ needs.version.outputs.version }}
+      KROMA_BUILD: ${{ needs.version.outputs.build }}
     strategy:
       fail-fast: false
       # Sequential so tauri-action accumulates each platform into one latest.json
