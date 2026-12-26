@@ -10,8 +10,8 @@ use rusqlite::{Connection, OpenFlags};
 
 use crate::{open_owned, user_version};
 
-const COPY: &str = ".pre-v";
-const SET_ASIDE: &str = ".at-v";
+const COPY: &str = "pre-v";
+const SET_ASIDE: &str = "at-v";
 const LOCK_WAIT: Duration = Duration::from_secs(10);
 const EVERY_PAGE: i32 = -1;
 
@@ -60,7 +60,7 @@ pub fn rewind(path: &Path, readable: u32) -> Result<Option<u32>> {
 }
 
 fn set_aside(current: &Connection, path: &Path) -> Result<()> {
-    let kept = beside(path, SET_ASIDE, user_version(current)?);
+    let kept = path.with_added_extension(format!("{SET_ASIDE}{}", user_version(current)?));
     let _ = std::fs::remove_file(&kept);
     current
         .execute("VACUUM INTO ?1", [kept.to_string_lossy()])
@@ -91,15 +91,9 @@ fn restore(earlier: &Connection, current: &mut Connection) -> Result<()> {
     Ok(())
 }
 
-fn beside(path: &Path, marker: &str, version: u32) -> PathBuf {
-    let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(format!("{marker}{version}"));
-    path.with_file_name(name)
-}
-
 fn numbered(path: &Path, marker: &str) -> Vec<(u32, PathBuf)> {
     let prefix = format!(
-        "{}{marker}",
+        "{}.{marker}",
         path.file_name().unwrap_or_default().to_string_lossy()
     );
     let Some(Ok(entries)) = path.parent().map(std::fs::read_dir) else {
