@@ -46,6 +46,10 @@ impl Module for DownloadsModule {
         routes::routes()
     }
 
+    fn reads(&self) -> &'static [&'static str] {
+        routes::READS
+    }
+
     fn events(&self) -> Events {
         viewing::events()
     }

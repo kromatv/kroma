@@ -5,6 +5,7 @@ use std::time::Duration;
 use kroma::host::{run_blocking, HostCtx};
 
 use kroma::primitives::now_ms;
+use serde::{Deserialize, Serialize};
 
 use crate::db;
 use crate::rqbit::ports;
@@ -16,7 +17,8 @@ use super::gate::{active_proxy_url, vpn_sealed_expected};
 use super::{utp, DownloadManager};
 
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct LiveStat {
     pub down_bps: u64,
     pub up_bps: u64,
@@ -58,11 +60,15 @@ impl DownloadManager {
         self.bring_up(host).await;
     }
 
-    async fn bring_up(&self, host: &dyn HostCtx) {
+    async fn end_the_retiring(&self) {
         let retiring = self.retiring.lock().unwrap().take();
         if let Some(old) = retiring {
             old.shutdown().await;
         }
+    }
+
+    async fn bring_up(&self, host: &dyn HostCtx) {
+        self.end_the_retiring().await;
         if self.turned_off() {
             self.stop_rqbit();
             return;
@@ -87,6 +93,7 @@ impl DownloadManager {
                 tracing::warn!(error = %format!("{e:#}"), "rqbit helper start failed");
             }
         }
+        self.keep_now();
     }
 
     fn turned_off(&self) -> bool {
@@ -107,10 +114,11 @@ impl DownloadManager {
     }
 
     async fn start(&self, cfg: &RqbitConfig) -> anyhow::Result<Arc<RqbitEngine>> {
-        *self.starting_since.lock().unwrap() = Some(now_ms());
+        *self.shown.starting_since.lock().unwrap() = Some(now_ms());
+        self.keep_now();
         let began = std::time::Instant::now();
         let outcome = RqbitEngine::start(cfg).await;
-        *self.starting_since.lock().unwrap() = None;
+        *self.shown.starting_since.lock().unwrap() = None;
         if began.elapsed() >= SLOW_START {
             tracing::warn!(
                 seconds = began.elapsed().as_secs(),
@@ -138,27 +146,8 @@ impl DownloadManager {
         }
     }
 
-    /// How long the engine has been starting, in ms. `None` when it is not.
-    pub fn starting_for(&self) -> Option<i64> {
-        let since = (*self.starting_since.lock().unwrap())?;
-        Some((now_ms() - since).max(0))
-    }
-
     pub fn rqbit(&self) -> Option<Arc<RqbitEngine>> {
         self.rqbit.read().unwrap().clone()
-    }
-
-    /// `None` for an external engine: that one is a daemon this process can only
-    /// learn about by asking it, which is what the Test button is for.
-    pub fn embedded_state(&self, enabled: bool) -> Option<crate::EngineState> {
-        if !enabled {
-            return Some(crate::EngineState::Stopped);
-        }
-        Some(if self.rqbit().is_some() {
-            crate::EngineState::Ready
-        } else {
-            crate::EngineState::Starting
-        })
     }
 
     /// What every running download was doing at the monitor's last tick, keyed
@@ -169,9 +158,11 @@ impl DownloadManager {
 
     /// Ends the helper: no download, no seed, no DHT. Idempotent.
     pub fn stop_rqbit(&self) {
-        if let Some(engine) = self.rqbit.write().unwrap().take() {
+        let running = self.rqbit.write().unwrap().take();
+        if let Some(engine) = running {
             engine.stop();
             *self.retiring.lock().unwrap() = Some(engine);
+            self.keep_now();
             tracing::info!("rqbit helper stopped");
         }
     }

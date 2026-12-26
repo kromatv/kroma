@@ -12,9 +12,9 @@ use serde::Deserialize;
 use kroma::host::{query, AuthUser, HostStorage};
 
 use super::view::{to_view, RowContext};
-use super::{dm, require_downloads};
+use super::require_downloads;
 use crate::db::{self, DownloadFilter, DownloadOrder};
-use crate::downloads::LiveStat;
+use crate::downloads::QueueNow;
 use crate::{DownloadStatsView, DownloadsView, PageView};
 
 const DEFAULT_PER_PAGE: u32 = 10;
@@ -113,24 +113,15 @@ pub async fn list<S: HostStorage + Clone + Send + Sync + 'static>(
     AxQuery(params): AxQuery<ListParams>,
 ) -> Result<Response, Response> {
     require_downloads(&user).map_err(IntoResponse::into_response)?;
-    let manager = dm(&state);
-    let vpn = manager.vpn_status();
-    let history = manager.speed_history();
-    let live: HashMap<String, LiveStat> = manager.live_stats();
-    // Resolved before the blocking closure, which cannot borrow the host.
-    let indexers: HashMap<String, String> = crate::port::indexers::names(&state)
-        .into_iter()
-        .map(|i| (i.id, i.name))
-        .collect();
-    // The client names come from this module's OWN database; the ledger below
-    // from the shared one. Two files, so two lookups: resolved here because the
-    // blocking closure gets only the one pool.
-    let clients: HashMap<String, String> = query(state.store(), |pool| {
-        let conn = pool.get()?;
-        Ok(db::list_download_clients(&conn)?
+    // These come from this module's OWN database; the ledger below from the
+    // shared one. Two files, so two lookups: resolved here because the blocking
+    // closure gets only the one pool.
+    let (now, clients): (QueueNow, HashMap<String, String>) = query(state.store(), |pool| {
+        let names = db::list_download_clients(&*pool.get()?)?
             .into_iter()
-            .map(|c| (c.id, c.name))
-            .collect())
+            .map(|client| (client.id, client.name))
+            .collect();
+        Ok((db::queue_now(&pool)?, names))
     })
     .await
     .unwrap_or_default();
@@ -148,27 +139,27 @@ pub async fn list<S: HostStorage + Clone + Send + Sync + 'static>(
         let totals = db::download_totals(&conn)?;
 
         let ctx = RowContext {
-            indexers: &indexers,
+            indexers: &now.indexers,
             clients: &clients,
-            live: &live,
+            live: &now.live,
         };
         let downloads = rows
             .into_iter()
             .map(|row| to_view(&conn, &ctx, row))
             .collect();
         let stats = DownloadStatsView {
-            down_bps: live.values().map(|s| s.down_bps).sum(),
-            up_bps: live.values().map(|s| s.up_bps).sum(),
-            peers: live.values().map(|s| s.peers).sum(),
+            down_bps: now.live.values().map(|s| s.down_bps).sum(),
+            up_bps: now.live.values().map(|s| s.up_bps).sum(),
+            peers: now.live.values().map(|s| s.peers).sum(),
             active: db::running_download_count(&conn)?,
             by_status: totals.by_status,
             total_downloaded_bytes: totals.downloaded_bytes,
             total_uploaded_bytes: totals.uploaded_bytes,
-            history,
+            history: now.history,
         };
         Ok(DownloadsView {
             downloads,
-            vpn,
+            vpn: now.vpn,
             page: PageView {
                 page,
                 per_page,

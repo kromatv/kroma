@@ -25,12 +25,13 @@ pub fn fetch_torrent(
     answered(peer.fetch(&ask))
 }
 
-/// Every configured indexer, for labelling the queue with its name. An absent
-/// indexer module leaves the rows unlabelled rather than failing the page.
-pub fn names(host: &dyn HostCtx) -> Vec<IndexerRef> {
-    db::Peer::one(host)
-        .and_then(|peer| peer.list())
-        .unwrap_or_default()
+/// Every configured indexer, for labelling the queue with its name: none while no
+/// indexer module answers, `None` when the one that does did not say.
+pub fn names(host: &dyn HostCtx) -> Option<Vec<IndexerRef>> {
+    match db::Peer::one(host) {
+        Ok(peer) => peer.list().ok(),
+        Err(_) => Some(Vec::new()),
+    }
 }
 
 #[cfg(test)]
@@ -58,7 +59,7 @@ mod tests {
             fetch_torrent(&host, "idx-1", "http://t/f.torrent").unwrap(),
             None
         );
-        assert!(names(&host).is_empty());
+        assert_eq!(names(&host).unwrap().len(), 0);
     }
 
     #[tokio::test]
@@ -78,6 +79,7 @@ mod tests {
         assert_eq!(fetched.unwrap(), Some(b"http://t/f.torrent".to_vec()));
         assert_eq!(
             listed
+                .unwrap()
                 .iter()
                 .map(|indexer| indexer.name.as_str())
                 .collect::<Vec<_>>(),

@@ -8,8 +8,10 @@ use tokio::sync::Semaphore;
 
 use super::{database, files, lan, media, outside, programs};
 
+mod readers;
 mod reclaim;
 
+pub(super) use readers::{Readers, answered};
 pub(crate) use reclaim::Lifetimes;
 
 const TICK_EVERY: Duration = Duration::from_millis(100);
@@ -47,6 +49,7 @@ pub(crate) struct Pool {
     pub(super) sockets: Option<SocketGrant>,
     pub(super) files: Arc<files::ModuleFiles>,
     pub(super) idle: Mutex<Vec<Parked>>,
+    pub(super) readers: Readers,
     pub(super) slots: Arc<Semaphore>,
     pub(super) capacity: AtomicU32,
     pub(super) instances: u32,
@@ -131,12 +134,9 @@ impl Pool {
     }
 
     pub(super) fn held(&self) -> (usize, usize) {
-        let idle = self.idle.lock().unwrap_or_else(PoisonError::into_inner);
-        let bytes = idle
-            .iter()
-            .map(|parked| parked.instance.memory_bytes())
-            .sum();
-        (idle.len(), bytes)
+        let (readers, read_bytes) = held_by(&self.readers.idle);
+        let (others, bytes) = held_by(&self.idle);
+        (readers + others, read_bytes + bytes)
     }
 
     fn lost(&self, role: Role, error: &kroma_wasm_host::HostError) -> String {
@@ -226,6 +226,7 @@ impl Pool {
         };
         self.slots.close();
         drop(held);
+        self.readers.close();
         let waiting: Vec<Parked> =
             std::mem::take(&mut *self.idle.lock().unwrap_or_else(PoisonError::into_inner));
         for mut parked in waiting {
@@ -238,7 +239,16 @@ impl Pool {
     }
 }
 
-pub(super) async fn with_a_slot<T: Send + 'static>(
+fn held_by(idle: &Mutex<Vec<Parked>>) -> (usize, usize) {
+    let idle = idle.lock().unwrap_or_else(PoisonError::into_inner);
+    let bytes = idle
+        .iter()
+        .map(|parked| parked.instance.memory_bytes())
+        .sum();
+    (idle.len(), bytes)
+}
+
+async fn with_a_slot<T: Send + 'static>(
     pool: &Arc<Pool>,
     work: impl FnOnce(&Pool) -> T + Send + 'static,
 ) -> Option<T> {

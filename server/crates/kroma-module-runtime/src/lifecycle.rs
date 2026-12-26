@@ -11,6 +11,11 @@ pub(crate) fn declared(modules: &[Box<dyn ServerModule<RemoteHost>>]) -> anyhow:
         migrations: declared_migrations(modules)?,
         jobs: job_specs(modules),
         events: wanted_topics(modules),
+        reads: modules
+            .iter()
+            .flat_map(|module| module.reads())
+            .map(|path| (*path).to_string())
+            .collect(),
         api: modules.iter().filter_map(|module| module.api()).reduce(Api::merge),
     })
 }

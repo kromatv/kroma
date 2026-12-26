@@ -14,7 +14,7 @@ use crate::component::files::ModuleFiles;
 use crate::component::lan::ModuleLan;
 use crate::component::media::ModuleMedia;
 use crate::component::outside::Outside;
-use crate::component::pool::Pool;
+use crate::component::pool::{Pool, Readers};
 use crate::component::programs::Programs;
 use crate::component::sockets::socket_grant;
 use crate::program_env::module_env;
@@ -55,6 +55,7 @@ impl Start<'_> {
             sockets: self.sockets(),
             roots: held,
             idle: Mutex::new(Vec::new()),
+            readers: Readers::default(),
             slots: Arc::new(Semaphore::new(1)),
             capacity: AtomicU32::new(1),
             instances: instances_of(self.manifest.component),

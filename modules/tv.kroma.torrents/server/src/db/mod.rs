@@ -14,6 +14,7 @@ mod clients;
 mod contents;
 mod downloads;
 mod drops;
+mod queue_now;
 #[cfg(test)]
 pub(crate) mod test_support;
 
@@ -22,6 +23,7 @@ pub use clients::*;
 pub use contents::*;
 pub use downloads::*;
 pub use drops::*;
+pub use queue_now::*;
 
 const SCHEMA: Migrations = kroma::migrations!();
 
