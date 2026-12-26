@@ -38,9 +38,13 @@ buttons, `clients/mobile/modules/tv-remote/`. Read 2026-12-26.
   `timerInterval` fills by itself (PV), and a timer `Text` counts by itself
   (DD), with the app asleep.
 - Past its `staleDate` an activity is drawn again with `isStale` set. (AK)
+  iOS waits at least two minutes after an update before it does so. (Seen in the
+  log of a simulated iPhone, iOS 26.)
 - An ended activity stays on the Lock Screen for four hours at most, or until
   the date it was given. (AK)
 - The system performs a `LiveActivityIntent` in the app's process, which it
   starts without opening the app when it does not run. (AI)
+  An update made while it performs is drawn at once, not once it has ended. (Seen
+  on a simulated iPhone, iOS 26.)
 - A keychain item is readable with the phone locked only when it was stored as
   `kSecAttrAccessibleAfterFirstUnlock` or its this-device-only twin. (KC)

@@ -12,7 +12,7 @@ final class CastConnection: CastWire {
 
   private let connection: NWConnection
 
-  static func open(_ host: String) async throws -> any CastWire {
+  @Sendable static func open(_ host: String) async throws -> any CastWire {
     let wire = CastConnection(to: host)
     try await wire.start()
     return wire
