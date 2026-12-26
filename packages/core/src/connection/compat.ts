@@ -3,7 +3,7 @@
 
 const parts = (v: string): number[] =>
   v
-    .replace(/[-+].*$/, '')
+    .replace(/[-+].*/, '')
     .split('.')
     .map((p) => Number.parseInt(p, 10))
     .map((n) => (Number.isFinite(n) ? n : 0));

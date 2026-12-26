@@ -43,7 +43,7 @@ function parseTs(ts: string): number {
 
 const TIMING = '-->';
 
-const timeIn = (side: string): number => parseTs(side.trim().replace(/\s.*$/, ''));
+const timeIn = (side: string): number => parseTs(side.trim().replace(/\s.*/, ''));
 
 function parseCue(block: string): Cue | null {
   const lines = block.split('\n');
