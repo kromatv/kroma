@@ -9,9 +9,10 @@ one() {
   for file in packages/gl-film/common/*.cpp $HERE/probe.cpp; do
     xcrun -sdk "$sdk" clang++ -std=c++20 -O1 -target "$triple" -isysroot "$path" -DGLES_SILENCE_DEPRECATION=1 -Ipackages/gl-film/common -c "$file" -o "$build/$(basename "$file").o" || return 1
   done
+  xcrun -sdk "$sdk" swiftc -target "$triple" -sdk "$path" -parse-as-library -module-name ExpoModulesCore -emit-module -emit-module-path "$build/ExpoModulesCore.swiftmodule" -emit-library -static -o "$build/libExpoModulesCore.a" $HERE/ExpoModulesCore.swift || return 1
   xcrun -sdk "$sdk" swiftc -target "$triple" -sdk "$path" -parse-as-library -Xcc -DGLES_SILENCE_DEPRECATION=1 -Xcc -Ipackages/gl-film/common \
-    -import-objc-header $HERE/probe.h $HERE/App.swift packages/gl-film/ios/Projector.swift packages/gl-film/ios/Timeline.swift \
-    "$build"/*.o -lc++ -framework OpenGLES -o "$app/Probe" 2>&1 | grep -E "error" -A3
+    -import-objc-header $HERE/probe.h $HERE/App.swift packages/gl-film/ios/{GlFilmView,Projector,Timeline}.swift -I "$build" -L "$build" -lExpoModulesCore \
+    "$build"/*.o -lc++ -framework OpenGLES -o "$app/Probe" 2>&1 | grep -E "error" -A3; test -f "$app/Probe" || return 1
   cp $HERE/*.film "$app/"
   cat > "$app/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>

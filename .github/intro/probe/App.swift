@@ -1,3 +1,4 @@
+import ExpoModulesCore
 import OpenGLES
 import QuartzCore
 import UIKit
@@ -16,38 +17,6 @@ func shaders(_ data: Data) {
   EAGLContext.setCurrent(nil)
 }
 
-final class FilmView: UIView {
-  let timeline = Timeline()
-  let screen = CAEAGLLayer()
-  var projector: Projector?
-  var film: Int32 = 0
-
-  override init(frame: CGRect) {
-    super.init(frame: frame)
-    screen.isOpaque = false
-    layer.addSublayer(screen)
-  }
-
-  required init?(coder: NSCoder) { nil }
-
-  override func layoutSubviews() {
-    super.layoutSubviews()
-    screen.frame = bounds
-    guard projector == nil, !bounds.isEmpty else { return }
-    say("layout \(bounds) scale \(traitCollection.displayScale)")
-    let opened = Projector(film: film, screen: screen, timeline: timeline) { [weak self] news in
-      DispatchQueue.main.async {
-        say("news \(news)")
-        guard let self, news == .ready else { return }
-        self.timeline.cue(Date().timeIntervalSince1970 * 1000)
-        self.timeline.letEnd()
-      }
-    }
-    projector = opened
-    opened.open(scale: traitCollection.displayScale)
-  }
-}
-
 final class Scene: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
 
@@ -61,12 +30,21 @@ final class Scene: UIResponder, UIWindowSceneDelegate {
     let fresh = UIWindow(windowScene: scene)
     let home = UIViewController()
     home.view.backgroundColor = .systemTeal
-    let view = FilmView(frame: home.view.bounds)
-    view.film = film
-    view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    home.view.addSubview(view)
     fresh.rootViewController = home
     fresh.makeKeyAndVisible()
+    let view = GlFilmView(appContext: nil)
+    var told = 0
+    EventDispatcher.heard = {
+      told += 1
+      say("news \(told)")
+      guard told == 1 else { return }
+      view.timeline.cue(Date().timeIntervalSince1970 * 1000)
+      view.timeline.letEnd()
+    }
+    view.bounds = CGRect(origin: .zero, size: home.view.bounds.size)
+    view.center = home.view.center
+    view.show(film)
+    home.view.addSubview(view)
     window = fresh
   }
 }
