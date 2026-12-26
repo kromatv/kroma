@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { manifestOf, put } from '../module-files.fixture';
 import type { Project } from '../project';
 import { ApiTable, describesRoutes, readApiTable } from './api-table';
-import { fakeCargo } from './fake-cargo.fixture';
+import { fakeProgram } from '../fake-program.fixture';
 
 let dir: string;
 
@@ -73,7 +73,7 @@ describe('ApiTable', () => {
 describe('readApiTable', () => {
   it('runs the binary with --api in its crate, building into the target dir given', async () => {
     const notes = project(KROMA);
-    const ran = fakeCargo(dir, { stdout: JSON.stringify({ routes: [SCAN] }) });
+    const ran = fakeProgram(dir, 'cargo', { stdout: JSON.stringify({ routes: [SCAN] }) });
 
     const table = await readApiTable(notes, '/build/kmod');
 
@@ -92,7 +92,7 @@ describe('readApiTable', () => {
 
   it('says what cargo printed when the binary does not build', async () => {
     const notes = project(KROMA);
-    fakeCargo(dir, { stderr: 'error[E0425]: cannot find value `x`\n', exitCode: 101 });
+    fakeProgram(dir, 'cargo', { stderr: 'error[E0425]: cannot find value `x`\n', exitCode: 101 });
 
     const read = readApiTable(notes, '/build/kmod');
 
@@ -103,7 +103,7 @@ describe('readApiTable', () => {
 
   it('refuses a route table larger than it will parse', async () => {
     const notes = project(KROMA);
-    fakeCargo(dir, { stdout: ' '.repeat(4 * 1024 * 1024 + 1) });
+    fakeProgram(dir, 'cargo', { stdout: ' '.repeat(4 * 1024 * 1024 + 1) });
 
     const read = readApiTable(notes, '/build/kmod');
 

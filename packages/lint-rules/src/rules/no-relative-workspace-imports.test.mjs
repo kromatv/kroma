@@ -14,6 +14,7 @@ tester.run('no-relative-workspace-imports', rule, {
     { filename, code: "import { shell } from './shell';" },
     { filename, code: "import { shell } from '../web/src/shell';" },
     { filename, code: "import config from '../../vitest.config';" },
+    { filename, code: "import { shell } from '../../packages/nobody/shell';" },
     { filename, code: "const name = './shell'; import(name);" },
     {
       filename,

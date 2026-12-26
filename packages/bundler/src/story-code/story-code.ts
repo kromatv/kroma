@@ -20,15 +20,6 @@ export interface StoryCodeOptions {
 const DEFAULT_INCLUDE = (fileName: string): boolean =>
   fileName.includes('/packages/ui/src/') && fileName.endsWith('.story.mdx');
 
-async function fingerprint(
-  tsconfig: string,
-  include: (fileName: string) => boolean,
-): Promise<string> {
-  const sources = await scanSources(join(dirname(tsconfig), 'src'), include).catch(() => []);
-  const lines = await Promise.all(sources.map(statLine));
-  return lines.join('\n');
-}
-
 /**
  * Serves `virtual:kroma-story-code`: what each story declares about itself -
  * its name, its group and the other names it answers to - keyed by
@@ -46,19 +37,14 @@ async function fingerprint(
  */
 export function storyCode(options: StoryCodeOptions): import('vite').Plugin {
   const include = options.include ?? DEFAULT_INCLUDE;
-  const read = async () => {
-    const files = await scanSources(join(dirname(options.tsconfig), 'src'), include).catch(
-      () => [],
-    );
-    return readStoryMdxCode(options.repo, files).catch(() => ({}));
-  };
+  const files = () => scanSources(join(dirname(options.tsconfig), 'src'), include).catch(() => []);
   return cachedVirtualModule({
     id: 'story-code',
     virtual: 'virtual:kroma-story-code',
     binding: 'STORY_CODE',
-    version: 5,
-    fingerprint: () => fingerprint(options.tsconfig, include),
-    read,
+    version: 6,
+    fingerprint: async () => (await Promise.all((await files()).map(statLine))).join('\n'),
+    read: async () => readStoryMdxCode(options.repo, await files()),
     watch: options.watch ?? include,
   });
 }

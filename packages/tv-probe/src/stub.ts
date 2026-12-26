@@ -1,6 +1,5 @@
 import { SessionResult, User } from '@kromatv/client/accounts';
 import { MediaItem } from '@kromatv/client/media';
-import type { Page } from 'playwright';
 
 const USER = User.parse({
   id: 'probe-user',
@@ -83,7 +82,20 @@ export function isApiCall(url: URL): boolean {
   return url.pathname.startsWith('/api/');
 }
 
-export async function stubApi(page: Page, movies: readonly MediaItem[]): Promise<void> {
+interface Call {
+  request: () => { url: () => string };
+  fulfill: (answer: { status: number; contentType: string; body: string }) => Promise<void>;
+}
+
+/** The part of a Playwright page that hands over the calls it makes. */
+export interface Calls {
+  route: (
+    isCall: (url: URL) => boolean,
+    respond: (call: Call) => Promise<void>,
+  ) => Promise<unknown>;
+}
+
+export async function stubApi(page: Calls, movies: readonly MediaItem[]): Promise<void> {
   await page.route(isApiCall, (route) => route.fulfill(answer(route.request().url(), movies)));
 }
 

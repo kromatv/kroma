@@ -26,10 +26,9 @@ export function confirm(set: CatalogSet, locale: string, selection: Selection): 
   const status = inspectLocale(set, source, locale);
   const lock: Lock = new Map(status.nextLock);
   const confirmed = [...status.outdated, ...status.unreviewed].filter(selects(selection));
-  for (const key of confirmed) {
-    const entry = lock.get(key);
-    const message = source.messages.get(key);
-    if (entry && message) {
+  for (const [key, message] of source.messages) {
+    const entry = confirmed.includes(key) && lock.get(key);
+    if (entry) {
       lock.set(key, { source: digest(message), translation: entry.translation });
     }
   }

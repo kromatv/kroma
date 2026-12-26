@@ -68,22 +68,18 @@ function npmProjects(root: string, workspaceRoots: string[]): Project[] {
   for (const wsRoot of workspaceRoots) {
     for (const dir of subdirs(root, wsRoot)) {
       const pkg = readJson(join(root, dir, 'package.json'));
-      if (!pkg || typeof pkg.name !== 'string') {
+      if (!pkg?.name) {
         continue;
       }
-      const deps = {
-        ...pkg.dependencies,
-        ...pkg.devDependencies,
-      };
       found.push({
         project: {
           name: pkg.name,
           dir,
           manifest: `${dir}/package.json`,
-          version: typeof pkg.version === 'string' ? pkg.version : '0.0.0',
+          version: pkg.version ?? '0.0.0',
           deps: [],
         },
-        rawDeps: Object.keys(deps),
+        rawDeps: Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }),
       });
     }
   }
@@ -98,7 +94,7 @@ function moduleProjects(root: string, modulesDir: string): Project[] {
   const out: Project[] = [];
   for (const dir of subdirs(root, modulesDir)) {
     const manifest = readJson(join(root, dir, 'module.json'));
-    if (!manifest || typeof manifest.id !== 'string') {
+    if (!manifest?.id) {
       continue;
     }
     const ranges = manifest.dependencies;
@@ -106,8 +102,8 @@ function moduleProjects(root: string, modulesDir: string): Project[] {
       name: manifest.id,
       dir,
       manifest: `${dir}/module.json`,
-      version: typeof manifest.version === 'string' ? manifest.version : '0.0.0',
-      deps: ranges ? Object.keys(ranges) : [],
+      version: manifest.version ?? '0.0.0',
+      deps: Object.keys({ ...ranges }),
       ranges,
       serverRange: manifest.engines?.server,
     });

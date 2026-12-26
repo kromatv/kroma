@@ -1,57 +1,35 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { put } from '../module-files.fixture';
-import { packBundle } from '../bundle/pack';
-import type { Catalog } from '../bundle/catalog';
+import type { Catalog, Entry } from '../bundle/catalog';
 import { readBundles, toEntries } from '../bundle/read';
+import { git } from '../git.fixture';
+import { manifestOf, packLibrary, put } from '../module-files.fixture';
 import { stampCommand } from './stamp';
 
 let dir: string;
 
-function moduleAt(id: string, version: string): string {
-  const project = join(dir, 'modules', id);
-  mkdirSync(project, { recursive: true });
-  const manifest = { schemaVersion: 3, id, name: id, version, library: true };
-  writeFileSync(join(project, 'module.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-  return project;
-}
+const out = () => join(dir, 'dist', 'modules');
+const project = () => join(dir, 'modules', 'tv.acme.notes');
+const library = (version: string) => manifestOf({ version, library: true });
+const written = () => readFileSync(join(project(), 'module.json'), 'utf8');
+const packed = () => readBundles(out()).map((bundle) => bundle.manifest.version);
+const stamp = (published: string) => stampCommand({ dirs: [], published, cwd: dir });
 
-function out(): string {
-  return join(dir, 'dist', 'modules');
-}
-
-async function pack(dirs: readonly string[]): Promise<number> {
-  for (const project of dirs) {
-    const manifest = JSON.parse(readFileSync(join(project, 'module.json'), 'utf8'));
-    packBundle({
-      project: { dir: project, manifest, server: null, ui: null },
-      binPath: null,
-      feDir: null,
-      outDir: out(),
-    });
-  }
-  return 0;
-}
-
-async function publish(edit: (entry: Catalog['modules'][number]) => void = () => undefined) {
-  await pack([join(dir, 'modules', 'tv.acme.notes')]);
-  const modules = toEntries(readBundles(out()), () => '');
-  modules.forEach(edit);
+function publish(version: string, edit: (entry: Entry) => Partial<Entry> = () => ({})): string {
+  packLibrary(project(), library(version), out());
+  const modules = toEntries(readBundles(out()), () => '').map((e) => Object.assign(e, edit(e)));
+  const catalog: Catalog = { schema: 2, modules };
   const path = join(dir, 'catalog.json');
-  put(path, { schema: 2, modules });
+  put(path, catalog);
   rmSync(out(), { recursive: true });
   return path;
 }
 
-function olderBytes(entry: Catalog['modules'][number]): void {
-  entry.artifacts = entry.artifacts.map((a) => ({ ...a, contentHash: 'older bytes' }));
-}
-
-function packedVersion(): string | undefined {
-  return readBundles(out())[0]?.manifest.version;
-}
+const olderBytes = ({ artifacts }: Entry) => ({
+  artifacts: artifacts.map((a) => ({ ...a, contentHash: 'older bytes' })),
+});
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-stamp-'));
@@ -61,56 +39,62 @@ beforeEach(() => {
 
 describe('stampCommand', () => {
   it('builds a module whose manifest is behind at its published version, and stamps nothing when its bytes did not move', async () => {
-    moduleAt('tv.acme.notes', '0.3.4');
-    const catalog = await publish();
-    moduleAt('tv.acme.notes', '0.3.1');
+    const catalog = publish('0.3.4');
+    put(join(project(), 'module.json'), library('0.3.1'));
 
-    const stamps = await stampCommand({ dirs: [], published: catalog, cwd: dir, build: pack });
+    const stamps = await stamp(catalog);
 
     expect(stamps).toEqual([]);
-    expect(packedVersion()).toBe('0.3.4');
+    expect(packed()).toEqual(['0.3.4']);
   });
 
   it('gives a module whose bytes moved the next version and builds it again', async () => {
-    moduleAt('tv.acme.notes', '0.3.4');
-    const catalog = await publish(olderBytes);
-    const build = vi.fn(pack);
+    const catalog = publish('0.3.4', olderBytes);
 
-    const stamps = await stampCommand({ dirs: [], published: catalog, cwd: dir, build });
+    const stamps = await stamp(catalog);
 
     expect(stamps).toMatchObject([
       { id: 'tv.acme.notes', from: '0.3.4', to: '0.3.5', commits: null },
     ]);
-    expect(build).toHaveBeenCalledTimes(2);
-    expect(packedVersion()).toBe('0.3.5');
+    expect(packed()).toEqual(['0.3.5']);
+  });
+
+  it('takes the next version from the commits since the tag of the published one', async () => {
+    const catalog = publish('0.3.4', olderBytes);
+    await git(dir, 'init', '-q');
+    await git(dir, 'add', '.');
+    await git(dir, 'commit', '-qm', 'feat(notes): first release');
+    await git(dir, 'tag', 'tv.acme.notes@0.3.4');
+    put(join(project(), 'icon.svg'), '<svg/>');
+    await git(dir, 'add', '.');
+    await git(dir, 'commit', '-qm', 'feat(notes)!: an icon');
+
+    const stamps = await stamp(catalog);
+
+    expect(stamps).toMatchObject([{ from: '0.3.4', to: '0.4.0', commits: 1 }]);
+    expect(console.log).toHaveBeenCalledWith(
+      '  tv.acme.notes  0.3.4 -> 0.4.0  (1 commit(s) since tv.acme.notes@0.3.4)',
+    );
   });
 
   it('keeps a later version written in module.json by hand', async () => {
-    moduleAt('tv.acme.notes', '0.3.4');
-    const catalog = await publish(olderBytes);
-    moduleAt('tv.acme.notes', '1.0.0');
+    const catalog = publish('0.3.4', olderBytes);
+    put(join(project(), 'module.json'), library('1.0.0'));
 
-    const stamps = await stampCommand({ dirs: [], published: catalog, cwd: dir, build: pack });
+    const stamps = await stamp(catalog);
 
     expect(stamps).toEqual([]);
-    expect(packedVersion()).toBe('1.0.0');
+    expect(packed()).toEqual(['1.0.0']);
   });
 
   it('puts every manifest back as it was written, even when a build fails', async () => {
-    const project = moduleAt('tv.acme.notes', '0.3.4');
-    const catalog = await publish((entry) => {
-      entry.version = '0.3.9';
-    });
-    const written = readFileSync(join(project, 'module.json'), 'utf8');
+    const catalog = publish('0.3.4', () => ({ version: '0.3.9' }));
+    put(join(project(), 'module.json'), manifestOf({ version: '0.3.4' }));
+    put(join(project(), 'server/Cargo.toml'), '[package]\nname = "notes"\n');
+    const before = written();
 
-    const stamping = stampCommand({
-      dirs: [],
-      published: catalog,
-      cwd: dir,
-      build: () => Promise.reject(new Error('cargo build failed')),
-    });
+    await expect(stamp(catalog)).rejects.toThrow('tv.acme.notes');
 
-    await expect(stamping).rejects.toThrow('cargo build failed');
-    expect(readFileSync(join(project, 'module.json'), 'utf8')).toBe(written);
+    expect(written()).toBe(before);
   });
 });

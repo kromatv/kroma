@@ -5,6 +5,8 @@ import { Notification } from './schemas';
 const notification = (over: Record<string, unknown> = {}) =>
   Notification.parse({ id: 'n1', title: 'Ready to watch', ...over });
 
+const SHOW = { kind: 'show', id: '42' };
+
 describe('apnsPayload', () => {
   it('carries the alert, a default sound and mutable-content', () => {
     const payload = apnsPayload(notification({ body: 'Dune is in your library.' }));
@@ -27,10 +29,10 @@ describe('apnsPayload', () => {
 
   it('maps threadId onto Apple’s thread-id so episodes group in the shade', () => {
     const payload = apnsPayload(
-      notification({ category: 'library', threadId: 'show-42', link: '/show/42' }),
+      notification({ category: 'library', threadId: 'show-42', link: '/show/42', subject: SHOW }),
     );
     expect(payload.aps).toMatchObject({ category: 'library', 'thread-id': 'show-42' });
-    expect(payload.link).toBe('/show/42');
+    expect(payload).toMatchObject({ link: '/show/42', subject: SHOW });
   });
 
   it('passes actions through as objects, not as a string', () => {
@@ -107,16 +109,20 @@ describe('fcmMessage', () => {
     expect(message.data).toEqual({ id: 'n1' });
   });
 
-  it('encodes actions as a string, since every FCM data value must be one', () => {
+  it('encodes actions and the subject as strings, since every FCM data value must be one', () => {
     const { message } = fcmMessage(
-      notification({ actions: [{ id: 'play', href: '/api/play' }], link: '/show/42' }),
+      notification({
+        actions: [{ id: 'play', href: '/api/play' }],
+        link: '/show/42',
+        subject: SHOW,
+      }),
       'DEVICE-A',
     ) as { message: { data: Record<string, unknown> } };
     expect(typeof message.data.actions).toBe('string');
     expect(JSON.parse(String(message.data.actions))).toEqual([
       { id: 'play', method: 'POST', href: '/api/play' },
     ]);
-    expect(message.data.link).toBe('/show/42');
+    expect(message.data).toMatchObject({ link: '/show/42', subject: JSON.stringify(SHOW) });
   });
 
   it('sends a known category as the Android channel and as data', () => {

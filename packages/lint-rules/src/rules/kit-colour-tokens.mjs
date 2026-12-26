@@ -28,7 +28,7 @@ function splitWords(text) {
 }
 
 function quasiWords(quasi, index, last) {
-  const text = quasi.value.cooked ?? '';
+  const text = quasi.value.cooked;
   const openStart = index > 0 && !/^[\s,()]/.test(text);
   const openEnd = index < last && !/[\s,()]$/.test(text);
   return splitWords(text).slice(openStart ? 1 : 0, openEnd ? -1 : undefined);

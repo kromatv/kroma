@@ -6,7 +6,7 @@
 // Every asset carries a `digest` GitHub computed itself, so integrity comes off
 // the listing and the published `.sha256` sidecars never have to be fetched.
 
-import { base64, type KnownVersions } from '@kromatv/registry';
+import { type KnownVersions, sriFromHex } from '@kromatv/registry';
 import { z } from 'zod';
 import { DEFAULT_REPO, type Env, edgeCache, githubHeaders, jsonResponse } from '#site/lib/source';
 
@@ -36,23 +36,13 @@ const Releases = z.array(Release);
 /** `<id>@<version>`, the tag a module's release is cut under. */
 const TAG = /^([a-z0-9]+(?:\.[a-z0-9-]+)+)@(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)$/;
 
-const HEX_DIGEST = /^sha256:([0-9a-f]{64})$/i;
-
 // GitHub reports `sha256:<hex>`; the wire format wants SRI.
-function integrityOf(digest: string | null | undefined): string | null {
-  const hex = digest?.match(HEX_DIGEST)?.[1];
-  if (!hex) {
-    return null;
-  }
-  const bytes = hex.match(/../g)?.map((byte) => Number.parseInt(byte, 16)) ?? [];
-  return `sha256-${base64(Uint8Array.from(bytes))}`;
-}
+const integrityOf = (digest: string | null | undefined) =>
+  sriFromHex(digest?.match(/^sha256:(.*)$/i)?.[1]);
 
 // `<id>-<target>.kmod`, or `<id>.kmod` for a bundle with no native binary.
-function targetOf(file: string, id: string): string | null {
-  const stem = file.slice(0, -'.kmod'.length);
-  return stem === id ? null : stem.slice(id.length).replace(/^-/, '') || null;
-}
+const targetOf = (file: string, id: string): string | null =>
+  file.slice(id.length, -'.kmod'.length).replace(/^-/, '') || null;
 
 type History = Record<string, KnownVersions>;
 

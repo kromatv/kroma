@@ -112,6 +112,11 @@ export function openProject(dir: string): Project {
   return { dir, manifest: read.data, server: readServer(dir), ui: readFrontend(dir) };
 }
 
+/** The directory a command works in: the one it was given, else the process's. */
+export function workingDir({ cwd }: { cwd?: string }): string {
+  return cwd ?? process.cwd();
+}
+
 function absolute(path: string, cwd: string): string {
   return isAbsolute(path) ? path : resolve(cwd, path);
 }
@@ -132,7 +137,7 @@ export function moduleDirs(root: string): string[] {
  * cwd is, else every module under `<cwd>/modules`. One rule for a standalone
  * project and for this repository, where `modules/` holds all of them.
  */
-export function findProjects(dirs: readonly string[], cwd = process.cwd()): Project[] {
+export function findProjects(dirs: readonly string[], cwd: string): Project[] {
   if (dirs.length > 0) {
     return dirs.map((d) => openProject(absolute(d, cwd)));
   }
@@ -147,7 +152,7 @@ export function findProjects(dirs: readonly string[], cwd = process.cwd()): Proj
 }
 
 /** True when `cwd` is a directory of modules rather than one module. */
-export function isModuleSet(cwd = process.cwd()): boolean {
+export function isModuleSet(cwd: string): boolean {
   return !existsSync(join(cwd, 'module.json')) && moduleDirs(join(cwd, 'modules')).length > 0;
 }
 

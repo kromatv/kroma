@@ -1,23 +1,24 @@
 import { intro, note } from '@clack/prompts';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bannerText, invocation, showBanner } from './banner';
 
 vi.mock('@clack/prompts', () => ({ intro: vi.fn(), note: vi.fn() }));
 vi.mock('./ansi', () => ({ style: { bold: (text: string) => text, dim: (text: string) => text } }));
 
+beforeEach(() => {
+  vi.stubEnv('npm_command', undefined);
+  vi.stubEnv('npm_lifecycle_event', undefined);
+});
+
 describe('invocation', () => {
-  it('names npx and the published package when npx ran it', () => {
-    expect(invocation({ npm_command: 'exec', npm_lifecycle_event: 'npx' })).toBe(
-      'npx @kromatv/installer',
-    );
-  });
+  it.each([
+    ['npx and the published package', { npm_command: 'exec' }, 'npx @kromatv/installer'],
+    ['the repository script', { npm_lifecycle_event: 'tv' }, 'bun run tv'],
+    ['the binary', {}, 'kroma-tv'],
+  ])('names %s when that is what ran it', (_, env, typed) => {
+    Object.entries(env).forEach(([name, value]) => vi.stubEnv(name, value));
 
-  it('names the repository script when bun run tv ran it', () => {
-    expect(invocation({ npm_lifecycle_event: 'tv' })).toBe('bun run tv');
-  });
-
-  it('names the binary otherwise', () => {
-    expect(invocation({})).toBe('kroma-tv');
+    expect(invocation()).toBe(typed);
   });
 });
 
@@ -46,7 +47,7 @@ describe('showBanner', () => {
     const printed: string[] = [];
     vi.spyOn(console, 'log').mockImplementation((line: string) => void printed.push(line));
 
-    showBanner('0.1.40', 'kroma-tv');
+    showBanner('0.1.40');
 
     expect(printed[0]).toContain('█▄▀ █▀█ █▀█ █▀▄▀█ ▄▀█');
     expect(intro).toHaveBeenCalledWith('Installs KROMA on the TVs on this network');

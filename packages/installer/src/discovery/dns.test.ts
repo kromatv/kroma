@@ -102,15 +102,19 @@ describe('parseResponse', () => {
     expect(parseResponse(encodeQuery([{ name: SERVICE, type: DNS_TYPE.ptr }]))).toEqual([]);
   });
 
-  it('keeps what it read before a record that runs past the message', () => {
+  it('keeps what it read before a message was cut short, wherever that was', () => {
+    const first = record(name(SERVICE), DNS_TYPE.ptr, name(INSTANCE));
+    const pointer = Buffer.from([0xc0, 12]);
     const whole = response([
-      record(name(SERVICE), DNS_TYPE.ptr, name(INSTANCE)),
-      record(name(INSTANCE), DNS_TYPE.srv, srv(35221, name('Android.local'))),
+      first,
+      record(pointer, DNS_TYPE.srv, srv(35221, name('Android.local'))),
     ]);
+    const cuts = Array.from({ length: whole.length }, (_, end) => whole.subarray(0, end));
 
-    expect(parseResponse(whole.subarray(0, whole.length - 5))).toEqual([
-      { kind: 'ptr', name: SERVICE, target: INSTANCE },
-    ]);
+    const read = cuts.map((cut) => parseResponse(cut).length);
+
+    const whenFirstEnds = 12 + first.length;
+    expect(read).toEqual(cuts.map((cut) => (cut.length < whenFirstEnds ? 0 : 1)));
   });
 
   it('gives up on a name that points at itself', () => {

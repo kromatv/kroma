@@ -6,6 +6,11 @@ import { ANDROID_SERVICES, identifyAndroidTv } from './identify';
 const adb = vi.hoisted(() => vi.fn(async (): Promise<AdbDevice | null> => null));
 vi.mock('./adb', () => ({ adbDevice: adb }));
 
+const fetchJson = vi.hoisted(() =>
+  vi.fn(async (_url: string, ..._rest: unknown[]): Promise<unknown> => null),
+);
+vi.mock('../../discovery/http', () => ({ fetchJson }));
+
 const HOST = '192.168.1.78';
 const connect: MdnsService = {
   host: HOST,
@@ -38,16 +43,11 @@ const chromecast: AdbDevice = {
 };
 
 const philips = (routes: Record<string, unknown>) =>
-  vi.stubGlobal('fetch', (url: string) => {
-    const body = routes[url];
-    if (body === undefined) {
-      return Promise.resolve(new Response('', { status: 404 }));
-    }
-    return Promise.resolve(new Response(JSON.stringify(body)));
-  });
+  fetchJson.mockImplementation(async (url) => routes[url] ?? null);
 
 afterEach(() => {
   adb.mockReset();
+  fetchJson.mockReset();
 });
 
 describe('identifyAndroidTv, on Wireless debugging', () => {
@@ -133,5 +133,17 @@ describe('identifyAndroidTv, on Wireless debugging', () => {
       developerMode: 'on',
       note: 'Android TV, Wireless debugging on',
     });
+  });
+
+  it('reads a Philips that names itself over TLS alone', async () => {
+    philips({
+      [`http://${HOST}:1925/6/system`]: {},
+      [`https://${HOST}:1926/6/system`]: { model: '55PUS7304' },
+    });
+
+    const tv = await identifyAndroidTv(HOST, new Set([1925, 1926]));
+
+    expect(tv).toMatchObject({ name: 'Philips TV', model: '55PUS7304' });
+    expect(fetchJson.mock.lastCall?.at(2)).toEqual({ insecureTls: true });
   });
 });
