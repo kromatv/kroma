@@ -43,6 +43,7 @@
   "notifications.filterUnreadCount": "Não lidas: {count}",
   "notifications.groupEarlier": "Anteriores",
   "notifications.groupToday": "Hoje",
+  "notifications.groupWaiting": "Aguardando sua resposta",
   "notifications.groupYesterday": "Ontem",
   "notifications.kids.created.body": "Quem estiver em um perfil infantil pode abrir o seu pela tela de perfis. Um PIN no seu perfil impede isso.",
   "notifications.kids.created.title": "Agora há um perfil infantil",
@@ -54,13 +55,6 @@
   "notifications.markAllRead": "Marcar todas como lidas",
   "notifications.markRead": "Marcar como lida",
   "notifications.markUnread": "Marcar como não lida",
-  "notifications.media.added.body": "{count} títulos, incluindo {title}",
-  "notifications.media.added.title": "Novidades na biblioteca",
-  "notifications.media.addedOne.body": "{title}",
-  "notifications.media.episode.body": "{title} {episode}",
-  "notifications.media.episode.title": "Novo episódio",
-  "notifications.media.episodeMany.body": "{title}, {count} episódios",
-  "notifications.media.episodeMany.title": "Novos episódios",
   "notifications.repeatCount": "{count} vezes",
   "notifications.repeatSpan": "De {first} a {last}",
   "notifications.report.dismissed.body": "{title}: nada foi alterado.",
@@ -97,7 +91,6 @@
   "notifications.together.invited.label": "Convites para assistir junto",
   "notifications.together.invited.title": "{name} convida você para assistir junto",
   "notifications.unarchive": "Voltar para a caixa de entrada",
-  "notifications.viewAll": "Ver todas",
-  "notifications.groupWaiting": "Aguardando sua resposta",
-  "notifications.unread": "Não lida"
+  "notifications.unread": "Não lida",
+  "notifications.viewAll": "Ver todas"
 }

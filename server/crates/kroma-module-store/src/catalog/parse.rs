@@ -101,6 +101,7 @@ pub(super) fn parse_module(m: &Value) -> Option<CatalogModule> {
         description: declared(m, "description").unwrap_or_default(),
         tagline: super::words::tagline(m),
         translations: super::words::translations(m),
+        news: super::words::news(m),
         about: About::deserialize(m).unwrap_or_default(),
         engines: engines(m),
         library: m.get("library").and_then(Value::as_bool).unwrap_or(false),

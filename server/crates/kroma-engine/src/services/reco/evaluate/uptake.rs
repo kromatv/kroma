@@ -5,8 +5,9 @@ use crate::db::{ForYouShown, ViewingEvent};
 const WEEK_DAYS: i64 = 7;
 const DAY: i64 = 86_400;
 
-/// What For You put in front of viewers, each title counted once per viewer
-/// from the first day it was shown, and how much of it they went on to play.
+/// What For You or a notification put in front of viewers, each title counted
+/// once per viewer from the first day it was shown, and how much of it they
+/// went on to play.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Uptake {
     pub shown: usize,
@@ -39,10 +40,10 @@ impl Uptake {
         }
     }
 
-    /// The uptake as the line a job logs.
-    pub fn line(&self) -> String {
+    /// The uptake of what `shower` showed, as the line a job logs.
+    pub fn line(&self, shower: &str) -> String {
         if self.shown == 0 {
-            return "For You has noted nothing it showed yet: the record starts with the first home served by this version.".to_string();
+            return format!("{shower} showed nothing yet: the record starts with this version.");
         }
         let judged = if self.judged == 0 {
             "none was first shown more than a week ago yet".to_string()
@@ -54,7 +55,7 @@ impl Uptake {
                 100.0 * self.played as f64 / self.judged as f64
             )
         };
-        format!("For You showed {} titles to {} viewers; {judged}.", self.shown, self.viewers)
+        format!("{shower} showed {} titles to {} viewers; {judged}.", self.shown, self.viewers)
     }
 }
 

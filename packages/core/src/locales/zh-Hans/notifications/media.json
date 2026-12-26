@@ -1,0 +1,15 @@
+{
+  "notifications.media.added.body": "《{title}》等 {count} 部作品",
+  "notifications.media.added.title": "媒体库有新内容",
+  "notifications.media.addedOne.body": "《{title}》",
+  "notifications.media.episode.body": "《{title}》{episode}",
+  "notifications.media.episode.title": "剧集更新",
+  "notifications.media.episodeMany.body": "《{title}》{count} 集",
+  "notifications.media.episodeMany.title": "剧集更新",
+  "notifications.media.suggested.body": "《{title}》",
+  "notifications.media.suggested.from": "《{title}》，{name}执导",
+  "notifications.media.suggested.genre": "《{title}》· {genre}",
+  "notifications.media.suggested.label": "你可能喜欢的作品",
+  "notifications.media.suggested.title": "你可能会喜欢",
+  "notifications.media.suggested.with": "《{title}》，{name}主演"
+}

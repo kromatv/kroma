@@ -6,11 +6,9 @@ use std::collections::HashSet;
 use crate::db;
 use crate::model::Layout;
 use crate::services::reco::rank::{is_acclaimed, spread};
-use crate::services::reco::{genre, Feature, Scored, Title};
+use crate::services::reco::{genre, spelled, Feature, Scored, Title};
 
-use super::board::{
-    spelled, Board, Draft, CLAIM_GENRE, CLAIM_PERSON, CLAIM_SEED, FETCH, MIN_ITEMS,
-};
+use super::board::{Board, Draft, CLAIM_GENRE, CLAIM_PERSON, CLAIM_SEED, FETCH, MIN_ITEMS};
 
 const HERO_PICKS: usize = 3;
 const HERO_CAP: usize = 5;

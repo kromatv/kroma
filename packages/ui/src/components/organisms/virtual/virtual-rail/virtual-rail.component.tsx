@@ -8,6 +8,7 @@ import { clipStyles, FOCUS_BLEED } from '#ui/components/organisms/virtual/clip';
 import { MovingStrip } from '#ui/components/organisms/virtual/moving-strip.component';
 import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
 import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
+import { RowClip } from '#ui/lib/mask/row-clip.component';
 import { horizontalInset, maxOffset } from './edge-scroll';
 import { RailScroller, railEdge, railPull } from './rail-scroller.component';
 import { railTiles } from './rail-tiles';
@@ -70,19 +71,18 @@ function VirtualRail<T>(props: Readonly<VirtualRailProps<T>>) {
   const furthest = maxOffset(count, pitch, width);
   const reach = scoped ? FOCUS_BLEED : pull;
   const at = { scoped, offset, furthest, width, reach, arrows, onPage: page };
-  const { ends, mask, hoverProps } = useRailEnds(at);
-  const { clip } = clipStyles;
+  const { arrowEnds, fade, hoverProps } = useRailEnds(at);
 
   return (
     <View style={style} onLayout={measure} {...hoverProps}>
       {scoped ? (
-        <View style={[clip, mask]}>
+        <RowClip fade={fade} style={clipStyles.clip}>
           <MovingStrip axis="x" offset={offset} style={[contentStyle, pulled]}>
             <NavigatorView direction="horizontal" rightToLeft={motion.dir === 'rtl'}>
               {tiles}
             </NavigatorView>
           </MovingStrip>
-        </View>
+        </RowClip>
       ) : (
         <RailScroller
           scroller={motion.scroller}
@@ -92,12 +92,12 @@ function VirtualRail<T>(props: Readonly<VirtualRailProps<T>>) {
           range={count * pitch}
           edge={edge}
           pull={pull}
-          mask={mask}
+          fade={fade}
         >
           {tiles}
         </RailScroller>
       )}
-      {ends}
+      {arrowEnds}
     </View>
   );
 }

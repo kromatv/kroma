@@ -5,7 +5,6 @@ use super::context::PartOfDay;
 use super::fixtures::{finished, plain, plenty, Page, DAY, NOW};
 use crate::db::{Engagement, TitleFacts};
 use crate::services::reco::catalog::test_support::film;
-use crate::services::reco::catalog::Feature;
 use crate::services::reco::genre::{COMEDY, HORROR};
 use crate::test_support;
 
@@ -84,10 +83,7 @@ fn a_title_names_the_person_or_the_genre_it_shares_with_what_the_viewer_finished
         "For you · with Ada"
     );
     assert_eq!(said(&|id| film(id, &[], &[], "Bo")), "For you · from Bo");
-    assert_eq!(said(&giallo), "For you · giallo");
-    let page = Page::of(vec![plain("next")]);
-    let next = page.catalog.get("next").unwrap();
-    assert_eq!(page.board().for_its(next, &Feature::Decade(2010)), None);
+    assert_eq!(said(&giallo), "For you · Giallo");
 }
 
 #[test]

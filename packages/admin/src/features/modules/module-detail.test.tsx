@@ -61,6 +61,11 @@ const CATALOG = catalogOf([
     installedVersion: '1.0.0',
     tagline: 'Your downloads, out of sight.',
     engines: { server: '0.4.0' },
+    news: {
+      '2026-11-10': 'Pick a country.',
+      '2026-12-01': 'Fits a phone.',
+      '2026-12-26': 'Connects faster.',
+    },
     ...SOURCE,
   }),
   catalogRow('tv.kroma.torrents', {
@@ -197,6 +202,26 @@ describe('a module the server holds', () => {
     expect(screen.getAllByText('Official').length).toBeGreaterThan(0);
     expect(screen.getByText('AGPL-3.0-or-later')).toBeTruthy();
     expect(screen.getByText('tv.kroma.vpn')).toBeTruthy();
+  });
+
+  it('tells the last two changes, and the ones before on request', async () => {
+    show();
+
+    expect(await screen.findByText('Connects faster.')).toBeTruthy();
+    expect(screen.getByText('December 26, 2026')).toBeTruthy();
+    expect(screen.queryByText('Pick a country.')).toBeNull();
+
+    press(screen.getByRole('button', { name: 'See all' }));
+
+    expect(screen.getByText('Pick a country.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'See all' })).toBeNull();
+  });
+
+  it('says nothing of changes for a module that tells of none', async () => {
+    show({ id: 'tv.x.seeder' });
+
+    await screen.findByText('Seeder');
+    expect(screen.queryByText("What's new")).toBeNull();
   });
 
   it('leads to its source, its site, its bug reports and its licence', async () => {

@@ -74,6 +74,9 @@ pub struct ModuleManifest {
     pub tagline: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub translations: crate::Translations,
+    /// What changed for the people who use it, in English, by date.
+    #[serde(default, deserialize_with = "crate::news::readable", skip_serializing_if = "BTreeMap::is_empty")]
+    pub news: crate::News,
     /// Who made it, its licence and where its source is.
     #[serde(flatten)]
     pub about: crate::About,
