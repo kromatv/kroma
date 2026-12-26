@@ -139,18 +139,29 @@ function wayTo([first = NOWHERE, second = NOWHERE]: readonly Point[], { rim }: W
   ];
 }
 
-/** How much of its width a light may have at a step of its way: less where it bends, or it would fold over. */
-function roomAt(path: readonly Point[], i: number): number {
-  const rooms = Array.from({ length: 9 }, (_, n) => {
-    const [p, q, r] = [path[i + n - 5], path[i + n - 4], path[i + n - 3]];
-    if (!p || !q || !r) {
-      return 1;
-    }
-    const [one, two] = [toward(p, q), toward(q, r)];
-    const bend = Math.abs(one[0] * two[1] - one[1] * two[0]);
-    return Math.min(1, away(q, r) / Math.max(bend, 0.001) / 34);
+/** How much of its width fits in the bend at a point of a way. */
+function bendAt(path: readonly Point[], i: number): number {
+  const [p, q, r] = [path[i - 1], path[i], path[i + 1]];
+  if (!p || !q || !r) {
+    return 1;
+  }
+  const [one, two] = [toward(p, q), toward(q, r)];
+  const bend = Math.abs(one[0] * two[1] - one[1] * two[0]);
+  return Math.min(1, away(q, r) / Math.max(bend, 0.001) / 34);
+}
+
+/** How far to each side of a step its bends count. */
+const REACH = 4;
+
+/** How much of its width a light may have at each step of its way: less where it bends, or it would fold over. */
+function roomsOn(path: readonly Point[]): number[] {
+  const bends = Array.from({ length: WAY_STEPS + REACH * 2 + 1 }, (_, i) =>
+    bendAt(path, i - REACH),
+  );
+  return path.map((_, i) => {
+    const near = i <= WAY_STEPS ? bends.slice(i, i + REACH * 2 + 1) : [1];
+    return near.reduce((sum, room) => sum + room, 0) / near.length;
   });
-  return rooms.reduce((sum, room) => sum + room, 0) / rooms.length;
 }
 
 /** What a light runs along: its points, how far each is from the first, and what is beside it. */
@@ -182,7 +193,7 @@ function wayOf(written: Written): Way {
     path,
     gones: gonesOn(path),
     outs: outsOf(path),
-    rooms: path.map((_, i) => (i <= WAY_STEPS ? roomAt(path, i) : 1)),
+    rooms: roomsOn(path),
   };
 }
 
