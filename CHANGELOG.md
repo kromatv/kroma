@@ -1,5 +1,258 @@
 # Changelog
 
+## 0.1.41 (unreleased)
+
+Everything since 0.1.40 (24 December 2026). Each line links the pull requests behind it.
+
+### Player
+
+- On the web, a film starts sooner far from home: it gets ready when its poster is pointed at or its page opens, and in tests the picture came less than 2.5 seconds after Play, where it took 6 ([#1936](https://github.com/kromatv/kroma/pull/1936), [#1937](https://github.com/kromatv/kroma/pull/1937), [#1945](https://github.com/kromatv/kroma/pull/1945), [#1974](https://github.com/kromatv/kroma/pull/1974), [#1976](https://github.com/kromatv/kroma/pull/1976), [#2020](https://github.com/kromatv/kroma/pull/2020), [#2026](https://github.com/kromatv/kroma/pull/2026), [#2029](https://github.com/kromatv/kroma/pull/2029), [#2034](https://github.com/kromatv/kroma/pull/2034), [#2035](https://github.com/kromatv/kroma/pull/2035))
+- A film resumed in the middle, or after a jump, starts sooner. A pointer resting on the seek bar gets the film ready from there ([#1883](https://github.com/kromatv/kroma/pull/1883), [#1979](https://github.com/kromatv/kroma/pull/1979), [#2008](https://github.com/kromatv/kroma/pull/2008), [#2040](https://github.com/kromatv/kroma/pull/2040), [#2061](https://github.com/kromatv/kroma/pull/2061))
+- A film keeps going when its direct route to the server is lost ([#1908](https://github.com/kromatv/kroma/pull/1908))
+- A click on the seek bar moves the film without pausing it ([#2039](https://github.com/kromatv/kroma/pull/2039))
+- With a mouse, Play now starts the next episode on the first click ([#1952](https://github.com/kromatv/kroma/pull/1952))
+- On the web, the next film keeps the volume of the one before ([#1942](https://github.com/kromatv/kroma/pull/1942))
+- Two subtitles on screen at the same time are both drawn ([#1943](https://github.com/kromatv/kroma/pull/1943))
+- On a phone, the web player and the app keep one button style in each place, and the list of what plays next is readable ([#1861](https://github.com/kromatv/kroma/pull/1861), [#1881](https://github.com/kromatv/kroma/pull/1881))
+
+### Casting
+
+- A film with a subtitle plays on a Google Cast TV, which used to stay on the Cast logo ([#2004](https://github.com/kromatv/kroma/pull/2004), [#2046](https://github.com/kromatv/kroma/pull/2046), [#2062](https://github.com/kromatv/kroma/pull/2062))
+- Chrome always offers Google Cast, and a TV that is slow or shows no picture gets another try ([#2005](https://github.com/kromatv/kroma/pull/2005), [#2047](https://github.com/kromatv/kroma/pull/2047))
+- On iPhone, Google's Cast library no longer sends its diagnostics to Google ([#1968](https://github.com/kromatv/kroma/pull/1968))
+
+### Television apps
+
+- Every text and every control of the player is drawn at a size read from a sofa ([#1880](https://github.com/kromatv/kroma/pull/1880), [#1896](https://github.com/kromatv/kroma/pull/1896))
+- Back returns to the title, the scroll and the filters you left ([#1923](https://github.com/kromatv/kroma/pull/1923))
+- A profile stays signed in while its server restarts ([#1956](https://github.com/kromatv/kroma/pull/1956))
+- Films, Series and long lists open faster, and one press of the remote draws the screen once ([#1925](https://github.com/kromatv/kroma/pull/1925), [#1926](https://github.com/kromatv/kroma/pull/1926), [#1928](https://github.com/kromatv/kroma/pull/1928), [#1962](https://github.com/kromatv/kroma/pull/1962), [#2028](https://github.com/kromatv/kroma/pull/2028))
+- A press with the pointer sinks a control instead of darkening it ([#1953](https://github.com/kromatv/kroma/pull/1953))
+
+### Mobile app
+
+- The Android app opens again: 0.1.40 closed as soon as it was opened ([#2053](https://github.com/kromatv/kroma/pull/2053))
+- Press and hold the app's icon to resume the last title, search, or open My list or Downloads ([#1895](https://github.com/kromatv/kroma/pull/1895))
+- Each downloaded title keeps and shows how far it was watched ([#2042](https://github.com/kromatv/kroma/pull/2042))
+- The audio track and the subtitles picked for a film or a series are kept after the app is closed ([#2043](https://github.com/kromatv/kroma/pull/2043))
+- With no network, the app says so and leads to the downloads ([#2044](https://github.com/kromatv/kroma/pull/2044))
+- The player no longer turns the screen while the phone's rotation is locked ([#2045](https://github.com/kromatv/kroma/pull/2045))
+- Every page stands under the system's own bar, with its name and its actions in it ([#1872](https://github.com/kromatv/kroma/pull/1872), [#1902](https://github.com/kromatv/kroma/pull/1902), [#1918](https://github.com/kromatv/kroma/pull/1918), [#1941](https://github.com/kromatv/kroma/pull/1941), [#1954](https://github.com/kromatv/kroma/pull/1954))
+- On iPhone, menus open in the system's own sheets, and on iOS 26 and later the active tab is a glass lens ([#1865](https://github.com/kromatv/kroma/pull/1865), [#1910](https://github.com/kromatv/kroma/pull/1910))
+- Notifications are rows that say the news first, with what waits for an answer at the top ([#1951](https://github.com/kromatv/kroma/pull/1951))
+- Names, tables and forms are no longer cut on a phone, and a form's buttons always sit at its end ([#1869](https://github.com/kromatv/kroma/pull/1869), [#1871](https://github.com/kromatv/kroma/pull/1871), [#1944](https://github.com/kromatv/kroma/pull/1944))
+- One design for every error screen ([#2051](https://github.com/kromatv/kroma/pull/2051))
+- A change between light and dark shows at once, everywhere ([#1864](https://github.com/kromatv/kroma/pull/1864), [#1940](https://github.com/kromatv/kroma/pull/1940))
+- The app is set in KROMA's own typefaces, and its settings read as lists ([#1870](https://github.com/kromatv/kroma/pull/1870), [#1874](https://github.com/kromatv/kroma/pull/1874))
+- Home draws before the rest of the library is read, and Films, Series and a title's page answer faster ([#1912](https://github.com/kromatv/kroma/pull/1912), [#1913](https://github.com/kromatv/kroma/pull/1913), [#1914](https://github.com/kromatv/kroma/pull/1914), [#1924](https://github.com/kromatv/kroma/pull/1924), [#1948](https://github.com/kromatv/kroma/pull/1948), [#1959](https://github.com/kromatv/kroma/pull/1959))
+
+### Accounts
+
+- 72 Kromie avatars to pick as a picture. A new account wears one from the start, and an admin changes a Kids profile's ([#1933](https://github.com/kromatv/kroma/pull/1933), [#1958](https://github.com/kromatv/kroma/pull/1958))
+- Delete my account, at the end of the profile, erases it from the server ([#1967](https://github.com/kromatv/kroma/pull/1967))
+- The account, About and invitation pages of the web are laid out like the admin area ([#1888](https://github.com/kromatv/kroma/pull/1888))
+
+### Web app
+
+- The first screen loads 31% less script, and a return visit starts from the browser instead of waiting for the server ([#1878](https://github.com/kromatv/kroma/pull/1878), [#1934](https://github.com/kromatv/kroma/pull/1934), [#1935](https://github.com/kromatv/kroma/pull/1935), [#2010](https://github.com/kromatv/kroma/pull/2010))
+- The sign-in page opens sooner, on a small copy of its picture ([#2023](https://github.com/kromatv/kroma/pull/2023), [#2050](https://github.com/kromatv/kroma/pull/2050), [#2065](https://github.com/kromatv/kroma/pull/2065))
+- Play pressed quickly on Home no longer brings up an error ([#2021](https://github.com/kromatv/kroma/pull/2021))
+- The alphabet no longer covers the sort menu ([#1879](https://github.com/kromatv/kroma/pull/1879))
+- Copy buttons work on a server reached over plain http ([#1889](https://github.com/kromatv/kroma/pull/1889))
+
+### Library and metadata
+
+- A Chinese season folder, a codec glued to its sound channels and a film inside a folder with a year are read as they are meant ([#1932](https://github.com/kromatv/kroma/pull/1932))
+- Titles with the same themes are found as similar again ([#1983](https://github.com/kromatv/kroma/pull/1983))
+- A followed film whose file is gone is searched again, and one that is not out yet no longer reads as Complete ([#2002](https://github.com/kromatv/kroma/pull/2002))
+- An episode switched off no longer comes back, by itself or inside a season pack ([#1993](https://github.com/kromatv/kroma/pull/1993), [#1994](https://github.com/kromatv/kroma/pull/1994))
+- A synopsis is no longer cut after "Dr." ([#1957](https://github.com/kromatv/kroma/pull/1957))
+- Eight languages show in their own words what was still in English ([#1887](https://github.com/kromatv/kroma/pull/1887))
+
+### Remote access and KROMA+
+
+- With KROMA+, apps go straight to the server when the router allows it, with no HTTPS setting and no restart. The relay is the backup ([#1907](https://github.com/kromatv/kroma/pull/1907), [#1909](https://github.com/kromatv/kroma/pull/1909))
+- Far from home, a film and the pages opened during it no longer wait for each other ([#1938](https://github.com/kromatv/kroma/pull/1938), [#1949](https://github.com/kromatv/kroma/pull/1949), [#2025](https://github.com/kromatv/kroma/pull/2025))
+- A relay that restarts alone no longer leaves its servers out of reach ([#1987](https://github.com/kromatv/kroma/pull/1987))
+
+### Administration
+
+- Clear now, on the Storage page, keeps profile pictures and the artwork you chose. It used to delete them ([#1975](https://github.com/kromatv/kroma/pull/1975))
+- The Storage page opens at once, where it took 25 seconds on a NAS ([#1965](https://github.com/kromatv/kroma/pull/1965))
+- A spare model takes over when the chosen AI model does not answer ([#1981](https://github.com/kromatv/kroma/pull/1981))
+- A recycle bin inside a library's folder is refused, and a refused setting says why ([#1998](https://github.com/kromatv/kroma/pull/1998))
+- One list per section, on a desktop as on a phone, and one sentence for each task and setting ([#1873](https://github.com/kromatv/kroma/pull/1873), [#1897](https://github.com/kromatv/kroma/pull/1897), [#1899](https://github.com/kromatv/kroma/pull/1899))
+- A setting nobody can edit is copied in one press ([#1886](https://github.com/kromatv/kroma/pull/1886))
+
+### Modules
+
+- Cleanup, a new module, lists what everyone has finished and removes it once an admin confirms ([#2006](https://github.com/kromatv/kroma/pull/2006))
+- Hundreds of trackers of the indexer's catalogue search, sign in and read dates, sizes and seasons as their definition says ([#2003](https://github.com/kromatv/kroma/pull/2003), [#2012](https://github.com/kromatv/kroma/pull/2012), [#2013](https://github.com/kromatv/kroma/pull/2013), [#2014](https://github.com/kromatv/kroma/pull/2014), [#2015](https://github.com/kromatv/kroma/pull/2015), [#2016](https://github.com/kromatv/kroma/pull/2016), [#2017](https://github.com/kromatv/kroma/pull/2017), [#2018](https://github.com/kromatv/kroma/pull/2018), [#2019](https://github.com/kromatv/kroma/pull/2019))
+- Emptying the recycle bin only deletes what KROMA put there ([#1997](https://github.com/kromatv/kroma/pull/1997))
+- A module sees the first library added to a new server ([#2007](https://github.com/kromatv/kroma/pull/2007))
+- Every module page opens in the phone app ([#1992](https://github.com/kromatv/kroma/pull/1992))
+- An indexer that never answers is asked once, not three times, and its key stays out of the error it quotes ([#1860](https://github.com/kromatv/kroma/pull/1860), [#1977](https://github.com/kromatv/kroma/pull/1977))
+- A module's background work no longer stops after a long call ([#1901](https://github.com/kromatv/kroma/pull/1901))
+
+### Speed
+
+- Pages stay quick while films stream: the database is kept in memory, and a film nobody watches is paused ([#1973](https://github.com/kromatv/kroma/pull/1973), [#1980](https://github.com/kromatv/kroma/pull/1980), [#2022](https://github.com/kromatv/kroma/pull/2022))
+- A download is answered before old ones are deleted ([#2055](https://github.com/kromatv/kroma/pull/2055))
+- A subtitle file beside a film is converted before it is chosen ([#1882](https://github.com/kromatv/kroma/pull/1882))
+
+## 0.1.40 (2026-12-24)
+
+Everything since 0.1.39 (2 December 2026). Each line links the pull requests behind it.
+
+### Watch together
+
+- Up to eight accounts of a server watch one title in step, on the web, the phone and the TV. A pause, a jump or a press on Play made by one is made for everyone ([#1555](https://github.com/kromatv/kroma/pull/1555), [#1559](https://github.com/kromatv/kroma/pull/1559), [#1566](https://github.com/kromatv/kroma/pull/1566), [#1569](https://github.com/kromatv/kroma/pull/1569), [#1577](https://github.com/kromatv/kroma/pull/1577), [#1629](https://github.com/kromatv/kroma/pull/1629))
+- It starts from a title's page or from the player, and everyone moves on to the next episode together ([#1568](https://github.com/kromatv/kroma/pull/1568), [#1585](https://github.com/kromatv/kroma/pull/1585), [#1594](https://github.com/kromatv/kroma/pull/1594))
+- An invitation arrives as a notification with Join and Not now, and a row on Home keeps every room still open ([#1553](https://github.com/kromatv/kroma/pull/1553), [#1574](https://github.com/kromatv/kroma/pull/1574), [#1644](https://github.com/kromatv/kroma/pull/1644))
+- Reactions pop over the picture and messages sit in a panel beside it, on every screen ([#1572](https://github.com/kromatv/kroma/pull/1572), [#1583](https://github.com/kromatv/kroma/pull/1583), [#1595](https://github.com/kromatv/kroma/pull/1595), [#1610](https://github.com/kromatv/kroma/pull/1610), [#1661](https://github.com/kromatv/kroma/pull/1661), [#1675](https://github.com/kromatv/kroma/pull/1675))
+- People in a room talk and show their face from a computer or a phone, and a TV plays their voices and faces ([#1590](https://github.com/kromatv/kroma/pull/1590), [#1608](https://github.com/kromatv/kroma/pull/1608), [#1616](https://github.com/kromatv/kroma/pull/1616), [#1632](https://github.com/kromatv/kroma/pull/1632), [#1645](https://github.com/kromatv/kroma/pull/1645), [#1646](https://github.com/kromatv/kroma/pull/1646))
+- A room moves to a TV and back. The phone then reacts, writes and talks while the TV plays ([#1665](https://github.com/kromatv/kroma/pull/1665), [#1695](https://github.com/kromatv/kroma/pull/1695), [#1712](https://github.com/kromatv/kroma/pull/1712), [#1714](https://github.com/kromatv/kroma/pull/1714))
+
+### Casting
+
+- One cast button lists KROMA TVs, Google Cast devices and AirPlay screens ([#1522](https://github.com/kromatv/kroma/pull/1522))
+- The phone app and Chrome play a title on a Google Cast TV with nothing installed on it ([#1509](https://github.com/kromatv/kroma/pull/1509))
+- The iPhone app and Safari play a title on an AirPlay screen ([#1507](https://github.com/kromatv/kroma/pull/1507))
+
+### Titles and recommendations
+
+- Rate, on a title's page and on the web on its poster, says Not for me, Like or Love. Suggestions follow it and stop offering what was turned down ([#1193](https://github.com/kromatv/kroma/pull/1193), [#1195](https://github.com/kromatv/kroma/pull/1195), [#1197](https://github.com/kromatv/kroma/pull/1197), [#1198](https://github.com/kromatv/kroma/pull/1198), [#1199](https://github.com/kromatv/kroma/pull/1199), [#1202](https://github.com/kromatv/kroma/pull/1202), [#1206](https://github.com/kromatv/kroma/pull/1206), [#1218](https://github.com/kromatv/kroma/pull/1218))
+- A title's page has one wide Play beside My list, Rate and More, in every app ([#1209](https://github.com/kromatv/kroma/pull/1209), [#1210](https://github.com/kromatv/kroma/pull/1210), [#1211](https://github.com/kromatv/kroma/pull/1211))
+- A person's page on the TV and the phone also shows their titles the library does not hold ([#1455](https://github.com/kromatv/kroma/pull/1455), [#1457](https://github.com/kromatv/kroma/pull/1457))
+- A filmography puts a person's own work first, leaves out thank-you credits and names the job they held ([#1456](https://github.com/kromatv/kroma/pull/1456), [#1459](https://github.com/kromatv/kroma/pull/1459), [#1460](https://github.com/kromatv/kroma/pull/1460))
+- Titles, the spotlight and the season posters stay readable on any artwork ([#1397](https://github.com/kromatv/kroma/pull/1397), [#1413](https://github.com/kromatv/kroma/pull/1413), [#1417](https://github.com/kromatv/kroma/pull/1417), [#1427](https://github.com/kromatv/kroma/pull/1427))
+- A title's length reads the same on every screen ([#1439](https://github.com/kromatv/kroma/pull/1439), [#1441](https://github.com/kromatv/kroma/pull/1441), [#1443](https://github.com/kromatv/kroma/pull/1443))
+- The titles of every screen are set in Schibsted Grotesk ([#1680](https://github.com/kromatv/kroma/pull/1680))
+- A search in Korean or Japanese highlights the letters it found ([#1813](https://github.com/kromatv/kroma/pull/1813))
+
+### Player
+
+- Skip Intro lands on the title sequence, not on the recap or the studio's logo ([#1498](https://github.com/kromatv/kroma/pull/1498))
+- An episode's end credits no longer start over a dark scene of the last act ([#1245](https://github.com/kromatv/kroma/pull/1245))
+- Phones, and Samsung and LG TVs, that decode AV1 play it as it is, with nothing converted ([#1658](https://github.com/kromatv/kroma/pull/1658))
+- A film resumed on a TV keeps the right position ([#1611](https://github.com/kromatv/kroma/pull/1611))
+- The 10-second skips work on Samsung TVs from 2017 ([#1573](https://github.com/kromatv/kroma/pull/1573))
+- On the web, the volume, the mute and the speed survive a change of audio track ([#1821](https://github.com/kromatv/kroma/pull/1821))
+- Opened as a web page in Chrome 142 and later, the TV app starts a film at its beginning ([#1841](https://github.com/kromatv/kroma/pull/1841))
+- An episode leads back to its series, and the phone's player offers its download ([#1467](https://github.com/kromatv/kroma/pull/1467))
+
+### Downloads
+
+- An app update on iPhone and iPad no longer deletes the downloads ([#1466](https://github.com/kromatv/kroma/pull/1466))
+- A download that needs converting starts while its file is still being made, and an interrupted one resumes ([#1305](https://github.com/kromatv/kroma/pull/1305), [#1306](https://github.com/kromatv/kroma/pull/1306), [#1307](https://github.com/kromatv/kroma/pull/1307), [#1485](https://github.com/kromatv/kroma/pull/1485))
+- Only my audio language leaves the other dubs out of a download ([#1308](https://github.com/kromatv/kroma/pull/1308), [#1309](https://github.com/kromatv/kroma/pull/1309))
+- On a phone that plays AV1, a smaller version is offered: the server makes it while nobody watches ([#1660](https://github.com/kromatv/kroma/pull/1660), [#1669](https://github.com/kromatv/kroma/pull/1669), [#1676](https://github.com/kromatv/kroma/pull/1676), [#1691](https://github.com/kromatv/kroma/pull/1691))
+- Downloads already watched go in one press, or by asking Siri ([#1511](https://github.com/kromatv/kroma/pull/1511))
+- The queue keeps moving with the app in the background, and a download stopped by closing the app resumes by itself ([#1495](https://github.com/kromatv/kroma/pull/1495), [#1496](https://github.com/kromatv/kroma/pull/1496))
+- On a Synology NAS, a downloaded film keeps its subtitles ([#1681](https://github.com/kromatv/kroma/pull/1681))
+- On a phone shared by several accounts, each sees and removes only its own downloads ([#1286](https://github.com/kromatv/kroma/pull/1286))
+- A downloaded title shows its subtitles in picture-in-picture ([#1497](https://github.com/kromatv/kroma/pull/1497))
+
+### Mobile app
+
+- The app works with no network: it keeps the catalogue, the posters and the pages it has seen, searches them, and lets you switch profile ([#1239](https://github.com/kromatv/kroma/pull/1239), [#1488](https://github.com/kromatv/kroma/pull/1488), [#1489](https://github.com/kromatv/kroma/pull/1489), [#1499](https://github.com/kromatv/kroma/pull/1499), [#1503](https://github.com/kromatv/kroma/pull/1503), [#1514](https://github.com/kromatv/kroma/pull/1514))
+- The server's whole admin area is in the app: dashboard, users, libraries, tasks, logs, settings, modules and their pages ([#1322](https://github.com/kromatv/kroma/pull/1322), [#1323](https://github.com/kromatv/kroma/pull/1323), [#1324](https://github.com/kromatv/kroma/pull/1324), [#1325](https://github.com/kromatv/kroma/pull/1325), [#1328](https://github.com/kromatv/kroma/pull/1328), [#1329](https://github.com/kromatv/kroma/pull/1329), [#1330](https://github.com/kromatv/kroma/pull/1330), [#1331](https://github.com/kromatv/kroma/pull/1331), [#1332](https://github.com/kromatv/kroma/pull/1332), [#1333](https://github.com/kromatv/kroma/pull/1333), [#1334](https://github.com/kromatv/kroma/pull/1334), [#1335](https://github.com/kromatv/kroma/pull/1335), [#1336](https://github.com/kromatv/kroma/pull/1336), [#1338](https://github.com/kromatv/kroma/pull/1338), [#1340](https://github.com/kromatv/kroma/pull/1340), [#1346](https://github.com/kromatv/kroma/pull/1346), [#1347](https://github.com/kromatv/kroma/pull/1347), [#1348](https://github.com/kromatv/kroma/pull/1348), [#1349](https://github.com/kromatv/kroma/pull/1349), [#1350](https://github.com/kromatv/kroma/pull/1350), [#1352](https://github.com/kromatv/kroma/pull/1352), [#1360](https://github.com/kromatv/kroma/pull/1360), [#1382](https://github.com/kromatv/kroma/pull/1382))
+- Home Screen widgets, starting with Continue watching ([#1505](https://github.com/kromatv/kroma/pull/1505), [#1508](https://github.com/kromatv/kroma/pull/1508))
+- On iPhone and iPad, Spotlight finds a title by its name and poster, and Siri opens or plays it ([#1502](https://github.com/kromatv/kroma/pull/1502), [#1524](https://github.com/kromatv/kroma/pull/1524), [#1530](https://github.com/kromatv/kroma/pull/1530), [#1701](https://github.com/kromatv/kroma/pull/1701))
+- Press and hold a title for Play, My list or Mark as watched ([#1533](https://github.com/kromatv/kroma/pull/1533), [#1593](https://github.com/kromatv/kroma/pull/1593))
+- On a tablet or a Mac, a sidebar replaces the tab bar, and the admin area shows its menu beside the page ([#1354](https://github.com/kromatv/kroma/pull/1354), [#1356](https://github.com/kromatv/kroma/pull/1356), [#1523](https://github.com/kromatv/kroma/pull/1523))
+- On a Mac, the app is drawn at the Mac's own size, and Esc closes what is open ([#1534](https://github.com/kromatv/kroma/pull/1534), [#1678](https://github.com/kromatv/kroma/pull/1678))
+- On a half-open iPhone Duo, the player splits at the fold, and the tab bar stands beside the system's ([#1542](https://github.com/kromatv/kroma/pull/1542), [#1556](https://github.com/kromatv/kroma/pull/1556), [#1557](https://github.com/kromatv/kroma/pull/1557))
+- On iOS 26 and later, bars, menus and floating buttons are Liquid Glass ([#1493](https://github.com/kromatv/kroma/pull/1493), [#1515](https://github.com/kromatv/kroma/pull/1515), [#1745](https://github.com/kromatv/kroma/pull/1745))
+- Text follows the size set on the phone, and every button answers across 44 points ([#1492](https://github.com/kromatv/kroma/pull/1492), [#1504](https://github.com/kromatv/kroma/pull/1504))
+- Settings can clear the image cache and the downloads of signed-out accounts ([#1510](https://github.com/kromatv/kroma/pull/1510))
+- Opening a dialog over the sideways player no longer closes the iPhone app ([#1598](https://github.com/kromatv/kroma/pull/1598))
+- A screen that is empty or could not be read says so in one design, keeps its way back and offers to try again ([#1389](https://github.com/kromatv/kroma/pull/1389), [#1447](https://github.com/kromatv/kroma/pull/1447), [#1451](https://github.com/kromatv/kroma/pull/1451), [#1452](https://github.com/kromatv/kroma/pull/1452), [#1453](https://github.com/kromatv/kroma/pull/1453), [#1454](https://github.com/kromatv/kroma/pull/1454), [#1478](https://github.com/kromatv/kroma/pull/1478))
+- A list or a sheet stays clear of the phone's own bars and of the keyboard ([#1342](https://github.com/kromatv/kroma/pull/1342), [#1365](https://github.com/kromatv/kroma/pull/1365), [#1420](https://github.com/kromatv/kroma/pull/1420), [#1475](https://github.com/kromatv/kroma/pull/1475))
+
+### Television apps
+
+- Samsung TVs from 2017 to 2019 and LG TVs from 2018 and 2019 start again instead of showing a black screen ([#1545](https://github.com/kromatv/kroma/pull/1545))
+- Back on Home or on the profile picker leaves the app on Android TV and Apple TV ([#1298](https://github.com/kromatv/kroma/pull/1298))
+- On a Samsung TV, the clock and the subtitles no longer lose their last word ([#1668](https://github.com/kromatv/kroma/pull/1668))
+- An urgent notification shows on the TV as a prompt with its buttons ([#1564](https://github.com/kromatv/kroma/pull/1564))
+- One unanswered check of the server no longer reloads the catalogue ([#1248](https://github.com/kromatv/kroma/pull/1248))
+- An episode is never offered as S0E0 ([#1711](https://github.com/kromatv/kroma/pull/1711))
+
+### Web app
+
+- The app and the admin area share one sidebar that folds to its icons, and every admin page is in sight ([#1208](https://github.com/kromatv/kroma/pull/1208), [#1223](https://github.com/kromatv/kroma/pull/1223), [#1247](https://github.com/kromatv/kroma/pull/1247))
+- On a phone, the filters take two lines, posters come three to a row, and one tap opens a title ([#1227](https://github.com/kromatv/kroma/pull/1227), [#1415](https://github.com/kromatv/kroma/pull/1415), [#1419](https://github.com/kromatv/kroma/pull/1419), [#1422](https://github.com/kromatv/kroma/pull/1422))
+- The title page lines up its poster, its facts and a show's episodes at every width ([#1414](https://github.com/kromatv/kroma/pull/1414), [#1421](https://github.com/kromatv/kroma/pull/1421), [#1432](https://github.com/kromatv/kroma/pull/1432), [#1437](https://github.com/kromatv/kroma/pull/1437), [#1464](https://github.com/kromatv/kroma/pull/1464))
+- A chosen theme is remembered ([#1852](https://github.com/kromatv/kroma/pull/1852))
+- Forms say what the server refused, and why ([#1672](https://github.com/kromatv/kroma/pull/1672), [#1721](https://github.com/kromatv/kroma/pull/1721), [#1725](https://github.com/kromatv/kroma/pull/1725), [#1848](https://github.com/kromatv/kroma/pull/1848))
+
+### Notifications
+
+- A notification has buttons that work everywhere, from a phone's lock screen to the web: approve, deny, join or watch ([#1553](https://github.com/kromatv/kroma/pull/1553), [#1558](https://github.com/kromatv/kroma/pull/1558), [#1561](https://github.com/kromatv/kroma/pull/1561), [#1562](https://github.com/kromatv/kroma/pull/1562), [#1600](https://github.com/kromatv/kroma/pull/1600))
+- An iPhone banner shows the poster ([#1601](https://github.com/kromatv/kroma/pull/1601))
+- Notifications travel sealed: the relay, Apple and Google carry text they cannot read ([#1603](https://github.com/kromatv/kroma/pull/1603), [#1606](https://github.com/kromatv/kroma/pull/1606), [#1609](https://github.com/kromatv/kroma/pull/1609))
+- A new title is announced only to the accounts that may see it, Kids profiles included ([#1263](https://github.com/kromatv/kroma/pull/1263))
+- A tapped notification opens the screen it is about ([#1527](https://github.com/kromatv/kroma/pull/1527), [#1528](https://github.com/kromatv/kroma/pull/1528))
+
+### Library and metadata
+
+- Every season has its own name and summary, from its season.nfo, from TMDB or written by hand ([#1369](https://github.com/kromatv/kroma/pull/1369))
+- Edit info also sets a title's runtime, countries, original language and free tags ([#1339](https://github.com/kromatv/kroma/pull/1339), [#1481](https://github.com/kromatv/kroma/pull/1481))
+- A film or an episode with no picture beside it takes the one stored in its MKV or MP4 ([#1359](https://github.com/kromatv/kroma/pull/1359))
+- A film or an episode named in Cyrillic, Greek, Japanese or any other script is read as it is written ([#1844](https://github.com/kromatv/kroma/pull/1844))
+- When the AI model gives no usable answer, the last curated collections stay ([#1242](https://github.com/kromatv/kroma/pull/1242), [#1476](https://github.com/kromatv/kroma/pull/1476))
+
+### Remote access and KROMA+
+
+- KROMA+ gives a server an address its people reach from anywhere, through a relay that cannot read what passes. Remote access buys, reads and moves the licence ([#1620](https://github.com/kromatv/kroma/pull/1620), [#1649](https://github.com/kromatv/kroma/pull/1649), [#1667](https://github.com/kromatv/kroma/pull/1667), [#1759](https://github.com/kromatv/kroma/pull/1759), [#1809](https://github.com/kromatv/kroma/pull/1809), [#1836](https://github.com/kromatv/kroma/pull/1836))
+- The owner picks the server's name and the place of its relay, or attaches a domain of their own ([#1760](https://github.com/kromatv/kroma/pull/1760), [#1765](https://github.com/kromatv/kroma/pull/1765), [#1771](https://github.com/kromatv/kroma/pull/1771), [#1773](https://github.com/kromatv/kroma/pull/1773), [#1805](https://github.com/kromatv/kroma/pull/1805))
+- Direct connection opens a port on the router over UPnP, with a trusted certificate, and comes back after the router restarts ([#1607](https://github.com/kromatv/kroma/pull/1607), [#1613](https://github.com/kromatv/kroma/pull/1613), [#1651](https://github.com/kromatv/kroma/pull/1651))
+- The Cloudflare tunnel moves twice as fast for half the processor time. Only a server that already has one still sees it ([#1513](https://github.com/kromatv/kroma/pull/1513), [#1843](https://github.com/kromatv/kroma/pull/1843))
+
+### Administration
+
+- After an update, a module that asks for more than was accepted waits for the owner's review, which lists what it adds ([#1274](https://github.com/kromatv/kroma/pull/1274), [#1276](https://github.com/kromatv/kroma/pull/1276))
+- Every setting reads on one line, and on a phone the tables become lists ([#1345](https://github.com/kromatv/kroma/pull/1345), [#1353](https://github.com/kromatv/kroma/pull/1353), [#1355](https://github.com/kromatv/kroma/pull/1355), [#1361](https://github.com/kromatv/kroma/pull/1361), [#1379](https://github.com/kromatv/kroma/pull/1379), [#1391](https://github.com/kromatv/kroma/pull/1391))
+- Countries, languages, schedules and rights are written in words, not in codes ([#1327](https://github.com/kromatv/kroma/pull/1327), [#1344](https://github.com/kromatv/kroma/pull/1344), [#1380](https://github.com/kromatv/kroma/pull/1380), [#1390](https://github.com/kromatv/kroma/pull/1390), [#1706](https://github.com/kromatv/kroma/pull/1706))
+- A page that cannot be read says why, instead of looking empty ([#1718](https://github.com/kromatv/kroma/pull/1718), [#1724](https://github.com/kromatv/kroma/pull/1724))
+- The performance export says what holds the server's memory, minute by minute, and what the disks did beside a slow request ([#1255](https://github.com/kromatv/kroma/pull/1255), [#1302](https://github.com/kromatv/kroma/pull/1302), [#1769](https://github.com/kromatv/kroma/pull/1769))
+- A module that no registry offers any more is flagged ([#1663](https://github.com/kromatv/kroma/pull/1663))
+- About lists the server's own open source packages again ([#1192](https://github.com/kromatv/kroma/pull/1192), [#1203](https://github.com/kromatv/kroma/pull/1203))
+- The Mac app needs a Mac with Apple silicon ([#1370](https://github.com/kromatv/kroma/pull/1370))
+
+### Modules
+
+- A module can add an action to a title's menu, a row to Home and a place on another module's page. Places, in Admin > Modules, shows, hides and orders them ([#1205](https://github.com/kromatv/kroma/pull/1205), [#1212](https://github.com/kromatv/kroma/pull/1212), [#1215](https://github.com/kromatv/kroma/pull/1215), [#1216](https://github.com/kromatv/kroma/pull/1216), [#1217](https://github.com/kromatv/kroma/pull/1217), [#1219](https://github.com/kromatv/kroma/pull/1219), [#1221](https://github.com/kromatv/kroma/pull/1221), [#1222](https://github.com/kromatv/kroma/pull/1222))
+- Every module has its name and description in every language ([#1392](https://github.com/kromatv/kroma/pull/1392))
+- Lights: the lights of the room dim as a title plays. Each account has its own rooms, on a Hue bridge, Home Assistant, MQTT or a webhook, even in another home through its TV ([#1233](https://github.com/kromatv/kroma/pull/1233), [#1235](https://github.com/kromatv/kroma/pull/1235), [#1237](https://github.com/kromatv/kroma/pull/1237), [#1256](https://github.com/kromatv/kroma/pull/1256), [#1290](https://github.com/kromatv/kroma/pull/1290), [#1316](https://github.com/kromatv/kroma/pull/1316), [#1318](https://github.com/kromatv/kroma/pull/1318))
+- Torrents slow down while a title plays or while someone browses, and leave the disks to the server after a start ([#1252](https://github.com/kromatv/kroma/pull/1252), [#1537](https://github.com/kromatv/kroma/pull/1537), [#1839](https://github.com/kromatv/kroma/pull/1839))
+- Magnets find their peers behind the VPN, and uTP can be turned on without it ([#1468](https://github.com/kromatv/kroma/pull/1468), [#1480](https://github.com/kromatv/kroma/pull/1480))
+- A release that spans several episodes is grabbed once and imported whole, and an episode in two files keeps both ([#1519](https://github.com/kromatv/kroma/pull/1519), [#1674](https://github.com/kromatv/kroma/pull/1674))
+- A search no longer takes another title that shares a few words ([#1539](https://github.com/kromatv/kroma/pull/1539))
+- A download client that drops a download for a moment, or names another folder, no longer makes it fail ([#1783](https://github.com/kromatv/kroma/pull/1783), [#1785](https://github.com/kromatv/kroma/pull/1785))
+- Another indexer engine can be added as a module ([#1484](https://github.com/kromatv/kroma/pull/1484))
+- For module authors, `kroma create` starts from a sample with tests, `kroma dev` says where the page opens, and settings, jobs and events are tested in one line each. The movie API names a film's TMDB collection ([#1220](https://github.com/kromatv/kroma/pull/1220), [#1811](https://github.com/kromatv/kroma/pull/1811), [#1819](https://github.com/kromatv/kroma/pull/1819), [#1825](https://github.com/kromatv/kroma/pull/1825))
+
+### Speed
+
+- Home, Movies and Series are built before they are opened, in the language of each viewer ([#1371](https://github.com/kromatv/kroma/pull/1371), [#1372](https://github.com/kromatv/kroma/pull/1372), [#1491](https://github.com/kromatv/kroma/pull/1491), [#1518](https://github.com/kromatv/kroma/pull/1518), [#1520](https://github.com/kromatv/kroma/pull/1520), [#1526](https://github.com/kromatv/kroma/pull/1526), [#1588](https://github.com/kromatv/kroma/pull/1588), [#1643](https://github.com/kromatv/kroma/pull/1643))
+- A title's page answers from what TMDB already said, and a person's page asks once ([#1547](https://github.com/kromatv/kroma/pull/1547), [#1570](https://github.com/kromatv/kroma/pull/1570), [#1770](https://github.com/kromatv/kroma/pull/1770))
+- Converting a film's sound for a browser takes half the processor time ([#1486](https://github.com/kromatv/kroma/pull/1486))
+- Background analysis waits while someone browses, not only while a title plays ([#1544](https://github.com/kromatv/kroma/pull/1544))
+- The first pages after a start or a quiet hour answer sooner ([#1313](https://github.com/kromatv/kroma/pull/1313), [#1728](https://github.com/kromatv/kroma/pull/1728), [#1854](https://github.com/kromatv/kroma/pull/1854))
+- The Vector module holds 210 MB less memory ([#1294](https://github.com/kromatv/kroma/pull/1294))
+- The alphabet beside the grid no longer slows the scroll ([#1525](https://github.com/kromatv/kroma/pull/1525))
+
+### Security
+
+- A full audit's findings are fixed: each account reaches only what it may see, guesses at a PIN or a password are counted, and what an anonymous caller can start is bounded ([#1261](https://github.com/kromatv/kroma/pull/1261), [#1262](https://github.com/kromatv/kroma/pull/1262), [#1265](https://github.com/kromatv/kroma/pull/1265), [#1266](https://github.com/kromatv/kroma/pull/1266), [#1267](https://github.com/kromatv/kroma/pull/1267), [#1270](https://github.com/kromatv/kroma/pull/1270), [#1271](https://github.com/kromatv/kroma/pull/1271), [#1272](https://github.com/kromatv/kroma/pull/1272), [#1273](https://github.com/kromatv/kroma/pull/1273), [#1283](https://github.com/kromatv/kroma/pull/1283), [#1284](https://github.com/kromatv/kroma/pull/1284), [#1285](https://github.com/kromatv/kroma/pull/1285), [#1291](https://github.com/kromatv/kroma/pull/1291))
+- A Quick Connect link waits for a press on Authorize ([#1264](https://github.com/kromatv/kroma/pull/1264))
+- A module reaches only the peers, addresses and files it declares ([#1275](https://github.com/kromatv/kroma/pull/1275), [#1277](https://github.com/kromatv/kroma/pull/1277), [#1278](https://github.com/kromatv/kroma/pull/1278), [#1279](https://github.com/kromatv/kroma/pull/1279), [#1280](https://github.com/kromatv/kroma/pull/1280), [#1281](https://github.com/kromatv/kroma/pull/1281), [#1293](https://github.com/kromatv/kroma/pull/1293))
+- A late answer can no longer sign in the wrong profile, and signing out ends the session on the server ([#1699](https://github.com/kromatv/kroma/pull/1699), [#1707](https://github.com/kromatv/kroma/pull/1707), [#1717](https://github.com/kromatv/kroma/pull/1717))
+- HTTPS connections agree on their key in a way a quantum computer cannot undo ([#1243](https://github.com/kromatv/kroma/pull/1243))
+- Dependencies updated to close published advisories, wasmtime among them ([#1191](https://github.com/kromatv/kroma/pull/1191), [#1240](https://github.com/kromatv/kroma/pull/1240), [#1299](https://github.com/kromatv/kroma/pull/1299), [#1311](https://github.com/kromatv/kroma/pull/1311), [#1320](https://github.com/kromatv/kroma/pull/1320), [#1477](https://github.com/kromatv/kroma/pull/1477), [#1490](https://github.com/kromatv/kroma/pull/1490), [#1775](https://github.com/kromatv/kroma/pull/1775))
+
 ## 0.1.39 (2026-12-02)
 
 Everything since 0.1.38 (14 August 2026). Each line links the pull requests behind it.
