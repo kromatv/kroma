@@ -5,7 +5,7 @@ use serde_json::json;
 use crate::api::test_support::{demo_item_id, seed_playable_item, test_app, TestApp, FILM};
 use crate::model::Metadata;
 
-fn runs(job: &str) -> usize {
+pub(super) fn runs(job: &str) -> usize {
     kroma_perf::profiler()
         .export(kroma_perf::Window::Hour, json!({}))
         .matches(job)

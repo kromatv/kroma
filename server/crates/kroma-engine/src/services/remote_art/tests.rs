@@ -1,4 +1,5 @@
 use super::*;
+use crate::infra::image::images_dir;
 use crate::test_support::recording_server::RecordingServer;
 
 const KEY: &str = "0123456789abcdef0123456789abcdef";
@@ -138,6 +139,53 @@ async fn an_image_is_downloaded_once_and_then_read_from_disk() {
     assert_eq!(first, second);
     assert_eq!(provider.requests().len(), 1);
     assert_eq!(provider.requests()[0].target, "/t/p/w342/aBc123.jpg");
+}
+
+#[tokio::test]
+async fn an_image_is_answered_from_beside_the_others_once_downloaded() {
+    let dir = kroma_testing::temp_dir("remote-art-picture");
+    let provider = RecordingServer::replying(200, "the poster");
+    let base = format!("{}/t/p/", provider.base());
+    let art = Art::parse("w342", "aBc123.jpg").unwrap();
+
+    let first = picture(dir.path(), &base, art).await.unwrap();
+    let kept = kept_files(dir.path());
+    std::fs::remove_file(&kept[0]).unwrap();
+    let second = picture(dir.path(), &base, art).await.unwrap();
+
+    assert_eq!(kept.len(), 1);
+    assert_eq!((&first[..], &second[..]), (&b"the poster"[..], &b"the poster"[..]));
+    assert_eq!(provider.requests().len(), 1);
+}
+
+#[tokio::test]
+async fn two_callers_for_one_image_share_its_download() {
+    let dir = kroma_testing::temp_dir("remote-art-shared");
+    let provider = RecordingServer::replying(200, "the poster");
+    let base = format!("{}/t/p/", provider.base());
+    let art = Art::parse("w342", "aBc123.jpg").unwrap();
+
+    let (first, second) = tokio::join!(
+        picture(dir.path(), &base, art),
+        picture(dir.path(), &base, art)
+    );
+
+    assert!(first.is_some() && first == second);
+    assert_eq!(provider.requests().len(), 1);
+}
+
+#[test]
+fn only_the_images_downloaded_are_listed_as_kept() {
+    let dir = kroma_testing::temp_dir("remote-art-kept");
+    let folder = images_dir(dir.path()).join(FOLDER);
+    let before = kept_files(dir.path());
+    std::fs::create_dir_all(&folder).unwrap();
+    for name in ["w342-a.jpg", "w342-b.jpg.7.tmp", "note"] {
+        std::fs::write(folder.join(name), "x").unwrap();
+    }
+
+    assert_eq!(before, Vec::<std::path::PathBuf>::new());
+    assert_eq!(kept_files(dir.path()), [folder.join("w342-a.jpg")]);
 }
 
 #[tokio::test]

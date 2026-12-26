@@ -3,16 +3,18 @@
 //! A discover or search result names its poster by the provider's own URL, and
 //! a client that renders it tells the provider its address and what it
 //! browsed. [`served`] turns that URL into a path on this server, signed so
-//! only art this server named can be asked for, and [`fetch`] downloads it once
-//! under the `artwork` purpose.
+//! only art this server named can be asked for, and [`picture`] downloads it
+//! once under the `artwork` purpose. [`fetch_ahead`] does so before the client
+//! asks.
 
-use std::path::{Path, PathBuf};
+use crate::infra::image::PUBLIC_PREFIX;
 
-use kroma_media::tmp_file::{finalize, unique_tmp};
-
-use crate::infra::image::{images_dir, PUBLIC_PREFIX};
-
+mod ahead;
 mod download;
+mod kept;
+
+pub use ahead::{fetch_ahead, first_named_in};
+pub use kept::{fetch, kept_files, picture};
 
 /// Where the provider serves its images from.
 pub const PROVIDER: &str = "https://image.tmdb.org/t/p/";
@@ -134,24 +136,6 @@ fn names_art(before: &str) -> bool {
         opening.trim_end().ends_with(['{', ','])
             && (name == "url" || name.ends_with("Url") || name.ends_with("_url"))
     })
-}
-
-/// The image on disk, downloaded from `provider` the first time it is asked
-/// for. `None` when the provider could not be reached or does not have it.
-pub async fn fetch(data_dir: &Path, provider: &str, art: Art<'_>) -> Option<PathBuf> {
-    let dir = images_dir(data_dir).join(FOLDER);
-    let kept = dir.join(format!("{}-{}", art.size, art.file));
-    if kept.exists() {
-        return Some(kept);
-    }
-    tokio::fs::create_dir_all(&dir).await.ok()?;
-    let tmp = unique_tmp(&kept);
-    let url = format!("{provider}{}/{}", art.size, art.file);
-    if !download::save(&url, &tmp).await {
-        let _ = tokio::fs::remove_file(&tmp).await;
-        return None;
-    }
-    finalize(&tmp, &kept).then_some(kept)
 }
 
 #[cfg(test)]

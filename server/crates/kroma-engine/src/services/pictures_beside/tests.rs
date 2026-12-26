@@ -56,6 +56,16 @@ fn the_pictures_a_title_names_come_first_in_its_order_then_the_ones_no_title_nam
 }
 
 #[test]
+fn the_pictures_downloaded_for_other_pages_come_last() {
+    let state = test_state();
+    let rendition = cut(&state, "poster.webp");
+    std::fs::create_dir_all(images_dir(&state.config.data_dir).join("tmdb")).unwrap();
+    let portrait = put(&state, "tmdb/w342-aBc123.jpg");
+
+    assert_eq!(left_over(&state), [rendition, portrait]);
+}
+
+#[test]
 fn a_database_that_does_not_answer_leaves_the_pictures_cut_before() {
     let state = test_state();
     let rendition = cut(&state, "poster.webp");
