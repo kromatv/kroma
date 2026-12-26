@@ -3,7 +3,7 @@
     "packages/ui/audit/dom-report.test.tsx": 1,
     "packages/ui/audit/fanout-scan.ts": 1,
     "packages/ui/audit/report.ts": 1,
-    "packages/ui/bundler/bundler.ts": 2,
+    "packages/ui/bundler/bundler.ts": 1,
     "packages/ui/scripts/audit-target.ts": 1,
     "packages/ui/src/assets/fonts.test.ts": 1,
     "packages/ui/src/lib/crop/crop-image.test.ts": 1,

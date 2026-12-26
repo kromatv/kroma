@@ -34,12 +34,10 @@ export const keyframes = (name: string, steps: readonly StyleRule[]): GroupRule 
 const kebab = (property: string) =>
   property.startsWith('--') ? property : property.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
-const indent = (line: string) => (line === '' ? line : `  ${line}`);
-
 const block = (head: string, body: readonly string[]) =>
   `${head} {\n${body
     .flatMap((part) => part.split('\n'))
-    .map(indent)
+    .map((line) => `  ${line}`)
     .join('\n')}\n}`;
 
 const ruleCss = ({ select, declare }: StyleRule) =>

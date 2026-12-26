@@ -10,8 +10,6 @@ import { Unstatic } from './unstatic.ts';
 
 const MAX_DEPTH = 200;
 
-const MAX_MODULE_CHAIN = 6;
-
 interface Frame {
   scope: ModuleScope;
   loader: ModuleLoader;
@@ -113,9 +111,6 @@ function imported(name: string, frame: Frame): unknown {
   const target = frame.loader.resolve(binding.source, frame.scope.file);
   if (!target) {
     throw new Unstatic(`${name} from ${binding.source}`);
-  }
-  if (frame.chain >= MAX_MODULE_CHAIN) {
-    throw new Unstatic(`${name}: too many modules deep`);
   }
   const chain = frame.chain + 1;
   const { init, scope } = frame.loader.exportOf(target, binding.imported, chain);

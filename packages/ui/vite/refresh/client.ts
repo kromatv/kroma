@@ -20,8 +20,7 @@ type Exports = Readonly<Record<string, unknown>>;
 function holding(first: object): Held {
   let current = first;
   const shown = new Proxy(typeof first === 'function' ? () => undefined : {}, {
-    apply: (_, self, args) =>
-      typeof current === 'function' ? Reflect.apply(current, self, args) : undefined,
+    apply: (_, ...call) => Reflect.apply(Reflect.apply, undefined, [current, ...call]),
     get: (_, key) => Reflect.get(current, key),
     has: (_, key) => Reflect.has(current, key),
     ownKeys: () => Reflect.ownKeys(current),

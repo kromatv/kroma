@@ -94,6 +94,28 @@ describe('the door walk', () => {
     expect(names).toEqual({ '/b': [{ target: 'Real', name: 'Button' }] });
   });
 
+  it('passes no default export through a star', () => {
+    const names = walk({
+      '/door': "export { default as Button } from './a';",
+      '/a': "export * from './b';",
+      '/b': 'function Real() {}\nexport { Real as default };',
+    });
+
+    expect(names).toEqual({});
+  });
+
+  it('names once what two doors export', () => {
+    const files = {
+      '/door': "export { Box } from './a';",
+      '/side': "export { Box } from './a';",
+      '/a': 'export function Box() {}',
+    };
+
+    const { names } = walkDoors(['/door', '/side'], io(files));
+
+    expect(names.get('/a')).toEqual([{ target: 'Box', name: 'Box' }]);
+  });
+
   it('lists every file it read', () => {
     const files = { '/door': "export * from './a';", '/a': 'export function A() {}' };
 

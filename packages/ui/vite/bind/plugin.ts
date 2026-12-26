@@ -1,5 +1,6 @@
 import { MagicString } from 'magic-string';
 import { ModuleLoader, parseModule, scopeOf } from '../atomic/module-scope.ts';
+import { fileOf } from '../file-of.ts';
 import { boundReads, writeBindings } from './bind.ts';
 
 const PREFILTER = /[sS]tyle|\bsv(?:For)?\b/;
@@ -37,7 +38,7 @@ export function bindModule(code: string, file: string, loader: ModuleLoader): Bo
 export function styleBinder(repoRoot: string): (code: string, id: string) => BoundModule | null {
   const loader = new ModuleLoader({ repoRoot });
   return (code, id) => {
-    const [file = ''] = id.split('?');
+    const file = fileOf(id);
     return file.includes('/node_modules/') ? null : bindModule(code, file, loader);
   };
 }

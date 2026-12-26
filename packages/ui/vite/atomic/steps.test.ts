@@ -34,4 +34,13 @@ describe('compileSteps', () => {
       /a position stated per breakpoint/,
     );
   });
+
+  it('refuses a longhand the compiler writes as several rules, or as none', () => {
+    expect(() => compileSteps([{ pointerEvents: 'auto' }, { pointerEvents: 'box-none' }])).toThrow(
+      /a pointerEvents stated per breakpoint/,
+    );
+    expect(() => compileSteps([{ textShadowRadius: 2 }, { textShadowRadius: 4 }])).toThrow(
+      /a textShadowRadius stated per breakpoint/,
+    );
+  });
 });

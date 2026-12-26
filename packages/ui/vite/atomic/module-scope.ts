@@ -6,13 +6,13 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseSync } from 'vite';
 import { child, children, nameOf, type Node, optional } from './ast.ts';
-import { Unstatic } from './unstatic.ts';
+import { orUnstatic, Unstatic } from './unstatic.ts';
 
 interface Program {
   body: Node[];
 }
 
-type ImportBinding = { source: string; imported: string };
+export type ImportBinding = { source: string; imported: string };
 
 type ExportBinding = { local: string } | ImportBinding;
 
@@ -203,12 +203,12 @@ export class ModuleLoader {
       return this.follow(binding, scope, chain);
     }
     for (const source of scope.exportAll) {
-      try {
-        return this.follow({ source, imported: name }, scope, chain);
-      } catch (error) {
-        if (!(error instanceof Unstatic)) {
-          throw error;
-        }
+      const found = orUnstatic(
+        () => this.follow({ source, imported: name }, scope, chain),
+        () => null,
+      );
+      if (found) {
+        return found;
       }
     }
     throw new Unstatic(`${file} does not export ${name}`);

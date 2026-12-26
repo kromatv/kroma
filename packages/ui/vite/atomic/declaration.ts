@@ -6,7 +6,6 @@ const BROWSER_THEME = webTheme();
 // writes in its place: the engine's own resolver turns the vocabulary into
 // longhands, the compiler turns those into classes.
 
-import { breakpointBits } from '../../src/core/breakpoint-cascade.ts';
 import { split } from '../../src/core/normalize.ts';
 import { type CompiledRule, rulesOf } from './compile.ts';
 import { Unstatic } from './unstatic.ts';
@@ -18,34 +17,21 @@ export interface CompiledLeaf {
   readonly rules: readonly CompiledRule[];
 }
 
+const WRITTEN = new Set(['string', 'number', 'boolean', 'undefined', 'object']);
+
 function checkSerializable(value: unknown, at: string): void {
-  if (value === null || value === undefined) {
-    return;
+  if (!WRITTEN.has(typeof value)) {
+    throw new Unstatic(`a ${typeof value} at ${at}`);
   }
-  switch (typeof value) {
-    case 'string':
-    case 'number':
-    case 'boolean':
-      return;
-    case 'object':
-      for (const [key, inner] of Object.entries(value)) {
-        checkSerializable(inner, `${at}.${key}`);
-      }
-      return;
-    default:
-      throw new Unstatic(`a ${typeof value} at ${at}`);
+  if (typeof value === 'object') {
+    for (const [key, inner] of Object.entries({ ...value })) {
+      checkSerializable(inner, `${at}.${key}`);
+    }
   }
 }
 
 function layer(perStep: readonly Record<string, unknown>[], at: string): StepLayer {
-  for (const longhands of perStep) {
-    for (const [key, value] of Object.entries(longhands)) {
-      if (breakpointBits(value) !== 0) {
-        throw new Unstatic(`a ${key} stated per breakpoint`);
-      }
-    }
-    checkSerializable(longhands, at);
-  }
+  checkSerializable(perStep, at);
   const { values, rules } = compileSteps(perStep);
   return { values, rules: [...rules, ...rulesOf(values)] };
 }
@@ -66,7 +52,7 @@ export function compileDeclaration(decl: object): CompiledLeaf {
   const states: Record<string, Record<string, unknown>> = {};
   for (const name of piece.declared) {
     const coat = layer(
-      perStep.map((step) => step.states[name] ?? {}),
+      perStep.map((step) => Object.assign({}, step.states[name])),
       `_${name}`,
     );
     rules.push(...coat.rules);

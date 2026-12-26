@@ -62,18 +62,12 @@ function compoundNodes(compound: Node | undefined): Node[] {
 export function recipeLayers(config: Node): RecipeLayers {
   const props = properties(inline(config, 'ObjectExpression', 'a recipe not written inline'));
   const base = props.get('base');
-  const slots = props.get('slots');
-  const roots = base
-    ? [base, ...(slots ? [slots] : [])]
-    : [inline(slots, 'ObjectExpression', 'a recipe without inline slots')];
+  const root =
+    base ?? inline(props.get('slots'), 'ObjectExpression', 'a recipe without inline slots');
   return {
     flat: base !== undefined,
-    slots: base ? ['root'] : roots.flatMap((root) => [...properties(root).keys()]),
-    layers: [
-      ...roots,
-      ...optionNodes(props.get('variants')),
-      ...compoundNodes(props.get('compound')),
-    ],
+    slots: base ? ['root'] : [...properties(root).keys()],
+    layers: [root, ...optionNodes(props.get('variants')), ...compoundNodes(props.get('compound'))],
   };
 }
 

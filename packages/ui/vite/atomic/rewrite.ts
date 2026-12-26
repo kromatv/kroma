@@ -4,7 +4,7 @@ import { type CompiledLeaf, compileDeclaration } from './declaration.ts';
 import { evaluate } from './evaluate.ts';
 import type { ModuleLoader, ModuleScope } from './module-scope.ts';
 import { properties, type RecipeLayers, recipeLayers } from './recipe-shape.ts';
-import { Unstatic } from './unstatic.ts';
+import { orUnstatic, Unstatic } from './unstatic.ts';
 
 export interface Skip {
   readonly line: number;
@@ -18,7 +18,7 @@ interface Edit {
 
 function slotNodes({ flat, layers }: RecipeLayers, styled: ReadonlySet<string>): Node[] {
   if (flat) {
-    return styled.has('root') ? [...layers] : [];
+    return [...layers];
   }
   return layers.flatMap((layer) =>
     [...properties(layer)].filter(([slot]) => styled.has(slot)).map(([, node]) => node),
@@ -114,14 +114,9 @@ export class Rewrite {
   }
 
   private attempt<T>(node: Node, read: () => T): T | null {
-    try {
-      return read();
-    } catch (error) {
-      if (!(error instanceof Unstatic)) {
-        throw error;
-      }
-      this.skip(node, error.reason);
+    return orUnstatic(read, ({ reason }) => {
+      this.skip(node, reason);
       return null;
-    }
+    });
   }
 }

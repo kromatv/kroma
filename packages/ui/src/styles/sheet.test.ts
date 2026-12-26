@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { atMedia, keyframes, rule, sheetCss } from './sheet';
+
+it('refuses to stand in for the stylesheet no plugin served', async () => {
+  await expect(vi.importActual('./css')).rejects.toThrow(
+    'kromaUI() is not in the Vite plugin list',
+  );
+});
 
 describe('sheetCss', () => {
   it('writes a selector list one selector to a line, as it is read', () => {

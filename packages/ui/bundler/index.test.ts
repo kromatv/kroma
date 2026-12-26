@@ -101,6 +101,7 @@ describe('the vite half', () => {
     });
     const before = plugin.load.call({}, target) ?? '';
 
+    kromaUi.vite({ repoRoot: root }).transform("icon('beta')", page);
     plugin.transform("icon('alpha'); icon('beta')", page);
     plugin.transform("icon('beta')", `${page}?v=2`);
     plugin.transform("icon('alpha')", join(root, 'node_modules', 'x', 'index.js'));

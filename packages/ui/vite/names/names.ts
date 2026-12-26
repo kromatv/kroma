@@ -1,3 +1,4 @@
+import { fileOf } from '../file-of.ts';
 import { type AppendResult, appendNames } from './append.ts';
 import type { DoorWalk, NamedTarget } from './door-walk.ts';
 import { walkKit } from './kit-doors.ts';
@@ -29,8 +30,6 @@ export interface NamesPlugin {
   };
   buildEnd(this: { info: (message: string) => void }): void;
 }
-
-const fileOf = (id: string) => id.split('?')[0] ?? id;
 
 const same = (a: NamedTarget[] | undefined, b: NamedTarget[] | undefined) =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -83,9 +82,7 @@ class KitNames {
   }
 
   private drop(file: string): void {
-    for (const mod of this.graph?.getModulesByFile(file) ?? []) {
-      this.graph?.invalidateModule(mod);
-    }
+    this.graph?.getModulesByFile(file)?.forEach((mod) => this.graph?.invalidateModule(mod));
   }
 }
 
