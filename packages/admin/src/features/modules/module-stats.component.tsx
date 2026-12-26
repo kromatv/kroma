@@ -1,8 +1,9 @@
 import type { Translate } from '@kromatv/i18n';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, Icon, type IconName, Row, ScrollArea, Text, useBreakpoint } from '@kromatv/ui/kit';
+import { Box, Icon, type IconName, Row, ScrollArea, Text } from '@kromatv/ui/kit';
 import type { ModuleAbout } from '@kromatv/client/modules';
 import { SHELF, shelfOf } from '#admin/features/modules/module-shelves';
+import { useStepAtLeast } from '#admin/shared/console/step-at-least.hook';
 import { extendedSentence } from '#admin/shared/module-permissions/module-permissions-overview';
 import type { PermissionSource } from '#admin/shared/module-permissions/module-permissions';
 
@@ -44,9 +45,9 @@ function useStats({ about, version, size, access }: StatsProps): Stat[] {
 
 function Cell({ stat, first }: Readonly<{ stat: Stat; first: boolean }>) {
   return (
-    <Row flex align="stretch">
+    <Row grow={1} shrink={0} align="stretch">
       {first ? null : <Box w={1} my={4} bg="border" />}
-      <Box flex minW={112} px={14} gap={6} align="center">
+      <Box grow={1} minW={112} px={14} gap={6} align="center">
         <Text variant="overline" color="textDim" lines={1}>
           {stat.label}
         </Text>
@@ -62,18 +63,17 @@ function Cell({ stat, first }: Readonly<{ stat: Stat; first: boolean }>) {
 }
 
 /** The few facts that settle an install, on one line under a module's name: its
- *  kind, its version, its size, who made it and what it may reach. A phone
- *  scrolls it sideways. */
+ *  kind, its version, its size, who made it and what it may reach. A narrow
+ *  screen scrolls it sideways. */
 export function ModuleStats(props: Readonly<StatsProps>) {
-  const phone = useBreakpoint() === 'base';
   const cells = useStats(props).map((stat, at) => (
     <Cell key={stat.label} stat={stat} first={at === 0} />
   ));
-  return phone ? (
+  return useStepAtLeast('md') ? (
+    <Row align="stretch">{cells}</Row>
+  ) : (
     <ScrollArea orientation="horizontal">
       <Row align="stretch">{cells}</Row>
     </ScrollArea>
-  ) : (
-    <Row align="stretch">{cells}</Row>
   );
 }
