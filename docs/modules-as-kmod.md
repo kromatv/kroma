@@ -108,6 +108,16 @@ processes, declared in the manifest. See
   and leaves the second; an uninstall deletes both. A server that kept both in
   `<data>/modules/<id>/` moves them apart on its first start. See
   [what the host installed](module-security.md#how-each-permission-is-enforced).
+- **An update that does not start goes back.** An install sets the version it
+  replaces aside as `<data>/installed/.previous-<id>/` and waits, a minute at
+  most, for the first instance of the new one. If that instance fails, the
+  earlier folder returns and starts again, and the install answers why. When the
+  failed version had already upgraded the module's database, the database goes
+  back to the copy made just before (`module.sqlite.pre-v<n>`), and what it held
+  is kept beside it as `module.sqlite.at-v<n>`. With no such copy the database is
+  left alone and the module stays stopped. A `kroma dev` upload that does not
+  start is left in place, for its author to read its log. An install the server
+  stopped in the middle of is settled at its next start.
 - **What a server refuses.** A bundle whose manifest schema is not 3, and a
   bundle that carries a native `module` binary, from every registry and from an
   upload. A native module an older server left on disk is never started: its
