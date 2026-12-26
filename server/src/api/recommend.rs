@@ -48,7 +48,7 @@ async fn row(
     Ok(items_in_view(items, asked.view))
 }
 
-/// `GET /api/for-you` — empty until the caller has watched something embeddable.
+/// `GET /api/for-you`: films alone, ranked as the home of the caller ranks them.
 pub async fn for_you(
     State(state): State<SharedState>,
     AuthViewer(viewer): AuthViewer,

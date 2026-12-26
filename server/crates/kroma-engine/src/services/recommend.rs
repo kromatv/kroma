@@ -4,11 +4,13 @@
 use std::collections::HashSet;
 
 use anyhow::Result;
+use kroma_primitives::now_secs;
 
 use crate::db::{self, Pool};
 use crate::model::MediaItem;
 use crate::services::embeddings;
-use crate::services::reco::{Nearness, Seed};
+use crate::services::reco::rank::spread;
+use crate::services::reco::{Nearness, Seed, Viewer};
 use crate::services::settings::played_percent;
 use crate::state::SharedState;
 
@@ -43,20 +45,18 @@ pub fn similar(state: &SharedState, id: &str, row: Row<'_>) -> Result<Vec<MediaI
     db::items_by_ids(&state.db, &ids.iter().map(String::as_str).collect::<Vec<_>>())
 }
 
-/// "For You": the unwatched titles nearest to what the viewer watched
-/// recently, never one they reacted to: a title they said is not for them, or
-/// one they already like or love. Empty until they have watched something
-/// embeddable.
+/// "For You" with films alone: the ones the viewer has not touched, ranked as
+/// their home ranks them.
 pub fn for_you(state: &SharedState, row: Row<'_>) -> Result<Vec<MediaItem>> {
-    let watched = db::recent_watched_ids(&state.db, row.viewer)?;
-    if watched.is_empty() {
-        return Ok(Vec::new());
-    }
-    let refused = reacted(&state.db, row.viewer)?;
     state.vectors.refresh_if_stale(&state.db)?;
-    let mut ranked = state.vectors.for_you(&watched, db::ranking_depth(row.len) + refused.len());
-    ranked.retain(|(title, _)| !refused.contains(title));
-    db::recommended_from(&state.db, &ranked, row.len)
+    let catalog = state.home.catalog.get(state, &state.db);
+    let viewer = Viewer::read(state, &state.db, &catalog, row.viewer, now_secs());
+    let films = catalog.titles.iter().filter(|title| !title.facts.show);
+    let mut ranked = viewer.rank(films.filter(|title| !viewer.taste.seen.contains(&title.facts.id)));
+    let mut offered: HashSet<u64> = HashSet::new();
+    ranked.retain(|film| film.title.facts.tmdb_id.is_none_or(|id| offered.insert(id)));
+    let ids: Vec<&str> = spread(&ranked, row.len).iter().map(|title| title.facts.id.as_str()).collect();
+    db::items_by_ids(&state.db, &ids)
 }
 
 fn seen(state: &SharedState, viewer: &str) -> Result<HashSet<String>> {
@@ -67,10 +67,6 @@ fn seen(state: &SharedState, viewer: &str) -> Result<HashSet<String>> {
 
 fn turned_down(pool: &Pool, viewer: &str) -> Result<HashSet<String>> {
     Ok(db::not_interested(pool, viewer)?.into_iter().map(|(id, _)| id).collect())
-}
-
-fn reacted(pool: &Pool, viewer: &str) -> Result<HashSet<String>> {
-    Ok(db::reactions(pool, viewer)?.into_iter().map(|(id, _, _)| id).collect())
 }
 
 /// The titles nearest to a free-text `phrase`, keeping only the matches above
@@ -198,14 +194,15 @@ mod tests {
     }
 
     #[test]
-    fn for_you_ranks_the_unwatched_titles_nearest_to_what_was_watched() {
+    fn for_you_leads_with_what_is_nearest_to_what_was_watched_and_leaves_that_out() {
         let state = test_state();
         seed_catalog(&state);
         seed_play(&state, "u1", "a", now_secs());
 
-        let shelf = for_you(&state, row(3)).unwrap();
+        let shelf = ids(for_you(&state, row(3)).unwrap());
 
-        assert_eq!(ids(shelf), ["b", "e", "c"]);
+        assert_eq!((shelf[0].as_str(), shelf.len()), ("b", 3));
+        assert!(!shelf.contains(&"a".to_string()));
     }
 
     #[test]
@@ -215,9 +212,10 @@ mod tests {
         let user = turned_down_by(&state, "nope", "b");
         seed_play(&state, &user, "a", now_secs());
 
-        let shelf = for_you(&state, Row { viewer: &user, len: 3 }).unwrap();
+        let mut shelf = ids(for_you(&state, Row { viewer: &user, len: 9 }).unwrap());
 
-        assert_eq!(ids(shelf), ["e", "c", "d"]);
+        shelf.sort();
+        assert_eq!(shelf, ["c", "d", "e"]);
     }
 
     #[test]
@@ -228,19 +226,38 @@ mod tests {
         db::react(&state.db, &user, ("c", crate::model::Reaction::Love)).unwrap();
         seed_play(&state, &user, "a", now_secs());
 
-        let shelf = for_you(&state, Row { viewer: &user, len: 3 }).unwrap();
+        let mut shelf = ids(for_you(&state, Row { viewer: &user, len: 9 }).unwrap());
 
-        assert_eq!(ids(shelf), ["b", "e", "d"]);
+        shelf.sort();
+        assert_eq!(shelf, ["b", "d", "e"]);
     }
 
     #[test]
-    fn for_you_is_empty_for_somebody_who_has_watched_nothing() {
+    fn for_you_offers_somebody_new_what_the_library_holds_and_never_a_show() {
         let state = test_state();
         seed_catalog(&state);
+        for show in 0..12 {
+            state.sql(&format!(
+                "INSERT INTO shows (id,title,library,added_at) VALUES ('s{show}','s','lib','t')"
+            ));
+        }
 
-        let shelf = for_you(&state, row(3)).unwrap();
+        let mut shelf = ids(for_you(&state, row(5)).unwrap());
 
-        assert!(shelf.is_empty());
+        shelf.sort();
+        assert_eq!(shelf, ["a", "b", "c", "d", "e"]);
+    }
+
+    #[test]
+    fn for_you_offers_a_film_held_twice_once() {
+        let state = test_state();
+        seed_catalog(&state);
+        state.sql("UPDATE items SET metadata = json_set(metadata, '$.tmdbId', 1) WHERE id = 'c'");
+
+        let shelf = ids(for_you(&state, row(9)).unwrap());
+
+        assert_eq!(shelf.len(), 4);
+        assert!(shelf.contains(&"b".to_string()) != shelf.contains(&"c".to_string()));
     }
 
     #[test]

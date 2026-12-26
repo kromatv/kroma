@@ -106,14 +106,15 @@ pub fn rank<'a>(signals: &Signals, pool: impl IntoIterator<Item = &'a Title>) ->
         interest: span(fits.iter().map(|f| f.interest)),
         vector: span(pool.iter().filter_map(|t| signals.vectors.get(&t.facts.id).copied())),
     };
-    let mut scored: Vec<Scored> = pool
-        .iter()
-        .zip(&fits)
-        .map(|(title, fit)| Scored {
-            title,
-            score: score(signals, &spans, (title, fit)),
-        })
-        .collect();
+    best_first(pool.iter().zip(&fits).map(|(title, fit)| Scored {
+        title,
+        score: score(signals, &spans, (title, fit)),
+    }))
+}
+
+/// `scored`, the best first, two of the same score by their ids.
+pub fn best_first<'a>(scored: impl IntoIterator<Item = Scored<'a>>) -> Vec<Scored<'a>> {
+    let mut scored: Vec<Scored> = scored.into_iter().collect();
     scored.sort_by(|a, b| {
         b.score
             .total_cmp(&a.score)
@@ -146,7 +147,13 @@ fn score(signals: &Signals, spans: &Spans, (title, fit): (&Title, &Fit)) -> f32 
     if signals.taste.saved.contains(id) {
         score += w.saved;
     }
-    score * (1.0 + w.sway * (sway(signals.salt, id) - 0.5))
+    swayed(score, w.sway, (signals.salt, id))
+}
+
+/// `score` moved by the day's wobble of a title, at most half of `width` of it
+/// either way.
+pub fn swayed(score: f32, width: f32, (salt, id): (u64, &str)) -> f32 {
+    score * (1.0 + width * (sway(salt, id) - 0.5))
 }
 
 /// The lowest of `values` and how far above it the highest is, `None` when

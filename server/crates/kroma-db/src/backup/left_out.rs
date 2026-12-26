@@ -49,6 +49,7 @@ const SHORT_LIVED: &[&str] = &[
     "imports",
     "job_logs",
     "job_runs",
+    "learnt_ranking",
     "network_flows_daily",
     "network_inbound_daily",
     "notification_deliveries",

@@ -13,12 +13,14 @@ use super::catalog::Catalog;
 mod choice;
 mod habits;
 mod model;
+mod served;
 mod sight;
 mod signal;
 
 pub use choice::Choice;
 pub use habits::Habits;
 pub use model::{Lesson, Model};
+pub use served::{Learnt, LearntMemo};
 pub use sight::Sight;
 pub use signal::{Reading, Signal, SIGNALS};
 

@@ -7,7 +7,7 @@ use crate::db::Pool;
 use crate::i18n;
 use crate::model::Layout;
 use crate::services::reco::catalog::person_key;
-use crate::services::reco::rank::{is_acclaimed, rank};
+use crate::services::reco::rank::is_acclaimed;
 use crate::services::reco::{genre, Catalog, Feature, Scored, Title, Viewer};
 use crate::state::SharedState;
 
@@ -130,7 +130,7 @@ impl<'a> Board<'a> {
             catalog,
             viewer,
             ctx,
-            ranked: rank(&viewer.signals(), open),
+            ranked: viewer.rank(open),
         }
     }
 

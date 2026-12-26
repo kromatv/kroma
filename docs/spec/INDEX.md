@@ -472,6 +472,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-77** (SHIPPED) - A film's page offers the films to watch beside it. The other parts of
 - **BROWSE-78** (SHIPPED) - What the viewer has already watched or started comes after what they
 - **BROWSE-79** (SHIPPED) - A film the library holds twice is offered once, and never beside
+- **BROWSE-80** (SHIPPED) - How much each of these counts is learnt from what the viewers of the
+- **BROWSE-81** (SHIPPED) - Nothing learnt leaves the server, and learning needs no module and no
+- **BROWSE-82** (SHIPPED) - "For you" on a phone's search screen offers films in the order the
 
 ## DISC - [discovery](discovery/)
 

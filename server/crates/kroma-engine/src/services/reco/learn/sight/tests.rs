@@ -12,6 +12,7 @@ struct Seen {
     history: HashMap<String, Engagement>,
     vectors: HashMap<String, f32>,
     household: HashMap<String, f32>,
+    trending: HashMap<String, f32>,
     asked: HashMap<String, bool>,
     shown: HashMap<String, u32>,
 }
@@ -22,6 +23,7 @@ fn seen(facts: Vec<TitleFacts>) -> Seen {
         history: HashMap::new(),
         vectors: HashMap::new(),
         household: HashMap::new(),
+        trending: HashMap::new(),
         asked: HashMap::new(),
         shown: HashMap::new(),
     }
@@ -39,6 +41,7 @@ impl Seen {
             habits: &Habits::read(&self.catalog, &self.history, NOW),
             vectors: &self.vectors,
             household: &self.household,
+            trending: &self.trending,
             asked: &self.asked,
             shown: &self.shown,
             now: NOW,
@@ -186,6 +189,7 @@ fn what_people_and_the_household_did_with_a_title_is_read_for_that_title_alone()
     ])
     .after("two", saved);
     seen.household = [("two".to_string(), 0.7)].into();
+    seen.trending = [("three".to_string(), 0.5)].into();
     seen.asked = [("one".to_string(), true), ("three".to_string(), false)].into();
     seen.shown = [
         ("one".to_string(), 14),
@@ -199,6 +203,7 @@ fn what_people_and_the_household_did_with_a_title_is_read_for_that_title_alone()
     assert!(close(&told(Signal::Rating), &[0.8, 0.55, 0.55]));
     assert!(close(&told(Signal::Votes), &[1.0, 0.0, 0.0]));
     assert!(close(&told(Signal::Household), &[0.0, 0.7, 0.0]));
+    assert!(close(&told(Signal::Trending), &[0.0, 0.0, 0.5]));
     assert!(close(&told(Signal::Saved), &[0.0, 1.0, 0.0]));
     assert!(close(&told(Signal::AskedFor), &[1.0, 0.0, 0.0]));
     assert!(close(&told(Signal::AskedByAnother), &[0.0, 0.0, 1.0]));

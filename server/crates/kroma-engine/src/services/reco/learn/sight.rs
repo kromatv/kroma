@@ -46,12 +46,13 @@ const FITS: [(Signal, Fit); 5] = [
     }),
 ];
 
-const FACTS: [(Signal, Fact); 14] = [
+const FACTS: [(Signal, Fact); 15] = [
     (Signal::Rating, |_, title| quality(title)),
     (Signal::Votes, |_, title| votes(title)),
     (Signal::Household, |sight, title| {
         held(sight.household, title)
     }),
+    (Signal::Trending, |sight, title| held(sight.trending, title)),
     (Signal::Fresh, |sight, title| sight.added(title, MONTH_DAYS)),
     (Signal::JustIn, |sight, title| {
         sight.added(title, JUST_IN_DAYS)
@@ -90,6 +91,9 @@ pub struct Sight<'a> {
     pub vectors: &'a HashMap<String, f32>,
     /// What the rest of the household watched, on 0..1.
     pub household: &'a HashMap<String, f32>,
+    /// What everybody watches these days, on 0..1. A replay has no record of
+    /// it, so no choice ever moves its weight.
+    pub trending: &'a HashMap<String, f32>,
     /// The titles somebody asked for, `true` when it was this viewer.
     pub asked: &'a HashMap<String, bool>,
     /// On how many days For You showed them each title.

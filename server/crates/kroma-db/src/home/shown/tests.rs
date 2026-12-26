@@ -59,3 +59,18 @@ fn only_the_days_asked_for_are_read() {
     assert_eq!(shown.len(), 1);
     assert_eq!(shown[0].title_id, "heat");
 }
+
+#[test]
+fn what_one_viewer_was_shown_is_read_without_the_others() {
+    let pool = temp_pool("shown-to");
+    let ann = viewer(&pool, "ann");
+    let bob = viewer(&pool, "bob");
+    note(&pool, &ann, 101, &["heat", "dune"]);
+    note(&pool, &ann, 100, &["dune"]);
+    note(&pool, &bob, 99, &["alien"]);
+
+    let shown = for_you_shown_to(&pool, &ann).unwrap();
+
+    let told: Vec<(&str, i64)> = shown.iter().map(|s| (s.title_id.as_str(), s.day)).collect();
+    assert_eq!(told, [("dune", 100), ("dune", 101), ("heat", 101)]);
+}
