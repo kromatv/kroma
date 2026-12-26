@@ -72,18 +72,19 @@ fn titles_nothing_tells_apart_all_score_the_same() {
 }
 
 #[test]
-fn a_model_is_read_back_unless_it_weighs_other_signals() {
+fn a_model_is_read_back_and_says_when_it_weighs_other_signals() {
     let mut choices = taking("ana", 0, 30);
     choices.extend(taking("bob", 3, 12));
     let model = Model::learn(&choices, 1.0);
 
-    let json = model.to_json().unwrap();
+    let json = serde_json::to_string(&model).unwrap();
     let older = json.replacen("embeddings", "something else", 1);
 
-    assert_eq!(Model::from_json(&json), Some(model));
+    let read = |json: &str| serde_json::from_str::<Model>(json).unwrap();
+    assert_eq!(read(&json), model);
     assert_ne!(older, json);
-    assert_eq!(Model::from_json(&older), None);
-    assert_eq!(Model::from_json("not a model"), None);
+    assert!(read(&json).weighs_what_is_read());
+    assert!(!read(&older).weighs_what_is_read());
 }
 
 #[test]

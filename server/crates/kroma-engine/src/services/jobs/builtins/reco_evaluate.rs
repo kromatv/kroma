@@ -3,7 +3,8 @@
 //! with the home's weights, with each signal taken out in turn and with each
 //! trait the home does not count yet, then how high the next film they finished
 //! stood beside the one before it, then how often a ranking that learns from
-//! each of those choices would have offered the next, then how much of what
+//! each of those choices would have offered the next, and how high the row that
+//! held it would have stood in the order learnt from them, then how much of what
 //! For You actually showed was played, and what each kind of row led to.
 
 use kroma_primitives::now_secs;
@@ -53,6 +54,7 @@ fn over_all_time(ctx: &JobContext, past: &Past) -> Vec<String> {
     let replay = past.replay(&ctx.state.vectors);
     let mut lines = replay.beside(&targets);
     lines.extend(replay.learnt(&targets, || !ctx.cancelled()).lines());
+    lines.extend(replay.ordered(&ctx.state, &targets, || !ctx.cancelled()).lines());
     lines
 }
 

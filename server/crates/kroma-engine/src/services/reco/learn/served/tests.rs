@@ -1,5 +1,6 @@
 use super::*;
 use crate::services::reco::learn::{Choice, Reading, Signal, DAY};
+use crate::services::reco::order::Found;
 use crate::test_support::{seed_library, seed_movie, test_state};
 use kroma_primitives::now_secs;
 
@@ -30,8 +31,15 @@ fn library() -> SharedState {
 }
 
 fn learnt(state: &SharedState, signal: Signal) {
-    let model = taught_to_take(signal);
-    state.home.learnt.keep(&state.db, (Some(model), 1)).unwrap();
+    follow(state, Some(taught_to_take(signal)));
+}
+
+fn follow(state: &SharedState, model: Option<Model>) {
+    let lessons = Lessons {
+        titles: model.map(Arc::new),
+        ..Lessons::default()
+    };
+    state.home.learnt.keep(&state.db, (lessons, 1)).unwrap();
 }
 
 fn ranked(state: &SharedState, user: &str, now: i64) -> Vec<String> {
@@ -46,16 +54,11 @@ const CHRISTMAS_EVE: i64 = 1_798_070_400;
 #[test]
 fn a_viewer_is_ranked_by_what_was_learnt_from_the_moment_it_is_kept_until_it_is_dropped() {
     let state = library();
-    let season = taught_to_take(Signal::Season);
     let before = ranked(&state, "ana", CHRISTMAS_EVE);
 
-    state
-        .home
-        .learnt
-        .keep(&state.db, (Some(season), 1))
-        .unwrap();
+    learnt(&state, Signal::Season);
     let learnt = ranked(&state, "ana", CHRISTMAS_EVE);
-    state.home.learnt.keep(&state.db, (None, 2)).unwrap();
+    follow(&state, None);
 
     assert_eq!(learnt[0], "b");
     assert_ne!(before, learnt);
@@ -65,18 +68,33 @@ fn a_viewer_is_ranked_by_what_was_learnt_from_the_moment_it_is_kept_until_it_is_
 #[test]
 fn what_was_learnt_outlives_a_restart_and_is_passed_over_when_it_cannot_be_read() {
     let state = library();
-    let model = taught_to_take(Signal::Season);
+    let found = Found {
+        viewer: "ana".into(),
+        rows: vec![("genre".into(), true)],
+    };
+    let lessons = Lessons {
+        titles: Some(taught_to_take(Signal::Season).into()),
+        rows: Some(RowOrder::learn(&[found], 8.0).into()),
+    };
+    let restarted = || LearntMemo::default().get(&state.db);
+    let kept = |json: &str| db::keep_learnt_ranking(&state.db, Some(json), 2).unwrap();
+    let before = restarted();
+
     state
         .home
         .learnt
-        .keep(&state.db, (Some(model.clone()), 1))
+        .keep(&state.db, (lessons.clone(), 1))
         .unwrap();
+    let after = restarted();
+    let json = db::learnt_ranking(&state.db).unwrap().unwrap();
+    kept(&json.replacen("embeddings", "something else", 1));
+    let older = restarted();
+    kept("[]");
 
-    let restarted = LearntMemo::default().get(&state.db);
-    db::keep_learnt_ranking(&state.db, Some("{}"), 2).unwrap();
-
-    assert_eq!(restarted.as_deref(), Some(&model));
-    assert!(LearntMemo::default().get(&state.db).is_none());
+    assert_eq!(before, Lessons::default());
+    assert_eq!(after, lessons);
+    assert_eq!((older.titles, older.rows), (None, lessons.rows));
+    assert_eq!(restarted(), Lessons::default());
 }
 
 #[test]
@@ -94,8 +112,7 @@ fn a_title_shown_for_days_and_left_there_makes_way_once_the_server_learnt_it() {
     let choices: Vec<Choice> = (0..40)
         .map(|turn| Choice::new(&user, (&weary, 0), turn))
         .collect();
-    let model = Model::learn(&choices, 1.0);
-    state.home.learnt.keep(&state.db, (Some(model), 1)).unwrap();
+    follow(&state, Some(Model::learn(&choices, 1.0)));
     let first = ranked(&state, &user, now)[0].clone();
 
     for day in (1..15).rev() {

@@ -103,6 +103,18 @@ pub fn build_bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Vec<Sectio
     page::laid(&board, board.bands(ask.browse, ask.sort, ask.day))
 }
 
+/// The rows the home of `viewer` would have laid under its first ones at the
+/// moment they stand at, each its kind and the titles at its head.
+#[tracing::instrument(level = "trace", skip_all)]
+pub fn past_home(state: &SharedState, catalog: &Catalog, viewer: &Viewer) -> Vec<(String, Vec<String>)> {
+    let arrived_since = catalog.titles.iter().filter(|title| title.facts.added_at > viewer.now);
+    let ctx = Context::at(
+        state.home.clocks.at(&viewer.user_id, viewer.now),
+        arrived_since.map(|title| title.facts.id.clone()).collect(),
+    );
+    page::past(&Board::new(state, &state.db, i18n::DEFAULT_LOCALE, catalog, viewer, &ctx))
+}
+
 // Logs before falling back to empty: swallowing the error made a broken query
 // indistinguishable from "nobody watched anything", and a missing SQLite `POW()`
 // silently emptied the Trending row on every request.
@@ -144,6 +156,8 @@ mod collection_tests;
 mod contributed_tests;
 #[cfg(test)]
 mod fixtures;
+#[cfg(test)]
+mod order_tests;
 #[cfg(test)]
 mod rows_tests;
 #[cfg(test)]
