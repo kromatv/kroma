@@ -48,9 +48,9 @@ export class QueueBoard {
   }
 
   takeNext(): MediaItem | undefined {
-    const [id, ...rest] = this.queue;
+    const [id = '', ...rest] = this.queue;
     this.lineUp(rest);
-    return [...this.items.values()].find((item) => item.id === id);
+    return this.items.get(id);
   }
 
   park(id: string): void {

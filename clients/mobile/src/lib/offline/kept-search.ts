@@ -47,7 +47,7 @@ function rankOf(names: readonly string[], words: readonly string[]): number | nu
 function ranked(entry: HomeEntry, title: Titled, words: readonly string[]): Ranked[] {
   const names = namesOf(title);
   const rank = rankOf(names, words);
-  return rank === null ? [] : names.slice(0, 1).map((name) => ({ entry, rank, name }));
+  return rank === null ? [] : [{ entry, rank, name: names[0] ?? '' }];
 }
 
 /** The films and shows of `catalogue` whose title, in the reader's language or

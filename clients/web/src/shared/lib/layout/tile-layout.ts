@@ -74,7 +74,7 @@ export function rowTop(row: number, pitch: number, breaks: readonly GridBreak[])
 /** How far below the grid's top the break of `index` starts. */
 export function breakTop(index: number, pitch: number, breaks: readonly GridBreak[]): number {
   const above = breaks.slice(0, index).reduce((sum, { height }) => sum + height, 0);
-  return breaks.slice(index, index + 1).reduce((sum, { at }) => sum + at * pitch, above);
+  return (breaks[index]?.at ?? 0) * pitch + above;
 }
 
 interface Spot {

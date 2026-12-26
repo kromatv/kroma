@@ -101,7 +101,7 @@ export function useCatalogueSync(
     }, 2500);
     const events = new KromaEvents(client.baseUrl, {
       token: () => client.sessionToken,
-      refresh: client.refreshSession,
+      refresh: () => client.refreshSession(),
       // The stream is the first to know that the server came back or dropped.
       onClose: () => recheck(),
       onOpen: () => {

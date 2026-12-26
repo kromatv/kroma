@@ -27,8 +27,7 @@ export default function networkApi(ctx: RequestContext) {
         query: caller ? { days, caller } : { days },
       }),
 
-    inbound: (days: number) =>
-      ctx.get('/admin/network/inbound', InboundSummary, { query: { days } }),
+    inbound: (days = 7) => ctx.get('/admin/network/inbound', InboundSummary, { query: { days } }),
 
     rules: () => ctx.get('/admin/network/rules', RulesView),
 

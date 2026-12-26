@@ -50,7 +50,7 @@ export function sizedImageUrl(url: string | null | undefined, displayWidth: numb
 export function hashString(s: string): number {
   let h = 0;
   for (let i = 0; i < s.length; i++) {
-    h = (h * 31 + Number(s.codePointAt(i))) >>> 0;
+    h = (h * 31 + (s.codePointAt(i) ?? 0)) >>> 0;
   }
   return h;
 }
@@ -148,11 +148,7 @@ function pictureLabels(video: VideoTrack | null | undefined): string[] {
   if (!video) {
     return [];
   }
-  return [
-    codecLabel(video.codec),
-    Number(video.width) >= 3840 ? '4K' : '',
-    video.hdr ? 'HDR' : '',
-  ];
+  return [codecLabel(video.codec), (video.width ?? 0) >= 3840 ? '4K' : '', video.hdr ? 'HDR' : ''];
 }
 
 /** Terse dot-separated metadata line, e.g. "2024 · 2h08 · H.265 · 4K". */

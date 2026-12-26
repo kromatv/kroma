@@ -1,7 +1,6 @@
 import type { PickedFile } from '@kromatv/admin';
 import { Directory, File } from 'expo-file-system';
 import { type ImagePickerOptions, launchImageLibraryAsync } from 'expo-image-picker';
-import { z } from 'zod';
 
 const BINARY = 'application/octet-stream';
 
@@ -42,16 +41,10 @@ function base64Of(data: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.addEventListener('load', () => {
-      resolve(
-        z
-          .string()
-          .parse(reader.result)
-          .replace(/^data:[^,]*,/, ''),
-      );
+      const { result } = reader;
+      resolve(typeof result === 'string' ? result.replace(/^data:[^,]*,/, '') : '');
     });
-    reader.addEventListener('error', () =>
-      reject(new Error('unreadable', { cause: reader.error })),
-    );
+    reader.addEventListener('error', () => reject(reader.error ?? new Error('unreadable')));
     reader.readAsDataURL(data);
   });
 }

@@ -19,7 +19,7 @@ export type FilmId = Film['id'];
 export const MENU_FILMS = FILMS.slice(0, 5);
 
 export function filmOf(id: FilmId): Film {
-  return FILMS.reduce<Film>((found, film) => (film.id === id ? film : found), FILMS[0]);
+  return FILMS.find((film) => film.id === id) ?? FILMS[0];
 }
 
 /** The films of at most this many minutes, as the module's row finds them. */

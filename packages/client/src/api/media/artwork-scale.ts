@@ -17,5 +17,5 @@ const WIDEST_ARTWORK = Math.max(...ARTWORK_WIDTHS);
 export function artworkWidth(displayWidth: number, scale = 1): number {
   const devicePixels = Math.min(displayWidth * artworkRatio(), WIDEST_ARTWORK);
   const asked = Math.max(1, Math.round(devicePixels * Math.min(1, Math.max(0.25, scale))));
-  return Math.min(...ARTWORK_WIDTHS.filter((bucket) => bucket >= asked));
+  return ARTWORK_WIDTHS.find((bucket) => bucket >= asked) ?? WIDEST_ARTWORK;
 }

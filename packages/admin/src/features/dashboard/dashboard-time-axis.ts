@@ -37,10 +37,10 @@ export function timeAxisNames(
   stepSec: number,
   { locale, t }: Language,
 ): string[] {
-  const newest = Math.max(...times);
+  const newest = times.at(-1) ?? 0;
   if (stepSec < MINUTE_SEC) {
     return times.map((ms) => agoName(newest - ms, t));
   }
-  const format = new Intl.DateTimeFormat(intlLocale(locale), styleFor(newest - Math.min(...times)));
+  const format = new Intl.DateTimeFormat(intlLocale(locale), styleFor(newest - (times[0] ?? 0)));
   return times.map((ms) => format.format(ms));
 }

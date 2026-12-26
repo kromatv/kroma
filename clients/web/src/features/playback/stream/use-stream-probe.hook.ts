@@ -96,9 +96,10 @@ async function openStream(
     return;
   }
   const master = await read();
-  signal.throwIfAborted();
-  listener.accepted();
-  listener.start(streamClock(response.headers, listener.anchor), master);
+  if (!signal.aborted) {
+    listener.accepted();
+    listener.start(streamClock(response.headers, listener.anchor), master);
+  }
 }
 
 function useStreamUrls(choice: StreamChoice): () => StreamUrls {

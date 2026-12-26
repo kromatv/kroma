@@ -70,7 +70,7 @@ export function toChannelBuilds(raw: Release | undefined): ChannelBuild[] {
   const buckets = new Map<string, Bucket>();
   for (const asset of raw.assets) {
     const target = classify(asset.name);
-    const at = Date.parse(String(asset.created_at ?? raw.published_at));
+    const at = Date.parse(asset.created_at ?? raw.published_at ?? '');
     if (!target || Number.isNaN(at)) {
       continue;
     }

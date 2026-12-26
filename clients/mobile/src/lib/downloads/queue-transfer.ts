@@ -90,7 +90,7 @@ function giveSlotBack({ board, ...rig }: QueueRig, id: string, outcome: Outcome)
   board.keepWanted();
   board.untrack(id);
   if (interrupted) {
-    rig.retry(Number(board.attempts.get(id)));
+    rig.retry(board.attempts.get(id) ?? 1);
   } else {
     rig.next();
   }

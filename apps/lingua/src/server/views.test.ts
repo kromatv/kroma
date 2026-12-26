@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Store } from '#site/store/store';
+import { saveConfirms } from './confirms';
 import { startLanguage } from './locales';
 import { ada, confirmTitle, draftPlay, pageContext, seededStore } from './test-support';
 import { languageOf } from '#site/lib/language';
@@ -238,6 +239,28 @@ describe('namespaceView for a contributor', () => {
       draft: null,
       confirmed: true,
     });
+  });
+
+  it('reads the forms of a plural that has no base key as the one message they are', async () => {
+    const store = await seededStore();
+    const body = JSON.stringify({
+      'c.calls_one': '{count} call',
+      'c.calls_other': '{count} calls',
+    });
+    const file = { kind: 'catalog', locale: 'en', file: 'c', path: 'loc/en/c.json' } as const;
+    await store.replaceFiles('o/r', [{ ...file, blobSha: 'x', body }], []);
+
+    await saveConfirms(
+      store,
+      { user: ada, now: 1 },
+      { project: 'o/r', locale: 'fr', keys: ['c.calls_one'] },
+    );
+    const view = await namespaceView(pageContext(store, ada), 'o/r', { locale: 'fr', file: 'c' });
+
+    expect(view?.rows.map((row) => [row.key, row.confirmed])).toEqual([
+      ['c.calls_one', true],
+      ['c.calls_other', true],
+    ]);
   });
 
   it('has no page for a file the source does not have, or a language the project does not offer', async () => {

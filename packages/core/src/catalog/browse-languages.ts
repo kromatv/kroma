@@ -138,7 +138,7 @@ export function languageChoices(
 ): LanguageChoice[] {
   return languages.map(({ code, count }) => ({
     value: code,
-    label: String(langName(t, code)),
+    label: langName(t, code) ?? code,
     note: String(count),
   }));
 }

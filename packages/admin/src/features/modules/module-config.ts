@@ -34,7 +34,7 @@ export function patchOf(
   return Object.fromEntries(
     fields
       .filter((f) => draft[f.key] !== before[f.key])
-      .map((f) => [f.key, VALUE_OF[f.type](String(draft[f.key]))]),
+      .map((f) => [f.key, VALUE_OF[f.type](draft[f.key] ?? '')]),
   );
 }
 

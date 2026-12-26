@@ -39,13 +39,13 @@ export function formatDay(day: string | null | undefined, locale?: string): stri
     return null;
   }
   try {
-    return date.toLocaleDateString(locale && intlLocale(locale), {
+    return date.toLocaleDateString(locale === undefined ? undefined : intlLocale(locale), {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
     });
   } catch {
-    return String(day);
+    return day ?? null;
   }
 }
 

@@ -118,5 +118,5 @@ export function parseConfig(
   const problems = result.error.issues.map(({ path, message }) =>
     [path.join('.'), message].filter(Boolean).join(': '),
   );
-  return { ok: false, error: [CONFIG_PATH, ...problems].slice(0, 2).join(': ') };
+  return { ok: false, error: [CONFIG_PATH, ...problems.slice(0, 1)].join(': ') };
 }

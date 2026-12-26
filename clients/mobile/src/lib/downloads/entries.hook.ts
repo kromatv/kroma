@@ -14,16 +14,24 @@ export interface EntryIndex {
 
 type Commit = (next: DownloadEntry[]) => void;
 
-function useStoredIndex(allRef: RefObject<DownloadEntry[]>, show: (all: DownloadEntry[]) => void) {
+function useStoredIndex(
+  allRef: RefObject<DownloadEntry[]>,
+  show: (all: DownloadEntry[]) => void,
+  commit: Commit,
+) {
   useEffect(() => {
     void (async () => {
       const stored = await readIndex();
-      const held = allRef.current;
-      const isHeld = ({ itemId }: DownloadEntry) => held.some((e) => e.itemId === itemId);
-      allRef.current = [...stored.filter((entry) => !isHeld(entry)), ...held];
-      show(allRef.current);
+      const adopted = allRef.current;
+      if (adopted.length === 0) {
+        allRef.current = stored;
+        show(stored);
+        return;
+      }
+      const ids = new Set(adopted.map((entry) => entry.itemId));
+      commit([...stored.filter((entry) => !ids.has(entry.itemId)), ...adopted]);
     })();
-  }, [allRef, show]);
+  }, [allRef, show, commit]);
 }
 
 function useClaimUnowned(all: DownloadEntry[], account: DownloadAccount | null, commit: Commit) {
@@ -88,7 +96,7 @@ export function useEntries(account: DownloadAccount | null): EntryIndex {
     void writeIndex(next);
   }, []);
 
-  useStoredIndex(allRef, setAll);
+  useStoredIndex(allRef, setAll, commit);
   useClaimUnowned(all, account, commit);
   const { share, remove } = useOwnership(allRef, account, commit);
   const drop = useDrop(allRef, commit);

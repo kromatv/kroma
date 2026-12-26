@@ -27,9 +27,7 @@ async function rowPage(
     return null;
   }
   const file = folderFileOf(source, link.key);
-  const rows = [...source.files].flatMap(([name, messages]) =>
-    name === file ? rowsFor(messages, link.locale) : [],
-  );
+  const rows = rowsFor(source.files.get(file) ?? {}, link.locale);
   const row = rows.some((r) => r.key === link.key) ? link.key : base;
   return `${segments(file)}#${encodeURIComponent(row)}`;
 }

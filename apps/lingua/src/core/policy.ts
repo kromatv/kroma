@@ -26,9 +26,7 @@ export function parsePolicy(
       ? { ok: true, policy: result.data }
       : {
           ok: false,
-          error: [POLICY_FILE, ...result.error.issues.map((issue) => issue.message)]
-            .slice(0, 2)
-            .join(': '),
+          error: [POLICY_FILE, ...result.error.issues.slice(0, 1).map((i) => i.message)].join(': '),
         };
   } catch {
     return { ok: false, error: `${POLICY_FILE} is not JSON` };

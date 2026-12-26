@@ -18,12 +18,11 @@ export function nativeTrack<T extends { language?: string | null }>(
   if (!wanted) {
     return null;
   }
+  if (tracks.length === wanted.of) {
+    return tracks[wanted.position] ?? null;
+  }
   const language = langBase(wanted.language);
-  const stands =
-    tracks.length === wanted.of
-      ? (_: T, at: number) => at === wanted.position
-      : (track: T) => language !== null && langBase(track.language) === language;
-  return tracks.find(stands) ?? null;
+  return tracks.find((track) => language !== null && langBase(track.language) === language) ?? null;
 }
 
 /** The title being played: its subtitles, and the file it plays from when it

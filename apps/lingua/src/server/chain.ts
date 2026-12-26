@@ -36,9 +36,7 @@ function macOf(proof: string | null): Uint8Array<ArrayBuffer> | null {
   if (proof === null || !HEX_MAC.test(proof)) {
     return null;
   }
-  return Uint8Array.from({ length: proof.length / 2 }, (_, at) =>
-    Number.parseInt(proof.slice(at * 2, at * 2 + 2), 16),
-  );
+  return Uint8Array.from(proof.matchAll(/../g), ([pair]) => Number.parseInt(pair, 16));
 }
 
 /** The proof a chained call carries: an HMAC of the project under the OAuth secret, or null without one. */

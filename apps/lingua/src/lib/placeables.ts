@@ -29,10 +29,10 @@ function placeholdersIn(text: string): Found[] {
 }
 
 function refsIn(text: string): Found[] {
-  return [...text.matchAll(REF)].flatMap((match): Found[] => {
-    const { index: at, 0: value } = match;
-    return match.slice(1).map((name) => ({ at, part: { kind: 'ref', value, name, at } }));
-  });
+  return [...text.matchAll(REF)].map(({ index: at, 0: value, 1: name = '' }) => ({
+    at,
+    part: { kind: 'ref', value, name, at },
+  }));
 }
 
 /** `text` cut into its runs, read with the rules the server checks a translation by. */

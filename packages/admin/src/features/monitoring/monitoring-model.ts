@@ -170,7 +170,7 @@ export function fileLabel(video: VideoTrack | null): string | null {
   if (!video) {
     return null;
   }
-  const height = Number(video.height);
+  const height = video.height ?? 0;
   const rung = RUNGS.find((step) => height >= step);
   const parts = [rung && `${rung}p`, video.codec && codecLabel(video.codec)];
   return parts.filter(Boolean).join(' · ') || null;

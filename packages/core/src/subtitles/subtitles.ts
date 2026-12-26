@@ -28,7 +28,7 @@ function stripPairs(text: string, open: string, close: string): string {
       opened.push(kept.length);
       kept.push(ch);
     } else if (ch === close && opened.length > 0) {
-      kept.length = Number(opened.pop());
+      kept.length = opened.pop() ?? kept.length;
     } else {
       kept.push(ch);
     }
@@ -48,9 +48,7 @@ const timeIn = (side: string): number => parseTs(side.trim().replace(/\s.*$/, ''
 function parseCue(block: string): Cue | null {
   const lines = block.split('\n');
   const at = lines.findIndex((line) => line.includes(TIMING));
-  const times = (lines[at] ?? '').split(TIMING).map(timeIn);
-  const start = Number(times.shift());
-  const [end = 0] = times;
+  const [start = 0, end = 0] = (lines[at] ?? '').split(TIMING).map(timeIn);
   if (end <= start) {
     return null;
   }

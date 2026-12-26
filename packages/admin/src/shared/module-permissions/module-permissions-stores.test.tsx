@@ -72,17 +72,24 @@ describe('server settings', () => {
   it('names the topics an operator knows, never a raw key in the summary', () => {
     const settings = only({
       settings: {
-        read: ['namingCase', 'namingMovieFile', 'rqbitPort', 'acqMinSeeders', 'somethingNew'],
+        read: [
+          'namingCase',
+          'namingMovieFile',
+          'rqbitPort',
+          'vpnWgConfig',
+          'acqMinSeeders',
+          'somethingNew',
+        ],
         write: ['namingCase'],
       },
     });
 
-    expect(settings.summary).toBe('File naming, download engine and 2 others');
+    expect(settings.summary).toBe('File naming, download engine and 3 others');
     expect(settings.summary).not.toContain('somethingNew');
     expect(settings.details).toEqual([
       { text: 'File naming', hint: 'Read and change' },
       {
-        text: 'Download engine, acquisition preferences and somethingNew',
+        text: 'Download engine, WireGuard configuration (with its private key), acquisition preferences and somethingNew',
         hint: 'Read only',
       },
     ]);

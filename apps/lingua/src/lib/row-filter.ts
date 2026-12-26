@@ -139,7 +139,7 @@ export function listedKeys(
   return new Set(shown.map((g) => g.key));
 }
 
-const notesOf = ({ rows }: MessageGroup): string[] => rows.slice(0, 1).flatMap((row) => row.notes);
+const notesOf = ({ rows }: MessageGroup): string[] => rows[0]?.notes ?? [];
 
 /** The notes every message of a section carries, which the editor shows once above them all. */
 export function sharedNotes(groups: readonly MessageGroup[]): string[] {

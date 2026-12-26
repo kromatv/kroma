@@ -51,18 +51,14 @@ const plain = (markdown: string): string =>
     .replaceAll(/\s+/g, ' ')
     .trim();
 
+const isHeading = (line: string): boolean => line.startsWith('# ');
+
 /** A guide's title and summary, read the way the site reads them: the first
  *  `#` heading and the first paragraph. */
 export function docSummary(source: string): { title: string; description: string } {
   const lines = source.split('\n');
-  const headingAt = lines.findIndex((line) => line.startsWith('# '));
-  const title = plain(
-    lines
-      .slice(headingAt, headingAt + 1)
-      .join('')
-      .slice(2),
-  );
-  const body = lines.slice(headingAt + 1);
+  const title = plain(lines.find(isHeading)?.slice(2) ?? '');
+  const body = lines.slice(lines.findIndex(isHeading) + 1);
   const start = body.findIndex((line) => line.trim() !== '' && !BLOCK_START.test(line));
   if (start === -1) {
     return { title, description: '' };

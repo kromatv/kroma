@@ -1,5 +1,5 @@
 import { stageOf } from '@kromatv/i18n/model';
-import { merged } from '@kromatv/i18n-tools/source';
+import { baseOf, merged, type Source } from '@kromatv/i18n-tools/source';
 import type { Messages } from '#site/core/catalog';
 import { inspect, type Standing } from '#site/core/lock';
 import { type Row, rowsFor } from '#site/core/rows';
@@ -7,9 +7,10 @@ import { localeFiles, lockOn } from '#site/core/shelf';
 import type { Language, LocaleSummary, Progress, RowState, StateCounts } from '#site/lib/views';
 import type { Reading, Workspace } from './workspace';
 
-/** One row of a language, with the text the default branch gives it and where it stands. */
+/** One row of a language, with the message it is a form of, the text the default branch gives it and where it stands. */
 export interface Stood {
   row: Row;
+  base: string;
   current: string | null;
   state: RowState;
 }
@@ -33,17 +34,18 @@ async function standingIn(reading: Reading, locale: string) {
   return { target, standing };
 }
 
-function stoodIn(at: { target: Messages; standing: Map<string, Standing> }) {
+function stoodIn(source: Source, at: { target: Messages; standing: Map<string, Standing> }) {
   return (row: Row): Stood => {
     const current = at.target[row.key] ?? null;
-    return { row, current, state: rowStateOf(current ?? '', at.standing.get(row.base)) };
+    const base = baseOf(source, row.key) ?? row.key;
+    return { row, base, current, state: rowStateOf(current ?? '', at.standing.get(base)) };
   };
 }
 
 /** Every row `locale` owes, file by file, with where each stands against the source and the lock. */
 export async function rowsByFile(reading: Reading, locale: string): Promise<RowsByFile> {
   const at = await standingIn(reading, locale);
-  const stood = stoodIn(at);
+  const stood = stoodIn(reading.source, at);
   return new Map(
     [...reading.source.files].map(([file, messages]) => [
       file,

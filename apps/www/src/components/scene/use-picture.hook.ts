@@ -19,10 +19,7 @@ export function usePictures(files: readonly PictureFile[]): Texture[] {
  *  the one that is on, or nothing while that is on its way. */
 export function useSlides(addresses: readonly string[], on: number): () => Texture | undefined {
   const pictures = picturesOf(useThree(({ gl }) => gl));
-  const addressOf = (index: number) => {
-    const at = (index + addresses.length) % addresses.length;
-    return addresses.slice(at, at + 1).join('');
-  };
+  const addressOf = (index: number) => addresses.at(index % addresses.length) ?? '';
   const [before, shown, next] = [addressOf(on - 1), addressOf(on), addressOf(on + 1)];
   const [first] = useState(() => pictures.ask(shown));
   use(first);

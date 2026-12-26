@@ -10,8 +10,8 @@ function table(language: string): ReadonlyMap<string, string> {
   if (known) {
     return known;
   }
-  const names = String(REGION_NAMES[language]).split('|');
-  const built = new Map(REGION_CODES.split(' ').map((code, index) => [code, String(names[index])]));
+  const names = (REGION_NAMES[language] ?? '').split('|');
+  const built = new Map(REGION_CODES.split(' ').map((code, index) => [code, names[index] ?? code]));
   TABLES.set(language, built);
   return built;
 }

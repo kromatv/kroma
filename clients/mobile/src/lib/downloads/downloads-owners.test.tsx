@@ -5,7 +5,9 @@ import {
   downloading,
   entryFor,
   finishes,
+  flush,
   media,
+  mount,
   mounted,
   owned,
   resetDownloads,
@@ -13,6 +15,7 @@ import {
   store,
   transfer,
 } from './downloads.fixture';
+import type { DownloadEntry } from './store';
 
 beforeEach(resetDownloads);
 
@@ -79,6 +82,21 @@ describe('downloads belong to an account', () => {
 
     expect(store.writeIndex).toHaveBeenLastCalledWith([entryFor('b'), entryFor('a')]);
     expect(view.result.current.entries).toEqual([]);
+  });
+
+  it('keeps the downloads of an index read after a new one ended', async () => {
+    const read = vi.fn<(land: (index: DownloadEntry[]) => void) => void>();
+    store.readIndex.mockReturnValueOnce(new Promise(read));
+    const view = mount();
+    await flush();
+    act(() => view.result.current.start(media('a')));
+    await finishes('a');
+
+    read.mock.calls[0]?.[0]([owned('b', 'u1'), owned('a', 'u2')]);
+    await flush();
+
+    expect(store.writeIndex).toHaveBeenLastCalledWith([owned('b', 'u1'), owned('a', 'u1')]);
+    expect(view.result.current.everyone.map((e) => e.itemId)).toEqual(['b', 'a']);
   });
 
   it('lists every download on the phone, whoever owns it', async () => {

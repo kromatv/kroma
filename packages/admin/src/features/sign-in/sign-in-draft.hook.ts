@@ -1,5 +1,5 @@
 import { apiErrorText, type KromaClient } from '@kromatv/client';
-import { type FlowResult, ProviderId, type SignInAdmin } from '@kromatv/client/sso';
+import type { FlowResult, ProviderId, SignInAdmin } from '@kromatv/client/sso';
 import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -96,8 +96,10 @@ function useMethodEdits(change: Change, opened: string | null) {
     move: (index: number, by: -1 | 1) => edit((methods) => moved(methods, index, by)),
     remove: (key: string) => edit((methods) => methods.filter((other) => other.key !== key)),
     setEnabled: (key: string, enabled: boolean) => editOne(key, (one) => ({ ...one, enabled })),
-    patch: (provider: ProviderForm, patch: Partial<ProviderForm>) =>
-      editOne(provider.key, () => ({ ...provider, ...patch })),
+    patch: (key: string, patch: Partial<ProviderForm>) =>
+      edit((methods) =>
+        methods.map((one) => (one.kind === 'oidc' && one.key === key ? { ...one, ...patch } : one)),
+      ),
     addProvider: () => {
       const added = emptyProvider(`draft-${seq.current++}`);
       edit((methods) => withProvider(methods, added));
@@ -145,13 +147,15 @@ function useTestSignIn({ testSignIn, arrived, reload, notes }: TestOptions) {
   const [testing, setTesting] = useState<string | null>(null);
   const [outcome, setOutcome] = useState(arrived);
   const test = async ({ key, id }: ProviderForm) => {
+    if (!id) {
+      return;
+    }
     setTesting(key);
     notes.settle('idle');
     try {
-      const provider = ProviderId.parse(id);
-      const result = await testSignIn(provider);
+      const result = await testSignIn(id);
       if (result) {
-        setOutcome({ provider, result });
+        setOutcome({ provider: id, result });
         await reload();
       }
     } catch (error) {

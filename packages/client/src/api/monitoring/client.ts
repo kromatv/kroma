@@ -45,7 +45,7 @@ export default function monitoringApi(ctx: RequestContext) {
 
     /** For what is missing, or just for `units`. It asks and downloads nothing in the caller's
      * name. */
-    search: (kind: RequestKind, tmdbId: number, units: EpisodeRef[]) =>
+    search: (kind: RequestKind, tmdbId: number, units: EpisodeRef[] = []) =>
       ctx.post('/monitoring/:kind/:tmdbId/search', SearchNow, {
         ...title(kind, tmdbId),
         body: { units },
@@ -58,7 +58,7 @@ export default function monitoringApi(ctx: RequestContext) {
       }),
 
     /** At most 500 titles. */
-    bulk: (titles: TitleRef[], body: MonitorBody) =>
+    bulk: (titles: TitleRef[], body: MonitorBody = {}) =>
       ctx.post('/monitoring/bulk', BulkMonitorResult, { body: { titles, ...body } }),
 
     /** The title as TMDB knows it, against its rows and the library. */

@@ -22,7 +22,7 @@ async function previewThenRestore(client: KromaClient, restore: Restore): Promis
     return { removing: shown };
   }
   const { imported } = await client.admin.backup.import(file, options);
-  return { users: 0, ...imported };
+  return { users: imported.users ?? 0 };
 }
 
 interface RestoreProps {

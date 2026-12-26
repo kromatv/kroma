@@ -144,7 +144,7 @@ function aroundOf(
     language: languageOf(tag),
     messages: merged(localeFiles(reading.shelf, tag)),
   }));
-  const keys = new Set(Object.keys({ ...reading.source.files.get(file) }));
+  const keys = new Set(Object.keys(reading.source.files.get(file) ?? {}));
   return { keys, referenced, work: rest.work, workspace: rest.workspace };
 }
 
@@ -160,7 +160,7 @@ function issuesOf(row: Stood['row'], shown: string, keys: ReadonlySet<string>): 
   return check(shown, { source: row.source, keys, plural: row.plural !== null });
 }
 
-function rowView({ row, current, state }: Stood, around: Around): RowView {
+function rowView({ row, base, current, state }: Stood, around: Around): RowView {
   const { draft, proposed } = draftOf(around.work, row.key);
   return {
     key: row.key,
@@ -175,8 +175,8 @@ function rowView({ row, current, state }: Stood, around: Around): RowView {
     plural: row.plural,
     issues: issuesOf(row, draft ?? current ?? '', around.keys),
     state,
-    notes: notesFor(around.workspace.notes, row.base),
-    confirmed: around.work.confirms.some((c) => c.key === row.base),
+    notes: notesFor(around.workspace.notes, base),
+    confirmed: around.work.confirms.some((c) => c.key === base),
   };
 }
 

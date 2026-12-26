@@ -70,6 +70,12 @@ describe('the network endpoints', () => {
       path: '/admin/network/public-route',
     },
     {
+      name: 'inbound over the default week',
+      call: (c) => c.network.inbound(),
+      method: 'GET',
+      path: '/admin/network/inbound?days=7',
+    },
+    {
       name: 'save the order of the middleware',
       call: (c) => c.network.saveMiddleware(ORDER),
       method: 'PUT',

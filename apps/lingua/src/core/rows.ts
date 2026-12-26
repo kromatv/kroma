@@ -23,12 +23,11 @@ export function pluralCategories(locale: string): string[] {
   return categories;
 }
 
-/** One message a translator fills in: its key, the source text it renders, the plural form it is, and the message it is a form of. */
+/** One message a translator fills in: its key, the source text it renders, and the plural form it is. */
 export interface Row {
   key: string;
   source: string;
   plural: string | null;
-  base: string;
 }
 
 /**
@@ -46,13 +45,13 @@ export function rowsFor(source: Messages, locale: string): Row[] {
     const plural = Object.keys(source).some(
       (k) => CATEGORY.test(k) && k.replace(CATEGORY, '') === key,
     );
-    rows.push({ key, source: text, plural: plural ? 'other' : null, base: key });
+    rows.push({ key, source: text, plural: plural ? 'other' : null });
     if (!plural) {
       continue;
     }
     for (const category of categories) {
       const variant = `${key}_${category}`;
-      rows.push({ key: variant, source: source[variant] ?? text, plural: category, base: key });
+      rows.push({ key: variant, source: source[variant] ?? text, plural: category });
     }
   }
   return rows;

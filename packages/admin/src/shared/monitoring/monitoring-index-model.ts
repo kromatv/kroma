@@ -44,7 +44,7 @@ const added = ({ addedAt }: LibraryTitle) => addedAt ?? '';
 
 const ORDERS: Record<LibrarySort, Order> = {
   title: (a, b) => a.title.localeCompare(b.title),
-  year: (a, b) => Number(a.year) - Number(b.year),
+  year: (a, b) => (a.year ?? 0) - (b.year ?? 0),
   missing: (a, b) => a.missing - b.missing,
   size: (a, b) => a.sizeBytes - b.sizeBytes,
   added: (a, b) => added(a).localeCompare(added(b)),

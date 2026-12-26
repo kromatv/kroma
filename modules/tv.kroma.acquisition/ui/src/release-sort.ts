@@ -17,7 +17,7 @@ export function releaseSortOf(column: string): ReleaseSort | null {
 function rank(r: ScoredReleaseView, sort: ReleaseSort): number {
   switch (sort) {
     case 'score':
-      return Number(r.score);
+      return r.score ?? 0;
     case 'size':
       return r.sizeBytes ?? 0;
     case 'seeders':
