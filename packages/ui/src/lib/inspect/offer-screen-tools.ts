@@ -1,11 +1,12 @@
 import { warnInDevelopment } from '../dev-warning';
 import { webDocument } from '../dom/dom';
+import { field } from './react-fiber';
 import type { ScreenTool } from './screen-tools';
 
 type RegisterTool = (tool: ScreenTool) => Promise<unknown>;
 
 function registerTool(): RegisterTool | null {
-  const context: unknown = Reflect.get(webDocument() ?? {}, 'modelContext');
+  const context = field(webDocument(), 'modelContext');
   const register: unknown = context instanceof Object && Reflect.get(context, 'registerTool');
   if (typeof register !== 'function') {
     return null;

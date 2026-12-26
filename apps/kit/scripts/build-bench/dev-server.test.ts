@@ -37,10 +37,12 @@ it('starts with nothing kept, answers with its address, and stops what it starte
   vite.stdout.emit('data', 'http://localhost:3000/\n');
   const { address, close } = await starting;
   close();
+  Object.assign(vite, { exitCode: 0 });
+  close();
 
   expect(existsSync(kept)).toBe(false);
   expect(address).toBe('http://localhost:3000/');
-  expect(kill).toHaveBeenCalledWith(-41);
+  expect(kill.mock.calls).toEqual([[-41]]);
 });
 
 it('says what the server said when it stops before it is ready', async () => {

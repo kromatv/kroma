@@ -13,17 +13,7 @@ const ARROW_HEAD = /^\s*=>\s*/;
 const SINGLE_PARAM = /^([A-Za-z_$][\w$]*)\s*=>\s*/;
 const LEADING_NAME = /^[A-Za-z_$][\w$]*/;
 
-function bare(part: string): string {
-  let cut = part.length;
-  for (let at = 0; at < part.length; at += 1) {
-    const char = part[at];
-    if (char === ':' || char === '=') {
-      cut = at;
-      break;
-    }
-  }
-  return part.slice(0, cut).trim();
-}
+const bare = (part: string): string => part.replace(/[:=].*/s, '').trim();
 
 function head(code: string): Head | null {
   if (code.startsWith('(')) {

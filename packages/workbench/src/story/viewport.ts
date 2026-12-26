@@ -15,7 +15,7 @@ interface Viewport {
   rotatable: boolean;
 }
 
-const VIEWPORTS: Record<string, Viewport> = {
+const VIEWPORTS: Record<ViewportName, Viewport> = {
   fit: { label: 'Fit', glyph: 'frame', size: null, rotatable: false },
   tv: {
     label: 'TV',
@@ -44,7 +44,7 @@ const SURFACES = ['bg', 'surface1', 'surface2'] as const satisfies readonly Colo
 const BEZEL = 10;
 
 function frameSize(viewport: ViewportName, rotate: boolean): Size | null {
-  const size = VIEWPORTS[viewport]?.size;
+  const size = VIEWPORTS[viewport].size;
   if (!size) {
     return null;
   }
@@ -52,7 +52,7 @@ function frameSize(viewport: ViewportName, rotate: boolean): Size | null {
 }
 
 function canRotate(viewport: ViewportName): boolean {
-  return VIEWPORTS[viewport]?.rotatable === true;
+  return VIEWPORTS[viewport].rotatable;
 }
 
 // One real pixel once the stage has scaled it.

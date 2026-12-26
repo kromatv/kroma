@@ -146,6 +146,10 @@ describe('placeBesideUnsized', () => {
     expect(unsized({ side: 'end', direction: 'rtl', gap: 0 })).toMatchObject({ left: 200 });
   });
 
+  it('opens beside the trigger level with its bottom when lined up with its end', () => {
+    expect(unsized({ side: 'end', align: 'end' })).toMatchObject({ bottom: 768 - 340 });
+  });
+
   it('flips across where the end has no room', () => {
     const nearEnd = { ...TRIGGER, left: 820 };
 
@@ -165,15 +169,18 @@ describe('placeBesideUnsized', () => {
     expect(below).toMatchObject({ left: 300, top: 400 });
   });
 
-  it('hangs down from the trigger where nothing is measured', () => {
-    const point = placeBesideUnsized(TRIGGER, null, {
-      width: 200,
-      maxHeight: 400,
-      side: 'top',
-      align: 'start',
-      direction: 'ltr',
-    });
+  it.each(['top', 'bottom'] as const)(
+    'hangs down from the trigger where nothing is measured, asked for its %s',
+    (side) => {
+      const point = placeBesideUnsized(TRIGGER, null, {
+        width: 200,
+        maxHeight: 400,
+        side,
+        align: 'start',
+        direction: 'ltr',
+      });
 
-    expect(point).toEqual({ left: 400, top: 340 + ANCHOR_GAP, width: 200, maxHeight: 400 });
-  });
+      expect(point).toEqual({ left: 400, top: 340 + ANCHOR_GAP, width: 200, maxHeight: 400 });
+    },
+  );
 });

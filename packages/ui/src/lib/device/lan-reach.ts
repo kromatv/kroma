@@ -2,12 +2,7 @@ import { isLanRoute, type LanPermission } from '@kromatv/core';
 
 const HTTP_ORIGIN = /^http:\/\/[^/?#]+/;
 
-const urlOf = (input: RequestInfo | URL) => {
-  if (typeof input === 'string') {
-    return input;
-  }
-  return input instanceof URL ? input.href : input.url;
-};
+const urlOf = (input: RequestInfo | URL) => (input instanceof Request ? input.url : String(input));
 
 const onHttpsPage = () => globalThis.location?.protocol === 'https:';
 

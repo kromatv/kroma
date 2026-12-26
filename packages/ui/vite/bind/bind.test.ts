@@ -202,7 +202,7 @@ describe('what is left as it is written', () => {
 
   it('an import that is no style', () => {
     const source =
-      "import { ROW } from '#web/shared/ui';\nimport { gone } from './gone';\nfunction Go() { return <Box style={[ROW.a, gone.a]} />; }\n";
+      "import { ROW } from '#web/shared/ui';\nimport { gone, useGone } from './gone';\nfunction Go() { return <Box style={[ROW.a, gone.a, useGone()]} />; }\n";
 
     expect(bind(source)).toBeNull();
   });

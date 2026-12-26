@@ -43,7 +43,7 @@ function jsonBytes(value: unknown): number {
   let bytes = 0;
   let at = 0;
   while (at < text.length) {
-    const point = text.codePointAt(at) ?? 0;
+    const point = Number(text.codePointAt(at));
     bytes += pointBytes(point);
     at += point < 0x10000 ? 1 : 2;
   }
@@ -51,11 +51,8 @@ function jsonBytes(value: unknown): number {
 }
 
 function pushChildren(pending: Pending[], { node, depth }: Pending): void {
-  for (let i = node.children.length - 1; i >= 0; i -= 1) {
-    const child = node.children[i];
-    if (child) {
-      pending.push({ node: child, depth: depth + 1 });
-    }
+  for (const child of [...node.children].reverse()) {
+    pending.push({ node: child, depth: depth + 1 });
   }
 }
 

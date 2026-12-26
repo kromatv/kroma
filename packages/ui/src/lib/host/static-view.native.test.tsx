@@ -36,7 +36,10 @@ describe('a box on a device', () => {
     expect(ref.current).not.toBeNull();
   });
 
-  it('knows no Text is around it', () => {
+  it('knows whether a Text is around it', () => {
+    const inText = render(<Where />, { wrapper: Text });
+
     expect(render(<Where />).container.textContent).toBe('false');
+    expect(inText.container.textContent).toBe('true');
   });
 });

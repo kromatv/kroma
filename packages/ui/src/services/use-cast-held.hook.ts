@@ -35,7 +35,8 @@ export interface CastHeld extends Latest {
   latest: RefObject<Latest>;
 }
 
-/** The state of a sender. The list and the selection empty when its session ends. */
+/** The state of a sender. The list and the selection start empty with each
+ *  session. */
 export function useCastHeld(session: KromaClient | null): CastHeld {
   const [receivers, setReceivers] = useState<CastReceiver[]>([]);
   const [activeId, setActiveId] = useState<DeviceId | null>(null);
@@ -45,10 +46,8 @@ export function useCastHeld(session: KromaClient | null): CastHeld {
   const [wasLive, setWasLive] = useState(live);
   if (wasLive !== live) {
     setWasLive(live);
-    if (!live) {
-      setReceivers([]);
-      setActiveId(null);
-    }
+    setReceivers([]);
+    setActiveId(null);
   }
   const latest = useRef<Latest>({ receivers, activeId });
   useLayoutEffect(() => {

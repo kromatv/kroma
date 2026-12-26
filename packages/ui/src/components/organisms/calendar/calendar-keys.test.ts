@@ -42,10 +42,11 @@ describe('calendar keys', () => {
   });
 
   it('stays at the end of the range it may move in', () => {
-    const bounds = { ...OPEN, max: '2026-11-30' };
+    const bounds = { ...OPEN, min: '2026-11-03', max: '2026-11-30' };
 
     expect(landing('2026-11-30', { by: 'day', step: 1 }, bounds)).toBeNull();
     expect(landing('2026-11-20', { by: 'month', step: 1 }, bounds)).toBe('2026-11-30');
+    expect(landing('2026-11-20', { by: 'month', step: -1 }, bounds)).toBe('2026-11-03');
   });
 
   it('stays put when no day ahead may be picked', () => {

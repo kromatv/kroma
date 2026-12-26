@@ -69,10 +69,7 @@ export async function buildAt(ref: string): Promise<Build> {
 const sum = (sizes: readonly number[]) => sizes.reduce((total, size) => total + size, 0);
 
 /** What a build's scripts and stylesheets weigh, in bytes. */
-export function weigh({ dir }: Build): Weight | null {
-  if (dir === null) {
-    return null;
-  }
+export function weigh(dir: string): Weight {
   const assets = join(dir, 'assets');
   const files = readdirSync(assets).map((name) => join(assets, name));
   const js = files.filter((file) => file.endsWith('.js'));

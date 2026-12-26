@@ -3,7 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { type AnySv, activeTheme, sharedStyle } from '#ui/core';
 import { useSv } from '#ui/core/recipe';
 import { useStyleScope } from '#ui/core/style-context';
-import { DEFAULT_STYLE_SCOPE, type StyleScope } from '#ui/core/style-scope';
+import type { StyleScope } from '#ui/core/style-scope';
 import type { RingToken } from '#ui/core/theme';
 import { controlLayers, dressControl } from '#ui/lib/press/control-dress';
 import { coatOf } from '#ui/lib/style/coat-of';
@@ -147,7 +147,7 @@ function useFocusablePaint({ beneath, style, actionable, ...input }: PaintInput)
   };
 }
 
-const focusRing = (token: RingToken, scope: StyleScope = DEFAULT_STYLE_SCOPE) =>
+const focusRing = (token: RingToken, scope: StyleScope) =>
   sharedStyle(`focusable:ring:${token}`, { ...activeTheme(scope.theme).ring[token] }, scope);
 
 function useFocusRing(token: RingToken) {

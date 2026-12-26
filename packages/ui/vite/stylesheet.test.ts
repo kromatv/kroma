@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { SheetSource } from './sheet-source';
 import { kromaTokens } from './stylesheet';
 import { baseCss, fontsCss, languageCss, SOURCE_ROOTS, themeCss, tokensCss, tvCss } from './tokens';
 
@@ -315,6 +316,20 @@ describe('the virtual stylesheet', () => {
 
     expect(reloaded).toEqual([module]);
     expect(plugin.load.call({}, id)).toContain('--kroma-accent-41:');
+  });
+
+  it('hands the change on when a token came or went, for the page to reload', async () => {
+    vi.spyOn(SheetSource.prototype, 'readAgain').mockResolvedValue(false);
+    const reloadModule = vi.fn();
+    const ctx = { environment: { moduleGraph: { getModuleById: () => undefined }, reloadModule } };
+
+    const affected = await kromaTokens().hotUpdate.call(ctx, {
+      file: join(SOURCE_ROOTS[0] ?? '', 'ui', 'src', 'core', 'tokens', 'colors.ts'),
+      timestamp: 2,
+      read: () => '',
+    });
+
+    expect(affected).toBeUndefined();
   });
 
   it('repaints a page in place when a token file only says other values', async () => {

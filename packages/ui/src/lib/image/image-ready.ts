@@ -6,11 +6,10 @@ const ready = new Set<string>();
 export function markImageReady(uri: string): void {
   ready.delete(uri);
   ready.add(uri);
-  if (ready.size <= LIMIT) {
-    return;
-  }
-  const oldest = ready.values().next().value;
-  if (oldest !== undefined) {
+  for (const oldest of ready) {
+    if (ready.size <= LIMIT) {
+      return;
+    }
     ready.delete(oldest);
   }
 }

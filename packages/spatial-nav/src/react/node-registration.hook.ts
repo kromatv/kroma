@@ -47,7 +47,7 @@ type Latest = Readonly<RefObject<WatchedProps>>;
 
 function placeFrom(latest: Latest): NodeConfig {
   return {
-    rect: () => latest.current.rect?.() ?? null,
+    rect: () => latest.current.rect?.(),
     preferred: () => latest.current.preferred === true,
   };
 }

@@ -16,7 +16,7 @@ const SECRET_FILL = /password|one-time-code/;
 const TYPED: ReadonlySet<string> = new Set(['value', 'defaultValue']);
 const NOTHING: ReadonlySet<string> = new Set();
 
-const splitsPair = (value: string, at: number) => (value.codePointAt(at - 1) ?? 0) > 0xffff;
+const splitsPair = (value: string, at: number) => Number(value.codePointAt(at - 1)) > 0xffff;
 
 function cut(value: string, max: number): string {
   if (value.length <= max) {

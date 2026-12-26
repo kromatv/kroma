@@ -15,6 +15,13 @@ describe('the wash of a glass', () => {
     expect(glassWash(undefined, DARK)).toEqual(glassWash('transparent', DARK));
   });
 
+  it('is black on a theme whose ground is no colour it can read', () => {
+    const colors = { ...KROMA_LIGHT.colors, surface1: 'Canvas' };
+    const scope = createStyleRuntime({ theme: { ...KROMA_LIGHT, colors } });
+
+    expect(glassWash('transparent', { kind: 'pane', scope }).wash).toBe('rgba(0, 0, 0, 0.55)');
+  });
+
   it('is a pure white on paper, for dark ink, though the ground there is an off-white', () => {
     expect(glassWash('transparent', LIGHT)).toEqual({
       wash: 'rgba(255, 255, 255, 0.55)',

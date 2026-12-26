@@ -12,6 +12,6 @@ export async function webBuild(repo: string): Promise<Pick<Run, 'build' | 'jsGzi
   const start = performance.now();
   await run('bun', ['x', 'vite', 'build'], { cwd, maxBuffer: Number.POSITIVE_INFINITY });
   const build = performance.now() - start;
-  const { jsGzip = 0, css = 0 } = weigh({ name: repo, dir: join(cwd, 'dist/client') }) ?? {};
+  const { jsGzip, css } = weigh(join(cwd, 'dist/client'));
   return { build, jsGzip, css };
 }

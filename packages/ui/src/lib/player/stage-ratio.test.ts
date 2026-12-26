@@ -56,6 +56,8 @@ describe('useStageRatio (web)', () => {
 
     node.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 500);
     act(() => watched.read());
+    node.getBoundingClientRect = () => new DOMRect(0, 0, 1000.01, 500);
+    act(() => watched.read());
     const resized = result.current;
     unmount();
 

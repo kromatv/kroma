@@ -20,7 +20,7 @@ function contexts(
   byType: Record<string, Methods>,
   stubRest: (key: string) => unknown = () => undefined,
 ) {
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((type: string) => {
+  return vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((type: string) => {
     const methods = byType[type];
     return methods ? fakeContext(methods, stubRest) : null;
   });
@@ -38,9 +38,12 @@ function canvas2d() {
 }
 
 describe('createFrameSampler', () => {
-  it('reads through WebGL where a GPU draws it', () => {
+  it.each([
+    ['', {}],
+    [' and does not say which', { getExtension: () => null }],
+  ])('reads through WebGL where a GPU draws it%s', (_name, webgl) => {
     const calls: string[] = [];
-    contexts({ webgl: {}, '2d': canvas2d().methods }, (key) => () => {
+    contexts({ webgl, '2d': canvas2d().methods }, (key) => () => {
       calls.push(key);
       return {};
     });
@@ -73,14 +76,23 @@ describe('createFrameSampler', () => {
     expect(frame).toEqual({ width: 64, height: 72, data: PIXELS });
   });
 
-  it('waits for the video to have a frame', () => {
-    const { drawImage, methods } = canvas2d();
-    contexts({ '2d': methods });
+  it.each(['webgl', '2d'])('waits for the video to have a frame (%s)', (type) => {
+    contexts({ [type]: {} }, () => () => ({}));
 
     const frame = createFrameSampler()?.read(document.createElement('video'));
 
     expect(frame).toBeNull();
-    expect(drawImage).not.toHaveBeenCalled();
+  });
+
+  it('gives the GPU and the canvas back once done with', () => {
+    const loseContext = vi.fn();
+    contexts({ webgl: { getExtension: () => ({ loseContext }) } }, () => () => ({}));
+    createFrameSampler()?.dispose();
+    const asked = contexts({ '2d': {} });
+    createFrameSampler()?.dispose();
+
+    expect(loseContext).toHaveBeenCalledOnce();
+    expect(asked.mock.contexts.at(-1)).toHaveProperty('width', 0);
   });
 
   it('falls back to the 2D canvas when the shaders will not build', () => {

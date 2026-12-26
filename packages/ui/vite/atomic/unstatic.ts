@@ -8,3 +8,16 @@ export class Unstatic extends Error {
     this.reason = reason;
   }
 }
+
+/** What `read` gives, or what `otherwise` makes of the reason it cannot be known
+ *  before the app runs. Any other error goes through. */
+export function orUnstatic<T, U>(read: () => T, otherwise: (error: Unstatic) => U): T | U {
+  try {
+    return read();
+  } catch (error) {
+    if (error instanceof Unstatic) {
+      return otherwise(error);
+    }
+    throw error;
+  }
+}

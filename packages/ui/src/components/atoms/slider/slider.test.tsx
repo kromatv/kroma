@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { FocusRegion } from '#ui/lib/focus/focus-scope.component';
+import { createControl } from '#ui/lib/control/control';
 import { layout, measuring, onScreen, wearsRing } from '#ui/testing';
+import { sliderControl } from './slider-control';
 import { Slider, type SliderProps } from './slider.component';
 
 const TRACK = 216;
@@ -27,6 +30,13 @@ function draw(props: Partial<SliderProps> = {}, { remote = false } = {}) {
     ),
   );
   return { changed, committed, container };
+}
+
+function drawRightToLeft() {
+  const changed = vi.fn();
+  const slider = <Slider label="Price" size="sm" defaultValue={[50]} onValueChange={changed} />;
+  const { container } = render(onScreen(<Box dir="rtl">{slider}</Box>));
+  return { changed, container };
 }
 
 function thumbs(): HTMLElement[] {
@@ -142,14 +152,7 @@ describe('Slider under a keyboard', () => {
   });
 
   it('mirrors the arrows right to left', () => {
-    const changed = vi.fn();
-    render(
-      onScreen(
-        <Box dir="rtl">
-          <Slider label="Price" size="sm" defaultValue={[50]} onValueChange={changed} />
-        </Box>,
-      ),
-    );
+    const { changed } = drawRightToLeft();
 
     key('ArrowRight');
 
@@ -192,6 +195,18 @@ describe('Slider under a keyboard', () => {
     key('ArrowRight');
 
     expect([lastValue(changed), thumbs()[0]?.getAttribute('aria-valuenow')]).toEqual([[41], '40']);
+  });
+});
+
+describe('a slider control', () => {
+  it('moves by one step when a tool gives no count', () => {
+    const { actions, state } = createControl(sliderControl, { defaultValue: [50] }, null);
+
+    actions.increment(0);
+    const up = state().value;
+    actions.decrement(0);
+
+    expect([up, state().value]).toEqual([[51], [50]]);
   });
 });
 
@@ -290,6 +305,32 @@ describe('Slider under a pointer', () => {
     expect(committed).not.toHaveBeenCalled();
   });
 
+  it('sits at the minimum under a press on a track not laid out yet', () => {
+    const { changed, container } = draw({ defaultValue: [50] });
+
+    mouse('mousedown', measuring(container), { x: 100, y: 20, stamp: 1000 });
+
+    expect(lastValue(changed)).toEqual([0]);
+  });
+
+  it('keeps a drag that a view around it asks for', () => {
+    const taken = vi.fn();
+    const changed = vi.fn();
+    const { container } = render(
+      onScreen(
+        <View onMoveShouldSetResponder={() => true} onResponderGrant={taken}>
+          <Slider label="Price" size="sm" defaultValue={[50]} onValueChange={changed} />
+        </View>,
+      ),
+    );
+    const hit = measured(container);
+
+    mouse('mousedown', hit, { x: 8 + 100, y: 20, stamp: 1000 });
+    mouse('mousemove', hit, { x: 8 + 180, y: 20, stamp: 1010 });
+
+    expect([lastValue(changed), taken.mock.calls]).toEqual([[90], []]);
+  });
+
   it('reads a vertical track from the bottom', () => {
     const { changed, container } = draw({ defaultValue: [50], orientation: 'vertical' });
     const hit = measured(container, { width: 40, height: TRACK });
@@ -300,14 +341,7 @@ describe('Slider under a pointer', () => {
   });
 
   it('reads a horizontal track from the right, right to left', () => {
-    const changed = vi.fn();
-    const { container } = render(
-      onScreen(
-        <Box dir="rtl">
-          <Slider label="Price" size="sm" defaultValue={[50]} onValueChange={changed} />
-        </Box>,
-      ),
-    );
+    const { changed, container } = drawRightToLeft();
     const hit = measured(container);
 
     mouse('mousedown', hit, { x: 8 + 20, y: 20, stamp: 1000 });

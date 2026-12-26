@@ -17,11 +17,9 @@ function kindOf(value: unknown): string {
   return Array.isArray(value) ? 'array' : typeof value;
 }
 
-const said = (value: unknown): string => JSON.stringify(value) ?? String(value);
-
 /** What was thrown, quoted for a message. */
 export const thrown = (error: unknown): string =>
-  said(error instanceof Error ? error.message : error);
+  JSON.stringify(error instanceof Error ? error.message : error);
 
 function setterPatch(control: Control, { action, args }: ControlCall): Patch | string | undefined {
   const key = control.definition.keys.find(({ setter }) => setter === action)?.key;
@@ -56,7 +54,7 @@ function misfit(control: Control, patch: Patch): string | undefined {
   );
   return key === undefined
     ? undefined
-    : `${key} holds a ${kindOf(state[key])}, and ${said(patch[key])} is not one`;
+    : `${key} holds a ${kindOf(state[key])}, and ${JSON.stringify(patch[key])} is not one`;
 }
 
 /**

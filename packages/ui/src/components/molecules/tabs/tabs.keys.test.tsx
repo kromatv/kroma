@@ -62,12 +62,15 @@ describe('the arrow keys on a tablist', () => {
     expect(document.activeElement).toBe(tab('Notifications'));
   });
 
-  it('stop at the last tab rather than wrapping round', () => {
-    render(<Settings defaultValue="security" />);
+  it.each([
+    ['security', 'ArrowRight', 'Security'],
+    ['account', 'ArrowLeft', 'Account'],
+  ])('stay on %s under %s rather than wrapping round', (value, arrow, kept) => {
+    render(<Settings defaultValue={value} />);
 
-    key('ArrowRight');
+    key(arrow);
 
-    expect(selected()).toBe('Security');
+    expect(selected()).toBe(kept);
   });
 
   it('step forward on the left arrow in a language written right to left', () => {

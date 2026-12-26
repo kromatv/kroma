@@ -195,6 +195,17 @@ describe('<SelectionBar>', () => {
     expect(document.activeElement).toBe(row);
   });
 
+  it('leaves the focus where the viewer put it when it leaves', () => {
+    const field = <input aria-label="Chercher" />;
+    const { rerender } = render([field, <Bar key="bar" count={1} />]);
+    screen.getByRole('button', { name: 'Tout désélectionner' }).focus();
+    screen.getByRole('textbox').focus();
+
+    rerender([field, <Bar key="bar" count={0} />]);
+
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
+  });
+
   it('keeps three items on a wide bar and moves the rest into the menu', () => {
     render(<Bar count={2} items={5} />);
 

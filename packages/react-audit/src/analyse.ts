@@ -15,9 +15,6 @@ interface Commit {
   hosts: Readonly<Record<string, number>>;
   /** Components React deleted on the way into this commit. */
   deleted: Readonly<Record<string, number>>;
-  /** What React spent on this commit, by its own accounting. Wall-clock under a
-   * test runner is noisy, so this ranks; it does not gate. */
-  ms: number;
 }
 
 const add = (into: Record<string, number>, from: Readonly<Record<string, number>>) => {
@@ -61,11 +58,8 @@ function components(commits: readonly Commit[]): ReadonlyArray<readonly [string,
  * tree is rendered for this to mean anything.
  */
 function churn(commits: readonly Commit[]): ReadonlyArray<readonly [string, number]> {
-  const [first, ...rest] = commits;
-  if (!first || rest.length === 0) {
-    return [];
-  }
-  const after = rest.at(-1)?.census ?? {};
+  const rest = commits.slice(1);
+  const after = { ...rest.at(-1)?.census };
 
   const deleted: Record<string, number> = {};
   for (const commit of rest) {
@@ -91,11 +85,7 @@ function rerenders(commits: readonly Commit[]): number {
 /** Elements the platform is drawing once everything has settled, by type, most
  * numerous first. The count a DOM or native tree is actually judged on. */
 function hosts(commits: readonly Commit[]): ReadonlyArray<readonly [string, number]> {
-  const last = commits.at(-1);
-  if (!last) {
-    return [];
-  }
-  return Object.entries(last.hosts).sort(([, a], [, b]) => b - a);
+  return Object.entries({ ...commits.at(-1)?.hosts }).sort(([, a], [, b]) => b - a);
 }
 
 export type { Commit, Work };

@@ -82,6 +82,22 @@ describe('the Cropper frame under a pointer', () => {
     expect(cropper().transform.y).toBe(0);
   });
 
+  it('stays put under a drag before the frame has been measured', async () => {
+    render(
+      onScreen(
+        <Cropper.Root src={PHOTO}>
+          <Cropper.Frame />
+          <Probe />
+        </Cropper.Root>,
+      ),
+    );
+
+    drag(50, 30);
+
+    expect(cropper().transform.x).toBe(0);
+    await settle();
+  });
+
   it('zooms with a pinch, by how far the two fingers spread', async () => {
     await show();
 

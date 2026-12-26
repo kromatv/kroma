@@ -27,4 +27,8 @@ describe('classes', () => {
 
     expect(declared(el, 'paddingRight')).toBe('6px');
   });
+
+  it('names no class for no style', () => {
+    expect(classes(null, undefined)).toBeUndefined();
+  });
 });

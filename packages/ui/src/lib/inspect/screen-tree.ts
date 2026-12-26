@@ -35,8 +35,6 @@ export type ScreenTree = { fibers: number; nodes: KitNode[] };
 
 type Visit = { fiber: Fiber; owner: KitNode };
 
-const NO_CONTROLS: Roster = new Map();
-
 const TEXT = 'Text';
 
 function markClip(node: KitNode, fiber: Fiber): void {
@@ -82,9 +80,9 @@ function markFocus(fiber: Fiber, owner: KitNode, held: ReadonlySet<unknown>): vo
  *  marking the nearest one around each element in `held`, the elements that
  *  hold the focus. */
 export function readScreen(
-  trees: Iterable<Fiber>,
+  trees: Iterable<Fiber | null>,
   held: ReadonlySet<unknown>,
-  roster: Roster = NO_CONTROLS,
+  roster: Roster,
 ): ScreenTree {
   const top: KitNode = { name: '', props: {}, box: null, children: [] };
   const pending: Visit[] = [];

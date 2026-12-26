@@ -26,10 +26,7 @@
       }
     },
     {
-      "files": [
-        "packages/workbench/src/discovery/discover.ts",
-        "packages/workbench/src/mdx/outline.ts"
-      ],
+      "files": ["packages/workbench/src/discovery/discover.ts"],
       "rules": {
         "eslint/max-params": "off"
       }
@@ -49,7 +46,6 @@
     {
       "files": [
         "packages/workbench/src/canvas/canvas-tabs.component.tsx",
-        "packages/workbench/src/mdx/outline.ts",
         "packages/workbench/src/mdx/section-anchor.component.tsx",
         "packages/workbench/src/play/play-context.ts",
         "packages/workbench/src/story/story.ts",

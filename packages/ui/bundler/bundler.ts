@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, sep } from 'node:path';
+import { fileOf } from '../vite/file-of.ts';
 import { drawingCall } from './drawings.ts';
 
 const ICONS = join('packages', 'ui', 'src', 'lib', 'icons');
@@ -71,17 +72,9 @@ function iconModules(dir: string, pkg: TablerPkg): Map<string, string> {
   const barrel = join(dir, 'dist', 'esm', `tabler-${pkg.slice('@tabler/'.length)}.mjs`);
   const out = new Map<string, string>();
   const src = readFileSync(barrel, 'utf8');
-  for (const match of src.matchAll(BARREL_EXPORT)) {
-    const names = match[1];
-    const file = match[2];
-    if (!names || !file) {
-      continue;
-    }
-    const path = join(dir, 'dist', 'esm', 'icons', `${file}.mjs`);
-    for (const alias of names.matchAll(EXPORTED_AS)) {
-      if (alias[1]) {
-        out.set(alias[1], path);
-      }
+  for (const [, names, file] of src.matchAll(BARREL_EXPORT)) {
+    for (const [, alias] of String(names).matchAll(EXPORTED_AS)) {
+      out.set(String(alias), join(dir, 'dist', 'esm', 'icons', `${String(file)}.mjs`));
     }
   }
   return out;
@@ -182,14 +175,10 @@ interface IconScan {
 
 const CACHE = new Map<string, IconScan>();
 
-// Not `localeCompare`: this ordering ends up in generated source, so it must be
-// identical on every machine rather than follow the build's locale.
-function byCodeUnit(a: string, b: string): number {
-  if (a === b) {
-    return 0;
-  }
-  return a < b ? -1 : 1;
-}
+/** The order of two distinct names in generated source: not `localeCompare`,
+ *  since it must be identical on every machine rather than follow the build's
+ *  locale. */
+export const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : 1);
 
 function iconScan(repoRoot: string, pkg: TablerPkg): IconScan {
   const key = `${repoRoot}|${pkg}`;
@@ -245,10 +234,10 @@ export function iconPass(repoRoot: string): SourcePass | null {
   return scanPass(iconScan(repoRoot, '@tabler/icons-react'));
 }
 
-function drawingsOf(repoRoot: string, scan: IconScan, names: Iterable<string>): string[] {
-  const drawings = [...names]
-    .sort(byCodeUnit)
-    .map((name) => `  ${name}: ${drawingCall(scan.available.get(name) ?? '')},`);
+function drawingsOf(repoRoot: string, icons: Iterable<[name: string, path: string]>): string[] {
+  const drawings = [...icons]
+    .sort(([a], [b]) => byCodeUnit(a, b))
+    .map(([name, path]) => `  ${name}: ${drawingCall(path)},`);
   return [
     `import { filled, outline } from ${JSON.stringify(join(repoRoot, PATH_GLYPH))};`,
     'export const EXPORTS = {',
@@ -258,18 +247,18 @@ function drawingsOf(repoRoot: string, scan: IconScan, names: Iterable<string>): 
 }
 
 function emit(repoRoot: string, scan: IconScan): Subset {
+  const kept = [...scan.available].filter(([name]) => scan.used.has(name));
   return {
-    code: [
-      ...drawingsOf(repoRoot, scan, scan.used),
-      'export const FALLBACK = EXPORTS.IconHelpCircle;',
-    ].join('\n'),
+    code: [...drawingsOf(repoRoot, kept), 'export const FALLBACK = EXPORTS.IconHelpCircle;'].join(
+      '\n',
+    ),
     note: `[kroma-ui] ${scan.used.size} of ${scan.available.size} Tabler icons kept`,
   };
 }
 
 function everyIcon(repoRoot: string, pkg: TablerPkg): string {
   const scan = iconScan(repoRoot, pkg);
-  scan.every ??= drawingsOf(repoRoot, scan, scan.available.keys()).join('\n');
+  scan.every ??= drawingsOf(repoRoot, scan.available).join('\n');
   return scan.every;
 }
 
@@ -346,18 +335,13 @@ export const kromaUi = {
         server = dev;
       },
       transform(code, id) {
-        if (!server || icons === 'full') {
-          return undefined;
-        }
-        const [file = ''] = id.split('?');
-        if (file.includes(`${sep}node_modules${sep}`) || !SOURCE_EXT.test(file)) {
-          return undefined;
-        }
-        if (file.endsWith(GLYPH_SOURCE) || !absorb(iconScan(repoRoot, pkg), code)) {
-          return undefined;
-        }
-        for (const module of server.moduleGraph.getModulesByFile(target) ?? []) {
-          server.reloadModule(module);
+        const file = fileOf(id);
+        const isSource = SOURCE_EXT.test(file) && !file.includes(`${sep}node_modules${sep}`);
+        const isRead = isSource && icons === 'subset' && !file.endsWith(GLYPH_SOURCE);
+        if (server && isRead && absorb(iconScan(repoRoot, pkg), code)) {
+          server.moduleGraph.getModulesByFile(target)?.forEach((module) => {
+            server?.reloadModule(module);
+          });
         }
         return undefined;
       },

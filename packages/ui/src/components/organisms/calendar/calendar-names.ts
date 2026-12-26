@@ -43,7 +43,12 @@ function numberWriter(locale: string): (n: number) => string {
   return (n) => format?.format(n) ?? String(n);
 }
 
-function formatDate(format: Intl.DateTimeFormat | null, date: string, fallback: string): string {
+/** `date` as `format` writes it, or `fallback` where the engine has no format. */
+export function formatDate(
+  format: Intl.DateTimeFormat | null,
+  date: string,
+  fallback: string,
+): string {
   return format?.format(instantOf(date)) ?? fallback;
 }
 

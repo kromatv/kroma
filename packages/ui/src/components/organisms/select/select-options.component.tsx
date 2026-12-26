@@ -62,7 +62,7 @@ function SelectPopover({
     active,
     setActive,
     disabledAt: (i) => options[i]?.disabled === true,
-    labelAt: (i) => options[i]?.label ?? '',
+    labelAt: (i) => options[i]?.label,
     onPick: (i) => {
       const option = options[i];
       if (option) {

@@ -5,7 +5,7 @@ interface Above {
   rowBefore: readonly number[];
 }
 
-const costAt = (row: readonly number[], at: number): number => row[at] ?? Number.POSITIVE_INFINITY;
+const costAt = (row: readonly number[], at: number): number => Number(row[at]);
 
 function rowUnder({ letter, letterBefore, row: above, rowBefore }: Above, b: string): number[] {
   const row = [costAt(above, 0) + 1];

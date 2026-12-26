@@ -27,9 +27,9 @@ describe('the name of a fiber', () => {
     ['a wrapper by the component it draws', { render: Key }, 'Key'],
     ['a wrapper by the name of what it draws', { render: Renamed }, 'Rail'],
     ['a wrapper by its own name first', { displayName: 'Card', render: Key }, 'Card'],
-    ['nothing for a wrapper that draws nothing named', {}, null],
-    ['nothing for a fragment', null, null],
-    ['nothing for a type that is no component', 12, null],
+    ['nothing for a wrapper that draws nothing named', {}, undefined],
+    ['nothing for a fragment', null, undefined],
+    ['nothing for a type that is no component', 12, undefined],
   ])('is %s', (_what, type, name) => {
     expect(nameOf(fiber({ type }))).toBe(name);
   });

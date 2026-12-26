@@ -4,8 +4,9 @@ import {
   NavigatorRoot,
   NavigatorView,
   PointerDeviceProvider,
+  useNavigatorItem,
 } from '@kromatv/spatial-nav/react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { View } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -79,23 +80,31 @@ describe('<NavigatorItem>', () => {
   });
 });
 
-function Held({
-  onSelect,
-  onLongSelect,
-}: Readonly<{ onSelect: () => void; onLongSelect: () => void }>) {
-  return (
+it('selects it when a screen reader activates it', () => {
+  const onSelect = vi.fn();
+  const { result } = renderHook(() => useNavigatorItem({ autoFocus: true, onSelect }), {
+    wrapper: NavigatorRoot,
+  });
+
+  result.current.view.onAccessibilityAction?.(Object({}));
+
+  expect(onSelect).toHaveBeenCalledOnce();
+});
+
+function held() {
+  const onSelect = vi.fn();
+  const onLongSelect = vi.fn();
+  const viewProps = { testID: 'held-box' };
+  render(
     <NavigatorRoot>
       <NavigatorView direction="horizontal">
-        <NavigatorItem
-          onSelect={onSelect}
-          onLongSelect={onLongSelect}
-          viewProps={{ testID: 'held-box' }}
-        >
+        <NavigatorItem onSelect={onSelect} onLongSelect={onLongSelect} viewProps={viewProps}>
           {() => <View />}
         </NavigatorItem>
       </NavigatorView>
-    </NavigatorRoot>
+    </NavigatorRoot>,
   );
+  return { onSelect, onLongSelect, box: screen.getByTestId('held-box') };
 }
 
 function holdThePointer(box: HTMLElement, ms: number, button = 0) {
@@ -113,20 +122,16 @@ describe('a pointer held on an item', () => {
   });
 
   it('long-selects it after half a second, and the click its release makes selects nothing', () => {
-    const onSelect = vi.fn();
-    const onLongSelect = vi.fn();
-    render(<Held onSelect={onSelect} onLongSelect={onLongSelect} />);
+    const { onSelect, onLongSelect, box } = held();
 
-    holdThePointer(screen.getByTestId('held-box'), 500);
+    holdThePointer(box, 500);
 
     expect(onLongSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
   });
 
   it('selects again on the click after the one its release made', () => {
-    const onSelect = vi.fn();
-    render(<Held onSelect={onSelect} onLongSelect={vi.fn()} />);
-    const box = screen.getByTestId('held-box');
+    const { onSelect, box } = held();
     holdThePointer(box, 500);
 
     fireEvent.click(box);
@@ -157,21 +162,16 @@ describe('a pointer held on an item', () => {
   });
 
   it('selects it on a click shorter than a hold', () => {
-    const onSelect = vi.fn();
-    const onLongSelect = vi.fn();
-    render(<Held onSelect={onSelect} onLongSelect={onLongSelect} />);
+    const { onSelect, onLongSelect, box } = held();
 
-    holdThePointer(screen.getByTestId('held-box'), 200);
+    holdThePointer(box, 200);
 
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onLongSelect).not.toHaveBeenCalled();
   });
 
   it('lets the click after a hold whose release landed elsewhere select again', () => {
-    const onSelect = vi.fn();
-    const onLongSelect = vi.fn();
-    render(<Held onSelect={onSelect} onLongSelect={onLongSelect} />);
-    const box = screen.getByTestId('held-box');
+    const { onSelect, box } = held();
     fireEvent.pointerDown(box, { button: 0 });
     act(() => {
       vi.advanceTimersByTime(500);
@@ -183,20 +183,15 @@ describe('a pointer held on an item', () => {
   });
 
   it('holds nothing for a button other than the primary one', () => {
-    const onSelect = vi.fn();
-    const onLongSelect = vi.fn();
-    render(<Held onSelect={onSelect} onLongSelect={onLongSelect} />);
+    const { onLongSelect, box } = held();
 
-    holdThePointer(screen.getByTestId('held-box'), 800, 2);
+    holdThePointer(box, 800, 2);
 
     expect(onLongSelect).not.toHaveBeenCalled();
   });
 
   it('drops the hold when the pointer leaves the item', () => {
-    const onSelect = vi.fn();
-    const onLongSelect = vi.fn();
-    render(<Held onSelect={onSelect} onLongSelect={onLongSelect} />);
-    const box = screen.getByTestId('held-box');
+    const { onLongSelect, box } = held();
 
     fireEvent.pointerDown(box, { button: 0 });
     fireEvent.pointerLeave(box);

@@ -21,6 +21,10 @@ describe('snap', () => {
     expect([snap(-4, PERCENT), snap(140, PERCENT)]).toEqual([0, 100]);
   });
 
+  it('counts in ones when the step says nothing', () => {
+    expect(snap(2.4, { min: 0, max: 10, step: 0 })).toBe(2);
+  });
+
   it('lands on the step itself rather than a float beside it', () => {
     expect(snap(0.1 + 0.2, UNIT)).toBe(0.3);
   });
@@ -30,7 +34,7 @@ describe('snap', () => {
   });
 
   it('never rounds past a maximum that is off the grid', () => {
-    expect(snap(10, { min: 0, max: 10, step: 3 })).toBe(9);
+    expect(snap(10, { min: 0, max: 10, step: 4 })).toBe(8);
   });
 });
 

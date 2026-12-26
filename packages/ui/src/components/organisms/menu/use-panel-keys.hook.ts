@@ -32,7 +32,7 @@ function closes(key: string, step: Sideways, deepest: number): boolean {
 function rowsOf(rows: readonly MenuRowSpec[]) {
   return {
     disabledAt: (index: number) => rows[index]?.disabled === true,
-    labelAt: (index: number) => rows[index]?.label ?? '',
+    labelAt: (index: number) => rows[index]?.label,
   };
 }
 

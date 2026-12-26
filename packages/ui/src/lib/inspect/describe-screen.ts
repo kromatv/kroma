@@ -4,14 +4,11 @@ import { committedTree, type Fiber, fiberOfInstance } from './react-fiber';
 import { rosterOf } from './screen-controls';
 import { readScreen, type ScreenTree } from './screen-tree';
 
-function committedTrees(): Fiber[] {
-  const trees = new Map<object, Fiber>();
+function committedTrees(): (Fiber | null)[] {
+  const trees = new Map<Fiber | null, Fiber | null>();
   for (const anchor of mountedAnchors) {
-    const fiber = fiberOfInstance(anchor);
-    const tree = fiber && committedTree(fiber);
-    if (tree) {
-      trees.set(tree.root, tree.current);
-    }
+    const { root, current } = committedTree(fiberOfInstance(anchor));
+    trees.set(root, current);
   }
   return [...trees.values()];
 }

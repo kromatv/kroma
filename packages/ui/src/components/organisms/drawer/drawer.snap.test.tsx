@@ -41,6 +41,10 @@ describe('the next snap point', () => {
   it('is the first again after the last', () => {
     expect(nextSnap(POINTS, 640)).toBe(320);
   });
+
+  it('is where the sheet rests when it has none', () => {
+    expect(nextSnap([], 500)).toBe(500);
+  });
 });
 
 describe('<Drawer.Handle>', () => {

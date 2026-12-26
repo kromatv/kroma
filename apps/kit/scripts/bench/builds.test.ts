@@ -79,13 +79,9 @@ describe('weigh', () => {
     writeFileSync(join(dir, 'assets/a.css'), 'p{}');
     writeFileSync(join(dir, 'assets/a.woff2'), 'font');
 
-    const weight = weigh({ name: 'here', dir });
+    const weight = weigh(dir);
 
     rmSync(dir, { recursive: true });
     expect(weight).toEqual({ js: 12, jsGzip: 2 * gzipSync('let a;').length, css: 3 });
-  });
-
-  it('knows nothing of an app that is already installed', () => {
-    expect(weigh({ name: 'the installed app', dir: null })).toBeNull();
   });
 });

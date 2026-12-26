@@ -17,7 +17,7 @@ interface DiscoveredDemo extends DemoDef {
 
 // A dot between the two, as both are kebab-case.
 function demoKey(path: string): { story: string; slug: string } {
-  const file = path.split('/').pop() ?? path;
+  const file = path.slice(path.lastIndexOf('/') + 1);
   const parts = file.split('.');
   const [story, slug, marker, ext] = parts;
   if (parts.length !== 4 || marker !== 'demo' || ext !== 'tsx' || !story || !slug) {
@@ -108,11 +108,7 @@ function demoOwner(path: string, known: ReadonlySet<string>): string {
 }
 
 // Sorted by path, so a `?view=demo:1` link means the same in both bundlers.
-function attachDemos(stories: readonly Story[], files: readonly DemoFile[]): Story[] {
-  const known = new Set(stories.map((entry) => entry.id));
-  for (const file of files) {
-    demoOwner(file.path, known);
-  }
+function withDemos(files: readonly DemoFile[]): (story: Story) => Story {
   const byStory = new Map<string, DemoDef[]>();
   for (const file of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
     const { story, ...demo } = demoFrom(file);
@@ -123,11 +119,19 @@ function attachDemos(stories: readonly Story[], files: readonly DemoFile[]): Sto
       byStory.set(story, [demo]);
     }
   }
-  return stories.map((story) => {
+  return (story) => {
     const demos = byStory.get(story.id);
     return demos ? { ...story, demos } : story;
-  });
+  };
+}
+
+function attachDemos(stories: readonly Story[], files: readonly DemoFile[]): Story[] {
+  const known = new Set(stories.map((entry) => entry.id));
+  for (const file of files) {
+    demoOwner(file.path, known);
+  }
+  return stories.map(withDemos(files));
 }
 
 export type { DemoFile, DiscoveredDemo };
-export { attachDemos, codeFrom, demoFrom, demoKey, demoOwner, metaFrom, titleFrom };
+export { attachDemos, codeFrom, demoFrom, demoKey, demoOwner, metaFrom, titleFrom, withDemos };

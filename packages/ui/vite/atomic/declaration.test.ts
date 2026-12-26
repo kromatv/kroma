@@ -69,6 +69,7 @@ describe('compileDeclaration', () => {
 
   it('leaves to the runtime what only a screen size states', () => {
     expect(() => compileDeclaration({ p: 8, '@md': { gap: 4 } })).toThrow(Unstatic);
+    expect(() => compileDeclaration({ p: 8, '@md': { ':hover': { gap: 4 } } })).toThrow(Unstatic);
   });
 
   it('emits the classes and rules the browser runtime would have minted', () => {

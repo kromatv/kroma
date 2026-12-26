@@ -93,29 +93,22 @@ const ALIASES = [
 // Each role twice: as the `font` shorthand a stylesheet reads, and part by part
 // as the properties the kit's own text reads back (see css-palette.ts), derived
 // by the same arithmetic React Native lays the role out with.
-const typography = () => {
-  const derived = toType(typeSpec, fonts);
-  return [
-    ...Object.entries(fonts).map(([k, v]) => `--font-${k}: ${fontStack(v)};`),
-    ...Object.entries(typeSpec).flatMap(([k, s]) => {
-      const role = derived[k];
-      if (!role) {
-        return [];
-      }
-      return [
-        `--type-${kebab(k)}: ${s.weight} ${s.size}px / ${s.ratio} var(--font-${s.family});`,
-        `${typeProperty(k, 'family')}: var(--font-${s.family});`,
-        `${typeProperty(k, 'weight')}: ${s.weight};`,
-        `${typeProperty(k, 'size')}: ${role.fontSize}px;`,
-        `${typeProperty(k, 'line')}: ${role.lineHeight}px;`,
-        ...(role.letterSpacing === undefined
-          ? []
-          : [`${typeProperty(k, 'spacing')}: ${role.letterSpacing}px;`]),
-      ];
-    }),
-    ...Object.entries(tracking).map(([k, v]) => `--tracking-${kebab(k)}: ${v}em;`),
-  ];
-};
+const typography = () => [
+  ...Object.entries(fonts).map(([k, v]) => `--font-${k}: ${fontStack(v)};`),
+  ...Object.entries(typeSpec).flatMap(([k, s]) =>
+    Object.values(toType({ [k]: s }, fonts)).flatMap((role) => [
+      `--type-${kebab(k)}: ${s.weight} ${s.size}px / ${s.ratio} var(--font-${s.family});`,
+      `${typeProperty(k, 'family')}: var(--font-${s.family});`,
+      `${typeProperty(k, 'weight')}: ${s.weight};`,
+      `${typeProperty(k, 'size')}: ${role.fontSize}px;`,
+      `${typeProperty(k, 'line')}: ${role.lineHeight}px;`,
+      ...(role.letterSpacing === undefined
+        ? []
+        : [`${typeProperty(k, 'spacing')}: ${role.letterSpacing}px;`]),
+    ]),
+  ),
+  ...Object.entries(tracking).map(([k, v]) => `--tracking-${kebab(k)}: ${v}em;`),
+];
 
 const spacing = () => [
   ...Object.entries(space).map(([k, v]) => `--space-${k}: ${v}px;`),

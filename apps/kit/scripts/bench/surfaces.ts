@@ -23,15 +23,13 @@ export interface Surface {
   readonly run: (venue: Venue, ask: Ask) => Promise<BenchReport>;
 }
 
-const CHROMIUM = process.env.CHROMIUM_PATH;
-
 let browser: Promise<Browser> | undefined;
 
 /** The Chromium the pages open in, started once. */
 export const openBrowser = () => {
   browser ??= chromium.launch({
     args: ['--js-flags=--expose-gc'],
-    ...(CHROMIUM ? { executablePath: CHROMIUM } : null),
+    executablePath: process.env.CHROMIUM_PATH,
   });
   return browser;
 };

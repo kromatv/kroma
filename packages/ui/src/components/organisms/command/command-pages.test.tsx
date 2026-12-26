@@ -143,6 +143,15 @@ describe('a row with a list of its own', () => {
 
     expect(listed('Deutsch')).toBe(true);
   });
+
+  it('gives its place back to the palette’s rows when its row is gone', () => {
+    const { rerender } = show();
+    openLanguage();
+
+    rerender(ITEMS.slice(0, 2));
+
+    expect([listed('Deutsch'), listed('Home')]).toEqual([false, true]);
+  });
 });
 
 describe('going back out of a list', () => {

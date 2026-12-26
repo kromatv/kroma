@@ -408,10 +408,7 @@
       }
     },
     {
-      "files": [
-        "packages/ui/src/lib/scroll/focus-scroll.test.tsx",
-        "packages/ui/src/services/cast.test.tsx"
-      ],
+      "files": ["packages/ui/src/lib/scroll/focus-scroll.test.tsx"],
       "rules": {
         "react/globals": "off"
       }
@@ -567,7 +564,6 @@
         "packages/ui/src/core/tokens/typography.ts",
         "packages/ui/src/core/use-breakpoint.hook.ts",
         "packages/ui/src/lib/a11y/control-role.ts",
-        "packages/ui/src/lib/a11y/name-of.ts",
         "packages/ui/src/lib/crop/crop-image.test.ts",
         "packages/ui/src/lib/crop/crop-keys.native.test.ts",
         "packages/ui/src/lib/device/lan-reach.test.ts",
@@ -851,7 +847,6 @@
         "packages/ui/src/core/tokens/typography.test.ts",
         "packages/ui/src/core/use-breakpoint.hook.ts",
         "packages/ui/src/lib/a11y/control-role.ts",
-        "packages/ui/src/lib/a11y/name-of.ts",
         "packages/ui/src/lib/crop/crop-image.test.ts",
         "packages/ui/src/lib/device/lan-reach.test.ts",
         "packages/ui/src/lib/device/lan-reach.ts",

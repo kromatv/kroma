@@ -98,10 +98,7 @@ function orderedBase(
  * far away while an order sent from here is still on its way: it left the
  * television before the order arrived. */
 function heardBase(base: PositionBase | null, said: PositionBase | null): PositionBase | null {
-  if (!(base && said)) {
-    return said;
-  }
-  if (base.id !== said.id) {
+  if (!said || base?.id !== said.id) {
     return said;
   }
   const apart = Math.abs(counted(base, said.at) - said.positionMs);

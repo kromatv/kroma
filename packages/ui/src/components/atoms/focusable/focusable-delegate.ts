@@ -1,13 +1,9 @@
-import { Children, cloneElement, isValidElement, type ReactNode } from 'react';
+import { Children, cloneElement, type ReactNode } from 'react';
 import type { AnySv } from '#ui/core';
 import type { FocusableProps, FocusState, HostElement } from './focusable-types';
 
 function hostOf(children: ReactNode): HostElement {
-  const child = Children.only(children);
-  if (!isValidElement(child)) {
-    throw new Error('asChild needs exactly one element child');
-  }
-  return child as HostElement;
+  return Children.only(children) as HostElement;
 }
 
 function hostFor<R extends AnySv>(
