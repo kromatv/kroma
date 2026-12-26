@@ -24,15 +24,20 @@ pub struct Nearness {
 }
 
 impl Nearness {
-    /// What a title page and the end of a film offer with.
+    /// What a title page and the end of a film offer with, each tie weighed as
+    /// the lists of TMDB taught it.
     pub const RAIL: Self = Self {
         saga: 8,
-        listed: 0.6,
+        listed: 11.0,
         ties: [0.0; TIES.len()],
     }
-    .with(Tie::Traits, 1.0)
-    .with(Tie::Embeddings, 0.4)
-    .with(Tie::Rating, 0.15);
+    .with(Tie::Themes, 26.0)
+    .with(Tie::Genres, 4.6)
+    .with(Tie::Embeddings, 3.2)
+    .with(Tie::Traits, 2.6)
+    .with(Tie::Fame, 2.0)
+    .with(Tie::Drawn, 0.8)
+    .with(Tie::SameFame, 0.7);
 
     /// The same with `tie` counting for `weight`.
     pub const fn with(mut self, tie: Tie, weight: f32) -> Self {

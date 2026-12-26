@@ -1,50 +1,84 @@
 import { continueLabel, titleRuntime } from '@kromatv/core';
 import { useFormat } from '@kromatv/ui';
-import { Icon, styles, Text } from '@kromatv/ui/kit';
+import { Icon, ListRow, styles, Text } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
+import { HoldMenu } from '#mobile/components/hold-menu/hold-menu.component';
+import type { Hold, HoldEntry } from '#mobile/components/hold-menu/hold-menu-props';
 import { SwipeRow } from '#mobile/components/swipe-row.component';
+import { WatchedBar } from '#mobile/components/title-page/watched-bar.component';
 import { type DownloadEntry, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { useLeftAt } from '#mobile/lib/progress';
 import { radius, type } from '#mobile/lib/theme';
-import { DownloadFace } from './download-face.component';
+import { DownloadFace, PlayMark } from './download-face.component';
+import { rowRoom } from './row-room';
 
-/** A finished download: a press plays it, a swipe offers to delete it. */
-export function SavedRow({ entry }: Readonly<{ entry: DownloadEntry }>) {
+interface SavedRowProps {
+  entry: DownloadEntry;
+  name: string;
+}
+
+/** A finished download: a press plays it, a swipe or a long press offers to
+ *  delete it. */
+export function SavedRow({ entry, name }: Readonly<SavedRowProps>) {
+  const t = useT();
   const { remove } = useDownloads();
-  const drop = (close: () => void) => () => {
-    close();
-    void remove(entry.item.id);
+  const drop: HoldEntry = {
+    key: 'delete',
+    icon: 'trash',
+    symbol: 'trash',
+    label: t('offline.remove'),
+    onSelect: () => void remove(entry.item.id),
   };
 
   return (
-    <SwipeRow renderActions={(close) => <DeleteAction onPress={drop(close)} />}>
-      <PlayedOnPress entry={entry} />
+    <SwipeRow
+      renderActions={(close) => (
+        <DeleteAction
+          onPress={() => {
+            close();
+            drop.onSelect();
+          }}
+        />
+      )}
+    >
+      <HoldMenu name={name} entries={[drop]} corner={radius.md}>
+        {(hold) => <PlayedOnPress entry={entry} name={name} hold={hold} />}
+      </HoldMenu>
     </SwipeRow>
   );
 }
 
-function PlayedOnPress({ entry }: Readonly<{ entry: DownloadEntry }>) {
+function PlayedOnPress({ entry, name, hold }: Readonly<SavedRowProps & { hold: Hold }>) {
   const t = useT();
   const fmt = useFormat();
   const router = useRouter();
   const { item, sizeBytes } = entry;
   const leftAt = useLeftAt(item.id);
-  const facts = [continueLabel(item).detail, titleRuntime(t, item), fmt.bytes(sizeBytes)];
+  const own = useDownloads().ahead.taken.includes(item.id);
+  const { detail } = continueLabel(item);
+  const about = [detail, titleRuntime(t, item)];
 
   return (
-    <Pressable
+    <ListRow.Root
+      chevron={false}
+      label={[name, ...about].filter(Boolean).join(', ')}
+      style={rowRoom.whole}
       onPress={() => router.push(`/player/${item.id}`)}
-      style={({ pressed }) => [s.row, pressed && s.rowPressed]}
+      {...hold}
     >
       <DownloadFace
-        item={item}
+        id={item.id}
         art={entry.backdropUrl ?? entry.posterUrl}
-        detail={facts.filter(Boolean).join(' · ')}
-        leftAt={leftAt}
-      />
-    </Pressable>
+        title={name}
+        facts={[...about, fmt.bytes(sizeBytes)]}
+        note={own ? t('offline.aheadTaken') : null}
+      >
+        <PlayMark />
+        <WatchedBar item={item} progress={leftAt} />
+      </DownloadFace>
+    </ListRow.Root>
   );
 }
 
@@ -60,8 +94,6 @@ function DeleteAction({ onPress }: Readonly<{ onPress(): void }>) {
 }
 
 const s = styles({
-  row: { row: true, align: 'center', gap: 12, p: 8, bg: 'bg', radius: radius.md },
-  rowPressed: { bg: 'surface1' },
   deleteAction: { center: true, gap: 4, w: 92, ms: 8, bg: 'danger', radius: radius.md },
   deleteLabel: { ...type.small, color: 'text', fontWeight: '700' },
 });

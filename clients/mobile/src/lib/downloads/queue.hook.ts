@@ -3,6 +3,7 @@ import type { MediaItem } from '@kromatv/client/media';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { type EntryIndex, useEntries } from './entries.hook';
 import type { DownloadAccount } from './owners';
+import type { PaceMeter } from './pace/pace-meter';
 import { usePreparingIds } from './preparing.hook';
 import type { QueueBoard } from './queue-board';
 import { useQueueBoard } from './queue-board.hook';
@@ -20,7 +21,10 @@ export interface TransferQueue {
   preparingIds: string[];
   queuedIds: string[];
   activeItems: Map<string, MediaItem>;
+  pace: PaceMeter;
+  loaded: boolean;
   canDownload: (item: MediaItem) => boolean;
+  holds: (itemId: string) => boolean;
   start: (item: MediaItem) => void;
   pause: (itemId: string) => void;
   resume: (itemId: string) => void;
@@ -34,6 +38,7 @@ const canDownload = (item: MediaItem) => item.files.length > 0 || Boolean(item.c
 function useControls(board: QueueBoard) {
   return useMemo(
     () => ({
+      holds: (itemId: string) => board.holds(itemId),
       pause: (itemId: string) => pauseTransfer(board, itemId),
       resume: (itemId: string) => resumeTransfer(board, itemId),
       cancel: (itemId: string) => cancelTransfer(board, itemId),
@@ -88,7 +93,8 @@ export function useTransferQueue(
   client: KromaClient | null,
   account: DownloadAccount | null,
 ): TransferQueue {
-  const { entries, everyone, hasEntry, upsertEntry, share, remove, drop } = useEntries(account);
+  const { entries, everyone, loaded, ...index } = useEntries(account);
+  const { hasEntry, upsertEntry, share, remove, drop } = index;
   const { board, ...shown } = useQueueBoard();
   const { preparingIds, preparing, prepared } = usePreparingIds();
   const { rig, pump } = useQueuePump(client, { board, upsertEntry, preparing, prepared });
@@ -101,6 +107,7 @@ export function useTransferQueue(
     everyone,
     ...shown,
     preparingIds,
+    loaded,
     canDownload,
     start,
     ...controls,

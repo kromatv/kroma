@@ -189,6 +189,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-210** (SHIPPED) - A person who deletes their own account takes their plays out of the <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-211** (SHIPPED) - The phone an account is deleted from also loses what that account <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-212** (SHIPPED) - A banner is never empty. One whose words the device could not open says <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-213** (SHIPPED) - A person is told of a title they would like, one at a time: the first <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-214** (SHIPPED) - A suggestion comes in the hour before the one the person usually sits <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-215** (SHIPPED) - Two suggestions to one person are at least a week apart. Each of the <sub>[notifications.md](accounts/notifications.md)</sub>
 
 ## ADMIN - [admin](admin/)
 
@@ -1100,3 +1103,5 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-69** (SHIPPED) - With its server out of reach, the app says that it is offline, never
 - **SURF-70** (SHIPPED) - A downloaded title opens where the person left it, on this device or
 - **SURF-71** (SHIPPED) - A file the server made for a download leaves the server's disk once
+- **SURF-72** (SHIPPED) - A viewer can give the phone some room to fill by itself with what
+- **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all

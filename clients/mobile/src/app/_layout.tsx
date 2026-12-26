@@ -31,6 +31,7 @@ import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
 import { createDeviceStore } from '#mobile/lib/device-store';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
+import { useKeepAhead } from '#mobile/lib/downloads/ahead/keep-ahead.hook';
 import { I18nProvider, useI18n } from '#mobile/lib/i18n';
 import { useNotificationStream } from '#mobile/lib/notifications';
 import { usePushTaps } from '#mobile/lib/notifications/use-push-taps.hook';
@@ -92,6 +93,12 @@ function WarmReads() {
   return null;
 }
 
+function TitlesAhead() {
+  const { client } = useSession();
+  useKeepAhead(client);
+  return null;
+}
+
 function DirectRoute() {
   const { status, client } = useSession();
   useDirectConnection(client, status === 'signedIn', PHONE_NETWORK);
@@ -129,6 +136,7 @@ function Shell() {
                   <NotificationStream />
                   <DirectRoute />
                   <WarmReads />
+                  <TitlesAhead />
                   <UnsentLanguages />
                   <BottomSheetModalProvider>
                     {/* Innermost: a theme swap remounts what is under it. */}

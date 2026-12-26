@@ -17,6 +17,7 @@ pub mod push;
 pub mod record;
 pub mod render;
 pub mod subject;
+pub mod suggest;
 pub mod types;
 
 use kroma_module_host::{Event, HostStorage};

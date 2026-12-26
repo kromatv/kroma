@@ -1,6 +1,7 @@
 {
   "format.durationHours": "{hours}時間{minutes}分",
   "format.durationMinutes": "{minutes}分",
+  "format.durationSeconds": "{seconds}秒",
   "format.hours": "{hours}時間",
   "format.justNow": "たった今",
   "format.never": "なし",

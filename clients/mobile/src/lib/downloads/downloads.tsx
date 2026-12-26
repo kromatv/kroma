@@ -6,7 +6,9 @@ import type { MediaItem } from '@kromatv/client/media';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { useDownloadPrompt } from '#mobile/lib/notifications/use-download-prompt.hook';
+import { type Ahead, useAhead } from './ahead/ahead.hook';
 import type { DownloadAccount } from './owners';
+import type { PaceMeter } from './pace/pace-meter';
 import { useTransferQueue } from './queue.hook';
 import { useSizeChoice } from './smaller/size-choice.hook';
 import { useSmallerDownloads, type WaitingTitle } from './smaller/smaller.hook';
@@ -25,10 +27,14 @@ const modeOf = (preparingIds: string[], id: string): DownloadingMode =>
 interface DownloadsApi {
   entries: DownloadEntry[];
   everyone: DownloadEntry[];
+  loaded: boolean;
+  ahead: Ahead;
+  pace: PaceMeter;
   downloading: { item: MediaItem; progress: number; mode: DownloadingMode }[];
   paused: { item: MediaItem; progress: number }[];
   queuedItems: MediaItem[];
   waiting: WaitingTitle[];
+  smaller: ReadonlySet<string>;
   stateFor: (itemId: string) => DownloadState;
   canDownload: (item: MediaItem) => boolean;
   start: (item: MediaItem) => void;
@@ -97,12 +103,15 @@ export function DownloadsProvider({
   const {
     entries,
     everyone,
+    loaded,
     active,
     pausedIds,
     preparingIds,
     queuedIds,
     activeItems,
+    pace,
     canDownload,
+    holds,
     start: enqueue,
     pause,
     resume,
@@ -111,14 +120,22 @@ export function DownloadsProvider({
     drop,
   } = useTransferQueue(client, account);
 
-  const { waiting, ask, giveUp } = useSmallerDownloads({ client, account, entries, enqueue });
+  const ahead = useAhead(account, { holds, enqueue, cancel: dequeue, remove });
+  const { standAside } = ahead;
+  const { waiting, smaller, ask, giveUp } = useSmallerDownloads({
+    client,
+    account,
+    entries,
+    enqueue,
+  });
   const promptFirst = useDownloadPrompt();
   const start = useCallback(
     (item: MediaItem) => {
       giveUp(item.id);
+      standAside(item.id);
       promptFirst(() => enqueue(item));
     },
-    [enqueue, giveUp, promptFirst],
+    [enqueue, giveUp, promptFirst, standAside],
   );
   const later = (item: MediaItem) => promptFirst(() => ask(item));
   const choose = useSizeChoice({ client, now: start, later });
@@ -176,10 +193,14 @@ export function DownloadsProvider({
     () => ({
       entries,
       everyone,
+      loaded,
+      ahead,
+      pace,
       downloading,
       paused,
       queuedItems,
       waiting,
+      smaller,
       stateFor,
       canDownload,
       start,
@@ -194,10 +215,14 @@ export function DownloadsProvider({
     [
       entries,
       everyone,
+      loaded,
+      ahead,
+      pace,
       downloading,
       paused,
       queuedItems,
       waiting,
+      smaller,
       stateFor,
       canDownload,
       start,

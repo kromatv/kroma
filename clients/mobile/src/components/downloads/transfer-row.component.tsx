@@ -1,13 +1,14 @@
 import { continueLabel } from '@kromatv/core';
-import { Box, Icon, styles } from '@kromatv/ui/kit';
-import { Alert, type AlertButton, Pressable } from 'react-native';
-import { ProgressRing } from '#mobile/components/progress-ring.component';
+import { Box, ListRow } from '@kromatv/ui/kit';
+import { Alert, type AlertButton } from 'react-native';
 import { useDownloads } from '#mobile/lib/downloads';
+import type { Arrival } from '#mobile/lib/downloads/pace/forecast';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
-import { radius } from '#mobile/lib/theme';
 import { DownloadFace } from './download-face.component';
-import { type Transfer, transferLabel } from './transfers';
+import { rowRoom } from './row-room';
+import { TransferRing } from './transfer-ring.component';
+import { standingOf, type Telling, type Transfer } from './transfers';
 
 function useMenu({ item, mode }: Transfer): () => void {
   const t = useT();
@@ -28,34 +29,42 @@ function useMenu({ item, mode }: Transfer): () => void {
   return () => Alert.alert(continueLabel(item).title, undefined, [turn, drop, back]);
 }
 
-export function TransferRow({ transfer }: Readonly<{ transfer: Transfer }>) {
-  const t = useT();
-  const { artwork } = useClient().media;
-  const openMenu = useMenu(transfer);
-  const { item, progress } = transfer;
-  const paused = transfer.mode === 'paused';
-
-  return (
-    <Pressable onPress={openMenu} style={s.row}>
-      <DownloadFace
-        item={item}
-        art={artwork.backdropFor(item) ?? artwork.posterFor(item)}
-        detail={transferLabel(t, transfer)}
-      />
-      <Box style={s.ring}>
-        <ProgressRing progress={paused ? Math.max(0, progress) : progress} size={36} />
-        {paused ? (
-          <Box pointerEvents="none" style={s.pausedGlyph}>
-            <Icon name="player-pause-filled" size={12} color="textMuted" />
-          </Box>
-        ) : null}
-      </Box>
-    </Pressable>
-  );
+interface TransferRowProps {
+  transfer: Transfer;
+  arrival: Arrival;
+  telling: Telling;
 }
 
-const s = styles({
-  row: { row: true, align: 'center', gap: 12, p: 8, bg: 'bg', radius: radius.md },
-  ring: { me: 4 },
-  pausedGlyph: { absolute: true, top: 0, end: 0, bottom: 0, start: 0, center: true },
-});
+/** A title on its way to the phone: when it is there, and a press for what can
+ *  be done about it. */
+export function TransferRow({ transfer, arrival, telling }: Readonly<TransferRowProps>) {
+  const { artwork } = useClient().media;
+  const openMenu = useMenu(transfer);
+  const { item, mode, progress } = transfer;
+  const { title, detail } = continueLabel(item);
+  const size = arrival.total === null ? null : telling.bytes(arrival.total);
+  const standing = standingOf(telling, { mode, progress, seconds: arrival.seconds });
+
+  return (
+    <Box>
+      <ListRow.Root
+        chevron={false}
+        label={[title, detail, standing].filter(Boolean).join(', ')}
+        style={rowRoom.ended}
+        onPress={openMenu}
+      >
+        <DownloadFace
+          id={item.id}
+          art={artwork.backdropFor(item) ?? artwork.posterFor(item)}
+          title={title}
+          facts={[detail, size]}
+          note={standing}
+          noteTone="text"
+        />
+      </ListRow.Root>
+      <Box pointerEvents="box-none" style={rowRoom.end}>
+        <TransferRing transfer={transfer} />
+      </Box>
+    </Box>
+  );
+}

@@ -7,12 +7,13 @@ use rusqlite::Transaction;
 
 // Each table where a person or the owner said something of a title, and the
 // column that names the title.
-const KEPT: [(&str, &str); 14] = [
+const KEPT: [(&str, &str); 15] = [
     ("progress", "item_id"),
     ("watched", "item_id"),
     ("watch_removals", "item_id"),
     ("my_list", "item_id"),
     ("small_downloads", "item_id"),
+    ("titles_suggested", "title_id"),
     ("downloaded_subtitles", "item_id"),
     ("play_history", "item_id"),
     ("reactions", "title_id"),

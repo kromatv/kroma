@@ -3,6 +3,7 @@
 //! here needs a module: an embedder sharpens the ranking when one answers and
 //! is not missed when none does.
 
+mod appeal;
 pub mod beside;
 pub mod catalog;
 pub mod evaluate;
@@ -22,6 +23,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use crate::db::{self, Pool};
 use crate::state::SharedState;
 
+pub use appeal::{spelled, Appeal};
 pub use beside::{Nearness, Seed};
 pub use learn::{Learnt, LearntMemo, Lessons};
 pub use catalog::{Catalog, Feature, Title, Traits};

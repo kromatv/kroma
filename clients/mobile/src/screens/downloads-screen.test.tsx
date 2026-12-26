@@ -2,13 +2,12 @@ import { MediaItem, type ProgressEntry } from '@kromatv/client/media';
 import { onlineManager } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
-import { Alert } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { HoldMenuProps } from '#mobile/components/hold-menu/hold-menu-props';
 import type { DownloadingMode } from '#mobile/lib/downloads';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
 import type { DownloadEntry } from '#mobile/lib/downloads/store';
 import {
-  alertButton,
   holdAlerts,
   openScreen,
   resetSignedInPhone,
@@ -32,6 +31,7 @@ const held = vi.hoisted(() => {
   const paused: Transfer[] = [];
   const queuedItems: MediaItem[] = [];
   const waiting: { item: MediaItem; progress: number | null }[] = [];
+  const pace = { rate: null, carried: {} };
   const disk = { free: 0, total: 0 };
   const leftAt: Record<string, ProgressEntry> = {};
   return {
@@ -44,16 +44,12 @@ const held = vi.hoisted(() => {
       paused,
       queuedItems,
       waiting,
+      smaller: new Set<string>(),
+      pace: { subscribe: () => () => undefined, read: () => pace },
+      ahead: { room: 0, taken: new Array<string>(), setRoom: vi.fn() },
       totalBytes: 0,
-      start: vi.fn(),
+      stateFor: () => ({ status: 'waiting', progress: null }),
       canDownload: () => true,
-      stateFor: (id: string) => {
-        const waited = held.downloads.waiting.find(({ item }) => item.id === id);
-        return waited ? { status: 'waiting', progress: waited.progress } : { status: 'none' };
-      },
-      pause: vi.fn(),
-      resume: vi.fn(),
-      cancel: vi.fn(),
       remove: vi.fn(async () => undefined),
     },
     closed: vi.fn(),
@@ -82,6 +78,18 @@ vi.mock('react-native-gesture-handler/ReanimatedSwipeable', async () => {
   return { default: Swipeable };
 });
 vi.mock('@gorhom/bottom-sheet', () => ({}));
+vi.mock('#mobile/components/hold-menu/hold-menu.component', () => ({
+  HoldMenu: ({ entries, children }: HoldMenuProps) => (
+    <>
+      {children({ onLongPress: () => undefined })}
+      {entries.map((entry) => (
+        <button key={entry.key} type="button" onClick={() => entry.onSelect()}>
+          {`held: ${entry.label}`}
+        </button>
+      ))}
+    </>
+  ),
+}));
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', () => ({ useClient: () => signedInPhone.client }));
 vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => held.downloads }));
@@ -117,10 +125,12 @@ beforeEach(() => {
     paused: [],
     queuedItems: [],
     waiting: [],
+    smaller: new Set(),
     totalBytes: 0,
   });
   Object.assign(held.disk, { free: 0, total: 0 });
   held.leftAt = {};
+  held.downloads.ahead.taken = [];
 });
 
 describe('the downloads on this phone', () => {
@@ -130,6 +140,32 @@ describe('the downloads on this phone', () => {
     expect(screen.getByText('offline.empty')).toBeTruthy();
     expect(screen.getByText('offline.emptyHint')).toBeTruthy();
     expect(screen.getByText('a kromie, holiday')).toBeTruthy();
+  });
+
+  it.each([
+    ['nothing', []],
+    ['a film', [kept(HEAT)]],
+  ])('offers to download by itself on a phone that holds %s', (_what, entries) => {
+    held.downloads.entries = entries;
+
+    openScreen(<Downloads />);
+
+    expect(screen.getByRole('combobox', { name: /offline\.ahead/ })).toBeTruthy();
+  });
+
+  it.each([
+    ['downloads', { downloading: [{ item: HEAT, progress: 0.5, mode: 'downloading' }] }],
+    ['has paused', { paused: [{ item: HEAT, progress: 0.5 }] }],
+    ['will download', { queuedItems: [HEAT] }],
+    ['waits for', { waiting: [{ item: HEAT, progress: null }] }],
+  ])('shows a title it %s, and nothing as if it were here', (_what, unfinished) => {
+    Object.assign(held.downloads, unfinished);
+
+    openScreen(<Downloads />);
+
+    expect(screen.getByText('Heat')).toBeTruthy();
+    expect(screen.queryByText('offline.empty')).toBeNull();
+    expect(screen.queryByText('offline.onDevice')).toBeNull();
   });
 
   it('names a film with its length and its size', () => {
@@ -153,6 +189,15 @@ describe('the downloads on this phone', () => {
     expect(document.body.innerHTML.match(/width: \d+%/g)).toEqual(['width: 50%']);
   });
 
+  it('tells a title the phone took by itself from one downloaded by hand', () => {
+    held.downloads.entries = [kept(HEAT), kept(DUNDIES)];
+    held.downloads.ahead.taken = [DUNDIES.id];
+
+    openScreen(<Downloads />);
+
+    expect(screen.getAllByText(/offline\.aheadTaken$/)).toHaveLength(1);
+  });
+
   it('names an episode by its show and its number', () => {
     held.downloads.entries = [kept(DUNDIES)];
 
@@ -160,6 +205,17 @@ describe('the downloads on this phone', () => {
 
     expect(screen.getByText('The Office')).toBeTruthy();
     expect(screen.getByText(/^S0?2/)).toBeTruthy();
+  });
+
+  it('puts the episodes of a show under its name', () => {
+    const next = MediaItem.parse({ ...DUNDIES, id: 'e2', episode: 2, episodeTitle: 'Sexual' });
+    held.downloads.entries = [kept(HEAT), kept(next), kept(DUNDIES)];
+
+    openScreen(<Downloads />);
+
+    expect(screen.getByText('content.episodeCount 2 · 4.0 GB')).toBeTruthy();
+    expect(screen.getAllByText('The Office')).toHaveLength(1);
+    expect(screen.getByText('Sexual')).toBeTruthy();
   });
 
   it('plays the title pressed', () => {
@@ -171,6 +227,15 @@ describe('the downloads on this phone', () => {
     expect(signedInPhone.router.push).toHaveBeenCalledWith('/player/i1');
   });
 
+  it('deletes a title from its long press too', () => {
+    held.downloads.entries = [kept(HEAT)];
+    openScreen(<Downloads />);
+
+    fireEvent.click(screen.getByText('held: offline.remove'));
+
+    expect(held.downloads.remove).toHaveBeenCalledExactlyOnceWith('i1');
+  });
+
   it('closes the swiped row and deletes its download', () => {
     held.downloads.entries = [kept(HEAT)];
     openScreen(<Downloads />);
@@ -179,113 +244,6 @@ describe('the downloads on this phone', () => {
 
     expect(held.closed).toHaveBeenCalledTimes(1);
     expect(held.downloads.remove).toHaveBeenCalledWith('i1');
-  });
-});
-
-describe('a download on its way', () => {
-  it('says how far it is', () => {
-    held.downloads.downloading = [{ item: HEAT, progress: 0.424, mode: 'downloading' }];
-
-    openScreen(<Downloads />);
-
-    expect(screen.getByText('offline.downloading 42')).toBeTruthy();
-  });
-
-  it('gives no share before the first bytes are counted', () => {
-    held.downloads.downloading = [{ item: HEAT, progress: -1, mode: 'downloading' }];
-
-    openScreen(<Downloads />);
-
-    expect(screen.getByText('offline.downloading')).toBeTruthy();
-  });
-
-  it('says that the server still prepares it, and how far that is once known', () => {
-    held.downloads.downloading = [
-      { item: HEAT, progress: -1, mode: 'preparing' },
-      { item: DUNDIES, progress: 0.5, mode: 'preparing' },
-    ];
-
-    openScreen(<Downloads />);
-
-    expect(screen.getByText('offline.preparing')).toBeTruthy();
-    expect(screen.getByText('offline.preparing · 50%')).toBeTruthy();
-  });
-
-  it('pauses or cancels from its row', () => {
-    held.downloads.downloading = [{ item: HEAT, progress: 0.4, mode: 'downloading' }];
-    openScreen(<Downloads />);
-
-    fireEvent.click(screen.getByText('Heat'));
-    alertButton('offline.pause')?.onPress?.();
-    alertButton('offline.cancelDownload')?.onPress?.();
-
-    expect(vi.mocked(Alert.alert).mock.calls[0]?.[0]).toBe('Heat');
-    expect(held.downloads.pause).toHaveBeenCalledWith('i1');
-    expect(held.downloads.cancel).toHaveBeenCalledWith('i1');
-    expect(alertButton('common.back')?.style).toBe('cancel');
-  });
-
-  it('resumes or cancels one that is paused', () => {
-    held.downloads.paused = [{ item: DUNDIES, progress: 0.25 }];
-    openScreen(<Downloads />);
-
-    fireEvent.click(screen.getByText('The Office'));
-    alertButton('offline.resume')?.onPress?.();
-    alertButton('offline.cancelDownload')?.onPress?.();
-
-    expect(screen.getByText('offline.paused · 25%')).toBeTruthy();
-    expect(held.downloads.resume).toHaveBeenCalledWith('e1');
-    expect(held.downloads.cancel).toHaveBeenCalledWith('e1');
-    expect(alertButton('offline.pause')).toBeUndefined();
-  });
-
-  it('only cancels one still waiting its turn', () => {
-    held.downloads.queuedItems = [HEAT];
-    openScreen(<Downloads />);
-
-    fireEvent.click(screen.getByText('Heat'));
-    alertButton('offline.cancelDownload')?.onPress?.();
-
-    expect(screen.getByText('offline.queued')).toBeTruthy();
-    expect(vi.mocked(Alert.alert).mock.calls[0]?.[0]).toBe('offline.cancelDownload');
-    expect(alertButton('offline.pause')).toBeUndefined();
-    expect(held.downloads.cancel).toHaveBeenCalledWith('i1');
-  });
-});
-
-describe('a title that waits for its smaller version', () => {
-  it('says how far the server is, once it started', () => {
-    held.downloads.waiting = [
-      { item: HEAT, progress: 0.4 },
-      { item: DUNDIES, progress: null },
-    ];
-
-    openScreen(<Downloads />);
-
-    expect(screen.getByText('Heat')).toBeTruthy();
-    expect(screen.getByText('offline.smaller · 40%')).toBeTruthy();
-    expect(screen.getByText('offline.smaller · offline.queued')).toBeTruthy();
-    expect(screen.queryByText('offline.empty')).toBeNull();
-  });
-
-  it('is listed after what runs, what is paused and what is queued', () => {
-    held.downloads.waiting = [{ item: HEAT, progress: 0.4 }];
-    held.downloads.queuedItems = [DUNDIES];
-
-    openScreen(<Downloads />);
-
-    const rows = screen.getAllByText(/^(Heat|The Office)$/).map((row) => row.textContent);
-    expect(rows).toEqual(['The Office', 'Heat']);
-  });
-
-  it('offers the full version on a press', () => {
-    held.downloads.waiting = [{ item: HEAT, progress: 0.4 }];
-    openScreen(<Downloads />);
-
-    fireEvent.click(screen.getByText('Heat'));
-    alertButton('offline.downloadNow')?.onPress?.();
-
-    expect(held.downloads.start).toHaveBeenCalledExactlyOnceWith(HEAT);
   });
 });
 
