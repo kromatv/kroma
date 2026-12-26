@@ -1,4 +1,8 @@
 {
+  "offline.ahead": "自動ダウンロード",
+  "offline.aheadHint": "次のエピソードとマイリストの作品をWi-Fiでダウンロードし、視聴後に削除します。",
+  "offline.aheadOff": "オフ",
+  "offline.aheadTaken": "自動",
   "offline.cancelDownload": "ダウンロードをキャンセル",
   "offline.clear": "消去",
   "offline.clearImages": "画像キャッシュを消去しますか？",

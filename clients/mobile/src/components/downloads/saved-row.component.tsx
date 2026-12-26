@@ -1,4 +1,4 @@
-import { continueLabel, titleRuntime } from '@kromatv/core';
+import { titleRuntime } from '@kromatv/core';
 import { useFormat } from '@kromatv/ui';
 import { Icon, styles, Text } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
@@ -31,7 +31,8 @@ function PlayedOnPress({ entry }: Readonly<{ entry: DownloadEntry }>) {
   const router = useRouter();
   const { item, sizeBytes } = entry;
   const leftAt = useLeftAt(item.id);
-  const facts = [continueLabel(item).detail, titleRuntime(t, item), fmt.bytes(sizeBytes)];
+  const own = useDownloads().ahead.taken.includes(item.id);
+  const facts = [titleRuntime(t, item), fmt.bytes(sizeBytes), own ? t('offline.aheadTaken') : null];
 
   return (
     <Pressable
@@ -41,7 +42,7 @@ function PlayedOnPress({ entry }: Readonly<{ entry: DownloadEntry }>) {
       <DownloadFace
         item={item}
         art={entry.backdropUrl ?? entry.posterUrl}
-        detail={facts.filter(Boolean).join(' · ')}
+        facts={facts}
         leftAt={leftAt}
       />
     </Pressable>

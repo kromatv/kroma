@@ -1,4 +1,8 @@
 {
+  "offline.ahead": "Tự động tải xuống",
+  "offline.aheadHint": "Các tập tiếp theo và danh sách của bạn được tải xuống qua Wi-Fi, rồi được xóa sau khi xem.",
+  "offline.aheadOff": "Tắt",
+  "offline.aheadTaken": "Tự động",
   "offline.cancelDownload": "Hủy tải xuống",
   "offline.clear": "Xóa",
   "offline.clearImages": "Xóa bộ nhớ đệm hình ảnh?",

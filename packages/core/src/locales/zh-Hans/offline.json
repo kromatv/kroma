@@ -1,4 +1,8 @@
 {
+  "offline.ahead": "自动下载",
+  "offline.aheadHint": "通过 Wi-Fi 下载接下来的剧集和片单中的作品，看完后删除。",
+  "offline.aheadOff": "关",
+  "offline.aheadTaken": "自动",
   "offline.cancelDownload": "取消下载",
   "offline.clear": "清除",
   "offline.clearImages": "要清除图片缓存吗？",
