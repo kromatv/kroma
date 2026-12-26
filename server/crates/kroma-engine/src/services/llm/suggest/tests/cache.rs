@@ -28,7 +28,7 @@ fn cached(state: &SharedState) -> SuggestionRow {
 fn a_row_asked_for_other_languages_is_regenerated_once_and_then_lists_the_readers() {
     let state = seeded();
     cache_asked_for(&state, &["en", "fr"]);
-    let llm = FakeLlm::always(&reply(&MEMBERS));
+    let llm = FakeLlm::always(&reply("1,2,3,4"));
     llm.configure(&state);
     let missed = !covers(&cached(&state), "de");
 
