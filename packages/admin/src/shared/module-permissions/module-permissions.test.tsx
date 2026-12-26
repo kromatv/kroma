@@ -177,13 +177,16 @@ describe('permissionGroups', () => {
     expect(listen.details[0]?.hint).toBe('The port you set and the 4 after it');
   });
 
-  it('names the run of ports a fixed listener holds', () => {
-    const listen = group(
-      { permissions: { net: { listen: [{ purpose: 'proxy', port: 4000, count: 3 }] } } },
-      'listen',
-    );
+  it('names the ports several fixed listeners hold, and counts them in short', () => {
+    const several = [
+      { purpose: 'peers', port: 8080 },
+      { purpose: 'proxy', port: 4000, count: 3 },
+    ];
 
-    expect(listen.details[0]?.hint).toBe('Ports 4000 to 4002');
+    const listen = group({ permissions: { net: { listen: several } } }, 'listen');
+
+    expect([listen.summary, listen.brief]).toEqual(['Accepts incoming connections', '2 ports']);
+    expect(listen.details.map(({ hint }) => hint)).toEqual(['Port 8080', 'Ports 4000 to 4002']);
   });
 
   it('leaves its own folder out of your files', () => {

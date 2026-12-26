@@ -211,17 +211,18 @@ describe('saving the AI settings', () => {
     expect(heard.filter((said) => said === 'GET /admin/llm')).toHaveLength(2);
   });
 
-  it('points a provider switched to OpenRouter at OpenRouter', async () => {
+  it.each([
+    ['OpenRouter', { provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1' }],
+    ['Anthropic (Claude)', { provider: 'anthropic', baseUrl: '' }],
+  ])('points a provider switched to %s at its address, if it has one', async (label, pointed) => {
     const { sent } = saving();
     await open('Local Ollama');
 
-    choose(/^Provider/, 'OpenRouter');
+    choose(/^Provider/, label);
     press('Save');
 
     await savedInDialog();
-    expect(sent[0]).toMatchObject({
-      providers: [{ provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1' }, CLAUDE_SENT],
-    });
+    expect(sent[0]).toMatchObject({ providers: [pointed, CLAUDE_SENT] });
   });
 
   it('sends the spare model picked from the same list', async () => {

@@ -133,11 +133,8 @@ type SeasonTally = Pick<LedgerSeason, 'season' | 'episodeCount' | 'requested' | 
 
 /** The season a reader wants open: the first with a gap, or the only one. */
 export function seasonToOpen(seasons: readonly SeasonTally[]): number | null {
-  const gap = seasons.find((season) => season.requested > season.onDisk);
-  if (gap) {
-    return gap.season;
-  }
-  return seasons.length === 1 ? (seasons[0]?.season ?? null) : null;
+  const alone = seasons.length === 1;
+  return seasons.find((season) => alone || season.requested > season.onDisk)?.season ?? null;
 }
 
 /** TMDB files the specials as season 0, which no preset monitors. */
@@ -173,9 +170,8 @@ export function fileLabel(video: VideoTrack | null): string | null {
   if (!video) {
     return null;
   }
-  const height = video.height ?? 0;
+  const height = Number(video.height);
   const rung = RUNGS.find((step) => height >= step);
-  const parts = [rung ? `${rung}p` : null, video.codec ? codecLabel(video.codec) : null];
-  const label = parts.filter(Boolean).join(' · ');
-  return label || null;
+  const parts = [rung && `${rung}p`, video.codec && codecLabel(video.codec)];
+  return parts.filter(Boolean).join(' · ') || null;
 }

@@ -16,7 +16,7 @@ export function progressOf(
   if (!job.running) {
     return null;
   }
-  return live ?? { done: job.progressDone ?? 0, total: job.progressTotal ?? 0 };
+  return live ?? { done: Number(job.progressDone), total: Number(job.progressTotal) };
 }
 
 /** What a job is called and what it does, in the reader's language. */

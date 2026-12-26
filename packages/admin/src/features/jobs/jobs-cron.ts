@@ -1,4 +1,5 @@
 import { intlLocale, type Locale, type Translate } from '@kromatv/i18n';
+import { z } from 'zod';
 
 interface Clock {
   hour: number;
@@ -11,19 +12,20 @@ type CronPlan =
   | ({ kind: 'weekly'; weekday: number } & Clock)
   | ({ kind: 'monthly'; day: number } & Clock);
 
-interface Fields {
-  minute: string;
-  hour: string;
-  day: string;
-  weekday: string;
-}
+const Fields = z.object({
+  minute: z.string(),
+  hour: z.string(),
+  day: z.string(),
+  weekday: z.string(),
+});
+type Fields = z.infer<typeof Fields>;
 
 interface Language {
   locale: Locale;
   t: Translate;
 }
 
-const EVERY_MONTH = /^(\S+)\s+(\S+)\s+(\S+)\s+\*\s+(\S+)$/;
+const EVERY_MONTH = /^(?<minute>\S+)\s+(?<hour>\S+)\s+(?<day>\S+)\s+\*\s+(?<weekday>\S+)$/;
 const NUMBER = /^\d{1,2}$/;
 const STEP = /^\*\/(\d{1,2})$/;
 
@@ -40,15 +42,6 @@ const STYLES = {
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 const FORMATS = new Map<string, Intl.DateTimeFormat>();
-
-function fieldsOf(expr: string): Fields | null {
-  const match = EVERY_MONTH.exec(expr.trim());
-  if (!match) {
-    return null;
-  }
-  const [, minute = '', hour = '', day = '', weekday = ''] = match;
-  return { minute, hour, day, weekday };
-}
 
 function numberIn(field: string, min: number, max: number): number | null {
   const value = NUMBER.test(field) ? Number(field) : Number.NaN;
@@ -111,7 +104,7 @@ const READERS = [everyFewMinutes, everyFewHours, atATime] as const;
  *  for any form the console does not say in words: lists, ranges, names, a
  *  seconds field, a macro, a step that leaves an uneven gap. */
 export function parseCron(expr: string): CronPlan | null {
-  const fields = fieldsOf(expr);
+  const { data: fields } = Fields.safeParse(EVERY_MONTH.exec(expr.trim())?.groups);
   if (!fields) {
     return null;
   }

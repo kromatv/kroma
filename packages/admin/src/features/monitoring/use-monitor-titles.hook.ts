@@ -47,11 +47,10 @@ function refusals(
   chosen: readonly MonitorCandidate[],
   failed: BulkMonitorResult['failed'],
 ): string[] {
-  return failed.map((ref) =>
-    t('monitoring.bulkFailedRow', {
-      title: chosen.find((candidate) => candidateKey(candidate) === candidateKey(ref))?.title ?? '',
-      reason: ref.error,
-    }),
+  return failed.flatMap((ref) =>
+    chosen
+      .filter((candidate) => candidateKey(candidate) === candidateKey(ref))
+      .map(({ title }) => t('monitoring.bulkFailedRow', { title, reason: ref.error })),
   );
 }
 

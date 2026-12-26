@@ -54,6 +54,7 @@ describe('moving through the pages', () => {
 
   it('anchors on the newest connection on screen when leaving the first page', () => {
     expect(flowPositionAt(2, FIRST_FLOW_PAGE, shown)).toEqual({ page: 2, before: 4183 });
+    expect(flowPositionAt(2, FIRST_FLOW_PAGE, [])).toEqual({ page: 2, before: null });
   });
 
   it('keeps its anchor from one page to the next', () => {

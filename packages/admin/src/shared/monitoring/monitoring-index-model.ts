@@ -20,7 +20,7 @@ export interface LibraryFilter {
   descending: boolean;
 }
 
-const CONTINUING = new Set(['Returning Series', 'In Production', 'Planned']);
+const CONTINUING = new Set<string | null>(['Returning Series', 'In Production', 'Planned']);
 
 function matchesState(row: LibraryTitle, state: LibraryState): boolean {
   if (state === 'monitored') {
@@ -33,19 +33,21 @@ function matchesState(row: LibraryTitle, state: LibraryState): boolean {
     return row.missing > 0;
   }
   if (state === 'continuing') {
-    return CONTINUING.has(row.airStatus ?? '');
+    return CONTINUING.has(row.airStatus);
   }
   return true;
 }
 
 type Order = (a: LibraryTitle, b: LibraryTitle) => number;
 
+const added = ({ addedAt }: LibraryTitle) => addedAt ?? '';
+
 const ORDERS: Record<LibrarySort, Order> = {
   title: (a, b) => a.title.localeCompare(b.title),
-  year: (a, b) => (a.year ?? 0) - (b.year ?? 0),
+  year: (a, b) => Number(a.year) - Number(b.year),
   missing: (a, b) => a.missing - b.missing,
   size: (a, b) => a.sizeBytes - b.sizeBytes,
-  added: (a, b) => (a.addedAt ?? '').localeCompare(b.addedAt ?? ''),
+  added: (a, b) => added(a).localeCompare(added(b)),
 };
 
 /** Ties fall back to the title, so a column of equal numbers still reads

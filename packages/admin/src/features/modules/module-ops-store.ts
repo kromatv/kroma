@@ -4,11 +4,7 @@ import { foldOpEvent, type StoreOp } from '#admin/features/modules/module-ops';
 
 const EMPTY_OPS: Record<string, StoreOp> = Object.freeze({});
 
-function opsSocket(
-  baseUrl: string,
-  client: KromaClient | undefined,
-  onFrame: (frame: StoreOpEvent) => void,
-) {
+function opsSocket(baseUrl: string, client: KromaClient, onFrame: (frame: StoreOpEvent) => void) {
   let socket: KromaEvents<{ type: string }> | null = null;
   const hear = (event: unknown) => {
     const frame = StoreOpEvent.safeParse(event);
@@ -22,8 +18,8 @@ function opsSocket(
         return;
       }
       socket = new KromaEvents<{ type: string }>(baseUrl, {
-        token: () => client?.sessionToken,
-        refresh: () => client?.refreshSession() ?? Promise.resolve(undefined),
+        token: () => client.sessionToken,
+        refresh: () => client.refreshSession(),
         onEvent: hear,
       });
       socket.connect();
@@ -38,7 +34,7 @@ function opsSocket(
 /** The store operations one console follows: their history, folded from the
  *  `module.op.*` frames of a socket opened with the first subscriber and
  *  closed with the last. */
-export function createStoreOps(baseUrl: string, client?: KromaClient) {
+export function createStoreOps(baseUrl: string, client: KromaClient) {
   let ops = EMPTY_OPS;
   const listeners = new Set<() => void>();
   const socket = opsSocket(baseUrl, client, (frame) => {

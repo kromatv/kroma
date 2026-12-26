@@ -25,8 +25,9 @@ describe("the watch history's address", () => {
     expect(validateHistorySearch({ sort: 'network', dir: 'asc' }).sort).toBeUndefined();
   });
 
-  it('leaves the first page out of the address', () => {
+  it('leaves the first page alone out of the address', () => {
     expect(validateHistorySearch({ page: 1 }).page).toBeUndefined();
+    expect(validateHistorySearch({ page: '3' }).page).toBe(3);
   });
 
   it('names the column and the direction the server orders by', () => {

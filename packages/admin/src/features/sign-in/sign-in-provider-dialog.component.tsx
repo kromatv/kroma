@@ -31,7 +31,7 @@ function ShownLine({ provider, draft }: Readonly<Omit<ProviderDialogProps, 'stat
 }
 
 function ProviderForms({ provider, state, draft }: Readonly<ProviderDialogProps>) {
-  const set = (patch: Partial<ProviderForm>) => draft.patch(provider.key, patch);
+  const set = (patch: Partial<ProviderForm>) => draft.patch(provider, patch);
   return (
     <Box gap={28}>
       <ShownLine provider={provider} draft={draft} />

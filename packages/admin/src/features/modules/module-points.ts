@@ -9,7 +9,7 @@ export interface PointRef {
 /** How a chip under a module names a point: its local half and the instance,
  *  `tv.kroma.torrents/download-client` with `rqbit` as `download-client:rqbit`. */
 export function pointLabel({ point, id }: PointRef): string {
-  const local = point.split('/').pop() ?? point;
+  const local = point.replace(/^.*\//, '');
   return id ? `${local}:${id}` : local;
 }
 
