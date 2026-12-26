@@ -135,15 +135,15 @@ pub fn request_status(conn: &Connection, id: &str) -> rusqlite::Result<Option<Re
     Ok(stored.map(|status| RequestStatus::parse(&status).unwrap_or(RequestStatus::Pending)))
 }
 
-/// Of the wanted rows handed in, those an OPEN request answers to: a row the
-/// requester owns, which monitoring may not take away from them (LIB-54).
+/// Of the wanted rows handed in, those an OPEN request still waits for, which
+/// monitoring may not take away from its requester (LIB-54).
 pub fn rows_held_by_requests(
     conn: &Connection,
     rows: &[WantedRow],
 ) -> rusqlite::Result<std::collections::HashSet<String>> {
     let mut open: std::collections::HashMap<&str, bool> = std::collections::HashMap::new();
     let mut held = std::collections::HashSet::new();
-    for row in rows {
+    for row in rows.iter().filter(|row| row.status != "available") {
         let Some(request_id) = row.request_id.as_deref() else {
             continue;
         };

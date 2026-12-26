@@ -5,10 +5,10 @@ use kroma_primitives::now_ms;
 
 use crate::db;
 use crate::held;
-use crate::model::{MediaRequest, RequestKind};
+use crate::model::{MediaRequest, RequestCoverage, RequestKind};
 use crate::tmdb::discover::DiscoverRawDetail;
 
-use crate::monitoring::{fetch_detail, roster, Units};
+use crate::monitoring::{fetch_detail, roster, SwitchedOff, Units};
 use crate::title_rows::TitleRows;
 
 /// Puts an approved request's rows in the ledger and monitors its title.
@@ -16,6 +16,28 @@ pub(super) fn materialize_wanted<S: HostStorage>(state: &S, id: &str) -> Result<
     let req = held::request(state, id)?;
     let detail = fetch_detail(state, req.kind, req.tmdb_id)?;
     let rows = build_wanted_rows_from(state, &req, &detail)?;
+    db::claim_wanted(state.db(), &req.id, &rows, now_ms())?;
+    crate::monitoring::monitor_for_request(state, &req, &detail)
+}
+
+/// [`materialize_wanted`] for an approved request that was just asked for more:
+/// an episode switched off since it arrived stays off unless `asked` names it.
+pub(super) fn widen_wanted<S: HostStorage>(
+    state: &S,
+    id: &str,
+    asked: RequestCoverage,
+) -> Result<()> {
+    let req = held::request(state, id)?;
+    let detail = fetch_detail(state, req.kind, req.tmdb_id)?;
+    let off = SwitchedOff::of(state, &req)?;
+    let ask = MediaRequest {
+        seasons: asked.seasons,
+        episodes: asked.episodes,
+        ..req.clone()
+    };
+    let named = Units::asked_by(&ask, &detail);
+    let mut rows = build_wanted_rows_from(state, &req, &detail)?;
+    rows.retain(|row| named.hold_row(row) || !off.holds(row));
     db::claim_wanted(state.db(), &req.id, &rows, now_ms())?;
     crate::monitoring::monitor_for_request(state, &req, &detail)
 }

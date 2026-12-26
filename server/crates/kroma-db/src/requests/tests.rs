@@ -272,7 +272,7 @@ fn an_answer_or_a_removal_says_whether_the_request_was_there() {
 }
 
 #[test]
-fn only_an_open_request_holds_the_rows_it_asked_for() {
+fn only_an_open_request_holds_the_rows_it_still_waits_for() {
     let p = pool();
     for (id, tmdb, status) in [
         ("open", 1, RequestStatus::Approved),
@@ -290,10 +290,12 @@ fn only_an_open_request_holds_the_rows_it_asked_for() {
         wanted_row("w5", "failed", None, "wanted"),
         wanted_row("w6", "gone", None, "wanted"),
         ep_row("w7", 1, 1, "wanted"),
+        wanted_row("w8", "open", None, "grabbed"),
+        wanted_row("w9", "open", None, "available"),
     ];
 
     let held = rows_held_by_requests(&p.get().unwrap(), &rows).unwrap();
 
-    let expected = ["w1", "w2"].map(str::to_string);
+    let expected = ["w1", "w2", "w8"].map(str::to_string);
     assert_eq!(held, std::collections::HashSet::from(expected));
 }

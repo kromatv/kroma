@@ -7,6 +7,7 @@ mod preset;
 mod reconcile;
 mod refresh;
 mod search_now;
+mod switched_off;
 mod title;
 mod units;
 
@@ -35,11 +36,13 @@ pub(crate) use preset::RosterEpisode;
 pub use reconcile::{reconcile_pass, ReconcileSummary};
 pub use refresh::refresh_pass;
 pub use search_now::search_now;
+pub(crate) use switched_off::SwitchedOff;
 pub(crate) use title::{fetch_detail, fetch_detail_in, roster, tmdb_key};
 pub(crate) use units::Units;
 
 use title::{
-    apply_detail, follow_seasons, movie_air_date, new_title, note_episode, note_known, rows_of,
+    apply_detail, follow_seasons, movie_air_date, new_title, note_dropped, note_episode,
+    note_known, rows_of,
 };
 
 /// Monitors a title, or changes how it is monitored. A show monitored for the
@@ -187,6 +190,7 @@ fn apply_preset<S: HostStorage>(
         .collect();
     let read = preset::seasons_to_read(choice, &seasons, &on_disk);
     let listed = roster(state, title.tmdb_id, read)?;
+    note_known(title, &listed);
     let selection = preset::select(choice, &listed, &on_disk, &today_ymd());
     let chosen = Units {
         episodes: selection.episodes.into_iter().collect(),
@@ -197,19 +201,20 @@ fn apply_preset<S: HostStorage>(
     db::insert_wanted(state.db(), &added, now_ms())?;
     title.seasons = selection.seasons;
     title.monitor_new_seasons = selection.monitor_new_seasons;
-    note_known(title, &listed);
     Ok(())
 }
 
-// What an open request asked for stays.
+// What an open request still waits for stays.
 fn drop_rows<S: HostStorage>(
     state: &S,
-    title: &MonitoredTitle,
+    title: &mut MonitoredTitle,
     is_dropped: impl Fn(&db::WantedRow) -> bool,
 ) -> Result<()> {
-    let free = held::free_rows(state, title.kind, title.tmdb_id)?;
-    let dropped = free.into_iter().filter(is_dropped).map(|row| row.id);
-    db::delete_wanted(state.db(), &dropped.collect::<Vec<_>>())?;
+    let mut dropped = held::free_rows(state, title.kind, title.tmdb_id)?;
+    dropped.retain(is_dropped);
+    note_dropped(state, title, &dropped)?;
+    let ids: Vec<String> = dropped.into_iter().map(|row| row.id).collect();
+    db::delete_wanted(state.db(), &ids)?;
     Ok(())
 }
 

@@ -4,6 +4,7 @@ use anyhow::{anyhow, Result};
 
 use kroma_module_host::HostStorage;
 
+use crate::db::WantedRow;
 use crate::lifecycle::shift_ymd;
 use crate::model::{MinAvailability, MonitoredTitle, RequestKind, TitleRef};
 use crate::title_rows::TitleRows;
@@ -95,7 +96,10 @@ pub(crate) fn new_title(
 }
 
 /// Records the last episode of each season in `listed` as known.
-pub(crate) fn note_known(title: &mut MonitoredTitle, listed: &[RosterEpisode]) {
+pub(crate) fn note_known<'a>(
+    title: &mut MonitoredTitle,
+    listed: impl IntoIterator<Item = &'a RosterEpisode>,
+) {
     for episode in listed {
         note_episode(title, episode.season, episode.episode);
     }
@@ -106,6 +110,32 @@ pub(crate) fn note_known(title: &mut MonitoredTitle, listed: &[RosterEpisode]) {
 pub(crate) fn note_episode(title: &mut MonitoredTitle, season: u32, episode: u32) {
     let last = title.known_episodes.entry(season).or_insert(episode);
     *last = (*last).max(episode);
+}
+
+/// Whether `title` was already read with this episode in it.
+pub(crate) fn knows(title: &MonitoredTitle, season: u32, episode: u32) -> bool {
+    let last = title.known_episodes.get(&season);
+    last.is_some_and(|&last| episode <= last)
+}
+
+/// Records the episodes of `dropped` as known. A season `title` was never read
+/// with is read first: what is known of one is the last episode TMDB lists.
+pub(crate) fn note_dropped<S: HostStorage>(
+    state: &S,
+    title: &mut MonitoredTitle,
+    dropped: &[WantedRow],
+) -> Result<()> {
+    let units = dropped.iter().filter_map(|row| row.season.zip(row.episode));
+    let unread: BTreeSet<u32> = units
+        .clone()
+        .map(|(season, _)| season)
+        .filter(|season| !title.known_episodes.contains_key(season))
+        .collect();
+    note_known(title, &roster(state, title.tmdb_id, unread)?);
+    for (season, episode) in units {
+        note_episode(title, season, episode);
+    }
+    Ok(())
 }
 
 /// Adds `seasons` to the ones whose new episodes join `title`.

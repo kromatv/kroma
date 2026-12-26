@@ -9,6 +9,7 @@ use crate::db;
 use crate::held;
 use crate::model::{EpisodeMonitoringBody, MonitoredTitle, RequestKind, SeasonSwitch};
 
+use super::preset::RosterEpisode;
 use super::title::{note_known, roster, rows_of};
 use super::units::Units;
 use super::{drop_rows, reconcile};
@@ -23,18 +24,24 @@ pub fn set_episodes<S: HostStorage>(
     };
     let (on, off) = switched(body);
     let listed = roster(state, tmdb_id, seasons_to_read(&on, &off))?;
+    note_switched(&mut title, &listed, &on);
     let mut held = held::title_rows(state, title.kind, tmdb_id)?.into_iter();
     let imdb = held.find_map(|row| row.imdb_id);
     let added = rows_of(&title, imdb.as_deref()).episodes(&listed, &on);
-    drop_rows(state, &title, |row| off.hold_row(row))?;
+    drop_rows(state, &mut title, |row| off.hold_row(row))?;
     db::insert_wanted(state.db(), &added, now_ms())?;
 
     title.seasons = seasons_after(&title.seasons, &body.seasons);
     title.updated_at = now_ms();
-    note_known(&mut title, &listed);
     db::upsert_monitored(state.db(), &title)?;
     reconcile::reconcile_title(state, title.kind, tmdb_id)?;
     Ok(title)
+}
+
+fn note_switched(title: &mut MonitoredTitle, listed: &[RosterEpisode], on: &Units) {
+    let read: BTreeSet<u32> = title.known_episodes.keys().copied().collect();
+    let is_noted = |e: &&RosterEpisode| on.seasons.contains(&e.season) || !read.contains(&e.season);
+    note_known(title, listed.iter().filter(is_noted));
 }
 
 fn switched(body: &EpisodeMonitoringBody) -> (Units, Units) {

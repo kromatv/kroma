@@ -80,7 +80,7 @@ pub(crate) fn raw_detail(imdb: Option<&str>, avail: Option<&str>) -> discover::D
     raw_title(RequestKind::Movie, 42, imdb, avail)
 }
 
-pub(super) fn user(id: &str, permissions: Vec<Permission>) -> User {
+pub(crate) fn user(id: &str, permissions: Vec<Permission>) -> User {
     User {
         id: id.into(),
         email: format!("{id}@example.test"),

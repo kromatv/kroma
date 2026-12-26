@@ -108,6 +108,21 @@ fn an_episode_switched_off_stays_off() {
 }
 
 #[test]
+fn an_episode_announced_before_another_is_switched_off_still_joins() {
+    let host = followed(RequestKind::Show, SHOW);
+    let _later = later_tmdb(&[1, 2]);
+    set_episodes(&host, SHOW, &switches(&[], &[(1, 2, false)])).unwrap();
+
+    refresh_pass(&host).unwrap();
+
+    let first_season: Vec<_> = held(&host)
+        .into_iter()
+        .filter(|unit| unit.0 == Some(1))
+        .collect();
+    assert_eq!(first_season, [(Some(1), Some(1)), (Some(1), Some(3))]);
+}
+
+#[test]
 fn a_new_season_joins_a_show_that_takes_new_seasons() {
     let host = followed(RequestKind::Show, SHOW);
     let _later = later_tmdb(&[1, 2, 3]);
