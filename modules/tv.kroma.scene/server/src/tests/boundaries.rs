@@ -91,15 +91,40 @@ fn a_repack_and_a_proper_each_add_a_revision() {
 }
 
 #[test]
-fn only_a_revised_release_has_a_revision_line() {
+fn only_a_revised_release_has_a_revision_line_and_a_film_is_no_pack() {
     let f = fixture();
-    let rules_of = |name: &str| -> Vec<String> {
+    let counted = |name: &str| -> Vec<(String, i32)> {
         let judged = f.judge(name, 6, 40, movie()).unwrap();
-        judged.breakdown.into_iter().map(|line| line.rule).collect()
+        let lines = judged.breakdown.into_iter();
+        lines
+            .filter(|line| ["revision", "season-pack"].contains(&line.rule.as_str()))
+            .map(|line| (line.rule, line.delta))
+            .collect()
     };
 
-    assert!(!rules_of("Movie.2020.1080p.WEB-DL.x265").contains(&"revision".into()));
-    assert!(rules_of("Movie.2020.PROPER.1080p.WEB-DL.x265").contains(&"revision".into()));
+    assert_eq!(counted("Movie.2020.1080p.WEB-DL.x265"), []);
+    assert_eq!(
+        counted("Movie.2020.PROPER.1080p.WEB-DL.x265"),
+        [("revision".into(), 1)]
+    );
+}
+
+#[test]
+fn a_release_right_at_a_limit_is_taken() {
+    let name = "Movie.2020.1080p.WEB-DL.x265";
+    let mut f = fixture();
+    f.sizes.movie_runtime = 1;
+    for limit in &mut f.sizes.movie {
+        (limit.min, limit.max) = (1024.0, Some(1024.0));
+    }
+    f.profile.min_format_score = f.evaluate(name).format_score;
+
+    let taken = f.judge(name, 1, legacy().min_seeders, movie());
+    f.profile.min_format_score += 1;
+    let refused = f.judge(name, 1, 40, movie());
+
+    assert!(taken.is_ok());
+    assert_eq!(rule(refused), "format-score");
 }
 
 #[test]

@@ -1,77 +1,33 @@
 use super::*;
 
-fn video(key: &str, lang: &str, kind: &str, name: &str, published: &str) -> TmdbVideo {
+fn video(line: &str) -> TmdbVideo {
+    let mut words = line.splitn(5, ' ').map(str::to_string);
+    let mut next = || words.next().unwrap();
     TmdbVideo {
-        key: key.into(),
+        key: next(),
+        iso_639_1: next(),
+        kind: next(),
+        published_at: Some(next()),
+        name: next(),
         site: "YouTube".into(),
-        kind: kind.into(),
-        iso_639_1: lang.into(),
-        name: name.into(),
         official: true,
-        published_at: Some(published.into()),
     }
 }
 
 fn superman() -> Vec<TmdbVideo> {
-    vec![
-        video(
-            "asl",
-            "en",
-            "Trailer",
-            "Official American Sign Language Trailer",
-            "2025-09-16",
-        ),
-        video(
-            "tickets-en",
-            "en",
-            "Trailer",
-            "Tickets on Sale Now",
-            "2025-06-11",
-        ),
-        video(
-            "vost",
-            "fr",
-            "Trailer",
-            "Superman | Réservez vos places VOST",
-            "2025-06-14",
-        ),
-        video(
-            "tickets-vf",
-            "fr",
-            "Trailer",
-            "Superman | Réservez vos places (VF)",
-            "2025-06-14",
-        ),
-        video(
-            "vf",
-            "fr",
-            "Trailer",
-            "Superman | Bande-annonce (VF)",
-            "2025-05-14",
-        ),
-        video(
-            "vostfr",
-            "fr",
-            "Trailer",
-            "Superman | Bande-annonce (VOST)",
-            "2025-05-14",
-        ),
-        video("en", "en", "Trailer", "Official Trailer", "2025-05-14"),
-        video(
-            "teaser-vf",
-            "fr",
-            "Teaser",
-            "Teaser officiel (VF)",
-            "2024-12-19",
-        ),
-        video(
-            "krypto",
-            "en",
-            "Teaser",
-            "Krypto is one of a kind.",
-            "2025-07-11",
-        ),
+    [
+        "asl en Trailer 2025-09-16 Official American Sign Language Trailer",
+        "tickets-en en Trailer 2025-06-11 Tickets on Sale Now",
+        "vost fr Trailer 2025-06-14 Superman | Réservez vos places VOST",
+        "tickets-vf fr Trailer 2025-06-14 Superman | Réservez vos places (VF)",
+        "vf fr Trailer 2025-05-14 Superman | Bande-annonce (VF)",
+        "vostfr fr Trailer 2025-05-14 Superman | Bande-annonce (VOST)",
+        "en en Trailer 2025-05-14 Official Trailer",
+        "teaser-vf fr Teaser 2024-12-19 Teaser officiel (VF)",
+        "krypto en Teaser 2025-07-11 Krypto is one of a kind.",
     ]
+    .map(video)
+    .into()
 }
 
 fn keys(trailers: &[Trailer]) -> Vec<&str> {
@@ -113,8 +69,8 @@ fn a_viewer_with_no_trailer_in_their_language_gets_the_original_one() {
 #[test]
 fn the_original_language_beats_english_for_a_foreign_title() {
     let videos = vec![
-        video("en", "en", "Trailer", "Official Trailer", "2024-01-01"),
-        video("ko", "ko", "Trailer", "공식 예고편 Trailer", "2023-01-01"),
+        video("en en Trailer 2024-01-01 Official Trailer"),
+        video("ko ko Trailer 2023-01-01 공식 예고편 Trailer"),
     ];
 
     let ranked = rank_trailers(&videos, "fr", Some("ko"));
@@ -124,9 +80,9 @@ fn the_original_language_beats_english_for_a_foreign_title() {
 
 #[test]
 fn clips_and_videos_off_youtube_are_left_out() {
-    let mut vimeo = video("v", "fr", "Trailer", "Bande-annonce", "2024-01-01");
+    let mut vimeo = video("v fr Trailer 2024-01-01 Bande-annonce");
     vimeo.site = "Vimeo".into();
-    let videos = vec![vimeo, video("c", "fr", "Clip", "Extrait", "2024-01-01")];
+    let videos = vec![vimeo, video("c fr Clip 2024-01-01 Extrait")];
 
     let ranked = rank_trailers(&videos, "fr", None);
 
@@ -167,14 +123,8 @@ fn vost_is_found_inside_vostfr_but_not_inside_another_word() {
 fn a_promotion_word_inside_a_longer_one_is_no_promotion() {
     for name in ["Climax | Official Trailer", "Aslan | Official Trailer"] {
         let videos = [
-            video(
-                "tickets",
-                "en",
-                "Trailer",
-                "Tickets on Sale Now",
-                "2025-06-11",
-            ),
-            video("main", "en", "Trailer", name, "2025-05-14"),
+            video("tickets en Trailer 2025-06-11 Tickets on Sale Now"),
+            video(&format!("main en Trailer 2025-05-14 {name}")),
         ];
 
         let ranked = rank_trailers(&videos, "en", Some("en"));
@@ -187,12 +137,9 @@ fn a_promotion_word_inside_a_longer_one_is_no_promotion() {
 fn an_official_trailer_beats_a_newer_one_a_fan_made() {
     let fan_made = TmdbVideo {
         official: false,
-        ..video("fan", "en", "Trailer", "Trailer", "2025-06-11")
+        ..video("fan en Trailer 2025-06-11 Trailer")
     };
-    let videos = [
-        fan_made,
-        video("official", "en", "Trailer", "Trailer", "2025-05-14"),
-    ];
+    let videos = [fan_made, video("official en Trailer 2025-05-14 Trailer")];
 
     let ranked = rank_trailers(&videos, "en", Some("en"));
 

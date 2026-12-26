@@ -2,9 +2,7 @@ use super::super::build_requests;
 use super::super::test_support::{build_def, cfg};
 use super::*;
 
-fn echoing_def() -> Definition {
-    build_def(
-        r#"
+const ECHOING: &str = r#"
 id: t
 name: T
 caps:
@@ -25,13 +23,33 @@ search:
     year: "{{ .Query.Year }}"
   rows:
     selector: "tr"
-"#,
-    )
+"#;
+
+fn echoed(query: &Query) -> String {
+    let requests = build_requests(&build_def(ECHOING), &cfg("https://site.to/"), query, &[]);
+    let inputs = requests[0].inputs.iter();
+    let said: Vec<_> = inputs
+        .map(|(name, value)| format!("{name}={value}"))
+        .collect();
+    said.join(" ")
 }
 
-fn echoed(query: &Query) -> std::collections::HashMap<String, String> {
-    let reqs = build_requests(&echoing_def(), &cfg("https://site.to/"), query, &[]);
-    reqs[0].inputs.iter().cloned().collect()
+fn film(imdb_id: Option<&str>) -> Query {
+    Query::Movie {
+        tmdb_id: Some(603),
+        imdb_id: imdb_id.map(str::to_string),
+        title: "The Matrix".into(),
+        year: Some(1999),
+    }
+}
+
+fn episode(tmdb_id: Option<u64>) -> Query {
+    Query::Episode {
+        tmdb_id,
+        title: "Breaking Bad".into(),
+        season: 2,
+        episode: 7,
+    }
 }
 
 #[test]
@@ -39,126 +57,45 @@ fn an_episode_query_sets_both_spellings_of_the_episode_variable() {
     // Cardigann definitions in the wild use `.Query.Ep` and `.Query.Episode`
     // interchangeably; a definition that reads the one we did not set builds
     // a URL with an empty episode and searches the whole season.
-    let vars = echoed(&Query::Episode {
-        tmdb_id: Some(1396),
-        title: "Breaking Bad".into(),
-        season: 2,
-        episode: 7,
-    });
-    assert_eq!(vars.get("type").map(String::as_str), Some("tvsearch"));
-    assert_eq!(vars.get("tmdb").map(String::as_str), Some("1396"));
-    assert_eq!(vars.get("season").map(String::as_str), Some("2"));
-    assert_eq!(vars.get("ep").map(String::as_str), Some("7"));
-    assert_eq!(vars.get("episode").map(String::as_str), Some("7"));
+    assert_eq!(
+        echoed(&episode(Some(1396))),
+        "type=tvsearch tmdb=1396 season=2 ep=7 episode=7"
+    );
 }
 
 #[test]
 fn a_season_query_sets_no_episode_at_all() {
-    let vars = echoed(&Query::Season {
+    let season = Query::Season {
         tmdb_id: Some(1396),
         title: "Breaking Bad".into(),
         season: 2,
-    });
-    assert_eq!(vars.get("type").map(String::as_str), Some("tvsearch"));
-    assert_eq!(vars.get("season").map(String::as_str), Some("2"));
-    assert_eq!(vars.get("ep"), None);
-    assert_eq!(vars.get("episode"), None);
+    };
+
+    assert_eq!(echoed(&season), "type=tvsearch tmdb=1396 season=2");
 }
 
 #[test]
-fn a_movie_query_carries_both_imdb_spellings_and_the_year() {
-    let vars = echoed(&Query::Movie {
-        tmdb_id: Some(603),
-        imdb_id: Some("0133093".into()),
-        title: "The Matrix".into(),
-        year: Some(1999),
-    });
-    assert_eq!(vars.get("type").map(String::as_str), Some("movie"));
-    assert_eq!(
-        vars.get("imdb").map(String::as_str),
-        Some("tt0133093"),
-        "prefixed"
-    );
-    assert_eq!(
-        vars.get("imdbshort").map(String::as_str),
-        Some("0133093"),
-        "bare"
-    );
-    assert_eq!(vars.get("year").map(String::as_str), Some("1999"));
-    // A tv-only variable is not invented for a movie.
-    assert_eq!(vars.get("season"), None);
-}
+fn a_movie_query_carries_both_imdb_spellings_with_one_prefix_and_the_year() {
+    let said = "type=movie tmdb=603 imdb=tt0133093 imdbshort=0133093 year=1999";
 
-#[test]
-fn an_imdb_id_that_already_has_its_prefix_is_not_doubled() {
-    let vars = echoed(&Query::Movie {
-        tmdb_id: None,
-        imdb_id: Some("tt0133093".into()),
-        title: "The Matrix".into(),
-        year: None,
-    });
-    assert_eq!(vars.get("imdb").map(String::as_str), Some("tt0133093"));
-    assert_eq!(vars.get("imdbshort").map(String::as_str), Some("0133093"));
+    assert_eq!(echoed(&film(Some("0133093"))), said);
+    assert_eq!(echoed(&film(Some("tt0133093"))), said);
 }
 
 #[test]
 fn the_words_are_given_when_no_id_says_what_is_looked_for() {
     let words = |query: &Query| query_attributes(query).remove("Q");
-    let film = |imdb_id: Option<&str>| Query::Movie {
-        tmdb_id: Some(603),
-        imdb_id: imdb_id.map(str::to_string),
-        title: "The Matrix".into(),
-        year: Some(1999),
-    };
-    let episode = Query::Episode {
-        tmdb_id: None,
-        title: "Breaking Bad".into(),
-        season: 2,
-        episode: 7,
-    };
 
     assert_eq!(words(&film(None)).as_deref(), Some("The Matrix 1999"));
     assert_eq!(words(&film(Some("tt0133093"))), None);
-    assert_eq!(words(&episode).as_deref(), Some("Breaking Bad"));
+    assert_eq!(words(&episode(None)).as_deref(), Some("Breaking Bad"));
 }
 
 #[test]
 fn a_free_text_query_is_typed_as_a_plain_search() {
-    let vars = echoed(&Query::Text {
+    let text = Query::Text {
         query: "some release".into(),
-    });
-    assert_eq!(vars.get("type").map(String::as_str), Some("search"));
-    assert_eq!(vars.get("tmdb"), None);
-}
+    };
 
-#[test]
-fn every_query_type_is_a_torznab_function_name() {
-    const TORZNAB_FUNCTIONS: [&str; 5] = ["search", "tvsearch", "movie", "music", "book"];
-    let queries = [
-        Query::Text { query: "q".into() },
-        Query::Movie {
-            tmdb_id: None,
-            imdb_id: None,
-            title: "M".into(),
-            year: None,
-        },
-        Query::Season {
-            tmdb_id: None,
-            title: "S".into(),
-            season: 1,
-        },
-        Query::Episode {
-            tmdb_id: None,
-            title: "E".into(),
-            season: 1,
-            episode: 2,
-        },
-    ];
-    for query in &queries {
-        let t = echoed(query).get("type").cloned().unwrap_or_default();
-        assert!(
-            TORZNAB_FUNCTIONS.contains(&t.as_str()),
-            "t={t:?} is not a torznab function"
-        );
-    }
+    assert_eq!(echoed(&text), "type=search");
 }

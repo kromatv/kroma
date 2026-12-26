@@ -1,4 +1,4 @@
-use super::super::test_support::{build_def, cfg};
+use super::super::test_support::{build_def, cfg, search_def};
 use super::*;
 
 #[test]
@@ -36,64 +36,56 @@ search:
     assert_eq!(reqs[0].url, "https://site.to/search?q=The%20Matrix%201999");
     assert_eq!(reqs[0].method, "get");
     assert_eq!(reqs[0].response_kind, "html");
-    assert!(reqs[0]
-        .inputs
-        .contains(&("imdb".to_string(), "tt0133093".to_string())));
-    assert!(reqs[0]
-        .inputs
-        .contains(&("cat".to_string(), "42".to_string())));
+    assert_eq!(
+        reqs[0].inputs,
+        sent(&[("imdb", "tt0133093"), ("cat", "42")])
+    );
+}
+
+fn text(query: &str) -> Query {
+    Query::Text {
+        query: query.into(),
+    }
 }
 
 #[test]
-fn build_requests_post_json_path() {
-    let def = build_def(
+fn a_post_path_keeps_its_method_its_kind_of_answer_and_its_raw_inputs() {
+    let def = search_def(
         r#"
-id: t
-name: T
-caps: {}
-search:
+  rows: {selector: $.rows}
   paths:
     - path: /api
       method: POST
-      response:
-        type: json
-  rows:
-    selector: "$.rows"
+      response: {type: json}
+      inputs: {q: "{{ .Keywords }}"}
 "#,
     );
-    let reqs = build_requests(
-        &def,
-        &cfg("https://api.x/"),
-        &Query::Text { query: "hi".into() },
-        &[],
-    );
+
+    let reqs = build_requests(&def, &cfg("https://api.x/"), &text("The Matrix"), &[]);
+
     assert_eq!(reqs.len(), 1);
     assert_eq!(reqs[0].url, "https://api.x/api");
     assert_eq!(reqs[0].method, "post");
     assert_eq!(reqs[0].response_kind, "json");
+    assert_eq!(reqs[0].inputs, sent(&[("q", "The Matrix")]));
 }
 
 #[test]
 fn build_requests_encodes_keywords_in_a_path_segment() {
-    let def = build_def(
+    let def = search_def(
         r#"
-id: t
-name: T
-caps: {}
-search:
-  paths:
-    - path: "/sort-search/{{ .Keywords }}/time/desc/1/"
-  rows:
-    selector: "tr"
+  rows: {selector: tr}
+  paths: [{path: "/sort-search/{{ .Keywords }}/time/desc/1/"}]
 "#,
     );
-    let q = Query::Movie {
-        tmdb_id: None,
-        imdb_id: None,
-        title: "The Matrix".into(),
-        year: Some(1999),
-    };
-    let reqs = build_requests(&def, &cfg("https://1337x.to"), &q, &[]);
+
+    let reqs = build_requests(
+        &def,
+        &cfg("https://1337x.to"),
+        &text("The Matrix 1999"),
+        &[],
+    );
+
     assert_eq!(reqs.len(), 1);
     assert_eq!(
         reqs[0].url,
@@ -114,8 +106,7 @@ search:
   rows: {{selector: tr}}
 {search}"#
     ));
-    let query = Query::Text { query: "hi".into() };
-    build_requests(&def, &cfg("https://x.to/"), &query, &[2000])
+    build_requests(&def, &cfg("https://x.to/"), &text("hi"), &[2000])
         .into_iter()
         .map(|request| request.inputs)
         .collect()
@@ -195,31 +186,4 @@ fn only_the_query_of_a_path_is_written_in_the_encoding_of_the_tracker() {
         query_encoded("https://x.to/é?q=é&w=д%20", latin),
         "https://x.to/é?q=%E9&w=%26%231076%3B%20"
     );
-}
-
-#[test]
-fn build_requests_post_inputs_keep_raw_values() {
-    let def = build_def(
-        r#"
-id: t
-name: T
-caps: {}
-search:
-  paths:
-    - path: /api
-      method: POST
-      inputs:
-        q: "{{ .Keywords }}"
-  rows:
-    selector: "$.rows"
-"#,
-    );
-    let q = Query::Text {
-        query: "The Matrix".into(),
-    };
-    let reqs = build_requests(&def, &cfg("https://api.x/"), &q, &[]);
-    assert_eq!(reqs[0].url, "https://api.x/api");
-    assert!(reqs[0]
-        .inputs
-        .contains(&("q".to_string(), "The Matrix".to_string())));
 }
