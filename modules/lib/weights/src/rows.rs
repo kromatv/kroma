@@ -88,7 +88,12 @@ mod tests {
     fn table(path: &Path) {
         let rows = Tensor::new(&[[1_f32, 2.0], [3.0, 4.0], [5.0, 6.0]], &Device::Cpu).unwrap();
         let ids = Tensor::new(&[1_i64, 2], &Device::Cpu).unwrap();
-        let tensors = HashMap::from([("table".to_string(), rows), ("ids".to_string(), ids)]);
+        let pairs = Tensor::new(&[[1_i64, 2]], &Device::Cpu).unwrap();
+        let tensors = HashMap::from([
+            ("table".to_string(), rows),
+            ("ids".to_string(), ids),
+            ("pairs".to_string(), pairs),
+        ]);
         candle_core::safetensors::save(&tensors, path).unwrap();
     }
 
@@ -101,6 +106,7 @@ mod tests {
 
         let gathered = rows.gather(&[2, 0, 2], &Device::Cpu).unwrap();
 
+        assert_eq!(rows.width(), 2);
         assert_eq!(
             gathered.to_vec2::<f32>().unwrap(),
             [[5.0, 6.0], [1.0, 2.0], [5.0, 6.0]]
@@ -125,8 +131,8 @@ mod tests {
         let path = dir.path().join("model.safetensors");
         table(&path);
 
-        let opened = Rows::open(&path, "ids");
+        let opened = ["ids", "pairs", "absent"].map(|name| Rows::open(&path, name).is_err());
 
-        assert!(opened.is_err());
+        assert_eq!(opened, [true; 3]);
     }
 }
