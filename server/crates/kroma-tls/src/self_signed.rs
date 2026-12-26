@@ -82,13 +82,9 @@ fn collect_sans(extra: &[String]) -> Vec<rcgen::SanType> {
         IpAddr::from([0, 0, 0, 0, 0, 0, 0, 1]),
     ];
 
-    if let Ok(host) = hostname::get() {
-        dns.extend(host_names(&host.to_string_lossy()));
-    }
-
-    if let Some(ip) = primary_lan_ip() {
-        ips.push(ip);
-    }
+    let host = hostname::get().unwrap_or_default();
+    dns.extend(host_names(&host.to_string_lossy()));
+    ips.extend(primary_lan_ip());
 
     for s in extra {
         match s.parse::<IpAddr>() {
@@ -102,14 +98,11 @@ fn collect_sans(extra: &[String]) -> Vec<rcgen::SanType> {
     ips.sort();
     ips.dedup();
 
-    let mut out: Vec<SanType> = Vec::new();
-    for d in dns {
-        if let Ok(name) = d.clone().try_into() {
-            out.push(SanType::DnsName(name));
-        }
-    }
-    out.extend(ips.into_iter().map(SanType::IpAddress));
-    out
+    let names = dns.into_iter().flat_map(|name| name.try_into());
+    names
+        .map(SanType::DnsName)
+        .chain(ips.into_iter().map(SanType::IpAddress))
+        .collect()
 }
 
 fn host_names(host: &str) -> Vec<String> {
@@ -125,9 +118,8 @@ fn host_names(host: &str) -> Vec<String> {
 // default route.
 fn primary_lan_ip() -> Option<IpAddr> {
     let sock = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
-    sock.connect("192.168.255.255:9")
-        .or_else(|_| sock.connect("8.8.8.8:53"))
-        .ok()?;
+    let towards = [([192, 168, 255, 255], 9), ([8, 8, 8, 8], 53)].map(SocketAddr::from);
+    sock.connect(&towards[..]).ok()?;
     sock.local_addr()
         .ok()
         .map(|a| a.ip())
@@ -311,6 +303,18 @@ mod tests {
                 .permissions()
                 .mode();
             assert_eq!(mode & 0o777, 0o600);
+        }
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_written_is_named() {
+        for taken in ["cert.pem", "key.pem"] {
+            let scratch = kroma_testing::temp_dir("tls-taken");
+            std::fs::create_dir(scratch.path().join(taken)).unwrap();
+
+            let failed = ensure_self_signed(scratch.path(), &[]).err().unwrap();
+
+            assert!(failed.to_string().contains(taken), "{failed:#}");
         }
     }
 
