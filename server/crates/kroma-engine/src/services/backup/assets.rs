@@ -27,7 +27,9 @@ pub fn gather(doc: &mut BackupDoc, data_dir: &Path) -> Assets {
 /// Put each file back in its folder, never over one already there.
 pub fn write(data_dir: &Path, files: &Assets) {
     for file in files.iter().filter(|f| is_safe_name(&f.name)) {
-        let dir = folder_dir(data_dir, file.folder);
+        let Some(dir) = folder_dir(data_dir, file.folder) else {
+            continue;
+        };
         std::fs::create_dir_all(&dir).ok();
         let path = dir.join(&file.name);
         if !path.exists() {
@@ -110,10 +112,11 @@ fn file_name(row: &Map<String, Value>) -> Option<&str> {
         .filter(|name| is_safe_name(name))
 }
 
-fn folder_dir(data_dir: &Path, folder: Folder) -> PathBuf {
+fn folder_dir(data_dir: &Path, folder: Folder) -> Option<PathBuf> {
     match folder {
-        Folder::Images => images_dir(data_dir),
-        Folder::Subtitles => downloaded_dir(data_dir),
+        Folder::Images => Some(images_dir(data_dir)),
+        Folder::Subtitles => Some(downloaded_dir(data_dir)),
+        Folder::Damaged => None,
     }
 }
 
@@ -150,6 +153,7 @@ mod tests {
             tables: BTreeMap::from([(SUBTITLES.to_string(), rows)]),
             assets: BTreeMap::new(),
             modules: BTreeMap::new(),
+            missing_modules: Vec::new(),
         }
     }
 
