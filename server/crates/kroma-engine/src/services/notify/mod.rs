@@ -32,26 +32,19 @@ use crate::services::jobs::now_ms;
 // Returns full `User`s: the caller needs `language` to render for each
 // recipient, so re-fetching per id would be a query per notification.
 fn recipients_of<S: HostStorage>(audience: &Audience, state: &S) -> anyhow::Result<Vec<User>> {
-    // The single-recipient case is by far the most common (a request approved,
-    // a report triaged) and has an indexed lookup; only the set-valued audiences
-    // need the whole account list.
-    if let Audience::User { id } = audience {
-        return Ok(db::user_by_id(state.db(), id)?.into_iter().collect());
-    }
-    let conn = state.db().get()?;
-    let all = db::notifications::recipients(&conn)?;
+    let everyone = || -> anyhow::Result<_> { Ok(db::notifications::recipients(&*state.db().get()?)?) };
     Ok(match audience {
-        Audience::User { .. } => unreachable!("handled above"),
+        // By far the most common, and an indexed lookup: only the set-valued
+        // audiences need the whole account list.
+        Audience::User { id } => db::user_by_id(state.db(), id)?.into_iter().collect(),
+        Audience::Everyone => everyone()?,
         Audience::Permission { permission } => {
-            all.into_iter().filter(|u| u.can(*permission)).collect()
+            everyone()?.into_iter().filter(|u| u.can(*permission)).collect()
         }
-        Audience::Everyone => all,
         Audience::Followers { show_id } => {
-            let ids: std::collections::HashSet<String> =
-                db::notifications::followers_of_show(&conn, show_id)?
-                    .into_iter()
-                    .collect();
-            all.into_iter().filter(|u| ids.contains(&u.id)).collect()
+            let ids = db::notifications::followers_of_show(&*state.db().get()?, show_id)?;
+            let ids: std::collections::HashSet<String> = ids.into_iter().collect();
+            everyone()?.into_iter().filter(|u| ids.contains(&u.id)).collect()
         }
     })
 }
@@ -92,10 +85,7 @@ pub fn emit_to<S: HostStorage>(state: &S, recipients: &[User], spec: &Notificati
     }
     let types = types::types_of(state);
     let Some(spec) = types.complete(spec) else {
-        tracing::warn!(
-            r#type = spec.module_type.as_deref().unwrap_or_default(),
-            "notify: no installed module declares this type"
-        );
+        tracing::warn!(r#type = spec.module_type.as_deref().unwrap_or_default(), "notify: no installed module declares this type");
         return 0;
     };
     let delivery = Delivery {

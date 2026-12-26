@@ -286,6 +286,22 @@ fn a_step_that_fails_names_the_file_it_was_read_from() {
 }
 
 #[test]
+fn a_baseline_that_is_no_sql_is_refused_in_its_schema_s_name() {
+    let broken = Schema {
+        baseline: "CREATE TABL",
+        ..SCHEMA
+    };
+    let mut conn = Connection::open_in_memory().unwrap();
+
+    let err = migrate(&mut conn, &broken, None).unwrap_err();
+
+    assert_eq!(
+        err.to_string(),
+        "the test database could not create its baseline"
+    );
+}
+
+#[test]
 fn an_upgrade_goes_on_when_no_copy_of_the_file_can_be_kept() {
     let dir = kroma_testing::temp_dir("migrate-no-copy");
     let nowhere = dir.path().join("missing").join("notes.db");

@@ -7,6 +7,7 @@ use std::sync::{Arc, RwLock};
 use serde_json::Value;
 
 use crate::db::Pool;
+use crate::infra::or_warn::OrWarn as _;
 
 use super::keys::defaults;
 use super::library_list::LIBRARIES_KEY;
@@ -167,6 +168,21 @@ impl Settings {
         let written = crate::db::settings_set(pool, key, &value);
         self.inner.write().unwrap().put(key, value, written.is_ok());
         written
+    }
+
+    /// The value of `key`, made at random the first time it is asked for. One
+    /// that cannot be stored is logged and lasts until the next start.
+    pub fn minted(&self, pool: &Pool, key: &str) -> String {
+        let stored = self.get_str(key);
+        if !stored.trim().is_empty() {
+            return stored;
+        }
+        let made = kroma_primitives::random_token();
+        self.set_internal(pool, key, made.clone().into())
+            .or_warn(format_args!(
+                "could not store `{key}`; the next start makes another"
+            ));
+        made
     }
 
     /// Remove every persisted value whose key starts with `prefix`, past the

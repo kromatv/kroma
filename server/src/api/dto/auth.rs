@@ -1,6 +1,7 @@
 use serde::Serialize;
 
 use crate::model::{Permission, User};
+use crate::services::email::Delivery;
 
 /// `{ token, accessToken, mediaTicket, user }` returned by register/login.
 /// `token` is the short-lived session bearer; `accessToken` is the long-lived
@@ -118,7 +119,7 @@ pub struct ResetCreated {
     pub code: String,
     pub url: Option<String>,
     pub expires_at: i64,
-    pub delivered: String,
+    pub delivered: Delivery,
 }
 
 /// `GET /api/auth/reset/:token` the public check before the reset form.
@@ -140,5 +141,5 @@ pub struct VerificationCreated {
     pub token: String,
     pub url: Option<String>,
     pub expires_at: i64,
-    pub delivered: String,
+    pub delivered: Delivery,
 }

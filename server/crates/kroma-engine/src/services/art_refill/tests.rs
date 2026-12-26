@@ -54,6 +54,20 @@ async fn a_portrait_found_on_tmdb_is_put_back_without_searching_every_title() {
 }
 
 #[test]
+fn a_picture_inside_a_video_is_not_cached_once_the_video_is_gone() {
+    let dir = kroma_testing::temp_dir("art-refill-gone");
+    let source = db::art_beside::Source {
+        path: "/gone.mkv".into(),
+        stream: Some(1),
+        role: "poster".into(),
+    };
+
+    let cached = cache_kept(&source, &dir.path().join("poster.webp"));
+
+    assert!(!cached);
+}
+
+#[test]
 fn a_miss_is_searched_for_again_after_a_minute() {
     let inflight = Inflight::default();
     let at = Instant::now();

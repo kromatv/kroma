@@ -1,5 +1,5 @@
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use serde_json::json;
 
@@ -225,6 +225,24 @@ fn a_check_that_fails_keeps_the_last_answer_and_says_why() {
     assert!(shown.error.is_some());
 }
 
+#[test]
+fn an_answer_for_a_channel_the_owner_left_meanwhile_is_dropped() {
+    let owner: Arc<OnceLock<SharedState>> = Arc::default();
+    let leaving = Arc::clone(&owner);
+    let (base, _) = crate::test_support::serve_json(move |_| {
+        let state = leaving.get().unwrap();
+        let canary = [(CHANNEL_KEY.to_string(), json!("Canary"))];
+        state.settings.set_patch(&state.db, canary.into());
+        (404, json!({ "message": "Not Found" }))
+    });
+    let state = owner.get_or_init(|| crate::test_support::test_state_with_releases(&base));
+
+    let shown = check(state).unwrap();
+
+    assert_eq!((shown.channel, shown.checked_at), (Channel::Canary, None));
+    assert!(stored(&state.settings, Channel::Stable).is_none());
+}
+
 fn feeds() -> String {
     let (base, _) = crate::test_support::serve_json(|path| match path {
         "/latest" => (
@@ -361,6 +379,9 @@ fn an_offline_or_wrong_platform_updater_cannot_receive_an_install() {
     assert!(install(&state, target()).is_err());
     heartbeat(&state, "synology", 0);
     assert!(!status(&state).installer.ready);
+
+    let unread = install(&updater_on("http://127.0.0.1:1"), target()).unwrap_err();
+    assert!(unread.to_string().contains("could not be verified"));
 }
 
 #[test]

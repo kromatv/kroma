@@ -23,7 +23,7 @@ mod verifications;
 mod waiting;
 
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 
 pub use access_tokens::*;
 pub use credentials::*;

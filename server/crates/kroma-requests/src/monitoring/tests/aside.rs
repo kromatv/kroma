@@ -92,13 +92,16 @@ fn a_film_monitored_again_in_the_meantime_keeps_that_choice() {
 }
 
 #[test]
-fn a_film_nobody_monitored_is_not_monitored_when_it_comes_back() {
+fn a_title_nobody_monitored_is_not_monitored_when_it_comes_back() {
     let host = host();
 
-    let aside = set_aside(&host, FILM, &[]).unwrap();
-    take_back(&host, &aside).unwrap();
+    for title in [FILM, SERIES] {
+        let aside = set_aside(&host, title, &[first_of_season_one()]).unwrap();
+        take_back(&host, &aside).unwrap();
+    }
 
     assert_eq!(monitored(&host, RequestKind::Movie, MOVIE), None);
+    assert_eq!(monitored(&host, RequestKind::Show, SHOW), None);
 }
 
 #[test]

@@ -52,12 +52,11 @@ fn a_finished_task_never_runs_again_and_a_failed_one_runs_at_every_boot() {
 }
 
 #[test]
-fn the_shipped_list_names_every_task_once() {
-    let mut names: Vec<&str> = super::TASKS.iter().map(|t| t.name).collect();
-    let count = names.len();
+fn every_task_of_the_shipped_list_has_a_name_of_its_own_and_finishes_on_a_new_server() {
+    let state = test_state();
 
-    names.sort_unstable();
-    names.dedup();
+    run_pending(&state, super::TASKS).unwrap();
 
-    assert_eq!(names.len(), count);
+    let finished = db::upgrade_tasks::finished(&state.db).unwrap();
+    assert_eq!(finished.len(), super::TASKS.len());
 }

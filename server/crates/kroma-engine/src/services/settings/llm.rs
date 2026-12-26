@@ -92,30 +92,15 @@ pub fn llm_enabled(settings: &Settings) -> bool {
 
 /// The provider whose id matches `llmDefaultProvider`, else the first configured.
 pub fn default_provider(settings: &Settings) -> Option<LlmProvider> {
-    let providers = llm_providers(settings);
-    let default_id = settings.get_str("llmDefaultProvider");
-    providers
-        .iter()
-        .find(|p| p.id == default_id)
-        .cloned()
-        .or_else(|| providers.into_iter().next())
+    ordered_providers(settings).into_iter().next()
 }
 
 /// Failover order: the default first, then the rest as stored.
 pub fn ordered_providers(settings: &Settings) -> Vec<LlmProvider> {
-    let all = llm_providers(settings);
-    let default_id = default_provider(settings).map(|p| p.id);
-    let mut out = Vec::with_capacity(all.len());
-    if let Some(did) = &default_id {
-        if let Some(def) = all.iter().find(|p| &p.id == did) {
-            out.push(def.clone());
-        }
-    }
-    out.extend(
-        all.into_iter()
-            .filter(|p| Some(&p.id) != default_id.as_ref()),
-    );
-    out
+    let mut providers = llm_providers(settings);
+    let default_id = settings.get_str("llmDefaultProvider");
+    providers.sort_by_key(|p| p.id != default_id);
+    providers
 }
 
 /// An incoming provider with a blank `api_key` keeps the key already stored under

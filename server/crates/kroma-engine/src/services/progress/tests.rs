@@ -180,24 +180,23 @@ fn a_player_that_reports_no_duration_borrows_the_cached_runtime() {
     assert!(finished);
 }
 
-#[tokio::test]
-async fn the_writer_drains_a_save_as_soon_as_it_arrives() {
+#[tokio::test(start_paused = true)]
+async fn the_writer_drains_a_save_as_it_arrives_and_tries_a_refused_one_until_it_is_taken() {
     let world = world();
+    Arc::clone(&world.writer).spawn_writer();
+    let seen = || (world.read(), world.stored());
+
     world.save(30_000);
-
-    world.writer.next_drain().await;
-
-    assert_eq!(world.stored(), Some(30_000));
-}
-
-#[tokio::test]
-async fn a_drain_the_database_refuses_says_so_and_keeps_the_save_readable() {
-    let world = world();
+    tokio::time::sleep(FIRST_RETRY).await;
+    let first = seen();
     world.run(REFUSE_WRITES);
-    world.save(30_000);
+    world.save(60_000);
+    tokio::time::sleep(FIRST_RETRY * 2).await;
+    let refused = seen();
+    world.run("DROP TRIGGER refuse");
+    tokio::time::sleep(LAST_RETRY).await;
 
-    let drained = world.writer.drain().await;
-
-    assert!(!drained);
-    assert_eq!((world.read(), world.stored()), (Some(30_000), None));
+    assert_eq!(first, (Some(30_000), Some(30_000)));
+    assert_eq!(refused, (Some(60_000), Some(30_000)));
+    assert_eq!(seen(), (Some(60_000), Some(60_000)));
 }

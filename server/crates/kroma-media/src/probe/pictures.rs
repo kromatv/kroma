@@ -157,9 +157,7 @@ mod tests {
     #[test]
     fn the_pictures_attached_to_a_matroska_file_are_read_from_it() {
         let dir = kroma_testing::temp_dir("attached-pictures");
-        let Some(film) = film_with_a_cover(dir.path()) else {
-            return;
-        };
+        let film = film_with_a_cover(dir.path()).expect("ffmpeg attaches a cover");
 
         let pictures = probe_attached_pictures(&film).expect("ffprobe answered");
 

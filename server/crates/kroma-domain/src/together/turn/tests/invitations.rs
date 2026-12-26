@@ -51,6 +51,18 @@ fn a_decline_settles_the_invitation_and_keeps_the_room_in_sight() {
 }
 
 #[test]
+fn who_started_the_room_joins_again_with_no_invitation_to_settle_or_decline() {
+    let mut room = opened();
+
+    let told = told(&mut room, T0, |turn| {
+        turn.join(&ana()).and_then(|()| turn.decline("u-1"))
+    });
+
+    assert_eq!(told.settled.len(), 1);
+    assert!(room.invited.iter().all(|i| !i.settled));
+}
+
+#[test]
 fn a_stranger_cannot_decline() {
     let mut room = opened();
 

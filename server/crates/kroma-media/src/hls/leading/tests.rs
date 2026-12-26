@@ -1,4 +1,4 @@
-use super::super::boxes::{read_u32, write_u32};
+use super::super::boxes::{read_u32, write_time};
 use super::super::retime::testing::shift_at;
 use super::testing::{
     Picture, Shown, ends_where_its_boxes_end, fragment, key, keyed_once, picture, picture_bytes,
@@ -186,7 +186,7 @@ fn run(segment: &[u8], track: usize) -> usize {
 }
 
 fn wrote(mut segment: Vec<u8>, at: usize, value: u32) -> Vec<u8> {
-    write_u32(&mut segment, at, value);
+    write_time(&mut segment, at, 0, value.into());
     segment
 }
 

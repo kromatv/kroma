@@ -133,11 +133,10 @@ impl DerefMut for PooledConn {
 
 impl Drop for PooledConn {
     fn drop(&mut self) {
-        if let Some(kept) = self.inner.take() {
-            self.pool.give_back(kept);
-            #[cfg(not(target_family = "wasm"))]
-            checkpoint::returned(&self.pool);
-        }
+        let kept = self.inner.take().expect("connection present");
+        self.pool.give_back(kept);
+        #[cfg(not(target_family = "wasm"))]
+        checkpoint::returned(&self.pool);
     }
 }
 

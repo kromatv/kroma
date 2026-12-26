@@ -1,6 +1,6 @@
 //! Asking the provider what a title could be, and ranking the answers.
 
-use anyhow::{bail, Result};
+use anyhow::{bail, Context, Result};
 
 use kroma_domain::matching::{self, Candidate, Query};
 
@@ -41,19 +41,17 @@ pub fn ranked(
     // has nothing to do with it).
     let primary = matching::strip_combining(search_text);
     let reader = Reader::new(&api_key, &lang);
-    let mut hits = reader
-        .search(scope, &primary, 1)
-        .map_err(|()| anyhow::anyhow!("TMDB search failed"))?
-        .hits;
+    let found = |text: &str| {
+        let page = reader.search(scope, text, 1).ok();
+        page.map(|page| page.hits).context("TMDB search failed")
+    };
+    let mut hits = found(&primary)?;
     // TMDB is particular about apostrophes and leading articles: "L'Île aux chiens" finds nothing,
     // "ile aux chiens" does.
     if hits.is_empty() {
         let folded = matching::normalize(search_text);
         if !folded.is_empty() && folded != primary {
-            hits = reader
-                .search(scope, &folded, 1)
-                .map_err(|()| anyhow::anyhow!("TMDB search failed"))?
-                .hits;
+            hits = found(&folded)?;
         }
     }
     Ok(rank(target, hits))

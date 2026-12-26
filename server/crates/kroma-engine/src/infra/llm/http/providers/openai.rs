@@ -103,9 +103,6 @@ impl Provider for OpenAi {
     fn controls_reasoning(&self) -> bool {
         self.reasoning != ReasoningControl::Unsent
     }
-    fn supports_tools(&self) -> bool {
-        true
-    }
     fn tools_request(
         &self,
         ask: &Ask<'_>,

@@ -39,15 +39,11 @@ pub fn unmark_not_interested(pool: &Pool, user_id: &str, title_id: &str) -> Resu
 /// Every reaction of `user_id`, with the Unix second each was said at, the
 /// latest first.
 pub fn reactions(pool: &Pool, user_id: &str) -> Result<Vec<(String, Reaction, i64)>> {
-    let conn = pool.get()?;
-    let mut read = conn.prepare_cached(
+    let rows: Vec<(String, i64, i64)> = pool.query_map(
         "SELECT title_id, score, at FROM reactions WHERE user_id = ?1 ORDER BY at DESC, title_id",
+        [user_id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
-    let rows = read
-        .query_map(params![user_id], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get(2)?))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(rows
         .into_iter()
         .filter_map(|(id, score, at)| Some((id, Reaction::from_score(score)?, at)))

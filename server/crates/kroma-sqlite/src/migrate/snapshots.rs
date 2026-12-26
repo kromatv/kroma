@@ -26,10 +26,9 @@ pub(super) fn snapshot(conn: &Connection, path: &Path, version: u32) {
             crate::private::restrict(&target);
             prune_snapshots(path);
         }
-        Err(e) => tracing::warn!(
-            "no copy of {} was kept before upgrading it: {e}",
-            path.display()
-        ),
+        Err(error) => {
+            tracing::warn!(file = %path.display(), %error, "no copy was kept before upgrading")
+        }
     }
 }
 
@@ -40,14 +39,11 @@ pub(super) fn snapshot_path(path: &Path, version: u32) -> PathBuf {
 }
 
 pub(crate) fn snapshots_of(path: &Path) -> Vec<PathBuf> {
-    let Some(dir) = path.parent() else {
-        return Vec::new();
-    };
     let prefix = format!(
         "{}.pre-v",
         path.file_name().unwrap_or_default().to_string_lossy()
     );
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Some(Ok(entries)) = path.parent().map(std::fs::read_dir) else {
         return Vec::new();
     };
     entries

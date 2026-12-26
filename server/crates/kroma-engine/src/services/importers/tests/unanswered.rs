@@ -22,27 +22,35 @@ fn an_importer_s_own_failure_comes_back_in_its_words_and_bounded() {
 fn an_answer_that_is_not_the_contract_s_is_unreadable() {
     let (bare, _) = answering(json!({ "libraries": [] }));
     let (wrong, _) = answering(json!({ "Ok": { "libraries": "none" } }));
+    let silent: StubFn = Arc::new(|_, _| None);
+    let silent = Importers::new(Point::stubs(POINT, vec![(IMPORTER, silent)]));
 
-    assert!(matches!(
-        bare.survey(IMPORTER, &server()),
-        Err(Unanswered::Unreadable(_))
-    ));
-    assert!(matches!(
-        wrong.survey(IMPORTER, &server()),
-        Err(Unanswered::Unreadable(_))
-    ));
+    for importers in [bare, wrong, silent] {
+        let survey = importers.survey(IMPORTER, &server());
+
+        assert!(
+            matches!(survey, Err(Unanswered::Unreadable(_))),
+            "{survey:?}"
+        );
+    }
 }
 
 #[test]
 fn an_importer_that_is_not_running_is_absent() {
     let (importers, sent) = answering(json!({ "Ok": {} }));
     let nobody = Importers::new(Point::absent(POINT));
+    let pin = serde_json::from_value(json!({
+        "signIn": "s-1", "server": "srv", "user": "42", "pin": "1234",
+    }));
+    let pin: UnlockAsk = pin.unwrap();
 
     let other = importers.survey("tv.x.not-installed", &server());
     let none = nobody.survey(IMPORTER, &server());
+    let locked = nobody.unlock(IMPORTER, &pin);
 
     assert_eq!(other, Err(Unanswered::Absent));
     assert_eq!(none, Err(Unanswered::Absent));
+    assert_eq!(locked, Err(Unanswered::Absent));
     assert!(sent.lock().unwrap().is_empty());
     assert!(nobody.answering().is_empty());
     assert_eq!(importers.answering(), vec![IMPORTER]);

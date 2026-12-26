@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -313,9 +313,11 @@ impl Handle {
 
 impl Drop for Handle {
     fn drop(&mut self) {
-        let Ok(mut map) = self.reg.inner.lock() else {
-            return;
-        };
+        let mut map = self
+            .reg
+            .inner
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         if let Some(entry) = map.get_mut(&self.id).filter(|e| e.running()) {
             entry.fail("interrupted");
         }

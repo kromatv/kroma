@@ -9,12 +9,12 @@ mod videotoolbox;
 
 use super::HwAccel;
 
-pub const VIDEOTOOLBOX: HwAccel = HwAccel::of(&videotoolbox::VideoToolbox);
-pub const QSV: HwAccel = HwAccel::of(&qsv::Qsv);
-pub const VAAPI: HwAccel = HwAccel::of(&vaapi::Vaapi);
-pub const NVENC: HwAccel = HwAccel::of(&nvenc::Nvenc);
-pub const V4L2M2M: HwAccel = HwAccel::of(&v4l2m2m::V4l2m2m);
-pub const SOFTWARE: HwAccel = HwAccel::of(&software::Software);
+pub const VIDEOTOOLBOX: HwAccel = HwAccel(&videotoolbox::VideoToolbox);
+pub const QSV: HwAccel = HwAccel(&qsv::Qsv);
+pub const VAAPI: HwAccel = HwAccel(&vaapi::Vaapi);
+pub const NVENC: HwAccel = HwAccel(&nvenc::Nvenc);
+pub const V4L2M2M: HwAccel = HwAccel(&v4l2m2m::V4l2m2m);
+pub const SOFTWARE: HwAccel = HwAccel(&software::Software);
 
 /// The hardware, in the order the probe tries it: by how little the host has to
 /// be trusted for it to work. An Apple block is always there and always right,

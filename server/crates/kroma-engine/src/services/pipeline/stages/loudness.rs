@@ -235,10 +235,7 @@ mod tests {
     fn enumerate_offers_only_probed_files() {
         let state = test_support::test_state();
         test_support::seed_movie(&state, "m3");
-        assert!(enumerate(&state)
-            .unwrap()
-            .iter()
-            .all(|(id, _)| id != "m3-f"));
+        assert!(enumerate(&state).unwrap().is_empty());
 
         set_target(
             &state,

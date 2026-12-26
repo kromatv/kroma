@@ -125,12 +125,11 @@ fn read_row(r: &Row) -> rusqlite::Result<(String, Option<Read>)> {
 
 /// What earlier scans read, by the path of each file.
 pub fn read_before(pool: &Pool) -> Result<HashMap<String, Read>> {
-    let conn = pool.get()?;
-    let mut stmt =
-        conn.prepare("SELECT nfo, modified, edit, tmdb_id, imdb_id, tvdb_id FROM text_beside")?;
-    let rows = stmt
-        .query_map([], read_row)?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let rows: Vec<_> = pool.query_map(
+        "SELECT nfo, modified, edit, tmdb_id, imdb_id, tvdb_id FROM text_beside",
+        [],
+        read_row,
+    )?;
     let read = rows
         .into_iter()
         .filter_map(|(path, read)| read.map(|read| (path, read)));

@@ -9,7 +9,7 @@
 //! [`crate::api::pin`], but keyed by IP with an escalating window.
 
 use std::collections::HashMap;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
 use kroma_primitives::now_secs;
 
@@ -33,10 +33,13 @@ struct Attempt {
 static ATTEMPTS: LazyLock<Mutex<HashMap<String, Attempt>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
+fn attempts() -> MutexGuard<'static, HashMap<String, Attempt>> {
+    ATTEMPTS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Seconds left on `ip`'s lockout, or `None` if it may attempt a login now.
 pub fn lock_remaining(ip: &str) -> Option<i64> {
-    let map = ATTEMPTS.lock().ok()?;
-    let rem = map.get(ip)?.locked_until - now_secs();
+    let rem = attempts().get(ip)?.locked_until - now_secs();
     (rem > 0).then_some(rem)
 }
 
@@ -47,9 +50,7 @@ pub fn lock_remaining(ip: &str) -> Option<i64> {
 /// which is the answer when its password turns out wrong; a right one calls
 /// [`reset`].
 pub fn reserve(ip: &str) -> Result<i64, i64> {
-    let Ok(mut map) = ATTEMPTS.lock() else {
-        return Ok(0);
-    };
+    let mut map = attempts();
     let now = now_secs();
     if map.len() >= MAX_ENTRIES {
         map.retain(|_, a| a.locked_until > now || now - a.seen < IDLE_TTL_SECS);
@@ -77,9 +78,7 @@ pub fn reserve(ip: &str) -> Result<i64, i64> {
 
 /// Clear an IP's failure record (called on a successful login).
 pub fn reset(ip: &str) {
-    if let Ok(mut map) = ATTEMPTS.lock() {
-        map.remove(ip);
-    }
+    attempts().remove(ip);
 }
 
 #[cfg(test)]
@@ -113,7 +112,7 @@ mod tests {
         let refused = reserve(ip);
 
         assert!(refused.is_err_and(|secs| secs > 0 && secs <= BASE_COOLDOWN_SECS));
-        assert_eq!(ATTEMPTS.lock().unwrap()[ip].fails, MAX_FAILS);
+        assert_eq!(attempts()[ip].fails, MAX_FAILS);
         reset(ip);
     }
 
@@ -124,11 +123,30 @@ mod tests {
         for _ in 0..MAX_FAILS {
             let _ = reserve(ip);
         }
-        ATTEMPTS.lock().unwrap().get_mut(ip).unwrap().locked_until = 0;
+        attempts().get_mut(ip).unwrap().locked_until = 0;
 
         let next = reserve(ip);
 
         assert_eq!(next, Ok(BASE_COOLDOWN_SECS * 2));
+        reset(ip);
+    }
+
+    #[test]
+    fn a_full_record_forgets_the_addresses_not_seen_for_an_hour() {
+        let ip = "203.0.113.11-test-full";
+        attempts().extend((0..MAX_ENTRIES).map(|n| {
+            let idle = Attempt {
+                fails: 1,
+                locked_until: 0,
+                seen: 0,
+            };
+            (format!("idle-{n}"), idle)
+        }));
+
+        let _ = reserve(ip);
+
+        assert!(attempts().contains_key(ip));
+        assert!(!attempts().contains_key("idle-0"));
         reset(ip);
     }
 
@@ -139,7 +157,7 @@ mod tests {
         let mut last = Ok(0);
         for _ in 0..40 {
             last = reserve(ip);
-            ATTEMPTS.lock().unwrap().get_mut(ip).unwrap().locked_until = 0;
+            attempts().get_mut(ip).unwrap().locked_until = 0;
         }
         assert_eq!(last, Ok(MAX_COOLDOWN_SECS));
         reset(ip);

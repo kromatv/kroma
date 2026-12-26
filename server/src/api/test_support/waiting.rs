@@ -17,10 +17,9 @@ pub fn seed_waiting(state: &SharedState, username: &str, email: Option<&str>) ->
         email,
         libraries: &LibraryScope::Only(vec![demo_library_ids().0]),
     };
-    match db::create_waiting_account(&state.db, &account).expect("create a waiting account") {
-        db::Awaited::Account(user) => user.id,
-        other => panic!("{username} should wait, got {other:?}"),
-    }
+    let awaited =
+        db::create_waiting_account(&state.db, &account).expect("create a waiting account");
+    awaited.account().expect("a name nobody has").id
 }
 
 /// Marks an account as waiting whatever it holds, which no route can do: the

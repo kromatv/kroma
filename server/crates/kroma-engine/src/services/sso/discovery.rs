@@ -2,7 +2,7 @@
 //! signing keys, fetched once and remembered.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use kroma_http::address::web_target;
 use serde::Deserialize;
@@ -89,7 +89,11 @@ pub fn discover(issuer: &str) -> Result<Metadata, DiscoveryError> {
     if !(200..300).contains(&response.status) {
         return Err(DiscoveryError::NoDocument(response.status));
     }
-    let metadata: Metadata = response.json().map_err(|_| DiscoveryError::Unreadable)?;
+    let metadata = response.json().map_err(|_| DiscoveryError::Unreadable)?;
+    checked(issuer, metadata)
+}
+
+fn checked(issuer: &str, metadata: Metadata) -> Result<Metadata, DiscoveryError> {
     if !same_issuer(issuer, &metadata.issuer) {
         return Err(DiscoveryError::IssuerMismatch(metadata.issuer));
     }
@@ -138,6 +142,10 @@ struct Attempt {
     reading: Reading,
 }
 
+fn held<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// The providers this server has read, by the issuer the operator typed.
 #[derive(Default)]
 pub struct Directory {
@@ -147,19 +155,15 @@ pub struct Directory {
 
 impl Directory {
     fn remembered(&self, issuer: &str) -> Option<Known> {
-        self.known.lock().ok()?.get(issuer).cloned()
+        held(&self.known).get(issuer).cloned()
     }
 
     fn remember(&self, issuer: &str, known: Known) {
-        if let Ok(mut all) = self.known.lock() {
-            all.insert(issuer.to_string(), known);
-        }
+        held(&self.known).insert(issuer.to_string(), known);
     }
 
     fn begin_reading(&self, issuer: &str, now: i64) -> Result<(), Option<DiscoveryError>> {
-        let Ok(mut attempts) = self.attempts.lock() else {
-            return Ok(());
-        };
+        let mut attempts = held(&self.attempts);
         match attempts.get(issuer).filter(|last| now - last.at < RETRY_SECS) {
             Some(Attempt { reading: Reading::Failed(failed), .. }) => Err(Some(failed.clone())),
             Some(Attempt { reading: Reading::Out, .. }) => Err(None),
@@ -195,15 +199,13 @@ impl Directory {
             let keys = fetch_keys(&metadata)?;
             Ok((metadata, keys))
         });
-        if let Ok(mut attempts) = self.attempts.lock() {
-            match &read {
-                Ok(_) => {
-                    attempts.remove(issuer);
-                }
-                Err(failed) => {
-                    let reading = Reading::Failed(failed.clone());
-                    attempts.insert(issuer.to_string(), Attempt { at: now, reading });
-                }
+        match &read {
+            Ok(_) => {
+                held(&self.attempts).remove(issuer);
+            }
+            Err(failed) => {
+                let reading = Reading::Failed(failed.clone());
+                held(&self.attempts).insert(issuer.to_string(), Attempt { at: now, reading });
             }
         }
         let (metadata, keys) = read?;

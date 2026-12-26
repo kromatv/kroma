@@ -283,6 +283,18 @@ fn a_show_wears_its_edited_name_on_its_page_its_poster_and_its_episodes() {
     overlay_each(&p, std::iter::once(&mut episode), "fr").unwrap();
 
     assert_eq!(shows[0].title, "Our show");
+    let mut translated = meta("Show EN");
+    translations::put(
+        &p,
+        SHOW,
+        "s2",
+        "fr",
+        translations::TMDB,
+        &td("Série", vec![]),
+    )
+    .unwrap();
+    overlay_show_metadata(&p, "s2", &mut translated, "fr").unwrap();
+    assert_eq!(translated.title.as_deref(), Some("Série"));
     assert_eq!(blob.title.as_deref(), Some("Our show"));
     assert_eq!(blob.genres, vec!["Family".to_string()]);
     assert_eq!(episode.show_title.as_deref(), Some("Our show"));
