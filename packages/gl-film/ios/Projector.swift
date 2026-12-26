@@ -2,6 +2,10 @@ import OpenGLES
 import QuartzCore
 import UIKit
 
+private func told(_ format: String, _ values: CVarArg...) {
+  FileHandle.standardError.write(Data((String(format: format, arguments: values) + " at \(Date())\n").utf8))
+}
+
 /// Draws a film on a thread of its own, so that what the app does as it starts never holds a frame.
 final class Projector: NSObject {
   enum News {
@@ -74,10 +78,12 @@ final class Projector: NSObject {
 
   private func start(on size: CGSize, scale: CGFloat) -> Bool {
     guard let made = EAGLContext(api: .openGLES2), EAGLContext.setCurrent(made) else {
+      told("IntroLab no context")
       return false
     }
     context = made
     reel = glfilm_open(film)
+    told("IntroLab opened film %d: %d on \(String(cString: glGetString(GLenum(GL_RENDERER))))", film, reel == nil ? 0 : 1)
     guard let reel else {
       return false
     }
@@ -86,7 +92,7 @@ final class Projector: NSObject {
     tall = Int32(size.height * scale)
     let before = CACurrentMediaTime()
     let fits = glfilm_fit(reel, &wide, &tall)
-    NSLog("IntroLab fit %d to %d x %d: %d in %.0f ms", whole, wide, tall, fits ? 1 : 0, (CACurrentMediaTime() - before) * 1000)
+    told("IntroLab fit %d to %d x %d: %d in %.0f ms", whole, wide, tall, fits ? 1 : 0, (CACurrentMediaTime() - before) * 1000)
     guard fits, keepScreen(made, scale: scale * CGFloat(wide) / CGFloat(whole)) else {
       return false
     }
@@ -125,12 +131,12 @@ final class Projector: NSObject {
     context.presentRenderbuffer(Int(GL_RENDERBUFFER))
     count(played?.seconds ?? 0)
     if !isReady {
-      NSLog("IntroLab first frame")
+      told("IntroLab first frame")
       isReady = true
       tell(.ready)
     }
     if wasLast {
-      NSLog("IntroLab over")
+      told("IntroLab over")
       isOver = true
       link.isPaused = true
       tell(.over)
@@ -143,7 +149,7 @@ final class Projector: NSObject {
     last = now
     drawn += 1
     if Int(seconds) != second {
-      NSLog("IntroLab second %d: %d frames, slowest %.0f ms", second, drawn, slowest)
+      told("IntroLab second %d: %d frames, slowest %.0f ms", second, drawn, slowest)
       second = Int(seconds)
       drawn = 0
       slowest = 0

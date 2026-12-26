@@ -78,18 +78,18 @@ export function useIntroRun({ isAppReady, onBegin, onDone }: IntroRunParams): In
   const isShown = usePageShown();
   const { begun, setBegun, sound } = useBeginning({ isLoaded: isThere && isShown });
   const done = useOnce(() => {
-    console.log('IntroLab done');
+    console.error('IntroLab done');
     onDone();
   });
   const letEnd = () => setMayEnd(true);
   const hasBegun = begun !== null;
 
   useAfter({ ms: 0, while: hasBegun }, () => {
-    console.log('IntroLab begun');
+    console.error('IntroLab begun');
     onBegin?.();
   });
-  useAfter({ ms: 0, while: isAppReady }, () => console.log('IntroLab app ready'));
-  useAfter({ ms: 0, while: mayEnd }, () => console.log('IntroLab may end'));
+  useAfter({ ms: 0, while: isAppReady }, () => console.error('IntroLab app ready'));
+  useAfter({ ms: 0, while: mayEnd }, () => console.error('IntroLab may end'));
   useAfter({ ms: GIVE_UP_MS, while: !isThere }, done);
   useAfter({ ms: HIDDEN_MS, while: !isShown }, done);
   useAfter({ ms: SETTLE_MS, while: isAppReady && hasBegun }, letEnd);
@@ -100,7 +100,7 @@ export function useIntroRun({ isAppReady, onBegin, onDone }: IntroRunParams): In
     if (begun === null) {
       done();
     } else if (secondsSince(begun) < RESTS) {
-      console.log('IntroLab skipped');
+      console.error('IntroLab skipped');
       sound.fade();
       setBegun(Date.now() - OPENS * 1000);
     }

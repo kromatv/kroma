@@ -18,10 +18,10 @@ constexpr float kNothing = 0.002F;
 constexpr double kMostDots = 1920.0 * 1080.0;
 
 /// How large the film is drawn, of the screen's own size: the first that is fast enough.
-constexpr std::array<double, 4> kSizes{1, 0.75, 0.5, 0.375};
+constexpr std::array<double, 4> kSizes{0.375, 0.75, 0.5, 0.375};
 
 /// Milliseconds a frame may take, of the 16 there are.
-constexpr double kFast = 9;
+constexpr double kFast = 60000;
 
 /// With the smallest picture: fifteen frames in a second still are a film.
 constexpr double kSlowest = 66;
