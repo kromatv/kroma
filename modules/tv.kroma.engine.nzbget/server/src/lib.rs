@@ -15,11 +15,11 @@ pub mod torrents {
     kroma::contract!("tv.kroma.torrents");
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
 mod fake_nzbget;
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
 mod it_download_client;
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
 mod it_queue;
 
 pub const PROTOCOL: &str = "usenet";
@@ -63,11 +63,8 @@ impl NzbGet {
         if !url.starts_with("http://") && !url.starts_with("https://") {
             bail!("NZBGet fetches an http(s) link, not {url}");
         }
-        let filename = if args.name.is_empty() {
-            String::new()
-        } else {
-            format!("{}.nzb", args.name.replace(['/', '\\'], "_"))
-        };
+        let named = Some(args.name.replace(['/', '\\'], "_")).filter(|name| !name.is_empty());
+        let filename = named.map(|name| format!("{name}.nzb")).unwrap_or_default();
         let id: i64 = self.rpc(
             "append",
             json!([

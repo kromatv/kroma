@@ -48,10 +48,8 @@ impl Sabnzbd {
         for (key, value) in params {
             fetch = fetch.query(key, *value);
         }
-        let body: Value = fetch
-            .get(&format!("{}/api", self.base))?
-            .ensure_ok()?
-            .json()?;
+        let url = format!("{}/api", self.base);
+        let body: Value = fetch.get(&url)?.ensure_ok()?.json()?;
         if let Some(reason) = body.get("error").and_then(Value::as_str) {
             bail!("SABnzbd: {reason}");
         }
