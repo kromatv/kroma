@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use crate::services::art_beside::PICTURES;
 
@@ -58,13 +58,12 @@ impl Descent {
     // jwalk compares a link's raw target with its ancestors, so it misses `link -> .`: two of
     // those in one directory make 2^32 paths before the kernel's limit of 32 links.
     fn first_descent(&self, dir: &Path) -> bool {
-        let Ok(resolved) = dir.canonicalize() else {
-            return false;
-        };
-        match self.descended.lock() {
-            Ok(mut seen) => seen.insert(resolved),
-            Err(poisoned) => poisoned.into_inner().insert(resolved),
-        }
+        let mut seen = self
+            .descended
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        dir.canonicalize()
+            .is_ok_and(|resolved| seen.insert(resolved))
     }
 }
 

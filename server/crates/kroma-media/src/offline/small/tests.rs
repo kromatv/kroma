@@ -251,6 +251,7 @@ fn a_run_called_off_goes_on_later_from_the_pieces_it_kept() {
     let a_third = Some(1.0 / 3.0);
     assert_eq!(first, Outcome::Stopped);
     assert_eq!(halfway, Standing::Unmade { progress: a_third });
+    assert_eq!([halfway.share(), Standing::Refused.share()], [1.0 / 3.0, 0.0]);
     assert_eq!(second, Outcome::Made);
 }
 

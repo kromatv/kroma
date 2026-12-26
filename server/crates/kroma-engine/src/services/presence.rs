@@ -48,12 +48,9 @@ impl Presence {
         if now_ms.saturating_sub(told) < TELL_EVERY_MS {
             return;
         }
-        let claimed =
-            self.told_at_ms
-                .compare_exchange(told, now_ms, Ordering::AcqRel, Ordering::Relaxed);
-        if claimed.is_ok() {
-            self.bus.publish_to_modules(&Told { topic: BROWSING });
-        }
+        let (won, lost) = (Ordering::AcqRel, Ordering::Relaxed);
+        let claimed = self.told_at_ms.compare_exchange(told, now_ms, won, lost);
+        let _ = claimed.map(|_| self.bus.publish_to_modules(&Told { topic: BROWSING }));
     }
 
     /// Whether modules were told someone browses less than three minutes

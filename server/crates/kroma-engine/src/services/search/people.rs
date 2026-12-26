@@ -65,12 +65,9 @@ impl Roster {
             words,
             credits: Vec::new(),
         });
-        if person.tmdb_id.is_none() {
-            person.tmdb_id = tmdb_id;
-        }
-        if person.profile_url.is_none() {
-            person.profile_url = profile_url.map(str::to_string);
-        }
+        person.tmdb_id = person.tmdb_id.or(tmdb_id);
+        let pictured = person.profile_url.take();
+        person.profile_url = pictured.or_else(|| profile_url.map(str::to_string));
         person.credits.push(on.clone());
     }
 

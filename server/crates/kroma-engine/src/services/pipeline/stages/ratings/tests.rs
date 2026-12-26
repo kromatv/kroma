@@ -42,7 +42,9 @@ fn only_a_title_missing_its_countries_its_genre_ids_its_studios_or_its_taste_fac
     let state = test_state_with_tmdb("test-key");
     seed_movie(&state, "old");
     seed_movie(&state, "new");
+    seed_show_episode(&state, "show", "e1");
     db::set_item_metadata(&state.db, "old", &legacy(615656, "TP")).unwrap();
+    db::set_show_metadata(&state.db, "show", &legacy(70523, "16")).unwrap();
     let mut rated = legacy(603, "R");
     rated.ratings.insert("US".into(), "R".into());
     rated.tmdb_genre_ids = vec![878];
@@ -53,7 +55,8 @@ fn only_a_title_missing_its_countries_its_genre_ids_its_studios_or_its_taste_fac
 
     let queued = enumerate(&state).unwrap();
 
-    assert_eq!(queued, vec![("old".to_string(), "tmdb:615656".to_string())]);
+    let queued: Vec<(&str, &str)> = queued.iter().map(|(id, sig)| (&**id, &**sig)).collect();
+    assert_eq!(queued, [("old", "tmdb:615656"), ("show", "tmdb:70523")]);
 }
 
 #[test]

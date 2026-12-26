@@ -29,7 +29,7 @@ fn asked(words: &[&str]) -> Parsed {
 
 fn worth((field, text): (FieldOf, &str), parsed: &Parsed, common: &[bool]) -> f32 {
     let (searcher, fields) = holding(field, &[text]);
-    let query: Box<dyn Query> = build(&fields, parsed, common, Need::AtLeast(1)).unwrap();
+    let query: Box<dyn Query> = build(&fields, parsed, common, Need::AtLeast(1));
     let explained = query.explain(&searcher, DocAddress::new(0, 0));
     let score = explained.map_or(0.0, |found| found.value());
     (score * 100.0).round() / 100.0

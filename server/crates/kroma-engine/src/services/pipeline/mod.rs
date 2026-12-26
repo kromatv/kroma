@@ -17,6 +17,8 @@ pub mod reprocess;
 pub mod stage;
 pub mod stages;
 
+use crate::infra::or_warn::OrWarn as _;
+
 // Short keys of the stages that ship today, in DAG order. The admin Pipeline
 // dashboard iterates this to show a card per stage even before any task exists.
 pub const STAGE_KEYS: &[(&str, &str, &str)] = &[
@@ -72,16 +74,9 @@ pub const STAGE_KEYS: &[(&str, &str, &str)] = &[
 /// mid-drain is reset to `pending`, mirroring [`crate::db::reconcile_running_runs`]
 /// for job runs. Call once at startup.
 pub fn recover_on_boot(pool: &crate::db::Pool) {
-    match crate::db::pipeline::reset_running(pool, None) {
-        Ok(n) if n > 0 => {
-            tracing::info!(
-                reset = n,
-                "pipeline: reset stranded running tasks to pending"
-            );
-        }
-        Ok(_) => {}
-        Err(e) => tracing::warn!(error = %e, "pipeline: failed to reset stranded running tasks"),
-    }
+    let reset = crate::db::pipeline::reset_running(pool, None);
+    let reset = reset.or_warn("pipeline: failed to reset stranded running tasks");
+    let _ = reset.map(|n| tracing::info!("pipeline: {n} stranded running task(s) back to pending"));
 }
 
 #[cfg(test)]

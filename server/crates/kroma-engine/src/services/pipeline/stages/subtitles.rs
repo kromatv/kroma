@@ -50,9 +50,9 @@ fn process(ctx: &JobContext, item_id: &str) -> Result<()> {
     // The per-file lock dedupes against the on-demand endpoint and the playback
     // pre-warm; the cancel closure kills an in-flight ffmpeg pass at the next
     // poll tick instead of running out the full timeout.
-    let cancel = || ctx.cancelled();
-    subtitles::extract_pending_locked(&ctx.state.config.data_dir, abs, &item.subtitles, &cancel)
-        .map_err(|e| anyhow!(e))
+    let (dir, tracks) = (&ctx.state.config.data_dir, &item.subtitles);
+    let extracted = subtitles::extract_pending_locked(dir, abs, tracks, &|| ctx.cancelled());
+    extracted.map_err(|e| anyhow!(e))
 }
 
 #[cfg(test)]

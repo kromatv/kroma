@@ -74,6 +74,18 @@ pub enum Standing {
     Refused,
 }
 
+impl Standing {
+    /// How much of an unfinished one is made, from 0 to 1.
+    pub fn share(&self) -> f64 {
+        match self {
+            Self::Unmade {
+                progress: Some(share),
+            } => *share,
+            _ => 0.0,
+        }
+    }
+}
+
 /// How a run at a small picture ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome {

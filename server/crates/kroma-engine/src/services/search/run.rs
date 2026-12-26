@@ -38,9 +38,7 @@ impl Run<'_> {
             .iter()
             .map(|token| query::is_common(&self.searcher, self.fields, &token.text))
             .collect();
-        let Some(query) = query::build(self.fields, parsed, &common, need) else {
-            return Vec::new();
-        };
+        let query = query::build(self.fields, parsed, &common, need);
         let meaningful: Vec<bool> = common.iter().map(|common| !common).collect();
         let intent = Arc::new(Intent::of(parsed, &meaningful));
         let candidates = self
@@ -82,9 +80,7 @@ impl Run<'_> {
                 intent.clone(),
             );
             move |doc: DocId, score: Score| {
-                let Some(ord) = ord_of(ords.as_ref(), doc) else {
-                    return (UNSEEN, Reverse(0));
-                };
+                let ord = ord_of(ords.as_ref(), doc).unwrap_or(usize::MAX);
                 let weighed = active
                     .entries
                     .get(ord)

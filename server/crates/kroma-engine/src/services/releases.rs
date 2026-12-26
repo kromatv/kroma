@@ -175,6 +175,7 @@ mod tests {
             ("0.1.10", "en.md", NOTES_EN),
             ("0.1.11", "en.md", NOTES_EN),
             ("0.1.11", "release.json", r#"{ "draft": true }"#),
+            ("0.1.10", "picture.png", ""),
         ]);
 
         let shown = view(&releases, "0.1.11", "en", true);

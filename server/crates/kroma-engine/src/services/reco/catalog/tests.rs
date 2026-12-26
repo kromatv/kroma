@@ -130,7 +130,8 @@ fn a_studio_counts_when_its_weight_does() {
 
     let (_, features) = traits.of(&heat);
 
-    assert!(features.contains(&(Feature::Studio("warner bros.".into()), 0.3)));
+    let studios: Vec<_> = features.iter().filter(|(feature, _)| feature.kind() == Kind::Studio).collect();
+    assert_eq!(studios, [&(Feature::Studio("warner bros.".into()), 0.3)]);
 }
 
 #[test]

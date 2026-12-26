@@ -2,6 +2,7 @@
 //! looked for beside the one they had finished just before it.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
 
 use super::super::beside::{copy_of, Nearness, Seed};
 use super::super::catalog::{Catalog, Title, Traits};
@@ -19,96 +20,98 @@ struct Rail {
     traits: Traits,
 }
 
-const RAILS: [Rail; 12] = [
-    rail("as offered", Nearness::RAIL, Traits::BESIDE),
-    rail(
-        "embeddings within a genre, as before",
-        Nearness {
-            saga: 0,
-            traits: 0.0,
-            listed: 0.0,
-            vector: 1.0,
-            rating: 0.0,
-            kindred: 1.0,
-        },
-        Traits::HOME,
-    ),
-    rail(
-        "without its saga leading",
-        Nearness {
-            saga: 0,
-            ..Nearness::RAIL
-        },
-        Traits::BESIDE,
-    ),
-    rail(
-        "without traits",
-        Nearness {
-            traits: 0.0,
-            ..Nearness::RAIL
-        },
-        Traits::BESIDE,
-    ),
-    rail(
-        "without TMDB's list",
-        Nearness {
-            listed: 0.0,
-            ..Nearness::RAIL
-        },
-        Traits::BESIDE,
-    ),
-    rail(
-        "without embeddings",
-        Nearness {
-            vector: 0.0,
-            ..Nearness::RAIL
-        },
-        Traits::BESIDE,
-    ),
-    rail(
-        "without the rating",
-        Nearness {
-            rating: 0.0,
-            ..Nearness::RAIL
-        },
-        Traits::BESIDE,
-    ),
-    rail("without keywords and studios", Nearness::RAIL, Traits::HOME),
-    rail(
-        "with TMDB's list counting twice",
-        Nearness {
-            listed: 2.0 * Nearness::RAIL.listed,
-            ..Nearness::RAIL
-        },
-        Traits::BESIDE,
-    ),
-    rail(
-        "with embeddings counting twice",
-        Nearness {
-            vector: 2.0 * Nearness::RAIL.vector,
-            ..Nearness::RAIL
-        },
-        Traits::BESIDE,
-    ),
-    rail(
-        "with the rating counting twice",
-        Nearness {
-            rating: 2.0 * Nearness::RAIL.rating,
-            ..Nearness::RAIL
-        },
-        Traits::BESIDE,
-    ),
-    rail(
-        "with keywords counting twice",
-        Nearness::RAIL,
-        Traits {
-            keywords: 2.0 * Traits::BESIDE.keywords,
-            ..Traits::BESIDE
-        },
-    ),
-];
+static RAILS: LazyLock<[Rail; 12]> = LazyLock::new(|| {
+    [
+        rail("as offered", Nearness::RAIL, Traits::BESIDE),
+        rail(
+            "embeddings within a genre, as before",
+            Nearness {
+                saga: 0,
+                traits: 0.0,
+                listed: 0.0,
+                vector: 1.0,
+                rating: 0.0,
+                kindred: 1.0,
+            },
+            Traits::HOME,
+        ),
+        rail(
+            "without its saga leading",
+            Nearness {
+                saga: 0,
+                ..Nearness::RAIL
+            },
+            Traits::BESIDE,
+        ),
+        rail(
+            "without traits",
+            Nearness {
+                traits: 0.0,
+                ..Nearness::RAIL
+            },
+            Traits::BESIDE,
+        ),
+        rail(
+            "without TMDB's list",
+            Nearness {
+                listed: 0.0,
+                ..Nearness::RAIL
+            },
+            Traits::BESIDE,
+        ),
+        rail(
+            "without embeddings",
+            Nearness {
+                vector: 0.0,
+                ..Nearness::RAIL
+            },
+            Traits::BESIDE,
+        ),
+        rail(
+            "without the rating",
+            Nearness {
+                rating: 0.0,
+                ..Nearness::RAIL
+            },
+            Traits::BESIDE,
+        ),
+        rail("without keywords and studios", Nearness::RAIL, Traits::HOME),
+        rail(
+            "with TMDB's list counting twice",
+            Nearness {
+                listed: 2.0 * Nearness::RAIL.listed,
+                ..Nearness::RAIL
+            },
+            Traits::BESIDE,
+        ),
+        rail(
+            "with embeddings counting twice",
+            Nearness {
+                vector: 2.0 * Nearness::RAIL.vector,
+                ..Nearness::RAIL
+            },
+            Traits::BESIDE,
+        ),
+        rail(
+            "with the rating counting twice",
+            Nearness {
+                rating: 2.0 * Nearness::RAIL.rating,
+                ..Nearness::RAIL
+            },
+            Traits::BESIDE,
+        ),
+        rail(
+            "with keywords counting twice",
+            Nearness::RAIL,
+            Traits {
+                keywords: 2.0 * Traits::BESIDE.keywords,
+                ..Traits::BESIDE
+            },
+        ),
+    ]
+});
 
-const fn rail(name: &'static str, nearness: Nearness, traits: Traits) -> Rail {
+fn rail(name: &'static str, nearness: Nearness, traits: Traits) -> Rail {
     Rail {
         name,
         nearness,
@@ -225,10 +228,8 @@ impl Replay<'_> {
         pair: &Pair,
         rails: impl Iterator<Item = &'f mut (Rail, Found)>,
     ) {
-        let (Some(title), Some(next)) = (catalog.get(&pair.before), catalog.get(&pair.next.title))
-        else {
-            return;
-        };
+        let films = catalog.get(&pair.before).zip(catalog.get(&pair.next.title));
+        let Some((title, next)) = films else { return };
         let vectors = self
             .vectors
             .nearest_to_any(std::slice::from_ref(&pair.before));
@@ -240,20 +241,16 @@ impl Replay<'_> {
         };
         let read = seed.read(catalog, |title| pair.leaves_open(title));
         for (rail, found) in rails {
-            let offered = seed.offer(&read, &rail.nearness);
-            if let Some(place) = offered
-                .iter()
-                .position(|title| copy_of(title) == copy_of(next))
-            {
-                found.record(place);
-            }
+            let mut offered = seed.offer(&read, &rail.nearness).into_iter();
+            let place = offered.position(|title| copy_of(title) == copy_of(next));
+            let _ = place.map(|place| found.record(place));
         }
     }
 }
 
 fn distinct_traits() -> Vec<Traits> {
     let mut distinct: Vec<Traits> = Vec::new();
-    for rail in &RAILS {
+    for rail in RAILS.iter() {
         if !distinct.contains(&rail.traits) {
             distinct.push(rail.traits);
         }

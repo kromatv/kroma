@@ -234,7 +234,7 @@ struct Moment<'t> {
 
 fn catalogs(library: &[TitleFacts]) -> Vec<(Traits, Catalog)> {
     let mut built: Vec<(Traits, Catalog)> = Vec::new();
-    for variant in &VARIANTS {
+    for variant in VARIANTS.iter() {
         if !built.iter().any(|(traits, _)| *traits == variant.traits) {
             built.push((variant.traits, Catalog::build_with(library.to_vec(), &variant.traits)));
         }

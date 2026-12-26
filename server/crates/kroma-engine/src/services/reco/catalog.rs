@@ -152,10 +152,6 @@ impl Catalog {
     pub fn get(&self, id: &str) -> Option<&Title> {
         self.by_id.get(id).map(|index| &self.titles[*index])
     }
-
-    pub fn is_empty(&self) -> bool {
-        self.titles.is_empty()
-    }
 }
 
 type RawTitle = (Vec<u32>, Vec<(Feature, f32)>);

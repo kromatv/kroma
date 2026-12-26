@@ -32,10 +32,8 @@ fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
     let sigs = super::FileSigs::recorded(state)?;
     let mut out = Vec::new();
     for show in &shows {
-        let Some(detail) = crate::db::get_show(&state.db, &show.id)? else {
-            continue;
-        };
-        for season in &detail.seasons {
+        let detail = crate::db::get_show(&state.db, &show.id)?;
+        for season in detail.iter().flat_map(|detail| &detail.seasons) {
             if let Some(sig) = season_signature(&mode, season, &sigs) {
                 out.push((format!("{}#{}", show.id, season.number), sig));
             }

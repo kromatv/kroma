@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use tokio::sync::broadcast::Receiver;
-use tokio::time::{Instant, sleep};
+use tokio::time::sleep;
 
 use super::*;
 use crate::infra::events::Envelope;
@@ -199,11 +199,11 @@ async fn a_viewing_no_beat_reaches_is_stopped_by_the_reaper() {
     let (viewings, mut rx) = watched();
     viewings.open(viewing("quiet"), ending(None));
     viewings.open(viewing("alive"), ending(None));
+    viewings.spawn_reaper();
+
     sleep(Duration::from_secs(25)).await;
     viewings.beat("alive", playing(25_000));
-    sleep(Duration::from_secs(5)).await;
-
-    viewings.reap(Instant::now());
+    sleep(Duration::from_secs(6)).await;
 
     let told = heard(&mut rx);
     let last = told.last().expect("told");

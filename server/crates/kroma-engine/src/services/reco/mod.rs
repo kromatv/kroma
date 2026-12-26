@@ -18,6 +18,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::db::{self, Pool};
+use crate::infra::or_warn::OrWarn as _;
 use crate::state::SharedState;
 
 pub use beside::{Nearness, Seed};
@@ -49,10 +50,7 @@ impl CatalogMemo {
                 return catalog.clone();
             }
         }
-        let facts = db::title_facts(pool).unwrap_or_else(|e| {
-            tracing::error!(target: "reco", "reading the catalogue failed: {e:#}");
-            Vec::new()
-        });
+        let facts = db::title_facts(pool).or_warn("reading the catalogue failed").unwrap_or_default();
         let catalog = Arc::new(Catalog::build(facts));
         *held = Some((version, catalog.clone()));
         catalog

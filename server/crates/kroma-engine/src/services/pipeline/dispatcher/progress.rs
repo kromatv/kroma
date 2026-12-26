@@ -114,13 +114,10 @@ impl<'a> Progress<'a> {
 }
 
 pub(super) fn emit_stats(stage: &Stage, ctx: &JobContext) {
-    if let Ok(stat) =
-        db::pipeline::stage_stat(&ctx.state.db, stage.short, stage.key, stage.subject_kind)
-    {
-        ctx.state
-            .events
-            .publish(ServerEvent::PipelineStats { stages: vec![stat] });
-    }
+    let (short, key, kind) = (stage.short, stage.key, stage.subject_kind);
+    let stat = db::pipeline::stage_stat(&ctx.state.db, short, key, kind);
+    let told = stat.map(|stat| ServerEvent::PipelineStats { stages: vec![stat] });
+    let _ = told.map(|told| ctx.state.events.publish(told));
 }
 
 #[cfg(test)]

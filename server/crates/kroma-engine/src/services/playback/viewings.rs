@@ -211,10 +211,8 @@ impl Viewings {
 
     fn confirm_pause(&self, session_id: &str, since: Instant) {
         let mut live = self.lock();
-        let Some(followed) = live.get_mut(session_id) else {
-            return;
-        };
-        if followed.paused_since == Some(since) && !followed.told_paused {
+        let still_paused = |f: &&mut Followed| f.paused_since == Some(since) && !f.told_paused;
+        if let Some(followed) = live.get_mut(session_id).filter(still_paused) {
             followed.told_paused = true;
             self.tell(PAUSED, &followed.viewing);
         }

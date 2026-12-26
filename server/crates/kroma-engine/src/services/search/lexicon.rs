@@ -49,11 +49,9 @@ impl Lexicon {
             .enumerate()
             .map(|(at, roman)| {
                 let mut group = vec![(at + FIRST_NUMBER).to_string(), (*roman).to_string()];
-                for language in &spoken {
-                    if let Some(word) = language.get(at).and_then(|word| fold(word)) {
-                        if !group.contains(&word) {
-                            group.push(word);
-                        }
+                for word in spoken.iter().filter_map(|language| fold(language.get(at)?)) {
+                    if !group.contains(&word) {
+                        group.push(word);
                     }
                 }
                 group
