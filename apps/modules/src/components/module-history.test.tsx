@@ -1,4 +1,3 @@
-import { Badge } from '@kromatv/ui/kit/atoms/badge';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { VersionRow } from '#site/lib/history';
@@ -15,71 +14,41 @@ const row = (version: string, over: Partial<VersionRow> = {}): VersionRow => ({
 
 const rows = (count: number) => Array.from({ length: count }, (_, i) => row(`0.1.${count - i}`));
 
-const versions = () => screen.getAllByText(/^v0\.1\.\d+$/).map((badge) => badge.textContent);
-
-const color = (badge: HTMLElement) => getComputedStyle(badge).color;
+const versions = () => screen.getAllByText(/^0\.1\.\d+$/).map((label) => label.textContent);
 
 describe('ModuleHistory', () => {
-  it('shows the latest ten versions, and every one of them on request', () => {
+  it('shows the latest five versions, and every one of them on request', () => {
     render(<ModuleHistory rows={rows(12)} />);
     const latest = versions();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show all 12 versions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'See all 12' }));
 
-    expect(latest).toHaveLength(10);
-    expect(latest[0]).toBe('v0.1.12');
+    expect(latest).toEqual(['0.1.12', '0.1.11', '0.1.10', '0.1.9', '0.1.8']);
     expect(versions()).toHaveLength(12);
-    expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /See all/ })).toBeNull();
   });
 
   it('offers nothing more when every version is already shown', () => {
-    render(<ModuleHistory rows={rows(10)} />);
+    render(<ModuleHistory rows={rows(5)} />);
 
-    expect(versions()).toHaveLength(10);
-    expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull();
+    expect(versions()).toHaveLength(5);
+    expect(screen.queryByRole('button', { name: /See all/ })).toBeNull();
   });
 
-  it('says when a version came out and how big it is', () => {
+  it('says when a version came out and how big it is, and hands it over', () => {
     render(<ModuleHistory rows={[row('0.1.0')]} />);
 
-    expect(screen.getByText('2026-03-01 · 1.5 MB')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Download' }).getAttribute('href')).toBe(
+    expect(screen.getByText('March 1, 2026 · 1.5 MB')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Download 0.1.0' }).getAttribute('href')).toBe(
       'https://dl.test/0.1.0.kmod',
     );
   });
 
-  it('marks the newest version alone', () => {
-    render(
-      <>
-        <Badge tone="success">newest</Badge>
-        <Badge tone="neutral">older</Badge>
-        <ModuleHistory rows={rows(3)} />
-      </>,
-    );
-
-    const colors = screen.getAllByText(/^v0\.1\.\d+$/).map(color);
-
-    const older = color(screen.getByText('older'));
-    expect(colors).toEqual([color(screen.getByText('newest')), older, older]);
-  });
-
-  it('gives the date the room left between the version and the download, on one line', () => {
-    render(<ModuleHistory rows={[row('0.1.0')]} />);
-    const line = screen.getByText('v0.1.0').parentElement?.parentElement?.parentElement;
-
-    const cells = Array.from(line?.children ?? [], (cell) => getComputedStyle(cell));
-
-    expect(cells.map((cell) => cell.flexShrink)).toEqual(['0', '1', '0']);
-    expect(cells.map((cell) => cell.flexGrow)).toEqual(['0', '1', '0']);
-    expect(cells[1]?.minWidth).toBe('0px');
-    expect(getComputedStyle(screen.getByText(/^2026/)).whiteSpace).toBe('nowrap');
-  });
-
-  it('names the release when its date is unknown, without a download it cannot offer', () => {
+  it('keeps a version nothing is known of, without a download it cannot offer', () => {
     const bare = { publishedAt: undefined, url: undefined, size: undefined };
     render(<ModuleHistory rows={[row('0.1.0', bare)]} />);
 
-    expect(screen.getByText('tv.kroma.vpn@0.1.0')).toBeDefined();
+    expect(versions()).toEqual(['0.1.0']);
     expect(screen.queryByRole('link')).toBeNull();
   });
 

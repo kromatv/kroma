@@ -1,7 +1,6 @@
 import {
   Children,
   createContext,
-  isValidElement,
   type ReactNode,
   useContext,
   useLayoutEffect,
@@ -14,6 +13,7 @@ import { Frost } from '#ui/components/atoms/frost';
 import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
 import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
+import { childKey } from '#ui/lib/parts/parts';
 
 interface ListGroupSlot {
   size: ControlSize;
@@ -96,7 +96,7 @@ function ListGroup({ children, size, divider, style }: Readonly<ListGroupProps>)
           <InGroup value={slot}>
             {items.map((child, index) => (
               <Member
-                key={memberKey(child, index)}
+                key={childKey(child, index)}
                 ruled={index > 0}
                 inset={metrics.px}
                 divider={divider}
@@ -109,10 +109,6 @@ function ListGroup({ children, size, divider, style }: Readonly<ListGroupProps>)
       </Box>
     </Frost>
   );
-}
-
-function memberKey(child: ReactNode, index: number): string {
-  return isValidElement(child) && child.key != null ? String(child.key) : `row-${index}`;
 }
 
 export type { ListGroupProps, ListGroupSlot };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type IconTint, rampOf, tintOf } from '#admin/features/modules/module-tint';
+import { type ModuleTint, moduleTint, tintRamp } from './module-tint';
 
 const NEUTRAL = { from: '#2A2A33', to: '#1C1C22' };
 const READABLE = 4.5;
@@ -26,11 +26,11 @@ function contrastOn(ground: string): number {
   return (luminance(ink) + 0.05) / (luminance(under) + 0.05);
 }
 
-const faintest = ({ from, to }: IconTint) => Math.min(contrastOn(from), contrastOn(to));
+const faintest = ({ from, to }: ModuleTint) => Math.min(contrastOn(from), contrastOn(to));
 
-describe('tintOf', () => {
+describe('moduleTint', () => {
   it('keeps the colours of an icon that are dark enough as they are', () => {
-    expect(tintOf(painted('#0B3866', '#4A00E0'))).toEqual({ from: '#0B3866', to: '#4A00E0' });
+    expect(moduleTint(painted('#0B3866', '#4A00E0'))).toEqual({ from: '#0B3866', to: '#4A00E0' });
   });
 
   it.each([
@@ -39,13 +39,13 @@ describe('tintOf', () => {
     ['#5DD6EF', '#FF6B6B'],
     ['#CCCCCC', '#B7F0AD'],
   ])('deepens %s and %s until the faintest white text on them is readable', (from, to) => {
-    const tint = tintOf(painted(from, to));
+    const tint = moduleTint(painted(from, to));
 
     expect(faintest(tint)).toBeGreaterThanOrEqual(READABLE);
   });
 
   it('leaves out the white of the drawing, and paints both ends with a lone colour', () => {
-    const tint = tintOf(drawing('<svg><path fill="#FFFFFF"/><path fill="#0B3866"/></svg>'));
+    const tint = moduleTint(drawing('<svg><path fill="#FFFFFF"/><path fill="#0B3866"/></svg>'));
 
     expect(tint).toEqual({ from: '#0B3866', to: '#0B3866' });
   });
@@ -56,13 +56,13 @@ describe('tintOf', () => {
     ['a drawing with no colour', drawing('<svg/>')],
     ['a drawing that does not read', 'data:image/svg+xml;base64,%%%'],
   ])('is neutral for %s', (_, icon) => {
-    expect(tintOf(icon)).toEqual(NEUTRAL);
+    expect(moduleTint(icon)).toEqual(NEUTRAL);
   });
 });
 
-describe('rampOf', () => {
+describe('tintRamp', () => {
   it('runs from the first colour to the second', () => {
-    expect(rampOf({ from: '#111111', to: '#222222' })).toBe(
+    expect(tintRamp({ from: '#111111', to: '#222222' })).toBe(
       'linear-gradient(135deg, #111111 0%, #222222 100%)',
     );
   });

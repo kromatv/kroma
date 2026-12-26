@@ -710,10 +710,7 @@
       }
     },
     {
-      "files": [
-        "packages/ui/src/components/molecules/button-group/button-group.component.tsx",
-        "packages/ui/src/components/molecules/list-row/list-group.component.tsx"
-      ],
+      "files": ["packages/ui/src/components/molecules/button-group/button-group.component.tsx"],
       "rules": {
         "typescript/no-unnecessary-type-conversion": "off"
       }

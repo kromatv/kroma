@@ -1,0 +1,52 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Showcase } from './showcase.component';
+import { APPS } from './showcase.fixtures';
+
+export const story = defineStory({
+  group: 'Display',
+  args: { covers: 3 },
+  controls: { covers: { min: 1, max: 3, step: 1 } },
+  render: ({ covers }) => (
+    <Showcase.Root>
+      {APPS.slice(0, covers).map((app) => (
+        <Showcase.Item key={app.name} ramp={app.ramp} onPress={() => undefined}>
+          <Showcase.Media src={app.icon} />
+          <Showcase.GroupLabel>{app.category}</Showcase.GroupLabel>
+          <Showcase.Title>{app.tagline}</Showcase.Title>
+          <Showcase.Label>{app.name}</Showcase.Label>
+          <Showcase.Subtitle>{app.author}</Showcase.Subtitle>
+        </Showcase.Item>
+      ))}
+    </Showcase.Root>
+  ),
+});
+
+The few things the front of a store shows large, each on its own colours. The first `Item` leads: it is wide and its `Media` is large. The others stand beside it on a desktop and under it on a tablet, and on a phone all of them make one row that scrolls sideways.
+
+```tsx
+<Showcase.Root>
+  {featured.map((app) => (
+    <Showcase.Item key={app.id} ramp={app.ramp} onPress={() => open(app.id)}>
+      <Showcase.Media src={app.icon} />
+      <Showcase.GroupLabel>{app.category}</Showcase.GroupLabel>
+      <Showcase.Title>{app.tagline}</Showcase.Title>
+      <Showcase.Label>{app.name}</Showcase.Label>
+      <Showcase.Subtitle>{app.author}</Showcase.Subtitle>
+    </Showcase.Item>
+  ))}
+</Showcase.Root>
+```
+
+<Scene name="Only one to show" args={{ covers: 1 }}>
+  The cover that leads takes the whole line.
+</Scene>
+
+<Do>
+- Give a `ramp` dark enough for white text at both ends: 4.5:1 at least.
+- Write the `Title` as what the thing does for the reader, and its name in the `Label`.
+</Do>
+
+<Dont>
+- Show more than three: the rest belongs on a shelf under it.
+- Put a button in a cover. The whole cover is the control.
+</Dont>

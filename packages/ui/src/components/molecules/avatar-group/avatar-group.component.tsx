@@ -1,9 +1,10 @@
-import { Children, isValidElement, type ReactNode, useMemo } from 'react';
+import { Children, type ReactNode, useMemo } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { type ColorValue, sharedStyle, useStyleScope } from '#ui/core';
 import { AvatarStackContext, useAvatarStack } from '#ui/lib/parts/avatar-stack';
+import { childKey } from '#ui/lib/parts/parts';
 
 const RING = 2;
 
@@ -30,7 +31,7 @@ function Root({ label, size = 40, ring = 'bg', children }: Readonly<AvatarGroupR
       <Box row role="group" accessibilityLabel={label}>
         {Children.toArray(children).map((child, index) => (
           <Box
-            key={isValidElement(child) && child.key !== null ? child.key : index}
+            key={childKey(child, index)}
             p={RING}
             radius="circle"
             bg={ring}

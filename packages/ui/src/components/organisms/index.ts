@@ -219,6 +219,8 @@ export type {
   SelectionBarTone,
 } from './selection-bar';
 export { SelectionBar } from './selection-bar';
+export type { ShowcaseItemProps, ShowcaseRootProps } from './showcase';
+export { Showcase } from './showcase';
 export type {
   SidebarAsideProps,
   SidebarCollapsible,
