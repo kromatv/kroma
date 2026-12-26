@@ -57,12 +57,9 @@ fn finer_limits(policy: &jellyfin::Policy) -> Vec<String> {
     .collect()
 }
 
-fn user(found: jellyfin::User, signed_in: &str) -> Option<User> {
-    if found.id.is_empty() {
-        return None;
-    }
+fn user(found: jellyfin::User, signed_in: &str) -> User {
     let all_libraries = found.policy.enable_all_folders;
-    Some(User {
+    User {
         signed_in: found.id == signed_in,
         finer_limits: finer_limits(&found.policy),
         libraries: if all_libraries {
@@ -74,7 +71,7 @@ fn user(found: jellyfin::User, signed_in: &str) -> Option<User> {
         id: found.id,
         name: found.name,
         ..User::default()
-    })
+    }
 }
 
 fn left_behind(counts: &jellyfin::Counts, playlists: u64) -> Vec<String> {
@@ -117,7 +114,8 @@ impl Importer {
         let users: Vec<User> = found
             .0
             .into_iter()
-            .filter_map(|one| user(one, session.user()))
+            .filter(|one| !one.id.is_empty())
+            .map(|one| user(one, session.user()))
             .collect();
         let watched = watched(&session, &users)?;
         Ok(Survey {
