@@ -11,6 +11,7 @@ pub mod learn;
 pub mod order;
 pub mod rank;
 pub mod replay;
+pub mod scale;
 mod season;
 mod similar;
 pub mod taste;

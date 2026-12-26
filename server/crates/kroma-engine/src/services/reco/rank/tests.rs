@@ -308,16 +308,6 @@ fn a_score_is_the_mean_of_what_is_known_of_a_title_each_signal_at_its_weight() {
 }
 
 #[test]
-fn a_signal_counts_once_two_titles_differ_by_it() {
-    let of = |values: &[f32]| span(values.iter().copied());
-
-    assert_eq!(of(&[0.25, 0.75]), Some((0.25, 0.5)));
-    assert_eq!(of(&[0.5]), None);
-    assert_eq!(of(&[0.5, 0.5]), None);
-    assert_eq!(of(&[0.0, f32::EPSILON]), None);
-}
-
-#[test]
 fn a_rating_weighs_as_much_as_the_votes_behind_it() {
     let rated = |rating: Option<f32>, votes: Option<u32>, prior: f32| {
         let title = TitleFacts { rating, votes, ..film("a", &[], &[], "") };

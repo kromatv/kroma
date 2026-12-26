@@ -2,7 +2,8 @@
 //! over the last 180 days and logs how often For You would have offered it,
 //! with the home's weights, with each signal taken out in turn and with each
 //! trait the home does not count yet, then how high the next film they finished
-//! stood beside the one before it, then how often a ranking that learns from
+//! stood beside the one before it, then what TMDB's lists say makes two films
+//! alike, then how often a ranking that learns from
 //! each of those choices would have offered the next, and how high the row that
 //! held it would have stood in the order learnt from them, then how much of what
 //! For You actually showed was played, and what each kind of row led to.
@@ -52,7 +53,11 @@ fn over_all_time(ctx: &JobContext, past: &Past) -> Vec<String> {
     }
     let targets = past.targets(0);
     let replay = past.replay(&ctx.state.vectors);
-    let mut lines = replay.beside(&targets);
+    let taught = replay.taught();
+    let mut lines = replay.beside(&targets, taught.as_ref());
+    if let Some(taught) = &taught {
+        lines.extend(taught.lines());
+    }
     lines.extend(replay.learnt(&targets, || !ctx.cancelled()).lines());
     lines.extend(replay.ordered(&ctx.state, &targets, || !ctx.cancelled()).lines());
     lines

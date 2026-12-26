@@ -5,7 +5,8 @@
 use std::collections::HashMap;
 
 use crate::db::HeroCandidate;
-use crate::services::reco::rank::{hash, span};
+use crate::services::reco::rank::hash;
+use crate::services::reco::scale::span;
 
 /// Milliseconds in a day: the quantum for both the scoring clock and the
 /// rotation (see the module docs on staying stable within a day).
