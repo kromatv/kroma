@@ -25,15 +25,15 @@ function dress(part: Object3D, material: Material): void {
   }
 }
 
-function grow(skin: Object3D, fur: FurMaterial): void {
+function grow(skin: Object3D, fur: FurMaterial, count: number): void {
   if (skin instanceof SkinnedMesh) {
-    const hairs = new SkinnedMesh(groomed(skin.geometry, FULL), fur);
+    const hairs = new SkinnedMesh(groomed(skin.geometry, count), fur);
     hairs.name = 'hairs';
     hairs.frustumCulled = false;
     skin.frustumCulled = false;
     skin.parent?.add(hairs);
     hairs.bind(skin.skeleton, skin.bindMatrix);
-    thin(hairs);
+    thin(hairs, FULL);
   }
 }
 
@@ -61,7 +61,7 @@ export class Body {
     this.head = this.#skeleton.head;
     dress(partOf(this.figure, 'face'), this.#face);
     dress(partOf(this.figure, 'fur'), this.#plush.skin);
-    grow(partOf(this.figure, 'fur'), this.#plush.fur);
+    grow(partOf(this.figure, 'fur'), this.#plush.fur, look.hairs);
     this.figure.add(this.#shadows.ground);
     this.#sway = new Sway(this.#plush.fur.sway);
   }

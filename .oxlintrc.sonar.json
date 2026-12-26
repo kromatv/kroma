@@ -230,6 +230,7 @@
     "clients/synology",
     "server",
     "!apps/lingua/src/server",
+    "packages/kromies/src/vendor",
     "apps/www/src/styles.css",
     "clients/mobile/google-services.json",
     "**/*.test.ts",

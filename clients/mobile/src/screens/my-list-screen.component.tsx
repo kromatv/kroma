@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sectionCard } from '#mobile/components/cards';
 import { EmptyPage } from '#mobile/components/empty-page.component';
+import { PopcornKromie } from '#mobile/components/kromie/popcorn-kromie.component';
 import { NoAnswer } from '#mobile/components/no-answer.component';
 import { PinnedTop } from '#mobile/components/pinned-top.component';
 import { PosterGrid } from '#mobile/components/poster-grid.component';
@@ -69,7 +70,7 @@ function ListedTitles({ titles, ...pull }: Readonly<ListedTitlesProps>) {
         header={<Heading count={cards.length} />}
         empty={
           <EmptyPage
-            icon="bookmark"
+            art={<PopcornKromie />}
             title={t('content.myListEmpty')}
             hint={t('content.myListEmptyHint')}
           />

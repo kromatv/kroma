@@ -19,6 +19,9 @@ vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
   TitleMenu: ({ children }: Readonly<PhoneTitleMenuProps>) => children(undefined),
 }));
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('#mobile/components/kromie/popcorn-kromie.component', () => ({
+  PopcornKromie: () => <p>a kromie with popcorn</p>,
+}));
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string, vars?: Record<string, string | number>) =>
     [key, ...Object.values(vars ?? {})].join(' '),
@@ -92,10 +95,11 @@ afterEach(() => {
 });
 
 describe('the my list tab', () => {
-  it('counts nothing over an empty list, and says it is empty', async () => {
+  it('counts nothing over an empty list, and says it is empty beside a Kromie', async () => {
     opened();
 
     expect(await screen.findByText('content.myListEmpty')).toBeTruthy();
+    expect(screen.getByText('a kromie with popcorn')).toBeTruthy();
     expect(screen.getByRole('heading').textContent).toBe('nav.myList');
     expect(screen.queryByText(/content\.titleCount/)).toBeNull();
   });

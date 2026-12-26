@@ -1,12 +1,11 @@
 import { useLoader } from '@react-three/fiber';
 import { Suspense, use, useMemo } from 'react';
 import { MathUtils } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { finished } from '../skin/fabric';
 import { LookContext } from '../skin/look.context';
 import { ArrivedContext } from '../stage/arrived.context';
+import { ModelLoader } from '../stage/model-loader';
 import { useRefit } from '../stage/refit.context';
-import { unpacked } from '../stage/unpacked';
 
 /** The accessories are modelled on the resting body, and the head carries them. */
 export const FROM_HEAD = [0, -0.326, 0.01] as const;
@@ -26,7 +25,7 @@ export interface ModelProps {
 }
 
 function Loaded({ src, at = ORIGIN, turn = ORIGIN, on = 'head' }: Readonly<ModelProps>) {
-  const { scene } = useLoader(GLTFLoader, src, unpacked);
+  const { scene } = useLoader(ModelLoader, src);
   const look = use(LookContext);
   const model = useMemo(() => finished(scene.clone(), look), [scene, look]);
   const [x, y, z] = on === 'head' ? FROM_HEAD : ORIGIN;

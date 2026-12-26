@@ -1,0 +1,10 @@
+[
+  {
+    "name": "meshoptimizer (the plain JavaScript decoder of its models)",
+    "version": "1.3.0",
+    "license": "MIT",
+    "source": "https://github.com/zeux/meshoptimizer",
+    "files": ["meshopt-decoder.js"],
+    "notice": "MIT-meshoptimizer.txt"
+  }
+]

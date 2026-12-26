@@ -9,22 +9,40 @@ const MANY = 16;
 
 const NEXT = numbers(23);
 
-const STREWN = Array.from(
-  { length: MANY ** 3 },
-  () => new Vector3(Math.fround(NEXT()), Math.fround(NEXT()), Math.fround(NEXT())),
-);
+const STREWN = Float32Array.from({ length: 3 * MANY ** 3 }, NEXT);
 
-const AROUND = Array.from(
-  { length: 27 },
-  (_, cell) =>
-    new Vector3((cell % 3) - 1, (Math.floor(cell / 3) % 3) - 1, Math.floor(cell / 9) - 1),
-);
+/** The cell of a hair, then the ones beside it, across an edge and across a corner. */
+const AROUND = Array.from({ length: 27 }, (_, cell) => [
+  (cell % 3) - 1,
+  (Math.floor(cell / 3) % 3) - 1,
+  Math.floor(cell / 9) - 1,
+])
+  .sort((one, other) => Math.hypot(...one) - Math.hypot(...other))
+  .flat();
 
-const [HERE, AT, CELL, WAY] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+const [HERE, WITHIN, CELL] = [new Vector3(), new Vector3(), new Vector3()];
+const [AT, WAY] = [new Vector3(), new Vector3()];
 
-/** Where in its cell the tuft stands. */
-function strewnIn({ x, y, z }: Vector3): Vector3 {
-  return STREWN[((x & 15) * MANY + (y & 15)) * MANY + (z & 15)] ?? HERE;
+/** How far a cell beside this one is at least, along one axis. */
+function gap(step: number, within: number): number {
+  if (step === 0) {
+    return 0;
+  }
+  return step < 0 ? within : 1 - within;
+}
+
+function leastTo(cell: number): number {
+  const x = gap(AROUND[cell] ?? 0, WITHIN.x);
+  const y = gap(AROUND[cell + 1] ?? 0, WITHIN.y);
+  const z = gap(AROUND[cell + 2] ?? 0, WITHIN.z);
+  return x * x + y * y + z * z;
+}
+
+/** The way to the tuft that stands in a cell. */
+function wayTo(cell: number): Vector3 {
+  CELL.fromArray(AROUND, cell).add(HERE);
+  const strewn = 3 * (((CELL.x & 15) * MANY + (CELL.y & 15)) * MANY + (CELL.z & 15));
+  return WAY.fromArray(STREWN, strewn).add(CELL).sub(AT);
 }
 
 /** Says the way from this root of a hair to the middle of its tuft, in metres, and answers how
@@ -32,13 +50,11 @@ function strewnIn({ x, y, z }: Vector3): Vector3 {
 export function tuftFrom(root: Vector3, way: Vector3): number {
   AT.copy(root).divideScalar(APART);
   HERE.copy(AT).floor();
+  WITHIN.subVectors(AT, HERE);
   let least = Infinity;
-  for (const beside of AROUND) {
-    CELL.addVectors(HERE, beside);
-    WAY.copy(CELL).add(strewnIn(CELL)).sub(AT);
-    const away = WAY.lengthSq();
-    if (away < least) {
-      least = away;
+  for (let cell = 0; cell < AROUND.length; cell += 3) {
+    if (leastTo(cell) < least && wayTo(cell).lengthSq() < least) {
+      least = WAY.lengthSq();
       way.copy(WAY);
     }
   }

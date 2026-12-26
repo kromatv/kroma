@@ -1,12 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { Group, Mesh, type Object3D, SkinnedMesh, Vector3 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HEEL, PIVOT_TO_BOTTOM, PIVOT_TO_GROUND, TOE } from '../anatomy/anatomy';
 import { MOODS } from '../feeling/moods';
 import { hanging, type Pose, stanceOf } from '../move/pose';
 import { Shadow } from '../skin/shadow';
-import { unpacked } from '../stage/unpacked';
+import { ModelLoader } from '../stage/model-loader';
 import { Body } from './body';
 
 let model: Object3D;
@@ -14,9 +13,8 @@ let model: Object3D;
 beforeAll(async () => {
   const file = await readFile(new URL('../assets/body.glb', import.meta.url));
   const { buffer, byteOffset, byteLength } = file;
-  const loader = new GLTFLoader();
-  unpacked(loader);
-  const { scene } = await loader.parseAsync(buffer.slice(byteOffset, byteOffset + byteLength), '');
+  const bytes = buffer.slice(byteOffset, byteOffset + byteLength);
+  const { scene } = await new ModelLoader().parseAsync(bytes, '');
   model = scene;
 });
 

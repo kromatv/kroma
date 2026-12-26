@@ -34,6 +34,7 @@
     "./control": "./src/lib/control/index.ts",
     "./device-store": "./src/lib/device/device-store.ts",
     "./remote-keys": "./src/lib/keys/remote-keys.ts",
+    "./reduced-motion": "./src/lib/motion/reduced-motion.hook.ts",
     "./ssr": "./src/ssr.ts",
     "./expo-image": "./src/lib/image/expo-image-backend.tsx",
     "./expo-glass": "./src/lib/glass/expo-glass-backdrop.tsx",

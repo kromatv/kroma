@@ -30,7 +30,6 @@ const GROUND = 0.004;
 type Attribute = BufferAttribute | InterleavedBufferAttribute;
 
 const [ROOT, TO_TUFT] = [new Vector3(), new Vector3()];
-const [CORNER, MIXED] = [new Vector3(), new Vector3()];
 
 const GROOMED = new WeakMap<BufferGeometry, Map<number, InstancedBufferGeometry>>();
 
@@ -45,16 +44,28 @@ function ribbon(): BufferGeometry {
   return hair;
 }
 
+/** The first `size` numbers of every corner, as plain ones. */
+function numbersOf(attribute: Attribute, size: number): Float64Array {
+  return Float64Array.from({ length: size * attribute.count }, (_, at) =>
+    attribute.getComponent(Math.floor(at / size), at % size),
+  );
+}
+
+function mixedAt(at: number, known: Float64Array, { corners, shares }: Spots): number {
+  const [spot, axis] = [at - (at % 3), at % 3];
+  let sum = 0;
+  for (let side = spot; side < spot + 3; side += 1) {
+    sum += (known[3 * (corners[side] ?? 0) + axis] ?? 0) * (shares[side] ?? 0);
+  }
+  return sum;
+}
+
 /** What the skin is at each spot, in three numbers: a mix of what it is at the corners. */
-function mixed(attribute: Attribute, { count, corners, shares }: Spots): Float32Array {
-  const values = new Float32Array(3 * count);
-  for (let at = 0; at < 3 * count; at += 1) {
-    CORNER.fromBufferAttribute(attribute, corners[at] ?? 0);
-    MIXED.addScaledVector(CORNER, shares[at] ?? 0);
-    if (at % 3 === 2) {
-      MIXED.toArray(values, at - 2);
-      MIXED.setScalar(0);
-    }
+function mixed(attribute: Attribute, spots: Spots): Float32Array {
+  const known = numbersOf(attribute, 3);
+  const values = new Float32Array(3 * spots.count);
+  for (let at = 0; at < values.length; at += 1) {
+    values[at] = mixedAt(at, known, spots);
   }
   return values;
 }
@@ -96,25 +107,30 @@ function leanings(roots: Float32Array, next: () => number): Leanings {
 }
 
 function nearestTo(hair: number, { corners, shares }: Spots): number {
-  const [one = 0, two = 0, three = 0] = shares.subarray(3 * hair, 3 * hair + 3);
+  const [one, two, three] = [
+    shares[3 * hair] ?? 0,
+    shares[3 * hair + 1] ?? 0,
+    shares[3 * hair + 2] ?? 0,
+  ];
   const nearest = two > one ? 1 : 0;
   return corners[3 * hair + (three > Math.max(one, two) ? 2 : nearest)] ?? 0;
 }
 
 /** A hair moves with the corner that is nearest to its root. */
 function carry(hairs: InstancedBufferGeometry, body: BufferGeometry, spots: Spots): void {
-  const [bones, weights] = [body.getAttribute('skinIndex'), body.getAttribute('skinWeight')];
-  const held = new InstancedBufferAttribute(new Uint8Array(4 * spots.count), 4);
-  const holds = new InstancedBufferAttribute(new Uint8Array(4 * spots.count), 4, true);
+  const bones = numbersOf(body.getAttribute('skinIndex'), 4);
+  const weights = numbersOf(body.getAttribute('skinWeight'), 4);
+  const held = new Uint8Array(4 * spots.count);
+  const holds = new Uint8Array(4 * spots.count);
   for (let hair = 0; hair < spots.count; hair += 1) {
     const corner = nearestTo(hair, spots);
     for (let slot = 0; slot < 4; slot += 1) {
-      held.setComponent(hair, slot, bones.getComponent(corner, slot));
-      holds.setComponent(hair, slot, weights.getComponent(corner, slot));
+      held[4 * hair + slot] = bones[4 * corner + slot] ?? 0;
+      holds[4 * hair + slot] = Math.round(255 * (weights[4 * corner + slot] ?? 0));
     }
   }
-  hairs.setAttribute('skinIndex', held);
-  hairs.setAttribute('skinWeight', holds);
+  hairs.setAttribute('skinIndex', new InstancedBufferAttribute(held, 4));
+  hairs.setAttribute('skinWeight', new InstancedBufferAttribute(holds, 4, true));
 }
 
 /** What each hair knows: where it grows, in which colour and how it leans, and last how long it
