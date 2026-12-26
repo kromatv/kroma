@@ -129,11 +129,15 @@ nothing under 10.
 ## What this costs
 
 - **The phone matters more on Cast than on AirPlay.** A Cast TV plays with the sender gone,
-  but the sender is what saves the resume point. iOS suspends a Cast session in the
-  background, so a locked iPhone saves nothing until it is woken; Android keeps going from
-  the cast notification.
-- **Casts write no playback ping,** only the resume point, so the admin dashboard does not
-  list them as sessions.
+  and tells the server nothing. iOS suspends a Cast session in the background, so a locked
+  iPhone saves nothing until it is woken; Android keeps going from the cast notification.
+  The server therefore goes by what the TV reads: each segment of a remux that a `CrKey`
+  player is sent saves the resume point, 15 seconds before that segment, and keeps a live
+  session, so the admin dashboard and the play history have the title. A TV that reads the
+  playlist and asks for no film in 20 seconds is shown as paused. An admin who stops it
+  leaves it without film: the receiver gives up within seconds, and a paused one when it is
+  played again. A file sent as it is, in ranges of bytes, is not followed yet, so there the
+  resume point is still the sender's.
 - **Google's script on the web page.** Chromium users load `cast_sender.js` from
   `gstatic.com` after sign-in.
 - **SDK churn on mobile.** The Google Cast iOS SDK leaves CocoaPods after 4.8.6, and

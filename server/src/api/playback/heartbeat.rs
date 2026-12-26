@@ -53,14 +53,41 @@ pub async fn ping(
     AuthViewer(viewer): AuthViewer,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
-    Json(mut body): Json<PingBody>,
+    Json(body): Json<PingBody>,
 ) -> Result<StatusCode, Response> {
-    body.position_ms = body.position_ms.max(0);
-    admitted(&state, &viewer, &body).await?;
+    let player = Player {
+        viewer: &viewer,
+        addr,
+        headers: &headers,
+    };
+    beat(&state, player, body).await
+}
 
-    let ip = client_ip(&headers, &addr, &state.config.trusted_proxies);
-    let watcher = watcher_of(&state, &viewer.user, ip);
-    let (item, opening) = first_sight(&state, &body, &watcher).await;
+/// Whose player a beat comes from, and the request that carried it.
+pub struct Player<'a> {
+    pub viewer: &'a Viewer,
+    pub addr: SocketAddr,
+    pub headers: &'a HeaderMap,
+}
+
+/// Upserts the live session `body` names, and tells modules and dashboards of
+/// it.
+pub async fn beat(
+    state: &SharedState,
+    player: Player<'_>,
+    mut body: PingBody,
+) -> Result<StatusCode, Response> {
+    let Player {
+        viewer,
+        addr,
+        headers,
+    } = player;
+    body.position_ms = body.position_ms.max(0);
+    admitted(state, viewer, &body).await?;
+
+    let ip = client_ip(headers, &addr, &state.config.trusted_proxies);
+    let watcher = watcher_of(state, &viewer.user, ip);
+    let (item, opening) = first_sight(state, &body, &watcher).await;
     let (session_id, playhead) = (body.session_id.clone(), viewing::playhead(&body));
     let ping = ping_of(body);
     ping.hold_back_background_work();
@@ -71,10 +98,10 @@ pub async fn ping(
         return Ok(StatusCode::NO_CONTENT);
     }
 
-    mark_seen(&state, &viewer.user.id).await;
-    viewing::follow(&state, &headers, opening).await;
+    mark_seen(state, &viewer.user.id).await;
+    viewing::follow(state, headers, opening).await;
     state.viewings.beat(&session_id, playhead);
-    announce(&state, beat);
+    announce(state, beat);
     Ok(StatusCode::NO_CONTENT)
 }
 

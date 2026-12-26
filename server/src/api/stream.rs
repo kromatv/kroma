@@ -24,6 +24,7 @@ use kroma_media::stream::stream_file;
 mod download;
 mod external_subtitles;
 mod hls;
+mod hls_child;
 mod hls_master;
 mod hls_query;
 mod hls_wanted;

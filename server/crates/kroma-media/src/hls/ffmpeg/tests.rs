@@ -1,4 +1,5 @@
 use super::super::hwaccel::devices::SOFTWARE;
+use super::super::naming::contains;
 use super::super::software::Effort;
 use super::super::{AudioMode, Rung};
 use super::*;
@@ -72,7 +73,7 @@ fn remux(video: VideoMode, audio: AudioMode) -> Remux<'static> {
         audio: 2,
         mode: StreamMode::new(video, audio),
         start_secs: 0.0,
-        burst: false,
+        pace: Pace::Steady,
         pipeline: ON_THE_CPU,
         prelude: false,
     }
@@ -148,9 +149,9 @@ fn a_remux_from_a_later_second_seeks_before_the_input_and_keeps_its_clock() {
 }
 
 #[test]
-fn a_burst_is_asked_for_only_of_an_ffmpeg_that_has_one() {
+fn a_film_is_read_at_the_pace_this_ffmpeg_keeps() {
     let bursting = Remux {
-        burst: true,
+        pace: Pace::Burst,
         ..remux(VideoMode::Copy, AudioMode::Copy)
     };
 
