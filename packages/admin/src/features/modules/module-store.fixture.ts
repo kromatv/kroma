@@ -50,6 +50,7 @@ const OFFICIAL: StoreRegistry = {
   official: true,
   community: false,
   enabled: true,
+  repository: false,
   moduleCount: 1,
   shadowed: [],
 };

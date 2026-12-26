@@ -5,6 +5,7 @@ import {
   StoreInstallReport,
   StoreModule,
   StorePlanModule,
+  StoreRegistryPreview,
   StoreRegistry,
 } from './store';
 
@@ -41,6 +42,20 @@ describe('StoreModule', () => {
     const parsed = StoreModule.parse(entry);
 
     expect(parsed.refusal).toEqual({ kind: 'native' });
+  });
+});
+
+describe('what a server says about a Git repository', () => {
+  it('reads the refusal of a module the repository does not sign', () => {
+    const refusal = { kind: 'signature', problem: 'unsigned' };
+
+    expect(StoreModule.parse({ ...ENTRY, refusal }).refusal).toEqual(refusal);
+  });
+
+  it('reads a preview from a server that knows no repository as an ordinary registry', () => {
+    const parsed = StoreRegistryPreview.parse({ ok: true, moduleCount: 0, modules: [] });
+
+    expect(parsed).toMatchObject({ repository: false, unsigned: 0 });
   });
 });
 

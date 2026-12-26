@@ -6,6 +6,7 @@ use kroma_module_manifest::ConfigField;
 use kroma_module_supervisor::{Age, Supervisor};
 
 use super::catalog::{self, CatalogModule, Registries};
+use super::signature::Signing;
 use kroma_engine::state::SharedState;
 
 /// One module of the official registry that answers a point, with the label and
@@ -26,7 +27,8 @@ pub async fn official(
     point: &str,
 ) -> (Vec<Offer>, Option<String>) {
     let registries = Registries::new(sup, Age::Kept);
-    match catalog::fetch(registries, &catalog::registry_url(state)).await {
+    let url = catalog::registry_url(state);
+    match catalog::fetch(registries, &url, &Signing::Optional).await {
         Ok(listing) => (answering(listing.modules, point), None),
         Err(e) => (Vec::new(), Some(format!("{e:#}"))),
     }

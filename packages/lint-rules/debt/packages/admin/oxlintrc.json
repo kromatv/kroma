@@ -73,12 +73,6 @@
       }
     },
     {
-      "files": ["packages/admin/src/features/modules/module-refusal.ts"],
-      "rules": {
-        "typescript/consistent-return": "off"
-      }
-    },
-    {
       "files": [
         "packages/admin/src/features/modules/module-data.test.ts",
         "packages/admin/src/features/modules/module-ops.test.ts",
