@@ -24,6 +24,7 @@ pub mod startup;
 pub mod state;
 pub mod tracing;
 pub mod transcriber;
+pub mod trial;
 pub mod warm;
 pub mod wiring;
 

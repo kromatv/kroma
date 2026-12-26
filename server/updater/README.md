@@ -122,12 +122,28 @@ still needs an install through Package Center.
 Before it hands over, a build leaves two hidden entries in `releases/`: a note of
 the schema it can read (`.on-trial.json`), and its own files (`.previous`, hard
 links, so they take room only from the moment the script deletes the originals,
-about 150 MB). The build that starts next removes both. One that cannot be written
-is logged and never stops the update.
+about 150 MB). One that cannot be written is logged and never stops the update.
 
-A new build that does not start leaves the service stopped. The script does not
-go back to the previous build, because the new build may have migrated the
-database. To recover, install a later build through Package Center, or follow
+The new build is on trial until it has served for a minute, then it removes both.
+How long it takes to start does not count: a slow disk or a long upgrade of the
+database never ends the trial. When the build fails or crashes before that minute,
+the server goes back to the build it replaced by itself:
+
+1. The script starts the new build again. That build sees that its last start
+   failed, puts the files of the previous build back and stops. When a start ended
+   without a reason, it can also be the device that restarted, so the build tries
+   once more and gives up on the start after that.
+2. The database stays as it is when the previous build can read it, which an
+   update that only adds to the schema leaves true. Otherwise it goes back to
+   the copy made before the upgrade, and what the new build made of it stays
+   beside it as `kroma.db.at-v<version>`.
+3. A build that cannot run at all on this device never opened the database, so the
+   script puts the files back itself.
+
+The previous build then says so in **Admin → Server updates**, with the reason,
+and automatic installation does not try the same build again. When there is
+nothing to go back to, because the copy of the database is missing, the service
+stops. To recover, install a later build through Package Center, or follow
 [Backup and recovery](#backup-and-recovery).
 
 The host updater below remains available. When `KROMA_UPDATE_DIR` is set, the

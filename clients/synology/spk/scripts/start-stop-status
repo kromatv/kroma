@@ -12,6 +12,8 @@ RELEASES="${VAR}/releases"
 PID="${VAR}/kroma.pid"
 LOG="${VAR}/kroma.log"
 RESTART=75
+NOTE="${RELEASES}/.on-trial.json"
+KEPT="${RELEASES}/.previous"
 
 # shellcheck disable=SC1090
 [ -f "${VAR}/kroma.conf" ] && . "${VAR}/kroma.conf"
@@ -77,8 +79,30 @@ prune_releases() {
     done
 }
 
+noted() {
+    sed -n "s/.*\"$1\":\([a-z0-9]*\).*/\1/p" "${NOTE}" 2>/dev/null
+}
+
+on_trial() {
+    [ -f "${NOTE}" ] && [ "$1" = "${RELEASES}/$(noted build)" ]
+}
+
+# A build on trial gives its own place back, the third time it starts when it
+# never said why it ended. One that cannot run at all never notes a start, so it
+# never touched the database either, and its files are all there is to put back.
+give_back() {
+    case "$(noted starts)" in ''|0) ;; *) return 1 ;; esac
+    _refused=$(noted build)
+    _before=$(noted previous)
+    echo "$(date) build ${_refused} does not run here, going back to ${_before}"
+    [ -d "${KEPT}" ] && mv "${KEPT}" "${RELEASES}/${_before}"
+    printf '{"build":%s,"reason":null}' "${_refused}" > "${RELEASES}/.gave-back.json"
+    rm -rf "${NOTE}" "$1"
+}
+
 serve() {
     _child=""
+    _failures=0
     trap '[ -n "${_child}" ] && kill "${_child}" 2>/dev/null; wait "${_child}" 2>/dev/null; exit 0' TERM INT
     _operator_va="${LIBVA_DRIVERS_PATH:-}"
     while :; do
@@ -102,7 +126,13 @@ serve() {
         wait "${_child}"
         _status=$?
         _child=""
-        [ "${_status}" -eq "${RESTART}" ] || break
+        if [ "${_status}" -eq "${RESTART}" ]; then
+            _failures=0
+            continue
+        fi
+        on_trial "${_payload}" || break
+        _failures=$((_failures + 1))
+        [ "${_failures}" -lt 3 ] || give_back "${_payload}" || break
     done
 }
 
