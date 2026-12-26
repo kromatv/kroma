@@ -214,6 +214,8 @@ mod it_pin;
 #[cfg(test)]
 mod it_playback;
 #[cfg(test)]
+mod it_player_files;
+#[cfg(test)]
 mod it_viewings;
 #[cfg(test)]
 mod it_presence;
