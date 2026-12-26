@@ -28,6 +28,7 @@ import { KitSafeInsets } from '#mobile/components/kit-safe-insets.component';
 import { RootStack } from '#mobile/components/root-stack.component';
 import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
+import { BrandFilmProvider } from '#mobile/lib/brand-film';
 import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
 import { createDeviceStore } from '#mobile/lib/device-store';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
@@ -161,7 +162,9 @@ export default function RootLayout() {
     <KitProvider config={kitConfig}>
       <WindowZoom by={APP_ZOOM}>
         <PlaybackOwnerProvider>
-          <RootShell />
+          <BrandFilmProvider>
+            <RootShell />
+          </BrandFilmProvider>
         </PlaybackOwnerProvider>
       </WindowZoom>
     </KitProvider>

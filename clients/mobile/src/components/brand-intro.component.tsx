@@ -1,6 +1,7 @@
 import { KromaIntro } from '@kromatv/ui/intro';
 import { ThemeProvider } from '@kromatv/ui/kit';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useBrandFilm } from '#mobile/lib/brand-film';
 import { appEntry } from '#mobile/lib/offline/app-entry';
 import { useKeptReadsReady } from '#mobile/lib/offline/offline';
 import { useQuiet } from '#mobile/lib/quiet.hook';
@@ -13,9 +14,9 @@ import { MOBILE } from '#mobile/lib/theme';
  * where the film cannot play.
  */
 export function BrandIntro({ onShown }: Readonly<{ onShown: () => void }>) {
-  const [isDone, setIsDone] = useState(false);
+  const film = useBrandFilm();
   const { status } = useSession();
-  const isAppShown = isDone && status !== 'booting';
+  const isAppShown = film.isOver && status !== 'booting';
   const entry = appEntry({ status, keptReadsReady: useKeptReadsReady() });
   const isAppReady = useQuiet({ isOpen: entry !== 'wait' });
 
@@ -25,9 +26,9 @@ export function BrandIntro({ onShown }: Readonly<{ onShown: () => void }>) {
     }
   }, [isAppShown, onShown]);
 
-  return isDone ? null : (
+  return film.isOver ? null : (
     <ThemeProvider theme={MOBILE}>
-      <KromaIntro isAppReady={isAppReady} onBegin={onShown} onDone={() => setIsDone(true)} />
+      <KromaIntro isAppReady={isAppReady} onBegin={onShown} onDone={film.end} />
     </ThemeProvider>
   );
 }

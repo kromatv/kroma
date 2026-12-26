@@ -6,13 +6,14 @@ interface Phone {
   reachable: boolean;
   isConnected: boolean | undefined;
   path: string;
+  isFilmOver: boolean;
 }
 
-const HOME: Phone = { reachable: true, isConnected: true, path: '/' };
+const HOME: Phone = { reachable: true, isConnected: true, path: '/', isFilmOver: true };
 const MINUTE = 60_000;
 
 const phone = vi.hoisted(() => {
-  const now: Phone = { reachable: true, isConnected: true, path: '/' };
+  const now: Phone = { reachable: true, isConnected: true, path: '/', isFilmOver: true };
   return {
     now,
     readers: new Set<() => void>(),
@@ -39,6 +40,9 @@ vi.mock('expo-network', () => ({
   useNetworkState: () => ({ isConnected: usePhone('isConnected') }),
 }));
 vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => ({ entries: phone.entries }) }));
+vi.mock('#mobile/lib/brand-film', () => ({
+  useBrandFilm: () => ({ isOver: usePhone('isFilmOver') }),
+}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/offline/offline', () => ({
   useServerReachable: () => usePhone('reachable'),
@@ -93,6 +97,19 @@ describe('the notice that the app is offline', () => {
     after(1000);
 
     expect(screen.getByText('offline.noticeHint')).toBeTruthy();
+  });
+
+  it('leaves the brand film alone and comes up after it', () => {
+    phone.now = { ...HOME, ...UNPLUGGED, isFilmOver: false };
+    render(<OfflineNotice />);
+
+    after(10_000);
+    const during = notice();
+    becomes({ isFilmOver: true });
+    after(1000);
+
+    expect(during).toBeNull();
+    expect(notice()).toBeTruthy();
   });
 
   it('waits longer for a server that stays silent on a phone with a network', () => {
