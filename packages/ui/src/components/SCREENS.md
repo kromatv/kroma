@@ -139,6 +139,9 @@ explains a group goes under it, once.
 It never shares a line with Save. `<DeleteLine>` is the last thing in the body, on its
 own line, and it asks first in a dialog that names what goes.
 
+On a page of settings it is a row like the others: `<ListRow.Root tone="danger">`, alone
+in the last group of the page, with a hint that says what goes.
+
 ## Forms
 
 - One column. Label over the field, always there: a placeholder is an example, not a

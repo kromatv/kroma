@@ -23,16 +23,26 @@ const onDeleted = vi.fn();
 const press = (name: string) =>
   act(async () => fireEvent.click(screen.getByRole('button', { name })));
 
-async function ask() {
+const show = () =>
   render(
     <I18nProvider locale="en">
       <DeleteAccount onDeleted={onDeleted} />
     </I18nProvider>,
   );
+
+async function ask() {
+  show();
   await press('Delete my account');
 }
 
 describe('DeleteAccount', () => {
+  it('says what goes with the account before it is pressed', () => {
+    show();
+
+    expect(screen.getByText(/^Your profile, your list and your watch history/)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('keeps the account when the person changes their mind', async () => {
     await ask();
 

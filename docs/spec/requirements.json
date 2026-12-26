@@ -295,7 +295,7 @@
     "space": "accounts",
     "number": 30,
     "status": "SHIPPED",
-    "text": "A person deletes their own account from their profile, on the phone and",
+    "text": "A person deletes their own account from its settings, on the phone and",
     "file": "docs/spec/accounts/README.md",
     "line": 391
   },

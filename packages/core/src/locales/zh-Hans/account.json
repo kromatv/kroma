@@ -34,6 +34,7 @@
   "account.currentPin": "当前 PIN 码",
   "account.delete": "删除我的账户",
   "account.deleteOnlyAdmin": "只有你能管理此服务器。请先授予其他人管理账户和设置的权限。",
+  "account.deleteSub": "你的个人资料、片单和观看记录将从此服务器上清除。",
   "account.deleteText": "你的个人资料、片单、观看记录和设备将从此服务器上清除，且无法恢复。电影和剧集会保留。",
   "account.deleteTitle": "要删除你的账户吗？",
   "account.devices": "设备",

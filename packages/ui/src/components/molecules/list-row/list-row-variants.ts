@@ -7,6 +7,9 @@ type ListRowSize = ControlSize;
 /** What a <ListRow.Root> is drawn on. See its `ground` variant. */
 type RowGround = 'artwork' | 'surface';
 
+/** What a <ListRow.Root>'s press does. See its `tone` prop. */
+type RowTone = 'neutral' | 'danger';
+
 const SIZES: readonly ListRowSize[] = ['sm', 'md', 'tv'];
 
 const listRowVariants = svFor<{
@@ -55,11 +58,21 @@ const listRowVariants = svFor<{
     lead: {
       true: {},
     },
+    tone: {
+      neutral: {},
+      danger: { label: { color: 'danger' } },
+    },
   },
-  compound: SIZES.map((size) => ({
-    when: { size, lead: true },
-    style: { root: { ps: leadInset(size), pe: leadInset(size) } },
-  })),
+  compound: [
+    ...SIZES.map((size) => ({
+      when: { size, lead: true },
+      style: { root: { ps: leadInset(size), pe: leadInset(size) } },
+    })),
+    {
+      when: { tone: 'danger', pressable: true },
+      style: { root: { ':hover': { bg: 'danger/8' } } },
+    },
+  ],
   defaults: {
     size: 'md',
     pressable: false,
@@ -67,6 +80,7 @@ const listRowVariants = svFor<{
     ground: 'artwork',
     selected: false,
     lead: false,
+    tone: 'neutral',
   },
 });
 
@@ -75,5 +89,5 @@ function leadInset(size: ListRowSize): number {
   return CONTROL[size].py;
 }
 
-export type { ListRowSize, RowGround };
+export type { ListRowSize, RowGround, RowTone };
 export { leadInset, listRowVariants };

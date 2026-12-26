@@ -36,7 +36,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-27** (SHIPPED) - Deletion destroys the account's credentials, all of its sessions and <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-28** (SHIPPED) - Everything per-server survives. Libraries, media, metadata and <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-29** (SHIPPED) - The owner account cannot be deleted while it is the only admin. <sub>[README.md](accounts/README.md)</sub>
-- **ACCT-30** (SHIPPED) - A person deletes their own account from their profile, on the phone and <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-30** (SHIPPED) - A person deletes their own account from its settings, on the phone and <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-31** (SHIPPED) - Revocation stops a session doing anything new. It cannot fetch, refresh <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-32** (AGREED) - Bytes already downloaded for offline viewing sit in local storage the <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-33** (AGREED) - The guarantee is that a revoked device gains nothing new and loses its <sub>[README.md](accounts/README.md)</sub>
