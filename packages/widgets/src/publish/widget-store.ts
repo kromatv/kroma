@@ -1,4 +1,5 @@
 import { TEMPLATE_VERSION, type WidgetData } from '../template/schema';
+import { inTurn } from './in-turn';
 
 /** An image `publish` downloads beside the data, under the file name the data gives it. */
 export type WidgetImage = { url: string; file: string; headers?: Record<string, string> };
@@ -25,12 +26,7 @@ export function widgetData(kind: string, data: WidgetData['data'], now = new Dat
 /** Serialises the native calls and drops repeated publishes of the same data. */
 export function widgetStore(native: NativeWidgets): WidgetStore {
   const shown = new Map<string, string>();
-  let last: Promise<unknown> = Promise.resolve();
-  const run = (job: () => Promise<void>): Promise<void> => {
-    const next = last.then(job, job);
-    last = next.catch(() => undefined);
-    return next;
-  };
+  const run = inTurn();
   return {
     publish: (kind, data, images) =>
       run(async () => {

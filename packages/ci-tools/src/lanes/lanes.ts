@@ -57,6 +57,7 @@ export const LANES = {
       'clients/{android-build,build-info}/**',
       'packages/{lan-beacon,lan-reach,media3-ffmpeg}/**',
       'packages/room-call/{ios/**,*.json}',
+      'packages/widgets/{ios,ios-extension,plugin}/**',
       ...INSTALL,
     ],
     except: PROSE,

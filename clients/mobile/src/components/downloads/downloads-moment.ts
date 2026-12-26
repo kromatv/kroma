@@ -1,0 +1,70 @@
+import { continueLabel } from '@kromatv/core';
+import type { MediaItem } from '@kromatv/client/media';
+import type { LiveActivity } from '@kromatv/widgets/activities';
+import type { Arrival } from '#mobile/lib/downloads/pace/forecast';
+import { DOT } from './dot';
+import { remaining, standingOf, type Telling, type Transfer } from './transfers';
+
+type Clock = Pick<LiveActivity, 'elapsed' | 'total' | 'runs'>;
+
+/** The downloads as their Live Activity tells them: the one under way, all of them
+ * together, and how many titles this run of the queue has. */
+export interface Run {
+  current: Transfer;
+  whole: Arrival;
+  titles: number;
+  telling: Telling;
+}
+
+function clockOf({ current, whole }: Run): Clock {
+  const share = whole.total ? whole.done / whole.total : 0;
+  if (whole.seconds === null || share >= 1) {
+    return { elapsed: share, total: 1, runs: false };
+  }
+  const total = whole.seconds / (1 - share);
+  return { elapsed: total - whole.seconds, total, runs: current.mode === 'downloading' };
+}
+
+function nameOf(item: MediaItem): string {
+  const { title, detail } = continueLabel(item);
+  return [title, detail].filter(Boolean).join(DOT);
+}
+
+function headline({ current, titles, telling }: Run): Pick<LiveActivity, 'title' | 'detail'> {
+  const { title, detail } = continueLabel(current.item);
+  return titles > 1
+    ? { title: telling.t('content.titleCount', { count: titles }), detail: nameOf(current.item) }
+    : { title, detail: detail ?? '' };
+}
+
+function detailOf({ current, whole, telling }: Run, detail: string): string {
+  if (current.mode !== 'downloading') {
+    return standingOf(telling, { ...current, seconds: whole.seconds });
+  }
+  return whole.seconds === null ? remaining(telling, null) : detail;
+}
+
+/** What the Live Activity says of the downloads under way. */
+export function downloadsMoment(run: Run): LiveActivity {
+  const { t } = run.telling;
+  const { title, detail } = headline(run);
+  return {
+    kind: 'downloads',
+    href: 'kroma://downloads',
+    labels: {
+      pause: t('offline.pause'),
+      resume: t('offline.resume'),
+      timeLeft: t('offline.timeLeft', { time: '{time}' }),
+      late: t('offline.measuring'),
+    },
+    title,
+    detail: detailOf(run, detail),
+    ...clockOf(run),
+    resting: run.current.mode === 'paused',
+  };
+}
+
+/** What it says for a while once the last of them is on the phone. */
+export function doneMoment(last: LiveActivity, detail: string): LiveActivity {
+  return { ...last, detail, elapsed: 1, total: 1, runs: false, resting: false };
+}

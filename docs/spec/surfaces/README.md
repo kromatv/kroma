@@ -241,6 +241,10 @@ reconciliation cost is not worth paying five times.
 - **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all
   of them will be on the device, at the speed of the last few seconds, and say so when
   nothing arrives. What the device holds is grouped by show, in the order it is watched.
+- **SURF-74** (SHIPPED) - On an iPhone, the downloads under way stay in the Dynamic Island and
+  on the lock screen until they are done: the title, how much of all of them is here, the time
+  left, and a button that pauses them. The time goes by with the app closed, and the last title
+  says so once it is on the device.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and

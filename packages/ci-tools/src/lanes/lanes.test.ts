@@ -64,6 +64,7 @@ describe('matchLanes', () => {
     ).toBe(true);
     expect(matchLanes(['packages/lan-reach/ios/LanReach.swift']).ios).toBe(true);
     expect(matchLanes(['packages/room-call/ios/RoomCallModule.swift']).ios).toBe(true);
+    expect(matchLanes(['packages/widgets/ios/ActivityStore.swift']).ios).toBe(true);
   });
 
   it('leaves the iOS compile out of a change to the phone app the simulator build never bundles', () => {
