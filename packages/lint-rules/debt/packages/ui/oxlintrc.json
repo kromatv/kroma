@@ -96,9 +96,6 @@
         "packages/ui/src/components/organisms/keyboard/key.component.tsx",
         "packages/ui/src/components/organisms/keyboard/search-keyboard/search-keyboard.component.tsx",
         "packages/ui/src/components/organisms/keyboard/url-keyboard/url-keyboard.component.tsx",
-        "packages/ui/src/components/organisms/kroma-intro/intro-shell.component.tsx",
-        "packages/ui/src/components/organisms/kroma-intro/kroma-intro.fixtures.tsx",
-        "packages/ui/src/components/organisms/kroma-intro/use-intro-exit.hook.ts",
         "packages/ui/src/components/organisms/menu/menu.component.tsx",
         "packages/ui/src/components/organisms/menu/menu.fixtures.tsx",
         "packages/ui/src/components/organisms/nearby-tv-list/nearby-tv-list.component.tsx",
@@ -224,11 +221,7 @@
       }
     },
     {
-      "files": [
-        "packages/ui/audit/perf-report.test.tsx",
-        "packages/ui/bundler/bundler.ts",
-        "packages/ui/src/lib/brand/native-film.component.tsx"
-      ],
+      "files": ["packages/ui/audit/perf-report.test.tsx", "packages/ui/bundler/bundler.ts"],
       "rules": {
         "eslint/no-console": "off"
       }

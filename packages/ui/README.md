@@ -52,7 +52,7 @@ src/
   foundations/              stories for what has no component: the palette, the type ramp
   services/                 React contexts the shells share (auth, cast, i18n, playback)
   styles/                   the CSS the web targets import, expanded by `kromaUI()`
-  assets/                   the fonts and the intro film
+  assets/                   the fonts and the sound of the intro
 
 Every component is a FOLDER holding its code, its story, its demos and its tests.
 See src/components/README.md for the hierarchy and the three ways to import from it.
@@ -511,7 +511,7 @@ live list. They fall into five reasons, and a new one needs to name its reason t
 | Focus and the remote | `lib/focus/focus-{nav,here,remote,root}`, `lib/press/focus-transition`, `player/lib/virtual-focus`, `player/hooks/use-player-keys` | one shared navigator owns movement, but the remote reaches it as TV events natively and as document keydowns on the web |
 | Browser APIs with no RN equivalent | `lib/overlay/{portal,modal-portal,scroll-lock}`, `lib/a11y/landmark`, `lib/pointer/{drag-select,wheel-pan}`, `lib/motion/loop`, `lib/perf/perf-memory` | a DOM portal, a landmark role, pointer capture and `performance.memory` have no React Native spelling |
 | Drawing primitives | `lib/style/css`, `lib/host/svg`, `lib/icons/stroke-prop` | React Native prefixes gradients `experimental_`; react-native-svg vs the browser's own SVG parser |
-| Motion | `lib/progress/progress-motion`, `lib/motion/splash-motion`, `organisms/kroma-intro` | a CSS transition vs an `Animated` value |
+| Motion | `lib/progress/progress-motion`, `lib/motion/splash-motion` | a CSS transition vs an `Animated` value |
 | Layered surfaces | `molecules/tooltip` | the web stacks it in a portal above the document, native in a modal host. `organisms/select` and `organisms/menu` do the same job in one file, behind a shared surface contract |
 
 The table names one module per reason rather than every split. Each split is a
