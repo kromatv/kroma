@@ -1,0 +1,15 @@
+{
+  "notifications.media.added.body": "{count} títulos, incluindo {title}",
+  "notifications.media.added.title": "Novidades na biblioteca",
+  "notifications.media.addedOne.body": "{title}",
+  "notifications.media.episode.body": "{title} {episode}",
+  "notifications.media.episode.title": "Novo episódio",
+  "notifications.media.episodeMany.body": "{title}, {count} episódios",
+  "notifications.media.episodeMany.title": "Novos episódios",
+  "notifications.media.suggested.body": "{title}",
+  "notifications.media.suggested.from": "{title}, de {name}",
+  "notifications.media.suggested.genre": "{title} · {genre}",
+  "notifications.media.suggested.label": "Títulos de que você pode gostar",
+  "notifications.media.suggested.title": "Talvez você goste",
+  "notifications.media.suggested.with": "{title}, com {name}"
+}

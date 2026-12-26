@@ -14,14 +14,18 @@ use super::VECTOR_SEEDS;
 
 mod beside;
 mod contest;
+mod found;
 mod learnt;
+mod listed;
 mod order;
 mod past;
 mod rows;
 mod uptake;
 mod variants;
 
+use found::Found;
 pub use learnt::Contest;
+pub use listed::Taught;
 pub use order::OrderContest;
 pub use past::Past;
 pub use rows::RowsTaken;

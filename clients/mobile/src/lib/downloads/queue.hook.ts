@@ -20,7 +20,9 @@ export interface TransferQueue {
   preparingIds: string[];
   queuedIds: string[];
   activeItems: Map<string, MediaItem>;
+  loaded: boolean;
   canDownload: (item: MediaItem) => boolean;
+  holds: (itemId: string) => boolean;
   start: (item: MediaItem) => void;
   pause: (itemId: string) => void;
   resume: (itemId: string) => void;
@@ -34,6 +36,7 @@ const canDownload = (item: MediaItem) => item.files.length > 0 || Boolean(item.c
 function useControls(board: QueueBoard) {
   return useMemo(
     () => ({
+      holds: (itemId: string) => board.holds(itemId),
       pause: (itemId: string) => pauseTransfer(board, itemId),
       resume: (itemId: string) => resumeTransfer(board, itemId),
       cancel: (itemId: string) => cancelTransfer(board, itemId),
@@ -88,7 +91,8 @@ export function useTransferQueue(
   client: KromaClient | null,
   account: DownloadAccount | null,
 ): TransferQueue {
-  const { entries, everyone, hasEntry, upsertEntry, share, remove, drop } = useEntries(account);
+  const { entries, everyone, loaded, ...index } = useEntries(account);
+  const { hasEntry, upsertEntry, share, remove, drop } = index;
   const { board, ...shown } = useQueueBoard();
   const { preparingIds, preparing, prepared } = usePreparingIds();
   const { rig, pump } = useQueuePump(client, { board, upsertEntry, preparing, prepared });
@@ -101,6 +105,7 @@ export function useTransferQueue(
     everyone,
     ...shown,
     preparingIds,
+    loaded,
     canDownload,
     start,
     ...controls,

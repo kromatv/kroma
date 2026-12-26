@@ -1,4 +1,8 @@
 {
+  "offline.ahead": "Downloads automáticos",
+  "offline.aheadHint": "Seus próximos episódios e sua lista são baixados no Wi-Fi. Depois de assistidos, são apagados.",
+  "offline.aheadOff": "Desativados",
+  "offline.aheadTaken": "Automático",
   "offline.cancelDownload": "Cancelar download",
   "offline.clear": "Limpar",
   "offline.clearImages": "Limpar o cache de imagens?",

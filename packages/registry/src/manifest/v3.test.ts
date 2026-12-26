@@ -164,6 +164,22 @@ describe('words', () => {
   });
 });
 
+describe('news', () => {
+  it('keeps one sentence a day', () => {
+    const news = { '2026-12-26': 'Opens at once.' };
+
+    expect(Manifest.parse({ ...base, news }).news).toEqual(news);
+  });
+
+  it.each([
+    ['a day that is not one', { '2026-13-40': 'Opens at once.' }],
+    ['no sentence', { '2026-12-26': '' }],
+    ['a sentence too long to read', { '2026-12-26': 'x'.repeat(301) }],
+  ])('refuses %s', (_, news) => {
+    expect(() => Manifest.parse({ ...base, news })).toThrow();
+  });
+});
+
 describe('where the source is and which shelf the module goes on', () => {
   it('keeps the address of its source and a shelf of the Store', () => {
     const said = {

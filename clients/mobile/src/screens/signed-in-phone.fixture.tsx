@@ -39,7 +39,7 @@ const keyAndValues = (key: string, vars?: Record<string, string | number>) =>
   [key, ...Object.values(vars ?? {})].join(' ');
 
 /** The translator: a key, then the values it was given. */
-export const i18nStub = { useT: () => keyAndValues };
+export const i18nStub = { useT: () => keyAndValues, useI18n: () => ({ locale: 'en' }) };
 
 /** `expo-router`, whose bar is drawn over the screen. */
 export const routerStub = { Stack: stackStub, useRouter: () => signedInPhone.router };

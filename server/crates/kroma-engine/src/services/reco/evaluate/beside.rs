@@ -3,12 +3,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::super::beside::{copy_of, Nearness, Seed};
+use super::super::beside::{copy_of, Nearness, Seed, Tie};
 use super::super::catalog::{Catalog, Title, Traits};
 use super::super::replay::{self, Target};
-use super::{ratio, Replay};
+use super::{Found, Replay, Taught};
 
-const ROW: usize = 20;
 const DAY: i64 = 86_400;
 const SAME_MOOD_DAYS: i64 = 14;
 
@@ -19,20 +18,8 @@ struct Rail {
     traits: Traits,
 }
 
-const RAILS: [Rail; 12] = [
+const RAILS: [Rail; 11] = [
     rail("as offered", Nearness::RAIL, Traits::BESIDE),
-    rail(
-        "embeddings within a genre, as before",
-        Nearness {
-            saga: 0,
-            traits: 0.0,
-            listed: 0.0,
-            vector: 1.0,
-            rating: 0.0,
-            kindred: 1.0,
-        },
-        Traits::HOME,
-    ),
     rail(
         "without its saga leading",
         Nearness {
@@ -43,10 +30,7 @@ const RAILS: [Rail; 12] = [
     ),
     rail(
         "without traits",
-        Nearness {
-            traits: 0.0,
-            ..Nearness::RAIL
-        },
+        Nearness::RAIL.with(Tie::Traits, 0.0),
         Traits::BESIDE,
     ),
     rail(
@@ -59,18 +43,12 @@ const RAILS: [Rail; 12] = [
     ),
     rail(
         "without embeddings",
-        Nearness {
-            vector: 0.0,
-            ..Nearness::RAIL
-        },
+        Nearness::RAIL.with(Tie::Embeddings, 0.0),
         Traits::BESIDE,
     ),
     rail(
         "without the rating",
-        Nearness {
-            rating: 0.0,
-            ..Nearness::RAIL
-        },
+        Nearness::RAIL.with(Tie::Rating, 0.0),
         Traits::BESIDE,
     ),
     rail("without keywords and studios", Nearness::RAIL, Traits::HOME),
@@ -84,18 +62,12 @@ const RAILS: [Rail; 12] = [
     ),
     rail(
         "with embeddings counting twice",
-        Nearness {
-            vector: 2.0 * Nearness::RAIL.vector,
-            ..Nearness::RAIL
-        },
+        twice(Tie::Embeddings),
         Traits::BESIDE,
     ),
     rail(
         "with the rating counting twice",
-        Nearness {
-            rating: 2.0 * Nearness::RAIL.rating,
-            ..Nearness::RAIL
-        },
+        twice(Tie::Rating),
         Traits::BESIDE,
     ),
     rail(
@@ -108,37 +80,15 @@ const RAILS: [Rail; 12] = [
     ),
 ];
 
+const fn twice(tie: Tie) -> Nearness {
+    Nearness::RAIL.with(tie, 2.0 * Nearness::RAIL.ties[tie as usize])
+}
+
 const fn rail(name: &'static str, nearness: Nearness, traits: Traits) -> Rail {
     Rail {
         name,
         nearness,
         traits,
-    }
-}
-
-#[derive(Debug, Default)]
-struct Found {
-    pairs: usize,
-    first: usize,
-    hits: usize,
-    reciprocal: f64,
-}
-
-impl Found {
-    fn record(&mut self, place: usize) {
-        self.pairs += 1;
-        self.first += usize::from(place == 0);
-        self.hits += usize::from(place < ROW);
-        self.reciprocal += 1.0 / (place + 1) as f64;
-    }
-
-    fn line(&self, name: &str) -> String {
-        format!(
-            "beside a film, {name}: the next one came first {:.1}% of the time and in the first {ROW} {:.1}%, mean reciprocal rank {:.3}",
-            100.0 * ratio(self.first as f64, self.pairs),
-            100.0 * ratio(self.hits as f64, self.pairs),
-            ratio(self.reciprocal, self.pairs)
-        )
     }
 }
 
@@ -157,10 +107,12 @@ impl Pair<'_> {
 }
 
 impl Replay<'_> {
-    /// The rails as the lines a job logs. Empty when nobody finished two films
-    /// within two weeks.
-    pub fn beside(&self, targets: &[Target]) -> Vec<String> {
-        let found = self.rails(targets);
+    /// The rails, and one more that weighs the ties as `taught`, as the lines a
+    /// job logs. Empty when nobody finished two films within two weeks.
+    pub fn beside(&self, targets: &[Target], taught: Option<&Taught>) -> Vec<String> {
+        let taught =
+            taught.map(|taught| rail("as TMDB's lists taught", taught.nearness(), Traits::BESIDE));
+        let found = self.rails(targets, RAILS.into_iter().chain(taught));
         let pairs = found.first().map_or(0, |(_, found)| found.pairs);
         if pairs == 0 {
             return Vec::new();
@@ -169,13 +121,16 @@ impl Replay<'_> {
             "{pairs} films finished within {SAME_MOOD_DAYS} days of another, looked for beside it."
         );
         std::iter::once(head)
-            .chain(found.iter().map(|(rail, found)| found.line(rail.name)))
+            .chain(
+                found
+                    .iter()
+                    .map(|(rail, found)| found.line((rail.name, "the next one"))),
+            )
             .collect()
     }
 
-    fn rails(&self, targets: &[Target]) -> Vec<(Rail, Found)> {
-        let mut found: Vec<(Rail, Found)> =
-            RAILS.iter().map(|rail| (*rail, Found::default())).collect();
+    fn rails(&self, targets: &[Target], rails: impl Iterator<Item = Rail>) -> Vec<(Rail, Found)> {
+        let mut found: Vec<(Rail, Found)> = rails.map(|rail| (rail, Found::default())).collect();
         let pairs: Vec<Pair> = targets
             .iter()
             .filter_map(|target| self.pair(target))

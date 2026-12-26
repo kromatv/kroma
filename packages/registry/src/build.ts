@@ -46,6 +46,7 @@ function metaOf(entry: DescribedModule) {
     description: entry.description,
     tagline: entry.tagline,
     translations: entry.translations,
+    news: entry.news,
     author: entry.author,
     homepage: entry.homepage,
     repository: entry.repository,

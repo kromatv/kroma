@@ -4,6 +4,8 @@ import { Box, ExpandableText, Section, styles } from '@kromatv/ui/kit';
 import { aboutOf } from '#admin/features/modules/module-about';
 import { wordsOf } from '#admin/features/modules/module-identity';
 import { ModuleInfo, ModuleLinks } from '#admin/features/modules/module-info.component';
+import { newsOf } from '#admin/features/modules/module-news';
+import { ModuleNews } from '#admin/features/modules/module-news.component';
 import { permissionSourceOf } from '#admin/features/modules/module-permission-source';
 import { SecurityCard } from '#admin/features/modules/module-permissions-card.component';
 import { RelatedModules } from '#admin/features/modules/module-relations.component';
@@ -56,18 +58,20 @@ interface ModuleOverviewProps {
 }
 
 /** What a module is, for someone deciding whether to install it: what it does,
- *  where it shows up, the modules it goes with, what it may reach, who made it
+ *  what changed, where it shows up, the modules it goes with, what it may reach, who made it
  *  and where its source and its licence are. */
 export function ModuleOverview({ view, onOpen }: Readonly<ModuleOverviewProps>) {
   const { module, known, catalog } = view;
   const { installed, entry } = module;
-  const words = wordsOf(module, useLocale());
+  const locale = useLocale();
+  const words = wordsOf(module, locale);
   const about = aboutOf(installed, entry);
   const all = [...known.values()].flatMap((one) => one.installed ?? []);
   return (
     <Box style={s.columns}>
       <Box style={s.main}>
         <About description={words.description} />
+        <ModuleNews notes={newsOf(module, locale)} />
         <DetailPlaces installed={installed} entry={entry} all={all} catalog={catalog} />
         <RelatedModules
           relations={relationsOf(module, known)}

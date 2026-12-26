@@ -49,10 +49,11 @@ interface TabContext {
   openTab: (tab: ModulesTab) => void;
 }
 
-function WaitingUpdates({ updates, active, store, openDetail }: Readonly<TabContext>) {
+function WaitingUpdates({ updates, known, active, store, openDetail }: Readonly<TabContext>) {
   return (
     <Updates
       updates={updates}
+      known={known}
       active={active}
       busy={store.busy}
       error={store.error}

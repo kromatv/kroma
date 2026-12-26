@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, useContext } from 'react';
 import { Animated, Text, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { declared, layout } from '#ui/testing';
@@ -33,10 +33,13 @@ async function open({ masks, ground, alone }: Page) {
   vi.doMock('#ui/lib/mask/gpu-masks', () => masks);
   const { ScrollMask } = await import('./scroll-mask.component');
   const { ScrollPositionContext } = await import('../scroll/scroll-position');
+  const { OnGround } = await import('./on-ground');
+  const Behind = () => <Text>{useContext(OnGround) ? 'on the ground' : 'on a picture'}</Text>;
   const position = scrollerTop();
   const mask = (
     <ScrollMask inset={104} ground={ground} style={{ paddingTop: 6 }}>
       <Text>rails</Text>
+      <Behind />
     </ScrollMask>
   );
   render(
@@ -90,6 +93,17 @@ describe('<ScrollMask>', () => {
 
     expect(screen.getByTestId('masked')).toBeTruthy();
   });
+
+  it.each([EVERYWHERE, SMALL_ONLY, NOWHERE])(
+    'tells the rows inside whether only the ground colour is behind them, with %o',
+    async (masks) => {
+      await open({ masks, ground: true });
+      await open({ masks });
+
+      expect(screen.getAllByText('on the ground')).toHaveLength(1);
+      expect(screen.getAllByText('on a picture')).toHaveLength(1);
+    },
+  );
 
   it('shows the whole content until it is measured', async () => {
     await open({ masks: EVERYWHERE });

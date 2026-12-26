@@ -6,6 +6,7 @@ import type { MediaItem } from '@kromatv/client/media';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { useDownloadPrompt } from '#mobile/lib/notifications/use-download-prompt.hook';
+import { type Ahead, useAhead } from './ahead/ahead.hook';
 import type { DownloadAccount } from './owners';
 import { useTransferQueue } from './queue.hook';
 import { useSizeChoice } from './smaller/size-choice.hook';
@@ -25,6 +26,8 @@ const modeOf = (preparingIds: string[], id: string): DownloadingMode =>
 interface DownloadsApi {
   entries: DownloadEntry[];
   everyone: DownloadEntry[];
+  loaded: boolean;
+  ahead: Ahead;
   downloading: { item: MediaItem; progress: number; mode: DownloadingMode }[];
   paused: { item: MediaItem; progress: number }[];
   queuedItems: MediaItem[];
@@ -97,12 +100,14 @@ export function DownloadsProvider({
   const {
     entries,
     everyone,
+    loaded,
     active,
     pausedIds,
     preparingIds,
     queuedIds,
     activeItems,
     canDownload,
+    holds,
     start: enqueue,
     pause,
     resume,
@@ -111,14 +116,17 @@ export function DownloadsProvider({
     drop,
   } = useTransferQueue(client, account);
 
+  const ahead = useAhead(account, { holds, enqueue, cancel: dequeue, remove });
+  const { standAside } = ahead;
   const { waiting, ask, giveUp } = useSmallerDownloads({ client, account, entries, enqueue });
   const promptFirst = useDownloadPrompt();
   const start = useCallback(
     (item: MediaItem) => {
       giveUp(item.id);
+      standAside(item.id);
       promptFirst(() => enqueue(item));
     },
-    [enqueue, giveUp, promptFirst],
+    [enqueue, giveUp, promptFirst, standAside],
   );
   const later = (item: MediaItem) => promptFirst(() => ask(item));
   const choose = useSizeChoice({ client, now: start, later });
@@ -176,6 +184,8 @@ export function DownloadsProvider({
     () => ({
       entries,
       everyone,
+      loaded,
+      ahead,
       downloading,
       paused,
       queuedItems,
@@ -194,6 +204,8 @@ export function DownloadsProvider({
     [
       entries,
       everyone,
+      loaded,
+      ahead,
       downloading,
       paused,
       queuedItems,

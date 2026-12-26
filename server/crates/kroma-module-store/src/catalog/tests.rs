@@ -426,10 +426,17 @@ fn worded(words: Value) -> CatalogModule {
 fn a_row_carries_its_sentence_and_its_words_in_each_language() {
     let m = worded(json!({
         "tagline": "Watch away from home.",
-        "translations": { "fr": { "name": "Accès à distance" }, "pt-BR": { "tagline": "Assista" } }
+        "news": { "2026-12-26": "Opens at once." },
+        "translations": {
+            "fr": { "name": "Accès à distance", "news": { "2026-12-26": "S'ouvre aussitôt." } },
+            "pt-BR": { "tagline": "Assista" }
+        }
     }));
+    let row = row::store_row(&m, "Official", None);
 
     assert_eq!(m.tagline.as_deref(), Some("Watch away from home."));
+    assert_eq!(row["news"]["2026-12-26"], "Opens at once.");
+    assert_eq!(m.translations["fr"].news["2026-12-26"], "S'ouvre aussitôt.");
     assert_eq!(
         m.translations["fr"].name.as_deref(),
         Some("Accès à distance")
