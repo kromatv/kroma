@@ -1,8 +1,10 @@
 use axum::http::StatusCode;
+use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
 use crate::api::test_support::{
-    TestApp, demo_item_id, demo_show_id, raw, seed_playable_item, test_app, upload,
+    TestApp, demo_item_id, demo_show_id, raw, seed_playable_item, test_app, test_app_with_tmdb,
+    upload,
 };
 use crate::db;
 use crate::db::art_beside::POSTER;
@@ -99,6 +101,94 @@ async fn a_logo_an_admin_uploads_replaces_the_fetched_one() {
             .is_some_and(|url| url.starts_with("/api/images/chosen-"))
     );
     assert_eq!(shown["metadata"]["logoUrl"], chosen["logo"]);
+}
+
+#[tokio::test]
+async fn the_picture_a_film_shows_is_told_apart_from_a_chosen_one() {
+    let t = test_app();
+    let film = demo_item_id("Blade Runner 2049");
+    let fetched_art = json!({
+        "tmdbId": 1, "genres": [], "tmdbUrl": "",
+        "logoUrl": "/api/images/feedfeedfeedfeed.png",
+    });
+    let meta = serde_json::from_value(fetched_art).expect("metadata literal");
+    db::set_item_metadata(&t.state.db, &film, &meta).expect("set item metadata");
+
+    let (_, art) = t.owner().get(&format!("/api/art/item/{film}")).await;
+
+    assert_eq!(art["logo"], json!(null));
+    assert_eq!(
+        art["shown"]["logo"],
+        json!("/api/images/feedfeedfeedfeed.png")
+    );
+    assert_eq!(art["shown"]["still"], json!(null));
+}
+
+#[tokio::test]
+async fn the_pictures_tmdb_has_for_a_film_are_offered_from_this_server() {
+    let t = test_app_with_tmdb();
+    let film = demo_item_id("Blade Runner 2049");
+    let meta = serde_json::from_value(json!({ "tmdbId": 335984, "genres": [], "tmdbUrl": "" }))
+        .expect("metadata literal");
+    db::set_item_metadata(&t.state.db, &film, &meta).expect("set item metadata");
+    let _tmdb = FakeTmdb::start_shared(|path| match path {
+        "/movie/335984/images" => (
+            200,
+            json!({ "logos": [{ "file_path": "/l.png", "iso_639_1": "en", "width": 800, "height": 300 }] }),
+        ),
+        _ => (404, json!({})),
+    });
+
+    let (status, offered) = t.owner().get(&format!("/api/art/item/{film}/offers")).await;
+
+    let logo = &offered["logo"][0];
+    let preview = logo["previewUrl"].as_str().unwrap_or_default();
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(logo["file"], json!("l.png"));
+    assert_eq!(logo["language"], json!("en"));
+    assert_eq!(logo["width"], json!(800));
+    assert_eq!(logo["current"], json!(false));
+    assert!(preview.starts_with("/api/images/tmdb/"), "{preview}");
+    assert!(preview.ends_with("/w300/l.png"), "{preview}");
+    assert_eq!(offered["poster"], json!([]));
+}
+
+#[tokio::test]
+async fn pictures_are_offered_only_to_whoever_manages_the_library_and_when_tmdb_answers() {
+    let t = test_app_with_tmdb();
+    let film = demo_item_id("Blade Runner 2049");
+    let meta = serde_json::from_value(json!({ "tmdbId": 2, "genres": [], "tmdbUrl": "" }))
+        .expect("metadata literal");
+    db::set_item_metadata(&t.state.db, &film, &meta).expect("set item metadata");
+    let _tmdb = FakeTmdb::start_shared(|_| (500, json!({})));
+    let (_, member) = t.member("ana");
+    let uri = format!("/api/art/item/{film}/offers");
+
+    let (refused, _) = t.signed_in(&member).get(&uri).await;
+    let (unanswered, _) = t.owner().get(&uri).await;
+
+    assert_eq!(refused, StatusCode::FORBIDDEN);
+    assert_eq!(unanswered, StatusCode::BAD_GATEWAY);
+}
+
+#[tokio::test]
+async fn a_server_without_a_tmdb_key_offers_no_picture_and_a_name_that_is_none_is_refused() {
+    let t = test_app();
+    let film = demo_item_id("Blade Runner 2049");
+    let art = format!("/api/art/item/{film}");
+
+    let (status, offered) = t.owner().get(&format!("{art}/offers")).await;
+    let (refused, _) = t
+        .owner()
+        .post(&format!("{art}/logo/offer"), json!({ "file": "../l.png" }))
+        .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        offered,
+        json!({ "poster": [], "backdrop": [], "logo": [], "still": [] })
+    );
+    assert_eq!(refused, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 #[tokio::test]

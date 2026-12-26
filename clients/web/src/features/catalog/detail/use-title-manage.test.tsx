@@ -41,7 +41,6 @@ const SHOWN = {
   title: 'Heat',
   year: 1995,
   genres: ['Crime'],
-  poster: '/api/images/heat.webp',
 };
 const SEASONS = [
   { number: 1, name: null, overview: null },
@@ -185,14 +184,14 @@ it('opens the title to writing by hand when the person asks from the match', asy
 });
 
 it.each([
-  ['Edit info', () => seen.info],
-  ['Edit artwork', () => seen.artwork],
-])('opens %s for the title', async (entry, dialog) => {
+  ['Edit info', () => seen.info, { shown: SHOWN }],
+  ['Edit artwork', () => seen.artwork, {}],
+])('opens %s for the title', async (entry, dialog, shown) => {
   show({ kind: 'item', permissions: ['library.manage'] });
 
   await pick(entry);
 
-  expect(dialog()).toHaveBeenCalledWith({ kind: 'item', id: 'm1', title: 'Heat', shown: SHOWN });
+  expect(dialog()).toHaveBeenCalledWith({ kind: 'item', id: 'm1', title: 'Heat', ...shown });
 });
 
 it('opens the media details of a film', async () => {
