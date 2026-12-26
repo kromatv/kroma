@@ -106,6 +106,11 @@ What the session does:
    read, so a remux paused longer resumes as a reload at the position.
 7. **Saves the resume point** every 10 seconds while playing, and on pause, stop, the end of
    the title, and when the session ends or another title takes over.
+   A sender that slept for more than 90 seconds saves nothing until it knows the TV again:
+   on waking, its SDK first repeats where the title was when it fell asleep.
+8. **Leaves the TV when an admin says so.** The server names the viewing after the account
+   and the title, `google-cast-<user>-<item>`, so the sender hears its end as a player does,
+   stops the TV and shows what the admin wrote.
 
 AC-3, E-AC-3, DTS and TrueHD are never sent as they are: Cast passes AC-3 and E-AC-3
 through to the HDMI sink without decoding them, which depends on what sits behind the TV.

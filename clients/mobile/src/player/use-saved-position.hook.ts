@@ -1,15 +1,10 @@
 import type { MediaItem } from '@kromatv/client/media';
-import type { QueryClient as Kroma } from '@kromatv/client/query';
+import { type QueryClient as Kroma, refreshPositions } from '@kromatv/client/query';
 import { useStableCallback } from '@kromatv/ui/kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
-import {
-  keepPosition,
-  listPosition,
-  refreshPositions,
-  useProgressQueue,
-} from '#mobile/lib/progress';
+import { keepPosition, listPosition, useProgressQueue } from '#mobile/lib/progress';
 import { type HeartbeatSnapshot, reachedEnd, savedPosition } from './heartbeat';
 
 const SAVE_EVERY_MS = 10_000;
