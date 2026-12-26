@@ -12,6 +12,7 @@ use crate::{Pool, Statements};
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TitleFacts {
     pub id: String,
+    pub title: String,
     pub show: bool,
     pub library: String,
     pub tmdb_id: Option<u64>,
@@ -85,13 +86,13 @@ struct Crew {
 }
 
 const MOVIES: &str = "SELECT id, year, duration_ms, \
-       CAST(strftime('%s', added_at) AS INTEGER), library, metadata, 0 \
+       CAST(strftime('%s', added_at) AS INTEGER), library, metadata, 0, title \
      FROM items WHERE kind != 'episode' AND absent_since IS NULL";
 
 const SHOWS: &str = concat!(
     "SELECT s.id, s.year, NULL, \
        CAST(strftime('%s', s.added_at) AS INTEGER), s.library, s.metadata, \
-       (SELECT COUNT(*) FROM items i WHERE i.show_id = s.id AND i.absent_since IS NULL) \
+       (SELECT COUNT(*) FROM items i WHERE i.show_id = s.id AND i.absent_since IS NULL), s.title \
      FROM shows s WHERE ",
     present_show!()
 );
@@ -120,6 +121,7 @@ fn title(r: &Row<'_>) -> rusqlite::Result<TitleFacts> {
         added_at: r.get::<_, Option<i64>>(3)?.unwrap_or(0).max(0),
         library: r.get(4)?,
         episodes: r.get(6)?,
+        title: r.get(7)?,
         ..enriched(slim)
     })
 }
@@ -189,6 +191,7 @@ mod tests {
         let heat = by_id(&pool, "heat");
 
         assert!(!heat.show);
+        assert_eq!(heat.title, "Heat");
         assert_eq!(heat.tmdb_id, Some(949));
         assert_eq!(heat.genre_ids, [80, 18]);
         assert_eq!(heat.cast, ["Al Pacino", "Robert De Niro"]);
