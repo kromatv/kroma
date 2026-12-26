@@ -167,3 +167,23 @@ async fn a_row_never_asked_for_the_readers_language_is_served_as_it_is_without_a
 
     assert_eq!(body["items"].as_array().map(Vec::len), Some(1), "{body}");
 }
+
+#[tokio::test]
+async fn a_title_that_had_no_suggestion_is_asked_about_again_a_day_later() {
+    let t = test_app();
+    configure_an_llm_nobody_answers_at(&t);
+    let film = demo_item_id("The Matrix");
+    db::set_suggestion(&t.state.db, &film, &[], &HashMap::new(), &["en"]).unwrap();
+
+    let same_day = read_in(&t, &film, "en").await;
+    t.state
+        .db
+        .get()
+        .unwrap()
+        .execute("UPDATE item_suggestions SET updated_at = 0", [])
+        .unwrap();
+    let later = read_in(&t, &film, "en").await;
+
+    assert_eq!(same_day["items"], json!([]));
+    assert!(later.is_null(), "{later}");
+}

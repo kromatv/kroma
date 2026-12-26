@@ -33,7 +33,7 @@ pub struct Suggestion {
 /// Generate AI suggestions for one seed item. `Ok(Some)` on success; `Ok(None)`
 /// when the LLM is unconfigured / can't tool-call, the seed is unknown, or the
 /// reply was unusable / too thin; `Err` only on a hard LLM failure so the
-/// caller can cache `None` as a terminal "nothing" but retry on `Err`.
+/// caller can cache `None` for a day but retry on `Err`.
 pub fn suggest_for(
     state: &SharedState,
     seed_id: &str,
@@ -45,8 +45,10 @@ pub fn suggest_for(
     let Some(spec) = ask(state, &seed, max_tokens)? else {
         return Ok(None);
     };
+    let named = spec.members.len();
     let ids = held(state, spec.members, seed_id)?;
     if ids.len() < MIN_MEMBERS {
+        tracing::info!(item = %seed_id, named, held = ids.len(), "AI suggestion dropped: too few titles of this library");
         return Ok(None);
     }
     let said = spec
@@ -72,7 +74,11 @@ fn ask(state: &SharedState, seed: &TitleFull, max_tokens: u32) -> Result<Option<
         max_tokens,
         max_steps: MAX_TOOL_STEPS,
     })?;
-    Ok(parse(&reply))
+    let spec = parse(&reply);
+    if spec.is_none() {
+        tracing::warn!(item = %seed.id, characters = reply.len(), "AI suggestion dropped: the reply holds no JSON to read");
+    }
+    Ok(spec)
 }
 
 // The model invents ids: one kept as said would be cached as an answer and show nothing.
