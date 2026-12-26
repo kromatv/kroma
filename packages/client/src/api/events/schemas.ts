@@ -53,6 +53,7 @@ export const ServerEvent = z.discriminatedUnion('type', [
   ScreenRequest,
   LanRequest,
   frame('settings.updated', {}),
+  frame('store.updated', {}),
   frame('job.started', { key: JobKey, runId: JobRunId }),
   frame('job.progress', { key: JobKey, runId: JobRunId, ...progress }),
   frame('job.log', { runId: JobRunId, level: z.string(), message: z.string() }),

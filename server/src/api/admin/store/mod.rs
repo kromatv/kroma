@@ -11,8 +11,9 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Extension, Json, Router};
-use kroma_module_store::{catalog, install, plan, registries, update};
-use kroma_module_supervisor::Supervisor;
+use kroma_module_store::catalog::{self, Registries};
+use kroma_module_store::{install, plan, registries, update};
+use kroma_module_supervisor::{Age, Supervisor};
 use serde_json::{json, Value};
 
 use crate::api::permission::SettingsManager;
@@ -148,7 +149,8 @@ async fn registry_preview(
     if !url.starts_with("https://") {
         return Err(bad("a registry URL must be https"));
     }
-    let (modules, error) = match catalog::fetch(&sup, url).await {
+    let registries = Registries::new(&sup, Age::Fresh);
+    let (modules, error) = match catalog::fetch(registries, url).await {
         Ok(listing) => (listing.modules, None),
         Err(e) => (Vec::new(), Some(format!("{e:#}"))),
     };
@@ -166,14 +168,15 @@ async fn registry_preview(
     .into_response())
 }
 
-// A registry that is out of reach fails on its own row in `registries`, so the rest of the catalog
-// stays usable.
+// Drawn from what each registry said last, and read again behind the answer. A registry that is out
+// of reach fails on its own row in `registries`, so the rest of the catalog stays usable.
 async fn catalog_view(
     State(state): State<SharedState>,
     Extension(sup): Extension<Arc<Supervisor>>,
     _: SettingsManager,
 ) -> Result<Response, Response> {
-    let fetched = registries::fetch_all(&state, &sup).await;
+    let fetched = registries::fetch_all(&state, Registries::new(&sup, Age::Kept)).await;
+    registries::read_again_behind(&state, &sup);
     Ok(Json(catalog::enriched(&state, &sup, &fetched)).into_response())
 }
 

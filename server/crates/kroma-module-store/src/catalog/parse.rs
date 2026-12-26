@@ -1,8 +1,10 @@
 //! Reading a registry: following a descriptor to its index, and each record into
 //! a [`CatalogModule`].
 
+use std::sync::Arc;
+
 use kroma_module_manifest::Contribution;
-use kroma_module_supervisor::Supervisor;
+use kroma_module_supervisor::{Age, Supervisor};
 use serde_json::Value;
 
 use super::{Artifact, ArtifactSignature, CatalogModule};
@@ -46,18 +48,35 @@ pub struct Listing {
     pub setup: Vec<String>,
 }
 
+/// Where registries are read from, and how old what they said may be.
+#[derive(Clone, Copy)]
+pub struct Registries<'a> {
+    sup: &'a Supervisor,
+    age: Age,
+}
+
+impl<'a> Registries<'a> {
+    pub fn new(sup: &'a Supervisor, age: Age) -> Self {
+        Self { sup, age }
+    }
+
+    pub(super) async fn document(&self, url: &str) -> anyhow::Result<Arc<Value>> {
+        self.sup.catalog_document(url, self.age).await
+    }
+}
+
 /// The modules a registry offers this server: each one's newest version, or the
 /// newest older version this server runs when it refuses the newest.
-pub async fn fetch(sup: &Supervisor, url: &str) -> anyhow::Result<Listing> {
-    let mut raw = sup.fetch_catalog(url).await?;
+pub async fn fetch(registries: Registries<'_>, url: &str) -> anyhow::Result<Listing> {
+    let mut raw = registries.document(url).await?;
     let mut fetched_from = url.to_string();
     let mut setup = Vec::new();
     if let Some(index) = index_url(&raw, url)? {
         setup = super::words::setup(&raw);
-        raw = sup.fetch_catalog(&index).await?;
+        raw = registries.document(&index).await?;
         fetched_from = index;
     }
-    let Value::Array(entries) = &raw else {
+    let Value::Array(entries) = &*raw else {
         anyhow::bail!("not an RFC 110 registry: expected a descriptor or a module index");
     };
     let mut modules = Vec::with_capacity(entries.len());
@@ -65,7 +84,7 @@ pub async fn fetch(sup: &Supervisor, url: &str) -> anyhow::Result<Listing> {
         let Some(newest) = parse_module(entry) else {
             continue;
         };
-        modules.push(super::versions::runnable(sup, &fetched_from, entry, newest).await);
+        modules.push(super::versions::runnable(registries, &fetched_from, entry, newest).await);
     }
     Ok(Listing { modules, setup })
 }

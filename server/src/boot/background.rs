@@ -33,13 +33,13 @@ pub fn spawn(state: &state::SharedState) {
     spawn_upgrade_tasks(state.clone());
     super::warm_database::spawn(state.config.db_path());
     infra::image::hold_cut_renditions(state.config.data_dir.clone());
-    spawn_frontend_hashes(state.clone());
+    spawn_listings_ahead(state.clone());
 }
 
-fn spawn_frontend_hashes(state: state::SharedState) {
+fn spawn_listings_ahead(state: state::SharedState) {
     tokio::task::spawn_blocking(move || {
-        kroma_perf::job("modules.frontends", || {
-            kroma_module_supervisor::installed::hash_frontends(&state)
+        kroma_perf::job("modules.listings", || {
+            kroma_module_supervisor::installed::read_listings_ahead(&state)
         })
     });
 }

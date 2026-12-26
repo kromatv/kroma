@@ -8,12 +8,13 @@
 //! grant.
 
 use std::collections::HashSet;
+use std::sync::Arc;
 
-use kroma_module_supervisor::Supervisor;
+use kroma_module_supervisor::{Age, Supervisor};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::catalog::{self, CatalogModule};
+use super::catalog::{self, CatalogModule, Registries};
 use kroma_engine::state::SharedState;
 
 // Bounds on operator input: each accepted entry becomes an outbound request.
@@ -215,7 +216,7 @@ fn merge_one(
 ///
 /// Sequential: each fetch is bounded by the supervisor's catalog timeout, so this
 /// costs a round trip per consulted registry rather than an unbounded stall.
-pub async fn fetch_all(state: &SharedState, sup: &Supervisor) -> Vec<Fetched> {
+pub async fn fetch_all(state: &SharedState, registries: Registries<'_>) -> Vec<Fetched> {
     let mut claimed: HashSet<String> = HashSet::new();
     let mut out = Vec::new();
     for registry in considered(
@@ -233,7 +234,7 @@ pub async fn fetch_all(state: &SharedState, sup: &Supervisor) -> Vec<Fetched> {
             });
             continue;
         }
-        let (listing, error) = match catalog::fetch(sup, &registry.url).await {
+        let (listing, error) = match catalog::fetch(registries, &registry.url).await {
             Ok(listing) => (listing, None),
             Err(e) => (catalog::Listing::default(), Some(format!("{e:#}"))),
         };
@@ -242,6 +243,17 @@ pub async fn fetch_all(state: &SharedState, sup: &Supervisor) -> Vec<Fetched> {
         out.push(fetched);
     }
     out
+}
+
+/// Reads again, behind an answer drawn from what was kept, every registry that
+/// was read a while ago, and tells the open consoles when one of them changed.
+pub fn read_again_behind(state: &SharedState, sup: &Arc<Supervisor>) {
+    let (state, sup) = (state.clone(), sup.clone());
+    tokio::spawn(async move {
+        if sup.read_catalogs_again().await {
+            state.events.publish_value(json!({ "type": "store.updated" }));
+        }
+    });
 }
 
 fn community_on(state: &SharedState) -> bool {
@@ -258,7 +270,7 @@ pub async fn fetch_merged(
     state: &SharedState,
     sup: &Supervisor,
 ) -> anyhow::Result<Vec<CatalogModule>> {
-    let fetched = fetch_all(state, sup).await;
+    let fetched = fetch_all(state, Registries::new(sup, Age::Fresh)).await;
     for f in &fetched {
         let Some(error) = &f.error else { continue };
         if f.registry.official {

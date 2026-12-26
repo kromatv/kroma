@@ -3,9 +3,9 @@
 //! nothing here, so only the pinned catalog decides what a core screen lists.
 
 use kroma_module_manifest::ConfigField;
-use kroma_module_supervisor::Supervisor;
+use kroma_module_supervisor::{Age, Supervisor};
 
-use super::catalog::{self, CatalogModule};
+use super::catalog::{self, CatalogModule, Registries};
 use kroma_engine::state::SharedState;
 
 /// One module of the official registry that answers a point, with the label and
@@ -18,14 +18,15 @@ pub struct Offer {
     pub fields: Vec<ConfigField>,
 }
 
-/// The official registry's modules that answer `point`, and why the registry
-/// could not be read when it could not.
+/// The official registry's modules that answer `point` as it was last read, and
+/// why the registry could not be read when it could not.
 pub async fn official(
     state: &SharedState,
     sup: &Supervisor,
     point: &str,
 ) -> (Vec<Offer>, Option<String>) {
-    match catalog::fetch(sup, &catalog::registry_url(state)).await {
+    let registries = Registries::new(sup, Age::Kept);
+    match catalog::fetch(registries, &catalog::registry_url(state)).await {
         Ok(listing) => (answering(listing.modules, point), None),
         Err(e) => (Vec::new(), Some(format!("{e:#}"))),
     }

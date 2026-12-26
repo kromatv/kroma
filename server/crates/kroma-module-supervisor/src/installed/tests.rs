@@ -17,7 +17,7 @@ fn with_notes() -> (StubHost, TempDir) {
 fn a_host_that_runs_no_module_has_nothing_installed() {
     let host = StubHost::new();
 
-    hash_frontends(&host);
+    read_listings_ahead(&host);
 
     assert!(manifests(&host).is_empty());
     assert!(icon(&host, NOTES).is_none() && frontend(&host, NOTES).is_none());
@@ -53,7 +53,7 @@ fn a_frontend_is_hashed_ahead_and_answered_from_memory() {
     std::fs::create_dir_all(&files).unwrap();
     std::fs::write(files.join("remoteEntry.js"), "export default 1;").unwrap();
 
-    hash_frontends(&host);
+    read_listings_ahead(&host);
     std::fs::remove_dir_all(&files).unwrap();
 
     assert!(frontend(&host, NOTES).is_some());

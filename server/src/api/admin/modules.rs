@@ -60,16 +60,15 @@ async fn list_modules(
         .map(|m| {
             let enabled = kroma_engine::modules::module_enabled(&state.settings, &m.id);
             let unmet = crate::api::modules::unmet_of(&m, &answered);
-            let origin = supervisor.origin(&m.id);
+            let shipped = supervisor.shipped(&m.id);
             let running = supervisor.is_running(&m.id);
-            let has_sidecar = supervisor.has_component(&m.id) || supervisor.is_native_build(&m.id);
             AdminModule {
                 manifest: m,
                 enabled,
                 removable: true,
-                origin,
+                origin: shipped.origin.clone(),
                 running,
-                has_sidecar,
+                has_sidecar: shipped.component || shipped.native_build,
                 unmet,
             }
         })
