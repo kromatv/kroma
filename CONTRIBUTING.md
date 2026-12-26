@@ -166,7 +166,7 @@ install one on your development server.
 Name a branch `<type>/<slug>`, where `<type>` is the conventional-commit type
 of the work: `feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `perf`, `test`,
 `build`, `revert` or `kit`. For example `fix/audio-transcode-fallback`. The
-`pre-push` hook refuses any other name.
+`pre-push` hook refuses any other name, and so does GitHub in this repository.
 
 A pull request from a fork passes with any name, such as the `patch-1` that
 GitHub's web editor picks.

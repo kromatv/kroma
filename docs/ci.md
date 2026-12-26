@@ -56,6 +56,11 @@ check stays a job of its own. It accepts any name from a fork: that branch never
 lands here, and its author cannot rename it without opening another pull
 request.
 
+The ruleset **branch names** refuses to create a branch under any other name. It
+restricts creation on every branch but the allowed ones, because GitHub's own
+rule for names needs an Enterprise plan. A new type goes in three places: that
+ruleset, `.githooks/pre-push` and the `Branch name` job.
+
 The org runs on GitHub's Free plan: 20 jobs at once across every workflow, 5
 of them on macOS, and a merge to main starts Build & Release, Synology and
 the CI run below together. A job therefore earns its own runner only when it
