@@ -28,18 +28,22 @@ export function versionOf(assetName: string): string | null {
 }
 
 interface Bucket {
-  version: string;
+  version: string | null;
   at: number;
   downloads: SiteDownload[];
 }
 
 // `0.1.38.3488516` is no stem of `0.1.38.3488548`: the boundary is a separator.
-const isStemOf = (stem: string, version: string) =>
-  version.startsWith(`${stem}-`) || version.startsWith(`${stem}.`);
+const isStemOf = (stem: string | null, version: string | null) =>
+  stem !== null &&
+  version !== null &&
+  (version.startsWith(`${stem}-`) || version.startsWith(`${stem}.`));
 
 function fold(buckets: Bucket[]): Bucket[] {
   // Longest version first, so a bucket is folded into a more specific one.
-  const bySpecificity = [...buckets].sort((a, b) => b.version.length - a.version.length);
+  const bySpecificity = [...buckets].sort(
+    (a, b) => (b.version?.length ?? 0) - (a.version?.length ?? 0),
+  );
 
   const kept: Bucket[] = [];
   for (const bucket of bySpecificity) {
@@ -75,8 +79,8 @@ export function toChannelBuilds(raw: Release | undefined): ChannelBuild[] {
       continue;
     }
 
-    const version = versionOf(asset.name) ?? '';
-    const key = version || `at:${at}`;
+    const version = versionOf(asset.name);
+    const key = version ?? `at:${at}`;
     const bucket = buckets.get(key) ?? { version, at, downloads: [] };
     bucket.at = Math.max(bucket.at, at);
     bucket.downloads.push(toDownload(asset, target));
@@ -86,7 +90,7 @@ export function toChannelBuilds(raw: Release | undefined): ChannelBuild[] {
   return fold([...buckets.values()])
     .sort((a, b) => b.at - a.at)
     .map((bucket) => ({
-      version: bucket.version || null,
+      version: bucket.version,
       builtAt: new Date(bucket.at).toISOString(),
       downloads: [...bucket.downloads].sort((a, b) => a.target.localeCompare(b.target)),
     }));
