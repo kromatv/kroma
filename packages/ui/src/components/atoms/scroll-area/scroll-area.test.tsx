@@ -28,20 +28,25 @@ function Between({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-function measure(content: number) {
+function measure(content: number, viewport = 100) {
   const region = screen.getByRole('region', { name: 'Tags' });
   const scroller = region.firstElementChild;
   const inner = scroller?.firstElementChild;
   if (!scroller || !inner) {
     throw new Error('the area holds no scroller');
   }
-  layout(scroller, { width: 100, height: 100 });
+  layout(scroller, { width: viewport, height: viewport });
   layout(inner, { width: content, height: content });
   return scroller;
 }
 
-const barOf = (region: HTMLElement) =>
-  region.lastElementChild ? getComputedStyle(region.lastElementChild).backgroundColor : null;
+function markOf(region: HTMLElement) {
+  const mark = region.lastElementChild?.firstElementChild;
+  if (!mark) {
+    throw new Error('the area draws no bar');
+  }
+  return getComputedStyle(mark);
+}
 
 function Tags(props: Readonly<Partial<ScrollAreaProps>>) {
   return (
@@ -91,13 +96,20 @@ describe('an area of plain text', () => {
     expect(document.activeElement).toBe(region);
   });
 
-  it('draws how far down it is, as long as the share of the text it shows', () => {
-    const { region } = tags();
+  it.each([
+    [4000, '148.8px'],
+    [1000, '223.2px'],
+    [90_000, '24px'],
+  ])(
+    'marks the share of a %i long text it shows, never too long nor too short',
+    (content, height) => {
+      show();
 
-    const heights = Array.from(region.children, (part) => getComputedStyle(part).height);
+      measure(content, 800);
 
-    expect(heights.at(-1)).toBe('32px');
-  });
+      expect(markOf(screen.getByRole('region', { name: 'Tags' })).height).toBe(height);
+    },
+  );
 
   it('takes the bar to the bottom with the text', () => {
     const { region } = tags();
@@ -106,17 +118,16 @@ describe('an area of plain text', () => {
     scroller.scrollTop = 300;
     fireEvent.scroll(scroller);
 
-    const places = Array.from(region.children, (part) => getComputedStyle(part).transform);
-    expect(places.at(-1)).toBe('translateY(36px)');
+    expect(markOf(region).transform).toBe('translateY(20px)');
   });
 
   it('lights its bar under the remote, with no ring around the text', () => {
     const { region } = tags();
-    const away = barOf(region);
+    const away = markOf(region).backgroundColor;
 
     press('ArrowDown');
 
-    expect(away).not.toBe(barOf(region));
+    expect(markOf(region).backgroundColor).not.toBe(away);
     expect(wearsRing(region)).toBe(false);
   });
 
