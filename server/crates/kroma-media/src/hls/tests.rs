@@ -369,6 +369,19 @@ async fn comes_to_rest(engine: &HlsEngine) -> bool {
 }
 
 #[tokio::test]
+async fn a_film_taken_up_in_its_middle_is_there_at_once() {
+    let dir = kroma_testing::temp_dir("hls-middle");
+    let input = kroma_testing::film(dir.path());
+    let engine = engine(dir.path());
+    engine.master(asked(&input, 300)).await.expect("a playlist");
+
+    let twenty_seconds_on = engine.file("it1", COPY, 300, 0, "seg_00010.m4s");
+    let sent = tokio::time::timeout(Duration::from_secs(8), twenty_seconds_on).await;
+
+    assert!(matches!(sent, Ok(Some(_))), "still waiting for the film");
+}
+
+#[tokio::test]
 async fn a_film_read_ahead_of_play_rests_until_it_is_played() {
     let dir = kroma_testing::temp_dir("hls-ahead");
     let input = kroma_testing::film(dir.path());
