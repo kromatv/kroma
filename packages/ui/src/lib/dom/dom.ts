@@ -36,15 +36,14 @@ export function setDocumentLanguage(tag: string): void {
   root.dir = directionOf(tag);
 }
 
+const CARET_TAGS: ReadonlySet<string> = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
+
 /** Whether `element` is a form field or an editable region: where the keys
  *  belong to a caret, so nothing may take the focus from it. */
-export function holdsCaret(element: Element | null): boolean {
-  if (!element) {
-    return false;
-  }
-  const tag = element.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-    return true;
-  }
-  return 'isContentEditable' in element && element.isContentEditable === true;
+export function holdsCaret(element: Element | null | undefined): boolean {
+  return (
+    element != null &&
+    (CARET_TAGS.has(element.tagName) ||
+      ('isContentEditable' in element && element.isContentEditable === true))
+  );
 }

@@ -1,4 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
+import { PaceMeter } from './pace/pace-meter';
 import { writePaused, writeWanted } from './store';
 import type { TransferHandle } from './transfer-hooks';
 
@@ -17,9 +18,11 @@ export class QueueBoard {
   readonly handles = new Map<string, TransferHandle>();
   readonly attempts = new Map<string, number>();
   readonly items = new Map<string, MediaItem>();
+  readonly pace = new PaceMeter();
   queue: string[] = [];
 
   private readonly cancelled = new Set<string>();
+  private readonly leaving = new Set<string>();
   private readonly paused = new Set<string>();
   private readonly draw: QueueDrawing;
 
@@ -27,8 +30,14 @@ export class QueueBoard {
     this.draw = draw;
   }
 
+  /** Whether a title waits or runs. One being cancelled does not, though it
+   * keeps its slot until its transfer has ended. */
   holds(id: string): boolean {
-    return this.running.has(id) || this.queue.includes(id);
+    return this.queue.includes(id) || (this.running.has(id) && !this.leaving.has(id));
+  }
+
+  leave(id: string): void {
+    this.leaving.add(id);
   }
 
   remember(item: MediaItem): void {
@@ -55,6 +64,7 @@ export class QueueBoard {
 
   park(id: string): void {
     this.paused.add(id);
+    this.pace.rest();
     this.keepPaused();
   }
 
@@ -78,8 +88,13 @@ export class QueueBoard {
 
   release(id: string): void {
     this.running.delete(id);
+    this.leaving.delete(id);
     this.cancelled.delete(id);
     this.handles.delete(id);
+    this.pace.rest();
+    if (this.running.size + this.queue.length === 0) {
+      this.pace.clear();
+    }
     this.unpark(id);
   }
 

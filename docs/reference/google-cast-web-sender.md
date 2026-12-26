@@ -124,6 +124,9 @@ against a real server.
 - It answers a LOAD at once with an `IDLE` status that names no reason, then
   says `BUFFERING` when the first segment is in. An idle status with no reason is
   a title on its way, never one that ended.
+- An MP4 loaded as a plain file is read by the browser itself, ever further
+  ahead: 125 seconds of film were in at a picture of 82 seconds. So the ranges it
+  asks for do not say where the title is, and the senders always cast the remux.
 - It plays HLS with Shaka Player and wants 10 seconds of film
   (`autoResumeDuration`, which only a receiver of one's own can set) before the
   first picture. It reads a growing playlist again about every 8 seconds, so

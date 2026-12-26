@@ -1,6 +1,6 @@
 import type { StorePlan } from '@kromatv/client/modules';
 import type { Translate } from '@kromatv/i18n';
-import { useFormat, useT } from '@kromatv/ui';
+import { useFormat, useLocale, useT } from '@kromatv/ui';
 import { Box, Dialog, Divider, Icon, Progress, Row, Text } from '@kromatv/ui/kit';
 import { Fragment } from 'react';
 import { createCallable } from 'react-call';
@@ -18,6 +18,7 @@ import {
   runningRows,
   type StoreOp,
 } from '#admin/features/modules/module-ops';
+import { planWords } from '#admin/features/modules/module-plan-words';
 import {
   type InstallStage,
   useInstallPlan,
@@ -132,10 +133,12 @@ function StageActions({
   );
 }
 
-function useCatalogIcons() {
+function useKnown() {
+  const locale = useLocale();
   const { modules, catalog } = useModuleData();
-  const icons = Object.fromEntries((catalog?.modules ?? []).map((m) => [m.id, m.icon]));
-  return { installed: modules ?? [], icons };
+  const offered = catalog?.modules ?? [];
+  const icons = Object.fromEntries(offered.map((m) => [m.id, m.icon]));
+  return { installed: modules ?? [], icons, words: planWords(offered, locale) };
 }
 
 function requestOf(plan: StorePlan | null, id: string) {
@@ -154,11 +157,11 @@ function showsRows(stage: InstallStage, rows: readonly ProgressRow[]): boolean {
 export const InstallModal = createCallable<{ id: string }, boolean>(({ call, id }) => {
   const t = useT();
   const fmt = useFormat();
-  const shown = useCatalogIcons();
-  const install = useInstallRun(id);
+  const { words, ...shown } = useKnown();
+  const install = useInstallRun(id, words.nameOf);
   const { stage } = install;
   const asked = useInstallPlan(id, stage);
-  const { plan } = asked;
+  const plan = asked.plan && words.plan(asked.plan);
   const { name, updating } = requestOf(plan, id);
   const rows = runningRows(plan, install.op);
   const subtitle =
@@ -181,7 +184,7 @@ export const InstallModal = createCallable<{ id: string }, boolean>(({ call, id 
           <PlanBody
             plan={plan}
             error={asked.error}
-            optional={asked.optional}
+            optional={words.optional(asked.optional)}
             include={asked.include}
             onIncludeChange={asked.setInclude}
             icons={shown.icons}

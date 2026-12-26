@@ -89,6 +89,25 @@ You can also pick it in the phone's own settings:
 - **Android 13 or later:** open **Settings** > **Apps** > **KROMA** >
   **Language**. A language picked in KROMA shows there too.
 
+## Have something to watch before a flight
+
+A download started at the gate depends on the airport's network. KROMA can fill
+the phone while you are at home instead: the next episodes of the shows you are
+watching, then your list.
+
+1. Open **Account** > **Settings**, or **Account** > **Downloads**.
+2. Under **Automatic downloads**, choose how much room KROMA may use on the
+   phone.
+
+KROMA downloads these titles on Wi-Fi only, while the app is open and nothing
+plays. It deletes each one after you watch it, and takes the next. A title you
+download yourself always goes first, and KROMA never deletes it.
+
+If you delete one of these titles, KROMA does not download it again by itself.
+
+At the gate, open **Account** > **Downloads**: it shows the time left for each
+title and for all of them.
+
 ## Open the pages your server's modules add
 
 A module on your server can add a page for every account, such as **Lights**.
@@ -204,17 +223,19 @@ every page of the server console your account may open, grouped as on the web.
   out, check where each folder is on this server and tap **Start the import**;
   it goes on in the background. Under it are the sign-ins earlier imports
   keep: tap **Forget** on one you no longer use.
-- **Modules** lists what the server's registries offer under **Discover**,
-  with what this server makes of each one, and what it runs under
-  **Installed**, where a switch turns a module on or off. **Places** hides or
-  reorders the modules in each place they fill in the apps, **Extension
-  points** shows which module answers or calls which, and **Updates** updates
-  one module or all of them. **Registries** adds or removes the catalogs
-  modules come from, and **Upload .kmod** installs a module file from your
-  phone once you accept what it may do. Tap a module to open its page: its
-  state, what it may do, what it depends on and what plugs into it, its
-  settings, with the panels the module draws itself, its connections and its
-  latest log lines, with buttons to install, update, restart or uninstall it.
+- **Modules** opens on **Discover**, the store: the modules the server's
+  registries offer, on one shelf per category, each with a button to install or
+  update it. **Installed** lists what the server runs, with a switch to turn a
+  module on or off and the updates waiting above. **Places** hides or reorders
+  the modules in each place they fill in the apps. **Features** says what the
+  modules let KROMA do, such as trailers or subtitles, and which one to install
+  for what is missing. **Registries** adds or removes the catalogs modules come
+  from. The button at the top imports a **.kmod** file from your phone and shows
+  what is in it before it installs. Tap a module to open its page: what it does,
+  who made it, its license and its source code, what it may do and the modules
+  it works with. **Manage**, on the page of an installed one, holds its state,
+  its settings, with the panels the module draws itself, its connections and its
+  latest log lines, with buttons to update, restart or uninstall it.
   If the app could not load a module's screens, its settings say why.
 
 Pull down on any of these pages to refresh it, except General, Transcoding,

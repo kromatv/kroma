@@ -155,7 +155,8 @@ All of these are safe against a quantum computer as they are:
 
 - passwords: PBKDF2-HMAC-SHA256, 600,000 iterations;
 - sessions and access tokens: 32 random bytes, stored as their SHA-256;
-- media tickets and remote artwork URLs: HMAC-SHA256;
+- media tickets, remote artwork URLs and the pictures of a module in the Store:
+  HMAC-SHA256;
 - the KROMA+ operator's sessions: a relay grant's sealing;
 - what the payment provider announces to the KROMA+ licence service: HMAC-SHA256;
 - encrypted backups: a PBKDF2 key and ChaCha20-Poly1305;

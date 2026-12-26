@@ -46,8 +46,3 @@ export function subtitleChoices(item: MediaItem, t: Translate): CastTrack[] {
     label: subtitleLabel(t, track),
   }));
 }
-
-/** The id a side-loaded subtitle carries on the TV. */
-export function textTrackId(subtitleIndex: number): number {
-  return subtitleIndex + 1;
-}

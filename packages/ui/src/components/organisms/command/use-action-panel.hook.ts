@@ -11,7 +11,7 @@ function useActionPanel(item: CommandItem | undefined) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
-  const opener = useRef<HTMLElement | null>(null);
+  const opener = useRef<HTMLElement | null | undefined>(null);
 
   const all = item?.actions ?? NO_ACTIONS;
   const shown = matchingActions(all, query);
@@ -26,7 +26,7 @@ function useActionPanel(item: CommandItem | undefined) {
     cursor: shown[at],
     available,
     show: () => {
-      opener.current = (webDocument()?.activeElement as HTMLElement | null) ?? null;
+      opener.current = webDocument()?.activeElement as HTMLElement | null | undefined;
       setQuery('');
       setCursor(0);
       setOpen(true);
@@ -40,12 +40,7 @@ function useActionPanel(item: CommandItem | undefined) {
       setCursor(0);
     },
     step: (rows: number) => setCursor((prev) => stepTo(prev, rows, shown.length)),
-    point: (action: CommandAction) => {
-      const row = shown.indexOf(action);
-      if (row >= 0) {
-        setCursor(row);
-      }
-    },
+    point: (action: CommandAction) => setCursor(shown.indexOf(action)),
   };
 }
 

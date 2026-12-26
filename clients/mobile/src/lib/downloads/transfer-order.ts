@@ -30,11 +30,13 @@ const TransferMeta = z.object({
 export type TransferMeta = z.infer<typeof TransferMeta>;
 
 /** A title to download, the audio tracks to keep by `index` (null: every one),
- * and whether it is the smaller download the server makes. */
+ * whether it is the smaller download the server makes, and whether it waits for
+ * Wi-Fi rather than use mobile data. */
 export interface TransferOrder {
   item: MediaItem;
   audio: number[] | null;
   size?: 'small';
+  wifiOnly?: true;
 }
 
 /** Null when the task was not created by this code, or predates this format. */

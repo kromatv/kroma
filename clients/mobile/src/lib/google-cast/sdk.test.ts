@@ -59,7 +59,6 @@ vi.mock('react-native-google-cast', () => ({
   },
   RemoteMediaClient: class {
     loadMedia = record('loadMedia');
-    seek = record('seek');
   },
   MediaHlsSegmentFormat: { FMP4: 'FMP4' },
   MediaHlsVideoSegmentFormat: { FMP4: 'FMP4' },
@@ -93,7 +92,7 @@ describe('nativeGoogleCastSdk', () => {
     expect(nativeGoogleCastSdk()).toBeNull();
   });
 
-  it('tells the TV an HLS load is fMP4 in both its audio and video segments', async () => {
+  it('tells the TV its stream is fMP4 in both its audio and video segments', async () => {
     await sdk().load(loadRequestFor(castLoad()));
 
     expect(lastCall('loadMedia')?.[0]).toMatchObject({
@@ -103,15 +102,6 @@ describe('nativeGoogleCastSdk', () => {
         streamType: 'buffered',
       },
     });
-  });
-
-  it('names no segment format for a direct file', async () => {
-    await sdk().load(loadRequestFor(castLoad({ hls: false })));
-
-    const request = lastCall('loadMedia')?.[0];
-    expect(request).toMatchObject({ mediaInfo: { streamType: 'buffered' } });
-    expect(request).not.toHaveProperty('mediaInfo.hlsSegmentFormat');
-    expect(request).not.toHaveProperty('mediaInfo.hls');
   });
 
   it('reports every turn of the session to one listener and removes them together', () => {
@@ -141,11 +131,5 @@ describe('nativeGoogleCastSdk', () => {
     await sdk().endSession();
 
     expect(lastCall('endCurrentSession')).toEqual([true]);
-  });
-
-  it('seeks to a position in seconds', async () => {
-    await sdk().seek(42);
-
-    expect(lastCall('seek')).toEqual([{ position: 42 }]);
   });
 });

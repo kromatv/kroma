@@ -29,9 +29,6 @@ export interface PerfReport {
 }
 
 const median = (xs: number[]): number => {
-  if (xs.length === 0) {
-    return 0;
-  }
   const sorted = [...xs].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)] ?? 0;
 };

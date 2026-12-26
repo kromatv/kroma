@@ -5,13 +5,8 @@ import type { Choice } from './toolbar-menu.component';
 const VIEWPORT_NAMES: readonly ViewportName[] = ['fit', 'tv', 'phone', 'tablet'];
 
 const FRAME_CHOICES: readonly Choice<ViewportName>[] = VIEWPORT_NAMES.map((value) => {
-  const frame = VIEWPORTS[value];
-  return {
-    value,
-    label: frame?.label ?? value,
-    glyph: frame?.glyph,
-    note: frame?.size ? `${frame.size.width} × ${frame.size.height}` : undefined,
-  };
+  const { label, glyph, size } = VIEWPORTS[value];
+  return { value, label, glyph, note: size ? `${size.width} × ${size.height}` : undefined };
 });
 
 const SURFACE_LABEL: Record<(typeof SURFACES)[number], string> = {

@@ -78,8 +78,10 @@ function follow(trip: Trip): void {
     }
   });
   task.progress(({ bytesDownloaded, bytesTotal }) => {
+    const total = bytesTotal > 0 ? bytesTotal : estimatedTotal;
     watchdog.rest();
-    hooks.onProgress(shareOf(bytesDownloaded, bytesTotal > 0 ? bytesTotal : estimatedTotal));
+    hooks.onBytes?.({ done: bytesDownloaded, total });
+    hooks.onProgress(shareOf(bytesDownloaded, total));
   });
   task.done(() => {
     watchdog.rest();

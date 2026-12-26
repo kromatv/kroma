@@ -3,7 +3,7 @@
     "packages/ui/audit/dom-report.test.tsx": 1,
     "packages/ui/audit/fanout-scan.ts": 1,
     "packages/ui/audit/report.ts": 1,
-    "packages/ui/bundler/bundler.ts": 2,
+    "packages/ui/bundler/bundler.ts": 1,
     "packages/ui/scripts/audit-target.ts": 1,
     "packages/ui/src/assets/fonts.test.ts": 1,
     "packages/ui/src/lib/crop/crop-image.test.ts": 1,
@@ -334,8 +334,7 @@
     "packages/ui/src/services/direct-connection.hook.ts": 2
   },
   "react/globals": {
-    "packages/ui/src/lib/scroll/focus-scroll.test.tsx": 1,
-    "packages/ui/src/services/cast.test.tsx": 1
+    "packages/ui/src/lib/scroll/focus-scroll.test.tsx": 1
   },
   "react/no-object-type-as-default-prop": {
     "packages/ui/src/components/organisms/menu/menu.test.tsx": 2,
@@ -413,7 +412,7 @@
     "packages/ui/src/components/molecules/timeline/timeline.component.tsx": 1,
     "packages/ui/src/components/molecules/timeline/timeline.test.tsx": 1,
     "packages/ui/src/components/organisms/chart/chart.fixtures.tsx": 3,
-    "packages/ui/src/components/organisms/command/command-actions.test.tsx": 7,
+    "packages/ui/src/components/organisms/command/command-actions.test.tsx": 2,
     "packages/ui/src/components/organisms/command/command-layer.component.tsx": 1,
     "packages/ui/src/components/organisms/command/command-list.test.ts": 1,
     "packages/ui/src/components/organisms/command/command.test.tsx": 3,
@@ -482,7 +481,6 @@
     "packages/ui/src/core/tokens/typography.ts": 2,
     "packages/ui/src/core/use-breakpoint.hook.ts": 1,
     "packages/ui/src/lib/a11y/control-role.ts": 1,
-    "packages/ui/src/lib/a11y/name-of.ts": 2,
     "packages/ui/src/lib/crop/crop-image.test.ts": 2,
     "packages/ui/src/lib/crop/crop-keys.native.test.ts": 1,
     "packages/ui/src/lib/device/lan-reach.test.ts": 2,
@@ -548,7 +546,7 @@
     "packages/ui/src/lib/pointer/scrub-gesture.hook.web.ts": 2,
     "packages/ui/src/lib/pointer/wheel-pan.hook.web.ts": 2,
     "packages/ui/src/lib/pointer/wheel-pan.native.test.ts": 5,
-    "packages/ui/src/lib/popup/anchored-keys.test.ts": 6,
+    "packages/ui/src/lib/popup/anchored-keys.test.ts": 4,
     "packages/ui/src/lib/popup/anchored-panel.test.ts": 1,
     "packages/ui/src/lib/popup/anchored-panel.ts": 5,
     "packages/ui/src/lib/popup/anchored-popup.component.tsx": 1,
@@ -566,7 +564,7 @@
     "packages/ui/src/lib/surface/surface-bands.test.ts": 1,
     "packages/ui/src/lib/surface/surface-bands.ts": 1,
     "packages/ui/src/services/ai-suggest.test.ts": 1,
-    "packages/ui/src/services/cast.test.tsx": 7,
+    "packages/ui/src/services/cast.test.tsx": 3,
     "packages/ui/src/services/i18n-instance.published.ts": 1,
     "packages/ui/src/services/i18n-instance.test.ts": 2,
     "packages/ui/src/services/i18n-ownership.test.tsx": 2,
@@ -604,8 +602,7 @@
     "packages/ui/src/services/up-next.test.ts": 2
   },
   "typescript/no-unnecessary-type-conversion": {
-    "packages/ui/src/components/molecules/button-group/button-group.component.tsx": 1,
-    "packages/ui/src/components/molecules/list-row/list-group.component.tsx": 1
+    "packages/ui/src/components/molecules/button-group/button-group.component.tsx": 1
   },
   "typescript/no-unnecessary-type-parameters": {
     "packages/ui/src/lib/pointer/hover-passthrough.hook.ts": 1
@@ -675,7 +672,7 @@
     "packages/ui/src/components/molecules/timeline/timeline.component.tsx": 1,
     "packages/ui/src/components/molecules/timeline/timeline.test.tsx": 1,
     "packages/ui/src/components/organisms/chart/chart.fixtures.tsx": 3,
-    "packages/ui/src/components/organisms/command/command-actions.test.tsx": 7,
+    "packages/ui/src/components/organisms/command/command-actions.test.tsx": 2,
     "packages/ui/src/components/organisms/command/command-layer.component.tsx": 1,
     "packages/ui/src/components/organisms/command/command-list.test.ts": 1,
     "packages/ui/src/components/organisms/command/command.test.tsx": 3,
@@ -738,7 +735,6 @@
     "packages/ui/src/core/tokens/typography.test.ts": 3,
     "packages/ui/src/core/use-breakpoint.hook.ts": 1,
     "packages/ui/src/lib/a11y/control-role.ts": 1,
-    "packages/ui/src/lib/a11y/name-of.ts": 2,
     "packages/ui/src/lib/crop/crop-image.test.ts": 1,
     "packages/ui/src/lib/device/lan-reach.test.ts": 1,
     "packages/ui/src/lib/device/lan-reach.ts": 1,
@@ -790,7 +786,7 @@
     "packages/ui/src/lib/pointer/scrub-gesture.hook.web.ts": 1,
     "packages/ui/src/lib/pointer/wheel-pan.hook.web.ts": 1,
     "packages/ui/src/lib/pointer/wheel-pan.native.test.ts": 2,
-    "packages/ui/src/lib/popup/anchored-keys.test.ts": 5,
+    "packages/ui/src/lib/popup/anchored-keys.test.ts": 3,
     "packages/ui/src/lib/popup/anchored-panel.test.ts": 1,
     "packages/ui/src/lib/popup/anchored-panel.ts": 5,
     "packages/ui/src/lib/popup/anchored-popup.component.tsx": 1,
@@ -808,7 +804,7 @@
     "packages/ui/src/lib/surface/surface-bands.test.ts": 1,
     "packages/ui/src/lib/surface/surface-bands.ts": 1,
     "packages/ui/src/services/ai-suggest.test.ts": 1,
-    "packages/ui/src/services/cast.test.tsx": 3,
+    "packages/ui/src/services/cast.test.tsx": 2,
     "packages/ui/src/services/i18n-instance.published.ts": 1,
     "packages/ui/src/services/i18n-instance.test.ts": 1,
     "packages/ui/src/services/i18n-ownership.test.tsx": 1,

@@ -189,6 +189,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-210** (SHIPPED) - A person who deletes their own account takes their plays out of the <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-211** (SHIPPED) - The phone an account is deleted from also loses what that account <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-212** (SHIPPED) - A banner is never empty. One whose words the device could not open says <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-213** (SHIPPED) - A person is told of a title they would like, one at a time: the first <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-214** (SHIPPED) - A suggestion comes in the hour before the one the person usually sits <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-215** (SHIPPED) - Two suggestions to one person are at least a week apart. Each of the <sub>[notifications.md](accounts/notifications.md)</sub>
 
 ## ADMIN - [admin](admin/)
 
@@ -477,6 +480,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-82** (SHIPPED) - "For you" on a phone's search screen offers films in the order the
 - **BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the
 - **BROWSE-84** (SHIPPED) - Under the hero, the new episodes and "For you", the rows of a home
+- **BROWSE-85** (SHIPPED) - When the server has an AI model, a title's page also offers what the
 
 ## DISC - [discovery](discovery/)
 
@@ -705,6 +709,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MEDIA-58** (SHIPPED) - A picture embedded in a film's video file, a Matroska attachment
 - **MEDIA-59** (SHIPPED) - A picture embedded in an episode's video file that is wider than
 - **MEDIA-60** (SHIPPED) - A picture embedded in a video file is read and kept when the file
+- **MEDIA-61** (SHIPPED) - A person who manages the library sees, for each picture they can
 
 ## MOD - [modules](modules/)
 
@@ -848,6 +853,12 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MOD-138** (AGREED) - When the automatic rules together would remove more than 20 films and <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-139** (SHIPPED) - A folder inside a library's folder, or one that holds a library's <sub>[cleanup.md](modules/cleanup.md)</sub>
 - **MOD-140** (SHIPPED) - A film or an episode that is being downloaded, a better version of it for <sub>[cleanup.md](modules/cleanup.md)</sub>
+- **MOD-141** (SHIPPED) - A module's page in the Store names its author and its licence, and leads <sub>[README.md](modules/README.md)</sub>
+- **MOD-142** (SHIPPED) - The Store groups the modules by what they are for. A module says which <sub>[README.md](modules/README.md)</sub>
+- **MOD-143** (SHIPPED) - An admin sees what the server can do now and which module it owes it to, <sub>[README.md](modules/README.md)</sub>
+- **MOD-144** (SHIPPED) - A source of modules is read before it is added, and a `.kmod` before it is <sub>[README.md](modules/README.md)</sub>
+- **MOD-145** (SHIPPED) - A module says what changed for the people who use it, one sentence a day <sub>[README.md](modules/README.md)</sub>
+- **MOD-146** (SHIPPED) - A module shows pictures of its pages, in each language it speaks. Its page <sub>[README.md](modules/README.md)</sub>
 
 ## PLAY - [playback](playback/)
 
@@ -1092,3 +1103,5 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-69** (SHIPPED) - With its server out of reach, the app says that it is offline, never
 - **SURF-70** (SHIPPED) - A downloaded title opens where the person left it, on this device or
 - **SURF-71** (SHIPPED) - A file the server made for a download leaves the server's disk once
+- **SURF-72** (SHIPPED) - A viewer can give the phone some room to fill by itself with what
+- **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all

@@ -1,7 +1,6 @@
 import { workerContext } from '@kromatv/site-kit/worker-env';
 import { createServerFn } from '@tanstack/react-start';
-import type { ModuleEntry } from '#site/catalog';
-import { withIconUrls } from '#site/lib/icon';
+import { type ListedModule, listedModules } from '#site/lib/listed-module';
 import { loadCatalog } from '#site/lib/source';
 
 /** What the browse pages render: the catalog read live from the upstream release,
@@ -10,7 +9,7 @@ import { loadCatalog } from '#site/lib/source';
  *  the server resolves the descriptor at its well-known path. */
 export async function catalogPayload(origin: string): Promise<{
   registry: string;
-  modules: ModuleEntry[];
+  modules: ListedModule[];
   generatedAt: string | null;
 }> {
   // Imported here, not at module scope: zod would otherwise reach the client
@@ -25,7 +24,7 @@ export async function catalogPayload(origin: string): Promise<{
   }
   return {
     registry,
-    modules: withIconUrls(catalog.modules),
+    modules: listedModules(catalog.modules),
     generatedAt: catalog.generatedAt ?? null,
   };
 }

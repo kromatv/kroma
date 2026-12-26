@@ -59,7 +59,12 @@ vi.doMock('expo-network', () => ({
 
 const translate = (key: string) => key;
 vi.doMock('#mobile/lib/i18n', () => ({ useT: () => translate }));
-vi.doMock('#mobile/lib/session', () => ({ useSession: () => ({ user: null }) }));
+vi.doMock('#mobile/lib/session', () => ({
+  useSession: () => ({
+    serverUrl: session.account?.serverUrl ?? null,
+    user: session.account && { id: session.account.userId },
+  }),
+}));
 
 export const prompt = vi.fn((then: () => void) => then());
 vi.doMock('#mobile/lib/notifications/use-download-prompt.hook', () => ({

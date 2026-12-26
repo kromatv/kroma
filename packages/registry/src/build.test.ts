@@ -294,13 +294,26 @@ describe('words', () => {
   const translations = { fr: { name: 'Torrents', tagline: 'Téléchargez ce qui manque.' } };
 
   it('the index and the module record carry the sentence and the translations', () => {
-    const worded = entry({ tagline: 'Download what is missing.', translations });
+    const news = { '2026-12-26': 'Opens at once.' };
+    const worded = entry({ tagline: 'Download what is missing.', translations, news });
 
     const [row] = RegistryIndex.parse(buildIndex([worded]));
     const record = ModuleRecord.parse(buildModuleRecord(worded));
 
-    expect(row).toMatchObject({ tagline: 'Download what is missing.', translations });
-    expect(record).toMatchObject({ tagline: 'Download what is missing.', translations });
+    expect(row).toMatchObject({ tagline: 'Download what is missing.', translations, news });
+    expect(record).toMatchObject({ tagline: 'Download what is missing.', translations, news });
+  });
+
+  it('the index and the module record carry the pictures of its pages, and no empty list', () => {
+    const screenshots = ['https://acme.test/one.webp'];
+
+    const [shown] = RegistryIndex.parse(buildIndex([entry({ screenshots })]));
+    const record = ModuleRecord.parse(buildModuleRecord(entry({ screenshots })));
+    const [bare] = buildIndex([entry({ screenshots: [] })]);
+
+    expect(shown?.screenshots).toEqual(screenshots);
+    expect(record.screenshots).toEqual(screenshots);
+    expect(bare?.screenshots).toBeUndefined();
   });
 });
 

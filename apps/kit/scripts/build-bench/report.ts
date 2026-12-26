@@ -18,12 +18,14 @@ const COSTS: readonly Line[] = [
   { label: 'Page reload', of: ({ again }) => again, write: seconds },
 ];
 
-const saveLines = ([run]: readonly Run[]): Line[] =>
-  (run?.saves ?? []).map(({ what }) => ({
-    label: `Save ${what}`,
-    of: ({ saves }) => saves.find((save) => save.what === what)?.took ?? null,
-    write: seconds,
-  }));
+const saveLines = (runs: readonly Run[]): Line[] =>
+  runs.slice(0, 1).flatMap((run) =>
+    run.saves.map(({ what }) => ({
+      label: `Save ${what}`,
+      of: ({ saves }) => saves.find((save) => save.what === what)?.took ?? null,
+      write: seconds,
+    })),
+  );
 
 function middle(runs: readonly Run[], { of }: Line): number | null {
   const values = runs.map(of).filter((value) => value !== null);

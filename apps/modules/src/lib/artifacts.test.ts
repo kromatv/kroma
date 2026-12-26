@@ -18,6 +18,8 @@ const entry = (over: Partial<ModuleEntry> = {}): ModuleEntry => ({
   artifacts: [],
   url: null,
   sha256: null,
+  repository: null,
+  homepage: null,
   ...over,
 });
 

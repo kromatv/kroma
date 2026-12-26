@@ -42,7 +42,6 @@ export {
   canUpdate,
   createAdminApi,
   declaresNothing,
-  matchesQuery,
   message,
   UninstallConflictError,
 } from './shared/module-api/module-api';

@@ -90,6 +90,8 @@ export type {
 export { ConfirmDialog, ConfirmHost, Dialog, useConfirm } from './dialog';
 export type { DrawerBandProps, DrawerCloseProps, DrawerRootProps, DrawerSide } from './drawer';
 export { Drawer } from './drawer';
+export type { GalleryItemProps, GalleryRootProps } from './gallery';
+export { Gallery } from './gallery';
 export type {
   KeyboardLayout,
   KeyboardSize,
@@ -217,6 +219,8 @@ export type {
   SelectionBarTone,
 } from './selection-bar';
 export { SelectionBar } from './selection-bar';
+export type { ShowcaseItemProps, ShowcaseRootProps } from './showcase';
+export { Showcase } from './showcase';
 export type {
   SidebarAsideProps,
   SidebarCollapsible,

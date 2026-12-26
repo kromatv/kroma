@@ -1,0 +1,37 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Gallery } from './gallery.component';
+import { PAGES } from './gallery.fixtures';
+
+export const story = defineStory({
+  group: 'Media',
+  aka: ['Lightbox', 'Screenshots'],
+  args: { label: 'Screenshots', pictures: 4 },
+  controls: { pictures: { min: 1, max: 4, step: 1 } },
+  render: ({ label, pictures }) => (
+    <Gallery.Root label={label}>
+      {PAGES.slice(0, pictures).map((page) => (
+        <Gallery.Item key={page.name} src={page.src} alt={page.name} />
+      ))}
+    </Gallery.Root>
+  ),
+});
+
+Pictures of one thing, in a row that scrolls sideways. Pressing one opens it large, with the others a swipe or an arrow away. Each picture is whole in its frame, whatever its own shape: the frame is 16 by 10 unless `ratio` says otherwise.
+
+```tsx
+<Gallery.Root label="Screenshots">
+  {screenshots.map((src, index) => (
+    <Gallery.Item key={src} src={src} alt={`Screenshot ${index + 1}`} />
+  ))}
+</Gallery.Root>
+```
+
+<Do>
+- Put the picture that says the most first: it is the one people see.
+- Say in `alt` what the picture shows.
+</Do>
+
+<Dont>
+- Mix pictures of different things: the reader takes them for one set.
+- Show a title's artwork in it. That is a `MediaCard` on a `Rail`.
+</Dont>

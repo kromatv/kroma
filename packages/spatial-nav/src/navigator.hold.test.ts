@@ -98,6 +98,16 @@ describe('hold', () => {
     expect(strip.events).toEqual(['blur:h', 'focus:a1']);
   });
 
+  it('selects nothing when the focus was moved elsewhere while OK was down', () => {
+    const strip = pressed();
+
+    strip.nav.handle('enter');
+    strip.nav.focus('a0');
+    strip.nav.handle('release');
+
+    expect(strip.events).toEqual(['blur:h', 'focus:a0']);
+  });
+
   it('holds nothing under a lock that arrived while OK was down, and is not stuck after', () => {
     const strip = pressed();
 

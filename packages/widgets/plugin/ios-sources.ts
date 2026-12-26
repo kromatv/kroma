@@ -1,7 +1,7 @@
 import { Family, type TemplateBundle, type WidgetTemplate } from '../src/template/schema.ts';
+import { inLocale } from './in-locale.ts';
 import { widgetTypeName } from './widget-type-name.ts';
 
-const SOURCE_LOCALE = 'en';
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/;
 
 function widgetDeclaration(widget: WidgetTemplate): string {
@@ -48,10 +48,6 @@ function galleryLocales(bundle: TemplateBundle): string[] {
     throw new Error(`ios widgets: gallery locales are not language tags: ${invalid.join(', ')}`);
   }
   return [...locales].sort((a, b) => a.localeCompare(b));
-}
-
-function inLocale(texts: Record<string, string>, locale: string): string {
-  return texts[locale] ?? texts[SOURCE_LOCALE] ?? Object.values(texts)[0] ?? '';
 }
 
 function stringsLiteral(text: string): string {

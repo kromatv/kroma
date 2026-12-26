@@ -32,6 +32,8 @@ export const ModuleEntry = DescribedModule.extend({
   size: z.number().nullish(),
   url: Https,
   sha256: HexSha256,
+  repository: Https,
+  homepage: Https,
 });
 export type ModuleEntry = z.infer<typeof ModuleEntry>;
 

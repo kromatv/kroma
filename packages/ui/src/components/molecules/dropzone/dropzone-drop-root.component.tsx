@@ -23,7 +23,7 @@ const s = styles({
     px: SURFACE_SHAPE.paddingX,
     transition: 'border-color 140ms ease, background 140ms ease',
   },
-  rest: { borderColor: 'border', bg: 'transparent' },
+  rest: { borderColor: 'tint/25', bg: 'transparent' },
   over: { borderColor: 'accent', bg: 'accentSoft' },
   hand: { cursor: 'pointer' },
   inert: { cursor: 'default' },
@@ -75,11 +75,11 @@ function Picker({ label, onPick, ...input }: Readonly<PickerProps>) {
 }
 
 function DropRoot(props: Readonly<DropzoneRootProps>) {
-  const { label, accept, multiple, disabled = false, loading = false, children } = props;
+  const { label, accept, multiple, disabled = false, loading = false } = props;
   const inert = disabled || loading;
   const take = (files: FileList | null) => handOver(files, props);
   const { over, ...target } = useDropTarget({ inert, onFiles: take });
-  const { input, ...picker } = useFilePicker({ inert });
+  const { input, ...picker } = useFilePicker({ inert, onBrowse: props.onBrowse });
   return (
     <>
       <DropSurface
@@ -91,7 +91,7 @@ function DropRoot(props: Readonly<DropzoneRootProps>) {
         disabled={inert}
       >
         <Box center gap={SURFACE_SHAPE.gap}>
-          {loading ? <Spinner /> : children}
+          {loading ? <Spinner /> : props.children}
         </Box>
       </DropSurface>
       <Picker

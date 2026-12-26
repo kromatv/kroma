@@ -108,6 +108,7 @@
       "name": "@kromatv/modules-site",
       "version": "0.0.0",
       "dependencies": {
+        "@kromatv/core": "workspace:*",
         "@kromatv/registry": "workspace:*",
         "@kromatv/site-kit": "workspace:*",
         "@kromatv/site-meta": "workspace:*",

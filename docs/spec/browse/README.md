@@ -187,9 +187,10 @@ first.
 Status: **SHIPPED**
 
 **BROWSE-77** (SHIPPED) - A film's page offers the films to watch beside it. The other parts of
-its saga come first, the one after it leading, then the films made of the same things: the
-people in them and behind them, their genres, themes and studios, what the metadata provider
-lists next to it, and how they read when a module embeds titles.
+its saga come first, the one after it leading, then the films made of the same things: their
+themes above all, then their genres, the people in them and behind them, their studios, and
+whether they are drawn and as well known. What the metadata provider lists next to it counts
+too, and how they read when a module embeds titles.
 
 **BROWSE-78** (SHIPPED) - What the viewer has already watched or started comes after what they
 have not, a saga apart, and a title they turned down is never offered. The first film offered,
@@ -197,6 +198,11 @@ the one the end of a film proposes, is one they have not seen while the library 
 
 **BROWSE-79** (SHIPPED) - A film the library holds twice is offered once, and never beside
 itself.
+
+**BROWSE-85** (SHIPPED) - When the server has an AI model, a title's page also offers what the
+model picks for a fan of it, with one line on what ties them together. The model picks only
+among the library's films and series nearest to that title, less the few the row above opens
+with. A library too small to pick from shows no such row.
 
 ## Rows that list facts
 

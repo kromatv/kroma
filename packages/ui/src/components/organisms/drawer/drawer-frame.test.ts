@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STYLE_SCOPE } from '#ui/core';
 import { SURFACE_WIDTH } from '#ui/lib/surface/surface-shell';
-import { safeEdgeOf, sheetFrame } from './drawer-frame';
+import { edgeOf, safeEdgeOf, sheetFrame } from './drawer-frame';
 
 const window = { width: 1920, height: 1080, scale: 1, fontScale: 1 };
 
@@ -46,6 +46,16 @@ describe('the frame of a side sheet', () => {
 
   it('takes the whole window under its full-screen width', () => {
     expect(sheetFrame({ ...at, side: 'end', full: true }).width).toBe(1920);
+  });
+});
+
+describe('the edge of a floating sheet', () => {
+  it('is a card, as tall as the window on a side only', () => {
+    const heights = (['end', 'bottom'] as const).map(
+      (side) => edgeOf(side, 16, DEFAULT_STYLE_SCOPE).height,
+    );
+
+    expect(heights).toEqual(['100%', undefined]);
   });
 });
 

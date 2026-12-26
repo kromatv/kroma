@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "KROMA module registry (modules.kroma.tv): a TanStack Start app rendered on the edge. Serves the RFC 110 documents and their schemas, plus a browsable grid of every module. The contract itself is `@kromatv/registry`.",
+  "description": "KROMA module registry (modules.kroma.tv): a TanStack Start app rendered on the edge. Serves the RFC 110 documents and their schemas, plus the storefront a visitor browses: a page for each module, with its source, its licence and what changed in it. The contract itself is `@kromatv/registry`.",
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": {
@@ -22,6 +22,7 @@
     "deploy": "bun run build && wrangler deploy"
   },
   "dependencies": {
+    "@kromatv/core": "workspace:*",
     "@kromatv/registry": "workspace:*",
     "@kromatv/site-kit": "workspace:*",
     "@kromatv/site-meta": "workspace:*",

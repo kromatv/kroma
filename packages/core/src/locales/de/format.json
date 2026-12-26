@@ -1,6 +1,7 @@
 {
   "format.durationHours": "{hours} Std. {minutes} Min.",
   "format.durationMinutes": "{minutes} Min.",
+  "format.durationSeconds": "{seconds} Sek.",
   "format.hours": "{hours} Std.",
   "format.justNow": "gerade eben",
   "format.never": "nie",

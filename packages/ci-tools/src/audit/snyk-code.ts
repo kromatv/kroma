@@ -1,14 +1,13 @@
 import { z } from 'zod';
 
-/** The SARIF `snyk code test` writes, as far as its summary reads it. */
-export const SnykCodeSarif = z.object({
-  runs: z.array(
-    z.object({
-      results: z.array(
-        z.object({ level: z.enum(['error', 'warning', 'note', 'none']).default('warning') }),
-      ),
-    }),
-  ),
+const Result = z.looseObject({
+  ruleId: z.string(),
+  level: z.enum(['error', 'warning', 'note', 'none']).default('warning'),
+});
+
+/** The SARIF `snyk code test` writes: what is read here, and the rest as it came. */
+export const SnykCodeSarif = z.looseObject({
+  runs: z.array(z.looseObject({ results: z.array(Result) })),
 });
 export type SnykCodeSarif = z.infer<typeof SnykCodeSarif>;
 
@@ -23,3 +22,12 @@ export function codeSummary(log: SnykCodeSarif): string {
   });
   return ['### Snyk Code', '', '| severity | findings |', '|---|---|', ...rows].join('\n');
 }
+
+/** `log` without the findings in test code, which Snyk marks at the end of the rule's id. */
+export const withoutTests = (log: SnykCodeSarif): SnykCodeSarif => ({
+  ...log,
+  runs: log.runs.map((run) => ({
+    ...run,
+    results: run.results.filter(({ ruleId }) => !ruleId.endsWith('/test')),
+  })),
+});

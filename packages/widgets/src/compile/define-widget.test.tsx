@@ -9,12 +9,20 @@ const gallery = { name: { en: 'Continue' }, description: { en: 'Pick up where yo
 function card() {
   return (
     <Widget.Layer fill="surface1">
-      <Widget.Artwork source={bind('first.art')} scrim />
+      <Widget.Artwork source={bind('first.art')} scrim grow />
       <Widget.Column justify="end" padding="md">
         <Widget.Title lines={1}>{bind('first.title')}</Widget.Title>
         <Widget.Progress value={bind('first.progress')} color="accent" />
       </Widget.Column>
     </Widget.Layer>
+  );
+}
+
+function unknownColour() {
+  return (
+    <Widget.When test="first">
+      <Widget.Column fill="nope" />
+    </Widget.When>
   );
 }
 
@@ -35,7 +43,7 @@ describe('compileBundle', () => {
         axis: 'layer',
         fill: 'surface1',
         children: [
-          { type: 'image', fit: 'cover', source: { bind: 'first.art' }, scrim: true },
+          { type: 'image', fit: 'cover', source: { bind: 'first.art' }, scrim: true, grow: true },
           {
             type: 'stack',
             axis: 'column',
@@ -55,7 +63,7 @@ describe('compileBundle', () => {
     const widget = defineWidget({
       kind: 'continue',
       gallery,
-      families: { small: { render: () => <Widget.Column fill="nope" /> } },
+      families: { small: { render: unknownColour } },
     });
 
     expect(() => compileBundle([widget], kromaTokens())).toThrow('nope');

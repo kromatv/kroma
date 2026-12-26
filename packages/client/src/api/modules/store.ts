@@ -2,6 +2,7 @@ import {
   Contribution,
   Helpers,
   ModuleCategory,
+  ModuleNews,
   ModuleTranslations,
   Permissions,
   PointReq,
@@ -80,6 +81,9 @@ export const StoreModule = DeclaredAccess.extend(ModuleAbout.shape).extend({
   description: z.string(),
   tagline: z.string().nullish(),
   translations: ModuleTranslations.nullish().catch(null),
+  news: ModuleNews.nullish().catch(null),
+  /** The pictures of its pages, by the language they are in, as paths on the server. */
+  screenshots: z.record(z.string(), z.array(z.string())).nullish().catch(null),
   library: z.boolean(),
   icon: z.string().nullish(),
   engines: z.record(z.string(), z.string()).default({}),
@@ -236,6 +240,7 @@ export const StoreBundleInspection = DeclaredAccess.extend(DeclaredPlaces.shape)
     description: z.string().nullish(),
     tagline: z.string().nullish(),
     translations: ModuleTranslations.nullish(),
+    news: ModuleNews.nullish().catch(null),
     /** The picture the bundle carries, as a `data:` URL. */
     icon: z.string().nullish(),
     installedVersion: z.string().nullish(),

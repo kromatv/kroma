@@ -17,6 +17,7 @@ export interface WaitingTitle {
 
 export interface SmallerDownloads {
   waiting: WaitingTitle[];
+  smaller: ReadonlySet<string>;
   ask: (item: MediaItem) => void;
   giveUp: (itemId: string) => void;
 }
@@ -28,9 +29,10 @@ interface Downloads {
   enqueue: (item: MediaItem) => void;
 }
 
-/** The titles this account waits for in their smaller size. The server is asked
- * about each when it joins, when the app comes back to the screen, and every
- * minute; one whose picture is made goes to the transfer queue. */
+/** The titles this account waits for in their smaller size, and the ids of all
+ * it downloads in that size. The server is asked about each when it joins, when
+ * the app comes back to the screen, and every minute; one whose picture is made
+ * goes to the transfer queue. */
 export function useSmallerDownloads({
   client,
   account,
@@ -50,7 +52,8 @@ export function useSmallerDownloads({
     () => unmade.map(({ item }) => ({ item, progress: progress[item.id] ?? null })),
     [progress, unmade],
   );
-  return { waiting, ask, giveUp };
+  const smaller = useMemo(() => new Set(held.map(({ item }) => item.id)), [held]);
+  return { waiting, smaller, ask, giveUp };
 }
 
 function useAnswers({ keep, forget }: HeldTitles, enqueue: Downloads['enqueue']) {

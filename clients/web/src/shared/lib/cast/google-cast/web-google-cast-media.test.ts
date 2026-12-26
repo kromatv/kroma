@@ -8,14 +8,11 @@ const REMUX: GoogleCastLoad = {
   itemId: 'it1',
   url: 'https://kroma.example/api/items/it1/hls/aac/120/1/index.m3u8?t=T',
   contentType: 'application/x-mpegURL',
-  hls: true,
   startSec: 2.5,
   durationSec: 7080,
   title: 'Dune',
   subtitle: null,
   image: null,
-  textTracks: [],
-  activeTrackIds: [],
 };
 
 async function playing() {
@@ -162,14 +159,6 @@ describe('the orders it gives the TV', () => {
     expect(media.play).toHaveBeenCalledOnce();
     expect(media.pause).toHaveBeenCalledOnce();
     expect(lastRequest(media.play.mock.calls)).toBeInstanceOf(Named);
-  });
-
-  it('seeks to a second of the media as loaded', async () => {
-    const { bridge, media } = await playing();
-
-    await bridge.seek(42);
-
-    expect(lastRequest(media.seek.mock.calls)).toMatchObject({ currentTime: 42 });
   });
 
   it('shows the text tracks it is asked to, and none for an empty list', async () => {

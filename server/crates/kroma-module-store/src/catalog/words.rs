@@ -1,4 +1,4 @@
-use kroma_module_manifest::{Translations, Words};
+use kroma_module_manifest::{read_news, News, Translations, Words};
 use serde_json::Value;
 
 const MAX_LANGUAGES: usize = 32;
@@ -8,6 +8,10 @@ const MAX_SETUP: usize = 32;
 
 pub(super) fn tagline(row: &Value) -> Option<String> {
     row.get("tagline").and_then(Value::as_str).and_then(bounded)
+}
+
+pub(super) fn news(row: &Value) -> News {
+    row.get("news").map(read_news).unwrap_or_default()
 }
 
 pub(super) fn translations(row: &Value) -> Translations {
@@ -42,6 +46,7 @@ fn words_of(words: &Value) -> Words {
         name: word("name"),
         description: word("description"),
         tagline: word("tagline"),
+        news: news(words),
     }
 }
 
@@ -50,7 +55,7 @@ fn bounded(text: &str) -> Option<String> {
     (!text.is_empty() && text.chars().count() <= MAX_WORD_CHARS).then(|| text.to_string())
 }
 
-fn is_language(tag: &str) -> bool {
+pub(crate) fn is_language(tag: &str) -> bool {
     let mut parts = tag.split('-');
     let primary = parts.next().unwrap_or_default();
     let subtag = |part: &str| {

@@ -12,7 +12,6 @@ function snapshot(over: Partial<GoogleCastSnapshot> = {}): GoogleCastSnapshot {
 
 const REMUX: Casting = {
   item: castItem(),
-  stream: { kind: 'remux', aac: false, declaration: {} },
   choice: { audioIndex: 1, subtitleIndex: null },
   rendition: null,
   textPending: false,

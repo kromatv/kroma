@@ -6,6 +6,7 @@ import { type ScrollPosition, ScrollPositionContext } from '#ui/lib/scroll/scrol
 import { splitBoxLayers } from '#ui/lib/style/box-layers';
 import { useMaskFrame } from './mask-frame.hook';
 import { maskRoom } from './mask-room';
+import { OnGround } from './on-ground';
 import { ScrollCover, ScrollFade } from './scroll-ramps.component';
 
 // Evas draws every rounded clip under a page-sized mask into a surface of its own on each frame of
@@ -49,16 +50,22 @@ function Masked({ position, inset, style, children }: FadingProps) {
   );
 }
 
-/** Content inside a page scroller that dissolves to transparent as it scrolls up past `inset` below the scroller's top edge, over the next 80 px: a real mask, so whatever is truly behind it shows. Android draws it unmasked. `ground` says nothing but the ground colour lies behind the content, so a platform where a page-sized mask is costly fades it under a cover of that colour instead. */
+/** Content inside a page scroller that dissolves to transparent as it scrolls up past `inset` below the scroller's top edge, over the next 80 px: a real mask, so whatever is truly behind it shows. Android draws it unmasked. `ground` says nothing but the ground colour lies behind the content, so a platform where a page-sized mask is costly fades it under a cover of that colour instead, and so do the ends of the rows inside. */
 export function ScrollMask({ inset, ground = false, style, children }: Readonly<ScrollMaskProps>) {
   const position = useContext(ScrollPositionContext);
   if (!GPU_MASKS || !position) {
-    return <View style={style}>{children}</View>;
+    return (
+      <OnGround value={ground}>
+        <View style={style}>{children}</View>
+      </OnGround>
+    );
   }
   const Fading = COVERS && ground ? Covered : Masked;
   return (
-    <Fading position={position} inset={inset} style={style}>
-      {children}
-    </Fading>
+    <OnGround value={ground}>
+      <Fading position={position} inset={inset} style={style}>
+        {children}
+      </Fading>
+    </OnGround>
   );
 }

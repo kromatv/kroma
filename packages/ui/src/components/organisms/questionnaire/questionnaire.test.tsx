@@ -120,19 +120,29 @@ describe('a multiple item', () => {
   });
 });
 
+function write(value: string, { over }: { over: string }) {
+  render(
+    <KitProvider config={{ entry: { physicalKeyboard: true } }}>
+      <Plan defaultValue={{ direction: over }} />
+    </KitProvider>,
+  );
+  fireEvent.change(screen.getByLabelText('Another agent feature'), { target: { value } });
+}
+
 describe('a written answer', () => {
   it('replaces the pick it is written over', () => {
-    render(
-      <KitProvider config={{ entry: { physicalKeyboard: true } }}>
-        <Plan defaultValue={{ direction: 'approvals' }} />
-      </KitProvider>,
-    );
-    const entry = screen.getByLabelText('Another agent feature');
-
-    fireEvent.change(entry, { target: { value: 'Cost tracking' } });
+    write('Cost tracking', { over: 'approvals' });
 
     expect(checked('radio', 'Approval checkpoints')).toBe('false');
     expect(screen.getByDisplayValue('Cost tracking')).toBeTruthy();
+  });
+
+  it('is no answer once it is erased', () => {
+    write('', { over: 'Cost tracking' });
+
+    press('Next');
+
+    expect(shown(REQUIRED)).toBe(true);
   });
 });
 
@@ -248,6 +258,35 @@ describe('useQuestionnaire', () => {
     );
 
     expect(shown('scope: answered')).toBe(true);
+  });
+
+  it('says an item was passed over until it is answered, and starts again on Reset', () => {
+    render(
+      <Questionnaire.Root>
+        <Questionnaire.Item name="scope">
+          <Questionnaire.Title>What may the agent change?</Questionnaire.Title>
+          <Questionnaire.Choices>
+            <Questionnaire.Choice value="tests">Tests</Questionnaire.Choice>
+          </Questionnaire.Choices>
+        </Questionnaire.Item>
+        <Questionnaire.Item name="depth" />
+        <Questionnaire.Actions>
+          <Questionnaire.Previous />
+          <Questionnaire.Skip />
+          <Questionnaire.Reset />
+        </Questionnaire.Actions>
+        <Readout />
+      </Questionnaire.Root>,
+    );
+
+    press('Skip');
+    press('Previous');
+    const passed = shown('scope: skipped');
+    pick('Tests');
+    const picked = shown('scope: answered');
+    press('Reset changes');
+
+    expect([passed, picked, shown('scope: unanswered')]).toEqual([true, true, true]);
   });
 });
 
