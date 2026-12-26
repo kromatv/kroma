@@ -25,7 +25,7 @@ function grownSizes(box: ViewStyle): ViewStyle {
  * just outside of itself is not cut at the edge of the mask. */
 export function maskRoom({ box = {}, face }: MaskLayers): { box: ViewStyle; face: ViewStyle } {
   const margin = edgesOf(box, 'margin');
-  const laidOut: ViewStyle = StyleSheet.flatten(face) ?? {};
+  const laidOut: ViewStyle = { ...StyleSheet.flatten(face) };
   const padding = edgesOf(laidOut, 'padding');
   return {
     box: {

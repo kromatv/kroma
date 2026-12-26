@@ -1,5 +1,6 @@
 import { sep } from 'node:path';
 import { sourceRoots } from '../../bundler/index.ts';
+import { fileOf } from '../file-of.ts';
 import { oncePerSource } from '../once-per-source.ts';
 import { CompileTally } from './compile-tally.ts';
 import { ModuleLoader } from './module-scope.ts';
@@ -55,8 +56,6 @@ export interface AtomicPlugin {
 export interface AtomicOptions {
   repoRoot: string;
 }
-
-const fileOf = (id: string) => id.split('?')[0] ?? id;
 
 const readsEachFileOnce = ({ command, build }: ResolvedConfig) =>
   command === 'build' && !build?.watch;

@@ -54,6 +54,8 @@
   "admin.moduleStore.registryRemove": "Remove this registry",
   "admin.moduleStore.report": "Report a problem",
   "admin.moduleStore.requires": "Needs these modules",
+  "admin.moduleStore.screenshot": "Screenshot {number} of {count}",
+  "admin.moduleStore.screenshots": "Screenshots",
   "admin.moduleStore.seeAll": "See all",
   "admin.moduleStore.shelfAll": "All",
   "admin.moduleStore.shelfDevices": "Devices",

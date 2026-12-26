@@ -20,15 +20,15 @@ export const DOWNLOAD_COLUMNS: readonly DownloadColumn[] = [
     sortKey: 'progress',
     labelKey: 'downloads.colProgress',
     valueField: 'progress',
-    box: { width: 200 },
+    box: { width: 160 },
   },
-  { id: 'speed', labelKey: 'downloads.colSpeed', box: { width: 132 } },
+  { id: 'speed', labelKey: 'downloads.colSpeed', box: { width: 144 } },
   {
     sortKey: 'status',
     labelKey: 'downloads.colStatus',
     valueField: 'status',
     ascendingFirst: true,
-    box: { width: 128 },
+    box: { width: 180 },
   },
   {
     sortKey: 'added',

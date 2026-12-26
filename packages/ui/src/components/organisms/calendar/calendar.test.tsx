@@ -154,6 +154,23 @@ describe('Calendar', () => {
     expect(focused()).toBe('Saturday, November 14, 2026');
   });
 
+  it('stops at the last day open to a pick', () => {
+    onPage(<Calendar.Root defaultMonth="2026-11" max="2026-11-12" />);
+    from('Thursday, November 12, 2026');
+
+    key('ArrowRight');
+
+    expect(focused()).toBe('Thursday, November 12, 2026');
+  });
+
+  it('is no Tab stop while disabled', () => {
+    render(<Calendar.Root disabled defaultMonth="2026-11" />);
+
+    const stops = screen.getAllByRole('gridcell').filter((cell) => cell.tabIndex === 0);
+
+    expect(stops).toEqual([]);
+  });
+
   it('picks a span in two presses, and reports it once it is whole', () => {
     const onValueChange = vi.fn();
     render(<Calendar.Root range defaultMonth="2026-11" onValueChange={onValueChange} />);
@@ -221,8 +238,12 @@ describe('Calendar', () => {
     render(<Calendar.Root multiple defaultValue={['2026-11-20']} onValueChange={onValueChange} />);
 
     press('Tuesday, November 10, 2026');
+    press('Friday, November 20, 2026');
 
-    expect(onValueChange).toHaveBeenCalledWith(['2026-11-10', '2026-11-20'], expect.anything());
+    expect(onValueChange.mock.calls.map(([days]) => days)).toEqual([
+      ['2026-11-10', '2026-11-20'],
+      ['2026-11-10'],
+    ]);
   });
 
   it('does not turn the page back past the first month open to a pick', () => {
@@ -237,11 +258,12 @@ describe('Calendar', () => {
   it('turns the page with the arrows of its caption', () => {
     render(<Calendar.Root defaultMonth="2026-11" />);
 
-    act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    const next = screen.queryByRole('grid', { name: 'December 2026' });
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
 
-    expect(screen.getByRole('grid', { name: 'December 2026' })).toBeTruthy();
+    expect(next).not.toBeNull();
+    expect(screen.getByRole('grid', { name: 'November 2026' })).toBeTruthy();
   });
 
   it('shows months side by side, the arrows at the two ends', () => {

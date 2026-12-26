@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
 use rusqlite::hooks::Wal;
-use rusqlite::Connection;
+use rusqlite::{Connection, ErrorCode};
 
 use super::checkpoint;
 
@@ -30,6 +30,20 @@ pub(crate) fn take_turns(conn: &Connection) -> Result<()> {
         .context("install the write lock wait")?;
     conn.wal_hook(Some(after_commit));
     Ok(())
+}
+
+pub(crate) fn until_free(run: impl Fn() -> rusqlite::Result<()>) -> rusqlite::Result<()> {
+    let began = Instant::now();
+    loop {
+        let refused = match run() {
+            Err(error) if error.sqlite_error_code() == Some(ErrorCode::DatabaseBusy) => error,
+            done => return done,
+        };
+        let Some(wait) = next_wait(began.elapsed()) else {
+            return Err(refused);
+        };
+        thread::sleep(wait);
+    }
 }
 
 fn wait_for_turn(count: i32) -> bool {

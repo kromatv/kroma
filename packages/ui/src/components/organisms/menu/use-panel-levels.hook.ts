@@ -1,25 +1,26 @@
 import { useState } from 'react';
 import { firstEnabled, type MenuLevel } from './menu-tree';
 
-function levelsAlong(root: MenuLevel, actives: readonly number[]): MenuLevel[] {
+function levelsAlong(root: MenuLevel, actives: readonly number[]) {
   const levels = [root];
+  let level = root;
   for (const index of actives.slice(0, -1)) {
-    const next = levels.at(-1)?.rows[index]?.submenu;
+    const next = level.rows[index]?.submenu;
     if (!next) {
       break;
     }
     levels.push(next);
+    level = next;
   }
-  return levels;
+  return { levels, level };
 }
 
 /** Which row is active on each open level of a pointer's panel, -1 for none
  *  yet, and the moves between them. */
 function usePanelLevels(root: MenuLevel) {
   const [actives, setActives] = useState<readonly number[]>(() => [firstEnabled(root.rows)]);
-  const levels = levelsAlong(root, actives);
+  const { levels, level } = levelsAlong(root, actives);
   const deepest = levels.length - 1;
-  const level = levels[deepest] ?? root;
   const upTo = (depth: number, index: number) => [...actives.slice(0, depth), index];
   return {
     levels,

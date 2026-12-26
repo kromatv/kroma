@@ -57,10 +57,7 @@ export function zoomWindow(by: number): () => void {
   const relay = relayer(shrink);
   source.get = (dim) => shrink(own.get(dim));
   source.addEventListener = (type, handler) => own.add(type, relay(handler));
-  const { remove } = own;
-  if (remove) {
-    source.removeEventListener = (type, handler) => remove(type, relay(handler));
-  }
+  source.removeEventListener = (type, handler) => own.remove?.(type, relay(handler));
   return () => {
     source.get = own.get;
     source.addEventListener = own.add;

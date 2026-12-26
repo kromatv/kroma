@@ -54,6 +54,8 @@
   "admin.moduleStore.registryRemove": "Remover este registro",
   "admin.moduleStore.report": "Relatar um problema",
   "admin.moduleStore.requires": "Precisa destes módulos",
+  "admin.moduleStore.screenshot": "Captura de tela {number} de {count}",
+  "admin.moduleStore.screenshots": "Capturas de tela",
   "admin.moduleStore.seeAll": "Ver todos",
   "admin.moduleStore.shelfAll": "Todos",
   "admin.moduleStore.shelfDevices": "Dispositivos",

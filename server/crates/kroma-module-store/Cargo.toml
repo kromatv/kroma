@@ -9,6 +9,7 @@ license.workspace = true
 [dependencies]
 kroma-db = { workspace = true }
 kroma-engine = { workspace = true }
+kroma-http = { workspace = true }
 kroma-module-host = { workspace = true }
 kroma-module-manifest = { workspace = true }
 kroma-module-supervisor = { workspace = true }
@@ -24,4 +25,5 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 kroma-config = { workspace = true }
+kroma-http = { workspace = true, features = ["testing"] }
 kroma-testing = { workspace = true }

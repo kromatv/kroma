@@ -16,14 +16,14 @@ function press(target: HTMLElement): void {
   target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
 }
 
-function listening(nested: ReadonlySet<string> = new Set()) {
+function listening(nested?: ReadonlySet<string>) {
   const anchor = node();
   const onOutside = vi.fn();
   const { result } = renderHook(() =>
     useOutsidePress({
       within: { current: anchor },
       listId: 'list',
-      nested: { current: nested },
+      nested: nested && { current: nested },
       onOutside,
     }),
   );

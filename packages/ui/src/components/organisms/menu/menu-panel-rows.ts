@@ -4,7 +4,7 @@ import { webDocument } from '#ui/lib/dom/dom';
 import type { MenuChoices } from './menu-choice';
 import type { MenuDismissReason, MenuRowState } from './menu-context';
 import { choiceState } from './menu-entries.component';
-import { firstEnabled, type MenuRowSpec, pickRow } from './menu-tree';
+import { firstEnabled, type MenuLevel, type MenuRowSpec, pickRow } from './menu-tree';
 import type { PanelLevels } from './use-panel-levels.hook';
 
 /** What a pointer's panel needs to act on one of its rows. */
@@ -85,9 +85,8 @@ function rowsOf({
   hosts,
 }: Readonly<{ firing: Firing; keyed: boolean; hosts: Hosts }>) {
   const { panel, choices, rowId } = firing;
-  return (depth: number) =>
+  return (level: MenuLevel, depth: number) =>
     (index: number): MenuRowState => {
-      const level = panel.levels[depth] ?? panel.level;
       const row = level.rows[index];
       const active = panel.activeAt(depth) === index;
       const expanded = row?.submenu ? active && depth < panel.deepest : undefined;

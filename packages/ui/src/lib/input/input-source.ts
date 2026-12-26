@@ -72,11 +72,8 @@ export const InputSourceProvider = Context.Provider;
 export const useInputSourceParent = () => useContext(Context);
 function useInputSource(): ReturnType<typeof createInputSource> {
   const parent = useContext(Context);
-  const [owned] = useState(() => (parent ? null : createInputSource()));
+  const [owned] = useState(() => parent ?? createInputSource());
   const source = parent ?? owned;
-  if (!source) {
-    throw new Error('Input source requires its owning root');
-  }
   useEffect(() => (parent ? undefined : source.retain()), [parent, source]);
   return source;
 }

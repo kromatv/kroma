@@ -40,15 +40,25 @@ interface KeyAt extends SuggestionKeysAt {
 }
 
 const KEYS: Readonly<Record<string, EntryKey>> = {
-  ArrowDown: (at) => (at.drawn ? at.move(1) : at.setOpen(true, 'trigger') || true),
-  ArrowUp: (at) => at.drawn && at.move(-1),
-  Enter: (at) => at.commit(at.active) || true,
-  Escape: (at) => {
-    if (!at.drawn) {
-      return false;
+  ArrowDown: (at) => {
+    if (at.drawn) {
+      at.move(1);
+    } else {
+      at.setOpen(true, 'trigger');
     }
-    armEscapeGuard();
-    return at.setOpen(false, 'escape') || true;
+    return true;
+  },
+  ArrowUp: (at) => at.drawn && at.move(-1),
+  Enter: (at) => {
+    at.commit(at.active);
+    return true;
+  },
+  Escape: (at) => {
+    if (at.drawn) {
+      armEscapeGuard();
+      at.setOpen(false, 'escape');
+    }
+    return at.drawn;
   },
   Tab: (at) => {
     at.setOpen(false, 'outside');

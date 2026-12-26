@@ -144,6 +144,16 @@ describe('watchStageVideo', () => {
     expect(next.request).toHaveBeenCalled();
   });
 
+  it('lets go of a video the stage no longer holds, and waits for the next', async () => {
+    const first = playingVideo();
+    const { stage } = watched(first.video);
+
+    stage.replaceChildren();
+    await Promise.resolve();
+
+    expect(first.cancel).toHaveBeenCalledOnce();
+  });
+
   it('lets go of the video and the GPU once stopped', () => {
     const { video, cancel } = playingVideo();
     const { stop } = watched(video);

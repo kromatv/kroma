@@ -28,8 +28,6 @@ const answering = ({ press, tabbable, owns }: Answers): KeyProps => ({
 
 const isPressKey = (key: string) => key === 'Enter' || key === ' ';
 
-const focusedElement = () => webDocument()?.activeElement ?? null;
-
 /** Enter and Space presses for a control on the browser targets, null on native. */
 function useKeyPress(
   active: boolean,
@@ -47,7 +45,7 @@ function useKeyPress(
       view: answering({
         press,
         tabbable,
-        owns: (key) => isPressKey(key) && !mirror.isMirrored(focusedElement()),
+        owns: (key) => isPressKey(key) && !mirror.isMirrored(webDocument()?.activeElement),
       }),
     };
   }, [active, role, press, mirror, tabbable]);

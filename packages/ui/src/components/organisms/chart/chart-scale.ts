@@ -137,8 +137,8 @@ export function spreadLabels(
 ): (ChartLabelSpot | null)[] {
   const spots: (ChartLabelSpot | null)[] = xs.map(() => null);
   let edge = Number.POSITIVE_INFINITY;
-  for (let at = xs.length - 1; at >= 0; at -= 1) {
-    const spot = labelSpot(xs[at] ?? 0, width, room);
+  for (const [at, x] of [...xs.entries()].reverse()) {
+    const spot = labelSpot(x, width, room);
     if (spot.start + room <= edge) {
       spots[at] = spot;
       edge = spot.start;

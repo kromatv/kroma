@@ -1,5 +1,3 @@
-import { webWindow } from './lib/dom/dom';
-
 /** Where a node stands and how large it is, 0 for a side left out. */
 export interface NodeBox {
   width?: number;
@@ -70,9 +68,7 @@ function fakeSide(side: keyof typeof SIDES): () => void {
     },
   });
   return () => {
-    if (real) {
-      Object.defineProperty(HTMLElement.prototype, side, real);
-    }
+    Object.defineProperty(HTMLElement.prototype, side, { ...real });
   };
 }
 
@@ -82,12 +78,8 @@ function fakeSide(side: keyof typeof SIDES): () => void {
  * ends it with the file: react-native-web keeps the first observer it builds, and
  * one that went on measuring would size the tests of the next file. */
 export function sizedBy(given: BoxOf): () => void {
-  const view = webWindow();
-  if (!view) {
-    throw new Error('sizes need a DOM');
-  }
   file.boxOf = given;
-  Object.assign(view, { ResizeObserver: SizeWatch });
+  Object.assign(globalThis, { ResizeObserver: SizeWatch });
   const restore = [
     fakeSide('offsetWidth'),
     fakeSide('offsetHeight'),
@@ -96,7 +88,7 @@ export function sizedBy(given: BoxOf): () => void {
   ];
   return () => {
     file.boxOf = unmeasured;
-    Reflect.deleteProperty(view, 'ResizeObserver');
+    Reflect.deleteProperty(globalThis, 'ResizeObserver');
     for (const undo of restore) {
       undo();
     }

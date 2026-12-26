@@ -180,6 +180,25 @@ describe('news', () => {
   });
 });
 
+describe('screenshots', () => {
+  const picture = 'https://acme.test/one.webp';
+
+  it('keeps the addresses of its pictures, and those of each language', () => {
+    const translations = { fr: { screenshots: ['https://acme.test/un.webp'] } };
+    const parsed = Manifest.parse({ ...base, screenshots: [picture], translations });
+
+    expect(parsed).toMatchObject({ screenshots: [picture], translations });
+  });
+
+  it.each([
+    ['an address that is not https', ['http://acme.test/one.webp']],
+    ['an address too long', [`${picture}?${'x'.repeat(500)}`]],
+    ['a ninth picture', Array.from({ length: 9 }, () => picture)],
+  ])('refuses %s', (_, screenshots) => {
+    expect(() => Manifest.parse({ ...base, screenshots })).toThrow();
+  });
+});
+
 describe('where the source is and which shelf the module goes on', () => {
   it('keeps the address of its source and a shelf of the Store', () => {
     const said = {

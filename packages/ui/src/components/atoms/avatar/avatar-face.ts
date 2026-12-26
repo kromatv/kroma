@@ -23,7 +23,7 @@ function inkOn(fill: string): ColorValue {
 /** Stable gradient for a seed (a user id, a person's name), so a profile keeps
  * its colour on every screen and on every device. */
 function gradientFor(seed: string): string {
-  return AVATAR_GRADIENTS[hashString(seed) % AVATAR_GRADIENTS.length] ?? AVATAR_GRADIENT;
+  return String(AVATAR_GRADIENTS[hashString(seed) % AVATAR_GRADIENTS.length]);
 }
 
 /** One or two letters for the fallback: the first and last name's initials, or

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionsNow, changes, dryRun, isDisabled } from './control-calls';
+import { actionsNow, changes, dryRun, isDisabled, thrown } from './control-calls';
 import { counterOf } from './control.fixtures';
 
 const at = (value: number) => counterOf({ defaultValue: value });
@@ -52,6 +52,7 @@ describe('a call tried without writing', () => {
 
   it('says what an action threw', () => {
     expect(dryRun(at(3), { action: 'halve', args: [] })).toBe('it threw "odd"');
+    expect(thrown('odd')).toBe('"odd"');
   });
 });
 

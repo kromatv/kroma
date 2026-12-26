@@ -5,6 +5,8 @@
 //! The icon route is PUBLIC: an `<img>` can't attach a bearer, so it is merged
 //! outside the content auth layer (like the theme / image endpoints).
 
+mod screenshots;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Instant;
@@ -26,9 +28,12 @@ pub fn routes() -> Router<SharedState> {
     Router::new().route("/modules", get(list))
 }
 
-/// Public: packaged module icons (fetched by `<img>`, which can't send a bearer).
+/// Public: packaged module icons and the pictures the Store shows (fetched by
+/// `<img>`, which can't send a bearer).
 pub fn public_routes() -> Router<SharedState> {
-    Router::new().route("/modules/{id}/icon", get(icon))
+    Router::new()
+        .route("/modules/{id}/icon", get(icon))
+        .merge(screenshots::routes())
 }
 
 /// A manifest plus its admin enabled flag (persisted in the `moduleStates`
