@@ -4,11 +4,16 @@ use super::super::test_support::{cut_behind, put_image, scoped_dir};
 use super::*;
 
 const W500: &str = "52494646fa0200005745425056503820ee0200005054009d012af401ee02";
+const LOGO_321_WIDE: &str = "5249464626000000574542505650384c1a0000002f400104100750815408";
 
 fn put_poster_500_wide(data_dir: &Path, name: &str) -> Vec<u8> {
-    let header: Vec<u8> = (0..W500.len())
+    put_webp(data_dir, name, W500)
+}
+
+fn put_webp(data_dir: &Path, name: &str, header: &str) -> Vec<u8> {
+    let header: Vec<u8> = (0..header.len())
         .step_by(2)
-        .map(|i| u8::from_str_radix(&W500[i..i + 2], 16).unwrap())
+        .map(|i| u8::from_str_radix(&header[i..i + 2], 16).unwrap())
         .collect();
     std::fs::write(put_image(data_dir, name, ""), &header).unwrap();
     header
@@ -126,6 +131,23 @@ async fn a_rendition_is_cut_to_jpeg_when_cwebp_fails() {
 
     assert_eq!(content_type, "image/jpeg");
     assert!(written.contains("min(iw,400)"));
+}
+
+#[tokio::test]
+async fn a_logo_with_transparency_answers_itself_when_only_a_jpeg_can_be_cut() {
+    let dir = scoped_dir();
+    put_webp(dir.path(), "cwebp-fails-logo.webp", LOGO_321_WIDE);
+
+    cut_behind(dir.path(), "cwebp-fails-logo.webp", 240).await;
+    let sized = sized_rendition(dir.path(), "cwebp-fails-logo.webp", 240);
+
+    assert_eq!(sized, Some(SizedRendition::Master));
+    assert!(!sized_path(
+        &images_dir(dir.path()).join("cwebp-fails-logo.webp"),
+        240,
+        "jpg"
+    )
+    .exists());
 }
 
 #[tokio::test]

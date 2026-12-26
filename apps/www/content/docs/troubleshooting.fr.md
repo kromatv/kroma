@@ -118,7 +118,8 @@ Pour l'éviter, nommez le dossier avec le titre et l'année :
 
 L'affiche peut aussi venir d'une image du dossier du film ou de son fichier
 vidéo, qui passe avant celle d'Internet. Pour en montrer une autre, choisissez
-**Gérer** > **Modifier les visuels** et envoyez-la.
+**Gérer** > **Modifier les visuels**, puis appuyez sur l'une de celles de TMDB ou
+importez la vôtre.
 
 Une vidéo de famille ou un film que TMDB ne connaît pas n'a pas de fiche à
 corriger. Ouvrez-le, choisissez **Gérer** > **Modifier les informations**, puis

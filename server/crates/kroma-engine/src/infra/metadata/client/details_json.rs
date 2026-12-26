@@ -3,20 +3,21 @@
 
 use serde::Deserialize;
 
-use super::super::common::{Company, RawCreatedBy, RawCredits};
 use super::super::certifications::Certifications;
+use super::super::common::{Company, RawCreatedBy, RawCredits};
+use super::super::images::drawn;
 use super::MAX_KEYWORDS;
 
 #[derive(Debug, Deserialize)]
 pub(super) struct Details {
     pub(super) id: u64,
     pub(super) title: Option<String>, // movies
-    pub(super) name: Option<String>, // shows
+    pub(super) name: Option<String>,  // shows
     pub(super) original_title: Option<String>,
     pub(super) original_name: Option<String>,
     pub(super) overview: Option<String>,
     pub(super) tagline: Option<String>,
-    pub(super) release_date: Option<String>, // movies
+    pub(super) release_date: Option<String>,   // movies
     pub(super) first_air_date: Option<String>, // shows
     pub(super) vote_average: Option<f32>,
     pub(super) vote_count: Option<u32>,
@@ -40,7 +41,7 @@ pub(super) struct Details {
     pub(super) credits: Option<RawCredits>, // appended (cast + crew)
     #[serde(default)]
     pub(super) created_by: Vec<RawCreatedBy>, // TV series creators (top-level on show details)
-    pub(super) images: Option<Images>, // appended (logos)
+    pub(super) images: Option<Images>,  // appended (logos)
     pub(super) keywords: Option<Keywords>, // appended (thematic tags)
     pub(super) release_dates: Option<Certifications>, // appended (movie age ratings)
     pub(super) content_ratings: Option<Certifications>, // appended (show age ratings)
@@ -126,8 +127,8 @@ pub(super) struct ImageEntry {
     pub(super) vote_average: Option<f32>,
 }
 
-// Best title logo `file_path`: PNG only, preferring the configured language,
-// then English, then language-neutral; ties broken by TMDB vote.
+// Best title logo `file_path`: a PNG, or the PNG drawn of an SVG, preferring the
+// configured language, then English, then language-neutral; ties broken by TMDB vote.
 pub(super) fn pick_logo(logos: &[ImageEntry], lang2: &str) -> Option<String> {
     let rank = |l: &ImageEntry| -> u8 {
         match l.lang.as_deref() {
@@ -139,7 +140,11 @@ pub(super) fn pick_logo(logos: &[ImageEntry], lang2: &str) -> Option<String> {
     };
     logos
         .iter()
-        .filter(|l| l.file_path.as_deref().is_some_and(|p| p.ends_with(".png")))
+        .filter(|l| {
+            l.file_path
+                .as_deref()
+                .is_some_and(|p| p.ends_with(".png") || p.ends_with(".svg"))
+        })
         .min_by(|a, b| {
             rank(a).cmp(&rank(b)).then(
                 b.vote_average
@@ -148,7 +153,7 @@ pub(super) fn pick_logo(logos: &[ImageEntry], lang2: &str) -> Option<String> {
                     .unwrap_or(std::cmp::Ordering::Equal),
             )
         })
-        .and_then(|l| l.file_path.clone())
+        .and_then(|l| l.file_path.as_deref().map(drawn))
 }
 
 #[derive(Debug, Deserialize)]
@@ -236,5 +241,20 @@ mod tests {
         let tv: Keywords =
             serde_json::from_str(r#"{"results":[{"id":3,"name":"dystopia"}]}"#).unwrap();
         assert_eq!(collect_keywords(tv), vec!["dystopia"]);
+    }
+
+    #[test]
+    fn a_logo_drawn_as_an_svg_is_picked_as_the_png_of_it() {
+        let images: Images = serde_json::from_str(
+            r#"{"logos":[
+                {"file_path":"/en.png","iso_639_1":"en"},
+                {"file_path":"/fr.svg","iso_639_1":"fr"},
+                {"file_path":"/fr.webp","iso_639_1":"fr"}
+            ]}"#,
+        )
+        .unwrap();
+
+        assert_eq!(pick_logo(&images.logos, "fr").as_deref(), Some("/fr.png"));
+        assert_eq!(pick_logo(&images.logos, "en").as_deref(), Some("/en.png"));
     }
 }
