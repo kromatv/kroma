@@ -10,48 +10,78 @@
     "fr": {
       "name": "Nettoyage",
       "description": "Liste les films et les épisodes que tout le monde a fini de regarder, avec une règle par bibliothèque pour dire combien de temps ils restent. Un administrateur choisit ce qui part, et les fichiers attendent dans la corbeille, d'où l'on peut les remettre en place.",
-      "tagline": "De la place en supprimant ce que tout le monde a vu."
+      "tagline": "De la place en supprimant ce que tout le monde a vu.",
+      "news": {
+        "2026-12-25": "Première version : les films et les séries que tout le monde a vus peuvent être supprimés, après confirmation d'un administrateur."
+      }
     },
     "de": {
       "name": "Aufräumen",
       "description": "Listet Filme und Folgen auf, die alle zu Ende gesehen haben. Eine Regel pro Bibliothek legt fest, wie lange sie bleiben. Ein Admin wählt aus, was gelöscht wird, und die Dateien warten im Papierkorb, aus dem sie sich zurückholen lassen.",
-      "tagline": "Schafft Platz, indem Gesehenes gelöscht wird."
+      "tagline": "Schafft Platz, indem Gesehenes gelöscht wird.",
+      "news": {
+        "2026-12-25": "Erste Version: Filme und Serien, die alle gesehen haben, lassen sich nach Bestätigung durch einen Admin entfernen."
+      }
     },
     "es": {
       "name": "Limpieza",
       "description": "Muestra las películas y los episodios que todo el mundo ha terminado de ver, con una regla por biblioteca que dice cuánto tiempo se quedan. Un administrador elige lo que se elimina y los archivos esperan en la papelera, de donde se pueden devolver a su sitio.",
-      "tagline": "Libera espacio eliminando lo que todos ya han visto."
+      "tagline": "Libera espacio eliminando lo que todos ya han visto.",
+      "news": {
+        "2026-12-25": "Primera versión: las películas y series que todos han visto se pueden eliminar, con la confirmación de un administrador."
+      }
     },
     "pt": {
       "name": "Limpeza",
       "description": "Lista os filmes e episódios que todo mundo terminou de assistir, com uma regra por biblioteca que diz quanto tempo eles ficam. Um administrador escolhe o que sai, e os arquivos esperam na lixeira, de onde podem voltar ao lugar.",
-      "tagline": "Libera espaço excluindo o que todos já assistiram."
+      "tagline": "Libera espaço excluindo o que todos já assistiram.",
+      "news": {
+        "2026-12-25": "Primeira versão: filmes e séries que todos já viram podem ser removidos, após a confirmação de um administrador."
+      }
     },
     "ja": {
       "name": "クリーンアップ",
       "description": "全員が見終わった映画とエピソードを一覧にします。残しておく期間は、ライブラリごとのルールで決めます。削除するものは管理者が選び、ファイルはごみ箱に保管されるので元に戻せます。",
-      "tagline": "全員が見終わった作品を削除して、空き容量を増やします。"
+      "tagline": "全員が見終わった作品を削除して、空き容量を増やします。",
+      "news": {
+        "2026-12-25": "最初のバージョン：全員が見終えた映画やシリーズを、管理者の確認後に削除できます。"
+      }
     },
     "ko": {
       "name": "정리",
       "description": "모두가 다 본 영화와 에피소드를 목록으로 보여 줍니다. 얼마나 오래 둘지는 라이브러리별 규칙으로 정합니다. 삭제할 작품은 관리자가 고르고, 파일은 휴지통에 보관되어 되돌릴 수 있습니다.",
-      "tagline": "모두가 본 작품을 삭제해 공간을 확보합니다."
+      "tagline": "모두가 본 작품을 삭제해 공간을 확보합니다.",
+      "news": {
+        "2026-12-25": "첫 버전: 모두가 본 영화와 시리즈를 관리자가 확인한 뒤 삭제할 수 있습니다."
+      }
     },
     "zh-Hans": {
       "name": "清理",
       "description": "列出所有人都已看完的电影和单集，每个媒体库用一条规则决定保留多久。由管理员选择要删除的内容，文件先存放在回收站中，可以放回原处。",
-      "tagline": "删除大家都看过的内容，腾出空间。"
+      "tagline": "删除大家都看过的内容，腾出空间。",
+      "news": {
+        "2026-12-25": "首个版本：所有人都看过的电影和剧集，经管理员确认后即可删除。"
+      }
     },
     "vi": {
       "name": "Dọn dẹp",
       "description": "Liệt kê các phim lẻ và tập phim mà mọi người đã xem xong, mỗi thư viện có một quy tắc cho biết chúng được giữ bao lâu. Quản trị viên chọn những gì bị xóa, còn các tệp nằm trong thùng rác và có thể đưa về chỗ cũ.",
-      "tagline": "Giải phóng dung lượng bằng cách xóa những gì mọi người đã xem."
+      "tagline": "Giải phóng dung lượng bằng cách xóa những gì mọi người đã xem.",
+      "news": {
+        "2026-12-25": "Phiên bản đầu tiên: phim lẻ và phim bộ mà mọi người đã xem có thể được xoá sau khi quản trị viên xác nhận."
+      }
     },
     "ar": {
       "name": "التنظيف",
       "description": "يعرض الأفلام والحلقات التي أنهى الجميع مشاهدتها، مع قاعدة لكل مكتبة تحدد مدة بقائها. يختار المسؤول ما سيتم حذفه، وتبقى الملفات في سلة المحذوفات حيث يمكن إعادتها إلى مكانها.",
-      "tagline": "توفير المساحة بحذف ما شاهده الجميع."
+      "tagline": "توفير المساحة بحذف ما شاهده الجميع.",
+      "news": {
+        "2026-12-25": "الإصدار الأول: يمكن حذف الأفلام والمسلسلات التي شاهدها الجميع، بعد تأكيد أحد المشرفين."
+      }
     }
+  },
+  "news": {
+    "2026-12-25": "First version: the films and series everyone has watched can be removed, once an admin confirms."
   },
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",

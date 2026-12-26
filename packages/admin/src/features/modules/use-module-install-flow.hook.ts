@@ -67,9 +67,10 @@ function installOf(ops: Record<string, StoreOp>, id: string): StoreOp | undefine
   return Object.values(ops).find((op) => op.kind === 'install' && op.requested === id);
 }
 
-/** Installs module `id`: the stage it is at, the operation the server streams
- *  for it once started, and the words it ended with. */
-export function useInstallRun(id: string) {
+/** Installs module `id`, called what `nameOf` says: the stage it is at, the
+ *  operation the server streams for it once started, and the words it ended
+ *  with. */
+export function useInstallRun(id: string, nameOf: (id: string, name: string) => string) {
   const t = useT();
   const moduleApi = useModuleApi();
   const { ops } = useModuleOps();
@@ -84,10 +85,8 @@ export function useInstallRun(id: string) {
     void moduleApi.installById(id, [...include]).then(
       (report) => {
         const requested = report.installed.find((m) => m.id === report.requested);
-        end(
-          'done',
-          t('admin.modulesInstallSuccess', { name: requested?.name ?? report.requested }),
-        );
+        const name = nameOf(report.requested, requested?.name ?? report.requested);
+        end('done', t('admin.modulesInstallSuccess', { name }));
       },
       (e: unknown) => end('error', message(e)),
     );

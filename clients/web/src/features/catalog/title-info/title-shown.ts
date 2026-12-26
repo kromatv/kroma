@@ -1,6 +1,6 @@
-/** What a title's page shows before anything is written by hand: the text and
- * the pictures read beside its files or fetched from TMDB. The dialogs that
- * change a title show it where nothing was written or uploaded. */
+/** What a title's page shows before anything is written by hand: the text read
+ * beside its files or fetched from TMDB. The dialog that changes a title's text
+ * shows it where nothing was written. */
 export interface TitleShown {
   title: string;
   originalTitle: string | null;
@@ -20,8 +20,6 @@ export interface TitleShown {
   originalLanguage: string | null;
   runtimeMin: number | null;
   ageRating: Readonly<{ label: string }> | null;
-  poster: string | null;
-  backdrop: string | null;
 }
 
 /** A title whose page has nothing to show yet. */
@@ -40,6 +38,4 @@ export const NOTHING_SHOWN: TitleShown = {
   originalLanguage: null,
   runtimeMin: null,
   ageRating: null,
-  poster: null,
-  backdrop: null,
 };

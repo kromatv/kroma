@@ -56,6 +56,8 @@
   "jobs.noRuns": "まだ実行されていません。",
   "jobs.notifications.digest.desc": "前回のダイジェスト以降に追加された映画とエピソードを各アカウントに知らせます。",
   "jobs.notifications.digest.name": "新着ダイジェスト",
+  "jobs.notifications.suggest.desc": "いつも視聴する時間の少し前に、各アカウントにおすすめの作品を週に1つまで知らせます。",
+  "jobs.notifications.suggest.name": "おすすめのお知らせ",
   "jobs.people.match.desc": "手動で入力した人物や.nfoファイルにある人物の写真をTMDBで探します。",
   "jobs.people.match.name": "人物の検索",
   "jobs.pipeline.credits.desc": "映画のクレジットの始まりを見つけます。そこで止めた作品は視聴済みになります。",

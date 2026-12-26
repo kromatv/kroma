@@ -1,4 +1,5 @@
 import { type AdminModule, message } from '#admin/shared/module-api/module-api';
+import { ModuleIcon, useInstalledIcon } from '#admin/features/modules/module-icon.component';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
 import {
   type ModulePlace,
@@ -214,6 +215,7 @@ function PlacedRow({ module, first, last, busy, onMove, onShow }: PlacedRowProps
   const metrics = useControlMetrics();
   return (
     <Row between gap={12} px={metrics.px} py={metrics.py} minH={metrics.height}>
+      <ModuleIcon src={useInstalledIcon(module.id)} size={32} />
       <Box flex minW={0}>
         <Text lines={1} color={module.shown ? 'text' : 'textDim'}>
           {module.name}

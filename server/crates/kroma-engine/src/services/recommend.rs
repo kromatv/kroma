@@ -1,16 +1,16 @@
 //! The recommendation rows a title page and the "For You" shelf draw, ranked
 //! from the in-memory vector snapshot the home sections already keep.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use kroma_primitives::now_secs;
 
-use crate::db::{self, Pool};
+use crate::db::{self, Pool, TitleFacts};
 use crate::model::MediaItem;
 use crate::services::embeddings;
 use crate::services::reco::rank::spread;
-use crate::services::reco::{Nearness, Seed, Viewer};
+use crate::services::reco::{Nearness, Seed, Title, Viewer};
 use crate::services::settings::played_percent;
 use crate::state::SharedState;
 
@@ -31,10 +31,9 @@ pub fn similar(state: &SharedState, id: &str, row: Row<'_>) -> Result<Vec<MediaI
     let catalog = state.home.catalog.beside(state, &state.db);
     let mut ids: Vec<String> = match catalog.get(id) {
         Some(title) => {
-            state.vectors.refresh_if_stale(&state.db)?;
-            let vectors = state.vectors.nearest_to_any(std::slice::from_ref(&title.facts.id));
+            let vectors = vectors_beside(state, title)?;
             let seed = Seed { title, vectors: &vectors, seen: &seen(state, row.viewer)? };
-            let read = seed.read(&catalog, |other| !refused.contains(&other.facts.id));
+            let read = seed.read(&catalog, |other| !other.facts.show && !refused.contains(&other.facts.id));
             let offered = seed.offer(&read, &Nearness::RAIL);
             offered.into_iter().map(|title| title.facts.id.clone()).collect()
         }
@@ -43,6 +42,25 @@ pub fn similar(state: &SharedState, id: &str, row: Row<'_>) -> Result<Vec<MediaI
     ids.retain(|other| other != id && !refused.contains(other));
     ids.truncate(row.len);
     db::items_by_ids(&state.db, &ids.iter().map(String::as_str).collect::<Vec<_>>())
+}
+
+/// The `len` titles nearest to `id`, films and series alike and for nobody in
+/// particular: the rest of its saga, then the nearest first. None when the
+/// library knows nothing of `id`.
+pub fn nearest(state: &SharedState, id: &str, len: usize) -> Result<Vec<TitleFacts>> {
+    let catalog = state.home.catalog.beside(state, &state.db);
+    let Some(title) = catalog.get(id) else {
+        return Ok(Vec::new());
+    };
+    let vectors = vectors_beside(state, title)?;
+    let seed = Seed { title, vectors: &vectors, seen: &HashSet::new() };
+    let offered = seed.offer(&seed.read(&catalog, |_| true), &Nearness::RAIL);
+    Ok(offered.into_iter().take(len).map(|title| title.facts.clone()).collect())
+}
+
+fn vectors_beside(state: &SharedState, title: &Title) -> Result<HashMap<String, f32>> {
+    state.vectors.refresh_if_stale(&state.db)?;
+    Ok(state.vectors.nearest_to_any(std::slice::from_ref(&title.facts.id)))
 }
 
 /// "For You" with films alone: the ones the viewer has not touched, ranked as
@@ -113,6 +131,17 @@ mod tests {
         }
     }
 
+    fn seed_show(state: &SharedState) {
+        state.sql(
+            "INSERT INTO shows (id,title,library,added_at,metadata) \
+             VALUES ('s','The Terror','lib','t','{\"tmdbId\":9,\"tmdbUrl\":\"x\",\"genres\":[\"Horror\"]}')",
+        );
+        state.sql(
+            "INSERT INTO items (id,kind,title,container,library,added_at,show_id) \
+             VALUES ('s-1','episode','One','mkv','lib','t','s')",
+        );
+    }
+
     const CATALOG: [(&str, &str, &[f32]); 5] = [
         ("a", "Horror", &[1.0, 0.0]),
         ("b", "Horror", &[0.8, 0.6]),
@@ -169,6 +198,17 @@ mod tests {
     }
 
     #[test]
+    fn similar_gives_no_place_of_its_row_to_a_series() {
+        let state = test_state();
+        seed_catalog(&state);
+        seed_show(&state);
+
+        let rail = similar(&state, "a", row(3)).unwrap();
+
+        assert_eq!(ids(rail), ["b", "d", "e"]);
+    }
+
+    #[test]
     fn similar_puts_a_film_the_viewer_has_started_after_the_others() {
         let state = test_state();
         seed_catalog(&state);
@@ -179,6 +219,23 @@ mod tests {
 
         assert_eq!(ids(mine).last().unwrap(), "b");
         assert_eq!(ids(theirs).first().unwrap(), "b");
+    }
+
+    #[test]
+    fn nearest_lists_series_too_whatever_anybody_saw_or_turned_down() {
+        let state = test_state();
+        seed_catalog(&state);
+        seed_play(&state, "u1", "b", now_secs());
+        turned_down_by(&state, "nope", "d");
+        seed_show(&state);
+
+        let near = nearest(&state, "a", 3).unwrap();
+        let all = nearest(&state, "a", 9).unwrap();
+
+        let titles = |facts: Vec<TitleFacts>| facts.into_iter().map(|one| one.title).collect::<Vec<_>>();
+        assert_eq!(titles(near), ["b", "The Terror", "d"]);
+        assert_eq!(all.len(), 5);
+        assert!(nearest(&state, "an-episode", 9).unwrap().is_empty());
     }
 
     #[test]

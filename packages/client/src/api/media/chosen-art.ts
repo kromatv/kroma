@@ -1,6 +1,6 @@
 import type { RequestContext } from '../../core/http';
 import type { SeasonId, SubjectId } from './ids';
-import { ArtShown, ChosenArt, type ArtKind, type ArtRole } from './schemas';
+import { ArtOffers, ArtShown, ChosenArt, type ArtKind, type ArtRole } from './schemas';
 
 /** One picture of a title: the film, episode (`item`), show or season `id`, and
  * its `role`. */
@@ -20,6 +20,10 @@ export function chosenArtApi(ctx: RequestContext) {
     get: (kind: ArtKind, id: SubjectId | SeasonId) =>
       ctx.get('/art/:kind/:id', ChosenArt, { params: { kind, id } }),
 
+    /** Empty for a title KROMA did not recognize. Fails when TMDB did not answer. */
+    offers: (kind: ArtKind, id: SubjectId | SeasonId) =>
+      ctx.get('/art/:kind/:id/offers', ArtOffers, { params: { kind, id } }),
+
     choose: ({ kind, id, role }: ArtSlot, file: Blob) =>
       ctx.upload('/art/:kind/:id/:role', file, ArtShown, { params: { kind, id, role } }),
 
@@ -28,6 +32,13 @@ export function chosenArtApi(ctx: RequestContext) {
       ctx.post('/art/:kind/:id/:role/link', ArtShown, {
         params: { kind, id, role },
         body: { url },
+      }),
+
+    /** `file` is one of `offers`. */
+    chooseOffered: ({ kind, id, role }: ArtSlot, file: string) =>
+      ctx.post('/art/:kind/:id/:role/offer', ArtShown, {
+        params: { kind, id, role },
+        body: { file },
       }),
 
     /** Back to the picture beside the title's files, or to the fetched one. */

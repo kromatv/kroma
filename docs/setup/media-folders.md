@@ -144,16 +144,22 @@ one from the internet:
   time.
 
 To change one title's picture without touching its folder, open the title, then
-**Manage** > **Edit artwork**. A poster, a backdrop or a logo you upload there comes
-before the picture in the folder, the one inside the video and the one from the
-internet, and **Restore the automatic picture** brings them back. On a series
-page, the **Edit thumbnail** button of an episode does the same for that episode's thumbnail, and **Manage** >
-**Edit season poster** for the poster of each season with episodes on disk. A
-poster, a backdrop or a thumbnail opens first in a frame of its shape, 2:3 or
-16:9: drag it, zoom or turn it, then choose **Use this picture**. A logo is sent
-as it is, so its transparency stays. It takes the right to manage the library.
+**Manage** > **Edit artwork**. **Poster**, **Backdrop** and **Logo** each show the
+picture in place and, under **On TMDB**, the ones TMDB has. The one the title
+shows has a tick. Press another to put it there. The menu beside them keeps one
+language, or the pictures with no text. On a series page, the **Edit thumbnail**
+button of an episode does the same for that episode's thumbnail, and **Manage** >
+**Edit season poster** for the poster of each season with episodes on disk.
 
-Instead of a file, **From a link** takes the address of an image on the
+The picture you choose comes before the one in the folder, the one inside the
+video and the one from the internet, and **Restore the automatic picture** brings
+them back. It takes the right to manage the library.
+
+**Upload a picture** takes a file of yours. A poster, a backdrop or a thumbnail
+opens first in a frame of its shape, 2:3 or 16:9: drag it, zoom or turn it, then
+choose **Use this picture**. A logo is sent as it is, so its transparency stays.
+
+**From a link** takes the address of an image on the
 internet. KROMA fetches it once and keeps it as it is, without a frame. An
 address on your own network, such as your NAS, is refused: download the image
 and upload it instead.

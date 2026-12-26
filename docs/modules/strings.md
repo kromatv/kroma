@@ -117,6 +117,33 @@ list, `SETUP_OFFER` in
 [`apps/modules/src/lib/setup-offer.ts`](../../apps/modules/src/lib/setup-offer.ts),
 not a manifest field: a module cannot put itself in the setup.
 
+### Say what changed
+
+`news` tells the people who use the module what changed, one English sentence
+a day, by date. Each language of `translations` can hold its own `news`, and a
+day it leaves out reads in English:
+
+```json
+{
+  "news": {
+    "2026-12-26": "The Downloads page opens at once."
+  },
+  "translations": {
+    "fr": {
+      "news": {
+        "2026-12-26": "La page Téléchargements s'ouvre tout de suite."
+      }
+    }
+  }
+}
+```
+
+The module's page shows them under **What's new**, the newest first, and a
+waiting update shows the newest one the installed version does not have. Write
+one for a change people notice, in at most 300 characters, and leave the rest
+to the commit log. The date is the day of the change, not a version, since the
+release picks the version. The Store reads the ten newest.
+
 ## Next steps
 
 - [Notify people](notifications.md), whose wording is keys too.

@@ -148,18 +148,25 @@ celle d'Internet :
   fichier à la fois.
 
 Pour changer l'image d'un titre sans toucher à son dossier, ouvrez le titre, puis
-**Gérer** > **Modifier les visuels**. Une affiche, un fond ou un logo envoyé à cet
-endroit passe avant l'image du dossier, celle de la vidéo et celle d'Internet,
-et **Rétablir l'image automatique** les fait revenir. Sur la page d'une série,
-le bouton **Modifier la vignette** d'un épisode fait de même pour la vignette
-de cet épisode, et **Gérer** > **Modifier l'affiche de la saison** pour
-l'affiche de chaque saison qui a des épisodes sur le disque. Une affiche, un
-fond ou une vignette s'ouvre d'abord dans
-un cadre à sa forme, 2:3 ou 16:9 : déplacez l'image, zoomez ou tournez-la, puis
-choisissez **Utiliser cette image**. Un logo part tel quel et garde sa
-transparence. Il faut le droit de gérer la bibliothèque.
+**Gérer** > **Modifier les visuels**. **Affiche**, **Arrière-plan** et **Logo**
+montrent chacun l'image en place et, sous **Sur TMDB**, les autres que TMDB
+propose. Celle que le titre affiche est cochée. Appuyez sur une autre pour la
+mettre à sa place. Le menu à côté ne garde qu'une langue, ou les images sans
+texte. Sur la page d'une série, le bouton **Modifier la vignette** d'un épisode
+fait de même pour la vignette de cet épisode, et **Gérer** > **Modifier
+l'affiche de la saison** pour l'affiche de chaque saison qui a des épisodes sur
+le disque.
 
-Au lieu d'un fichier, **Depuis un lien** prend l'adresse d'une image sur
+L'image choisie passe avant celle du dossier, celle de la vidéo et celle
+d'Internet, et **Rétablir l'image automatique** les fait revenir. Il faut le
+droit de gérer la bibliothèque.
+
+**Importer une image** prend un de vos fichiers. Une affiche, un arrière-plan ou
+une vignette s'ouvre d'abord dans un cadre à sa forme, 2:3 ou 16:9 : déplacez
+l'image, zoomez ou tournez-la, puis choisissez **Utiliser cette image**. Un logo
+part tel quel et garde sa transparence.
+
+**Depuis un lien** prend l'adresse d'une image sur
 Internet. KROMA la télécharge une fois et la garde telle quelle, sans cadre.
 Une adresse de votre propre réseau, comme celle de votre NAS, est refusée :
 téléchargez l'image puis envoyez-la.

@@ -10,48 +10,78 @@
     "fr": {
       "name": "Recherche intelligente",
       "description": "Analyse le sujet de chaque titre, pour vous suggérer des titres à votre goût et retrouver un film à partir de ce qu'il raconte.",
-      "tagline": "Retrouvez un film à partir de ce qu'il raconte, et recevez des suggestions à votre goût."
+      "tagline": "Retrouvez un film à partir de ce qu'il raconte, et recevez des suggestions à votre goût.",
+      "news": {
+        "2026-12-06": "Il occupe environ 200 Mo de mémoire en moins."
+      }
     },
     "de": {
       "name": "Intelligente Suche",
       "description": "Erfasst, worum es in jedem Titel geht, um dir Titel nach deinem Geschmack vorzuschlagen und einen Film anhand seiner Handlung zu finden.",
-      "tagline": "Finde einen Film anhand seiner Handlung und erhalte Vorschläge nach deinem Geschmack."
+      "tagline": "Finde einen Film anhand seiner Handlung und erhalte Vorschläge nach deinem Geschmack.",
+      "news": {
+        "2026-12-06": "Es braucht rund 200 MB weniger Arbeitsspeicher."
+      }
     },
     "es": {
       "name": "Búsqueda inteligente",
       "description": "Analiza de qué trata cada título para sugerirte títulos a tu gusto y encontrar una película a partir de lo que cuenta.",
-      "tagline": "Encuentra una película por lo que cuenta y recibe sugerencias a tu gusto."
+      "tagline": "Encuentra una película por lo que cuenta y recibe sugerencias a tu gusto.",
+      "news": {
+        "2026-12-06": "Ocupa unos 200 MB menos de memoria."
+      }
     },
     "pt": {
       "name": "Busca inteligente",
       "description": "Analisa do que trata cada título para sugerir títulos do seu gosto e encontrar um filme pelo que ele conta.",
-      "tagline": "Encontre um filme pela história e receba sugestões do seu gosto."
+      "tagline": "Encontre um filme pela história e receba sugestões do seu gosto.",
+      "news": {
+        "2026-12-06": "Ele usa cerca de 200 MB a menos de memória."
+      }
     },
     "ja": {
       "name": "スマート検索",
       "description": "各作品の内容を分析し、好みに合った作品をおすすめしたり、あらすじから映画を探したりできるようにします。",
-      "tagline": "あらすじから映画を探し、好みに合ったおすすめを受け取れます。"
+      "tagline": "あらすじから映画を探し、好みに合ったおすすめを受け取れます。",
+      "news": {
+        "2026-12-06": "メモリ使用量が約200MB減りました。"
+      }
     },
     "ko": {
       "name": "스마트 검색",
       "description": "각 작품의 내용을 분석해 취향에 맞는 작품을 추천하고, 줄거리로 영화를 찾을 수 있게 합니다.",
-      "tagline": "줄거리로 영화를 찾고, 취향에 맞는 추천을 받아 보세요."
+      "tagline": "줄거리로 영화를 찾고, 취향에 맞는 추천을 받아 보세요.",
+      "news": {
+        "2026-12-06": "메모리를 약 200MB 덜 사용합니다."
+      }
     },
     "zh-Hans": {
       "name": "智能搜索",
       "description": "分析每部作品讲述的内容，为你推荐合口味的作品，也能根据剧情描述找到电影。",
-      "tagline": "凭剧情找电影，按口味获推荐。"
+      "tagline": "凭剧情找电影，按口味获推荐。",
+      "news": {
+        "2026-12-06": "内存占用减少约 200 MB。"
+      }
     },
     "vi": {
       "name": "Tìm kiếm thông minh",
       "description": "Phân tích nội dung của từng phim để đề xuất phim hợp gu bạn và tìm ra một bộ phim từ mô tả cốt truyện.",
-      "tagline": "Tìm phim theo cốt truyện và nhận đề xuất hợp gu bạn."
+      "tagline": "Tìm phim theo cốt truyện và nhận đề xuất hợp gu bạn.",
+      "news": {
+        "2026-12-06": "Dùng ít hơn khoảng 200 MB bộ nhớ."
+      }
     },
     "ar": {
       "name": "البحث الذكي",
       "description": "تحلّل موضوع كل عمل، لتقترح عليك أعمالًا تناسب ذوقك، ولتجد فيلمًا من وصف قصته.",
-      "tagline": "اعثر على فيلم من قصته، واحصل على اقتراحات تناسب ذوقك."
+      "tagline": "اعثر على فيلم من قصته، واحصل على اقتراحات تناسب ذوقك.",
+      "news": {
+        "2026-12-06": "يستهلك ذاكرة أقل بنحو 200 ميغابايت."
+      }
     }
+  },
+  "news": {
+    "2026-12-06": "It takes about 200 MB less memory."
   },
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",

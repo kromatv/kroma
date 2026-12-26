@@ -10,14 +10,13 @@ use crate::db::{Asked, ForYouShown};
 
 use super::catalog::Catalog;
 
-mod choice;
+pub mod choice;
 mod habits;
 mod model;
 mod served;
 mod sight;
 mod signal;
 
-pub use choice::Choice;
 pub use habits::Habits;
 pub use model::{Lesson, Model};
 pub use served::{Learnt, LearntMemo, Lessons};
@@ -25,6 +24,9 @@ pub use sight::Sight;
 pub use signal::{Reading, Signal, SIGNALS};
 
 const DAY: i64 = 86_400;
+
+/// A title a viewer took among the ones they left that day.
+pub type Choice = choice::Choice<{ SIGNALS.len() }>;
 
 /// The library's titles anybody asked for before `cutoff`, `true` for the ones
 /// `viewer` asked for.

@@ -48,6 +48,15 @@ pub fn local_art_missing(data_dir: &Path, url: &str) -> bool {
         .is_some_and(|name| !images_dir(data_dir).join(name).exists())
 }
 
+/// Whether `shown`, the URL a picture is served under, is the image at `remote`
+/// or this server's cached copy of it.
+pub fn is_copy_of(shown: &str, remote: &str) -> bool {
+    let copy = shown
+        .strip_prefix(PUBLIC_PREFIX)
+        .and_then(|name| name.split_once('.'));
+    shown == remote || copy.is_some_and(|(stem, _)| stem == short_hash(remote))
+}
+
 fn is_remote(url: &str) -> bool {
     url.starts_with("http")
 }

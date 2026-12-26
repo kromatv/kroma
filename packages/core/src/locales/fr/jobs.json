@@ -56,6 +56,8 @@
   "jobs.noRuns": "Aucune exécution pour l'instant.",
   "jobs.notifications.digest.desc": "Annonce aux comptes les films et les épisodes ajoutés depuis le dernier résumé.",
   "jobs.notifications.digest.name": "Résumé des nouveautés",
+  "jobs.notifications.suggest.desc": "Propose un titre par semaine au plus à chaque compte, avant son heure habituelle.",
+  "jobs.notifications.suggest.name": "Suggestions de titres",
   "jobs.people.match.desc": "Cherche sur TMDB la photo des personnes ajoutées à la main ou lues dans un fichier .nfo.",
   "jobs.people.match.name": "Recherche des personnes",
   "jobs.pipeline.credits.desc": "Repère le début du générique de fin des films : un titre arrêté là compte comme vu.",

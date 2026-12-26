@@ -6,9 +6,8 @@ use std::collections::{HashMap, HashSet};
 use crate::db::Pool;
 use crate::i18n;
 use crate::model::Layout;
-use crate::services::reco::catalog::person_key;
 use crate::services::reco::rank::is_acclaimed;
-use crate::services::reco::{genre, Catalog, Feature, Scored, Title, Viewer};
+use crate::services::reco::{Appeal, Catalog, Scored, Title, Viewer};
 use crate::state::SharedState;
 
 use super::context::Context;
@@ -153,10 +152,8 @@ impl<'a> Board<'a> {
         if self.viewer.taste.saved.contains(id) {
             return Some(self.t("content.noteSaved", &[]));
         }
-        if self.viewer.taste.affinity(title) > 0.0 {
-            if let Some(line) = self.viewer.taste.strongest(title).and_then(|f| self.for_its(title, f)) {
-                return Some(line);
-            }
+        if let Some(appeal) = self.viewer.taste.appeal(title) {
+            return Some(self.for_its(appeal));
         }
         if title.facts.added_at > self.viewer.now - NEW_FOR_DAYS * DAY {
             return Some(self.t("content.noteNew", &[]));
@@ -167,30 +164,13 @@ impl<'a> Board<'a> {
         is_acclaimed(title).then(|| self.t("content.noteAcclaimed", &[]))
     }
 
-    fn for_its(&self, title: &Title, feature: &Feature) -> Option<String> {
-        match feature {
-            Feature::Genre(id) => {
-                let genre = genre::label(self.locale, *id)?;
-                Some(self.t("content.noteGenre", &[("genre", &genre)]))
-            }
-            Feature::NamedGenre(name) => Some(self.t("content.noteGenre", &[("genre", name)])),
-            Feature::Cast(key) => {
-                let name = spelled(&title.facts.cast, key)?;
-                Some(self.t("content.noteWith", &[("name", name)]))
-            }
-            Feature::Director(key) => {
-                let name = spelled(&title.facts.directors, key)?;
-                Some(self.t("content.noteFrom", &[("name", name)]))
-            }
-            _ => None,
-        }
+    fn for_its(&self, appeal: Appeal) -> String {
+        let (key, name, said) = match appeal {
+            Appeal::With(name) => ("content.noteWith", "name", name.to_string()),
+            Appeal::From(name) => ("content.noteFrom", "name", name.to_string()),
+            Appeal::Genre(slug) => ("content.noteGenre", "genre", self.t(&format!("genre.{slug}"), &[])),
+            Appeal::NamedGenre(genre) => ("content.noteGenre", "genre", genre.to_string()),
+        };
+        self.t(key, &[(name, &said)])
     }
-}
-
-/// The spelling a credit carries for the person a feature keys.
-pub(super) fn spelled<'n>(names: &'n [String], key: &str) -> Option<&'n str> {
-    names
-        .iter()
-        .find(|name| person_key(name) == key)
-        .map(String::as_str)
 }

@@ -3,9 +3,10 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use super::super::catalog::Title;
-use super::super::rank::{best_first, span, swayed, Scored, Weights};
-use super::choice::{fit, likelihood, spread, Choice, Start};
-use super::{Reading, SIGNALS};
+use super::super::rank::{best_first, swayed, Scored, Weights};
+use super::super::scale::span;
+use super::choice::{fit, likelihood, spread, Start};
+use super::{Choice, Reading, SIGNALS};
 
 const WARMTHS: [f32; 7] = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0];
 const VIEWER_HOLD: f64 = 4.0;
