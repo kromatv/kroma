@@ -1,9 +1,12 @@
 import OpenGLES
 import QuartzCore
 import UIKit
+import os
 
 private func told(_ format: String, _ values: CVarArg...) {
-  FileHandle.standardError.write(Data((String(format: format, arguments: values) + " at \(Date())\n").utf8))
+  let line = String(format: format, arguments: values)
+  FileHandle.standardError.write(Data((line + "\n").utf8))
+  os_log(.error, "%{public}@", line)
 }
 
 /// Draws a film on a thread of its own, so that what the app does as it starts never holds a frame.
@@ -113,12 +116,14 @@ final class Projector: NSObject {
     glBindFramebuffer(GLenum(GL_FRAMEBUFFER), frame)
     glBindRenderbuffer(GLenum(GL_RENDERBUFFER), buffer)
     guard context.renderbufferStorage(Int(GL_RENDERBUFFER), from: screen) else {
+      told("IntroLab no storage: error %x, scale %.3f, %.0f x %.0f", glGetError(), scale, screen.bounds.width, screen.bounds.height)
       return false
     }
     glFramebufferRenderbuffer(
       GLenum(GL_FRAMEBUFFER), GLenum(GL_COLOR_ATTACHMENT0), GLenum(GL_RENDERBUFFER), buffer)
     glGetRenderbufferParameteriv(GLenum(GL_RENDERBUFFER), GLenum(GL_RENDERBUFFER_WIDTH), &wide)
     glGetRenderbufferParameteriv(GLenum(GL_RENDERBUFFER), GLenum(GL_RENDERBUFFER_HEIGHT), &tall)
+    told("IntroLab screen %d x %d, frame %x, error %x", wide, tall, glCheckFramebufferStatus(GLenum(GL_FRAMEBUFFER)), glGetError())
     return glCheckFramebufferStatus(GLenum(GL_FRAMEBUFFER)) == GLenum(GL_FRAMEBUFFER_COMPLETE)
   }
 
