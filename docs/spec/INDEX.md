@@ -477,6 +477,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-82** (SHIPPED) - "For you" on a phone's search screen offers films in the order the
 - **BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the
 - **BROWSE-84** (SHIPPED) - Under the hero, the new episodes and "For you", the rows of a home
+- **BROWSE-85** (SHIPPED) - When the server has an AI model, a title's page also offers what the
 
 ## DISC - [discovery](discovery/)
 
