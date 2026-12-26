@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use kroma_media::hls::VideoMode;
+use kroma_media::hls::{AudioMode, StreamMode, VideoMode};
 use kroma_media::program::{self, Child, Session};
 
 use crate::api::playback::heartbeat::{self, PingBody, Player};
@@ -92,7 +92,7 @@ impl Watching {
         let seen = Seen {
             position_ms: shown_ms(sent_from, session.anchor),
             duration_ms: marks.runtime_ms,
-            mode: mode_name(session.mode.video).into(),
+            mode: mode_name(session.mode).into(),
             state: PLAYING,
         };
         let reached = Reported {
@@ -154,10 +154,11 @@ fn state_after(without_film: Duration) -> &'static str {
     }
 }
 
-fn mode_name(video: VideoMode) -> &'static str {
-    match video {
-        VideoMode::Copy => "remux",
-        VideoMode::H264 | VideoMode::H264At(_) => "transcode",
+fn mode_name(mode: StreamMode) -> &'static str {
+    if mode == StreamMode::new(VideoMode::Copy, AudioMode::Copy) {
+        "remux"
+    } else {
+        "transcode"
     }
 }
 
@@ -177,9 +178,12 @@ mod tests {
     }
 
     #[test]
-    fn a_picture_made_again_for_the_tv_is_a_transcode() {
-        assert_eq!(mode_name(VideoMode::Copy), "remux");
-        assert_eq!(mode_name(VideoMode::H264), "transcode");
+    fn a_picture_or_a_sound_made_again_for_the_tv_is_a_transcode() {
+        let named = |video, audio| mode_name(StreamMode::new(video, audio));
+
+        assert_eq!(named(VideoMode::Copy, AudioMode::Copy), "remux");
+        assert_eq!(named(VideoMode::Copy, AudioMode::Aac), "transcode");
+        assert_eq!(named(VideoMode::H264, AudioMode::Copy), "transcode");
     }
 
     #[test]
