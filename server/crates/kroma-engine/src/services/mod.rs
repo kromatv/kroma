@@ -40,6 +40,7 @@ pub mod people_found;
 pub mod pipeline;
 pub mod presence;
 pub mod playback;
+pub mod pictures_beside;
 pub mod player_files;
 pub mod progress;
 pub mod reco;

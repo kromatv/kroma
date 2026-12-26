@@ -4,6 +4,7 @@ use std::sync::{LazyLock, Mutex};
 
 use tokio::task::JoinHandle;
 
+use super::super::pack::open_pack;
 use super::{images_dir, listed, locked, on_disk, Key, SizedRendition, WIDTHS};
 
 const HELD_MAX: usize = 50_000;
@@ -22,7 +23,7 @@ pub fn held_sized_rendition(data_dir: &Path, name: &str, width: u32) -> Option<S
 /// The files that answer for `name` at the widths held for it, its master
 /// among them when it answers one itself, or the master alone when nothing is
 /// held.
-pub(in crate::infra::image) fn held_files(data_dir: &Path, name: &str) -> Vec<PathBuf> {
+pub fn held_files(data_dir: &Path, name: &str) -> Vec<PathBuf> {
     let master = images_dir(data_dir).join(name);
     let mut files: Vec<PathBuf> = WIDTHS
         .iter()
@@ -39,6 +40,18 @@ pub(in crate::infra::image) fn held_files(data_dir: &Path, name: &str) -> Vec<Pa
     files
 }
 
+/// Every rendition held, in no order.
+pub fn cut_files(data_dir: &Path) -> Vec<PathBuf> {
+    let images = images_dir(data_dir);
+    let held = locked(&HELD);
+    let here = held.iter().filter(|((src, _), _)| src.starts_with(&images));
+    here.filter_map(|(_, sized)| match sized {
+        SizedRendition::Made(path, _) => Some(path.clone()),
+        _ => None,
+    })
+    .collect()
+}
+
 pub(super) fn every_one(images: &Path) -> bool {
     locked(&HELD).len() < HELD_MAX && locked(&ALL_HELD).contains(images)
 }
@@ -47,10 +60,14 @@ pub(super) fn every_one(images: &Path) -> bool {
 /// and every width a master answers itself before this start, so the first ask
 /// for one after a start does not look for it on the disk. They are read from
 /// the list kept beside the images folder; the folder itself is read only
-/// when there is no list yet, and the list is written from what it holds.
+/// when there is no list yet, and the list is written from what it holds. The
+/// file that holds the small ones side by side is opened too.
 pub fn hold_cut_renditions(data_dir: PathBuf) -> JoinHandle<()> {
     tokio::task::spawn_blocking(move || {
-        kroma_perf::job("image.renditions", || hold_kept(&data_dir));
+        kroma_perf::job("image.renditions", || {
+            hold_kept(&data_dir);
+            open_pack(&data_dir);
+        });
     })
 }
 
