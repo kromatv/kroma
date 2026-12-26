@@ -69,10 +69,7 @@ pub fn extract_vtt_as(
     let Some((_, first)) = demux.tracks.first() else {
         return Ok(0);
     };
-    if let Some(dir) = first.parent() {
-        std::fs::create_dir_all(dir)
-            .map_err(|e| format!("could not create the subtitle output dir: {e}"))?;
-    }
+    let _ = first.parent().map(std::fs::create_dir_all);
     let tmps: Vec<PathBuf> = demux.tracks.iter().map(|(_, out)| unique_tmp(out)).collect();
     let _released = crate::page_cache::release_while_reading(std::path::Path::new(demux.input));
     let outcome = crate::ffmpeg_run::run_capturing_cancellable(

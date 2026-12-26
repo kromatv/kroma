@@ -256,8 +256,9 @@ impl Sessions {
 
 async fn launch(key: &str, remux: &Remux<'_>, dir: &Path) -> Result<Child, Refusal> {
     super::reclaim::discard_dir(dir);
-    remux.spawn_into(dir).await.map_err(|e| {
-        warn!(error = %e, session = %key, "failed to start HLS remux");
+    let started = remux.spawn_into(dir).await;
+    started.map_err(|error| {
+        warn!(%error, session = %key, "failed to start HLS remux");
         Refusal::Unavailable
     })
 }

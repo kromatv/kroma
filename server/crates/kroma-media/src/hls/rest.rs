@@ -90,9 +90,9 @@ impl Session {
         }
     }
 
-    async fn rest_unless_read_since(&self, moment: Instant) {
+    async fn rest_unless_read_since(&self, moment: Option<Instant>) {
         let child = self.child.lock().await;
-        if *self.last_access.lock().await <= moment {
+        if Some(*self.last_access.lock().await) <= moment {
             self.rest.begin(&child);
         }
     }
@@ -122,16 +122,15 @@ impl Drop for Unplayed {
 }
 
 impl Sessions {
-    pub(super) async fn rest_until_played(&self, key: &str) {
-        let session = self.inner.lock().await.get(key).cloned();
-        if let Some(session) = session {
-            session.opening().await;
-            session.rest_until_played().await;
-        }
+    pub(super) async fn rest_until_played(&self, key: &str) -> Option<()> {
+        let session = self.inner.lock().await.get(key).cloned()?;
+        session.opening().await;
+        session.rest_until_played().await;
+        Some(())
     }
 
     pub(super) async fn rest_item(&self, item_id: &str) {
-        let now = Instant::now();
+        let now = Some(Instant::now());
         for (key, session) in self.all().await {
             if program_of(&key).is_some_and(|(item, _)| item == item_id) {
                 session.rest_unless_read_since(now).await;
@@ -140,9 +139,7 @@ impl Sessions {
     }
 
     pub(super) async fn rest_unread(&self) {
-        let Some(moment) = Instant::now().checked_sub(UNREAD) else {
-            return;
-        };
+        let moment = Instant::now().checked_sub(UNREAD);
         for (_, session) in self.all().await {
             session.rest_unless_read_since(moment).await;
         }

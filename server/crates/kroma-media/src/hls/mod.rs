@@ -49,6 +49,8 @@ mod window;
 
 pub use admission::Refusal;
 pub use beginning::{Beginning, File};
+#[cfg(test)]
+pub(crate) use hwaccel::devices::NVENC;
 pub use hwaccel::{
     choose as choose_encoder, pinned_by_env as encoder_pinned_by_env, prime as prime_hwaccel,
     usable_labels as usable_encoders, Detection, Pipeline,

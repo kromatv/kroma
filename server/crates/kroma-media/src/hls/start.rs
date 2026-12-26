@@ -60,16 +60,13 @@ impl Start {
         if let Some(secs) = self.written.get() {
             return *secs;
         }
-        let Some(written) = first_shown(dir).await else {
-            return self.probed;
-        };
+        let written = first_shown(dir).await;
+        written.map_or(self.probed, |secs| self.keep(session, secs))
+    }
+
+    fn keep(&self, session: &str, written: f64) -> f64 {
         if (written - self.probed).abs() > 0.01 {
-            info!(
-                session,
-                probed = self.probed,
-                written,
-                "the remux began elsewhere than probed"
-            );
+            info!(%session, probed = %self.probed, %written, "the remux began elsewhere than probed");
         }
         *self.written.get_or_init(|| written)
     }
@@ -146,7 +143,7 @@ pub(super) fn likely_seek(input: &Path, anchor: f64) -> f64 {
 }
 
 async fn step_back(input: &Path) -> f64 {
-    let Ok(out) = Command::new("ffprobe")
+    let said = Command::new("ffprobe")
         .args([
             "-v",
             "error",
@@ -157,10 +154,9 @@ async fn step_back(input: &Path) -> f64 {
         .args(input::file(input))
         .output()
         .await
-    else {
-        return 0.0;
-    };
-    lead(&String::from_utf8_lossy(&out.stdout))
+        .map(|out| out.stdout)
+        .unwrap_or_default();
+    lead(&String::from_utf8_lossy(&said))
 }
 
 fn lead(probed: &str) -> f64 {
@@ -182,8 +178,10 @@ fn values<'a>(probed: &'a str, key: &'a str) -> impl Iterator<Item = &'a str> {
 }
 
 async fn whole_before(input: &Path, broken: f64) -> Option<Entry> {
-    for back in STEPS_BACK {
-        let found = keyframe(input, (broken - back).max(0.0)).await?;
+    let mut steps = STEPS_BACK.into_iter();
+    loop {
+        let from = (broken - steps.next()?).max(0.0);
+        let found = keyframe(input, from).await?;
         if found.whole {
             return Some(Entry {
                 start: found.secs,
@@ -191,7 +189,6 @@ async fn whole_before(input: &Path, broken: f64) -> Option<Entry> {
             });
         }
     }
-    None
 }
 
 async fn keyframe(input: &Path, at: f64) -> Option<Keyframe> {
@@ -207,9 +204,8 @@ async fn keyframe(input: &Path, at: f64) -> Option<Keyframe> {
         .args(["-of", "csv=p=1"])
         .args(input::file(input))
         .output()
-        .await
-        .ok()?;
-    read(&out)
+        .await;
+    read(&out.ok()?)
 }
 
 fn read(out: &Output) -> Option<Keyframe> {

@@ -173,8 +173,7 @@ impl Store {
                 progress: self.progress(key, *duration_ms),
                 follow: pass.is_some_and(|pass| shelf::written(&self.root, key, pass).is_file()),
             }),
-            Job::Failed(at) if at.elapsed() < RETRY_AFTER => Some(Readiness::StreamOnly),
-            Job::Failed(_) => None,
+            Job::Failed(at) => (at.elapsed() < RETRY_AFTER).then_some(Readiness::StreamOnly),
         }
     }
 

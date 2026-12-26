@@ -121,6 +121,8 @@ async fn a_running_remux_says_what_it_is_producing_and_on_what_silicon() {
 
 #[test]
 fn the_pipeline_this_host_settled_on_comes_with_the_reason_for_it() {
+    prime_hwaccel();
+
     let hardware = HlsEngine::hardware();
 
     assert!(!hardware.reason.is_empty());
@@ -441,6 +443,31 @@ fn session_dirs(root: &Path) -> usize {
     std::fs::read_dir(root.join("hls"))
         .map(|entries| entries.flatten().filter(|e| e.path().is_dir()).count())
         .unwrap_or(0)
+}
+
+#[tokio::test]
+async fn two_viewers_who_press_play_at_once_share_one_session() {
+    let dir = kroma_testing::temp_dir("hls-at-once");
+    let input = kroma_testing::clip(dir.path());
+    let engine = engine(dir.path());
+
+    let (one, other) = tokio::join!(remux(&engine, &input), remux(&engine, &input));
+
+    assert!(one.contains("seg_00000.m4s") && other.contains("seg_00000.m4s"));
+    assert_eq!(session_dirs(dir.path()), 1);
+}
+
+#[tokio::test]
+async fn a_film_with_nowhere_to_be_written_is_refused() {
+    let dir = kroma_testing::temp_dir("hls-nowhere");
+    let input = kroma_testing::clip(dir.path());
+    let engine = engine(dir.path());
+    let _ = std::fs::remove_dir_all(dir.path().join("hls"));
+    std::fs::write(dir.path().join("hls"), "").expect("a file where the sessions go");
+
+    let answer = engine.master(asked(&input, 0)).await;
+
+    assert_eq!(answer.err(), Some(Refusal::Unavailable));
 }
 
 #[tokio::test]

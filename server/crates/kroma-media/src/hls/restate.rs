@@ -1,4 +1,4 @@
-use super::boxes::{Child, read_u32, top, write_u32};
+use super::boxes::{Child, raise, read_u32, top};
 use super::fragment::{Track, flags, only, tracks};
 use super::params::{Config, Sets, with_ref_idc};
 
@@ -151,28 +151,21 @@ fn run(segment: &[u8], trun: &Child) -> Option<Run> {
 
 fn stamped(mut segment: Vec<u8>, stamps: &[(usize, u8)]) -> Vec<u8> {
     for (at, stamp) in stamps {
-        if let Some(header) = segment.get_mut(*at) {
-            *header = with_ref_idc(*header, *stamp);
-        }
+        let header = segment.get_mut(*at).into_iter();
+        header.for_each(|byte| *byte = with_ref_idc(*byte, *stamp));
     }
     segment
 }
 
 fn rebuilt(mut segment: Vec<u8>, frame: &Frame, inserts: &[Insert]) -> Vec<u8> {
     for insert in inserts {
-        grow(&mut segment, insert.size_at, insert.bytes.len());
+        raise(&mut segment, (insert.size_at, 0), insert.bytes.len());
     }
-    grow(
-        &mut segment,
-        frame.mdat.start,
-        inserted(inserts, usize::MAX),
-    );
+    let whole = inserted(inserts, usize::MAX);
+    raise(&mut segment, (frame.mdat.start, 0), whole);
     for track in &frame.tracks {
-        grow(
-            &mut segment,
-            track.trun.body + 8,
-            inserted(inserts, track.data),
-        );
+        let before = inserted(inserts, track.data);
+        raise(&mut segment, (track.trun.body + 8, 0), before);
     }
     spliced(&segment, inserts)
 }
@@ -194,16 +187,6 @@ fn inserted(inserts: &[Insert], before: usize) -> usize {
         .filter(|insert| insert.at < before)
         .map(|insert| insert.bytes.len())
         .sum()
-}
-
-fn grow(segment: &mut [u8], at: usize, by: usize) {
-    let grown = u32::try_from(by)
-        .ok()
-        .zip(read_u32(segment, at))
-        .and_then(|(by, value)| value.checked_add(by));
-    if let Some(value) = grown {
-        write_u32(segment, at, value);
-    }
 }
 
 fn spliced(segment: &[u8], inserts: &[Insert]) -> Vec<u8> {

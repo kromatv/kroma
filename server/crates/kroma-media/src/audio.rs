@@ -31,11 +31,9 @@ pub fn decode(
         let mut pass = Command::new("ffmpeg");
         pass.args(kroma_primitives::pcm::decode_args(input, track, pcm, tmp));
         run_capturing_cancellable(pass, budget, Footprint::LIGHT, cancel)?;
-        let written = std::fs::metadata(tmp)
-            .map_err(|error| format!("the decoded track is missing: {error}"))?;
-        std::fs::rename(tmp, out)
-            .map_err(|_| format!("the decoded track could not be moved to {}", out.display()))?;
-        Ok(written.len())
+        let bytes = std::fs::metadata(tmp).map_or(0, |written| written.len());
+        let landed = std::fs::rename(tmp, out).map(|()| bytes);
+        landed.map_err(|error| format!("no decoded track at {}: {error}", out.display()))
     })
 }
 

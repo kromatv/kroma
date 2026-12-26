@@ -23,9 +23,7 @@ impl Session {
         span: RangeInclusive<u64>,
         answer: Option<&Answer>,
     ) -> Option<Vec<u8>> {
-        if !self.window.note(*span.start()) {
-            return None;
-        }
+        self.window.note(*span.start()).then_some(())?;
         let mut joined = Vec::new();
         for idx in span {
             let bytes = self.produced(&seg_name(idx), Some(idx)).await?;

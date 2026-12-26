@@ -157,9 +157,8 @@ pub(super) fn set_aside(paths: Vec<PathBuf>, aside: &Path) {
         return;
     }
     for path in paths {
-        if let Some(name) = path.file_name() {
-            let _ = fs::rename(&path, aside.join(name));
-        }
+        let name = path.file_name().unwrap_or_default();
+        let _ = fs::rename(&path, aside.join(name));
     }
 }
 
@@ -171,10 +170,8 @@ pub(super) fn remove(path: &Path) {
 }
 
 pub(super) fn clear_work(root: &Path) {
-    let Ok(entries) = fs::read_dir(root) else {
-        return;
-    };
-    for path in entries.filter_map(Result::ok).map(|entry| entry.path()) {
+    let entries = fs::read_dir(root).into_iter().flatten().flatten();
+    for path in entries.map(|entry| entry.path()) {
         if path.extension().is_some_and(|ext| ext == WORK) {
             let _ = fs::remove_dir_all(&path);
         }

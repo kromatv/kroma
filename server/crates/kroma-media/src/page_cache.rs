@@ -34,9 +34,7 @@ pub fn release_while_writing(path: &Path) -> Releasing {
 /// start to end by a program that is not done with it. A file that cannot be
 /// opened is left as it is.
 pub fn release_read(path: &Path) {
-    if let Ok(file) = File::open(path) {
-        let _ = release(&file);
-    }
+    let _ = File::open(path).and_then(|file| release(&file));
 }
 
 fn release_every(path: &Path, every: Duration) -> Releasing {
@@ -74,14 +72,13 @@ enum Target {
 
 impl Target {
     fn release_now(&mut self) {
-        if let Self::Awaited(path) = self {
-            let Ok(file) = File::open(&*path) else {
-                return;
-            };
+        let opened = match self {
+            Self::Open(file) => return drop(release(file)),
+            Self::Awaited(path) => File::open(&*path),
+        };
+        if let Ok(file) = opened {
+            let _ = release(&file);
             *self = Self::Open(file);
-        }
-        if let Self::Open(file) = self {
-            let _ = release(file);
         }
     }
 }
@@ -101,10 +98,8 @@ fn release(file: &File) -> std::io::Result<()> {
     // SAFETY: the descriptor belongs to `file`, which outlives the call, and
     // posix_fadvise reads no memory of ours.
     let failed = unsafe { libc::posix_fadvise(file.as_raw_fd(), 0, 0, libc::POSIX_FADV_DONTNEED) };
-    match failed {
-        0 => Ok(()),
-        code => Err(std::io::Error::from_raw_os_error(code)),
-    }
+    let refused = std::io::Error::from_raw_os_error(failed);
+    (failed == 0).then_some(()).ok_or(refused)
 }
 
 #[cfg(not(target_os = "linux"))]

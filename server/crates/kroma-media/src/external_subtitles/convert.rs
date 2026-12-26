@@ -44,13 +44,9 @@ fn staged_copy(file: &Path, out: &Path) -> Result<PathBuf, String> {
     let bytes =
         std::fs::read(file).map_err(|e| format!("could not read {}: {e}", file.display()))?;
     let staged = staging_beside(out, file);
-    if let Some(dir) = staged.parent() {
-        std::fs::create_dir_all(dir)
-            .map_err(|e| format!("could not create the subtitle output dir: {e}"))?;
-    }
-    std::fs::write(&staged, text_of(&bytes))
-        .map_err(|e| format!("could not stage {}: {e}", file.display()))?;
-    Ok(staged)
+    let _ = staged.parent().map(std::fs::create_dir_all);
+    let written = std::fs::write(&staged, text_of(&bytes)).map(|()| staged);
+    written.map_err(|e| format!("could not stage {}: {e}", file.display()))
 }
 
 fn format_of(file: &Path) -> Option<&'static str> {
@@ -159,16 +155,21 @@ mod tests {
     }
 
     #[test]
-    fn a_file_that_is_not_there_is_refused_rather_than_spawning_anything() {
-        let dir = scratch("missing");
+    fn what_gives_no_subtitle_is_refused_with_the_reason() {
+        let dir = scratch("refused");
+        std::fs::write(dir.path().join("empty.srt"), "").unwrap();
+        std::fs::create_dir(dir.path().join("taken.vtt")).unwrap();
 
-        let refused = to_vtt(
-            &dir.path().join("gone.srt"),
-            &dir.path().join("out.vtt"),
-            &|| false,
-        )
-        .unwrap_err();
+        for (name, out, reason) in [
+            ("gone.srt", "out.vtt", "could not read"),
+            ("poster.jpg", "out.vtt", "is not a text subtitle"),
+            ("empty.srt", "taken.vtt", "held no cues"),
+        ] {
+            let (file, out) = (dir.path().join(name), dir.path().join(out));
 
-        assert!(refused.contains("could not read"), "{refused}");
+            let refused = to_vtt(&file, &out, &|| false).unwrap_err();
+
+            assert!(refused.contains(reason), "{name}: {refused}");
+        }
     }
 }
