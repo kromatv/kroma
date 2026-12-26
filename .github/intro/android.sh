@@ -17,9 +17,13 @@ if [ "$KIND" = tv ]; then
   printf 'hw.ramSize=4096\nhw.cpu.ncore=4\ndisk.dataPartition.size=6G\nhw.lcd.width=1920\nhw.lcd.height=1080\nhw.lcd.density=320\n' >> "$ANDROID_AVD_HOME/lab.avd/config.ini"
 fi
 emulator -avd lab -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -memory 4096 > "$OUT/emulator.log" 2>&1 &
-timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done' || { tail -20 "$OUT/emulator.log"; exit 1; }
-sleep 20
-timeout 240 adb install -r -g "$APK" | tail -1
+for _ in $(seq 100); do
+  sleep 3
+  [ "$(timeout 5 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+done
+sleep 25
+adb devices
+for _ in 1 2 3; do timeout 240 adb install -r -g "$APK" | tail -1 | tee /dev/stderr | grep -q Success && break; sleep 10; done
 adb reverse tcp:4040 tcp:4040
 
 told() { timeout 20 adb logcat -d -s IntroLab:I ReactNativeJS:V | grep -c "$1"; }

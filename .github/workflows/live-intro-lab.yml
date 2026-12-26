@@ -1,9 +1,9 @@
-name: Live intro lab
+name: Live intro Android lab
 on:
   push:
-    branches: [ci/live-intro-lab]
+    branches: [ci/live-intro-android-lab]
 concurrency:
-  group: live-intro-lab
+  group: live-intro-android-lab
   cancel-in-progress: true
 permissions:
   contents: read
@@ -78,66 +78,6 @@ jobs:
         if: always()
         with:
           name: intro-${{ matrix.kind }}
-          path: /tmp/intro-out
-          retention-days: 5
-          if-no-files-found: ignore
-  apple:
-    runs-on: xcode-27
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { kind: tv, app: tv-native, sdk: appletvsimulator, platform: tvOS Simulator }
-          - { kind: phone, app: mobile, sdk: iphonesimulator, platform: iOS Simulator }
-    env:
-      EXPO_PUBLIC_KROMA_SERVER: http://localhost:4040
-      EXPO_PUBLIC_KROMA_DEV_LOGIN: owner@kroma.test:lab
-      LANG: en_US.UTF-8
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version-file: .bun-version
-          no-cache: true
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-      - name: Select Xcode
-        run: |
-          set -euo pipefail
-          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
-          sudo xcode-select -s "$newest"
-          xcodebuild -version
-          xcrun simctl list runtimes
-      - run: bun install --frozen-lockfile
-      - name: Build the app
-        working-directory: clients/${{ matrix.app }}
-        run: |
-          set -euo pipefail
-          EXPO_PUBLIC_LAB_SESSION=$(node "$GITHUB_WORKSPACE/.github/intro/session.mjs")
-          export EXPO_PUBLIC_LAB_SESSION
-          if [ '${{ matrix.kind }}' = tv ]; then export EXPO_TV=1 REACT_NATIVE_NODE_MODULES_DIR="$PWD/node_modules"; fi
-          npx expo prebuild --platform ios --no-install
-          (cd ios && pod install > /tmp/pods.log 2>&1) || { tail -40 /tmp/pods.log; exit 1; }
-          cd ios
-          xcodebuild -workspace KROMA.xcworkspace -scheme KROMA \
-            -configuration Release -sdk ${{ matrix.sdk }} \
-            -destination 'generic/platform=${{ matrix.platform }}' \
-            -derivedDataPath /tmp/lab-dd \
-            -skipPackagePluginValidation -skipMacroValidation \
-            ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO \
-            build > /tmp/build.log 2>&1 || { grep -E "error:" /tmp/build.log | sort -u | head -30; tail -40 /tmp/build.log; exit 1; }
-          grep -E "gl-film.*warning:" /tmp/build.log | sort -u | head -20 || true
-      - name: Open it
-        run: |
-          pip3 install --break-system-packages --quiet pillow || pip3 install --quiet pillow
-          python3 .github/intro/art.py > /dev/null
-          bash .github/intro/apple.sh ${{ matrix.kind }} /tmp/lab-dd/Build/Products/Release-${{ matrix.sdk }}/KROMA.app
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always()
-        with:
-          name: intro-apple-${{ matrix.kind }}
           path: /tmp/intro-out
           retention-days: 5
           if-no-files-found: ignore
