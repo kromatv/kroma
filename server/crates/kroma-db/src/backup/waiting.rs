@@ -2,28 +2,18 @@ use serde_json::{Map, Value};
 
 use super::test_support::{data_dir, empty_doc, fresh_pool};
 use super::{export_portable, import_portable};
+use crate::accounts::test_support::{films, waiting};
 use crate::{
-    account_waits, claim_account, create_user, create_waiting_account, invite_waiting_account,
-    invitee, user_by_id, AccountInvite, Awaited, Claim, Credential, Pool, WaitingAccount,
+    account_waits, claim_account, create_user, invite_waiting_account, invitee, user_by_id,
+    AccountInvite, Claim, Credential, Pool,
 };
-use kroma_domain::{LibraryScope, Permission};
+use kroma_domain::Permission;
 
 const FUTURE: i64 = 9_999_999_999;
 
-fn films() -> LibraryScope {
-    LibraryScope::Only(vec!["films".into()])
-}
-
 fn a_waiting_account_with_its_invitation(pool: &Pool) -> String {
     let owner = create_user(pool, "o@test.dev", "owner", "hash", &Permission::all()).unwrap();
-    let account = WaitingAccount {
-        username: "ana",
-        email: None,
-        libraries: &films(),
-    };
-    let Awaited::Account(ana) = create_waiting_account(pool, &account).unwrap() else {
-        panic!("ana should wait");
-    };
+    let ana = waiting(pool, "ana", None);
     let invite = AccountInvite {
         token: "inv",
         user_id: &ana.id,

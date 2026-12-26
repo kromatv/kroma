@@ -32,9 +32,7 @@ fn a_newcomer_gets_an_account_that_waits_and_the_record_says_whose_it_is() {
 
     let admitted = admit(&p, &ben(&server_id, &films)).unwrap();
 
-    let Awaited::Account(account) = admitted else {
-        panic!("Ben should have an account, got {admitted:?}");
-    };
+    let account = admitted.account().unwrap();
     assert!(account_waits(&p, &account.id).unwrap());
     assert_eq!(account.libraries, films);
     assert_eq!(

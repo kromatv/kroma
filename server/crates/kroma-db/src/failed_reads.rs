@@ -4,10 +4,11 @@ use crate::testing::{temp_pool, TempPool};
 use crate::{
     add_to_list, consume_invite, continue_watching, continue_watching_ids, file_chapters,
     get_shows_by_ids, get_suggestion, hydratable_ids, imports, is_kids_profile, item_libraries,
-    items_by_ids, mark_finished, notifications, people_found, phrase_vector, pipeline,
-    previous_run_failed, profile_maturity, prune_wanted, session_device_id, show_ids_for,
-    show_progress, show_progress_one, title_edits, title_rules, upsert_progress, user_pin_hash,
-    vector_dim, Phrase, Pool, Result,
+    items_by_ids, mark_finished, markers_for_item, notifications, people_found, phrase_vector,
+    pipeline, previous_run_failed, profile_maturity, prune_wanted, reactions, session_device_id,
+    show_ids_for, show_progress, show_progress_one, sign_in_means, title_edits, title_rules,
+    translations, up_next_episode, upsert_progress, user_pin_hash, vector_dim, Phrase, Pool,
+    Result,
 };
 
 type Read = fn(&Pool) -> Result<()>;
@@ -128,6 +129,42 @@ const READS: &[(&str, &str, Read)] = &[
     ("a listed title", "my_list", |p| add_to_list(p, "u1", "s1")),
     ("the wanted rows", "wanted", |p| {
         prune_wanted(p, "r1", &["w1".into()]).map(drop)
+    }),
+    ("the password", "passkeys", |p| {
+        sign_in_means(p, "u1").map(drop)
+    }),
+    ("the linked identities", "identities", |p| {
+        sign_in_means(p, "u1").map(drop)
+    }),
+    ("the reactions", "reactions", |p| {
+        reactions(p, "u1").map(drop)
+    }),
+    ("the interrupted imports", "imports", |p| {
+        imports::fail_interrupted(p, 0).map(drop)
+    }),
+    ("the titles of a server", "import_titles", |p| {
+        imports::described(p, "srv", &["t1"]).map(drop)
+    }),
+    ("an item's own markers", "markers", |p| {
+        Ok(markers_for_item(&*p.get()?, "e1").map(drop)?)
+    }),
+    ("the stage's queue", "pipeline_tasks", |p| {
+        pipeline::claim_batch(p, "scan", 1, 0).map(drop)
+    }),
+    ("the stage's tally", "pipeline_tasks", |p| {
+        pipeline::counts(p, "scan").map(drop)
+    }),
+    ("the episode to resume", "progress", |p| {
+        up_next_episode(p, ("u1", "s1"), whole()).map(drop)
+    }),
+    ("the episodes watched", "watched", |p| {
+        up_next_episode(p, ("nobody", "s1"), whole()).map(drop)
+    }),
+    ("the ruled titles", "profile_title_rules", |p| {
+        title_rules::ruled_titles(p, "u1").map(drop)
+    }),
+    ("the languages held", "translations", |p| {
+        translations::stale_langs(p, "item", "e1", &["fr"]).map(drop)
     }),
 ];
 

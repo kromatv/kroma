@@ -151,10 +151,8 @@ impl Settling<'_> {
                 expires_at: auth::invitation_expiry(None),
             }),
         };
-        match db::imports::admit(pool, &newcomer)? {
-            db::Awaited::Account(account) => Ok(Some(account.id)),
-            db::Awaited::UsernameTaken | db::Awaited::EmailTaken => Ok(None),
-        }
+        let admitted = db::imports::admit(pool, &newcomer)?;
+        Ok(admitted.account().map(|account| account.id))
     }
 }
 

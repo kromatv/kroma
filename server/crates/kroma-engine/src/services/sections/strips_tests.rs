@@ -10,6 +10,19 @@ fn strips(page: &Page) -> Vec<Draft> {
     page.board().strips(Browse::Movies, BrowseSort::Release)
 }
 
+#[test]
+fn a_page_sorted_by_rating_opens_on_its_acclaimed_titles() {
+    let acclaimed = from(1994, 12).map(|title| TitleFacts {
+        rating: Some(9.0),
+        ..title
+    });
+
+    let rows = Page::of(acclaimed.collect());
+    let rows = rows.board().strips(Browse::Movies, BrowseSort::Rating);
+
+    assert_eq!(rows[0].id, "acclaimed");
+}
+
 fn from(year: u32, n: usize) -> impl Iterator<Item = TitleFacts> {
     (0..n).map(move |i| TitleFacts {
         year: Some(year),
@@ -101,11 +114,19 @@ fn the_people_a_viewer_comes_back_to_get_a_row_each_and_two_at_most() {
             .collect()
     };
     let titles = [of("Ann", 7), of("Bo", 7), of("Cy", 7)].concat();
+    let starring = titles.iter().map(|title| TitleFacts {
+        cast: title.directors.clone(),
+        directors: Vec::new(),
+        ..title.clone()
+    });
+    let starring: Vec<TitleFacts> = starring.collect();
     let watched = ["Ann0", "Ann1", "Bo0", "Bo1", "Cy0", "Cy1"].map(|id| (id, finished()));
 
-    let people = Page::after(titles, watched).board().people();
+    let people = Page::after(titles, watched.clone()).board().people();
+    let actors = Page::after(starring, watched).board().people();
 
-    assert_eq!(people.len(), 2);
+    assert_eq!([people.len(), actors.len()], [2, 2]);
+    assert!(people[0].title.starts_with("From") && actors[0].title.starts_with("With"));
     assert!(people
         .iter()
         .all(|draft| draft.min == 4 && draft.ids.len() == 5));

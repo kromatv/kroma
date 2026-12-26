@@ -175,6 +175,18 @@ mod tests {
     }
 
     #[test]
+    fn a_file_two_subtitles_share_is_packed_once_and_a_row_that_names_none_is_left_out() {
+        let (pool, dir) = fresh("sub-shared");
+        seed_subtitle(&pool, dir.path(), "s1", b"WEBVTT");
+        let mut doc = restored(&[Some("/data/s1.vtt"), None, Some("/data/s1.vtt")]);
+
+        let files = gather(&mut doc, dir.path());
+
+        assert_eq!(files.len(), 1);
+        assert_eq!(doc.tables[SUBTITLES].len(), 2);
+    }
+
+    #[test]
     fn a_restored_subtitle_points_at_this_servers_copy_from_a_unix_or_a_windows_source() {
         let mut doc = restored(&[
             Some("/old/box/subs/downloaded/s1.vtt"),

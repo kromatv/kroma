@@ -37,12 +37,6 @@ pub trait LlmClient: Send + Sync {
     // Blocking call; must be made from a blocking context.
     fn complete(&self, system: &str, user: &str, max_tokens: u32) -> anyhow::Result<String>;
 
-    // `false` clients only do [`complete`]; tool-driven features must check this
-    // and fall back to a prompt path.
-    fn supports_tools(&self) -> bool {
-        false
-    }
-
     // Dispatches each requested call through the run's toolbox and feeds results
     // back, up to its `max_steps`, until the model produces a final answer. Blocking.
     fn run_tools(&self, _run: &ToolRun<'_>) -> anyhow::Result<String> {

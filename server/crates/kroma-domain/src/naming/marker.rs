@@ -77,10 +77,7 @@ fn crossed(name: &[u8], at: usize) -> Option<Marker> {
 
 // The `1` of `DD5.1x264`.
 fn ends_the_channels(name: &[u8], at: usize) -> bool {
-    match name[..at] {
-        [.., before, channels, b'.'] => channels.is_ascii_digit() && !before.is_ascii_digit(),
-        _ => false,
-    }
+    matches!(name[..at], [.., before, b'0'..=b'9', b'.'] if !before.is_ascii_digit())
 }
 
 // `Episode 259`, `Ep. 259`, `E12`.

@@ -46,6 +46,7 @@ mod tests {
         {
             let conn = p.get().unwrap();
             conn.execute("INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('l2','Series','shows','/tv','t')", []).unwrap();
+            conn.execute("INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('l3','Tout','mixed','/all','t')", []).unwrap();
             conn.execute("INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('l1','Films','movies','/mov','t')", []).unwrap();
             for id in ["m1", "m2"] {
                 conn.execute(
@@ -56,7 +57,8 @@ mod tests {
             }
         }
         let libs = list_libraries(&p).unwrap();
-        assert_eq!(libs.len(), 2);
+        assert_eq!(libs.len(), 3);
+        assert_eq!(libs[2].kind, LibraryKind::Mixed);
         assert_eq!(
             (libs[0].id.as_str(), libs[0].name.as_str()),
             ("l1", "Films")

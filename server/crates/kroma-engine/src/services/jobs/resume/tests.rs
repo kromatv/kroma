@@ -39,3 +39,14 @@ async fn a_cut_short_stage_starts_again_once_the_server_has_settled() {
     assert!(payload.contains("job.started"), "{payload}");
     assert!(payload.contains("pipeline.markers"), "{payload}");
 }
+
+#[tokio::test]
+async fn a_start_after_a_clean_stop_leaves_nothing_waiting() {
+    let state = test_support::test_state();
+    let waiting = || tokio::runtime::Handle::current().metrics().num_alive_tasks();
+    let before = waiting();
+
+    state.jobs.clone().resume_interrupted(state.clone());
+
+    assert_eq!(waiting(), before);
+}

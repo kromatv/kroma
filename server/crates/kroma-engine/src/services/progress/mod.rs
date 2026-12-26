@@ -9,6 +9,7 @@ use kroma_domain::{ProgressEntry, WatchThresholds};
 use tokio::sync::Notify;
 
 use crate::db::{self, ItemMarks, Pool, PositionSave};
+use crate::infra::or_warn::OrWarn as _;
 
 mod marks;
 mod queue;
@@ -154,14 +155,11 @@ impl ProgressWriter {
 
     async fn drain(self: &Arc<Self>) -> bool {
         let writer = Arc::clone(self);
-        match tokio::task::spawn_blocking(move || writer.flush()).await {
-            Ok(Ok(())) => true,
-            Ok(Err(e)) => {
-                tracing::warn!("the resume positions could not be written yet: {e:#}");
-                false
-            }
-            Err(_) => false,
-        }
+        let written = tokio::task::spawn_blocking(move || writer.flush()).await;
+        let written = written.map_err(anyhow::Error::from).flatten();
+        written
+            .or_warn("the resume positions could not be written yet")
+            .is_some()
     }
 }
 

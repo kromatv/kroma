@@ -62,9 +62,9 @@ pub fn assemble(files: &[(&str, &str, &str)]) -> Vec<Release> {
 }
 
 /// The releases a server at `current` has reached, newest first, in the
-/// language `locale` reads where the release ships it and along
-/// [`crate::i18n::content_chain`] otherwise. The action and owner sections are
-/// the owner's, so they come back empty unless `owner`.
+/// language `locale` reads where the release ships it and the one
+/// [`crate::i18n::pick`] falls back to otherwise. The action and owner sections
+/// are the owner's, so they come back empty unless `owner`.
 pub fn view(releases: &[Release], current: &str, locale: &str, owner: bool) -> Vec<ReleaseView> {
     let Some(ceiling) = version_key(current) else {
         return Vec::new();
@@ -175,6 +175,7 @@ mod tests {
             ("0.1.10", "en.md", NOTES_EN),
             ("0.1.11", "en.md", NOTES_EN),
             ("0.1.11", "release.json", r#"{ "draft": true }"#),
+            ("0.1.10", "picture.png", ""),
         ]);
 
         let shown = view(&releases, "0.1.11", "en", true);

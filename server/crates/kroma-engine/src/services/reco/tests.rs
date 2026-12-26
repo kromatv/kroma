@@ -37,6 +37,18 @@ fn what_the_world_watches_counts_for_half_and_what_trends_here_for_seven_tenths(
 }
 
 #[test]
+fn a_catalogue_that_cannot_be_read_holds_no_title() {
+    let state = test_state();
+    seed_library(&state, "lib-movies", "movies");
+    seed_movie(&state, "a");
+    state.sql("ALTER TABLE items RENAME TO gone");
+
+    let catalog = CatalogMemo::default().get(&state, &state.db);
+
+    assert!(catalog.titles.is_empty());
+}
+
+#[test]
 fn a_catalogue_is_read_once_until_it_changes() {
     let (state, memo) = (test_state(), CatalogMemo::default());
     let first = memo.get(&state, &state.db);

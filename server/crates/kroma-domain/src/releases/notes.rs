@@ -276,11 +276,15 @@ mod tests {
             ## Internal
 
             - Dropped.
+
+            ### Dropped too
+            ![And its picture](https://example.test/end.webp)
         ";
 
         let notes = ReleaseNotes::parse(markdown);
 
         assert_eq!(notes.fixed, vec!["Kept."]);
+        assert_eq!(notes.highlights, vec![]);
     }
 
     #[test]

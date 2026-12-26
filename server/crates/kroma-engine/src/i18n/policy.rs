@@ -15,9 +15,9 @@ pub enum Stage {
     Stable,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct LocalePolicy {
-    stage: Option<Stage>,
+    stage: Stage,
     fallback: Option<String>,
 }
 
@@ -40,10 +40,9 @@ impl Policy {
         if let Some(named) = root.get("locales").and_then(Value::as_object) {
             for (code, policy) in named {
                 let stage = match text(policy, "stage").as_deref() {
-                    None => None,
-                    Some("draft") => Some(Stage::Draft),
-                    Some("beta") => Some(Stage::Beta),
-                    Some("stable") => Some(Stage::Stable),
+                    None | Some("draft") => Stage::Draft,
+                    Some("beta") => Stage::Beta,
+                    Some("stable") => Stage::Stable,
                     Some(other) => return Err(format!("`{code}` has the unknown stage `{other}`")),
                 };
                 let fallback = text(policy, "fallback");
@@ -62,10 +61,8 @@ impl Policy {
         if locale == self.source {
             return Stage::Stable;
         }
-        self.locales
-            .get(locale)
-            .and_then(|policy| policy.stage)
-            .unwrap_or(Stage::Draft)
+        let named = self.locales.get(locale);
+        named.map_or(Stage::Draft, |policy| policy.stage)
     }
 
     /// Whether a reader can be offered `locale`: anything past a draft.
@@ -77,16 +74,12 @@ impl Policy {
     /// first: its own fallback where the file names one, else the languages its
     /// tag is a region of, then the project's fallback, then the source.
     pub fn chain(&self, locale: &str, exists: &dyn Fn(&str) -> bool) -> Vec<String> {
-        let mut chain: Vec<String> = Vec::new();
-        let mut visited: Vec<String> = Vec::new();
-        self.visit(locale, exists, &mut chain, &mut visited);
-        if let Some(fallback) = &self.fallback {
-            self.visit(fallback, exists, &mut chain, &mut visited);
+        let mut chain = vec![locale.to_owned()];
+        let mut visited = Vec::new();
+        for start in std::iter::once(locale).chain(self.fallback.as_deref()) {
+            self.visit(start, exists, &mut chain, &mut visited);
         }
         push(&mut chain, &self.source, exists);
-        if !chain.iter().any(|code| code == locale) {
-            chain.insert(0, locale.to_owned());
-        }
         chain
     }
 
