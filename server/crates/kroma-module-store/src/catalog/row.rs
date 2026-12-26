@@ -53,13 +53,14 @@ fn described(m: &CatalogModule) -> Value {
     })
 }
 
-fn download(m: &CatalogModule) -> [(String, Value); 3] {
+fn download(m: &CatalogModule) -> [(String, Value); 4] {
     let artifact = pick_artifact(m);
     let sha256 = artifact.and_then(|a| a.sha256.as_ref());
     [
         ("url".into(), json!(artifact.map(|a| &a.url))),
         ("size".into(), json!(artifact.and_then(|a| a.size))),
         ("sha256".into(), json!(sha256)),
+        ("signer".into(), json!(m.signature.signer())),
     ]
 }
 
