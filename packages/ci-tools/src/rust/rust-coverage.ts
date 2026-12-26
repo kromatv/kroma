@@ -8,7 +8,8 @@ import { on, type Workspace, withFeatures } from './rust-workspaces';
 
 const partial = (ws: Workspace) => join(ws.dir, 'lcov.part.info');
 const featuredPartial = (ws: Workspace) => join(ws.dir, 'lcov.features.info');
-const lcovTo = (path: string) => ['--lcov', '--output-path', path];
+const NO_TEST_FILE = ['--ignore-filename-regex', '/tests/'];
+const lcovTo = (path: string) => [...NO_TEST_FILE, '--lcov', '--output-path', path];
 
 function joinReports(partials: readonly string[], report: string): void {
   const measured = partials.filter((at) => existsSync(at));

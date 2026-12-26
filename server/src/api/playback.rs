@@ -12,9 +12,9 @@ use crate::api::visibility::{self, AuthViewer};
 use crate::db::Pool;
 use crate::state::SharedState;
 
-mod heartbeat;
+pub mod heartbeat;
 mod not_interested;
-mod progress;
+pub mod progress;
 mod reactions;
 mod saved;
 mod up_next;

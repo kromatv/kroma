@@ -6,6 +6,7 @@
 mod adapt;
 mod board;
 mod browse;
+mod clock;
 mod cache;
 mod context;
 mod contributed;
@@ -30,6 +31,7 @@ pub mod world;
 pub use cache::VectorCache;
 pub use adapt::{adapt, Accepts};
 pub use browse::{Browse, BrowseSort};
+pub use clock::Clocks;
 pub use memo::{bands, hero, home, keep_homes_ahead, HomeMemo};
 pub use shown::note_shown;
 pub use warm::{embed_phrases, recent_viewers, warm_up};
@@ -70,9 +72,10 @@ struct Grounds {
 impl Grounds {
     fn read(state: &SharedState, pool: &Pool, user_id: &str) -> Self {
         let _ = state.vectors.refresh_if_stale(pool);
-        let ctx = Context::build(pool, user_id, settings::watch_thresholds(&state.settings));
-        let catalog = state.home.catalog.get(state, pool);
         let now = now_secs();
+        let thresholds = settings::watch_thresholds(&state.settings);
+        let ctx = Context::build(pool, (user_id, state.home.clocks.at(user_id, now)), thresholds);
+        let catalog = state.home.catalog.get(state, pool);
         let viewer = Viewer::read(state, pool, &catalog, user_id, now);
         Self { ctx, catalog, viewer }
     }
@@ -100,6 +103,18 @@ pub fn build_bands(state: &SharedState, pool: &Pool, ask: BandAsk) -> Vec<Sectio
     page::laid(&board, board.bands(ask.browse, ask.sort, ask.day))
 }
 
+/// The rows the home of `viewer` would have laid under its first ones at the
+/// moment they stand at, each its kind and the titles at its head.
+#[tracing::instrument(level = "trace", skip_all)]
+pub fn past_home(state: &SharedState, catalog: &Catalog, viewer: &Viewer) -> Vec<(String, Vec<String>)> {
+    let arrived_since = catalog.titles.iter().filter(|title| title.facts.added_at > viewer.now);
+    let ctx = Context::at(
+        state.home.clocks.at(&viewer.user_id, viewer.now),
+        arrived_since.map(|title| title.facts.id.clone()).collect(),
+    );
+    page::past(&Board::new(state, &state.db, i18n::DEFAULT_LOCALE, catalog, viewer, &ctx))
+}
+
 // Logs before falling back to empty: swallowing the error made a broken query
 // indistinguishable from "nobody watched anything", and a missing SQLite `POW()`
 // silently emptied the Trending row on every request.
@@ -113,17 +128,15 @@ fn trending_ids(pool: &Pool, n: usize) -> Vec<String> {
 fn curated_rows(
     pool: &Pool,
     locale: &str,
-    max: usize,
+    (max, day): (usize, i64),
 ) -> Vec<(String, String, Option<String>, Vec<String>)> {
     let all = db::get_curated(pool).unwrap_or_default();
     if all.is_empty() {
         return Vec::new();
     }
-    // Rotate the window once per day (no per-request RNG → stable within a day).
-    let day = (crate::services::jobs::now_ms() / 86_400_000) as usize;
     all.iter()
         .cycle()
-        .skip(day % all.len())
+        .skip(day.max(0) as usize % all.len())
         .take(max.min(all.len()))
         .map(|row| {
             let title = i18n::pick(&row.titles, locale).unwrap_or(&row.key).clone();
@@ -136,11 +149,15 @@ fn curated_rows(
 #[cfg(test)]
 mod browse_tests;
 #[cfg(test)]
+mod clock_tests;
+#[cfg(test)]
 mod collection_tests;
 #[cfg(test)]
 mod contributed_tests;
 #[cfg(test)]
 mod fixtures;
+#[cfg(test)]
+mod order_tests;
 #[cfg(test)]
 mod rows_tests;
 #[cfg(test)]

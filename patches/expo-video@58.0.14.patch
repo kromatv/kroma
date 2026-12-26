@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/video/player/VideoPlayer.kt b/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
-index 7ccce9681477328701755792fdc3bab09b428e30..3a42518931076de9f1bfd3016134bbd34113ba07 100644
+index 7ccce9681477328701755792fdc3bab09b428e30..5e99e9157719055c6108dbea941a7bd136b34bf9 100644
 --- a/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
 +++ b/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
 @@ -64,6 +64,14 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
@@ -17,6 +17,69 @@ index 7ccce9681477328701755792fdc3bab09b428e30..3a42518931076de9f1bfd3016134bbd3
    private val listeners: MutableList<WeakReference<VideoPlayerListener>> = mutableListOf()
    private val currentVideoViewRef = MutableWeakReference<VideoView?>(null) { new, old ->
      sendEvent(PlayerEvent.TargetViewChanged(new, old))
+@@ -134,13 +142,17 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+   var duration = 0f
+   var isLive = false
+ 
++  private var changingPlayer = false
++
++  private inline fun changePlayer(change: () -> Unit) {
++    changingPlayer = true
++    change()
++    changingPlayer = false
++  }
++
+   var volume: Float by IgnoreSameSet(1f) { new: Float, old: Float ->
+     appContext.mainQueue.launch {
+-      player.volume = if (muted) {
+-        0f
+-      } else {
+-        new
+-      }
++      changePlayer { player.volume = if (muted) 0f else new }
+     }
+     userVolume = volume
+     sendEvent(PlayerEvent.VolumeChanged(new, old))
+@@ -148,11 +160,7 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+ 
+   var muted: Boolean by IgnoreSameSet(false) { new: Boolean, old: Boolean ->
+     appContext.mainQueue.launch {
+-      player.volume = if (new) {
+-        0f
+-      } else {
+-        userVolume
+-      }
++      changePlayer { player.volume = if (new) 0f else userVolume }
+     }
+     sendEvent(PlayerEvent.MutedChanged(new, old))
+   }
+@@ -162,7 +170,7 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+     propertyMapper = { applyPitchCorrection(it) }
+   ) { new: PlaybackParameters, old: PlaybackParameters ->
+     appContext.mainQueue.launch {
+-      player.playbackParameters = new
++      changePlayer { player.playbackParameters = new }
+     }
+ 
+     if (old.speed != new.speed) {
+@@ -351,13 +359,15 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+     }
+ 
+     override fun onVolumeChanged(volume: Float) {
+-      if (!muted) {
++      if (!muted && !changingPlayer) {
+         this@VideoPlayer.volume = volume
+       }
+     }
+ 
+     override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+-      this@VideoPlayer.playbackParameters = playbackParameters
++      if (!changingPlayer) {
++        this@VideoPlayer.playbackParameters = playbackParameters
++      }
+       super.onPlaybackParametersChanged(playbackParameters)
+     }
+ 
 diff --git a/expo-module.config.json b/expo-module.config.json
 index 6520c26059b8d9f975a48bd56167954f9c93d25b..6d6ecae977a616274d83e4dcc14e8cfc20d9a320 100644
 --- a/expo-module.config.json

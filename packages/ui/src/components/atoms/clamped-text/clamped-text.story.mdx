@@ -1,0 +1,43 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { useState } from 'react';
+import { Box } from '#ui/components/atoms/box';
+import { Text } from '#ui/components/atoms/text';
+import { SYNOPSIS } from '#ui/components/atoms/expandable-text/expandable-text.fixtures';
+import { ClampedText } from './clamped-text.component';
+
+export function Clamped({ lines }) {
+  const [cut, setCut] = useState(false);
+  return (
+    <Box maxW={520} gap={12}>
+      <ClampedText lines={lines} color="textMuted" onCut={setCut}>
+        {SYNOPSIS}
+      </ClampedText>
+      <Text variant="meta">{cut ? 'Cut' : 'Whole'}</Text>
+    </Box>
+  );
+}
+
+export const story = defineStory({
+  group: 'Display',
+  width: { min: 280, max: 560 },
+  args: { lines: 3 },
+  controls: { lines: { min: 1, max: 12, step: 1 } },
+  render: ({ lines }) => <Clamped lines={lines} />,
+});
+
+A text held to a few lines that says whether they cut it. It offers nothing by itself: the screen hears `onCut` and opens the whole text where it has room for it, a page of its own on a television. A text the lines hold whole says `false`, so nothing is offered for it.
+
+```tsx
+<ClampedText lines={3} onCut={setCut}>
+  {synopsis}
+</ClampedText>
+```
+
+<Do>
+- Offer the rest when `onCut` says so, with a stop the remote can reach.
+- Use `<ExpandableText>` for a paragraph that grows in place, under a pointer or a thumb.
+</Do>
+
+<Dont>
+- Count characters to guess whether a text is cut: a language, a font or a width makes the guess wrong.
+</Dont>

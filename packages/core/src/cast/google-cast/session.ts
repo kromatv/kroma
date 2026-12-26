@@ -10,7 +10,7 @@ import type { GoogleCastLoadDeps } from './load';
 import { type LoadIntent, loadDown } from './loader';
 import { fetchItem, openingChoice } from './opening';
 import { hasRungBelow, PictureWatch } from './picture-watch';
-import { createResumeSaver, type ResumeSaver } from './resume';
+import { ResumeSaver } from './resume';
 import { connectedRowId, deviceOfRow } from './rows';
 import { rungBelow } from './rungs';
 import { GoogleCastState } from './state';
@@ -18,7 +18,9 @@ import { afterReport, hear, isOnItsWay } from './status';
 
 /** What a session is built on. `absolute` turns a URL the client built into
  *  one the TV can fetch (a browser's may be relative to the page); `onFailure`
- *  hears a title the TV gave up on by itself, after every rung was tried. */
+ *  hears a title the TV gave up on by itself, after every rung was tried;
+ *  `onRest` hears a title that pauses, or leaves the TV, once its position is
+ *  with the server. */
 export interface GoogleCastSessionOptions {
   bridge: GoogleCastBridge;
   client: KromaClient;
@@ -27,6 +29,7 @@ export interface GoogleCastSessionOptions {
   masterStart?: (url: string, requestedSec: number) => Promise<number>;
   now?: () => number;
   onFailure?: (failure: GoogleCastFailure) => void;
+  onRest?: () => void;
 }
 
 type Outcome = Promise<GoogleCastFailure | null>;
@@ -62,8 +65,13 @@ export class GoogleCastSession {
     const absolute = options.absolute ?? ((url: string) => url);
     const masterStart = options.masterStart ?? resolveMasterStart;
     this.deps = { client, t, absolute, masterStart };
-    this.saver = createResumeSaver(client);
     this.state = new GoogleCastState(bridge.snapshot(), t, this.now);
+    this.saver = new ResumeSaver({
+      client,
+      now: this.now,
+      playhead: () => this.state.playhead,
+      onRest: options.onRest ?? (() => undefined),
+    });
     this.picture = new PictureWatch(this.now, () => this.onLate());
     this.control = this.controlFor();
   }
@@ -99,6 +107,9 @@ export class GoogleCastSession {
   /** The row of the device a session is open with, or null. Bound. */
   readonly connectedRow = (): DeviceId | null => connectedRowId(this.state.snapshot);
 
+  /** The title this sender put on the TV, or null. Bound. */
+  readonly title = (): ItemId | null => this.state.casting?.item.id ?? null;
+
   /** Opens a session with the row's device, or the browser's chooser for the
    *  chooser row. Asks the bridge before it returns, so a browser sees the
    *  press. Resolves whether a session is open. */
@@ -120,8 +131,12 @@ export class GoogleCastSession {
   }
 
   /** Carries out an order on the title this sender put on the TV. */
-  send(command: CastCommand): Outcome {
-    return runGoogleCastCommand(this.control, command);
+  async send(command: CastCommand): Outcome {
+    const failure = await runGoogleCastCommand(this.control, command);
+    if (!failure) {
+      this.saver.answered();
+    }
+    return failure;
   }
 
   private wake(): void {
@@ -171,6 +186,7 @@ export class GoogleCastSession {
     if (!casting || pending) {
       return;
     }
+    this.saver.look();
     const heard = hear(snapshot, casting.item.id);
     if (heard.kind === 'report') {
       this.onReport(casting, heard.media);
@@ -184,6 +200,7 @@ export class GoogleCastSession {
   private onReport(casting: Casting, media: GoogleCastMediaStatus): void {
     const { state } = this;
     const heard = afterReport({ casting, was: state.playhead, media, now: this.now() });
+    this.saver.hear(heard.playhead);
     if (heard.saveAt !== null) {
       this.saveAt(heard.saveAt);
     }
@@ -199,6 +216,7 @@ export class GoogleCastSession {
 
   private onEnded(casting: Casting, reason: 'finished' | 'cancelled' | 'error'): void {
     if (reason === 'finished') {
+      this.saver.answered();
       this.finish(casting.item.durationMs ?? this.state.position());
       return;
     }
@@ -253,7 +271,7 @@ export class GoogleCastSession {
   private saveAt(positionMs: number): void {
     const item = this.state.casting?.item;
     if (item) {
-      this.saver.save(item, positionMs);
+      this.saver.rest(item, positionMs);
     }
   }
 
@@ -275,6 +293,7 @@ export class GoogleCastSession {
   }
 
   private async settle(loaded: Casting | null, { paused }: LoadIntent): Outcome {
+    this.saver.answered();
     this.setCasting(loaded);
     const device = this.state.snapshot.connected?.id;
     if (loaded && device) {

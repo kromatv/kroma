@@ -29,6 +29,7 @@ const ACCESS: Record<RouteName, Access> = {
   trailer: 'signedIn',
   report: 'signedIn',
   releases: 'signedIn',
+  reading: 'signedIn',
   profileMenu: 'signedIn',
   addKids: 'signedIn',
 };

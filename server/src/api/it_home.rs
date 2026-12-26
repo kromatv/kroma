@@ -321,3 +321,22 @@ async fn a_day_far_from_the_servers_is_not_believed() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(far, today);
 }
+
+#[tokio::test]
+async fn a_home_and_its_sections_keep_the_clock_the_caller_tells() {
+    const NOON: i64 = 20_000 * 86_400 + 12 * 3_600;
+    let t = test_app();
+    let owner = t.user_id.clone();
+    let hour = || t.state.home.clocks.at(&owner, NOON).hour();
+    let before = hour();
+
+    t.owner().get("/api/home?utcOffset=780").await;
+    let home = hour();
+    t.owner().get("/api/home?view=card").await;
+    let untold = hour();
+    t.owner()
+        .get("/api/home/bands?browse=movies&utcOffset=-300")
+        .await;
+
+    assert_eq!((before, home, untold, hour()), (12, 1, 1, 7));
+}

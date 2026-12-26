@@ -23,6 +23,8 @@ export type { CheckboxFaceProps, CheckboxProps, CheckboxSize } from './checkbox'
 export { Checkbox, CheckboxFace, checkboxVariants } from './checkbox';
 export type { ChipProps } from './chip';
 export { Chip, chipVariants } from './chip';
+export type { ClampedTextProps } from './clamped-text';
+export { ClampedText } from './clamped-text';
 export type { DividerProps } from './divider';
 export { Divider } from './divider';
 export type { ExpandableTextProps } from './expandable-text';

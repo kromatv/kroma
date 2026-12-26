@@ -7,9 +7,11 @@ use std::collections::{HashMap, HashSet};
 use crate::db;
 use crate::i18n;
 use crate::model::{Section, SectionItem};
+use crate::services::reco::order::{kind_of, LEADS};
 use crate::services::settings;
 
 use super::super::board::{Board, Draft};
+use super::super::shown::HEAD;
 
 pub(super) struct Row<'d> {
     pub draft: &'d Draft,
@@ -17,6 +19,15 @@ pub(super) struct Row<'d> {
 }
 
 impl Row<'_> {
+    pub(super) fn leads(&self) -> bool {
+        LEADS.contains(&self.draft.id.as_str())
+    }
+
+    pub(super) fn head(self) -> (String, Vec<String>) {
+        let titles = self.kept.iter().take(HEAD).map(ToString::to_string);
+        (kind_of(&self.draft.id).to_string(), titles.collect())
+    }
+
     fn section(self, read: &HashMap<&str, &SectionItem>) -> Option<Section> {
         let items: Vec<SectionItem> = self
             .kept

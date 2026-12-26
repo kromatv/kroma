@@ -9,7 +9,12 @@ import { type DrivenTask, driveTask } from './drive-task';
 import { fetchSidecars } from './sidecars';
 import { type DownloadEntry, ensureDir } from './store';
 import type { TransferHooks } from './transfer-hooks';
-import { plannedTransfer, type TransferMeta, type TransferOrder } from './transfer-order';
+import {
+  discardMade,
+  plannedTransfer,
+  type TransferMeta,
+  type TransferOrder,
+} from './transfer-order';
 
 // Below this, a failure answered with media headers.
 const MIN_PLAUSIBLE_BYTES = 512 * 1024;
@@ -38,6 +43,7 @@ async function finalizeTransfer(client: KromaClient, meta: TransferMeta): Promis
     throw new Error(`unfinished: ${size} bytes`);
   }
 
+  discardMade(client, meta);
   const { subs, storyboard } = await fetchSidecars(client, item);
   return {
     itemId: item.id,

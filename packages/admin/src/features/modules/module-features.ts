@@ -31,56 +31,23 @@ export interface Team {
   partners: readonly KnownModule[];
 }
 
-const FACES: readonly FeatureFace[] = [
-  {
-    point: 'trailer',
-    title: 'admin.moduleStore.doTrailer',
-    hint: 'admin.moduleStore.doTrailerHint',
-    icon: 'movie',
-  },
-  {
-    point: 'transcriber',
-    title: 'admin.moduleStore.doTranscriber',
-    hint: 'admin.moduleStore.doTranscriberHint',
-    icon: 'badge-cc',
-  },
-  {
-    point: 'embedder',
-    title: 'admin.moduleStore.doEmbedder',
-    hint: 'admin.moduleStore.doEmbedderHint',
-    icon: 'sparkles',
-  },
-  {
-    point: 'home-row',
-    title: 'admin.moduleStore.doHomeRow',
-    hint: 'admin.moduleStore.doHomeRowHint',
-    icon: 'layout-list',
-  },
-  {
-    point: 'acquisition',
-    title: 'admin.moduleStore.doAcquisition',
-    hint: 'admin.moduleStore.doAcquisitionHint',
-    icon: 'download',
-  },
-  {
-    point: 'network',
-    title: 'admin.moduleStore.doNetwork',
-    hint: 'admin.moduleStore.doNetworkHint',
-    icon: 'shield-lock',
-  },
-  {
-    point: 'network-policy',
-    title: 'admin.moduleStore.doNetworkPolicy',
-    hint: 'admin.moduleStore.doNetworkPolicyHint',
-    icon: 'filter',
-  },
-  {
-    point: 'importer',
-    title: 'admin.moduleStore.doImporter',
-    hint: 'admin.moduleStore.doImporterHint',
-    icon: 'transfer-in',
-  },
-];
+const SAID = [
+  { point: 'trailer', name: 'Trailer', icon: 'movie' },
+  { point: 'transcriber', name: 'Transcriber', icon: 'badge-cc' },
+  { point: 'embedder', name: 'Embedder', icon: 'sparkles' },
+  { point: 'home-row', name: 'HomeRow', icon: 'layout-list' },
+  { point: 'acquisition', name: 'Acquisition', icon: 'download' },
+  { point: 'network', name: 'Network', icon: 'shield-lock' },
+  { point: 'network-policy', name: 'NetworkPolicy', icon: 'filter' },
+  { point: 'importer', name: 'Importer', icon: 'transfer-in' },
+] as const;
+
+const FACES: readonly FeatureFace[] = SAID.map(({ point, name, icon }) => ({
+  point,
+  title: `admin.moduleStore.do${name}`,
+  hint: `admin.moduleStore.do${name}Hint`,
+  icon,
+}));
 
 /** The points the server itself calls. */
 export const SERVER_POINTS: ReadonlySet<string> = new Set(FACES.map(({ point }) => point));

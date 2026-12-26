@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use crate::model::{Layout, Section};
 
 use super::board::{Board, Draft};
+use super::shelves;
 
 mod hydrated;
 #[cfg(test)]
@@ -15,7 +16,7 @@ use hydrated::{hydrated, on_disk, Row};
 
 const MAX_SECTIONS: usize = 18;
 
-fn plan(board: &Board, show_recent: bool) -> Vec<Draft> {
+fn plan(board: &Board, show_recent: bool, named: Vec<Draft>) -> Vec<Draft> {
     let mut because = board.because().into_iter();
     let mut genres = board.genres().into_iter();
     let mut people = board.people().into_iter();
@@ -37,7 +38,7 @@ fn plan(board: &Board, show_recent: bool) -> Vec<Draft> {
         genres.next(),
         board.saved(),
     ];
-    rows.extend(named(board));
+    rows.extend(named.into_iter().map(Some));
     rows.extend([
         because.next(),
         themes.next(),
@@ -51,11 +52,8 @@ fn plan(board: &Board, show_recent: bool) -> Vec<Draft> {
     rows.into_iter().flatten().collect()
 }
 
-fn named(board: &Board) -> impl Iterator<Item = Option<Draft>> {
-    [board.authored(), board.curated(), board.contributed()]
-        .into_iter()
-        .flatten()
-        .map(Some)
+fn named(board: &Board) -> Vec<Draft> {
+    [board.authored(), board.curated(), board.contributed()].concat()
 }
 
 struct Page<'a, 'b> {
@@ -167,30 +165,59 @@ impl<'a, 'b> Page<'a, 'b> {
         }
         Some(Row { draft, kept })
     }
+
+    fn lay<'d>(&mut self, drafts: &'d [Draft]) -> Vec<Row<'d>> {
+        let leads = |draft: &Draft| matches!(draft.layout, Layout::Hero | Layout::Spotlight);
+        let mut placed: Vec<Option<Row>> = drafts.iter().map(|_| None).collect();
+        for first in [true, false] {
+            if !first {
+                self.promise(drafts);
+            }
+            for (slot, draft) in drafts.iter().enumerate() {
+                if leads(draft) == first {
+                    placed[slot] = self.place(slot, draft);
+                }
+            }
+        }
+        placed.into_iter().flatten().collect()
+    }
 }
 
 /// The ordered, de-duplicated page for one viewer. Infallible: a row that
 /// fails or comes up thin is simply not there.
 #[tracing::instrument(level = "trace", skip_all)]
 pub(super) fn compose(board: &Board, show_recent: bool) -> Vec<Section> {
-    let drafts = on_disk(board, plan(board, show_recent));
-    let mut page = Page::new(board);
-    let leads = |draft: &Draft| matches!(draft.layout, Layout::Hero | Layout::Spotlight);
-    let mut placed: Vec<Option<Row>> = drafts.iter().map(|_| None).collect();
-    for first in [true, false] {
-        if !first {
-            page.promise(&drafts);
-        }
-        for (slot, draft) in drafts.iter().enumerate() {
-            if leads(draft) == first {
-                placed[slot] = page.place(slot, draft);
-            }
-        }
-    }
-    let rows = placed.into_iter().flatten().take(MAX_SECTIONS).collect();
+    let drafts = on_disk(board, plan(board, show_recent, named(board)));
+    let mut rows = in_order(board, Page::new(board).lay(&drafts));
+    rows.truncate(MAX_SECTIONS);
     let mut sections = hydrated(board, rows);
     feature_one(&mut sections);
     sections
+}
+
+fn in_order<'d>(board: &Board, rows: Vec<Row<'d>>) -> Vec<Row<'d>> {
+    let Some(order) = board.state.home.learnt.get(board.pool).rows else {
+        return rows;
+    };
+    let (mut laid, rest): (Vec<Row>, Vec<Row>) = rows.into_iter().partition(Row::leads);
+    let whose = (board.viewer.user_id.as_str(), board.viewer.salt);
+    laid.extend(order.arrange(whose, rest, |row| &row.draft.id));
+    laid
+}
+
+/// The rows a home laid under its first ones at the moment `board` stands at,
+/// each its kind and the titles at its head. What nobody dated is left out: the
+/// rows written by hand, by a model or by a module.
+pub(super) fn past(board: &Board) -> Vec<(String, Vec<String>)> {
+    let mut drafts = plan(board, true, Vec::new());
+    for draft in &mut drafts {
+        if let Some(show) = shelves::newest(&draft.id) {
+            draft.ids = board.newest_then(show);
+        }
+    }
+    let drafts = on_disk(board, drafts);
+    let rows = Page::new(board).lay(&drafts).into_iter();
+    rows.filter(|row| !row.leads()).map(Row::head).collect()
 }
 
 /// `drafts` laid across one page in their order, no title in two of them, each

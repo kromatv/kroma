@@ -2,10 +2,12 @@
 //! wrote under that name, but some of it, or several of them in one.
 
 use super::covered::Answer;
+use super::cut::segments_of;
 use super::listing::{Detail, listed, listed_after};
-use super::naming::{INIT, content_type, is_safe_name, seg_span};
+use super::naming::{INIT, content_type, is_safe_name, seg_name, seg_span};
 use super::part::Part;
 use super::prelude::{piece_of, rest_named};
+use super::produced::PLAYLIST;
 use super::session::{Session, Sessions};
 
 impl Sessions {
@@ -19,6 +21,16 @@ impl Sessions {
         session.touch().await;
         let bytes = session.bytes_of(name, answer.as_ref()).await?;
         Some((bytes, content_type(name)))
+    }
+
+    pub(super) async fn starts_at(&self, key: &str, name: &str) -> Option<f64> {
+        let first = seg_name(*seg_span(name)?.start());
+        let (session, _) = self.serving_session(key).await?;
+        let written = tokio::fs::read_to_string(session.dir.join(PLAYLIST)).await;
+        let written = written.ok()?;
+        let segments = segments_of(&written);
+        let asked = segments.iter().find(|segment| segment.name == first)?;
+        Some(session.start.secs() + asked.starts_at())
     }
 }
 
@@ -87,3 +99,6 @@ impl Session {
         written
     }
 }
+
+#[cfg(test)]
+mod tests;

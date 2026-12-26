@@ -2,6 +2,7 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 
 use super::*;
+use crate::services::sections::context::PartOfDay;
 use crate::test_support::{seed_movie, test_state};
 use crate::{db, infra::events::ServerEvent};
 
@@ -220,6 +221,20 @@ fn the_evening_reads_as_new_inputs() {
     let evening = Inputs::read(&state, &ann, EVENING).unwrap();
 
     assert_ne!(noon, evening);
+}
+
+#[test]
+fn a_home_reads_the_day_and_the_hour_off_the_viewer_s_own_clock() {
+    let state = test_state();
+    let ann = viewer(&state, "ann");
+    let london = Inputs::read(&state, &ann, NOON).unwrap();
+
+    state.home.clocks.told(&ann, Some(13 * 60));
+    let auckland = Inputs::read(&state, &ann, NOON).unwrap();
+
+    assert_eq!(auckland.day, london.day + 1);
+    assert_eq!(auckland.part_of_day, PartOfDay::LateNight);
+    assert!(london.alike_but_for_what_may_lag(&auckland));
 }
 
 #[test]

@@ -5,7 +5,7 @@ import { GOOGLE_CAST_RUNGS } from './rungs';
 import { castClient, castItem, keyOnly, onPage } from './testing';
 
 const [GOOGLE_TV] = GOOGLE_CAST_RUNGS;
-const streamUrl = () => '/api/items/it1/stream';
+const hlsMasterUrl = () => '/api/items/it1/hls/copy/600/1/index.m3u8';
 
 function deps(over: Partial<GoogleCastLoadDeps> = {}): GoogleCastLoadDeps {
   return {
@@ -24,61 +24,33 @@ function ask(item = castItem(), subtitleIndex: number | null = null, atSec = 600
   return { item, choice: { audioIndex: 1, subtitleIndex }, atSec, rung: GOOGLE_TV };
 }
 
-describe('planLoad for the file itself', () => {
-  it('points the TV at the file, with every text subtitle side-loaded', async () => {
-    const planned = await planLoad(deps(), ask(castItem(), 0, 30));
+describe('planLoad', () => {
+  it.each(['mkv', 'mp4'])(
+    'starts the TV where the anchored stream of an %s really starts',
+    async (container) => {
+      const masterStart = vi.fn(() => Promise.resolve(597.5));
+      const item = castItem({ container, durationMs: 7_200_000 });
 
-    expect(planned.originSec).toBe(0);
-    expect(planned.load).toEqual({
-      itemId: 'it1',
-      url: 'https://kroma.example/api/items/it1/stream?t=T',
-      contentType: 'video/mp4',
-      hls: false,
-      startSec: 30,
-      durationSec: 100,
-      title: 'Dune',
-      subtitle: '2021',
-      image: null,
-      textTracks: [
-        {
-          id: 1,
-          url: 'https://kroma.example/api/items/it1/subtitles/0.vtt?t=T',
-          name: 'lang.en',
-          language: 'eng',
+      const planned = await planLoad(deps({ masterStart }), ask(item, 0));
+
+      const url =
+        'https://kroma.example/api/items/it1/hls/copy/600/1/index.m3u8?video=hevc,h264,vp9&t=T&subtitle=0';
+      expect(masterStart).toHaveBeenCalledWith(url, 600);
+      expect(planned).toEqual({
+        originSec: 597.5,
+        load: {
+          itemId: 'it1',
+          url,
+          contentType: 'application/x-mpegURL',
+          startSec: 2.5,
+          durationSec: 6602.5,
+          title: 'Dune',
+          subtitle: '2021',
+          image: null,
         },
-      ],
-      activeTrackIds: [1],
-    });
-  });
-
-  it('switches no subtitle on when none was chosen', async () => {
-    const planned = await planLoad(deps(), ask());
-
-    expect(planned.load.activeTrackIds).toEqual([]);
-  });
-});
-
-describe('planLoad for the remux', () => {
-  it('starts the TV where the anchored stream really starts', async () => {
-    const masterStart = vi.fn(() => Promise.resolve(597.5));
-    const item = castItem({ container: 'mkv', durationMs: 7_200_000 });
-
-    const planned = await planLoad(deps({ masterStart }), ask(item, 0));
-
-    expect(masterStart).toHaveBeenCalledWith(
-      'https://kroma.example/api/items/it1/hls/copy/600/1/index.m3u8?video=hevc,h264,vp9&t=T&subtitle=0',
-      600,
-    );
-    expect(planned.originSec).toBe(597.5);
-    expect(planned.load).toMatchObject({
-      contentType: 'application/x-mpegURL',
-      hls: true,
-      startSec: 2.5,
-      durationSec: 6602.5,
-      textTracks: [],
-      activeTrackIds: [],
-    });
-  });
+      });
+    },
+  );
 });
 
 describe('planLoad metadata', () => {
@@ -99,7 +71,7 @@ describe('planLoad metadata', () => {
   it('shows the backdrop, else the poster, as an absolute URL', async () => {
     const backdropFor = vi.fn(() => null);
     const resolve = vi.fn(() => '/api/art/poster.jpg?w=720');
-    const client = fakeClient({ media: { streamUrl, artwork: { backdropFor, resolve } } });
+    const client = fakeClient({ media: { hlsMasterUrl, artwork: { backdropFor, resolve } } });
 
     const { load } = await planLoad(deps({ client }), ask(castItem({ subtitles: [] })));
 

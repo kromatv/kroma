@@ -4,27 +4,12 @@ import { connected } from './bridge-rig.fixture';
 import { castLoad } from './fake-sdk.fixture';
 
 describe('commands', () => {
-  it('loads the title, then turns its chosen track on', async () => {
-    const { fake, bridge } = await connected();
-    const load = castLoad({
-      textTracks: [
-        { id: 1, url: 'https://kroma.example/sub.vtt', name: 'English', language: 'en' },
-      ],
-      activeTrackIds: [1],
-    });
-
-    await bridge.load(load);
-
-    expect(fake.sent.loads[0]?.mediaInfo.contentUrl).toBe(load.url);
-    expect(fake.sent.tracks).toEqual([[1]]);
-  });
-
-  it('leaves the tracks alone for a load that chose none', async () => {
+  it('loads the title', async () => {
     const { fake, bridge } = await connected();
 
     await bridge.load(castLoad());
 
-    expect(fake.sent.tracks).toEqual([]);
+    expect(fake.sent.loads.map(({ mediaInfo }) => mediaInfo.contentUrl)).toEqual([castLoad().url]);
   });
 
   it('rejects a load the TV refused', async () => {
@@ -52,14 +37,6 @@ describe('commands', () => {
     await send(bridge);
 
     expect(fake.sent.transport).toEqual([command]);
-  });
-
-  it('seeks the TV to a position in the media as loaded', async () => {
-    const { fake, bridge } = await connected();
-
-    await bridge.seek(95.5);
-
-    expect(fake.sent.seeks).toEqual([95.5]);
   });
 
   it('switches the tracks the TV shows', async () => {
