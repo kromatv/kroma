@@ -40,6 +40,7 @@ function outcomeOf(error: unknown): Outcome {
 function hooksFor({ board, wake, ...rig }: QueueRig, id: string): TransferHooks {
   return {
     onTask: (handle) => board.accept(id, handle),
+    onBytes: (carried) => board.pace.note(id, carried),
     onProgress: (progress) => {
       if (progress > 0) {
         board.attempts.delete(id);
@@ -75,9 +76,18 @@ function report({ board, failed }: QueueRig, item: MediaItem, error: unknown): O
   return outcome;
 }
 
+function settlePace({ pace }: QueueBoard, id: string, outcome: Outcome): void {
+  if (outcome === 'interrupted') {
+    pace.lose();
+  } else if (outcome !== 'done') {
+    pace.drop(id);
+  }
+}
+
 function giveSlotBack({ board, ...rig }: QueueRig, id: string, outcome: Outcome): void {
   const interrupted = outcome === 'interrupted';
   board.release(id);
+  settlePace(board, id, outcome);
   const askedAgain = outcome === 'cancelled' && board.holds(id);
   rig.prepared(id);
   if (interrupted) {

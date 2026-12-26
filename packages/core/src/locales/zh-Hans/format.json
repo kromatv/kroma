@@ -1,6 +1,7 @@
 {
   "format.durationHours": "{hours} 小时 {minutes} 分钟",
   "format.durationMinutes": "{minutes} 分钟",
+  "format.durationSeconds": "{seconds} 秒",
   "format.hours": "{hours} 小时",
   "format.justNow": "刚刚",
   "format.never": "从未",
