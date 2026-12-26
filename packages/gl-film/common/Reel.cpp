@@ -28,12 +28,13 @@ constexpr double kFast = 9;
 constexpr double kSlowest = 66;
 
 void blendAs(Blend blend) {
+  using enum Blend;
   switch (blend) {
-    case Blend::None: glBlendFunc(GL_ONE, GL_ZERO); break;
-    case Blend::Over: glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); break;
-    case Blend::Add: glBlendFunc(GL_ONE, GL_ONE); break;
-    case Blend::Screen: glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_COLOR); break;
-    case Blend::Cut: glBlendFunc(GL_ZERO, GL_SRC_ALPHA); break;
+    case None: glBlendFunc(GL_ONE, GL_ZERO); break;
+    case Over: glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); break;
+    case Add: glBlendFunc(GL_ONE, GL_ONE); break;
+    case Screen: glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_COLOR); break;
+    case Cut: glBlendFunc(GL_ZERO, GL_SRC_ALPHA); break;
   }
 }
 
