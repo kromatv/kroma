@@ -74,7 +74,19 @@ run() {
   sleep 2
 }
 
+answer() {
+  bun .github/intro/stub.ts > /dev/null 2>&1 &
+  local stub=$!
+  adb shell monkey -p "$APP" -c "android.intent.category.$LAUNCHER" 1 > /dev/null 2>&1
+  sleep 30
+  adb shell input keyevent 23
+  sleep 5
+  adb shell am force-stop "$APP"
+  kill "$stub"
+}
+
 walk() {
+  [ "$KIND" = tv ] && answer
   run 1-first-start server watch film
   run 2-again server watch film
   alive || return 1

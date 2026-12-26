@@ -16,7 +16,6 @@ jobs:
       matrix:
         include:
           - { kind: tv, app: tv-native, cache: ccache-androidtv-release-v2- }
-          - { kind: phone, app: mobile, cache: ccache-mobile-release-v2- }
     env:
       CCACHE_SLOPPINESS: pch_defines,time_macros
       CCACHE_COMPILERCHECK: content

@@ -18,6 +18,9 @@ const APART = 0.12;
 const SETTLE_MS = 400;
 const PATIENCE_MS = 12_000;
 
+/** How long a film that began may take to be on screen. */
+const SEEN_MS = 300;
+
 /** How much longer than the film its end may take. */
 const SLACK_MS = 1500;
 
@@ -30,6 +33,8 @@ export interface IntroRunParams {
 export interface IntroRun {
   /** When the film began, in milliseconds since 1970. */
   begun: number | null;
+  /** The film is on screen, and hides the app by itself. */
+  isSeen: boolean;
   mayEnd: boolean;
   /** The film can begin. */
   isLoaded: () => void;
@@ -74,6 +79,7 @@ function useBeginning({ isLoaded }: { isLoaded: boolean }) {
 /** Plays the intro once, from when its film is there to when the app is. */
 export function useIntroRun({ isAppReady, onBegin, onDone }: IntroRunParams): IntroRun {
   const [isThere, setIsThere] = useState(false);
+  const [isSeen, setIsSeen] = useState(false);
   const [mayEnd, setMayEnd] = useState(false);
   const isShown = usePageShown();
   const { begun, setBegun, sound } = useBeginning({ isLoaded: isThere && isShown });
@@ -90,6 +96,7 @@ export function useIntroRun({ isAppReady, onBegin, onDone }: IntroRunParams): In
   });
   useAfter({ ms: 0, while: isAppReady }, () => console.error('IntroLab app ready'));
   useAfter({ ms: 0, while: mayEnd }, () => console.error('IntroLab may end'));
+  useAfter({ ms: SEEN_MS, while: hasBegun }, () => setIsSeen(true));
   useAfter({ ms: GIVE_UP_MS, while: !isThere }, done);
   useAfter({ ms: HIDDEN_MS, while: !isShown }, done);
   useAfter({ ms: SETTLE_MS, while: isAppReady && hasBegun }, letEnd);
@@ -106,5 +113,5 @@ export function useIntroRun({ isAppReady, onBegin, onDone }: IntroRunParams): In
     }
   };
   const press = sound.isRefused ? sound.play : skip;
-  return { begun, mayEnd, isLoaded: () => setIsThere(true), skip, press, done };
+  return { begun, isSeen, mayEnd, isLoaded: () => setIsThere(true), skip, press, done };
 }

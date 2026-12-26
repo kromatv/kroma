@@ -26,7 +26,7 @@ export interface KromaIntroProps {
 export function KromaIntro(props: Readonly<KromaIntroProps>) {
   const { width, height } = useWindowDimensions();
   const film = useMemo(() => lightFilm(width, height), [width, height]);
-  const { begun, mayEnd, isLoaded, press, skip, done } = useIntroRun(props);
+  const { begun, isSeen, mayEnd, isLoaded, press, skip, done } = useIntroRun(props);
   useIntroKeys(skip);
   useAfter({ ms: 0, while: useReducedMotion() }, done);
 
@@ -35,7 +35,7 @@ export function KromaIntro(props: Readonly<KromaIntroProps>) {
       <View
         role="img"
         aria-label="KROMA"
-        style={[s.stage, !mayEnd && s.dark]}
+        style={[s.stage, !isSeen && s.dark]}
         onStartShouldSetResponder={() => true}
         onResponderRelease={press}
       >
