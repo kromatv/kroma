@@ -14,31 +14,10 @@ function rung(at: typeof GOOGLE_TV) {
 }
 
 describe('planStream', () => {
-  it('sends an MP4 with one AAC track as the file itself', () => {
-    expect(planStream(castItem(), rung(GOOGLE_TV), NO_SUBTITLE)).toEqual({
-      kind: 'direct',
-      contentType: 'video/mp4',
-    });
-  });
-
-  it('sends a WebM as the file with its own type', () => {
-    const item = castItem({
-      container: 'webm',
-      video: { codec: 'vp9', width: 1920, height: 1080, hdr: false, bitDepth: 8 },
-      audioTracks: [{ index: 1, codec: 'opus', channels: 2, language: null, default: true }],
-    });
-
-    expect(planStream(item, rung(GOOGLE_TV), NO_SUBTITLE)).toEqual({
-      kind: 'direct',
-      contentType: 'video/webm',
-    });
-  });
-
-  it('remuxes a Matroska file, which the receiver does not demux', () => {
-    const plan = planStream(castItem({ container: 'mkv' }), rung(GOOGLE_TV), NO_SUBTITLE);
+  it.each(['mkv', 'mp4', 'webm'])('copies what the TV decodes out of a %s', (container) => {
+    const plan = planStream(castItem({ container }), rung(GOOGLE_TV), NO_SUBTITLE);
 
     expect(plan).toEqual({
-      kind: 'remux',
       aac: false,
       declaration: {
         videoCodecs: ['hevc', 'h264', 'vp9'],
@@ -50,73 +29,29 @@ describe('planStream', () => {
     });
   });
 
-  it('remuxes a file with two audio tracks, since the receiver switches none', () => {
-    const item = castItem({
-      audioTracks: [
-        { index: 1, codec: 'aac', channels: 2, language: 'eng', default: true },
-        { index: 2, codec: 'aac', channels: 2, language: 'fre', default: false },
-      ],
-    });
-
-    expect(planStream(item, rung(GOOGLE_TV), NO_SUBTITLE).kind).toBe('remux');
-  });
-
   it('transcodes Dolby audio to AAC, which Cast only passes through', () => {
     const item = castItem({
       audioTracks: [{ index: 1, codec: 'eac3', channels: 6, language: 'eng', default: true }],
     });
 
-    expect(planStream(item, rung(GOOGLE_TV), NO_SUBTITLE)).toMatchObject({
-      kind: 'remux',
-      aac: true,
-    });
+    expect(planStream(item, rung(GOOGLE_TV), NO_SUBTITLE).aac).toBe(true);
   });
 
-  it('holds a 4K film to 1080p on the second rung', () => {
-    const item = castItem({
-      video: { codec: 'hevc', width: 3840, height: 2160, hdr: true, bitDepth: 10 },
-    });
+  it('holds a film to 1080p on the second rung', () => {
+    const { declaration } = planStream(castItem(), rung(GOOGLE_TV_1080), NO_SUBTITLE);
 
-    expect(planStream(item, rung(GOOGLE_TV), NO_SUBTITLE).kind).toBe('direct');
-    expect(planStream(item, rung(GOOGLE_TV_1080), NO_SUBTITLE)).toMatchObject({
-      kind: 'remux',
-      declaration: { maxFrame: { width: 1920, height: 1080 } },
-    });
+    expect(declaration.maxFrame).toEqual({ width: 1920, height: 1080 });
   });
 
   it('asks for H.264 alone on a Chromecast', () => {
-    const item = castItem({
-      video: { codec: 'hevc', width: 1920, height: 1080, hdr: false, bitDepth: 10 },
-    });
+    const { declaration } = planStream(castItem(), rung(CHROMECAST), NO_SUBTITLE);
 
-    expect(planStream(item, rung(CHROMECAST), NO_SUBTITLE)).toMatchObject({
-      kind: 'remux',
-      declaration: { videoCodecs: ['h264'] },
-    });
+    expect(declaration.videoCodecs).toEqual(['h264']);
   });
 
-  it('remuxes a Dolby Vision profile 5 film, which no rung draws', () => {
-    const item = castItem({
-      video: {
-        codec: 'hevc',
-        width: 3840,
-        height: 2160,
-        hdr: true,
-        bitDepth: 10,
-        hdrFormat: 'dolbyVision',
-        dolbyVisionProfile: 5,
-      },
-    });
+  it('carries the chosen subtitle in the master', () => {
+    const choice = { audioIndex: 1, subtitleIndex: 3 };
 
-    expect(planStream(item, rung(GOOGLE_TV), NO_SUBTITLE).kind).toBe('remux');
-  });
-
-  it('carries the chosen subtitle in the remux master', () => {
-    const plan = planStream(castItem({ container: 'mkv' }), rung(GOOGLE_TV), {
-      audioIndex: 1,
-      subtitleIndex: 3,
-    });
-
-    expect(plan).toMatchObject({ kind: 'remux', declaration: { subtitle: '3' } });
+    expect(planStream(castItem(), rung(GOOGLE_TV), choice).declaration.subtitle).toBe('3');
   });
 });

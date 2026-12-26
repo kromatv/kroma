@@ -16,21 +16,11 @@ export interface SdkMetadata {
   images?: SdkImage[];
 }
 
-/** A side-loaded text track, as `chrome.cast.media.Track` takes it. */
-export interface SdkTrack {
-  trackContentId?: string;
-  trackContentType?: string;
-  subtype?: string;
-  name?: string;
-  language?: string;
-}
-
 /** The media a LOAD names, as `chrome.cast.media.MediaInfo` takes it. */
 export interface SdkMediaInfo {
   streamType?: string;
   duration?: number;
   metadata?: SdkMetadata;
-  tracks?: SdkTrack[];
   customData?: Record<string, string>;
   hlsSegmentFormat?: string;
   hlsVideoSegmentFormat?: string;
@@ -40,19 +30,12 @@ export interface SdkMediaInfo {
 export interface SdkLoadRequest {
   autoplay?: boolean;
   currentTime?: number;
-  activeTrackIds?: number[];
-}
-
-/** A seek, as `chrome.cast.media.SeekRequest` takes it. */
-export interface SdkSeekRequest {
-  currentTime?: number;
 }
 
 /** The media a TV holds, `chrome.cast.media.Media`, by the calls made on it. */
 export interface SdkMedia {
   play(request: object, done: Done, failed: Failed): void;
   pause(request: object, done: Done, failed: Failed): void;
-  seek(request: SdkSeekRequest, done: Done, failed: Failed): void;
   editTracksInfo(request: object, done: Done, failed: Failed): void;
   addUpdateListener(listener: (alive: unknown) => void): void;
   removeUpdateListener(listener: (alive: unknown) => void): void;
@@ -119,7 +102,6 @@ export const SdkMedia = z.custom<SdkMedia>(
   withMethods([
     'play',
     'pause',
-    'seek',
     'editTracksInfo',
     'addUpdateListener',
     'removeUpdateListener',
@@ -162,13 +144,10 @@ const Media = z.object({
   MediaInfo: ctor<[contentId: string, contentType: string], SdkMediaInfo>(),
   LoadRequest: ctor<[media: SdkMediaInfo], SdkLoadRequest>(),
   GenericMediaMetadata: ctor<[], SdkMetadata>(),
-  Track: ctor<[trackId: number, type: string], SdkTrack>(),
   EditTracksInfoRequest: ctor<[activeTrackIds: number[]], object>(),
   PlayRequest: ctor<[], object>(),
   PauseRequest: ctor<[], object>(),
-  SeekRequest: ctor<[], SdkSeekRequest>(),
-  TrackType: z.object({ TEXT: z.string(), AUDIO: z.string(), VIDEO: z.string() }),
-  TextTrackType: z.object({ SUBTITLES: z.string() }),
+  TrackType: z.object({ AUDIO: z.string(), VIDEO: z.string() }),
   StreamType: z.object({ BUFFERED: z.string() }),
   HlsSegmentFormat: z.object({ FMP4: z.string() }),
   HlsVideoSegmentFormat: z.object({ FMP4: z.string() }),

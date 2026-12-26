@@ -5,7 +5,6 @@ import { castItem } from './testing';
 
 const REFUSABLE: Casting = {
   item: castItem(),
-  stream: { kind: 'direct', contentType: 'video/mp4' },
   choice: { audioIndex: 1, subtitleIndex: null },
   rendition: null,
   textPending: false,

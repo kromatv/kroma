@@ -41,9 +41,6 @@ class FakeMedia {
   readonly pause = vi.fn((_request: object, done: Done, failed: Failed) =>
     this.answer(done, failed),
   );
-  readonly seek = vi.fn((_request: object, done: Done, failed: Failed) =>
-    this.answer(done, failed),
-  );
   readonly editTracksInfo = vi.fn((_request: object, done: Done, failed: Failed) =>
     this.answer(done, failed),
   );
@@ -168,13 +165,10 @@ function mediaNamespace() {
     MediaInfo: FakeMediaInfo,
     LoadRequest: Named,
     GenericMediaMetadata: Named,
-    Track: Named,
     EditTracksInfoRequest: Named,
     PlayRequest: Named,
     PauseRequest: Named,
-    SeekRequest: Named,
-    TrackType: { TEXT: 'TEXT', AUDIO: 'AUDIO', VIDEO: 'VIDEO' },
-    TextTrackType: { SUBTITLES: 'SUBTITLES' },
+    TrackType: { AUDIO: 'AUDIO', VIDEO: 'VIDEO' },
     StreamType: { BUFFERED: 'BUFFERED' },
     HlsSegmentFormat: { FMP4: 'fmp4' },
     HlsVideoSegmentFormat: { FMP4: 'fmp4' },
