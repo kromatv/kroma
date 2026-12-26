@@ -58,13 +58,17 @@ describe('nativeEntries', () => {
   });
 });
 
+async function loaded(base: string, scripts: Record<string, string>) {
+  const world = serving(base, scripts);
+  world.listed.now = Object.keys(scripts).map((id) => listing({ id }));
+  const runtime = createNativeModules(world.source);
+  await runtime.load();
+  return { ...world, runtime };
+}
+
 describe('createNativeModules', () => {
   it('registers every module whose script loads, with its pages and panels', async () => {
-    const { source, listed } = serving('https://a.example', { 'tv.acme.notes': notesNative() });
-    listed.now = [listing({ id: 'tv.acme.notes' })];
-    const runtime = createNativeModules(source);
-
-    await runtime.load();
+    const { runtime } = await loaded('https://a.example', { 'tv.acme.notes': notesNative() });
 
     expect(runtime.registry.routes().map((route) => route.path)).toEqual([
       'notes',
@@ -77,27 +81,19 @@ describe('createNativeModules', () => {
   });
 
   it('skips a module whose script throws and keeps why, while the others load', async () => {
-    const { source, listed } = serving('https://b.example', {
+    const { runtime } = await loaded('https://b.example', {
       'tv.acme.notes': notesNative(),
       'tv.acme.broken': THROWING_NATIVE,
     });
-    listed.now = [listing({ id: 'tv.acme.broken' }), listing({ id: 'tv.acme.notes' })];
-    const runtime = createNativeModules(source);
-
-    await runtime.load();
 
     expect(runtime.registry.order().map((module) => module.id)).toEqual(['tv.acme.notes']);
     expect(runtime.failures.get('tv.acme.broken')).toContain('the host provides no "react-dom"');
   });
 
   it('skips a script that exports another module than the one listed', async () => {
-    const { source, listed } = serving('https://c.example', {
+    const { runtime } = await loaded('https://c.example', {
       'tv.acme.notes': notesNative('tv.acme.other'),
     });
-    listed.now = [listing({ id: 'tv.acme.notes' })];
-    const runtime = createNativeModules(source);
-
-    await runtime.load();
 
     expect(runtime.registry.order()).toEqual([]);
     expect(runtime.failures.get('tv.acme.notes')).toBe(
@@ -106,13 +102,9 @@ describe('createNativeModules', () => {
   });
 
   it('drops a module whose dependency did not load, saying which', async () => {
-    const { source, listed } = serving('https://d.example', {
+    const { runtime } = await loaded('https://d.example', {
       'tv.acme.child': dependentNative('tv.acme.child', 'tv.acme.parent'),
     });
-    listed.now = [listing({ id: 'tv.acme.child' })];
-    const runtime = createNativeModules(source);
-
-    await runtime.load();
 
     expect(runtime.registry.order()).toEqual([]);
     expect(runtime.failures.get('tv.acme.child')).toContain('"tv.acme.parent"');
@@ -137,10 +129,9 @@ describe('createNativeModules', () => {
   });
 
   it('unregisters a module the server no longer lists', async () => {
-    const { source, listed } = serving('https://f.example', { 'tv.acme.notes': notesNative() });
-    listed.now = [listing({ id: 'tv.acme.notes' })];
-    const runtime = createNativeModules(source);
-    await runtime.load();
+    const { runtime, listed } = await loaded('https://f.example', {
+      'tv.acme.notes': notesNative(),
+    });
 
     listed.now = [];
     await runtime.load();
@@ -149,10 +140,9 @@ describe('createNativeModules', () => {
   });
 
   it('keeps what it holds when the module list cannot be read', async () => {
-    const { source, listed } = serving('https://g.example', { 'tv.acme.notes': notesNative() });
-    listed.now = [listing({ id: 'tv.acme.notes' })];
-    const runtime = createNativeModules(source);
-    await runtime.load();
+    const { runtime, source } = await loaded('https://g.example', {
+      'tv.acme.notes': notesNative(),
+    });
 
     source.listModules = () => Promise.reject(new Error('offline'));
     await runtime.load();
@@ -179,13 +169,9 @@ describe('createNativeModules', () => {
   });
 
   it('loads a module whose setup fails like any other', async () => {
-    const { source, listed } = serving('https://i.example', {
+    const { runtime } = await loaded('https://i.example', {
       'tv.acme.setup': failingSetupNative('tv.acme.setup'),
     });
-    listed.now = [listing({ id: 'tv.acme.setup' })];
-    const runtime = createNativeModules(source);
-
-    await runtime.load();
 
     expect(runtime.registry.order().map((module) => module.id)).toEqual(['tv.acme.setup']);
   });

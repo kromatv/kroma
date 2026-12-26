@@ -102,33 +102,27 @@ describe('getEnginePref / setEnginePref', () => {
   });
 });
 
+const WITH_MPV = ['mpv', 'webview', 'shaka'];
+
 describe('availableEngines', () => {
-  it('offers avplay + remux on Tizen', () => {
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (SMART-TV; Tizen 6.0)' });
-    expect(availableEngines()).toEqual(['auto', 'avplay', 'shaka', 'remux']);
-  });
+  it.each<[string, string, Record<string, unknown>, string[]]>([
+    ['avplay on Tizen', '(SMART-TV; Tizen 6.0)', {}, ['avplay', 'shaka']],
+    ['webview on webOS', '(Web0S; LG)', {}, ['webview', 'shaka']],
+    ['webview on an unknown platform', '(Macintosh)', {}, ['webview', 'shaka']],
+    ['mpv on a Linux Tauri shell', '(X11; Linux x86_64) Tauri', { __TAURI__: tauri }, WITH_MPV],
+    [
+      'mpv on a macOS Tauri shell that flagged libmpv',
+      '(Macintosh; Intel Mac OS X) Tauri',
+      { __TAURI__: tauri, __KROMA_MPV__: true },
+      WITH_MPV,
+    ],
+    ['no mpv on Tauri Android', '(Linux; Android 12)', { __TAURI__: tauri }, ['webview', 'shaka']],
+    ['no shaka on the legacy tier', '(Web0S; LG)', { __KROMA_LEGACY_TIER__: true }, ['webview']],
+  ])('offers %s, between auto and the remux', (...[, system, globals, engines]) => {
+    vi.stubGlobal('navigator', { userAgent: `Mozilla/5.0 ${system}` });
+    Object.entries(globals).forEach(([name, value]) => vi.stubGlobal(name, value));
 
-  it('offers webview + remux on webOS', () => {
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Web0S; LG)' });
-    expect(availableEngines()).toEqual(['auto', 'webview', 'shaka', 'remux']);
-  });
-
-  it('falls back to webview + remux on an unknown platform', () => {
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh)' });
-    expect(availableEngines()).toEqual(['auto', 'webview', 'shaka', 'remux']);
-  });
-
-  it('inserts mpv on a Linux Tauri desktop shell', () => {
-    vi.stubGlobal('__TAURI__', tauri);
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Tauri' });
-    expect(availableEngines()).toEqual(['auto', 'mpv', 'webview', 'shaka', 'remux']);
-  });
-
-  it('inserts mpv on a macOS Tauri shell that flagged libmpv', () => {
-    vi.stubGlobal('__TAURI__', tauri);
-    vi.stubGlobal('__KROMA_MPV__', true);
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Tauri' });
-    expect(availableEngines()).toEqual(['auto', 'mpv', 'webview', 'shaka', 'remux']);
+    expect(availableEngines()).toEqual(['auto', ...engines, 'remux']);
   });
 
   it('offers only the original file or the remux on a native shell', () => {
@@ -143,20 +137,8 @@ describe('availableEngines', () => {
     expect(availableEngines()).toContain('vlc');
   });
 
-  it('drops shaka on the legacy tier, which does not ship it', () => {
-    vi.stubGlobal('__KROMA_LEGACY_TIER__', true);
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Web0S; LG)' });
-    expect(availableEngines()).toEqual(['auto', 'webview', 'remux']);
-  });
-
   it('falls back to the browser list where there is no navigator to read', () => {
     vi.stubGlobal('navigator', undefined);
-    expect(availableEngines()).toEqual(['auto', 'webview', 'shaka', 'remux']);
-  });
-
-  it('does NOT insert mpv on a Tauri Android shell', () => {
-    vi.stubGlobal('__TAURI__', tauri);
-    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 12) Tauri' });
     expect(availableEngines()).toEqual(['auto', 'webview', 'shaka', 'remux']);
   });
 });
