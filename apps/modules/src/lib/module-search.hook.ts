@@ -12,10 +12,10 @@ export interface ModuleSearch {
 
 /** The query and what answers it. */
 export function useModuleSearch(modules: readonly ListedModule[]): ModuleSearch {
-  const [query, search] = useState('');
+  const [query, setQuery] = useState('');
   const found = useMemo(
     () => (query.trim() ? modules.filter((module) => matches(module, query)) : null),
     [modules, query],
   );
-  return { query, search, found };
+  return { query, search: setQuery, found };
 }
