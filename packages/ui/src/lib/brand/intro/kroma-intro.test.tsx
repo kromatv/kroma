@@ -93,13 +93,12 @@ describe('the brand film over the app', () => {
     expect(onBegin).toHaveBeenCalledOnce();
   });
 
-  it('hides the app under it until the wheel may open onto it', () => {
-    const { appIsReady } = begin();
+  it('hides the app under it until the film is on screen', () => {
+    begin();
 
-    pass(1000);
+    pass(200);
     const waiting = ground();
-    appIsReady();
-    pass(1000);
+    pass(200);
 
     expect(waiting).not.toBe('rgba(0, 0, 0, 0)');
     expect(ground()).toBe('rgba(0, 0, 0, 0)');
