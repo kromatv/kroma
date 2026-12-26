@@ -43,6 +43,7 @@
   "notifications.filterUnreadCount": "غير المقروءة: {count}",
   "notifications.groupEarlier": "سابقًا",
   "notifications.groupToday": "اليوم",
+  "notifications.groupWaiting": "بانتظار ردّك",
   "notifications.groupYesterday": "أمس",
   "notifications.kids.created.body": "يمكن لأي شخص يستخدم ملف الأطفال فتح ملفك الشخصي من شاشة اختيار الملف. يبقيه رمز PIN على ملفك مغلقًا أمامهم.",
   "notifications.kids.created.title": "تم إنشاء ملف شخصي للأطفال",
@@ -57,13 +58,6 @@
   "notifications.markAllRead": "تحديد الكل كمقروء",
   "notifications.markRead": "تحديد كمقروء",
   "notifications.markUnread": "تحديد كغير مقروء",
-  "notifications.media.added.body": "أعمال جديدة: {count}، منها «{title}»",
-  "notifications.media.added.title": "جديد في المكتبة",
-  "notifications.media.addedOne.body": "{title}",
-  "notifications.media.episode.body": "«{title}» {episode}",
-  "notifications.media.episode.title": "حلقة جديدة",
-  "notifications.media.episodeMany.body": "«{title}»، عدد الحلقات: {count}",
-  "notifications.media.episodeMany.title": "حلقات جديدة",
   "notifications.repeatCount": "عدد المرات: {count}",
   "notifications.repeatSpan": "من {first} إلى {last}",
   "notifications.report.dismissed.body": "«{title}»: لم يتغيّر شيء.",
@@ -103,7 +97,6 @@
   "notifications.together.invited.label": "دعوات المشاهدة معًا",
   "notifications.together.invited.title": "يدعوك {name} إلى المشاهدة معًا",
   "notifications.unarchive": "إعادة إلى صندوق الوارد",
-  "notifications.viewAll": "عرض الكل",
-  "notifications.groupWaiting": "بانتظار ردّك",
-  "notifications.unread": "غير مقروء"
+  "notifications.unread": "غير مقروء",
+  "notifications.viewAll": "عرض الكل"
 }

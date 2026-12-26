@@ -157,3 +157,20 @@ fn features_are_scaled_to_a_length_of_one_and_ones_that_weigh_nothing_stay_at_no
     assert_eq!(scaled([3.0, 4.0]), [0.6, 0.8]);
     assert_eq!(scaled([0.0, 0.0]), [0.0, 0.0]);
 }
+
+#[test]
+fn titles_resemble_each_other_kind_by_kind_whatever_else_they_are_made_of() {
+    let catalog = Catalog::build(vec![
+        film("a", &[COMEDY, CRIME], &["Bill Murray"], "Wes Anderson"),
+        film("b", &[COMEDY, CRIME], &["Somebody"], ""),
+        film("c", &[COMEDY], &["Bill Murray", "Somebody"], "Wes Anderson"),
+    ]);
+    let get = |id: &str| catalog.get(id).unwrap();
+    let of = |other: &str, kind: Kind| get("a").resemblance_by_kind(get(other))[kind as usize];
+
+    assert!((of("b", Kind::Genre) - 1.0).abs() < 1e-5);
+    assert_eq!((of("b", Kind::Cast), of("b", Kind::Director)), (0.0, 0.0));
+    assert!(of("c", Kind::Genre) > 0.3 && of("c", Kind::Genre) < 0.9);
+    assert!((of("c", Kind::Cast) - 0.5f32.sqrt()).abs() < 1e-5);
+    assert!((of("c", Kind::Director) - 1.0).abs() < 1e-5);
+}

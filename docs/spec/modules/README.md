@@ -162,6 +162,10 @@ and what a module would add, with that module's install beside it.
 installed: the admin sees the modules a registry offers, and the name, the version and the
 access a file asks for, before accepting either.
 
+**MOD-145** (SHIPPED) - A module says what changed for the people who use it, one sentence a day
+and in each language it speaks. Its page in the Store shows the newest first, and a waiting
+update shows the newest one the installed version does not tell of.
+
 ### The newest version that runs here
 
 Status: **SHIPPED**, from [RFC 627](../../rfcs/627-version-compatibility.md).

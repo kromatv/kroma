@@ -52,6 +52,7 @@ const CATALOG = catalogOf([
     installedVersion: '1.0.0',
     updateAvailable: true,
     size: 2_000_000,
+    news: { '2026-12-26': 'Connects faster.' },
   }),
   catalogRow('tv.kroma.torrents', {
     name: 'Torrents',
@@ -289,6 +290,13 @@ describe('the catalog', () => {
     press(screen.getByRole('button', { name: 'Install' }));
 
     await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.torrents', []));
+  });
+
+  it('says what an update brings', async () => {
+    show();
+    await tab(/^Installed/);
+
+    expect(screen.getByText('Connects faster.')).toBeTruthy();
   });
 
   it('updates a module that asks for nothing more at once', async () => {

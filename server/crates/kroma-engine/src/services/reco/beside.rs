@@ -4,37 +4,41 @@
 use std::collections::{HashMap, HashSet};
 
 use super::catalog::{Catalog, Title};
-use super::rank::{best_first, quality, shared_genres, span, Scored};
+use super::rank::{best_first, Scored};
+
+mod ties;
+
+pub use ties::{Tie, Ties, TIES};
 
 const LISTED: usize = 20;
 
-/// How much each signal counts in what is offered beside a title: `saga` is
-/// how many other parts of its saga lead, the rest are shares of a weighted
-/// mean. A signal that says nothing of a title is left out of its mean.
+/// How much each signal counts in what is offered beside a title.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Nearness {
+    /// How many other parts of its saga lead.
     pub saga: usize,
-    /// What the two are made of, as the catalogue weighs its features.
-    pub traits: f32,
     /// The place of one on the list TMDB recommends beside the other.
     pub listed: f32,
-    /// The cosine of their embeddings, when a module embeds titles.
-    pub vector: f32,
-    pub rating: f32,
-    /// Whether they share a genre at all.
-    pub kindred: f32,
+    /// What ties the two together.
+    pub ties: Ties,
 }
 
 impl Nearness {
     /// What a title page and the end of a film offer with.
     pub const RAIL: Self = Self {
         saga: 8,
-        traits: 1.0,
         listed: 0.6,
-        vector: 0.4,
-        rating: 0.15,
-        kindred: 0.0,
-    };
+        ties: [0.0; TIES.len()],
+    }
+    .with(Tie::Traits, 1.0)
+    .with(Tie::Embeddings, 0.4)
+    .with(Tie::Rating, 0.15);
+
+    /// The same with `tie` counting for `weight`.
+    pub const fn with(mut self, tie: Tie, weight: f32) -> Self {
+        self.ties[tie as usize] = weight;
+        self
+    }
 }
 
 /// The title something is looked for beside.
@@ -50,35 +54,35 @@ pub struct Seed<'a> {
 /// What each signal says of one title beside a seed.
 pub struct Beside<'a> {
     title: &'a Title,
-    traits: f32,
     listed: f32,
-    vector: Option<f32>,
-    kindred: f32,
+    ties: Ties,
 }
 
 impl Seed<'_> {
-    /// What each signal says of every title of `catalog` that `open` keeps.
+    /// What each signal says of every title of `catalog` that `open` keeps, the
+    /// seed left out.
     pub fn read<'t>(&self, catalog: &'t Catalog, open: impl Fn(&Title) -> bool) -> Vec<Beside<'t>> {
-        catalog
+        let others = catalog
             .titles
             .iter()
-            .filter(|title| open(title))
-            .map(|title| Beside {
-                title,
-                traits: self.title.resemblance(title),
-                listed: place_on_list(self.title, title).max(place_on_list(title, self.title)),
-                vector: self.vectors.get(&title.facts.id).copied(),
-                kindred: f32::from(shared_genres(self.title, title) > 0.0),
-            })
-            .collect()
+            .filter(|title| copy_of(title) != copy_of(self.title));
+        let pool: Vec<&Title> = others.filter(|title| open(title)).collect();
+        let ties = self.ties(&pool);
+        let read = pool.into_iter().zip(ties);
+        read.map(|(title, ties)| Beside {
+            title,
+            listed: place_on_list(self.title, title).max(place_on_list(title, self.title)),
+            ties,
+        })
+        .collect()
     }
 
     /// `read` in the order it is offered: the parts of the seed's saga, the
     /// next one first, then the nearest titles, what the viewer has seen after
-    /// what they have not. A film held twice is offered once, the seed never,
-    /// and one already seen leads only when there is no other.
+    /// what they have not. A film held twice is offered once, and one already
+    /// seen leads only when there is no other.
     pub fn offer<'t>(&self, read: &[Beside<'t>], nearness: &Nearness) -> Vec<&'t Title> {
-        let mut held = HashSet::from([copy_of(self.title)]);
+        let mut held = HashSet::new();
         let mut offered: Vec<&Title> = nearest(read, nearness)
             .into_iter()
             .map(|scored| scored.title)
@@ -119,38 +123,22 @@ impl Seed<'_> {
 }
 
 fn nearest<'t>(read: &[Beside<'t>], nearness: &Nearness) -> Vec<Scored<'t>> {
-    let traits = span(read.iter().map(|b| b.traits));
-    let vector = span(read.iter().filter_map(|b| b.vector));
-    best_first(read.iter().map(|beside| {
-        let within = |span: Option<(f32, f32)>, value: Option<f32>| {
-            span.zip(value)
-                .map(|((low, spread), value)| (value - low) / spread)
-        };
-        let score = mean([
-            (nearness.traits, within(traits, Some(beside.traits))),
-            (nearness.vector, within(vector, beside.vector)),
-            (nearness.listed, Some(beside.listed)),
-            (nearness.rating, Some(quality(beside.title))),
-            (nearness.kindred, Some(beside.kindred)),
-        ]);
-        Scored {
-            title: beside.title,
-            score,
-        }
+    best_first(read.iter().map(|beside| Scored {
+        title: beside.title,
+        score: nearness.listed * beside.listed + pull(&nearness.ties, &beside.ties),
     }))
 }
 
-fn mean(signals: [(f32, Option<f32>); 5]) -> f32 {
-    let told = signals
-        .into_iter()
-        .filter_map(|(share, value)| Some((share, value?)));
-    let (sum, weight) = told.fold((0.0, 0.0), |(sum, weight), (share, value)| {
-        (sum + share * value, weight + share)
-    });
-    sum / weight.max(f32::EPSILON)
+/// How strongly `ties` hold two titles together, each counting by its weight.
+pub fn pull(weights: &Ties, ties: &Ties) -> f32 {
+    weights
+        .iter()
+        .zip(ties)
+        .map(|(weight, tie)| weight * tie)
+        .sum()
 }
 
-fn place_on_list(by: &Title, other: &Title) -> f32 {
+pub(super) fn place_on_list(by: &Title, other: &Title) -> f32 {
     let Some(tmdb) = other
         .facts
         .tmdb_id

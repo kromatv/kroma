@@ -1,9 +1,11 @@
 use super::*;
-use crate::services::reco::learn::Signal;
+use crate::services::reco::learn::{Reading, Signal, SIGNALS};
+
+type Choice = super::Choice<{ SIGNALS.len() }>;
 
 const FRESH: usize = Signal::Fresh as usize;
 const SEASON: usize = Signal::Season as usize;
-const NOTHING: Reading = [0.0; COUNT];
+const NOTHING: Reading = [0.0; SIGNALS.len()];
 
 fn reading(told: &[(usize, f32)]) -> Reading {
     let mut reading = NOTHING;

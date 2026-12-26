@@ -56,6 +56,8 @@
   "jobs.noRuns": "No runs yet.",
   "jobs.notifications.digest.desc": "Tells every account about the films and episodes added since the last digest.",
   "jobs.notifications.digest.name": "New arrivals digest",
+  "jobs.notifications.suggest.desc": "Suggests at most one title a week to each account, shortly before it usually watches.",
+  "jobs.notifications.suggest.name": "Title suggestions",
   "jobs.people.match.desc": "Finds on TMDB the photo of people added by hand or read from an .nfo file.",
   "jobs.people.match.name": "People lookup",
   "jobs.pipeline.credits.desc": "Finds where the credits of films start: a title stopped there counts as watched.",

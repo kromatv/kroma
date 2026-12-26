@@ -297,6 +297,10 @@
       "broke": 36,
       "changed": 36
     },
+    "titles_suggested": {
+      "broke": 69,
+      "changed": 69
+    },
     "tmdb_answers": {
       "broke": 62,
       "changed": 62
@@ -342,5 +346,5 @@
       "changed": 1
     }
   },
-  "version": 68
+  "version": 69
 }

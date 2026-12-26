@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::News;
+
 /// What a module says about itself in one language. A word left out reads in
 /// English, from the manifest's own field.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -12,6 +14,12 @@ pub struct Words {
     pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tagline: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "crate::news::readable",
+        skip_serializing_if = "News::is_empty"
+    )]
+    pub news: News,
 }
 
 /// A module's words in each language it speaks besides English, by language

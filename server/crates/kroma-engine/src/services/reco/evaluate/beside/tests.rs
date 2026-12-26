@@ -46,7 +46,7 @@ fn replay_in(facts: &[TitleFacts], events: &[ViewingEvent]) -> Vec<(Rail, Found)
         shown: &[],
         vectors: &vectors,
     };
-    past.rails(&replay::targets(events, 0))
+    past.rails(&replay::targets(events, 0), RAILS.into_iter())
 }
 
 fn found<'f>(replayed: &'f [(Rail, Found)], name: &str) -> &'f Found {
@@ -127,7 +127,7 @@ fn the_report_says_how_many_pairs_it_read_then_gives_each_rail_a_line() {
         vectors: &vectors,
     };
 
-    let lines = past.beside(&replay::targets(&events, 0));
+    let lines = past.beside(&replay::targets(&events, 0), None);
 
     assert_eq!(lines.len(), 1 + RAILS.len());
     assert_eq!(
@@ -138,6 +138,42 @@ fn the_report_says_how_many_pairs_it_read_then_gives_each_rail_a_line() {
         lines[1],
         "beside a film, as offered: the next one came first 100.0% of the time and in the first 20 100.0%, mean reciprocal rank 1.000"
     );
+}
+
+#[test]
+fn what_the_lists_taught_is_tried_as_one_more_rail() {
+    let (mut facts, vectors) = (facts(), VectorCache::new());
+    for (film, listed) in [(4, 5), (5, 4)] {
+        facts[film].tmdb_id = Some(film as u64);
+        facts[film].also_liked = vec![listed];
+    }
+    let events = [finished("fellowship", 100), finished("towers", 101)];
+    let past = Replay {
+        library: &facts,
+        events: &events,
+        asked: &[],
+        shown: &[],
+        vectors: &vectors,
+    };
+
+    let lines = past.beside(&replay::targets(&events, 0), past.taught().as_ref());
+
+    assert_eq!(lines.len(), 2 + RAILS.len());
+    assert!(
+        lines
+            .last()
+            .unwrap()
+            .starts_with("beside a film, as TMDB's lists taught: the next one came first 100.0%"),
+        "{lines:?}"
+    );
+}
+
+#[test]
+fn a_tie_counting_twice_leaves_the_others_as_they_are() {
+    let doubled = twice(Tie::Rating).ties;
+
+    assert_eq!(doubled[Tie::Rating as usize], 0.3);
+    assert_eq!(doubled[Tie::Traits as usize], 1.0);
 }
 
 #[test]
@@ -152,7 +188,7 @@ fn nothing_is_said_when_no_two_films_follow_each_other() {
         vectors: &vectors,
     };
 
-    assert!(past.beside(&replay::targets(&events, 0)).is_empty());
+    assert!(past.beside(&replay::targets(&events, 0), None).is_empty());
 }
 
 #[test]
