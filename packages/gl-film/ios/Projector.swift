@@ -3,7 +3,7 @@ import QuartzCore
 import UIKit
 import os
 
-private func told(_ format: String, _ values: CVarArg...) {
+func told(_ format: String, _ values: CVarArg...) {
   let line = String(format: format, arguments: values)
   FileHandle.standardError.write(Data((line + "\n").utf8))
   os_log(.error, "%{public}@", line)

@@ -33,14 +33,14 @@ run() {
   xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$folder/film.mp4" > "$folder/record.log" 2>&1 &
   film=$!
   for _ in $(seq 60); do grep -q "Recording started" "$folder/record.log" && break; sleep 0.5; done
-  xcrun simctl launch --stdout="$folder/out.log" --stderr="$folder/err.log" "$DEVICE" "$ID"
+  xcrun simctl launch "$DEVICE" "$ID"
   sleep 25
   kill -INT "$film"
   wait "$film"
   xcrun simctl io "$DEVICE" screenshot "$folder/after.png" > /dev/null 2>&1
   xcrun simctl spawn "$DEVICE" log show --start "$since" --predicate 'process == "KROMA"' --info --style compact > "$folder/all.log" 2>/dev/null
   echo "== $KIND $name: $(pgrep -f 'KROMA.app/KROMA' || echo GONE)"
-  grep -h "IntroLab" "$folder/err.log" "$folder/out.log" "$folder/all.log" | cut -c1-200
+  grep -h "IntroLab" "$folder/all.log" | cut -c1-200
   xcrun simctl terminate "$DEVICE" "$ID"
   [ "$stub" != 0 ] && kill "$stub"
   sleep 2

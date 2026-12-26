@@ -26,16 +26,20 @@ export interface KromaIntroProps {
 export function KromaIntro(props: Readonly<KromaIntroProps>) {
   const { width, height } = useWindowDimensions();
   const film = useMemo(() => lightFilm(width, height), [width, height]);
-  const { begun, mayEnd, isLoaded, press, skip, done } = useIntroRun(props);
+  const { begun, isSeen, mayEnd, isLoaded, press, skip, done } = useIntroRun(props);
   useIntroKeys(skip);
-  useAfter({ ms: 0, while: useReducedMotion() }, done);
+  useAfter({ ms: 0, while: useReducedMotion() }, () => {
+    console.error('IntroLab less motion');
+    done();
+  });
+  useAfter({ ms: 0, while: true }, () => console.error(`IntroLab mounted ${width} x ${height}`));
 
   return (
     <Portal>
       <View
         role="img"
         aria-label="KROMA"
-        style={[s.stage, !mayEnd && s.dark]}
+        style={[s.stage, !isSeen && s.dark]}
         onStartShouldSetResponder={() => true}
         onResponderRelease={press}
       >
@@ -44,8 +48,14 @@ export function KromaIntro(props: Readonly<KromaIntroProps>) {
           begun={begun}
           mayEnd={mayEnd}
           onReady={isLoaded}
-          onEnd={done}
-          onFail={done}
+          onEnd={() => {
+            console.error('IntroLab end');
+            done();
+          }}
+          onFail={() => {
+            console.error('IntroLab fail');
+            done();
+          }}
         />
       </View>
     </Portal>

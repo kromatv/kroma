@@ -27,6 +27,7 @@ final class GlFilmView: ExpoView {
   }
 
   func show(_ film: Int32) {
+    told("IntroLab show %d, bounds %.0f x %.0f, state %d", film, bounds.width, bounds.height, UIApplication.shared.applicationState.rawValue)
     self.film = film
     projector?.close()
     projector = nil
@@ -46,6 +47,7 @@ final class GlFilmView: ExpoView {
     guard projector == nil, film > 0, !bounds.isEmpty, !isInBackground else {
       return
     }
+    told("IntroLab opens %d, bounds %.0f x %.0f", film, bounds.width, bounds.height)
     let opened = Projector(film: film, screen: screen, timeline: timeline) { [weak self] news in
       DispatchQueue.main.async {
         self?.tell(news)

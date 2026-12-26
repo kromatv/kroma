@@ -30,7 +30,9 @@ const LOST = 0;
 function useKept(film: GlFilm): number | null {
   const [kept, setKept] = useState<number | null>(null);
   useEffect(() => {
-    const id = films?.keep(packFilm(film)) ?? LOST;
+    const bytes = packFilm(film);
+    const id = films?.keep(bytes) ?? LOST;
+    console.error(`IntroLab kept ${id} of ${bytes.length} bytes, module ${films !== null}`);
     // oxlint-disable-next-line react-compiler/set-state-in-effect -- the film is taken in only for a view that is there, and dropped with it.
     setKept(id);
     return () => films?.drop(id);
