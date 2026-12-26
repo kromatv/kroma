@@ -75,18 +75,18 @@ impl Supervisor {
             // the PREVIOUS version declared.
             self.swap_in(&staging, &id)?;
             self.write_origin(&id, origin)?;
+            self.shipped.forget(&id);
             self.start_after_install(&id)?;
             self.frontend(&id);
             Ok::<ModuleManifest, anyhow::Error>(manifest)
         })();
         let _ = std::fs::remove_dir_all(&staging);
-        self.invalidate_manifests();
         result
     }
 
     fn swap_in(&self, staging: &Path, id: &str) -> std::io::Result<()> {
         let swapped = replace_installed(staging, &self.installed_dir(id));
-        self.invalidate_manifests();
+        self.listing_changed(id);
         self.forget_frontend(id);
         swapped
     }
@@ -168,7 +168,7 @@ impl Supervisor {
         #[cfg(unix)]
         remove_if_present(&self.databases_dir(id))?;
         let removed = std::fs::remove_dir_all(self.installed_dir(id));
-        self.invalidate_manifests();
+        self.listing_changed(id);
         self.forget_frontend(id);
         Ok(removed?)
     }

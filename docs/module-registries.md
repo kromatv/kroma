@@ -37,6 +37,12 @@ offers it for review, the install plan says the installed copy came from
 elsewhere, and accepting it records the new source. A module installed before the record held the catalog waits once.
 **Reinstall** refuses a catalog the module did not come from.
 
+**The Store is drawn from what each registry said last**, and any registry read
+more than 15 seconds ago is read again behind the page. When that changes the
+list, the server sends `store.updated` and open consoles reload it. An install,
+an update and the install plan never use that older read: they wait for the
+registry.
+
 Modules that start programs (`permissions.run`) are updated before the others.
 An update restarts them, and at boot that costs least in the first seconds.
 

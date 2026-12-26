@@ -79,13 +79,6 @@ impl Supervisor {
         self.frontends.write().unwrap().forget(id);
     }
 
-    /// Hash every installed module's frontend into memory, so the first module
-    /// list after a start reads none of their files.
-    pub fn hash_frontends(&self) {
-        for id in self.installed_ids() {
-            self.frontend(&id);
-        }
-    }
 }
 
 fn read_frontend(dir: &Path) -> Option<Frontend> {

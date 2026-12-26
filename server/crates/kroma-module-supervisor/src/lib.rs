@@ -7,7 +7,6 @@ use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
 
 use kroma_module_manifest::{CoreSchema, ModuleManifest};
-use serde_json::Value;
 
 mod actions;
 #[cfg(feature = "core")]
@@ -40,6 +39,7 @@ mod proxy;
 mod registry;
 mod refusals;
 mod run_dir;
+mod shipped;
 mod sockets;
 #[cfg(test)]
 mod test_support;
@@ -58,8 +58,9 @@ pub use host_api::host_router;
 pub use origin::{Accept, AsksForMore, BinStamp, Origin, Source};
 pub use post_json::{post_json, JsonPost};
 pub use proxy::proxy_to;
+pub use shipped::Shipped;
 pub use sockets::{OwnPorts, SocketAsk, SocketRefused, SocketRules};
-pub use registry::{sibling_url, verify_sha256, FetchProgress, DESCRIPTOR_PATH, MAX_BUNDLE_BYTES};
+pub use registry::{sibling_url, Age, verify_sha256, FetchProgress, DESCRIPTOR_PATH, MAX_BUNDLE_BYTES};
 
 use lifecycle::Proc;
 use manifests::check_manifest_schema;
@@ -109,10 +110,8 @@ pub struct Supervisor {
     #[cfg(any(test, feature = "testing"))]
     stand_ins: RwLock<HashMap<String, Endpoint>>,
     frontends: RwLock<frontend::FrontendCache>,
-    // Short-TTL catalog cache: the admin flow sweeps EVERY registry from the
-    // catalog view, the plan dialog (once per opt-in toggle) and the install
-    // itself in quick succession; within the TTL they share one fetch.
-    catalog_cache: RwLock<HashMap<String, (std::time::Instant, Value)>>,
+    shipped: shipped::ShippedCache,
+    documents: registry::Documents,
     registry_clients: registry::Clients,
     #[cfg(unix)]
     gateway: gateway::Slot,
@@ -143,7 +142,8 @@ impl Supervisor {
             #[cfg(any(test, feature = "testing"))]
             stand_ins: RwLock::new(HashMap::new()),
             frontends: frontend::FrontendCache::new(),
-            catalog_cache: RwLock::new(HashMap::new()),
+            shipped: shipped::ShippedCache::default(),
+            documents: registry::Documents::default(),
             registry_clients: registry::Clients::default(),
             #[cfg(unix)]
             gateway: gateway::Slot::new(),

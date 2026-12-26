@@ -53,17 +53,15 @@ impl Supervisor {
         if let Some(cached) = self.manifests_cache.read().unwrap().clone() {
             return cached;
         }
-        let mut scanned = self.scan_manifests();
-        scanned.sort_by(|a, b| a.id.cmp(&b.id));
-        *self.manifests_cache.write().unwrap() = Some(scanned.clone());
-        scanned
+        let mut cache = self.manifests_cache.write().unwrap();
+        cache.get_or_insert_with(|| self.scan_manifests()).clone()
     }
 
     fn scan_manifests(&self) -> Vec<ModuleManifest> {
         let Ok(entries) = std::fs::read_dir(self.installed_root()) else {
             return Vec::new();
         };
-        entries
+        let mut scanned: Vec<ModuleManifest> = entries
             .filter_map(Result::ok)
             .filter(|e| e.path().is_dir())
             // An install unpacks beside the installed modules, so a listing
@@ -85,11 +83,31 @@ impl Supervisor {
                     }
                 }
             })
-            .collect()
+            .collect();
+        scanned.sort_by(|a, b| a.id.cmp(&b.id));
+        scanned
     }
 
+    /// What follows an install or an uninstall of `id`: the listings read its
+    /// folder again, and no other.
+    pub(crate) fn listing_changed(&self, id: &str) {
+        self.shipped.forget(id);
+        if let Some(listed) = self.manifests_cache.write().unwrap().as_mut() {
+            listed.retain(|manifest| manifest.id != id);
+            listed.extend(self.manifest_on_disk(id));
+            listed.sort_by(|a, b| a.id.cmp(&b.id));
+        }
+        self.forget_declared();
+    }
+
+    #[cfg(any(test, feature = "testing"))]
     pub(crate) fn invalidate_manifests(&self) {
         *self.manifests_cache.write().unwrap() = None;
+        self.shipped.forget_all();
+        self.forget_declared();
+    }
+
+    fn forget_declared(&self) {
         *self.notifications_cache.write().unwrap() = None;
         *self.actions_cache.write().unwrap() = None;
     }

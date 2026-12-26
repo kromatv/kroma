@@ -16,6 +16,7 @@ use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
 use kroma_module_manifest::{ConfigField, ModuleManifest};
 use kroma_module_store::offers::{self, Offer};
+use kroma_module_store::registries;
 use kroma_module_supervisor::Supervisor;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -112,6 +113,7 @@ pub async fn list(
         .filter_map(|manifest| installed(manifest, &running))
         .collect();
     let (offers, registry_error) = offers::official(&state, &sup, POINT).await;
+    registries::read_again_behind(&state, &sup);
     let missing: Vec<Importer> = offers
         .into_iter()
         .filter(|offer| importers.iter().all(|here| here.id != offer.id))

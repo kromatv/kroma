@@ -28,10 +28,10 @@ pub fn frontend(state: &dyn HostCtx, id: &str) -> Option<Frontend> {
     supervisor(state)?.frontend(id)
 }
 
-/// Hashes every module's frontend ahead of the first module list.
-pub fn hash_frontends(state: &dyn HostCtx) {
+/// Reads what the module lists show ahead of the first one.
+pub fn read_listings_ahead(state: &dyn HostCtx) {
     if let Some(supervisor) = supervisor(state) {
-        supervisor.hash_frontends();
+        supervisor.read_listings_ahead();
     }
 }
 
