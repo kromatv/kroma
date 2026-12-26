@@ -43,13 +43,16 @@ async fn a_person_let_in_as_they_stand_may_only_watch() {
 }
 
 #[tokio::test]
-async fn approving_a_request_that_is_gone_is_not_found() {
+async fn a_request_that_is_gone_is_neither_approved_nor_forgotten() {
     let t = test_app();
 
-    let (status, body) = approve(&t, "nothing", json!({})).await;
+    let approved = approve(&t, "nothing", json!({})).await;
+    let forgotten = t.owner().delete("/api/admin/join-requests/nothing").await;
 
-    assert_eq!(status, StatusCode::NOT_FOUND);
-    assert_eq!(body["code"], json!("sso.requestUnknown"));
+    for (status, body) in [approved, forgotten] {
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert_eq!(body["code"], json!("sso.requestUnknown"));
+    }
 }
 
 #[tokio::test]

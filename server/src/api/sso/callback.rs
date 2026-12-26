@@ -38,9 +38,7 @@ pub async fn callback(
         .state
         .as_deref()
         .and_then(|sent| state.sso.flows.arrive(sent, now_secs()));
-    let Some(flow) = flow else {
-        return lapsed(loc);
-    };
+    let Some(flow) = flow else { return lapsed(loc) };
 
     let outcome = match (q.error, q.code) {
         (Some(error), _) => Outcome::Failed(provider_said(&error)),
@@ -49,16 +47,13 @@ pub async fn callback(
             .await
             .unwrap_or_else(|_| Outcome::Failed(SERVER_FAILED.to_string())),
     };
-    match state.sso.flows.settle(&flow.id, outcome) {
-        Some(code) => {
-            let back = match flow.return_to {
-                ReturnTo::Web => format!("{}/sso", flow.origin),
-                ReturnTo::App => APP_RETURN.to_string(),
-            };
-            Redirect::to(&format!("{back}?flow={}&code={code}", flow.id)).into_response()
-        }
-        None => lapsed(loc),
-    }
+    let kept = state.sso.flows.settle(&flow.id, outcome);
+    let Some(code) = kept else { return lapsed(loc) };
+    let back = match flow.return_to {
+        ReturnTo::Web => format!("{}/sso", flow.origin),
+        ReturnTo::App => APP_RETURN.to_string(),
+    };
+    Redirect::to(&format!("{back}?flow={}&code={code}", flow.id)).into_response()
 }
 
 fn lapsed(loc: &str) -> Response {

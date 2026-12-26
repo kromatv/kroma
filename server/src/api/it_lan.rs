@@ -192,3 +192,32 @@ async fn a_television_that_did_not_say_hello_is_absent() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body, json!({ "failure": "absent" }));
 }
+
+#[tokio::test]
+async fn a_caller_that_is_no_module_lists_no_television() {
+    let t = test_app();
+
+    let (status, _) = t.module("not-a-module").get("/api/_host/lan").await;
+
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn a_television_that_never_answers_is_silent_and_busy_while_two_wait_on_it() {
+    let t = test_app();
+    let token = installed_module(&t, LIGHTS, DECLARED);
+    let mut socket = listening(&t).await;
+    let waiting = [ask(&t, &token, bridge()), ask(&t, &token, bridge())];
+    socket.next_of("lan.request").await;
+    socket.next_of("lan.request").await;
+
+    let (busy, _) = ask(&t, &token, bridge()).await.expect("the call");
+    tokio::time::pause();
+    let mut silent = Vec::new();
+    for call in waiting {
+        silent.push(call.await.expect("the call").0);
+    }
+
+    assert_eq!(busy, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(silent, [StatusCode::GATEWAY_TIMEOUT; 2]);
+}

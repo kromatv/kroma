@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 use crate::api::permission::LibraryManager;
 use crate::api::admin::user_locale;
 use crate::api::error::lerr;
+use crate::api::util::blocking;
 use crate::model::User;
 use crate::services::folders::{self, FolderRefusal, volume_roots};
 
@@ -34,10 +35,7 @@ pub async fn browse_libraries(
     Query(q): Query<BrowseQuery>,
 ) -> Result<Response, Response> {
     let raw = q.path.unwrap_or_default();
-    let browsed = tokio::task::spawn_blocking(move || browse_dirs(&raw, volume_roots()))
-        .await
-        .unwrap_or(Err(BrowseErr::Failed));
-    match browsed {
+    match blocking(move || Ok(browse_dirs(&raw, volume_roots()))).await? {
         Ok(body) => Ok(Json(body).into_response()),
         Err(refused) => Err(refused.answer(&user)),
     }
@@ -46,7 +44,6 @@ pub async fn browse_libraries(
 enum BrowseErr {
     Forbidden,
     NotFound,
-    Failed,
 }
 
 impl BrowseErr {
@@ -54,7 +51,6 @@ impl BrowseErr {
         let (status, key) = match self {
             Self::Forbidden => (StatusCode::FORBIDDEN, "error.forbidden"),
             Self::NotFound => (StatusCode::NOT_FOUND, "error.itemNotFound"),
-            Self::Failed => (StatusCode::INTERNAL_SERVER_ERROR, "error.internal"),
         };
         lerr(user_locale(user), status, key)
     }
@@ -88,8 +84,8 @@ fn browse_picked(raw: &str, roots: &[PathBuf]) -> Result<Value, BrowseErr> {
 }
 
 fn read_subdirs(dir: &Path) -> Result<Vec<Value>, BrowseErr> {
-    let dirs = std::fs::read_dir(dir)
-        .map_err(|_| BrowseErr::NotFound)?
+    let dirs = std::fs::read_dir(dir).map_err(|_| BrowseErr::NotFound)?;
+    let dirs = dirs
         .flatten()
         .filter(|entry| !is_system(&entry.file_name()) && is_folder(entry))
         .map(|entry| entry.path())

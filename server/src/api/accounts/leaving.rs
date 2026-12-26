@@ -31,9 +31,8 @@ pub struct Deletion {
 
 async fn leaving_of(state: &SharedState, loc: &str, id: &str) -> Result<Leaving, Response> {
     let id = id.to_string();
-    query(&state.db, move |pool| db::leaving(&pool, &id))
-        .await?
-        .ok_or_else(|| lerr(loc, StatusCode::NOT_FOUND, "error.userNotFound"))
+    let leaving = query(&state.db, move |pool| db::leaving(&pool, &id)).await?;
+    leaving.ok_or_else(|| lerr(loc, StatusCode::NOT_FOUND, "error.userNotFound"))
 }
 
 /// `GET /api/auth/me/deletion` (Bearer) → `{ needsPassword, onlyAdmin }`: what

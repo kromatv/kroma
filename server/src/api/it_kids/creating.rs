@@ -53,6 +53,19 @@ async fn a_kids_profile_takes_a_kids_level_and_none_is_picked_for_the_admin() {
 }
 
 #[tokio::test]
+async fn a_kids_profile_takes_a_free_name_and_no_more_libraries_than_a_grant_holds() {
+    let t = test_app();
+    let libraries: Vec<String> = (0..257).map(|n| format!("library-{n}")).collect();
+    let granted = json!({ "username": "Léo", "level": 7, "libraries": libraries });
+
+    let (taken, _) = create_kids(&t, json!({ "username": "owner", "level": 7 })).await;
+    let (too_many, _) = create_kids(&t, granted).await;
+
+    assert_eq!(taken, StatusCode::CONFLICT);
+    assert_eq!(too_many, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
 async fn only_an_account_that_manages_users_creates_a_kids_profile() {
     let t = test_app();
     let (_, member) = seed_session(&t.state, "m@test.dev", "member", &[Permission::Playback]);

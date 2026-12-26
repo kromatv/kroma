@@ -140,27 +140,18 @@ async fn enforce_pin_gate(
         return Err(pin::locked_response(loc, secs));
     }
     let stored = pin::fetch_hash(state, &user.id).await?;
-    match (supplied_pin, stored.as_deref()) {
-        // No PIN hash on record → nothing to gate (treat as verified).
-        (_, None) => {}
-        // No PIN supplied is a silent refresh, not a wrong attempt: ask for it
-        // without counting a failure, so background refreshes can't trip the
-        // brute-force lockout.
-        (None, Some(_)) => {
-            return Err((
-                StatusCode::UNAUTHORIZED,
-                Json(
-                    json!({ "error": i18n::t(loc, "auth.pinRequired", &[]), "pinRequired": true }),
-                ),
-            )
-                .into_response());
-        }
-        (Some(pin), Some(hash)) => {
-            pin::guess(state, &user.id, || auth::verify_password(pin, hash))
-                .await?
-                .refusing(loc, "auth.pinIncorrect")?;
-        }
-    }
+    // No PIN supplied is a silent refresh, not a wrong attempt: ask for it
+    // without counting a failure, so background refreshes can't trip the
+    // brute-force lockout.
+    let Some(pin) = supplied_pin else {
+        let error = i18n::t(loc, "auth.pinRequired", &[]);
+        let asked = json!({ "error": error, "pinRequired": true });
+        return Err((StatusCode::UNAUTHORIZED, Json(asked)).into_response());
+    };
+    let is_right = || stored.is_none_or(|hash| auth::verify_password(pin, &hash));
+    pin::guess(state, &user.id, is_right)
+        .await?
+        .refusing(loc, "auth.pinIncorrect")?;
     pin::reset(state, &user.id).await;
     let tok = access.to_string();
     let _ = query(&state.db, move |pool| {

@@ -355,6 +355,38 @@ async fn a_person_who_says_no_at_the_provider_comes_back_with_its_word() {
 }
 
 #[tokio::test]
+async fn a_provider_that_sends_no_code_and_a_server_that_cannot_settle_both_say_so() {
+    let round = creates_accounts();
+    let start = async || {
+        round
+            .begin("/api/auth/sso/start", None, json!({ "provider": "p0" }))
+            .await
+            .1
+    };
+    let (codeless, unsettled) = (start().await, start().await);
+    let sent_back = round
+        .idp
+        .approve(codeless["authorizeUrl"].as_str().unwrap(), lea());
+    let (address, query) = sent_back.split_once('?').unwrap();
+    let state = query.split('&').find(|p| p.starts_with("state=")).unwrap();
+
+    let (_, no_code) = round.follow(&format!("{address}?{state}")).await;
+    round.t.sql("DROP TABLE identities");
+    let broken = round.through(&unsettled, lea()).await;
+
+    let keys = json!({
+        "flowId": codeless["flowId"], "secret": codeless["secret"],
+        "code": no_code.split("code=").nth(1).unwrap(),
+    });
+    let (_, no_code) = send(&round.t.app, "POST", "/api/auth/sso/finish", None, Some(keys)).await;
+    let (_, broken) = round.finish(&broken).await;
+    assert_eq!(
+        [no_code["reason"].clone(), broken["reason"].clone()],
+        ["provider.no_code", "server.failed"]
+    );
+}
+
+#[tokio::test]
 async fn a_flow_begins_only_from_an_origin_and_only_at_a_live_provider() {
     let round = creates_accounts();
     let start = json!({ "provider": "p0" });

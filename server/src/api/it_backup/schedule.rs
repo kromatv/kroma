@@ -67,6 +67,15 @@ async fn a_folder_named_through_dot_dot_is_refused() {
 }
 
 #[tokio::test]
+async fn the_number_of_backups_kept_is_the_owners() {
+    let t = test_app();
+
+    change(&t, json!({ "keep": 5 })).await;
+
+    assert_eq!(schedule_of(&t).await["keep"], 5);
+}
+
+#[tokio::test]
 async fn a_count_outside_one_to_365_is_refused() {
     let t = test_app();
 

@@ -68,11 +68,7 @@ fn nobody(name: String) -> PersonResponse {
 
 fn warn_namesakes(name: &str, namesakes: &[String]) {
     if !namesakes.is_empty() {
-        tracing::warn!(
-            answered_with = %name,
-            ?namesakes,
-            "several credited names fold to one person slug"
-        );
+        tracing::warn!(%name, ?namesakes, "several credited names fold to one person slug");
     }
 }
 
@@ -154,10 +150,10 @@ async fn credited_person(
     // A person credited in no LOCAL title still has a page, reached from a
     // discover title's cast: there is no credit to fold, so a numeric segment is
     // the provider's own id and the only thing that can answer.
-    Ok(found.map_or_else(
-        || (lookup.clone(), lookup.parse::<u64>().ok()),
-        |person| (person.name, person.tmdb_id),
-    ))
+    let provider_id = lookup.parse().ok();
+    Ok(found.map_or((lookup, provider_id), |person| {
+        (person.name, person.tmdb_id)
+    }))
 }
 
 fn hits_best_known_first(

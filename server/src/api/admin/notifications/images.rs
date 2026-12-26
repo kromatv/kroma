@@ -88,11 +88,7 @@ fn uploaded_images(dir: &std::path::Path) -> Vec<crate::api::dto::NotificationIm
             })
         })
         .collect();
-    images.sort_by(|a, b| {
-        b.uploaded_at
-            .cmp(&a.uploaded_at)
-            .then_with(|| a.name.cmp(&b.name))
-    });
+    images.sort_by(|a, b| (b.uploaded_at, &a.name).cmp(&(a.uploaded_at, &b.name)));
     images.truncate(MAX_LISTED_IMAGES);
     images
 }

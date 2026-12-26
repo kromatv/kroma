@@ -54,16 +54,15 @@ fn target_of(kind: &str) -> Result<Target, Response> {
 }
 
 fn viewer_language(state: &SharedState, user: &User, reader: Option<&str>) -> String {
-    [
+    let server = settings::metadata_language(&state.settings, &state.config);
+    let preferred = [
         user.audio_language.as_deref(),
         reader,
         user.language.as_deref(),
-    ]
-    .into_iter()
-    .flatten()
-    .find_map(spoken_language)
-    .or_else(|| spoken_language(&settings::metadata_language(&state.settings, &state.config)))
-    .unwrap_or_else(|| "en".to_string())
+        Some(&*server),
+    ];
+    let spoken = preferred.into_iter().flatten().find_map(spoken_language);
+    spoken.unwrap_or("en".into())
 }
 
 fn ranked(state: &SharedState, target: Target, tmdb_id: u64, viewer: &str) -> Vec<Trailer> {
@@ -118,12 +117,11 @@ pub async fn list(
         move || Ok(ranked(&state, target, tmdb_id, &viewer))
     })
     .await?;
-    if let Some(cache) = cache(&state) {
-        cache.offer(
-            &title_key(target, tmdb_id),
-            trailers.iter().map(|t| t.video.clone()),
-        );
-    }
+    let title = title_key(target, tmdb_id);
+    let videos = || trailers.iter().map(|t| t.video.clone());
+    cache(&state)
+        .iter()
+        .for_each(|cache| cache.offer(&title, videos()));
     Ok(Json(TrailerList { playable, trailers }))
 }
 
@@ -167,14 +165,9 @@ pub async fn stream(
     MediaViewer(asker): MediaViewer,
     headers: HeaderMap,
     Path((kind, tmdb_id, video)): Path<(String, u64, String)>,
-) -> Response {
-    let target = match target_of(&kind) {
-        Ok(target) => target,
-        Err(refused) => return refused,
-    };
-    if let Err(refused) = visibility::gate(&state, &asker, title_of(target, tmdb_id)).await {
-        return refused;
-    }
+) -> Result<Response, Response> {
+    let target = target_of(&kind)?;
+    visibility::gate(&state, &asker, title_of(target, tmdb_id)).await?;
     let offered = |cache: &Arc<Trailers>| {
         !asker.is_held() || cache.offered(&title_key(target, tmdb_id), &video)
     };
@@ -182,7 +175,10 @@ pub async fn stream(
         .filter(offered)
         .and_then(|cache| cache.file(&video))
     {
-        Some(path) => stream_file(&path, &headers, ByteSink::none()).await,
-        None => json_error(StatusCode::NOT_FOUND, "this trailer has not been prepared"),
+        Some(path) => Ok(stream_file(&path, &headers, ByteSink::none()).await),
+        None => Err(json_error(
+            StatusCode::NOT_FOUND,
+            "this trailer has not been prepared",
+        )),
     }
 }

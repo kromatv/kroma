@@ -126,11 +126,8 @@ fn is_kept(line: &str) -> bool {
 }
 
 fn length(tag: &str) -> Option<f64> {
-    tag.strip_prefix("#EXTINF:")?
-        .split(',')
-        .next()?
-        .parse()
-        .ok()
+    let told = tag.strip_prefix("#EXTINF:")?;
+    told.split(',').next()?.parse().ok()
 }
 
 #[cfg(test)]

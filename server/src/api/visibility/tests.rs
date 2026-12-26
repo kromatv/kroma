@@ -2,7 +2,9 @@ use std::sync::Arc;
 
 use super::*;
 use crate::api::test_support;
-use crate::model::{Ceiling, LibraryScope, MaturityLevel, Permission, Section, SectionItem, Show};
+use crate::model::{
+    Ceiling, DiscoverEntry, LibraryScope, MaturityLevel, Permission, Section, SectionItem, Show,
+};
 
 fn viewer(libraries: LibraryScope) -> Viewer {
     Viewer {
@@ -180,4 +182,47 @@ fn a_note_about_a_hidden_entry_leaves_with_the_entry() {
         sections[0].notes.keys().collect::<Vec<_>>(),
         vec![&movie().id]
     );
+}
+
+fn discovered(local_id: Option<&str>) -> DiscoverEntry {
+    DiscoverEntry {
+        kind: RequestKind::Movie,
+        tmdb_id: 1,
+        title: String::new(),
+        year: None,
+        poster_url: None,
+        backdrop_url: None,
+        overview: None,
+        rating: None,
+        in_library: local_id.is_some(),
+        local_id: local_id.map(str::to_string),
+        request_id: None,
+        request_status: None,
+        request_progress: None,
+    }
+}
+
+#[tokio::test]
+async fn a_held_viewer_hears_of_and_discovers_only_the_titles_that_pass() {
+    let h = test_support::household_where_the_viewer_is_held_at_ten();
+    let user = db::user_by_id(&h.app.state.db, &h.viewer_id);
+    let held = viewer_of(&h.app.state, user.unwrap().unwrap())
+        .await
+        .unwrap();
+    let hears = async |show: &str| {
+        let named = NamedTitle::new(TitleKind::Show, show);
+        sees_named_title(&h.app.state, &held, &named).await
+    };
+    let mut entries = [Some(&*h.young_film), Some(&*h.old_film), None]
+        .map(discovered)
+        .to_vec();
+
+    let heard = [hears(&h.young_show).await, hears(&h.old_show).await];
+    keep_discovered(&h.app.state, &held, &mut entries)
+        .await
+        .unwrap();
+
+    assert_eq!(heard, [true, false]);
+    let kept: Vec<_> = entries.into_iter().map(|e| e.local_id).collect();
+    assert_eq!(kept, [Some(h.young_film)]);
 }

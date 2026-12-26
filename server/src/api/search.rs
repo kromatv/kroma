@@ -150,15 +150,12 @@ fn answer(engine: &SharedState, pool: &db::Pool, asked: Asked) -> anyhow::Result
 
 fn favoured(state: &SharedState, pool: &db::Pool, user: &User) -> HashMap<String, f32> {
     let thresholds = settings::watch_thresholds(&state.settings);
-    let mut out: HashMap<String, f32> = db::list_my_list(pool, &user.id)
-        .unwrap_or_default()
-        .into_iter()
-        .map(|id| (id, SAVED))
-        .collect();
-    for id in db::continue_watching_ids(pool, &user.id, thresholds).unwrap_or_default() {
-        out.insert(id, IN_PROGRESS);
-    }
-    out
+    let saved = db::list_my_list(pool, &user.id).unwrap_or_default();
+    let started = db::continue_watching_ids(pool, &user.id, thresholds).unwrap_or_default();
+    let saved = saved.into_iter().map(|id| (id, SAVED));
+    saved
+        .chain(started.into_iter().map(|id| (id, IN_PROGRESS)))
+        .collect()
 }
 
 fn hydrate(pool: &db::Pool, hits: Vec<Hit>, locale: &str) -> anyhow::Result<Vec<SearchHit>> {
@@ -207,9 +204,7 @@ fn by_meaning(
         return None;
     }
     let vector = embeddings::embed(&state.embedder, &ask.q);
-    if vector.is_empty() {
-        return None;
-    }
+    (!vector.is_empty()).then_some(())?;
     state.vectors.refresh_if_stale(pool).ok()?;
     let mut near = state.vectors.nearest(&vector, BY_MEANING, &HashSet::new());
     near.retain(|(id, score)| *score >= floor && !found.iter().any(|hit| hit.id() == id));

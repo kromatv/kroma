@@ -50,9 +50,8 @@ pub async fn profile(
     let mut response = scope.clone().run(next.run(req)).await;
     let bytes = response.body().size_hint().exact();
     let finished = profiler.finish(&scope, Some(response.status().as_u16()), bytes);
-    if reads_the_cost(&state, bearer, BUILD).await {
-        report(&mut response, &finished);
-    }
+    let told = reads_the_cost(&state, bearer, BUILD).await.then_some(finished);
+    told.iter().for_each(|finished| report(&mut response, finished));
     response
 }
 
@@ -68,9 +67,8 @@ async fn reads_the_cost(state: &SharedState, bearer: Option<String>, build: Buil
 
 fn report(response: &mut Response, finished: &Finished) {
     let headers = response.headers_mut();
-    if let Ok(value) = HeaderValue::from_str(&finished.server_timing()) {
-        headers.insert(SERVER_TIMING, value);
-    }
+    let timing = HeaderValue::from_str(&finished.server_timing());
+    headers.extend(timing.ok().map(|value| (SERVER_TIMING, value)));
     headers.insert(TIMING_ALLOW_ORIGIN, HeaderValue::from_static("*"));
 }
 
@@ -92,10 +90,8 @@ fn method_name(method: &Method) -> &'static str {
 }
 
 fn route_of(req: &Request, running: impl Fn(&str) -> bool) -> String {
-    let Some(matched) = req.extensions().get::<MatchedPath>() else {
-        return "(unrouted)".into();
-    };
-    let template = matched.as_str();
+    let matched = req.extensions().get::<MatchedPath>();
+    let template = matched.map_or("(unrouted)", MatchedPath::as_str);
     let path = req
         .extensions()
         .get::<OriginalUri>()

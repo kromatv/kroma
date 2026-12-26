@@ -4,7 +4,8 @@ use axum::http::StatusCode;
 use serde_json::Value;
 
 use crate::api::test_support::{
-    demo_item_id, demo_library_ids, grant_libraries, raw, seed_playable_item, test_app, TestApp,
+    alone, demo_item_id, demo_library_ids, grant_libraries, raw, seed_playable_item, test_app,
+    TestApp,
 };
 
 const SRT: &[u8] = b"1\n00:00:00,200 --> 00:00:01,500\nBonjour\n";
@@ -170,6 +171,29 @@ async fn a_download_nothing_made_ahead_streams_as_it_is_remuxed() {
     assert_eq!(headers["content-type"], "video/mp4");
     assert!(headers.get("content-length").is_none());
     assert!(headers.get("etag").is_none());
+}
+
+#[tokio::test]
+async fn a_device_that_cannot_remux_a_download_leaves_it_to_the_cpu() {
+    let test = "a_device_that_cannot_remux_a_download_leaves_it_to_the_cpu";
+    if let Some(mut again) = alone(&format!("api::it_offline_downloads::{test}")) {
+        let ran = again.env("KROMA_HWACCEL", "vaapi").status().unwrap();
+        assert!(ran.success());
+        return;
+    }
+    let t = test_app();
+    let item = playable(&t).await;
+    let slots = t.state.downloads.streamed.available_permits();
+
+    let (status, body) = t
+        .owner()
+        .get(&format!("/api/items/{item}/download?video=h264"))
+        .await;
+
+    assert_eq!(status, StatusCode::OK, "{body}");
+    while t.state.downloads.streamed.available_permits() < slots {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
 }
 
 #[tokio::test]

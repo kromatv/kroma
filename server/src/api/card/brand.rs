@@ -79,11 +79,10 @@ fn paint_wheel(pm: &mut Pixmap, x: f32, y: f32, size: f32) {
             cx + r * sin2,
             cy - r * cos2,
         );
-        if let Some(arc) = arc.finish() {
-            let mut paint = Paint::default();
-            paint.set_color_rgba8(red, green, blue, 255);
-            pm.stroke_path(&arc, &paint, &ring, Transform::identity(), None);
-        }
+        let Some(arc) = arc.finish() else { continue };
+        let mut paint = Paint::default();
+        paint.set_color_rgba8(red, green, blue, 255);
+        pm.stroke_path(&arc, &paint, &ring, Transform::identity(), None);
     }
 }
 

@@ -20,22 +20,19 @@ pub(super) async fn webvtt(state: &SharedState, asked: &Admitted) -> Result<Stri
 
 async fn downloaded(state: &SharedState, item_id: &str, sub_id: &str) -> Result<String, String> {
     let (item_id, sub_id) = (item_id.to_string(), sub_id.to_string());
-    let sub = query(&state.db, move |pool| {
+    let found = query(&state.db, move |pool| {
         let conn = pool.get()?;
         Ok(db::downloaded_sub(&conn, &item_id, &sub_id)?)
     })
-    .await
-    .map_err(|_| "could not read the source subtitle from the database")?
-    .ok_or("source subtitle not found")?;
-    let text = tokio::fs::read_to_string(&sub.path)
-        .await
-        .map_err(|_| "source subtitle file missing")?;
-    Ok(to_vtt(&text))
+    .await;
+    let found = found.map_err(|_| "could not read the source subtitle from the database")?;
+    let path = found.ok_or("source subtitle not found")?.path;
+    let text = tokio::fs::read_to_string(&path).await;
+    Ok(to_vtt(&text.map_err(|_| "source subtitle file missing")?))
 }
 
 async fn embedded(abs: &str, track: usize) -> Result<String, String> {
-    let bytes = extract_webvtt(abs, track)
-        .await
-        .ok_or("could not read the source subtitle track")?;
-    Ok(to_vtt(&String::from_utf8_lossy(&bytes)))
+    let read = extract_webvtt(abs, track).await;
+    let text = read.map(|bytes| to_vtt(&String::from_utf8_lossy(&bytes)));
+    text.ok_or_else(|| "could not read the source subtitle track".into())
 }

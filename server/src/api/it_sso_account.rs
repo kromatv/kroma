@@ -137,6 +137,26 @@ async fn an_email_already_in_use_never_links_until_its_owner_claims_the_identity
 }
 
 #[tokio::test]
+async fn an_identity_another_account_linked_in_the_meantime_is_not_claimed() {
+    let round = at_provider(|p| p.new_people = NewPeople::Create);
+    let (_, owner) = member(&round, "lea@id.test", "lea");
+    let (_, faster) = member(&round, "faster@test.dev", "faster");
+    let (_, started) = round
+        .begin("/api/auth/sso/start", None, json!({ "provider": "p0" }))
+        .await;
+    let returned = round.through(&started, lea()).await;
+    link(&round, &faster, lea()).await;
+
+    let (claimed, _) = round
+        .t
+        .signed_in(&owner)
+        .post("/api/auth/sso/claim", returned.keys())
+        .await;
+
+    assert_eq!(claimed, StatusCode::CONFLICT);
+}
+
+#[tokio::test]
 async fn a_claim_needs_a_session_and_a_flow_that_left_an_identity_waiting() {
     let round = at_provider(|p| p.new_people = NewPeople::Create);
     let (_, token) = member(&round, "someone@test.dev", "someone");

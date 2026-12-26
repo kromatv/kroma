@@ -113,7 +113,7 @@ fn refused(user: &User, why: StartError) -> Response {
         ),
         StartError::Busy => json_error(StatusCode::CONFLICT, "an import is already running"),
         StartError::Internal(error) => {
-            tracing::warn!(error = %format!("{error:#}"), "an import could not start");
+            tracing::warn!("an import could not start: {error:#}");
             json_error(StatusCode::INTERNAL_SERVER_ERROR, "internal error")
         }
     }

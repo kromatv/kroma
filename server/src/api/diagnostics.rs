@@ -32,11 +32,7 @@ async fn ingest(Json(body): Json<CrashReportBody>) -> Result<Response, Response>
             "crash message is required",
         ));
     }
-    match CRASH_BUFFER.record(body) {
-        Some(_) => Ok((StatusCode::ACCEPTED, Json(json!({ "ok": true }))).into_response()),
-        None => Err(json_error(
-            StatusCode::TOO_MANY_REQUESTS,
-            "too many crash reports",
-        )),
-    }
+    let kept = CRASH_BUFFER.record(body);
+    kept.ok_or_else(|| json_error(StatusCode::TOO_MANY_REQUESTS, "too many crash reports"))?;
+    Ok((StatusCode::ACCEPTED, Json(json!({ "ok": true }))).into_response())
 }

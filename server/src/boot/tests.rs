@@ -11,23 +11,7 @@ use kroma_pass::Identity;
 use serde_json::json;
 
 use super::{startup, tracing};
-
-const ALONE: &str = "KROMA_BOOT_TEST_ALONE";
-
-/// `test` again in a process of its own, since a boot settles what a process
-/// has one of. `None` in that process.
-fn alone(test: &str) -> Option<Command> {
-    if std::env::var_os(ALONE).is_some() {
-        return None;
-    }
-    let mut again = Command::new(std::env::current_exe().unwrap());
-    let test = format!("boot::tests::{test}");
-    again
-        .args(["--exact", &test, "--nocapture"])
-        .env(ALONE, "1")
-        .stdout(Stdio::piped());
-    Some(again)
-}
+use crate::api::test_support::alone;
 
 fn free_port() -> String {
     let holding = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -75,7 +59,7 @@ fn stopped_once_healthy(server: Child, port: &str) -> Output {
 
 #[test]
 fn a_server_serves_what_its_folder_holds_under_its_rules_until_it_is_told_to_stop() {
-    let test = "a_server_serves_what_its_folder_holds_under_its_rules_until_it_is_told_to_stop";
+    let test = "boot::tests::a_server_serves_what_its_folder_holds_under_its_rules_until_it_is_told_to_stop";
     let Some(mut server) = alone(test) else {
         return crate::main().unwrap();
     };
@@ -84,6 +68,7 @@ fn a_server_serves_what_its_folder_holds_under_its_rules_until_it_is_told_to_sto
     written_demo(home.path());
     let db = cut_off_with_a_relay(home.path());
     server
+        .stdout(Stdio::piped())
         .env("KROMA_DATA_DIR", home.path())
         .env("KROMA_HOST", "127.0.0.1")
         .env("KROMA_PORT", &port)
@@ -106,7 +91,7 @@ fn a_server_serves_what_its_folder_holds_under_its_rules_until_it_is_told_to_sto
 
 #[test]
 fn a_machine_with_neither_ffprobe_nor_curl_is_told_what_it_goes_without() {
-    let test = "a_machine_with_neither_ffprobe_nor_curl_is_told_what_it_goes_without";
+    let test = "boot::tests::a_machine_with_neither_ffprobe_nor_curl_is_told_what_it_goes_without";
     let Some(mut bare) = alone(test) else {
         let _written_before_the_end = tracing::init_tracing(Path::new("/dev/null/logs"));
         assert!(!startup::announce(&Config::default()));

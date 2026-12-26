@@ -66,11 +66,8 @@ impl Running {
             Ok(sub) => self.handle.done(&sub.id),
             Err(_) if self.handle.cancelled() => self.handle.fail("cancelled"),
             Err(reason) => {
-                tracing::warn!(
-                    item = %self.admitted.item_id,
-                    mode = self.admitted.mode.name(),
-                    "subtitle generation failed: {reason}"
-                );
+                let (item, mode) = (&self.admitted.item_id, self.admitted.mode.name());
+                tracing::warn!(%item, mode, "subtitle generation failed: {reason}");
                 self.handle.fail(&reason);
             }
         }

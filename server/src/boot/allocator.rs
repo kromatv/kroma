@@ -17,8 +17,7 @@ pub fn spawn_collector() {
             unsafe { libmimalloc_sys::mi_collect(true) };
             std::thread::sleep(COLLECT_EVERY);
         });
-    let failed = |error: &std::io::Error| tracing::warn!(%error, "the allocator is not collected");
-    let _ = spawned.inspect_err(failed);
+    let _ = spawned.inspect_err(|e| tracing::warn!(%e, "the allocator is not collected"));
 }
 
 /// What mimalloc holds committed from the system, now and at its peak, in bytes.

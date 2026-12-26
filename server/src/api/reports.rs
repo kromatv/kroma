@@ -2,12 +2,10 @@
 //! and snapshotted server-side, so a client cannot spoof it.
 
 use axum::extract::State;
-use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 
-use crate::api::error::lerr_for;
 use crate::api::extract::AuthUser;
 use crate::api::permission::require;
 use crate::api::util::{query, tell};
@@ -53,13 +51,7 @@ pub async fn create(
     visibility::gate(&state, &viewer, reported_title(&body)).await?;
     let reporter = viewer.user.id.clone();
     let filed = query(&state.db, move |pool| file(&pool, body, reporter)).await?;
-    let Some(report) = filed else {
-        return Err(lerr_for(
-            &viewer.user,
-            StatusCode::NOT_FOUND,
-            "error.itemNotFound",
-        ));
-    };
+    let report = filed.ok_or_else(visibility::out_of_scope)?;
     announce(&state, &report);
     let managers = Audience::permission(Permission::ReportsManage);
     tell(&state, managers, submitted(&report, &viewer.user)).await;
@@ -78,20 +70,18 @@ fn file(
     body: CreateReportBody,
     reporter: String,
 ) -> anyhow::Result<Option<Report>> {
-    let title = match body.subject_kind {
+    let found = match body.subject_kind {
         ReportSubjectKind::Show => db::show_title(pool, &body.subject_id)?,
         ReportSubjectKind::Movie | ReportSubjectKind::Episode => {
             db::get_item(pool, &body.subject_id)?.map(|item| subject_label(&item))
         }
     };
-    let Some(subject_title) = title else {
-        return Ok(None);
-    };
+    let Some(title) = found else { return Ok(None) };
     let report = db::NewReport {
         id: short_hash(&format!("report|{}|{}", body.subject_id, random_token())),
         subject_kind: body.subject_kind,
         subject_id: body.subject_id,
-        subject_title,
+        subject_title: title,
         category: body.category,
         message: body.message.and_then(|text| kept_message(&text)),
         reported_by: Some(reporter),

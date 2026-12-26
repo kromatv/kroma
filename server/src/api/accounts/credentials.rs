@@ -153,10 +153,7 @@ pub async fn change_password(
     }
     let uid = user.id.clone();
     let stored = query(&state.db, move |pool| db::user_password_hash(&pool, &uid)).await?;
-    let Some(stored) = stored else {
-        return refused(StatusCode::NOT_FOUND, "auth.invalidCredentials");
-    };
-    if !auth::verify_password(&body.current, &stored) {
+    if !stored.is_some_and(|stored| auth::verify_password(&body.current, &stored)) {
         return refused(StatusCode::UNAUTHORIZED, "auth.passwordCurrentWrong");
     }
     let hash = auth::hash_password(&body.next);
