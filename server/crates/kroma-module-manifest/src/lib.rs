@@ -11,6 +11,7 @@ mod helpers;
 mod interface;
 mod manifest;
 mod matching;
+mod news;
 mod notifications;
 mod permissions;
 mod settings_scope;
@@ -32,6 +33,7 @@ pub use manifest::{
     Storage, Version,
 };
 pub use matching::{host_matches, purpose_covers};
+pub use news::{read_news, News};
 pub use permissions::{
     Attempt, Connect, Discovery, FsPermissions, FsRoot, Listen, MediaTool, NetPermissions, Permissions, Proto,
     Reach,

@@ -41,6 +41,7 @@
   "admin.moduleStore.manage": "管理",
   "admin.moduleStore.missing": "未インストール",
   "admin.moduleStore.more": "続きを読む",
+  "admin.moduleStore.news": "更新内容",
   "admin.moduleStore.open": "開く",
   "admin.moduleStore.overview": "概要",
   "admin.moduleStore.readLicense": "ライセンスを読む",

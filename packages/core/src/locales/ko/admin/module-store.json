@@ -41,6 +41,7 @@
   "admin.moduleStore.manage": "관리",
   "admin.moduleStore.missing": "설치 안 됨",
   "admin.moduleStore.more": "더 보기",
+  "admin.moduleStore.news": "새로운 기능",
   "admin.moduleStore.open": "열기",
   "admin.moduleStore.overview": "소개",
   "admin.moduleStore.readLicense": "라이선스 읽기",

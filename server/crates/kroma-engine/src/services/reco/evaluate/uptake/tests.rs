@@ -46,11 +46,11 @@ fn a_play_after_the_week_a_save_and_a_play_before_it_was_shown_are_not_uptake() 
 
 #[test]
 fn the_line_says_when_nothing_was_noted_or_judged_yet() {
-    let nothing = Uptake::default().line();
-    let fresh = Uptake::of(&[shown("ann", "dune", 2)], &[], NOW).line();
-    let judged = Uptake { shown: 40, viewers: 3, judged: 20, played: 5 }.line();
+    let nothing = Uptake::default().line("For You");
+    let fresh = Uptake::of(&[shown("ann", "dune", 2)], &[], NOW).line("For You");
+    let judged = Uptake { shown: 40, viewers: 3, judged: 20, played: 5 }.line("For You");
 
-    assert!(nothing.contains("nothing it showed yet"));
+    assert!(nothing.contains("For You showed nothing yet"));
     assert!(fresh.contains("none was first shown more than a week ago yet"));
     assert_eq!(
         judged,

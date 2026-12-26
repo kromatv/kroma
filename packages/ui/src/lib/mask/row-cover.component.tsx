@@ -35,7 +35,7 @@ function coverStyle({ side, towards, reach, ramp }: Cover, scope: StyleScope) {
   );
 }
 
-/** The ground colour over the ends of a row that fade, where a row cannot mask itself. Nothing on the browser targets, which do. */
+/** The ground colour over the ends of a row that fade: over nothing but that colour it looks as a mask does, at no cost. */
 export function RowCover({ reach, ramp, ...shown }: Readonly<RowFade>) {
   const scope = useStyleScope();
   const [forth, back] =

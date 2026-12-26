@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 
 use super::super::catalog::{Kind, Title};
-use super::super::rank::{freshness_over, quality, span};
+use super::super::rank::{freshness_over, quality};
+use super::super::scale::{fame, span, stretched};
 use super::super::season;
 use super::super::taste::Taste;
 use super::{Habits, Reading, Signal, DAY};
@@ -20,7 +21,6 @@ const JUST_IN_DAYS: f32 = 4.0;
 const MONTH_DAYS: f32 = 30.0;
 const HALF_YEAR_DAYS: f32 = 180.0;
 const RELEASE_HALF_LIFE_YEARS: f32 = 3.0;
-const MANY_VOTES: f32 = 30_000.0;
 const SHOWN_DAYS: f32 = 14.0;
 const SECONDS_IN_YEAR: f32 = 365.25 * DAY as f32;
 
@@ -48,7 +48,7 @@ const FITS: [(Signal, Fit); 5] = [
 
 const FACTS: [(Signal, Fact); 15] = [
     (Signal::Rating, |_, title| quality(title)),
-    (Signal::Votes, |_, title| votes(title)),
+    (Signal::Votes, |_, title| fame(title)),
     (Signal::Household, |sight, title| {
         held(sight.household, title)
     }),
@@ -120,10 +120,7 @@ impl Sight<'_> {
             );
         }
         for (signal, fit) in FITS {
-            put(
-                signal,
-                stretched(pool.iter().map(|title| fit(self, title)).collect()),
-            );
+            put(signal, stretched(pool.iter().map(|title| fit(self, title))));
         }
         for (signal, fact) in FACTS {
             put(signal, pool.iter().map(|title| fact(self, title)).collect());
@@ -147,23 +144,6 @@ impl Sight<'_> {
         let days = self.shown.get(&title.facts.id).copied().unwrap_or(0) as f32;
         (days.ln_1p() / SHOWN_DAYS.ln_1p()).min(1.0)
     }
-}
-
-fn stretched(values: Vec<Option<f32>>) -> Vec<f32> {
-    let told = || values.iter().flatten().copied();
-    let Some((low, spread)) = span(told()) else {
-        return vec![0.0; values.len()];
-    };
-    let middle = told().sum::<f32>() / told().count() as f32;
-    values
-        .iter()
-        .map(|value| (value.unwrap_or(middle) - low) / spread)
-        .collect()
-}
-
-fn votes(title: &Title) -> f32 {
-    let votes = title.facts.votes.unwrap_or(0) as f32;
-    (votes.ln_1p() / MANY_VOTES.ln_1p()).min(1.0)
 }
 
 fn held(scores: &HashMap<String, f32>, title: &Title) -> f32 {

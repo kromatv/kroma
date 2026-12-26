@@ -175,11 +175,8 @@ fn a_show_s_provider_id_is_not_a_film_s() {
 
 const ALONE: Nearness = Nearness {
     saga: 0,
-    traits: 0.0,
     listed: 0.0,
-    vector: 0.0,
-    rating: 0.0,
-    kindred: 0.0,
+    ties: [0.0; TIES.len()],
 };
 
 fn strangers() -> Vec<TitleFacts> {
@@ -222,34 +219,9 @@ fn each_signal_brings_forward_the_film_it_speaks_for() {
     ]);
     let first = |nearness: Nearness| library.beside("seed", &nearness).remove(0);
 
-    assert_eq!(
-        first(Nearness {
-            traits: 1.0,
-            ..ALONE
-        }),
-        "alike"
-    );
-    assert_eq!(
-        first(Nearness {
-            kindred: 1.0,
-            ..ALONE
-        }),
-        "alike"
-    );
-    assert_eq!(
-        first(Nearness {
-            rating: 1.0,
-            ..ALONE
-        }),
-        "acclaimed"
-    );
-    assert_eq!(
-        first(Nearness {
-            vector: 1.0,
-            ..ALONE
-        }),
-        "lists-it"
-    );
+    assert_eq!(first(ALONE.with(Tie::Traits, 1.0)), "alike");
+    assert_eq!(first(ALONE.with(Tie::Rating, 1.0)), "acclaimed");
+    assert_eq!(first(ALONE.with(Tie::Embeddings, 1.0)), "lists-it");
     assert_eq!(
         library.beside(
             "seed",
@@ -335,11 +307,7 @@ fn close_embeddings_are_told_apart_on_the_whole_of_their_share() {
 
     let offered = library.beside(
         "seed",
-        &Nearness {
-            vector: 1.0,
-            rating: 1.0,
-            ..ALONE
-        },
+        &ALONE.with(Tie::Embeddings, 1.0).with(Tie::Rating, 1.0),
     );
 
     assert_eq!(offered[0], "near");

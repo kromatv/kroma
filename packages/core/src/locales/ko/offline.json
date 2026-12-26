@@ -1,4 +1,8 @@
 {
+  "offline.ahead": "자동 다운로드",
+  "offline.aheadHint": "다음 에피소드와 내 목록의 작품을 Wi-Fi에서 다운로드하고, 다 보면 삭제합니다.",
+  "offline.aheadOff": "꺼짐",
+  "offline.aheadTaken": "자동",
   "offline.cancelDownload": "다운로드 취소",
   "offline.clear": "비우기",
   "offline.clearImages": "이미지 캐시를 비울까요?",

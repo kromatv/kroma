@@ -16,6 +16,7 @@ const NEWS_IN_BODY: ReadonlySet<string> = new Set<KnownNotificationEvent>([
   'request.available',
   'media.added',
   'media.episode',
+  'media.suggested',
   'report.submitted',
   'report.resolved',
   'report.dismissed',

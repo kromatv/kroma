@@ -7,7 +7,7 @@ import { Helpers } from '../manifest/helpers.ts';
 import { SettingsScope } from '../manifest/settings-scope.ts';
 import { Storage } from '../manifest/storage.ts';
 import { Ui } from '../manifest/ui.ts';
-import { ModuleTranslations } from '../manifest/words.ts';
+import { ModuleNews, ModuleTranslations } from '../manifest/words.ts';
 import { ArtifactSignature } from '../signature.ts';
 
 /** Subresource-Integrity form of a sha256 digest: `sha256-<base64>`. */
@@ -84,6 +84,7 @@ const ModuleMeta = z.object({
   description: z.string().nullish(),
   tagline: z.string().nullish(),
   translations: ModuleTranslations.nullish(),
+  news: ModuleNews.nullish(),
   author: z.string().nullish(),
   homepage: z.string().nullish(),
   repository: z.string().nullish(),

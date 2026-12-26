@@ -41,4 +41,4 @@ export {
   UiEntry,
   uiProblems,
 } from './ui.ts';
-export { ModuleTranslations, ModuleWords } from './words.ts';
+export { ModuleNews, ModuleTranslations, ModuleWords } from './words.ts';

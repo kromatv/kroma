@@ -16,7 +16,7 @@ export function WaitingRow({ item }: Readonly<{ item: MediaItem }>) {
       <DownloadFace
         item={item}
         art={artwork.backdropFor(item) ?? artwork.posterFor(item)}
-        detail={label}
+        facts={[label]}
       />
       <Box style={s.glyph}>
         <Icon name={icon} size={20} color="textMuted" />

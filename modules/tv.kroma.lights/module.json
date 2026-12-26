@@ -10,48 +10,88 @@
     "fr": {
       "name": "Lumières",
       "description": "Chaque compte baisse les lumières Hue des pièces de sa maison et dit à sa propre domotique ce qui passe sur ses téléviseurs : Home Assistant et tout webhook savent quand un titre démarre, se met en pause, arrive au générique et se termine.",
-      "tagline": "Les lumières baissent quand le film commence."
+      "tagline": "Les lumières baissent quand le film commence.",
+      "news": {
+        "2026-12-10": "Chaque compte a ses propres lumières, ses pièces et sa domotique, sur une page plus simple.",
+        "2026-12-06": "Les lumières Hue d'un autre logement peuvent être associées grâce à un téléviseur sur place."
+      }
     },
     "de": {
       "name": "Licht",
       "description": "Jedes Konto dimmt die Hue-Lampen in den Räumen seines Zuhauses und sagt seiner eigenen Hausautomation, was auf seinen Fernsehern läuft: Home Assistant und jeder Webhook erfahren, wenn ein Titel startet, pausiert, den Abspann erreicht und endet.",
-      "tagline": "Das Licht wird gedimmt, wenn der Film beginnt."
+      "tagline": "Das Licht wird gedimmt, wenn der Film beginnt.",
+      "news": {
+        "2026-12-10": "Jedes Konto hat eigene Lampen, Räume und Hausautomation, auf einer einfacheren Seite.",
+        "2026-12-06": "Die Hue-Lampen eines anderen Zuhauses lassen sich über einen Fernseher dort koppeln."
+      }
     },
     "es": {
       "name": "Luces",
       "description": "Cada cuenta atenúa las luces Hue de las habitaciones de su casa y avisa a su propia domótica de lo que se reproduce en sus televisores: Home Assistant y cualquier webhook saben cuándo un título empieza, se pausa, llega a los créditos y termina.",
-      "tagline": "Las luces se atenúan cuando empieza la película."
+      "tagline": "Las luces se atenúan cuando empieza la película.",
+      "news": {
+        "2026-12-10": "Cada cuenta tiene sus propias luces, habitaciones y domótica, en una página más sencilla.",
+        "2026-12-06": "Las luces Hue de otra casa se pueden vincular mediante un televisor que esté allí."
+      }
     },
     "pt": {
       "name": "Luzes",
       "description": "Cada conta diminui as luzes Hue dos cômodos da própria casa e informa à sua automação residencial o que está passando nas suas TVs: o Home Assistant e qualquer webhook sabem quando um título começa, pausa, chega aos créditos e termina.",
-      "tagline": "As luzes diminuem quando o filme começa."
+      "tagline": "As luzes diminuem quando o filme começa.",
+      "news": {
+        "2026-12-10": "Cada conta tem as próprias luzes, cômodos e automação, em uma página mais simples.",
+        "2026-12-06": "As luzes Hue de outra casa podem ser pareadas por uma TV que esteja lá."
+      }
     },
     "ja": {
       "name": "照明",
       "description": "アカウントごとに、自宅の各部屋のHue照明を暗くしたり、テレビで再生中の内容を自宅のホームオートメーションに伝えたりできます。Home Assistantや任意のWebhookに、作品の再生開始、一時停止、エンドクレジット到達、再生終了が通知されます。",
-      "tagline": "映画が始まると、照明が暗くなります。"
+      "tagline": "映画が始まると、照明が暗くなります。",
+      "news": {
+        "2026-12-10": "照明・部屋・ホームオートメーションをアカウントごとに設定でき、ページも分かりやすくなりました。",
+        "2026-12-06": "別の家のHueライトも、その家のテレビを通じてペアリングできます。"
+      }
     },
     "ko": {
       "name": "조명",
       "description": "계정마다 자기 집 방의 Hue 조명을 어둡게 하고, 자기 TV에서 무엇이 재생되는지 집의 홈 오토메이션에 알릴 수 있습니다. Home Assistant와 모든 웹훅이 작품의 재생 시작, 일시정지, 엔딩 크레딧 도달, 재생 종료를 전달받습니다.",
-      "tagline": "영화가 시작되면 조명이 어두워집니다."
+      "tagline": "영화가 시작되면 조명이 어두워집니다.",
+      "news": {
+        "2026-12-10": "계정마다 조명, 방, 홈 자동화를 따로 둘 수 있고 페이지도 더 간단해졌습니다.",
+        "2026-12-06": "다른 집의 Hue 조명도 그곳의 TV를 통해 연결할 수 있습니다."
+      }
     },
     "zh-Hans": {
       "name": "灯光",
       "description": "每个账户都能调暗自己家中各房间的 Hue 灯光，并把电视上正在播放的内容告诉自家的家庭自动化系统：作品开始、暂停、进入片尾和结束时，Home Assistant 和任何 Webhook 都会收到通知。",
-      "tagline": "电影开始时，灯光自动调暗。"
+      "tagline": "电影开始时，灯光自动调暗。",
+      "news": {
+        "2026-12-10": "每个账户都有自己的灯光、房间和家庭自动化，页面也更简洁。",
+        "2026-12-06": "可以通过另一处住所的电视配对那里的 Hue 灯。"
+      }
     },
     "vi": {
       "name": "Đèn",
       "description": "Mỗi tài khoản có thể làm mờ đèn Hue trong các phòng nhà mình và báo cho hệ thống nhà thông minh của mình biết TV đang phát gì: Home Assistant và mọi webhook đều nhận được tin khi một phim bắt đầu, tạm dừng, đến danh đề và kết thúc.",
-      "tagline": "Đèn tự dịu đi khi phim bắt đầu."
+      "tagline": "Đèn tự dịu đi khi phim bắt đầu.",
+      "news": {
+        "2026-12-10": "Mỗi tài khoản có đèn, phòng và nhà thông minh riêng, trên một trang đơn giản hơn.",
+        "2026-12-06": "Có thể ghép nối đèn Hue ở một ngôi nhà khác qua chiếc TV đặt tại đó."
+      }
     },
     "ar": {
       "name": "الإضاءة",
       "description": "يخفّض كل حساب أضواء Hue في غرف منزله، ويُعلم نظام أتمتة المنزل الخاص به بما يُعرض على أجهزة التلفزيون لديه: يعرف Home Assistant وأي webhook متى يبدأ العمل ويتوقف مؤقتًا ويبلغ شارة النهاية وينتهي.",
-      "tagline": "تخفت الأضواء حين يبدأ الفيلم."
+      "tagline": "تخفت الأضواء حين يبدأ الفيلم.",
+      "news": {
+        "2026-12-10": "لكل حساب أضواؤه وغرفه وأتمتة منزله، في صفحة أبسط.",
+        "2026-12-06": "يمكن إقران أضواء Hue في منزل آخر عبر تلفاز موجود هناك."
+      }
     }
+  },
+  "news": {
+    "2026-12-10": "Each account has its own lights, rooms and home automation, on a simpler page.",
+    "2026-12-06": "The Hue lights of another home can be paired through a television there."
   },
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",

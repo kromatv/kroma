@@ -14,48 +14,78 @@
     "fr": {
       "name": "Indexeurs",
       "description": "Cherche les films et les séries que vous voulez sur les trackers torrent, à partir d'un catalogue que la communauté tient à jour. Inutile d'installer Jackett ou Prowlarr.",
-      "tagline": "Cherchez sur les trackers suivis par la communauté, sans rien installer d'autre."
+      "tagline": "Cherchez sur les trackers suivis par la communauté, sans rien installer d'autre.",
+      "news": {
+        "2026-12-25": "Beaucoup plus de trackers sont lus correctement, et un tracker qui déménage est suivi à sa nouvelle adresse."
+      }
     },
     "de": {
       "name": "Indexer",
       "description": "Sucht auf Torrent-Trackern nach den Filmen und Serien, die du willst, anhand eines Tracker-Katalogs, den die Community aktuell hält. Jackett oder Prowlarr musst du nicht installieren.",
-      "tagline": "Durchsucht Tracker, die die Community aktuell hält, ganz ohne Zusatzprogramm."
+      "tagline": "Durchsucht Tracker, die die Community aktuell hält, ganz ohne Zusatzprogramm.",
+      "news": {
+        "2026-12-25": "Viel mehr Tracker werden richtig gelesen, und ein umgezogener Tracker wird an seiner neuen Adresse gefunden."
+      }
     },
     "es": {
       "name": "Indexadores",
       "description": "Busca en trackers de torrents las películas y series que quieres, a partir de un catálogo de trackers que la comunidad mantiene al día. No hace falta instalar Jackett ni Prowlarr.",
-      "tagline": "Busca en los trackers que la comunidad mantiene al día, sin instalar nada más."
+      "tagline": "Busca en los trackers que la comunidad mantiene al día, sin instalar nada más.",
+      "news": {
+        "2026-12-25": "Muchos más trackers se leen bien, y si uno se muda, se le sigue a su nueva dirección."
+      }
     },
     "pt": {
       "name": "Indexadores",
       "description": "Busca nos trackers de torrent os filmes e as séries que você quer, com base em um catálogo de trackers que a comunidade mantém atualizado. Não é preciso instalar Jackett nem Prowlarr.",
-      "tagline": "Busque nos trackers que a comunidade mantém atualizados, sem instalar mais nada."
+      "tagline": "Busque nos trackers que a comunidade mantém atualizados, sem instalar mais nada.",
+      "news": {
+        "2026-12-25": "Muito mais trackers são lidos corretamente, e um que muda de endereço continua sendo encontrado."
+      }
     },
     "ja": {
       "name": "インデクサー",
       "description": "コミュニティが最新に保つトラッカーのカタログをもとに、トレントトラッカーで目的の映画やシリーズを検索します。JackettやProwlarrをインストールする必要はありません。",
-      "tagline": "コミュニティが最新に保つトラッカーを、追加のインストールなしで検索します。"
+      "tagline": "コミュニティが最新に保つトラッカーを、追加のインストールなしで検索します。",
+      "news": {
+        "2026-12-25": "正しく読み取れるトラッカーが大幅に増え、移転したトラッカーも新しいアドレスで使えます。"
+      }
     },
     "ko": {
       "name": "인덱서",
       "description": "커뮤니티가 최신으로 관리하는 트래커 목록을 바탕으로 토렌트 트래커에서 원하는 영화와 시리즈를 검색합니다. Jackett이나 Prowlarr를 설치할 필요가 없습니다.",
-      "tagline": "커뮤니티가 최신으로 관리하는 트래커를 추가 설치 없이 검색합니다."
+      "tagline": "커뮤니티가 최신으로 관리하는 트래커를 추가 설치 없이 검색합니다.",
+      "news": {
+        "2026-12-25": "훨씬 많은 트래커를 올바르게 읽고, 주소가 바뀐 트래커도 새 주소로 찾아갑니다."
+      }
     },
     "zh-Hans": {
       "name": "索引器",
       "description": "根据社区持续更新的站点目录，在种子站点上搜索你想要的电影和剧集。无需安装 Jackett 或 Prowlarr。",
-      "tagline": "搜索由社区持续更新的站点，无需安装其他程序。"
+      "tagline": "搜索由社区持续更新的站点，无需安装其他程序。",
+      "news": {
+        "2026-12-25": "能正确读取的 Tracker 大幅增加，更换地址的 Tracker 也会自动跟随。"
+      }
     },
     "vi": {
       "name": "Trình lập chỉ mục",
       "description": "Tìm phim lẻ và phim bộ bạn muốn trên các tracker torrent, dựa trên danh mục tracker do cộng đồng cập nhật thường xuyên. Không cần cài Jackett hay Prowlarr.",
-      "tagline": "Tìm trên các tracker do cộng đồng cập nhật, không cần cài thêm gì."
+      "tagline": "Tìm trên các tracker do cộng đồng cập nhật, không cần cài thêm gì.",
+      "news": {
+        "2026-12-25": "Đọc đúng được nhiều tracker hơn hẳn, và tự theo địa chỉ mới khi tracker chuyển đi."
+      }
     },
     "ar": {
       "name": "المفهرسات",
       "description": "تبحث في متتبّعات التورنت عن الأفلام والمسلسلات التي تريدها، استنادًا إلى فهرس متتبّعات يحدّثه المجتمع باستمرار. لا حاجة إلى تثبيت Jackett أو Prowlarr.",
-      "tagline": "ابحث في متتبّعات يحدّثها المجتمع باستمرار، دون تثبيت أي شيء آخر."
+      "tagline": "ابحث في متتبّعات يحدّثها المجتمع باستمرار، دون تثبيت أي شيء آخر.",
+      "news": {
+        "2026-12-25": "يُقرأ عدد أكبر بكثير من المتتبعات قراءة صحيحة، ومن ينتقل منها يُتابَع إلى عنوانه الجديد."
+      }
     }
+  },
+  "news": {
+    "2026-12-25": "Many more trackers are read correctly, and one that moves is followed to its new address."
   },
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",

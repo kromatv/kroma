@@ -6,6 +6,7 @@ import { type IconName, ListRow, styles, Switch, ThemeSwitch } from '@kromatv/ui
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Alert, Linking, ScrollView } from 'react-native';
+import { AheadLine } from '#mobile/components/downloads/ahead-line.component';
 import { PageHeader } from '#mobile/components/page-header.component';
 import { ValueRow } from '#mobile/components/settings/value-row.component';
 import { Screen } from '#mobile/components/ui';
@@ -32,6 +33,7 @@ export default function Settings() {
         <Preferences />
         <SettingsSection title={t('offline.downloads')}>
           <ListRow.Group>
+            <AheadLine />
             <OnlyMyAudioLine />
           </ListRow.Group>
         </SettingsSection>

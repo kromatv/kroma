@@ -5,6 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::catalog::Title;
+use super::scale::span;
 use super::taste::Taste;
 
 const DAY: f32 = 86_400.0;
@@ -154,13 +155,6 @@ fn score(signals: &Signals, spans: &Spans, (title, fit): (&Title, &Fit)) -> f32 
 /// either way.
 pub fn swayed(score: f32, width: f32, (salt, id): (u64, &str)) -> f32 {
     score * (1.0 + width * (sway(salt, id) - 0.5))
-}
-
-/// The lowest of `values` and how far above it the highest is, `None` when
-/// they do not differ.
-pub fn span(values: impl Iterator<Item = f32>) -> Option<(f32, f32)> {
-    let (low, high) = values.fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(v), h.max(v)));
-    (high - low > f32::EPSILON).then_some((low, high - low))
 }
 
 pub fn quality(title: &Title) -> f32 {
