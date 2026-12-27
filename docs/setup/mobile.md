@@ -119,6 +119,21 @@ If you delete one of these titles, KROMA does not download it again by itself.
 At the gate, open **Account** > **Downloads**: it shows the time left for each
 title and for all of them.
 
+## Delete downloads in the iPhone's settings
+
+When the iPhone or iPad is full, you can delete films without opening KROMA:
+
+1. Open **Settings** > **General** > **iPhone Storage** > **KROMA**. Under
+   **Documents**, iOS lists each film and episode you downloaded, with its size.
+2. Select **Edit**, then delete the ones you no longer want.
+
+They are gone from **Downloads** the next time you open KROMA. Films and episodes
+downloaded with an earlier version appear there after you open KROMA once.
+
+The same files are in Apple's **Files** app, under **On My iPhone** > **KROMA**.
+Anyone who can unlock the phone sees them there, whichever KROMA profile
+downloaded them.
+
 ## Open the pages your server's modules add
 
 A module on your server can add a page for every account, such as **Lights**.
