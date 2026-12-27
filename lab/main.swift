@@ -44,7 +44,7 @@ func sh(_ line: String) {
   run.waitUntilExit()
 }
 func look() {
-  sh("nettop -n -x -m tcp -t external -L 1 2>/dev/null | grep -E 'tc_class|:443' | sed -E 's/<->[^,]*:443/<->far/; s/tcp4 [0-9.]+:/tcp4 me:/' | sort -t, -k5 -n -r | awk 'NR<=4 || /tc_class/'")
+  sh("nettop -n -x -m tcp -t external -L 1 2>/dev/null | awk -F, '/^time/ {next} !/tcp[46]/ {who=$2} /tcp[46]/ && who ~ /^(lab|nsurlsessiond)/ && $5 > 20000 {print \"  \" who, $4, \"in\", $5, \"rtt\", $10, \"rcvsize\", $11, \"CLASS\", $13, \"MGT\", $14, \"CC\", $15}'")
 }
 #else
 func look() {}
