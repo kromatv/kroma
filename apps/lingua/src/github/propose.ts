@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { pathOf } from '#site/core/config';
 import { type Change, planSend, type Work } from '#site/core/plan';
 import { type Shelf, shelfOf } from '#site/core/shelf';
+import { projectParams } from '#site/lib/project-id';
 import type { FileRow, Project, Proposal, Store, User } from '#site/store/store';
 import { type At, catchUp, type Head, refHead, textsAt } from './branch';
 import type { Write } from './client';
@@ -115,20 +116,20 @@ async function moveBranch(
 
 function pullFor(lane: Lane, input: Proposing) {
   const { user, locale } = input;
-  const { upstream, at } = lane;
+  const { upstream } = lane;
   const body = [
     `Suggested by @${user.login} on [Lingua](${input.origin}/${upstream.repo}/${locale}).`,
     '',
     `This pull request follows their edits: every change they send for \`${locale}\` lands here as a new commit authored by them.`,
   ].join('\n');
   const title = `i18n(${locale}): suggestions from @${user.login}`;
-  const fromFork = at.repo === upstream.repo ? {} : { maintainer_can_modify: true };
-  return { title, head: lane.head, base: input.project.branch, body, ...fromFork };
+  const base = input.project.branch;
+  return { title, head: lane.head, base, body, maintainer_can_modify: true };
 }
 
 async function ensurePull(lane: Lane, input: Proposing): Promise<z.infer<typeof Pull>> {
   const { upstream, at, branch } = lane;
-  const owner = at.repo.split('/')[0] ?? '';
+  const { owner } = projectParams(at.repo);
   const open = await upstream.gh.get(
     `/repos/${upstream.repo}/pulls?state=open&head=${owner}:${encodeURIComponent(branch)}`,
     z.array(Pull),

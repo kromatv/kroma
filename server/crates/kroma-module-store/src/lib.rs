@@ -15,10 +15,11 @@ pub mod inspection;
 pub mod install;
 pub mod offers;
 pub mod plan;
+pub mod preview;
 mod refusal;
 pub mod registries;
 pub mod screenshots;
-mod signature;
+pub mod signature;
 #[cfg(test)]
 mod test_support;
 pub mod uninstall;

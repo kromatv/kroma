@@ -67,6 +67,7 @@ describe('the consent of the person in front of the television', () => {
     consent.decline();
     stop();
     consent.allow();
+    consent.decline();
 
     expect(await lights).toBe(true);
     expect(await roku).toBe(false);
@@ -74,16 +75,11 @@ describe('the consent of the person in front of the television', () => {
     expect(heard).toHaveBeenCalledTimes(4);
   });
 
-  it('starts from nothing when what was kept is not a list of modules', async () => {
-    const consent = createHomeConsent(memoryStore({ [KEY]: '{"all":true}' }));
-
-    void consent.ask(question());
-
-    expect(consent.current()).toEqual(question());
-  });
-
-  it('starts from nothing when what was kept is not JSON', () => {
-    const consent = createHomeConsent(memoryStore({ [KEY]: 'yes' }));
+  it.each([
+    ['a list of modules', '{"all":true}'],
+    ['JSON', 'yes'],
+  ])('starts from nothing when what was kept is not %s', (_, kept) => {
+    const consent = createHomeConsent(memoryStore({ [KEY]: kept }));
 
     void consent.ask(question());
 

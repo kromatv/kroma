@@ -28,11 +28,13 @@ pub(super) fn arguments(cfg: &RqbitConfig) -> Vec<String> {
         TORRENTS_CHECKED_AT_ONCE.into(),
     ];
     args.extend(peer_sources(cfg));
-    if let Some(bps) = cfg.download_bps.filter(|bps| *bps > 0) {
-        args.extend(["--ratelimit-download".into(), bps.to_string()]);
-    }
-    if let Some(bps) = cfg.upload_bps.filter(|bps| *bps > 0) {
-        args.extend(["--ratelimit-upload".into(), bps.to_string()]);
+    for (flag, limit) in [
+        ("--ratelimit-download", cfg.download_bps),
+        ("--ratelimit-upload", cfg.upload_bps),
+    ] {
+        if let Some(bps) = limit.filter(|bps| *bps > 0) {
+            args.extend([flag.into(), bps.to_string()]);
+        }
     }
     args.extend(["server".into(), "start".into(), "--fastresume".into()]);
     args.extend([
@@ -236,15 +238,20 @@ mod tests {
 
     #[test]
     fn a_ceiling_of_zero_is_no_ceiling() {
-        let cfg = RqbitConfig {
-            download_bps: Some(1024),
-            upload_bps: Some(0),
-            ..RqbitConfig::default()
+        let limited = |down: u32, up: u32| {
+            arguments(&RqbitConfig {
+                download_bps: Some(down),
+                upload_bps: Some(up),
+                ..RqbitConfig::default()
+            })
         };
 
-        let args = arguments(&cfg);
+        let down = limited(1024, 0);
+        let up = limited(0, 512);
 
-        assert_eq!(value_of(&args, "--ratelimit-download"), Some("1024"));
-        assert!(!has(&args, "--ratelimit-upload"));
+        assert_eq!(value_of(&down, "--ratelimit-download"), Some("1024"));
+        assert!(!has(&down, "--ratelimit-upload"));
+        assert_eq!(value_of(&up, "--ratelimit-upload"), Some("512"));
+        assert!(!has(&up, "--ratelimit-download"));
     }
 }

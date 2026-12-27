@@ -68,10 +68,9 @@ async fn reads_the_cost(state: &SharedState, bearer: Option<String>, build: Buil
 
 fn report(response: &mut Response, finished: &Finished) {
     let headers = response.headers_mut();
-    if let Ok(value) = HeaderValue::from_str(&finished.server_timing()) {
-        headers.insert(SERVER_TIMING, value);
-    }
     headers.insert(TIMING_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+    let Ok(value) = HeaderValue::from_str(&finished.server_timing()) else { return };
+    headers.insert(SERVER_TIMING, value);
 }
 
 static NAMED_METHODS: [Method; 7] = [
@@ -92,10 +91,8 @@ fn method_name(method: &Method) -> &'static str {
 }
 
 fn route_of(req: &Request, running: impl Fn(&str) -> bool) -> String {
-    let Some(matched) = req.extensions().get::<MatchedPath>() else {
-        return "(unrouted)".into();
-    };
-    let template = matched.as_str();
+    let matched = req.extensions().get::<MatchedPath>();
+    let template = matched.map_or("(unrouted)", MatchedPath::as_str);
     let path = req
         .extensions()
         .get::<OriginalUri>()

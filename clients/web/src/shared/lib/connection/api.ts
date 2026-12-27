@@ -24,8 +24,7 @@ function prerenderBase(): string {
   if (import.meta.env?.DEV) {
     return DEFAULT_BASE;
   }
-  const configured = typeof process === 'undefined' ? undefined : process.env.KROMA_SERVER_URL;
-  return configured ?? DEFAULT_BASE;
+  return globalThis.process?.env.KROMA_SERVER_URL ?? DEFAULT_BASE;
 }
 
 /** The KROMA server origin (no trailing slash). */

@@ -84,5 +84,9 @@ Run the server:
 - [Configuration reference](configuration.md)
 - [Troubleshooting](troubleshooting.md)
 
+Share modules:
+
+- [Create your own module registry](git-registry.md)
+
 If none of these answers your question, search the
 [issues](https://github.com/kromatv/kroma/issues) or open a new one.

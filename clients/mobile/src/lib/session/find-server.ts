@@ -1,15 +1,17 @@
+import type { KromaClient } from '@kromatv/client';
 import { normalizeServerUrl } from '@kromatv/client/accounts';
-import type { RequestClient } from './request-client.hook';
 
 const PROBE_TIMEOUT_MS = 5000;
 const SCHEME = /^https?:\/\//i;
+
+type HealthClient = (url: string) => Pick<KromaClient, 'media'>;
 
 interface FoundServer {
   url: string;
   name?: string;
 }
 
-async function probe(address: string, requestClient: RequestClient): Promise<FoundServer> {
+async function probe(address: string, requestClient: HealthClient): Promise<FoundServer> {
   const url = normalizeServerUrl(address);
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), PROBE_TIMEOUT_MS);
@@ -26,7 +28,7 @@ async function probe(address: string, requestClient: RequestClient): Promise<Fou
  * the scheme, and each probe checks that a KROMA server really answers there.
  * Rejects with the last probe's error when none does. A server gives its
  * `name` on its own network only. */
-export function findServer(typed: string, requestClient: RequestClient): Promise<FoundServer> {
+export function findServer(typed: string, requestClient: HealthClient): Promise<FoundServer> {
   const address = typed.trim();
   if (SCHEME.test(address)) {
     return probe(address, requestClient);

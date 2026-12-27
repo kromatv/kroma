@@ -191,13 +191,15 @@ async fn confirming_the_statistics_step_marks_it_done() {
 }
 
 #[tokio::test]
-async fn only_a_step_the_owner_answers_without_a_trace_is_confirmed() {
+async fn a_step_that_shows_its_own_trace_is_not_confirmed_nor_one_without_a_line_dismissed() {
     let t = test_app();
     let token = new_owner(&t).await;
 
-    let status = post(&t, &token, "/api/admin/setup/confirm/media").await;
+    let confirmed = post(&t, &token, "/api/admin/setup/confirm/media").await;
+    let dismissed = post(&t, &token, "/api/admin/setup/dismiss/language").await;
 
-    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(confirmed, StatusCode::BAD_REQUEST);
+    assert_eq!(dismissed, StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]

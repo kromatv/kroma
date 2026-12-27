@@ -88,7 +88,10 @@ function layoutOf({ kind, storage }: Shape): string {
     lines.push('- `migrations/`: the tables it keeps');
   }
   if (kind !== 'server') {
-    lines.push('- `ui/`: the page a KROMA client shows', '- `locales/`: its texts, by language');
+    lines.push(
+      '- `ui/`: the page a KROMA client shows, and its tests',
+      '- `locales/`: its texts, by language',
+    );
   }
   return lines.join('\n');
 }
@@ -101,7 +104,8 @@ export function templateVars(a: Answers, v: Versions): Vars {
   return {
     ID: a.id,
     ...project,
-    TESTS: a.kind === 'ui' ? '' : `\n${project.KROMA} test${project.HERE}    # its tests`,
+    TESTS:
+      a.kind === 'ui' && a.inRepo ? '' : `\n${project.KROMA} test${project.HERE}    # its tests`,
     SDK_FEATURES: a.storage ? ', features = ["storage"]' : '',
     LAYOUT: layoutOf(a),
     SLUG: slug,

@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  BASE_HINT_KEY,
-  hostOf,
-  PROVIDER_BASE,
-  SPEC,
-  SPEC_OPENAI,
-} from '#admin/features/ai/ai-provider-spec';
+import { BASE_HINT_KEY, hostOf, SPEC, SPEC_OPENAI } from '#admin/features/ai/ai-provider-spec';
 
 describe('the host shown beside an AI provider', () => {
   it('names Anthropic reaching its own API with no base URL typed', () => {
@@ -34,12 +28,6 @@ describe('the host shown beside an AI provider', () => {
 });
 
 describe('what each provider asks the form for', () => {
-  it('prefills only OpenRouter, whose endpoint is fixed', () => {
-    expect(PROVIDER_BASE.openrouter).toBe('https://openrouter.ai/api/v1');
-    expect(PROVIDER_BASE.openai).toBe('');
-    expect(PROVIDER_BASE.anthropic).toBe('');
-  });
-
   it('demands a base URL only where the operator picks the endpoint', () => {
     expect(SPEC.openai?.baseUrl).toBe('required');
     expect(SPEC.openrouter?.baseUrl).toBe('advanced');

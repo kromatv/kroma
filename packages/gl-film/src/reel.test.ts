@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeChip } from './chip.fixture';
 import { FILM } from './film.fixture';
 import { openReel } from './reel';
@@ -72,13 +72,26 @@ describe('a film on the chip', () => {
     ]);
   });
 
-  it('says how long the hardest second takes, and draws it once before to warm up', () => {
+  it('uses every program once as it opens, so that none is new to the chip during the film', () => {
+    const { kept } = opened();
+
+    expect(kept.filter(([name]) => name === 'drawElements')).toHaveLength(2);
+  });
+
+  it('says how long the hardest second takes, from the better of two', () => {
     const { reel, told } = opened();
 
-    const took = reel.tryOut();
+    vi.spyOn(performance, 'now')
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(30)
+      .mockReturnValueOnce(30)
+      .mockReturnValueOnce(34);
 
-    expect(took).toBeGreaterThanOrEqual(0);
-    expect(told('readPixels')).toHaveLength(2);
+    expect(reel.tryOut()).toBe(4);
+    expect(told('readPixels').map((call) => call.slice(1, 5))).toEqual([
+      [0, 0, 1, 1],
+      [0, 0, 1, 1],
+    ]);
   });
 
   it('is refused with the words of the chip when a program does not link', () => {

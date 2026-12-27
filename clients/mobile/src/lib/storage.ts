@@ -79,23 +79,21 @@ function usableAccounts(raw: string | null): MobileAccount[] | null {
   });
 }
 
+/** The accounts this phone remembers. Rejects when the keychain cannot be read,
+ *  which is not the same as holding none. */
 export async function loadAccounts(): Promise<MobileAccount[]> {
-  try {
-    const accounts = usableAccounts(await SecureStore.getItemAsync(ACCOUNTS_KEY));
-    if (accounts) {
-      return accounts;
-    }
-    // From when the app kept one session.
-    const legacy = stored(MobileAccount, await SecureStore.getItemAsync(LEGACY_SESSION_KEY));
-    if (legacy) {
-      await saveAccounts([legacy]);
-      await SecureStore.deleteItemAsync(LEGACY_SESSION_KEY).catch(() => undefined);
-      return [legacy];
-    }
-    return [];
-  } catch {
-    return [];
+  const accounts = usableAccounts(await SecureStore.getItemAsync(ACCOUNTS_KEY));
+  if (accounts) {
+    return accounts;
   }
+  // From when the app kept one session.
+  const legacy = stored(MobileAccount, await SecureStore.getItemAsync(LEGACY_SESSION_KEY));
+  if (legacy) {
+    await saveAccounts([legacy]);
+    await SecureStore.deleteItemAsync(LEGACY_SESSION_KEY).catch(() => undefined);
+    return [legacy];
+  }
+  return [];
 }
 
 export async function saveAccounts(accounts: MobileAccount[]): Promise<void> {

@@ -2,28 +2,22 @@
 
 use anyhow::Result;
 use kroma::db::Pool;
-use rusqlite::{OptionalExtension, params};
+use rusqlite::params;
+
+const SEEN: &str =
+    "SELECT changed_at FROM download_progress WHERE download_id = ?1 AND progress >= ?2";
+
+const NOTE: &str =
+    "INSERT INTO download_progress (download_id, progress, changed_at) VALUES (?1, ?2, ?3) \
+    ON CONFLICT(download_id) DO UPDATE SET progress = excluded.progress, \
+        changed_at = excluded.changed_at";
 
 pub(super) fn note(pool: &Pool, id: &str, progress: f64, now_ms: i64) -> Result<i64> {
-    let conn = pool.get()?;
-    let seen: Option<(f64, i64)> = conn
-        .query_row(
-            "SELECT progress, changed_at FROM download_progress WHERE download_id = ?1",
-            params![id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .optional()?;
-    let changed_at = match seen {
-        Some((was, at)) if was >= progress => return Ok(at),
-        _ => now_ms,
-    };
-    conn.execute(
-        "INSERT INTO download_progress (download_id, progress, changed_at) VALUES (?1, ?2, ?3) \
-         ON CONFLICT(download_id) DO UPDATE SET progress = excluded.progress, \
-             changed_at = excluded.changed_at",
-        params![id, progress, changed_at],
-    )?;
-    Ok(changed_at)
+    if let Some(at) = pool.query_optional(SEEN, params![id, progress], |r| r.get(0))? {
+        return Ok(at);
+    }
+    pool.write(NOTE, params![id, progress, now_ms])?;
+    Ok(now_ms)
 }
 
 const FORGET_ALL_BUT: &str = "DELETE FROM download_progress \

@@ -15,7 +15,6 @@
     "packages/admin/src/features/network/network-flow-filters.component.tsx": 1,
     "packages/admin/src/features/network/network-inbound-table.component.tsx": 1,
     "packages/admin/src/features/network/network-middleware.component.tsx": 1,
-    "packages/admin/src/features/network/network-presets.ts": 1,
     "packages/admin/src/features/network/network-rule-action.tsx": 1,
     "packages/admin/src/features/network/network-rule-dialog.component.tsx": 1,
     "packages/admin/src/features/network/network-rule-editor.component.tsx": 1,
@@ -52,9 +51,6 @@
     "packages/admin/src/shared/module-permissions/module-permissions-stores.ts": 1,
     "packages/admin/src/shared/module-permissions/module-permissions-words.ts": 2,
     "packages/admin/src/shared/monitoring/use-monitoring.ts": 4
-  },
-  "typescript/consistent-return": {
-    "packages/admin/src/features/modules/module-refusal.ts": 2
   },
   "typescript/consistent-type-assertions": {
     "packages/admin/src/features/modules/module-data.test.ts": 4,

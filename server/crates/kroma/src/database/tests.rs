@@ -82,6 +82,16 @@ async fn a_row_fills_a_struct_by_column_name_whatever_its_case() {
 }
 
 #[tokio::test]
+async fn a_module_s_database_hands_out_plain_connections_too() {
+    let notes = notes().await;
+
+    let conn = notes.store().get().unwrap();
+
+    let read = conn.query_row("SELECT COUNT(*) FROM notes", (), |row| row.get(0));
+    assert_eq!(read, Ok(2));
+}
+
+#[tokio::test]
 async fn a_tuple_takes_the_columns_in_order() {
     let notes = notes().await;
 

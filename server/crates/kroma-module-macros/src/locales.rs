@@ -48,10 +48,7 @@ fn flat_catalogs(paths: Vec<PathBuf>) -> Vec<(String, PathBuf)> {
 fn folder_catalogs(paths: &[PathBuf]) -> Vec<(String, PathBuf)> {
     let mut catalogs = Vec::new();
     for locale in paths.iter().filter(|path| path.is_dir()) {
-        let Some(code) = locale.file_name() else {
-            continue;
-        };
-        let code = code.to_string_lossy();
+        let code = locale.file_name().unwrap_or_default().to_string_lossy();
         let mut files = Vec::new();
         collect_catalogs(locale, &mut files);
         catalogs.extend(files.into_iter().map(|file| (code.to_string(), file)));
@@ -60,10 +57,8 @@ fn folder_catalogs(paths: &[PathBuf]) -> Vec<(String, PathBuf)> {
 }
 
 fn collect_catalogs(dir: &Path, found: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for path in entries.flatten().map(|entry| entry.path()) {
+    let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    for path in entries.map(|entry| entry.path()) {
         if path.is_dir() {
             collect_catalogs(&path, found);
         } else if is_catalog(&path) {

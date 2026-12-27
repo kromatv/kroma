@@ -43,7 +43,7 @@ vi.mock('#web/shared/lib/providers/auth', async () => {
     useAuth: () => {
       const [user, setUser] = useState(auth.first);
       auth.signIn.mockImplementation(setUser);
-      return { user, ready: true, switchProfile: auth.switchProfile };
+      return { user, ready: true, switchProfile: () => auth.switchProfile() };
     },
   };
 });

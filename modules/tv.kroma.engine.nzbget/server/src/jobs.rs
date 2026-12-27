@@ -75,11 +75,7 @@ fn join(lo: u64, hi: u64) -> u64 {
 }
 
 fn ratio(part: u64, whole: u64) -> f64 {
-    if whole == 0 {
-        0.0
-    } else {
-        (part as f64 / whole as f64).clamp(0.0, 1.0)
-    }
+    part.min(whole) as f64 / whole.max(1) as f64
 }
 
 fn save_path(final_dir: &str, dest_dir: &str) -> Option<String> {

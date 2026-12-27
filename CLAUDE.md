@@ -343,6 +343,8 @@ apps/      the web properties, deployed to Cloudflare unless their line says oth
             each contributor's edits as a pull request (`lingua.json` at the root)
   status/   @kromatv/status: status.kroma.tv, how every service is, from the two
             watchers in packages/status-watch. On GitHub Pages, not on Cloudflare
+  open/     @kromatv/open: open.kroma.tv, the address of the links that open in the
+            app, whichever server they lead to
 ```
 
 A client ships the product; an app is a website about it. The two never import

@@ -1,7 +1,8 @@
 use axum::http::StatusCode;
+use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
-use crate::api::test_support::{TestApp, seed_session, test_app};
+use crate::api::test_support::{TestApp, seed_session, test_app, test_app_with_tmdb};
 use crate::db;
 use crate::model::{MinAvailability, MonitoredTitle, Permission, RequestKind};
 
@@ -318,4 +319,19 @@ async fn a_season_ledger_for_an_unknown_kind_is_refused() {
         .await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn a_title_monitored_with_a_search_answers_with_what_became_of_it() {
+    let t = test_app_with_tmdb();
+    let _tmdb = FakeTmdb::start_shared(|_| (200, json!({ "title": "The Matrix" })));
+
+    let (status, body) = t
+        .owner()
+        .put("/api/monitoring/movie/603", json!({ "searchNow": true }))
+        .await;
+
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["title"], json!("The Matrix"));
+    assert!(body["search"].to_string().contains("noModule"), "{body}");
 }

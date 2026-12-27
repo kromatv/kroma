@@ -11,12 +11,15 @@ mod test;
 /// can hold: `module_field!(version)`. The crate rebuilds when the file changes.
 #[proc_macro]
 pub fn module_field(input: TokenStream) -> TokenStream {
-    field::expansion(
-        std::env::var("CARGO_MANIFEST_DIR").ok(),
-        input.to_string().trim(),
-    )
-    .parse()
-    .expect("module_field!(): generated a valid const expression")
+    generated(field::expansion(crate_dir(), input.to_string().trim()))
+}
+
+fn crate_dir() -> Option<String> {
+    std::env::var("CARGO_MANIFEST_DIR").ok()
+}
+
+fn generated(code: String) -> TokenStream {
+    code.parse().expect("a kroma macro generated valid Rust")
 }
 
 /// The typed contract of every point a definer's `points/<definer>.json`
@@ -26,9 +29,7 @@ pub fn module_field(input: TokenStream) -> TokenStream {
 /// `Provider` trait, `provide` and a `Peer` client.
 #[proc_macro]
 pub fn contract(input: TokenStream) -> TokenStream {
-    points::expansion_at(std::env::var("CARGO_MANIFEST_DIR").ok(), &input.to_string())
-        .parse()
-        .expect("contract!(): generated valid items")
+    generated(points::expansion_at(crate_dir(), &input.to_string()))
 }
 
 /// A `GET` route: `#[kroma::get("/notes/{item}")]` on an `async fn` taking
@@ -86,9 +87,7 @@ pub fn derive_wire(input: TokenStream) -> TokenStream {
 /// arguments.
 #[proc_macro_attribute]
 pub fn test(args: TokenStream, item: TokenStream) -> TokenStream {
-    let mut expanded: TokenStream = test::attribute(&args.to_string())
-        .parse()
-        .expect("#[kroma::test]: generated a valid attribute");
+    let mut expanded = generated(test::attribute(&args.to_string()));
     expanded.extend(item);
     expanded
 }

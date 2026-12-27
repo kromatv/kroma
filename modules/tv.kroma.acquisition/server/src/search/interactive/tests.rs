@@ -138,6 +138,7 @@ fn the_rules_rank_order_puts_the_best_first_and_the_refused_last() {
             "Show.S01E01.2160p.WEB-DL.x265"
         ]
     );
+    assert!(best_first(&list[2], &list[2]).is_eq());
 }
 
 #[test]
@@ -157,8 +158,10 @@ fn a_refused_release_loses_its_rank_and_says_why() {
     let mut c = cached("Show.S01E01.1080p.WEB-DL.x265", 50, &rules);
 
     refuse(&mut c, "an earlier grab failed");
+    settle_verdict(&mut c, &[], &rules.profile);
 
     assert!(c.judged.is_none());
+    assert_eq!(c.view.verdict, None);
     assert_eq!(c.view.score, None);
     assert_eq!(
         c.view.rejected.as_deref(),

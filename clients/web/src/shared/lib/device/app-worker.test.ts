@@ -64,6 +64,16 @@ describe('keepAppHere', () => {
     await vi.waitFor(() => expect(register).toHaveBeenCalledTimes(1));
   });
 
+  it('goes on without a worker where the browser refuses it', async () => {
+    const { register } = browser();
+    register.mockRejectedValue(new Error('denied'));
+
+    keepAppHere();
+    await vi.waitFor(() => expect(register).toHaveBeenCalledTimes(1));
+
+    expect(failToLoadPart().defaultPrevented).toBe(true);
+  });
+
   it('leaves the line to a page that is still loading', async () => {
     const { register } = browser({ readyState: 'interactive' });
 

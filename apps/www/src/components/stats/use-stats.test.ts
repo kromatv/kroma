@@ -2,12 +2,9 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Stats } from '#site/lib/stats';
-
-const fetchStats = vi.hoisted(() => vi.fn<(signal?: AbortSignal) => Promise<Stats>>());
-
-vi.mock('#site/lib/stats', () => ({ fetchStats }));
-
 import { useStats } from './use-stats.hook';
+
+const fetched = vi.fn<typeof fetch>();
 
 const STATS: Stats = {
   instances: 12,
@@ -23,7 +20,8 @@ const STATS: Stats = {
 };
 
 beforeEach(() => {
-  fetchStats.mockResolvedValue(STATS);
+  fetched.mockReset().mockResolvedValue(Response.json(STATS));
+  vi.stubGlobal('fetch', fetched);
 });
 
 const noop = (): void => undefined;
@@ -42,10 +40,11 @@ describe('useStats', () => {
 
     await waitFor(() => expect(result.current.kind).toBe('ready'));
     expect(result.current).toEqual({ kind: 'ready', stats: STATS, fetchedAt: 1_760_000_500 });
+    expect(fetched.mock.calls[0]?.[0]).toBe('https://stats.kroma.tv/v1/stats');
   });
 
   it('says so when the collector cannot be reached', async () => {
-    fetchStats.mockRejectedValue(new Error('offline'));
+    fetched.mockRejectedValue(new Error('offline'));
 
     const { result } = renderHook(() => useStats());
 
@@ -54,7 +53,7 @@ describe('useStats', () => {
 
   it('abandons the read when the page leaves rather than reporting a failure', async () => {
     let refuse: (why: Error) => void = noop;
-    fetchStats.mockReturnValue(
+    fetched.mockReturnValue(
       new Promise((_, reject) => {
         refuse = reject;
       }),
@@ -65,7 +64,7 @@ describe('useStats', () => {
     refuse(new Error('aborted'));
     await Promise.resolve();
 
-    expect(fetchStats.mock.calls[0]?.[0]?.aborted).toBe(true);
+    expect(fetched.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
     expect(result.current).toEqual({ kind: 'loading' });
   });
 });

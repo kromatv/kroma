@@ -40,24 +40,27 @@ export function useSearchRunner(
   const [state, setState] = useState<SearchState>(IDLE);
   const generation = useRef(0);
 
+  const whileCurrent = useCallback(() => {
+    const mine = generation.current;
+    return (change: Partial<SearchState>) => {
+      if (generation.current === mine) {
+        setState((s) => ({ ...s, ...change }));
+      }
+    };
+  }, []);
+
   const run = useCallback(
     (scope: SearchScope) => {
       generation.current += 1;
-      const mine = generation.current;
+      const settle = whileCurrent();
       setState({ ...IDLE, busy: true, scope });
       search(scope)
-        .then((view) => {
-          if (generation.current === mine) {
-            setState({ ...IDLE, view, scope });
-          }
-        })
-        .catch((e) => {
-          if (generation.current === mine) {
-            setState({ ...IDLE, scope, error: apiErrorText(e, t('requests.searchFailed')) });
-          }
-        });
+        .then((view) => settle({ busy: false, view }))
+        .catch((error: unknown) =>
+          settle({ busy: false, error: apiErrorText(error, t('requests.searchFailed')) }),
+        );
     },
-    [search, t],
+    [search, t, whileCurrent],
   );
 
   const grab = useCallback(
@@ -66,31 +69,16 @@ export function useSearchRunner(
       if (!scope) {
         return;
       }
-      const mine = generation.current;
-      setState((s) => ({ ...s, grabbing: true, grabbed: null }));
+      const settle = whileCurrent();
+      settle({ grabbing: true, grabbed: null });
       grabOne(scope, release)
-        .then(() => {
-          if (generation.current !== mine) {
-            return;
-          }
-          setState((s) => ({
-            ...s,
-            grabbing: false,
-            grabbed: { title: release.title, error: false },
-          }));
-        })
-        .catch((e) => {
-          if (generation.current !== mine) {
-            return;
-          }
-          setState((s) => ({
-            ...s,
-            grabbing: false,
-            grabbed: { title: apiErrorText(e, t('requests.actionFailed')), error: true },
-          }));
+        .then(() => settle({ grabbing: false, grabbed: { title: release.title, error: false } }))
+        .catch((cause: unknown) => {
+          const title = apiErrorText(cause, t('requests.actionFailed'));
+          settle({ grabbing: false, grabbed: { title, error: true } });
         });
     },
-    [grabOne, t, state.scope],
+    [grabOne, t, state.scope, whileCurrent],
   );
 
   const reset = useCallback(() => {

@@ -21,13 +21,11 @@ pub async fn search() -> Vec<Found> {
             .map_err(|refused| kroma::anyhow::anyhow!(refused).into())
     })
     .await;
-    searched.map_or_else(
-        |failed| {
-            tracing::warn!(error = %failed, "the search for a Hue bridge failed");
-            Vec::new()
-        },
-        |replies| found_in(&replies),
-    )
+    let replies = searched.unwrap_or_else(|failed| {
+        tracing::warn!(error = %failed, "the search for a Hue bridge failed");
+        Vec::new()
+    });
+    found_in(&replies)
 }
 
 pub fn found_in(replies: &[LanReply]) -> Vec<Found> {

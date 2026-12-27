@@ -144,6 +144,19 @@ async fn quick_connect_authorize_rejects_an_unknown_code_and_requires_auth() {
     assert_eq!(by_nobody, StatusCode::UNAUTHORIZED);
 }
 
+#[tokio::test]
+async fn an_account_that_guesses_codes_is_made_to_wait() {
+    let t = test_app();
+    let code = json!({ "code": "ABCDEF" });
+    for _ in 0..10 {
+        approve(&t, &code).await;
+    }
+
+    let guessed_again = approve(&t, &code).await;
+
+    assert_eq!(guessed_again, StatusCode::TOO_MANY_REQUESTS);
+}
+
 async fn initiate_from(t: &TestApp, ip: &str) -> StatusCode {
     let from = [("x-forwarded-for", ip)];
     raw(&t.app, "POST", INITIATE, None, None, &from).await.0

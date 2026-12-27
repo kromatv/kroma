@@ -14,7 +14,7 @@ use crate::component::files::ModuleFiles;
 use crate::component::lan::ModuleLan;
 use crate::component::media::ModuleMedia;
 use crate::component::outside::Outside;
-use crate::component::pool::{Pool, Readers};
+use crate::component::pool::{FirstStart, Pool, Readers};
 use crate::component::programs::Programs;
 use crate::component::sockets::socket_grant;
 use crate::program_env::module_env;
@@ -63,6 +63,7 @@ impl Start<'_> {
             port_token: self.supervisor.port_token(self.id),
             started_up: AtomicBool::new(false),
             primary_up: AtomicBool::new(false),
+            first_start: FirstStart::default(),
             awake: AtomicBool::new(true),
             say: self.own_log(),
         }

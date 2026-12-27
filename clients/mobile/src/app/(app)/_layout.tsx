@@ -64,6 +64,7 @@ function AppStack() {
           title: t(tabTitle(getFocusedRouteNameFromRoute(route))),
         })}
       />
+      <Stack.Screen name="welcome" options={NO_BAR} />
       <Stack.Screen name="admin" options={NO_BAR} />
       <Stack.Screen name="cast" options={NO_BAR} />
       <Stack.Screen name="together/[roomId]" options={NO_BAR} />
@@ -82,7 +83,7 @@ export default function AppLayout() {
     return null;
   }
   if (entry === 'signedOut') {
-    return <Redirect href={serverUrl ? '/sign-in' : '/connect'} />;
+    return <Redirect href={serverUrl ? '/sign-in' : '/sign-in?phase=server'} />;
   }
   return (
     <CompatGate>

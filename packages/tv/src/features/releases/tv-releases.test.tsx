@@ -92,10 +92,11 @@ describe('TvReleases', () => {
     expect(screen.getByText('KROMA 0.1.39')).toBeTruthy();
   });
 
-  it('shows the fixes once their row is picked', async () => {
+  it('shows the fixes once their row is picked, and still when its version is picked again', async () => {
     await openHistory();
 
     fireEvent.click(screen.getByText('Fixed'));
+    fireEvent.click(screen.getByText('0.1.39'));
 
     expect(screen.getByText(FIX)).toBeTruthy();
   });

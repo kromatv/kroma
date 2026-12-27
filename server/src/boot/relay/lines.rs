@@ -163,3 +163,23 @@ fn rank(standing: &Standing) -> u8 {
         Standing::Off => 4,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use kroma_tunnel::Refusal;
+
+    use super::*;
+
+    #[test]
+    fn a_relay_that_serves_comes_before_one_that_may_and_one_that_does_not() {
+        let best_first = [
+            Standing::Open,
+            Standing::Dialling,
+            Standing::Refused(Refusal::Blocked),
+            Standing::Unreachable("timed out".into()),
+            Standing::Off,
+        ];
+
+        assert!(best_first.is_sorted_by_key(rank));
+    }
+}

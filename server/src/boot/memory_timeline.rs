@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use kroma_module_supervisor::{ModuleMemory, Supervisor};
+use kroma_perf::Counted;
 
 const EVERY: Duration = Duration::from_secs(60);
 const NAMED_MODULE_BYTES: u64 = 16 * 1024 * 1024;
@@ -22,10 +23,9 @@ pub fn spawn(supervisor: Arc<Supervisor>) {
 }
 
 fn note(supervisor: &Supervisor) {
-    if let Some(counted) = kroma_perf::Counted::now() {
-        let (sqlite, _) = kroma_perf::sqlite_held();
-        kroma_perf::profiler().note_memory(&counted, held(sqlite, supervisor.memory()));
-    }
+    let Some(now) = Counted::now() else { return };
+    let (sqlite, _) = kroma_perf::sqlite_held();
+    kroma_perf::profiler().note_memory(&now, held(sqlite, supervisor.memory()));
 }
 
 fn held(sqlite: u64, modules: Vec<ModuleMemory>) -> Vec<(String, u64)> {

@@ -32,7 +32,9 @@ const Info = z.object({
 // A string on one firmware, a number on another.
 const Greeting = z.object({
   event: z.string(),
-  data: z.object({ token: z.union([z.string(), z.number()]).optional() }).optional(),
+  data: z
+    .object({ token: z.union([z.string(), z.number()]).transform(String).optional() })
+    .optional(),
 });
 
 function inStandby(answer: WakeAnswer): boolean {
@@ -47,19 +49,12 @@ function remoteUrl(address: string, token: string | null): string {
 }
 
 // The greeting carries the token to send back the next time.
-function welcomed(frame: unknown): { token: string | null } | undefined {
-  const greeting = Greeting.safeParse(frame);
-  if (!greeting.success) {
-    return undefined;
-  }
-  if (REFUSALS.has(greeting.data.event)) {
+function welcomed(frame: unknown): { token?: string } | undefined {
+  const greeting = Greeting.safeParse(frame).data;
+  if (REFUSALS.has(String(greeting?.event))) {
     throw new Error('refused');
   }
-  if (greeting.data.event !== 'ms.channel.connect') {
-    return undefined;
-  }
-  const token = greeting.data.data?.token;
-  return { token: token === undefined ? null : String(token) };
+  return greeting?.event === 'ms.channel.connect' ? { token: greeting.data?.token } : undefined;
 }
 
 function pressing(key: string): string {
@@ -75,7 +70,7 @@ function landed(): Promise<void> {
   });
 }
 
-async function press(socket: LanSocket, withinMs: number): Promise<string | null> {
+async function press(socket: LanSocket, withinMs: number): Promise<string | undefined> {
   const { token } = await awaited(socket, withinMs, welcomed);
   await socket.send(pressing(POWER_KEY));
   await landed();

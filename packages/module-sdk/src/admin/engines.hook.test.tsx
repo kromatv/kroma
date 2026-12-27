@@ -42,109 +42,69 @@ const answers = (point: string, over: Partial<EngineContribution> = {}): EngineC
 
 const never = () => new Promise<ModuleInfo[]>(() => {});
 
+const CLIENT = 'tv.kroma.torrents/client';
+const ENGINE = 'tv.kroma.indexer/engine';
+
 describe('useEnabledEngines', () => {
-  it('offers an enabled module that answers the point', async () => {
-    const { result } = renderHook(() => useEnabledEngines('tv.kroma.torrents/client'), {
-      wrapper: wrapper([
-        mod({ id: 'transmission', contributes: [answers('tv.kroma.torrents/client')] }),
-      ]),
-    });
-    await waitFor(() => expect(result.current).toHaveLength(1));
-    expect(result.current[0]?.point).toBe('tv.kroma.torrents/client');
-  });
+  it.each<[string, string, ModuleInfo[], string[]]>([
+    [
+      'offers an enabled module that answers the point, never a disabled one',
+      CLIENT,
+      [
+        mod({ id: 'off', enabled: false, contributes: [answers(CLIENT)] }),
+        mod({ id: 'bare', contributes: undefined }),
+        mod({ id: 'on', contributes: [answers(CLIENT)] }),
+      ],
+      [CLIENT],
+    ],
+    [
+      'gathers every contributor to the point, and ignores what they add to another',
+      CLIENT,
+      [
+        mod({ id: 'a', contributes: [answers(CLIENT)] }),
+        mod({ id: 'b', contributes: [answers(CLIENT), answers(ENGINE)] }),
+      ],
+      [CLIENT, CLIENT],
+    ],
+    [
+      'accepts a custom flow in place of a field form, and skips what has nothing to add',
+      ENGINE,
+      [
+        mod({ id: 'cardigann', contributes: [answers(ENGINE, { fields: [], flow: 'card' })] }),
+        mod({ id: 'empty', contributes: [answers(ENGINE, { fields: [] })] }),
+      ],
+      [ENGINE],
+    ],
+  ])('%s', async (...[, point, modules, offered]) => {
+    const { result } = renderHook(() => useEnabledEngines(point), { wrapper: wrapper(modules) });
 
-  it('drops a disabled module, so its add-flow disappears from the page', async () => {
-    const { result } = renderHook(() => useEnabledEngines('tv.kroma.torrents/client'), {
-      wrapper: wrapper([
-        mod({ id: 'off', enabled: false, contributes: [answers('tv.kroma.torrents/client')] }),
-        mod({ id: 'on', contributes: [answers('tv.kroma.torrents/client')] }),
-      ]),
-    });
-    await waitFor(() => expect(result.current).toHaveLength(1));
-  });
-
-  it('ignores contributions to another point', async () => {
-    const { result } = renderHook(() => useEnabledEngines('tv.kroma.indexer/engine'), {
-      wrapper: wrapper([mod({ id: 'a', contributes: [answers('tv.kroma.torrents/client')] })]),
-    });
-    await waitFor(() => expect(result.current).toHaveLength(0));
-  });
-
-  it('skips a contribution with nothing to add', async () => {
-    const { result } = renderHook(() => useEnabledEngines('tv.kroma.torrents/client'), {
-      wrapper: wrapper([
-        mod({ id: 'rqbit', contributes: [answers('tv.kroma.torrents/client', { fields: [] })] }),
-      ]),
-    });
-    await waitFor(() => expect(result.current).toHaveLength(0));
-  });
-
-  it('accepts a custom flow in place of a field form', async () => {
-    const { result } = renderHook(() => useEnabledEngines('tv.kroma.indexer/engine'), {
-      wrapper: wrapper([
-        mod({
-          id: 'cardigann',
-          contributes: [answers('tv.kroma.indexer/engine', { fields: [], flow: 'cardigann' })],
-        }),
-      ]),
-    });
-    await waitFor(() => expect(result.current).toHaveLength(1));
-  });
-
-  it('gathers every contributor to the point across modules', async () => {
-    const { result } = renderHook(() => useEnabledEngines('tv.kroma.torrents/client'), {
-      wrapper: wrapper([
-        mod({ id: 'a', contributes: [answers('tv.kroma.torrents/client')] }),
-        mod({
-          id: 'b',
-          contributes: [answers('tv.kroma.torrents/client'), answers('tv.kroma.indexer/engine')],
-        }),
-      ]),
-    });
-    await waitFor(() => expect(result.current).toHaveLength(2));
+    await waitFor(() => expect(result.current.map((one) => one.point)).toEqual(offered));
   });
 
   it('is empty rather than throwing before the module list arrives', () => {
-    const { result } = renderHook(() => useEnabledEngines('tv.kroma.torrents/client'), {
-      wrapper: wrapper(never),
-    });
+    const { result } = renderHook(() => useEnabledEngines(CLIENT), { wrapper: wrapper(never) });
+
     expect(result.current).toEqual([]);
   });
 });
 
 describe('useModuleEnabled', () => {
-  it('reports a module that is on', async () => {
-    const { result } = renderHook(() => useModuleEnabled('torrents'), {
-      wrapper: wrapper([mod({ id: 'torrents' })]),
-    });
-    await waitFor(() => expect(result.current).toBe(true));
-  });
+  it.each([
+    ['reports a module that is on', { enabled: true }, true],
+    ['reports a module that is off', { enabled: false }, false],
+    ['takes a module with no explicit flag as enabled', { enabled: undefined }, true],
+    ['assumes enabled for a module it has never heard of', { id: 'other' }, true],
+  ])('%s', async (_, over, enabled) => {
+    const listed = wrapper([mod({ id: 'torrents', ...over })]);
 
-  it('reports a module that is off', async () => {
-    const { result } = renderHook(() => useModuleEnabled('torrents'), {
-      wrapper: wrapper([mod({ id: 'torrents', enabled: false })]),
-    });
-    await waitFor(() => expect(result.current).toBe(false));
+    const { result } = renderHook(() => useModuleEnabled('torrents'), { wrapper: listed });
+
+    await waitFor(() => expect(result.current).toBe(enabled));
   });
 
   it('assumes enabled while the list is still loading', () => {
-    const { result } = renderHook(() => useModuleEnabled('torrents'), {
-      wrapper: wrapper(never),
-    });
+    const { result } = renderHook(() => useModuleEnabled('torrents'), { wrapper: wrapper(never) });
+
     expect(result.current).toBe(true);
-  });
-
-  it('assumes enabled for a module it has never heard of', async () => {
-    const { result } = renderHook(() => useModuleEnabled('unknown'), {
-      wrapper: wrapper([mod({ id: 'torrents' })]),
-    });
-    await waitFor(() => expect(result.current).toBe(true));
-  });
-
-  it('treats a module with no explicit flag as enabled', async () => {
-    const { result } = renderHook(() => useModuleEnabled('torrents'), {
-      wrapper: wrapper([mod({ id: 'torrents', enabled: undefined })]),
-    });
-    await waitFor(() => expect(result.current).toBe(true));
   });
 });

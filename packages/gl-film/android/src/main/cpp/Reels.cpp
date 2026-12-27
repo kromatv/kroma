@@ -27,6 +27,19 @@ JNIEXPORT void JNICALL Java_expo_modules_glfilm_Reels_drop(JNIEnv *, jobject, ji
   glfilm_drop(film);
 }
 
+JNIEXPORT jint JNICALL Java_expo_modules_glfilm_Reels_lostStarts(JNIEnv *env, jobject, jstring file) {
+  const auto *path = env->GetStringUTFChars(file, nullptr);
+  const auto lost = glfilm_lost_starts(path);
+  env->ReleaseStringUTFChars(file, path);
+  return lost;
+}
+
+JNIEXPORT void JNICALL Java_expo_modules_glfilm_Reels_setLostStarts(JNIEnv *env, jobject, jstring file, jint lost) {
+  const auto *path = env->GetStringUTFChars(file, nullptr);
+  glfilm_set_lost_starts(path, lost);
+  env->ReleaseStringUTFChars(file, path);
+}
+
 JNIEXPORT jlong JNICALL Java_expo_modules_glfilm_Reels_open(JNIEnv *, jobject, jint film) {
   return static_cast<jlong>(std::bit_cast<std::uintptr_t>(glfilm_open(film)));
 }

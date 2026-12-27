@@ -53,7 +53,7 @@ async function itemToPlay(playback: AskAnswers['playback'], target: TitleTarget)
     return ItemId.parse(target.id);
   }
   const next = await playback.upNext(ShowId.parse(target.id));
-  return next?.item.id ?? null;
+  return next?.item.id;
 }
 
 async function playable(playback: AskAnswers['playback'], target: TitleTarget) {

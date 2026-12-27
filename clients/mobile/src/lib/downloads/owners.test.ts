@@ -41,10 +41,10 @@ describe('afterRemoval', () => {
 
   it('hands back the file to delete once its last owner removes it', () => {
     const mine = entry('a', [ADULT]);
+    const nobodys = entry('b');
 
-    const removal = afterRemoval([mine], 'a', ADULT);
-
-    expect(removal).toEqual({ next: [], orphan: mine });
+    expect(afterRemoval([mine], 'a', ADULT)).toEqual({ next: [], orphan: mine });
+    expect(afterRemoval([nobodys], 'b', ADULT)).toEqual({ next: [], orphan: nobodys });
   });
 
   it('deletes the file when no account is signed in', () => {

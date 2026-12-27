@@ -1,6 +1,8 @@
 //! The images an admin attaches to a notification: the upload into the shared
 //! image store, and the listing of what has been uploaded before.
 
+use std::cmp::Reverse;
+
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -88,11 +90,7 @@ fn uploaded_images(dir: &std::path::Path) -> Vec<crate::api::dto::NotificationIm
             })
         })
         .collect();
-    images.sort_by(|a, b| {
-        b.uploaded_at
-            .cmp(&a.uploaded_at)
-            .then_with(|| a.name.cmp(&b.name))
-    });
+    images.sort_by_key(|image| (Reverse(image.uploaded_at), image.name.clone()));
     images.truncate(MAX_LISTED_IMAGES);
     images
 }

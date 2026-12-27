@@ -217,6 +217,7 @@ async fn invited_user(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::test_support::test_app;
 
     #[test]
     fn an_account_needs_an_address_a_name_and_eight_letters_of_password() {
@@ -231,5 +232,21 @@ mod tests {
         assert!(!accepted("ana@test.dev", "ana", "seven77"));
         assert!(!accepted("ana", "ana", "eight888"));
         assert!(!accepted("ana@test.dev", " ", "eight888"));
+    }
+
+    #[tokio::test]
+    async fn an_invite_spent_between_its_check_and_its_use_is_refused() {
+        let t = test_app();
+        let joining = || Joining {
+            token: "spent".into(),
+            email: "ana@test.dev".into(),
+            username: "ana".into(),
+            password: "eight888".into(),
+        };
+
+        let new = invited_user(&t.state, "en", joining()).await.unwrap_err();
+        let expected = claim(&t.state, "en", joining()).await.unwrap_err();
+
+        assert_eq!([new.status(), expected.status()], [StatusCode::FORBIDDEN; 2]);
     }
 }

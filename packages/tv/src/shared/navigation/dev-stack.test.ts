@@ -40,6 +40,18 @@ describe('the stack a development reload left behind', () => {
     expect(loadDevStack(SCREENS)).toBeNull();
   });
 
+  it('is neither kept nor read back in production', async () => {
+    vi.resetModules();
+    vi.stubEnv('DEV', false);
+    const live = await import('#tv/shared/navigation/dev-stack');
+    sessionStorage.setItem(KEY, '[{"name":"home"}]');
+
+    renderHook(() => live.useDevStackMirror(stackOf([])));
+
+    expect(live.loadDevStack(SCREENS)).toBeNull();
+    expect(sessionStorage.getItem(KEY)).toBe('[{"name":"home"}]');
+  });
+
   it('is given up quietly where nothing can be stored', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');

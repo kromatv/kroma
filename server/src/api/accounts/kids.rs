@@ -153,20 +153,19 @@ async fn refuse_kids_session(
     State(state): State<SharedState>,
     request: Request,
     next: Next,
-) -> Response {
-    let Some(token) = bearer_from_headers(request.headers()) else {
-        return next.run(request).await;
+) -> Result<Response, Response> {
+    let user = match bearer_from_headers(request.headers()) {
+        Some(token) => extract::session_user(&state, token).await?,
+        None => None,
     };
-    let kids = match extract::session_user(&state, token).await {
-        Ok(Some(user)) => wears_kids(&state, &user).await,
-        Ok(None) => Ok(false),
-        Err(refused) => Err(refused),
+    let held = match &user {
+        Some(user) => wears_kids(&state, user).await?,
+        None => false,
     };
-    match kids {
-        Ok(false) => next.run(request).await,
-        Ok(true) => json_error(StatusCode::FORBIDDEN, "a Kids session cannot do this"),
-        Err(refused) => refused,
+    if held {
+        return Err(json_error(StatusCode::FORBIDDEN, "a Kids session cannot do this"));
     }
+    Ok(next.run(request).await)
 }
 
 /// Refuse a change of name, address or picture on a Kids profile's own session: it has

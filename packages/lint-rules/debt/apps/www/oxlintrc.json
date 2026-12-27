@@ -60,8 +60,7 @@
         "apps/www/src/server/downloads.ts",
         "apps/www/vite/doc-markdown.ts",
         "apps/www/vite/llms.ts",
-        "apps/www/vite/og.tsx",
-        "apps/www/worker.ts"
+        "apps/www/vite/og.tsx"
       ],
       "rules": {
         "eslint/max-lines-per-function": "off"
@@ -73,8 +72,7 @@
         "apps/www/src/components/stats/globe/motion.test.ts",
         "apps/www/src/components/stats/globe/motion.ts",
         "apps/www/src/server/canary/canary.ts",
-        "apps/www/vite/doc-markdown.ts",
-        "apps/www/worker.ts"
+        "apps/www/vite/doc-markdown.ts"
       ],
       "rules": {
         "eslint/max-params": "off"
@@ -124,7 +122,6 @@
         "apps/www/src/components/localized-link.tsx",
         "apps/www/src/components/stats/globe/globe.component.tsx",
         "apps/www/src/components/stats/globe/use-drag.test.ts",
-        "apps/www/src/components/stats/scale.ts",
         "apps/www/src/lib/blog.test.ts",
         "apps/www/src/lib/build-file.ts",
         "apps/www/src/lib/build-select.test.ts",
@@ -142,7 +139,6 @@
         "apps/www/vite/llms.test.ts",
         "apps/www/vite/mdx.ts",
         "apps/www/vite/reading-time.test.ts",
-        "apps/www/worker.test.ts",
         "apps/www/worker.ts"
       ],
       "rules": {
@@ -163,7 +159,6 @@
         "apps/www/src/components/docs/docs-nav.component.tsx",
         "apps/www/src/components/localized-link.tsx",
         "apps/www/src/components/stats/globe/use-drag.test.ts",
-        "apps/www/src/components/stats/scale.ts",
         "apps/www/src/lib/blog.test.ts",
         "apps/www/src/lib/build-file.ts",
         "apps/www/src/lib/build-select.test.ts",
@@ -176,7 +171,6 @@
         "apps/www/vite/land.test.ts",
         "apps/www/vite/llms.test.ts",
         "apps/www/vite/reading-time.test.ts",
-        "apps/www/worker.test.ts",
         "apps/www/worker.ts"
       ],
       "rules": {

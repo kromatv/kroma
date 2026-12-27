@@ -27,12 +27,13 @@ function Fact({ label, value }: Readonly<{ label: string; value: string }>) {
 
 function ScheduleLine({ job, actions }: Readonly<PlanProps>) {
   const t = useT();
-  const words = useScheduleWords(job);
-  const label = t('jobs.schedule');
-  return actions.editSchedule ? (
-    <SettingLink label={label} value={words} unset={!job.schedule} onPress={actions.editSchedule} />
-  ) : (
-    <Fact label={label} value={words} />
+  return (
+    <SettingLink
+      label={t('jobs.schedule')}
+      value={useScheduleWords(job)}
+      unset={!job.schedule}
+      onPress={actions.editSchedule}
+    />
   );
 }
 
@@ -41,12 +42,7 @@ function AutomaticLine({ job, actions }: Readonly<PlanProps>) {
   const label = t('jobs.automatic');
   return (
     <SettingLine label={label}>
-      <Switch
-        checked={job.enabled}
-        onCheckedChange={actions.toggle}
-        disabled={!actions.toggle}
-        label={label}
-      />
+      <Switch checked={job.enabled} onCheckedChange={actions.toggle} label={label} />
     </SettingLine>
   );
 }

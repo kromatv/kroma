@@ -192,21 +192,16 @@ fn variant(variant: &Variant, other: Option<&str>, default: Option<&str>) -> Str
 }
 
 fn manual_default(name: &str, first: &Variant) -> String {
-    let ident = pascal(&first.wire);
-    let value = match &first.body {
-        VariantBody::Unit => format!("Self::{ident}"),
-        VariantBody::Newtype(_) => format!("Self::{ident}(::core::default::Default::default())"),
-        VariantBody::Struct(fields) => {
-            let set: Vec<String> = fields
-                .iter()
-                .map(|f| format!("{}: ::core::default::Default::default()", snake(&f.wire)))
-                .collect();
-            format!("Self::{ident} {{ {} }}", set.join(", "))
-        }
+    let value = if let VariantBody::Struct(fields) = &first.body {
+        let set = |f: &Field| format!("{}: ::core::default::Default::default(), ", snake(&f.wire));
+        format!("{{ {}}}", fields.iter().map(set).collect::<String>())
+    } else {
+        "(::core::default::Default::default())".to_owned()
     };
     format!(
         "impl ::core::default::Default for {name} {{\n    \
-         fn default() -> Self {{\n        {value}\n    }}\n}}\n"
+         fn default() -> Self {{\n        Self::{}{value}\n    }}\n}}\n",
+        pascal(&first.wire)
     )
 }
 

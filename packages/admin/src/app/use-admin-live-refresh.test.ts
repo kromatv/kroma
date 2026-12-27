@@ -4,6 +4,8 @@ import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface Handlers {
+  token: () => string;
+  refresh: () => Promise<boolean>;
   onEvent: (e: { type: string }) => void;
 }
 
@@ -51,6 +53,13 @@ describe('useAdminLiveRefresh', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     streams.length = 0;
+  });
+
+  it('listens under the session of the client, renewed when it runs out', async () => {
+    renderHook(() => useAdminLiveRefresh());
+
+    expect(streams[0]?.handlers.token()).toBe('token');
+    await expect(streams[0]?.handlers.refresh()).resolves.toBe(true);
   });
 
   it('refetches the admin queries once for a burst of changes inside one window', () => {

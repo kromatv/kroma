@@ -122,7 +122,7 @@ function distinguishOptions<T extends { index: number; label: string }>(
     counts.set(option.label, (counts.get(option.label) ?? 0) + 1);
   }
   return options.map((option) =>
-    (counts.get(option.label) ?? 0) > 1
+    Number(counts.get(option.label)) > 1
       ? {
           ...option,
           label: `${option.label} · ${t('player.subtitleTrack', { number: option.index + 1 })}`,
@@ -161,11 +161,12 @@ export function subtitleRowLabel(t: Translate, track: SubView): string {
 }
 
 export function subtitleLabel(subs: Subtitles, t: Translate): string {
-  if (subs.active === null) {
+  const { active, tracks } = subs;
+  if (active === null) {
     return t('player.subtitlesOff');
   }
-  const track = subtitleOptions(t, subs.tracks).find((s) => s.index === subs.active);
-  return track ? track.label : `#${(subs.active ?? 0) + 1}`;
+  const track = subtitleOptions(t, tracks).find((s) => s.index === active);
+  return track ? track.label : `#${active + 1}`;
 }
 
 /** What a subtitle's row says under its name. A first request can sit through a

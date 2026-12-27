@@ -24,10 +24,8 @@ impl<'a> Node<'a> {
         let Value::Dict(entries) = &self.value else {
             return None;
         };
-        entries
-            .iter()
-            .find(|(name, _)| *name == key)
-            .map(|(_, node)| node)
+        let mut entries = entries.iter();
+        entries.find(|(name, _)| *name == key).map(|(_, node)| node)
     }
 
     pub fn bytes(&self) -> Option<&'a [u8]> {
@@ -89,10 +87,8 @@ fn int(bytes: &[u8], at: usize) -> Option<(Value<'_>, usize)> {
 
 fn byte_string(bytes: &[u8], at: usize) -> Option<(&[u8], usize)> {
     let colon = at + bytes.get(at..)?.iter().position(|byte| *byte == b':')?;
-    let length: usize = std::str::from_utf8(bytes.get(at..colon)?)
-        .ok()?
-        .parse()
-        .ok()?;
+    let digits = std::str::from_utf8(bytes.get(at..colon)?).ok()?;
+    let length: usize = digits.parse().ok()?;
     let start = colon + 1;
     let end = start.checked_add(length)?;
     Some((bytes.get(start..end)?, end))
@@ -132,6 +128,18 @@ mod tests {
         assert_eq!(parsed.get(b"i").unwrap().int(), Some(-3));
         assert_eq!(parsed.get(b"spam").unwrap().list().unwrap().len(), 2);
         assert_eq!(parsed.get(b"absent"), None);
+    }
+
+    #[test]
+    fn a_value_is_not_read_as_one_of_another_kind() {
+        let text = parse(b"3:moo").unwrap();
+        let number = parse(b"i1e").unwrap();
+
+        assert_eq!(
+            (text.get(b"moo"), text.int(), text.list()),
+            (None, None, None)
+        );
+        assert_eq!(number.bytes(), None);
     }
 
     #[test]

@@ -109,12 +109,10 @@ fn settled<T>(indexer: &IndexerRef, tally: Tally<T>, elapsed: Duration) -> (Inde
         Some(e) => {
             tracing::warn!(indexer = %indexer.name, elapsed_ms, error = %e, "indexer failed")
         }
-        None => tracing::info!(
-            indexer = %indexer.name,
-            elapsed_ms,
-            found = tally.found.len(),
-            "indexer answered",
-        ),
+        None => {
+            let found = tally.found.len();
+            tracing::info!(indexer = %indexer.name, elapsed_ms, found, "indexer answered")
+        }
     }
     (
         IndexerReport {

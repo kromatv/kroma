@@ -102,18 +102,23 @@ fn a_pin_plex_does_not_take_is_a_wrong_pin_and_opens_nothing() {
 }
 
 #[test]
-fn a_switch_refused_because_the_owners_sign_in_ran_out_says_so() {
-    let (home, sign_in) = Household::signed_in();
-    dan_switches_with_his_pin(&home);
-    home.web.answers(
-        get(&format!("{ACCOUNT}/api/v2/user")).with("X-Plex-Token", &home.account_token),
-        401,
-        "<errors/>",
-    );
+fn a_switch_refused_when_the_owner_cannot_be_read_says_why() {
+    for (status, reason) in [
+        (401, UnlockRefusal::Credentials),
+        (500, UnlockRefusal::Other),
+    ] {
+        let (home, sign_in) = Household::signed_in();
+        dan_switches_with_his_pin(&home);
+        home.web.answers(
+            get(&format!("{ACCOUNT}/api/v2/user")).with("X-Plex-Token", &home.account_token),
+            status,
+            "<errors/>",
+        );
 
-    let answer = home.plex.unlock(&for_dan(&sign_in, "0000")).unwrap();
+        let answer = home.plex.unlock(&for_dan(&sign_in, "0000")).unwrap();
 
-    assert_eq!(answer, refused(UnlockRefusal::Credentials));
+        assert_eq!(answer, refused(reason));
+    }
 }
 
 #[test]

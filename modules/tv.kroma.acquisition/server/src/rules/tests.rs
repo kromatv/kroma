@@ -1,8 +1,10 @@
+use kroma::domain::MonitoredTitle;
 use kroma::host::HostStorage;
 use kroma::host::testing::StubHost;
 use kroma_scene::{Quality, Res};
 
 use super::*;
+use crate::search::best::test_world::{monitor, monitored};
 
 fn host() -> StubHost {
     let host = StubHost::with_core(kroma::db::testing::temp_pool("acq-rules"));
@@ -77,11 +79,42 @@ fn deleting_a_profile_puts_its_titles_back_on_the_default() {
 }
 
 #[test]
-fn an_unknown_profile_name_falls_back_to_the_default() {
+fn an_unknown_profile_name_falls_back_to_the_default_and_then_to_the_first() {
     let host = host();
-    let book = load(&host).unwrap();
+    let mut book = load(&host).unwrap();
 
     assert_eq!(book.profile(Some("gone")).id, DEFAULT_PROFILE_ID);
+    book.default_profile = "gone too".into();
+    assert_eq!(book.profile(None).id, DEFAULT_PROFILE_ID);
+}
+
+#[test]
+fn a_rule_book_that_lost_its_rows_is_read_from_the_old_settings_again() {
+    let host = host().with_setting("acqResolution", serde_json::json!("720p"));
+    load(&host).unwrap();
+    store::delete_profile(host.store(), DEFAULT_PROFILE_ID).unwrap();
+    let forget = "DELETE FROM rule_settings WHERE key <> ?1";
+    host.store().write(forget, [store::SEEDED]).unwrap();
+
+    let book = load(&host).unwrap();
+
+    assert_eq!(book.profile(None).cutoff, Quality::Bluray720);
+    assert_eq!(book.sizes, default_sizes(&legacy(&host)));
+}
+
+#[test]
+fn the_original_language_of_a_monitored_title_is_the_one_it_recorded() {
+    let host = host();
+    let dune = MonitoredTitle {
+        original_language: Some("fr".into()),
+        ..monitored(RequestKind::Movie, 2, "Dune", None)
+    };
+    monitor(&host, &dune);
+
+    let original = |tmdb_id| original_language(&host, RequestKind::Movie, tmdb_id).unwrap();
+
+    assert_eq!(original(2), Language::parse("fr"));
+    assert_eq!(original(3), None);
 }
 
 #[test]

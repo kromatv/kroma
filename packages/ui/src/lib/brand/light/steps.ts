@@ -17,11 +17,11 @@ export const PROGRAMS = {
   letter: { vertex: LETTER_VS, fragment: LETTER_FS },
   wheel: { vertex: WHEEL_VS, fragment: WHEEL_FS },
   door: { vertex: WHEEL_VS, fragment: DOOR_FS },
-  behind: { vertex: AIR.BEHIND_VS, fragment: AIR.BEHIND_FS },
   ray: { vertex: AIR.RAY_VS, fragment: AIR.RAY_FS },
   first: { vertex: AIR.DOWN_VS, fragment: AIR.FIRST_FS },
   down: { vertex: AIR.DOWN_VS, fragment: AIR.DOWN_FS },
   up: { vertex: AIR.UP_VS, fragment: AIR.UP_FS },
+  room: { vertex: AIR.ROOM_VS, fragment: AIR.ROOM_FS },
   air: { vertex: AIR.AIR_VS, fragment: AIR.AIR_FS },
 } as const;
 
@@ -36,13 +36,14 @@ export const BODIES = {
 /** The pictures whose size is the same on every screen. */
 export const PICTURES = { grain: 0, satin: 1 } as const;
 
-/** How often each of the others is halved: five that shrink the film, and three that spread its glow. */
-export const HALVES = [0, 1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 0, 1, 1, 1] as const;
+/** How often each of the others is halved: those that shrink the film, those that spread
+ *  its glow, those that drag it, and the one of the room. */
+export const HALVES = [0, 1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 0, 1, 1, 1, 0] as const;
 
 /** How often the film is shrunk for its glow. */
 const TIMES = [1, 2, 3, 4, 5, 6] as const;
 
-const [SMALL, SPREAD, LAMP] = [2, 9, 14];
+const [SMALL, SPREAD, LAMP, ROOM] = [2, 9, 14, 18];
 const SCREEN = -1;
 
 interface Cue {
@@ -78,15 +79,6 @@ const BEAMS: readonly Cue[] = [
     reads: SATIN,
   },
 ];
-
-const BEHIND: Cue = {
-  program: 'behind',
-  body: 'flat',
-  power: ['behind', 1],
-  tells: { ...EYE, uBehind: 'behind' },
-  reads: { uGrain: PICTURES.grain },
-  blend: 'screen',
-};
 
 /** The logo, as it is on the screen or as it glows. */
 const logo = (letters_: string, much: string): readonly Cue[] => [
@@ -139,12 +131,21 @@ const LAMPS: readonly Cue[] = [
 
 const ALWAYS = ['on', 0] as const;
 
+const ROOM_CUE: Cue = {
+  program: 'room',
+  body: 'flat',
+  power: ALWAYS,
+  tells: { ...EYE, uAir: 'air', uBehind: 'behind' },
+  reads: { uGlow: SPREAD, uGrain: PICTURES.grain, uRays: LAMP + 3 },
+  blend: 'none',
+};
+
 const AIR_CUE: Cue = {
   program: 'air',
   body: 'flat',
   power: ALWAYS,
   tells: { uAir: 'air' },
-  reads: { uGlow: SPREAD, uGrain: PICTURES.grain, uRays: LAMP + 3 },
+  reads: { uRoom: ROOM, uGrain: PICTURES.grain },
   blend: 'screen',
 };
 
@@ -212,6 +213,7 @@ export function steps(columns: Columns): FilmStep[] {
     ...step(SPREAD, [spread(1)]),
     ...step(LAMP, LAMPS),
     ...[1, 2, 3].flatMap((times) => step(LAMP + times, [drag(times)])),
-    ...step(SCREEN, [BEHIND, ...BEAMS, AIR_CUE, ...logo('ink', 'full')]),
+    ...step(ROOM, [ROOM_CUE]),
+    ...step(SCREEN, [...BEAMS, AIR_CUE, ...logo('ink', 'full')]),
   ];
 }

@@ -228,3 +228,19 @@ async fn the_inbox_does_not_announce_a_title_above_the_ceiling() {
         .collect();
     assert_eq!(subjects, [&json!(h.young_film)]);
 }
+
+#[tokio::test]
+async fn trailers_are_listed_only_for_a_title_that_passes() {
+    let h = household_where_the_viewer_is_held_at_ten();
+    h.app.sql(&format!(
+        "INSERT INTO metadata_core (subject_kind, subject_id, tmdb_id, updated_at) \
+         VALUES ('item', '{}', 1, 0)",
+        h.young_film
+    ));
+    let status = async |uri: &str| h.app.signed_in(&h.viewer).get(uri).await.0;
+
+    let held = status("/api/trailers/movie/1").await;
+    let unknown = status("/api/trailers/movie/603").await;
+
+    assert_eq!([held, unknown], [StatusCode::OK, StatusCode::NOT_FOUND]);
+}

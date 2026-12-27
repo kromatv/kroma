@@ -10,7 +10,6 @@ const UNPUBLISHED = [
   'src/**/*.fixture.*',
   'src/**/*.docs.mdx',
   'src/workbench-config.tsx',
-  'src/testing.tsx',
 ];
 
 const stageConfig = (outDir: string) => ({

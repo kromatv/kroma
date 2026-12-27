@@ -21,6 +21,7 @@ export const DOC_NAV_LABEL: Record<DocSlug, () => string> = {
   updates: m.docs_nav_updates,
   configuration: m.docs_nav_configuration,
   troubleshooting: m.docs_nav_troubleshooting,
+  'git-registry': m.docs_nav_git_registry,
 };
 
 /** The heading of each section of the sidebar. */
@@ -29,4 +30,5 @@ export const DOC_SECTION_LABEL: Record<DocSectionId, () => string> = {
   server: m.docs_section_server,
   apps: m.docs_section_apps,
   operate: m.docs_section_operate,
+  modules: m.docs_section_modules,
 };

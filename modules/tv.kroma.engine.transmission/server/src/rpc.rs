@@ -48,18 +48,16 @@ impl Transmission {
     }
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::fake_transmission::{FakeTransmission, Reply};
 
     #[test]
     fn test_reports_the_server_version() {
-        let fake = FakeTransmission::start(|method, _, _| match method {
-            "session-get" => Reply::ok(json!({ "version": "4.0.5" })),
-            other => Reply::refuses(other),
-        });
+        let fake = FakeTransmission::start(|_, _, _| Reply::ok(json!({ "version": "4.0.5" })));
         assert_eq!(fake.client().test().unwrap(), "Transmission 4.0.5");
+        assert_eq!(fake.calls()[0].method, "session-get");
     }
 
     #[test]
@@ -70,10 +68,9 @@ mod tests {
 
     #[test]
     fn the_409_handshake_is_replayed_once_and_then_remembered() {
-        let fake = FakeTransmission::start(|method, _, n| match (method, n) {
-            ("session-get", 1) => Reply::challenge("Zx9-token"),
-            ("session-get", _) => Reply::ok(json!({ "version": "4.0.5" })),
-            (other, _) => Reply::refuses(other),
+        let fake = FakeTransmission::start(|_, _, n| match n {
+            1 => Reply::challenge("Zx9-token"),
+            _ => Reply::ok(json!({ "version": "4.0.5" })),
         });
         let client = fake.client();
         assert_eq!(client.test().unwrap(), "Transmission 4.0.5");
@@ -99,14 +96,14 @@ mod tests {
 
     #[test]
     fn a_409_without_the_session_header_is_an_error() {
-        let fake = FakeTransmission::start(|_, _, _| Reply::raw(409, "Conflict"));
+        let fake = FakeTransmission::start(|_, _, _| (409, "Conflict").into());
         let err = fake.client().test().unwrap_err().to_string();
         assert!(err.contains(SESSION_HEADER), "{err}");
     }
 
     #[test]
     fn a_401_names_the_credentials_and_the_request_carried_basic_auth() {
-        let fake = FakeTransmission::start(|_, _, _| Reply::raw(401, "Unauthorized"));
+        let fake = FakeTransmission::start(|_, _, _| (401, "Unauthorized").into());
         let err = fake.client().test().unwrap_err().to_string();
         assert!(err.contains("username/password"), "{err}");
         // base64("admin:secret")
@@ -135,7 +132,7 @@ mod tests {
 
     #[test]
     fn a_reply_without_a_result_field_is_malformed() {
-        let fake = FakeTransmission::start(|_, _, _| Reply::raw(200, r#"{"ok":true}"#));
+        let fake = FakeTransmission::start(|_, _, _| json!({ "ok": true }).into());
         let err = fake.client().test().unwrap_err().to_string();
         assert!(err.contains("malformed"), "{err}");
     }

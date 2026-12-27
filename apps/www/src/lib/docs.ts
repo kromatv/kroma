@@ -16,6 +16,7 @@ export const DOC_SECTIONS = [
     id: 'operate',
     slugs: ['hardware-transcoding', 'network', 'updates', 'configuration', 'troubleshooting'],
   },
+  { id: 'modules', slugs: ['git-registry'] },
 ] as const;
 
 export type DocSectionId = (typeof DOC_SECTIONS)[number]['id'];
@@ -75,7 +76,8 @@ interface Version {
 }
 
 const sectionOf = (slug: DocSlug): DocSectionId =>
-  DOC_SECTIONS.find((s) => (s.slugs as readonly string[]).includes(slug))?.id ?? 'start';
+  DOC_SECTIONS.find(({ slugs }: { slugs: readonly DocSlug[] }) => slugs.includes(slug))?.id ??
+  'start';
 
 /** The guides over any map of compiled Markdown modules keyed by glob path:
  *  the English files of docs/setup and their translations in content/docs. */

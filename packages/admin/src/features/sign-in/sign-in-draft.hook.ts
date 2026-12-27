@@ -97,7 +97,9 @@ function useMethodEdits(change: Change, opened: string | null) {
     remove: (key: string) => edit((methods) => methods.filter((other) => other.key !== key)),
     setEnabled: (key: string, enabled: boolean) => editOne(key, (one) => ({ ...one, enabled })),
     patch: (key: string, patch: Partial<ProviderForm>) =>
-      editOne(key, (one) => (one.kind === 'oidc' ? { ...one, ...patch } : one)),
+      edit((methods) =>
+        methods.map((one) => (one.kind === 'oidc' && one.key === key ? { ...one, ...patch } : one)),
+      ),
     addProvider: () => {
       const added = emptyProvider(`draft-${seq.current++}`);
       edit((methods) => withProvider(methods, added));

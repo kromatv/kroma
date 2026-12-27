@@ -105,9 +105,8 @@ fn server_url() -> Result<String> {
 }
 
 fn core_for(headers: &HeaderMap) -> Result<Core, Response> {
-    let bearer = bearer_from_headers(headers)
-        .ok_or_else(|| json_error(StatusCode::UNAUTHORIZED, "missing bearer token"))?;
-    Core::from_env(bearer)
+    let bearer = bearer_from_headers(headers).unwrap_or_default();
+    Core::on(lan::core_port(), bearer)
         .map_err(|e| json_error(StatusCode::INTERNAL_SERVER_ERROR, &format!("{e:#}")))
 }
 
@@ -171,44 +170,105 @@ async fn detail(
 
 #[cfg(test)]
 mod tests {
-    use kroma::axum::body::Body;
-    use kroma::axum::http::header::{AUTHORIZATION, CONTENT_TYPE};
-    use kroma::axum::http::Request;
-    use kroma::testing::{with_state, StubHost};
-    use tower::ServiceExt;
+    use kroma::testing::TestApp;
+    use serde_json::Value;
 
-    use crate::test_support::user;
+    use crate::test_support::{a_box, a_core, episode, movie, show, INFO};
     use crate::RokuModule;
 
     use super::*;
 
-    async fn add_by_hand(ip: &str) -> StatusCode {
-        let admin = kroma::domain::User {
-            permissions: vec![Permission::SettingsManage],
-            ..user(None)
-        };
-        let host = with_state(&RokuModule, StubHost::new().with_session("tok", admin));
-        let request = Request::post("/roku/add")
-            .header(AUTHORIZATION, "Bearer tok")
-            .header(CONTENT_TYPE, "application/json")
-            .body(Body::from(json!({ "ip": ip }).to_string()))
-            .unwrap();
-
-        let app = RokuModule
-            .routes()
-            .with_state(kroma::testing::ctx(host).into());
-        app.oneshot(request).await.unwrap().status()
+    fn console() -> TestApp {
+        TestApp::new(RokuModule).signed_in(User::fixture().with(Permission::SettingsManage))
     }
 
     #[tokio::test]
     async fn adding_a_box_by_hand_takes_an_address_on_this_network_and_nothing_else() {
-        assert_eq!(add_by_hand("roku.local").await, StatusCode::BAD_REQUEST);
-        assert_eq!(
-            add_by_hand("attacker.example.com").await,
-            StatusCode::BAD_REQUEST
-        );
-        assert_eq!(add_by_hand("203.0.113.7").await, StatusCode::BAD_REQUEST);
-        assert_eq!(add_by_hand("100.64.0.1").await, StatusCode::BAD_REQUEST);
-        assert_eq!(add_by_hand("").await, StatusCode::BAD_REQUEST);
+        a_box("192.168.8.1", |_| (200, INFO));
+        a_box("192.168.8.2", |_| (500, ""));
+        let app = console();
+        let refused = [
+            ("roku.local", 400),
+            ("attacker.example.com", 400),
+            ("203.0.113.7", 400),
+            ("100.64.0.1", 400),
+            ("", 400),
+            ("192.168.8.2", 502),
+        ];
+
+        for (ip, status) in refused {
+            app.post("/roku/add", json!({ "ip": ip }))
+                .await
+                .expect(status);
+        }
+        let added = app.post("/roku/add", json!({ "ip": "192.168.8.1" })).await;
+
+        let view: Value = added.expect(200).json();
+        assert_eq!(view["devices"][0]["ip"], "192.168.8.1");
+    }
+
+    #[tokio::test]
+    async fn the_channel_is_sent_once_there_is_a_password_and_an_address_to_give() {
+        let app = console();
+
+        let without_password = app.post("/roku/A1/install", ()).await.status();
+        let saved = app.put("/roku", json!({ "password": "hunter2" })).await;
+        let without_address = app.post("/roku/A1/install", ()).await.status();
+        let launched = app.post("/roku/A1/launch", ()).await.status();
+        let seen: Value = app.post("/roku/scan", ()).await.expect(200).json();
+
+        assert_eq!(saved.expect(200).json::<Value>()["hasPassword"], true);
+        assert_eq!(without_password, 400);
+        assert_eq!([without_address, launched], [503, 503]);
+        assert_eq!(seen, app.get("/roku").await.json::<Value>());
+    }
+
+    fn catalog(path: &str) -> Value {
+        match path {
+            "/continue" => json!([{ "positionMs": 1, "durationMs": 4, "item": episode() }]),
+            "/movies" => json!([movie()]),
+            "/shows" => json!([show()]),
+            "/shows/s1" => json!({ "show": show(), "seasons": [] }),
+            "/shows/s2" => json!({ "show": show() }),
+            "/shows/s1/up-next" => json!({ "item": episode() }),
+            "/items/m1" => movie(),
+            "/progress/e3" => json!({ "positionMs": 9000 }),
+            _ => Value::Null,
+        }
+    }
+
+    #[tokio::test]
+    async fn the_channel_draws_what_the_core_answers_that_account() {
+        let app = TestApp::new(RokuModule).signed_in(User::fixture());
+        app.get("/channel/home").await.expect(500);
+        a_core(catalog);
+
+        let home: Value = app.get("/channel/home").await.expect(200).json();
+        let film: Value = app.get("/channel/detail/movie/m1").await.json();
+        let next: Value = app.get("/channel/detail/show/s1").await.json();
+        let unwatched: Value = app.get("/channel/detail/show/s2").await.json();
+
+        let titles: Vec<&Value> = home["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| &row["tiles"][0]["title"])
+            .collect();
+        assert_eq!(titles, ["Andor", "Dune", "Andor"]);
+        assert_eq!(film["play"]["resumeMs"], 0);
+        assert_eq!(next["play"]["resumeMs"], 9000);
+        assert_eq!(unwatched["play"], Value::Null);
+        for unknown in ["movie/ghost", "show/ghost"] {
+            app.get(&format!("/channel/detail/{unknown}"))
+                .await
+                .expect(404);
+        }
+        a_core(|_| {
+            let films =
+                json!({ "title": "Films", "items": [{ "type": "movie", "item": movie() }] });
+            json!([films, films])
+        });
+        let curated: Value = app.get("/channel/home").await.json();
+        assert_eq!(curated["rows"].as_array().unwrap().len(), 2);
     }
 }

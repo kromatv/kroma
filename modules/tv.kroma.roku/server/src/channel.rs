@@ -164,6 +164,7 @@ mod tests {
 
         assert_eq!(tile.title, "Andor");
         assert_eq!(tile.subtitle, "S1 E3 · Reckoning");
+        assert_eq!(episode_code(&movie()), "");
         assert_eq!(tile.kind, "episode");
         assert_eq!(tile.progress, 0.4);
     }

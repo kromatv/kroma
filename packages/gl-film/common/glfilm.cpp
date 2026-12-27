@@ -2,6 +2,7 @@
 
 #include "Reel.h"
 #include "Shelf.h"
+#include "Starts.h"
 
 #include <memory>
 #include <span>
@@ -19,6 +20,14 @@ int32_t glfilm_keep(const void *bytes, size_t length) {
 
 void glfilm_drop(int32_t film) {
   kroma::film::dropFilm(film);
+}
+
+int32_t glfilm_lost_starts(const char *file) {
+  return kroma::film::lostStarts(file);
+}
+
+void glfilm_set_lost_starts(const char *file, int32_t starts) {
+  kroma::film::setLostStarts(file, starts);
 }
 
 glfilm_reel *glfilm_open(int32_t film) {

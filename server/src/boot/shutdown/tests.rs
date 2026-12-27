@@ -2,7 +2,11 @@ use std::cell::Cell;
 
 use tokio::time::Instant;
 
+use kroma_db::ItemMarks;
+use kroma_engine::services::progress::Reported;
+
 use super::*;
+use crate::api::test_support::{demo_item_id, test_app};
 
 fn never_drains() -> std::future::Pending<std::io::Result<()>> {
     std::future::pending()
@@ -59,6 +63,26 @@ async fn the_modules_stop_as_soon_as_the_last_job_ends() {
     until_idle(|| left.replace(left.get().saturating_sub(1))).await;
 
     assert_eq!(started.elapsed(), LOOK_EVERY * 3);
+}
+
+#[tokio::test]
+async fn a_resume_position_that_cannot_be_written_waits_for_the_next_try() {
+    let t = test_app();
+    let reported = Reported {
+        user_id: t.user_id.clone(),
+        item_id: demo_item_id("The Matrix"),
+        position_ms: 90_000,
+        duration_ms: None,
+    };
+    t.state.progress.save(reported, ItemMarks::default(), 90);
+
+    t.sql("ALTER TABLE progress RENAME TO away");
+    write_what_is_pending(&t.state).await;
+    t.sql("ALTER TABLE away RENAME TO progress");
+    write_what_is_pending(&t.state).await;
+
+    let written = t.state.db.value::<i64>("SELECT position_ms FROM progress", []);
+    assert_eq!(written.unwrap(), 90_000);
 }
 
 #[cfg(unix)]

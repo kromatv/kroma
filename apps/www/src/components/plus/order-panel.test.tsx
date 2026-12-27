@@ -70,10 +70,14 @@ describe('OrderPanel', () => {
     expect(keptOrder()).toBeNull();
   });
 
-  it('waits for a payment that is not confirmed yet', async () => {
-    told({ state: 'unpaid' }, READY);
+  it('waits for a payment that is not confirmed yet, and asks nothing in a hidden tab', async () => {
+    const fetched = told({ state: 'unpaid' }, READY);
     await comeBack();
     expect(screen.getByText(/waiting for the payment/)).toBeTruthy();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    await later();
+    expect(fetched).toHaveBeenCalledTimes(1);
+    visibility.mockReturnValue('visible');
 
     await later();
 

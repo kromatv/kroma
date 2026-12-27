@@ -34,14 +34,14 @@ pub struct Offer {
 
 impl Offer {
     pub fn make() -> Result<Self> {
-        let refused = |_| anyhow!("making an X-Wing key failed");
-        let ml_kem = DecapsulationKey::generate(&ML_KEM_768).map_err(refused)?;
-        let x25519 = PrivateKey::generate(&X25519).map_err(refused)?;
+        let refused = "making an X-Wing key failed";
+        let ml_kem = DecapsulationKey::generate(&ML_KEM_768).context(refused)?;
+        let x25519 = PrivateKey::generate(&X25519).context(refused)?;
         let of_ml_kem = ml_kem
             .encapsulation_key()
             .and_then(|key| key.key_bytes())
-            .map_err(refused)?;
-        let of_x25519 = x25519.compute_public_key().map_err(refused)?;
+            .context(refused)?;
+        let of_x25519 = x25519.compute_public_key().context(refused)?;
         let public = [of_ml_kem.as_ref(), of_x25519.as_ref()].concat();
         Ok(Self {
             ml_kem,
@@ -63,7 +63,7 @@ impl Offer {
         let of_ml_kem = self
             .ml_kem
             .decapsulate(Ciphertext::from(ml_kem))
-            .map_err(|_| anyhow!("ML-KEM decapsulation failed"))?;
+            .context("ML-KEM decapsulation failed")?;
         let peer = UnparsedPublicKey::new(&X25519, x25519);
         let refused = anyhow!("the answer holds no usable X25519 key");
         let of_x25519 = agree(&self.x25519, peer, refused, |secret| Ok(secret.to_vec()))?;
@@ -81,9 +81,9 @@ pub fn answer(offer: &[u8]) -> Result<(Vec<u8>, Secret)> {
     let (ml_kem, x25519) =
         split(offer, ML_KEM_PUBLIC_LEN).context("the offer is not an X-Wing public key")?;
     let (of_ml_kem, ml_kem_secret) = EncapsulationKey::new(&ML_KEM_768, ml_kem)
-        .map_err(|_| anyhow!("the offer holds no ML-KEM-768 key"))?
+        .context("the offer holds no ML-KEM-768 key")?
         .encapsulate()
-        .map_err(|_| anyhow!("ML-KEM encapsulation failed"))?;
+        .context("ML-KEM encapsulation failed")?;
     let (of_x25519, x25519_secret) = x25519_exchange(x25519)?;
     let secret = combine([ml_kem_secret.as_ref(), &x25519_secret, &of_x25519, x25519])?;
     Ok(([of_ml_kem.as_ref(), &of_x25519].concat(), secret))
@@ -96,10 +96,10 @@ fn split(bytes: &[u8], ml_kem_len: usize) -> Option<(&[u8], &[u8])> {
 }
 
 fn x25519_exchange(peer: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
-    let refused = |_| anyhow!("making an X25519 key failed");
+    let refused = "making an X25519 key failed";
     let ephemeral =
-        EphemeralPrivateKey::generate(&X25519, &SystemRandom::new()).map_err(refused)?;
-    let public = ephemeral.compute_public_key().map_err(refused)?;
+        EphemeralPrivateKey::generate(&X25519, &SystemRandom::new()).context(refused)?;
+    let public = ephemeral.compute_public_key().context(refused)?;
     let peer = UnparsedPublicKey::new(&X25519, peer);
     let unusable = anyhow!("the offer holds no usable X25519 key");
     let secret = agree_ephemeral(ephemeral, peer, unusable, |secret| Ok(secret.to_vec()))?;

@@ -44,11 +44,9 @@ function walk(node: object, path: readonly string[], ask: Ask): Record<string, u
   const out: Record<string, unknown> = {};
   for (const [name, member] of Object.entries(node)) {
     const here = [...path, name];
-    if (typeof member === 'function') {
-      out[name] = (...args: unknown[]) => ask(here, args);
-    } else if (isNamespace(member)) {
-      out[name] = walk(member, here, ask);
-    }
+    out[name] = isNamespace(member)
+      ? walk(member, here, ask)
+      : (...args: unknown[]) => ask(here, args);
   }
   return out;
 }
@@ -69,22 +67,18 @@ export function createQueryClient(options: KromaClientOptions): QueryClient {
   const { config, controls } = kromaClientParts(options);
   const client = assembleClient(config, controls);
   const baseUrl = config.route.canonical;
-  const run = (path: readonly string[], args: readonly unknown[], signal: AbortSignal) => {
-    const [domain = ''] = path;
-    const factory = domains[domain];
-    if (!factory) {
-      throw new Error(`no domain named ${domain}`);
-    }
-    const tree = { [domain]: factory(createRequestContext({ ...config, signal })) };
-    return readAt(tree, path)(...args);
-  };
-  const ask: Ask = (path, args) =>
-    queryOptions({
-      queryKey: keyOf(baseUrl, path, args),
-      queryFn: ({ signal }: { signal: AbortSignal }) => run(path, args, signal),
-    });
-  const namespaces = Object.keys(domains).map((name) => [name, client[name as keyof Domains]]);
-  const query = walk(Object.fromEntries(namespaces), [], ask) as Queries<Domains>;
+  const namespaces = Object.entries(domains).map(([name, factory]) => {
+    const ask: Ask = (path, args) =>
+      queryOptions({
+        queryKey: keyOf(baseUrl, path, args),
+        queryFn: ({ signal }: { signal: AbortSignal }) => {
+          const tree = { [name]: factory(createRequestContext({ ...config, signal })) };
+          return readAt(tree, path)(...args);
+        },
+      });
+    return [name, walk(client[name as keyof Domains], [name], ask)];
+  });
+  const query = Object.fromEntries(namespaces) as Queries<Domains>;
 
   return Object.defineProperty(client, 'query', { value: query, enumerable: true }) as QueryClient;
 }

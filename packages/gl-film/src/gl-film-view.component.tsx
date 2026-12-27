@@ -3,9 +3,10 @@ import { type ComponentType, useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, type ViewProps } from 'react-native';
 import type { GlFilm } from './film';
 import { packFilm } from './pack';
+import { type KeptStarts, startsOf } from './starts';
 import type { GlFilmViewProps } from './view-props';
 
-interface NativeFilms {
+interface NativeFilms extends KeptStarts {
   /** Takes a film in, and gives the number it goes by, or zero when it cannot read it. */
   keep: (film: Uint8Array) => number;
   drop: (film: number) => void;
@@ -23,6 +24,7 @@ interface NativeFilmProps extends ViewProps {
 
 const films = requireOptionalNativeModule<NativeFilms>('GlFilm');
 const NativeFilm: ComponentType<NativeFilmProps> | null = films && requireNativeView('GlFilm');
+const starts = films && startsOf(films);
 
 const LOST = 0;
 
@@ -30,10 +32,14 @@ const LOST = 0;
 function useKept(film: GlFilm): number | null {
   const [kept, setKept] = useState<number | null>(null);
   useEffect(() => {
-    const id = films?.keep(packFilm(film)) ?? LOST;
+    const settle = starts?.mayPlay ? starts.begin() : null;
+    const id = (settle && films?.keep(packFilm(film))) ?? LOST;
     // oxlint-disable-next-line react-compiler/set-state-in-effect -- the film is taken in only for a view that is there, and dropped with it.
     setKept(id);
-    return () => films?.drop(id);
+    return () => {
+      films?.drop(id);
+      settle?.();
+    };
   }, [film]);
   return kept;
 }

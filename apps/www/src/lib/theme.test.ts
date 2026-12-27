@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
-import { readMode, THEME_BOOTSTRAP, THEME_MODES, writeMode } from './theme.ts';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readMode, subscribeMode, THEME_BOOTSTRAP, THEME_MODES, writeMode } from './theme.ts';
 
 beforeEach(() => {
   // oxlint-disable-next-line unicorn/no-document-cookie -- same reason as theme.ts, and this is the API under test
@@ -43,6 +43,19 @@ describe('writeMode', () => {
 
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(readMode()).toBe('system');
+  });
+});
+
+describe('subscribeMode', () => {
+  it('tells of every choice until it is stopped', () => {
+    const listener = vi.fn();
+    const stop = subscribeMode(listener);
+    writeMode('dark');
+
+    stop();
+    writeMode('light');
+
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });
 

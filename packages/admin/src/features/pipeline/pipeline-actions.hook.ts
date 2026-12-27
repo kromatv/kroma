@@ -16,10 +16,8 @@ const RELOAD_EVENTS: ReadonlySet<string> = new Set([
   'library.updated',
 ]);
 
-const apiKind = (el: ElementRow): 'item' | 'show' => (el.kind === 'series' ? 'show' : 'item');
-
-const subjectId = (el: ElementRow): SubjectId =>
-  el.kind === 'series' ? ShowId.parse(el.id) : ItemId.parse(el.id);
+const subjectOf = (el: ElementRow): ['item' | 'show', SubjectId] =>
+  el.kind === 'series' ? ['show', ShowId.parse(el.id)] : ['item', ItemId.parse(el.id)];
 
 /** Calls `onReload` whenever the server says a stage, a job or a title moved. */
 export function usePipelineReloadEvents(onReload: () => void): void {
@@ -44,7 +42,7 @@ export function usePipelinePause() {
   const [seen, setSeen] = useState(health);
   if (seen !== health) {
     setSeen(health);
-    setPaused(health?.paused ?? false);
+    setPaused(health?.paused === true);
   }
   const toggle = () => {
     const next = !paused;
@@ -86,12 +84,12 @@ export function useElementActions({ allowed, reload }: Readonly<ActionOptions>) 
   };
   const reprocess = (el: ElementRow) =>
     run(
-      () => client.pipeline.reprocessSubject(apiKind(el), subjectId(el)),
+      () => client.pipeline.reprocessSubject(...subjectOf(el)),
       t('pipeline.toastReprocess', { title: el.title }),
     );
   const retryStage = (el: ElementRow, stage: string) =>
     run(
-      () => client.pipeline.retryElement(apiKind(el), subjectId(el), stage),
+      () => client.pipeline.retryElement(...subjectOf(el), stage),
       t('pipeline.toastRetry', { stage: t(`pipeline.t.${stage}`) }),
     );
   return { busy, reprocess, retryStage };

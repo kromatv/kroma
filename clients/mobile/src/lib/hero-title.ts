@@ -11,7 +11,8 @@ export interface HeroTitle {
   size: number;
 }
 
-const glyphEm = (glyph: string) => ((glyph.codePointAt(0) ?? 0) >= WIDE_FROM ? WIDE_EM : NARROW_EM);
+const glyphEm = (glyph: string) =>
+  Number(glyph.codePointAt(0)) >= WIDE_FROM ? WIDE_EM : NARROW_EM;
 
 const ems = (text: string) => Array.from(text).reduce((sum, glyph) => sum + glyphEm(glyph), 0);
 

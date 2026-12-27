@@ -7,6 +7,8 @@ use serde_json::Value;
 
 use kroma::http::Loopback;
 
+use crate::lan;
+
 #[derive(Clone)]
 pub struct Core {
     base: String,
@@ -14,9 +16,9 @@ pub struct Core {
 }
 
 impl Core {
-    pub fn from_env(bearer: String) -> Result<Self> {
-        let named = std::env::var("KROMA_CORE_PORT").context("KROMA_CORE_PORT not set")?;
-        let port = crate::lan::core_port(&named).context("KROMA_CORE_PORT is not a port")?;
+    pub fn on(named: Option<String>, bearer: String) -> Result<Self> {
+        let named = named.context("KROMA_CORE_PORT not set")?;
+        let port = lan::port_in(&named).context("KROMA_CORE_PORT is not a port")?;
         Ok(Self {
             base: format!("http://127.0.0.1:{port}"),
             bearer,
@@ -42,16 +44,13 @@ mod tests {
 
     #[test]
     fn the_core_is_reached_on_the_port_the_server_names_and_never_on_a_guess() {
-        std::env::set_var("KROMA_CORE_PORT", "4040");
-        let named = Core::from_env("channel".into()).map(|core| core.base);
-        std::env::remove_var("KROMA_CORE_PORT");
-        let unnamed = Core::from_env("channel".into()).map(|core| core.base);
+        let base = |named: Option<&str>| {
+            let core = Core::on(named.map(str::to_string), "channel".into());
+            core.map(|core| core.base).map_err(|why| why.to_string())
+        };
 
-        assert_eq!(named.unwrap(), "http://127.0.0.1:4040");
-        assert!(unnamed.is_err());
-        assert!(
-            crate::lan::server_url().is_none(),
-            "no port, no address for the Roku"
-        );
+        assert_eq!(base(Some("4040")).unwrap(), "http://127.0.0.1:4040");
+        assert_eq!(base(None).unwrap_err(), "KROMA_CORE_PORT not set");
+        assert_eq!(base(Some("web")).unwrap_err(), "KROMA_CORE_PORT is not a port");
     }
 }

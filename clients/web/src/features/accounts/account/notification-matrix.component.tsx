@@ -9,7 +9,7 @@ import { NotificationCategory } from '#web/features/accounts/account/notificatio
 import { useNotificationPrefs } from '#web/features/accounts/account/use-notification-prefs.hook';
 
 function useSavingPrefs() {
-  const { prefs, save: send } = useNotificationPrefs();
+  const { prefs, save: send } = useNotificationPrefs({ enabled: true });
   const [saving, setSaving] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 

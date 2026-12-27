@@ -1,33 +1,3 @@
-export const BEHIND_VS = `
-precision highp float;
-attribute vec2 aCorner;
-uniform mediump vec2 uBehind;
-uniform vec2 uLens;
-uniform vec2 uShift;
-varying vec2 vOn;
-void main() {
-  vOn = aCorner * 6.0;
-  gl_Position = vec4(vOn * uBehind.x * uLens / uLens.y + uShift, 0.0, 1.0);
-}`;
-
-/** The light behind the logo: wide, without a middle, in the colours of the wheel on each side of it. */
-export const BEHIND_FS = `
-precision mediump float;
-varying vec2 vOn;
-uniform mediump vec2 uBehind;
-uniform sampler2D uGrain;
-void main() {
-  vec2 flat_ = vOn * vec2(0.55, 1.0);
-  float r = length(vOn), rim = max(0.0, 1.0 - r / 6.0);
-  vec2 way = vOn / (0.6 + r);
-  vec3 tone = 0.75 + 0.85 * vec3(dot(way, vec2(0.5, 0.866)), dot(way, vec2(0.5, -0.866)), -way.x);
-  vec3 light = tone * 1.25 * rim * rim / (1.0 + 1.6 * dot(flat_, flat_));
-  float thin = abs(vOn.y) * 9.0;
-  light += rim * 1.2 / (1.0 + thin * thin) * mix(vec3(0.6, 0.8, 1.0), tone, 0.6);
-  float grain = texture2D(uGrain, gl_FragCoord.xy / 64.0).r - 0.5;
-  gl_FragColor = vec4(1.0 - exp(-light * uBehind.y) + grain * 0.02 * uBehind.y, 1.0);
-}`;
-
 export const DOWN_VS = `
 attribute vec2 aCorner;
 uniform vec2 uView;
@@ -136,29 +106,43 @@ ${Array.from({ length: 8 }, (_, i) => `  light += texture2D(uFrom, vUv + vStep *
   gl_FragColor = vec4(light / (8.0 - 28.0 * uDrag.y), 1.0);
 }`;
 
-export const AIR_VS = `
+export const ROOM_VS = `
 precision highp float;
 attribute vec2 aCorner;
-uniform vec2 uView;
-uniform mediump vec4 uAir;
+uniform mediump vec2 uBehind;
+uniform vec2 uLens;
+uniform vec2 uShift;
 varying vec2 vUv;
-varying vec2 vGrain;
+varying vec2 vOn;
 void main() {
-  float still = floor(uAir.z * 24.0);
   vUv = aCorner * 0.5 + 0.5;
-  vGrain = vUv * uView / 64.0 + fract(vec2(still * 0.618, still * 0.414));
+  vOn = (aCorner - uShift) * uLens.y / (uLens * max(uBehind.x, 0.01));
   gl_Position = vec4(aCorner, 0.0, 1.0);
 }`;
 
-export const AIR_FS = `
+/**
+ * All that is soft: the glow of the film, the light in the dust, and the one behind the logo, which is
+ * wide, without a middle, in the colours of the wheel on each side of it. Kept as its root, for the dark.
+ */
+export const ROOM_FS = `
 precision mediump float;
 varying vec2 vUv;
-varying vec2 vGrain;
+varying vec2 vOn;
 uniform sampler2D uGlow;
 uniform sampler2D uGrain;
 uniform sampler2D uRays;
 uniform mediump vec4 uAir;
+uniform mediump vec2 uBehind;
 ${TRUE_LIGHT}
+vec3 behind(vec2 on) {
+  vec2 flat_ = on * vec2(0.55, 1.0);
+  float r = length(on), rim = max(0.0, 1.0 - r / 6.0);
+  vec2 way = on / (0.6 + r);
+  vec3 tone = 0.75 + 0.85 * vec3(dot(way, vec2(0.5, 0.866)), dot(way, vec2(0.5, -0.866)), -way.x);
+  float thin = abs(on.y) * 9.0;
+  return tone * 1.25 * rim * rim / (1.0 + 1.6 * dot(flat_, flat_))
+    + rim * 1.2 / (1.0 + thin * thin) * mix(vec3(0.6, 0.8, 1.0), tone, 0.6);
+}
 void main() {
   vec3 glow = light(uGlow, vUv);
   glow = max(vec3(0.0), mix(vec3(dot(glow, vec3(0.333))), glow, 1.35));
@@ -169,5 +153,32 @@ void main() {
   vec3 rays = texture2D(uRays, vUv).rgb;
   vec3 lit = glow * uAir.x * (0.55 + 0.6 * smoke) + rays * (0.6 + rays) * uAir.w * (0.7 + 0.35 * smoke);
   lit += (vec3(0.014, 0.020, 0.030) + vec3(0.050, 0.098, 0.120) * above * above) * uAir.y;
-  gl_FragColor = vec4(1.0 - exp(-lit) + (texture2D(uGrain, vGrain).r - 0.5) * 0.022, 1.0);
+  lit += behind(clamp(vOn, -8.0, 8.0)) * uBehind.y;
+  gl_FragColor = vec4(sqrt(1.0 - exp(-lit)), 1.0);
+}`;
+
+export const AIR_VS = `
+precision highp float;
+attribute vec2 aCorner;
+uniform vec2 uView;
+uniform vec4 uAir;
+varying vec2 vUv;
+varying vec2 vGrain;
+void main() {
+  float still = floor(uAir.z * 24.0);
+  vUv = aCorner * 0.5 + 0.5;
+  vGrain = vUv * uView / 64.0 + fract(vec2(still * 0.618, still * 0.414));
+  gl_Position = vec4(aCorner, 0.0, 1.0);
+}`;
+
+/** The one that covers the screen in every frame, so it does no more than lay the room on it. */
+export const AIR_FS = `
+precision mediump float;
+varying vec2 vUv;
+varying vec2 vGrain;
+uniform sampler2D uRoom;
+uniform sampler2D uGrain;
+void main() {
+  vec3 room = texture2D(uRoom, vUv).rgb;
+  gl_FragColor = vec4(room * room + (texture2D(uGrain, vGrain).r - 0.5) * 0.022, 1.0);
 }`;

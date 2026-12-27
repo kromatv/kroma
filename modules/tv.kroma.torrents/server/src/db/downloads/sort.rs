@@ -138,9 +138,18 @@ mod tests {
 
     #[test]
     fn a_named_column_and_direction_are_taken_as_asked() {
-        let asked = DownloadOrder::parse(Some(" status "), Some("asc"));
+        for (name, sort) in [
+            ("release", DownloadSort::Release),
+            ("progress", DownloadSort::Progress),
+            (" status ", DownloadSort::Status),
+            ("added", DownloadSort::Added),
+        ] {
+            let rising = DownloadOrder::parse(Some(name), Some("asc"));
+            let falling = DownloadOrder::parse(Some(name), Some("desc"));
 
-        assert_eq!(asked.sort, DownloadSort::Status);
-        assert_eq!(asked.clause(), "ORDER BY status ASC, id DESC");
+            assert_eq!((rising.sort, falling.sort), (sort, sort));
+            assert_eq!(rising.direction, SortDirection::Ascending);
+            assert_eq!(falling.direction, SortDirection::Descending);
+        }
     }
 }

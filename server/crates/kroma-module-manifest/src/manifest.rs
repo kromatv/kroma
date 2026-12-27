@@ -337,6 +337,8 @@ pub use module_manifest::ModuleManifest;
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
 
     #[test]
@@ -427,6 +429,27 @@ mod tests {
             }
         );
         assert_eq!(m.dependencies[1], Dependency::new("tv.kroma.lib"));
+    }
+
+    #[test]
+    fn a_dependency_on_its_own_reads_every_form_it_has_been_written_in() {
+        let read = |written| serde_json::from_value::<Dependency>(written).unwrap();
+        let ranged = Dependency { id: "lib".into(), version: Some("^1".into()) };
+
+        for written in [json!("lib@^1"), json!({ "id": "lib", "version": "^1" })] {
+            assert_eq!(read(written), ranged);
+        }
+        for written in [json!("lib"), json!("lib@*"), json!({ "id": "lib" })] {
+            assert_eq!(read(written), Dependency::new("lib"));
+        }
+    }
+
+    #[test]
+    fn a_contribution_goes_by_the_local_name_of_its_point() {
+        let named = Contribution::instance("tv.kroma.torrents/engine", "main");
+
+        assert_eq!((named.local(), named.id.as_deref()), ("engine", Some("main")));
+        assert_eq!(Contribution::new("importer").local(), "importer");
     }
 
     #[test]

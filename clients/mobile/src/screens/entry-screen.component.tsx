@@ -10,5 +10,5 @@ export default function Index() {
   if (status === 'signedIn') {
     return <Redirect href="/(app)/(tabs)" />;
   }
-  return <Redirect href={serverUrl ? '/sign-in' : '/connect'} />;
+  return <Redirect href={serverUrl ? '/sign-in' : '/sign-in?phase=server'} />;
 }

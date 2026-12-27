@@ -11,10 +11,12 @@ In the module's folder, run them:
 ```bash
 bunx kroma test              # every test
 bunx kroma test a_note       # the ones whose name holds "a_note"
+bunx kroma test --no-rust    # the page's alone
 ```
 
 It runs `cargo test` on the library and on the suites in `server/tests/`, and
-leaves out the empty runs cargo adds for `main.rs` and for doc tests. An SDK
+leaves out the empty runs cargo adds for `main.rs` and for doc tests. Then it
+runs the page's tests, every `.test.ts` and `.test.tsx` under `ui/src`. An SDK
 before 0.1.40 has no `kroma test`: run `cargo test` in `server/` there. A
 project that `kroma create` wrote also runs its tests on GitHub, on every pull
 request and every push to `main`, from `.github/workflows/check.yml`.
@@ -220,11 +222,20 @@ answer for answers `404`, which the caller reads as not served.
 
 ## Test the page
 
-Inside the KROMA repository, a page test runs the SDK's real hooks under
-`moduleHost`, from `@kromatv/module-sdk/testing`, instead of mocking the SDK:
+A page test needs an SDK at 0.1.41 or later. It runs on Vitest, against the
+kit, the hooks and the client the SDK carries, which are the ones a server
+draws the page with. A project that `kroma create` wrote has a first test
+beside its page. In an older one, install what they run on:
+
+```bash
+bun add -d vitest jsdom @testing-library/react react-dom
+```
+
+`moduleHost` stands in for the KROMA app, so the test runs the SDK's real hooks
+instead of mocking them:
 
 ```tsx
-import { moduleHost } from '@kromatv/module-sdk/testing';
+import { moduleHost } from '@kromatv/sdk/testing';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { useAdd } from './api.gen';
@@ -246,27 +257,49 @@ sent, as `{ route, body }`, and `host.emit(type, fields)` delivers a server
 event to `useServerEvents`. `useT` returns each key, followed by its variables
 as JSON (`page.hello {"answer":"hi"}`), and `echoT` does the same for code
 that takes a translator. `useFetch` and `usePoll` run on a new query cache that
-never retries. A test with no
-`vi.mock` runs in the fast shared vitest project. Run one module's page tests
-with `bun run test modules/tv.acme.notes`.
+never retries.
+
+A whole page draws the same way. A page that waits for its data is drawn inside
+`act`, which waits with it:
+
+```tsx
+await act(async () => render(<NotesPage />, host));
+```
+
+`createInputTestHost`, from `@kromatv/ui/testing`, renders a page with a field
+or a button to press. A `.test.tsx` has a page to draw on and a `.test.ts` has
+none, and every test starts with an empty page, the real clock and no stub. An
+icon draws an empty `svg` whose class is its name, `tabler-icon-pencil`.
+
+`kroma test` needs no configuration. To change one, write a `vitest.config.ts`,
+which it then uses:
+
+```ts
+import moduleTests from '@kromatv/sdk/vitest';
+import { mergeConfig } from 'vitest/config';
+
+export default mergeConfig(moduleTests, { test: { testTimeout: 10_000 } });
+```
+
+Inside the KROMA repository, `moduleHost` comes from
+`@kromatv/module-sdk/testing`, and the root's Vitest runs the page tests with
+the rest: `bun run test modules/tv.acme.notes`. A test with no `vi.mock` runs in
+its fast shared project.
 
 ## Run the tests as a component
 
-Inside the KROMA repository, these run every module:
+`bunx kroma test --component` runs the same cargo tests the way the module
+runs: each as a component on the server's own host, in an instance of its own,
+with one thread, no socket, a real database behind the `sql` import, and each
+folder at its own path, since WASI refuses an absolute symbolic link that a
+native build follows. Run it before you publish: a module can pass every test
+as a program of your machine and still fail on a server.
 
-```bash
-bun run modules:test       # cargo test in every module
-bun run modules:test:wasm  # the same tests, each built as a component
-bun run modules:clippy     # cargo clippy --all-targets in every module
-bun run modules:check      # kroma check over every module
-```
+The host comes with the SDK. Cargo builds it the first time, which takes a few
+minutes, and keeps it in the module's target directory.
 
-`modules:test:wasm` runs each test the way the module runs: as a component on
-the server's own host, in an instance of its own, with one thread, no socket,
-a real database behind the `sql` import, and each folder at its own path, since
-WASI refuses an absolute symbolic link that a native build follows. `TestApp`,
-`FakeUpstream`, `kroma::testing::serve` and a served `Fake` answer inside the
-process there, so their tests run too. A test that cannot run
+`TestApp`, `FakeUpstream`, `kroma::testing::serve` and a served `Fake` answer
+inside the process there, so their tests run too. A test that cannot run
 in a component says why, and the reason shows in the report:
 
 ```rust
@@ -280,6 +313,15 @@ When none of a file's tests can, its module says so once:
 ```rust
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests;
+```
+
+Inside the KROMA repository, these run every module:
+
+```bash
+bun run modules:test       # cargo test in every module
+bun run modules:test:wasm  # the same tests, each built as a component
+bun run modules:clippy     # cargo clippy --all-targets in every module
+bun run modules:check      # kroma check over every module
 ```
 
 ## Next steps

@@ -164,6 +164,35 @@ describe('portrait-first playback', () => {
     expect(result.current.fullscreen).toBe(true);
   });
 
+  it('keeps what was asked between the turn of the phone and the frame that would take it back', () => {
+    const { result, rerender } = renderHook(() => usePlayerPresentation());
+    state.physical = 'landscape';
+    rerender();
+
+    act(() => result.current.collapse());
+    nextFrame();
+
+    expect(result.current.fullscreen).toBe(false);
+  });
+
+  it('follows the phone again once it stands up, where no sensor says how it is held', () => {
+    Object.assign(state, { available: false, physical: null, width: 874, height: 402 });
+    const { result, rerender } = renderHook(() => usePlayerPresentation());
+    act(() => result.current.collapse());
+    const collapsed = result.current.fullscreen;
+
+    for (const [width, height] of [
+      [402, 874],
+      [874, 402],
+    ]) {
+      Object.assign(state, { width, height });
+      rerender();
+      nextFrame();
+    }
+
+    expect([collapsed, result.current.fullscreen]).toEqual([false, true]);
+  });
+
   it('collapses fullscreen on hardware Back', () => {
     state.physical = 'landscape';
     const { result } = renderHook(() => usePlayerPresentation());

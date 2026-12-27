@@ -55,9 +55,8 @@ impl<'a> ProgressRow<'a> {
     }
 
     fn write(&self, sql: &str) {
-        if let Ok(conn) = self.pool.get() {
-            let _ = conn.execute(sql, [&self.id]);
-        }
+        let Ok(conn) = self.pool.get() else { return };
+        let _ = conn.execute(sql, [&self.id]);
     }
 
     fn seen(&self) -> Option<Seen> {

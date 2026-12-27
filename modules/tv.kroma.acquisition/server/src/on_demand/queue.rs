@@ -3,7 +3,7 @@
 use anyhow::Result;
 use kroma::db::Pool;
 use kroma::domain::RequestKind;
-use rusqlite::{OptionalExtension, params};
+use rusqlite::params;
 
 use super::Unit;
 
@@ -25,19 +25,16 @@ pub(super) fn push(pool: &Pool, ask: &Ask, now_ms: i64) -> Result<()> {
     )
 }
 
+const TAKE: &str = "DELETE FROM search_queue WHERE id = (SELECT MIN(id) FROM search_queue) \
+    RETURNING kind, tmdb_id, units";
+
 pub(super) fn take(pool: &Pool) -> Result<Option<Ask>> {
-    let conn = pool.get()?;
-    let row: Option<(i64, String, i64, String)> = conn
-        .query_row(
-            "SELECT id, kind, tmdb_id, units FROM search_queue ORDER BY id LIMIT 1",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-        )
-        .optional()?;
-    let Some((id, kind, tmdb_id, units)) = row else {
-        return Ok(None);
-    };
-    conn.execute("DELETE FROM search_queue WHERE id = ?1", params![id])?;
+    let first = pool.query_optional(TAKE, [], ask_of)?;
+    Ok(first.flatten())
+}
+
+fn ask_of(r: &rusqlite::Row) -> rusqlite::Result<Option<Ask>> {
+    let (kind, tmdb_id, units): (String, i64, String) = (r.get(0)?, r.get(1)?, r.get(2)?);
     Ok(RequestKind::parse(&kind).map(|kind| Ask {
         kind,
         tmdb_id: tmdb_id as u64,

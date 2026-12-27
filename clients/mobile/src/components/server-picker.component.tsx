@@ -12,15 +12,7 @@ import { ErrorBanner } from './ui';
 export type SavedServerRow = { url: string; name: string; host: string; offline: boolean };
 export type FoundServerRow = { url: string; name: string | null; host: string };
 
-export function ServerPicker({
-  saved,
-  discovered,
-  busy,
-  error,
-  onPickSaved,
-  onPickDiscovered,
-  onAddServer,
-}: Readonly<{
+interface ServerPickerProps {
   saved: SavedServerRow[];
   discovered: FoundServerRow[];
   busy: boolean;
@@ -28,52 +20,86 @@ export function ServerPicker({
   onPickSaved(url: string): void;
   onPickDiscovered(url: string): void;
   onAddServer(): void;
-}>) {
+  onJoin(): void;
+}
+
+function SavedServer({
+  server: { name, host, offline },
+  onPress,
+}: Readonly<{ server: SavedServerRow; onPress(): void }>) {
+  const t = useT();
+  const address = name === host ? null : host;
+  return (
+    <ServerRow
+      name={name}
+      host={offline ? t('profiles.serverOffline') : address}
+      disabled={offline}
+      dimmed={offline}
+      onPress={onPress}
+    />
+  );
+}
+
+function KnownWays({
+  saved,
+  onPickSaved,
+  onAddServer,
+  onJoin,
+}: Readonly<Pick<ServerPickerProps, 'saved' | 'onPickSaved' | 'onAddServer' | 'onJoin'>>) {
+  const t = useT();
+  return (
+    <ServerList>
+      {saved.map((server) => (
+        <SavedServer key={server.url} server={server} onPress={() => onPickSaved(server.url)} />
+      ))}
+      <ServerRow
+        name={t('connect.addServerTitle')}
+        icon={<Icon name="plus" size={17} thickness={2.2} color="accentText" />}
+        onPress={onAddServer}
+      />
+      <ServerRow
+        name={t('auth.haveInvite')}
+        icon={<Icon name="mail" size={17} thickness={2} color="accentText" />}
+        onPress={onJoin}
+      />
+    </ServerList>
+  );
+}
+
+function FoundServers({
+  discovered,
+  busy,
+  onPickDiscovered,
+}: Readonly<Pick<ServerPickerProps, 'discovered' | 'busy' | 'onPickDiscovered'>>) {
+  const t = useT();
+  if (discovered.length === 0) {
+    return <ServerSectionHint>{t('connect.searchingServer')}</ServerSectionHint>;
+  }
+  return (
+    <ServerList>
+      {discovered.map((server) => (
+        <ServerRow
+          key={server.url}
+          name={server.name ?? server.host}
+          host={server.name ? server.host : null}
+          disabled={busy}
+          onPress={() => onPickDiscovered(server.url)}
+        />
+      ))}
+    </ServerList>
+  );
+}
+
+/** Every way to a server: one the phone knows, one by its address, one by an
+ *  invitation, or one found on the network. */
+export function ServerPicker({ error, ...ways }: Readonly<ServerPickerProps>) {
   const t = useT();
   return (
     <OnboardingBox>
       <OnboardingTitle title={t('auth.addProfile')} subtitle={t('nav.server')} />
-      <ServerList>
-        {saved.map((server) => {
-          let host: string | null = null;
-          if (server.offline) {
-            host = t('profiles.serverOffline');
-          } else if (server.name !== server.host) {
-            host = server.host;
-          }
-          return (
-            <ServerRow
-              key={server.url}
-              name={server.name}
-              host={host}
-              disabled={server.offline}
-              dimmed={server.offline}
-              onPress={() => onPickSaved(server.url)}
-            />
-          );
-        })}
-        <ServerRow
-          name={t('connect.addServerTitle')}
-          icon={<Icon name="plus" size={17} thickness={2.2} color="accentText" />}
-          onPress={onAddServer}
-        />
-      </ServerList>
+      <KnownWays {...ways} />
       <ServerSectionHeader title={t('connect.localServers')} loading />
-      {discovered.length > 0 ? (
-        <ServerList>
-          {discovered.map((server) => (
-            <ServerRow
-              key={`found-${server.url}`}
-              name={server.name ?? server.host}
-              host={server.name ? server.host : null}
-              disabled={busy}
-              onPress={() => onPickDiscovered(server.url)}
-            />
-          ))}
-        </ServerList>
-      ) : (
-        <ServerSectionHint>{t('connect.searchingServer')}</ServerSectionHint>
-      )}
+      <FoundServers {...ways} />
       <ErrorBanner message={error} />
     </OnboardingBox>
   );

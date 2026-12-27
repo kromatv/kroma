@@ -22,12 +22,12 @@ LogBox.ignoreAllLogs(true);
 
 import { lanBeacon } from '@kromatv/lan-beacon';
 import { pinnedRequest } from '@kromatv/lan-reach';
+import { callOnDemand, FacePicture } from '@kromatv/room-call/native';
 import { useEffect, useState } from 'react';
 import { decoderFrameLimits, localAddress } from '../modules/device-hardware';
 import { browseForServers } from '../modules/server-discovery';
 import { playsAv1Files } from './lib/av1-files';
 import { startLauncherLinks } from './lib/launcher-links';
-import { nativeCall } from './lib/native-call';
 import { nativeLauncher } from './lib/native-launcher';
 import { nativeSearchShell } from './lib/native-search';
 import { startSiriSearch } from './lib/siri-search';
@@ -42,7 +42,7 @@ const DEVICE_NAME: DeviceNameSource = { get: () => Device.deviceName };
 const WAKE_HINT: WakeHintSource = () =>
   Promise.resolve(nativeWakeHint({ expoConfig: Constants.expoConfig, address: localAddress() }));
 const HOME_REQUEST = pinnedRequest();
-const PLAYBACK = nativePlayback(nativeCall);
+const PLAYBACK = nativePlayback({ media: callOnDemand, Face: FacePicture });
 const PLAYS_AV1_FILES = playsAv1Files();
 // Android gets no blur target: expo-blur samples the wrong region through the stage's scale, at 21
 // fps, so it draws the tint. tvOS blurs on the GPU.

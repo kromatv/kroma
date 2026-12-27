@@ -145,3 +145,16 @@ async fn the_relay_probe_reports_a_relay_that_is_not_there_in_the_owners_words()
     assert!(reason.contains("unreachable"), "{reason}");
     assert!(!reason.starts_with("admin."), "{reason}");
 }
+
+#[tokio::test]
+async fn a_nonce_is_not_signed_when_the_servers_identity_cannot_be_kept() {
+    let t = crate::api::test_support::test_app();
+    t.sql("DROP TABLE settings");
+
+    let (status, _) = t
+        .signed_out()
+        .get("/api/mail/relay-challenge?nonce=n1")
+        .await;
+
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+}

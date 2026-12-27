@@ -14,7 +14,7 @@ use crate::api::permission::LibraryManager;
 use crate::api::error::lerr;
 use crate::api::util::blocking;
 use crate::i18n;
-use crate::model::User;
+use crate::model::{MatchCandidates, User};
 use crate::services::rematch::{self, Subject};
 use crate::state::SharedState;
 
@@ -40,11 +40,10 @@ pub async fn candidates(
     LibraryManager(user): LibraryManager,
     Path((kind, id)): Path<(String, String)>,
     Query(params): Query<CandidateParams>,
-) -> Result<Response, Response> {
+) -> Result<Json<MatchCandidates>, Response> {
     let subject = subject_of(&user, &kind)?;
-    let out =
-        blocking(move || rematch::candidates(&state, subject, &id, params.q.as_deref())).await?;
-    Ok(Json(out).into_response())
+    let out = blocking(move || rematch::candidates(&state, subject, &id, params.q.as_deref()));
+    out.await.map(Json)
 }
 
 #[derive(Debug, Deserialize)]

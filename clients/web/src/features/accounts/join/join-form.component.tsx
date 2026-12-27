@@ -1,7 +1,8 @@
+import { JoinActions } from '@kromatv/app';
 import { type InviteToken, offersSignIn, type SignInMethods } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
 import { Text } from '@kromatv/ui/kit';
-import { JoinActions } from '#web/features/accounts/join/join-actions.component';
+import { OpenInApp } from '#web/features/accounts/join/open-in-app.component';
 import { RegisterFields } from '#web/features/accounts/join/register-fields.component';
 import { useJoin } from '#web/features/accounts/join/use-join.hook';
 import { PublicForm } from '#web/features/accounts/public-form.component';
@@ -11,26 +12,36 @@ interface JoinFormProps {
   methods: SignInMethods;
 }
 
+function JoinDoors({
+  invite,
+  methods,
+  join: { busy, ready, create, through },
+}: Readonly<JoinFormProps & { join: ReturnType<typeof useJoin> }>) {
+  return (
+    <>
+      <JoinActions
+        methods={methods}
+        busy={busy}
+        ready={ready}
+        onCreate={() => void create()}
+        onProvider={(provider) => void through(provider)}
+      />
+      <OpenInApp invite={invite} />
+    </>
+  );
+}
+
 /** The new account of an invited person: its fields where the server takes
  * passwords, and the providers it can be made through instead. */
 export function JoinForm({ invite, methods }: Readonly<JoinFormProps>) {
   const t = useT();
   const join = useJoin(invite);
-  const create = () => void join.create();
   return (
     <PublicForm
       title={t('auth.joinKroma')}
       error={join.error}
-      onSubmit={create}
-      actions={
-        <JoinActions
-          methods={methods}
-          busy={join.busy}
-          ready={join.ready}
-          onCreate={create}
-          onProvider={(provider) => void join.through(provider)}
-        />
-      }
+      onSubmit={() => void join.create()}
+      actions={<JoinDoors invite={invite} methods={methods} join={join} />}
     >
       {offersSignIn(methods, 'password') ? (
         <RegisterFields account={join.account} suggested={join.suggested} onChange={join.change} />

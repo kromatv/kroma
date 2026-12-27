@@ -23,7 +23,7 @@ export function useOfflineOwner(
   client: Pick<NonNullable<AuthSession['client']>, 'baseUrl'> | null,
   user: Pick<NonNullable<AuthSession['user']>, 'id'> | null,
 ): OfflineOwner | null {
-  const serverUrl = client?.baseUrl ?? null;
-  const userId = user?.id ?? null;
+  const serverUrl = client?.baseUrl;
+  const userId = user?.id;
   return useMemo(() => (serverUrl && userId ? { serverUrl, userId } : null), [serverUrl, userId]);
 }

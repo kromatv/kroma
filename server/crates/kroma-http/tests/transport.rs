@@ -70,6 +70,11 @@ fn a_get_carries_its_headers_and_url_encodes_its_query() {
 }
 
 #[test]
+fn the_curl_every_call_runs_answers() {
+    assert!(kroma_http::curl_available());
+}
+
+#[test]
 fn a_get_without_query_parameters_sends_a_bare_path() {
     let (url, server) = one_shot_server("HTTP/1.1 200 OK", "hi");
     let resp = Fetch::new().get(&url).unwrap();

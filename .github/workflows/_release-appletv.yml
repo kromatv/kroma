@@ -51,11 +51,15 @@ on:
         type: string
         required: true
 
+env:
+  KROMA_VERSION: ${{ inputs.triplet }}
+  KROMA_BUILD: ${{ inputs.build }}
+
 jobs:
   appletv:
     name: Apple TV .ipa (TestFlight)
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && 'release' || '' }}
       deployment: false
     if: ${{ (contains(fromJSON('["stable","candidate"]'), inputs.channel) || github.event_name == 'workflow_dispatch') && (github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","tv"]'), github.event.inputs.targets)) }}
     # xcode-27, NOT macos-26, like the phone job: Apple's yearly SDK floor has
@@ -216,7 +220,6 @@ jobs:
       - name: Prebuild the tvOS project
         if: steps.signing.outputs.ready == 'true' && steps.ios-cache.outputs.cache-hit != 'true'
         env:
-          KROMA_VERSION: ${{ inputs.triplet }}
           KROMA_VERSION_CODE: ${{ inputs.build }}
           USE_CCACHE: '1'
         run: |
