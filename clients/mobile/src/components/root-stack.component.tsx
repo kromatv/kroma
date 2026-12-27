@@ -1,10 +1,10 @@
-import { onPaper, type Theme, ThemeProvider } from '@kromatv/ui/kit';
+import type { Theme } from '@kromatv/ui/kit';
 import {
   type NativeStackNavigationOptions,
   Stack,
   ThemeProvider as NavigationThemeProvider,
 } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { PageTheme } from '#mobile/components/page-theme.component';
 import { navigationTheme } from '#mobile/lib/navigation-theme';
 
 interface RootStackProps {
@@ -16,11 +16,10 @@ interface RootStackProps {
  *  the phone's status bar stand on `theme`, and a new theme draws them again. */
 export function RootStack({ theme, orientation }: Readonly<RootStackProps>) {
   return (
-    <ThemeProvider theme={theme}>
+    <PageTheme theme={theme}>
       <NavigationThemeProvider value={navigationTheme(theme)}>
-        <StatusBar style={onPaper(theme) ? 'dark' : 'light'} />
         <Stack screenOptions={{ headerShown: false, animation: 'fade', orientation }} />
       </NavigationThemeProvider>
-    </ThemeProvider>
+    </PageTheme>
   );
 }
