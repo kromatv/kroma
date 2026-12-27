@@ -18,6 +18,7 @@
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
     "@kromatv/relay-grant": "workspace:*",
+    "@kromatv/site-meta": "workspace:*",
     "hono": "^4.13.27",
     "zod": "^4.6.7"
   },

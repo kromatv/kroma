@@ -44,7 +44,7 @@ things stand in for the secret:
 
 What one allowed server can do: write to any mailbox that has not closed
 itself to it, within its daily budget, with links that lead back to its own
-origin only; nothing in a message may run, submit, embed or redirect. What a
+origin only, or to `open.kroma.tv` for a page of that origin; nothing in a message may run, submit, embed or redirect. What a
 stranger can do: register an origin they control and send the question, to a
 few addresses a day at most, with a message whose only link is the relay's,
 sent under `"<their host> via KROMA"`. Every message carries the real host of
