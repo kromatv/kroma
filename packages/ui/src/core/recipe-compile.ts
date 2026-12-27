@@ -1,4 +1,5 @@
-import { breakpointIndex, breakpointStep } from '#ui/core/breakpoint';
+import { breakpointIndex } from '#ui/core/breakpoint';
+import { stepAt } from '#ui/core/breakpoint-cascade';
 import { cascadeOf, mergeSlot, type PickOf } from '#ui/core/recipe-cascade';
 import {
   type CompiledLayers,
@@ -26,7 +27,7 @@ interface Compiled extends CompiledLayers {
 export type Recipe = SvFn<SlotShapes, VariantGroups>;
 
 function stepOf({ breakpoints }: CompiledLayers, scope: StyleScope): number {
-  return breakpoints === 0 ? 0 : breakpointStep(breakpoints, breakpointIndex(scope.breakpoints));
+  return breakpoints === 0 ? 0 : stepAt(breakpoints, breakpointIndex(scope.breakpoints));
 }
 
 // The theme and the breakpoint are both compiled in, so either one moving

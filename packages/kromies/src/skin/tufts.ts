@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { numbers } from './numbers';
+import { numberAt, numbers } from './numbers';
 
 /** Metres from one tuft to the next. */
 const APART = 0.022;
@@ -32,9 +32,9 @@ function gap(step: number, within: number): number {
 }
 
 function leastTo(cell: number): number {
-  const x = gap(AROUND[cell] ?? 0, WITHIN.x);
-  const y = gap(AROUND[cell + 1] ?? 0, WITHIN.y);
-  const z = gap(AROUND[cell + 2] ?? 0, WITHIN.z);
+  const x = gap(numberAt(AROUND, cell), WITHIN.x);
+  const y = gap(numberAt(AROUND, cell + 1), WITHIN.y);
+  const z = gap(numberAt(AROUND, cell + 2), WITHIN.z);
   return x * x + y * y + z * z;
 }
 
