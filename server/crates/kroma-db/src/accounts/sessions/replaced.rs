@@ -1,6 +1,9 @@
-use super::*;
-use crate::accounts::test_support::*;
+use kroma_domain::User;
+
+use super::{create_session, follow_replaced_account, session_user};
+use crate::accounts::test_support::{mk_user, pool, ua, FUTURE};
 use crate::accounts::{access_token_user, create_access_token};
+use crate::Pool;
 
 fn signed_in_on(pool: &Pool, user: &User, device: &str) {
     let credential = format!("{device} credential");
