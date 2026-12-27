@@ -127,7 +127,6 @@
         "clients/mobile/src/components/sign-in-hooks.test.ts",
         "clients/mobile/src/components/sign-in-providers.test.ts",
         "clients/mobile/src/lib/biometric-gate.test.ts",
-        "clients/mobile/src/lib/device-store.test.ts",
         "clients/mobile/src/lib/device.test.ts",
         "clients/mobile/src/lib/discover.test.ts",
         "clients/mobile/src/lib/downloads/sidecars.test.ts",
