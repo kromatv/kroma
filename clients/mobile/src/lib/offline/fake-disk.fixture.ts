@@ -1,7 +1,12 @@
 import { vi } from 'vitest';
 
-/** The files an in-memory phone holds, by path. Nothing moves on a locked one. */
-export const disk = { files: new Map<string, string>(), locked: false };
+/** The files an in-memory phone holds, by path, a character for each byte. Nothing
+ *  moves on a locked one, and a write stops after `room` bytes. */
+export const disk = {
+  files: new Map<string, string>(),
+  locked: false,
+  room: Number.POSITIVE_INFINITY,
+};
 
 function held(path: string): string {
   const body = disk.files.get(path);

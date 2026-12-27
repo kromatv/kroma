@@ -271,6 +271,11 @@ reconciliation cost is not worth paying five times.
   else the app keeps shows there, and a title deleted there leaves the app's downloads.
 - **SURF-78** (SHIPPED) - Downloads stay out of the iPhone's or iPad's backup, to iCloud or
   to a computer: the server still has them, and films would fill it.
+- **SURF-90** (SHIPPED) - On an iPhone or iPad, a download is one file: the film with its
+  subtitles, the pictures of its scrub bar, its poster and what the server says of the title.
+  Opened in Files, it plays in KROMA for the profile that downloaded it. A download made by an
+  earlier version becomes one without being downloaded again, and an app stopped halfway
+  loses nothing.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
   flush under the furthest-position rule once the server is reachable
   ([`playback/`](../playback/)).
