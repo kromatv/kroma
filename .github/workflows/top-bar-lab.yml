@@ -1,21 +1,17 @@
-name: iOS top bar lab
+name: iOS filled page lab
 on:
   push:
-    branches: [ci/top-bar-mac]
+    branches: [ci/filled-page-lab]
 concurrency:
-  group: top-bar-lab
+  group: filled-page-lab
   cancel-in-progress: true
 permissions:
   contents: read
   actions: read
 jobs:
-  pictures:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [xcode-27, macos-26]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -25,22 +21,39 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
+      - run: bun install --frozen-lockfile
+      - name: Bundle the pages
+        run: bash .github/lab/bundle.sh /tmp/lab-js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: js
+          path: /tmp/lab-js
+          retention-days: 2
+  pictures:
+    needs: pages
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/lab
       - name: Select Xcode
         run: |
           set -euo pipefail
           newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
           sudo xcode-select -s "$newest"
           xcodebuild -version
-      - run: bun install --frozen-lockfile
       - name: Take the pictures
         env:
           GH_TOKEN: ${{ github.token }}
-          LAB_APP: /tmp/lab-zip
-          LAB_BOOT: '60'
-        run: bash .github/lab-mac.sh /tmp/lab-out
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n js -D /tmp/lab-js && bash .github/lab/run.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: pictures-${{ matrix.os }}
-          path: /tmp/lab-out
+          path: /tmp/lab-shots
           retention-days: 5
