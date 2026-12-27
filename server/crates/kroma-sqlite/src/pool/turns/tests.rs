@@ -61,12 +61,21 @@ fn a_wait_retries_every_few_milliseconds_and_gives_up_after_thirty_seconds() {
 }
 
 #[test]
-fn a_write_that_waited_its_thirty_seconds_stops_waiting() {
+fn a_write_that_waited_its_thirty_seconds_stops_waiting_and_the_next_starts_anew() {
     super::WAIT_STARTED.set(Instant::now().checked_sub(super::PATIENCE));
 
-    let again = super::wait_for_turn(1);
+    let asked = [1, 0, 1].map(super::wait_for_turn);
 
-    assert!(!again);
+    assert_eq!(asked, [false, true, true]);
+}
+
+#[test]
+fn a_commit_gives_way_only_to_somebody_who_waited_a_moment_ago() {
+    let gone = Instant::now().checked_sub(super::WAITER_GONE_AFTER);
+
+    let waiting = [None, gone, Some(Instant::now())].map(super::is_waiting);
+
+    assert_eq!(waiting, [false, false, true]);
 }
 
 #[test]

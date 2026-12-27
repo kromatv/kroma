@@ -12,6 +12,18 @@ fn open_to_everyone(path: &Path) {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o644)).unwrap();
 }
 
+#[test]
+fn a_file_only_its_owner_can_read_keeps_the_mode_it_has() {
+    let dir = kroma_testing::temp_dir("private-kept");
+    let path = dir.path().join("kroma.db");
+    open_to_everyone(&path);
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o400)).unwrap();
+
+    super::restrict(&path);
+
+    assert_eq!(mode(&path), 0o400);
+}
+
 const NOTES: &str = "CREATE TABLE IF NOT EXISTS notes (id TEXT PRIMARY KEY, body TEXT NOT NULL);";
 
 #[test]

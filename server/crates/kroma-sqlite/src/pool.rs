@@ -81,7 +81,7 @@ impl PoolInner {
         if let Some(scope) = &self.scope {
             scope.install(&conn).context("install storage grant")?;
         }
-        let touched = Arc::new(AtomicU64::new(0));
+        let touched = Arc::<AtomicU64>::default();
         self.watches.hook(&conn, Arc::clone(&touched))?;
         Ok(Kept { conn, touched })
     }
