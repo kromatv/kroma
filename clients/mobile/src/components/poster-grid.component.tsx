@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type ItemRange, rowOffset } from '#mobile/lib/grid-scroll';
 import { POSTER_GAP } from '#mobile/lib/poster-columns';
 import { spacing, TAB_BAR_CLEARANCE } from '#mobile/lib/theme';
-import { useUnderBar } from '#mobile/lib/bar-room.hook';
+import { useFilledPage, useUnderBar } from '#mobile/lib/bar-room.hook';
 import { type CardModel, PosterCard } from './cards';
 import { GridFooter, type GridSection } from './grid-footer.component';
 import { type Gutters, usePosterGridLayout } from './poster-grid-layout.hook';
@@ -30,8 +30,6 @@ interface PosterGridProps {
   onVisibleItems?: (items: ItemRange | null) => void;
 }
 
-const CONTENT = { flexGrow: 1, paddingBottom: TAB_BAR_CLEARANCE };
-
 function useGridHandle(ref: PosterGridProps['ref'], offsetOf: (index: number) => number) {
   const list = useRef<FlashListRef<CardModel>>(null);
   const { top } = useSafeAreaInsets();
@@ -53,6 +51,7 @@ export function PosterGrid({ ref, ...props }: Readonly<PosterGridProps>) {
   const { cols } = geometry;
   const list = useGridHandle(ref, (index) => rowOffset(geometry, Math.floor(index / cols)));
   const head = { style: bleed, onLayout: layout.onHeaderLayout };
+  const filled = useFilledPage();
   return (
     <FlashList
       {...useUnderBar(layout.onScroll)}
@@ -65,7 +64,7 @@ export function PosterGrid({ ref, ...props }: Readonly<PosterGridProps>) {
       drawDistance={600}
       keyExtractor={(card) => card.key}
       renderItem={({ item }) => <Cell card={item} width={cardW} />}
-      contentContainerStyle={{ ...CONTENT, ...layout.content }}
+      contentContainerStyle={{ ...filled, paddingBottom: TAB_BAR_CLEARANCE, ...layout.content }}
       ListHeaderComponent={header && <Box {...head}>{header}</Box>}
       ListFooterComponent={<GridFooter {...{ footer, more, bleed, cols, cardW }} />}
       ListEmptyComponent={measured ? empty : undefined}

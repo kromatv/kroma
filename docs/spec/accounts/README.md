@@ -29,8 +29,9 @@ by invitation from [`admin/`](../admin/), or through a sign-in provider under th
 admin set for it (ACCT-79). A KROMA server is never self-signup.
 
 **ACCT-217** (SHIPPED) - An invited person makes their account in a browser or in the phone
-app. The app takes the invitation from the link they paste, or from the web page the link
-opens, and says which server they are joining before they type anything.
+app. The app takes the invitation from the link that opened it (SURF-80), from the one they
+paste, or from the web page the link opens, and says which server they are joining before
+they type anything.
 
 **ACCT-4** (SHIPPED) - There are no profiles under an account, and there will not be. A person
 who wants their own Continue Watching gets an account; a shared screen in the kitchen signs

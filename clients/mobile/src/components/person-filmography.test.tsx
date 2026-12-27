@@ -125,4 +125,10 @@ describe('a person on the phone once the library answered', () => {
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Denis Villeneuve');
   });
+
+  it('never names them by the id a link reached them with', () => {
+    render(<PersonFilmography person="137427" titles={[DUNE]} detail={null} credits={null} />);
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('person.unnamed');
+  });
 });

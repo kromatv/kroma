@@ -190,9 +190,6 @@ web is where the pointer model lives.
 - **SURF-68** (SHIPPED) - On a phone, the player fills the screen when the phone is turned on
   its side and leaves it when the phone stands up again. While the person keeps the phone's
   rotation locked, only the player's own button does either.
-- **SURF-75** (SHIPPED) - A phone or a browser that drives a television drives it again after
-  it was closed and opened, with the title where the television has it, for as long as that
-  title plays.
 - **SURF-25** (SHIPPED) - **Directional, 10-foot**, on every television and on desktop, is a
   focus ring rather than a cursor: everything reachable by up, down, left, right and OK,
   legible across a room, and no interaction that assumes text entry the input cannot supply.
@@ -205,6 +202,25 @@ web is where the pointer model lives.
   the baseline's *view* and *browse* rungs, however complete it looks on a monitor.
 - **SURF-28** (AGREED) - A surface serving more than one model, such as a tablet with a
   pointer attached, adapts to the *active* input rather than to the hardware badge.
+
+## Links
+
+Status: **SHIPPED**.
+
+A link to a server opens the browser, because a phone opens an app only for the domains the app
+named when it was built, and nobody knows then which servers there will be. One address of
+KROMA's own stands for all of them.
+
+- **SURF-80** (SHIPPED) - A link on that address opens the phone app on the page it names,
+  whichever server the page is on. Without the app, it opens a page that leads to the app or
+  to the server's own page.
+- **SURF-81** (SHIPPED) - KROMA never learns which server a link leads to, nor what the link
+  carries for it.
+- **SURF-82** (SHIPPED) - Anyone can write such a link, so the app names the server and waits
+  for a press before it contacts one it has never been to. That server receives nothing that
+  opens an account on another.
+- **SURF-83** (SHIPPED) - A link to a server the phone is not signed in to opens its page once
+  the person has signed in there.
 
 ## Offline
 
@@ -244,10 +260,6 @@ reconciliation cost is not worth paying five times.
 - **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all
   of them will be on the device, at the speed of the last few seconds, and say so when
   nothing arrives. What the device holds is grouped by show, in the order it is watched.
-- **SURF-79** (SHIPPED) - On an iPhone, the downloads under way stay in the Dynamic Island and
-  on the lock screen until they are done: the title, how much of all of them is here, the time
-  left, and a button that pauses them. The time goes by with the app closed, and the last title
-  says so once it is on the device.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
 - **SURF-74** (SHIPPED) - Nothing the phone keeps is lost to a bad moment. An app woken while

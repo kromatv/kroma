@@ -34,6 +34,7 @@ import { createDeviceStore } from '#mobile/lib/device-store';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
 import { useKeepAhead } from '#mobile/lib/downloads/ahead/keep-ahead.hook';
 import { I18nProvider, useI18n } from '#mobile/lib/i18n';
+import { SignedOutLinks } from '#mobile/lib/links/signed-out-links.component';
 import { useNotificationStream } from '#mobile/lib/notifications';
 import { usePushTaps } from '#mobile/lib/notifications/use-push-taps.hook';
 import { usePushLabels, usePushUpkeep } from '#mobile/lib/notifications/use-push.hook';
@@ -140,6 +141,7 @@ function Shell() {
                   <BottomSheetModalProvider>
                     {/* Innermost: a theme swap remounts what is under it. */}
                     <RootStack theme={theme} orientation={upright} />
+                    <SignedOutLinks />
                   </BottomSheetModalProvider>
                   <BrandIntro onShown={hideSplash} />
                 </PhoneCast>

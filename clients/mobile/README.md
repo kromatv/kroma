@@ -66,6 +66,12 @@ commands the chrome issues (transport, track, filter, rate, shutdown):
   search, the viewer's list or the downloads. They follow the signed-in profile
   and go when it is left. The platform facts are in
   [docs/reference/app-icon-shortcuts.md](../../docs/reference/app-icon-shortcuts.md).
+- Links to any server open the app (`src/lib/links/`, `src/app/+native-intent.ts`):
+  a link on `open.kroma.tv`, or the button of the page there, leads to its film,
+  its invitation or any other page, on the server it names. One to a server the
+  phone has never been to opens `/open`, which names the server and calls it only
+  after a press. The platform facts are in
+  [docs/reference/app-links.md](../../docs/reference/app-links.md).
 - Offline downloads (`src/lib/downloads/` + `/downloads`): EVERY title is
   downloadable. When the device can play the original end to end (container,
   video and every audio track, per `canRawDownload`) it is fetched RAW, byte for
