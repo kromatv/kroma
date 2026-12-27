@@ -203,6 +203,25 @@ web is where the pointer model lives.
 - **SURF-28** (AGREED) - A surface serving more than one model, such as a tablet with a
   pointer attached, adapts to the *active* input rather than to the hardware badge.
 
+## Links
+
+Status: **SHIPPED**.
+
+A link to a server opens the browser, because a phone opens an app only for the domains the app
+named when it was built, and nobody knows then which servers there will be. One address of
+KROMA's own stands for all of them.
+
+- **SURF-80** (SHIPPED) - A link on that address opens the phone app on the page it names,
+  whichever server the page is on. Without the app, it opens a page that leads to the app or
+  to the server's own page.
+- **SURF-81** (SHIPPED) - KROMA never learns which server a link leads to, nor what the link
+  carries for it.
+- **SURF-82** (SHIPPED) - Anyone can write such a link, so the app names the server and waits
+  for a press before it contacts one it has never been to. That server receives nothing that
+  opens an account on another.
+- **SURF-83** (SHIPPED) - A link to a server the phone is not signed in to opens its page once
+  the person has signed in there.
+
 ## Offline
 
 Status: **SHIPPED**, with the OS-managed rows below deliberately deferred.

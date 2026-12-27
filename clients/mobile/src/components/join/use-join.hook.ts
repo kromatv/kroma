@@ -1,12 +1,12 @@
 import { areComplete, type Credentials } from '@kromatv/app';
 import { apiErrorText } from '@kromatv/client';
 import type { SignInButton } from '@kromatv/client/accounts';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useClientCache } from '#mobile/components/sign-in-hooks';
 import { useProviderGate } from '#mobile/components/sign-in-providers.hook';
 import { useT } from '#mobile/lib/i18n';
 import { useSession } from '#mobile/lib/session';
+import { useStartOver } from '#mobile/lib/start-over.hook';
 import type { OpenInvitation } from './use-invitation.hook';
 
 function useAttempt() {
@@ -18,10 +18,10 @@ function useAttempt() {
 type Attempt = ReturnType<typeof useAttempt>;
 
 function useJoinDoors() {
-  const router = useRouter();
+  const startOver = useStartOver();
   return {
-    enterApp: () => router.replace('/(app)/(tabs)'),
-    welcome: () => router.replace('/(app)/welcome'),
+    enterApp: () => startOver('/(app)/(tabs)'),
+    welcome: () => startOver('/(app)/welcome'),
   };
 }
 

@@ -4,6 +4,7 @@ import {
   type GoogleCastLoad,
   type GoogleCastSnapshot,
   Listeners,
+  percentDecoded,
 } from '@kromatv/core';
 import {
   type CastSdk,
@@ -20,20 +21,12 @@ type Order = (media: SdkMedia, done: () => void, failed: (error: unknown) => voi
 
 const NOTHING: GoogleCastSnapshot = { available: true, devices: [], connected: null, media: null };
 
-function nameOf(friendlyName: string): string {
-  try {
-    return decodeURIComponent(friendlyName);
-  } catch {
-    return friendlyName;
-  }
-}
-
 function deviceOf(receiver: unknown): GoogleCastDevice {
   const parsed = ReceiverData.safeParse(receiver);
   if (!parsed.success) {
     return { id: 'cast', name: '', model: null };
   }
-  return { id: parsed.data.label, name: nameOf(parsed.data.friendlyName), model: null };
+  return { id: parsed.data.label, name: percentDecoded(parsed.data.friendlyName), model: null };
 }
 
 function refused(error: unknown): boolean {
