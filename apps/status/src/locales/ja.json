@@ -24,6 +24,8 @@
   "service_push_about": "スマートフォンに届くお知らせ。届かなくてもアプリは普段どおり使えます。",
   "service_mail_name": "メール",
   "service_mail_about": "KROMA経由でメールを送るサーバーの、パスワード再設定とアドレス確認のメール。",
+  "service_links_name": "アプリへのリンク",
+  "service_links_about": "アプリで開くリンクのアドレスです。すでにリンクを開けるスマートフォンでは、なくても使えます。",
   "service_packages_name": "Synologyパッケージ",
   "service_packages_about": "SynologyがKROMAとそのアップデートを取得する場所。",
   "service_tv_name": "demo.kroma.tv",
