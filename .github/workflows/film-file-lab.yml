@@ -13,6 +13,7 @@ env:
   SERVER_FROM: '52081664563'
   OLD_FROM: '52057055649'
   OLD_REV: c0f1f2cb2939f2162e246fd5d2c7a6a536148495
+  BEFORE_REV: 75082f9fe4f1bcf51ea662320510d0e4f760891b
   LISTED_REV: f9d56ebfbb6d021451e1323e75949bcdc8b2ed0b
   LANG: en_US.UTF-8
   HOMEBREW_NO_AUTO_UPDATE: '1'
@@ -50,9 +51,11 @@ jobs:
           gh run download "${SERVER_FROM:-$GITHUB_RUN_ID}" -n film-lab-server -D /tmp/dl/server
           ditto -x -k /tmp/dl/new/KROMA.app.zip /tmp/dl/new
           tar -xzf /tmp/dl/server/server.tgz -C /tmp/dl/server
-          bash /tmp/lab/bundle.sh "$GITHUB_SHA" /tmp/dl/new/KROMA.app /tmp/apps/new
-      - name: Where a download opens when the app is up
-        run: bash /tmp/lab/warm.sh warm /tmp/apps/new/KROMA.app /tmp/apps/new/KROMA.app /tmp/dl/server/kroma-server
+          git fetch -q --depth 1 origin "$BEFORE_REV"
+          bash /tmp/lab/bundle.sh "$BEFORE_REV" /tmp/dl/new/KROMA.app /tmp/apps/before
+          bash /tmp/lab/bundle.sh "$GITHUB_SHA" /tmp/dl/new/KROMA.app /tmp/apps/after
+      - name: Does the player show
+        run: bash /tmp/lab/look.sh look /tmp/apps/before/KROMA.app /tmp/apps/after/KROMA.app /tmp/dl/server/kroma-server
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

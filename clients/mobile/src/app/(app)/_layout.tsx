@@ -18,6 +18,7 @@ import { useKeptReadsReady } from '#mobile/lib/offline/offline';
 import { lockUpright, useUprightOrientation } from '#mobile/lib/orientation';
 import { useSession } from '#mobile/lib/session';
 import { tabTitle } from '#mobile/lib/tab-destinations';
+import { MOBILE } from '#mobile/lib/theme';
 import { useTopBar } from '#mobile/lib/top-bar.hook';
 import { useKidsRoutes } from '#mobile/lib/use-kids-routes.hook';
 import { WidgetsPublisher } from '#mobile/lib/widgets';
@@ -37,6 +38,7 @@ const PLAYER_SCREEN = {
     animation: 'fade',
     gestureEnabled: false,
     presentation: APP_ZOOM === 1 ? 'fullScreenModal' : 'card',
+    contentStyle: { backgroundColor: color('bg', MOBILE) },
   },
 } satisfies Omit<ComponentProps<typeof Stack.Screen>, 'name'>;
 

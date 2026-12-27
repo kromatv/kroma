@@ -1,3 +1,5 @@
+import QuickLookThumbnailing
+import UIKit
 import XCTest
 
 final class FilesTap: XCTestCase {
@@ -38,6 +40,43 @@ final class FilesTap: XCTestCase {
     guard row.waitForExistence(timeout: 5) else { dump(kroma, "\(step)-2"); return XCTFail("no Heat in Downloads") }
     row.tap()
     sleep(6); shot("\(step)-3"); dump(kroma, "\(step)-3")
+  }
+
+  func testAgainAndAgain() throws {
+    let kroma = XCUIApplication(bundleIdentifier: "tv.kroma.app")
+    kroma.activate()
+    for turn in 1...4 {
+      let row = kroma.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Heat'")).firstMatch
+      guard row.waitForExistence(timeout: 5) else { dump(kroma, "\(step)-\(turn)"); return XCTFail("no Heat, turn \(turn)") }
+      row.tap()
+      sleep(6); shot("\(step)-\(turn)")
+      let back = kroma.buttons.matching(NSPredicate(format: "label == 'Back'")).allElementsBoundByIndex.last
+      let shown = kroma.staticTexts["Now playing"].exists
+      print("LAB turn \(turn), player on screen: \(shown)")
+      if turn == 1 { dump(kroma, "\(step)-1") }
+      guard shown, let back else { return }
+      back.tap(); sleep(3)
+    }
+  }
+
+  func testPosters() throws {
+    let docs = ProcessInfo.processInfo.environment["LAB_DOCS"] ?? ""
+    let names = try FileManager.default.contentsOfDirectory(atPath: docs).filter { $0.hasSuffix(".kmov") }.sorted()
+    for (n, name) in names.enumerated() {
+      let request = QLThumbnailGenerator.Request(
+        fileAt: URL(fileURLWithPath: "\(docs)/\(name)"), size: CGSize(width: 200, height: 300), scale: 2, representationTypes: .thumbnail)
+      let done = expectation(description: name)
+      QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { drawn, error in
+        if let image = drawn?.uiImage {
+          print("LAB poster of \(name): \(image.size)")
+          try? image.pngData()?.write(to: URL(fileURLWithPath: "\(self.out)/poster-\(n).png"))
+        } else {
+          print("LAB no poster of \(name): \(error.map { "\($0)" } ?? "nothing said")")
+        }
+        done.fulfill()
+      }
+      wait(for: [done], timeout: 40)
+    }
   }
 
   func testFilesHoldsThem() throws {

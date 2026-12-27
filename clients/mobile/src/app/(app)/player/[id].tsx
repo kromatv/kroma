@@ -2,9 +2,10 @@ import { ItemId, type MediaItem } from '@kromatv/client/media';
 import type { Room, RoomId } from '@kromatv/client/together';
 import { resumeSeconds, roomPositionMs } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
+import { ThemeProvider } from '@kromatv/ui/kit';
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 import { useKeepAwake } from 'expo-keep-awake';
-import { type ReactElement, useState } from 'react';
+import { type ReactElement, type ReactNode, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   type ErrorBoundaryProps,
@@ -20,6 +21,7 @@ import { isUnreachable } from '#mobile/lib/offline/reach';
 import { useOpeningPosition } from '#mobile/lib/progress';
 import { roomEntry, roomParam } from '#mobile/lib/room-routes';
 import { useClient } from '#mobile/lib/session';
+import { MOBILE } from '#mobile/lib/theme';
 import { OfflineScreen } from '#mobile/player/offline-screen.component';
 import { PlayerBody } from '#mobile/player/player-body.component';
 import { WaitingPlayer } from '#mobile/player/player-frame.component';
@@ -29,12 +31,20 @@ import { useRoomWatched } from '#mobile/player/room/use-room-watched.hook';
 import { useUnreachableBeforeStart } from '#mobile/player/unreachable-before-start.hook';
 import { nativePlaybackFailure, playbackTrouble } from '#mobile/player/playback-failure';
 
+function PlayerStage({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <ThemeProvider theme={MOBILE}>
+      <SafeAreaProvider>{children}</SafeAreaProvider>
+    </ThemeProvider>
+  );
+}
+
 export default function PlayerRoute() {
   const id = routeParam(useLocalSearchParams<{ id?: string }>().id);
   return id ? (
-    <SafeAreaProvider>
+    <PlayerStage>
       <PlayerIn key={id} id={ItemId.parse(id)} />
-    </SafeAreaProvider>
+    </PlayerStage>
   ) : (
     <Redirect href="/" />
   );
@@ -44,13 +54,13 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const t = useT();
   const router = useRouter();
   return (
-    <SafeAreaProvider>
+    <PlayerStage>
       <PlayerTrouble
         {...playbackTrouble(nativePlaybackFailure(error), t)}
         onBack={() => goBack(router)}
         onRetry={retry}
       />
-    </SafeAreaProvider>
+    </PlayerStage>
   );
 }
 
