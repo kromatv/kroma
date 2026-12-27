@@ -56,6 +56,7 @@ fn apply(state: &SharedState, op: &mut Operation) -> Result<()> {
         op.phase = "deferred".into();
         return save_operation(state, op);
     }
+    super::trial::hand_over(state, dir, &op.target);
     op.phase = "restarting".into();
     save_operation(state, op)?;
     super::restart::request();
