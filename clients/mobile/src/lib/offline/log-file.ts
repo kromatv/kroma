@@ -1,5 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import { makeFolder, writeWhole } from './whole-file';
+import { makeFolder, readWhole, writeWhole } from './whole-file';
 
 /** A text file on the phone that grows by what is added to its end, so a small
  *  change to a large one is a small write. */
@@ -16,7 +16,7 @@ export function logFile(folder: string, name: string): LogFile {
   const file = `${folder}${name}.log`;
   let folderMade: Promise<void> | undefined;
   return {
-    read: () => FileSystem.readAsStringAsync(file).catch(() => null),
+    read: () => readWhole(folder, `${name}.log`).catch(() => null),
     async append(text) {
       folderMade ??= makeFolder(folder);
       await folderMade;

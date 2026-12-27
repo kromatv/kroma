@@ -1,7 +1,7 @@
 use std::io::ErrorKind;
 use std::net::SocketAddr;
 use std::sync::Arc;
-use std::task::{Context, Poll, Waker};
+use std::task::{Context, Waker};
 
 use tokio::net::UdpSocket;
 use wasmtime::component::Resource;
@@ -18,6 +18,13 @@ use crate::{SocketProto, SocketUse};
 const LARGEST_DATAGRAM: usize = u16::MAX as usize;
 const DATAGRAMS_AT_ONCE: u64 = 16;
 const READS_PER_CALL: usize = 64;
+
+fn unless_blocked<T>(error: std::io::Error, waiting: T) -> SocketResult<T> {
+    if error.kind() == ErrorKind::WouldBlock {
+        return Ok(waiting);
+    }
+    Err(error.into())
+}
 
 pub(super) struct Incoming {
     socket: Arc<UdpSocket>,
@@ -51,8 +58,7 @@ impl Incoming {
                     });
                 }
                 Ok(_) => {}
-                Err(error) if error.kind() == ErrorKind::WouldBlock => break,
-                Err(error) if received.is_empty() => return Err(error.into()),
+                Err(error) if received.is_empty() => return unless_blocked(error, received),
                 Err(_) => break,
             }
         }
@@ -114,8 +120,7 @@ impl Outgoing {
                 self.held.carried(SocketUse::Send, target, sent);
                 Ok(true)
             }
-            Err(error) if error.kind() == ErrorKind::WouldBlock => Ok(false),
-            Err(error) => Err(error.into()),
+            Err(error) => unless_blocked(error, false),
         }
     }
 
@@ -144,11 +149,8 @@ impl Outgoing {
             return Ok(0);
         }
         let mut context = Context::from_waker(Waker::noop());
-        self.permitted = match self.socket.poll_send_ready(&mut context) {
-            Poll::Ready(Ok(())) => DATAGRAMS_AT_ONCE,
-            Poll::Ready(Err(error)) => return Err(error.into()),
-            Poll::Pending => 0,
-        };
+        let ready = self.socket.poll_send_ready(&mut context)?.is_ready();
+        self.permitted = if ready { DATAGRAMS_AT_ONCE } else { 0 };
         Ok(self.permitted)
     }
 }
@@ -204,3 +206,6 @@ impl HostOutgoingDatagramStream for SocketsView<'_> {
         discard::<Outgoing, _>(self.table, &this)
     }
 }
+
+#[cfg(test)]
+mod tests;

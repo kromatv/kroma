@@ -46,30 +46,12 @@ export function encodeQuery(questions: readonly DnsQuestion[], unicast = false):
   return Buffer.concat([header, ...asked]);
 }
 
-function pointedAt(message: Buffer, at: number): number {
-  const low = message[at + 1];
-  if (low === undefined) {
-    throw new Error('a DNS name runs past its message');
-  }
-  return (((message[at] ?? 0) & ~POINTER) << 8) | low;
-}
-
-function labelAt(message: Buffer, at: number, length: number): string {
-  if (at + 1 + length > message.length) {
-    throw new Error('a DNS label runs past its message');
-  }
-  return message.toString('utf8', at + 1, at + 1 + length);
-}
-
 function readName(message: Buffer, start: number): { name: string; end: number } {
   const labels: string[] = [];
   let at = start;
   let end = -1;
   for (let jumps = 0; jumps <= LARGEST_NAME_JUMPS;) {
-    const length = message[at];
-    if (length === undefined) {
-      throw new Error('a DNS name runs past its message');
-    }
+    const length = message.readUInt8(at);
     if (length === 0) {
       return { name: labels.join('.'), end: end === -1 ? at + 1 : end };
     }
@@ -77,10 +59,10 @@ function readName(message: Buffer, start: number): { name: string; end: number }
       if (end === -1) {
         end = at + 2;
       }
-      at = pointedAt(message, at);
+      at = message.readUInt16BE(at) & ~(POINTER << 8);
       jumps += 1;
     } else {
-      labels.push(labelAt(message, at, length));
+      labels.push(message.toString('utf8', at + 1, at + 1 + length));
       at += 1 + length;
     }
   }
@@ -89,9 +71,6 @@ function readName(message: Buffer, start: number): { name: string; end: number }
 
 function readRecord(message: Buffer, start: number): { record: DnsRecord | null; end: number } {
   const { name, end: fixed } = readName(message, start);
-  if (fixed + 10 > message.length) {
-    throw new Error('a DNS record runs past its message');
-  }
   const type = message.readUInt16BE(fixed);
   const size = message.readUInt16BE(fixed + 8);
   const data = fixed + 10;

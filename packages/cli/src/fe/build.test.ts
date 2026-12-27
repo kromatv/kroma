@@ -131,7 +131,7 @@ describe('buildFrontend', () => {
     const built = await buildFrontend(project, out, 'production');
 
     const entry = readFileSync(join(out, 'remoteEntry.js'), 'utf8');
-    expect(built).toBe(true);
+    expect(built).toBe(out);
     expect(entry).toContain('("@kromatv/module-sdk")');
     expect(entry).toContain('("react")');
     expect(emitted(out)).toContain('("@kromatv/ui/kit")');
@@ -225,7 +225,7 @@ describe('buildFrontend', () => {
 
     const built = await buildFrontend(project, out, 'production');
 
-    expect(built).toBe(false);
+    expect(built).toBeNull();
     expect(existsSync(out)).toBe(false);
   });
 });

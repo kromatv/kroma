@@ -73,6 +73,11 @@ describe('signing in with a passkey', () => {
   });
 });
 
+const pageShown = (how: PageTransitionEventInit) =>
+  act(async () => {
+    window.dispatchEvent(new PageTransitionEvent('pageshow', how));
+  });
+
 describe('signing in through a provider', () => {
   it.each([
     { at: '/login?redirect=%2Fmovies%3Fsort%3Drecent', back: '/movies?sort=recent' },
@@ -97,9 +102,9 @@ describe('signing in through a provider', () => {
     await gate(WITH_PROVIDER);
     await press('Continue with Keycloak');
 
-    await act(async () => {
-      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
-    });
+    await pageShown({ persisted: false });
+    expect(screen.getByRole('button', { name: 'Signing in…' })).toBeTruthy();
+    await pageShown({ persisted: true });
 
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
   });

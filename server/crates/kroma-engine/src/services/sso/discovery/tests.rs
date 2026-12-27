@@ -2,6 +2,49 @@ use kroma_primitives::now_secs;
 
 use super::*;
 use crate::services::sso::testing::FakeProvider;
+use crate::test_support::serve_json;
+
+fn published(issuer: &str, token_endpoint: &str, keys: &str) -> Metadata {
+    serde_json::from_value(serde_json::json!({
+        "issuer": issuer,
+        "authorization_endpoint": "https://id.test/authorize",
+        "token_endpoint": token_endpoint,
+        "jwks_uri": keys,
+    }))
+    .unwrap()
+}
+
+#[test]
+fn a_document_that_names_another_issuer_or_a_plain_address_is_refused() {
+    let (token, keys) = ("https://id.test/token", "https://id.test/keys");
+    let refused = |document| checked("https://id.test", document).err();
+
+    let other = refused(published("https://evil.test", token, keys));
+    let plain = refused(published(
+        "https://id.test",
+        "http://id.example.com/token",
+        keys,
+    ));
+
+    assert_eq!(
+        other,
+        Some(DiscoveryError::IssuerMismatch("https://evil.test".into()))
+    );
+    assert_eq!(plain, Some(DiscoveryError::Endpoint("token_endpoint")));
+}
+
+#[test]
+fn a_provider_that_does_not_give_its_keys_has_none() {
+    let (down, _) = serve_json(|_| (503, serde_json::json!({ "keys": [] })));
+
+    let read = fetch_keys(&published(
+        "https://id.test",
+        "https://id.test/token",
+        &down,
+    ));
+
+    assert_eq!(read.err(), Some(DiscoveryError::NoKeys));
+}
 
 fn unreadable() -> FakeProvider {
     let idp = FakeProvider::start();

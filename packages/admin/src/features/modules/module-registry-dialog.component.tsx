@@ -3,12 +3,15 @@ import type { MessageKey } from '@kromatv/i18n';
 import { DeleteLine } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { Box, Dialog, Field, Text } from '@kromatv/ui/kit';
-import { RegistryPreview } from '#admin/features/modules/module-registry-preview.component';
+import {
+  RegistryPreview,
+  RegistrySigner,
+} from '#admin/features/modules/module-registry-preview.component';
 import type { Registries } from '#admin/features/modules/use-registries.hook';
 import { type RegistryForm, useRegistryForm } from '#admin/features/modules/use-registry-form.hook';
 import { DialogError } from '#admin/shared/dialogs/dialog-error.component';
 
-const EXAMPLE = 'https://.../registry.json';
+const EXAMPLE = 'https://github.com/owner/modules';
 
 interface FormProps {
   form: RegistryForm;
@@ -72,6 +75,7 @@ function ExtraForm({ form, onRemove, busy }: Readonly<ExtraFormProps>) {
       </Text>
       <AddressField form={form} hint="admin.moduleStore.registryAddressHint" />
       {result ? <RegistryPreview preview={result} /> : null}
+      {form.draft.signer ? <RegistrySigner signer={form.draft.signer} /> : null}
       <NameField form={form} />
       {onRemove ? (
         <DeleteLine

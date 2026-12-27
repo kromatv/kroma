@@ -99,7 +99,7 @@ async function request(
 }
 
 /** A client speaking with `authorization` (`Bearer <token>`, `Basic <id:secret>`), or anonymously when it is null, through `fetchFn`. */
-export function gitHub(authorization: string | null, fetchFn: typeof fetch = fetch): GitHub {
+export function gitHub(authorization: string | null, fetchFn: typeof fetch): GitHub {
   const session = { authorization, fetchFn };
   return {
     get: async (path, schema) => schema.parse(await request(session, { method: 'GET', path })),

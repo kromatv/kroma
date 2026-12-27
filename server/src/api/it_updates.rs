@@ -130,6 +130,18 @@ async fn changing_the_channel_checks_the_new_one() {
 }
 
 #[tokio::test]
+async fn a_server_told_not_to_check_does_not_check_a_new_channel() {
+    let t = test_app();
+    let changed = json!({ "autoUpdate": false, "updateChannel": "Canary" });
+
+    t.owner().put("/api/admin/settings", changed).await;
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+
+    let (_, body) = t.owner().get("/api/admin/updates").await;
+    assert!(body["checkedAt"].is_null());
+}
+
+#[tokio::test]
 async fn health_names_the_channel_a_desktop_app_should_follow() {
     let t = test_app();
     store_settings(&t, &[("updateChannel", json!("Canary"))]);

@@ -13,9 +13,9 @@ use crate::api::images::ImageQuery;
 use crate::model::{avatar_url, AVATAR_ROWS};
 use crate::state::SharedState;
 
-/// The pictures only change with the server, so its version tells whether the
-/// one a client holds is still good.
-const TAG: &str = concat!("\"", env!("CARGO_PKG_VERSION"), "\"");
+/// The pictures only change with the server, so the commit it was built from
+/// tells whether the one a client holds is still good.
+const TAG: &str = concat!("\"", env!("KROMA_GIT_HASH"), "\"");
 const A_WEEK: HeaderValue = HeaderValue::from_static("public, max-age=604800");
 
 pub fn routes() -> Router<SharedState> {

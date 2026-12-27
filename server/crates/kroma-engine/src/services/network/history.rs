@@ -3,6 +3,8 @@ use std::time::Duration;
 
 use serde::Serialize;
 
+use crate::infra::or_warn::OrWarn as _;
+
 use super::{inbound, summary, Arrival, FlowFilter, FlowPage, FlowReport, InboundSummary, Network, Summary, CORE};
 
 pub const CORE_PURPOSES: &[&str] = &[
@@ -98,9 +100,9 @@ impl Network {
             loop {
                 tick.tick().await;
                 let network = Arc::clone(&self);
-                if let Ok(Err(e)) = tokio::task::spawn_blocking(move || network.flush()).await {
-                    tracing::warn!("the network tallies could not be written: {e:#}");
-                }
+                let flushed = tokio::task::spawn_blocking(move || network.flush()).await;
+                let flushed = flushed.map_err(anyhow::Error::from).flatten();
+                flushed.or_warn("the network tallies could not be written");
             }
         });
     }

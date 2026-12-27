@@ -60,7 +60,7 @@ fn lapsed(loc: &'static str) -> Response {
 
 /// `POST /api/auth/sso/finish` `{ flowId, secret, code }` → `{ status, … }`.
 /// A sign-in answers with the shape a password sign-in returns, under
-/// `status: "signedIn"`, and a link is written here, for whoever holds both
+/// `status: "signedIn"` and with `isNew`, and a link is written here, for whoever holds both
 /// halves. `404` for a flow that is unknown, lapsed or already collected, and
 /// for either half being wrong: the four read alike.
 pub async fn finish(
@@ -103,11 +103,13 @@ async fn signed_in(
     (loc, device): (&'static str, db::DeviceHints),
     user_id: String,
 ) -> Result<FlowResult, Response> {
-    let user = query(&state.db, move |pool| db::user_by_id(&pool, &user_id))
-        .await?
-        .ok_or_else(|| lapsed(loc))?;
-    let result = auth_result(state, user, device).await?;
-    Ok(FlowResult::SignedIn(result))
+    let (user, is_new) = query(&state.db, move |pool| {
+        Ok((db::user_by_id(&pool, &user_id)?, db::never_came_in(&pool, &user_id)?))
+    })
+    .await?;
+    let user = user.ok_or_else(|| lapsed(loc))?;
+    let session = auth_result(state, user, device).await?;
+    Ok(FlowResult::SignedIn { session, is_new })
 }
 
 async fn linked(

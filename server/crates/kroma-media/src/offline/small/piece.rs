@@ -95,7 +95,7 @@ impl Piece {
             stop,
         };
         let took = run_timed(cmd, &terms)?;
-        std::fs::rename(part, self.file(work)).map_err(|e| Broken::Failed(e.to_string()))?;
+        std::fs::rename(part, self.file(work))?;
         Ok(took)
     }
 

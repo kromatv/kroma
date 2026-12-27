@@ -171,9 +171,16 @@ describe('megabytes', () => {
 
 describe('compareVersions', () => {
   it('orders by number, which a string comparison gets backwards', () => {
-    expect(compareVersions('0.1.38', '0.1.9')).toBeGreaterThan(0);
-    expect(compareVersions('0.1.9', '0.1.38')).toBeLessThan(0);
-    expect(compareVersions('0.2.0', '0.1.99')).toBeGreaterThan(0);
+    const versions = ['0.2.0', '0.1.38', '1.0.0', '0.1', '0.1.99', '0.1.9'];
+
+    expect(versions.sort(compareVersions)).toEqual([
+      '0.1',
+      '0.1.9',
+      '0.1.38',
+      '0.1.99',
+      '0.2.0',
+      '1.0.0',
+    ]);
     expect(compareVersions('1.0.0', '1.0.0')).toBe(0);
   });
 });

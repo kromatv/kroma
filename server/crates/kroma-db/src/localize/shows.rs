@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use super::layer::Ask;
 use super::overlay_season_cast;
-use crate::art_beside::{season_id, Art, SEASON};
+use crate::art_beside::{season_id, wear, Art, SEASON};
 use crate::translations::{TransData, FALLBACK};
 use crate::{metadata_core, title_edits, translations, Pool};
 use anyhow::Result;
@@ -124,12 +124,8 @@ fn overlay_listed(
     let tr = translations::resolve_many(conn, "episode_guide", &refs, locale)?;
     for (ep, id) in season.missing.iter_mut().zip(&ids) {
         if let Some(t) = tr.get(id) {
-            if t.title.is_some() {
-                ep.title = t.title.clone();
-            }
-            if t.overview.is_some() {
-                ep.overview = t.overview.clone();
-            }
+            wear(&mut ep.title, &t.title);
+            wear(&mut ep.overview, &t.overview);
         }
     }
     Ok(())

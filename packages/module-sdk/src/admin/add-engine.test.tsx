@@ -112,6 +112,15 @@ describe('addEngine', () => {
     expect(screen.getByLabelText('Save').getAttribute('aria-disabled')).toBeNull();
   });
 
+  it('asks for the name alone, and holds Save, when no engine is there to add', () => {
+    void open({ title: 'Add a download client', engines: [], onSubmit: vi.fn() });
+
+    fill('Name', 'Salon');
+
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    expect(screen.getByLabelText('Save').getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('submits a select field as the option that was picked', async () => {
     const onSubmit = vi.fn(async () => {});
     void open({
@@ -186,25 +195,17 @@ describe('addEngine', () => {
     expect(screen.getByText('Add a download client')).toBeTruthy();
   });
 
-  it('answers no when the panel is dismissed', async () => {
+  it.each([
+    ['dismissed', () => click(screen.getByLabelText('Cancel'))],
+    ['closed on Back', () => fireEvent.keyDown(window, { key: 'Escape' })],
+  ])('answers no when the panel is %s', async (_, leave) => {
     const answer = open({
       title: 'Add a download client',
       engines: [engine('transmission')],
       onSubmit: vi.fn(),
     });
 
-    click(screen.getByLabelText('Cancel'));
-    await expect(answer).resolves.toBe(false);
-  });
-
-  it('answers no when the panel is closed on Back', async () => {
-    const answer = open({
-      title: 'Add a download client',
-      engines: [engine('transmission')],
-      onSubmit: vi.fn(),
-    });
-
-    fireEvent.keyDown(window, { key: 'Escape' });
+    leave();
     await expect(answer).resolves.toBe(false);
   });
 

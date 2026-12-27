@@ -6,11 +6,13 @@ import { DEFAULT_NETWORK } from '#admin/shared/network/network-rules';
 
 export type RulePreset = 'downloadsVpn' | 'everythingVpn' | 'bareMinimum';
 
-export const RULE_PRESETS: readonly {
+export interface PresetWords {
   preset: RulePreset;
   labelKey: MessageKey;
   hintKey: MessageKey;
-}[] = [
+}
+
+export const RULE_PRESETS: readonly PresetWords[] = [
   {
     preset: 'downloadsVpn',
     labelKey: 'network.presetDownloads',
@@ -40,39 +42,31 @@ function moduleCallers(purposes: readonly DeclaredPurpose[]): string[] {
   );
 }
 
+const throughVpn = (caller: string | null): Matcher => ({
+  caller,
+  purpose: null,
+  host: null,
+  action: DEFAULT_NETWORK,
+});
+
+const RULES_OF: Record<RulePreset, (purposes: readonly DeclaredPurpose[]) => RulesUpdate> = {
+  downloadsVpn: (purposes) => ({
+    defaultAction: 'allow',
+    rules: numbered(moduleCallers(purposes).map((caller) => throughVpn(caller))),
+  }),
+  everythingVpn: () => ({ defaultAction: 'allow', rules: numbered([throughVpn(null)]) }),
+  bareMinimum: (purposes) => ({
+    defaultAction: 'block',
+    rules: numbered(
+      purposes
+        .filter((declared) => declared.caller === CORE_CALLER)
+        .map(({ caller, purpose }) => ({ caller, purpose, host: null, action: 'direct' })),
+    ),
+  }),
+};
+
 /** The whole list a preset stands for, built from the purposes the server
  * declared. `core` is the server itself; every other caller is a module. */
 export function presetRules(preset: RulePreset, purposes: readonly DeclaredPurpose[]): RulesUpdate {
-  switch (preset) {
-    case 'downloadsVpn':
-      return {
-        defaultAction: 'allow',
-        rules: numbered(
-          moduleCallers(purposes).map((caller) => ({
-            caller,
-            purpose: null,
-            host: null,
-            action: DEFAULT_NETWORK,
-          })),
-        ),
-      };
-    case 'everythingVpn':
-      return {
-        defaultAction: 'allow',
-        rules: numbered([{ caller: null, purpose: null, host: null, action: DEFAULT_NETWORK }]),
-      };
-    case 'bareMinimum':
-      return {
-        defaultAction: 'block',
-        rules: numbered(
-          purposes
-            .filter((declared) => declared.caller === CORE_CALLER)
-            .map(({ caller, purpose }) => ({ caller, purpose, host: null, action: 'direct' })),
-        ),
-      };
-    default: {
-      const unknown: never = preset;
-      return unknown;
-    }
-  }
+  return RULES_OF[preset](purposes);
 }

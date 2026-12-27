@@ -13,7 +13,7 @@ mod extract;
 mod tag;
 mod tmdb;
 
-pub use content::{content_chain, content_keyed, content_locale, content_locales, pick};
+pub use content::{content_keyed, content_locale, content_locales, pick};
 pub use extract::{AskedLocale, ContentLocale, ReqLocale};
 pub use tag::{canonical, language, nearest, region};
 pub use tmdb::tmdb_language;
@@ -160,13 +160,14 @@ mod tests {
     #[test]
     fn a_policy_names_the_stage_of_a_folder_and_drafts_the_rest() {
         let policy = policy::Policy::parse(
-            r#"{ "source": "fr", "locales": { "en": { "stage": "stable" }, "de": { "stage": "beta" } } }"#,
+            r#"{ "source": "fr", "locales": { "en": { "stage": "stable" }, "de": { "stage": "beta" }, "it": { "stage": "draft" } } }"#,
         )
         .expect("a valid policy");
 
         assert_eq!(policy.stage("fr"), policy::Stage::Stable);
         assert_eq!(policy.stage("de"), policy::Stage::Beta);
         assert_eq!(policy.stage("it"), policy::Stage::Draft);
+        assert_eq!(policy.stage("es"), policy::Stage::Draft);
         assert!(policy.offered("de") && !policy.offered("it"));
     }
 
@@ -183,7 +184,7 @@ mod tests {
     #[test]
     fn a_named_fallback_replaces_the_language_and_a_missing_folder_is_skipped() {
         let policy = policy::Policy::parse(
-            r#"{ "source": "fr", "fallback": "en", "locales": { "gsw": { "fallback": "de" } } }"#,
+            r#"{ "source": "fr", "fallback": "en", "locales": { "gsw": { "fallback": "de" }, "de": { "fallback": "gsw" } } }"#,
         )
         .expect("a valid policy");
 

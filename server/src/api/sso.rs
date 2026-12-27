@@ -79,6 +79,9 @@ pub(crate) fn gate_methods(state: &SharedState) -> SignInMethods {
 /// comes back on.
 pub(crate) const APP_RETURN: &str = "kroma://sso";
 
+/// The web client's page a flow begun in a browser comes back on.
+pub(crate) const WEB_RETURN: &str = "/sso";
+
 /// `origin` when a flow may begin and end there: a bare http(s) origin, and
 /// one of the operator's own when they named any (the rule passkeys follow).
 pub(crate) fn accepted_origin(state: &SharedState, origin: &str) -> Option<String> {
@@ -114,6 +117,5 @@ pub(crate) fn provider_name(config: &SignIn, issuer: &str) -> String {
         .next()
         .map(|p| p.label.clone())
         .filter(|label| !label.is_empty())
-        .or_else(|| web_target(issuer).map(|target| target.host))
-        .unwrap_or_else(|| issuer.to_string())
+        .unwrap_or_else(|| web_target(issuer).map_or(issuer.to_string(), |target| target.host))
 }

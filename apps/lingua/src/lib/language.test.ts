@@ -16,6 +16,10 @@ describe('languageOf', () => {
       nativeName: 'not a tag',
     });
   });
+
+  it('falls back to the tag for one Intl has no name for', () => {
+    expect(languageOf('xq')).toEqual({ tag: 'xq', name: 'xq', nativeName: 'xq' });
+  });
 });
 
 describe('languageChoices', () => {
@@ -41,6 +45,7 @@ describe('languageChoices', () => {
   it('offers no tag that is malformed, unknown to Intl, or already taken', () => {
     expect(tags('xq')).toEqual([]);
     expect(tags('de-')).toEqual([]);
+    expect(tags('de-DE-DE')).toEqual([]);
     expect(tags('zu', ['zu'])).toEqual([]);
   });
 

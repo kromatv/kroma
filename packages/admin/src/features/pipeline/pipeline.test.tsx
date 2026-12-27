@@ -3,7 +3,7 @@ import type { ElementRow, PipelineElements } from '@kromatv/client/pipeline';
 import { KitProvider, Toaster } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { PipelineScreen } from '#admin/features/pipeline/pipeline.component';
@@ -27,7 +27,7 @@ const DUNE: ElementRow = {
   poster: null,
   year: 2021,
   genre: 'Science fiction',
-  durationMs: null,
+  durationMs: 9_300_000,
   seasonCount: null,
   treatments: [
     { key: 'probe', status: 'done' },
@@ -122,6 +122,8 @@ async function reprocessFirstRow() {
   }
 }
 
+const searchField = () => screen.getByPlaceholderText('Search a movie, episode or show…');
+
 describe('the pipeline table', () => {
   it('opens on the titles that need action, with why', async () => {
     board();
@@ -155,17 +157,23 @@ describe('the pipeline table', () => {
     expect(screen.queryByText('Dune')).toBeNull();
   });
 
-  it('narrows to one kind of title from its chip', async () => {
-    board({
-      answers: {
-        'GET /admin/pipeline/elements?status=attention&kind=series&page=0&limit=30': page([
-          SEVERANCE,
-        ]),
-      },
-    });
+  it.each([
+    [
+      'narrows to one kind of title from its chip',
+      'kind=series',
+      () => fireEvent.click(screen.getByRole('button', { name: /Series/ })),
+    ],
+    [
+      'searches the titles once the typing pauses',
+      'kind=all&q=sev',
+      () => fireEvent.change(searchField(), { target: { value: ' sev ' } }),
+    ],
+  ])('%s', async (_, query, narrow) => {
+    const read = `GET /admin/pipeline/elements?status=attention&${query}&page=0&limit=30`;
+    board({ answers: { [read]: page([SEVERANCE]) } });
     await screen.findByText('Dune');
 
-    fireEvent.click(screen.getByRole('button', { name: /Series/ }));
+    narrow();
 
     expect(await screen.findByText('Severance')).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Dune')).toBeNull());
@@ -185,24 +193,6 @@ describe('the pipeline table', () => {
     board({ answers: { [ATTENTION]: page([]) } });
 
     expect(await screen.findByText('No element matches this filter.')).toBeTruthy();
-  });
-
-  it('searches the titles once the typing pauses', async () => {
-    board({
-      answers: {
-        'GET /admin/pipeline/elements?status=attention&kind=all&q=sev&page=0&limit=30': page([
-          SEVERANCE,
-        ]),
-      },
-    });
-    await screen.findByText('Dune');
-
-    fireEvent.change(screen.getByPlaceholderText('Search a movie, episode or show…'), {
-      target: { value: ' sev ' },
-    });
-
-    expect(await screen.findByText('Severance')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText('Dune')).toBeNull());
   });
 
   it('turns to the next page and back', async () => {
@@ -309,7 +299,7 @@ describe('a title in the pipeline', () => {
     fireEvent.click(await screen.findByText('Dune'));
 
     expect(await screen.findByText('ffmpeg exited with 1')).toBeTruthy();
-    expect(screen.getByText('2021 · Science fiction')).toBeTruthy();
+    expect(screen.getByText(/^2021 · Science fiction · 2/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Retry this stage' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Run this stage now' })).toBeTruthy();
   });
@@ -333,16 +323,18 @@ describe('a title in the pipeline', () => {
     expect(heard).toContain('POST /admin/pipeline/element/retry');
   });
 
-  it('sends the whole title back through the pipeline', async () => {
-    const heard = board({
-      answers: { 'POST /admin/pipeline/subject/reprocess': { subjects: 1, stages: ['probe'] } },
-    });
-    fireEvent.click(await screen.findByText('Dune'));
+  it.each([
+    ['film', 'Dune', { kind: 'item', id: 'i-dune' }],
+    ['series', 'Severance', { kind: 'show', id: 's-sev' }],
+  ])('sends a whole %s back through the pipeline', async (_kind, title, subject) => {
+    const reprocess = vi.fn(() => ({ subjects: 1, stages: ['probe'] }));
+    board({ answers: { 'POST /admin/pipeline/subject/reprocess': reprocess } });
+    fireEvent.click(await screen.findByText(title));
 
     await pressNow('Reprocess this element');
 
-    expect(await screen.findByText('“Dune” sent back through the pipeline')).toBeTruthy();
-    expect(heard).toContain('POST /admin/pipeline/subject/reprocess');
+    expect(await screen.findByText(`“${title}” sent back through the pipeline`)).toBeTruthy();
+    expect(reprocess).toHaveBeenCalledExactlyOnceWith(subject);
   });
 
   it('says so when the server refuses', async () => {

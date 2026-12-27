@@ -101,13 +101,6 @@ impl WatchTotals {
             WatchKind::Tv => self.tv += ms,
         }
     }
-
-    pub fn get(&self, kind: WatchKind) -> i64 {
-        match kind {
-            WatchKind::Movie => self.movie,
-            WatchKind::Tv => self.tv,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -248,6 +241,13 @@ mod tests {
         assert_eq!(InvitationState::at(Some(101), 100), InvitationState::Pending);
         assert_eq!(InvitationState::at(Some(100), 100), InvitationState::Expired);
         assert_eq!(InvitationState::at(None, 100), InvitationState::Absent);
+    }
+
+    #[test]
+    fn a_kind_is_read_from_the_name_the_console_sends() {
+        let read = ["movie", "tv", "book"].map(WatchKind::parse);
+
+        assert_eq!(read, [Some(WatchKind::Movie), Some(WatchKind::Tv), None]);
     }
 
     #[test]

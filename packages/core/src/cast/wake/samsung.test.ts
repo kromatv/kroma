@@ -78,6 +78,16 @@ describe('a Samsung set in standby', () => {
     expect(reach.http).not.toHaveBeenCalledWith('POST', LAUNCH);
   });
 
+  it('is sent the power key when it welcomes this device with no token to keep', async () => {
+    const { socket, sent } = scripted(['<hello>', { event: 'ms.channel.connect' }]);
+    const { keys, kept } = remembering();
+    const reach = reaching(power('standby'), { open: vi.fn(async () => socket), keys });
+
+    await expect(pass(reach)).resolves.toBe('asked');
+    expect(sent).toEqual([POWER]);
+    expect(kept.size).toBe(0);
+  });
+
   it('is given back the token it gave before', async () => {
     const { socket } = scripted([WELCOME]);
     const { keys } = remembering({ '192.168.1.20': 'abc/1' });

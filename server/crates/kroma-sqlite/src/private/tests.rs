@@ -67,6 +67,7 @@ fn the_copy_a_migration_keeps_is_readable_by_its_owner_only() {
         baseline_version: 1,
         steps: &steps,
         legacy: Some(Legacy::Sql(NOTES)),
+        readable_from: None,
     };
 
     migrate(&mut pool.get().unwrap(), &schema, Some(&path)).unwrap();
@@ -74,6 +75,16 @@ fn the_copy_a_migration_keeps_is_readable_by_its_owner_only() {
     let copies = crate::migrate::snapshots::snapshots_of(&path);
     assert!(!copies.is_empty(), "the upgrade kept a copy");
     assert!(copies.iter().all(|copy| mode(copy) == 0o600));
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_file_whose_rights_cannot_change_is_left_as_it_is() {
+    let kernels = Path::new("/proc/self/status");
+
+    super::restrict(kernels);
+
+    assert_eq!(mode(kernels), 0o444);
 }
 
 #[test]

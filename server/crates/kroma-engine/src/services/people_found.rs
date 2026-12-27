@@ -56,13 +56,11 @@ pub fn match_written(state: &SharedState, cancelled: &dyn Fn() -> bool) -> Resul
 }
 
 fn portrait_kept(data_dir: &Path, person: Person) -> Found {
-    let cached = person
-        .profile_url
-        .as_deref()
-        .map(|url| image::cache_remote(data_dir, url).unwrap_or_else(|| url.to_string()));
+    let url = person.profile_url.as_deref();
+    let cached = url.and_then(|url| image::cache_remote(data_dir, url));
     Found {
         tmdb_id: Some(person.tmdb_id),
-        profile_url: cached,
+        profile_url: cached.or_else(|| person.profile_url.clone()),
         profile_source: person.profile_url,
     }
 }

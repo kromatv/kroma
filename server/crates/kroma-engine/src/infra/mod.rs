@@ -13,6 +13,7 @@ pub mod loudness;
 pub mod metadata;
 pub mod metrics;
 pub mod nfo;
+pub(crate) mod or_warn;
 pub mod probe;
 pub mod reach;
 pub(crate) mod read_through;

@@ -20,18 +20,18 @@ interface MdNode {
   data?: Record<string, unknown>;
 }
 
-const langOf = (path: string | undefined): 'en' | 'fr' =>
-  /\.fr\.mdx?$/.test(path ?? '') ? 'fr' : 'en';
+const langOf = (path: string): 'en' | 'fr' => (/\.fr\.mdx?$/.test(path) ? 'fr' : 'en');
 
 function toCallout(quote: MdNode, lang: 'en' | 'fr') {
   const first = quote.children?.[0];
   const lead = first?.type === 'paragraph' ? first.children?.[0] : undefined;
-  const match = lead?.type === 'text' ? MARKER.exec(lead.value ?? '') : null;
+  const said = (lead?.type === 'text' && lead.value) || '';
+  const match = MARKER.exec(said);
   if (!first || !lead || !match) {
     return;
   }
   const kind = match[1]?.toLowerCase() as Kind;
-  lead.value = (lead.value ?? '').slice(match[0].length);
+  lead.value = said.slice(match[0].length);
   if (lead.value === '') {
     first.children?.shift();
   }
@@ -60,7 +60,7 @@ function visit(node: MdNode, fn: (node: MdNode) => void) {
  *  callout: an `aside.callout.callout-<kind>` led by a title in the file's
  *  language, so a guide reads the same on GitHub and on the site. */
 export function remarkAlerts() {
-  return (tree: MdNode, file: { path?: string }) => {
+  return (tree: MdNode, file: { path: string }) => {
     const lang = langOf(file.path);
     visit(tree, (node) => {
       if (node.type === 'blockquote') {

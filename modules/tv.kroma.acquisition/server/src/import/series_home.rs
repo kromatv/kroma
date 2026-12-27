@@ -50,9 +50,7 @@ impl SeriesHome {
         let dir = most_common(held.iter().map(|h| &h.series_dir))?.clone();
         let mut by_season: BTreeMap<u32, Vec<&PathBuf>> = BTreeMap::new();
         for h in held.iter().filter(|h| h.series_dir == dir) {
-            if let Some(folder) = &h.season_dir {
-                by_season.entry(h.season).or_default().push(folder);
-            }
+            by_season.entry(h.season).or_default().extend(&h.season_dir);
         }
         let seasons = by_season
             .into_iter()

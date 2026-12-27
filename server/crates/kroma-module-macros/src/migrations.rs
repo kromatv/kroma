@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use proc_macro::{Delimiter, Group, TokenStream, TokenTree};
 use sha2::{Digest, Sha256};
 
-use crate::compile_error;
+use crate::generated;
 
 pub(crate) const LOCK: &str = "migrations.lock";
 const REBUILDS: &str = "-- kroma: rebuilds";
@@ -14,22 +14,9 @@ struct File {
     path: PathBuf,
 }
 
-pub(crate) fn tokens(krate: TokenStream, manifest_dir: Option<String>) -> TokenStream {
-    let expanded = expansion(manifest_dir).map(|body| block(krate, &body));
-    expanded.unwrap_or_else(|message| {
-        compile_error(&message)
-            .parse()
-            .expect("a compile_error! call")
-    })
-}
-
-fn block(krate: TokenStream, body: &str) -> TokenStream {
-    let mut block: TokenStream = "#[allow(unused_imports)] use".parse().expect("a use item");
-    block.extend(krate);
-    block.extend(
-        body.parse::<TokenStream>()
-            .expect("migrations!(): a valid expansion"),
-    );
+pub(crate) fn block(krate: TokenStream, body: &str) -> TokenStream {
+    let mut block = generated("#[allow(unused_imports)] use");
+    block.extend([krate, generated(body)]);
     TokenTree::Group(Group::new(Delimiter::Brace, block)).into()
 }
 

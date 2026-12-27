@@ -1,5 +1,4 @@
 import { advance, firstFeed, type Round } from './advance';
-import { goRound } from './ask/go-round';
 import type { Feed } from './feed';
 import type { Watcher } from './services';
 
@@ -15,7 +14,7 @@ export const nowSecs = () => Math.floor(Date.now() / 1000);
 export async function watch(
   keeper: Keeper,
   watcher: Watcher,
-  look: () => Promise<Round | null> = goRound,
+  look: () => Promise<Round | null>,
 ): Promise<void> {
   const round = await look();
   if (!round) {

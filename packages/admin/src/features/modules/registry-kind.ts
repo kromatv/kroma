@@ -2,7 +2,7 @@ import type { StoreRegistry } from '@kromatv/client/modules';
 import type { MessageKey } from '@kromatv/i18n';
 import type { IconName } from '@kromatv/ui/kit';
 
-const MARKS = ['official', 'community'] as const;
+const MARKS = ['official', 'community', 'repository'] as const;
 
 type RegistryKind = (typeof MARKS)[number] | 'added';
 
@@ -26,6 +26,7 @@ const FACES: Record<RegistryKind, RegistryFace> = {
     name: 'admin.registriesCommunity',
     about: 'admin.moduleStore.registryCommunityHint',
   },
+  repository: { rank: 2, icon: 'git-branch' },
   added: { rank: 2, icon: 'world' },
 };
 

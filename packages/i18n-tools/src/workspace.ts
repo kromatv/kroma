@@ -59,7 +59,7 @@ function siteSet(root: string, app: Project): CatalogSet | null {
     return null;
   }
   const { baseLocale, locales } = SiteSettings.parse(JSON.parse(readFileSync(settings, 'utf8')));
-  const staged = modulePolicy(app).locales ?? {};
+  const staged = modulePolicy(app).locales;
   return {
     name: 'www',
     dir: join(root, SITE, 'messages'),
@@ -68,7 +68,7 @@ function siteSet(root: string, app: Project): CatalogSet | null {
       source: baseLocale,
       fallback: app.fallback,
       locales: Object.fromEntries(
-        locales.map((locale) => [locale, staged[locale] ?? { stage: 'beta' }]),
+        locales.map((locale) => [locale, staged?.[locale] ?? { stage: 'beta' }]),
       ),
     },
   };
@@ -77,6 +77,7 @@ function siteSet(root: string, app: Project): CatalogSet | null {
 const BESIDE_THE_SITE = {
   plus: 'packages/plus/worker/mail/locales',
   status: 'apps/status/src/locales',
+  open: 'apps/open/src/locales',
 } as const;
 
 function siteSets(root: string, site: CatalogSet): CatalogSet[] {
@@ -89,7 +90,7 @@ function siteSets(root: string, site: CatalogSet): CatalogSet[] {
 
 /** Every body of messages in this repository: the app's first, whose policy
  *  file the rest follow, then each module that ships any, then the letters of the
- *  licence service, the status page and the website. */
+ *  licence service, the status page, the page of app links and the website. */
 export function workspace(root: string = REPO): CatalogSet[] {
   const dir = join(root, CORE);
   const project = readProject(dir);

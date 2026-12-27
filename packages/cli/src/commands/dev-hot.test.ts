@@ -67,14 +67,15 @@ describe('HotUi', () => {
     expect(hot.takes(at('ui/src/page.tsx'))).toBe(false);
   });
 
-  it('registers again every ten seconds, and picks up a server that starts taking it', async () => {
+  it('registers again every ten seconds, and says once that a server starts taking it', async () => {
     H.register.mockResolvedValueOnce(false);
     const hot = await started();
     await hot.keep();
 
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(20_000);
 
-    expect(H.register).toHaveBeenCalledTimes(2);
+    expect(H.register).toHaveBeenCalledTimes(3);
+    expect(console.log).toHaveBeenCalledTimes(2);
     expect(hot.takes(at('ui/src/page.tsx'))).toBe(true);
   });
 

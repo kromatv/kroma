@@ -76,17 +76,10 @@ impl DefinitionStore {
 }
 
 fn find_definitions_root(tmp: &Path) -> Option<PathBuf> {
-    for entry in std::fs::read_dir(tmp).ok()? {
-        let entry = entry.ok()?;
-        if entry.path().is_dir() {
-            let candidate = entry.path().join("definitions");
-            if candidate.is_dir() {
-                return Some(candidate);
-            }
-        }
-    }
-    let direct = tmp.join("definitions");
-    direct.is_dir().then_some(direct)
+    let entries = std::fs::read_dir(tmp).ok()?.flatten();
+    let nested = entries.map(|entry| entry.path().join("definitions"));
+    let mut candidates = nested.chain([tmp.join("definitions")]);
+    candidates.find(|folder| folder.is_dir())
 }
 
 fn definitions_in(dir: &Path) -> usize {
@@ -98,12 +91,8 @@ fn definitions_in(dir: &Path) -> usize {
 // held one definition beside `v11`'s 580. So the folder with the most wins, and the
 // newer one when two hold the same.
 fn pick_version_dir(defs_root: &Path) -> Option<String> {
-    let entries: Vec<_> = std::fs::read_dir(defs_root)
-        .ok()?
-        .collect::<std::io::Result<_>>()
-        .ok()?;
+    let entries = std::fs::read_dir(defs_root).ok()?.flatten();
     entries
-        .iter()
         .filter(|entry| entry.path().is_dir())
         .filter_map(|entry| {
             let name = entry.file_name().to_string_lossy().into_owned();

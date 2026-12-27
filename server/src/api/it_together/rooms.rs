@@ -203,11 +203,15 @@ async fn an_invitation_goes_only_to_those_who_may_see_the_room_s_title() {
     let h = household();
     let (bob, zoe) = (h.film_watcher("bob"), h.member("zoe"));
     let room = h.start(&demo_item_id("Islands"), &[]).await;
-    let body = json!({ "userIds": [bob.id, zoe.id] });
+    let invited = async |ids: &[&str]| {
+        let body = json!({ "userIds": ids });
+        h.on_room(&room, ("/invite", &h.owner()), Some(body)).await.0
+    };
 
-    let (status, _) = h.on_room(&room, ("/invite", &h.owner()), Some(body)).await;
+    let nobody = invited(&[&bob.id]).await;
+    let one = invited(&[&bob.id, &zoe.id]).await;
 
-    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!([nobody, one], [StatusCode::NO_CONTENT; 2]);
     assert_eq!(
         (h.invitations_of(&bob).len(), h.invitations_of(&zoe).len()),
         (0, 1)

@@ -16,7 +16,7 @@ export interface ChromeReveal {
 export function useChromeReveal(): ChromeReveal {
   const [shown, setShown] = useState(true);
   const up = useRef(true);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const holds = useRef(0);
 
   const show = useCallback((next: boolean) => {
@@ -25,10 +25,8 @@ export function useChromeReveal(): ChromeReveal {
   }, []);
 
   const arm = useCallback(() => {
-    if (timer.current) {
-      clearTimeout(timer.current);
-    }
-    timer.current = holds.current > 0 ? null : setTimeout(() => show(false), HIDE_AFTER_MS);
+    clearTimeout(timer.current);
+    timer.current = holds.current > 0 ? undefined : setTimeout(() => show(false), HIDE_AFTER_MS);
   }, [show]);
 
   const poke = () => {
@@ -41,9 +39,7 @@ export function useChromeReveal(): ChromeReveal {
       poke();
       return;
     }
-    if (timer.current) {
-      clearTimeout(timer.current);
-    }
+    clearTimeout(timer.current);
     show(false);
   };
 
@@ -63,11 +59,7 @@ export function useChromeReveal(): ChromeReveal {
 
   useEffect(() => {
     arm();
-    return () => {
-      if (timer.current) {
-        clearTimeout(timer.current);
-      }
-    };
+    return () => clearTimeout(timer.current);
   }, [arm]);
 
   return { shown, poke, toggle, hold };

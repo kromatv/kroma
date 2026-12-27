@@ -51,13 +51,15 @@ pub fn detect() -> HwAccel {
 /// [`detect`] with the sentence that explains it.
 pub fn detected() -> Detection {
     if let Some(accel) = env_pin() {
-        return Detection {
-            accel,
-            reason: format!("pinned by KROMA_HWACCEL={}", accel.label()),
-        };
+        return held_to(accel);
     }
     let chosen = *CHOSEN.read().unwrap_or_else(PoisonError::into_inner);
     decide(SURVEY.get_or_init(survey_this_host), chosen)
+}
+
+fn held_to(accel: HwAccel) -> Detection {
+    let reason = format!("pinned by KROMA_HWACCEL={}", accel.label());
+    Detection { accel, reason }
 }
 
 /// Sets the encoder an operator chose, by its label. Any other word, such as

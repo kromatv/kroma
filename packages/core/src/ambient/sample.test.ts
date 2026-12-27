@@ -54,6 +54,15 @@ describe('sampleZones', () => {
     expectColor(zone, [0, 1, 0]);
   });
 
+  it('takes the pixels a short frame lacks for black', () => {
+    const frame = paintFrame(8, 8, () => [255, 0, 0]);
+    const short = { ...frame, data: frame.data.subarray(0, 4 * 8) };
+
+    const [zone] = sampleZones(short, WHOLE_FRAME, LEFT_AND_RIGHT);
+
+    expectColor(zone, [0.5, 0, 0]);
+  });
+
   it('reads at least one pixel from a zone thinner than one', () => {
     const frame = paintFrame(4, 4, () => [255, 255, 255]);
     const thin = [{ edge: 'top' as const, rect: { x: 0, y: 0, w: 0.01, h: 0.01 } }];

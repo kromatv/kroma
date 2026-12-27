@@ -208,8 +208,11 @@ fn availability_pass_checks_nonterminal_and_counts_changes() {
     insert_req(&host, "r3", RequestKind::Movie, 700, RequestStatus::Denied);
 
     let summary = availability_pass(&host).unwrap();
+    let again = availability_pass(&host).unwrap();
+
     assert_eq!(summary.checked, 2, "denied request excluded from the pass");
     assert_eq!(summary.changed, 1, "only the movie flipped");
+    assert_eq!(again.changed, 0, "what flipped once does not flip twice");
     assert_eq!(status_of_req(&host, "r1"), RequestStatus::Available);
 }
 

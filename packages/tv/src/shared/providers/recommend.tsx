@@ -19,13 +19,15 @@ const DRAWN_LAYOUTS: readonly SectionLayoutRequest[] = [
 interface Rows {
   sections: CardSection[];
   featured: SectionItem | null;
+  /** The server answered for all of them, or did not. */
+  isAnswered: boolean;
 }
 
 interface Recommend extends Rows {
   refresh: () => void;
 }
 
-const NO_ROWS: Rows = { sections: [], featured: null };
+const NO_ROWS: Rows = { sections: [], featured: null, isAnswered: false };
 
 const Ctx = createContext<Recommend | null>(null);
 
@@ -50,7 +52,12 @@ function ask({ client, current, show }: Request): void {
         show({ featured: pick });
       }
     })
-    .catch(() => undefined);
+    .catch(() => undefined)
+    .finally(() => {
+      if (current()) {
+        show({ isAnswered: true });
+      }
+    });
 }
 
 function useHomeRequest(show: Request['show']): () => void {

@@ -1,7 +1,6 @@
 import { AppPlatformContext } from '@kromatv/app';
 import { testPlatform } from '@kromatv/app/test';
 import { heldRoom, roomServer } from '@kromatv/core/test';
-import type { UserId } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
 import { PeerId, RoomMember } from '@kromatv/client/together';
 import type { CallMedia, RoomFrameListener } from '@kromatv/core';
@@ -41,7 +40,7 @@ const heldAt = (positionMs: number) => heldRoom({ anchor: { positionMs, atServer
 
 const MAX = RoomMember.parse({ userId: 'u-max', name: 'Max', state: 'watching' });
 
-function opened(room = heldRoom(), callMedia?: CallMedia, viewer: UserId | null = null) {
+function opened(room = heldRoom(), callMedia?: CallMedia) {
   const api = roomServer(room);
   const client = createQueryClient({ baseUrl: 'http://kroma.test', fetch: vi.fn() });
   Object.assign(client.together, api.together);
@@ -50,7 +49,7 @@ function opened(room = heldRoom(), callMedia?: CallMedia, viewer: UserId | null 
   const wrapper = ({ children }: { children?: ReactNode }) => (
     <AppPlatformContext value={platform}>{children}</AppPlatformContext>
   );
-  const hook = renderHook(() => useRoomPlayer(room, viewer), { wrapper });
+  const hook = renderHook(() => useRoomPlayer(room, MAX.userId), { wrapper });
   const states = async () => {
     await act(() => Promise.resolve());
     return api.reports.map(({ state }) => state);
@@ -155,7 +154,7 @@ describe('useRoomPlayer', () => {
       camera: () => Promise.resolve(camera),
       connect: vi.fn(),
     };
-    const { hook, together } = opened(heldRoom({ members: [MAX] }), media, MAX.userId);
+    const { hook, together } = opened(heldRoom({ members: [MAX] }), media);
     together.call.mockResolvedValue(heldRoom({ members: [{ ...MAX, call }] }));
     await act(() => Promise.resolve());
     await act(async () => hook.result.current.call?.show());

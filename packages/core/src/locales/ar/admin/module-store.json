@@ -47,7 +47,7 @@
   "admin.moduleStore.readLicense": "قراءة الترخيص",
   "admin.moduleStore.registriesHint": "الكتالوجات التي تأتي منها وحداتك. إذا قدّم اثنان الوحدة نفسها، فالأولوية للأول في القائمة.",
   "admin.moduleStore.registryAddress": "العنوان",
-  "admin.moduleStore.registryAddressHint": "عنوان ملف registry.json، ويقدّمه ناشر الوحدات.",
+  "admin.moduleStore.registryAddressHint": "عنوان مستودع Git ‏(GitHub أو GitLab أو Gitea أو Forgejo أو Bitbucket) أو ملف registry.json.",
   "admin.moduleStore.registryCommunityHint": "وحدات من مؤلفين مستقلين، تُراجَع قبل إدراجها.",
   "admin.moduleStore.registryOfficialHint": "كتالوج KROMA",
   "admin.moduleStore.registryOfficialTitle": "السجل الرسمي",
@@ -74,5 +74,15 @@
   "admin.moduleStore.uninstallTitle": "إلغاء تثبيت {name}؟",
   "admin.moduleStore.usedBy": "تستخدمها",
   "admin.moduleStore.website": "الموقع الإلكتروني",
-  "admin.moduleStore.worksWith": "تعمل مع"
+  "admin.moduleStore.worksWith": "تعمل مع",
+  "admin.moduleStore.registrySigned": "جميع الوحدات موقّعة بهذا المفتاح",
+  "admin.moduleStore.registrySignedHint": "لن يقبل KROMA أي مفتاح آخر من هذا السجل. قارنه بالمفتاح الذي ينشره المؤلف.",
+  "admin.moduleStore.registryUnsigned": "{count} وحدة غير موقّعة",
+  "admin.moduleStore.registryUnsigned_one": "وحدة واحدة غير موقّعة",
+  "admin.moduleStore.registryUnsigned_few": "{count} وحدات غير موقّعة",
+  "admin.moduleStore.registryUnsigned_many": "{count} وحدة غير موقّعة",
+  "admin.moduleStore.registryUnsigned_two": "وحدتان غير موقّعتين",
+  "admin.moduleStore.registryUnsigned_zero": "لا وحدات غير موقّعة",
+  "admin.moduleStore.registryUnsignedHint": "لا يثبّت KROMA من مستودع Git إلا الوحدات الموقّعة. اطلب من المؤلف توقيعها.",
+  "admin.moduleStore.signature": "التوقيع"
 }

@@ -65,10 +65,8 @@ impl Announce<'_> {
     }
 
     fn in_turn(&self, mut trackers: Vec<String>) -> Vec<String> {
-        let count = trackers.len();
-        if count > 0 {
-            trackers.rotate_left(self.turn % count);
-        }
+        let turn = self.turn % trackers.len().max(1);
+        trackers.rotate_left(turn);
         trackers
     }
 
@@ -132,17 +130,10 @@ fn urlencode(bytes: &[u8]) -> String {
 }
 
 fn parse_peers(body: &[u8]) -> Vec<SocketAddr> {
-    let Some(answer) = bencode::parse(body) else {
-        return Vec::new();
-    };
-    let v4 = answer
-        .get(b"peers")
-        .and_then(Node::bytes)
-        .unwrap_or_default();
-    let v6 = answer
-        .get(b"peers6")
-        .and_then(Node::bytes)
-        .unwrap_or_default();
+    let answer = bencode::parse(body);
+    let listed = |key: &[u8]| answer.as_ref()?.get(key)?.bytes();
+    let v4 = listed(b"peers").unwrap_or_default();
+    let v6 = listed(b"peers6").unwrap_or_default();
     let mut out: Vec<SocketAddr> = v4
         .as_chunks::<6>()
         .0

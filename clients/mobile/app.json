@@ -69,9 +69,8 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0A0A0C",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 120
+          "backgroundColor": "#000000",
+          "image": "./assets/images/splash-clear.png"
         }
       ],
       [
@@ -113,7 +112,7 @@
         "@kromatv/widgets/plugin",
         {
           "entry": "./widgets.ts",
-          "mark": "./assets/images/splash-icon.png"
+          "mark": "./assets/images/wheel.png"
         }
       ],
       [

@@ -1,9 +1,9 @@
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildComponent, targetDir } from '../cargo';
 import { exec } from '../exec';
-import { findProjects, type Project } from '../project';
-import { CLI_ROOT, repoRoot } from '../scaffold/versions';
+import { hostCrate } from '../host-crate';
+import { findProjects, type Project, workingDir } from '../project';
+import { repoRoot } from '../scaffold/versions';
 import { style } from '../style';
 
 export interface AuditOptions {
@@ -16,8 +16,8 @@ export interface AuditOptions {
 /** Where the crate that runs an audit is, and where cargo builds it. */
 export interface AuditHost {
   manifest: string;
-  /** `null` inside the repository, where the server workspace's own target is used. */
-  targetDir: string | null;
+  /** Empty inside the repository, where the server workspace's own target is used. */
+  env: { CARGO_TARGET_DIR?: string };
 }
 
 /**
@@ -26,15 +26,10 @@ export interface AuditHost {
  * so it survives a reinstall of `node_modules`.
  */
 export function auditHost(cwd: string, moduleTarget: string): AuditHost {
-  const repo = repoRoot(cwd);
-  const crate = repo
-    ? join(repo, 'server', 'crates', 'kroma-module-audit')
-    : join(CLI_ROOT, 'rust', 'kroma-module-audit');
-  const manifest = join(crate, 'Cargo.toml');
-  if (!existsSync(manifest)) {
-    throw new Error(`kroma audit: no audit host at ${crate}; reinstall @kromatv/sdk`);
-  }
-  return { manifest, targetDir: repo ? null : join(moduleTarget, 'audit-host') };
+  return {
+    manifest: hostCrate('kroma-module-audit', cwd),
+    env: repoRoot(cwd) ? {} : { CARGO_TARGET_DIR: join(moduleTarget, 'audit-host') },
+  };
 }
 
 async function passes(
@@ -58,8 +53,7 @@ async function passes(
   } else {
     console.log('');
   }
-  const env = host.targetDir ? { ...process.env, CARGO_TARGET_DIR: host.targetDir } : process.env;
-  const ran = await exec('cargo', args, { cwd, env });
+  const ran = await exec('cargo', args, { cwd, env: { ...process.env, ...host.env } });
   return ran.exitCode === 0;
 }
 
@@ -70,7 +64,7 @@ async function passes(
  * attempted something it does not declare, or could not be audited.
  */
 export async function auditCommand(options: AuditOptions): Promise<number> {
-  const cwd = options.cwd ?? process.cwd();
+  const cwd = workingDir(options);
   const projects = findProjects(options.dirs, cwd);
   const dir = targetDir(cwd, projects);
   const host = auditHost(cwd, dir);

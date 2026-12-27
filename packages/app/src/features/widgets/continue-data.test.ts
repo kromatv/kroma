@@ -1,3 +1,4 @@
+import { resumeAt } from '@kromatv/client/test';
 import { createTranslator } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
 import { continueData } from './continue-data';
@@ -35,6 +36,15 @@ describe('the continue widget data', () => {
     expect(data.items[2]?.left).toBe('Up next');
   });
 
+  it.each([
+    ['its file', { durationMs: 5_400_000 }, '1h00 left'],
+    ['nobody, and says nothing', { durationMs: null }, ''],
+  ])('takes a length the player never told from %s', (_where, over, left) => {
+    const entry = resumeAt(film('mv_long', 'Long', over), 1_800_000, null);
+
+    expect(continueData([entry], { client, t: en }).data.first?.left).toBe(left);
+  });
+
   it('keeps four titles, the newest apart from the rest', () => {
     const { data } = continueData(WATCHING, { client, t: en });
 
@@ -69,17 +79,21 @@ describe('the continue widget data', () => {
     expect(images[0]?.url).toMatch(/^https:\/\/nas\.test\/api\/images\/ep_a\.webp\?w=\d+$/);
   });
 
-  it('takes the poster for a title that has no backdrop', () => {
+  it.each([
+    ['p.webp', /\.webp$/],
+    ['p', /\.jpg$/],
+  ])('takes the poster %s for a title that has no backdrop', (poster, file) => {
     const plain = film('mv_poster', 'Poster only');
     const metadata = plain.metadata && {
       ...plain.metadata,
       backdropUrl: null,
-      posterUrl: '/api/images/p.webp',
+      posterUrl: `/api/images/${poster}`,
     };
 
     const { images } = continueData([resume({ ...plain, metadata }, 30, 90)], { client, t: en });
 
-    expect(images[0]?.url).toMatch(/^https:\/\/nas\.test\/api\/images\/p\.webp\?w=\d+$/);
+    expect(images[0]?.url).toContain(`https://nas.test/api/images/${poster}?w=`);
+    expect(images[0]?.file).toMatch(file);
   });
 
   it('leaves the artwork empty for a title that has none', () => {

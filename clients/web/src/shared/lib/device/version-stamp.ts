@@ -38,7 +38,7 @@ export function clientStamp(
 
 /** The server's stamp, from `/api/health`. An older server sends no commit. */
 export function serverStamp(health: Health): VersionStamp {
-  const build = health.build ?? 0;
+  const build = Number(health.build);
   return {
     version: health.version,
     build: build > 0 ? build : null,

@@ -13,6 +13,7 @@ const module = (label: string, enableSteps?: string): Platform => ({
   brands: label,
   package: `tv.kroma.${label.toLowerCase()}`,
   notReadyHint: '',
+  setup: () => [],
   enableSteps,
   sources: () => [],
   resolve: () => Promise.resolve(''),

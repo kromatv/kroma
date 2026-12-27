@@ -17,9 +17,11 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use tracing::{info, warn};
+
+use crate::infra::or_warn::OrWarn as _;
 
 mod ffmpeg_args;
 
@@ -104,12 +106,12 @@ pub fn roots(data_dir: &Path) -> (PathBuf, PathBuf) {
 /// caller should fall back to the row-only seed — no ffmpeg, or every write
 /// failed.
 pub fn ensure(data_dir: &Path) -> bool {
-    let base = data_dir.join("demo-media");
-    let plan = plan();
-    let missing: Vec<&Title> = plan
-        .iter()
-        .filter(|t| !base.join(t.rel).is_file())
-        .collect();
+    write_missing(&data_dir.join("demo-media"), &plan())
+}
+
+fn write_missing(base: &Path, plan: &[Title]) -> bool {
+    let is_there = |title: &Title| base.join(title.rel).is_file();
+    let missing: Vec<&Title> = plan.iter().filter(|title| !is_there(title)).collect();
     if missing.is_empty() {
         return true;
     }
@@ -118,68 +120,50 @@ pub fn ensure(data_dir: &Path) -> bool {
         return false;
     }
     info!(titles = missing.len(), path = %base.display(), "writing the demo library");
-    let mut written = 0usize;
     for title in missing {
-        let out = base.join(title.rel);
-        if let Some(parent) = out.parent() {
-            if let Err(e) = std::fs::create_dir_all(parent) {
-                warn!(error = %e, path = %parent.display(), "could not create a demo folder");
-                continue;
-            }
-        }
-        match write(title, &out) {
-            Ok(()) => written += 1,
-            Err(e) => {
-                warn!(error = %format!("{e:#}"), title = title.rel, "could not write a demo title")
-            }
-        }
+        write(title, &base.join(title.rel)).or_warn(format_args!("could not write {}", title.rel));
     }
-    let present = plan.iter().filter(|t| base.join(t.rel).is_file()).count();
-    if present == 0 {
-        // Leaving the empty folders behind would read as a configured library
-        // with nothing in it, which is how an unmounted share looks: the scan
-        // would hold the index and the row-only seed would never run.
-        let _ = std::fs::remove_dir_all(&base);
-        warn!("no demo title could be written; falling back to the row-only demo");
-        return false;
+    let present = plan.iter().filter(|title| is_there(title)).count();
+    if present > 0 {
+        info!(present, total = plan.len(), "demo library ready");
+        return true;
     }
-    info!(written, present, total = plan.len(), "demo library ready");
-    true
+    // Leaving the empty folders behind would read as a configured library
+    // with nothing in it, which is how an unmounted share looks: the scan
+    // would hold the index and the row-only seed would never run.
+    let _ = std::fs::remove_dir_all(base);
+    warn!("no demo title could be written; falling back to the row-only demo");
+    false
 }
 
 fn ffmpeg_available() -> bool {
-    Command::new("ffmpeg")
-        .arg("-version")
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+    run(&["-version".into()]).is_ok()
 }
 
-// One ffmpeg run per title. HEVC is attempted first for an HDR title and falls
-// back to h264: a distribution build without libx265 is common, and a demo file
-// that exists beats one that matches the name exactly.
 fn write(title: &Title, out: &Path) -> anyhow::Result<()> {
+    std::fs::create_dir_all(out.parent().unwrap_or(out))?;
     let tmp = partial(out);
+    let written = encode(title, &tmp).and_then(|()| Ok(std::fs::rename(&tmp, out)?));
     let _ = std::fs::remove_file(&tmp);
-    let result = match title.shape {
-        Shape::Hdr => run(&ffmpeg_args::hdr(title.size, &tmp))
-            .or_else(|_| run(&ffmpeg_args::plain(title.size, &tmp))),
-        Shape::Plain => run(&ffmpeg_args::plain(title.size, &tmp)),
+    written
+}
+
+// HEVC is attempted first for an HDR title and falls back to h264: a
+// distribution build without libx265 is common, and a demo file that exists
+// beats one that matches the name exactly.
+fn encode(title: &Title, tmp: &Path) -> anyhow::Result<()> {
+    let plain = || run(&ffmpeg_args::plain(title.size, tmp));
+    match title.shape {
+        Shape::Hdr => run(&ffmpeg_args::hdr(title.size, tmp)).or_else(|_| plain()),
+        Shape::Plain => plain(),
         Shape::Tracks => {
             let srt = tmp.with_extension("srt");
             std::fs::write(&srt, CUES)?;
-            let out = run(&ffmpeg_args::tracks(title.size, &srt, &tmp));
+            let encoded = run(&ffmpeg_args::tracks(title.size, &srt, tmp));
             let _ = std::fs::remove_file(&srt);
-            out
+            encoded
         }
-    };
-    if let Err(e) = result {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(e);
     }
-    std::fs::rename(&tmp, out)?;
-    Ok(())
 }
 
 // A half-written file must not be scanned, and ffmpeg picks its muxer from the
@@ -192,14 +176,12 @@ fn partial(out: &Path) -> PathBuf {
 }
 
 fn run(args: &[OsString]) -> anyhow::Result<()> {
-    let status = Command::new("ffmpeg")
+    let ran = Command::new("ffmpeg")
         .args(args)
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .status()?;
-    if !status.success() {
-        anyhow::bail!("ffmpeg exited with {status}");
-    }
+    anyhow::ensure!(ran.success(), "ffmpeg exited with {ran}");
     Ok(())
 }
 
@@ -296,6 +278,37 @@ mod tests {
         }
 
         assert!(ensure(dir.path()));
+    }
+
+    #[test]
+    fn a_title_ffmpeg_refuses_does_not_keep_the_others_from_being_written() {
+        let dir = kroma_testing::temp_dir("demo-media-written");
+        let title = |rel, shape, size| Title { rel, shape, size };
+        let refused = title("movies/D.mp4", Shape::Plain, "no size");
+        let plan = [
+            title("movies/A.mkv", Shape::Hdr, "64x64"),
+            title("movies/B.mp4", Shape::Plain, "64x64"),
+            title("shows/C.mkv", Shape::Tracks, "64x64"),
+            refused.clone(),
+        ];
+
+        let is_there = write_missing(dir.path(), &plan);
+        let alone = dir.path().join("alone");
+        let is_alone_there = write_missing(&alone, &[refused]);
+
+        let written =
+            |rel: &str| std::fs::metadata(dir.path().join(rel)).is_ok_and(|m| m.len() > 0);
+        assert!(is_there && !is_alone_there && !alone.exists());
+        assert_eq!(
+            plan.map(|title| written(title.rel)),
+            [true, true, true, false]
+        );
+        assert_eq!(
+            std::fs::read_dir(dir.path().join("movies"))
+                .unwrap()
+                .count(),
+            2
+        );
     }
 
     #[test]

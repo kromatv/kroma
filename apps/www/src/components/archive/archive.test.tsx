@@ -45,6 +45,10 @@ function Page() {
 
 const showing = (shown: number, total: number) =>
   screen.getByText(m.archive_showing({ showing: String(shown), total: String(total) }));
+const choose = (name: string) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }));
+  });
 const more = () => screen.queryByRole('button', { name: m.archive_load_more() });
 
 beforeEach(() => {
@@ -82,15 +86,16 @@ describe('the archive', () => {
     expect(screen.getByText(m.archive_no_match())).toBeDefined();
   });
 
-  it('switches to the test builds and keeps the choice in the address', async () => {
+  it('switches to the test builds and back, and keeps the choice in the address', async () => {
     render(<Page />);
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: m.download_channel_canary() }));
-    });
-
+    await choose(m.download_channel_canary());
     expect(location.search).toBe('?channel=canary');
     expect(showing(1, 1)).toBeDefined();
     expect(screen.getByText(m.download_channel_canary_note())).toBeDefined();
+
+    await choose(m.download_channel_stable());
+    expect(location.search).toBe('');
+    expect(showing(15, 20)).toBeDefined();
   });
 });

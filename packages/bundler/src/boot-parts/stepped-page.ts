@@ -39,7 +39,7 @@ export interface PageStart {
 }
 
 function openedBy(html: string, { script, ahead }: Opening, boot: readonly string[]): string {
-  const preloaded = [...html.matchAll(SCRIPTS)].flatMap(([, href]) => href ?? []);
+  const preloaded = Array.from(html.matchAll(SCRIPTS), ([, href]) => String(href));
   const files: OpeningFiles = {
     boot,
     later: preloaded.filter((href) => !boot.includes(href)),

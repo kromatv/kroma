@@ -55,9 +55,7 @@ fn is_loopback(url: &str) -> Result<bool> {
     if uri.scheme_str() != Some("http") {
         return Ok(false);
     }
-    let Some(host) = uri.host() else {
-        return Ok(false);
-    };
+    let host = uri.host().unwrap_or_default();
     // An IPv6 host keeps its brackets through `host`, and loopback is a range
     // rather than the one literal the supervisor happens to hand out, so this
     // parses rather than matching strings.

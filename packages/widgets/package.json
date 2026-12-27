@@ -16,6 +16,7 @@
     ".": "./src/index.ts",
     "./web": "./src/web/index.ts",
     "./native": "./src/publish/native-widgets.ts",
+    "./activities": "./src/activity/native-activities.ts",
     "./jsx-runtime": "./src/jsx/jsx-runtime.ts",
     "./jsx-dev-runtime": "./src/jsx/jsx-dev-runtime.ts",
     "./package.json": "./package.json",

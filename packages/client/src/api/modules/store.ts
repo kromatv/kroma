@@ -68,6 +68,10 @@ export const StoreRefusal = z.discriminatedUnion('kind', [
     changed: z.number(),
   }),
   z.object({ kind: z.literal('native') }),
+  z.object({
+    kind: z.literal('signature'),
+    problem: z.enum(['unsigned', 'unreadable', 'mismatched', 'otherKey']),
+  }),
 ]);
 export type StoreRefusal = z.infer<typeof StoreRefusal>;
 
@@ -95,6 +99,8 @@ export const StoreModule = DeclaredAccess.extend(ModuleAbout.shape).extend({
   url: z.string().nullish(),
   size: z.number().nullish(),
   sha256: z.string().nullish(),
+  /** The `ed25519-` key that signed it, null when nobody did or the signature does not hold. */
+  signer: z.string().nullish(),
   installedVersion: z.string().nullish(),
   updateAvailable: z.boolean(),
   updateBlocked: z.boolean().default(false),
@@ -130,6 +136,10 @@ export const StoreRegistry = z.object({
   official: z.boolean(),
   community: z.boolean().default(false),
   enabled: z.boolean(),
+  /** It is a Git repository, which offers signed modules only. */
+  repository: z.boolean().default(false),
+  /** The one key its modules must be signed by, kept when it was added. */
+  signer: z.string().nullish(),
   skipped: z.string().nullish(),
   error: z.string().nullish(),
   moduleCount: z.number(),
@@ -148,6 +158,8 @@ export const StoreCatalog = z.object({
   registries: z.array(StoreRegistry),
   modules: z.array(StoreModule),
   setup: z.array(ModuleId).default([]),
+  /** The `ed25519-` keys KROMA signs its own modules with. */
+  kromaKeys: z.array(z.string()).default([]),
 });
 export type StoreCatalog = z.infer<typeof StoreCatalog>;
 
@@ -253,6 +265,12 @@ export type StoreBundleInspection = z.infer<typeof StoreBundleInspection>;
 export const StoreRegistryPreview = z.object({
   ok: z.boolean(),
   error: z.string().nullish(),
+  /** The address that answered, when it is not the one asked. */
+  url: z.string().nullish(),
+  repository: z.boolean().default(false),
+  /** The key every module is signed by, null when they share none. */
+  signer: z.string().nullish(),
+  unsigned: z.number().default(0),
   moduleCount: z.number(),
   modules: z.array(
     z.object({

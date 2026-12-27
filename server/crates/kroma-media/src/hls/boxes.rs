@@ -90,12 +90,6 @@ pub(super) fn read_u64(buf: &[u8], at: usize) -> Option<u64> {
     read(buf, at).map(u64::from_be_bytes)
 }
 
-pub(super) fn write_u32(buf: &mut [u8], at: usize, value: u32) {
-    if let Some(field) = at.checked_add(4).and_then(|end| buf.get_mut(at..end)) {
-        field.copy_from_slice(&value.to_be_bytes());
-    }
-}
-
 pub(super) fn read_time(buf: &[u8], at: usize, version: u8) -> Option<u64> {
     match version {
         1 => read_u64(buf, at),
@@ -120,7 +114,8 @@ pub(super) fn reduce<N: TryInto<u64>>(buf: &mut [u8], field: (usize, u8), by: N)
     adjust(buf, field, |value| value.saturating_sub(by));
 }
 
-pub(super) fn raise(buf: &mut [u8], field: (usize, u8), by: u64) {
+pub(super) fn raise<N: TryInto<u64>>(buf: &mut [u8], field: (usize, u8), by: N) {
+    let by = by.try_into().unwrap_or(u64::MAX);
     adjust(buf, field, |value| value.saturating_add(by));
 }
 

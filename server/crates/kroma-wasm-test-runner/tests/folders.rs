@@ -28,7 +28,7 @@ impl ModuleRoot {
     }
 }
 
-fn guest_test_binary(target: Option<&str>) -> PathBuf {
+fn guest_test_binary(name: &str, target: Option<&str>) -> PathBuf {
     let guest = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/folders_guest");
     let mut cargo = kroma_testing::cargo();
     cargo
@@ -50,12 +50,13 @@ fn guest_test_binary(target: Option<&str>) -> PathBuf {
     String::from_utf8_lossy(&out.stdout)
         .lines()
         .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .filter(|message| message["target"]["name"] == name)
         .find_map(|message| message["executable"].as_str().map(PathBuf::from))
         .expect("cargo built a test binary")
 }
 
 fn natively(root: &ModuleRoot, test: &str) -> Output {
-    Command::new(guest_test_binary(None))
+    Command::new(guest_test_binary("folders_guest", None))
         .args([test, "--exact"])
         .env("CARGO_MANIFEST_DIR", root.crate_dir())
         .output()
@@ -63,12 +64,21 @@ fn natively(root: &ModuleRoot, test: &str) -> Output {
 }
 
 fn as_a_component(root: &ModuleRoot, test: &str) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_kroma-wasm-test-runner"))
-        .arg(guest_test_binary(Some("wasm32-wasip2")))
-        .args([test, "--exact"])
-        .env("CARGO_MANIFEST_DIR", root.crate_dir())
-        .output()
-        .expect("run the runner")
+    run_by_the_runner("folders_guest", &[test, "--exact"], |runner| {
+        runner.env("CARGO_MANIFEST_DIR", root.crate_dir())
+    })
+}
+
+fn run_by_the_runner(
+    guest: &str,
+    args: &[&str],
+    prepared: impl Fn(&mut Command) -> &mut Command,
+) -> Output {
+    let mut runner = Command::new(env!("CARGO_BIN_EXE_kroma-wasm-test-runner"));
+    runner
+        .arg(guest_test_binary(guest, Some("wasm32-wasip2")))
+        .args(args);
+    prepared(&mut runner).output().expect("run the runner")
 }
 
 fn report(out: &Output) -> String {
@@ -77,6 +87,13 @@ fn report(out: &Output) -> String {
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     )
+}
+
+fn told(guest: &str, args: &[&str]) -> (Option<i32>, String) {
+    let out = run_by_the_runner(guest, args, |runner| {
+        runner.env_remove("CARGO_MANIFEST_DIR")
+    });
+    (out.status.code(), report(&out))
 }
 
 #[test]
@@ -114,4 +131,40 @@ fn a_component_test_writes_in_a_scratch_dir_of_its_own() {
     let report = report(&out);
     assert!(out.status.success(), "{report}");
     assert!(report.contains("1 passed"), "{report}");
+}
+
+#[test]
+fn a_whole_run_says_what_was_set_aside_and_shows_what_a_test_said() {
+    let (code, report) = told(
+        "folders_guest",
+        &["a_", "the_", "--show-output", "--test-threads=1"],
+    );
+
+    assert_eq!(code, Some(101), "{report}");
+    for line in [
+        "running 4 tests",
+        "test tests::a_test_set_aside ... ignored, it waits for a television",
+        "test tests::a_test_set_aside_without_a_word ... ignored",
+        "it writes in ",
+        "test result: FAILED. 1 passed; 1 failed; 2 ignored",
+    ] {
+        assert!(report.contains(line), "{line} is not in {report}");
+    }
+}
+
+#[test]
+fn a_binary_that_does_not_list_its_tests_is_a_failed_run() {
+    for (args, says) in [
+        (
+            &["--quiet"][..],
+            "listing the tests exited 3: it will not say what it holds",
+        ),
+        (&["--stop"], "listing the tests stopped"),
+        (&["--help"], "the component stopped"),
+    ] {
+        let (code, report) = told("stubborn", args);
+
+        assert_eq!(code, Some(101), "{report}");
+        assert!(report.contains(says), "{says} is not in {report}");
+    }
 }

@@ -68,6 +68,25 @@ fn a_title_says_the_first_reason_there_is_to_offer_it() {
 }
 
 #[test]
+fn a_title_names_the_person_or_the_genre_it_shares_with_what_the_viewer_finished() {
+    let giallo = |id: &str| TitleFacts {
+        genre_names: vec!["Giallo".into()],
+        ..film(id, &[], &[], "")
+    };
+    let said = |shared: &dyn Fn(&str) -> TitleFacts| {
+        let page = Page::after(vec![shared("seen"), shared("next")], [("seen", finished())]);
+        note(&page, "next").unwrap_or_default()
+    };
+
+    assert_eq!(
+        said(&|id| film(id, &[], &["Ada"], "")),
+        "For you · with Ada"
+    );
+    assert_eq!(said(&|id| film(id, &[], &[], "Bo")), "For you · from Bo");
+    assert_eq!(said(&giallo), "For you · Giallo");
+}
+
+#[test]
 fn a_page_shows_first_the_titles_with_both_a_still_and_a_synopsis_and_all_of_them_when_none_has() {
     let bare = |id: &str| TitleFacts {
         has_backdrop: false,

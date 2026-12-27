@@ -39,9 +39,7 @@ fn file_sha256_hex(path: &Path) -> std::io::Result<String> {
 
 fn keep(copy: &Path, stamp: &Path, expected: &str, machine_code: &[u8]) -> std::io::Result<()> {
     static WRITES: AtomicU64 = AtomicU64::new(0);
-    if let Some(folder) = copy.parent() {
-        std::fs::create_dir_all(folder)?;
-    }
+    copy.parent().map_or(Ok(()), std::fs::create_dir_all)?;
     let mut partial = copy.as_os_str().to_owned();
     partial.push(format!(
         ".{}-{}.partial",

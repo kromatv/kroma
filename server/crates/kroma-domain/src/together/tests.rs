@@ -147,12 +147,18 @@ fn a_position_before_the_start_does_not_read() {
 }
 
 #[test]
-fn a_start_may_leave_its_position_out() {
-    let start = json!({ "itemId": "a1b2c3", "invite": ["u-2"] });
+fn a_start_rounds_its_position_and_may_leave_it_out() {
+    let starts = json!([
+        { "itemId": "a1b2c3", "invite": ["u-2"], "positionMs": 90000.6 },
+        { "itemId": "a1b2c3", "invite": ["u-2"] }
+    ]);
 
-    let read: RoomStart = serde_json::from_value(start).unwrap();
+    let read: Vec<RoomStart> = serde_json::from_value(starts).unwrap();
 
-    assert_eq!(read.position_ms, None);
+    assert_eq!(
+        (read[0].position_ms, read[1].position_ms),
+        (Some(90001), None)
+    );
 }
 
 #[test]

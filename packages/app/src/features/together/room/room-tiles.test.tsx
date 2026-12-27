@@ -19,6 +19,8 @@ const CORNERS = {
   bottomLeft: [28, 489],
 };
 
+const CLOCKWISE = [CORNERS.bottomRight, CORNERS.bottomLeft, CORNERS.topLeft, CORNERS.topRight];
+
 const running: RoomSession[] = [];
 
 function inCall(one: RoomMember, part: { camera: boolean }): RoomMember {
@@ -103,6 +105,11 @@ function carry(x: number, y: number) {
   mouse('mousemove', document.body, { x, y, timeStamp: 2000 });
 }
 
+function dash() {
+  mouse('mousedown', row(), { x: 0, y: 0, timeStamp: 1000 });
+  mouse('mousemove', document.body, { x: -600, y: 20, timeStamp: 2000 });
+}
+
 const letGo = (x: number, y: number) => mouse('mouseup', document.body, { x, y, timeStamp: 9000 });
 
 afterEach(() => {
@@ -162,6 +169,18 @@ describe('the faces over the picture', () => {
     expect(deviceStore.getItem('kroma.together.faces')).toBe('bottomRight');
   });
 
+  it('go round the picture clockwise, a corner a press', () => {
+    faces();
+    measured();
+
+    const seen = CLOCKWISE.map(() => {
+      act(() => press(row()));
+      return spot();
+    });
+
+    expect(seen).toEqual(CLOCKWISE);
+  });
+
   it('come back to the corner this device kept', () => {
     faces({ deviceStore: memory({ 'kroma.together.faces': 'bottomLeft' }) });
 
@@ -170,11 +189,14 @@ describe('the faces over the picture', () => {
     expect(spot()).toEqual(CORNERS.bottomLeft);
   });
 
-  it('follow the pointer, then settle in the nearest corner', () => {
+  it.each([
+    ['the pointer', () => carry(-600, 20)],
+    ['a pointer that leaves them in its first move', dash],
+  ])('follow %s, then settle in the nearest corner', (_, move) => {
     faces();
     measured();
 
-    carry(-600, 20);
+    move();
     const held = spot();
     letGo(-600, 20);
 
@@ -182,17 +204,28 @@ describe('the faces over the picture', () => {
     expect(spot()).toEqual(CORNERS.topLeft);
   });
 
-  it('follow a pointer that leaves them in its first move', () => {
+  it('follow a pointer that was already down when it reached them', () => {
     faces();
     measured();
 
-    mouse('mousedown', row(), { x: 0, y: 0, timeStamp: 1000 });
-    mouse('mousemove', document.body, { x: -600, y: 20, timeStamp: 2000 });
+    mouse('mousedown', document.body, { x: 0, y: 0, timeStamp: 1000 });
+    mouse('mousemove', row(), { x: 6, y: 0, timeStamp: 1010 });
+    mouse('mousemove', document.body, { x: -594, y: 20, timeStamp: 2000 });
+
+    expect(spot()).toEqual([182, 41]);
+  });
+
+  it('go back to their corner when the system takes the pointer, not when it opens a menu', () => {
+    faces();
+    measured();
+    carry(-600, 20);
+
+    fireEvent.contextMenu(row());
     const held = spot();
-    letGo(-600, 20);
+    fireEvent.dragStart(row());
 
     expect(held).toEqual([182, 41]);
-    expect(spot()).toEqual(CORNERS.topLeft);
+    expect(spot()).toEqual(CORNERS.topRight);
   });
 
   it('stay where they are while the pointer barely moves', () => {

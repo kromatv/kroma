@@ -28,11 +28,9 @@ pub(super) fn snake(wire: &str) -> String {
 pub(super) fn pascal(wire: &str) -> String {
     let mut out = String::new();
     for word in wire.split(|c: char| !c.is_ascii_alphanumeric()) {
-        let mut chars = word.chars();
-        if let Some(first) = chars.next() {
-            out.push(first.to_ascii_uppercase());
-            out.extend(chars);
-        }
+        let (first, rest) = word.split_at(word.len().min(1));
+        out += &first.to_ascii_uppercase();
+        out += rest;
     }
     if out.starts_with(|c: char| c.is_ascii_digit()) {
         out.insert(0, 'V');

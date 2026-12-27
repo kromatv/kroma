@@ -83,10 +83,7 @@ async fn video_of(item: &MediaItem, decodes: Option<&str>) -> Video {
         .video
         .as_ref()
         .and_then(|v| Some((v.width?, v.height?)));
-    let pipeline = tokio::task::spawn_blocking(move || Pipeline::choose(source, None))
-        .await
-        .unwrap_or_else(|_| Pipeline::choose(source, None));
-    Video::Reencode(pipeline)
+    Video::Reencode(Pipeline::choose_off_the_reactor(source, None).await)
 }
 
 fn copies(decodes: Option<&str>, codec: Option<&str>) -> bool {

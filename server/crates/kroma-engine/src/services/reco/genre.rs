@@ -124,6 +124,7 @@ mod tests {
     fn a_combined_television_genre_counts_as_the_film_genres_it_is_made_of() {
         assert_eq!(canonical(&[10765, 18]), [SCIENCE_FICTION, FANTASY, DRAMA]);
         assert_eq!(canonical(&[10759, ACTION]), [ACTION, ADVENTURE]);
+        assert_eq!(canonical(&[10768, 10762]), [WAR, FAMILY]);
         assert_eq!(canonical(&[COMEDY]), [COMEDY]);
     }
 

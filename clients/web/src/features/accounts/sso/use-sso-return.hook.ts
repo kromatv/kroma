@@ -37,7 +37,12 @@ function useArrival() {
     }
     if (result.status === 'signedIn') {
       enter(result);
-      goBackTo(returnTo);
+      if (result.isNew) {
+        const redirect = safeRedirect(returnTo);
+        void navigate({ to: '/welcome', search: { redirect }, replace: true });
+      } else {
+        goBackTo(returnTo);
+      }
       return null;
     }
     return endingOf(end);
@@ -45,7 +50,8 @@ function useArrival() {
 }
 
 /** Collects the flow this tab began with the code the address carries. `ending`
- * is `null` while the server answers and once the person is on their way;
+ * is `null` while the server answers and once the person is on their way. An
+ * address without a flow is where the server sends a return it no longer knows.
  * `config` and `providerId` name who the ending is about. */
 export function useSsoReturn(address: SsoAddress) {
   const { client } = useAuth();
@@ -53,7 +59,8 @@ export function useSsoReturn(address: SsoAddress) {
   const arrive = useArrival();
   const began = useRef(false);
   const [begun] = useState(() => flowBegunHere(address));
-  const [ending, setEnding] = useState<SsoEnding | null>(begun ? null : ELSEWHERE);
+  const lost = address.flow ? ELSEWHERE : EXPIRED;
+  const [ending, setEnding] = useState<SsoEnding | null>(begun ? null : lost);
   const [config, setConfig] = useState<AuthConfig | null>(null);
   const [providerId, setProviderId] = useState<string | null>(null);
 

@@ -23,9 +23,7 @@ fn read(path: &Path) -> Option<String> {
 /// The license and notice files at the top of a package's folder, in name
 /// order, then the `license-file` its manifest names when it lives elsewhere.
 pub fn notice_texts(pkg: &Package) -> Vec<String> {
-    let Some(dir) = pkg.manifest_path.parent() else {
-        return Vec::new();
-    };
+    let dir = pkg.manifest_path.parent().unwrap_or(&pkg.manifest_path);
     let mut names: Vec<String> = fs::read_dir(dir)
         .into_iter()
         .flatten()

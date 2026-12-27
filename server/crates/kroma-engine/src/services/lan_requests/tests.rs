@@ -55,6 +55,19 @@ fn a_listening_television_is_named_by_its_device_id() {
 }
 
 #[test]
+fn a_full_list_takes_no_other_television() {
+    let lan = LanRequests::default();
+    for n in 0..MAX_TELEVISIONS {
+        assert!(lan.listen(n as u64, of("ana", &format!("tv-number-{n:03}"))));
+    }
+
+    let another = lan.listen(1_000, salon());
+
+    assert!(!another);
+    assert_eq!(lan.televisions().len(), MAX_TELEVISIONS);
+}
+
+#[test]
 fn each_account_finds_only_the_televisions_its_sessions_sign_in() {
     let lan = LanRequests::default();
     lan.listen(1, salon());

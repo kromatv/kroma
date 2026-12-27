@@ -94,6 +94,7 @@ mod tests {
         assert_eq!(canonical("PT_br"), "pt-BR");
         assert_eq!(canonical("ZH_hant_tw"), "zh-Hant-TW");
         assert_eq!(canonical(" en "), "en");
+        assert_eq!(canonical("SL-ROZAJ"), "sl-rozaj");
     }
 
     #[test]
@@ -125,6 +126,7 @@ mod tests {
         assert_eq!(nearest("zh_mo", OFFERED), Some("zh-Hant"));
         assert_eq!(nearest("zh-CN", OFFERED), Some("zh-Hans"));
         assert_eq!(nearest("zh-SG", OFFERED), Some("zh-Hans"));
+        assert_eq!(nearest("zh-MY", OFFERED), None);
     }
 
     #[test]

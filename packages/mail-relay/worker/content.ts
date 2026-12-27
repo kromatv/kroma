@@ -1,3 +1,5 @@
+import { pageBehind } from '@kromatv/site-meta';
+
 const FORBIDDEN_TAG =
   /<\/?\s*(script|form|iframe|frame|frameset|object|embed|base|applet|svg|math|template|noscript|link)\b/i;
 const FORBIDDEN_ATTR = /\b(srcset|formaction|ping|http-equiv|on[a-z]+)\s*=/i;
@@ -8,12 +10,15 @@ const CSS_ESCAPE = /url\s*\(|@import\b|expression\s*\(|-moz-binding|behavior\s*:
 /** Where a message's links may lead. */
 export type Allowed = (url: string) => boolean;
 
-/** Any link on `origin`: what a grant permits. */
+/** Any page on `origin`, or the link that opens one in the KROMA app: what a
+ *  grant permits. */
 export function onOrigin(origin: string): Allowed {
   const o = origin.toLowerCase();
   return (url) => {
     const u = url.trim().toLowerCase();
-    return u === o || u.startsWith(`${o}/`) || u.startsWith(`${o}?`) || u.startsWith(`${o}#`);
+    const direct =
+      u === o || u.startsWith(`${o}/`) || u.startsWith(`${o}?`) || u.startsWith(`${o}#`);
+    return direct || pageBehind(u)?.origin === o;
   };
 }
 
@@ -32,7 +37,7 @@ function attributeValue(html: string, from: number): string {
     return end === -1 ? html.slice(from + 1) : html.slice(from + 1, end);
   }
   let end = from;
-  while (end < html.length && !/[\s>]/.test(html[end] ?? '')) {
+  while (end < html.length && !/[\s>]/.test(html.charAt(end))) {
     end++;
   }
   return html.slice(from, end);
@@ -40,7 +45,7 @@ function attributeValue(html: string, from: number): string {
 
 const LEADS_AWAY = 'a link leads where this message may not';
 
-const named = (found: RegExpExecArray) => (found[1] ?? '').toLowerCase();
+const named = (found: RegExpExecArray) => String(found[1]).toLowerCase();
 
 function refuseMarkup(html: string): string | null {
   const tag = FORBIDDEN_TAG.exec(html);

@@ -10,6 +10,16 @@ export const TMDB_PREFIX = 'tmdb:';
 export function savedTitleId(
   kind: 'movie' | 'show',
   localId: string | null | undefined,
+  tmdbId: number,
+): SubjectId;
+export function savedTitleId(
+  kind: 'movie' | 'show',
+  localId: string | null | undefined,
+  tmdbId: number | null,
+): SubjectId | null;
+export function savedTitleId(
+  kind: 'movie' | 'show',
+  localId: string | null | undefined,
   tmdbId: number | null,
 ): SubjectId | null {
   const id = localId || (tmdbId != null ? `${TMDB_PREFIX}${tmdbId}` : null);

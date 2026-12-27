@@ -58,15 +58,16 @@ pub(crate) fn folder(name: &str) -> Option<PathBuf> {
     text(name).map(PathBuf::from)
 }
 
+const FOLDER_SEPARATORS: &[char] = if cfg!(windows) {
+    &[';', ',']
+} else {
+    &[':', ';', ',']
+};
+
 /// The folders in a list. `;` and `,` separate them on top of the `:` of Unix,
 /// since the examples of NAS install wizards commonly use a semicolon.
 pub(crate) fn folders(name: &str) -> Vec<PathBuf> {
-    let separators: &[char] = if cfg!(windows) {
-        &[';', ',']
-    } else {
-        &[':', ';', ',']
-    };
-    parts(name, separators)
+    parts(name, FOLDER_SEPARATORS)
         .into_iter()
         .map(PathBuf::from)
         .collect()

@@ -1,8 +1,9 @@
 use std::sync::{Arc, Mutex};
 
 use axum::Json;
-use axum::http::StatusCode;
+use axum::http::{StatusCode, header};
 use axum::routing::post;
+use kroma::Router;
 use kroma::point::Routes;
 use kroma::points::{DiscoverAsk, EmbedderMeta, embedder, importer, trailer};
 use kroma::testing::{Report, conformance};
@@ -15,7 +16,7 @@ async fn meta_answering(answer: Value) -> Report {
         let answer = answer.clone();
         async move { Json(answer) }
     };
-    let routes = kroma::Router::new().route("/_port/embedder/meta", post(route));
+    let routes = Router::new().route("/_port/embedder/meta", post(route));
     conformance::<embedder::Point>(support::stated(routes)).await
 }
 
@@ -37,7 +38,7 @@ async fn a_provider_built_from_the_contract_conforms() {
 
 #[tokio::test]
 async fn a_provider_answering_only_part_of_a_point_is_told_which_methods_are_missing() {
-    let routes = Routes::<embedder::Point>::new()
+    let routes = Routes::<embedder::Point>::default()
         .answer::<embedder::method::Meta, _, _>(|_ctx, _ask| async { Ok(EmbedderMeta::default()) })
         .into_router();
 
@@ -80,7 +81,7 @@ async fn a_hand_written_route_that_refuses_an_empty_object_fails() {
         text: String,
     }
     let route = |Json(_): Json<Strict>| async { Json(vec![0.5_f32]) };
-    let routes = kroma::Router::new().route("/_port/embedder/embed", post(route));
+    let routes = Router::new().route("/_port/embedder/embed", post(route));
 
     let report = conformance::<embedder::Point>(support::stated(routes)).await;
 
@@ -111,6 +112,47 @@ async fn an_answer_outside_its_envelope_fails() {
 }
 
 #[tokio::test]
+async fn an_answer_that_is_neither_json_nor_bytes_fails_in_each_envelope() {
+    let garbled = |point, method| {
+        Router::new().route(
+            &format!("/_port/{point}/{method}"),
+            post(|| async { "text" }),
+        )
+    };
+
+    let trailers = garbled("trailer", "fetch").merge(garbled("trailer", "read"));
+    let trailers = conformance::<trailer::Point>(support::stated(trailers)).await;
+    let embedder = garbled("embedder", "meta");
+    let embedder = conformance::<embedder::Point>(support::stated(embedder)).await;
+
+    assert!(of("fetch", trailers.failures())[0].starts_with("fetch: answers no JSON"));
+    assert!(of("meta", embedder.failures())[0].starts_with("meta: answers no JSON"));
+    assert_eq!(
+        of("read", trailers.failures()),
+        [r#"read: answers 200 "text", outside the Bytes envelope"#]
+    );
+}
+
+#[tokio::test]
+async fn a_method_that_drops_the_call_cannot_be_reached() {
+    let drops = |body: String| async move {
+        assert!(body == "{}", "hung up");
+        Json(json!({ "Err": "nothing to forget" }))
+    };
+    let routes = Router::new()
+        .route("/_port/importer/forget", post(drops))
+        .route(
+            "/_port/importer/unlock",
+            post(|| async { panic!("hung up") as () }),
+        );
+
+    let report = conformance::<importer::Point>(support::stated(routes)).await;
+
+    assert!(of("forget", report.failures())[0].starts_with("forget: cannot be reached"));
+    assert!(of("unlock", report.failures())[0].starts_with("unlock: cannot be reached"));
+}
+
+#[tokio::test]
 async fn an_ask_given_to_the_run_replaces_the_contracts_examples() {
     let asked = Arc::new(Mutex::new(Vec::new()));
     let seen = asked.clone();
@@ -118,7 +160,7 @@ async fn an_ask_given_to_the_run_replaces_the_contracts_examples() {
         seen.lock().unwrap().push(body);
         Json(json!({ "Ok": { "servers": [] } }))
     };
-    let routes = kroma::Router::new().route("/_port/importer/discover", post(route));
+    let routes = Router::new().route("/_port/importer/discover", post(route));
     let ask = DiscoverAsk { wait_ms: Some(0) };
 
     let report = conformance::<importer::Point>(support::stated(routes))
@@ -132,13 +174,27 @@ async fn an_ask_given_to_the_run_replaces_the_contracts_examples() {
 }
 
 #[tokio::test]
-async fn a_bytes_method_answering_404_with_a_reason_is_mounted() {
-    let routes = kroma::Router::new().route(
+async fn a_bytes_method_answering_bytes_or_a_404_with_a_reason_conforms() {
+    let bytes = Router::new().route(
+        "/_port/trailer/read",
+        post(|| async { ([(header::CONTENT_TYPE, "application/octet-stream")], "ftyp") }),
+    );
+    let missing = Router::new().route(
         "/_port/trailer/read",
         post(|| async { (StatusCode::NOT_FOUND, "never fetched") }),
     );
 
-    let report = conformance::<trailer::Point>(support::stated(routes)).await;
+    for routes in [bytes, missing] {
+        let report = conformance::<trailer::Point>(support::stated(routes)).await;
 
-    assert!(of("read", report.failures()).is_empty(), "{report:?}");
+        assert!(of("read", report.failures()).is_empty(), "{report:?}");
+    }
+}
+
+#[tokio::test]
+#[should_panic(expected = "embedder does not conform:\n  embed: is not mounted (404)")]
+async fn a_run_with_failures_panics_with_each_of_them() {
+    let report = meta_answering(json!({ "relevance_floor": 0.5 })).await;
+
+    report.assert();
 }

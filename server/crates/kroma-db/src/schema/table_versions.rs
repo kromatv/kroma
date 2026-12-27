@@ -6,8 +6,9 @@ use rusqlite::hooks::{AuthAction, AuthContext, Authorization};
 use rusqlite::Connection;
 use serde_json::json;
 
+use super::history::blessed;
 use super::shape::{describe, Column, Table};
-use super::{CORE, CORE_TABLE_VERSIONS};
+use super::CORE;
 
 type CodeSteps = [(&'static str, &'static [&'static str])];
 
@@ -32,6 +33,11 @@ impl Versions {
             dropped: false,
         }
     }
+}
+
+struct History {
+    tables: BTreeMap<String, Versions>,
+    readable_from: u32,
 }
 
 struct Touch {
@@ -148,14 +154,19 @@ fn rewritten_by(code_steps: &CodeSteps, step: &str) -> &'static [&'static str] {
     declared.map_or(&[], |(_, tables)| *tables)
 }
 
-fn derive(schema: &Schema<'_>, code_steps: &CodeSteps) -> BTreeMap<String, Versions> {
+fn created_at(conn: &Connection, version: u32) -> BTreeMap<String, Versions> {
+    describe(conn)
+        .into_keys()
+        .map(|table| (table, Versions::created(version)))
+        .collect()
+}
+
+fn derive(schema: &Schema<'_>, code_steps: &CodeSteps) -> History {
     let conn = Connection::open_in_memory().unwrap();
     conn.execute_batch(schema.baseline).unwrap();
     let base = schema.baseline_version;
-    let mut versions: BTreeMap<String, Versions> = describe(&conn)
-        .into_keys()
-        .map(|table| (table, Versions::created(base)))
-        .collect();
+    let mut tables = created_at(&conn, base);
+    let mut readable_from = base;
     for (at, step) in schema.steps.iter().enumerate() {
         let version = base + at as u32 + 1;
         let before = describe(&conn);
@@ -163,17 +174,22 @@ fn derive(schema: &Schema<'_>, code_steps: &CodeSteps) -> BTreeMap<String, Versi
         let after = describe(&conn);
         let rewritten = rewritten_by(code_steps, step.name);
         for (table, broke) in changes(&before, &after, &touches, rewritten) {
-            let entry = versions
-                .entry(table.clone())
-                .or_insert(Versions::created(version));
+            if broke && before.contains_key(&table) {
+                readable_from = version;
+            }
+            let dropped = !after.contains_key(&table);
+            let entry = tables.entry(table).or_insert(Versions::created(version));
             entry.changed = version;
             if broke {
                 entry.broke = version;
             }
-            entry.dropped = !after.contains_key(&table);
+            entry.dropped = dropped;
         }
     }
-    versions
+    History {
+        tables,
+        readable_from,
+    }
 }
 
 fn artifact(schema: &Schema<'_>, versions: &BTreeMap<String, Versions>) -> String {
@@ -193,23 +209,23 @@ fn artifact(schema: &Schema<'_>, versions: &BTreeMap<String, Versions>) -> Strin
 
 #[test]
 fn table_versions_json_is_what_the_core_schema_steps_derive() {
-    let derived = artifact(&CORE, &derive(&CORE, CODE_STEP_TABLES));
+    let derived = artifact(&CORE, &derive(&CORE, CODE_STEP_TABLES).tables);
 
-    if std::env::var_os("KROMA_BLESS_SCHEMA").is_some() {
-        std::fs::write(
-            concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/src/schema/table_versions.json"
-            ),
-            &derived,
-        )
-        .unwrap();
-        return;
-    }
     assert!(
-        derived == CORE_TABLE_VERSIONS,
+        derived == blessed("table_versions.json", &derived),
         "schema/table_versions.json is stale; regenerate it with \
          KROMA_BLESS_SCHEMA=1 cargo test -p kroma-db table_versions"
+    );
+}
+
+#[test]
+fn readable_from_is_the_last_step_that_changed_what_an_older_build_reads() {
+    let derived = derive(&CORE, CODE_STEP_TABLES).readable_from;
+
+    assert_eq!(
+        super::steps::READABLE_FROM,
+        derived,
+        "set READABLE_FROM in schema/steps.rs"
     );
 }
 

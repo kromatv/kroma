@@ -1,6 +1,5 @@
-import * as FileSystem from 'expo-file-system/legacy';
 import type { z } from 'zod';
-import { writeWhole } from './whole-file';
+import { readWhole, writeWhole } from './whole-file';
 
 /** A JSON document on the phone. `read` answers null for a file that is
  *  missing, unreadable, or written by a build that kept another shape. A write
@@ -16,16 +15,16 @@ export function jsonFile<S extends z.ZodType>(
   name: string,
   schema: S,
 ): JsonFile<z.infer<S>> {
-  const file = `${folder}${name}.json`;
+  const file = `${name}.json`;
   return {
     async read() {
       try {
-        const parsed = schema.safeParse(JSON.parse(await FileSystem.readAsStringAsync(file)));
+        const parsed = schema.safeParse(JSON.parse((await readWhole(folder, file)) ?? 'null'));
         return parsed.success ? parsed.data : null;
       } catch {
         return null;
       }
     },
-    write: (value) => writeWhole(folder, `${name}.json`, JSON.stringify(value)),
+    write: (value) => writeWhole(folder, file, JSON.stringify(value)),
   };
 }

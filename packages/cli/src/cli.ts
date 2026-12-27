@@ -17,6 +17,7 @@ import { stamp } from './subcommands/stamp';
 import { i18n } from './subcommands/i18n';
 import { point } from './subcommands/point';
 import { test } from './subcommands/test';
+import { upgrade } from './subcommands/upgrade';
 
 const main = defineCommand({
   meta: { name: 'kroma', version: ownVersion(), description: 'Build KROMA modules.' },
@@ -37,6 +38,7 @@ const main = defineCommand({
     stamp,
     release,
     publish,
+    upgrade,
   },
 });
 

@@ -20,11 +20,13 @@ pub(super) fn store_row(
     installed: Option<Installed<'_>>,
 ) -> Value {
     let mut row = described(m);
-    if let Value::Object(fields) = &mut row {
-        fields.extend(download(m));
-        fields.extend(verdict(m, source, installed));
-        fields.extend(declared_fields(m));
-        fields.extend(places_fields(m));
+    let fields = download(m)
+        .into_iter()
+        .chain(verdict(m, source, installed))
+        .chain(declared_fields(m))
+        .chain(places_fields(m));
+    for (key, value) in fields {
+        row[key] = value;
     }
     row
 }
@@ -53,13 +55,14 @@ fn described(m: &CatalogModule) -> Value {
     })
 }
 
-fn download(m: &CatalogModule) -> [(String, Value); 3] {
+fn download(m: &CatalogModule) -> [(String, Value); 4] {
     let artifact = pick_artifact(m);
     let sha256 = artifact.and_then(|a| a.sha256.as_ref());
     [
         ("url".into(), json!(artifact.map(|a| &a.url))),
         ("size".into(), json!(artifact.and_then(|a| a.size))),
         ("sha256".into(), json!(sha256)),
+        ("signer".into(), json!(m.signature.signer())),
     ]
 }
 

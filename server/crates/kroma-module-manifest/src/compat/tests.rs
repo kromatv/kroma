@@ -84,6 +84,24 @@ fn a_module_built_against_another_interface_is_refused_by_name() {
 }
 
 #[test]
+fn a_refusal_crosses_the_wire_as_its_kind_and_what_it_names() {
+    let unknown = EngineRefusal::Unknown {
+        engine: "gpu".into(),
+    };
+    let unsatisfied = engines_satisfied(&engines(&[("server", ">=9")]), None, on("0.2.0"));
+
+    let sent = serde_json::to_value([unknown, unsatisfied.unwrap_err()]).unwrap();
+
+    assert_eq!(
+        sent,
+        serde_json::json!([
+            { "kind": "unknownEngine", "engine": "gpu" },
+            { "kind": "engine", "engine": "server", "range": ">=9", "serverVersion": "0.2.0" },
+        ])
+    );
+}
+
+#[test]
 fn fallbacks_are_the_older_versions_newest_first() {
     let versions = ["0.4.29", "0.4.31", "0.4.9", "0.4.30"];
 

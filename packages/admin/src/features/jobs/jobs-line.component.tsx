@@ -17,9 +17,9 @@ import { JobStatus } from '#admin/features/jobs/jobs-status.component';
 
 const LINE_PY = 16;
 
-function ScheduleChip({ job, onEdit }: Readonly<{ job: JobInfo; onEdit?: () => void }>) {
+function ScheduleChip({ job, onEdit }: Readonly<{ job: JobInfo; onEdit: () => void }>) {
   return (
-    <Chip variant="surface" icon="calendar-clock" onPress={onEdit} disabled={!onEdit}>
+    <Chip variant="surface" icon="calendar-clock" onPress={onEdit}>
       <Text variant="meta" color="textMuted">
         {useScheduleWords(job)}
       </Text>

@@ -100,7 +100,7 @@ async fn a_restart_shows_the_certificate_it_kept() {
     let standing = home.keeper().tend(Some(HOME), NOW + HOUR_MS).await;
 
     assert_eq!(standing, signed(HOME, NOW));
-    assert_eq!(home.authority.orders(), 1);
+    assert_eq!(home.authority.asked("/order"), 1);
     assert!(home.trusted_at(HOME));
 }
 
@@ -115,7 +115,7 @@ async fn a_certificate_is_renewed_after_three_days_by_the_same_account() {
 
     assert_eq!(before, signed(HOME, NOW));
     assert_eq!(after, signed(HOME, NOW + RENEW_AFTER_MS));
-    assert_eq!(home.authority.orders(), 2);
+    assert_eq!(home.authority.asked("/order"), 2);
     assert_eq!(home.authority.accounts(), 1);
 }
 
@@ -130,6 +130,17 @@ async fn an_account_the_authority_forgot_is_opened_again() {
 
     assert_eq!(standing, signed(HOME, NOW + RENEW_AFTER_MS));
     assert_eq!(home.authority.accounts(), 2);
+}
+
+#[tokio::test]
+async fn an_address_the_authority_checked_before_is_signed_for_without_a_new_check() {
+    let home = Home::new("remembered");
+    home.authority.remember_checks();
+
+    let standing = home.keeper().tend(Some(HOME), NOW).await;
+
+    assert_eq!(standing, signed(HOME, NOW));
+    assert_eq!(home.authority.asked("/challenges/1"), 0);
 }
 
 #[tokio::test]
@@ -171,7 +182,7 @@ async fn a_failed_check_is_told_and_tried_again_later_and_later() {
     );
     assert_eq!(waiting, first);
     assert_eq!(retry_of(&second), second_at + 30 * MINUTE_MS);
-    assert_eq!(home.authority.orders(), 2);
+    assert_eq!(home.authority.asked("/order"), 2);
 }
 
 #[tokio::test]
@@ -254,7 +265,7 @@ struct Told(Arc<Mutex<Vec<(String, usize)>>>, Arc<FakeAuthority>);
 #[async_trait]
 impl Herald for Told {
     async fn asking_from(&self, account: &str) -> Result<()> {
-        let told = (account.to_owned(), self.1.orders());
+        let told = (account.to_owned(), self.1.asked("/order"));
         self.0.lock().unwrap().push(told);
         Ok(())
     }
@@ -328,7 +339,7 @@ async fn no_certificate_is_asked_for_a_name_nobody_answers_for() {
     let why = "the licence service did not answer".into();
     let retry_ms = NOW + 15 * MINUTE_MS;
     assert_eq!(standing, Standing::Failed { why, retry_ms });
-    assert_eq!(ca.orders(), 0);
+    assert_eq!(ca.asked("/order"), 0);
 }
 
 #[tokio::test]
@@ -343,7 +354,7 @@ async fn a_certificate_already_held_is_recalled_without_asking_for_one() {
 
     assert_eq!(retry_of(&unknown), 0);
     assert_eq!(held, signed(HOME, NOW));
-    assert_eq!(home.authority.orders(), 1);
+    assert_eq!(home.authority.asked("/order"), 1);
     assert!(home.trusted_at(HOME));
     assert_eq!(keeper.recall(None, NOW), Standing::Idle);
     assert!(!home.trusted_at(HOME));

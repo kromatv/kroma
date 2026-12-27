@@ -5,7 +5,7 @@ use std::sync::{Arc, RwLock};
 
 use kroma_module_manifest::{ModuleManifest, Provides};
 
-use super::{Supervisor, MODULE_COMPONENT, STAGING_PREFIX};
+use super::{Supervisor, MODULE_COMPONENT};
 
 impl Supervisor {
     /// Refuses a module whose `engines` this server does not provide: its
@@ -65,10 +65,10 @@ impl Supervisor {
         let mut scanned: Vec<ModuleManifest> = entries
             .filter_map(Result::ok)
             .filter(|e| e.path().is_dir())
-            // An install unpacks beside the installed modules, so a listing
-            // taken mid-install would otherwise report the staged copy as a
-            // second module with the same id.
-            .filter(|e| !e.file_name().to_string_lossy().starts_with(STAGING_PREFIX))
+            // An install unpacks beside the installed modules, and sets the
+            // version it replaces aside there, so a listing taken mid-install
+            // would otherwise report a second module with the same id.
+            .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
             .filter_map(|e| {
                 let dir = e.path();
                 let text = std::fs::read_to_string(dir.join("module.json")).ok()?;
@@ -120,12 +120,6 @@ impl Supervisor {
             .into_iter()
             .map(|m| m.id)
             .collect()
-    }
-
-    /// A runtime-installed module's packaged icon bytes, svg preferred over png.
-    pub fn icon(&self, id: &str) -> Option<(&'static str, Vec<u8>)> {
-        super::install::validate_id(id).ok()?;
-        packaged_icon(&self.installed_dir(id))
     }
 }
 

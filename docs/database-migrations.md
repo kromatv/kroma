@@ -51,21 +51,39 @@ the next release gives it a new version. One that breaks such a table makes ever
 server from this step on refuse the module's older builds, by table, until it is
 rebuilt.
 
-A step runs once, in its own transaction, and records its version in the same
-commit. If it fails, the database stays at the version before it and the server
-does not start, naming the step.
+An upgrade is every pending step in one transaction, with the version it reaches
+in the same commit. A step that fails, or a power cut, leaves the database
+exactly as the build before left it, at the version it had. The server then does
+not start and names the step, and the build before still opens the database.
 
 A step that has shipped is never edited. A fix is a new step.
+
+### Prefer a step older builds still read
+
+Going back to the build before an update is safe only while that build can read
+what the update left. A step that adds a table, an index, or a column with a
+default changes nothing for an older build. One that drops, renames or rewrites
+something does.
+
+So split a change that removes something over two releases:
+
+1. The first adds the new shape, writes both and reads the new one.
+2. A later one drops the old shape, once nobody goes back past the first.
+
+`READABLE_FROM` in `steps.rs` is the oldest version whose build still reads the
+latest one: the last step that changed something an older build reads. A test
+derives it from the steps and fails until the constant says the same.
 
 ### When SQL is not enough
 
 - **A table rebuild** (dropping NOT NULL, changing a type or a key, the
   12-step procedure from the SQLite docs): set `rebuilds: true`. Foreign keys go
-  off around the step, and it is refused if any row points at one it removed.
+  off around the whole upgrade, and the step is refused if any row points at one
+  it removed. No step of that upgrade can count on `ON DELETE CASCADE`.
   Rows that pointed at nothing before the step do not count against it: a
   restored backup leaves some until the library is scanned again.
-- **Data that needs Rust**: `run: Run::Code(fn)`. The function gets the step's
-  transaction.
+- **Data that needs Rust**: `run: Run::Code(fn)`. The function gets the
+  upgrade's transaction.
 - **Long backfills** do not belong in a step: a step blocks the boot. Queue them
   as a job.
 
@@ -83,16 +101,33 @@ the next task still runs, and the failed one is tried again at the next boot.
 A task that needs the schema a step adds ships in the same release as the step:
 steps run before the server starts, tasks after.
 
-## What the engine refuses
+## Opening a database a newer KROMA upgraded
 
-- A database written by a newer KROMA (its version is above the last step). It
-  is not read with the wrong shape.
-- A database older than the baseline, once the baseline has been squashed past
-  it. The error says to open it with an earlier release first.
+Every upgrade writes a row to `schema_history`: the version it reached, and the
+`READABLE_FROM` of the build that ran it. A build that finds a version above its
+own reads that row:
+
+- `readable_from` is at or below its own latest version: it opens the database as
+  it is and logs a warning. Nothing written since the update is lost.
+- It is above, or there is no row: it refuses, and does not read the database with
+  the wrong shape. A module's database has no such table, so a newer one is always
+  refused.
+
+It also refuses a database older than the baseline, once the baseline has been
+squashed past it. The error says to open it with an earlier release first.
+
+## The copy kept before an upgrade
 
 Before upgrading an existing file, the engine copies it beside itself as
-`kroma.db.pre-vN` with `VACUUM INTO` and keeps the last two. If the copy cannot
-be made (a full disk), it logs a warning and upgrades anyway.
+`kroma.db.pre-vN` and keeps the last two. The copy is written as
+`kroma.db.copying`, read back with `PRAGMA quick_check`, flushed to the disk and
+only then given its name, so a `.pre-vN` file is always a whole database.
+
+When no copy can be made (a full disk), it depends on what the upgrade does:
+
+- Older builds still read the result: it logs a warning and upgrades.
+- They do not, or it is a module's database: it refuses to upgrade, leaves the
+  database as it was, and says to free some space.
 
 ## Databases from before versioning
 

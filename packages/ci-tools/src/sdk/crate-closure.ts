@@ -1,5 +1,5 @@
-/** The crates a module links, then the host `kroma audit` runs it on, closed
- *  over their dependencies on each other. */
+/** The crates a module links, then the hosts `kroma audit` and `kroma test
+ *  --component` run it on, closed over their dependencies on each other. */
 export const CLOSURE = [
   'kroma',
   'kroma-macros',
@@ -20,6 +20,7 @@ export const CLOSURE = [
   'kroma-wasm-host',
   'kroma-module-supervisor',
   'kroma-module-audit',
+  'kroma-wasm-test-runner',
 ] as const;
 
 const VENDORED: ReadonlySet<string> = new Set(CLOSURE);

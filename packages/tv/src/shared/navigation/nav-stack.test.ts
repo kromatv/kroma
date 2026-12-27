@@ -38,6 +38,10 @@ describe('the history', () => {
     expect(back.behind).toEqual(films.behind);
   });
 
+  it('opens on Home when it is given no screen', () => {
+    expect(names(stackOf([]))).toEqual(['home']);
+  });
+
   it('counts how deep each screen is', () => {
     const restored = stackOf([HOME, grid('films'), movie('a')]);
 

@@ -19,8 +19,8 @@ export function sriFromHex(hexSha256: string | null | undefined): string | null 
   if (!hexSha256 || !HEX_SHA256.test(hexSha256)) {
     return null;
   }
-  const bytes = hexSha256.match(/../g)?.map((byte) => Number.parseInt(byte, 16)) ?? [];
-  return `sha256-${base64(Uint8Array.from(bytes))}`;
+  const bytes = Uint8Array.from(hexSha256.matchAll(/../g), ([byte]) => Number.parseInt(byte, 16));
+  return `sha256-${base64(bytes)}`;
 }
 
 const some = <T>(list: T[] | null | undefined) => (list && list.length > 0 ? list : undefined);
@@ -33,10 +33,9 @@ function tagsOf(entry: DescribedModule): string[] | undefined {
   if (explicit) {
     return explicit;
   }
-  const points = (entry.contributes ?? [])
-    .map((c) => (c && typeof c === 'object' ? (c as { point?: string }).point : undefined))
-    .filter((p): p is string => typeof p === 'string')
-    .map((p) => p.split('/').pop() as string);
+  const points = (entry.contributes ?? []).map(({ point }) =>
+    point.slice(point.lastIndexOf('/') + 1),
+  );
   return some([...new Set(points)]);
 }
 

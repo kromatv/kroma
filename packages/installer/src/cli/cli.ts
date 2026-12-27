@@ -150,9 +150,8 @@ export const tv = defineCommand({
 });
 
 function packageKinds(): string {
-  const kinds = platforms().map((module) => module.package);
-  const last = kinds.at(-1) ?? '';
-  return kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} or ${last}` : last;
+  const either = new Intl.ListFormat('en-GB', { type: 'disjunction' });
+  return either.format(platforms().map((module) => module.package));
 }
 
 function text(value: unknown): string | undefined {

@@ -127,5 +127,9 @@
   "admin.registriesPreviewOk": "이 카탈로그의 모듈 {count}개",
   "admin.registriesShadowed": "{count}개 숨김(우선순위가 높은 레지스트리에서 이미 제공)",
   "admin.registriesTitle": "레지스트리",
-  "admin.registriesTrustNote": "모듈은 서버에서 실행됩니다. 신뢰하는 레지스트리만 추가하세요."
+  "admin.registriesTrustNote": "모듈은 서버에서 실행됩니다. 신뢰하는 레지스트리만 추가하세요.",
+  "admin.modulesRefusalOtherKey": "이 레지스트리와 다른 키로 서명되었습니다",
+  "admin.modulesRefusalSignature": "서명이 일치하지 않습니다. 변조되었을 수 있습니다",
+  "admin.modulesRefusalUnsigned": "서명이 없습니다. 이 레지스트리의 모듈에는 서명이 필요합니다",
+  "admin.modulesRefusalUpdateSignature": "v{version}에는 이 서버가 신뢰할 수 있는 서명이 없습니다"
 }

@@ -54,7 +54,7 @@ export function kromaModule(): Plugin {
     // injected glob.
     enforce: 'pre',
     transform(code, id) {
-      const file = id.split('?', 1)[0] ?? id;
+      const file = id.replace(/\?.*/s, '');
       if (!MODULE_ENTRY.test(file) || !OPTIONS_ONLY_CALL.test(code)) {
         return null;
       }

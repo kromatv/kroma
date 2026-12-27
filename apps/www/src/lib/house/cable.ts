@@ -73,7 +73,7 @@ export function cableMaterial(stream: Stream, { start, long, as }: Stretch) {
       uColor: new Uniform(stream.color),
       uLong: new Uniform(long),
       uStart: new Uniform(start),
-      uTravelled: new Uniform(0),
+      uTravelled: stream.travelled,
       uSoft: new Uniform(as === 'glow' ? 1 : 0),
     },
   });

@@ -65,11 +65,14 @@ pub(super) fn last_at_the_disk(cmd: &mut std::process::Command) {
     // SAFETY: the hook runs in the child between fork and exec, and makes one
     // async-signal-safe system call that reads no memory of ours.
     unsafe {
-        cmd.pre_exec(|| {
-            set(LOWEST_BEST_EFFORT);
-            Ok(())
-        });
+        cmd.pre_exec(read_last);
     }
+}
+
+#[cfg(target_os = "linux")]
+fn read_last() -> std::io::Result<()> {
+    set(LOWEST_BEST_EFFORT);
+    Ok(())
 }
 
 #[cfg(target_os = "linux")]
@@ -78,11 +81,15 @@ pub(super) fn last_at_the_cpu(cmd: &mut std::process::Command) {
     // SAFETY: the hook runs in the child between fork and exec, and makes one
     // async-signal-safe system call that reads no memory of ours.
     unsafe {
-        cmd.pre_exec(|| {
-            libc::setpriority(libc::PRIO_PROCESS, 0, NICE);
-            Ok(())
-        });
+        cmd.pre_exec(compute_last);
     }
+}
+
+#[cfg(target_os = "linux")]
+fn compute_last() -> std::io::Result<()> {
+    // SAFETY: the call takes three integers and reads no memory of ours.
+    unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, NICE) };
+    Ok(())
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -155,6 +162,17 @@ mod tests {
 
         assert_eq!(io, LOWEST_BEST_EFFORT);
         assert_eq!(nice, NICE);
+    }
+
+    #[test]
+    fn the_hooks_put_whoever_runs_them_last_at_the_disk_and_the_cpu() {
+        let ran = thread::spawn(|| {
+            read_last().and_then(|()| compute_last()).unwrap();
+            let nice = unsafe { libc::getpriority(libc::PRIO_PROCESS, 0) };
+            (current(), nice)
+        });
+
+        assert_eq!(ran.join().unwrap(), (Some(LOWEST_BEST_EFFORT), NICE));
     }
 
     #[test]

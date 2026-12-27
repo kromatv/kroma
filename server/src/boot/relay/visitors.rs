@@ -69,3 +69,23 @@ pub(super) fn answer(
     });
     Ok(handle)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn visitors_come_from_the_relays_alone_and_no_more_come_once_they_are_gone() {
+        let (relays, brought) = mpsc::channel(1);
+        let visitors = Visitors(Mutex::new(brought));
+        drop(relays);
+
+        let next = tokio::time::timeout(Duration::from_secs(60), visitors.accept_stream()).await;
+        let bound = Visitors::bind_to(SeenFrom("81.2.69.160:51000".parse().unwrap())).await;
+
+        assert!(next.is_err());
+        assert!(bound.is_err());
+    }
+}

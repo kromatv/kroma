@@ -1,7 +1,7 @@
 //! Provider artwork served by this server: the signed image route, and the
 //! layer that points every JSON answer at it.
 
-use axum::body::{to_bytes, Body};
+use axum::body::Body;
 use axum::extract::{Path, Request, State};
 use axum::http::{header, StatusCode};
 use axum::middleware::Next;
@@ -10,6 +10,7 @@ use axum::routing::get;
 use axum::Router;
 
 use crate::api::error::json_error;
+use crate::api::etag::{is_json, whole};
 use crate::infra::image::read_named_ahead;
 use crate::services::remote_art::{self, Art};
 use crate::state::SharedState;
@@ -69,29 +70,26 @@ pub(super) fn inert_picture(media_type: &'static str, kept: &'static str, bytes:
 /// for it, so no client is handed an address that makes its device ask the
 /// provider. The pictures the answer names are read behind it, the provider's
 /// downloaded when they are not kept yet, before the client asks for them.
-pub async fn serve_art(State(state): State<SharedState>, req: Request, next: Next) -> Response {
+pub async fn serve_art(
+    State(state): State<SharedState>,
+    req: Request,
+    next: Next,
+) -> Result<Response, Response> {
     let res = next.run(req).await;
-    let json = res
-        .headers()
-        .get(header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .is_some_and(|v| v.starts_with("application/json"));
-    if !json {
-        return res;
+    if !is_json(res.headers()) {
+        return Ok(res);
     }
     let (mut parts, body) = res.into_parts();
-    let Ok(bytes) = to_bytes(body, usize::MAX).await else {
-        return json_error(StatusCode::INTERNAL_SERVER_ERROR, "response body failed");
-    };
+    let bytes = whole(body).await?;
     let answer = std::str::from_utf8(&bytes).unwrap_or_default();
     read_named_ahead(&state.config.data_dir, answer);
     let Some(text) = remote_art::rewrite(&state.media_ticket_key, answer) else {
-        return Response::from_parts(parts, Body::from(bytes));
+        return Ok(Response::from_parts(parts, Body::from(bytes)));
     };
     if state.config.tmdb_enrich {
         let named = remote_art::first_named_in(&state.media_ticket_key, &text);
         remote_art::fetch_ahead(&state.config.data_dir, remote_art::PROVIDER, &named);
     }
     parts.headers.remove(header::CONTENT_LENGTH);
-    Response::from_parts(parts, Body::from(text))
+    Ok(Response::from_parts(parts, Body::from(text)))
 }

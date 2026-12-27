@@ -75,11 +75,11 @@ describe('translate', () => {
     expect(said).toContain('app  en: nav.back names {nope}, left out');
   });
 
-  it('asks for nothing in the language the messages are written in', async () => {
-    const { context, asked, answering } = workspace();
+  it('asks nobody for anything in the language the messages are written in', async () => {
+    const { context, said } = workspace();
 
-    expect(await translateCommand(context, ['fr'], answering('Text'))).toBe(0);
-    expect(asked).toEqual([]);
+    expect(await translateCommand(context, ['fr'])).toBe(0);
+    expect(said.join('\n')).not.toContain(' of ');
   });
 
   it('refuses no language, and one nobody started', async () => {

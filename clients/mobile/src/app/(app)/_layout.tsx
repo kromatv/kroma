@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 import { SteeredRoom } from '#mobile/components/cast/remote-room.component';
 import { underBar } from '#mobile/components/under-bar-layout';
 import { CompatGate } from '#mobile/components/compat-gate.component';
+import { DownloadsActivity } from '#mobile/components/downloads/downloads-activity.component';
 import { OfflineNotice } from '#mobile/components/offline-notice.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { useT } from '#mobile/lib/i18n';
@@ -62,6 +63,7 @@ function AppStack() {
           title: t(tabTitle(getFocusedRouteNameFromRoute(route))),
         })}
       />
+      <Stack.Screen name="welcome" options={NO_BAR} />
       <Stack.Screen name="admin" options={NO_BAR} />
       <Stack.Screen name="cast" options={NO_BAR} />
       <Stack.Screen name="together/[roomId]" options={NO_BAR} />
@@ -80,13 +82,14 @@ export default function AppLayout() {
     return null;
   }
   if (entry === 'signedOut') {
-    return <Redirect href={serverUrl ? '/sign-in' : '/connect'} />;
+    return <Redirect href={serverUrl ? '/sign-in' : '/sign-in?phase=server'} />;
   }
   return (
     <CompatGate>
       <AppModuleHost>
         <SystemIntents />
         <WidgetsPublisher />
+        <DownloadsActivity />
         <IconShortcuts />
         <OfflineNotice />
         <SteeredRoom>

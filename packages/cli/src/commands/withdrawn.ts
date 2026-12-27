@@ -17,7 +17,7 @@ export function withoutDeleted(published: Catalog, cwd: string): Sourced {
     return { catalog: published, withdrawn: [] };
   }
   const kept = new Set(moduleDirs(join(cwd, 'modules')).map((dir) => openProject(dir).manifest.id));
-  const modules = published.modules ?? [];
+  const { modules } = published;
   return {
     catalog: { ...published, modules: modules.filter((entry) => kept.has(entry.id)) },
     withdrawn: modules.filter((entry) => !kept.has(entry.id)).map((entry) => entry.id),

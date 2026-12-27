@@ -85,11 +85,14 @@ describe('the television’s route guards', () => {
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
-  it('answer the platform’s search once signed in', () => {
+  it.each([
+    ['the platform’s search', mocks.onSearch],
+    ['a voice request', mocks.onListen],
+  ])('open the search on %s once signed in', (_, request) => {
     mocks.user = {};
     renderHook(() => useRouteGuards());
 
-    asked(mocks.onSearch)();
+    asked(request)();
 
     expect(mocks.reset).toHaveBeenCalledWith('search');
   });
@@ -99,15 +102,6 @@ describe('the television’s route guards', () => {
 
     expect(mocks.onSearch).not.toHaveBeenCalled();
     expect(mocks.onListen).not.toHaveBeenCalled();
-  });
-
-  it('open the search a voice request asks for', () => {
-    mocks.user = {};
-    renderHook(() => useRouteGuards());
-
-    asked(mocks.onListen)();
-
-    expect(mocks.reset).toHaveBeenCalledWith('search');
   });
 
   it('stay on the search when a voice request arrives there', () => {
@@ -120,37 +114,32 @@ describe('the television’s route guards', () => {
     expect(mocks.reset).not.toHaveBeenCalled();
   });
 
-  it('open the film a deep link names, then forget the link', () => {
+  it.each([
+    { type: 'movie' as const, params: { item: { id: 't1' } } },
+    { type: 'show' as const, params: { show: { id: 't1' } } },
+  ])('open the $type a deep link names, then forget the link', ({ type, params }) => {
     mocks.user = {};
-    mocks.movies = [{ id: 'm1' }];
-    mocks.deepLink = { type: 'movie', id: 'm1' };
+    mocks[`${type}s`] = [{ id: 't1' }];
+    mocks.deepLink = { type, id: 't1' };
 
     renderHook(() => useRouteGuards());
 
-    expect(mocks.reset).toHaveBeenCalledWith('movie', { item: { id: 'm1' } });
+    expect(mocks.reset).toHaveBeenCalledWith(type, params);
     expect(mocks.clearDeepLink).toHaveBeenCalled();
   });
 
-  it('open the show a deep link names, then forget the link', () => {
-    mocks.user = {};
-    mocks.shows = [{ id: 's1' }];
-    mocks.deepLink = { type: 'show', id: 's1' };
+  it.each<'show' | 'movie'>(['show', 'movie'])(
+    'keep a deep link to a %s until the catalogue holds it',
+    (type) => {
+      mocks.user = {};
+      mocks.deepLink = { type, id: 't1' };
 
-    renderHook(() => useRouteGuards());
+      renderHook(() => useRouteGuards());
 
-    expect(mocks.reset).toHaveBeenCalledWith('show', { show: { id: 's1' } });
-    expect(mocks.clearDeepLink).toHaveBeenCalled();
-  });
-
-  it('keep a deep link until the catalogue holds its title', () => {
-    mocks.user = {};
-    mocks.deepLink = { type: 'show', id: 's1' };
-
-    renderHook(() => useRouteGuards());
-
-    expect(mocks.reset).not.toHaveBeenCalled();
-    expect(mocks.clearDeepLink).not.toHaveBeenCalled();
-  });
+      expect(mocks.reset).not.toHaveBeenCalled();
+      expect(mocks.clearDeepLink).not.toHaveBeenCalled();
+    },
+  );
 
   it('open the room a deep link names at once, then forget the link', () => {
     mocks.user = {};

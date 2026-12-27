@@ -14,14 +14,16 @@ impl KeptRoom {
         report: &MemberReport,
         now_ms: i64,
     ) -> Option<Change> {
-        if report.state == ReportedState::Stalled {
-            return self.stall(user_id, now_ms);
-        }
+        let state = match report.state {
+            ReportedState::Stalled => return self.stall(user_id, now_ms),
+            ReportedState::Watching => MemberState::Watching,
+            ReportedState::Loading => MemberState::Loading,
+            ReportedState::Away => MemberState::Away,
+        };
         let stale = report.seq < self.phase_seq && self.phase == RoomPhase::Starting;
-        let ignored = stale && report.state == ReportedState::Watching;
         let member = self.member_mut(user_id)?;
-        if !ignored {
-            member.state = reported(report.state);
+        if !stale || state != MemberState::Watching {
+            member.state = state;
         }
         self.resume_if_ready(now_ms);
         None
@@ -94,14 +96,5 @@ impl Member {
             self.struck_out = false;
             self.stalls_ms.clear();
         }
-    }
-}
-
-fn reported(state: ReportedState) -> MemberState {
-    match state {
-        ReportedState::Watching => MemberState::Watching,
-        ReportedState::Loading => MemberState::Loading,
-        ReportedState::Stalled => MemberState::Stalled,
-        ReportedState::Away => MemberState::Away,
     }
 }

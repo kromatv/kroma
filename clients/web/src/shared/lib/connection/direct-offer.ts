@@ -1,4 +1,5 @@
 import type { DirectState } from '@kromatv/core';
+import { tryStorage } from '#web/shared/lib/device/try-storage';
 
 const DISMISSED = 'kroma.directOffer.dismissed';
 
@@ -18,18 +19,9 @@ const keyFor = (server: string) => `${DISMISSED}:${server}`;
 
 /** Whether the offer was turned down for `server` (its configured base) on this
  * browser. Storage that cannot be read counts as never turned down. */
-export function offerDismissed(server: string): boolean {
-  try {
-    return localStorage.getItem(keyFor(server)) === '1';
-  } catch {
-    return false;
-  }
-}
+export const offerDismissed = (server: string): boolean =>
+  tryStorage(() => localStorage.getItem(keyFor(server))) === '1';
 
 export function dismissOffer(server: string): void {
-  try {
-    localStorage.setItem(keyFor(server), '1');
-  } catch {
-    // Nowhere to keep it: the offer comes back on the next visit.
-  }
+  tryStorage(() => localStorage.setItem(keyFor(server), '1'));
 }

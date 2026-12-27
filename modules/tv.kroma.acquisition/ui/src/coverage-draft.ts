@@ -108,6 +108,11 @@ export function coveredCount(draft: CoverageDraft, all: readonly LedgerSeason[])
   return whole + draft.episodes.size;
 }
 
+function refOf(key: string): EpisodeRef {
+  const [season, episode] = key.split(':');
+  return { season: Number(season), episode: Number(episode) };
+}
+
 /** Collapse to the wire shape. Every season taken whole is the whole show, which
  * is worth saying as `null`: it keeps covering seasons TMDB has not announced. */
 export function toBody(draft: CoverageDraft, all: readonly LedgerSeason[]): RequestCoverage {
@@ -117,8 +122,7 @@ export function toBody(draft: CoverageDraft, all: readonly LedgerSeason[]): Requ
     return { seasons: null, episodes: null };
   }
   const episodes = [...draft.episodes]
-    .map((k) => k.split(':').map(Number))
-    .map(([season, episode]) => ({ season: season ?? 0, episode: episode ?? 0 }))
+    .map(refOf)
     .sort((a, b) => a.season - b.season || a.episode - b.episode);
   return {
     seasons: seasons.length > 0 ? seasons : null,

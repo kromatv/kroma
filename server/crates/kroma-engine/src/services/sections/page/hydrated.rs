@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::db;
 use crate::i18n;
+use crate::infra::or_warn::OrWarn as _;
 use crate::model::{Section, SectionItem};
 use crate::services::reco::order::{kind_of, LEADS};
 use crate::services::settings;
@@ -59,10 +60,9 @@ fn distinct<'d>(ids: impl Iterator<Item = &'d str>) -> Vec<&'d str> {
 
 pub(super) fn on_disk(board: &Board, mut drafts: Vec<Draft>) -> Vec<Draft> {
     let ids = distinct(drafts.iter().flat_map(|draft| draft.ids.iter().map(String::as_str)));
-    let hydratable = db::hydratable_ids(board.pool, &ids).unwrap_or_else(|error| {
-        tracing::warn!(target: "sections", %error, "the page's titles did not read; it lays no row");
-        HashSet::new()
-    });
+    let hydratable = db::hydratable_ids(board.pool, &ids)
+        .or_warn("the page's titles did not read; it lays no row")
+        .unwrap_or_default();
     for draft in &mut drafts {
         draft.ids.retain(|id| hydratable.contains(id));
     }
@@ -72,10 +72,9 @@ pub(super) fn on_disk(board: &Board, mut drafts: Vec<Draft>) -> Vec<Draft> {
 #[tracing::instrument(level = "trace", skip_all)]
 pub(super) fn hydrated(board: &Board, rows: Vec<Row>) -> Vec<Section> {
     let ids = distinct(rows.iter().flat_map(|row| row.kept.iter().copied()));
-    let mut items = db::entities_by_ids(board.pool, &ids).unwrap_or_else(|error| {
-        tracing::warn!(target: "sections", %error, "the page's rows did not hydrate");
-        Vec::new()
-    });
+    let mut items = db::entities_by_ids(board.pool, &ids)
+        .or_warn("the page's rows did not hydrate")
+        .unwrap_or_default();
     dress(board, &mut items);
     let read: HashMap<&str, &SectionItem> = items.iter().map(|item| (item.id(), item)).collect();
     rows.into_iter().filter_map(|row| row.section(&read)).collect()

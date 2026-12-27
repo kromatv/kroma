@@ -117,6 +117,21 @@ describe('coming back from a provider', () => {
     expect(router.history).toHaveLength(1);
   });
 
+  it.each([
+    ['/movies?sort=recent', { redirect: '/movies?sort=recent' }],
+    ['//evil.test/', {}],
+  ])('welcomes a person who comes in for the first time, from %s', async (returnTo, search) => {
+    const enter = vi.fn();
+    finish.mockResolvedValue({ ...SESSION, isNew: true });
+    begin({ returnTo });
+
+    const router = await comeBack({ enter });
+
+    expect(enter).toHaveBeenCalledOnce();
+    expect(router.state.location.pathname).toBe('/welcome');
+    expect(router.state.location.search).toEqual(search);
+  });
+
   it.each(['https://evil.test/', '//evil.test/', '/login'])(
     'goes home rather than to %s',
     async (returnTo) => {
@@ -159,7 +174,6 @@ describe('coming back from a provider', () => {
 
 describe('coming back with nobody signed in', () => {
   it.each([
-    { name: 'no flow', ui: <SsoReturn code="c0de" /> },
     { name: 'no code', ui: <SsoReturn flow="f1" /> },
     { name: 'a flow another tab began', ui: <SsoReturn flow="f2" code="c0de" /> },
   ])('says the sign-in was started somewhere else for $name', async ({ ui }) => {
@@ -170,6 +184,13 @@ describe('coming back with nobody signed in', () => {
     expect(screen.getByText('This sign-in was started somewhere else')).toBeTruthy();
     expect(finish).not.toHaveBeenCalled();
     expect(config).not.toHaveBeenCalled();
+  });
+
+  it('says the sign-in expired when the server knows of no flow to come back with', async () => {
+    await showPage(<SsoReturn />, { client: { accounts: { config }, sso: { finish } } });
+
+    expect(screen.getByText('This sign-in has expired')).toBeTruthy();
+    expect(finish).not.toHaveBeenCalled();
   });
 
   it('says the same when the flow is gone by the time it is collected', async () => {

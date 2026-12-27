@@ -6,7 +6,7 @@ const ASK_AGAIN_MS = 2000;
 
 /** The addresses to ask for one piece of a stream, in order: always two for a
  * piece the server holds, the same one twice off a direct route. */
-export type StreamAddresses = (uri: string) => string[];
+export type StreamAddresses = (uri: string) => [string, ...string[]];
 
 /** Lets an engine that asks for its stream piece by piece follow `route` while
  * the film plays: the address in use first, whichever one the stream was opened
@@ -16,9 +16,11 @@ export function streamAddresses(route: Route): StreamAddresses {
   return (uri) => {
     known.add(route.media());
     const base = [...known].find((each) => uri.startsWith(`${each}/`));
-    return base === undefined
-      ? [uri]
-      : [route.media(), route.canonical].map((each) => each + uri.slice(base.length));
+    if (base === undefined) {
+      return [uri];
+    }
+    const piece = uri.slice(base.length);
+    return [route.media() + piece, route.canonical + piece];
   };
 }
 
@@ -26,7 +28,7 @@ export function streamAddresses(route: Route): StreamAddresses {
 export function hlsRouteConfig(addresses: StreamAddresses) {
   return {
     xhrSetup: (xhr: XMLHttpRequest, url: string) => {
-      xhr.open('GET', addresses(url)[0] ?? url, true);
+      xhr.open('GET', addresses(url)[0], true);
     },
   };
 }

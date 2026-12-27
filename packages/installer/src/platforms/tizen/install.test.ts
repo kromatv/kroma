@@ -327,6 +327,13 @@ describe('installTizen', () => {
     await expect(installTizen(studio())).rejects.toThrow('The DUID of this set is 1900A2C4D6E8.');
   });
 
+  it('asks the set for no DUID when it failed for another reason than its signature', async () => {
+    run.mockResolvedValue({ code: 1, output: 'no space left on device' });
+
+    await expect(installTizen(studio())).rejects.toThrow('the install failed: no space left');
+    expect(readDuid).not.toHaveBeenCalled();
+  });
+
   it('deletes a widget it staged, whatever the install did', async () => {
     resign.mockResolvedValue({
       path: '/tmp/kroma-tizen-1/KROMA.wgt',

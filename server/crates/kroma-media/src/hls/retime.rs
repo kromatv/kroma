@@ -37,14 +37,9 @@ pub(super) async fn shift_of(dir: &Path, first_segment: &str) -> Option<Shift> {
 
 pub(super) async fn opening_of(dir: &Path, first_segment: &str) -> Option<(Vec<u8>, Vec<u8>)> {
     let init = tokio::fs::read(dir.join("init.mp4")).await.ok()?;
+    let segment = tokio::fs::File::open(dir.join(first_segment)).await.ok()?;
     let mut head = Vec::new();
-    tokio::fs::File::open(dir.join(first_segment))
-        .await
-        .ok()?
-        .take(HEAD_BYTES)
-        .read_to_end(&mut head)
-        .await
-        .ok()?;
+    segment.take(HEAD_BYTES).read_to_end(&mut head).await.ok()?;
     Some((init, head))
 }
 
@@ -82,16 +77,12 @@ fn retime(segment: &mut [u8], shift: &Shift) {
         retime_index(segment, &sidx, shift);
     }
     for (track, field) in clocks(segment) {
-        if let Some(by) = shift.ticks_on(track) {
-            reduce(segment, field, by);
-        }
+        reduce(segment, field, shift.ticks_on(track).unwrap_or_default());
     }
 }
 
 fn retime_index(segment: &mut [u8], sidx: &Child, shift: &Shift) {
-    let Some(timescale) = read_u32(segment, sidx.body + 8) else {
-        return;
-    };
+    let timescale = read_u32(segment, sidx.body + 8).unwrap_or_default();
     reduce(
         segment,
         (sidx.body + 12, sidx.version(segment)),

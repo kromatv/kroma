@@ -165,16 +165,18 @@ mod tests {
 
     use super::*;
 
+    fn film<T: serde::de::DeserializeOwned>(id: &str, tmdb: u64) -> T {
+        serde_json::from_value(json!({
+            "id": id, "title": "T", "kind": "movie", "year": 2020, "durationMs": 1,
+            "container": "mkv", "subtitles": [], "library": "lib", "addedAt": "t",
+            "metadata": { "tmdbId": tmdb, "title": "T", "overview": "O", "genres": [], "tmdbUrl": "x" },
+            "files": []
+        }))
+        .unwrap()
+    }
+
     fn movie(id: &str, tmdb: u64) -> SearchHit {
-        SearchHit::Movie {
-            item: serde_json::from_value(json!({
-                "id": id, "title": "T", "kind": "movie", "year": 2020, "durationMs": 1,
-                "container": "mkv", "subtitles": [], "library": "lib", "addedAt": "t",
-                "metadata": { "tmdbId": tmdb, "title": "T", "overview": "O", "genres": [], "tmdbUrl": "x" },
-                "files": []
-            }))
-            .unwrap(),
-        }
+        SearchHit::Movie { item: film(id, tmdb) }
     }
 
     fn show(id: &str, tmdb: u64, episodes: u32) -> SearchHit {
@@ -229,10 +231,7 @@ mod tests {
     }
 
     fn episode(id: &str, tmdb: u64) -> SearchHit {
-        match movie(id, tmdb) {
-            SearchHit::Movie { item } => SearchHit::Episode { item },
-            other => other,
-        }
+        SearchHit::Episode { item: film(id, tmdb) }
     }
 
     #[test]

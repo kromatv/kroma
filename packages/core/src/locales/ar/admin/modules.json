@@ -145,5 +145,9 @@
   "admin.registriesTitle": "سجلات الوحدات",
   "admin.registriesTrustNote": "تعمل الوحدة على خادمك: لا تضف إلا سجلات تثق بها.",
   "admin.registriesModuleCount_one": "وحدة واحدة",
-  "admin.registriesPreviewOk_one": "وحدة واحدة في هذا الكتالوج"
+  "admin.registriesPreviewOk_one": "وحدة واحدة في هذا الكتالوج",
+  "admin.modulesRefusalOtherKey": "موقّعة بمفتاح غير مفتاح هذا السجل",
+  "admin.modulesRefusalSignature": "توقيعها غير مطابق، وربما جرى تعديلها",
+  "admin.modulesRefusalUnsigned": "غير موقّعة، ويجب أن تكون وحدات هذا السجل موقّعة",
+  "admin.modulesRefusalUpdateSignature": "الإصدار {version} لا يحمل توقيعًا يمكن لهذا الخادم الوثوق به"
 }

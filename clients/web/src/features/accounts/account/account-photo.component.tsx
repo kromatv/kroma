@@ -46,7 +46,9 @@ function ChangePicture({ user }: Readonly<{ user: User }>) {
         }}
         onClose={shut}
       />
-      {picked ? <AvatarDialog file={picked.file} src={picked.url} onClose={close} /> : null}
+      {picked ? (
+        <AvatarDialog file={picked.file} src={picked.url} onClose={() => close(picked)} />
+      ) : null}
     </>
   );
 }

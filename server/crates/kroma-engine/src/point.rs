@@ -31,7 +31,6 @@ pub type StubFn = Arc<dyn Fn(&str, &Value) -> Option<Value> + Send + Sync>;
 enum Answer {
     Live(Contributions),
     Stub(Vec<(String, StubFn)>),
-    Absent,
 }
 
 impl Point {
@@ -47,38 +46,37 @@ impl Point {
         name: &'static str,
         f: impl Fn(&str, &Value) -> Option<Value> + Send + Sync + 'static,
     ) -> Self {
-        Self {
-            name,
-            answer: Answer::Stub(vec![(name.to_string(), Arc::new(f))]),
-        }
+        Self::stubs(name, vec![(name, Arc::new(f))])
     }
 
     /// A point answered in this process by several modules, each by its id, in
     /// the order given.
     pub fn stubs(name: &'static str, answering: Vec<(&str, StubFn)>) -> Self {
+        let answering = answering
+            .into_iter()
+            .map(|(module, f)| (module.to_string(), f));
         Self {
             name,
-            answer: Answer::Stub(
-                answering
-                    .into_iter()
-                    .map(|(module, f)| (module.to_string(), f))
-                    .collect(),
-            ),
+            answer: Answer::Stub(answering.collect()),
         }
     }
 
     pub fn absent(name: &'static str) -> Self {
-        Self {
-            name,
-            answer: Answer::Absent,
-        }
+        Self::stubs(name, Vec::new())
     }
 
     pub fn live(&self) -> bool {
+        !self.answering().is_empty()
+    }
+
+    /// The id of every module answering this point right now.
+    pub fn answering(&self) -> Vec<String> {
         match &self.answer {
-            Answer::Live(resolve) => !resolve(self.name).is_empty(),
-            Answer::Stub(_) => true,
-            Answer::Absent => false,
+            Answer::Live(resolve) => resolve(self.name)
+                .into_iter()
+                .map(|found| found.module_id)
+                .collect(),
+            Answer::Stub(answering) => answering.iter().map(|(module, _)| module.clone()).collect(),
         }
     }
 
@@ -91,30 +89,7 @@ impl Point {
         method: &str,
         body: &B,
     ) -> Option<T> {
-        match &self.answer {
-            Answer::Live(resolve) => {
-                let found = resolve(self.name).into_iter().next()?;
-                self.ask(&found, method, body)
-            }
-            Answer::Stub(answering) => {
-                let (_, f) = answering.first()?;
-                let sent = serde_json::to_value(body).ok()?;
-                serde_json::from_value(f(method, &sent)?).ok()
-            }
-            Answer::Absent => None,
-        }
-    }
-
-    /// The id of every module answering this point right now.
-    pub fn answering(&self) -> Vec<String> {
-        match &self.answer {
-            Answer::Live(resolve) => resolve(self.name)
-                .into_iter()
-                .map(|found| found.module_id)
-                .collect(),
-            Answer::Stub(answering) => answering.iter().map(|(module, _)| module.clone()).collect(),
-            Answer::Absent => Vec::new(),
-        }
+        self.call_first(|_| true, method, body)
     }
 
     /// [`Self::call`], to the one module `module` among those answering.
@@ -124,24 +99,28 @@ impl Point {
         method: &str,
         body: &B,
     ) -> Option<T> {
+        self.call_first(|id| id == module, method, body)
+    }
+
+    fn call_first<B: serde::Serialize, T: serde::de::DeserializeOwned>(
+        &self,
+        wanted: impl Fn(&str) -> bool,
+        method: &str,
+        body: &B,
+    ) -> Option<T> {
         match &self.answer {
             Answer::Live(resolve) => {
-                let found = resolve(self.name)
-                    .into_iter()
-                    .find(|found| found.module_id == module)?;
+                let mut found = resolve(self.name).into_iter();
+                let found = found.find(|found| wanted(&found.module_id))?;
                 self.ask(&found, method, body)
             }
             Answer::Stub(answering) => {
-                let (_, f) = answering.iter().find(|(id, _)| id == module)?;
-                let sent = serde_json::to_value(body).ok()?;
-                serde_json::from_value(f(method, &sent)?).ok()
+                let (_, stub) = answering.iter().find(|(id, _)| wanted(id))?;
+                stubbed(stub, method, body)
             }
-            Answer::Absent => None,
         }
     }
-}
 
-impl Point {
     /// Ask everything answering this point, each by its module id. `None` for one
     /// that could not be reached or answered the wrong shape.
     pub fn answers<B: serde::Serialize, T: serde::de::DeserializeOwned>(
@@ -157,25 +136,13 @@ impl Point {
                     (found.module_id, answer)
                 })
                 .collect(),
-            Answer::Stub(answering) => {
-                let sent = serde_json::to_value(body).ok();
-                answering
-                    .iter()
-                    .map(|(module, f)| {
-                        let answer = sent
-                            .as_ref()
-                            .and_then(|sent| f(method, sent))
-                            .and_then(|value| serde_json::from_value(value).ok());
-                        (module.clone(), answer)
-                    })
-                    .collect()
-            }
-            Answer::Absent => Vec::new(),
+            Answer::Stub(answering) => answering
+                .iter()
+                .map(|(module, stub)| (module.clone(), stubbed(stub, method, body)))
+                .collect(),
         }
     }
-}
 
-impl Point {
     fn ask<B: serde::Serialize, T: serde::de::DeserializeOwned>(
         &self,
         found: &Contribution,
@@ -187,6 +154,15 @@ impl Point {
             kroma_module_host::call_raw(&found.resolver(), &route, body).ok()
         })
     }
+}
+
+fn stubbed<B: serde::Serialize, T: serde::de::DeserializeOwned>(
+    stub: &StubFn,
+    method: &str,
+    body: &B,
+) -> Option<T> {
+    let sent = serde_json::to_value(body).ok()?;
+    serde_json::from_value(stub(method, &sent)?).ok()
 }
 
 fn timed<R>(route: &str, module: &str, call: impl FnOnce() -> R) -> R {
@@ -239,6 +215,7 @@ mod tests {
             p.call::<_, Vec<f32>>("embed", &json!({ "text": "x" })),
             None
         );
+        assert_eq!(p.call_module::<_, f32>("tv.x.vector", "embed", &1), None);
     }
 
     #[test]
@@ -251,19 +228,9 @@ mod tests {
 
     #[test]
     fn a_contribution_that_cannot_be_reached_answers_none() {
-        // Port 1 on loopback refuses at once.
-        let p = Point::new(
-            "embedder",
-            Arc::new(|_| {
-                vec![kroma_module_host::Contribution {
-                    module_id: "tv.x.vector".into(),
-                    instance: None,
-                    base_url: "http://127.0.0.1:1".into(),
-                    token: "t".into(),
-                }]
-            }),
-        );
+        let p = unreachable(&["tv.x.vector"]);
 
+        assert_eq!(p.answering(), ["tv.x.vector"]);
         assert!(p.live());
         assert_eq!(p.call::<_, Vec<f32>>("embed", &json!({})), None);
     }

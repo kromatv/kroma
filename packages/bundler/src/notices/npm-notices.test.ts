@@ -20,11 +20,11 @@ const always = () => true;
 const isReact = (dir: string) => dir === 'C:/repo/node_modules/react';
 
 describe('packageRoot', () => {
-  it('climbs past a nested package.json that names nothing to the package', () => {
+  it('climbs to the package past a folder with no package.json, or one that names nothing', () => {
     const root = mkdtempSync(join(tmpdir(), 'npm-'));
     const dir = install(root, 'shaka', { name: 'shaka', version: '5.3.1' });
 
-    expect(packageRoot(join(dir, 'esm', 'index.js?commonjs-proxy'))).toBe(dir);
+    expect(packageRoot(join(dir, 'esm', 'web', 'index.js?commonjs-proxy'))).toBe(dir);
   });
 
   it('reads a Windows path the way it reads any other', () => {
@@ -48,7 +48,7 @@ describe('npmNotices', () => {
       {
         name: 'hls.js',
         version: '1.7.3',
-        license: 'Apache-2.0',
+        license: { type: 'Apache-2.0' },
         repository: { url: 'git+https://x/hls' },
       },
       { LICENSE: 'Apache text' },

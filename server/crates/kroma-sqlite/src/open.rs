@@ -2,6 +2,8 @@
 //! migrations on top of it.
 
 use std::path::Path;
+#[cfg(not(target_family = "wasm"))]
+use std::sync::Weak;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
@@ -52,16 +54,15 @@ pub(crate) fn scoped_pool_at(
     max_idle: usize,
     scope: Option<crate::authorizer::Scope>,
 ) -> Result<Pool> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).ok();
-    }
-    let pool = Arc::new(PoolInner {
+    let _ = path.parent().map(std::fs::create_dir_all);
+    let pool = Arc::new_cyclic(|itself| PoolInner {
         path: path.to_path_buf(),
         idle: Mutex::new(Vec::new()),
         max_idle,
         watches: Arc::default(),
         scope,
         log: crate::pool::checkpoint::Log::default(),
+        itself: Weak::clone(itself),
     });
     let _ = pool.get()?;
     crate::private::keep_private(path);
@@ -97,6 +98,7 @@ fn migrate_own<C: Change>(store: &Pool, name: &str, baseline: &str, steps: &[C])
         baseline_version: 1,
         steps,
         legacy: Some(Legacy::Sql(baseline)),
+        readable_from: None,
     };
     let mut conn = store.get()?;
     crate::migrate(&mut conn, &schema, Some(store.path()))

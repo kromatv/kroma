@@ -1,0 +1,16 @@
+{
+  "platforms": ["android", "apple", "tizen", "webos"],
+  "android": {
+    "modules": ["expo.modules.glfilm.GlFilmModule"]
+  },
+  "apple": {
+    "podspecPath": "./GlFilm.podspec",
+    "modules": ["GlFilmModule"]
+  },
+  "tizen": {
+    "cmake": "tizen/CMakeLists.txt"
+  },
+  "webos": {
+    "cmake": "webos/CMakeLists.txt"
+  }
+}

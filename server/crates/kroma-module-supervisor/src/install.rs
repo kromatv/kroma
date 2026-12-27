@@ -2,18 +2,21 @@
 //! validating what the archive carries, and swapping it in.
 
 use std::path::Path;
+use std::sync::PoisonError;
 
 use kroma_module_manifest::{Declared, ModuleManifest};
 
 use super::core_ceiling::{leaves_the_address_alone, within_third_party_ceiling};
 use super::lifecycle::native_build;
 use super::manifests::{check_interface, packaged_icon};
+use super::origin::record_origin;
 use super::{
     check_manifest_schema, Accept, AsksForMore, Enabled, Supervisor, COMPILED_COPY_FILES, MODULE_COMPONENT, NATIVE_BINARY,
     STAGING_PREFIX,
 };
 
 mod bundle;
+mod previous;
 mod row;
 
 use bundle::{decompressed_tar, unpack_validated};
@@ -77,26 +80,47 @@ impl Supervisor {
             unpack_validated(&tar_bytes, &staging)?;
             let (id, manifest) = self.staged_manifest(&staging, expected_id)?;
             self.check_accepted(&id, &manifest, origin)?;
+            record_origin(&staging, origin)?;
+            let _alone = self.replacing.lock().unwrap_or_else(PoisonError::into_inner);
             self.stop(&id);
-            // Before `spawn` below, which reads the manifest again to build the
-            // module's storage grant: from the cache it would build the grant
-            // the PREVIOUS version declared.
-            self.swap_in(&staging, &id)?;
-            self.write_origin(&id, origin)?;
-            self.shipped.forget(&id);
-            self.start_after_install(&id)?;
-            self.frontend(&id);
-            Ok::<ModuleManifest, anyhow::Error>(manifest)
+            let replaced = self.replace(&staging, &id, origin);
+            self.read_listings_ahead();
+            replaced.map(|()| manifest)
         })();
         let _ = std::fs::remove_dir_all(&staging);
         result
     }
 
+    fn replace(&self, staging: &Path, id: &str, origin: crate::Source<'_>) -> anyhow::Result<()> {
+        let installed = self.installed_dir(id);
+        carry_compiled_copy(&installed, staging);
+        let previous = if origin.dev { None } else { self.set_aside(id)? };
+        let started = self
+            .swap_in(staging, id)
+            .map_err(anyhow::Error::from)
+            .and_then(|()| self.start_after_install(id));
+        let Some(previous) = previous else {
+            return started;
+        };
+        started
+            .and_then(|()| self.first_start(id))
+            .map_err(|failed| self.put_back(id, &previous, &failed))?;
+        previous.forget();
+        Ok(())
+    }
+
     fn swap_in(&self, staging: &Path, id: &str) -> std::io::Result<()> {
-        let swapped = replace_installed(staging, &self.installed_dir(id));
+        let installed = self.installed_dir(id);
+        let swapped = remove_if_present(&installed).and_then(|()| std::fs::rename(staging, &installed));
+        self.installed_again(id);
+        swapped
+    }
+
+    // Before the module starts, which reads the manifest again to build its storage grant: from
+    // the cache it would build the grant another version declared.
+    fn installed_again(&self, id: &str) {
         self.listing_changed(id);
         self.forget_frontend(id);
-        swapped
     }
 
     /// Ask `enabled` before starting a module an install has just unpacked, so
@@ -174,6 +198,7 @@ impl Supervisor {
     /// Stop `id` and delete it: its own data first, then what the host installed.
     pub fn uninstall(&self, id: &str) -> anyhow::Result<()> {
         validate_id(id)?;
+        let _alone = self.replacing.lock().unwrap_or_else(PoisonError::into_inner);
         self.stop(id);
         self.run.forget_module(id);
         remove_if_present(&self.own_dir(id))?;
@@ -182,6 +207,7 @@ impl Supervisor {
         let removed = std::fs::remove_dir_all(self.installed_dir(id));
         self.listing_changed(id);
         self.forget_frontend(id);
+        self.read_listings_ahead();
         Ok(removed?)
     }
 
@@ -202,12 +228,15 @@ fn check_id(id: &str, expected: Option<&str>) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn replace_installed(staging: &Path, dest: &Path) -> std::io::Result<()> {
-    for name in COMPILED_COPY_FILES {
-        let _ = std::fs::rename(dest.join(name), staging.join(name));
+// Only a component that is the same one starts from it.
+fn carry_compiled_copy(installed: &Path, staging: &Path) {
+    let component = |dir: &Path| std::fs::read(dir.join(MODULE_COMPONENT)).ok();
+    if component(installed) != component(staging) {
+        return;
     }
-    let _ = std::fs::remove_dir_all(dest);
-    std::fs::rename(staging, dest)
+    for name in COMPILED_COPY_FILES {
+        let _ = std::fs::copy(installed.join(name), staging.join(name));
+    }
 }
 
 fn remove_if_present(dir: &std::path::Path) -> std::io::Result<()> {

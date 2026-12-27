@@ -1,10 +1,9 @@
-use std::cell::Cell;
 use std::ffi::c_int;
 use std::iter;
 use std::ptr;
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::thread;
 
 use rusqlite::hooks::Wal;
@@ -16,15 +15,12 @@ const BEHIND_EVERY_PAGES: i32 = 1_000;
 const IN_THE_COMMIT_AT_PAGES: i32 = 10_000;
 const PASSES_AT_MOST: usize = 8;
 
-static BEHIND: LazyLock<Option<Sender<Pool>>> = LazyLock::new(start);
-
-thread_local! {
-    static LOGGED: Cell<Option<i32>> = const { Cell::new(None) };
-}
+static BEHIND: LazyLock<Sender<Pool>> = LazyLock::new(start);
 
 #[derive(Default)]
 pub(crate) struct Log {
     asked_at: AtomicI32,
+    folding: Mutex<()>,
 }
 
 impl Log {
@@ -36,12 +32,19 @@ impl Log {
             .store(if due { pages } else { since }, Ordering::Relaxed);
         due
     }
+
+    fn alone<T>(&self, fold: impl FnOnce() -> T) -> T {
+        let _folding = self.folding.lock().unwrap_or_else(PoisonError::into_inner);
+        fold()
+    }
 }
 
-pub(super) fn committed(wal: &Wal, pages: i32) {
-    LOGGED.set(Some(pages));
+pub(super) fn committed(pool: &Pool, wal: &Wal, pages: i32) {
+    if pool.log.due(pages) {
+        let _ = BEHIND.send(Arc::clone(pool));
+    }
     if full(pages) {
-        let _ = wal.checkpoint();
+        let _ = pool.log.alone(|| wal.checkpoint());
     }
 }
 
@@ -49,30 +52,15 @@ fn full(pages: i32) -> bool {
     pages >= IN_THE_COMMIT_AT_PAGES
 }
 
-pub(super) fn returned(pool: &Pool) {
-    if LOGGED.take().is_some_and(|pages| pool.log.due(pages)) {
-        ask(pool);
-    }
-}
-
-fn ask(pool: &Pool) {
-    if let Some(behind) = BEHIND.as_ref() {
-        let _ = behind.send(Arc::clone(pool));
-    }
-}
-
-fn start() -> Option<Sender<Pool>> {
+fn start() -> Sender<Pool> {
     let (behind, asked) = channel();
     let started = thread::Builder::new()
         .name("kroma-wal".into())
         .spawn(move || fold_each(&asked));
-    match started {
-        Ok(_) => Some(behind),
-        Err(error) => {
-            tracing::warn!(%error, "the write-ahead log is folded back in the commits that fill it");
-            None
-        }
+    if let Err(error) = started {
+        tracing::warn!(%error, "the write-ahead log is folded back in the commits that fill it");
     }
+    behind
 }
 
 fn fold_each(asked: &Receiver<Pool>) {
@@ -83,8 +71,9 @@ fn fold_each(asked: &Receiver<Pool>) {
 
 fn fold(pool: &Pool) {
     let Ok(conn) = pool.get() else { return };
+    let once = || pool.log.alone(|| pass(&conn));
     let mut folded = None;
-    for pages in iter::repeat_with(|| pass(&conn)).take(PASSES_AT_MOST) {
+    for pages in iter::repeat_with(once).take(PASSES_AT_MOST) {
         if folded.replace(pages) == Some(pages) {
             return;
         }

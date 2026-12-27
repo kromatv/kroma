@@ -172,14 +172,10 @@ impl<'a> Probe<'a> {
     }
 }
 
-fn with_unknown_key(ask: Value) -> Value {
-    match ask {
-        Value::Object(mut fields) => {
-            fields.insert(UNKNOWN_KEY.to_owned(), json!(true));
-            Value::Object(fields)
-        }
-        other => other,
-    }
+fn with_unknown_key(mut ask: Value) -> Value {
+    let Some(fields) = ask.as_object_mut() else { return ask };
+    fields.insert(UNKNOWN_KEY.to_owned(), json!(true));
+    ask
 }
 
 fn is_octet_stream(answered: &Response) -> bool {

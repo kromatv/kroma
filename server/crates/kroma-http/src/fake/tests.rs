@@ -26,6 +26,7 @@ fn a_get_to_a_served_origin_is_answered_with_its_query_and_headers_received() {
 
     let response = Fetch::new()
         .header("x-api-key", "k")
+        .basic_auth("ana", "pass")
         .query("t", "caps")
         .get("http://get.test/api")
         .unwrap();
@@ -34,7 +35,8 @@ fn a_get_to_a_served_origin_is_answered_with_its_query_and_headers_received() {
     assert_eq!(response.header("x-answered-by"), Some("stand-in"));
     let received = &seen.lock().unwrap()[0];
     assert_eq!((received.method, received.url.as_str()), ("GET", "http://get.test/api?t=caps"));
-    assert_eq!(received.headers, [("x-api-key".to_string(), "k".to_string())]);
+    assert_eq!(received.header("x-api-key"), Some("k"));
+    assert_eq!(received.header("authorization"), Some("Basic YW5hOnBhc3M="));
 }
 
 #[test]
@@ -52,6 +54,25 @@ fn a_post_carries_its_body_and_its_content_type() {
     assert_eq!(seen[0].body, br#"{"method":"add"}"#);
     assert_eq!(seen[0].headers, [("content-type".to_string(), "application/json".to_string())]);
     assert_eq!(seen[1].body, b"user=ana&pass=a+b");
+}
+
+#[test]
+fn a_call_to_another_kroma_process_is_answered_by_the_stand_in_too() {
+    let seen = recorded("http://127.0.0.1:4040", "[]");
+
+    let loopback = crate::Loopback::new().header("x-token", "t");
+    let read = loopback.get("http://127.0.0.1:4040/api/home").unwrap();
+    loopback
+        .post_bytes("http://127.0.0.1:4040/api/log", "text/plain", b"hi")
+        .unwrap();
+
+    assert_eq!(read.text(), "[]");
+    let seen = seen.lock().unwrap();
+    assert_eq!((seen[0].method, seen[0].path()), ("GET", "/api/home"));
+    assert_eq!(
+        (seen[1].header("content-type"), seen[1].text()),
+        (Some("text/plain"), "hi".into())
+    );
 }
 
 #[test]
@@ -94,6 +115,19 @@ fn a_received_call_reads_its_path_query_header_and_json() {
     assert_eq!(received.query("missing"), None);
     assert_eq!(received.header("content-type"), Some("application/json"));
     assert_eq!(id["id"], 7);
+}
+
+#[test]
+#[should_panic(expected = "POST http://read.test/ sent no JSON")]
+fn a_call_that_sent_no_json_is_named_when_it_is_read_as_some() {
+    let received = Received {
+        method: "POST",
+        url: "http://read.test/".into(),
+        headers: Vec::new(),
+        body: b"<html>".to_vec(),
+    };
+
+    received.json::<serde_json::Value>();
 }
 
 #[test]
@@ -159,8 +193,10 @@ fn a_stand_in_shows_the_key_it_was_given_and_answers_only_calls_pinned_to_it() {
     let read = Fetch::new().peer_key("https://bridge.test/api").unwrap();
     let trusted = Fetch::new().pin_key(read.clone()).get("https://bridge.test/api");
     let refused = Fetch::new().pin_key(other).get("https://bridge.test/api");
+    let proxied = Fetch::new().socks5("127.0.0.1:1").max_time(2).peer_key("https://bridge.test/api");
 
     assert_eq!(read, shown_key());
+    assert!(proxied.is_err());
     assert_eq!(trusted.unwrap().status, 200);
     assert!(refused.unwrap_err().to_string().contains("does not show the pinned key"));
     assert_eq!(seen.lock().unwrap().len(), 1);

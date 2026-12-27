@@ -222,3 +222,21 @@ async fn a_translation_with_nothing_to_translate_fails_with_the_reason() {
         assert_eq!(ended["error"], reason);
     }
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_translation_says_whether_the_database_or_the_model_failed() {
+    let (t, clip) = with_a_language_model();
+    track_on(&t, &clip, "kept");
+    let source = |lang: &str| json!({ "mode": "translate", "lang": lang, "sourceSubId": "kept" });
+
+    let unanswered = how_it_ended(&t, &clip, source("Français")).await;
+    t.sql("DROP TABLE downloaded_subtitles");
+    let unread = how_it_ended(&t, &clip, source("Deutsch")).await;
+
+    let unanswered = unanswered["error"].as_str().unwrap();
+    assert!(unanswered.starts_with("LLM request failed"), "{unanswered}");
+    assert_eq!(
+        unread["error"],
+        "could not read the source subtitle from the database"
+    );
+}

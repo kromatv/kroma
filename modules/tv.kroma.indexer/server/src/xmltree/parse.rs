@@ -16,8 +16,8 @@ pub fn parse(body: &str) -> XmlEl {
             Ok(event) => tree.grow(event),
         }
     }
-    while !tree.open.is_empty() {
-        tree.close();
+    while let Some(element) = tree.open.pop() {
+        tree.add(XmlNode::Element(element));
     }
     tree.root
 }
@@ -33,7 +33,10 @@ impl Tree {
         match event {
             Event::Start(tag) => self.open.push(element(&tag)),
             Event::Empty(tag) => self.add(XmlNode::Element(element(&tag))),
-            Event::End(_) => self.close(),
+            Event::End(_) => {
+                let element = self.open.pop().unwrap_or_default();
+                self.add(XmlNode::Element(element));
+            }
             // quick-xml emits entities as separate GeneralRef events, so Text
             // carries literal text only (nothing to unescape).
             Event::Text(text) if !text.trim().is_empty() => self.add_text(&text),
@@ -42,12 +45,6 @@ impl Tree {
             }
             Event::CData(text) => self.add_text(&text),
             _ => {}
-        }
-    }
-
-    fn close(&mut self) {
-        if let Some(element) = self.open.pop() {
-            self.add(XmlNode::Element(element));
         }
     }
 

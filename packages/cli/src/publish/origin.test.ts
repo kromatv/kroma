@@ -1,14 +1,15 @@
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { fakeProgram } from '../fake-program.fixture';
+import { git } from '../git.fixture';
 import { repoFromRemote, resolveRepo, resolveToken } from './origin';
 
-function checkout(remote: string): string {
+async function checkout(remote: string): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), 'kroma-origin-'));
-  execFileSync('git', ['init', '-q'], { cwd: dir });
-  execFileSync('git', ['remote', 'add', 'origin', remote], { cwd: dir });
+  await git(dir, 'init', '-q');
+  await git(dir, 'remote', 'add', 'origin', remote);
   return dir;
 }
 
@@ -47,7 +48,7 @@ describe('resolveRepo', () => {
   });
 
   it('reads the repository off the GitHub remote of the folder', async () => {
-    const dir = checkout('git@github.com:acme/kroma-notes.git');
+    const dir = await checkout('git@github.com:acme/kroma-notes.git');
 
     vi.stubEnv('GITHUB_REPOSITORY', '');
 
@@ -67,6 +68,19 @@ describe('resolveToken', () => {
     vi.stubEnv('GITHUB_TOKEN', 'from-actions');
 
     expect(await resolveToken('/')).toBe('from-actions');
+  });
+
+  it('takes the token the gh CLI is signed in with, and none from one signed out', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kroma-gh-'));
+    vi.stubEnv('GH_TOKEN', '');
+    vi.stubEnv('GITHUB_TOKEN', '');
+
+    fakeProgram(dir, 'gh', { stdout: 'gho_signed-in\n' });
+    const signedIn = await resolveToken(dir);
+    fakeProgram(dir, 'gh', { stderr: 'no oauth token found', exitCode: 1 });
+    const signedOut = await resolveToken(dir);
+
+    expect([signedIn, signedOut]).toEqual(['gho_signed-in', undefined]);
   });
 
   it('reads no token when there is none and gh is not installed', async () => {

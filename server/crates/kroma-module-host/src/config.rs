@@ -39,8 +39,8 @@ impl std::error::Error for ConfigError {}
 /// `KROMA_HOST_TOKEN`, as the runtime does: a component's call goes out through
 /// `host-api`, which puts the module's own token on it. Blocks the calling thread.
 pub fn read<T: DeserializeOwned>() -> Result<T, ConfigError> {
-    let (core_url, token) = core_address(|name| std::env::var(name).ok())?;
-    read_from(&core_url, &token)
+    let core = core_address(|name| std::env::var(name).ok());
+    core.and_then(|(core_url, token)| read_from(&core_url, &token))
 }
 
 fn core_address(var: impl Fn(&str) -> Option<String>) -> Result<(String, String), ConfigError> {

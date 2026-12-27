@@ -634,6 +634,13 @@ fn rated(text: &str, metadata: Option<Metadata>) -> Metadata {
 }
 
 #[test]
+fn an_age_rating_no_country_has_changes_nothing() {
+    let unread = rated("FSK 16", Some(rated_at_home()));
+
+    assert_eq!(unread.ratings, rated_at_home().ratings);
+}
+
+#[test]
 fn an_age_rating_written_replaces_every_country_s_and_shows_where_the_provider_s_did() {
     let twelve = rated("12", Some(rated_at_home()));
     let elsewhere = rated("Rated PG-13", Some(rated_at_home()));

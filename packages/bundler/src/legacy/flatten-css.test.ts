@@ -29,6 +29,10 @@ describe('flattenCustomProperties', () => {
       'draws a style that follows the breakpoints at the last step, as a television does',
       '.a{color:var(--c,#fff)}[data-kroma-bp~=md]{--c:#333}[data-kroma-bp~="tv"]{--c:#000}',
     ],
+    [
+      'drops a block that is left with nothing to draw',
+      ':root{--bg:#000}@media (min-width:9px){:root{--unused:#111}}.a{color:var(--bg)}',
+    ],
   ])('%s', async (_name, css) => {
     const path = sheet(css);
     await flattenCustomProperties(path, 'dark');

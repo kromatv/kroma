@@ -164,13 +164,13 @@ fn a_row_a_model_named_holds_the_titles_of_its_genre_that_come_near_enough_neare
     for (id, _) in near {
         of_genre(&page, id, if id == "comedy" { "Comedy" } else { "Horror" });
     }
-    let row = |key: &str, reason: &str| json!({ "key": key, "title": "Dread", "query": "slow dread", "reason": reason, "genres": ["Horror"] });
+    let row = |key: &str, reason: &str, form: &str| json!({ "key": key, "title": "Dread", "query": "slow dread", "reason": reason, "genres": ["Horror"], "form": form });
     named(
         &mut page,
         &json!([
-            row("one", "You like dread"),
-            row("two", ""),
-            row("three", "")
+            row("one", "You like dread", "movies"),
+            row("two", "", "shows"),
+            row("three", "", "both")
         ]),
     );
 
@@ -183,7 +183,7 @@ fn a_row_a_model_named_holds_the_titles_of_its_genre_that_come_near_enough_neare
         ("Dread", &Some("You like dread".into()))
     );
     assert_eq!(rows[0].ids, ["closest", "close", "just"]);
-    assert_eq!(rows[1].reason, None);
+    assert!(rows[1].ids.is_empty() && rows[1].reason.is_none());
 }
 
 #[test]

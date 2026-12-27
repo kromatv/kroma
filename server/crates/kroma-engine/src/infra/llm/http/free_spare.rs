@@ -75,10 +75,6 @@ impl LlmClient for FreeSpare {
         self.found()?.complete(system, user, max_tokens)
     }
 
-    fn supports_tools(&self) -> bool {
-        true
-    }
-
     fn run_tools(&self, run: &ToolRun<'_>) -> Result<String> {
         self.found()?.run_tools(run)
     }

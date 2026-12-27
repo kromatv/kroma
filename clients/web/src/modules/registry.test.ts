@@ -22,6 +22,7 @@ it('disposes only the leaving host registry and survives immediate effect replay
   await Promise.resolve();
   expect(a.registry.has('a')).toBe(true);
   releaseAgain();
+  releaseAgain();
   await Promise.resolve();
   expect(a.registry.ids()).toEqual([]);
   expect(b.registry.ids()).toEqual(['b']);

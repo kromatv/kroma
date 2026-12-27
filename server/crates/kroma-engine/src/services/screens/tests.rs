@@ -129,10 +129,15 @@ async fn the_connection_that_said_hello_answers_and_no_other() {
 
     let stranger = screens.answer(from("alice", 2), reply(&id));
     let other_account = screens.answer(from("bob", 1), reply(&id));
+    let mut nameless = reply(&id);
+    let rows = json!([{ "depth": 0, "name": "", "props": {}, "box": null }]);
+    nameless.screen.rows = serde_json::from_value(rows).unwrap();
+    let malformed = screens.answer(from("alice", 1), nameless);
     let own = screens.answer(from("alice", 1), reply(&id));
 
     assert!(!stranger);
     assert!(!other_account);
+    assert!(!malformed);
     assert!(own);
     assert_eq!(asked.answer(Duration::from_secs(1)).await, Some(blank()));
 }

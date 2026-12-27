@@ -31,6 +31,14 @@ const MIN_GENRE_ITEMS: usize = 6;
 const SHORT_FILM_MS: i64 = 100 * 60_000;
 const NOT_A_SHORT_MS: i64 = 40 * 60_000;
 
+fn credited(feature: &Feature) -> Option<(&str, &'static str)> {
+    match feature {
+        Feature::Cast(key) => Some((key, "content.withPerson")),
+        Feature::Director(key) => Some((key, "content.fromPerson")),
+        _ => None,
+    }
+}
+
 impl<'a> Board<'a> {
     fn presentable(&self) -> Vec<Scored<'a>> {
         self.presentable_among(|_| true)
@@ -183,9 +191,7 @@ impl<'a> Board<'a> {
     pub(super) fn people(&self) -> Vec<Draft> {
         self.viewer
             .taste
-            .leanings(self.catalog, LEANING_SUPPORT, |f| {
-                matches!(f, Feature::Cast(_) | Feature::Director(_))
-            })
+            .leanings(self.catalog, LEANING_SUPPORT, |f| credited(f).is_some())
             .into_iter()
             .filter_map(|(feature, _)| {
                 let members: Vec<&Title> = self
@@ -194,11 +200,7 @@ impl<'a> Board<'a> {
                     .map(|s| s.title)
                     .filter(|title| title.weight_of(&feature) > 0.0)
                     .collect();
-                let (key, heading) = match &feature {
-                    Feature::Cast(key) => (key, "content.withPerson"),
-                    Feature::Director(key) => (key, "content.fromPerson"),
-                    _ => return None,
-                };
+                let (key, heading) = credited(&feature)?;
                 let name = members.iter().find_map(|title| {
                     spelled(&title.facts.cast, key).or_else(|| spelled(&title.facts.directors, key))
                 })?;

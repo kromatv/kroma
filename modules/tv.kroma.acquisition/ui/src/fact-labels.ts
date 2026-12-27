@@ -35,25 +35,26 @@ const LABEL: Record<Resolution | Source | VideoCodec | HdrFormat | AudioCodec, s
   mp3: 'MP3',
 };
 
-const QUALITY_SOURCE: Record<string, string> = {
-  remux: 'Remux',
-  bluray: 'Blu-ray',
-  webdl: 'WEB-DL',
-  webrip: 'WEBRip',
-  hdtv: 'HDTV',
-  sdtv: 'SDTV',
-  dvd: 'DVD',
-  cam: 'CAM',
-};
+const QUALITY_SOURCE = new Map<string | undefined, string>([
+  ['remux', 'Remux'],
+  ['bluray', 'Blu-ray'],
+  ['webdl', 'WEB-DL'],
+  ['webrip', 'WEBRip'],
+  ['hdtv', 'HDTV'],
+  ['sdtv', 'SDTV'],
+  ['dvd', 'DVD'],
+  ['cam', 'CAM'],
+]);
 
-const QUALITY_RESOLUTION: Record<string, string> = {
-  sd: 'SD',
-  '720p': '720p',
-  '1080p': '1080p',
-  '2160p': '2160p',
-};
-
-const SD_ONLY_SOURCES: ReadonlySet<string> = new Set(['cam', 'sdtv', 'dvd']);
+const QUALITY_RESOLUTION = new Map<string | undefined, string>([
+  ['cam', 'SD'],
+  ['sdtv', 'SD'],
+  ['dvd', 'SD'],
+  ['sd', 'SD'],
+  ['720p', '720p'],
+  ['1080p', '1080p'],
+  ['2160p', '2160p'],
+]);
 
 export function factLabel(value: string): string {
   return LABEL[value as keyof typeof LABEL] ?? value;
@@ -65,9 +66,9 @@ export function factLabel(value: string): string {
  *  caller names it in the reader's language. */
 export function qualityLabel(quality: string): string | null {
   const [head, tail] = quality.split('-');
-  const resolution = QUALITY_RESOLUTION[tail ?? head ?? ''] ?? null;
-  const source = QUALITY_SOURCE[head ?? ''] ?? null;
-  if (source === null) {
+  const resolution = qualityResolution(quality);
+  const source = QUALITY_SOURCE.get(head);
+  if (!source) {
     return resolution;
   }
   return resolution === null || tail === undefined ? source : `${source} ${resolution}`;
@@ -75,13 +76,5 @@ export function qualityLabel(quality: string): string | null {
 
 /** The resolution a quality sits at, including the sources that only ever
  *  existed in standard definition. Null when the id names none. */
-export function qualityResolution(quality: string): string | null {
-  const [head, tail] = quality.split('-');
-  if (tail !== undefined) {
-    return QUALITY_RESOLUTION[tail] ?? null;
-  }
-  if (SD_ONLY_SOURCES.has(head ?? '')) {
-    return QUALITY_RESOLUTION.sd ?? null;
-  }
-  return QUALITY_RESOLUTION[head ?? ''] ?? null;
-}
+export const qualityResolution = (quality: string): string | null =>
+  QUALITY_RESOLUTION.get(quality.split('-').at(-1)) ?? null;

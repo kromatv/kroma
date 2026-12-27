@@ -20,6 +20,12 @@ pub struct RememberedRelease {
     pub tmdb_id: u64,
 }
 
+const FORGET_WHEN_FULL: &str =
+    "DELETE FROM search_results WHERE (SELECT COUNT(*) FROM search_results) > ?1";
+
+const REMEMBER: &str = "INSERT INTO search_results (key, releases, searched_at) VALUES (?1, ?2, ?3) \
+    ON CONFLICT(key) DO UPDATE SET releases = excluded.releases, searched_at = excluded.searched_at";
+
 pub(crate) fn remember(store: &Pool, key: &str, releases: &[CachedRelease], now_ms: i64) -> Result<()> {
     let kept: Vec<RememberedRelease> = releases
         .iter()
@@ -29,17 +35,9 @@ pub(crate) fn remember(store: &Pool, key: &str, releases: &[CachedRelease], now_
             tmdb_id: c.tmdb_id,
         })
         .collect();
-    let conn = store.get()?;
-    conn.execute(
-        "DELETE FROM search_results WHERE (SELECT COUNT(*) FROM search_results) > ?1",
-        params![MAX_SEARCHES],
-    )?;
-    conn.execute(
-        "INSERT INTO search_results (key, releases, searched_at) VALUES (?1, ?2, ?3) \
-         ON CONFLICT(key) DO UPDATE SET releases = excluded.releases, searched_at = excluded.searched_at",
-        params![key, serde_json::to_string(&kept)?, now_ms],
-    )?;
-    Ok(())
+    let kept = serde_json::to_string(&kept)?;
+    store.write(FORGET_WHEN_FULL, params![MAX_SEARCHES])?;
+    store.write(REMEMBER, params![key, kept, now_ms])
 }
 
 const RECALL: &str = "SELECT releases FROM search_results WHERE key = ?1";

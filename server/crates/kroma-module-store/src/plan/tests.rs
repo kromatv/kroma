@@ -99,21 +99,19 @@ fn a_point_the_plan_itself_answers_is_not_suggested() {
     assert!(missing.is_empty());
 }
 
-#[test]
-fn an_installed_contributor_answers_a_consumed_point() {
+#[tokio::test]
+async fn an_installed_contributor_answers_a_consumed_point() {
+    let t = crate::test_support::test_app();
+    let answers = r#", "contributes": [{ "point": "tv.kroma.indexer/search", "id": "builtin" }]"#;
+    crate::test_support::installed_module(&t, "tv.x.other", answers);
     let mut root = module("tv.x.app", "1.0.0");
     root.consumes = vec![("tv.kroma.indexer/search".into(), None)];
     let modules = vec![root];
-    let mut p = Planner::with_present(
-        &modules,
-        HashMap::from([("tv.x.other".to_string(), "1.0.0".to_string())]),
-        vec![(
-            "tv.kroma.indexer/search".to_string(),
-            Some("builtin".to_string()),
-        )],
-    );
+    let mut p = Planner::new(&t.state, &modules);
+
     p.roots(&["tv.x.app"]).unwrap();
     let (rows, missing) = p.optional();
+
     assert!(rows.is_empty());
     assert!(missing.is_empty());
 }

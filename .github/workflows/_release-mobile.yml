@@ -44,11 +44,15 @@ on:
         type: string
         required: true
 
+env:
+  KROMA_VERSION: ${{ inputs.triplet }}
+  KROMA_BUILD: ${{ inputs.build }}
+
 jobs:
   mobile-android:
     name: Mobile Android (APK + Play bundle)
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && 'release' || '' }}
       deployment: false
     if: ${{ (contains(fromJSON('["stable","candidate"]'), inputs.channel) || github.event_name == 'workflow_dispatch') && (github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","mobile","android"]'), github.event.inputs.targets)) }}
     runs-on: ubuntu-latest
@@ -200,7 +204,7 @@ jobs:
   mobile-ios:
     name: Mobile .ipa (TestFlight)
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && 'release' || '' }}
       deployment: false
     if: ${{ (contains(fromJSON('["stable","candidate"]'), inputs.channel) || github.event_name == 'workflow_dispatch') && (github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","mobile"]'), github.event.inputs.targets)) }}
     # xcode-27, NOT macos-26: from April 2027 App Store Connect refuses a build
@@ -323,7 +327,7 @@ jobs:
           # A local module under modules/ is a pod: pod install lists its files
           # and the app's module provider names it, so a new one, or a new file
           # in one, ships only once the project is generated again.
-          key: ios-mobile-v5-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'clients/mobile/package.json', 'clients/mobile/app.json', 'clients/mobile/app.config.ts', 'clients/mobile/plugins/**', 'clients/mobile/modules/*/expo-module.config.json', 'clients/mobile/modules/*/ios/**', 'packages/room-call/*.json', 'packages/room-call/ios/**', 'patches/**', 'clients/mobile/widgets.ts', 'packages/widgets/plugin/**', 'packages/widgets/src/**', 'packages/widgets/ios-extension/Sources/**', 'packages/widgets/ios/*.swift', 'packages/app/src/features/widgets/**', 'packages/core/src/locales/*/widgets.json', 'packages/ui/src/core/tokens/**') }}
+          key: ios-mobile-v5-${{ env.XCODE_VERSION }}-${{ hashFiles('bun.lock', 'clients/mobile/package.json', 'clients/mobile/app.json', 'clients/mobile/app.config.ts', 'clients/mobile/plugins/**', 'clients/mobile/modules/*/expo-module.config.json', 'clients/mobile/modules/*/ios/**', 'packages/room-call/*.json', 'packages/room-call/ios/**', 'packages/gl-film/*.json', 'packages/gl-film/*.podspec', 'packages/gl-film/common/**', 'packages/gl-film/ios/**', 'patches/**', 'clients/mobile/widgets.ts', 'packages/widgets/plugin/**', 'packages/widgets/src/**', 'packages/widgets/ios-extension/Sources/**', 'packages/widgets/ios/*.swift', 'packages/app/src/features/widgets/**', 'packages/core/src/locales/*/widgets.json', 'packages/ui/src/core/tokens/**') }}
 
       # Read the checkout's state BEFORE the stamp below rewrites the tracked
       # app.json, or the build reports itself `-dirty` (see the android job).

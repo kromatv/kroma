@@ -3,14 +3,19 @@
 
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv6Addr};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use sha2::{Digest, Sha256};
+use tokio::sync::watch;
 
 use super::admit::Outcome;
 use crate::services::auth::{ct_eq, random_token};
+
+mod arrival;
+
+pub use self::arrival::Arrival;
 
 pub const FLOW_TTL_SECS: i64 = 600;
 const MAX_OPEN: usize = 2048;
@@ -75,6 +80,22 @@ pub struct NewFlow {
     pub redirect_uri: String,
 }
 
+impl NewFlow {
+    fn opened(self, started: &Started, verifier: String) -> Flow {
+        Flow {
+            id: started.id.clone(),
+            provider_id: self.provider_id,
+            fingerprint: self.fingerprint,
+            intent: self.intent,
+            origin: self.origin,
+            return_to: self.return_to,
+            redirect_uri: self.redirect_uri,
+            nonce: started.nonce.clone(),
+            verifier,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Collected {
     /// No such flow, or one of the two halves is wrong. The two read alike.
@@ -97,6 +118,8 @@ struct Entry {
     address: String,
     expires: i64,
     stage: Stage,
+    answer: Option<[u8; 32]>,
+    landing: watch::Sender<Option<String>>,
 }
 
 fn network_of(address: &str) -> String {
@@ -167,38 +190,41 @@ impl Flows {
         open.insert(
             started.id.clone(),
             Entry {
-                flow: Flow {
-                    id: started.id.clone(),
-                    provider_id: new.provider_id,
-                    fingerprint: new.fingerprint,
-                    intent: new.intent,
-                    origin: new.origin,
-                    return_to: new.return_to,
-                    redirect_uri: new.redirect_uri,
-                    nonce: started.nonce.clone(),
-                    verifier,
-                },
+                flow: new.opened(&started, verifier),
                 secret: digest(&started.secret),
                 state: started.state.clone(),
                 address,
                 expires: now + FLOW_TTL_SECS,
                 stage: Stage::AtProvider,
+                answer: None,
+                landing: watch::Sender::default(),
             },
         );
         Some(started)
     }
 
-    /// The flow a provider's redirect answers. A `state` is good for one
-    /// arrival: a second one finds nothing.
-    pub fn arrive(&self, state: &str, now: i64) -> Option<Flow> {
+    /// The flow a provider's redirect answers, `answer` being what the
+    /// provider sent with the `state`. A browser may open one redirect twice,
+    /// and both lead home. The same `state` with another answer finds nothing:
+    /// whoever began the flow knows the `state`, never the answer.
+    pub fn arrive(&self, state: &str, answer: &str, now: i64) -> Option<Arrival> {
         let mut open = self.open.lock().ok()?;
         let entry = open.values_mut().find(|entry| {
-            entry.expires > now
-                && matches!(entry.stage, Stage::AtProvider)
-                && ct_eq(entry.state.as_bytes(), state.as_bytes())
+            entry.expires > now && ct_eq(entry.state.as_bytes(), state.as_bytes())
         })?;
-        entry.stage = Stage::Exchanging;
-        Some(entry.flow.clone())
+        let answer = digest(answer);
+        let is_first = entry.answer.is_none();
+        if !ct_eq(entry.answer.get_or_insert(answer), &answer) {
+            return None;
+        }
+        if is_first {
+            entry.stage = Stage::Exchanging;
+        }
+        Some(Arrival {
+            flow: entry.flow.clone(),
+            is_first,
+            landing: entry.landing.subscribe(),
+        })
     }
 
     /// Parks the outcome and mints the code the browser carries back.
@@ -213,6 +239,7 @@ impl Flows {
             code: digest(&code),
             outcome,
         };
+        entry.landing.send_replace(Some(code.clone()));
         Some(code)
     }
 
@@ -220,9 +247,7 @@ impl Flows {
     /// returned and the code the redirect carried. An outcome that still has
     /// an identity to claim stays until it lapses; any other is given once.
     pub fn collect(&self, id: &str, secret: &str, code: &str, now: i64) -> Collected {
-        let Ok(mut open) = self.open.lock() else {
-            return Collected::Unknown;
-        };
+        let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
         let Some(entry) = open.get(id).filter(|entry| entry.expires > now) else {
             return Collected::Unknown;
         };
@@ -244,9 +269,8 @@ impl Flows {
 
     /// Ends a flow whose identity an account just claimed.
     pub fn close(&self, id: &str) {
-        if let Ok(mut open) = self.open.lock() {
-            open.remove(id);
-        }
+        let mut open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
+        open.remove(id);
     }
 }
 

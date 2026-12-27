@@ -27,9 +27,7 @@ pub fn ensure(dir: &Path, file: &PinnedFile<'_>, url: &str, fetch: &dyn Fn(&str,
     if holds(dir, file) {
         return true;
     }
-    let Some(_lock) = Lock::take(&dir.join(format!("{}.lock", file.name))) else {
-        return false;
-    };
+    let Some(_lock) = Lock::take(&dir.join(format!("{}.lock", file.name))) else { return false };
     if holds(dir, file) {
         return true;
     }
