@@ -266,6 +266,9 @@ reconciliation cost is not worth paying five times.
   the phone is locked waits to be able to read its accounts and downloads rather than take
   them for none, and a list or a setting being written when the app stops is either the old
   one or the new one, never half of it.
+- **SURF-77** (SHIPPED) - An iPhone or iPad lists each downloaded film and episode by its
+  title in its own storage settings and in Files, where the person can delete one. Nothing
+  else the app keeps shows there, and a title deleted there leaves the app's downloads.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
   flush under the furthest-position rule once the server is reachable
   ([`playback/`](../playback/)).
@@ -277,13 +280,12 @@ reconciliation cost is not worth paying five times.
 
 Status: **DESIGN, NOT IMPLEMENTED**
 
-**SURF-33** (DESIGN, NOT IMPLEMENTED) - Per-title rows in the OS storage manager, deletable
-by the system with the app closed, are deferred as a unit.
+**SURF-33** (DESIGN, NOT IMPLEMENTED) - Rows with a poster in the OS storage manager, for
+downloads the system may delete by itself when the device is full, are deferred as a unit.
 
-Netflix-style rows in iOS Settings ▸ iPhone Storage did **not** ship. What shipped instead
-is the background-transfer pipeline above, transfers that outlive the app, which is the half
-users feel. The OS rows need system-managed HLS assets (`AVAssetDownloadTask`, a finite VOD
-playlist, tokenised segment URLs, delete-reconciliation on every launch): a
+What shipped instead is SURF-77: a plain row per title, with its name, date and size, that
+the person can delete. That is the half users asked for. The rest needs downloads that the
+system manages (`AVAssetDownloadTask`, a finite VOD playlist, tokenised segment URLs): a
 server-plus-native-plus-player project, iOS-only, with no Android equivalent to match. It is
 deferred as a unit rather than half-built. The full record, and what it would take, is in
 [`../architecture/mobile-offline-system-storage.md`](../../architecture/mobile-offline-system-storage.md).

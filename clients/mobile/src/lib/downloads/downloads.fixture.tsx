@@ -93,6 +93,7 @@ export const store = {
   writePaused: vi.fn((paused: string[]) => note('paused', paused)),
   sweepOrphans: vi.fn((_entries: DownloadEntry[], live: string[]) => note('sweep', live)),
   deleteEntryFiles: vi.fn((_entry: DownloadEntry) => Promise.resolve()),
+  deletedOutside: vi.fn((_entries: readonly DownloadEntry[]) => Promise.resolve<string[]>([])),
 };
 vi.doMock('./store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

@@ -14,8 +14,11 @@ const native = vi.hoisted(() => {
   };
 });
 
+vi.mock(
+  '#mobile/lib/phone-folders',
+  async () => (await import('#mobile/lib/phone-folders.fixture')).plainFolders,
+);
 vi.mock('expo-file-system/legacy', () => ({
-  documentDirectory: 'file:///docs/',
   makeDirectoryAsync: () => Promise.resolve(),
   copyAsync: (paths: { from: string; to: string }) => {
     native.copied.push(paths);
