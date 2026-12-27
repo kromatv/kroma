@@ -54,7 +54,8 @@ bunx kroma build
 
 It compiles the component for `wasm32-wasip2` with the `release-kmod` profile,
 builds the page into `fe/`, and packs `module.json`, `module.wasm`, the icon,
-`fe/` and `locales/` into `dist/modules/tv.acme.notes.kmod`, with its
+`fe/`, `locales/` and the contract of the points it defines into
+`dist/modules/tv.acme.notes.kmod`, with its
 `.sha256`. The same file installs on every platform a server runs on.
 
 Install it on the server you signed in to with `kroma login`:

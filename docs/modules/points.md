@@ -276,11 +276,12 @@ copy changes only when its author refreshes it.
    bunx kroma point add tv.kroma.torrents
    ```
 
-   It copies the file from the definer in the KROMA repository, or from the
-   copy `@kromatv/sdk` ships under `points/` outside it. `--from <path|url>`
-   takes one from anywhere else. It then prints the `contributes` and
-   `consumes` entries that speak each of its points, and the `ui` entry that
-   fills each of its slots, to paste into `module.json`.
+   It copies the file from the definer when it is in the same repository, or
+   from the copy `@kromatv/sdk` ships under `points/`. For any other module it
+   reads the newest bundle on [modules.kroma.tv](https://modules.kroma.tv).
+   `--from <path|url>` takes one from anywhere else. It then prints the
+   `contributes` and `consumes` entries that speak each of its points, and the
+   `ui` entry that fills each of its slots, to paste into `module.json`.
 
 2. Later, refresh every pin:
 
@@ -295,8 +296,9 @@ copy changes only when its author refreshes it.
    show what the new revision changed.
 
 The core's eight points are in `server/crates/kroma/points/core.json` and need
-no pin. The contract never goes into the `.kmod`, and the server never reads
-it, so a copy changes nothing an installed module does.
+no pin. A `.kmod` carries the contract its own module defines, for other
+authors to pin, and none of its copies. The server never reads it, so a contract
+changes nothing an installed module does.
 
 `kroma check` holds the files together:
 
