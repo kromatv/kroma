@@ -121,6 +121,18 @@ export function buildModuleRecord(entry: DescribedModule, known?: KnownVersions)
   };
 }
 
+/** `record` with each of its versions dated by `releasedAt`, where that knows. */
+export function withReleaseDates(
+  record: ModuleRecord,
+  releasedAt: (version: string) => string | null | undefined,
+): ModuleRecord {
+  const dated = Object.entries(record.versions).map(([version, described]) => {
+    const at = releasedAt(version);
+    return [version, at ? { ...described, releasedAt: at } : described] as const;
+  });
+  return { ...record, versions: Object.fromEntries(dated) };
+}
+
 /** `GET /index.json`, sorted by id so the same module set produces the same bytes. */
 export function buildIndex(entries: DescribedModule[]): RegistryEntry[] {
   return entries

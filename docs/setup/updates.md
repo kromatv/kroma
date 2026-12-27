@@ -56,6 +56,25 @@ Use your NAS's own way to update a container. Each guide gives it:
 | LG TV | `npx @kromatv/installer update`, or install the new `.ipk` |
 | macOS, Windows, Linux | the app updates itself |
 
+## Go back to an earlier version of a module
+
+When a module stops working well after an update, install the version you had
+before. KROMA then keeps the module on it.
+
+1. Open **Server** > **Modules**, then the module's page.
+2. Under **Versions**, select the version to install. **Show more** lists the
+   older ones. A version this server cannot run says why.
+3. Select **Go back to this version**.
+
+If a newer version converted the module's data, KROMA asks before it changes
+anything. **Put the copy back** restores the copy made just before that
+conversion. Without a copy, the module starts with no data. In both cases the
+current data is set aside on the server, not deleted.
+
+The module stays on that version, even when modules update by themselves. To let
+it update again, turn off **Stay on v0.4.0**, with your own version number, under
+**Versions**. Turn it on for any module you want to leave as it is.
+
 ## Back up your server
 
 Your films and series are never in KROMA's data, so back them up as you

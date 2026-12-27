@@ -116,6 +116,9 @@ prerelease is considered only when the newest version is itself one.
 - An installed version newer than the newest runnable one is left alone. It is flagged as
   the spec's abandonment rules already describe (MOD-44 to MOD-46), and never downgraded
   without the operator asking.
+- The operator asks from the module's page, which lists every version the history
+  describes. The one they choose passes the same gate, and an older one is held there: no
+  update moves it until they say so.
 - Each dependency resolves to its own newest runnable version. A dependant whose range
   that version misses is refused, naming both, as it is today.
 
@@ -216,7 +219,11 @@ editor. `npm-pick-manifest` skips versions whose `engines` the running Node does
   installed it", one line for every way it may have been installed. A phone names the
   stores, and the web app says to reload, since its server normally ships it.
 
-## Unresolved
+## Decided after
 
-- Whether the Store offers an explicit "install this version" for a rollback. The history
-  makes it possible. Nothing in this RFC needs it.
+- The Store offers an explicit "install this version". The history made it possible, and a
+  module whose newest version broke something for its operator needs a way back that is not
+  a file to import by hand.
+- A database a later version upgraded is not one an older version may open. The install
+  asks first, then puts back the copy kept before that upgrade, and sets the newer database
+  aside instead of deleting it.

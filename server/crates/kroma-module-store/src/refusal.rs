@@ -14,6 +14,10 @@ pub enum Refusal {
     Signature {
         problem: SignatureProblem,
     },
+    /// Other modules need another version of this one.
+    Needed {
+        by: Vec<String>,
+    },
     #[serde(untagged)]
     Engine(EngineRefusal),
 }
@@ -26,6 +30,7 @@ impl Refusal {
             ),
             Self::Native => "a native build, which this server no longer runs".to_string(),
             Self::Signature { problem } => problem.to_string(),
+            Self::Needed { by } => format!("not the version {} needs", by.join(", ")),
             Self::Engine(refusal) => refusal.to_string(),
         }
     }
@@ -50,14 +55,18 @@ mod tests {
         let unsigned = Refusal::Signature {
             problem: SignatureProblem::Unsigned,
         };
+        let needed = Refusal::Needed {
+            by: vec!["Remote".into()],
+        };
 
         assert_eq!(
-            [engine, unknown, Refusal::Native, unsigned].map(|r| to_value(r).unwrap()),
+            [engine, unknown, Refusal::Native, unsigned, needed].map(|r| to_value(r).unwrap()),
             [
                 json!({ "kind": "engine", "engine": "server", "range": ">=9", "serverVersion": "0.1.41" }),
                 json!({ "kind": "unknownEngine", "engine": "gpu" }),
                 json!({ "kind": "native" }),
                 json!({ "kind": "signature", "problem": "unsigned" }),
+                json!({ "kind": "needed", "by": ["Remote"] }),
             ]
         );
     }

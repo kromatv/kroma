@@ -861,6 +861,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MOD-144** (SHIPPED) - A source of modules is read before it is added, and a `.kmod` before it is <sub>[README.md](modules/README.md)</sub>
 - **MOD-145** (SHIPPED) - A module says what changed for the people who use it, one sentence a day <sub>[README.md](modules/README.md)</sub>
 - **MOD-146** (SHIPPED) - A module shows pictures of its pages, in each language it speaks. Its page <sub>[README.md](modules/README.md)</sub>
+- **MOD-147** (SHIPPED) - A module's page lists every version its registry describes, with its <sub>[README.md](modules/README.md)</sub>
+- **MOD-148** (SHIPPED) - A module the operator put at an earlier version stays there. No update <sub>[README.md](modules/README.md)</sub>
+- **MOD-149** (SHIPPED) - An earlier version never opens data a later one converted. The operator is <sub>[README.md](modules/README.md)</sub>
 
 ## PLAY - [playback](playback/)
 

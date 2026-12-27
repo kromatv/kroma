@@ -200,6 +200,18 @@ An installed version newer than any that runs here is flagged under MOD-44 to MO
 **MOD-91** (SHIPPED) - Each dependency resolves to its own newest version that runs here. A
 dependant whose range that version misses is refused, naming both.
 
+**MOD-147** (SHIPPED) - A module's page lists every version its registry describes, with its
+date. The operator can install any that runs here. For each of the others, the page says what
+keeps it out.
+
+**MOD-148** (SHIPPED) - A module the operator put at an earlier version stays there. No update
+replaces it until the operator allows updates again or installs the newest version, and its page
+names the version that waits.
+
+**MOD-149** (SHIPPED) - An earlier version never opens data a later one converted. The operator is
+asked first. Then the copy kept before that conversion comes back, or the module starts with no
+data. The newer data is set aside, not deleted.
+
 ## Trust
 
 Status: **AGREED**

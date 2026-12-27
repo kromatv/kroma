@@ -16,25 +16,30 @@ use super::catalog::{self, CatalogModule};
 use super::events::Op;
 use super::plan::{first_new, plan_brief, root_list, Planned, Planner};
 use super::registries;
+use super::wanted::Wanted;
 use kroma_engine::state::SharedState;
 
-/// Resolve, download and install `root_id` (plus opted-in optional extras and
-/// any missing hard dependencies), dependencies first. Returns the report the
-/// Store UI shows: everything actually installed, deps included.
+/// Resolve, download and install the `wanted` module (plus opted-in optional
+/// extras and any missing hard dependencies), dependencies first. Returns the
+/// report the Store UI shows: everything actually installed, deps included.
 pub async fn install_with_deps(
     state: &SharedState,
     sup: &Arc<Supervisor>,
-    root_id: &str,
-    include: &[String],
+    wanted: &Wanted,
 ) -> Result<Value> {
-    let modules = registries::fetch_merged(state, sup).await?;
-    let mut planner = Planner::new(state, &modules);
-    planner.roots(&root_list(root_id, include))?;
-    let op = Op::begin(state, "install", root_id, plan_brief(&planner.plan));
-    match run_plan(sup, &op, &planner.plan, Unattended::No).await {
+    let offered = wanted.offered(state, sup).await?;
+    let mut planner = Planner::new(state, &offered.modules);
+    planner.roots(&root_list(&wanted.id, &wanted.include))?;
+    let op = Op::begin(state, "install", &wanted.id, plan_brief(&planner.plan));
+    let chosen = Chosen {
+        id: &wanted.id,
+        held: offered.earlier,
+        rewinds_data: wanted.rewinds_data,
+    };
+    match run_plan(sup, &op, &planner.plan, Asked::For(chosen)).await {
         Ok(installed) => {
             op.finish(None);
-            Ok(json!({ "op": op.id(), "requested": root_id, "installed": installed }))
+            Ok(json!({ "op": op.id(), "requested": wanted.id, "installed": installed }))
         }
         Err(e) => {
             op.finish(Some(&format!("{e:#}")));
@@ -43,18 +48,53 @@ pub async fn install_with_deps(
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Unattended {
-    Yes,
-    No,
+// The module an operator asked for, which the rest of its plan came along with.
+#[derive(Clone, Copy)]
+struct Chosen<'a> {
+    id: &'a str,
+    held: bool,
+    rewinds_data: bool,
 }
 
-// What this install may declare: what the catalog row showed the operator, and
-// nothing wider than what is installed when nobody is looking.
-fn accepting(declared: Declared<'_>, unattended: Unattended) -> Accept<'_> {
-    match unattended {
-        Unattended::Yes => Accept::NoWider(Some(declared)),
-        Unattended::No => Accept::Exactly(declared),
+#[derive(Clone, Copy)]
+enum Asked<'a> {
+    ByNobody,
+    For(Chosen<'a>),
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Terms {
+    unattended: bool,
+    held: bool,
+    rewinds_data: bool,
+}
+
+impl Asked<'_> {
+    fn terms(self, id: &str) -> Terms {
+        match self {
+            Self::ByNobody => Terms {
+                unattended: true,
+                ..Terms::default()
+            },
+            Self::For(chosen) if chosen.id == id => Terms {
+                unattended: false,
+                held: chosen.held,
+                rewinds_data: chosen.rewinds_data,
+            },
+            Self::For(_) => Terms::default(),
+        }
+    }
+}
+
+impl Terms {
+    // What this install may declare: what the catalog row showed the operator,
+    // and nothing wider than what is installed when nobody is looking.
+    fn accept(self, declared: Declared<'_>) -> Accept<'_> {
+        if self.unattended {
+            Accept::NoWider(Some(declared))
+        } else {
+            Accept::Exactly(declared)
+        }
     }
 }
 
@@ -62,7 +102,7 @@ async fn run_plan(
     sup: &Arc<Supervisor>,
     op: &Op,
     plan: &[Planned<'_>],
-    unattended: Unattended,
+    asked: Asked<'_>,
 ) -> Result<Vec<Value>> {
     let mut installed = Vec::new();
     for p in plan {
@@ -82,7 +122,7 @@ async fn run_plan(
             verified_artifact(sup, entry, &on_progress).await?
         };
         op.installing(&entry.id);
-        let row = install_verified(sup, verified, unattended)
+        let row = install_verified(sup, verified, asked.terms(&entry.id))
             .await
             .map_err(|e| e.context(format!("installing '{}' failed", entry.id)))?;
         op.done(&entry.id, &entry.version);
@@ -94,7 +134,7 @@ async fn run_plan(
 async fn install_verified(
     sup: &Arc<Supervisor>,
     verified: Verified,
-    unattended: Unattended,
+    terms: Terms,
 ) -> Result<Value> {
     let sup = sup.clone();
     tokio::task::spawn_blocking(move || {
@@ -104,10 +144,12 @@ async fn install_verified(
             kroma_module_supervisor::Source {
                 signer: verified.signer.as_deref(),
                 registry: Some(&verified.registry),
+                held: terms.held,
+                rewinds_data: terms.rewinds_data,
                 ..kroma_module_supervisor::Source::registry(
                     &verified.url,
                     verified.official,
-                    accepting(verified.declaration.as_declared(), unattended),
+                    terms.accept(verified.declaration.as_declared()),
                 )
             },
         )?;
@@ -129,7 +171,14 @@ pub(super) async fn run_unattended(sup: &Arc<Supervisor>, op: &Op, plan: &[Plann
         }
         .into());
     }
-    run_plan(sup, op, plan, Unattended::Yes).await.map(|_| ())
+    if let Some(entry) = first_held(sup, plan) {
+        bail!(
+            "it needs '{}' {}, and that module is kept at the version it is at",
+            entry.id,
+            entry.version
+        );
+    }
+    run_plan(sup, op, plan, Asked::ByNobody).await.map(|_| ())
 }
 
 fn first_moved<'a>(sup: &Supervisor, plan: &[Planned<'a>]) -> Option<&'a CatalogModule> {
@@ -138,11 +187,34 @@ fn first_moved<'a>(sup: &Supervisor, plan: &[Planned<'a>]) -> Option<&'a Catalog
         .find(|entry| !catalog::listed_where_installed(entry, &sup.origin(&entry.id)))
 }
 
+fn first_held<'a>(sup: &Supervisor, plan: &[Planned<'a>]) -> Option<&'a CatalogModule> {
+    plan.iter()
+        .map(|p| p.entry)
+        .find(|entry| sup.origin(&entry.id).held)
+}
+
+async fn to_reinstall(
+    state: &SharedState,
+    sup: &Supervisor,
+    installed: registries::At<'_>,
+) -> Result<CatalogModule> {
+    let id = installed.id;
+    let modules = registries::fetch_merged(state, sup).await?;
+    let offered = modules.into_iter().find(|m| m.id == id).ok_or_else(|| {
+        anyhow!("'{id}' is not in any configured registry, so it cannot be verified")
+    })?;
+    if offered.version == installed.version || !sup.origin(id).held {
+        return Ok(offered);
+    }
+    registries::version_of(state, sup, installed).await
+}
+
 /// Fetch `id` from the registry again and unpack it over the installed copy.
 ///
 /// Verified exactly like a first install: the catalog is re-read so the checksum
 /// compared against is the published one, and a module no configured registry
-/// carries any more is refused rather than fetched unchecked.
+/// carries any more is refused rather than fetched unchecked. A module kept at
+/// its version is fetched at that version, and stays kept.
 pub async fn reinstall(state: &SharedState, sup: &Arc<Supervisor>, id: &str) -> Result<Value> {
     let current = sup
         .installed_manifests()
@@ -150,13 +222,16 @@ pub async fn reinstall(state: &SharedState, sup: &Arc<Supervisor>, id: &str) -> 
         .find(|m| m.id == id)
         .map(|m| m.version)
         .ok_or_else(|| anyhow!("'{id}' is not installed or its manifest is unreadable"))?;
-    let modules = registries::fetch_merged(state, sup).await?;
-    let entry = modules.iter().find(|m| m.id == id).ok_or_else(|| {
-        anyhow!("'{id}' is not in any configured registry, so it cannot be verified")
-    })?;
-    may_reinstall(entry, &current, &sup.origin(id))?;
+    let version = &current;
+    let entry = &to_reinstall(state, sup, registries::At { id, version }).await?;
+    let origin = sup.origin(id);
+    may_reinstall(entry, &current, &origin)?;
     let verified = verified_artifact(sup, entry, &|_, _| {}).await?;
-    install_verified(sup, verified, Unattended::Yes)
+    let terms = Terms {
+        held: origin.held,
+        ..Asked::ByNobody.terms(id)
+    };
+    install_verified(sup, verified, terms)
         .await
         .map_err(|e| anyhow!("reinstalling '{id}' failed: {e:#}"))
 }
@@ -186,135 +261,4 @@ pub fn installed_row(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{
-        accepting, install_verified, may_reinstall, reinstall, run_unattended, Unattended,
-    };
-    use crate::artifact::Verified;
-    use crate::catalog::{CatalogModule, Declaration};
-    use crate::events::Op;
-    use crate::plan::Planner;
-    use crate::test_support::{installed_module, offered, test_app};
-    use kroma_module_manifest::Declared;
-    use kroma_module_supervisor::{Accept, AsksForMore, Origin};
-
-    #[tokio::test]
-    async fn verified_bytes_that_are_not_a_bundle_install_nothing() {
-        let t = test_app();
-        let verified = Verified {
-            id: "com.example.demo".into(),
-            official: false,
-            registry: String::new(),
-            declaration: Declaration::default(),
-            url: "https://x/demo.kmod".into(),
-            bytes: b"not a bundle".to_vec(),
-            signer: None,
-        };
-
-        let installed = install_verified(&t.supervisor, verified, Unattended::Yes).await;
-
-        assert!(installed.is_err());
-    }
-
-    #[tokio::test]
-    async fn an_unattended_plan_that_brings_a_module_this_server_lacks_installs_nothing() {
-        let t = test_app();
-        let modules = [offered("0.7.0")];
-        let mut planner = Planner::new(&t.state, &modules);
-        planner.roots(&["tv.kroma.torrents"]).unwrap();
-        let op = Op::begin(&t.state, "update", "", serde_json::Value::Null);
-
-        let held = run_unattended(&t.supervisor, &op, &planner.plan).await;
-
-        let held = held.unwrap_err();
-        assert!(held.downcast_ref::<AsksForMore>().is_some(), "{held:#}");
-        assert!(t.supervisor.installed_manifests().is_empty());
-    }
-
-    #[tokio::test]
-    async fn an_unattended_plan_does_not_replace_a_module_no_catalog_installed() {
-        let t = test_app();
-        installed_module(&t, "tv.kroma.torrents", r#", "library": true"#);
-        let modules = [offered("0.7.0")];
-        let mut planner = Planner::new(&t.state, &modules);
-        planner.roots(&["tv.kroma.torrents"]).unwrap();
-        let op = Op::begin(&t.state, "update", "", serde_json::Value::Null);
-
-        let held = run_unattended(&t.supervisor, &op, &planner.plan).await;
-
-        let held = held.unwrap_err();
-        assert!(held.downcast_ref::<AsksForMore>().is_some(), "{held:#}");
-        assert_eq!(t.supervisor.installed_manifests()[0].version, "1.0.0");
-    }
-
-    #[tokio::test]
-    async fn a_module_that_is_not_installed_is_refused_before_anything_is_fetched() {
-        let t = test_app();
-
-        let refused = reinstall(&t.state, &t.supervisor, "tv.kroma.absent").await;
-
-        assert_eq!(
-            refused.unwrap_err().to_string(),
-            "'tv.kroma.absent' is not installed or its manifest is unreadable"
-        );
-    }
-
-    fn origin(record: serde_json::Value) -> Origin {
-        serde_json::from_value(record).unwrap()
-    }
-
-    fn official(version: &str) -> (CatalogModule, Origin) {
-        let entry = CatalogModule {
-            official: true,
-            ..offered(version)
-        };
-        let record = serde_json::json!({ "kind": "registry", "installedAt": 0, "official": true });
-        (entry, origin(record))
-    }
-
-    #[test]
-    fn a_reinstall_that_would_downgrade_the_module_is_refused() {
-        let (entry, came_from) = official("1.0.0");
-
-        let refused = may_reinstall(&entry, "1.2.0", &came_from).unwrap_err();
-
-        assert!(
-            refused.to_string().contains("would downgrade it"),
-            "{refused:#}"
-        );
-    }
-
-    #[test]
-    fn a_reinstall_from_another_catalog_than_the_one_it_came_from_is_refused() {
-        let uploaded = origin(serde_json::json!({ "kind": "upload", "installedAt": 0 }));
-
-        let refused = may_reinstall(&offered("1.0.0"), "1.0.0", &uploaded).unwrap_err();
-
-        assert!(
-            refused.to_string().contains("did not come from"),
-            "{refused:#}"
-        );
-    }
-
-    #[test]
-    fn a_reinstall_of_the_same_version_from_its_own_catalog_goes_ahead() {
-        let (entry, came_from) = official("1.0.0");
-
-        assert!(may_reinstall(&entry, "1.0.0", &came_from).is_ok());
-    }
-
-    #[test]
-    fn an_install_someone_is_looking_at_takes_exactly_what_its_row_showed() {
-        let accepted = accepting(Declared::default(), Unattended::No);
-
-        assert!(matches!(accepted, Accept::Exactly(_)));
-    }
-
-    #[test]
-    fn an_install_nobody_is_looking_at_takes_no_more_than_is_installed_and_its_row_showed() {
-        let accepted = accepting(Declared::default(), Unattended::Yes);
-
-        assert!(matches!(accepted, Accept::NoWider(Some(_))));
-    }
-
-}
+mod tests;

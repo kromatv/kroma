@@ -170,6 +170,21 @@ processes, declared in the manifest. See
   it runs instead, naming the newer one and what it needs; install, update and
   automatic updates all take that version, and none of them downgrades an
   installed module ([RFC 627](rfcs/627-version-compatibility.md)).
+- **A chosen version**: `GET /api/admin/store/<id>/versions` lists every version
+  the module's registry serves, newest first, each with its date, its size and
+  this server's verdict. `POST /api/admin/store/install-id` and its dry run,
+  `/plan`, take a `version`; an older one than the installed is the operator's
+  explicit downgrade. An older version that is asked for is **held**: its
+  `origin.json` says so, no update replaces it, automatic or not, and a module
+  that needs a newer one is refused by name. The newest version lets go of it,
+  and `POST /api/admin/modules/<id>/held` with `{ "held": true | false }`
+  changes nothing else.
+- **Data a chosen version cannot read**: a database upgraded past the asked
+  version is answered with a `409` of `kind: "data"` before anything changes,
+  with `copiedAt`, when a copy was kept from before the upgrade. Sent again with
+  `rewindsData: true`, the install sets the current database aside, puts that
+  copy back, or starts with none, and puts everything back if the older version
+  does not start. One database is kept aside, the last one replaced.
 
 ## The release train
 

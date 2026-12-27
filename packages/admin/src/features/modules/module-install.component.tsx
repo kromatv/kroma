@@ -1,7 +1,7 @@
 import type { StorePlan } from '@kromatv/client/modules';
 import type { Translate } from '@kromatv/i18n';
 import { useFormat, useLocale, useT } from '@kromatv/ui';
-import { Box, Dialog, Divider, Icon, Progress, Row, Text } from '@kromatv/ui/kit';
+import { Box, Callout, Dialog, Divider, Icon, Progress, Row, Text } from '@kromatv/ui/kit';
 import { Fragment } from 'react';
 import { createCallable } from 'react-call';
 import { useModuleData } from '#admin/features/modules/module-data.hook';
@@ -18,9 +18,17 @@ import {
   runningRows,
   type StoreOp,
 } from '#admin/features/modules/module-ops';
+import {
+  dataText,
+  dialogTitle,
+  type Requested,
+  requestOf,
+  runLabel,
+} from '#admin/features/modules/module-install-words';
 import { planWords } from '#admin/features/modules/module-plan-words';
 import {
   type InstallStage,
+  type InstallTarget,
   useInstallPlan,
   useInstallRun,
 } from '#admin/features/modules/use-module-install-flow.hook';
@@ -72,16 +80,6 @@ function RunningRows({
   );
 }
 
-function dialogTitle(stage: InstallStage, name: string, updating: boolean, t: Translate): string {
-  if (stage === 'done') {
-    return t('admin.modulesPhaseDone');
-  }
-  if (stage === 'error') {
-    return t('admin.modulesInstallFailed');
-  }
-  return t(updating ? 'admin.modulesUpdateTitle' : 'admin.modulesInstallTitle', { name });
-}
-
 function Outcome({ stage, result }: Readonly<{ stage: InstallStage; result: string | null }>) {
   if (stage === 'error') {
     return <ErrorBox text={result ?? ''} />;
@@ -105,32 +103,75 @@ interface StageActionsProps {
   stage: InstallStage;
   failed: boolean;
   busy: boolean;
-  updating: boolean;
+  requested: Requested;
+  copied: boolean;
   onClose: () => void;
   onRun: () => void;
+  onAgree: () => void;
 }
 
-function StageActions({
-  stage,
-  failed,
-  busy,
-  updating,
-  onClose,
-  onRun,
-}: Readonly<StageActionsProps>) {
+function DataActions({ copied, onClose, onAgree }: Readonly<StageActionsProps>) {
   const t = useT();
-  if (stage !== 'plan' || failed) {
-    return <Dialog.Actions onCancel={onClose} cancelLabel={t('common.close')} />;
-  }
+  return (
+    <Dialog.Actions
+      onCancel={onClose}
+      cancelLabel={t('common.cancel')}
+      onConfirm={onAgree}
+      confirmLabel={t(copied ? 'admin.moduleStore.dataRestore' : 'admin.moduleStore.dataEmpty')}
+      destructive
+    />
+  );
+}
+
+function PlanActions({ busy, requested, onClose, onRun }: Readonly<StageActionsProps>) {
+  const t = useT();
   return (
     <Dialog.Actions
       onCancel={onClose}
       cancelLabel={t('common.cancel')}
       onConfirm={onRun}
-      confirmLabel={t(updating ? 'admin.modulesUpdate' : 'admin.modulesInstall')}
+      confirmLabel={runLabel(requested, t)}
       disabled={busy}
     />
   );
+}
+
+function StageActions(props: Readonly<StageActionsProps>) {
+  const t = useT();
+  const { stage, failed, onClose } = props;
+  if (stage === 'data') {
+    return <DataActions {...props} />;
+  }
+  return stage === 'plan' && !failed ? (
+    <PlanActions {...props} />
+  ) : (
+    <Dialog.Actions onCancel={onClose} cancelLabel={t('common.close')} />
+  );
+}
+
+function KeptNote({ shown }: Readonly<{ shown: boolean }>) {
+  const t = useT();
+  return shown ? (
+    <Callout.Root icon="pin" size="sm">
+      <Callout.Title>{t('admin.moduleStore.versionKeptNote')}</Callout.Title>
+    </Callout.Root>
+  ) : null;
+}
+
+interface DataQuestionProps {
+  shown: boolean;
+  requested: Requested;
+  copiedAt: number | null;
+}
+
+function DataQuestion({ shown, requested, copiedAt }: Readonly<DataQuestionProps>) {
+  const t = useT();
+  const locale = useLocale();
+  return shown ? (
+    <Text variant="body" color="textMuted">
+      {dataText(requested, { copiedAt, locale }, t)}
+    </Text>
+  ) : null;
 }
 
 function useKnown() {
@@ -141,28 +182,49 @@ function useKnown() {
   return { installed: modules ?? [], icons, words: planWords(offered, locale) };
 }
 
-function requestOf(plan: StorePlan | null, id: string) {
-  const requested = plan?.modules.find((m) => m.id === plan.requested);
-  return { name: requested?.name ?? id, updating: Boolean(requested?.installedVersion) };
+interface PlanStageProps {
+  plan: StorePlan | null;
+  asked: ReturnType<typeof useInstallPlan>;
+  known: ReturnType<typeof useKnown>;
+}
+
+function PlanStage({ plan, asked, known }: Readonly<PlanStageProps>) {
+  return (
+    <>
+      <PlanBody
+        plan={plan}
+        error={asked.error}
+        optional={known.words.optional(asked.optional)}
+        include={asked.include}
+        onIncludeChange={asked.setInclude}
+        icons={known.icons}
+        installed={known.installed}
+      />
+      <KeptNote shown={plan?.held === true && asked.error === null} />
+    </>
+  );
 }
 
 function showsRows(stage: InstallStage, rows: readonly ProgressRow[]): boolean {
   return stage === 'running' || (stage === 'error' && rows.length > 0);
 }
 
-/** The install of module `id`: the plan to accept before anything is fetched,
- *  then each module's progress while it installs. Resolves true when an
- *  install was attempted, so the caller refreshes, and false on a cancel. A
- *  running install cannot be cancelled, so neither can the dialog. */
-export const InstallModal = createCallable<{ id: string }, boolean>(({ call, id }) => {
+/** The install of module `id`, at `version` when it names one: the plan to
+ *  accept before anything is fetched, then each module's progress while it
+ *  installs. An earlier version that cannot read the module's data asks once
+ *  more, about that data. Resolves true when an install was attempted, so the
+ *  caller refreshes, and false on a cancel. A running install cannot be
+ *  cancelled, so neither can the dialog. */
+export const InstallModal = createCallable<InstallTarget, boolean>(({ call, id, version }) => {
   const t = useT();
   const fmt = useFormat();
-  const { words, ...shown } = useKnown();
-  const install = useInstallRun(id, words.nameOf);
-  const { stage } = install;
-  const asked = useInstallPlan(id, stage);
+  const known = useKnown();
+  const { words } = known;
+  const install = useInstallRun({ id, version }, words.nameOf);
+  const { stage, copiedAt } = install;
+  const asked = useInstallPlan({ id, version }, stage);
   const plan = asked.plan && words.plan(asked.plan);
-  const { name, updating } = requestOf(plan, id);
+  const requested = requestOf(plan, { id, version });
   const rows = runningRows(plan, install.op);
   const subtitle =
     stage === 'plan' && plan ? planSubtitle(plan, asked.optional, fmt.bytes, t) : undefined;
@@ -174,23 +236,14 @@ export const InstallModal = createCallable<{ id: string }, boolean>(({ call, id 
   return (
     <Dialog.Root
       open
-      title={dialogTitle(stage, name, updating, t)}
+      title={dialogTitle(stage, requested, t)}
       description={subtitle}
       onClose={close}
       width="md"
     >
       <Dialog.Panel>
-        {stage === 'plan' ? (
-          <PlanBody
-            plan={plan}
-            error={asked.error}
-            optional={words.optional(asked.optional)}
-            include={asked.include}
-            onIncludeChange={asked.setInclude}
-            icons={shown.icons}
-            installed={shown.installed}
-          />
-        ) : null}
+        {stage === 'plan' ? <PlanStage plan={plan} asked={asked} known={known} /> : null}
+        <DataQuestion shown={stage === 'data'} requested={requested} copiedAt={copiedAt} />
         {showsRows(stage, rows) ? <RunningRows rows={rows} op={install.op} /> : null}
         <Outcome stage={stage} result={install.result} />
       </Dialog.Panel>
@@ -200,9 +253,11 @@ export const InstallModal = createCallable<{ id: string }, boolean>(({ call, id 
             stage={stage}
             failed={asked.error !== null}
             busy={asked.busy || !plan}
-            updating={updating}
+            requested={requested}
+            copied={copiedAt !== null}
             onClose={close}
             onRun={() => install.run(asked.include)}
+            onAgree={install.agree}
           />
         </Dialog.Footer>
       )}

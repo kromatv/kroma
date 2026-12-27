@@ -72,8 +72,30 @@ function RegistryFlags({ update, withdrawn }: Readonly<Omit<FlagsProps, 'm'>>) {
   );
 }
 
+function OriginFlags({ origin }: Readonly<Pick<AdminModule, 'origin'>>) {
+  const t = useT();
+  return (
+    <>
+      <Flag
+        shown={origin?.localBuild === true}
+        tone="danger"
+        hint={t('admin.modulesLocalBuildHint')}
+      >
+        {t('admin.modulesLocalBuild')}
+      </Flag>
+      <Flag
+        shown={origin?.held === true}
+        tone="accent"
+        hint={t('admin.moduleStore.versionKeepHint')}
+      >
+        {t('admin.moduleStore.kept')}
+      </Flag>
+    </>
+  );
+}
+
 /** What sets an installed module apart: an update, an access it does not
- *  declare, a build of one's own, a missing module. */
+ *  declare, a build of one's own, a version it is kept at, a missing module. */
 export function Flags({ m, ...registry }: Readonly<FlagsProps>) {
   const t = useT();
   const unmet = m.enabled ? (m.unmet ?? []) : [];
@@ -82,13 +104,7 @@ export function Flags({ m, ...registry }: Readonly<FlagsProps>) {
       <Flag shown={declaresNothing(m)} tone="accent" hint={t('admin.modulesUndeclaredHint')}>
         {t('admin.modulesUndeclared')}
       </Flag>
-      <Flag
-        shown={m.origin?.localBuild === true}
-        tone="danger"
-        hint={t('admin.modulesLocalBuildHint')}
-      >
-        {t('admin.modulesLocalBuild')}
-      </Flag>
+      <OriginFlags origin={m.origin} />
       <RegistryFlags {...registry} />
       <Flag
         shown={unmet.length > 0}
