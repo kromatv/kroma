@@ -97,10 +97,8 @@ function tell(text: string): void {
 
 async function failOnRefusal(asc: Asc, app: string): Promise<void> {
   const fates = await Promise.all(PLATFORMS.map((platform) => uploadFate(asc, app, platform)));
-  const rows = fates.map((fate) => `| ${fate.platform} | ${fate.upload} | ${fate.build} |`);
-  tell(
-    ['| Platform | Newest upload | Newest build |', '| --- | --- | --- |', ...rows, ''].join('\n'),
-  );
+  const rows = fates.map((fate) => `| ${fate.platform} | ${fate.upload} |`);
+  tell(['| Platform | Newest upload |', '| --- | --- |', ...rows, ''].join('\n'));
   const refusals = fates.flatMap((fate) => fate.refusal ?? []);
   if (refusals.length > 0) {
     throw new Error(refusals.join('\n'));

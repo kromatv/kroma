@@ -15,78 +15,43 @@ const Uploads = z.object({
   ),
 });
 
-const Builds = z.object({
-  data: z.array(
-    z.object({ attributes: z.object({ version: z.string(), processingState: z.string() }) }),
-  ),
-});
-
-type Reader = Pick<Asc, 'get'>;
-
-interface Held {
-  build: string;
-  state: string;
-  reasons: string;
-}
-
 /** What App Store Connect holds of the newest upload of one platform. */
 export interface UploadFate {
   platform: Platform;
+  /** Its build number and state, `none` without one. */
   upload: string;
-  build: string;
   /** Why Apple refused it, null when it did not. */
   refusal: string | null;
 }
 
-const NEWEST = { sort: '-uploadedDate', limit: '1' };
-
-const path = (resource: string, params: Record<string, string>) =>
-  `${resource}?${new URLSearchParams({ ...params, ...NEWEST }).toString()}`;
-
 const spelled = ({ code, description }: z.infer<typeof Reason>) =>
   [code, description].filter(Boolean).join(': ');
 
-async function newestUpload(asc: Reader, app: string, platform: Platform): Promise<Held | null> {
-  const wanted = path(`apps/${app}/buildUploads`, { 'filter[platform]': platform });
-  const newest = (await asc.get(wanted, Uploads)).data[0]?.attributes;
-  return newest
-    ? {
-        build: newest.cfBundleVersion,
-        state: newest.state.state,
-        reasons: (newest.state.errors ?? []).map(spelled).join('; '),
-      }
-    : null;
-}
-
-async function newestOfAnyState(asc: Reader, app: string, platform: Platform) {
-  const wanted = path('builds', {
-    'filter[app]': app,
-    'filter[preReleaseVersion.platform]': platform,
-  });
-  const newest = (await asc.get(wanted, Builds)).data[0]?.attributes;
-  return newest ? { build: newest.version, state: newest.processingState, reasons: '' } : null;
-}
-
-const REFUSED = new Set(['FAILED', 'INVALID']);
-
-const named = (held: Held | null) => (held ? `${held.build} ${held.state}` : 'none');
-
 /** Reads what became of the newest upload of `platform`. Apple can refuse one it had accepted, and
- *  says so by mail alone. */
+ *  says so by mail alone. An upload that was begun and never sent is left out, and since it has no
+ *  date the newest is found by its number. */
 export async function uploadFate(
-  asc: Reader,
+  asc: Pick<Asc, 'get'>,
   app: string,
   platform: Platform,
 ): Promise<UploadFate> {
-  const upload = await newestUpload(asc, app, platform);
-  const build = await newestOfAnyState(asc, app, platform);
-  const refused = [upload, build].find((held) => held && REFUSED.has(held.state));
+  const query = new URLSearchParams({
+    'filter[platform]': platform,
+    'filter[state]': 'PROCESSING,FAILED,COMPLETE',
+    sort: '-cfBundleVersion',
+    limit: '1',
+  });
+  const { data } = await asc.get(`apps/${app}/buildUploads?${query.toString()}`, Uploads);
+  const newest = data[0]?.attributes;
+  if (!newest) {
+    return { platform, upload: 'none', refusal: null };
+  }
+  const { cfBundleVersion: build, state } = newest;
+  const reasons = (state.errors ?? []).map(spelled).join('; ') || 'no reason given';
+  const refusal = `Apple refused ${platform} build ${build}: ${reasons}`;
   return {
     platform,
-    upload: named(upload),
-    build: named(build),
-    refusal: refused
-      ? `Apple refused ${platform} build ${refused.build}: ${refused.reasons || 'no reason given'}`
-      : null,
+    upload: `${build} ${state.state}`,
+    refusal: state.state === 'FAILED' ? refusal : null,
   };
 }
