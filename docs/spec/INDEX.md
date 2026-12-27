@@ -961,7 +961,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-95** (AGREED) - An invitation settles under ACCT-52 for everyone invited once everyone <sub>[together.md](playback/together.md)</sub>
 - **PLAY-96** (AGREED) - An invitation settles for one person once they join from any of their <sub>[together.md](playback/together.md)</sub>
 - **PLAY-97** (AGREED) - While the people who invited someone are still watching, a *Watching <sub>[together.md](playback/together.md)</sub>
-- **PLAY-98** (AGREED) - Who is watching what together is visible only to the people watching and <sub>[together.md](playback/together.md)</sub>
+- **PLAY-98** (AGREED) - Who is watching what together is visible only to the people watching, the <sub>[together.md](playback/together.md)</sub>
 - **PLAY-99** (AGREED) - Anyone watching can play, pause and seek, and it happens for everyone. <sub>[together.md](playback/together.md)</sub>
 - **PLAY-100** (AGREED) - Anyone watching can skip the intro or the credits, or go to the next <sub>[together.md](playback/together.md)</sub>
 - **PLAY-101** (AGREED) - The player shows who is watching, and from there a person can invite <sub>[together.md](playback/together.md)</sub>
@@ -1031,6 +1031,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-167** (AGREED) - Beside a television that cannot play voices (PLAY-154), the phone that <sub>[together.md](playback/together.md)</sub>
 - **PLAY-168** (AGREED) - Where the picture is too narrow for its title and every button of the <sub>[together.md](playback/together.md)</sub>
 - **PLAY-169** (SHIPPED) - On a phone, a title opens on the audio track and the subtitle the person <sub>[README.md](playback/README.md)</sub>
+- **PLAY-170** (SHIPPED) - Someone watching can also share a link. Whoever opens it, with an account <sub>[together.md](playback/together.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 

@@ -2,12 +2,13 @@ import type { RequestContext } from '../../core/client';
 import type { UserId } from '../accounts';
 import type { ItemId } from '../media';
 import { IceServers, type MemberCall, type SignalSend } from './call';
-import type { PeerId, RoomId } from './ids';
+import type { PeerId, RoomId, RoomKey } from './ids';
 import {
   type MemberReport,
   type Reaction,
   Room,
   type RoomCommand,
+  RoomLink,
   type RoomStart,
   type RoomWatch,
   Watcher,
@@ -45,8 +46,14 @@ export default function togetherApi(ctx: RequestContext) {
 
     start: (body: RoomStart) => ctx.post('/together/rooms', Room, { body }),
 
-    /** Also settles the invitation on every device. */
-    join: (roomId: RoomId) => ctx.post(`${ROOM}/join`, Room, at(roomId)),
+    /** Also settles the invitation on every device. The `key` of the room's link lets in someone
+     * nobody invited. */
+    join: (roomId: RoomId, key?: RoomKey) =>
+      ctx.post(`${ROOM}/join`, Room, { ...at(roomId), body: key && { key } }),
+
+    /** What the link to the room carries, for someone watching in it to give. An older server
+     * answers 404. */
+    link: (roomId: RoomId) => ctx.post(`${ROOM}/link`, RoomLink, at(roomId)),
 
     /** The one device the caller watches on, in place of any other. An older server answers 404. */
     sit: (roomId: RoomId, seat: PeerId) =>

@@ -33,6 +33,12 @@ export interface PlayPressProps {
   children: (play: (id: ItemId) => void) => ReactNode;
 }
 
+/** What a shell's `SharePress` is handed: what to draw given the press that
+ *  shares a page of the server by its path. */
+export interface SharePressProps {
+  children: (share: (path: string) => void) => ReactNode;
+}
+
 /** Whether a title is on the viewer's list, and the press that adds it or takes it off. */
 export interface ListMark {
   inList: boolean;
@@ -105,6 +111,8 @@ export interface EdgeDockProps {
  *  follows links: a real anchor to the player, opening a film.
  *  `PlayPress` draws its children handed the press that plays a film where there
  *  is no anchor to follow: here, or on the television the device drives.
+ *  `SharePress` draws its children handed the press that shares a page of the
+ *  server, as a link that opens in the app, on a shell that can share one.
  *  `MyList` draws its children told whether a title is on the viewer's list.
  *  `PageInFront` draws its children told whether the page is the one being
  *  looked at: the screen on top, in a window or a tab that is showing.
@@ -130,6 +138,7 @@ export interface AppPlatform {
   pagePadding: PagePadding;
   PlayLink: ComponentType<PlayTarget & ViewProps>;
   PlayPress: ComponentType<PlayPressProps>;
+  SharePress?: ComponentType<SharePressProps>;
   MyList: ComponentType<MyListProps>;
   PageInFront: ComponentType<PageInFrontProps>;
   EdgeDock: ComponentType<EdgeDockProps>;

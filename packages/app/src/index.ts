@@ -9,6 +9,7 @@ export type {
   PageInFrontProps,
   PagePadding,
   PlayPressProps,
+  SharePressProps,
   PlayTarget,
   TileHold,
   TitleMenuProps,
