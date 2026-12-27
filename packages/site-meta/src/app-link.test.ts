@@ -37,6 +37,8 @@ describe('pageBehind', () => {
     'https://open.kroma.tv/#',
     'https://open.kroma.tv/#/join?invite=tok_1',
     'https://open.kroma.tv/#javascript:alert(1)',
+    'https://open.kroma.tv/#file:///etc/hosts',
+    'https://open.kroma.tv/#https://https://films.example.com/',
     'https://open.kroma.tv/#films.example.com@evil.example/join',
     'https://open.kroma.tv/#user:secret@films.example.com/',
     'https://open.kroma.tv/x#films.example.com/join',

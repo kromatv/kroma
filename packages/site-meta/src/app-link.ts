@@ -1,7 +1,7 @@
 import { site } from './site-meta.ts';
 
 const CARRIER = `${site.openUrl}/#`;
-const PAGE = /^(https?:\/\/)?([^/\\].*)$/i;
+const PAGE = /^(https?:\/\/)?(?![a-z][a-z\d+.-]*:\/\/)([^/\\].*)$/i;
 
 /**
  * The link that opens `page`, an address on any KROMA server, in the KROMA app.
