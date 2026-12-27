@@ -165,16 +165,51 @@ describe('publishCommand', () => {
     pack('tv.acme.notes', '0.1.0');
     await publish();
     rmSync(keyPath());
+    createSigner(keyPath());
     pack('tv.acme.notes', '0.2.0');
 
     const code = await publish();
 
     expect(code).toBe(1);
     expect(console.error).toHaveBeenCalledWith(
-      expect.stringContaining('a server that installed it refuses a version signed by another key'),
+      expect.stringContaining('a server refuses any other key'),
     );
     expect(gh.releases.has('tv.acme.notes@0.2.0')).toBe(false);
   });
+
+  it('refuses a new module signed by another key than the registry it joins', async () => {
+    pack('tv.acme.notes', '0.1.0');
+    await publish();
+    rmSync(join(dir, 'dist', 'modules'), { recursive: true });
+    rmSync(keyPath());
+    createSigner(keyPath());
+    pack('tv.acme.diary', '0.1.0');
+
+    const code = await publish();
+
+    expect(code).toBe(1);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining('tv.acme.diary must be signed by'),
+    );
+  });
+
+  it.each([true, false])(
+    'stops with no key on a computer that did not publish the first version, dry run %s',
+    async (dryRun) => {
+      pack('tv.acme.notes', '0.1.0');
+      await publish();
+      const first = loadSigner(keyPath())?.publicKey;
+      rmSync(keyPath());
+      pack('tv.acme.notes', '0.2.0');
+
+      const second = publishCommand({ dirs: [], cwd: dir, dryRun }, deps());
+
+      await expect(second).rejects.toThrow(
+        `what is published is signed by ${first}, and there is no signing key here`,
+      );
+      expect(existsSync(keyPath())).toBe(false);
+    },
+  );
 
   it('creates no key on a dry run and says it would', async () => {
     pack('tv.acme.notes', '0.2.0');
