@@ -16,8 +16,8 @@ import {
 import { appId, type BetaGroup, type GroupWanted, resolveGroup } from './beta-groups';
 import { type Delivery, feed, settled } from './distribute';
 import { lastUpload } from './last-upload';
-import { refusedUpload } from './refused-upload';
 import { crashesReport, testerCrashes } from './tester-crashes';
+import { uploadFate } from './upload-fate';
 
 const PLATFORMS: readonly Platform[] = ['IOS', 'TV_OS'];
 const WAIT_MINUTES = 45;
@@ -96,12 +96,14 @@ function tell(text: string): void {
 }
 
 async function failOnRefusal(asc: Asc, app: string): Promise<void> {
-  const refusals = await Promise.all(
-    PLATFORMS.map((platform) => refusedUpload(asc, app, platform)),
+  const fates = await Promise.all(PLATFORMS.map((platform) => uploadFate(asc, app, platform)));
+  const rows = fates.map((fate) => `| ${fate.platform} | ${fate.upload} | ${fate.build} |`);
+  tell(
+    ['| Platform | Newest upload | Newest build |', '| --- | --- | --- |', ...rows, ''].join('\n'),
   );
-  const reasons = refusals.filter((reason) => reason !== null);
-  if (reasons.length > 0) {
-    throw new Error(reasons.join('\n'));
+  const refusals = fates.flatMap((fate) => fate.refusal ?? []);
+  if (refusals.length > 0) {
+    throw new Error(refusals.join('\n'));
   }
 }
 
