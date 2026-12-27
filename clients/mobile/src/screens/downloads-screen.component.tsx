@@ -36,6 +36,7 @@ function NoDownloads() {
   return (
     <ScrollView
       {...useUnderBar()}
+      contentInsetAdjustmentBehavior="always"
       alwaysBounceVertical={false}
       contentContainerStyle={[useFilledPage(), s.none]}
     >
