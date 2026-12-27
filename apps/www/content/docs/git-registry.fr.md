@@ -172,9 +172,10 @@ Donnez-lui celle du fichier :
 1. Dans `module.json`, écrivez le numéro suivant à la ligne `version`.
 2. Publiez de nouveau, avec la même commande que la première fois.
 
-Les serveurs qui ont le module proposent alors la mise à jour. Une version déjà
-publiée ne change jamais : `kroma publish` la refuse et demande un nouveau
-numéro.
+Les serveurs qui ont le module proposent alors la mise à jour. GitHub peut
+encore donner l'ancienne liste pendant cinq minutes : laissez-lui ce temps. Une
+version déjà publiée ne change jamais : `kroma publish` la refuse et demande un
+nouveau numéro.
 
 ## Facultatif : publier depuis GitHub Actions
 

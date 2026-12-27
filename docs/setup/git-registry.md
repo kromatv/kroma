@@ -169,8 +169,9 @@ Give it the address of the file instead:
 1. In `module.json`, write the next number under `version`.
 2. Publish again, with the same command as the first time.
 
-Servers that have the module then offer the update. A version already published
-never changes: `kroma publish` refuses it and asks for a new number.
+Servers that have the module then offer the update. GitHub can keep handing out
+the previous list for five minutes, so give it that long. A version already
+published never changes: `kroma publish` refuses it and asks for a new number.
 
 ## Optional: publish from GitHub Actions
 
