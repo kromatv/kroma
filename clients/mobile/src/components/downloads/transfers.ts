@@ -50,12 +50,16 @@ function queuedWords({ t }: Telling, { seconds }: Standing): string {
     : t('offline.readyIn', { time: timeLeft(t, seconds) });
 }
 
+/** What arrives in a second, or null while nothing does. */
+export function speedOf({ t, bytes, rate }: Telling): string | null {
+  return rate ? t('offline.speed', { size: bytes(rate) }) : null;
+}
+
 function movingWords(telling: Telling, { seconds }: Standing): string {
-  const { t, bytes, rate } = telling;
-  if (!rate) {
+  const speed = speedOf(telling);
+  if (!speed) {
     return remaining(telling, null);
   }
-  const speed = t('offline.speed', { size: bytes(rate) });
   return seconds === null ? speed : `${remaining(telling, seconds)}${DOT}${speed}`;
 }
 

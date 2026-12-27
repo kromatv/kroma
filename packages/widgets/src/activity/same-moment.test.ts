@@ -23,6 +23,10 @@ describe('what a Live Activity still tells by itself', () => {
     expect(same({}, { elapsed: 180 })).toBe(false);
   });
 
+  it('is a moment at another pace that ends when it said', () => {
+    expect(same({}, { elapsed: 110, pace: '5 MB/s' })).toBe(true);
+  });
+
   it('is no other title, button or picture', () => {
     expect(same({}, { elapsed: 110, title: 'Heat' })).toBe(false);
     expect(same({}, { elapsed: 110, runs: false, resting: true })).toBe(false);

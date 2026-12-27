@@ -2,7 +2,7 @@ import type { MediaItem } from '@kromatv/client/media';
 import type { ActivityStore, LiveActivity } from '@kromatv/widgets/activities';
 import { type RefObject, useEffect, useRef } from 'react';
 import { useDownloads } from '#mobile/lib/downloads';
-import { useT } from '#mobile/lib/i18n';
+import { useI18n, useT } from '#mobile/lib/i18n';
 import { usePosterImage } from '#mobile/lib/poster-image.hook';
 import { doneMoment, downloadsMoment } from './downloads-moment';
 import { useUnderWay } from './under-way.hook';
@@ -21,6 +21,7 @@ const ignored = () => undefined;
 
 /** Shows the downloads under way in their Live Activity, at each change of them. */
 export function useDownloadsTold(store: ActivityStore, lastRef: LastToldRef): void {
+  const { locale: language } = useI18n();
   const { pace } = useDownloads();
   const { transfers, whole, telling } = useUnderWay();
   const [current] = transfers;
@@ -29,7 +30,7 @@ export function useDownloadsTold(store: ActivityStore, lastRef: LastToldRef): vo
 
   useEffect(() => {
     if (current) {
-      const activity = downloadsMoment({ current, whole, titles: run.size, telling });
+      const activity = downloadsMoment({ current, whole, titles: run.size, telling, language });
       lastRef.current = { item: current.item, activity };
       void store.show({ activity, picture }).catch(ignored);
     }

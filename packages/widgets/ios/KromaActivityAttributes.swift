@@ -10,6 +10,7 @@ struct KromaActivityAttributes: ActivityAttributes {
     var clock: ActivityClock
     var resting: Bool
     var picture: String?
+    var pace: String?
 
     var isDone: Bool {
       !clock.runs && clock.total > 0 && clock.fraction == 1
@@ -19,6 +20,7 @@ struct KromaActivityAttributes: ActivityAttributes {
   let kind: String
   let href: String
   let labels: [String: String]
+  var language: String?
 
   static func pictureAccount(_ kind: String) -> String {
     "activity.\(kind).picture"
