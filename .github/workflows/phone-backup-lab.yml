@@ -1,0 +1,92 @@
+name: Phone backup lab
+on:
+  push:
+    branches: [ci/phone-backup-lab]
+concurrency:
+  group: phone-backup-lab
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+env:
+  BUILT_BY: ''
+jobs:
+  phone:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      LANG: en_US.UTF-8
+      USE_CCACHE: '1'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+          echo "XCODE_VERSION=$(xcodebuild -version | head -1 | tr ' ' '-')" >> "$GITHUB_ENV"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: bun install --frozen-lockfile
+      - if: env.BUILT_BY == ''
+        run: brew install ccache
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.BUILT_BY == ''
+        with:
+          path: ~/Library/Caches/ccache
+          key: ccache-mobile-ios-v2-${{ env.XCODE_VERSION }}-lab
+          restore-keys: ccache-mobile-ios-v2-${{ env.XCODE_VERSION }}-
+      - name: Build
+        if: env.BUILT_BY == ''
+        working-directory: clients/mobile
+        run: |
+          set -euo pipefail
+          npx expo prebuild --platform ios --no-install
+          (cd ios && pod install > /tmp/pods.log 2>&1) || { tail -40 /tmp/pods.log; exit 1; }
+          cd ios
+          CCACHE_BINARY=$(command -v ccache); export CCACHE_BINARY
+          xcodebuild -workspace KROMA.xcworkspace -scheme KROMA \
+            -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath /tmp/lab-dd \
+            -skipPackagePluginValidation -skipMacroValidation \
+            ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO \
+            build > /tmp/build.log 2>&1 || { grep -E "error:" /tmp/build.log | sort -u | head -30; tail -40 /tmp/build.log; exit 1; }
+          grep -E "RNBackgroundDownloader.*warning" /tmp/build.log | head -5 || true
+          ditto -c -k --keepParent /tmp/lab-dd/Build/Products/Release-iphonesimulator/KROMA.app /tmp/KROMA.app.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: env.BUILT_BY == ''
+        with:
+          name: backup-lab-app
+          path: /tmp/KROMA.app.zip
+          retention-days: 3
+      - if: env.BUILT_BY != ''
+        run: gh run download "$BUILT_BY" -n backup-lab-app -D /tmp
+      - name: Try it
+        run: |
+          mkdir -p /tmp/lab-app && ditto -x -k /tmp/KROMA.app.zip /tmp/lab-app
+          if [ -n "$BUILT_BY" ]; then
+            cd clients/mobile
+            ENTRY=$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" ios absolute)
+            npx expo export:embed --platform ios --entry-file "$ENTRY" --dev false --minify false --reset-cache \
+              --bundle-output /tmp/lab-app/KROMA.app/main.jsbundle --assets-dest /tmp/lab-app/KROMA.app
+            cd ../..
+          fi
+          bash .github/lab/run.sh /tmp/lab-app/KROMA.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: backup-lab
+          path: /tmp/lab-out
+          retention-days: 5
+          if-no-files-found: ignore
