@@ -9,7 +9,7 @@ use tower::ServiceExt;
 
 use super::*;
 use crate::api::test_support::{
-    TestApp, echo_answering, store_settings, test_app, test_app_served_at,
+    TestApp, echo_answering, point_store_at, store_settings, test_app, test_app_served_at,
 };
 
 fn quiet_app() -> TestApp {
@@ -164,6 +164,24 @@ async fn a_server_that_starts_learns_its_public_address_before_anyone_asks() {
     .await;
 
     assert!(learned.is_ok());
+}
+
+#[tokio::test]
+async fn a_start_looks_for_newer_modules_unless_the_admin_turned_that_off() {
+    let t = quiet_app();
+    let registry = listen("127.0.0.1:0".parse().unwrap()).await.unwrap();
+    let address = registry.local_addr().unwrap();
+    point_store_at(&t, &format!("http://{address}/registry.json"));
+    let looked_within = |time| tokio::time::timeout(time, registry.accept());
+
+    spawn_module_auto_update(&t.state, &t.supervisor);
+    let while_off = looked_within(Duration::from_millis(100)).await;
+    store_settings(&t, &[("moduleAutoUpdate", json!(true))]);
+    spawn_module_auto_update(&t.state, &t.supervisor);
+    let once_on = looked_within(Duration::from_secs(10)).await;
+
+    assert!(while_off.is_err());
+    assert!(once_on.is_ok());
 }
 
 #[tokio::test]

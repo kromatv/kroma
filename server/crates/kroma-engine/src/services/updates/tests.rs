@@ -319,21 +319,11 @@ fn updater_on(releases: &str) -> SharedState {
     state
 }
 
-fn heartbeat(state: &SharedState, platform: &str, age: u64) {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs();
-    std::fs::write(
-        state
-            .config
-            .update_dir
-            .as_ref()
-            .unwrap()
-            .join("heartbeat.json"),
-        json!({"protocol": 1, "platform": platform, "timestamp": now - age}).to_string(),
-    )
-    .unwrap();
+fn heartbeat(state: &SharedState, platform: &str, age: i64) {
+    let timestamp = kroma_primitives::now_secs() - age;
+    let beat = json!({"protocol": 1, "platform": platform, "timestamp": timestamp});
+    let dir = state.config.update_dir.as_ref().unwrap();
+    std::fs::write(dir.join("heartbeat.json"), beat.to_string()).unwrap();
 }
 
 fn target() -> Target {

@@ -88,6 +88,7 @@ fn an_update_leaves_a_hidden_note_of_what_the_build_it_replaces_reads() {
     let version = kroma_db::schema_version();
     assert_eq!((note.build, note.previous), (NEXT, build_info().number));
     assert_eq!((note.schema, note.database), (version, version));
+    assert_eq!(note.starts, 0);
     assert_eq!(names_in(&releases), [NOTE]);
 }
 
