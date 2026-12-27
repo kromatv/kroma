@@ -22,6 +22,7 @@ vi.mock('../cargo', () => ({
   targetDir: (cwd: string) => join(cwd, 'target', 'kmod'),
 }));
 
+import { HOST_PROFILE } from '../host-crate';
 import { put } from '../module-files.fixture';
 import { auditCommand, auditHost } from './audit';
 
@@ -55,6 +56,7 @@ describe('auditHost', () => {
 
     expect(host).toEqual({
       manifest: join(root, 'server', 'crates', 'kroma-module-audit', 'Cargo.toml'),
+      profile: [],
       env: {},
     });
   });
@@ -68,7 +70,8 @@ describe('auditHost', () => {
 
     expect(auditHost(ran.sdk, '/target')).toEqual({
       manifest,
-      env: { CARGO_TARGET_DIR: join('/target', 'audit-host') },
+      profile: HOST_PROFILE,
+      env: { CARGO_TARGET_DIR: join('/target', 'hosts') },
     });
   });
 });
@@ -91,6 +94,28 @@ describe('auditCommand', () => {
         [join(root, 'modules', 'tv.acme.b'), join(root, 'modules', 'tv.acme.b', 'module.wasm')],
       ],
     ]);
+  });
+
+  it('optimises the host the SDK carries', async () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'kroma-audit-own-'));
+    ran.sdk = mkdtempSync(join(tmpdir(), 'kroma-sdk-'));
+    const manifest = join(ran.sdk, 'rust', 'kroma-module-audit', 'Cargo.toml');
+    const id = 'tv.acme.a';
+    put(manifest);
+    put(join(cwd, 'module.json'), {
+      schemaVersion: MODULE_SCHEMA_VERSION,
+      id,
+      name: id,
+      version: '0.1.0',
+    });
+
+    const code = await auditCommand({ dirs: [], cwd });
+
+    const [, args, { env }] = ran.exec.mock.calls[0] ?? [];
+    expect(code).toBe(0);
+    expect(args.slice(0, 4)).toEqual(['run', '--quiet', '--profile', 'module-host']);
+    expect(args).toContain('profile.module-host.inherits="release"');
+    expect(env.CARGO_TARGET_DIR).toBe(join(cwd, 'target', 'kmod', 'hosts'));
   });
 
   it('audits every module and then fails when one attempted something undeclared', async () => {
