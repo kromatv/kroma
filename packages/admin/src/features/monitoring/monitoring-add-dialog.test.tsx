@@ -1,7 +1,7 @@
 import { MediaCard, Metadata, Show } from '@kromatv/client/media';
 import type { TitleRef } from '@kromatv/client/monitoring';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
@@ -75,10 +75,6 @@ function adding({ movies = [film('Dune', 438631)], monitored = [], answers = {} 
   return done;
 }
 
-function press(element: Element) {
-  fireEvent.click(element);
-}
-
 function typeIn(placeholder: string, value: string) {
   fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } });
 }
@@ -140,9 +136,9 @@ describe('following titles of the library', () => {
   it('offers the settings of each kind of title picked', async () => {
     adding();
     await pickDune();
-    press(screen.getByRole('checkbox', { name: 'Shogun' }));
+    press('Shogun', 'checkbox');
 
-    press(screen.getByRole('button', { name: 'Options' }));
+    press('Options');
 
     expect(await screen.findByRole('combobox', { name: /^Monitored episodes/ })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: /^Available from/ })).toBeTruthy();
@@ -152,7 +148,7 @@ describe('following titles of the library', () => {
     const done = adding({ answers: { 'POST /monitoring/bulk': { monitored: 1, failed: [] } } });
     await pickDune();
 
-    press(screen.getByRole('button', { name: 'Monitor 1 title' }));
+    press('Monitor 1 title');
 
     await waitFor(() => expect(done).toEqual(['1 title monitored']));
   });
@@ -162,7 +158,7 @@ describe('following titles of the library', () => {
     adding({ answers: { 'POST /monitoring/bulk': { monitored: 0, failed: [refused] } } });
     await pickDune();
 
-    press(screen.getByRole('button', { name: 'Monitor 1 title' }));
+    press('Monitor 1 title');
 
     expect(await screen.findByText('1 title refused')).toBeTruthy();
     expect(screen.getByText('"Dune": No indexer')).toBeTruthy();
@@ -173,7 +169,7 @@ describe('following titles of the library', () => {
     adding({ answers: { 'POST /monitoring/bulk': failed } });
     await pickDune();
 
-    press(screen.getByRole('button', { name: 'Monitor 1 title' }));
+    press('Monitor 1 title');
 
     expect(await screen.findByText('Disk full')).toBeTruthy();
   });

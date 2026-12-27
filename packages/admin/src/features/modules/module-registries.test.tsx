@@ -1,6 +1,6 @@
 import type { StoreRegistry, StoreRegistryPreview } from '@kromatv/client/modules';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, press } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -82,8 +82,6 @@ const stored = ({ name, url, signer, enabled }: StoreRegistry) => ({ name, url, 
 
 const field = (name: string) => screen.queryByRole('textbox', { name });
 
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-
 async function openForm(name: string) {
   press(name);
   await screen.findByRole('dialog');
@@ -125,7 +123,7 @@ describe('the list of registries', () => {
   it('turns the community one on in the setting of its own', async () => {
     show();
 
-    fireEvent.click(screen.getByRole('switch', { name: 'Community' }));
+    press('Community', 'switch');
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(store.adminApi).toHaveBeenCalledWith(...saved({ moduleCommunityRegistry: true }));
@@ -134,7 +132,7 @@ describe('the list of registries', () => {
   it('turns an added one off and leaves the others as they are', async () => {
     show([OFFICIAL, MINE, BROKEN]);
 
-    fireEvent.click(screen.getByRole('switch', { name: 'Mine' }));
+    press('Mine', 'switch');
 
     const kept = [{ ...stored(MINE), enabled: false }, stored(BROKEN)];
     await waitFor(() =>
@@ -146,7 +144,7 @@ describe('the list of registries', () => {
     store.adminApi.mockRejectedValue(new Error('The disk is full'));
     show();
 
-    fireEvent.click(screen.getByRole('switch', { name: 'Mine' }));
+    press('Mine', 'switch');
 
     expect(await screen.findByText('The disk is full')).toBeTruthy();
     expect(refresh).not.toHaveBeenCalled();

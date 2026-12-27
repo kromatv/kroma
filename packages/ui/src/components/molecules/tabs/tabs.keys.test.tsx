@@ -1,9 +1,9 @@
-import { act, fireEvent, render as renderRaw, screen } from '@testing-library/react';
+import { fireEvent, render as renderRaw, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Button } from '#ui/components/atoms/button';
 import { DirectionRoot } from '#ui/lib/language/direction-root.component';
-import { onScreen, wearsRing } from '#ui/testing';
+import { onScreen, pressKey, wearsRing } from '#ui/testing';
 import { Tabs, type TabsRootProps } from './tabs.component';
 
 const render = (ui: ReactElement, options?: { remote?: boolean }) =>
@@ -38,12 +38,6 @@ const selected = () =>
 
 const key = (name: string) =>
   fireEvent.keyDown(screen.getByRole('tablist', { name: 'Settings' }), { key: name });
-
-function press(name: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
-  });
-}
 
 describe('the arrow keys on a tablist', () => {
   it('select the next tab, stepping over a disabled one', () => {
@@ -109,19 +103,19 @@ describe('the arrow keys on a tablist', () => {
 describe('a tablist under a remote', () => {
   it('selects the tab the focus moves onto', () => {
     render(<Settings />, { remote: true });
-    press('ArrowRight');
+    pressKey('ArrowRight');
 
-    press('ArrowRight');
+    pressKey('ArrowRight');
 
     expect(selected()).toBe('Notifications');
   });
 
   it('keeps the tab the focus rests on when OK is pressed', () => {
     render(<Settings />, { remote: true });
-    press('ArrowRight');
-    press('ArrowRight');
+    pressKey('ArrowRight');
+    pressKey('ArrowRight');
 
-    press('Enter');
+    pressKey('Enter');
 
     expect(selected()).toBe('Notifications');
   });
@@ -135,7 +129,7 @@ describe('a tablist under a remote', () => {
       { remote: true },
     );
 
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
     expect(selected()).toBe('Security');
     expect(wearsRing(tab('Security'))).toBe(true);
@@ -143,9 +137,9 @@ describe('a tablist under a remote', () => {
 
   it('walks a vertical list with down', () => {
     render(<Settings orientation="vertical" />, { remote: true });
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
     expect(selected()).toBe('Notifications');
   });

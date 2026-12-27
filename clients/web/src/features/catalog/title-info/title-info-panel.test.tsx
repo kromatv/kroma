@@ -1,6 +1,6 @@
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, press } from '@kromatv/ui/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { createCallable } from 'react-call';
@@ -114,17 +114,13 @@ function add(label: string, name: string) {
   fireEvent.keyDown(entry, { key: 'Enter' });
 }
 
-function press(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }));
-}
-
 const held = () =>
   screen
     .queryAllByRole('button', { name: /^Remove (?!actor)/ })
     .map((remove) => remove.getAttribute('aria-label')?.slice(7));
 
 function save() {
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  press('Save');
 }
 
 it('shows what was written and saves what changed', async () => {
@@ -215,7 +211,7 @@ it('names the title once, under what it edits, beside a close button', async () 
   await screen.findByDisplayValue('Heat');
   expect(screen.getAllByText('heat.1995')).toHaveLength(1);
   expect(screen.getByText('Info')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  press('Close');
 
   await closed;
   expect(edits.put).not.toHaveBeenCalled();
@@ -393,7 +389,7 @@ it('names the title once and closes from its own header', async () => {
 
   await screen.findByDisplayValue('Heat');
   expect(screen.getAllByText('heat.1995')).toHaveLength(1);
-  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  press('Close');
 
   await closed;
   expect(edits.put).not.toHaveBeenCalled();
@@ -419,10 +415,10 @@ it('writes the cast in credit order once a row changes, is added or is removed',
 
   expect(await screen.findByDisplayValue('Al Pacino')).toBeTruthy();
   type("Actor 1's role", ' Vincent Hanna ');
-  fireEvent.click(screen.getByRole('button', { name: 'Add an actor' }));
+  press('Add an actor');
   add('Actor 2', 'Robert De Niro');
-  fireEvent.click(screen.getByRole('button', { name: 'Add an actor' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Remove actor 3' }));
+  press('Add an actor');
+  press('Remove actor 3');
   save();
 
   await closed;

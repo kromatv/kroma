@@ -1,7 +1,7 @@
 import type { TmdbKind } from '@kromatv/client/discovery';
 import type { Trailer, TrailerPreparation } from '@kromatv/client/trailers';
 import { fakeClient } from '@kromatv/client/test';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, steer } from '@kromatv/ui/testing';
 import { act, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -69,12 +69,6 @@ async function open(status: TrailerPreparation['status']) {
   );
 }
 
-async function press(key: string) {
-  await act(async () => {
-    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
-
 afterEach(() => {
   clips.built.length = 0;
 });
@@ -110,7 +104,7 @@ describe('the trailer screen', () => {
   it('leaves for the screen it came from on Back, before the trailer is even ready', async () => {
     await open('preparing');
 
-    await press('Escape');
+    await steer('Escape');
 
     expect(screen.getByText('screen:profiles')).toBeTruthy();
   });
@@ -118,7 +112,7 @@ describe('the trailer screen', () => {
   it('leaves for the screen it came from on Back when the trailer cannot play', async () => {
     await open('failed');
 
-    await press('Escape');
+    await steer('Escape');
 
     expect(screen.getByText('screen:profiles')).toBeTruthy();
   });

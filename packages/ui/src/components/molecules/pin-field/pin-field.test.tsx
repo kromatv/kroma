@@ -1,16 +1,10 @@
 import { cleanup, render } from '@testing-library/react';
-import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { PinField } from './pin-field.component';
+import { pressKey } from '#ui/testing';
 
 const dots = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('div')).filter((el) => el.children.length === 0);
-
-function press(key: string) {
-  act(() => {
-    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 describe('PinField', () => {
   it('draws one dot per digit and no text entry', () => {
@@ -37,14 +31,14 @@ describe('PinField', () => {
     const onValueChange = vi.fn();
     render(<PinField maxLength={4} physicalKeyboard onValueChange={onValueChange} />);
 
-    press('1');
-    press('2');
+    pressKey('1');
+    pressKey('2');
     expect(onValueChange).toHaveBeenLastCalledWith(
       '12',
       expect.objectContaining({ reason: 'append' }),
     );
 
-    press('Backspace');
+    pressKey('Backspace');
     expect(onValueChange).toHaveBeenLastCalledWith(
       '1',
       expect.objectContaining({ reason: 'erase' }),
@@ -54,20 +48,20 @@ describe('PinField', () => {
   it('hears nothing without a keyboard, or while it is disabled', () => {
     const onValueChange = vi.fn();
     const view = render(<PinField maxLength={4} onValueChange={onValueChange} />);
-    press('1');
+    pressKey('1');
     expect(onValueChange).not.toHaveBeenCalled();
 
     view.rerender(
       <PinField maxLength={4} physicalKeyboard disabled onValueChange={onValueChange} />,
     );
-    press('1');
+    pressKey('1');
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
   it('never grows past its length', () => {
     const onValueChange = vi.fn();
     render(<PinField maxLength={2} physicalKeyboard value="12" onValueChange={onValueChange} />);
-    press('3');
+    pressKey('3');
     expect(onValueChange).not.toHaveBeenCalled();
   });
 

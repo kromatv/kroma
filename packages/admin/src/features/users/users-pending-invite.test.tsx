@@ -1,8 +1,8 @@
 import { Invite } from '@kromatv/client/accounts';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen, windowWidth } from '@kromatv/ui/testing';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { createInputTestHost, onScreen, press, windowWidth } from '@kromatv/ui/testing';
+import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AdminPlatform, AdminPlatformContext } from '#admin/shared/platform/admin-platform';
 import { stagePlatform } from '#admin/shared/platform/console.fixture';
@@ -51,10 +51,6 @@ function show(inv = INVITE) {
       </AdminPlatformContext>
     </I18nProvider>,
   );
-}
-
-function press(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }));
 }
 
 describe('an invitation nobody has redeemed', () => {

@@ -1,24 +1,14 @@
-import { type Permission, User } from '@kromatv/client/accounts';
+import type { Permission } from '@kromatv/client/accounts';
 import type { ElementRow, PipelineElements } from '@kromatv/client/pipeline';
 import { KitProvider, Toaster } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
+import { answeringClient, ConsoleStage, signedIn } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { PipelineScreen } from '#admin/features/pipeline/pipeline.component';
 
 const inputHost = createInputTestHost();
-
-const member = (permissions: readonly Permission[]) =>
-  User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
 
 const DUNE: ElementRow = {
   id: 'i-dune',
@@ -99,7 +89,7 @@ function board({ answers = {}, permissions = ['settings.manage'], width = 1200 }
     heard,
   );
   inputHost.render(
-    <ConsoleStage client={client} user={member(permissions)}>
+    <ConsoleStage client={client} user={signedIn(permissions)}>
       <KitProvider config={KEYBOARD}>
         <PipelineScreen />
         <ConsoleModalHosts />

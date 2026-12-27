@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { KitProvider } from '#ui/configure';
 import { createInputTestHost } from '#ui/testing-input';
-import { onScreen } from '#ui/testing';
+import { onScreen, press } from '#ui/testing';
 import { English } from '#ui/english.fixture';
 import { Questionnaire, useQuestionnaire } from './questionnaire.component';
 import { Plan } from './questionnaire.fixtures';
@@ -12,8 +12,7 @@ const { render: renderRaw } = createInputTestHost({ wrapper: English });
 
 const render = (ui: ReactElement) => renderRaw(onScreen(ui));
 
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-const pick = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
+const pick = (name: string) => press(name, 'radio');
 const shown = (text: string) => screen.queryByText(text) !== null;
 const checked = (role: 'radio' | 'checkbox', name: string) =>
   screen.getByRole(role, { name }).getAttribute('aria-checked');
@@ -108,9 +107,9 @@ describe('a multiple item', () => {
   it('holds every choice ticked, as a list', () => {
     const onValueChange = vi.fn();
     render(<Plan defaultItem="signals" onValueChange={onValueChange} />);
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Progress' }));
+    press('Progress', 'checkbox');
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Risks' }));
+    press('Risks', 'checkbox');
 
     expect(onValueChange).toHaveBeenLastCalledWith(
       { signals: ['progress', 'risks'] },

@@ -1,7 +1,7 @@
 import { I18nProvider } from '@kromatv/ui';
 import { ListRow } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen, wearsRing } from '@kromatv/ui/testing';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { createInputTestHost, onScreen, press, pressKey, wearsRing } from '@kromatv/ui/testing';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { SettingsGroup } from '#tv/shared/settings/groups';
 import { choiceItem, toggleItem } from '#tv/shared/settings/items';
@@ -32,12 +32,6 @@ const group = (id: SettingsGroup['id'], item: ReturnType<typeof toggle>): Settin
   kind: 'group',
   group: { id, label: `settings.${id}`, icon: 'check', items: [item], summary: [] },
 });
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 function mount(run = vi.fn()) {
   const quit: SettingsPane = {
@@ -120,46 +114,46 @@ describe('SettingsPanes', () => {
     mount();
     expect(screen.getByText('Performance overlay')).toBeTruthy();
 
-    press('ArrowDown');
+    pressKey('ArrowDown');
     expect(screen.queryByText('Performance overlay')).toBeNull();
     expect(screen.getByText('Background blur')).toBeTruthy();
 
-    press('ArrowRight');
+    pressKey('ArrowRight');
     expect(wearsRing(screen.getByRole('switch'))).toBe(true);
-    press('ArrowLeft');
+    pressKey('ArrowLeft');
     expect(wearsRing(screen.getByRole('switch'))).toBe(false);
   });
 
   it('describes an action on the right and runs it on OK', () => {
     const run = mount();
-    press('ArrowDown');
-    press('ArrowDown');
-    press('ArrowDown');
+    pressKey('ArrowDown');
+    pressKey('ArrowDown');
+    pressKey('ArrowDown');
     expect(screen.getByText(/Closes KROMA/)).toBeTruthy();
-    press('Enter');
+    pressKey('Enter');
     expect(run).toHaveBeenCalledTimes(1);
   });
 
   it('enters a group on OK, and Back returns to the group it came from', () => {
     mount();
-    press('ArrowDown');
-    press('Enter');
+    pressKey('ArrowDown');
+    pressKey('Enter');
     expect(wearsRing(screen.getByRole('switch'))).toBe(true);
 
-    press('Escape');
+    pressKey('Escape');
     expect(wearsRing(screen.getByRole('switch'))).toBe(false);
     expect(wearsRing(screen.getByRole('button', { name: /^Device/ }))).toBe(true);
   });
 
   it('closes an open picker on Back and stays on the screen', () => {
     mount();
-    press('ArrowDown');
-    press('ArrowDown');
-    press('ArrowRight');
-    press('Enter');
+    pressKey('ArrowDown');
+    pressKey('ArrowDown');
+    pressKey('ArrowRight');
+    pressKey('Enter');
     expect(screen.getByRole('dialog')).toBeTruthy();
 
-    press('Escape');
+    pressKey('Escape');
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(wearsRing(screen.getByRole('button', { name: /^Preferred audio/ }))).toBe(true);
@@ -168,15 +162,15 @@ describe('SettingsPanes', () => {
   it('shows a panel on the right as its row takes focus, and Back returns to the row', () => {
     mount();
     for (let i = 0; i < 4; i += 1) {
-      press('ArrowDown');
+      pressKey('ArrowDown');
     }
     const notes = screen.getByRole('button', { name: 'Release notes' });
     expect(wearsRing(notes)).toBe(false);
 
-    press('ArrowRight');
+    pressKey('ArrowRight');
     expect(wearsRing(screen.getByRole('button', { name: 'Release notes' }))).toBe(true);
 
-    press('Escape');
+    pressKey('Escape');
     expect(wearsRing(screen.getByRole('button', { name: /^About/ }))).toBe(true);
   });
 
@@ -184,7 +178,7 @@ describe('SettingsPanes', () => {
     openFromHome([[QUIT]]);
     expect(screen.queryByText('Settings')).toBeNull();
 
-    press('Escape');
+    pressKey('Escape');
 
     expect(screen.getByText('Settings')).toBeTruthy();
   });
@@ -193,7 +187,7 @@ describe('SettingsPanes', () => {
     openFromHome([[{ ...QUIT, available: () => false }]]);
     expect(screen.queryByText('Settings')).toBeNull();
 
-    press('Escape');
+    pressKey('Escape');
 
     expect(screen.getByText('Settings')).toBeTruthy();
   });
@@ -201,17 +195,17 @@ describe('SettingsPanes', () => {
   it('has a back button only over a screen to go back to', () => {
     openFromHome([[QUIT]]);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    press('Back');
 
     expect(screen.getByText('Settings')).toBeTruthy();
   });
 
   it('enters a group again after Back', () => {
     mount();
-    press('ArrowRight');
+    pressKey('ArrowRight');
 
-    press('Escape');
-    press('ArrowRight');
+    pressKey('Escape');
+    pressKey('ArrowRight');
 
     expect(wearsRing(screen.getByRole('switch'))).toBe(true);
   });

@@ -1,25 +1,14 @@
 import { User } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { choose, createInputTestHost, press } from '@kromatv/ui/testing';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { AiScreen } from '#admin/features/ai/ai.component';
-import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
+import { answeringClient, ConsoleStage, signedIn } from '#admin/shared/platform/console.fixture';
 
 const inputHost = createInputTestHost();
 
-function account(permissions: string[]) {
-  return User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
-}
-
-const OWNER = account(['settings.manage']);
+const OWNER = signedIn(['settings.manage']);
 const KEYBOARD = { entry: { physicalKeyboard: true } };
 
 const OLLAMA = {
@@ -75,15 +64,6 @@ function recorder(reply: unknown = {}) {
   return { sent, answer };
 }
 
-function press(name: string | RegExp) {
-  fireEvent.click(screen.getAllByRole('button', { name }).at(-1) ?? document.body);
-}
-
-function choose(field: RegExp, name: string) {
-  fireEvent.click(screen.getByRole('combobox', { name: field }));
-  fireEvent.click(screen.getByRole('option', { name }));
-}
-
 async function open(name: string) {
   await screen.findByText(name);
   press(name);
@@ -102,7 +82,7 @@ describe('the AI settings', () => {
   });
 
   it('shows an account that may not change the settings that it has no access, and asks nothing', () => {
-    const heard = ai({ user: account([]) });
+    const heard = ai({ user: signedIn([]) });
 
     expect(screen.getByText('Access denied')).toBeTruthy();
     expect(heard).toEqual([]);
@@ -197,7 +177,7 @@ describe('saving the AI settings', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), {
       target: { value: 'llama' },
     });
-    fireEvent.click(screen.getByRole('option', { name: 'llama3.2' }));
+    press('llama3.2', 'option');
     press('Save');
 
     expect(await savedInDialog()).toBeTruthy();
@@ -234,7 +214,7 @@ describe('saving the AI settings', () => {
       target: { value: 'llama' },
     });
     inputHost.clearPressGuard();
-    fireEvent.click(screen.getByRole('option', { name: 'llama3.2' }));
+    press('llama3.2', 'option');
     press('Save');
 
     await savedInDialog();

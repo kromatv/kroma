@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import { I18nProvider } from '@kromatv/ui';
-import { createInputTestHost } from '@kromatv/ui/testing';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { createInputTestHost, press } from '@kromatv/ui/testing';
+import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ServerRestartDialog } from '#admin/features/updates/server-restart-dialog.component';
 
@@ -32,10 +32,6 @@ function show() {
       <ServerRestartDialog onClose={mocks.onClose} onRestarted={mocks.onRestarted} />
     </I18nProvider>,
   );
-}
-
-function press(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }));
 }
 
 it('warns that playback stops before anything is asked of the server', () => {

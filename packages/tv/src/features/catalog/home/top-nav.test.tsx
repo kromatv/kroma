@@ -1,5 +1,5 @@
 import { Focusable } from '@kromatv/ui/kit';
-import { onScreen as baseOnScreen, wearsRing } from '@kromatv/ui/testing';
+import { onScreen as baseOnScreen, steer, wearsRing } from '@kromatv/ui/testing';
 import { act, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -36,12 +36,6 @@ const LABELS = ['Back', 'Home', 'Max', 'Content'];
 
 const lit = (): string[] => LABELS.filter((label) => wearsRing(screen.queryByLabelText(label)));
 
-async function press(key: string) {
-  await act(async () => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
-
 let nav: TvNav;
 function Capture() {
   const current = useNav();
@@ -66,11 +60,11 @@ describe('the browse top bar', () => {
 
     await act(async () => nav.go('movie', { item: { id: 'm1' } as never }));
 
-    await press('ArrowUp');
+    await steer('ArrowUp');
     expect(lit()).toEqual(['Back']);
-    await press('ArrowRight');
+    await steer('ArrowRight');
     expect(lit()).toEqual(['Home']);
-    await press('ArrowLeft');
+    await steer('ArrowLeft');
     expect(lit()).toEqual(['Back']);
   });
 

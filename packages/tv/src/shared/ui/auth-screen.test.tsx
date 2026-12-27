@@ -1,7 +1,7 @@
 import type { HandoffBeaconView } from '@kromatv/core';
 import { Focusable } from '@kromatv/ui/kit';
-import { onScreen as baseOnScreen, wearsRing } from '@kromatv/ui/testing';
-import { act, render, screen } from '@testing-library/react';
+import { onScreen as baseOnScreen, pressKey, wearsRing } from '@kromatv/ui/testing';
+import { render, screen } from '@testing-library/react';
 import { type ReactNode, useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TvNavProvider, useNav } from '#tv/shared/navigation/router';
@@ -21,12 +21,6 @@ beforeEach(() => {
 const LABELS = ['Back', 'First', 'Second'];
 
 const lit = (): string[] => LABELS.filter((label) => wearsRing(screen.queryByLabelText(label)));
-
-function press(key: string) {
-  act(() => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
 
 function Deep({ children }: Readonly<{ children: ReactNode }>) {
   const nav = useNav();
@@ -58,13 +52,13 @@ describe('AuthScreen', () => {
     mount();
     expect(lit()).toEqual(['First']);
 
-    press('ArrowUp');
+    pressKey('ArrowUp');
     expect(lit()).toEqual(['Back']);
-    press('ArrowDown');
+    pressKey('ArrowDown');
     expect(lit()).toEqual(['First']);
-    press('ArrowDown');
+    pressKey('ArrowDown');
     expect(lit()).toEqual(['Second']);
-    press('ArrowDown');
+    pressKey('ArrowDown');
     expect(lit()).toEqual(['Second']);
   });
 
@@ -85,8 +79,8 @@ describe('AuthScreen', () => {
     beacon.current = { name: 'Salon', check: 'K7QM' };
     mount();
 
-    press('ArrowDown');
-    press('ArrowDown');
+    pressKey('ArrowDown');
+    pressKey('ArrowDown');
     expect(lit()).toEqual(['Second']);
   });
 });

@@ -1,5 +1,5 @@
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, press } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -36,10 +36,6 @@ function Providers({ children }: Readonly<{ children?: ReactNode }>) {
 
 const inputHost = createInputTestHost();
 const onClose = vi.fn();
-
-function press(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }));
-}
 
 function open(task: PinTask) {
   inputHost.render(<PinDialog task={task} onClose={onClose} />, { wrapper: Providers });

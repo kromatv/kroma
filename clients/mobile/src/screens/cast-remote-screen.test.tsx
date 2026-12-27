@@ -5,6 +5,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
 import { openScreen, resetSignedInPhone, signedInPhone } from './signed-in-phone.fixture';
+import { press } from '@kromatv/ui/testing';
 
 const cast = vi.hoisted(() => {
   const active: { current: CastReceiver | null } = { current: null };
@@ -60,8 +61,6 @@ const playing = (item: MediaItem, over: Record<string, unknown> = {}) => {
     nowPlaying: { item, positionMs: 61_400, durationMs: 120_000, state: 'playing', ...over },
   });
 };
-
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 beforeEach(() => {
   resetSignedInPhone();

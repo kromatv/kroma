@@ -1,6 +1,6 @@
 import { ModuleId } from '@kromatv/client/modules';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -104,10 +104,6 @@ function show({
   );
 }
 
-function press(element: Element) {
-  fireEvent.click(element);
-}
-
 async function tilesShown() {
   await screen.findByRole('heading', { name: 'Downloads' });
   measureEveryBox(document);
@@ -149,7 +145,7 @@ describe('the modules page on a phone', () => {
     await onPhone();
 
     expect(await screen.findByRole('button', { name: 'Import .kmod' })).toBeTruthy();
-    press(screen.getByRole('combobox', { name: /^Modules/ }));
+    press(/^Modules/, 'combobox');
 
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
       'Discover',
@@ -199,7 +195,7 @@ describe('the catalog on a phone', () => {
 
     const install = screen.getByRole('button', { name: 'Install' });
     expect(install.parentElement?.closest('[role="button"]')).toBeNull();
-    press(screen.getByRole('button', { name: 'Trailers' }));
+    press('Trailers');
 
     expect(opened).toEqual([{ to: '/admin/modules/$id', params: { id: 'tv.kroma.trailers' } }]);
   });
@@ -210,7 +206,7 @@ describe('the installed modules on a phone', () => {
     windowWidth(390);
     show();
     await screen.findByRole('combobox', { name: /^Modules/ });
-    fireEvent.click(screen.getByRole('combobox', { name: /^Modules/ }));
+    press(/^Modules/, 'combobox');
     fireEvent.click(await screen.findByRole('option', { name: /Installed/ }));
 
     const [first] = await screen.findAllByRole('switch');
@@ -240,13 +236,13 @@ describe('the catalog', () => {
     show();
     await catalogShown();
 
-    press(screen.getByRole('button', { name: 'Playback' }));
+    press('Playback');
     measureEveryBox(document);
 
     expect(screen.getByText('Trailers')).toBeTruthy();
     expect(screen.queryByText('Torrents')).toBeNull();
 
-    press(screen.getByRole('button', { name: 'All' }));
+    press('All');
     await catalogShown();
   });
 
@@ -258,7 +254,7 @@ describe('the catalog', () => {
     await tilesShown();
     expect(screen.queryByText('Module g')).toBeNull();
 
-    press(screen.getByRole('button', { name: 'See all' }));
+    press('See all');
     measureEveryBox(document);
 
     expect(screen.getByText('Module g')).toBeTruthy();
@@ -287,7 +283,7 @@ describe('the catalog', () => {
     api.fetchInstallPlan.mockReturnValue(new Promise(() => {}));
     await catalogShown();
 
-    press(screen.getByRole('button', { name: 'Install' }));
+    press('Install');
 
     await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.torrents', []));
   });
@@ -305,7 +301,7 @@ describe('the catalog', () => {
     api.updateModules.mockResolvedValue({ updated: [], failed: [], needsConsent: [] });
     await catalogShown();
 
-    press(screen.getByRole('button', { name: 'Update' }));
+    press('Update');
 
     await waitFor(() => expect(api.updateModules).toHaveBeenCalledWith(['tv.kroma.vpn']));
     await waitFor(() => expect(refreshed).toHaveBeenCalled());
