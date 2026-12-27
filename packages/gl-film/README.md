@@ -53,4 +53,7 @@ the film in: on Android it waits a quarter of a second at most, when the window
 goes while a picture is being drawn.
 
 On Android the film lies over the whole window, a splash screen included, so it
-shows nothing of its own until it begins.
+shows nothing of its own until it begins. An app that keeps its splash screen up
+by itself mounts the film after `takeLaunchScreen()` came back: the chip is too
+busy with a film for Android to hand the splash screen over in time
+([why](../../docs/reference/android-splash-hand-over.md)).
