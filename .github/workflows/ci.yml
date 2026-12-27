@@ -132,6 +132,10 @@ jobs:
         run: bun fmt --check
       - run: bun run sonar:lint
       - run: bun run ci embeds
+      - name: Shell scripts
+        run: git ls-files -z '*.sh' ':!clients/synology/ffmpeg/check.sh' | xargs -0 shellcheck
+      - name: Workflows
+        uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 
   # A pull request runs the test files its change can reach, on as many
   # machines as they fill; a push to main runs all of them, so a test the
@@ -157,10 +161,10 @@ jobs:
           bun-version-file: .bun-version
           no-cache: true
       - run: bun install --frozen-lockfile
-      - run: bun run ci test --shard "$SHARD" $SINCE
+      - run: bun run ci test --shard "$SHARD" ${SINCE:+--since "$SINCE"}
         env:
           SHARD: ${{ matrix.shard }}/${{ needs.lanes.outputs.test_total }}
-          SINCE: ${{ github.event_name == 'pull_request' && '--since HEAD^1' || '' }}
+          SINCE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
       - name: Host updater tests
         if: matrix.shard == 1
         run: |

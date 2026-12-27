@@ -143,7 +143,7 @@ if [[ "$SIGN" = "true" ]]; then
   # `if`, not `a && b`: with `set -e` + `pipefail`, a non-matching grep would exit
   # the loop body - and the whole pipeline - non-zero on the first non-Mach-O file.
   find "$APP/Contents" -type f | while IFS= read -r f; do
-    if file -b "$f" | grep -q 'Mach-O'; then printf '%s\n' "$f"; fi
+    if file -b "$f" | grep 'Mach-O' >/dev/null; then printf '%s\n' "$f"; fi
   done | awk -F/ '{print NF"\t"$0}' | sort -rn | cut -f2- > "$WORK/nested.txt"
 
   COUNT=0

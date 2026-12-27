@@ -18,7 +18,7 @@ echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12" 2>/dev/nul
 security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign >/dev/null 2>&1 || true
 # Only sign if a genuine, valid Developer ID Application identity is present -
 # a merely-importable cert (or none, e.g. no paid membership) builds UNSIGNED.
-if security find-identity -v -p codesigning "$kc" | grep -q "Developer ID Application"; then
+if security find-identity -v -p codesigning "$kc" | grep "Developer ID Application" >/dev/null; then
   echo "Valid Developer ID Application cert; signing enabled."
   echo "sign=true" >> "$GITHUB_OUTPUT"
 else
