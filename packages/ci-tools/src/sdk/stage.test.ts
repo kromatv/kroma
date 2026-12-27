@@ -1,6 +1,7 @@
 import { existsSync, rmSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShellCall } from '../shell.fixture';
+import { changelog } from './changelog';
 import { declareDomains } from './client-domains';
 import { inlineIconNames } from './icon-names';
 import { BUILT_IN } from './manifest';
@@ -12,6 +13,7 @@ const { shell, repo } = await vi.hoisted(() => import('../shell-and-repo.fixture
 
 vi.mock('bun', () => ({ $: shell.$ }));
 vi.mock('../root', () => ({ root: repo.path }));
+vi.mock('./changelog', () => ({ changelog: vi.fn(async () => '# Changelog') }));
 vi.mock('./client-domains', () => ({ declareDomains: vi.fn() }));
 vi.mock('./icon-names', () => ({ inlineIconNames: vi.fn() }));
 vi.mock('./message-keys', () => ({ shipMessageKeys: vi.fn() }));
@@ -36,6 +38,7 @@ function packs({ command, cwd }: ShellCall, tarball = 'kromatv-sdk-1.2.3.tgz') {
     'package.json',
     'tsconfig.module.json',
     'README.md',
+    'CHANGELOG.md',
     'table_versions.json',
     SCHEMA,
   ]) {
@@ -187,6 +190,8 @@ describe('stage', () => {
     expect(packed.get('README.md')).toBe('# kroma');
     expect(packed.get(SCHEMA)).toBe('{"$id":"catalog"}');
     expect(packed.get('table_versions.json')).toBe('{"items":1}');
+    expect(packed.get('CHANGELOG.md')).toBe('# Changelog');
+    expect(changelog).toHaveBeenCalledWith(repo.path, '1.2.3');
   });
 
   it('fails with what the compiler said, and takes its tsconfig back', async () => {

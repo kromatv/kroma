@@ -79,6 +79,8 @@ server built from source when none is running.
   declares.
 - [Publish a module](../docs/modules/publishing.md): bundles, `kroma publish`,
   the list on modules.kroma.tv, and the release of this repository's modules.
+- [Move a module to a new SDK](../docs/modules/upgrading.md): `kroma upgrade`,
+  and what changed since the version it had.
 
 ## Reference
 
