@@ -126,6 +126,15 @@ describe('bun run ci test --merge', () => {
     );
   });
 
+  it('takes the report of a single machine, which is downloaded without its folder', async () => {
+    repo.write({ '.vitest-attempts/blob-1-1.json': 'only', 'coverage/lcov.info': 'SF:a\n' });
+
+    await main(['--merge', '--expect', '1']);
+
+    expect(repo.read('.vitest-reports/blob-1-1.json')).toBe('only');
+    expect(logged()).toContain('lcov: 1 files');
+  });
+
   it('names every shard that left no report', async () => {
     repo.write({ '.vitest-reports/blob-2-3.json': '' });
 

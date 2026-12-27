@@ -183,7 +183,9 @@ runs the same selection on a laptop.
 
 Each shard uploads its blob as `vitest-blob-<shard>-attempt-<n>`, and the
 merge keeps the newest attempt of each shard, so re-running the failed jobs
-merges the rerun's report rather than the one that failed.
+merges the rerun's report rather than the one that failed. The download gives
+each artifact a folder of its own, except when there is only one: the merge then
+finds the blob itself in `.vitest-attempts`.
 
 Each module-resolution universe is four vitest projects: `web` for the
 `.test.ts` files, `web-page` for the `.test.tsx` ones, which have a page to draw

@@ -594,6 +594,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
       - run: bun install --frozen-lockfile
       - run: bun run ci sdk stage --version 0.0.0-ci.${{ github.run_number }}
+      - run: bun run ci sdk breaks
       - run: bun run ci sdk smoke
 
   desktop:
