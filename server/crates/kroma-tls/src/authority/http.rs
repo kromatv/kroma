@@ -30,7 +30,8 @@ impl HttpClient for Outbound {
             let body = body.to_bytes();
             tokio::task::spawn_blocking(move || exchange(&head, &body))
                 .await
-                .map_err(|gone| Error::Other(gone.into()))?
+                .map_err(anyhow::Error::from)
+                .flatten()
                 .map_err(|failed| Error::Other(failed.into()))
         })
     }

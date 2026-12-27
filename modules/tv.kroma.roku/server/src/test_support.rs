@@ -1,9 +1,38 @@
-//! The catalog JSON the core answers with, and the account a session resolves
-//! to, as every test here reads them.
+//! The catalog JSON the core answers with, the account a session resolves to,
+//! and a box and a core that answer inside the test, as every test here reads
+//! them.
 
-use serde_json::{json, Value};
+use std::sync::Arc;
 
 use kroma::domain::{LibraryScope, User};
+use kroma::http::{fake, Response};
+use kroma::testing::Received;
+use serde_json::{json, Value};
+
+use crate::address::DeviceAddress;
+
+pub const INFO: &str = "<serial-number>P0A070000007</serial-number>";
+
+/// A box at `ip`, its control protocol and its installer both answered by
+/// `answer`, which gets the last word of the path.
+pub fn a_box(ip: &str, answer: fn(&str) -> (u16, &'static str)) -> DeviceAddress {
+    for port in [8060, 80] {
+        let door = move |call: &Received| answer(call.path().rsplit('/').next().unwrap()).into();
+        fake::serve(&format!("http://{ip}:{port}"), Arc::new(door));
+    }
+    DeviceAddress::parse(ip).expect("a private address")
+}
+
+/// The core on the port this process is told of, answering a path with the JSON
+/// `answer` gives, or with a 404 for null.
+pub fn a_core(answer: fn(&str) -> Value) {
+    std::env::set_var("KROMA_CORE_PORT", "4040");
+    let door = move |call: &Received| match answer(call.path().trim_start_matches("/api")) {
+        Value::Null => Response::new(404, ""),
+        body => body.into(),
+    };
+    fake::serve("http://127.0.0.1:4040", Arc::new(door));
+}
 
 pub fn movie() -> Value {
     json!({

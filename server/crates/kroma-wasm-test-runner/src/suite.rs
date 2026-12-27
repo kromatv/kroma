@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Instant;
 
-use anyhow::{bail, Result};
+use anyhow::{ensure, Context, Result};
 use kroma_wasm_host::{CommandComponent, HostError, LogSink};
 
 use crate::grant::TestWorld;
@@ -60,36 +60,32 @@ impl<'a> Suite<'a> {
         Captured { exit, lines }
     }
 
+    fn with(&self, more: &[&str]) -> Captured {
+        let mut rest: Vec<&str> = self.args.iter().map(String::as_str).collect();
+        rest.extend(more);
+        self.capture(&self.argv(&rest))
+    }
+
     pub(crate) fn pass_through(&self) -> i32 {
         let argv = self.argv(&self.args.iter().map(String::as_str).collect::<Vec<_>>());
         let sink: LogSink = Arc::new(|line: &str| println!("{line}"));
         let world = TestWorld::new();
-        match self.binary.run(world.grant(sink), &argv) {
-            Ok(code) => code,
-            Err(error) => {
-                eprintln!("{}", crate::outcome::stopped(&error));
-                i32::from(crate::FAILED)
-            }
-        }
+        self.binary.run(world.grant(sink), &argv).unwrap_or_else(|error| {
+            eprintln!("{}", crate::outcome::stopped(&error));
+            i32::from(crate::FAILED)
+        })
     }
 
     fn listed(&self) -> Result<Vec<String>> {
-        let mut rest: Vec<&str> = self.args.iter().map(String::as_str).collect();
-        rest.extend(["--list", "--format", "terse"]);
-        let listing = self.capture(&self.argv(&rest));
-        match listing.exit {
-            Ok(0) => Ok(listing
-                .lines
-                .iter()
-                .filter_map(|line| line.strip_suffix(": test"))
-                .map(String::from)
-                .collect()),
-            Ok(code) => bail!(
-                "listing the tests exited {code}: {}",
-                listing.lines.join("\n")
-            ),
-            Err(error) => bail!("listing the tests stopped: {error}"),
-        }
+        let listing = self.with(&["--list", "--format", "terse"]);
+        let code = listing.exit.context("listing the tests stopped")?;
+        let said = listing.lines.join("\n");
+        ensure!(code == 0, "listing the tests exited {code}: {said}");
+        Ok(said
+            .lines()
+            .filter_map(|line| line.strip_suffix(": test"))
+            .map(String::from)
+            .collect())
     }
 
     fn run_one(&self, name: &str) -> Ran {
@@ -105,17 +101,11 @@ impl<'a> Suite<'a> {
     }
 
     fn threads(&self) -> usize {
-        let named = self.args.iter().enumerate().find_map(|(at, arg)| {
-            arg.strip_prefix(THREADS_FLAG)
-                .and_then(|rest| rest.strip_prefix('='))
-                .map(str::to_string)
-                .or_else(|| {
-                    (arg == THREADS_FLAG)
-                        .then(|| self.args.get(at + 1).cloned())
-                        .flatten()
-                })
-        });
-        named
+        let words = self.args.iter().flat_map(|arg| arg.split('='));
+        words
+            .skip_while(|word| *word != THREADS_FLAG)
+            .nth(1)
+            .map(str::to_string)
             .or_else(|| std::env::var("RUST_TEST_THREADS").ok())
             .and_then(|threads| threads.parse().ok())
             .unwrap_or_else(|| thread::available_parallelism().map_or(1, usize::from))

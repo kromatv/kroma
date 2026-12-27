@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use kroma::pinned::{self, PinnedFile};
@@ -23,25 +24,29 @@ const FILES: [PinnedFile<'static>; 3] = [
 
 pub(crate) struct Place {
     pub(crate) dir: PathBuf,
-    pub(crate) downloads: bool,
+    pub(crate) downloads: Option<[PinnedFile<'static>; 3]>,
 }
 
 pub(crate) fn place() -> Place {
-    if let Some(dir) = std::env::var_os("KROMA_EMBED_MODEL_DIR") {
+    named_by(|name| std::env::var_os(name))
+}
+
+fn named_by(var: impl Fn(&str) -> Option<OsString>) -> Place {
+    if let Some(dir) = var("KROMA_EMBED_MODEL_DIR") {
         return Place {
             dir: dir.into(),
-            downloads: false,
+            downloads: None,
         };
     }
-    if let Some(data) = std::env::var_os("KROMA_DATA_DIR") {
+    if let Some(data) = var("KROMA_DATA_DIR") {
         return Place {
             dir: PathBuf::from(data).join("models").join("ml-minilm"),
-            downloads: true,
+            downloads: Some(FILES),
         };
     }
     Place {
         dir: PathBuf::from("models/ml-minilm"),
-        downloads: false,
+        downloads: None,
     }
 }
 
@@ -49,14 +54,12 @@ pub(crate) fn present(dir: &Path) -> bool {
     FILES.iter().all(|file| dir.join(file.name).is_file())
 }
 
-pub(crate) fn fetch(dir: &Path) -> bool {
-    if std::fs::create_dir_all(dir).is_err() {
-        return false;
-    }
+pub(crate) fn fetch(dir: &Path, files: &[PinnedFile<'_>]) -> bool {
     let download = pinned::download("model-download", MAX_DOWNLOAD_SECS);
-    FILES
-        .iter()
-        .all(|file| pinned::ensure(dir, file, &url(file), &download))
+    std::fs::create_dir_all(dir).is_ok()
+        && files
+            .iter()
+            .all(|file| pinned::ensure(dir, file, &url(file), &download))
 }
 
 fn url(file: &PinnedFile<'_>) -> String {
@@ -77,6 +80,25 @@ mod tests {
             address,
             "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/e8f8c211226b894fcb81acc59f3b34ba3efd5f42/model.safetensors?download=true"
         );
+    }
+
+    #[test]
+    fn an_operators_own_copy_is_never_downloaded_into() {
+        let told = |held: &[&str]| {
+            let place = named_by(|name| held.contains(&name).then(|| name.into()));
+            (
+                place.dir.to_string_lossy().into_owned(),
+                place.downloads.is_some(),
+            )
+        };
+        let (own, data) = ("KROMA_EMBED_MODEL_DIR", "KROMA_DATA_DIR");
+
+        assert_eq!(told(&[]), ("models/ml-minilm".into(), false));
+        assert_eq!(
+            told(&[data]),
+            ("KROMA_DATA_DIR/models/ml-minilm".into(), true)
+        );
+        assert_eq!(told(&[data, own]), (own.into(), false));
     }
 
     #[test]

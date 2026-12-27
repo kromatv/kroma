@@ -63,11 +63,9 @@ fn series(item: &Item, shows: &Found) -> Option<Series> {
         return None;
     }
     let show = item.series_id.as_ref().and_then(|id| shows.get(id));
+    let named = item.series_name.as_ref();
     Some(Series {
-        title: item
-            .series_name
-            .clone()
-            .or_else(|| show.and_then(|show| show.name.clone())),
+        title: named.or_else(|| show?.name.as_ref()).cloned(),
         year: show.and_then(|show| number(show.production_year)),
         ids: show.map(external_ids).unwrap_or_default(),
     })

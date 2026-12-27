@@ -279,3 +279,13 @@ async fn someone_who_cannot_manage_settings_starts_and_reads_no_import() {
     );
     assert!(asked.lock().unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn an_import_that_cannot_be_written_down_does_not_start() {
+    let (t, _) = importer_answering(a_household());
+    t.sql("DROP TABLE imports");
+
+    let (status, _) = start(&t, the_review("s-1")).await;
+
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+}

@@ -98,9 +98,8 @@ pub fn expand_refs(
             out.insert(key.clone(), template.clone());
             continue;
         }
-        let value = resolve(key, &own, fallback, &mut done, &mut visiting)
-            .unwrap_or_else(|| template.clone());
-        out.insert(key.clone(), value);
+        let value = resolve(key, &own, fallback, &mut done, &mut visiting);
+        out.insert(key.clone(), value.unwrap_or_else(|| template.clone()));
     }
     out
 }

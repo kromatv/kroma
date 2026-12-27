@@ -1,4 +1,6 @@
 use std::io::{self, Cursor, Read, Write};
+#[cfg(not(target_family = "wasm"))]
+use std::net::TcpListener;
 
 use serde_json::json;
 
@@ -153,6 +155,38 @@ fn a_long_message_says_its_length_in_more_than_one_byte() {
     assert_eq!(mqtt::remaining_length(127), [0x7F]);
     assert_eq!(mqtt::remaining_length(321), [0xC1, 0x02]);
     assert_eq!(mqtt::remaining_length(16_384), [0x80, 0x80, 0x01]);
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[kroma::test]
+async fn a_broker_that_takes_a_viewing_is_reported_as_delivered() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let to = Destinations {
+        mqtt_broker: Some(format!("mqtt://{}", listener.local_addr().unwrap())),
+        server_network: true,
+        ..Destinations::default()
+    };
+    let ended = Message::of(&viewing("viewing.ended", Some("d1")), None, None);
+    let hearing = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        stream.write_all(&ACCEPTED).unwrap();
+        let mut heard = Vec::new();
+        stream.read_to_end(&mut heard).unwrap();
+        heard
+    });
+
+    let deliveries = relay::post(&to, &ended).await;
+
+    let heard = hearing.join().unwrap();
+    assert_eq!(
+        serde_json::to_value(deliveries).unwrap(),
+        json!([{ "to": "mqtt", "delivered": true }])
+    );
+    assert_eq!(
+        heard[..14],
+        [0x10, 12, 0, 4, b'M', b'Q', b'T', b'T', 4, 2, 0, 30, 0, 0]
+    );
+    assert!(heard.ends_with(&[0xE0, 0]));
 }
 
 #[kroma::test]

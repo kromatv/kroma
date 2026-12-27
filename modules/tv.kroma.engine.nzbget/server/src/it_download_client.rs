@@ -39,7 +39,7 @@ fn a_client_without_credentials_sends_no_authorization_header() {
 
 #[test]
 fn a_401_names_the_credentials() {
-    let fake = FakeNzbGet::start(|_, _| Reply::raw(401, "Unauthorized"));
+    let fake = FakeNzbGet::start(|_, _| (401, "Unauthorized").into());
 
     let err = fake.client().test().unwrap_err().to_string();
 
@@ -57,7 +57,7 @@ fn a_json_rpc_error_is_surfaced_with_its_message() {
 
 #[test]
 fn a_reply_without_a_result_is_malformed() {
-    let fake = FakeNzbGet::start(|_, _| Reply::raw(200, r#"{"ok":true}"#));
+    let fake = FakeNzbGet::start(|_, _| json!({ "ok": true }).into());
 
     let err = fake.client().test().unwrap_err().to_string();
 
@@ -95,14 +95,18 @@ fn add_hands_the_url_to_append_in_the_documented_parameter_order() {
 }
 
 #[test]
-fn add_keeps_a_release_name_from_escaping_into_a_path() {
+fn add_keeps_a_release_name_from_escaping_into_a_path_and_sends_none_as_none() {
     let fake = FakeNzbGet::start(|_, _| Reply::ok(json!(1)));
 
-    fake.client()
-        .add(&usenet("http://idx/a.nzb", "a/b\\c", ""))
-        .unwrap();
+    for name in ["a/b\\c", ""] {
+        fake.client()
+            .add(&usenet("http://idx/a.nzb", name, ""))
+            .unwrap();
+    }
 
-    assert_eq!(fake.calls()[0].params[0], "a_b_c.nzb");
+    let calls = fake.calls();
+    assert_eq!(calls[0].params[0], "a_b_c.nzb");
+    assert_eq!(calls[1].params[0], "");
 }
 
 #[test]

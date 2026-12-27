@@ -76,7 +76,17 @@ fn type_def(def: &TypeDef, types: &Types) -> Result<(), String> {
     match &def.shape {
         Shape::Struct(fields) => struct_fields(fields, &at, types),
         Shape::Enum { values, other } => string_enum(values, other, &at),
-        Shape::Union { .. } => union(def, &at, types),
+        Shape::Union {
+            variants,
+            tag,
+            other,
+        } => {
+            union_names(variants, (tag.as_deref(), other.as_deref()), &at)?;
+            let tag = tag.as_deref();
+            variants
+                .iter()
+                .try_for_each(|v| variant((v, tag), &format!("{at}, variant `{}`", v.wire), types))
+        }
     }
 }
 
@@ -98,32 +108,22 @@ fn string_enum(values: &[String], other: &str, at: &str) -> Result<(), String> {
     }
 }
 
-fn union(def: &TypeDef, at: &str, types: &Types) -> Result<(), String> {
-    let Shape::Union {
-        variants,
-        tag,
-        other,
-    } = &def.shape
-    else {
-        return Ok(());
-    };
-    let (tag, other) = (tag.as_deref(), other.as_deref());
+fn union_names(
+    variants: &[Variant],
+    (tag, other): (Option<&str>, Option<&str>),
+    at: &str,
+) -> Result<(), String> {
     unique(variants.iter().map(|v| pascal(&v.wire)), at)?;
     let other_is_unit = variants
         .iter()
         .any(|v| Some(v.wire.as_str()) == other && matches!(v.body, VariantBody::Unit));
     match (tag, other) {
-        (Some(_), _) if !other_is_unit => {
-            return Err(format!(
-                "{at}: a tagged union names a unit variant as `other`"
-            ));
-        }
-        (None, Some(_)) => return Err(format!("{at}: only a tagged union takes `other`")),
-        _ => {}
+        (Some(_), _) if !other_is_unit => Err(format!(
+            "{at}: a tagged union names a unit variant as `other`"
+        )),
+        (None, Some(_)) => Err(format!("{at}: only a tagged union takes `other`")),
+        _ => Ok(()),
     }
-    variants
-        .iter()
-        .try_for_each(|v| variant((v, tag), &format!("{at}, variant `{}`", v.wire), types))
 }
 
 fn variant(
@@ -199,10 +199,8 @@ fn acyclic<'a>(
         return Err(format!("type `{}` is recursive", def.name));
     }
     path.push(&def.name);
-    for name in references(def) {
-        if let Some(next) = types.get(name) {
-            acyclic(next, types, path)?;
-        }
+    for next in references(def).iter().filter_map(|name| types.get(name)) {
+        acyclic(next, types, path)?;
     }
     path.pop();
     Ok(())

@@ -101,6 +101,17 @@ async fn a_registry_speaking_a_contract_this_server_does_not_know_is_not_read() 
 }
 
 #[tokio::test]
+async fn an_address_that_serves_no_list_of_modules_is_not_read_as_a_registry() {
+    let t = test_app();
+    point_store_at(&t, &registry_serving(json!({ "not": "a list" }), &[]).await);
+
+    let (_, body) = t.owner().get("/api/admin/store/catalog").await;
+
+    let error = body["error"].as_str().unwrap_or_default();
+    assert!(error.starts_with("not an RFC 110 registry"), "{body}");
+}
+
+#[tokio::test]
 async fn an_added_registry_that_is_down_leaves_the_official_catalog_usable() {
     let t = test_app();
     let url = registry_serving(

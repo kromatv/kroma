@@ -76,9 +76,8 @@ impl FromRequestParts<SharedState> for MediaViewer {
             let user = session_user(state, token).await?;
             return media_viewer(state, user).await;
         }
-        let presented = Query::<TicketQuery>::from_request_parts(parts, state)
-            .await
-            .map_err(|_| refused())?;
+        let presented = Query::<TicketQuery>::from_request_parts(parts, state).await;
+        let presented = presented.map_err(|_| refused())?;
         let ticket = presented.ticket().ok_or_else(refused)?.to_string();
         let now = now_secs();
         let device =

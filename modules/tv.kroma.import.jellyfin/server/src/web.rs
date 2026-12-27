@@ -62,7 +62,7 @@ impl Web for Live {
 
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests {
-    use std::io::{Read, Write};
+    use std::io::{BufRead, BufReader, Read, Write};
     use std::net::{TcpListener, TcpStream};
     use std::sync::mpsc::{channel, Receiver};
 
@@ -77,30 +77,15 @@ mod tests {
     }
 
     fn heard_on(stream: &mut TcpStream) -> String {
-        let mut request = Vec::new();
-        let mut chunk = [0; 4096];
-        loop {
-            let read = stream.read(&mut chunk).unwrap_or(0);
-            request.extend_from_slice(&chunk[..read]);
-            let text = String::from_utf8_lossy(&request).to_string();
-            let Some((head, body)) = text.split_once("\r\n\r\n") else {
-                continue;
-            };
-            let expected = head
-                .lines()
-                .filter_map(|line| {
-                    line.to_ascii_lowercase()
-                        .strip_prefix("content-length:")?
-                        .trim()
-                        .parse()
-                        .ok()
-                })
-                .next()
-                .unwrap_or(0);
-            if read == 0 || body.len() >= expected {
-                return text;
-            }
-        }
+        let mut reader = BufReader::new(stream);
+        let mut request = String::new();
+        while reader.read_line(&mut request).unwrap() > 2 {}
+        let head = request.to_ascii_lowercase();
+        let length = head.split("content-length:").nth(1);
+        let length = length.and_then(|rest| rest.lines().next()?.trim().parse().ok());
+        let mut body = reader.take(length.unwrap_or(0));
+        body.read_to_string(&mut request).unwrap();
+        request
     }
 
     fn answering(response: &'static str) -> Listening {

@@ -6,7 +6,7 @@ use kroma::primitives::now_ms;
 use serde::{Deserialize, Serialize};
 
 use super::lock::SyncLock;
-use super::DefinitionStore;
+use super::{DefinitionStore, SyncReport};
 
 const COOLDOWN_MINUTES: i64 = 15;
 const COOLDOWN_MS: i64 = COOLDOWN_MINUTES * 60_000;
@@ -37,20 +37,13 @@ impl DefinitionStore {
         .write(&self.dir);
         let report = outcome
             .map_err(|e| anyhow!("definition '{id}' is not cached and the sync failed: {e:#}"))?;
-        tracing::info!(
-            definition = %id,
-            count = report.count,
-            version = %report.version,
-            "definition missing from the cache; synced the definition set",
-        );
+        let SyncReport { count, version } = report;
+        tracing::info!(definition = %id, count, %version, "definition missing from the cache; synced the definition set");
         match std::fs::read(path) {
-            Ok(bytes) => Ok(bytes),
             Err(e) if e.kind() == ErrorKind::NotFound => bail!(
-                "definition '{id}' is not in the definition set ({} definitions, {})",
-                report.count,
-                report.version
+                "definition '{id}' is not in the definition set ({count} definitions, {version})"
             ),
-            Err(e) => Err(e).with_context(|| format!("read definition '{id}'")),
+            read => read.with_context(|| format!("read definition '{id}'")),
         }
     }
 }
@@ -189,12 +182,49 @@ mod tests {
 
     #[test]
     fn a_heal_whose_sync_failed_says_that_rather_than_that_the_definition_is_unknown() {
-        let (source, _) = counted(404, b"not found".to_vec());
+        let (source, requests) = counted(404, b"not found".to_vec());
         let store = store_for(source);
 
-        let err = format!("{:#}", store.load("demo").unwrap_err());
+        let first = store.load("demo").unwrap_err().to_string();
+        let second = store.load("demo").unwrap_err().to_string();
 
-        assert!(err.contains("sync failed"), "{err}");
-        assert!(!err.contains("not in the definition set"), "{err}");
+        let said = "definition 'demo' is not cached and the sync failed: HTTP 404: not found";
+        assert_eq!([first, second], [said; 2]);
+        assert_eq!(requests.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn a_heal_that_waited_for_another_one_reads_what_that_one_brought() {
+        let (source, requests) = counted(200, Vec::new());
+        let store = store_for(source);
+        let brought = store.dir().join("demo.yml");
+        std::fs::write(&brought, DEMO_YML).unwrap();
+
+        let healed = store.heal("demo", &brought).unwrap();
+
+        assert_eq!(healed, DEMO_YML.as_bytes());
+        assert_eq!(requests.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn a_heal_that_cannot_be_recorded_still_brings_the_definition() {
+        let (source, _) = counted(200, tarball(&[(DEMO, DEMO_YML)]));
+        let store = store_for(source);
+        std::fs::create_dir_all(store.dir().join(super::LAST_HEAL_FILE)).unwrap();
+
+        let healed = store.load("demo");
+
+        assert!(healed.is_ok());
+    }
+
+    #[test]
+    fn a_definition_that_is_a_folder_is_an_unreadable_one_and_not_a_missing_one() {
+        let (source, _) = counted(200, tarball(&[(&format!("{DEMO}/inside"), "")]));
+        let store = store_for(source);
+
+        let healed = store.load("demo").unwrap_err().to_string();
+        let cached = store.load("demo").unwrap_err().to_string();
+
+        assert_eq!([healed, cached], ["read definition 'demo'"; 2]);
     }
 }

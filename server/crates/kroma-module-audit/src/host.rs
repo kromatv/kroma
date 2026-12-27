@@ -1,6 +1,7 @@
 //! The host a module calls back into during an audit: the real callback router
 //! over a stub that holds no library, no account and no secret.
 
+use std::future::IntoFuture;
 use std::sync::Arc;
 
 use axum::http::StatusCode;
@@ -13,10 +14,6 @@ use tokio::runtime::Handle;
 
 const EVERY_DECLARED_KEY: SettingReachOf = SettingReachOf(|_| SettingReach::Declared);
 
-async fn accepted() -> StatusCode {
-    StatusCode::NO_CONTENT
-}
-
 pub(crate) fn serve(
     supervisor: &Arc<Supervisor>,
     network: NetworkPolicyOf,
@@ -25,13 +22,11 @@ pub(crate) fn serve(
 ) -> anyhow::Result<()> {
     let socket = supervisor.prepare_host_socket()?;
     let callbacks = host_router::<StubHost>(supervisor.clone(), EVERY_DECLARED_KEY, network)
-        .route("/_host/register-job", post(accepted))
-        .route("/_host/register-events", post(accepted));
+        .route("/_host/register-job", post(StatusCode::NO_CONTENT))
+        .route("/_host/register-events", post(StatusCode::NO_CONTENT));
     let app = Router::new().nest("/api", callbacks).with_state(host);
     let _entered = runtime.enter();
     let listener = tokio::net::UnixListener::bind(socket)?;
-    runtime.spawn(async move {
-        let _ = axum::serve(listener, app).await;
-    });
+    runtime.spawn(axum::serve(listener, app).into_future());
     Ok(())
 }

@@ -142,6 +142,17 @@ mod tests {
     }
 
     #[test]
+    fn traffic_with_no_bridge_is_recorded_as_going_around_it() {
+        let mut meter = Meter::default();
+        meter.read(0, embedded(0, 0), Seal::NoBridge);
+        meter.read(30, embedded(4_000, 200), Seal::NoBridge);
+
+        let closed = meter.read(60, embedded(4_000, 200), Seal::NoBridge).unwrap();
+
+        assert_eq!((closed.bypass_down_bytes, closed.bypass_up_bytes), (4_000, 200));
+    }
+
+    #[test]
     fn an_idle_engine_with_no_bridge_opens_no_window_at_all() {
         let mut meter = Meter::default();
         meter.read(0, embedded(500, 0), Seal::NoBridge);

@@ -6,7 +6,6 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use kroma::db::WantedRow;
-use kroma::domain::RequestKind;
 use kroma::primitives::now_ms;
 use kroma::host::HostStorage;
 use rusqlite::params;
@@ -64,18 +63,14 @@ impl Download {
     }
 
     fn covers(&self, row: &WantedRow) -> bool {
-        if row.tmdb_id != self.tmdb_id || title_kind(&row.kind) != title_kind(&self.kind) {
-            return false;
-        }
-        if row.kind == "movie" {
-            return true;
-        }
-        row.season.is_some()
-            && row.season == self.season
-            && self
-                .episodes
-                .as_ref()
-                .is_none_or(|eps| row.episode.is_some_and(|e| eps.contains(&e)))
+        row.tmdb_id == self.tmdb_id
+            && title_kind(&row.kind) == title_kind(&self.kind)
+            && (row.kind == "movie" || self.covers_the_episode(row.season, row.episode))
+    }
+
+    fn covers_the_episode(&self, season: Option<u32>, episode: Option<u32>) -> bool {
+        let listed = |eps: &Vec<u32>| episode.is_some_and(|e| eps.contains(&e));
+        season.is_some() && season == self.season && self.episodes.as_ref().is_none_or(listed)
     }
 }
 
@@ -226,20 +221,17 @@ fn blocklist_once<S: HostStorage>(state: &S, d: &Download, now: i64) -> Result<b
     if !fresh || d.tmdb_id == 0 {
         return Ok(false);
     }
-    let kind: RequestKind = title_kind(&d.kind);
-    blocklist::add(
-        state.store(),
-        &Blocked {
-            id: d.id.clone(),
-            kind: Kind(kind),
-            tmdb_id: d.tmdb_id,
-            release_title: d.release_title.clone(),
-            info_hash: d.info_hash.clone(),
-            indexer_id: d.indexer_id.clone(),
-            reason: d.error.clone().unwrap_or_else(|| "failed".into()),
-            added_at: now,
-        },
-    )?;
+    let blocked = Blocked {
+        id: d.id.clone(),
+        kind: Kind(title_kind(&d.kind)),
+        tmdb_id: d.tmdb_id,
+        release_title: d.release_title.clone(),
+        info_hash: d.info_hash.clone(),
+        indexer_id: d.indexer_id.clone(),
+        reason: d.error.clone().unwrap_or_else(|| "failed".into()),
+        added_at: now,
+    };
+    blocklist::add(state.store(), &blocked)?;
     Ok(true)
 }
 

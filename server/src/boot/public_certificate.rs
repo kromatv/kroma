@@ -93,10 +93,10 @@ mod tests {
         reached_at(&t, "");
         tend(&t.state, &mut keeper).await;
 
-        let PublicRoute::Refused { why, .. } = asked else {
-            panic!("{asked:?} is no refusal");
-        };
-        assert!(why.contains("the certificate authority"), "{why}");
+        assert!(
+            matches!(&asked, PublicRoute::Refused { why, .. } if why.contains("the certificate authority")),
+            "{asked:?}"
+        );
         assert_eq!(t.state.direct.public_route(), PublicRoute::Closed);
     }
 

@@ -10,6 +10,7 @@ async fn with_no_bin_the_list_says_so_and_nothing_can_be_removed() {
     house.rule("films", 30).await;
     house.watched("ana", ALIEN, 100);
 
+    house.app.run_job("cleanup.bin").await.unwrap();
     let bin = house.bin().await;
     let listed = house.proposed().await;
     let refused = house

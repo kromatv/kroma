@@ -20,11 +20,13 @@ pub(super) fn store_row(
     installed: Option<Installed<'_>>,
 ) -> Value {
     let mut row = described(m);
-    if let Value::Object(fields) = &mut row {
-        fields.extend(download(m));
-        fields.extend(verdict(m, source, installed));
-        fields.extend(declared_fields(m));
-        fields.extend(places_fields(m));
+    let fields = download(m)
+        .into_iter()
+        .chain(verdict(m, source, installed))
+        .chain(declared_fields(m))
+        .chain(places_fields(m));
+    for (key, value) in fields {
+        row[key] = value;
     }
     row
 }

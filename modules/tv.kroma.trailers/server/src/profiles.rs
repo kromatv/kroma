@@ -121,11 +121,9 @@ impl Profiles {
             state.checked = Some(now);
             match fetched {
                 Ok(clients) if clients != state.clients => {
-                    let preferred = state.clients.first().map(|c| c.name.clone());
-                    state.clients = clients;
-                    if let Some(name) = preferred {
-                        promote(&mut state.clients, &name);
-                    }
+                    let before = std::mem::replace(&mut state.clients, clients);
+                    let preferred = before.first().map_or("", |c| &c.name);
+                    promote(&mut state.clients, preferred);
                     true
                 }
                 Ok(_) => false,

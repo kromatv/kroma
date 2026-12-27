@@ -119,11 +119,11 @@ mod tests {
         }
     }
 
-    fn reasons(t: &TestApp) -> [Option<String>; 2] {
-        let RelayRoute::Unsigned { why, .. } = t.state.relay.route() else {
-            panic!("{:?}", t.state.relay.route());
-        };
-        [why, t.state.relay.domain().expect("a domain").why]
+    fn is_unsigned(t: &TestApp, is_told_why: bool) -> bool {
+        let of_the_host = t.state.relay.route();
+        let of_the_domain = t.state.relay.domain().expect("a domain").why;
+        matches!(of_the_host, RelayRoute::Unsigned { why, .. } if why.is_some() == is_told_why)
+            && of_the_domain.is_some() == is_told_why
     }
 
     #[tokio::test]
@@ -140,10 +140,10 @@ mod tests {
         t.state.relay.signed(Signed::Yes);
 
         keepers.recall(&t.state, &reached);
-        let recalled = reasons(&t);
+        let recalled = is_unsigned(&t, false);
         keepers.tend(&t.state, reached).await;
 
-        assert_eq!(recalled, [None, None]);
-        assert!(reasons(&t).iter().all(Option::is_some));
+        assert!(recalled);
+        assert!(is_unsigned(&t, true));
     }
 }

@@ -233,18 +233,12 @@ pub fn rule_url(
 /// reports to the same sink.
 pub fn record(exchange: Exchange) {
     let at = SystemTime::now();
-    if let Some(sink) = SINK.get() {
-        sink(exchange, at);
-        return;
-    }
     let mut pending = PENDING.lock().unwrap_or_else(PoisonError::into_inner);
-    match SINK.get() {
-        Some(sink) => {
-            drop(pending);
-            sink(exchange, at);
-        }
-        None => keep(&mut pending, exchange, at),
-    }
+    let Some(sink) = SINK.get() else {
+        return keep(&mut pending, exchange, at);
+    };
+    drop(pending);
+    sink(exchange, at);
 }
 
 fn keep(pending: &mut Vec<(Exchange, SystemTime)>, exchange: Exchange, at: SystemTime) {

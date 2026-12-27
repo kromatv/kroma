@@ -50,9 +50,8 @@ pub fn endpoint_of(host: &dyn HostCtx, row: &IndexerRow) -> anyhow::Result<Endpo
 /// Probe an endpoint's capabilities, which is also the admin test-connection
 /// call. `kind` selects the engine.
 pub fn caps(host: &dyn HostCtx, kind: &str, endpoint: &Endpoint) -> anyhow::Result<Caps> {
-    engine_named(host, kind)?
-        .caps(endpoint)
-        .map_err(|why| unanswered(kind, why))
+    let answered = engine_named(host, kind)?.caps(endpoint);
+    answered.map_err(|why| unanswered(kind, why))
 }
 
 /// Run one query against one configured endpoint.
@@ -68,9 +67,8 @@ pub fn search(
         query: engine_query(query)?,
         caps: caps.clone(),
     };
-    engine_named(host, kind)?
-        .search(&ask)
-        .map_err(|why| unanswered(kind, why))
+    let answered = engine_named(host, kind)?.search(&ask);
+    answered.map_err(|why| unanswered(kind, why))
 }
 
 fn engine_named(host: &dyn HostCtx, kind: &str) -> anyhow::Result<Peer> {

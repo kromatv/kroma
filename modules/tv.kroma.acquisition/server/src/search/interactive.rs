@@ -67,21 +67,12 @@ struct Sweep {
 
 impl Sweep {
     fn run<S: HostStorage>(&self, state: &S, name: &str) -> Result<InteractiveSearchView> {
-        tracing::info!(
-            subject = %self.key,
-            title = %name,
-            targets = self.targets.len(),
-            indexers = self.indexers.len(),
-            "interactive search starting",
-        );
+        let (targets, indexers) = (self.targets.len(), self.indexers.len());
+        tracing::info!(subject = %self.key, title = %name, targets, indexers, "interactive search starting");
         let (cached, indexers) = self.judged_hits(state)?;
         let releases: Vec<ScoredReleaseView> = cached.iter().map(|c| c.view.clone()).collect();
-        tracing::info!(
-            subject = %self.key,
-            total = releases.len(),
-            accepted = releases.iter().filter(|r| r.score.is_some()).count(),
-            "interactive search done",
-        );
+        let accepted = releases.iter().filter(|r| r.score.is_some()).count();
+        tracing::info!(subject = %self.key, total = releases.len(), accepted, "interactive search done");
         if let Err(e) = remember(state.store(), &self.key, &cached, now_ms()) {
             tracing::warn!(error = %format!("{e:#}"), "could not keep the search for its grab");
         }

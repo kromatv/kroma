@@ -9,7 +9,7 @@ use axum::routing::get;
 use axum::Router;
 use kroma_engine::services::jobs::now_ms;
 use kroma_engine::services::relay::RelayRoute;
-use kroma_engine::services::server_key::{identity, RELAY_SETTING};
+use kroma_engine::services::server_key::{identity, RELAY_SETTING, SEED_SETTING};
 use kroma_pass::Identity;
 use kroma_tunnel::{Introduction, Knock, Refusal, ServerName};
 use serde_json::{json, Value};
@@ -332,6 +332,20 @@ async fn a_setting_that_makes_no_sense_is_no_relay() {
 
     assert!(closes(waiting).await);
     f.becomes(|route| *route == RelayRoute::Off).await;
+}
+
+#[tokio::test]
+async fn a_server_whose_key_is_damaged_waits_at_no_relay_and_asks_for_no_certificate() {
+    let app = test_app();
+    let state = &app.state;
+    state.settings.set_internal(&state.db, SEED_SETTING, json!("abcd")).unwrap();
+    std::fs::write(state.config.tls_dir(), "a file in the way of the certificates").unwrap();
+    let mut kept = super::keep(state, who());
+
+    let ended = timeout(SOON, async { (kept.join_next().await, kept.join_next().await) }).await;
+
+    assert!(ended.is_ok());
+    assert_eq!(state.relay.route(), RelayRoute::Off);
 }
 
 #[tokio::test]

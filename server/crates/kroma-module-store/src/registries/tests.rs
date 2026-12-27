@@ -174,6 +174,30 @@ fn the_community_registry_comes_after_the_official_one_and_before_the_added_ones
 }
 
 #[test]
+fn the_community_registry_an_operator_made_the_official_one_is_read_once() {
+    let out = considered(COMMUNITY_URL.into(), true, Vec::new());
+
+    assert!(out[0].skipped.is_none());
+    assert_eq!(out[1].skipped, Some(ALREADY_LISTED));
+}
+
+#[tokio::test]
+async fn the_catalog_names_the_version_installed_and_an_update_that_waits() {
+    let t = crate::test_support::test_app();
+    crate::test_support::installed_module(&t, "tv.kroma.torrents", "");
+    let added = reg("Third party", "https://x", false);
+    let fetched = merge(vec![(added, vec![crate::test_support::offered("2.0.0")])]);
+
+    let answer = catalog::enriched(&t.state, &t.supervisor, &fetched);
+
+    let row = &answer["modules"][0];
+    assert_eq!(row["installedVersion"], json!("1.0.0"));
+    assert_eq!(row["updateAvailable"], json!(true));
+    assert_eq!(row["widensPermissions"], json!(true));
+    assert_eq!(answer["setup"], json!([]));
+}
+
+#[test]
 fn the_community_registry_turned_off_is_listed_as_disabled() {
     let out = considered("https://official".into(), false, Vec::new());
 

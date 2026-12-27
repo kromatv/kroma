@@ -5,3 +5,7 @@ name = "folders-guest"
 version = "0.1.0"
 edition = "2021"
 publish = false
+
+[[test]]
+name = "stubborn"
+harness = false

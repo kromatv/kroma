@@ -15,33 +15,7 @@ pub enum Refusal {
         problem: SignatureProblem,
     },
     #[serde(untagged)]
-    Engine(#[serde(with = "EngineKind")] EngineRefusal),
-}
-
-#[derive(Serialize)]
-#[serde(remote = "EngineRefusal", tag = "kind", rename_all = "camelCase")]
-enum EngineKind {
-    #[serde(rename = "unknownEngine")]
-    Unknown { engine: String },
-    #[serde(rename = "engine", rename_all = "camelCase")]
-    Unsatisfied {
-        engine: String,
-        range: String,
-        server_version: String,
-    },
-    Interface { built: String, implements: String },
-    CoreSchema { needs: String, has: u32 },
-    CoreTable {
-        table: String,
-        built: u32,
-        changed: u32,
-    },
-}
-
-impl From<EngineRefusal> for Refusal {
-    fn from(refusal: EngineRefusal) -> Self {
-        Self::Engine(refusal)
-    }
+    Engine(EngineRefusal),
 }
 
 impl Refusal {
@@ -65,12 +39,12 @@ mod tests {
 
     #[test]
     fn a_client_reads_what_is_missing_by_its_kind() {
-        let engine = Refusal::from(EngineRefusal::Unsatisfied {
+        let engine = Refusal::Engine(EngineRefusal::Unsatisfied {
             engine: "server".into(),
             range: ">=9".into(),
             server_version: "0.1.41".into(),
         });
-        let unknown = Refusal::from(EngineRefusal::Unknown {
+        let unknown = Refusal::Engine(EngineRefusal::Unknown {
             engine: "gpu".into(),
         });
         let unsigned = Refusal::Signature {
@@ -90,7 +64,7 @@ mod tests {
 
     #[test]
     fn a_core_table_that_changed_is_named() {
-        let table = Refusal::from(EngineRefusal::CoreTable {
+        let table = Refusal::Engine(EngineRefusal::CoreTable {
             table: "items".into(),
             built: 80,
             changed: 90,
