@@ -161,7 +161,7 @@ describe('an import', () => {
     const leftOut = ['tv.kroma.torrents', 'tv.kroma.indexers'];
     console({
       file: PLAIN,
-      answers: { [RESTORE]: { imported: { users: 3 }, leftOut, rescanStarted: true } },
+      answers: { [RESTORE]: { imported: {}, leftOut, rescanStarted: true } },
     });
 
     press('Import a backup');
@@ -174,6 +174,7 @@ describe('an import', () => {
       ),
     ).toBeTruthy();
     expect(screen.getByText(/Install the modules this server is missing/)).toBeTruthy();
+    expect(screen.getByText(/Backup imported \(0 accounts\)/)).toBeTruthy();
   });
 
   it('asks for the password of an encrypted backup', async () => {

@@ -31,4 +31,5 @@ async fn a_restore_names_the_modules_whose_data_this_server_could_not_take() {
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(answer["leftOut"], json!([MODULE]));
+    assert_eq!(answer["rescanStarted"], json!(true));
 }
