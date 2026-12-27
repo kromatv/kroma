@@ -8,6 +8,7 @@ import Foundation
 
 /** A Google Cast device that answers each question with the next thing it was given. */
 actor StubbedDevice: CastWire {
+  nonisolated let (closing, line) = AsyncStream.makeStream(of: Void.self)
   private(set) var heard: [CastMessage] = []
   private var answers: [Json]
   private var unread: [CastMessage] = []
@@ -42,7 +43,9 @@ actor StubbedDevice: CastWire {
     return try unread.removeFirst().data
   }
 
-  nonisolated func close() {}
+  nonisolated func close() {
+    line.finish()
+  }
 }
 
 /** A server that answers each request with the next thing it was given. */
@@ -73,4 +76,4 @@ extension WebAnswer {
   }
 }
 
-let atOnce: Wait = { _ in }
+let atOnce: Wait = { _ in try Task.checkCancellation() }

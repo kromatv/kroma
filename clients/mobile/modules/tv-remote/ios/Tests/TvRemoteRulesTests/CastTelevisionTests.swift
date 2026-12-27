@@ -47,6 +47,17 @@ struct CastTelevisionTests {
     ])
   }
 
+  @Test("is let go even when it says nothing", .timeLimit(.minutes(1)))
+  func hangsUp() async {
+    let device = StubbedDevice(answers: [])
+
+    await #expect(throws: TelevisionError.self) {
+      try await television(device).carryOut(.pause, was: Self.was, restedFor: 0)
+    }
+
+    for await _ in device.closing {}
+  }
+
   @Test("skips from where it is, in seconds of the stream it was sent")
   func skips() async throws {
     let device = StubbedDevice(answers: [Self.running, status("PLAYING", at: 31), status("PLAYING", at: 41)])
