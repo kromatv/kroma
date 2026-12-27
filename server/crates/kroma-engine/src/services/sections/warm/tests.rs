@@ -83,6 +83,21 @@ fn every_viewer_seen_lately_finds_their_films_and_series_sections_already_built(
 }
 
 #[test]
+fn every_viewer_seen_lately_finds_the_films_offered_to_them_already_ranked() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = counted(&calls);
+    let ann = viewer(&state, "ann");
+    db::touch_last_seen(&state.db, &ann).unwrap();
+
+    warm(&state);
+    let ranked = state.home.films_held(&ann).unwrap();
+    let visit = super::super::for_you(&state, &state.db, &ann);
+
+    assert!(!visit.is_empty());
+    assert!(Arc::ptr_eq(&ranked, &visit));
+}
+
+#[test]
 fn a_viewer_away_for_days_is_left_to_their_first_visit() {
     let calls = Arc::new(AtomicUsize::new(0));
     let state = counted(&calls);

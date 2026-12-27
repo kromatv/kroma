@@ -24,12 +24,14 @@ mod ahead;
 mod behind;
 mod candidates;
 mod caught_up;
+mod for_you;
 mod inputs;
 mod miss;
 mod moves;
 mod phrases;
 
 pub use ahead::keep_homes_ahead;
+pub use for_you::for_you;
 use behind::Recipe;
 use candidates::Slot;
 use caught_up::{CatchUp, Stale};
@@ -145,6 +147,7 @@ pub struct HomeMemo {
     moves: Moves,
     hero: Shelf<SectionItem>,
     bands: Shelf<Arc<Vec<Section>>>,
+    for_you: Shelf<Arc<Vec<String>>>,
     candidates: Slot<Arc<Vec<HeroCandidate>>>,
     pub(in crate::services) catalog: crate::services::reco::CatalogMemo,
     pub(in crate::services) learnt: crate::services::reco::LearntMemo,
@@ -165,6 +168,7 @@ impl HomeMemo {
             moves: Moves::default(),
             hero: Shelf::default(),
             bands: Shelf::default(),
+            for_you: Shelf::default(),
             candidates: Slot::default(),
             catalog: Default::default(),
             learnt: Default::default(),
