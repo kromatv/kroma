@@ -35,5 +35,5 @@ export function pressKey(key: string, times = 1): boolean {
 
 /** Presses a key of a remote, and waits for what that sets going. */
 export async function steer(key: string): Promise<void> {
-  await act(async () => pressKey(key));
+  await act(() => Promise.resolve(pressKey(key)));
 }
