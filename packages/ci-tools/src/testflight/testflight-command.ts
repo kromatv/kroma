@@ -89,6 +89,11 @@ function table(group: BetaGroup, deliveries: Delivery[]): string {
   return [...head, ...columns, ...deliveries.map(row), ''].join('\n');
 }
 
+function tell(text: string): void {
+  console.log(text);
+  summary(text);
+}
+
 async function feedGroup(argv: string[]): Promise<void> {
   const { values } = parseArgs({
     args: argv,
@@ -116,7 +121,7 @@ async function feedGroup(argv: string[]): Promise<void> {
   const deliveries = await Promise.all(
     PLATFORMS.map((platform) => feed(asc, { app, group }, platform)),
   );
-  summary(table(group, deliveries));
+  tell(table(group, deliveries));
 }
 
 async function crashes(argv: string[]): Promise<void> {
@@ -132,9 +137,7 @@ async function crashes(argv: string[]): Promise<void> {
   }
   const asc = ascClient(key);
   const found = await testerCrashes(asc, await appId(asc), Date.now() - days * DAY_MS);
-  const text = crashesReport(found, days);
-  console.log(text);
-  summary(text);
+  tell(crashesReport(found, days));
 }
 
 const VERBS = new Map<string, Verb>([
