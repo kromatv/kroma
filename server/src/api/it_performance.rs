@@ -5,7 +5,7 @@ use kroma_perf::{Measured, profiler};
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
-use crate::api::test_support::{raw, test_app, text};
+use crate::api::test_support::{alone, raw, test_app, text};
 use crate::boot::profiling::PROFILING_KEY;
 use crate::model::Permission;
 
@@ -251,4 +251,22 @@ async fn reading_the_memory_needs_an_admin() {
         .await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn profiling_the_environment_forbids_is_not_switched_on() {
+    let test = "api::it_performance::profiling_the_environment_forbids_is_not_switched_on";
+    if let Some(mut forbidden) = alone(test) {
+        let ran = forbidden.env("KROMA_PROFILING", "off").status().unwrap();
+        assert!(ran.success());
+        return;
+    }
+    let t = test_app();
+
+    let (status, _) = t
+        .owner()
+        .put("/api/admin/performance/enabled", json!({ "enabled": true }))
+        .await;
+
+    assert_eq!(status, StatusCode::CONFLICT);
 }

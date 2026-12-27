@@ -79,6 +79,7 @@ const NATIVE_BINARY: &str = "module";
 const HELPERS_DIR: &str = "helpers";
 const LOCALES_DIR: &str = "locales";
 const STAGING_PREFIX: &str = ".staging-";
+const PREVIOUS_PREFIX: &str = ".previous-";
 const COMPILED_COPY_FILES: [&str; 2] = ["module.cwasm", "module.stamp"];
 
 /// Where a module's own log lines go, as `(module_id, line)`. `None` drops them.
@@ -125,11 +126,13 @@ pub struct Supervisor {
     own_ports: std::sync::OnceLock<OwnPorts>,
     enabled: std::sync::OnceLock<Enabled>,
     refusals: Refusals,
+    replacing: std::sync::Mutex<()>,
 }
 
 impl Supervisor {
     /// Builds the supervisor, first moving an install laid out before the host
-    /// kept its own files apart from each module's data.
+    /// kept its own files apart from each module's data, and settling an install
+    /// the server stopped in the middle of.
     pub fn new(cfg: SupervisorConfig) -> Arc<Self> {
         let supervisor = Arc::new(Self {
             run: RunDir::for_data_dir(&cfg.data_dir),
@@ -157,8 +160,10 @@ impl Supervisor {
             own_ports: std::sync::OnceLock::new(),
             enabled: std::sync::OnceLock::new(),
             refusals: Refusals::default(),
+            replacing: std::sync::Mutex::new(()),
         });
         supervisor.keep_installs_apart();
+        supervisor.finish_interrupted_installs();
         supervisor
     }
 

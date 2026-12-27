@@ -125,10 +125,10 @@ describe('accounts', () => {
     await expect(loadAccounts()).resolves.toEqual([]);
   });
 
-  it('reads as empty where the keychain cannot be read', async () => {
+  it('does not pass a keychain that is shut for an empty one', async () => {
     unreadable.add(ACCOUNTS_KEY);
 
-    await expect(loadAccounts()).resolves.toEqual([]);
+    await expect(loadAccounts()).rejects.toThrow();
   });
 
   it('reads as empty on a device that has never signed in', async () => {

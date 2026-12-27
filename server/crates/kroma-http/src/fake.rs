@@ -2,7 +2,8 @@
 //! call to an origin one of them serves is ruled on by the egress gate like any
 //! other, then answered here: no socket, no curl, no host, so the same test runs
 //! natively and as a component. A call made through a proxy is not answered
-//! here: it reaches the stand-in only through that proxy.
+//! here: it reaches the stand-in only through that proxy. A [`crate::Loopback`]
+//! call to one is answered here too, and nothing rules on it.
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -52,6 +53,20 @@ impl Received {
     pub fn json<T: DeserializeOwned>(&self) -> T {
         serde_json::from_slice(&self.body)
             .unwrap_or_else(|error| panic!("{} {} sent no JSON ({error}): {}", self.method, self.url, self.text()))
+    }
+}
+
+impl From<&crate::Request<'_>> for Received {
+    fn from(request: &crate::Request<'_>) -> Self {
+        let (content_type, body) = request.body.unzip();
+        let mut headers = request.headers.to_vec();
+        headers.extend(content_type.map(|kind| ("content-type".to_string(), kind.to_string())));
+        Self {
+            method: request.method.as_str(),
+            url: request.url.to_string(),
+            headers,
+            body: body.unwrap_or_default().to_vec(),
+        }
     }
 }
 

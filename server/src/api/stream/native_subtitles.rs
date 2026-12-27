@@ -80,11 +80,10 @@ async fn cues(
         }
         None => super::subtitles(state, viewer, Path((id, source))).await?,
     };
-    let unusable = |message| json_error(StatusCode::UNPROCESSABLE_ENTITY, message);
-    let bytes = to_bytes(track.into_body(), MAX_TRACK_BYTES)
-        .await
-        .map_err(|_| unusable("subtitle too large"))?;
-    cues_in(&bytes).ok_or_else(|| unusable("invalid WebVTT"))
+    let bytes = to_bytes(track.into_body(), MAX_TRACK_BYTES).await;
+    let bytes = bytes.map_err(|_| "subtitle too large");
+    let cues = bytes.and_then(|bytes| cues_in(&bytes).ok_or("invalid WebVTT"));
+    cues.map_err(|message| json_error(StatusCode::UNPROCESSABLE_ENTITY, message))
 }
 
 fn cues_in(vtt: &[u8]) -> Option<String> {
@@ -92,9 +91,7 @@ fn cues_in(vtt: &[u8]) -> Option<String> {
         .ok()?
         .trim_start_matches('\u{feff}');
     let mut lines = raw.lines();
-    if !lines.next()?.starts_with("WEBVTT") {
-        return None;
-    }
+    lines.next().filter(|first| first.starts_with("WEBVTT"))?;
     let cues: Vec<_> = lines
         .filter(|line| !line.starts_with("X-TIMESTAMP-MAP="))
         .collect();

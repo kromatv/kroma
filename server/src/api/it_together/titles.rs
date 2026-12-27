@@ -115,3 +115,17 @@ async fn a_watch_by_someone_not_in_the_room_is_a_room_not_found() {
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn a_next_title_that_cannot_be_read_is_the_servers_failure_and_not_a_missing_room() {
+    let h = household();
+    let bob = h.film_watcher("bob");
+    let room = watched_with(&h, &bob).await;
+    h.t.sql("DROP TABLE items");
+
+    let (status, _) = h
+        .on_room(&room, ("/watch", &bob), next("Spirited Away", &room))
+        .await;
+
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+}

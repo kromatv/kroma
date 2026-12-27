@@ -7,9 +7,11 @@ vi.mock('../cargo', async (importActual) => ({
   ...(await importActual<typeof import('../cargo')>()),
   cargo: vi.fn(),
 }));
+vi.mock('../page-tests', () => ({ pageTestsPass: vi.fn() }));
 
 import { manifestOf, put } from '../module-files.fixture';
 import { cargo } from '../cargo';
+import { pageTestsPass } from '../page-tests';
 import { testCommand } from './test';
 
 let dir = '';
@@ -28,6 +30,7 @@ function moduleAt(at: string, id: string, crate = ''): void {
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-test-cmd-'));
   vi.mocked(cargo).mockReset().mockResolvedValue(0);
+  vi.mocked(pageTestsPass).mockReset().mockResolvedValue(true);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -89,5 +92,27 @@ describe('testCommand', () => {
     expect(code).toBe(0);
     expect(cargo).not.toHaveBeenCalled();
     expect(console.log).toHaveBeenCalledWith('tv.acme.page: no component, so no cargo tests');
+  });
+
+  it('runs the page tests of the same modules, by the same words', async () => {
+    moduleAt('modules/tv.acme.notes', 'tv.acme.notes');
+    moduleAt('modules/tv.acme.todo', 'tv.acme.todo');
+
+    await testCommand({ args: ['modules/tv.acme.todo', 'a_note'], cwd: dir });
+
+    const [projects, tests] = vi.mocked(pageTestsPass).mock.calls[0] ?? [];
+    expect(projects?.map(({ manifest }) => manifest.id)).toEqual(['tv.acme.todo']);
+    expect(tests).toEqual({ names: ['a_note'], cwd: dir });
+  });
+
+  it('runs the page tests alone when asked to, and fails with them', async () => {
+    moduleAt('notes', 'tv.acme.notes');
+    vi.mocked(pageTestsPass).mockResolvedValue(false);
+
+    const code = await testCommand({ args: [], rust: false, cwd: join(dir, 'notes') });
+
+    expect(code).toBe(1);
+    expect(cargo).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith('tests failed: the page tests');
   });
 });

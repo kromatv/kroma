@@ -21,10 +21,19 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "it waits for a television"]
+    fn a_test_set_aside() {}
+
+    #[test]
+    #[ignore]
+    fn a_test_set_aside_without_a_word() {}
+
+    #[test]
     fn the_scratch_dir_keeps_what_a_test_writes() {
         let scratch = PathBuf::from(std::env::var_os("TMPDIR").expect("a scratch dir"));
         let written = scratch.join("written");
 
+        println!("it writes in {}", scratch.display());
         std::fs::write(&written, b"kept").unwrap();
 
         assert_eq!(std::fs::read(&written).unwrap(), b"kept");

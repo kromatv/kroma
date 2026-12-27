@@ -31,7 +31,7 @@ vi.mock('expo-file-system', () => {
 });
 
 import { File } from 'expo-file-system';
-import { pickFile, pickImage, saveFile } from '#mobile/lib/device-files';
+import { pickFile, pickImage, pickPortrait, saveFile } from '#mobile/lib/device-files';
 
 const PHOTO = new Blob(['jpeg'], { type: 'image/jpeg' });
 const ARCHIVE = new Blob(['KROMA'], { type: 'application/zip' });
@@ -79,7 +79,7 @@ describe('an image from the photo library', () => {
   it('asks for photos only, with the options a caller adds on top', async () => {
     library.launchImageLibraryAsync.mockResolvedValue({ canceled: true, assets: null });
 
-    await pickImage({ allowsEditing: true, aspect: [1, 1] });
+    await pickPortrait();
 
     expect(library.launchImageLibraryAsync).toHaveBeenCalledWith({
       mediaTypes: ['images'],

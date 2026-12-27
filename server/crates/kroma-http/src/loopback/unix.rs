@@ -175,6 +175,7 @@ mod tests {
     #[test]
     fn a_url_naming_no_socket_or_a_broken_escape_is_an_error() {
         assert!(split("http+unix:///api").is_err());
+        assert!(split("http://127.0.0.1/api").is_err());
         assert!(split("http+unix://%2/api").is_err());
         assert!(split("http+unix://%zz/api").is_err());
     }

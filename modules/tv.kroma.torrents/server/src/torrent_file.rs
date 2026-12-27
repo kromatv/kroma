@@ -169,10 +169,8 @@ fn entries_of<'a>(info: &Node<'a>) -> Result<Vec<TorrentEntry<'a>>> {
 
 fn entry_of<'a>(file: &Node<'a>) -> Result<TorrentEntry<'a>> {
     let path = file.get(b"path").and_then(Node::list).context("a file has no path")?;
-    let components = path
-        .iter()
-        .map(|component| component.bytes().context("a path holds something else"))
-        .collect::<Result<Vec<_>>>()?;
+    let components = path.iter().map(Node::bytes).collect::<Option<Vec<_>>>();
+    let components = components.context("a path holds something else")?;
     let length = file.get(b"length").and_then(Node::int).context("a file has no length")?;
     Ok(TorrentEntry {
         components,
@@ -234,9 +232,8 @@ pub fn upload_path(state_dir: &Path, info_hash: &str) -> PathBuf {
 
 pub fn store(state_dir: &Path, info_hash: &str, bytes: &[u8]) -> Result<PathBuf> {
     let path = upload_path(state_dir, info_hash);
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).context("create the .torrent upload directory")?;
-    }
+    let made = path.parent().map_or(Ok(()), std::fs::create_dir_all);
+    made.context("create the .torrent upload directory")?;
     std::fs::write(&path, bytes).context("save the uploaded .torrent")?;
     Ok(path)
 }

@@ -24,8 +24,16 @@ export { AvatarChooser } from './features/accounts/avatar/avatar-chooser.compone
 export { CheckPrompt } from './features/accounts/check-prompt.component';
 export type { DeleteAccountProps } from './features/accounts/leaving/delete-account.component';
 export { DeleteAccount } from './features/accounts/leaving/delete-account.component';
+export type { CredentialFieldsProps } from './features/accounts/join/credential-fields.component';
+export { CredentialFields } from './features/accounts/join/credential-fields.component';
+export type { Credentials } from './features/accounts/join/credentials';
+export { areComplete, NO_CREDENTIALS } from './features/accounts/join/credentials';
+export { JoinActions } from './features/accounts/join/join-actions.component';
 export { NearbyTvs } from './features/accounts/nearby-tvs.component';
+export type { OwnPictureProps } from './features/accounts/picture/use-own-picture.hook';
+export { OwnPicture } from './features/accounts/picture/own-picture.component';
 export { ProviderButton } from './features/accounts/provider-button.component';
+export { Welcome } from './features/accounts/welcome/welcome.component';
 export { GENRE_GAP, genreCellMin } from './shared/layout/genre-grid';
 export { usePageWidth } from './shared/layout/page-width.hook';
 export { posterWidth } from './shared/layout/poster-width';

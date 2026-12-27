@@ -185,9 +185,11 @@ fn nothing_is_asked_without_a_v1_info_hash() {
 
     let from_v2 = through(&proxy).of_magnet(&v2_only);
     let from_garbage = through(&proxy).of_magnet("not a magnet");
+    let from_no_torrent = through(&proxy).of_torrent(b"<html>");
     let from_no_info = through(&proxy).of_torrent(b"d8:announce26:http://t1.invalid/announcee");
 
-    assert!(from_v2.is_empty() && from_garbage.is_empty() && from_no_info.is_empty());
+    assert!(from_v2.is_empty() && from_garbage.is_empty());
+    assert!(from_no_torrent.is_empty() && from_no_info.is_empty());
     assert!(asked.try_recv().is_err());
 }
 
@@ -224,6 +226,7 @@ fn parses_v4_and_v6_peers() {
     assert_eq!(peers.len(), 2);
     assert!(peers.iter().any(|p| p.is_ipv4() && p.port() == 6881));
     assert!(peers.iter().any(|p| p.is_ipv6() && p.port() == 6882));
+    assert!(parse_peers(b"<html>").is_empty());
 }
 
 #[test]

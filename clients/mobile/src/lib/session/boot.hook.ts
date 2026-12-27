@@ -4,7 +4,15 @@ import { useEffect } from 'react';
 import { z } from 'zod';
 import { passBootBiometricGate } from '#mobile/lib/biometric-gate';
 import { sweepAccountFolders } from '#mobile/lib/offline/account-folder';
-import { loadAccounts, loadActive, loadServers, type MobileAccount } from '#mobile/lib/storage';
+import { onceReadable } from '#mobile/lib/once-readable';
+import {
+  type ActivePointer,
+  loadAccounts,
+  loadActive,
+  loadServers,
+  type MobileAccount,
+  type ServerEntry,
+} from '#mobile/lib/storage';
 import { entryOf, type SessionEntry } from './session-entry';
 import { type AccountStore, type ServerStore, sameAccount } from './stores';
 
@@ -144,18 +152,36 @@ async function reopenAccount(
   }
 }
 
+interface Remembered {
+  servers: ServerEntry[];
+  accounts: MobileAccount[];
+  active: ActivePointer | null;
+}
+
+async function remembered(): Promise<Remembered> {
+  const accounts = await loadAccounts();
+  const [servers, active] = await Promise.all([loadServers(), loadActive()]);
+  return { servers, accounts, active };
+}
+
+const NOTHING: Remembered = { servers: [], accounts: [], active: null };
+
+function hydrate(deps: BootDeps, kept: Remembered | null): Remembered {
+  const held = kept ?? NOTHING;
+  deps.servers.hydrate(held.servers);
+  deps.accounts.hydrate(held.accounts);
+  if (kept) {
+    void sweepAccountFolders(kept.accounts);
+  }
+  return held;
+}
+
 async function restore(deps: BootDeps, cancelled: Cancelled): Promise<void> {
-  const [servers, accounts, active] = await Promise.all([
-    loadServers(),
-    loadAccounts(),
-    loadActive(),
-  ]);
+  const kept = await onceReadable(remembered);
   if (cancelled()) {
     return;
   }
-  deps.servers.hydrate(servers);
-  deps.accounts.hydrate(accounts);
-  void sweepAccountFolders(accounts);
+  const { servers, accounts, active } = hydrate(deps, kept);
   const last = active && accounts.find((a) => sameAccount(a, active.serverUrl, active.userId));
   if (last) {
     await reopenAccount(deps, last, cancelled);

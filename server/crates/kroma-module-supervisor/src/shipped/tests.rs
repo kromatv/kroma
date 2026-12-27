@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use crate::origin::record_origin;
 use crate::test_support::{install, supervisor};
 use crate::{INSTALLED_DIR, MODULE_COMPONENT, NATIVE_BINARY, Source};
 
@@ -59,7 +60,7 @@ fn a_listing_read_ahead_shows_what_was_there_then() {
     let dir = kroma_testing::temp_dir("shipped-ahead");
     install(dir.path(), ID, OLD);
     let sup = supervisor(dir.path());
-    sup.write_origin(ID, Source::by_hand(None)).unwrap();
+    record_origin(&dir.path().join(INSTALLED_DIR).join(ID), Source::by_hand(None)).unwrap();
 
     sup.read_listings_ahead();
     std::fs::remove_dir_all(dir.path().join(INSTALLED_DIR)).unwrap();

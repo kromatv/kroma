@@ -28,6 +28,16 @@ export const release = defineCommand({
       default: false,
       description: 'An unbumped changed module fails the run',
     },
+    sign: {
+      type: 'boolean',
+      default: false,
+      description: 'Sign the bundles packed here with your key (KROMA_SIGNING_KEY on CI)',
+    },
+    'sign-published': {
+      type: 'boolean',
+      default: false,
+      description: 'Sign every published version that carries no signature too',
+    },
   },
   run: ({ args }) =>
     exitAfter(
@@ -40,6 +50,8 @@ export const release = defineCommand({
           out: text(args.out),
           dryRun: args['dry-run'] === true,
           strict: args.strict === true,
+          sign: args.sign,
+          signPublished: args['sign-published'],
         }),
       ),
     ),

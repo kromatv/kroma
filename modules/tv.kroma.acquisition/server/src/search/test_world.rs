@@ -14,6 +14,7 @@ use crate::points::{indexer, torrents};
 #[derive(Clone)]
 pub(crate) struct Fakes {
     pub(crate) gate: bool,
+    pub(crate) held: Vec<&'static str>,
     pub(crate) indexers: Vec<Value>,
     pub(crate) releases: Vec<Value>,
     pub(crate) search_error: Option<String>,
@@ -26,6 +27,7 @@ impl Fakes {
     pub(crate) fn new() -> Self {
         Self {
             gate: true,
+            held: Vec::new(),
             indexers: vec![json!({
                 "id": "idx1", "name": "Tracker", "kind": "torznab", "priority": 30, "enabled": true
             })],
@@ -112,17 +114,26 @@ fn resolving(fakes: &Fakes) -> axum::Router {
         )
 }
 
+fn ruled(fakes: &Fakes) -> axum::Router {
+    let (gate, held) = (fakes.gate, fakes.held.clone());
+    axum::Router::new()
+        .route(
+            "/_port/tv.kroma.torrents/grab/gate-open",
+            post(move |Json(_): Json<Value>| async move { Json(gate) }),
+        )
+        .route(
+            "/_port/tv.kroma.torrents/grab/held",
+            post(move || async move { Json(held) }),
+        )
+}
+
 pub(crate) async fn host(fakes: &Fakes) -> StubHost {
     let releases = fakes.releases.clone();
     let indexers = fakes.indexers.clone();
     let search_error = fakes.search_error.clone();
     let grab_error = fakes.grab_error.clone();
-    let (grabs, gate) = (fakes.grabs.clone(), fakes.gate);
-    let router = axum::Router::new()
-        .route(
-            "/_port/tv.kroma.torrents/grab/gate-open",
-            post(move |Json(_): Json<Value>| async move { Json(gate) }),
-        )
+    let grabs = fakes.grabs.clone();
+    let router = ruled(fakes)
         .route(
             "/_port/tv.kroma.torrents/grab/grab",
             post(move |Json(spec): Json<Value>| {

@@ -30,15 +30,15 @@ async fn any_user_can_file_a_report_and_the_title_is_resolved() {
 #[tokio::test]
 async fn report_on_unknown_subject_is_404() {
     let t = test_app();
-    let m = t.member("ghostreporter").1;
-    let (status, _) = t
-        .signed_in(&m)
-        .post(
-            "/api/reports",
-            json!({ "subjectKind": "movie", "subjectId": "does-not-exist", "category": "video" }),
-        )
-        .await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
+    let member = t.member("ghostreporter").1;
+    let report =
+        json!({ "subjectKind": "movie", "subjectId": "does-not-exist", "category": "video" });
+
+    for viewer in [&member, &t.token] {
+        let (status, _) = t.signed_in(viewer).post("/api/reports", report.clone()).await;
+
+        assert_eq!(status, StatusCode::NOT_FOUND);
+    }
 }
 
 #[tokio::test]

@@ -1,4 +1,4 @@
-use anyhow::{bail, Result};
+use anyhow::{Context, Result};
 use kroma::points::{Unlock, UnlockAsk, UnlockRefusal};
 
 use crate::account::{is_plain, Account};
@@ -16,9 +16,7 @@ impl Plex {
             sign_in: &ask.sign_in,
             server: &ask.server,
         };
-        if store::server(&self.store, key)?.is_none() {
-            bail!("this sign-in reaches no such server");
-        }
+        store::server(&self.store, key)?.context("this sign-in reaches no such server")?;
         let client = store::client_id(&self.store)?;
         match opened(&self.account(&client), &sign_in.token, ask) {
             Ok(token) => {

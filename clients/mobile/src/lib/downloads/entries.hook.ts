@@ -1,4 +1,5 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { onceReadable } from '#mobile/lib/once-readable';
 import { afterRemoval, claimUnowned, type DownloadAccount, isOwnedBy, withOwner } from './owners';
 import { type DownloadEntry, deleteEntryFiles, readIndex, writeIndex } from './store';
 
@@ -15,26 +16,34 @@ export interface EntryIndex {
 
 type Commit = (next: DownloadEntry[]) => void;
 
-function useStoredIndex(
-  allRef: RefObject<DownloadEntry[]>,
-  show: (all: DownloadEntry[]) => void,
-  commit: Commit,
-): boolean {
+function withEarlier(stored: DownloadEntry[], committed: DownloadEntry[]): DownloadEntry[] {
+  const known = new Set(committed.map(({ itemId }) => itemId));
+  return [...stored.filter(({ itemId }) => !known.has(itemId)), ...committed];
+}
+
+interface Shelf {
+  allRef: RefObject<DownloadEntry[]>;
+  readRef: RefObject<boolean>;
+  show: (all: DownloadEntry[]) => void;
+  commit: Commit;
+}
+
+function useStoredIndex({ allRef, readRef, show, commit }: Shelf): boolean {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     void (async () => {
-      const stored = await readIndex();
-      const adopted = allRef.current;
-      if (adopted.length === 0) {
+      const stored = (await onceReadable(readIndex)) ?? [];
+      readRef.current = true;
+      // An adoption may have committed an entry already.
+      if (allRef.current.length === 0) {
         allRef.current = stored;
         show(stored);
       } else {
-        const ids = new Set(adopted.map((entry) => entry.itemId));
-        commit([...stored.filter((entry) => !ids.has(entry.itemId)), ...adopted]);
+        commit(withEarlier(stored, allRef.current));
       }
       setLoaded(true);
     })();
-  }, [allRef, show, commit]);
+  }, [allRef, readRef, show, commit]);
   return loaded;
 }
 
@@ -94,14 +103,18 @@ export function useEntries(account: DownloadAccount | null): EntryIndex {
   const [all, setAll] = useState<DownloadEntry[]>([]);
   // A state updater runs twice under StrictMode, so what writes files reads this instead.
   const allRef = useRef<DownloadEntry[]>([]);
+  const readRef = useRef(false);
 
   const commit = useCallback((next: DownloadEntry[]) => {
     allRef.current = next;
     setAll(next);
-    void writeIndex(next);
+    // Written before the index was read, it would replace every download in it.
+    if (readRef.current) {
+      void writeIndex(next);
+    }
   }, []);
 
-  const loaded = useStoredIndex(allRef, setAll, commit);
+  const loaded = useStoredIndex({ allRef, readRef, show: setAll, commit });
   useClaimUnowned(all, account, commit);
   const { share, remove } = useOwnership(allRef, account, commit);
   const drop = useDrop(allRef, commit);

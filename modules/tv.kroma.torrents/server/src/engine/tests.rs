@@ -131,6 +131,9 @@ fn an_engine_answers_the_whole_client_contract() {
 fn default_trait_methods_on_engine() {
     assert!(Stub.list_files("magnet:?x", None).is_err());
     assert!(Stub.reannounce("ref").is_ok());
+    assert_eq!(Stub.protocols(), [TORRENT]);
+    assert!(!Stub.takes_torrent_file());
+    assert!(Stub.batch_statuses(&[]).is_none());
 }
 
 #[test]

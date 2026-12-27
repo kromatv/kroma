@@ -115,10 +115,7 @@ impl<S: Subject> Keeper<S> {
         self.waiting.failures += 1;
         self.waiting.until_ms = now_ms + doubled.min(LONGEST_WAIT_MS);
         self.waiting.why = format!("{failure:#}");
-        tracing::warn!(
-            "no certificate for the internet: {}",
-            self.waiting.why
-        );
+        tracing::warn!("no certificate for the internet: {}", self.waiting.why);
     }
 
     fn show(&self, subject: S, now_ms: i64) -> Standing<S> {

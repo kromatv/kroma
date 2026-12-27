@@ -4,9 +4,11 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+use anyhow::{anyhow, bail, Result};
 use serde::Serialize;
 use tracing::{info, warn};
 
+use kroma::host::run_blocking;
 use kroma::primitives::now_iso8601;
 
 use crate::address::DeviceAddress;
@@ -64,7 +66,7 @@ impl Roku {
         config::read(&self.dir).dev_password
     }
 
-    pub fn set_password(&self, password: &str) -> anyhow::Result<()> {
+    pub fn set_password(&self, password: &str) -> Result<()> {
         config::write(
             &self.dir,
             &config::Config {
@@ -99,37 +101,35 @@ impl Roku {
     }
 
     pub async fn scan(&self) {
-        let found = match discovery::search().await {
-            Ok(found) => found,
-            Err(e) => {
-                warn!(error = %format!("{e:#}"), "roku: discovery failed");
-                return;
-            }
-        };
+        let found = discovery::search().await.unwrap_or_else(|e| {
+            warn!(error = %format!("{e:#}"), "roku: discovery failed");
+            Vec::new()
+        });
+        self.identify(found).await;
+    }
+
+    async fn identify(&self, found: Vec<discovery::Found>) {
         for f in found {
-            let address = f.address;
-            let info = kroma::host::run_blocking(move || ecp::device_info(address)).await;
-            match info {
-                Ok(Ok(info)) => self.remember(&f, info),
-                Ok(Err(e)) => {
+            match device_info(f.address).await {
+                Ok(info) => self.remember(&f, info),
+                Err(e) => {
                     warn!(serial = %f.serial, error = %format!("{e:#}"), "roku: device-info failed")
                 }
-                Err(_) => {}
             }
         }
     }
 
-    pub async fn add(&self, address: DeviceAddress) -> anyhow::Result<Device> {
-        let info = kroma::host::run_blocking(move || ecp::device_info(address)).await??;
+    pub async fn add(&self, address: DeviceAddress) -> Result<()> {
+        let info = device_info(address).await?;
         if info.serial.is_empty() {
-            anyhow::bail!("{address} answered without a serial number");
+            bail!("{address} answered without a serial number");
         }
         let found = discovery::Found {
             serial: info.serial.clone(),
             address,
         };
         self.remember(&found, info);
-        Ok(self.device(&found.serial).expect("just remembered"))
+        Ok(())
     }
 
     pub fn device(&self, serial: &str) -> Option<Device> {
@@ -146,7 +146,7 @@ impl Roku {
         }
     }
 
-    fn ensure_zip(&self) -> anyhow::Result<PathBuf> {
+    fn ensure_zip(&self) -> Result<PathBuf> {
         let zip = self.dir.join("channel.zip");
         if std::fs::read(&zip).ok().as_deref() != Some(CHANNEL_ZIP) {
             std::fs::create_dir_all(&self.dir)?;
@@ -159,26 +159,12 @@ impl Roku {
         let Some(device) = self.device(serial) else {
             return;
         };
-        let password = self.password();
         self.set_install(serial, InstallStatus::Installing, None);
-        let zip = match self.ensure_zip() {
-            Ok(zip) => zip,
-            Err(e) => {
-                self.set_install(serial, InstallStatus::Failed, Some(format!("{e:#}")));
-                return;
-            }
-        };
-        let address = device.address;
-        let outcome =
-            kroma::host::run_blocking(move || installer::install(address, &password, &zip)).await;
-        let (status, message) = match outcome {
-            Ok(Ok(Outcome::Installed)) | Ok(Ok(Outcome::Unchanged)) => {
-                (InstallStatus::Installed, None)
-            }
-            Ok(Ok(Outcome::WrongPassword)) => (InstallStatus::Failed, Some("password".into())),
-            Ok(Ok(Outcome::Refused(why))) => (InstallStatus::Failed, Some(why)),
-            Ok(Err(e)) => (InstallStatus::Failed, Some(format!("{e:#}"))),
-            Err(_) => (InstallStatus::Failed, Some("install task died".into())),
+        let (status, message) = match self.sideload(device.address).await {
+            Ok(Outcome::Installed | Outcome::Unchanged) => (InstallStatus::Installed, None),
+            Ok(Outcome::WrongPassword) => (InstallStatus::Failed, Some("password".into())),
+            Ok(Outcome::Refused(why)) => (InstallStatus::Failed, Some(why)),
+            Err(e) => (InstallStatus::Failed, Some(format!("{e:#}"))),
         };
         info!(serial, ?status, "roku: channel install");
         self.set_install(serial, status, message);
@@ -187,27 +173,105 @@ impl Roku {
         }
     }
 
+    async fn sideload(&self, address: DeviceAddress) -> Result<Outcome> {
+        let (password, zip) = (self.password(), self.ensure_zip()?);
+        let installing = run_blocking(move || installer::install(address, &password, &zip));
+        installing.await.map_err(|_| anyhow!("install task died"))?
+    }
+
     pub async fn launch(&self, serial: &str, server_url: String) {
-        let Some(device) = self.device(serial) else {
+        let Some(Device { address, .. }) = self.device(serial) else {
             return;
         };
-        let address = device.address;
-        let result = kroma::host::run_blocking(move || ecp::launch_dev(address, &server_url)).await;
-        if let Ok(Err(e)) = result {
+        let launched = run_blocking(move || ecp::launch_dev(address, &server_url)).await;
+        if let Ok(Err(e)) = launched {
             warn!(serial, error = %format!("{e:#}"), "roku: launch failed");
         }
     }
 }
 
+async fn device_info(address: DeviceAddress) -> Result<ecp::DeviceInfo> {
+    run_blocking(move || ecp::device_info(address)).await?
+}
+
 #[cfg(test)]
 mod tests {
+    use crate::test_support::{a_box, INFO};
+
     use super::*;
+
+    const SERVER: &str = "http://192.168.1.20:4040";
 
     fn found(serial: &str) -> discovery::Found {
         discovery::Found {
             serial: serial.into(),
             address: DeviceAddress::parse("192.168.1.134").expect("a private address"),
         }
+    }
+
+    #[tokio::test]
+    async fn a_box_is_listed_once_it_says_who_it_is() {
+        let roku = Roku::new(PathBuf::from("/nowhere"));
+        let named = a_box("192.168.7.1", |_| (200, INFO));
+        let nameless = a_box("192.168.7.2", |_| (200, "<device-info/>"));
+        let refusing = a_box("192.168.7.3", |_| (500, ""));
+
+        let added = [
+            roku.add(named).await.is_ok(),
+            roku.add(nameless).await.is_ok(),
+            roku.add(refusing).await.is_ok(),
+        ];
+        let answers = [("A1", named), ("B2", refusing)].map(|(serial, address)| discovery::Found {
+            serial: serial.into(),
+            address,
+        });
+        roku.scan().await;
+        roku.identify(answers.into()).await;
+
+        assert_eq!(added, [true, false, false]);
+        let serials: Vec<String> = roku.devices().into_iter().map(|d| d.serial).collect();
+        assert_eq!(serials, ["A1", "P0A070000007"]);
+    }
+
+    async fn installed_on(roku: &Roku, address: DeviceAddress) -> (InstallStatus, Option<String>) {
+        let serial = address.to_string();
+        let found = discovery::Found {
+            serial: serial.clone(),
+            address,
+        };
+        roku.remember(&found, ecp::DeviceInfo::default());
+
+        roku.install(&serial, SERVER.into()).await;
+
+        let install = roku.device(&serial).unwrap().install;
+        (install.status, install.message)
+    }
+
+    #[tokio::test]
+    async fn an_install_says_what_the_box_made_of_it() {
+        let scratch = kroma::testing::temp_dir("roku-install");
+        let roku = Roku::new(scratch.path().join("module"));
+        let takes = a_box("192.168.7.4", |_| (200, "Install Success"));
+        let has_it = a_box("192.168.7.5", |door| match door {
+            "plugin_install" => (200, "Identical to previous version"),
+            _ => (503, "the channel does not start"),
+        });
+        let locked = a_box("192.168.7.6", |_| (401, ""));
+        let refuses = a_box("192.168.7.7", |_| (200, "Install Failure: no room"));
+        std::fs::write(scratch.path().join("file"), "").unwrap();
+        let without_a_folder = Roku::new(scratch.path().join("file"));
+
+        for (address, status, message) in [
+            (takes, InstallStatus::Installed, None),
+            (has_it, InstallStatus::Installed, None),
+            (locked, InstallStatus::Failed, Some("password")),
+            (refuses, InstallStatus::Failed, Some("Install Failure: no room")),
+        ] {
+            let installed = installed_on(&roku, address).await;
+            assert_eq!(installed, (status, message.map(str::to_string)));
+        }
+        let kept_nowhere = installed_on(&without_a_folder, takes).await;
+        assert_eq!(kept_nowhere.0, InstallStatus::Failed);
     }
 
     #[test]
@@ -251,13 +315,11 @@ mod tests {
     async fn a_serial_no_box_answered_under_is_neither_installed_on_nor_launched() {
         let roku = Roku::new(PathBuf::from("/nowhere"));
 
-        roku.install("ghost", "http://192.168.1.20:4040".into())
-            .await;
-        roku.launch("ghost", "http://192.168.1.20:4040".into())
-            .await;
+        roku.install("ghost", SERVER.into()).await;
+        roku.launch("ghost", SERVER.into()).await;
+        roku.set_install("ghost", InstallStatus::Installed, None);
 
-        assert!(roku.device("ghost").is_none());
-        assert!(roku.devices().is_empty());
+        assert_eq!(roku.devices(), []);
     }
 
     #[test]
@@ -294,7 +356,7 @@ mod tests {
 
         let path = roku.ensure_zip().unwrap();
         std::fs::write(&path, b"stale").unwrap();
-        roku.ensure_zip().unwrap();
+        roku.ensure_zip().and_then(|_| roku.ensure_zip()).unwrap();
 
         assert_eq!(std::fs::read(&path).unwrap(), CHANNEL_ZIP);
     }

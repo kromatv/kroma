@@ -264,6 +264,7 @@ impl<T: HostCtx + ?Sized> HostCtx for std::sync::Arc<T> {
 
 #[cfg(test)]
 mod tests {
+    use axum::response::IntoResponse;
     use serde_json::json;
 
     use super::*;
@@ -349,7 +350,8 @@ mod tests {
             Ok(())
         }
         fn lerr(&self, _user: &User, _status: StatusCode, _key: &str) -> Response {
-            unimplemented!("not exercised")
+            self.note("lerr");
+            StatusCode::FORBIDDEN.into_response()
         }
         fn setting_str(&self, key: &str, _default: &str) -> String {
             self.note("setting_str");
@@ -412,7 +414,8 @@ mod tests {
             self.note(&format!("metadata_episodes:{tmdb_id}:{season}"));
             Vec::new()
         }
-        fn contributions(&self, _point: &str) -> Vec<Contribution> {
+        fn contributions(&self, point: &str) -> Vec<Contribution> {
+            self.note(&format!("contributions:{point}"));
             Vec::new()
         }
         fn get_service(&self, _t: TypeId) -> Option<Arc<dyn Any + Send + Sync>> {
@@ -486,6 +489,8 @@ mod tests {
         assert!(host.session_user("tok").is_none());
         host.require(&user, Permission::Playback).unwrap();
         host.require_any_admin(&user).unwrap();
+        host.lerr(&user, StatusCode::FORBIDDEN, "errors.forbidden");
+        assert!(host.module_settings().is_err());
         assert_eq!(host.setting_str("k", "d"), "str:k");
         assert!(host.setting_bool("k", false));
         assert_eq!(host.setting_i64("k", 0), 42);
@@ -498,6 +503,10 @@ mod tests {
             "notifications.request.approved.body",
         );
         assert_eq!(host.notify(&Audience::user("u1"), &spec), 7);
+        let subject = NotificationSubject::request("req-7");
+        let settled = host.resolve_notifications(&subject, NotificationEvent::RequestSubmitted, None);
+        assert_eq!(settled, 7);
+        assert!(host.contributions("embedder").is_empty());
         host.trigger_job("acquisition.search", "test");
         assert!(!host.module_enabled("tv.kroma.indexer"));
         assert!(host.library_folders().is_empty());
@@ -513,6 +522,7 @@ mod tests {
                 "session_user:tok",
                 "require",
                 "require_any_admin",
+                "lerr",
                 "setting_str",
                 "setting_bool",
                 "setting_i64",
@@ -520,6 +530,8 @@ mod tests {
                 "publish",
                 "publish_to:u1",
                 "notify",
+                "settle_notifications",
+                "contributions:embedder",
                 "trigger_job:acquisition.search",
                 "module_enabled",
                 "library_folders",

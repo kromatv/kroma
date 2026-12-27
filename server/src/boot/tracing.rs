@@ -65,20 +65,15 @@ fn subscriber(
 }
 
 fn rolling_file(log_dir: &std::path::Path) -> Option<RollingFileAppender> {
-    if let Err(e) = std::fs::create_dir_all(log_dir) {
-        eprintln!(
-            "warning: could not create log dir {} ({e}); file logging disabled",
-            log_dir.display()
-        );
-        return None;
-    }
     let appender = RollingFileAppender::builder()
         .rotation(Rotation::DAILY)
         .filename_prefix("kroma.log")
         .max_log_files(KEEP_DAYS)
-        .build(log_dir)
-        .unwrap_or_else(|_| tracing_appender::rolling::daily(log_dir, "kroma.log"));
-    Some(appender)
+        .build(log_dir);
+    let folder = log_dir.display();
+    appender
+        .inspect_err(|e| eprintln!("warning: no log can be kept in {folder} ({e}); file logging disabled"))
+        .ok()
 }
 
 struct LogBufferLayer;
@@ -174,10 +169,7 @@ mod tests {
     #[test]
     fn the_engine_narrates_itself_in_production() {
         under_default_filter(|| {
-            tracing::info!(
-                target: "kroma_engine::infra::hls::session",
-                "boot-tracing-engine-marker"
-            );
+            tracing::info!(target: "kroma_engine::infra::hls", "boot-tracing-engine-marker");
         });
 
         assert!(latest("boot-tracing-engine-marker").is_some());
@@ -213,13 +205,7 @@ mod tests {
     #[test]
     fn structured_fields_are_appended_to_the_message_the_console_shows() {
         // The console shows one string a line, so a structured field has to be in it.
-        with_layer(|| {
-            tracing::info!(
-                module = "tv.kroma.acq",
-                port = 42,
-                "boot-tracing-fields-marker"
-            )
-        });
+        with_layer(|| tracing::info!(module = "tv.kroma.acq", port = 42, "boot-tracing-fields-marker"));
         let entry = latest("boot-tracing-fields-marker").expect("buffered");
         assert!(
             entry.message.starts_with("boot-tracing-fields-marker "),

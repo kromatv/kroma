@@ -48,6 +48,15 @@ fn a_program_that_ended_gives_its_code_and_both_its_streams() {
 }
 
 #[test]
+fn what_a_program_left_behind_still_writes_is_read_before_its_exit_is_told() {
+    let output = shell("(sleep 0.1; printf late) &")
+        .output(LONG_ENOUGH)
+        .unwrap();
+
+    assert_eq!(output.stdout, b"late");
+}
+
+#[test]
 fn a_program_runs_in_the_folder_and_with_the_variables_it_was_given() {
     let dir = kroma_testing::temp_dir("process-cwd");
     std::fs::write(dir.path().join("here"), "").unwrap();

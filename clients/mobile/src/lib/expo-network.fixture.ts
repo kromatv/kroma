@@ -7,5 +7,7 @@ const require = createRequire(import.meta.url);
 export function withExpoNetwork(exports: object): void {
   const path = require.resolve('expo-network');
   require.cache[path] = Object.assign(new Module(path), { exports, loaded: true });
-  onTestFinished(() => void delete require.cache[path]);
+  onTestFinished(() => {
+    delete require.cache[path];
+  });
 }

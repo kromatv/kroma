@@ -47,6 +47,16 @@ fn the_account_is_known_by_its_id_its_name_and_its_address() {
 }
 
 #[test]
+fn an_account_plex_gives_no_name_for_is_called_by_its_id() {
+    let home = Household::new();
+    answering(&home, "/api/v2/user", 200, r#"<user id="7001"/>"#);
+
+    let me = account(&home).me(&home.account_token).unwrap();
+
+    assert_eq!((me.name.as_str(), me.email), ("7001", None));
+}
+
+#[test]
 fn a_token_plex_does_not_accept_is_a_refused_sign_in() {
     let home = Household::new();
 

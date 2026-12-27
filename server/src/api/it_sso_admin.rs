@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::api::test_support::{
     ORIGIN, PASSWORD, ProviderRound, TestApp, at_provider, get, raw, seed_session_pw, send,
-    test_app, test_app_with_sign_in_provider,
+    test_app, test_app_served_at, test_app_with_sign_in_provider,
 };
 use crate::config::ProviderEnv;
 use crate::model::Permission;
@@ -21,6 +21,12 @@ fn provider_input(idp: &FakeProvider) -> Value {
         "clientSecret": CLIENT_SECRET,
         "enabled": true,
     })
+}
+
+fn named_p0(idp: &FakeProvider) -> Value {
+    let mut input = provider_input(idp);
+    input["id"] = json!("p0");
+    input
 }
 
 fn config_with(providers: Value) -> Value {
@@ -389,6 +395,10 @@ async fn a_provider_that_is_not_valid_is_not_saved() {
             config_with(json!(vec![provider_input(&idp); 9])),
             "sso.tooManyProviders",
         ),
+        (
+            config_with(json!([named_p0(&idp), named_p0(&idp)])),
+            "sso.providerInvalid",
+        ),
     ] {
         let (status, refused) = save(&t, &t.token, body).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{code}");
@@ -566,6 +576,16 @@ async fn a_provider_cannot_take_the_id_of_a_built_in_method() {
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert_eq!(refused["code"], json!("sso.providerInvalid"));
     }
+}
+
+#[tokio::test]
+async fn an_admin_reads_the_address_a_provider_has_to_send_people_back_to() {
+    let t = test_app_served_at(Some("https://films.example"), None);
+
+    let (_, config) = t.owner().get("/api/admin/sign-in").await;
+
+    let back = "https://films.example/api/auth/sso/callback";
+    assert_eq!(config["redirectUris"], json!([back]));
 }
 
 #[tokio::test]

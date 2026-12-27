@@ -163,17 +163,24 @@ async fn a_rule_plays_through_the_television_that_plays_and_else_through_the_pai
 
 #[kroma::test]
 async fn a_television_that_cannot_make_the_request_says_why() {
+    let keyless = PinnedAnswer {
+        status: 200,
+        body: String::new(),
+        key: String::new(),
+    };
     let failures = [
-        (LanFailure::Declined, 403, "lights.televisionDeclined"),
-        (LanFailure::Silent, 504, "lights.televisionSilent"),
-        (LanFailure::Busy, 504, "lights.televisionSilent"),
-        (LanFailure::Refused, 400, "lights.privateAddress"),
-        (LanFailure::OtherKey, 502, "lights.bridgeUnreachable"),
+        (Err(LanFailure::Declined), 403, "lights.televisionDeclined"),
+        (Err(LanFailure::Silent), 504, "lights.televisionSilent"),
+        (Err(LanFailure::Busy), 504, "lights.televisionSilent"),
+        (Err(LanFailure::Absent), 409, "lights.televisionAbsent"),
+        (Err(LanFailure::Refused), 400, "lights.privateAddress"),
+        (Err(LanFailure::OtherKey), 502, "lights.bridgeUnreachable"),
+        (Ok(keyless), 502, "lights.bridgeUnreachable"),
     ];
 
-    for (failure, status, problem) in failures {
+    for (made, status, problem) in failures {
         let app =
-            watched(StubHost::with_db("lights-tv").with_television_of("ana", "d1", move |_| Err(failure)));
+            watched(StubHost::with_db("lights-tv").with_television_of("ana", "d1", move |_| made.clone()));
         let answered = app
             .post(
                 "/hue/bridge",

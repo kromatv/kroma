@@ -9,7 +9,7 @@ struct Notes;
 
 impl Module for Notes {
     fn routes(&self) -> Routes {
-        routes![list, add, clear, remove].merge(Router::new().route("/health", get(health)))
+        routes![list, add, clear, remove, replace].merge(Router::new().route("/health", get(health)))
     }
 }
 
@@ -72,6 +72,11 @@ async fn remove(id: u32, item: String) -> Result<()> {
     } else {
         Err(Error::not_found("note.missing"))
     }
+}
+
+#[kroma::put("/notes/{item}")]
+async fn replace(item: String, note: NewNote) -> Note {
+    add(item, note).await
 }
 
 async fn health() -> &'static str {
@@ -222,6 +227,7 @@ fn the_table_lists_the_attribute_routes_and_not_the_plain_one() {
             ("add", "POST", "/notes/{item}"),
             ("clear", "DELETE", "/notes"),
             ("remove", "DELETE", "/notes/{item}/{id}"),
+            ("replace", "PUT", "/notes/{item}"),
         ]
     );
 }

@@ -68,6 +68,13 @@ fn a_film_stopped_part_way_comes_with_the_place_in_milliseconds() {
 }
 
 #[test]
+fn a_film_without_an_id_has_no_state() {
+    let nameless = json!({ "UserData": { "Played": true } });
+
+    assert!(state(&serde_json::from_value(nameless).unwrap()).is_none());
+}
+
+#[test]
 fn a_film_the_user_never_touched_has_no_state() {
     let world = World::over(ana_s_films());
 

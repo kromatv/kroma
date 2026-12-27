@@ -86,7 +86,10 @@ fn fresh_peer_id() -> [u8; 20] {
 fn prepared_dirs(download_dir: &Path, session_dir: &Path) -> usize {
     std::fs::create_dir_all(download_dir).ok();
     std::fs::create_dir_all(session_dir).ok();
-    crate::rqbit_session::prune_unrestorable(session_dir)
+    crate::rqbit_session::prune_unrestorable(session_dir).unwrap_or_else(|error| {
+        tracing::warn!(%error, "could not rewrite the engine's session store; leaving it alone");
+        0
+    })
 }
 
 fn wanted_limits(download_bps: Option<u32>, upload_bps: Option<u32>) -> (Option<u32>, Option<u32>) {

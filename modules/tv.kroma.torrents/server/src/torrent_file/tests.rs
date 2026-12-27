@@ -68,6 +68,16 @@ fn a_pack_sizes_up_as_all_of_its_files_under_the_hash_of_its_info_dict() {
 }
 
 #[test]
+fn a_torrent_with_no_name_gets_a_magnet_that_names_none() {
+    let nameless = b"d4:infod5:filesld6:lengthi4e4:pathl1:aeee12:piece lengthi1e6:pieces0:ee";
+
+    let parsed = parse(nameless).unwrap();
+
+    assert_eq!(parsed.name, "");
+    assert!(!parsed.magnet.contains("&dn="), "{}", parsed.magnet);
+}
+
+#[test]
 fn a_hash_is_taken_over_the_info_dict_exactly_as_it_was_written() {
     let parsed = parse(&sample()).unwrap();
 
@@ -92,8 +102,13 @@ fn a_torrent_that_could_not_be_written_safely_is_refused() {
         "ld6:lengthi1e4:pathl1:aeed6:lengthi1e4:pathl1:aeee",
         "ld6:lengthi0e4:pathl1:aeee",
         "ld6:lengthi-1e4:pathl1:aeee",
+        "ld6:lengthi1e4:pathl1:ai1eeee",
     ] {
         assert!(parse(&multi_file(refused)).is_err(), "{refused}");
+    }
+    for refused in ["12:piece lengthi0e6:pieces0:", "12:piece lengthi1e6:pieces0:"] {
+        let bytes = format!("d4:infod4:name4:Pack{refused}ee").into_bytes();
+        assert!(parse(&bytes).is_err(), "{refused}");
     }
 }
 

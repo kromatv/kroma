@@ -7,13 +7,11 @@ use crate::test_support::{Recorded, World, ADDRESS, LEO, SERVER};
 #[test]
 fn the_sign_in_is_the_only_call_that_is_not_a_read() {
     for dialect in [&JELLYFIN, &EMBY] {
-        let writes: Vec<Call> = dialect
-            .calls()
-            .into_iter()
-            .filter(|call| call.method != Method::Get)
-            .collect();
+        let sign_in = Call::post(dialect.sign_in.path);
+        let mut calls = dialect.calls().into_iter();
 
-        assert_eq!(writes, vec![dialect.sign_in]);
+        assert_eq!(dialect.sign_in, sign_in);
+        assert!(calls.all(|call| call == sign_in || call == Call::get(call.path)));
     }
 }
 

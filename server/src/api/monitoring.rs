@@ -14,9 +14,10 @@ use crate::api::util::{query, service};
 use crate::db;
 use crate::i18n::AskedLocale;
 use crate::model::{
-    BulkMonitorBody, EpisodeMonitoringBody, MonitorBody, RequestKind, SearchUnitsBody,
+    BulkMonitorBody, EpisodeMonitoringBody, MonitorBody, MonitoredTitle, RequestKind,
+    RequestLedgerView, SearchUnitsBody, SeasonLedgerView,
 };
-use crate::services::{monitoring, settings};
+use crate::services::{monitoring, request_ledger, settings};
 use crate::state::SharedState;
 
 pub fn routes() -> Router<SharedState> {
@@ -88,9 +89,9 @@ pub async fn one(
 }
 
 #[derive(serde::Serialize)]
-struct MonitorResult {
+pub struct MonitorResult {
     #[serde(flatten)]
-    title: crate::model::MonitoredTitle,
+    title: MonitoredTitle,
     #[serde(skip_serializing_if = "Option::is_none")]
     search: Option<crate::model::SearchNow>,
 }
@@ -102,18 +103,15 @@ pub async fn monitor(
     LibraryManager(user): LibraryManager,
     Path((kind, tmdb_id)): Path<(String, u64)>,
     Json(body): Json<MonitorBody>,
-) -> Result<Response, Response> {
+) -> Result<Json<MonitorResult>, Response> {
     let kind = kind_of(&kind)?;
     let result = service(move || {
         let title = monitoring::monitor(&state, kind, tmdb_id, &body, Some(&user.id))?;
-        let search = match body.search_now {
-            true => Some(monitoring::search_now(&state, kind, tmdb_id, &[])?),
-            false => None,
-        };
+        let look = || monitoring::search_now(&state, kind, tmdb_id, &[]);
+        let search = body.search_now.then(look).transpose()?;
         Ok(MonitorResult { title, search })
-    })
-    .await?;
-    Ok(Json(result).into_response())
+    });
+    result.await.map(Json)
 }
 
 pub async fn unmonitor(
@@ -131,15 +129,15 @@ pub async fn episodes(
     _: LibraryManager,
     Path((kind, tmdb_id)): Path<(String, u64)>,
     Json(body): Json<EpisodeMonitoringBody>,
-) -> Result<Response, Response> {
+) -> Result<Json<MonitoredTitle>, Response> {
     if kind_of(&kind)? != RequestKind::Show {
         return Err(json_error(
             StatusCode::BAD_REQUEST,
             "a movie has no episodes",
         ));
     }
-    let title = service(move || monitoring::set_episodes(&state, tmdb_id, &body)).await?;
-    Ok(Json(title).into_response())
+    let title = service(move || monitoring::set_episodes(&state, tmdb_id, &body)).await;
+    title.map(Json)
 }
 
 /// `POST /api/monitoring/:kind/:tmdbId/search`: look again for what the title
@@ -185,14 +183,11 @@ pub async fn ledger(
     AskedLocale(reader): AskedLocale,
     _: LibraryManager,
     Path((kind, tmdb_id)): Path<(String, u64)>,
-) -> Result<Response, Response> {
+) -> Result<Json<RequestLedgerView>, Response> {
     let kind = kind_of(&kind)?;
     let language = settings::metadata_language_for(&state.settings, &state.config, reader);
-    let view = service(move || {
-        crate::services::request_ledger::title_ledger(&state, kind, tmdb_id, &language)
-    })
-    .await?;
-    Ok(Json(view).into_response())
+    let view = service(move || request_ledger::title_ledger(&state, kind, tmdb_id, &language));
+    view.await.map(Json)
 }
 
 pub async fn season_ledger(
@@ -200,12 +195,10 @@ pub async fn season_ledger(
     AskedLocale(reader): AskedLocale,
     _: LibraryManager,
     Path((kind, tmdb_id, season)): Path<(String, u64, u32)>,
-) -> Result<Response, Response> {
+) -> Result<Json<SeasonLedgerView>, Response> {
     kind_of(&kind)?;
     let language = settings::metadata_language_for(&state.settings, &state.config, reader);
-    let view = service(move || {
-        crate::services::request_ledger::title_season_ledger(&state, tmdb_id, season, &language)
-    })
-    .await?;
-    Ok(Json(view).into_response())
+    let view =
+        service(move || request_ledger::title_season_ledger(&state, tmdb_id, season, &language));
+    view.await.map(Json)
 }

@@ -161,105 +161,50 @@ impl kroma::Module for QbittorrentModule {
 
 #[cfg(test)]
 mod tests {
-    use std::io::{BufRead, BufReader, Read, Write};
-    use std::net::TcpListener;
-    use std::sync::{Arc, Mutex};
+    use std::sync::Mutex;
 
     use base64::Engine as _;
     use base64::engine::general_purpose::STANDARD;
+    use kroma::testing::{FakeUpstream, Received};
 
     use super::*;
     use crate::torrents::{AddArgs, State};
 
-    // `Fetch` shells out to curl, so only a real socket drives the connector as it ships.
+    type Answers = &'static [(&'static str, &'static [(u16, &'static str)])];
+
+    const LOGIN: &str = "POST /api/v2/auth/login";
+    const ADD: &str = "POST /api/v2/torrents/add";
+    const INFO: &str = "GET /api/v2/torrents/info";
+    const STOP: &str = "POST /api/v2/torrents/stop";
+
     struct FakeQbit {
-        base: String,
-        seen: Arc<Mutex<Vec<String>>>,
-        targets: Arc<Mutex<Vec<String>>>,
-        bodies: Arc<Mutex<Vec<Vec<u8>>>>,
+        server: FakeUpstream,
         jar_dir: kroma::testing::TempDir,
     }
 
-    type Reply = (u16, String);
-
-    fn read_request(reader: &mut impl BufRead) -> Option<(String, String, usize)> {
-        let mut first = String::new();
-        if reader.read_line(&mut first).unwrap_or(0) == 0 {
-            return None;
-        }
-        let mut parts = first.split_whitespace();
-        let method = parts.next().unwrap_or("").to_string();
-        let target = parts.next().unwrap_or("").to_string();
-        let path = target.split('?').next().unwrap_or("").to_string();
-
-        let mut len = 0usize;
-        loop {
-            let mut line = String::new();
-            if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
-                return Some((format!("{method} {path}"), target, len));
-            }
-            if let Some(v) = line.to_ascii_lowercase().strip_prefix("content-length:") {
-                len = v.trim().parse().unwrap_or(0);
-            }
-        }
-    }
-
-    fn write_reply(stream: &mut impl Write, (status, body): Reply) {
-        let reason = if status == 200 { "OK" } else { "ERR" };
-        let resp = format!(
-            "HTTP/1.1 {status} {reason}\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n{body}",
-            body.len()
-        );
-        let _ = stream.write_all(resp.as_bytes());
-        let _ = stream.flush();
+    fn named(call: &Received) -> String {
+        format!("{} {}", call.method, call.path())
     }
 
     impl FakeQbit {
-        fn start(route: impl Fn(&str, usize) -> Reply + Send + 'static) -> Self {
-            let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-            let port = listener.local_addr().unwrap().port();
-            let seen = Arc::new(Mutex::new(Vec::new()));
-            let log = Arc::clone(&seen);
-            let bodies = Arc::new(Mutex::new(Vec::new()));
-            let kept = Arc::clone(&bodies);
-            let targets = Arc::new(Mutex::new(Vec::new()));
-            let heard = Arc::clone(&targets);
-
-            std::thread::spawn(move || {
-                let mut counts: std::collections::HashMap<String, usize> =
-                    std::collections::HashMap::new();
-                for stream in listener.incoming() {
-                    let Ok(mut stream) = stream else { break };
-                    let mut reader = BufReader::new(stream.try_clone().unwrap());
-                    let Some((key, target, len)) = read_request(&mut reader) else {
-                        continue;
-                    };
-                    heard.lock().unwrap().push(target);
-
-                    let mut body = vec![0u8; len];
-                    let _ = reader.read_exact(&mut body);
-                    kept.lock().unwrap().push(body);
-
-                    let n = counts.entry(key.clone()).or_insert(0);
-                    *n += 1;
-                    let reply = route(&key, *n);
-                    log.lock().unwrap().push(key);
-                    write_reply(&mut stream, reply);
-                }
-            });
-
+        fn start(answers: Answers) -> Self {
+            let heard: Mutex<Vec<String>> = Mutex::default();
+            let answer = move |call: &Received| {
+                let mut heard = heard.lock().unwrap();
+                let earlier = heard.iter().filter(|name| **name == named(call)).count();
+                heard.push(named(call));
+                let known = answers.iter().find(|(name, _)| *name == named(call));
+                known.map_or((200, "Ok."), |(_, said)| said[earlier.min(said.len() - 1)])
+            };
             Self {
-                base: format!("http://127.0.0.1:{port}"),
-                seen,
-                targets,
-                bodies,
+                server: FakeUpstream::new().fallback(answer),
                 jar_dir: kroma::testing::temp_dir("qbit-jar"),
             }
         }
 
         fn client(&self) -> QBittorrent {
             let client = Client {
-                url: self.base.clone(),
+                url: self.server.url(),
                 username: "u".into(),
                 password: "p".into(),
                 ..Client::default()
@@ -267,118 +212,87 @@ mod tests {
             QBittorrent::new(&client, self.jar_dir.path().join("cookies.txt"))
         }
 
-        fn requests(&self) -> Vec<String> {
-            self.seen.lock().unwrap().clone()
-        }
-
-        fn targets(&self) -> Vec<String> {
-            self.targets.lock().unwrap().clone()
-        }
-
         fn impatient(&self) -> QBittorrent {
-            let mut client = self.client();
-            client.poll = Duration::ZERO;
-            client
+            QBittorrent {
+                poll: Duration::ZERO,
+                ..self.client()
+            }
+        }
+
+        fn requests(&self) -> Vec<String> {
+            self.server.requests().iter().map(named).collect()
         }
 
         fn last_body(&self) -> String {
-            let bodies = self.bodies.lock().unwrap();
-            String::from_utf8_lossy(bodies.last().map_or(&[][..], Vec::as_slice)).into_owned()
+            self.server.requests().last().unwrap().text()
         }
     }
 
-    fn healthy(key: &str, _n: usize) -> Reply {
-        match key {
-            "POST /api/v2/auth/login" => (200, "Ok.".into()),
-            "GET /api/v2/app/version" => (200, "v4.6.0".into()),
-            "GET /api/v2/torrents/info" => (
+    const HEALTHY: Answers = &[
+        ("GET /api/v2/app/version", &[(200, "v4.6.0")]),
+        (
+            INFO,
+            &[(
                 200,
                 r#"[{"hash":"abc","name":"A Film","progress":0.5,"state":"downloading",
                      "dlspeed":100,"upspeed":10,"num_leechs":2,"num_seeds":3,
-                     "num_incomplete":5,"num_complete":7,"size":1234,"save_path":"/d"}]"#
-                    .into(),
-            ),
-            "GET /api/v2/torrents/files" => (200, r#"[{"name":"a.mkv"}]"#.into()),
-            _ => (200, "Ok.".into()),
-        }
-    }
+                     "num_incomplete":5,"num_complete":7,"size":1234,"save_path":"/d"}]"#,
+            )],
+        ),
+        ("GET /api/v2/torrents/files", &[(200, r#"[{"name":"a.mkv"}]"#)]),
+    ];
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn test_reports_the_server_version() {
-        let s = FakeQbit::start(healthy);
+        let s = FakeQbit::start(HEALTHY);
         assert_eq!(s.client().test().unwrap(), "qBittorrent v4.6.0");
-        assert!(s
-            .requests()
-            .contains(&"POST /api/v2/auth/login".to_string()));
+        assert!(s.requests().contains(&LOGIN.to_string()));
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_post_refused_for_an_expired_session_logs_in_and_is_sent_again() {
-        let s = FakeQbit::start(|key, n| match (key, n) {
-            ("POST /api/v2/torrents/stop", 1) => (403, "Forbidden".into()),
-            _ => (200, "Ok.".into()),
-        });
+        let s = FakeQbit::start(&[(STOP, &[(403, "Forbidden"), (200, "Ok.")])]);
 
         s.client().pause("abc").unwrap();
 
-        let reqs = s.requests();
-        let stops = reqs.iter().filter(|r| *r == "POST /api/v2/torrents/stop").count();
-        assert_eq!(stops, 2, "{reqs:?}");
-        assert!(reqs.contains(&"POST /api/v2/auth/login".to_string()), "{reqs:?}");
+        assert_eq!(s.requests(), [STOP, LOGIN, STOP]);
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_login_the_server_does_not_confirm_is_an_error() {
         // qBittorrent answers 200 with "Fails." on bad credentials, so the STATUS
         // is not enough - the body has to be read.
-        let s = FakeQbit::start(|key, _| match key {
-            "POST /api/v2/auth/login" => (200, "Fails.".into()),
-            _ => (200, String::new()),
-        });
+        let s = FakeQbit::start(&[(LOGIN, &[(200, "Fails.")])]);
         let err = s.client().test().unwrap_err().to_string();
         assert!(err.contains("authentication failed"), "{err}");
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_204_login_response_is_success() {
-        let s = FakeQbit::start(|key, _| match key {
-            "POST /api/v2/auth/login" => (204, String::new()),
-            "GET /api/v2/app/version" => (200, "v5.0.0".into()),
-            _ => (200, String::new()),
-        });
+        let s = FakeQbit::start(&[
+            (LOGIN, &[(204, "")]),
+            ("GET /api/v2/app/version", &[(200, "v5.0.0")]),
+        ]);
         assert_eq!(s.client().test().unwrap(), "qBittorrent v5.0.0");
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_403_re_logs_in_and_replays_the_request() {
         // The SID cookie expires; the connector must recover silently rather than
         // surfacing a 403 to the user mid-download.
-        let s = FakeQbit::start(|key, n| match (key, n) {
-            ("POST /api/v2/auth/login", _) => (200, "Ok.".into()),
-            ("GET /api/v2/torrents/info", 1) => (403, "Forbidden".into()),
-            ("GET /api/v2/torrents/info", _) => {
-                (200, r#"[{"hash":"abc","state":"downloading"}]"#.into())
-            }
-            _ => (200, String::new()),
-        });
+        let s = FakeQbit::start(&[
+            (INFO, &[(403, "Forbidden"), (200, r#"[{"hash":"abc","state":"downloading"}]"#)]),
+            ("GET /api/v2/torrents/files", &[(200, "[]")]),
+        ]);
         let status = s.client().status("abc").unwrap();
         assert!(status.is_some(), "the replay after re-login must succeed");
 
-        let reqs = s.requests();
-        assert_eq!(reqs[0], "GET /api/v2/torrents/info");
-        assert_eq!(reqs[1], "POST /api/v2/auth/login");
-        assert_eq!(reqs[2], "GET /api/v2/torrents/info");
+        assert_eq!(s.requests()[..3], [INFO, LOGIN, INFO]);
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn status_maps_a_live_torrent_onto_the_port_shape() {
-        let s = FakeQbit::start(healthy);
+        let s = FakeQbit::start(HEALTHY);
         let st = s.client().status("abc").unwrap().expect("a status");
 
         assert_eq!(st.name, "A Film");
@@ -395,34 +309,23 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn status_is_none_for_a_hash_the_server_does_not_know() {
-        let s = FakeQbit::start(|key, _| match key {
-            "GET /api/v2/torrents/info" => (200, "[]".into()),
-            _ => (200, "Ok.".into()),
-        });
+        let s = FakeQbit::start(&[(INFO, &[(200, "[]")])]);
         assert!(s.client().status("gone").unwrap().is_none());
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn an_errored_torrent_carries_its_state_as_the_error() {
-        let s = FakeQbit::start(|key, _| match key {
-            "GET /api/v2/torrents/info" => (
-                200,
-                r#"[{"hash":"abc","state":"missingFiles","progress":0.9}]"#.into(),
-            ),
-            _ => (200, "Ok.".into()),
-        });
+        const BROKEN: &str = r#"[{"hash":"abc","state":"missingFiles","progress":0.9}]"#;
+        let s = FakeQbit::start(&[(INFO, &[(200, BROKEN)])]);
         let st = s.client().status("abc").unwrap().unwrap();
         assert_eq!(st.state, State::Error);
         assert_eq!(st.error.as_deref(), Some("state: missingFiles"));
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn add_takes_the_hash_straight_from_a_magnet() {
-        let s = FakeQbit::start(healthy);
+        let s = FakeQbit::start(HEALTHY);
         let req = AddArgs {
             magnet_or_url: "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567".into(),
             download_dir: Some("/downloads".into()),
@@ -431,19 +334,12 @@ mod tests {
         let hash = s.client().add(&req).unwrap();
 
         assert_eq!(hash, "0123456789abcdef0123456789abcdef01234567");
-        assert!(!s
-            .requests()
-            .iter()
-            .any(|r| r == "GET /api/v2/torrents/info"));
+        assert!(!s.requests().contains(&INFO.to_string()));
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn add_fails_loudly_when_the_server_rejects_the_torrent() {
-        let s = FakeQbit::start(|key, _| match key {
-            "POST /api/v2/torrents/add" => (200, "Fails.".into()),
-            _ => (200, "Ok.".into()),
-        });
+        let s = FakeQbit::start(&[(ADD, &[(200, "Fails.")])]);
         let req = AddArgs {
             magnet_or_url: "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567".into(),
             ..torrent_link("kroma")
@@ -471,12 +367,8 @@ mod tests {
     const TORRENT: &[u8] = b"d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces0:ee";
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_link_qbittorrent_never_lists_reads_as_not_added_rather_than_as_a_lost_hash() {
-        let s = FakeQbit::start(|key, _| match key {
-            "GET /api/v2/torrents/info" => (200, "[]".into()),
-            _ => (200, "Ok.".into()),
-        });
+        let s = FakeQbit::start(&[(INFO, &[(200, "[]")])]);
 
         let err = s
             .impatient()
@@ -489,22 +381,17 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_link_is_identified_by_the_torrent_that_appears_in_the_category() {
-        let s = FakeQbit::start(|key, n| match (key, n) {
-            ("GET /api/v2/torrents/info", 1) => (200, r#"[{"hash":"old"}]"#.into()),
-            ("GET /api/v2/torrents/info", 2) => (200, r#"[{"hash":"old"}]"#.into()),
-            ("GET /api/v2/torrents/info", _) => (200, r#"[{"hash":"old"},{"hash":"new"}]"#.into()),
-            _ => (200, "Ok.".into()),
-        });
+        const OLD: (u16, &str) = (200, r#"[{"hash":"old"}]"#);
+        const BOTH: (u16, &str) = (200, r#"[{"hash":"old"},{"hash":"new"}]"#);
+        let s = FakeQbit::start(&[(INFO, &[OLD, OLD, BOTH])]);
 
         assert_eq!(s.impatient().add(&torrent_link("kroma")).unwrap(), "new");
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_fetched_torrent_file_is_uploaded_and_answers_the_hash_it_came_with() {
-        let s = FakeQbit::start(healthy);
+        let s = FakeQbit::start(HEALTHY);
         let req = AddArgs {
             download_dir: Some("/downloads".into()),
             ..uploading(Some("ABCDEF0123456789ABCDEF0123456789ABCDEF01"))
@@ -527,20 +414,12 @@ mod tests {
             !body.contains("tracker.invalid"),
             "the link is not sent: {body}"
         );
-        assert!(
-            !s.requests()
-                .iter()
-                .any(|r| r == "GET /api/v2/torrents/info")
-        );
+        assert!(!s.requests().contains(&INFO.to_string()));
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_torrent_file_qbittorrent_calls_invalid_is_refused_as_invalid() {
-        let s = FakeQbit::start(|key, _| match key {
-            "POST /api/v2/torrents/add" => (415, "Torrent file is not valid".into()),
-            _ => (200, "Ok.".into()),
-        });
+        let s = FakeQbit::start(&[(ADD, &[(415, "Torrent file is not valid")])]);
         let req = uploading(Some("abcdef0123456789abcdef0123456789abcdef01"));
 
         let err = s.impatient().add(&req).unwrap_err().to_string();
@@ -549,13 +428,8 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn an_add_qbittorrent_answers_with_a_server_error_says_so() {
-        let s = FakeQbit::start(|key, _| match key {
-            "POST /api/v2/torrents/add" => (500, "internal error".into()),
-            "GET /api/v2/torrents/info" => (200, "[]".into()),
-            _ => (200, "Ok.".into()),
-        });
+        let s = FakeQbit::start(&[(ADD, &[(500, "internal error")]), (INFO, &[(200, "[]")])]);
 
         let err = s
             .impatient()
@@ -567,22 +441,16 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_torrent_file_with_no_hash_is_found_by_the_category_diff() {
-        let s = FakeQbit::start(|key, n| match (key, n) {
-            ("GET /api/v2/torrents/info", 1) => (200, "[]".into()),
-            ("GET /api/v2/torrents/info", _) => (200, r#"[{"hash":"fresh"}]"#.into()),
-            _ => (200, "Ok.".into()),
-        });
+        let s = FakeQbit::start(&[(INFO, &[(200, "[]"), (200, r#"[{"hash":"fresh"}]"#)])]);
         let req = uploading(None);
 
         assert_eq!(s.impatient().add(&req).unwrap(), "fresh");
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn the_lifecycle_verbs_hit_their_endpoints() {
-        let s = FakeQbit::start(healthy);
+        let s = FakeQbit::start(HEALTHY);
         let c = s.client();
         c.pause("abc").unwrap();
         c.resume("abc").unwrap();
@@ -593,29 +461,23 @@ mod tests {
         })
         .unwrap();
 
-        let reqs = s.requests();
-        for path in [
-            "POST /api/v2/torrents/stop",
-            "POST /api/v2/torrents/start",
-            "POST /api/v2/torrents/reannounce",
-            "POST /api/v2/torrents/delete",
-        ] {
-            assert!(
-                reqs.contains(&path.to_string()),
-                "{path} not called: {reqs:?}"
-            );
-        }
+        assert_eq!(
+            s.requests(),
+            [
+                STOP,
+                "POST /api/v2/torrents/start",
+                "POST /api/v2/torrents/reannounce",
+                "POST /api/v2/torrents/delete",
+            ]
+        );
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_qbittorrent_before_5_0_is_paused_and_resumed_by_the_old_names() {
-        let s = FakeQbit::start(|key, _| match key {
-            "POST /api/v2/torrents/stop" | "POST /api/v2/torrents/start" => {
-                (404, "Not Found".into())
-            }
-            _ => (200, "Ok.".into()),
-        });
+        let s = FakeQbit::start(&[
+            (STOP, &[(404, "Not Found")]),
+            ("POST /api/v2/torrents/start", &[(404, "Not Found")]),
+        ]);
         let c = s.client();
 
         c.pause("abc").unwrap();
@@ -633,60 +495,34 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn a_pause_qbittorrent_refuses_for_another_reason_is_not_retried_under_the_old_name() {
-        let s = FakeQbit::start(|key, _| match key {
-            "POST /api/v2/torrents/stop" => (409, "Conflict".into()),
-            _ => (200, "Ok.".into()),
-        });
+        let s = FakeQbit::start(&[(STOP, &[(409, "Conflict")])]);
 
         let err = s.client().pause("abc").unwrap_err().to_string();
 
         assert!(err.contains("HTTP 409"), "{err}");
-        assert!(
-            !s.requests()
-                .contains(&"POST /api/v2/torrents/pause".to_string())
-        );
+        assert_eq!(s.requests(), [STOP]);
     }
 
     #[test]
-    #[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
     fn statuses_read_every_torrent_in_one_call_without_file_lists() {
-        let s = FakeQbit::start(|key, _| match key {
-            "GET /api/v2/torrents/info" => (
-                200,
-                r#"[{"hash":"aaa","name":"A","progress":0.5,"state":"downloading","dlspeed":7},
-                    {"hash":"bbb","name":"B","progress":1.0,"state":"stoppedUP"}]"#
-                    .into(),
-            ),
-            _ => (200, "Ok.".into()),
-        });
+        const TWO: &str = r#"[{"hash":"aaa","name":"A","progress":0.5,"state":"downloading","dlspeed":7},
+            {"hash":"bbb","name":"B","progress":1.0,"state":"stoppedUP"}]"#;
+        let s = FakeQbit::start(&[(INFO, &[(200, TWO)])]);
         let refs = ["aaa".to_string(), "bbb".to_string(), "gone".to_string()];
 
         let statuses = s.client().statuses(&refs).unwrap();
 
-        let reqs = s.requests();
-        let info = s
-            .targets()
-            .into_iter()
-            .find(|t| t.starts_with("/api/v2/torrents/info?"))
-            .unwrap_or_default();
-        assert!(
-            ["aaa", "bbb", "gone"].iter().all(|r| info.contains(r)),
-            "{info}"
+        assert_eq!(s.requests(), [INFO], "one call, and no list of files");
+        assert_eq!(
+            s.server.requests()[0].query("hashes").as_deref(),
+            Some("aaa|bbb|gone")
         );
         assert_eq!(statuses.len(), 2);
         assert_eq!(statuses[0].client_ref, "aaa");
         assert_eq!(statuses[0].down_bps, 7);
         assert_eq!(statuses[1].state, State::Completed);
         assert!(statuses.iter().all(|st| st.files.is_empty()));
-        assert_eq!(
-            reqs.iter()
-                .filter(|r| *r == "GET /api/v2/torrents/info")
-                .count(),
-            1
-        );
-        assert!(!reqs.contains(&"GET /api/v2/torrents/files".to_string()));
     }
 
     #[test]

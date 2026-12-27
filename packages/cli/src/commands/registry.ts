@@ -12,7 +12,7 @@ import {
 import type { Entry } from '../bundle/catalog';
 import { type Bundle, readBundles, toEntries } from '../bundle/read';
 import { workingDir } from '../project';
-import { localSigner, type SignerSource } from '../publish/signing';
+import { localSigner, signerOn, type SignerSource } from '../publish/signing';
 
 export interface RegistryOptions {
   from?: string;
@@ -68,9 +68,7 @@ function signedIfAsked(bundles: Bundle[], options: RegistryOptions): Bundle[] {
   if (!options.sign) {
     return bundles;
   }
-  const source = options.signer ?? localSigner;
-  const signer = source.load() ?? source.create();
-  console.log(`signing with ${signer.publicKey} (${signer.from})`);
+  const signer = signerOn(options.signer ?? localSigner);
   return bundles.map((b) => signer.sign(b));
 }
 

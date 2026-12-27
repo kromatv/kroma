@@ -6,6 +6,7 @@ mod feed;
 mod install;
 mod package;
 mod restart;
+mod trial;
 pub use channel::channel;
 pub use install::{install, install_automatically, recover, Installer, Operation, Target};
 pub use restart::{

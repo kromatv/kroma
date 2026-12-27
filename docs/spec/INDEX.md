@@ -192,6 +192,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-213** (SHIPPED) - A person is told of a title they would like, one at a time: the first <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-214** (SHIPPED) - A suggestion comes in the hour before the one the person usually sits <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-215** (SHIPPED) - Two suggestions to one person are at least a week apart. Each of the <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-216** (SHIPPED) - A person whose account a provider made is shown its picture and its <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-217** (SHIPPED) - An invited person makes their account in a browser or in the phone <sub>[README.md](accounts/README.md)</sub>
 
 ## ADMIN - [admin](admin/)
 
@@ -1105,3 +1107,4 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-71** (SHIPPED) - A file the server made for a download leaves the server's disk once
 - **SURF-72** (SHIPPED) - A viewer can give the phone some room to fill by itself with what
 - **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all
+- **SURF-74** (SHIPPED) - Nothing the phone keeps is lost to a bad moment. An app woken while

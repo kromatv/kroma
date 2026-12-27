@@ -89,11 +89,9 @@ impl Datagrams {
     }
 
     fn options(&self) -> SocketResult<SockRef<'_>> {
-        match (&self.unbound, &self.bound) {
-            (Some(socket), _) => Ok(SockRef::from(socket)),
-            (None, Some(socket)) => Ok(SockRef::from(socket.as_ref())),
-            (None, None) => Err(ErrorCode::InvalidState.into()),
-        }
+        let bound = self.bound.as_deref().map(SockRef::from);
+        let socket = self.unbound.as_ref().map(SockRef::from).or(bound);
+        Ok(socket.ok_or(ErrorCode::InvalidState)?)
     }
 
     fn peer(&self, remote: Option<IpSocketAddress>) -> SocketResult<Option<SocketAddr>> {

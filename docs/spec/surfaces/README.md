@@ -243,6 +243,10 @@ reconciliation cost is not worth paying five times.
   nothing arrives. What the device holds is grouped by show, in the order it is watched.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
+- **SURF-74** (SHIPPED) - Nothing the phone keeps is lost to a bad moment. An app woken while
+  the phone is locked waits to be able to read its accounts and downloads rather than take
+  them for none, and a list or a setting being written when the app stops is either the old
+  one or the new one, never half of it.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
   flush under the furthest-position rule once the server is reachable
   ([`playback/`](../playback/)).

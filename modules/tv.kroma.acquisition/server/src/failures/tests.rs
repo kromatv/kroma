@@ -1,4 +1,5 @@
 use kroma::db::{self, WantedRow};
+use kroma::domain::RequestKind;
 use kroma::host::testing::StubHost;
 
 use super::*;

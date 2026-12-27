@@ -28,14 +28,16 @@ function useRoutedPhase() {
   const [seen, setSeen] = useState<string>();
   if (seen !== asked) {
     setSeen(asked);
-    if (asked === 'form') {
-      setPhase({ kind: 'form' });
+    if (asked === 'form' || asked === 'server') {
+      setPhase({ kind: asked });
     }
   }
   return { phase, setPhase };
 }
 
-export function useSignInForm(): SignInForm {
+/** The form's own state. `gated` says whether the phone has profiles to go back
+ *  to: a new one starts on its servers. */
+export function useSignInForm({ gated }: { gated: boolean }): SignInForm {
   const { phase, setPhase } = useRoutedPhase();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -54,7 +56,13 @@ export function useSignInForm(): SignInForm {
     setPin('');
     leaveFor('gate')();
   };
-  const back = { gate: undefined, form: toServers, server: toGate, pin: toGate, password: toGate };
+  const back = {
+    gate: undefined,
+    form: toServers,
+    server: gated ? toGate : undefined,
+    pin: toGate,
+    password: toGate,
+  };
 
   const held = { phase, identifier, password, pin, busy, error, back: back[phase.kind] };
   return { ...held, setPhase, setIdentifier, setPassword, setPin, setBusy, setError };
