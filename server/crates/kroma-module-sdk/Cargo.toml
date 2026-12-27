@@ -63,8 +63,8 @@ storage = ["dep:kroma-sqlite", "kroma-module-host/storage"]
 # what lets it.
 transcode = ["dep:kroma-media"]
 # The core database's own schema, so `db::testing::temp_pool` stamps it: what a
-# grant test needs to run against the real tables. In-repo only, like `domain` and
-# `requests` below: none of the three is part of the published SDK.
+# grant test needs to run against the real tables. Like `domain` and `requests`
+# below, it follows the core and promises nothing from one version to the next.
 core = ["dep:kroma-db", "storage"]
 # The whole of `kroma-domain` under `domain::`, for a first-party module that
 # reads the core's own shapes.
