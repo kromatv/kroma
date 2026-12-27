@@ -93,7 +93,7 @@ describe('the people step', () => {
     await press(INVITE);
 
     expect(accounts.createInvite).toHaveBeenCalledExactlyOnceWith({ permissions: undefined });
-    expect(screen.getByText('https://kroma.test/join/t2')).toBeTruthy();
+    expect(screen.getByText('https://open.kroma.tv/#kroma.test/join/t2')).toBeTruthy();
   });
 
   it('waits for the server before it creates another', async () => {

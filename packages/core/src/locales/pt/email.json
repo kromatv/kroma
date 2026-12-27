@@ -6,6 +6,7 @@
   "email.activate.preheader": "Com um clique, {name} pode enviar e-mails aos membros pelo relay do kroma.tv.",
   "email.activate.subject": "Permitir que {name} envie e-mails pelo KROMA?",
   "email.activate.text": "Você escolheu o relay do kroma.tv para {name}. Depois que você permitir, este servidor poderá enviar e-mails aos membros pelo relay: redefinições de senha e confirmações de endereço.\n\nAbra este link para ver o host e o endereço IP público do servidor e permitir o envio:\n{url}\n\nNada é enviado a ninguém até você permitir. Se não foi você que configurou isso, ignore este e-mail: nada muda. Este pedido expira em 7 dias.",
+  "email.invite.addressNote": "Se o link não abrir, copie este endereço no seu navegador:",
   "email.invite.button": "Aceitar o convite",
   "email.invite.footer": "O link funciona uma única vez, por tempo limitado. Se você não estava esperando este convite, ignore este e-mail: nada muda.",
   "email.invite.heading": "Você recebeu um convite",

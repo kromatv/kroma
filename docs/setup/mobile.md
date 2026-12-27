@@ -73,12 +73,15 @@ other.
 If the owner sent you an invitation link and you have no account yet, make it in
 the app:
 
-1. Open the link on your phone, then select **Open in the KROMA app**. You can
-   also copy the link, select **I have an invitation** in the app's list of
-   servers, and paste it there.
-2. Enter your email, a name and a password, or select a provider such as Google
+1. Open the link on your phone. KROMA opens and shows the address of the server.
+   If your browser opens instead, select **Open in the app**.
+2. If you know this server, select **Continue**.
+3. Enter your email, a name and a password, or select a provider such as Google
    if the server offers one.
-3. Choose your picture, then select **Continue**.
+4. Choose your picture, then select **Continue**.
+
+You can also copy the link, select **I have an invitation** in the app's list of
+servers, and paste it there.
 
 Away from home, the app reaches the server only if the server is reachable from
 the internet. See [HTTPS, reverse proxies and remote access](network.md).
