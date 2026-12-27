@@ -3,6 +3,7 @@ import { Reaction } from '@kromatv/client/playback';
 import { Box, IconButton, type IconName, ReactionPicker, styles, Text } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
+import { ProgressRing } from '#mobile/components/progress-ring.component';
 import { useT } from '#mobile/lib/i18n';
 import { useMyList } from '#mobile/lib/my-list.hook';
 import { REACTION_CHOICES } from '#mobile/lib/reaction-choices';
@@ -30,24 +31,42 @@ function RoundLabel({ label, on }: Readonly<{ label: string; on: boolean }>) {
   );
 }
 
-/** One round with its name under it. A toggle passes `on` and the icon it wears once on. */
+type RoundActionProps = Readonly<{
+  icon: IconName;
+  label: string;
+  onPress(): void;
+  on?: boolean;
+  onIcon?: IconName;
+  progress?: number | null;
+}>;
+
+/** One round with its name under it. A toggle passes `on` and the icon it wears once on. One
+ * that takes a while passes `progress`, drawn around it: 0 to 1, negative while not known. */
 export function RoundAction({
   icon,
   label,
   onPress,
   on = false,
   onIcon = icon,
-}: Readonly<{ icon: IconName; label: string; onPress(): void; on?: boolean; onIcon?: IconName }>) {
+  progress = null,
+}: RoundActionProps) {
   return (
     <Box style={s.round}>
-      <IconButton
-        diameter={ROUND}
-        icon={on ? onIcon : icon}
-        active={on}
-        pressed={on}
-        label={label}
-        onPress={onPress}
-      />
+      <Box>
+        <IconButton
+          diameter={ROUND}
+          icon={on ? onIcon : icon}
+          active={on}
+          pressed={on}
+          label={label}
+          onPress={onPress}
+        />
+        {progress === null ? null : (
+          <Box pointerEvents="none" aria-hidden style={s.ring}>
+            <ProgressRing progress={progress} size={ROUND} />
+          </Box>
+        )}
+      </Box>
       <RoundLabel label={label} on={on} />
     </Box>
   );
@@ -120,5 +139,6 @@ export function RateRound({ id }: Readonly<{ id: SubjectId }>) {
 const s = styles({
   row: { row: true, align: 'flex-start', mt: spacing.xs },
   round: { flex: true, minW: 0, align: 'center', gap: spacing.sm },
+  ring: { absolute: true, top: 0, end: 0, bottom: 0, start: 0, center: true },
   label: { textAlign: 'center' },
 });

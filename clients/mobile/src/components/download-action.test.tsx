@@ -65,7 +65,7 @@ describe('a title not downloaded', () => {
 
     idle.onPress();
 
-    expect([idle.icon, idle.label, idle.progress]).toEqual(['download', 'offline.download', 0]);
+    expect([idle.icon, idle.label, idle.progress]).toEqual(['download', 'offline.download', null]);
     expect(held.choose).toHaveBeenCalledWith(HEAT);
   });
 
@@ -100,8 +100,8 @@ describe('a title downloading', () => {
     ]);
   });
 
-  it('drops the percent while the size is unknown', () => {
-    expect(action({ status: 'downloading', progress: -1 }).label).toBe('offline.downloading');
+  it('says it is on its way while the size is unknown', () => {
+    expect(action({ status: 'downloading', progress: -1 }).label).toBe('offline.inProgress');
   });
 
   it('asks before pausing it', () => {
@@ -126,6 +126,31 @@ describe('a title downloading', () => {
   });
 });
 
+describe('a title the server prepares', () => {
+  it.each([
+    [-1, 'offline.preparing'],
+    [0.4, 'offline.preparing\u00a0· 40%'],
+  ])('says so, and how far the server is (%s)', (progress, label) => {
+    const preparing = action({ status: 'preparing', progress });
+
+    expect([preparing.icon, preparing.label, preparing.progress]).toEqual([
+      'clock',
+      label,
+      progress,
+    ]);
+  });
+
+  it('is paused or cancelled when asked to', () => {
+    action({ status: 'preparing', progress: 0.4 }).onPress();
+
+    answer('offline.pause');
+    answer('offline.cancelDownload');
+
+    expect(held.pause).toHaveBeenCalledWith(HEAT.id);
+    expect(held.cancel).toHaveBeenCalledWith(HEAT.id);
+  });
+});
+
 describe('a title the server is making smaller', () => {
   it.each([
     [null, 'offline.smaller · offline.queued'],
@@ -133,7 +158,7 @@ describe('a title the server is making smaller', () => {
   ])('says how far the server is (%s)', (progress, label) => {
     const waiting = action({ status: 'waiting', progress });
 
-    expect([waiting.icon, waiting.label, waiting.progress]).toEqual(['clock', label, 0]);
+    expect([waiting.icon, waiting.label, waiting.progress]).toEqual(['clock', label, null]);
   });
 
   it('is downloaded in full at once when asked to', () => {

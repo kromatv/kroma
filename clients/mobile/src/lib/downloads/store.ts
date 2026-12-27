@@ -44,6 +44,7 @@ export interface DownloadEntry {
 
 export type DownloadState =
   | { status: 'none' }
+  | { status: 'preparing'; progress: number }
   | { status: 'downloading'; progress: number }
   | { status: 'paused'; progress: number }
   | { status: 'queued' }

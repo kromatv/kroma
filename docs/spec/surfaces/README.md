@@ -271,9 +271,10 @@ reconciliation cost is not worth paying five times.
   of them will be on the device, at the speed of the last few seconds, and say so when
   nothing arrives. What the device holds is grouped by show, in the order it is watched.
 - **SURF-79** (SHIPPED) - On an iPhone, the downloads under way stay in the Dynamic Island and
-  on the lock screen until they are done: the title, how much of all of them is here, the time
-  left, and a button that pauses them. The time goes by with the app closed, and the last title
-  says so once it is on the device.
+  on the lock screen until they are done: how many titles are left, how much of all of them is
+  here, the time left, and a button that pauses them. The last one is told by itself, with its
+  name and its own size. The time goes by with the app closed, and the last title says so once
+  it is on the device.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
 - **SURF-84** (SHIPPED) - A phone paces what an app downloads in the background, so while the

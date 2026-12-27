@@ -105,13 +105,40 @@ describe('the downloads on the Lock Screen', () => {
     expect(end).not.toHaveBeenCalled();
   });
 
-  it('go on counting a title that has already arrived', () => {
+  it('count what is left, over a bar that keeps what has already arrived', () => {
     const { show } = island();
-    held.downloads.downloading = [{ item: DUNDIES, progress: 0.5, mode: 'downloading' }];
+    held.pace.carried = {
+      arrived: { done: 4 * GB, total: 4 * GB },
+      [DUNDIES.id]: { done: 0, total: 2 * GB },
+      [HEAT.id]: { done: 0, total: 2 * GB },
+    };
+    held.downloads.downloading = [{ item: DUNDIES, progress: 0, mode: 'downloading' }];
+    held.downloads.queuedItems = [HEAT];
 
     render(<DownloadsActivity />);
 
-    expect(show.mock.calls[0]?.[0].activity.title).toBe('content.titleCount 2');
+    expect(show.mock.calls[0]?.[0].activity).toMatchObject({
+      title: 'content.titleCount 2',
+      elapsed: 400,
+      total: 800,
+    });
+  });
+
+  it('are the last title alone once the others have left, over its own bar', () => {
+    const { show } = island();
+    held.pace.carried = {
+      arrived: { done: 2 * GB, total: 2 * GB },
+      [HEAT.id]: { done: GB, total: 4 * GB },
+    };
+    held.downloads.downloading = [{ item: HEAT, progress: 0.25, mode: 'downloading' }];
+
+    render(<DownloadsActivity />);
+
+    expect(show.mock.calls[0]?.[0].activity).toMatchObject({
+      title: 'Heat',
+      elapsed: 100,
+      total: 400,
+    });
   });
 
   it('say that they are here once the last one is', () => {
