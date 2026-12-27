@@ -12,7 +12,10 @@ pub(super) const SPEC: Builtin = Builtin {
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
     match updates::install_automatically(&ctx.state)?.and_then(|status| status.operation) {
         Some(op) => ctx.info(prepared(&op)),
-        None => ctx.info("no automatic update is ready, or the server is in use"),
+        None if ctx.state.playback.watched() => {
+            ctx.info("nothing is installed while somebody watches");
+        }
+        None => ctx.info("no automatic update is ready"),
     }
     Ok(())
 }
@@ -27,11 +30,27 @@ pub(super) fn prepared(op: &updates::Operation) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::services::jobs::test_support::run_log;
 
     #[test]
     fn the_scheduled_installer_does_nothing_without_explicit_opt_in() {
         let state = crate::test_support::test_state();
         run(&JobContext::for_test(state.clone())).unwrap();
         assert!(updates::status(&state).operation.is_none());
+        assert_eq!(run_log(&state), ["info: no automatic update is ready"]);
+    }
+
+    #[test]
+    fn the_scheduled_installer_says_that_it_waits_for_whoever_watches() {
+        let state = crate::test_support::test_state();
+        let film = crate::services::playback::Ping::default();
+        state.playback.upsert(film, Default::default(), None);
+
+        run(&JobContext::for_test(state.clone())).unwrap();
+
+        assert_eq!(
+            run_log(&state),
+            ["info: nothing is installed while somebody watches"]
+        );
     }
 }

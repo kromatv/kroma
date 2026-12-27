@@ -193,8 +193,8 @@ pub fn install(state: &SharedState, target: Target) -> Result<Status> {
 }
 
 /// Automation: only a published, healthy-feed release, a ready installer, and
-/// no live playback (including paused players). Failed releases require a
-/// manual retry instead of repeatedly backing up/restarting unattended.
+/// nobody watching (a film on pause counts for half an hour). Failed releases
+/// require a manual retry instead of repeatedly backing up/restarting unattended.
 pub fn install_automatically(state: &SharedState) -> Result<Option<Status>> {
     let Some(target) = unattended_target(state) else {
         return Ok(None);
@@ -234,7 +234,7 @@ fn unattended_target(state: &SharedState) -> Option<Target> {
 }
 
 fn unattended_now(state: &SharedState) -> bool {
-    super::auto_install(state) && state.playback.list().is_empty()
+    super::auto_install(state) && !state.playback.watched()
 }
 
 pub(super) fn save_operation(state: &SharedState, op: &Operation) -> Result<()> {

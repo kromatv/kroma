@@ -20,9 +20,10 @@ it on the **Server updates** page.
 
 ### Synology package
 
-The package installs updates by itself, when nobody is watching anything. To
-choose the moment yourself, turn off automatic installation on the **Server
-updates** page, then select the update there when it suits you.
+The package installs updates by itself, when nobody is watching anything. A
+film on pause holds an update back for half an hour. To choose the moment
+yourself, turn off automatic installation on the **Server updates** page, then
+select the update there when it suits you.
 
 ### Docker
 
