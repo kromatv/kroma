@@ -14,11 +14,8 @@ interface OrderedSheet {
 }
 
 export function injectRules(entries: readonly RuleEntry[]): void {
-  const insert = (StyleSheet as OrderedSheet).insertStatic;
-  if (!insert) {
-    return;
-  }
+  const { insertStatic } = StyleSheet as OrderedSheet;
   for (const [group, css] of entries) {
-    insert(css, group);
+    insertStatic?.(css, group);
   }
 }

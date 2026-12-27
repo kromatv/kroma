@@ -11,7 +11,7 @@ import { type DoorEnv, leave, stay } from './session';
 
 interface Door {
   Bindings: DoorEnv;
-  Variables: SecureHeadersVariables;
+  Variables: Required<SecureHeadersVariables>;
 }
 
 const MAX_FORM_BYTES = 8 * 1024;
@@ -55,7 +55,7 @@ const onlyItself = secureHeaders({
   },
 });
 
-const nonceOf = (c: Context<Door>) => c.get('secureHeadersNonce') ?? '';
+const nonceOf = (c: Context<Door>) => c.get('secureHeadersNonce');
 
 const encoded = (text: string) => b64url(new TextEncoder().encode(text));
 

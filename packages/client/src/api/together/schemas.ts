@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { UserId } from '../accounts';
 import { ItemId } from '../media';
 import { MemberCall } from './call';
-import { PeerId, RoomId } from './ids';
+import { PeerId, RoomId, RoomKey } from './ids';
 
 const Position = z.number().nonnegative();
 const Seq = z.number().int().nonnegative();
@@ -66,6 +66,10 @@ export const Room = z.object({
   members: z.array(RoomMember),
 });
 export type Room = z.infer<typeof Room>;
+
+/** What the link to a room carries besides its id. */
+export const RoomLink = z.object({ key: RoomKey });
+export type RoomLink = z.infer<typeof RoomLink>;
 
 /** What changed in a room and who changed it, for the banner that names them.
  * A kind a newer server invents reads as `other`, which draws no banner. */

@@ -17,9 +17,9 @@ describe('parseShard', () => {
 describe('shardsFor', () => {
   it.each([
     [0, 1],
-    [900, 1],
-    [901, 2],
-    [2700, 3],
+    [600, 1],
+    [601, 2],
+    [1800, 3],
     [9000, 4],
   ])('shares %i test files over %i machine(s)', (count, machines) => {
     const tests = Array.from({ length: count }, (_, index) => `${index}.test.ts`);

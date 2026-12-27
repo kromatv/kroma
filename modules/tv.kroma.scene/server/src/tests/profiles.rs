@@ -130,6 +130,20 @@ fn size_limits_are_looked_up_by_quality_for_films_and_episodes() {
 }
 
 #[test]
+fn old_settings_that_asked_for_720p_put_it_first_and_stop_at_its_best() {
+    let settings = LegacySettings {
+        resolution: Res::R720,
+        ..legacy()
+    };
+
+    let profile = QualityProfile::from_legacy("p", "P", &settings);
+
+    assert_eq!(profile.cutoff, Quality::Bluray720);
+    assert!(profile.tiers[0].qualities.contains(&Quality::Bluray720));
+    assert!(profile.tiers[0].allowed);
+}
+
+#[test]
 fn a_stored_profile_without_an_upgrade_increment_asks_for_one_point() {
     let stored = serde_json::json!({
         "id": "p",

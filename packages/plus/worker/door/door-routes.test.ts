@@ -121,25 +121,27 @@ describe('signing in', () => {
     expect(await response.text()).toContain('This passkey does not open the page.');
   });
 
-  it('is refused to a signature that is not one', async () => {
+  it('is refused to an answer with a part that does not read', async () => {
     await knows(plus, phone);
     const { challenge } = await askedBy(plus);
     const good = JSON.parse(await phone.sign({ challenge }));
     const broken = [
-      [],
-      [0x30, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01],
-      [0x30, 0x23, 0x02, 0x21, ...Array(33).fill(1)],
-    ];
+      ['signature', []],
+      ['signature', [0x30, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01]],
+      ['signature', [0x30, 0x23, 0x02, 0x21, ...Array(33).fill(1)]],
+      ['clientDataJSON', [0x7b]],
+      ['authenticatorData', []],
+    ] as const;
 
     const statuses = await Promise.all(
-      broken.map(async (der) => {
-        const signature = b64url(Uint8Array.from(der));
-        const credential = JSON.stringify({ ...good, response: { ...good.response, signature } });
+      broken.map(async ([part, bytes]) => {
+        const response = { ...good.response, [part]: b64url(Uint8Array.from(bytes)) };
+        const credential = JSON.stringify({ ...good, response });
         return (await send(plus, { path: DOOR, fields: { credential } })).status;
       }),
     );
 
-    expect(statuses).toEqual([401, 401, 401]);
+    expect(statuses).toEqual(broken.map(() => 401));
   });
 
   it('is refused to a form another site sent', async () => {

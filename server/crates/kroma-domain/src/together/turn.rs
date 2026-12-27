@@ -4,7 +4,7 @@ mod seats;
 use std::fmt;
 
 use super::{
-    Change, Frame, Invitation, KeptRoom, MemberReport, NextTitle, PeerId, Room, RoomCommand, RoomPhase,
+    Change, Frame, Invitation, KeptRoom, MemberReport, NextTitle, PeerId, Room, RoomCommand, RoomKey, RoomPhase,
     Settled, Told, Watcher,
 };
 
@@ -108,6 +108,33 @@ impl<'a> Turn<'a> {
         self.step(|room, now_ms| room.join(by, now_ms));
         self.settle(&by.user_id, Some(&by.user_id));
         Ok(())
+    }
+
+    /// The room as someone holding the `key` of its link may read it.
+    pub fn shown_by_link(&self, key: &RoomKey) -> Result<Room, Refused> {
+        self.open()?;
+        match self.room.key.as_ref() == Some(key) {
+            true => Ok(Room::from(&*self.room)),
+            false => Err(Refused::Uninvited),
+        }
+    }
+
+    /// [`Turn::join`] for someone holding the `key` of the room's link, who
+    /// counts as invited from then on.
+    pub fn join_by_link(&mut self, by: &Watcher, key: &RoomKey) -> Result<(), Refused> {
+        self.shown_by_link(key)?;
+        if !self.room.has_place_for(&by.user_id) {
+            return Err(Refused::Full);
+        }
+        self.room.invite(by);
+        self.join(by)
+    }
+
+    /// The key of the room's link: the one it has, or `fresh` the first time a
+    /// member asks for it.
+    pub fn link(&mut self, user_id: &str, fresh: RoomKey) -> Result<RoomKey, Refused> {
+        self.heard(user_id)?;
+        Ok(self.room.key.get_or_insert(fresh).clone())
     }
 
     /// Takes `user_id` out of the room, and ends it when nobody is left.

@@ -17,6 +17,12 @@ describe('glRect', () => {
     expect(r?.radius).toBeCloseTo(22);
   });
 
+  it('keeps the corner as it is while the layout has no width', () => {
+    const r = glRect({ left: 0, top: 0, width: 110, height: 50 }, frame, pixels, 10, 0);
+
+    expect(r?.radius).toBe(20);
+  });
+
   it('drops a surface that is off the canvas or empty', () => {
     expect(glRect({ left: 0, top: 600, width: 10, height: 10 }, frame, pixels, 0, 10)).toBeNull();
     expect(glRect({ left: 0, top: 0, width: 0, height: 10 }, frame, pixels, 0, 0)).toBeNull();

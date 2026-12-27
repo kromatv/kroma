@@ -49,8 +49,15 @@
               "topShelfWide2x": "./assets/tv/apple-top-shelf-wide-2x.jpg"
             }
           },
-          "tizen": { "label": "KROMA", "preview": { "refreshMinutes": 30 } },
-          "webos": { "title": "KROMA" }
+          "tizen": {
+            "label": "KROMA",
+            "preview": { "refreshMinutes": 30 },
+            "simulatorRuntimes": "https://github.com/kromatv/kroma/releases/download/vendor-tv-simulators"
+          },
+          "webos": {
+            "title": "KROMA",
+            "simulatorRuntimes": "https://github.com/kromatv/kroma/releases/download/vendor-tv-simulators"
+          }
         }
       ],
       "expo-speech-recognition",
