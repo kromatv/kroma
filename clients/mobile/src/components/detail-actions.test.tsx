@@ -17,6 +17,7 @@ const held = vi.hoisted((): Held => ({
 }));
 const list = vi.hoisted(() => ({ inList: false, toggle: vi.fn() }));
 const router = vi.hoisted(() => ({ dismissTo: vi.fn() }));
+const sharePage = vi.hoisted(() => vi.fn<(path: string) => void>());
 
 vi.mock('#mobile/components/ui', async () => {
   const { useImperativeHandle, useState } = await import('react');
@@ -49,6 +50,7 @@ vi.mock('#mobile/lib/reaction.hook', () => ({ useReaction: () => held.rating }))
 vi.mock('#mobile/lib/my-list.hook', () => ({ useMyList: () => list }));
 vi.mock('#mobile/lib/use-trailer-link.hook', () => ({ useTrailerLink: () => held.trailer }));
 vi.mock('#mobile/lib/module-entries.hook', () => ({ useModuleEntries: held.modules }));
+vi.mock('#mobile/lib/share-page.hook', () => ({ useSharePage: () => sharePage }));
 vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({
     stateFor: () => ({ status: 'none', progress: 0 }),
@@ -252,6 +254,15 @@ describe('the More sheet under a title', () => {
     expect(held.modules).toHaveBeenCalledWith('episode', 'itm_1');
     const rows = screen.getAllByRole('button').map((row) => row.textContent);
     expect(rows.slice(-2)).toEqual(['report.action', 'Scene']);
+  });
+
+  it('shares the page of a film on the server', () => {
+    actions(title('movie'), { on: false, toggle: vi.fn() });
+    fireEvent.click(button('content.more'));
+
+    fireEvent.click(screen.getByText('common.share'));
+
+    expect(sharePage).toHaveBeenCalledExactlyOnceWith('/movies/itm_1');
   });
 
   it('offers to mark a watched film unwatched', () => {

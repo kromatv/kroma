@@ -51,6 +51,8 @@ export { HeroCarousel, HeroSkeleton } from './features/catalog/home/hero-carouse
 export { AlphabetRail, RAIL_RESERVE } from './features/catalog/browse/alphabet-rail.component';
 export type { PersonProfileProps } from './features/catalog/person/person-profile.component';
 export { PersonProfile } from './features/catalog/person/person-profile.component';
+export type { ServerPage } from './features/catalog/share/shareable-link';
+export { shareableLink } from './features/catalog/share/shareable-link';
 export { AirPlayStage } from './features/playback/airplay-stage.component';
 export { usePositionsRefresh } from './features/playback/positions-refresh.hook';
 export { watchEvents } from './shared/events/watch-events';
