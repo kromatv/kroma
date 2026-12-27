@@ -1,6 +1,8 @@
 use kroma_module_manifest::EngineRefusal;
 use serde::Serialize;
 
+use crate::signature::SignatureProblem;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Refusal {
@@ -9,6 +11,9 @@ pub enum Refusal {
         speaks: u64,
     },
     Native,
+    Signature {
+        problem: SignatureProblem,
+    },
     #[serde(untagged)]
     Engine(EngineRefusal),
 }
@@ -20,7 +25,55 @@ impl Refusal {
                 "built for manifest schema v{built} (this server speaks v{speaks}); it needs rebuilding"
             ),
             Self::Native => "a native build, which this server no longer runs".to_string(),
+            Self::Signature { problem } => problem.to_string(),
             Self::Engine(refusal) => refusal.to_string(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{json, to_value};
+
+    use super::*;
+
+    #[test]
+    fn a_client_reads_what_is_missing_by_its_kind() {
+        let engine = Refusal::Engine(EngineRefusal::Unsatisfied {
+            engine: "server".into(),
+            range: ">=9".into(),
+            server_version: "0.1.41".into(),
+        });
+        let unknown = Refusal::Engine(EngineRefusal::Unknown {
+            engine: "gpu".into(),
+        });
+        let unsigned = Refusal::Signature {
+            problem: SignatureProblem::Unsigned,
+        };
+
+        assert_eq!(
+            [engine, unknown, Refusal::Native, unsigned].map(|r| to_value(r).unwrap()),
+            [
+                json!({ "kind": "engine", "engine": "server", "range": ">=9", "serverVersion": "0.1.41" }),
+                json!({ "kind": "unknownEngine", "engine": "gpu" }),
+                json!({ "kind": "native" }),
+                json!({ "kind": "signature", "problem": "unsigned" }),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_core_table_that_changed_is_named() {
+        let table = Refusal::Engine(EngineRefusal::CoreTable {
+            table: "items".into(),
+            built: 80,
+            changed: 90,
+        });
+
+        assert_eq!(
+            to_value(&table).unwrap(),
+            json!({ "kind": "coreTable", "table": "items", "built": 80, "changed": 90 })
+        );
+        assert!(table.reason().contains("reads items as core schema 80"));
     }
 }

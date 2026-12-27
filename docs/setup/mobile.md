@@ -230,12 +230,13 @@ every page of the server console your account may open, grouped as on the web.
   the modules in each place they fill in the apps. **Features** says what the
   modules let KROMA do, such as trailers or subtitles, and which one to install
   for what is missing. **Registries** adds or removes the catalogs modules come
-  from. The button at the top imports a **.kmod** file from your phone and shows
-  what is in it before it installs. Tap a module to open its page: what it does,
-  who made it, its license and its source code, what it may do and the modules
-  it works with. **Manage**, on the page of an installed one, holds its state,
-  its settings, with the panels the module draws itself, its connections and its
-  latest log lines, with buttons to update, restart or uninstall it.
+  from, by the address of a Git repository or of a registry. The button at the
+  top imports a **.kmod** file from your phone and shows what is in it before it
+  installs. Tap a module to open its page: what it does, who made it, its
+  license and its source code, what it may do and the modules it works with.
+  **Manage**, on the page of an installed one, holds its state, its settings,
+  with the panels the module draws itself, its connections and its latest log
+  lines, with buttons to update, restart or uninstall it.
   If the app could not load a module's screens, its settings say why.
 
 Pull down on any of these pages to refresh it, except General, Transcoding,

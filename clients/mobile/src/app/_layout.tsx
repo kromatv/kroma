@@ -20,7 +20,7 @@ import { BlurView } from 'expo-blur';
 import { useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandIntro } from '#mobile/components/brand-intro.component';
 import { PhoneCast } from '#mobile/components/cast/phone-cast.component';
@@ -28,6 +28,7 @@ import { KitSafeInsets } from '#mobile/components/kit-safe-insets.component';
 import { RootStack } from '#mobile/components/root-stack.component';
 import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
+import { BrandFilmProvider } from '#mobile/lib/brand-film';
 import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
 import { createDeviceStore } from '#mobile/lib/device-store';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
@@ -55,6 +56,10 @@ import { PlaybackOwnerProvider } from '#mobile/player/playback-owner';
 import { useKeyboardEscape } from '../../modules/escape-key';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+function hideSplash(): void {
+  SplashScreen.hideAsync().catch(() => undefined);
+}
 
 // Stated before the first render: a swap after one repaints the whole tree. `phone` gives a field
 // a real keyboard, and opens a <Select> and a <Menu> as sheets.
@@ -119,12 +124,6 @@ function Shell() {
   const { queryClient, ready } = useAccountQueries(owner);
   useKeepUser(owner, user);
 
-  useEffect(() => {
-    if (status !== 'booting') {
-      SplashScreen.hideAsync().catch(() => undefined);
-    }
-  }, [status]);
-
   return (
     <QueryClientProvider client={queryClient}>
       <OfflineProvider client={client} queryClient={queryClient} ready={ready}>
@@ -142,7 +141,7 @@ function Shell() {
                     {/* Innermost: a theme swap remounts what is under it. */}
                     <RootStack theme={theme} orientation={upright} />
                   </BottomSheetModalProvider>
-                  <BrandIntro ready={status !== 'booting'} />
+                  <BrandIntro onShown={hideSplash} />
                 </PhoneCast>
               </DownloadsProvider>
             </ProgressQueueProvider>
@@ -163,7 +162,9 @@ export default function RootLayout() {
     <KitProvider config={kitConfig}>
       <WindowZoom by={APP_ZOOM}>
         <PlaybackOwnerProvider>
-          <RootShell />
+          <BrandFilmProvider>
+            <RootShell />
+          </BrandFilmProvider>
         </PlaybackOwnerProvider>
       </WindowZoom>
     </KitProvider>

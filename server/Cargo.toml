@@ -283,6 +283,9 @@ walkdir = { workspace = true }
 tokio = { workspace = true, features = ["test-util"] }
 # The scratch directory the TLS test writes its cert pair into.
 kroma-testing = { workspace = true }
+# The authors the module store tests bring, who sign what they publish.
+base64 = { workspace = true }
+ring = "0.17"
 # The visitors the relay tests bring, who check the certificate they are shown.
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"] }

@@ -47,7 +47,7 @@
   "admin.moduleStore.readLicense": "ライセンスを読む",
   "admin.moduleStore.registriesHint": "モジュールの入手元になるカタログです。同じモジュールが複数にある場合は、リストの上にあるものが優先されます。",
   "admin.moduleStore.registryAddress": "アドレス",
-  "admin.moduleStore.registryAddressHint": "モジュールの公開元が案内している、registry.jsonファイルのアドレスです。",
+  "admin.moduleStore.registryAddressHint": "Gitリポジトリ（GitHub、GitLab、Gitea、Forgejo、Bitbucket）またはregistry.jsonファイルのアドレスです。",
   "admin.moduleStore.registryCommunityHint": "独立した開発者によるモジュールです。審査を経て掲載されます。",
   "admin.moduleStore.registryOfficialHint": "KROMAのカタログ",
   "admin.moduleStore.registryOfficialTitle": "公式レジストリ",
@@ -74,5 +74,10 @@
   "admin.moduleStore.uninstallTitle": "{name}をアンインストールしますか？",
   "admin.moduleStore.usedBy": "このモジュールを使うモジュール",
   "admin.moduleStore.website": "Webサイト",
-  "admin.moduleStore.worksWith": "連携するモジュール"
+  "admin.moduleStore.worksWith": "連携するモジュール",
+  "admin.moduleStore.registrySigned": "すべてのモジュールがこの鍵で署名されています",
+  "admin.moduleStore.registrySignedHint": "このレジストリでは、ほかの鍵による署名は受け付けません。作者が公開している鍵と一致するか確認してください。",
+  "admin.moduleStore.registryUnsigned": "{count}個のモジュールに署名がありません",
+  "admin.moduleStore.registryUnsignedHint": "Gitリポジトリからインストールできるのは、署名されたモジュールだけです。作者に署名を依頼してください。",
+  "admin.moduleStore.signature": "署名"
 }

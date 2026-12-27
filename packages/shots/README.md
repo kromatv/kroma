@@ -69,7 +69,7 @@ Each is checked before the shutter, because every one of them fails as a
 - **The brand intro is skipped.** It is an *overlay* over an app tree that is
   already mounted, so a run that does not skip it photographs the splash while
   the DOM underneath reports the right screen. `kroma:intro-seen` is seeded into
-  sessionStorage (both `BrandIntro.web.tsx` and the web client's `intro.tsx`).
+  sessionStorage (the key `BrandIntro` reads in `packages/tv/src/app/`).
 
 ## Publishing
 
