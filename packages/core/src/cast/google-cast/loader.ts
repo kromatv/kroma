@@ -1,6 +1,7 @@
 import type { MediaItem } from '@kromatv/client/media';
 import type { GoogleCastBridge } from './bridge';
 import type { Casting } from './casting';
+import { noteOf } from './note';
 import { type GoogleCastLoadDeps, type PlannedLoad, planLoad } from './load';
 import type { GoogleCastChoice } from './plan';
 import { GOOGLE_CAST_RUNGS, rungBelow } from './rungs';
@@ -67,10 +68,11 @@ export async function loadDown(
   if (!loader.current()) {
     return null;
   }
+  const casting = castingOf(intent, planned);
   try {
-    await answered(loader.bridge.load(planned.load));
+    await answered(loader.bridge.load({ ...planned.load, note: noteOf(casting) }));
   } catch {
     return loadDown(loader, { ...intent, rung: rungBelow(item, intent.rung) });
   }
-  return castingOf(intent, planned);
+  return casting;
 }

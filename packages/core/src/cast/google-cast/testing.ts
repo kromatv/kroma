@@ -33,6 +33,7 @@ export function castItem(over: Partial<z.input<typeof MediaItem>> = {}): MediaIt
 export function mediaStatus(over: Partial<GoogleCastMediaStatus> = {}): GoogleCastMediaStatus {
   return {
     itemId: 'it1',
+    note: null,
     state: 'playing',
     idleReason: null,
     positionSec: 0,

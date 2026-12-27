@@ -18,7 +18,7 @@ function mediaInfoOf(sdk: CastSdk, request: GoogleCastLoad): SdkMediaInfo {
   const info = new media.MediaInfo(request.url, request.contentType);
   info.streamType = media.StreamType.BUFFERED;
   info.metadata = metadataOf(sdk, request);
-  info.customData = { itemId: request.itemId };
+  info.customData = request.note;
   if (request.durationSec !== null) {
     info.duration = request.durationSec;
   }

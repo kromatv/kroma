@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { castLoad } from './fake-sdk.fixture';
+import { CAST_NOTE, castLoad } from './fake-sdk.fixture';
 import { loadRequestFor } from './load-request';
 
 describe('loadRequestFor', () => {
@@ -7,7 +7,7 @@ describe('loadRequestFor', () => {
     expect(loadRequestFor(castLoad())).toEqual({
       autoplay: true,
       startTime: 1200,
-      customData: { itemId: 'item-1' },
+      customData: CAST_NOTE,
       mediaInfo: {
         contentUrl: 'https://kroma.example/api/items/item-1/hls/master.m3u8?t=ticket',
         contentType: 'application/vnd.apple.mpegurl',
@@ -18,7 +18,7 @@ describe('loadRequestFor', () => {
           subtitle: '2024',
           images: [{ url: 'https://kroma.example/poster.jpg' }],
         },
-        customData: { itemId: 'item-1' },
+        customData: CAST_NOTE,
       },
     });
   });

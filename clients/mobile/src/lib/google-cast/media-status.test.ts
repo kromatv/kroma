@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sdkDevice, sdkStatus } from './fake-sdk.fixture';
+import { CAST_NOTE, sdkDevice, sdkStatus } from './fake-sdk.fixture';
 import { parseDevice, parseDevices, parseMediaStatus } from './media-status';
 
 describe('parseDevices', () => {
@@ -44,6 +44,7 @@ describe('parseMediaStatus', () => {
 
     expect(parseMediaStatus(status)).toEqual({
       itemId: 'item-1',
+      note: null,
       state: 'playing',
       idleReason: null,
       positionSec: 612.5,
@@ -92,6 +93,12 @@ describe('parseMediaStatus', () => {
     const status = sdkStatus('playing', 1, { mediaInfo: { customData: { contentId: 'x' } } });
 
     expect(parseMediaStatus(status)?.itemId).toBeNull();
+  });
+
+  it('reads the note its load left', () => {
+    const status = sdkStatus('playing', 1, { mediaInfo: { customData: CAST_NOTE } });
+
+    expect(parseMediaStatus(status)).toMatchObject({ itemId: 'item-1', note: CAST_NOTE });
   });
 
   it('has no duration for a stream whose length the TV does not know', () => {

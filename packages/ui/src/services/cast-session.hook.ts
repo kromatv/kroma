@@ -15,6 +15,7 @@ import { useGoogleCastRoute } from './cast-google-route.hook';
 import { useGoogleCast } from './cast-google.hook';
 import { type CastHeld, kromaDriven, useCastHeld } from './use-cast-held.hook';
 import { useLanCast } from './cast-lan.hook';
+import { type CastMemory, useCastKept, useCastMemory, useKromaTvTakenBack } from './cast-kept.hook';
 import { useCastOrders } from './cast-orders.hook';
 import { livePosition } from './cast-position';
 import { useCastRemote } from './cast-remote.hook';
@@ -40,7 +41,8 @@ export interface CastSessionOptions {
    * listed after the KROMA TVs and driven through the same calls. */
   googleCast?: GoogleCastBridge;
   /** The signed-in account. An administrator's stop reaches a title on a Google
-   * Cast device only when it is given. */
+   * Cast device only when it is given, and so does this device after a restart:
+   * it drives again the TV it drove, while that one still plays. */
   userId?: string | null;
   /** Hears that an administrator took a title off a Google Cast device, with
    * what they wrote, `''` for nothing. */
@@ -93,10 +95,16 @@ function useListed({ receivers, activeId, set }: CastHeld, google: CastReceiver[
   return { listed, active };
 }
 
-function useGoogleTvs(options: CastSessionOptions, onFailure: (failure: CastFailure) => void) {
-  const { client, enabled, googleCast: bridge, userId = null, onStopped } = options;
+interface GoogleTvsOptions extends CastSessionOptions {
+  memory: CastMemory;
+  onFailure: (failure: CastFailure) => void;
+}
+
+function useGoogleTvs(options: GoogleTvsOptions) {
+  const { client, enabled, googleCast: bridge, userId = null, onStopped, onFailure } = options;
   const onRest = useStableCallback(() => options.onRest?.());
-  const google = useGoogleCast({ bridge, client, enabled, onFailure, onRest });
+  const mine = useStableCallback(() => options.memory.read()?.itemId ?? null);
+  const google = useGoogleCast({ bridge, client, enabled, onFailure, onRest, mine });
   useCastTermination({ client, userId, google, onStopped });
   return google;
 }
@@ -108,7 +116,10 @@ function useGoogleTvs(options: CastSessionOptions, onFailure: (failure: CastFail
 export function useCastSession(options: CastSessionOptions): Cast {
   const { held, orders, heard } = useKromaTvs(options);
   const { activeId, base, error, set } = held;
-  const google = useGoogleTvs(options, set.error);
+  const memory = useCastMemory(options.userId ?? null);
+  const google = useGoogleTvs({ ...options, memory, onFailure: set.error });
+  useKromaTvTakenBack(memory, { receivers: held.receivers, activeId, select: orders.select });
+  useCastKept(memory, { receiverId: activeId, itemId: google.title });
   const { listed, active } = useListed(held, google.receivers);
   const position = useCallback(() => livePosition(active, base), [active, base]);
   const routed = useGoogleCastRoute({
