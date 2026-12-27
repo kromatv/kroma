@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LENGTH, OPENS } from '#ui/lib/brand/light/score';
+import { layout } from '#ui/testing';
 import { fakeTimers, pass } from '#ui/timers.fixture';
 
 const film = vi.hoisted((): { props: GlFilmViewProps | null } => ({ props: null }));
@@ -38,7 +39,7 @@ beforeEach(() => {
 });
 
 function open() {
-  const told = { onBegin: vi.fn(), onDone: vi.fn() };
+  const told = { onShown: vi.fn(), onDone: vi.fn() };
   const { rerender } = render(<KromaIntro isAppReady={false} {...told} />);
   return { ...told, appIsReady: () => rerender(<KromaIntro isAppReady {...told} />) };
 }
@@ -78,7 +79,7 @@ function touch(): void {
 
 describe('the brand film over the app', () => {
   it('begins with its sound, from the second that is heard', () => {
-    const { onBegin } = open();
+    open();
     const before = play.mock.calls.length;
 
     loaded();
@@ -90,7 +91,17 @@ describe('the brand film over the app', () => {
     expect(before).toBe(0);
     expect(waiting).toBeNull();
     expect(film.props?.begun).toBe(Date.now() - 50);
-    expect(onBegin).toHaveBeenCalledOnce();
+  });
+
+  it('lets a splash go once it covers the app, before its film is there', () => {
+    const { onShown } = open();
+    const before = onShown.mock.calls.length;
+
+    layout(stageOf(), { width: 400, height: 800 });
+
+    expect(before).toBe(0);
+    expect(onShown).toHaveBeenCalledOnce();
+    expect(film.props?.begun).toBeNull();
   });
 
   it('hides the app under it until the film is on screen', () => {

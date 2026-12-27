@@ -26,7 +26,6 @@ const SLACK_MS = 1500;
 
 export interface IntroRunParams {
   isAppReady: boolean;
-  onBegin?: () => void;
   onDone: () => void;
 }
 
@@ -77,7 +76,7 @@ function useBeginning({ isLoaded }: { isLoaded: boolean }) {
 }
 
 /** Plays the intro once, from when its film is there to when the app is. */
-export function useIntroRun({ isAppReady, onBegin, onDone }: IntroRunParams): IntroRun {
+export function useIntroRun({ isAppReady, onDone }: IntroRunParams): IntroRun {
   const [isThere, setIsThere] = useState(false);
   const [isSeen, setIsSeen] = useState(false);
   const [mayEnd, setMayEnd] = useState(false);
@@ -87,7 +86,6 @@ export function useIntroRun({ isAppReady, onBegin, onDone }: IntroRunParams): In
   const letEnd = () => setMayEnd(true);
   const hasBegun = begun !== null;
 
-  useAfter({ ms: 0, while: hasBegun }, () => onBegin?.());
   useAfter({ ms: SEEN_MS, while: hasBegun }, () => setIsSeen(true));
   useAfter({ ms: GIVE_UP_MS, while: !isThere }, done);
   useAfter({ ms: HIDDEN_MS, while: !isShown }, done);

@@ -12,8 +12,8 @@ import { useIntroRun } from './intro-run.hook';
 export interface KromaIntroProps {
   /** Whether the app under the intro can be shown. The logo waits for it, twelve seconds at most. */
   isAppReady: boolean;
-  /** The film begins: a splash over it can go. */
-  onBegin?: () => void;
+  /** The intro covers the app, in black until its film begins: a splash over it can go. */
+  onShown?: () => void;
   /** The app is all there is to be seen: the intro ended, was skipped, or cannot be drawn. */
   onDone: () => void;
 }
@@ -36,6 +36,7 @@ export function KromaIntro(props: Readonly<KromaIntroProps>) {
         role="img"
         aria-label="KROMA"
         style={[s.stage, !isSeen && s.dark]}
+        onLayout={props.onShown}
         onStartShouldSetResponder={() => true}
         onResponderRelease={press}
       >
