@@ -37,8 +37,8 @@ ID_OF=$(python3 -c "import json; print(next(e['id'] for e in json.load(open('$WO
 FILM="$DATA/Documents/Heat (1995).kmov"
 away() {
   echo "=== $1"; up "$1"; go /downloads
-  if [ "$2" = row ]; then sleep 9; hand "$1" testTapsHeat; else sleep 14; url "$FILM"; look "$1" 7; fi
-  [ "$2" = tree ] && hand "$1" testTree
+  if [ "${2:-}" = row ]; then sleep 9; hand "$1" testTapsHeat; else sleep 14; url "$FILM"; look "$1" 7; fi
+  [ "${2:-}" = tree ] && hand "$1" testTree
   down "$1"
 }
 unserve
