@@ -1,48 +1,25 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ExportedConfig, XcodeProject } from 'expo/config-plugins';
-import { IOSConfig } from 'expo/config-plugins';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import { SERVICE_TARGET, withNotificationService } from './with-notification-service';
+import {
+  baseConfig,
+  extensionSettings,
+  modRequest,
+  prebuild as prebuildWith,
+  readIos,
+  registered,
+  targetNames,
+  xcodeApp,
+} from './xcode-app.fixture';
 
-const FIXTURE = join(__dirname, 'fixtures', 'app.pbxproj');
-const Named = z.object({ name: z.string() });
-const Settings = z.object({ buildSettings: z.record(z.string(), z.unknown()) });
+const prebuild = (root: string, config?: ExportedConfig) =>
+  prebuildWith(root, withNotificationService, config);
 
-const baseConfig = {
-  name: 'KROMA',
-  slug: 'kroma',
-  version: '1.2.3',
-  ios: { bundleIdentifier: 'tv.kroma.app', buildNumber: '42' },
-} satisfies ExportedConfig;
+const serviceSettings = (project: XcodeProject) => extensionSettings(project, SERVICE_TARGET);
 
-function xcodeApp(): string {
-  const root = mkdtempSync(join(tmpdir(), 'kroma-nse-'));
-  mkdirSync(join(root, 'ios', 'KROMA.xcodeproj'), { recursive: true });
-  copyFileSync(FIXTURE, join(root, 'ios', 'KROMA.xcodeproj', 'project.pbxproj'));
-  return root;
-}
-
-function modRequest(root: string, modName: string) {
-  return {
-    projectRoot: root,
-    platformProjectRoot: join(root, 'ios'),
-    platform: 'ios' as const,
-    projectName: 'KROMA',
-    modName,
-    introspect: false,
-    ignoreExistingNativeFiles: false,
-  };
-}
-
-function registered<T>(mod: T | undefined): T {
-  if (!mod) {
-    throw new Error('an iOS mod was not registered');
-  }
-  return mod;
-}
+const read = (root: string, name: string) => readIos(root, SERVICE_TARGET, name);
 
 async function appEntitlements(root: string): Promise<Record<string, unknown>> {
   const withService: ExportedConfig = withNotificationService(structuredClone(baseConfig));
@@ -53,40 +30,6 @@ async function appEntitlements(root: string): Promise<Record<string, unknown>> {
     modResults: {},
   });
   return modResults;
-}
-
-async function prebuild(root: string, config: ExportedConfig = baseConfig): Promise<XcodeProject> {
-  const withService: ExportedConfig = withNotificationService(structuredClone(config));
-  const ios = withService.mods?.ios ?? {};
-  const props = { ...withService, modRawConfig: withService };
-  await registered(ios.dangerous)({
-    ...props,
-    modRequest: modRequest(root, 'dangerous'),
-    modResults: null,
-  });
-  const project = await registered(ios.xcodeproj)({
-    ...props,
-    modRequest: modRequest(root, 'xcodeproj'),
-    modResults: IOSConfig.XcodeUtils.getPbxproj(root),
-  });
-  return project.modResults;
-}
-
-function targetNames(project: XcodeProject): string[] {
-  return Object.values(project.pbxNativeTargetSection()).flatMap(
-    (target) => Named.safeParse(target).data?.name.replaceAll('"', '') ?? [],
-  );
-}
-
-function serviceSettings(project: XcodeProject): Record<string, unknown>[] {
-  return Object.values(project.pbxXCBuildConfigurationSection()).flatMap((entry) => {
-    const settings = Settings.safeParse(entry).data?.buildSettings;
-    return settings?.PRODUCT_NAME === `"${SERVICE_TARGET}"` ? [settings] : [];
-  });
-}
-
-function read(root: string, name: string): string {
-  return readFileSync(join(root, 'ios', SERVICE_TARGET, name), 'utf8');
 }
 
 describe('the notification service Expo plugin', () => {

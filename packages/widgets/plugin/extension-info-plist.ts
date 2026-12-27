@@ -29,18 +29,37 @@ export function extensionIdentity(config: IdentitySource): ExtensionIdentity {
   });
 }
 
-/** The extension point an app extension plugs into, and the class iOS loads for
- * one that names it in the plist rather than in a storyboard. */
-export type ExtensionPoint = { identifier: string; principalClass?: string };
+/** The extension point an app extension plugs into, the class iOS loads for one
+ * that names it in the plist rather than in a storyboard, and what the point asks
+ * the extension to say of itself (`NSExtensionAttributes`). */
+export type ExtensionPoint = {
+  identifier: string;
+  principalClass?: string;
+  attributes?: Readonly<Record<string, readonly string[] | number>>;
+};
 
-function xml(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+function xml(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
-function principal(point: ExtensionPoint): string {
-  return point.principalClass
-    ? `\n    <key>NSExtensionPrincipalClass</key><string>${xml(point.principalClass)}</string>`
-    : '';
+const text = (value: string) => `<string>${xml(value)}</string>`;
+
+function attribute([key, value]: [string, readonly string[] | number]): string {
+  const said =
+    typeof value === 'number'
+      ? `<integer>${value}</integer>`
+      : `<array>${value.map(text).join('')}</array>`;
+  return `<key>${key}</key>${said}`;
+}
+
+const optional = (key: string, said?: string) => (said ? `\n    <key>${key}</key>${said}` : '');
+
+function details({ principalClass, attributes }: ExtensionPoint): string {
+  const listed = attributes && Object.entries(attributes).map(attribute).join('');
+  return [
+    optional('NSExtensionPrincipalClass', principalClass && text(principalClass)),
+    optional('NSExtensionAttributes', listed && `<dict>${listed}</dict>`),
+  ].join('');
 }
 
 /** An app extension's Info.plist. It repeats the app's version pair, which App
@@ -64,7 +83,7 @@ export function extensionInfoPlist(identity: ExtensionIdentity, point: Extension
   </dict>
   <key>NSExtension</key>
   <dict>
-    <key>NSExtensionPointIdentifier</key><string>${xml(point.identifier)}</string>${principal(point)}
+    <key>NSExtensionPointIdentifier</key><string>${xml(point.identifier)}</string>${details(point)}
   </dict>
 </dict>`);
 }

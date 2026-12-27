@@ -157,9 +157,9 @@ They are gone from **Downloads** the next time you open KROMA. Films and episode
 downloaded with an earlier version appear there after you open KROMA once.
 
 The same files are in Apple's **Files** app, under **On My iPhone** > **KROMA**.
-Each one is a `.kmov` file, which holds the film with its subtitles and pictures.
-Open one there and KROMA plays it. Anyone who can unlock the phone sees the files,
-whichever KROMA profile downloaded them.
+Each one is a `.kmov` file, which holds the film with its subtitles and pictures,
+and Files shows it with its poster. Open one there and KROMA plays it. Anyone who
+can unlock the phone sees the files, whichever KROMA profile downloaded them.
 
 ## Open the pages your server's modules add
 
