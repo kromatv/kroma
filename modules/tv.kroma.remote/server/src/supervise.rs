@@ -155,6 +155,7 @@ impl RemoteAccess {
         // Re-enabling clears a previous shutdown; the running loop, if any, then
         // reconciles back up on its own tick.
         self.stopping.store(false, Ordering::SeqCst);
+        self.direct.resume();
         if self.watching.swap(true, Ordering::SeqCst) {
             return;
         }
