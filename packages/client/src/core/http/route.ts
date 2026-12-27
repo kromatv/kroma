@@ -159,7 +159,7 @@ export async function sendOnRoute(
 function linked(caller: AbortSignal | undefined, dropped: AbortSignal) {
   const controller = new AbortController();
   const abort = () => controller.abort();
-  if (caller?.aborted || dropped.aborted) {
+  if (caller?.aborted) {
     abort();
   }
   caller?.addEventListener('abort', abort, { once: true });
