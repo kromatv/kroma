@@ -71,6 +71,10 @@ jobs:
       - name: Open it
         if: ${{ !cancelled() && matrix.kind == 'simulator' }}
         run: bash .github/lab/open.sh /tmp/KROMA.xcarchive/Products/Applications/KROMA.app
+      - name: Strip with a certificate
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: bash .github/lab/identity.sh /tmp/KROMA.xcarchive
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

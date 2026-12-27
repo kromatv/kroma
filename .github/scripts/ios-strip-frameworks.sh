@@ -16,7 +16,7 @@ uuid_of() { dwarfdump --uuid "$1" | awk '{ print $2; exit }'; }
 
 # Stripping breaks a signature, and the app's covers its frameworks: both are
 # signed again with the certificate the archive was made with.
-identity=$({ codesign -dvv "$app" 2>&1 || true; } | sed -n 's/^Authority=//p' | head -1)
+identity=$({ codesign -dvv "$app" 2>&1 || true; } | sed -n '/^Authority=/{s///p;q;}')
 sign() {
   codesign --force --sign "${identity:--}" \
     --preserve-metadata=identifier,entitlements,flags "$1"
