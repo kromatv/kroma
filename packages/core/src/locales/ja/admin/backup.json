@@ -17,6 +17,8 @@
   "admin.backupImporting": "インポート中…",
   "admin.backupInvalid": "バックアップファイルが無効か、破損しています。",
   "admin.backupKeepRange": "保持するバックアップの数は、1～365の範囲で指定してください。",
+  "admin.backupLeftOut": "データが復元されなかったモジュール：{modules}",
+  "admin.backupLeftOutHint": "このサーバーにないモジュールをインストールしてから、バックアップをもう一度インポートしてください。",
   "admin.backupPassword": "暗号化パスワード",
   "admin.backupPasswordHint": "任意。空欄にすると、暗号化されていないZIPになります。設定するとバックアップが暗号化されます（復元に必要です）。",
   "admin.backupPasswordRequired": "このバックアップは暗号化されています。パスワードを入力してください。",

@@ -17,6 +17,8 @@
   "admin.backupImporting": "جارٍ الاستيراد…",
   "admin.backupInvalid": "ملف النسخة الاحتياطية غير صالح أو تالف.",
   "admin.backupKeepRange": "احتفظ بعدد من النسخ الاحتياطية بين 1 و365.",
+  "admin.backupLeftOut": "وحدات لم تُستعَد بياناتها: {modules}",
+  "admin.backupLeftOutHint": "ثبّت الوحدات غير الموجودة على هذا الخادم، ثم أعد استيراد النسخة الاحتياطية.",
   "admin.backupPassword": "كلمة مرور التشفير",
   "admin.backupPasswordHint": "اختياري. اتركه فارغًا للحصول على ملف ZIP غير مشفّر، أو عيّن كلمة مرور لتشفير النسخة الاحتياطية (ستحتاج إليها للاستعادة).",
   "admin.backupPasswordRequired": "هذه النسخة الاحتياطية مشفّرة. أدخل كلمة مرورها.",

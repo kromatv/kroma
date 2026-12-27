@@ -16,7 +16,7 @@ use std::path::Path;
 
 use anyhow::Result;
 
-use crate::db::{self, BackupDoc, Pool};
+use crate::db::{self, BackupDoc, Pool, Restored};
 use crate::services::settings::HeldLibrary;
 
 use archive::{Asset, Assets, Folder};
@@ -77,15 +77,14 @@ fn pack(mut doc: BackupDoc, data_dir: &Path, damaged: Assets) -> Result<Vec<u8>>
 }
 
 /// Accepts an encrypted envelope, a ZIP, or legacy v1 JSON. A `plan` that
-/// resets wipes the portable tables first, atomically. Returns per-table row
-/// counts.
+/// resets wipes the portable tables first, atomically.
 pub fn import(
     pool: &Pool,
     data_dir: &Path,
     bytes: &[u8],
     password: Option<&str>,
     plan: &Plan,
-) -> std::result::Result<Vec<(String, usize)>, ImportError> {
+) -> std::result::Result<Restored, ImportError> {
     let (mut doc, files) = decode(bytes, password)?;
     if let Some(list) = libraries::restored_list(&doc, plan)? {
         libraries::restore_list(&mut doc, &list);

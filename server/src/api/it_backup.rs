@@ -6,7 +6,9 @@ use crate::model::Permission;
 use crate::services::jobs::JobKey;
 
 mod libraries;
+mod modules;
 mod schedule;
+mod session;
 
 #[tokio::test]
 async fn a_cron_override_in_a_backup_is_in_force_as_soon_as_it_is_restored() {

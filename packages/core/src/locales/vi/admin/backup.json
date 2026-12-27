@@ -17,6 +17,8 @@
   "admin.backupImporting": "Đang nhập…",
   "admin.backupInvalid": "Tệp sao lưu không hợp lệ hoặc đã bị hỏng.",
   "admin.backupKeepRange": "Giữ từ 1 đến 365 bản sao lưu.",
+  "admin.backupLeftOut": "Các mô-đun chưa được khôi phục dữ liệu: {modules}",
+  "admin.backupLeftOutHint": "Cài đặt các mô-đun còn thiếu trên máy chủ này rồi nhập lại bản sao lưu.",
   "admin.backupPassword": "Mật khẩu mã hóa",
   "admin.backupPasswordHint": "Không bắt buộc. Để trống để tạo tệp ZIP không mã hóa; đặt mật khẩu để mã hóa bản sao lưu (bạn sẽ cần mật khẩu này để khôi phục).",
   "admin.backupPasswordRequired": "Bản sao lưu này đã được mã hóa. Nhập mật khẩu.",

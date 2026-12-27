@@ -5,7 +5,10 @@ import type { PickedFile } from '#admin/shared/platform/admin-platform';
 import { SwitchRow } from '#admin/features/backup/backup-dialog-parts.component';
 import { DialogError } from '#admin/shared/dialogs/dialog-error.component';
 import { confirmLabelKey, type RemovedLibraries } from '#admin/features/backup/backup-restore';
-import { useBackupRestore } from '#admin/features/backup/use-backup-restore.hook';
+import {
+  type RestoredBackup,
+  useBackupRestore,
+} from '#admin/features/backup/use-backup-restore.hook';
 
 type Restore = ReturnType<typeof useBackupRestore>;
 
@@ -108,23 +111,25 @@ function ImportActions({
  *  it replaces the server's libraries, the libraries a reset removes once the
  *  server named them, and then the restore. Resolves to what was restored, or
  *  null when the owner closed it. */
-export const ImportModal = createCallable<ImportRequest, string | null>(({ call, ...request }) => {
-  const t = useT();
-  const restore = useBackupRestore({
-    file: request.file.data,
-    encrypted: request.encrypted,
-    onDone: (message) => call.end(message),
-  });
-  const close = () => call.end(null);
-  return (
-    <Dialog.Root
-      open
-      title={t('admin.backupImportTitle')}
-      width="md"
-      onClose={restore.busy ? undefined : close}
-    >
-      <ImportBody request={request} restore={restore} />
-      <ImportActions request={request} restore={restore} onCancel={close} />
-    </Dialog.Root>
-  );
-});
+export const ImportModal = createCallable<ImportRequest, RestoredBackup | null>(
+  ({ call, ...request }) => {
+    const t = useT();
+    const restore = useBackupRestore({
+      file: request.file.data,
+      encrypted: request.encrypted,
+      onDone: (restored) => call.end(restored),
+    });
+    const close = () => call.end(null);
+    return (
+      <Dialog.Root
+        open
+        title={t('admin.backupImportTitle')}
+        width="md"
+        onClose={restore.busy ? undefined : close}
+      >
+        <ImportBody request={request} restore={restore} />
+        <ImportActions request={request} restore={restore} onCancel={close} />
+      </Dialog.Root>
+    );
+  },
+);

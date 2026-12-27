@@ -6,17 +6,20 @@
 //! `settings`). See [`crate::services::backup`].
 
 use axum::body::{Body, Bytes};
-use axum::extract::{FromRequest, Request, State};
+use axum::extract::{FromRequest, FromRequestParts, Request, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::json;
 
 use crate::api::error::{json_error, lerr, lerr_with};
+use crate::api::extract::AuthToken;
 use crate::api::permission::ServerManager;
 use crate::api::permission::SettingsManager;
 use crate::api::util::query;
+use crate::db::Restored;
 use crate::infra::events::ServerEvent;
+use crate::model::User;
 use crate::services::backup::ImportError;
 use crate::state::SharedState;
 use axum::extract::DefaultBodyLimit;
@@ -91,11 +94,12 @@ pub async fn export_backup(
         .unwrap())
 }
 
-/// What a restore reads from the request: the file, its password, whether it
-/// resets, and how it treats this server's libraries.
+/// What a restore reads from the request: the file, its password, the session
+/// that sends it, whether it resets, and how it treats this server's libraries.
 pub struct Restore {
     bytes: Vec<u8>,
     password: Option<String>,
+    bearer: String,
     plan: crate::services::backup::Plan,
 }
 
@@ -105,14 +109,33 @@ impl FromRequest<SharedState> for Restore {
     async fn from_request(request: Request, state: &SharedState) -> Result<Self, Response> {
         let reset = header_flag(request.headers(), "x-backup-reset");
         let password = header_password(request.headers());
-        let body = Bytes::from_request(request, state)
+        let (mut parts, body) = request.into_parts();
+        let AuthToken(bearer) = AuthToken::from_request_parts(&mut parts, state).await?;
+        let body = Bytes::from_request(Request::from_parts(parts, body), state)
             .await
             .map_err(IntoResponse::into_response)?;
         Ok(Restore {
             bytes: body.to_vec(),
             password,
+            bearer,
             plan: crate::services::backup::Plan::for_server(&state.settings, &state.config, reset),
         })
+    }
+}
+
+impl Restore {
+    fn run(&self, state: &SharedState, user: &User) -> Result<Restored, ImportError> {
+        let restored = crate::services::backup::import(
+            &state.db,
+            &state.config.data_dir,
+            &self.bytes,
+            self.password.as_deref(),
+            &self.plan,
+        )?;
+        if let Err(error) = crate::db::follow_replaced_account(&state.db, user, &self.bearer) {
+            tracing::warn!(%error, "whoever restored the backup has to sign in again");
+        }
+        Ok(restored)
     }
 }
 
@@ -144,47 +167,51 @@ pub async fn preview_backup(
 }
 
 /// `POST /api/admin/backup/import` body = a backup file (`.kroma`/`.zip`/legacy
-/// `.json`) → restore it, then re-scan. `X-Backup-Password` decrypts an encrypted
-/// file; `X-Backup-Reset: 1` wipes the portable tables first (clean A→B clone)
-/// and restores the backup's library list in place of this server's. Without
-/// it, the backup's libraries join this server's and none is removed.
+/// `.json`) → restore it, then re-scan. Answers the rows written per table
+/// (`imported`) and the ids of the modules whose data did not come over
+/// (`leftOut`). `X-Backup-Password` decrypts an encrypted file;
+/// `X-Backup-Reset: 1` wipes the portable tables first (clean A→B clone) and
+/// restores the backup's library list in place of this server's. Without it, the
+/// backup's libraries join this server's and none is removed. When the backup holds
+/// the caller's account under another id, the caller's session goes on as that one.
 pub async fn import_backup(
     State(state): State<SharedState>,
     ServerManager(user): ServerManager,
     restore: Restore,
 ) -> Result<Response, Response> {
     let locale = super::user_locale(&user);
-    let pool = state.db.clone();
-    let data_dir = state.config.data_dir.clone();
-    let outcome = tokio::task::spawn_blocking(move || {
-        crate::services::backup::import(
-            &pool,
-            &data_dir,
-            &restore.bytes,
-            restore.password.as_deref(),
-            &restore.plan,
-        )
-    })
-    .await;
-    let summary = refused(&state, locale, outcome).await?;
+    let target = state.clone();
+    let outcome = tokio::task::spawn_blocking(move || restore.run(&target, &user)).await;
+    let restored = refused(&state, locale, outcome).await?;
+    let rescan_started = read_what_was_restored(&state);
 
-    // The scan gives the items the same ids, so the progress finds them again. Through the job
-    // manager, so it never runs beside another scan.
+    let counts: serde_json::Map<String, serde_json::Value> = restored
+        .counts
+        .into_iter()
+        .map(|(t, n)| (t, json!(n)))
+        .collect();
+    Ok(Json(json!({
+        "imported": counts,
+        "leftOut": restored.left_out,
+        "rescanStarted": rescan_started,
+    }))
+    .into_response())
+}
+
+// The scan gives the items the same ids, so the progress finds them again. Through the job
+// manager, so it never runs beside another scan.
+fn read_what_was_restored(state: &SharedState) -> bool {
     state.settings.reload(&state.db);
     state.jobs.reload_schedules(&state.db);
     state.events.publish(ServerEvent::SettingsUpdated);
-    let rescan_started = !matches!(
+    !matches!(
         state.jobs.trigger(
             state.clone(),
             crate::services::jobs::JobKey("library.scan"),
             "backup-import"
         ),
         Err(crate::services::jobs::TriggerError::Unknown)
-    );
-
-    let counts: serde_json::Map<String, serde_json::Value> =
-        summary.into_iter().map(|(t, n)| (t, json!(n))).collect();
-    Ok(Json(json!({ "imported": counts, "rescanStarted": rescan_started })).into_response())
+    )
 }
 
 async fn refused<T>(

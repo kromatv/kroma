@@ -32,7 +32,7 @@ pub use cache::VectorCache;
 pub use adapt::{adapt, Accepts};
 pub use browse::{Browse, BrowseSort};
 pub use clock::Clocks;
-pub use memo::{bands, hero, home, keep_homes_ahead, HomeMemo};
+pub use memo::{bands, for_you, hero, home, keep_homes_ahead, HomeMemo};
 pub use shown::note_shown;
 pub use warm::{embed_phrases, recent_viewers, warm_up};
 

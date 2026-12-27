@@ -4,7 +4,7 @@ use super::*;
 use crate::db;
 use crate::infra::events::ServerEvent;
 use crate::model::{Reaction, Section, SectionItem};
-use crate::services::sections::memo::{bands, hero, home};
+use crate::services::sections::memo::{bands, for_you, hero, home};
 use crate::services::sections::{BandAsk, Browse, BrowseSort};
 use crate::test_support::{seed_movie, test_state};
 
@@ -216,4 +216,20 @@ fn held_films_sections_nothing_moved_are_left_as_they_are() {
     rebuild_held(&state, |_| true);
 
     assert!(Arc::ptr_eq(&first, &held_films(&state, &ann).0));
+}
+
+#[test]
+fn the_films_offered_to_a_viewer_are_ranked_again_once_the_catalogue_moved() {
+    let state = test_state();
+    catalogue(&state);
+    let ann = viewer(&state, "ann");
+    let first = for_you(&state, &state.db, &ann).unwrap();
+    renamed_and_announced(&state);
+
+    rebuild_held(&state, |_| true);
+    let ahead = state.home.films_held(&ann).unwrap();
+    let visit = for_you(&state, &state.db, &ann).unwrap();
+
+    assert!(!Arc::ptr_eq(&first, &ahead));
+    assert!(Arc::ptr_eq(&ahead, &visit));
 }

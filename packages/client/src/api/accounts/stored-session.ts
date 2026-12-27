@@ -68,11 +68,14 @@ export function isAccountOf(userId: UserId, serverUrl?: string | null) {
 }
 
 /** Sets the active session AND remembers the account, first on the list. The same
- * user id on two servers is two distinct accounts. */
+ * user id on two servers is two distinct accounts. The same credential under another
+ * id is the same account: a restored backup gave it that id. */
 export function rememberSession(session: StoredSession, backend: Backend): void {
   const server = serverOf(session);
   const others = readAccounts(backend).filter(
-    (account) => account.user.id !== session.user.id || serverOf(account) !== server,
+    (account) =>
+      serverOf(account) !== server ||
+      (account.user.id !== session.user.id && account.accessToken !== session.accessToken),
   );
   writeSession(session, backend);
   writeAccounts([session, ...others], backend);
