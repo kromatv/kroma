@@ -82,15 +82,22 @@ final class LabTests: XCTestCase {
   }
 
   private func allow() {
-    XCUIDevice.shared.press(.home)
     lock()
-    press("Allow", "allowed-lock")
+    for answer in ["Always Allow", "Allow"] {
+      let button = springboard.buttons[answer].firstMatch
+      if button.waitForExistence(timeout: 1) {
+        button.tap()
+        say("answered \(answer)")
+        sleep(2)
+        break
+      }
+    }
     unlock()
   }
 
   private func words(_ when: String) {
-    let texts = springboard.staticTexts.allElementsBoundByIndex.prefix(40).map(\.label).filter { $0.contains("Encore") || $0.contains("/s") }
-    say("\(when) reads \(texts)")
+    let lines = springboard.debugDescription.split(separator: "\n").filter { $0.contains("Encore") || $0.contains("o/s") }
+    say("\(when) reads \(lines.map { $0.trimmingCharacters(in: .whitespaces) })")
   }
 
   private func locked(_ name: String) {
@@ -99,73 +106,119 @@ final class LabTests: XCTestCase {
     words("\(name)-lock")
   }
 
-  func testActivities() {
-    app.launch()
-    scene("several")
-    allow()
-    expand()
-    press("Pause", then: "Reprendre", "paused-expanded")
+  private func home() {
     XCUIDevice.shared.press(.home)
     sleep(2)
+  }
+
+  private func quick(_ button: String, _ name: String) {
+    let found = springboard.buttons[button].firstMatch
+    guard found.waitForExistence(timeout: 5) else {
+      say("no button \(button) for \(name)")
+      shoot("\(name)-missing")
+      return
+    }
+    found.tap()
+    usleep(1_200_000)
+    shoot(name)
+    say("pressed \(button) for \(name)")
+  }
+
+  private func fresh() {
+    app.launch()
+    run("end")
+  }
+
+  func test1Several() {
+    fresh()
+    scene("several")
+    home()
+    allow()
+    expand()
+    quick("Pause", "paused-expanded")
+    sleep(6)
+    home()
     shoot("paused-compact")
     locked("paused")
-    press("Reprendre", then: "Pause", "several-lock")
+    quick("Reprendre", "several-lock")
     unlock()
+  }
+
+  func test2Crawl() {
+    fresh()
     scene("crawl")
     words("crawl-expanded")
-    XCUIDevice.shared.press(.home)
-    sleep(130)
-    expand()
-    shoot("crawl-later-expanded")
-    words("crawl two minutes later")
-    XCUIDevice.shared.press(.home)
+    sleep(6)
     locked("crawl")
     unlock()
+    sleep(120)
+    locked("crawl-later")
+    unlock()
+    expand()
+    shoot("crawl-later-expanded")
+    words("crawl-later-expanded")
+  }
+
+  func test3Hours() {
+    fresh()
+    scene("hours")
+    words("hours-expanded")
+    sleep(6)
+    shoot("hours-compact-again")
+    locked("hours")
+    unlock()
+  }
+
+  func test4Pictures() {
+    fresh()
+    run("broken")
+    home()
+    sleep(8)
+    expand()
+    shoot("broken-expanded")
+    sleep(6)
+    run("end")
+    run("slow")
+    home()
+    sleep(12)
+    expand()
+    shoot("slow-expanded")
+  }
+
+  func test5Beside() {
+    fresh()
+    run("several")
     run("beside")
-    XCUIDevice.shared.press(.home)
-    sleep(4)
+    home()
+    sleep(3)
     shoot("beside-compact")
     lock()
     shoot("beside-lock")
     unlock()
-    run("end")
-    scene("hours")
-    words("hours-expanded")
-    XCUIDevice.shared.press(.home)
-    locked("hours")
-    unlock()
-    run("broken")
-    XCUIDevice.shared.press(.home)
-    sleep(8)
-    expand()
-    shoot("broken-expanded")
-    run("slow")
-    XCUIDevice.shared.press(.home)
-    sleep(12)
-    expand()
-    shoot("slow-expanded")
-    XCUIDevice.shared.press(.home)
+  }
+
+  func test6Measuring() {
+    fresh()
     scene("measuring")
-    XCUIDevice.shared.press(.home)
+    sleep(6)
+    run("several")
     run("done")
     locked("done")
     unlock()
-    run("end")
   }
 
-  func testRemote() {
-    app.launch()
+  func test7Remote() {
+    fresh()
     scene("cast")
-    allow()
-    expand()
-    press("Pause", then: "Lecture", "cast-paused-expanded")
-    XCUIDevice.shared.press(.home)
-    sleep(2)
+    quick("Pause", "cast-paused-expanded")
+    sleep(6)
+    home()
     shoot("cast-paused-compact")
+    allow()
     locked("cast-paused")
-    press("Lecture", then: "Pause", "cast-lock")
-    press("Avancer de 10 s", "cast-forward-lock")
-    press("Arrêter la diffusion", "cast-stopped-lock")
+    quick("Lecture", "cast-lock")
+    quick("Avancer de 10 s", "cast-forward-lock")
+    quick("Arrêter la diffusion", "cast-stopped-lock")
     unlock()
   }
 }
