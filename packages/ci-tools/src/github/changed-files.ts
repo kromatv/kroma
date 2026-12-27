@@ -18,6 +18,7 @@ const File = z.object({
   patch: z.string().default(''),
 });
 const FileList = z.array(File);
+type Files = z.infer<typeof FileList>;
 const Compare = z.object({ files: FileList.default([]) });
 
 export type Changed = string[] | 'all';
@@ -26,7 +27,7 @@ export type Changed = string[] | 'all';
 const namesOf = (file: z.infer<typeof File>) =>
   file.previous_filename === undefined ? [file.filename] : [file.filename, file.previous_filename];
 
-const listed = (files: z.infer<typeof FileList>) =>
+const listed = (files: Files) =>
   withoutQuietLock(files.flatMap(namesOf), (lock) =>
     files
       .filter((file) => file.filename === lock)
@@ -88,17 +89,22 @@ export async function orAll(list: () => Promise<Changed>): Promise<Changed> {
   }
 }
 
-async function pullRequestFiles(repo: Repo, number: number): Promise<Changed> {
-  const files: z.infer<typeof FileList> = [];
+async function filesOnEveryPage(repo: Repo, number: number): Promise<Files | 'all'> {
+  const files: Files = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
     const path = `/pulls/${number}/files?per_page=${PER_PAGE}&page=${page}`;
     const batch = FileList.parse(await githubGet(repo, path));
     files.push(...batch);
     if (batch.length < PER_PAGE) {
-      return await listed(files);
+      return files;
     }
   }
   return 'all';
+}
+
+async function pullRequestFiles(repo: Repo, number: number): Promise<Changed> {
+  const files = await filesOnEveryPage(repo, number);
+  return files === 'all' ? 'all' : await listed(files);
 }
 
 async function pushFiles(repo: Repo, before: string, after: string): Promise<Changed> {
