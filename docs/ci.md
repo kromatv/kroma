@@ -175,6 +175,13 @@ Each shard uploads its blob as `vitest-blob-<shard>-attempt-<n>`, and the
 merge keeps the newest attempt of each shard, so re-running the failed jobs
 merges the rerun's report rather than the one that failed.
 
+A worker that keeps its modules hands over, after each test file, the counters
+of every module it has loaded so far. Most were all zero and already handed
+over, and joining them kept each machine busy for three to six minutes after its
+last test. `patches/@vitest%2Fcoverage-istanbul@5.1.2.patch` leaves those out:
+on a quarter of the suite the join went from 329 s to 67 s, for the same report.
+An upgrade of vitest takes the patch along.
+
 Each module-resolution universe is four vitest projects: `web` for the
 `.test.ts` files, `web-page` for the `.test.tsx` ones, which have a page to draw
 on, and the same for `native`. They share one module graph per worker
