@@ -1,4 +1,5 @@
 import { type AdminPath, type AdminTarget, targetHref } from '@kromatv/admin';
+import { percentDecoded } from '@kromatv/core';
 import type { ConsoleLayout } from '#mobile/lib/console-layout';
 
 const MODULE_PAGE = '/admin/m/$';
@@ -44,8 +45,10 @@ const SCREENS: Partial<Record<AdminPath, string>> = {
 const APP_SCREENS: Readonly<Record<string, string>> = {
   '/downloads': '/downloads',
   '/genres': '/genres',
+  '/genres/$id': '/genre/$id',
   '/movies': '/films',
   '/my-list': '/mylist',
+  '/people/$person': '/person/$person',
   '/search': '/search',
   '/shows': '/series',
   '/together/$roomId': '/together/$roomId',
@@ -92,7 +95,7 @@ export function shownScreen(pathname: string, layout: ConsoleLayout): string {
 
 function decoded(groups: Record<string, string> = {}): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(groups).map(([name, value]) => [name, decodeURIComponent(value)]),
+    Object.entries(groups).map(([name, value]) => [name, percentDecoded(value)]),
   );
 }
 

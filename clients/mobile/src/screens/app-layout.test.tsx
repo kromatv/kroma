@@ -42,6 +42,7 @@ vi.mock('#mobile/lib/icon-shortcuts/icon-shortcuts.component', () => ({
   IconShortcuts: () => null,
 }));
 vi.mock('#mobile/components/offline-notice.component', () => ({ OfflineNotice: () => null }));
+vi.mock('#mobile/lib/links/follow-links.component', () => ({ FollowLinks: () => null }));
 vi.mock('#mobile/lib/intents/system-intents.component', () => ({ SystemIntents: () => null }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/top-bar.hook', () => ({ useTopBar: () => () => ({}) }));
