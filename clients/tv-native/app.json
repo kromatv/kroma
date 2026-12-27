@@ -20,6 +20,7 @@
         },
         "NSLocalNetworkUsageDescription": "KROMA finds your media server on your local network, and finds televisions in the same room so you can sign one in with a tap.",
         "NSBonjourServices": ["_http._tcp", "_kroma._tcp", "_kroma-tv._tcp"],
+        "NSCameraUsageDescription": "KROMA shows you the people you watch with. It never uses a camera.",
         "NSSiriUsageDescription": "KROMA lets you ask Siri to search for something to watch in your library."
       }
     },
