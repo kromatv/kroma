@@ -8,7 +8,7 @@ import type { AuthSession } from '#mobile/lib/session';
 
 type Answer = ReturnType<NonNullable<Parameters<typeof recordingClient>[0]>>;
 
-interface FakeSession extends Pick<AuthSession, 'requestLocale' | 'serverUrl'> {
+interface FakeSession extends Pick<AuthSession, 'requestLocale' | 'serverUrl' | 'servers'> {
   adopt: Mock<AuthSession['adopt']>;
   selectServer: Mock<AuthSession['selectServer']>;
 }
@@ -20,12 +20,19 @@ const WELCOME = '/(app)/welcome';
 const phone = vi.hoisted((): { params: object; client: unknown; session: FakeSession } => ({
   params: {},
   client: null,
-  session: { adopt: vi.fn(), selectServer: vi.fn(), requestLocale: () => 'en', serverUrl: null },
+  session: {
+    adopt: vi.fn(),
+    selectServer: vi.fn(),
+    requestLocale: () => 'en',
+    serverUrl: null,
+    servers: [],
+  },
 }));
 const router = vi.hoisted(() => ({
   replace: vi.fn(),
   back: vi.fn(),
   canGoBack: vi.fn(() => true),
+  startOver: vi.fn(),
 }));
 const browser = vi.hoisted(() => ({ openAuthSessionAsync: vi.fn() }));
 
@@ -37,6 +44,7 @@ vi.mock('expo-web-browser', () => browser);
 vi.mock('expo-secure-store', () => ({}));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: 'file:///docs/' }));
 vi.mock('expo-localization', () => ({ getLocales: () => [] }));
+vi.mock('#mobile/lib/start-over.hook', () => ({ useStartOver: () => router.startOver }));
 vi.mock('#mobile/lib/i18n', async () => ({ useT: (await import('@kromatv/ui')).useT }));
 vi.mock('#mobile/lib/local-ip', () => ({ getDeviceLocalIp: () => Promise.resolve(null) }));
 vi.mock('#mobile/lib/device', () => ({ makeClient: () => phone.client }));
@@ -104,6 +112,7 @@ const field = (name: string) => screen.getByPlaceholderText<HTMLInputElement>(na
 
 beforeEach(() => {
   phone.params = {};
+  phone.session.servers = [{ url: HOME, lastUsedAt: 0 }];
   router.canGoBack.mockReturnValue(true);
 });
 
@@ -123,12 +132,25 @@ describe('the invitation link', () => {
     expect(screen.getByPlaceholderText('Email')).toBeTruthy();
   });
 
-  it('is followed at once when it opened the app', async () => {
+  it('is followed at once when it leads to a server the phone knows', async () => {
     answering();
     phone.params = { server: HOME, invite: 'i1' };
 
     await open();
 
+    expect(await screen.findByPlaceholderText('Email')).toBeTruthy();
+  });
+
+  it('waits for a press before it calls a server the phone has never been to', async () => {
+    const calls = answering();
+    phone.session.servers = [];
+    phone.params = { server: HOME, invite: 'i1' };
+    await open();
+    const before = { calls: [...calls], link: field('Invitation link') };
+
+    await press('Continue');
+
+    expect(before).toEqual({ calls: [], link: LINK });
     expect(await screen.findByPlaceholderText('Email')).toBeTruthy();
   });
 
@@ -189,7 +211,7 @@ describe('the account of an invited person', () => {
 
     await press('Create my account');
 
-    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledExactlyOnceWith(WELCOME));
+    await vi.waitFor(() => expect(router.startOver).toHaveBeenCalledExactlyOnceWith(WELCOME));
     expect(calls.at(-1)).toMatchObject({
       body: { email: 'ana@kroma.test', username: 'ana', password: 'a secret', inviteToken: 'i1' },
     });
@@ -220,7 +242,7 @@ describe('the account of an invited person', () => {
 
     expect(await screen.findByText('This username is already taken')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create my account' })).toBeTruthy();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.startOver).not.toHaveBeenCalled();
   });
 
   it('can be made through a provider, with the invitation in hand', async () => {
@@ -239,7 +261,7 @@ describe('the account of an invited person', () => {
 
     await press('Continue with Google');
 
-    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledExactlyOnceWith(WELCOME));
+    await vi.waitFor(() => expect(router.startOver).toHaveBeenCalledExactlyOnceWith(WELCOME));
     expect(calls.find(({ url }) => url.endsWith('/auth/sso/start'))).toMatchObject({
       body: { invite: 'i1' },
     });

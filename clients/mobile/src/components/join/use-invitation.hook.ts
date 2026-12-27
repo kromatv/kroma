@@ -66,12 +66,21 @@ function useRefusal(outcome: Outcome | null): string | null {
   return outcome.opened ? null : t('auth.inviteInvalidDesc');
 }
 
-/** Starts from the link that opened the app, `''` for none, which it follows at
- *  once. */
-export function useInvitation(arrivedWith: string): InvitationLink {
+/** The link the screen opens on, `''` for none, and whether the person agreed
+ *  to go to its server. */
+export interface ArrivingInvitation {
+  link: string;
+  agreed: boolean;
+}
+
+/** Starts from the link that opened the screen, and follows it at once when the
+ *  person agreed to its server. */
+export function useInvitation(arriving: ArrivingInvitation): InvitationLink {
   const t = useT();
-  const [link, setLink] = useState(arrivedWith);
-  const [asked, setAsked] = useState(() => readInvitation(arrivedWith));
+  const [link, setLink] = useState(arriving.link);
+  const [asked, setAsked] = useState(() =>
+    arriving.agreed ? readInvitation(arriving.link) : null,
+  );
   const [wrong, setWrong] = useState(false);
   const outcome = useOutcome(asked);
   const refusal = useRefusal(outcome);
