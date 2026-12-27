@@ -190,6 +190,13 @@ web is where the pointer model lives.
 - **SURF-68** (SHIPPED) - On a phone, the player fills the screen when the phone is turned on
   its side and leaves it when the phone stands up again. While the person keeps the phone's
   rotation locked, only the player's own button does either.
+- **SURF-75** (SHIPPED) - A phone or a browser that drives a television drives it again after
+  it was closed and opened, with the title where the television has it, for as long as that
+  title plays.
+- **SURF-76** (SHIPPED) - On an iPhone, the title on the television it drives stays in the
+  Dynamic Island and on the lock screen, with where it is and the buttons of a remote: pause
+  and play, ten seconds back or forward, and stop. They work with the app closed, on a
+  television that runs KROMA and on a Google Cast one.
 - **SURF-25** (SHIPPED) - **Directional, 10-foot**, on every television and on desktop, is a
   focus ring rather than a cursor: everything reachable by up, down, left, right and OK,
   legible across a room, and no interaction that assumes text entry the input cannot supply.
@@ -263,6 +270,10 @@ reconciliation cost is not worth paying five times.
 - **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all
   of them will be on the device, at the speed of the last few seconds, and say so when
   nothing arrives. What the device holds is grouped by show, in the order it is watched.
+- **SURF-79** (SHIPPED) - On an iPhone, the downloads under way stay in the Dynamic Island and
+  on the lock screen until they are done: the title, how much of all of them is here, the time
+  left, and a button that pauses them. The time goes by with the app closed, and the last title
+  says so once it is on the device.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
 - **SURF-74** (SHIPPED) - Nothing the phone keeps is lost to a bad moment. An app woken while

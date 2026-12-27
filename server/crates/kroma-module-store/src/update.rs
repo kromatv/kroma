@@ -78,6 +78,20 @@ fn refuses(manifest: &ModuleManifest, candidate: &CatalogModule) -> bool {
     })
 }
 
+/// The modules `enabled` that hard-depend on `candidate` in a range its version
+/// is not in.
+pub(super) fn stranded_by<'a>(
+    installed: &'a [ModuleManifest],
+    enabled: &dyn Fn(&str) -> bool,
+    candidate: &CatalogModule,
+) -> Vec<&'a ModuleManifest> {
+    installed
+        .iter()
+        .filter(|m| m.id != candidate.id && enabled(&m.id))
+        .filter(|m| refuses(m, candidate))
+        .collect()
+}
+
 fn starts_programs(manifest: &ModuleManifest) -> bool {
     manifest
         .permissions
@@ -95,6 +109,7 @@ struct Review<'a> {
     installed: &'a [ModuleManifest],
     offered: HashMap<&'a str, &'a CatalogModule>,
     enabled: &'a dyn Fn(&str) -> bool,
+    held: &'a dyn Fn(&str) -> bool,
 }
 
 impl<'a> Review<'a> {
@@ -107,6 +122,7 @@ impl<'a> Review<'a> {
             installed,
             offered: modules.iter().map(|m| (m.id.as_str(), m)).collect(),
             enabled,
+            held: &|_| false,
         }
     }
 
@@ -137,7 +153,7 @@ impl<'a> Review<'a> {
         let mut asked: Vec<&ModuleManifest> = self
             .installed
             .iter()
-            .filter(|m| only.is_none_or(|ids| ids.contains(&m.id)))
+            .filter(|m| only.is_none_or(|ids| ids.contains(&m.id)) && !(self.held)(&m.id))
             .collect();
         asked.sort_by_key(|manifest| !starts_programs(manifest));
         asked
@@ -148,21 +164,11 @@ impl<'a> Review<'a> {
         takes_update(entry, &manifest.version).then_some(entry)
     }
 
-    /// The enabled modules that hard-depend on `candidate` in a range its
-    /// version is not in.
-    fn stranded_by(&self, candidate: &CatalogModule) -> Vec<&'a str> {
-        self.installed
-            .iter()
-            .filter(|m| m.id != candidate.id && (self.enabled)(&m.id))
-            .filter(|m| refuses(m, candidate))
-            .map(|m| m.id.as_str())
-            .collect()
-    }
-
     fn stranding(&self, entry: &CatalogModule) -> Option<FailedUpdate> {
         let id = &entry.id;
-        let stranded = self.stranded_by(entry);
-        let names = stranded.join(", ");
+        let stranded = stranded_by(self.installed, self.enabled, entry);
+        let names: Vec<&str> = stranded.iter().map(|m| m.id.as_str()).collect();
+        let names = names.join(", ");
         (!stranded.is_empty()).then(|| FailedUpdate {
             id: id.clone(),
             error: format!(
@@ -172,9 +178,14 @@ impl<'a> Review<'a> {
     }
 }
 
+fn brief(updates: &[Update<'_>]) -> Value {
+    Value::Array(updates.iter().map(|u| entry_brief(u.entry)).collect())
+}
+
 /// Update every runtime-installed module (or the `only` subset) to the newest
-/// compatible catalog version, off ONE catalog fetch. One `module.op.*` stream
-/// covers the whole batch. `Err` only when the catalog itself is unreachable.
+/// compatible catalog version, off ONE catalog fetch, less the ones kept at the
+/// version they are at. One `module.op.*` stream covers the whole batch. `Err`
+/// only when the catalog itself is unreachable.
 pub async fn update_all(
     state: &SharedState,
     sup: &Arc<Supervisor>,
@@ -183,13 +194,17 @@ pub async fn update_all(
     let modules = registries::fetch_merged(state, sup).await?;
     let installed = sup.installed_manifests();
     let enabled = |id: &str| module_enabled(&state.settings, id);
+    let held = |id: &str| sup.origin(id).held;
     let mut outcome = UpdateOutcome::default();
-    let updates = Review::new(&installed, &modules, &enabled).updates(only, &mut outcome);
+    let updates = Review {
+        held: &held,
+        ..Review::new(&installed, &modules, &enabled)
+    }
+    .updates(only, &mut outcome);
     if updates.is_empty() {
         return Ok(outcome);
     }
-    let brief = Value::Array(updates.iter().map(|u| entry_brief(u.entry)).collect());
-    let op = Op::begin(state, "update", "", brief);
+    let op = Op::begin(state, "update", "", brief(&updates));
     for update in updates {
         // Re-plan per module: an earlier update may have pulled a dependency
         // this one no longer needs to.

@@ -34,7 +34,7 @@ pub struct Registry {
 }
 
 impl Registry {
-    pub(super) fn signing(&self) -> Signing {
+    pub(crate) fn signing(&self) -> Signing {
         match &self.signer {
             Some(key) => Signing::By(key.clone()),
             None if self.official && served_by_kroma(&self.url) => Signing::Kroma,

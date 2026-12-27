@@ -1,10 +1,11 @@
-import type { StoreModule } from '@kromatv/client/modules';
+import type { StoreModule, StoreRefusal } from '@kromatv/client/modules';
 import { describe, expect, it } from 'vitest';
 import {
   newestText,
   readableRange,
   refusalText,
   refusedAsInstalled,
+  versionRefusalText,
 } from '#admin/features/modules/module-refusal';
 
 const t = ((key: string, values?: Record<string, unknown>) =>
@@ -223,5 +224,31 @@ describe('newestText', () => {
     expect(newestText(older({ version: '0.4.2', refusal: { kind: 'native' } }), t)).toBe(
       'admin.modulesNewestRefused {"newest":"0.4.2","version":"0.4.1"}',
     );
+  });
+});
+
+function refused(refusal: StoreRefusal | null): string | null {
+  return versionRefusalText(
+    { version: '0.3.0', compatible: false, reason: 'in words', refusal },
+    t,
+  );
+}
+
+describe('versionRefusalText', () => {
+  it('says nothing of a version this server takes', () => {
+    expect(versionRefusalText({ version: '0.3.0', compatible: true }, t)).toBeNull();
+  });
+
+  it('names the modules that need another version, and a key that changed', () => {
+    expect(refused({ kind: 'needed', by: ['Remote', 'Roku'] })).toBe(
+      'admin.moduleStore.refusalNeeded {"list":"Remote, Roku"}',
+    );
+    expect(refused({ kind: 'signature', problem: 'otherThanInstalled' })).toBe(
+      'admin.moduleStore.refusalOtherThanInstalled',
+    );
+  });
+
+  it("falls back to the server's own words for a refusal this client does not know", () => {
+    expect(refused(null)).toBe('in words');
   });
 });

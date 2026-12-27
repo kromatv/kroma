@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { ConfigPlugin, ExportedConfigWithProps, XcodeProject } from 'expo/config-plugins';
-import { withDangerousMod, withXcodeProject } from 'expo/config-plugins';
+import { withDangerousMod, withInfoPlist, withXcodeProject } from 'expo/config-plugins';
 import { z } from 'zod';
 import { compileTemplates, type WidgetsPluginOptions } from './compile.ts';
 import { extensionIdentity, extensionInfoPlist } from './extension-info-plist.ts';
@@ -17,8 +17,13 @@ import { extensionEntitlements, withKeychainGroup } from './keychain-group.ts';
 const TARGET = 'KromaWidgetsExtension';
 const KEYCHAIN_GROUP = 'tv.kroma.widgets';
 const TEMPLATES = 'widget-templates.json';
-const SWIFT_TARGETS = ['KromaWidgetsCore', 'KromaWidgetsUI'];
-const SHARED_SWIFT = ['SharedKeychain.swift', 'WidgetPayload.swift'];
+const SWIFT_TARGETS = ['KromaWidgetsCore', 'KromaWidgetsUI', 'KromaActivitiesUI'];
+const SHARED_SWIFT = [
+  'ActivityClock.swift',
+  'KromaActivityAttributes.swift',
+  'SharedKeychain.swift',
+  'WidgetPayload.swift',
+];
 const WIDGET_POINT = { identifier: 'com.apple.widgetkit-extension' };
 
 const BUILD_SETTINGS = {
@@ -181,8 +186,17 @@ const withExtensionTarget: ConfigPlugin = (config) =>
     return cfg;
   });
 
-/** Adds the WidgetKit extension that draws the app's widgets: the keychain group
- * the app shares with it, and a `KromaWidgetsExtension` target built from the
- * templates the app's widget entry compiles to and this package's Swift interpreter. */
+const withLiveActivities: ConfigPlugin = (config) =>
+  withInfoPlist(config, (cfg) => {
+    cfg.modResults.NSSupportsLiveActivities = true;
+    return cfg;
+  });
+
+/** Adds the WidgetKit extension that draws the app's widgets and Live Activities:
+ * the keychain group the app shares with it, and a `KromaWidgetsExtension` target
+ * built from the templates the app's widget entry compiles to and this package's
+ * Swift. */
 export const withIosWidgets: ConfigPlugin<WidgetsPluginOptions> = (config, options) =>
-  withExtensionTarget(withExtensionFiles(withKeychainGroup(config, KEYCHAIN_GROUP), options));
+  withExtensionTarget(
+    withExtensionFiles(withLiveActivities(withKeychainGroup(config, KEYCHAIN_GROUP)), options),
+  );

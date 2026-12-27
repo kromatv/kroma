@@ -97,6 +97,23 @@ docker compose --project-name kroma -f /opt/kroma/docker-compose.yml \
 ```
 
 The override is created on the first update. Keep it with deployment state.
+
+Just before it recreates the service, the adapter gives the running image the tag
+`kroma-before-update:latest`. When the container of the new build ends for good or
+restarts twice, or the build is not healthy after half an hour, the adapter goes
+back to it:
+
+1. It stops the service and points the override at that image.
+2. It runs the image once with the command `go-back`, which leaves the database as
+   it is when that build reads it, and otherwise puts back the copy made before the
+   upgrade. What the new build made of it stays beside it as
+   `kroma.db.at-v<version>`.
+3. It starts the service, waits for the previous build to be healthy, and reports
+   the update as failed.
+
+An image older than this command (it has no `org.kroma.goes-back` label) skips the
+second step, and starts only when it reads the database.
+
 The service account must be able to read the original `.env` file; environment
 substitution must resolve the same way as your normal Compose deployment. On
 Windows use Windows paths in JSON (escaped backslashes or forward slashes).
@@ -122,12 +139,28 @@ still needs an install through Package Center.
 Before it hands over, a build leaves two hidden entries in `releases/`: a note of
 the schema it can read (`.on-trial.json`), and its own files (`.previous`, hard
 links, so they take room only from the moment the script deletes the originals,
-about 150 MB). The build that starts next removes both. One that cannot be written
-is logged and never stops the update.
+about 150 MB). One that cannot be written is logged and never stops the update.
 
-A new build that does not start leaves the service stopped. The script does not
-go back to the previous build, because the new build may have migrated the
-database. To recover, install a later build through Package Center, or follow
+The new build is on trial until it has served for a minute, then it removes both.
+How long it takes to start does not count: a slow disk or a long upgrade of the
+database never ends the trial. When the build fails or crashes before that minute,
+the server goes back to the build it replaced by itself:
+
+1. The script starts the new build again. That build sees that its last start
+   failed, puts the files of the previous build back and stops. When a start ended
+   without a reason, it can also be the device that restarted, so the build tries
+   once more and gives up on the start after that.
+2. The database stays as it is when the previous build can read it, which an
+   update that only adds to the schema leaves true. Otherwise it goes back to
+   the copy made before the upgrade, and what the new build made of it stays
+   beside it as `kroma.db.at-v<version>`.
+3. A build that cannot run at all on this device never opened the database, so the
+   script puts the files back itself.
+
+The previous build then says so in **Admin → Server updates**, with the reason,
+and automatic installation does not try the same build again. When there is
+nothing to go back to, because the copy of the database is missing, the service
+stops. To recover, install a later build through Package Center, or follow
 [Backup and recovery](#backup-and-recovery).
 
 The host updater below remains available. When `KROMA_UPDATE_DIR` is set, the
@@ -227,12 +260,14 @@ See the [backup and recovery audit](../../docs/backup-recovery-audit.md) for
 known partial-export/restore behavior and the remaining rollback work.
 
 Health must return the same `instanceId` and the selected version **and build**
-within five minutes (host config `health_timeout` can adjust this). A failure does
-not trigger an automatic downgrade: a migrated database may not be readable by
-an older server. Inspect the host logs, fix the installation, or restore the
-portable backup on a suitable version through Admin → Backup. If the updater
-crashed, restart it to reconcile health before starting another update. Do not
-remove an active journal/request to force a second installation.
+within half an hour (host config `health_timeout` can adjust this, in seconds): an
+upgrade of a large database on a slow disk takes minutes. The Docker adapter does
+not wait that long for a container that keeps ending. It then goes back to the
+image before, as described above. The other adapters do not: inspect the host
+logs, fix the installation, or restore the portable backup on a suitable version
+through Admin → Backup. If the updater crashed, restart it to reconcile health
+before starting another update. Do not remove an active journal/request to force a
+second installation.
 
 Changing from Canary to Stable never downgrades the database: Stable must catch
 up to the installed version/build before an update is offered.

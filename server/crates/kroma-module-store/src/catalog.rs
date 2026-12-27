@@ -20,6 +20,7 @@ use crate::screenshots::{self, Screenshots};
 use crate::signature::{self, Signature, Signing};
 use kroma_engine::state::SharedState;
 
+mod every;
 mod forms;
 mod parse;
 mod repository;
@@ -28,6 +29,7 @@ mod source;
 mod versions;
 mod words;
 
+pub use every::every_version;
 pub use forms::Form;
 pub use parse::{fetch, Listing, Registries};
 pub use repository::{is_repository, repository_address};
@@ -103,6 +105,8 @@ pub struct CatalogModule {
     pub consumes: Vec<(String, Option<String>)>,
     pub artifacts: Vec<Artifact>,
     pub declaration: Declaration,
+    /// When this version came out, when its registry says.
+    pub released_at: Option<String>,
     /// The places in the app this version fills, by slot name.
     pub ui: kroma_module_manifest::Ui,
     /// Whether the registry this row came from is the official one. Set when
@@ -222,9 +226,11 @@ fn installed_as<'a>(
     sup: &Supervisor,
 ) -> Option<row::Installed<'a>> {
     let manifest = manifests.iter().find(|installed| installed.id == m.id)?;
+    let origin = &sup.shipped(&m.id).origin;
     Some(row::Installed {
         manifest,
-        update_waits: update_waits(m, manifest, &sup.shipped(&m.id).origin),
+        update_waits: update_waits(m, manifest, origin),
+        held: origin.held,
     })
 }
 

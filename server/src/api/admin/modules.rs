@@ -22,6 +22,7 @@ pub fn routes() -> Router<SharedState> {
         .route("/modules/{id}/enabled", post(set_enabled))
         .route("/modules/{id}/restart", post(restart_module))
         .route("/modules/{id}/reinstall", post(reinstall_module))
+        .route("/modules/{id}/held", post(set_held))
 }
 
 #[derive(Serialize)]
@@ -110,6 +111,29 @@ async fn set_enabled(
         .events
         .publish_value(json!({ "type": "module.changed", "id": id, "enabled": body.enabled }));
     Ok(Json(json!({ "id": id, "enabled": body.enabled, "warning": warning })).into_response())
+}
+
+#[derive(Deserialize)]
+struct HeldBody {
+    held: bool,
+}
+
+/// `POST /admin/modules/{id}/held`: keep the module at the version it is at, or
+/// let updates replace it again.
+async fn set_held(
+    (Extension(supervisor), _): (Extension<Arc<Supervisor>>, SettingsManager),
+    Path(id): Path<String>,
+    Json(body): Json<HeldBody>,
+) -> Result<Response, Response> {
+    if !supervisor.installed_ids().contains(&id) {
+        return Err((StatusCode::NOT_FOUND, "module is not installed").into_response());
+    }
+    let answer = json!({ "id": id, "held": body.held });
+    tokio::task::spawn_blocking(move || supervisor.hold(&id, body.held))
+        .await
+        .map_err(|_| bad("keep task panicked"))?
+        .map_err(|e| bad(&format!("the module's record could not be written: {e}")))?;
+    Ok(Json(answer).into_response())
 }
 
 fn bad(msg: &str) -> Response {

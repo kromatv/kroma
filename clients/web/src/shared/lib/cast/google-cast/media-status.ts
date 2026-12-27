@@ -1,4 +1,4 @@
-import type { GoogleCastMediaStatus, GoogleCastTrack } from '@kromatv/core';
+import { type GoogleCastMediaStatus, type GoogleCastTrack, readNote } from '@kromatv/core';
 import { z } from 'zod';
 import { type CastSdk, MediaData, type SdkMedia } from './cast-sdk';
 
@@ -47,7 +47,7 @@ function positionOf(media: SdkMedia, reported: number): number {
   return z.number().catch(reported).parse(media.getEstimatedTime());
 }
 
-type Held = Pick<GoogleCastMediaStatus, 'itemId' | 'durationSec' | 'tracks'>;
+type Held = Pick<GoogleCastMediaStatus, 'itemId' | 'note' | 'durationSec' | 'tracks'>;
 
 function heldOf(
   words: MediaVocabulary,
@@ -55,10 +55,12 @@ function heldOf(
   itemOf: (contentId: string) => string | null,
 ): Held {
   if (!info) {
-    return { itemId: null, durationSec: null, tracks: [] };
+    return { itemId: null, note: null, durationSec: null, tracks: [] };
   }
+  const { itemId, note } = readNote(info.customData);
   return {
-    itemId: info.customData?.itemId ?? itemOf(info.contentId),
+    itemId: itemId ?? itemOf(info.contentId),
+    note,
     durationSec: info.duration ?? null,
     tracks: (info.tracks ?? []).map((track) => trackOf(words, track)),
   };

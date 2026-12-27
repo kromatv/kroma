@@ -26,6 +26,13 @@ pub(super) struct Start<'a> {
     token: String,
 }
 
+/// The module a [`Start`] is for: what it declares, and whether KROMA wrote it.
+pub(super) struct Subject<'a> {
+    pub(super) id: &'a str,
+    pub(super) manifest: ModuleManifest,
+    pub(super) first_party: bool,
+}
+
 struct HeldFolders {
     roots: Vec<Preopen>,
     media: Option<Vec<PathBuf>>,
@@ -36,11 +43,15 @@ impl<'a> Start<'a> {
     pub(super) fn prepared(
         supervisor: &'a Supervisor,
         wiring: &'a Wiring,
-        id: &'a str,
+        subject: Subject<'a>,
     ) -> anyhow::Result<Self> {
+        let Subject {
+            id,
+            manifest,
+            first_party,
+        } = subject;
         let own_dir = supervisor.own_dir(id);
         private_folder(&own_dir).with_context(|| format!("create '{id}'s own folder"))?;
-        let (manifest, first_party) = supervisor.manifest_to_start(id)?;
         let kept_in = manifest
             .storage
             .as_ref()

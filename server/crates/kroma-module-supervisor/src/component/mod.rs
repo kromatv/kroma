@@ -23,6 +23,7 @@ pub use memory::ModuleMemory;
 pub(crate) use pool::{Lifetimes, Pool};
 pub use roots::{FolderRoots, Folders};
 
+use std::path::Path;
 use std::sync::PoisonError;
 use std::time::{Duration, Instant};
 
@@ -30,8 +31,8 @@ use kroma_module_manifest::ModuleManifest;
 use kroma_wasm_host::Readied;
 
 use super::core_ceiling::{leaves_the_address_alone, within_third_party_ceiling};
-use super::{Endpoint, Supervisor};
-use start::Start;
+use super::{Endpoint, MODULE_COMPONENT, Supervisor};
+use start::{Start, Subject};
 
 const COMPILED_COPY: &str = "module.cwasm";
 
@@ -65,7 +66,7 @@ impl Supervisor {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn manifest_to_start(&self, id: &str) -> anyhow::Result<(ModuleManifest, bool)> {
+    fn subject_to_start<'a>(&self, id: &'a str) -> anyhow::Result<Subject<'a>> {
         let manifest: ModuleManifest = self
             .manifest_on_disk(id)
             .ok_or_else(|| anyhow::anyhow!("'{id}' has no readable manifest"))?;
@@ -76,7 +77,11 @@ impl Supervisor {
         if !origin.official && !origin.dev {
             leaves_the_address_alone(id, &manifest)?;
         }
-        Ok((manifest, origin.official))
+        Ok(Subject {
+            id,
+            manifest,
+            first_party: origin.official,
+        })
     }
 
     /// Serve an installed component on the module's socket.
@@ -87,7 +92,7 @@ impl Supervisor {
             .ok_or_else(|| anyhow::anyhow!("'{id}' is a component, and no gateway is running"))?;
         let started = Instant::now();
         let compiled = self.component_of(id)?;
-        let start = Start::prepared(self, wiring, id)?;
+        let start = Start::prepared(self, wiring, self.subject_to_start(id)?)?;
         let served = start.serve(compiled.component)?;
         let endpoint = served.endpoint.clone();
         self.procs.write().unwrap().insert(id.to_string(), served);
@@ -98,10 +103,27 @@ impl Supervisor {
         Ok(endpoint)
     }
 
+    /// The schema version the component `staged` in a folder of its own brings
+    /// the module's database to, `None` when it declares none.
+    pub(crate) fn store_version(&self, staged: Staged<'_>) -> anyhow::Result<Option<u32>> {
+        let Some(wiring) = self.gateway.get() else {
+            return Ok(None);
+        };
+        if !staged.dir.join(MODULE_COMPONENT).exists() {
+            return Ok(None);
+        }
+        let id = staged.manifest.id.as_str();
+        let compiled = self.component_in(staged.dir, id)?;
+        let subject = Subject {
+            id,
+            manifest: staged.manifest.clone(),
+            first_party: staged.first_party,
+        };
+        Start::prepared(self, wiring, subject)?.store_version(compiled.component)
+    }
+
     fn component_of(&self, id: &str) -> anyhow::Result<hosts::Compiled> {
-        let (wasm, key) = self.verified_component(id)?;
-        super::manifests::check_interface(id, &wasm)?;
-        let compiled = self.compiled(id, &wasm, &key)?;
+        let compiled = self.component_in(&self.installed_dir(id), id)?;
         if compiled.readied == Readied::CopyRefused {
             self.say(
                 id,
@@ -110,4 +132,12 @@ impl Supervisor {
         }
         Ok(compiled)
     }
+}
+
+/// A bundle unpacked beside the installed modules, before it replaces one.
+#[derive(Clone, Copy)]
+pub(crate) struct Staged<'a> {
+    pub(crate) dir: &'a Path,
+    pub(crate) manifest: &'a ModuleManifest,
+    pub(crate) first_party: bool,
 }

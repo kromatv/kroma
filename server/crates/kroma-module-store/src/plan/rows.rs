@@ -35,6 +35,11 @@ pub(super) fn plan_row(p: &Planned<'_>, origin: &Origin) -> Value {
     let mut row = row_base(p.entry);
     let elsewhere = p.installed.is_some() && !catalog::listed_where_installed(p.entry, origin);
     row.insert("installedVersion".into(), json!(p.installed));
+    let goes_back = p
+        .installed
+        .as_deref()
+        .is_some_and(|installed| kroma_module_manifest::is_newer(installed, &p.entry.version));
+    row.insert("goesBack".into(), json!(goes_back));
     row.insert("requested".into(), json!(p.requested));
     row.insert("widensPermissions".into(), json!(p.widens));
     row.insert("installedElsewhere".into(), json!(elsewhere));

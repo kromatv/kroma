@@ -24,6 +24,8 @@
   "service_push_about": "Ce qui fait sonner un téléphone. Sans elles, l'application fonctionne normalement.",
   "service_mail_name": "E-mails",
   "service_mail_about": "Nouveaux mots de passe et vérification d'adresses, pour un serveur qui passe par KROMA pour les envoyer.",
+  "service_links_name": "Liens vers l'application",
+  "service_links_about": "L'adresse des liens qui s'ouvrent dans l'application. Un téléphone qui les ouvre déjà n'en a pas besoin.",
   "service_packages_name": "Paquets Synology",
   "service_packages_about": "Là où un Synology trouve KROMA et ses mises à jour.",
   "service_tv_name": "demo.kroma.tv",

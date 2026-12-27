@@ -3,7 +3,7 @@
   "modulePermissions.accountsUnnamed": "{count} 项账户信息",
   "modulePermissions.allModules": "全部 {count} 个模块",
   "modulePermissions.canDo": "模块将可以执行的操作",
-  "modulePermissions.canDoAdded": "此更新新增的权限",
+  "modulePermissions.canDoAdded": "此版本新增的权限",
   "modulePermissions.dataTitle": "服务器数据库",
   "modulePermissions.dataUnnamed": "服务器数据库中的 {count} 张表",
   "modulePermissions.denied": "未在此列出的一律禁止。",

@@ -21,7 +21,8 @@ function widgetDeclaration(widget: WidgetTemplate): string {
 `;
 }
 
-/** `KromaWidgetsBundle.swift`, the extension's entry point: one widget per kind. */
+/** `KromaWidgetsBundle.swift`, the extension's entry point: one widget per kind,
+ * then the Live Activities. */
 export function widgetBundleSwift(bundle: TemplateBundle): string {
   if (!bundle.widgets.length) {
     throw new Error(
@@ -32,7 +33,7 @@ export function widgetBundleSwift(bundle: TemplateBundle): string {
   return [
     'import SwiftUI\nimport WidgetKit\n',
     ...bundle.widgets.map(widgetDeclaration),
-    `@main\nstruct KromaWidgetsBundle: WidgetBundle {\n  var body: some Widget {\n${members.join('\n')}\n  }\n}\n`,
+    `@main\nstruct KromaWidgetsBundle: WidgetBundle {\n  var body: some Widget {\n${members.join('\n')}\n    KromaActivityWidget()\n  }\n}\n`,
   ].join('\n');
 }
 

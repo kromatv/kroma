@@ -59,7 +59,7 @@ export function fakeTask(state: DownloadTask['state'] = 'PENDING') {
     answers: (headers: Record<string, string | null>) => on.begin({ headers, expectedBytes: 0 }),
     moves: (bytesDownloaded: number, bytesTotal: number) =>
       on.progress({ bytesDownloaded, bytesTotal }),
-    ends: () => on.done({ location: '', bytesDownloaded: 1, bytesTotal: 1 }),
+    ends: (bytes = 1) => on.done({ location: '', bytesDownloaded: bytes, bytesTotal: bytes }),
     dies: (error: string, errorCode: number) => on.error({ error, errorCode }),
   };
 }

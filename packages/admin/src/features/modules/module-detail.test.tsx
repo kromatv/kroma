@@ -385,7 +385,9 @@ describe('a module only the catalog offers', () => {
 
     press(await screen.findByRole('button', { name: 'Install' }));
 
-    await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.torrents', []));
+    await waitFor(() =>
+      expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.torrents', [], {}),
+    );
   });
 });
 
