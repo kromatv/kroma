@@ -1,0 +1,15 @@
+{
+  "page_title": "在 KROMA 中打开",
+  "invite_title": "你收到一份邀请",
+  "invite_lead": "在此 KROMA 服务器上创建账户。",
+  "link_title": "KROMA 链接",
+  "link_lead": "此链接会打开该 KROMA 服务器上的页面。",
+  "caution": "请仅在认识此服务器时继续。每台 KROMA 服务器都属于运行它的人，而这样的链接任何人都能编写。",
+  "open_app": "在应用中打开",
+  "get_app": "获取应用",
+  "get_app_hint": "安装后，回到此页面打开链接。",
+  "in_browser": "在浏览器中继续",
+  "go_on": "继续",
+  "broken_title": "此链接不完整",
+  "broken_lead": "缺少服务器地址。请向发送者索取完整链接。"
+}

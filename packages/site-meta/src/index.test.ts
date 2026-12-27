@@ -8,6 +8,7 @@ const properties = [
   site.modulesUrl,
   site.packagesUrl,
   site.linguaUrl,
+  site.openUrl,
 ];
 const urls = [
   ...properties,
