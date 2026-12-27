@@ -49,8 +49,7 @@ Discovery and routing are the only things that differ, and they differ because t
 
 Vite prefers `.web.*`, Metro never sees it: the kit's usual platform split.
 Everything KROMA-shaped, the title, the mark and the locale lens, is
-`KROMA_WORKBENCH`, spread into `defineWorkbench` and shared with the app shells
-that mount a workbench of their own.
+`KROMA_WORKBENCH`, spread into `defineWorkbench` by both.
 
 Native discovery has one honest limitation. Metro cannot hand a module its own
 text, so there is no `?raw` half. A demo renders without its code panel and the
