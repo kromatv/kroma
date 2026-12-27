@@ -61,7 +61,8 @@ const account = (user: User, serverUrl: string) => ({
   user,
 });
 
-const sentToOther = () => asked.filter(({ call }) => call.includes(OTHER));
+const originOf = (call: string) => new URL(call.slice(call.indexOf(' ') + 1)).origin;
+const sentToOther = () => asked.filter(({ call }) => originOf(call) === OTHER);
 const held = () => renderHook(useHeldLink).result.current;
 
 function Standing() {
