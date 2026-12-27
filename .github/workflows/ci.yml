@@ -53,7 +53,6 @@ jobs:
       audit_only: ${{ steps.lanes.outputs.audit_only }}
       sdk: ${{ steps.lanes.outputs.sdk }}
       spec: ${{ steps.lanes.outputs.spec }}
-      wasmhost: ${{ steps.lanes.outputs.wasmhost }}
       sonar: ${{ steps.sonar.outputs.run }}
       sccache: ${{ steps.sccache.outputs.on }}
     steps:
@@ -700,36 +699,6 @@ jobs:
           path: server/lcov.info
           retention-days: 1
           if-no-files-found: error
-
-  # The wasm host's suite on macOS and Windows, since its claim is that a
-  # component is isolated the same on each system; Linux runs it in the
-  # module host job above. Only a change to the host, the lockfile or the
-  # toolchain can move that. Not required, and no cache: two cold builds
-  # should not cost the 10 GB budget or block main.
-  wasm-host:
-    name: Wasm host (${{ matrix.os }})
-    needs: lanes
-    if: needs.lanes.outputs.wasmhost == 'true'
-    runs-on: ${{ matrix.os }}
-    permissions:
-      contents: read
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
-      - name: Install the pinned toolchain and the guest target
-        run: |
-          cargo --version
-          rustup target add wasm32-wasip2
-      - run: cargo test -p kroma-wasm-host
-        working-directory: server
 
   # The module tests a change can reach, run again as wasm32-wasip2: each test
   # binary is a component on the server's own host, with the folders, imports

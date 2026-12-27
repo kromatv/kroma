@@ -31,16 +31,15 @@ lanes ─┬─ checks (typecheck + lint, js; else format)    code
        ├─ test 1..n ──── test-report (merge → lcov)     code
        ├─ build (web, site, tizen, webos, tv-native)    fleet, off on a push to main
        ├─ android (Kotlin compile)                      android
-       ├─ ios (phone app, simulator build)              ios
+       ├─ ios (phone app, simulator build)              ios, off on most pushes to main
        ├─ desktop (cargo check, Linux mpv path)         desktop
        ├─ sdk (the npm package, staged and smoked)      sdk, off on a push to main
        ├─ rust (server, module host, server clippy)     rust
        ├─ rust (modules)                                rust
        ├─ rust (modules as components)                  components
        ├─ module audit                                  audit
-       ├─ wasm host {macos, windows}                    wasmhost
        ├─ sonar ◄── test-report + rust (one lcov)       SONAR_TOKEN present
-       └─ required ◄── lanes + every job above but wasm host and sonar,
+       └─ required ◄── lanes + every job above but sonar,
                        then the requirement index       spec
 ```
 
@@ -76,8 +75,8 @@ Rust coverage is merged by the scan that reads it.
 the push's compare) and matches them against `packages/ci-tools/src/lanes/lanes.ts`.
 A change to `.github/workflows/ci.yml` opens every lane; so does a push with no
 earlier green run, or a manual run. A change to the tools of `packages/ci-tools`
-it runs opens them all but the app compiles (**android**, **ios**, **tvos**) and
-**wasmhost**, whose jobs call none of them. The folders only another workflow
+it runs opens them all but the app compiles (**android**, **ios**, **tvos**),
+whose jobs call none of them. The folders only another workflow
 runs (`release`, `testflight`, `notes` and the others `ELSEWHERE` names in
 `lanes.ts`) open **code** and **js** alone.
 
@@ -107,9 +106,17 @@ one that passed before it, so it still builds its own commit.
 A push to main turns **fleet** and **sdk** off (`forPush` in `lanes.ts`). The
 pull request built them already, and the same push builds them again from
 that commit elsewhere: Build & Release the TV clients and the SDK package,
-Synology the web SPA, `site.yml` the site. A break still turns a run red. **android**, **ios**, **tvos** and **desktop** stay on:
-their jobs write the Gradle, ccache and cargo caches the pull requests read, and only
-main writes a cache.
+Synology the web SPA, `site.yml` the site. A break still turns a run red.
+**android** and **desktop** stay on: their jobs write the Gradle, ccache and
+cargo caches the pull requests read, and only main writes a cache.
+
+**ios** and **tvos** run on main only when `bun.lock` or `patches/` change, which
+are what their ccache entries are named after. Build & Release archives both apps
+from the same commit, and there are too few Macs for both: on the afternoon of 27
+December 2026 a push to main asked for eight and GitHub gave one to four at a
+time, so the archives and the pull requests waited for compiles that proved
+nothing new. A new Xcode on the image starts an empty entry too: run `ci.yml` by
+hand on main to fill it, since a manual run opens every lane.
 
 Prose opens no lane, with three exceptions. `docs/spec/**` opens **spec**, which
 runs `bun run spec:check`. The requirement index is generated and committed, so
@@ -250,14 +257,15 @@ The dev profile builds Cranelift and the wasmtime runtime optimised
 to a minute to compile one component, and the supervisor's tests, the module
 audit and a dev server each compile dozens.
 
-`Wasm host` runs `cargo test -p kroma-wasm-host` on macOS and Windows, because
+`wasm-host.yml` runs `cargo test -p kroma-wasm-host` on macOS and Windows, because
 that crate's claim (RFC 480) is that a WebAssembly component is isolated the
 same way on each system; `Rust (module host)` runs the same suite on Linux.
 Its tests build a guest component for `wasm32-wasip2`, so the job and the
-server's two test jobs install that target. Only what can move that claim
-opens its lane, **wasmhost**: the crate itself, `server/Cargo.lock` (wasmtime),
-the toolchain and `ci.yml`. It keeps no cache, since two more entries would push the
-10 GB budget below over, and it is not part of `required`.
+server's two test jobs install that target. A pull request runs it for what can
+move that claim: the crate itself, `server/Cargo.lock` (wasmtime), the toolchain
+and the workflow. Main runs it once a night and not on a push, since a Mac it
+holds is one the archives wait for. It keeps no cache, since two more entries
+would push the 10 GB budget below over, and it is not part of `required`.
 Locally, run `rustup target add wasm32-wasip2` once before `cargo test
 --workspace` in `server/`.
 
@@ -271,18 +279,18 @@ Swift error or an App Intents metadata error first showed up as a failed
 TestFlight build. It prebuilds `ios/` under node and runs `pod install` as the
 release job does, then compiles one architecture, arm64. It keeps that job's
 Swift 6.2 floor. The pods' C, Objective-C and C++ go through ccache as in the
-archives, in a `ccache-mobile-ios-sim-v1-*` entry written from main. Its lane,
-**ios**, is the app's Expo config (`app.json`, `app.config.ts`, `package.json`), the
-folders that become the project or its native code (`app-intents/`,
-`modules/`, `plugins/`, `assets/images/`), the two packages its config imports
-(`clients/android-build`, `clients/build-info`), the workspace packages it
-links (`lan-beacon`, `lan-reach`, `media3-ffmpeg`, `room-call`, `gl-film`) and
-the install. The app's TypeScript is left out: React Native's
-`react-native-xcode.sh` skips the Metro bundle in a Debug build for the
-simulator, so `src/` cannot change what this job compiles, and `src/` takes most of the app's commits (123 since September,
-against 25 for the config, plugins and modules). Each run holds one of the
-org's five macOS runners, so the lane stays that narrow. It is part of
-`required`.
+archives, in a `ccache-mobile-ios-sim-v1-*` entry written from main when the
+packages change. Its lane, **ios**, is the app's Expo config (`app.json`,
+`app.config.ts`, `package.json`), the folders that become the project or its
+native code (`app-intents/`, `modules/`, `plugins/`, `assets/images/`), the two
+packages its config imports (`clients/android-build`, `clients/build-info`), the
+workspace packages it links (`lan-beacon`, `lan-reach`, `media3-ffmpeg`,
+`room-call`, `gl-film`) and the install. The app's TypeScript is left out: React
+Native's `react-native-xcode.sh` skips the Metro bundle in a Debug build for the
+simulator, so `src/` cannot change what this job compiles, and `src/` takes most
+of the app's commits (123 since September, against 25 for the config, plugins
+and modules). Each run holds one of the org's five macOS runners, so the lane
+stays that narrow. It is part of `required`.
 
 `Apple TV compile` does the same for the Apple TV app: prebuild, `pod install`,
 then a Debug, unsigned compile of arm64 for tvOS, with `SKIP_BUNDLING` leaving

@@ -93,14 +93,6 @@ describe('matchLanes', () => {
     );
   });
 
-  it('runs the wasm host on every system only when the host or what it is built with changes', () => {
-    expect(matchLanes(['server/crates/kroma-wasm-host/src/lib.rs'])).toEqual(
-      only('code', 'rust', 'synology', 'wasmhost'),
-    );
-    expect(matchLanes(['server/Cargo.lock'])).toEqual(only('code', 'rust', 'synology', 'wasmhost'));
-    expect(matchLanes(['server/crates/kroma-engine/src/lib.rs']).wasmhost).toBe(false);
-  });
-
   it('opens every lane for a lockfile change', () => {
     expect(matchLanes(['bun.lock'])).toEqual(
       only('code', 'js', 'fleet', 'android', 'ios', 'tvos', 'desktop', 'synology', 'site', 'sdk'),
@@ -126,7 +118,7 @@ describe('matchLanes', () => {
     expect(matchLanes('all')).toEqual(all);
   });
 
-  it('leaves the app compiles and the wasm host, which call none of them, out of a change to a tool of the pipeline', () => {
+  it('leaves the app compiles, which call none of them, out of a change to a tool of the pipeline', () => {
     const lanes = matchLanes(['packages/ci-tools/src/lanes/lanes.ts']);
 
     expect(lanes).toEqual(
@@ -186,12 +178,26 @@ describe('matchLanes', () => {
 
 describe('forPush', () => {
   it('leaves the client builds and the SDK package to Build & Release', () => {
-    expect(forPush(matchLanes(['bun.lock']))).toEqual(
+    expect(forPush(['bun.lock'])).toEqual(
       only('code', 'js', 'android', 'ios', 'tvos', 'desktop', 'synology', 'site'),
     );
   });
 
   it('keeps every other lane a change opens', () => {
-    expect(forPush(matchLanes(['server/src/main.rs']))).toEqual(only('code', 'rust', 'synology'));
+    expect(forPush(['server/src/main.rs'])).toEqual(only('code', 'rust', 'synology'));
+  });
+
+  it('leaves the Apple apps to their archives when the packages stay as they were', () => {
+    expect(forPush(['clients/mobile/app.json', 'clients/tv-native/app.json'])).toEqual(
+      only('code', 'js', 'android'),
+    );
+    expect(forPush(['.github/workflows/ci.yml'])).toMatchObject({ ios: false, tvos: false });
+  });
+
+  it.each([
+    ['a patch', ['patches/expo-video@1.0.0.patch']],
+    ['a change nobody can list', 'all'],
+  ] as const)('compiles the Apple apps for %s, to save the compiler cache', (_case, files) => {
+    expect(forPush(files)).toMatchObject({ ios: true, tvos: true });
   });
 });

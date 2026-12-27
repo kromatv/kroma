@@ -97,6 +97,7 @@ on:
       - '!.github/workflows/app-store.yml'
       - '!fastlane/**'
       - '!.github/workflows/unstarted-jobs.yml'
+      - '!.github/workflows/wasm-host.yml'
       - 'releases/**'
   workflow_dispatch:
     inputs:
