@@ -11,6 +11,8 @@ measured 2026-12-27.
   "Boxes with an unrecognized type shall be ignored and skipped" (clause 4.2).
 - **UTI**: Apple, "Defining file and data types for your app",
   <https://developer.apple.com/documentation/uniformtypeidentifiers/defining-file-and-data-types-for-your-app>.
+- **THUMB**: Apple, "Providing thumbnails of your custom file types",
+  <https://developer.apple.com/documentation/quicklookthumbnailing/providing-thumbnails-of-your-custom-file-types>.
 - **LAB**: our own runs on an iOS 27.2 simulator and on macOS, with films of two
   hours and 3.2 GB.
 
@@ -70,6 +72,10 @@ changes. The file names no server and no account.
 
 - The app exports the type `tv.kroma.kmov` and says it is the owner of its files,
   so that Files opens them in KROMA. (UTI)
+- The Thumbnail Extension `KromaFilmPosters`
+  (`clients/mobile/plugins/with-film-posters.ts`) draws the poster the file holds:
+  "the iOS Files app and Finder on macOS display thumbnails for your custom file
+  types when the user installs your app". (THUMB)
 - iOS hands the app the address of the file. The app looks for the download with
   that name, plays it when it is the signed-in profile's, and opens the title's
   page when it is another's.
