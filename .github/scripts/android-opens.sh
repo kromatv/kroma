@@ -51,7 +51,6 @@ stays_open() {
   timeout 240 adb install "$apk"
   adb logcat -b all -c
   timeout 60 adb shell monkey -p "$APP" -c "android.intent.category.$launcher" 1 >/dev/null
-  for at in $(seq 1 20); do echo "$name at $at: $(timeout 20 adb shell dumpsys activity "$APP" | sed -n '/View Hierarchy:/,/Looper/p' | grep -cE '\{[0-9a-f]+ V..D')"; sleep 1; done
   sleep "$OPEN_FOR_SECONDS"
   timeout 60 adb exec-out screencap -p >"$OUT/$name.png"
   timeout 60 adb logcat -d >"$OUT/$name.log"
