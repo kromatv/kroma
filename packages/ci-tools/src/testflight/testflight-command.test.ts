@@ -21,7 +21,7 @@ vi.mock('./tester-crashes', () => ({
 }));
 vi.mock('./upload-fate', () => ({
   uploadFate: vi.fn((_asc: unknown, _app: string, platform: string) =>
-    Promise.resolve({ platform, upload: '3675702 COMPLETE', build: 'none', refusal: null }),
+    Promise.resolve({ platform, upload: '3675702 COMPLETE', refusal: null }),
   ),
 }));
 
@@ -101,7 +101,6 @@ describe('testflight feed', () => {
     vi.mocked(uploadFate).mockResolvedValueOnce({
       platform: 'IOS',
       upload: '3675702 FAILED',
-      build: '3668499 VALID',
       refusal: 'Apple refused IOS build 3675702: 90683',
     });
 
@@ -111,7 +110,7 @@ describe('testflight feed', () => {
 
     const text = printed.mock.calls.flat().join('\n');
     expect(text).toContain('| TV_OS | 3668499 | already there |');
-    expect(text).toContain('| IOS | 3675702 FAILED | 3668499 VALID |');
+    expect(text).toContain('| IOS | 3675702 FAILED |');
   });
 });
 
