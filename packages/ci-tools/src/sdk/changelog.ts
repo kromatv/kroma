@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { $ } from 'bun';
+import { isAfter, NOTES, type Note, notesIn } from './breaks/notes';
 
 const PULLS = 'https://github.com/kromatv/kroma/pull';
 
@@ -31,13 +34,22 @@ function entryOf(title: string): { kind: string; line: string } | null {
   };
 }
 
-/** One release's section, from the titles of its commits, or nothing when none
- *  of them concerns a module. */
-export function sectionOf(version: string, titles: readonly string[]): string {
+/** What is known of one release: the titles of its commits, and the notes on
+ *  what it breaks. */
+export interface Release {
+  version: string;
+  titles: readonly string[];
+  notes: readonly string[];
+}
+
+/** One release's section, or nothing when no commit and no note of it concerns
+ *  a module. */
+export function sectionOf({ version, titles, notes }: Release): string {
   const entries = titles.map(entryOf).filter((entry) => entry !== null);
   const groups = Object.entries(HEADINGS).flatMap(([kind, heading]) => {
     const lines = entries.filter((entry) => entry.kind === kind).map(({ line }) => line);
-    return lines.length > 0 ? [`### ${heading}\n\n${lines.join('\n')}\n`] : [];
+    const said = [lines.join('\n'), ...(kind === 'breaking' ? notes : [])].filter(Boolean);
+    return said.length > 0 ? [`### ${heading}\n\n${said.join('\n\n')}\n`] : [];
   });
   return groups.length > 0 ? `## ${version}\n\n${groups.join('\n')}` : '';
 }
@@ -58,17 +70,31 @@ async function rangesIn(repo: string, version: string): Promise<Range[]> {
   }));
 }
 
+function notesFor({ from, to }: Range, notes: readonly Note[]): string[] {
+  return notes
+    .filter(({ version }) => isAfter(`v${version}`, from))
+    .filter(({ version }) => to === 'HEAD' || !isAfter(`v${version}`, to))
+    .map(({ text }) => text);
+}
+
 /** What each release changed for a module, newest first, read from the titles
- *  of the commits since the SDK is on npm. What no release holds yet is under
- *  the one `version` belongs to. */
+ *  of the commits since the SDK is on npm and from the notes on what breaks.
+ *  What no release holds yet is under the one `version` belongs to. */
 export async function changelog(repo: string, version: string): Promise<string> {
+  const notes = notesIn(readFileSync(join(repo, NOTES), 'utf8'));
   const sections = await Promise.all(
-    (await rangesIn(repo, version)).map(async ({ version: release, from, to }) => {
-      const log = await $`git log --format=%s ${from}..${to}`.cwd(repo).text();
-      return sectionOf(release, log.split('\n'));
+    (await rangesIn(repo, version)).map(async (range) => {
+      const log = await $`git log --format=%s ${range.from}..${range.to}`.cwd(repo).text();
+      return sectionOf({
+        version: range.version,
+        titles: log.split('\n'),
+        notes: notesFor(range, notes),
+      });
     }),
   );
+  const newestFirst = sections.filter(Boolean);
+  newestFirst.reverse();
   const intro =
     '# Changelog\n\nWhat each release changed for a module. `kroma upgrade` prints the part between two versions.\n';
-  return [intro, ...sections.reverse().filter(Boolean)].join('\n');
+  return [intro, ...newestFirst].join('\n');
 }
