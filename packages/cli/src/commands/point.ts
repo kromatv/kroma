@@ -6,14 +6,17 @@ import {
   parseContract,
   POINTS_DIR,
   type ReadContract,
+  readContract,
   sourcePath,
 } from '../point-files';
 import { openProject, workingDir } from '../project';
 import { style } from '../style';
+import { publishedContract } from './published-contract';
 
 export interface PointAddOptions {
   definer: string;
-  /** A path or an https URL to take the file from instead of the SDK. */
+  /** A path or an https URL to take the file from, instead of this repository,
+   *  the SDK or the definer's published bundle. */
   from?: string;
   cwd?: string;
 }
@@ -29,17 +32,22 @@ async function fetchText(from: string, cwd: string): Promise<string> {
   return readFileSync(isAbsolute(from) ? from : resolve(cwd, from), 'utf8');
 }
 
-async function sourceText(options: PointAddOptions, cwd: string): Promise<[string, string]> {
-  if (options.from) {
-    return [options.from, await fetchText(options.from, cwd)];
+async function sourceOf(definer: string, cwd: string): Promise<ReadContract | null> {
+  const path = sourcePath(definer, cwd);
+  return path ? readContract(path) : publishedContract(definer);
+}
+
+async function askedFor({ definer, from }: PointAddOptions, cwd: string): Promise<ReadContract> {
+  if (from) {
+    return parseContract(from, await fetchText(from, cwd));
   }
-  const path = sourcePath(options.definer, cwd);
-  if (!path) {
+  const source = await sourceOf(definer, cwd);
+  if (!source) {
     throw new Error(
-      `no contract for ${options.definer} here or in the SDK: pass --from <path|url>`,
+      `no contract for ${definer} here, in the SDK or in the catalog: pass --from <path|url>`,
     );
   }
-  return [path, readFileSync(path, 'utf8')];
+  return source;
 }
 
 /** The `contributes` and `consumes` entries a module pastes into its manifest
@@ -79,11 +87,11 @@ export async function pointAdd(options: PointAddOptions): Promise<number> {
       `${options.definer} is this module: its points/${options.definer}.json is the source`,
     );
   }
-  const [from, text] = await sourceText(options, cwd);
-  const file = checked(parseContract(from, text), options.definer);
+  const source = await askedFor(options, cwd);
+  const file = checked(source, options.definer);
   mkdirSync(join(cwd, POINTS_DIR), { recursive: true });
-  writeFileSync(join(cwd, POINTS_DIR, `${options.definer}.json`), text);
-  console.log(`${style.green('pinned')} ${POINTS_DIR}/${options.definer}.json from ${from}`);
+  writeFileSync(join(cwd, POINTS_DIR, `${options.definer}.json`), source.text);
+  console.log(`${style.green('pinned')} ${POINTS_DIR}/${options.definer}.json from ${source.path}`);
   console.log('\nAdd what this module speaks to module.json:');
   for (const line of manifestEntries(file)) {
     console.log(`  ${line}`);
@@ -136,13 +144,6 @@ function syncOne({ pin, source, options }: Refresh): string | null {
   return null;
 }
 
-function sourceFor(definer: string, pin: ReadContract, cwd: string): ReadContract | null {
-  const path = sourcePath(definer, cwd);
-  return path === null || path === pin.path
-    ? null
-    : parseContract(path, readFileSync(path, 'utf8'));
-}
-
 function refreshProblems(refresh: Refresh): string[] {
   const refused = syncOne(refresh);
   return [...refresh.pin.problems, ...refresh.source.problems, ...(refused ? [refused] : [])];
@@ -150,11 +151,15 @@ function refreshProblems(refresh: Refresh): string[] {
 
 /** `kroma point sync`: refreshes every pinned contract from its definer, and
  *  refuses a refresh that would break this module unless `major` is set. */
-export function pointSync(options: PointSyncOptions): number {
+export async function pointSync(options: PointSyncOptions): Promise<number> {
   const cwd = workingDir(options);
   const { id } = openProject(cwd).manifest;
-  const problems = [...contractsOf(cwd)].flatMap(([definer, pin]) => {
-    const source = definer === id ? null : sourceFor(definer, pin, cwd);
+  const contracts = [...contractsOf(cwd)];
+  const sources = await Promise.all(
+    contracts.map(async ([definer]) => (definer === id ? null : sourceOf(definer, cwd))),
+  );
+  const problems = contracts.flatMap(([, pin], at) => {
+    const source = sources[at];
     return source ? refreshProblems({ pin, source, options }) : pin.problems;
   });
   for (const problem of problems) {

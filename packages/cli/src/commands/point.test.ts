@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { put } from '../module-files.fixture';
 import { contractOf, moduleIn, repository } from './point.fixture';
 import { manifestEntries, pointAdd, pointSync } from './point';
+import { catalogOf } from './published-contract.fixture';
 import { PointsFile } from '@kromatv/registry';
 
 let root = '';
@@ -20,6 +21,7 @@ const pinOf = (dir: string) => readFileSync(join(dir, 'points', `${ENGINES}.json
 
 beforeEach(() => {
   root = repository();
+  catalogOf({});
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -63,6 +65,16 @@ describe('pointAdd', () => {
     expect(code).toBe(0);
     expect(pinOf(deluge)).toBe(pinOf(definer));
     expect(said()).toContain('"id": "<your id>"');
+  });
+
+  it('pins what the definer published when neither this repository nor the SDK has it', async () => {
+    const deluge = moduleIn(root, { id: 'tv.acme.deluge' });
+    catalogOf({ [ENGINES]: contractOf(ENGINES, 3) });
+
+    await pointAdd({ definer: ENGINES, cwd: deluge });
+
+    expect(JSON.parse(pinOf(deluge)).points.client.revision).toBe(3);
+    expect(said()).toContain('from tv.acme.engines 0.1.0');
   });
 
   it('takes the file from a path when told to', async () => {
@@ -129,7 +141,7 @@ describe('pointAdd', () => {
 });
 
 describe('pointSync', () => {
-  it('takes an additive revision from the definer', () => {
+  it('takes an additive revision from the definer', async () => {
     const optional = { stats: { answer: 'json', optional: true } };
     const definer = moduleIn(
       root,
@@ -138,13 +150,23 @@ describe('pointSync', () => {
     );
     const deluge = moduleIn(root, { id: 'tv.acme.deluge' }, { [ENGINES]: contractOf(ENGINES) });
 
-    const code = pointSync({ cwd: deluge });
+    const code = await pointSync({ cwd: deluge });
 
     expect(code).toBe(0);
     expect(pinOf(deluge)).toBe(pinOf(definer));
   });
 
-  it('refuses a breaking refresh unless told to take a major, then names the move', () => {
+  it('takes the revision the definer published when its source is not here', async () => {
+    const deluge = moduleIn(root, { id: 'tv.acme.deluge' }, { [ENGINES]: contractOf(ENGINES) });
+    catalogOf({ [ENGINES]: contractOf(ENGINES, 2) });
+
+    const code = await pointSync({ cwd: deluge });
+
+    expect(code).toBe(0);
+    expect(JSON.parse(pinOf(deluge)).points.client.revision).toBe(2);
+  });
+
+  it('refuses a breaking refresh unless told to take a major, then names the move', async () => {
     const next = {
       ...contractOf(ENGINES),
       points: { client: { ...contractOf(ENGINES).points.client, version: 2 } },
@@ -152,16 +174,16 @@ describe('pointSync', () => {
     moduleIn(root, { id: ENGINES }, { [ENGINES]: next });
     const deluge = moduleIn(root, { id: 'tv.acme.deluge' }, { [ENGINES]: contractOf(ENGINES) });
 
-    const refused = pointSync({ cwd: deluge });
+    const refused = await pointSync({ cwd: deluge });
     const before = pinOf(deluge);
-    const taken = pointSync({ cwd: deluge, major: true });
+    const taken = await pointSync({ cwd: deluge, major: true });
 
     expect([refused, taken]).toEqual([1, 0]);
     expect(JSON.parse(before).points.client.version).toBe(1);
     expect(said()).toContain('tv.acme.engines/client: version 1 -> 2 in module.json');
   });
 
-  it("leaves a pin with no source, a current pin and the module's own file alone", () => {
+  it("leaves a pin with no source, a current pin and the module's own file alone", async () => {
     const own = contractOf('tv.acme.deluge');
     moduleIn(root, { id: ENGINES }, { [ENGINES]: contractOf(ENGINES) });
     const deluge = moduleIn(
@@ -174,15 +196,15 @@ describe('pointSync', () => {
       },
     );
 
-    expect(pointSync({ cwd: deluge })).toBe(0);
+    expect(await pointSync({ cwd: deluge })).toBe(0);
     expect(existsSync(join(deluge, 'points', 'tv.acme.gone.json'))).toBe(true);
   });
 
-  it('reports a pin that does not hold together', () => {
+  it('reports a pin that does not hold together', async () => {
     const deluge = moduleIn(root, { id: 'tv.acme.deluge' });
     writeFileSync(join(deluge, 'points', `${ENGINES}.json`), '[]');
 
-    expect(pointSync({ cwd: deluge })).toBe(1);
+    expect(await pointSync({ cwd: deluge })).toBe(1);
     expect(said()).toContain('tv.acme.engines.json');
   });
 });
