@@ -192,7 +192,7 @@ answer to a download says in the server's log what it carried, once it ends or
 the phone leaves it:
 
 ```bash
-grep "a download's answer ended" kroma.log.*
+grep "download answered" kroma.log.*
 ```
 
 `app` is the app and its build, `range` the part asked for, `bytes` and

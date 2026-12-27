@@ -35,14 +35,9 @@ impl Carried {
     }
 
     fn tell(self) {
-        info!(
-            app = self.app,
-            status = self.status.as_u16(),
-            range = self.range,
-            bytes = self.bytes,
-            seconds = self.since.elapsed().as_secs(),
-            "a download's answer ended"
-        );
+        let (app, range, bytes) = (self.app, self.range, self.bytes);
+        let (status, seconds) = (self.status.as_u16(), self.since.elapsed().as_secs());
+        info!(app, status, range, bytes, seconds, "download answered");
     }
 }
 
@@ -99,7 +94,7 @@ mod tests {
         })
         .await;
 
-        assert!(log.contains("a download's answer ended"), "{log}");
+        assert!(log.contains("download answered"), "{log}");
         assert!(
             log.contains(r#"app="KROMA/7 CFNetwork/3" status=206"#),
             "{log}"
