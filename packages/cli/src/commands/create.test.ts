@@ -49,6 +49,7 @@ describe('createCommand outside a checkout', () => {
     expect(tree(join(cwd, 'tv.acme.notes'))).toEqual([
       '.cargo/config.toml',
       '.github/workflows/check.yml',
+      '.github/workflows/publish.yml',
       '.gitignore',
       '.vscode/settings.json',
       'README.md',

@@ -17,6 +17,7 @@ import { Route as ResetRouteImport } from './routes/reset';
 import { Route as SetupRouteImport } from './routes/setup';
 import { Route as SsoRouteImport } from './routes/sso';
 import { Route as VerifyEmailRouteImport } from './routes/verify-email';
+import { Route as WelcomeRouteImport } from './routes/welcome';
 import { Route as AppIndexRouteImport } from './routes/_app.index';
 import { Route as AppSplatRouteImport } from './routes/_app.$';
 import { Route as AppPlayerRouteImport } from './routes/_app._player';
@@ -105,6 +106,11 @@ const SsoRoute = SsoRouteImport.update({
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any);
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any);
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -368,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute;
   '/sso': typeof SsoRoute;
   '/verify-email': typeof VerifyEmailRoute;
+  '/welcome': typeof WelcomeRoute;
   '/$': typeof AppSplatRoute;
   '/about': typeof AppAboutRoute;
   '/account': typeof AppAccountRoute;
@@ -424,6 +431,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute;
   '/sso': typeof SsoRoute;
   '/verify-email': typeof VerifyEmailRoute;
+  '/welcome': typeof WelcomeRoute;
   '/$': typeof AppSplatRoute;
   '/': typeof AppIndexRoute;
   '/about': typeof AppAboutRoute;
@@ -484,6 +492,7 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute;
   '/sso': typeof SsoRoute;
   '/verify-email': typeof VerifyEmailRoute;
+  '/welcome': typeof WelcomeRoute;
   '/_app/$': typeof AppSplatRoute;
   '/_app/_player': typeof AppPlayerRouteWithChildren;
   '/_app/about': typeof AppAboutRoute;
@@ -546,6 +555,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sso'
     | '/verify-email'
+    | '/welcome'
     | '/$'
     | '/about'
     | '/account'
@@ -602,6 +612,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sso'
     | '/verify-email'
+    | '/welcome'
     | '/$'
     | '/'
     | '/about'
@@ -661,6 +672,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sso'
     | '/verify-email'
+    | '/welcome'
     | '/_app/$'
     | '/_app/_player'
     | '/_app/about'
@@ -722,6 +734,7 @@ export interface RootRouteChildren {
   SetupRoute: typeof SetupRoute;
   SsoRoute: typeof SsoRoute;
   VerifyEmailRoute: typeof VerifyEmailRoute;
+  WelcomeRoute: typeof WelcomeRoute;
 }
 
 declare module '@tanstack/react-router' {
@@ -780,6 +793,13 @@ declare module '@tanstack/react-router' {
       path: '/verify-email';
       fullPath: '/verify-email';
       preLoaderRoute: typeof VerifyEmailRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/welcome': {
+      id: '/welcome';
+      path: '/welcome';
+      fullPath: '/welcome';
+      preLoaderRoute: typeof WelcomeRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     '/_app/': {
@@ -1270,6 +1290,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetupRoute: SetupRoute,
   SsoRoute: SsoRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  WelcomeRoute: WelcomeRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

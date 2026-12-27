@@ -83,11 +83,20 @@ pub struct FlowStarted {
 }
 
 /// How a sign-in through a provider ended, for the client that began it.
+/// `is_new` says the person comes in for the first time.
 #[derive(Serialize)]
-#[serde(tag = "status", rename_all = "camelCase")]
+#[serde(
+    tag = "status",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum FlowResult {
     Pending,
-    SignedIn(AuthResult),
+    SignedIn {
+        #[serde(flatten)]
+        session: AuthResult,
+        is_new: bool,
+    },
     Requested,
     EmailTaken,
     InvitationOnly,

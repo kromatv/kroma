@@ -381,12 +381,15 @@ Desktop auto-update on main: in the three days to 2026-12-23, 20 of the 26 red
 CI runs there and all 9 red desktop runs had lost a Mac job and nothing else.
 
 CI stamps that version into the server binary as `KROMA_VERSION` through
-`server/build.rs`. A local build cannot ask GitHub which tags are prereleases,
-so it reads `server/Cargo.toml`, which names the version main is heading for and
-moves by hand when a release ships. The candidate records the version it stamped
-as the `candidate-version` artifact, and `deploy.yml` promotes that version with
-the run's exact bytes, behind the `production` environment approval, and writes
-the Release body (`releases/<v>/en.md` unless it is still a draft, then `ci
+`server/build.rs`, and into every app the same way: each `_release-*.yml` sets
+`KROMA_VERSION` and `KROMA_BUILD` for all its jobs, so the number an app shows
+and names itself by to the server is the one on its package. A local build
+cannot ask GitHub which tags are prereleases, so it reads `server/Cargo.toml`,
+which names the version main is heading for and moves by hand when a release
+ships. The candidate records the version it stamped as the `candidate-version`
+artifact, and `deploy.yml` promotes that version with the run's exact bytes,
+behind the `production` environment approval, and writes the Release body
+(`releases/<v>/en.md` unless it is still a draft, then `ci
 changelog`). A version whose tag already carries a prerelease on another commit
 is refused: release tags cannot move, so that prerelease and its tag are
 deleted first. The Release also carries `SHA256SUMS`, written from the bytes
@@ -672,6 +675,15 @@ catalog. `publish-modules.sh` cuts the releases, then
 refreshes the rolling `modules` prerelease that holds `modules.json`. A manual
 run with `dry_run` prints the plan and publishes nothing.
 
+`publish` is also where a module is signed, with KROMA's own key
+([Official modules](module-registries.md#the-key-of-the-official-modules)). The
+key is in the `modules` environment and named on the one step that runs
+`kroma release --sign`. The jobs that build the bundles and run their tests
+never see it, and `publish` installs the workspace without running any
+package's scripts. A run without the key, such as one dispatched on another
+branch, fails there unless it is a `dry_run`. `sign_published` also signs every
+version that was published before there was a key.
+
 The workflow runs on a push to `main` that touches `modules/`, the module
 crates under `server/crates`, `packages/cli`, `packages/module-sdk` or the
 toolchain pin. No lane reaches it: like the other release workflows, a change
@@ -690,6 +702,7 @@ environment secrets, and every environment but `npm` allows one branch, `main`:
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
 | `npm` | nothing: npm's trusted publisher names it | the `npm` job of `release.yml` |
+| `modules` | `KROMA_SIGNING_KEY`, the key that signs the official modules | the `publish` job of `modules.yml` |
 
 A job that needs one declares it the same way everywhere:
 

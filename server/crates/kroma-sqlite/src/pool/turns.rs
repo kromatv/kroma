@@ -1,5 +1,5 @@
 use std::cell::Cell;
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -7,7 +7,7 @@ use anyhow::{Context, Result};
 use rusqlite::hooks::Wal;
 use rusqlite::{Connection, ErrorCode};
 
-use super::checkpoint;
+use super::{checkpoint, PoolInner};
 
 const PATIENCE: Duration = Duration::from_secs(30);
 const RETRY_EVERY: Duration = Duration::from_millis(4);
@@ -21,11 +21,18 @@ static COMMITTED: Condvar = Condvar::new();
 
 thread_local! {
     static WAIT_STARTED: Cell<Option<Instant>> = const { Cell::new(None) };
+    static COMMITTING: Cell<Option<Weak<PoolInner>>> = const { Cell::new(None) };
 }
 
-pub(crate) fn take_turns(conn: &Connection) -> Result<()> {
+pub(super) fn take_turns(conn: &Connection, pool: Weak<PoolInner>) -> Result<()> {
     conn.busy_handler(Some(wait_for_turn))
         .context("install the write lock wait")?;
+    let committing = move || {
+        COMMITTING.set(Some(Weak::clone(&pool)));
+        false
+    };
+    conn.commit_hook(Some(committing))
+        .context("install the commit watch")?;
     conn.wal_hook(Some(after_commit));
     Ok(())
 }
@@ -78,7 +85,9 @@ fn wait_for_commit(at_most: Duration) {
 fn after_commit(wal: &Wal, pages: i32) -> rusqlite::Result<()> {
     *held(&COMMITS) += 1;
     COMMITTED.notify_all();
-    checkpoint::committed(wal, pages);
+    if let Some(pool) = COMMITTING.take().and_then(|pool| pool.upgrade()) {
+        checkpoint::committed(&pool, wal, pages);
+    }
     give_way();
     Ok(())
 }
