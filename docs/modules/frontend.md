@@ -23,7 +23,7 @@ export default defineModule({
   pages: [
     {
       path: 'notes',
-      component: lazy(() => import('./NotesPage')),
+      component: lazy(() => import('./notes-page')),
       nav: {
         label: 'nav.notes',
         icon: 'puzzle',

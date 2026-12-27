@@ -5,7 +5,7 @@ export default defineModule({
   pages: [
     {
       path: 'diary',
-      component: lazy(() => import('./DiaryPage')),
+      component: lazy(() => import('./diary-page')),
       nav: {
         label: 'nav.diary',
         icon: 'notebook',

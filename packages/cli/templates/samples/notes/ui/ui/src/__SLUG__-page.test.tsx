@@ -3,7 +3,7 @@ import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import __PAGE__ from './__PAGE__';
+import __PAGE__ from './__SLUG__-page';
 
 const { render } = createInputTestHost();
 

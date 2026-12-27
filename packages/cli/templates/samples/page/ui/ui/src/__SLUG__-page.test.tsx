@@ -1,7 +1,7 @@
 import { moduleHost } from '__SDK__/testing';
 import { act, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import __PAGE__ from './__PAGE__';
+import __PAGE__ from './__SLUG__-page';
 
 const FILMS = {
   id: 'films',

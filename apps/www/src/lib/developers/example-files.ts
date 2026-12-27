@@ -12,7 +12,7 @@ export const EXAMPLE_FILES = [
   'server/src/tests.rs',
   'migrations/0001_kept.sql',
   'ui/src/module.tsx',
-  'ui/src/TonightPage.tsx',
+  'ui/src/tonight-page.tsx',
   'ui/src/api.gen.ts',
   'locales/en.json',
   'locales/fr.json',
@@ -25,8 +25,8 @@ export const SMALL_FILES = {
   dim: ['server/src/lib.rs', 'server/src/tests.rs'],
   week: ['server/src/lib.rs', 'module.json'],
   next: ['server/src/lib.rs', 'module.json'],
-  diary: ['server/src/lib.rs', 'ui/src/DiaryPage.tsx', 'migrations/0001_seen.sql'],
-  bedtime: ['ui/src/BedtimePage.tsx'],
+  diary: ['server/src/lib.rs', 'ui/src/diary-page.tsx', 'migrations/0001_seen.sql'],
+  bedtime: ['ui/src/bedtime-page.tsx'],
 } as const;
 
 export type SmallName = keyof typeof SMALL_FILES;
