@@ -579,6 +579,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run ci sdk stage --version 0.0.0-ci.${{ github.run_number }}
       - run: bun run ci sdk smoke
+      - run: bun run kit:stage --version 0.0.0-ci.${{ github.run_number }}
+      - run: bun run kit:smoke
 
   desktop:
     name: Desktop shell (cargo check)
