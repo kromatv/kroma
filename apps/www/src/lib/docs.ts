@@ -75,7 +75,8 @@ interface Version {
 }
 
 const sectionOf = (slug: DocSlug): DocSectionId =>
-  DOC_SECTIONS.find(({ slugs }) => slugs.some((own) => own === slug))?.id ?? 'start';
+  DOC_SECTIONS.find(({ slugs }: { slugs: readonly DocSlug[] }) => slugs.includes(slug))?.id ??
+  'start';
 
 /** The guides over any map of compiled Markdown modules keyed by glob path:
  *  the English files of docs/setup and their translations in content/docs. */

@@ -27,10 +27,13 @@ export type FlowOutcome = z.infer<typeof FlowOutcome>;
 const read = <T>(key: string, schema: z.ZodType<T>): T | null =>
   tryStorage(() => schema.parse(JSON.parse(String(window.sessionStorage.getItem(key)))));
 
-const write = (key: string, value: unknown): void =>
-  void tryStorage(() => window.sessionStorage.setItem(key, JSON.stringify(value)));
+function write(key: string, value: unknown): void {
+  tryStorage(() => window.sessionStorage.setItem(key, JSON.stringify(value)));
+}
 
-const remove = (key: string): void => void tryStorage(() => window.sessionStorage.removeItem(key));
+function remove(key: string): void {
+  tryStorage(() => window.sessionStorage.removeItem(key));
+}
 
 /** Keeps a pending flow in this tab, which is the one that goes to the
  * provider and comes back. A flow opened in another tab or another browser

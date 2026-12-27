@@ -17,10 +17,12 @@ export function streamServer(answers: Record<string, () => Response>) {
     const response = answers[url]?.() ?? new Response(null, { status: 404 });
     return Object.defineProperty(response, 'url', { value: url });
   };
-  const fetch = async (url: string, { signal }: RequestInit = {}): Promise<Response> => {
+  const fetch = (url: string, { signal }: RequestInit = {}): Promise<Response> => {
     asked.push(url);
-    signal?.throwIfAborted();
-    return answer(url);
+    return Promise.resolve().then(() => {
+      signal?.throwIfAborted();
+      return answer(url);
+    });
   };
   return { asked, fetch };
 }
