@@ -64,6 +64,7 @@ describe('createCommand outside a checkout', () => {
       'server/src/main.rs',
       'server/src/tests.rs',
       'tsconfig.json',
+      'ui/src/NotesPage.test.tsx',
       'ui/src/NotesPage.tsx',
       'ui/src/api.gen.ts',
       'ui/src/module.tsx',

@@ -35,13 +35,24 @@ const SDK: PackageJson = {
   name: '@kromatv/module-sdk',
   version: '0.0.0',
   description: 'the contract',
-  exports: { '.': './src/index.ts', './shared': './src/shared.ts', './vite': './vite.ts' },
+  exports: {
+    '.': './src/index.ts',
+    './shared': './src/shared.ts',
+    './testing': './src/testing.tsx',
+    './vite': './vite.ts',
+    './vitest': './src/vitest.ts',
+  },
   dependencies: {
     '@kromatv/ui': 'workspace:*',
     '@tanstack/react-query': '^5',
     '@tanstack/react-table': '^9',
   },
-  peerDependencies: { react: '^19' },
+  peerDependencies: {
+    react: '^19',
+    'react-dom': '^19',
+    '@testing-library/react': '^16',
+    vitest: '^5',
+  },
 };
 
 const CLI: PackageJson = {
@@ -136,7 +147,30 @@ describe('sdkManifest', () => {
 
   it('installs Vite and nothing else: the CLI carries the rest, the types degrade gracefully', () => {
     expect(pkg.dependencies).toEqual({ vite: '8.2.1' });
-    expect(pkg.peerDependencies).toEqual({ react: '^19' });
+    expect(pkg.peerDependencies).toMatchObject({ react: '^19' });
+    expect(pkg.peerDependenciesMeta).not.toHaveProperty('react');
+  });
+
+  it('carries the host a page test runs against, on packages only a tested page installs', () => {
+    expect(pkg.exports['./testing']).toEqual({
+      types: './types/module-sdk/src/testing.d.ts',
+      default: './testing/@kromatv/module-sdk/testing.js',
+    });
+    expect(pkg.exports['./vitest']).toEqual({
+      types: './types/module-sdk/src/vitest.d.ts',
+      default: './testing/vitest.js',
+    });
+    expect(pkg.files).toContain('testing');
+    expect(pkg.peerDependencies).toMatchObject({
+      '@testing-library/react': '^16',
+      'react-dom': '^19',
+      vitest: '^5',
+    });
+    expect(pkg.peerDependenciesMeta).toEqual({
+      '@testing-library/react': { optional: true },
+      'react-dom': { optional: true },
+      vitest: { optional: true },
+    });
   });
 
   it("points the kit's private alias at its declarations", () => {

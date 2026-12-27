@@ -91,12 +91,14 @@ describe('templateVars', () => {
   it('describes the folders the module has, and how to run the tests it has', () => {
     const page = templateVars(answers({ kind: 'ui' }), V);
     const component = templateVars(answers({ kind: 'server', storage: true }), V);
+    const inRepo = templateVars(answers({ kind: 'ui', inRepo: true }), V);
 
     expect(page.LAYOUT).toContain('`ui/`');
     expect(page.LAYOUT).not.toContain('`server/`');
-    expect(page.TESTS).toBe('');
+    expect(page.TESTS).toContain('bunx kroma test');
     expect(component.LAYOUT).toContain('`migrations/`');
     expect(component.LAYOUT).not.toContain('`ui/`');
     expect(component.TESTS).toContain('bunx kroma test');
+    expect(inRepo.TESTS).toBe('');
   });
 });

@@ -11,6 +11,7 @@ import { BUILT_IN, PackageJson, sdkManifest, tsconfigPreset } from './manifest';
 import { shipMessageKeys } from './message-keys';
 import { stagePoints } from './points';
 import { stageReactNativeTypes } from './react-native-types';
+import { buildTestHost } from './test-host';
 import { vendorRust } from './vendor-rust';
 
 const CORE_TABLE_VERSIONS = 'server/crates/kroma-db/src/schema/table_versions.json';
@@ -77,9 +78,10 @@ export interface StageOptions {
 /**
  * Assembles the one public package under `out/stage` and packs it into `out/`:
  * the declarations of every built-in package under `types/<dir>/`, the
- * tsconfig preset that maps their names onto them, the Rust crates under
- * `rust/`, the CLI under `dist/`, its templates, the point contracts under
- * `points/`, and one manifest for all of it. The one tarball a module needs.
+ * tsconfig preset that maps their names onto them, the host a page test runs
+ * against under `testing/`, the Rust crates under `rust/`, the CLI under
+ * `dist/`, its templates, the point contracts under `points/`, and one manifest
+ * for all of it. The one tarball a module needs.
  */
 export async function stage(options: StageOptions): Promise<string> {
   const { version, out } = options;
@@ -89,6 +91,7 @@ export async function stage(options: StageOptions): Promise<string> {
 
   const manifests = await stageTypes(join(to, 'types'));
   await bundleCli(packageDir('cli'), to);
+  await buildTestHost(packageDir('module-sdk'), join(to, 'testing'));
   vendorRust({ serverDir: join(root, 'server'), outDir: join(to, 'rust'), version });
   copyFileSync(join(root, CORE_TABLE_VERSIONS), join(to, 'table_versions.json'));
   stagePoints(root, to);

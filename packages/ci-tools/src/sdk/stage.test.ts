@@ -57,7 +57,12 @@ beforeEach(() => {
       name: '@kromatv/cli',
       version: '0.0.0',
       dependencies: { vite: '^8.0.0' },
-      peerDependencies: { react: '>=19' },
+      peerDependencies: {
+        react: '>=19',
+        'react-dom': '>=19',
+        '@testing-library/react': '>=16',
+        vitest: '>=5',
+      },
     }),
     'packages/cli/tsconfig.module.json': '{"compilerOptions":{"strict":true}}',
     'packages/cli/templates/page.tsx': '',
@@ -87,7 +92,7 @@ describe('stage', () => {
     expect(existsSync(`${OUT}/stage`)).toBe(false);
   });
 
-  it('emits the declarations of every built-in package, then bundles the CLI', async () => {
+  it('emits the declarations of every built-in package, then builds the CLI and the test host', async () => {
     await stage({ version: '1.2.3', out: OUT });
 
     const emitted = BUILT_IN.map(([dir]) => {
@@ -99,6 +104,10 @@ describe('stage', () => {
       [
         repo.at('packages/cli'),
         `bun build src/cli.ts --target bun --outdir ${STAGED}/dist --external vite`,
+      ],
+      [
+        repo.at('packages/module-sdk'),
+        `bun x vite build --config vite.testing.config.ts --outDir ${STAGED}/testing --emptyOutDir`,
       ],
       [STAGED, `bun pm pack --destination ${OUT} --quiet`],
     ]);
@@ -128,7 +137,7 @@ describe('stage', () => {
         outDir: `${STAGED}/types/registry`,
       },
       include: ['src'],
-      exclude: expect.arrayContaining(['src/**/*.test.*', 'src/**/*.story.*', 'src/testing.tsx']),
+      exclude: expect.arrayContaining(['src/**/*.test.*', 'src/**/*.story.*']),
     });
   });
 
@@ -195,6 +204,15 @@ describe('stage', () => {
 
     await expect(stage({ version: '1.2.3', out: OUT })).rejects.toThrow(
       'packages/cli: bundling the CLI failed:\nno entry',
+    );
+  });
+
+  it('fails with what kept the test host from building', async () => {
+    shell.reply = (call) =>
+      call.command.startsWith('bun x vite') ? { exitCode: 1, stderr: 'moved' } : packs(call);
+
+    await expect(stage({ version: '1.2.3', out: OUT })).rejects.toThrow(
+      'packages/module-sdk: building the test host failed:\nmoved',
     );
   });
 
