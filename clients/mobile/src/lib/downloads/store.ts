@@ -2,7 +2,8 @@ import type { MediaItem, StoryboardManifest } from '@kromatv/client/media';
 import * as FileSystem from 'expo-file-system/legacy';
 import { z } from 'zod';
 import { draftName, readWhole, writeWhole } from '#mobile/lib/offline/whole-file';
-import { putInPlace, unlistedPath, withListedPaths } from './film-shelf';
+import { forgetVideo } from '../../../modules/film-file';
+import { earlierPaths, putInPlace, withListedPaths } from './film-shelf';
 import { currentPath, DIR, nameOf } from './paths';
 
 const INDEX = 'index.json';
@@ -31,10 +32,12 @@ export interface DownloadEntry {
   owners?: DownloadOwner[];
   item: MediaItem;
   fileUri: string;
+  movedFrom?: string;
   posterUrl: string | null;
   backdropUrl: string | null;
   sizeBytes: number;
   downloadedAt: string;
+  posterPath?: string;
   subs?: OfflineSub[];
   storyboard?: { manifest: StoryboardManifest; spritePath: string };
 }
@@ -49,6 +52,12 @@ export type DownloadState =
 
 function relocated(entry: DownloadEntry): DownloadEntry {
   entry.fileUri = currentPath(entry.fileUri);
+  if (entry.movedFrom) {
+    entry.movedFrom = currentPath(entry.movedFrom);
+  }
+  if (entry.posterPath) {
+    entry.posterPath = currentPath(entry.posterPath);
+  }
   for (const sub of entry.subs ?? []) {
     sub.path = currentPath(sub.path);
   }
@@ -87,9 +96,14 @@ async function listed(entries: DownloadEntry[]): Promise<DownloadEntry[]> {
  *  and cannot be read, which is not the same as holding none. */
 export async function readIndex(): Promise<DownloadEntry[]> {
   const stored = (await storedList<DownloadEntry>(INDEX)).map(relocated);
-  const entries = await Promise.all((await listed(stored)).map(putInPlace));
+  const named = await listed(stored);
+  const entries = await Promise.all(named.map(putInPlace));
   const kept = await Promise.all(entries.map(present));
-  return entries.filter((_, at) => kept[at]);
+  const here = entries.filter((_, at) => kept[at]);
+  if (named.some(({ movedFrom }) => movedFrom)) {
+    await writeIndex(here).catch(none);
+  }
+  return here;
 }
 
 /** The titles among `entries` whose video is no longer on the phone: an iPhone
@@ -131,9 +145,11 @@ export function writePaused(ids: string[]): Promise<void> {
   return storeList(PAUSED, ids);
 }
 
-/** What a download holds on the phone: its video, its subtitles, its previews. */
-export const filesOf = ({ fileUri, subs, storyboard }: DownloadEntry): string[] => [
+/** What a download holds on the phone: its video, its poster, its subtitles, its
+ *  previews. */
+export const filesOf = ({ fileUri, posterPath, subs, storyboard }: DownloadEntry): string[] => [
   fileUri,
+  ...(posterPath ? [posterPath] : []),
   ...(subs ?? []).map(({ path }) => path),
   ...(storyboard ? [storyboard.spritePath] : []),
 ];
@@ -148,7 +164,7 @@ export async function sweepOrphans(
   try {
     const known = new Set<string>([...LISTS, ...LISTS.map(draftName)]);
     for (const entry of entries) {
-      for (const uri of [unlistedPath(entry), ...filesOf(entry)]) {
+      for (const uri of [...earlierPaths(entry), ...filesOf(entry)]) {
         known.add(nameOf(uri));
       }
     }
@@ -171,6 +187,7 @@ export async function sweepOrphans(
 }
 
 export async function deleteEntryFiles(entry: DownloadEntry): Promise<void> {
+  forgetVideo(entry.fileUri);
   await Promise.all(
     filesOf(entry).map((uri) =>
       FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined),

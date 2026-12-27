@@ -1,10 +1,18 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem, StoryboardManifest } from '@kromatv/client/media';
 import { type DownloadedSub, SubtitleId } from '@kromatv/client/subtitles';
-import { fakeClient } from '@kromatv/client/test';
+import { fakeClient, metadata } from '@kromatv/client/test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const takeSmallFile = vi.hoisted(() => vi.fn(async (_url: string, _path: string) => undefined));
+const takeSmallFile = vi.hoisted(() =>
+  vi.fn(
+    async (_url: string, _path: string): Promise<{ status: number; mimeType: string | null }> => ({
+      status: 200,
+      mimeType: 'image/webp',
+    }),
+  ),
+);
+const phone = vi.hoisted(() => ({ plays: false }));
 vi.mock('./small-file', () => ({ takeSmallFile }));
 // ./store reads `documentDirectory` as it loads.
 vi.mock('expo-file-system/legacy', () => ({
@@ -16,6 +24,12 @@ vi.mock('expo-file-system/legacy', () => ({
   deleteAsync: vi.fn(async () => undefined),
 }));
 
+vi.mock('../../../modules/film-file', () => ({
+  get keepsFilmFiles() {
+    return phone.plays;
+  },
+}));
+
 import { fetchSidecars } from './sidecars';
 
 const item = (codecs: string[]): MediaItem =>
@@ -23,6 +37,11 @@ const item = (codecs: string[]): MediaItem =>
     id: 'itm_1',
     subtitles: codecs.map((codec, i) => ({ codec, language: `l${i}` })),
   }) as MediaItem;
+
+const heat = (): MediaItem => ({
+  ...item([]),
+  metadata: metadata({ posterUrl: '/api/images/p.webp' }),
+});
 
 type Media = KromaClient['media'];
 
@@ -37,7 +56,10 @@ function client(over: ServerStub = {}): KromaClient {
     media: {
       subtitleUrl: (id, index) => `https://kroma.test/sub/${id}/${index}`,
       storyboard: over.storyboard ?? (async () => null),
-      artwork: { resolve: over.resolve ?? ((url) => url ?? null) },
+      artwork: {
+        resolve: over.resolve ?? ((url) => url ?? null),
+        posterFor: (title) => title.metadata?.posterUrl ?? `/api/items/${title.id}/poster`,
+      },
     },
     subtitles: { downloaded: over.downloaded ?? (async () => []) },
   });
@@ -65,7 +87,8 @@ const sheetManifest = (over: Partial<StoryboardManifest> = {}): StoryboardManife
 });
 
 beforeEach(() => {
-  takeSmallFile.mockResolvedValue(undefined);
+  takeSmallFile.mockResolvedValue({ status: 200, mimeType: 'image/webp' });
+  phone.plays = false;
 });
 
 describe('embedded subtitle tracks', () => {
@@ -98,7 +121,7 @@ describe('embedded subtitle tracks', () => {
       if (path.endsWith('e0.vtt')) {
         throw new Error('404');
       }
-      return undefined;
+      return { status: 200, mimeType: 'text/vtt' };
     });
     const { subs } = await fetchSidecars(client(), item(['subrip', 'subrip']));
     expect(subs.map((s) => s.index)).toEqual([1]);
@@ -222,7 +245,69 @@ describe('the storyboard', () => {
   });
 });
 
-describe('the two together', () => {
+describe('the poster', () => {
+  it('is taken offline for the .kmov', async () => {
+    phone.plays = true;
+
+    const { posterPath } = await fetchSidecars(client(), heat());
+
+    expect(posterPath).toMatch(/itm_1\.poster\.img$/);
+    expect(takeSmallFile).toHaveBeenCalledExactlyOnceWith('/api/images/p.webp', posterPath);
+  });
+
+  it('is the picture beside the film for a title without metadata', async () => {
+    phone.plays = true;
+
+    const { posterPath } = await fetchSidecars(client(), item([]));
+
+    expect(posterPath).toMatch(/itm_1\.poster\.img$/);
+    expect(takeSmallFile).toHaveBeenCalledExactlyOnceWith('/api/items/itm_1/poster', posterPath);
+  });
+
+  it('is kept when the server does not say what kind of picture it is', async () => {
+    phone.plays = true;
+    takeSmallFile.mockResolvedValue({ status: 200, mimeType: null });
+
+    const { posterPath } = await fetchSidecars(client(), heat());
+
+    expect(posterPath).toMatch(/itm_1\.poster\.img$/);
+  });
+
+  it('is nothing for a title whose poster the server had to draw', async () => {
+    phone.plays = true;
+    takeSmallFile.mockResolvedValue({ status: 200, mimeType: 'image/svg+xml; charset=utf-8' });
+
+    const { posterPath } = await fetchSidecars(client(), item([]));
+
+    expect(posterPath).toBeUndefined();
+  });
+
+  it('is nothing when the server answers with an error', async () => {
+    phone.plays = true;
+    takeSmallFile.mockResolvedValue({ status: 404, mimeType: 'application/json' });
+
+    const { posterPath } = await fetchSidecars(client(), heat());
+
+    expect(posterPath).toBeUndefined();
+  });
+
+  it('is nothing out of the server’s reach', async () => {
+    phone.plays = true;
+    takeSmallFile.mockRejectedValue(new Error('offline'));
+
+    const { posterPath } = await fetchSidecars(client(), heat());
+
+    expect(posterPath).toBeUndefined();
+  });
+
+  it('is not asked for on a phone that keeps no .kmov', async () => {
+    await fetchSidecars(client(), heat());
+
+    expect(takeSmallFile).not.toHaveBeenCalled();
+  });
+});
+
+describe('the three together', () => {
   it('never throws, whatever the server does', async () => {
     takeSmallFile.mockRejectedValue(new Error('offline'));
     await expect(

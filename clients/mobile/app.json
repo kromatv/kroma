@@ -18,6 +18,22 @@
         "ITSAppUsesNonExemptEncryption": false,
         "UIFileSharingEnabled": true,
         "LSSupportsOpeningDocumentsInPlace": true,
+        "UTExportedTypeDeclarations": [
+          {
+            "UTTypeIdentifier": "tv.kroma.kmov",
+            "UTTypeDescription": "KROMA film",
+            "UTTypeConformsTo": ["public.data"],
+            "UTTypeTagSpecification": { "public.filename-extension": ["kmov"] }
+          }
+        ],
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "KROMA film",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Owner",
+            "LSItemContentTypes": ["tv.kroma.kmov"]
+          }
+        ],
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },

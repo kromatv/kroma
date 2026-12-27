@@ -1121,3 +1121,4 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-82** (SHIPPED) - Anyone can write such a link, so the app names the server and waits
 - **SURF-83** (SHIPPED) - A link to a server the phone is not signed in to opens its page once
 - **SURF-84** (SHIPPED) - A phone paces what an app downloads in the background, so while the
+- **SURF-90** (SHIPPED) - On an iPhone or iPad, a download is one file: the film with its
