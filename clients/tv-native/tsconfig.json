@@ -6,5 +6,5 @@
     "types": ["node", "react"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["src", "index.ts", "babel.config.ts", "app.config.ts", "plugins"]
+  "include": ["src", "index.ts", "babel.config.ts", "app.config.ts", "plugins", "scripts/simulator"]
 }

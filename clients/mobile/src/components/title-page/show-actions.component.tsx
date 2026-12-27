@@ -9,6 +9,7 @@ import { TrailerButton } from '#mobile/components/trailer-button.component';
 import { useT } from '#mobile/lib/i18n';
 import { usePlay } from '#mobile/lib/play.hook';
 import { reportRoute } from '#mobile/lib/report-route';
+import { useSharePage } from '#mobile/lib/share-page.hook';
 
 type ShowActionsProps = Readonly<{
   show: Show;
@@ -32,10 +33,17 @@ function PlayNext({ upNext, title }: Readonly<{ upNext: UpNext; title: string }>
 }
 
 /** What a series page does: play the next episode when there is one, then its
- *  rounds, the last one holding the report and what the modules add. */
+ *  rounds, the last one holding its link, the report and what the modules add. */
 export function ShowActions({ show, title, upNext, modules }: ShowActionsProps) {
   const t = useT();
   const router = useRouter();
+  const sharePage = useSharePage();
+  const share = {
+    key: 'share',
+    icon: 'share',
+    label: t('common.share'),
+    onSelect: () => sharePage(`/shows/${show.id}`),
+  } as const;
   const report = {
     key: 'report',
     icon: 'flag',
@@ -50,7 +58,7 @@ export function ShowActions({ show, title, upNext, modules }: ShowActionsProps) 
         <MyListRound id={show.id} />
         <RateRound id={show.id} />
         <TrailerButton shape="round" kind="tv" tmdbId={show.metadata?.tmdbId} title={title} />
-        <MoreActions title={title} entries={[report, ...modules]} />
+        <MoreActions title={title} entries={[share, report, ...modules]} />
       </RoundRow>
     </>
   );

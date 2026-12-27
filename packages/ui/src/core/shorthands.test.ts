@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createTheme, KROMA, splitShorthand, TEXT_STYLE_PROPS } from '#ui/core';
+import { flagStyle } from '#ui/core/shorthands';
 import { CIRCLE_RADIUS } from '#ui/core/tokens';
 import { createStyleTestHost } from '#ui/testing-style';
 
@@ -7,6 +8,10 @@ const styleHost = createStyleTestHost();
 const { boxStyle, color, setTheme } = styleHost;
 
 afterEach(() => setTheme(KROMA));
+
+it('says what a flag sets, and nothing for a key that is no flag', () => {
+  expect(['row', 'px', 'nothing'].map(flagStyle)).toEqual([{ flexDirection: 'row' }, {}, {}]);
+});
 
 describe('boxStyle flex shorthands', () => {
   it('turns `flex` into flex: 1 but keeps an explicit factor', () => {

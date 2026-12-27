@@ -81,6 +81,8 @@ server built from source when none is running.
   the list on modules.kroma.tv, and the release of this repository's modules.
 - [Move a module to a new SDK](../docs/modules/upgrading.md): `kroma upgrade`,
   and what changed since the version it had.
+- [What a new SDK breaks](../docs/modules/breaking-changes.md): what is gone in
+  each release, and what to write instead.
 
 ## Reference
 

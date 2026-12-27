@@ -74,6 +74,44 @@ fn a_file_taken_out_of_the_library_waits_under_today() {
 }
 
 #[test]
+fn a_file_the_bin_cannot_take_leaves_nothing_behind() {
+    let dir = temp_dir("bin");
+
+    let taken = bin_in(&dir).take(&dir.path().join("Gone (2001).mkv"));
+
+    assert!(taken.is_err());
+    assert_eq!(entries(&dir.path().join(today())).count(), 0);
+}
+
+#[test]
+#[cfg(unix)]
+fn a_file_nobody_may_write_to_is_taken_all_the_same() {
+    let dir = temp_dir("bin");
+    let film = written(dir.path().join("Film (2001).mkv"), "film");
+    let mut rights = std::fs::metadata(&film).unwrap().permissions();
+    rights.set_readonly(true);
+    std::fs::set_permissions(&film, rights).unwrap();
+
+    let taken = bin_in(&dir).take(&film).unwrap();
+
+    assert_eq!(std::fs::read_to_string(taken).unwrap(), "film");
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_bin_on_another_disk_gets_a_copy_and_the_library_loses_the_file() {
+    let library = temp_dir("library");
+    let film = written(library.path().join("Film (2001).mkv"), "film");
+    let folder = PathBuf::from("/dev/shm").join(library.path().file_name().unwrap());
+
+    let taken = Bin { folder: folder.clone(), days: 30 }.take(&film).unwrap();
+
+    assert_eq!(std::fs::read_to_string(taken).unwrap(), "film");
+    assert!(!film.exists());
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
 fn a_name_already_taken_that_day_is_numbered_with_or_without_an_extension() {
     let (lib, bin) = (temp_dir("recycle-twice-lib"), temp_dir("recycle-twice-bin"));
     let take = |name: &str| {

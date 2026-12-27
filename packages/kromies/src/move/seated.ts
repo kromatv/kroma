@@ -36,16 +36,15 @@ function hung(kick: number): Step {
 /** How far each foot kicks: the left one, then the right one. */
 type Kicks = readonly [number, number];
 
+type InSeat = Partial<Omit<Pose, 'feet'>> & { nod: number; kicks: Kicks };
+
 /** A move of someone who sits back in a seat with arms. What `pose` leaves out is at rest there,
  *  and its `nod` starts from the back of the seat. */
-export function seated(
-  seconds: number,
-  pose: (time: number) => Partial<Omit<Pose, 'feet'>> & { kicks?: Kicks },
-): Move {
+export function seated(seconds: number, pose: (time: number) => InSeat): Move {
   return {
     seconds,
     pose: (time) => {
-      const { kicks = [0, 0], nod = 0, ...rest } = pose(time);
+      const { kicks, nod, ...rest } = pose(time);
       return {
         aims: AT_REST,
         ...rest,

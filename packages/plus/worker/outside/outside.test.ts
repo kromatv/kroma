@@ -78,6 +78,7 @@ describe('the daily look from outside', () => {
     ['another site', BLOG],
     ['another page in front of a KROMA', { ...KROMA, page: BLOG.page }],
     ['a page for everything', { health: BLOG.page, page: () => status(302) }],
+    ['the page alone', { health: () => status(404), page }],
     ['another program', { health: () => health({ status: 'ok' }), page: () => status(401) }],
   ])('stops the relay after two days of %s, and says why', async (_, site) => {
     const held = await published();

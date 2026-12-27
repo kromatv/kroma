@@ -18,7 +18,7 @@ import { type Notice, operatorPage } from './page';
 
 interface Operator {
   Bindings: DoorEnv & BillingEnv & NamesEnv;
-  Variables: SecureHeadersVariables;
+  Variables: Required<SecureHeadersVariables>;
 }
 
 const MAX_FORM_BYTES = 4 * 1024;
@@ -38,7 +38,7 @@ const onlyItself = secureHeaders({
 
 async function show(c: Context<Operator>, notice?: Notice) {
   const overview = await overviewOf(d1Ledger(c.env.PLUS_DB), nowSecs());
-  const nonce = c.get('secureHeadersNonce') ?? '';
+  const nonce = c.get('secureHeadersNonce');
   return c.html(operatorPage({ overview, nonce, notice }));
 }
 

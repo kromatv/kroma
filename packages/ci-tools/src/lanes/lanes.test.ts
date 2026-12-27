@@ -126,10 +126,12 @@ describe('matchLanes', () => {
     expect(matchLanes('all')).toEqual(all);
   });
 
-  it('opens every lane but the wasm host, which calls none of them, for a tool of the pipeline', () => {
+  it('leaves the app compiles and the wasm host, which call none of them, out of a change to a tool of the pipeline', () => {
     const lanes = matchLanes(['packages/ci-tools/src/lanes/lanes.ts']);
 
-    expect(lanes).toEqual(only(...LANE_NAMES.filter((name) => name !== 'wasmhost')));
+    expect(lanes).toEqual(
+      only('code', 'js', 'fleet', 'desktop', 'rust', 'sdk', 'synology', 'site', 'spec'),
+    );
   });
 
   it.each([

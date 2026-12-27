@@ -25,15 +25,23 @@ fn episode_ctx() -> NameContext {
     }
 }
 
+fn blank() -> NamingTemplates {
+    NamingTemplates {
+        movie_folder: String::new(),
+        movie_file: String::new(),
+        series_folder: String::new(),
+        season_folder: String::new(),
+        episode_file: String::new(),
+        case: Casing::Default,
+    }
+}
+
 #[test]
 fn radarr_default_movie_format() {
     let tpl = NamingTemplates {
         movie_folder: DEFAULT_MOVIE_FOLDER.into(),
         movie_file: DEFAULT_MOVIE_FILE.into(),
-        series_folder: String::new(),
-        season_folder: String::new(),
-        episode_file: String::new(),
-        case: Casing::Default,
+        ..blank()
     };
     let p = tpl.movie_rel_path(&movie_ctx(), "mkv");
     assert_eq!(
@@ -45,12 +53,10 @@ fn radarr_default_movie_format() {
 #[test]
 fn sonarr_default_episode_format() {
     let tpl = NamingTemplates {
-        movie_folder: String::new(),
-        movie_file: String::new(),
         series_folder: DEFAULT_SERIES_FOLDER.into(),
         season_folder: DEFAULT_SEASON_FOLDER.into(),
         episode_file: DEFAULT_EPISODE_FILE.into(),
-        case: Casing::Default,
+        ..blank()
     };
     let p = tpl.episode_rel_path(&episode_ctx(), "mkv");
     assert_eq!(
@@ -62,12 +68,11 @@ fn sonarr_default_episode_format() {
 #[test]
 fn the_path_in_a_series_is_the_episode_path_without_its_series_folder() {
     let tpl = NamingTemplates {
-        movie_folder: String::new(),
-        movie_file: String::new(),
         series_folder: DEFAULT_SERIES_FOLDER.into(),
         season_folder: DEFAULT_SEASON_FOLDER.into(),
         episode_file: DEFAULT_EPISODE_FILE.into(),
         case: Casing::Lower,
+        ..blank()
     };
 
     let inside = tpl.episode_path_in_series(&episode_ctx(), "mkv");
@@ -79,12 +84,9 @@ fn the_path_in_a_series_is_the_episode_path_without_its_series_folder() {
 #[test]
 fn the_path_in_a_series_is_just_the_file_without_a_season_template() {
     let tpl = NamingTemplates {
-        movie_folder: String::new(),
-        movie_file: String::new(),
         series_folder: "{Series Title}".into(),
-        season_folder: String::new(),
         episode_file: "{Episode Title}".into(),
-        case: Casing::Default,
+        ..blank()
     };
     let ctx = NameContext {
         title: "Show".into(),
@@ -100,12 +102,8 @@ fn the_path_in_a_series_is_just_the_file_without_a_season_template() {
 #[test]
 fn forbidden_chars_removed_from_filename() {
     let tpl = NamingTemplates {
-        movie_folder: String::new(),
         movie_file: "{Movie Title} ({Release Year})".into(),
-        series_folder: String::new(),
-        season_folder: String::new(),
-        episode_file: String::new(),
-        case: Casing::Default,
+        ..blank()
     };
     let ctx = NameContext {
         title: "Mission: Impossible".into(),
@@ -120,12 +118,9 @@ fn forbidden_chars_removed_from_filename() {
 #[test]
 fn case_transform_applies() {
     let mk = |case: Casing| NamingTemplates {
-        movie_folder: String::new(),
         movie_file: "{Movie Title} ({Release Year})".into(),
-        series_folder: String::new(),
-        season_folder: String::new(),
-        episode_file: String::new(),
         case,
+        ..blank()
     };
     let ctx = NameContext {
         title: "The Matrix".into(),
@@ -157,12 +152,8 @@ fn case_transform_applies() {
 #[test]
 fn file_component_falls_back_when_name_empty() {
     let tpl = NamingTemplates {
-        movie_folder: String::new(),
         movie_file: "{Resolution}".into(),
-        series_folder: String::new(),
-        season_folder: String::new(),
-        episode_file: String::new(),
-        case: Casing::Default,
+        ..blank()
     };
     let p = tpl.movie_rel_path(&NameContext::default(), "mkv");
     assert_eq!(p.to_str().unwrap(), "file.mkv");
@@ -171,12 +162,9 @@ fn file_component_falls_back_when_name_empty() {
 #[test]
 fn episode_path_skips_empty_season_folder() {
     let tpl = NamingTemplates {
-        movie_folder: String::new(),
-        movie_file: String::new(),
         series_folder: "{Series Title}".into(),
-        season_folder: String::new(),
         episode_file: "{Episode Title}".into(),
-        case: Casing::Default,
+        ..blank()
     };
     let ctx = NameContext {
         title: "Show".into(),

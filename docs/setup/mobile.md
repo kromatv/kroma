@@ -86,6 +86,23 @@ servers, and paste it there.
 Away from home, the app reaches the server only if the server is reachable from
 the internet. See [HTTPS, reverse proxies and remote access](network.md).
 
+## Send a film or a show to someone
+
+1. Open the film or the show, then select **More** > **Share**.
+2. Pick how to send the link, for example by message or by email.
+
+On a phone with KROMA, the link opens the title in the app. The first time,
+KROMA shows the server's address and waits for you to select **Continue**. On a
+computer, the link opens a page that leads to the server. The person needs an
+account on your server.
+
+The server's web page has the same **Share** in its menu. On a computer, it
+copies the link.
+
+The link works away from home only if the server is reachable from the internet
+and knows its public address. See
+[HTTPS, reverse proxies and remote access](network.md).
+
 ## Change the language
 
 KROMA starts in your phone's language. To pick another one, in KROMA, open

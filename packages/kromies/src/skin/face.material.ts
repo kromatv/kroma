@@ -99,7 +99,7 @@ export class FaceMaterial extends MeshStandardMaterial {
   }
 
   /** Shows a feeling, `seconds` after the one before: what runs or turns goes on. */
-  feel(feeling: Feeling, seconds = 0): void {
+  feel(feeling: Feeling, seconds: number): void {
     this.#uniforms.uSeconds.value += seconds;
     this.#eyes(feeling);
     this.#mouth(feeling);

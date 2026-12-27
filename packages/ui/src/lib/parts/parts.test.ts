@@ -1,6 +1,6 @@
 import { createElement, Fragment, isValidElement, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { directChildren, partsOf, sortParts } from './parts';
+import { childKey, directChildren, partsOf, sortParts } from './parts';
 
 const Title = ({ children }: Readonly<{ children?: ReactNode }>) => children;
 const Actions = ({ children }: Readonly<{ children?: ReactNode }>) => children;
@@ -14,6 +14,12 @@ const fragment = (...children: ReactNode[]) => createElement(Fragment, null, ...
 const holding = (children: ReactNode) => ({ props: { children } });
 
 const keyOf = (node: ReactNode) => (isValidElement(node) ? node.key : null);
+
+it('keys a child by the key it was written with, else by its place', () => {
+  const children = [createElement(Title, { key: 'film' }), part(Title), 'Après'];
+
+  expect(children.map(childKey)).toEqual(['film', 1, 2]);
+});
 
 describe('directChildren', () => {
   it('hands back what a fragment holds in the place the fragment was written', () => {

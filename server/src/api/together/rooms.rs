@@ -8,7 +8,7 @@ use super::caller::{AtRoom, Caller};
 use crate::api::error::json_error;
 use crate::api::util::blocking;
 use crate::api::visibility::{self, Title};
-use crate::model::together::{Opening, Refused, Room, RoomStart, Watcher};
+use crate::model::together::{Opening, Refused, Room, RoomId, RoomLink, RoomStart, Watcher};
 use crate::services::together;
 
 #[derive(Debug, Deserialize)]
@@ -71,14 +71,32 @@ pub async fn room(caller: Caller, AtRoom(room): AtRoom) -> Result<Json<Room>, Re
 }
 
 /// `POST /api/together/rooms/:roomId/join` puts the caller where the others
-/// are, in a room they are invited to on a title they may see.
-pub async fn join(caller: Caller, AtRoom(room): AtRoom) -> Result<Json<Room>, Response> {
+/// are, in a room they are invited to on a title they may see. A body with the
+/// key of the room's link lets in someone nobody invited.
+pub async fn join(
+    caller: Caller,
+    AtRoom(room): AtRoom,
+    link: Option<Json<Option<RoomLink>>>,
+) -> Result<Json<Room>, Response> {
+    if let Some(link) = link.and_then(|Json(link)| link) {
+        return join_by_link(caller, room, link).await.map(Json);
+    }
     let found = caller.room(room).await?;
     let by = caller.watcher().await?;
     let joined = caller
         .asked(move |rooms| rooms.join(&found.id, &by))
         .await?;
     caller.shown(joined).await.map(Json)
+}
+
+/// `POST /api/together/rooms/:roomId/link` → `{ key }`: what the link to the
+/// room carries, for a member to give to someone with an account here.
+pub async fn link(caller: Caller, AtRoom(room): AtRoom) -> Result<Json<RoomLink>, Response> {
+    let user = caller.id();
+    caller
+        .asked(move |rooms| rooms.link(&room, &user))
+        .await
+        .map(Json)
 }
 
 /// `POST /api/together/rooms/:roomId/invite` invites those of `userIds` who
@@ -97,6 +115,19 @@ pub async fn invite(
             .await?;
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+async fn join_by_link(caller: Caller, room: RoomId, link: RoomLink) -> Result<Room, Response> {
+    let held = link.clone();
+    let found = caller
+        .asked(move |rooms| rooms.room_by_link(&room, &held))
+        .await?;
+    let found = caller.shown(found).await?;
+    let by = caller.watcher().await?;
+    let joined = caller
+        .asked(move |rooms| rooms.join_by_link(&found.id, &by, &link))
+        .await?;
+    caller.shown(joined).await
 }
 
 fn unopened(why: Refused) -> Response {

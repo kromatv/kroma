@@ -47,6 +47,20 @@ impl TryFrom<String> for RoomId {
     }
 }
 
+/// The secret half of a room's link: whoever holds it may join the room.
+/// Letters, digits, `-` and `_`, at most 64 of them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String")]
+pub struct RoomKey(String);
+
+impl TryFrom<String> for RoomKey {
+    type Error = &'static str;
+
+    fn try_from(key: String) -> Result<Self, Self::Error> {
+        short_id(key, Self, "not a room key")
+    }
+}
+
 fn short_id<T>(
     id: String,
     make: impl FnOnce(String) -> T,
@@ -143,6 +157,13 @@ pub struct Room {
     pub anchor: RoomAnchor,
     pub seq: u64,
     pub members: Vec<RoomMember>,
+}
+
+/// `POST /api/together/rooms/{roomId}/link` answers it, and a join by that link
+/// sends it back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoomLink {
+    pub key: RoomKey,
 }
 
 /// `POST /api/together/rooms`: watch `item_id` with the people in `invite`,
