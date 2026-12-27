@@ -4,8 +4,8 @@ APP=$1; OUT=/tmp/lab-out; ID=tv.kroma.app
 read -r RUNTIME DEVICE_TYPE < <(xcrun simctl list -j | python3 -c '
 import json, re, sys
 all = json.load(sys.stdin)
-runtimes = [r for r in all["runtimes"] if r["isAvailable"] and r["platform"] == "iOS"]
-kinds = lambda r: [d for d in r["supportedDeviceTypes"] if re.fullmatch(r"iPhone \d+ Pro", d["name"])]
+runtimes = [r for r in all["runtimes"] if r["isAvailable"] and r["platform"] == "tvOS"]
+kinds = lambda r: [d for d in r["supportedDeviceTypes"] if d["name"].startswith("Apple TV 4K")]
 newest = max(filter(kinds, runtimes), key=lambda r: [int(n) for n in r["version"].split(".")])
 print(newest["identifier"], kinds(newest)[-1]["identifier"])')
 DEVICE=$(xcrun simctl create "KROMA size lab" "$DEVICE_TYPE" "$RUNTIME")

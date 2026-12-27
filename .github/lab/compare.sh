@@ -26,7 +26,7 @@ for f in "$out"/before/*.exports; do
 done
 paste "$out/before/sizes" "$out/after/sizes"
 echo "dSYMs after"; ls "$archive/dSYMs"; du -sh "$archive/dSYMs"
-for n in React hermesvm ExpoImage; do
+for n in React hermesvm; do
   d="$archive/dSYMs/$n.framework.dSYM/Contents/Resources/DWARF/$n"
   echo "$n dSYM: $(nm "$d" 2>/dev/null | wc -l) names"; dwarfdump --uuid "$d"
   xcrun symbols -arch arm64 "$d" 2>/dev/null | head -12 || true

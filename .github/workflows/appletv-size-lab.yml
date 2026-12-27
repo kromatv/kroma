@@ -1,14 +1,14 @@
-name: iPhone size lab
+name: Apple TV size lab
 on:
   push:
-    branches: [ci/iphone-size-lab]
+    branches: [ci/appletv-size-lab]
 concurrency:
-  group: iphone-size-lab
+  group: appletv-size-lab
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
-  phone:
+  tv:
     name: ${{ matrix.kind }}
     runs-on: xcode-27
     timeout-minutes: 75
@@ -16,11 +16,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { kind: device, sdk: iphoneos, platform: iOS }
-          - { kind: simulator, sdk: iphonesimulator, platform: iOS Simulator }
+          - { kind: simulator, sdk: appletvsimulator, platform: tvOS Simulator }
     env:
       LANG: en_US.UTF-8
       USE_CCACHE: '1'
+      EXPO_TV: '1'
+      KIND: tv
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -45,14 +46,14 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/ccache
-          key: ccache-mobile-ios-v2-${{ env.XCODE_VERSION }}-lab
-          restore-keys: ccache-mobile-ios-v2-${{ env.XCODE_VERSION }}-
+          key: ccache-tvnative-v2-${{ env.XCODE_VERSION }}-lab
+          restore-keys: ccache-tvnative-v2-${{ env.XCODE_VERSION }}-
       - name: Archive
-        working-directory: clients/mobile
+        working-directory: clients/tv-native
         run: |
           set -euo pipefail
+          export REACT_NATIVE_NODE_MODULES_DIR="$PWD/node_modules"
           npx expo prebuild --platform ios --no-install
-          grep barcode ios/Podfile.properties.json
           (cd ios && pod install > /tmp/pods.log 2>&1) || { tail -40 /tmp/pods.log; exit 1; }
           grep -i "zxing\|barcode" ios/Podfile.lock || echo "no ZXing in the pods"
           cd ios
@@ -75,7 +76,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: size-lab-${{ matrix.kind }}
+          name: size-lab-tv
           path: /tmp/lab-out
           retention-days: 5
           if-no-files-found: ignore
