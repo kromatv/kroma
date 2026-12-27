@@ -46,6 +46,7 @@ fn admin_users_roles_and_mutations() {
     assert_eq!(member_row.role, "admin.roleMember");
     assert!(!owner_row.online);
     assert!(owner_row.last_seen.is_none());
+    assert!(never_came_in(&p, &member.id).unwrap());
 
     assert_eq!(
         crate::user_by_id(&p, &member.id).unwrap().unwrap().username,
@@ -75,6 +76,7 @@ fn admin_users_roles_and_mutations() {
         .unwrap()
         .last_seen
         .is_some());
+    assert!(!never_came_in(&p, &member.id).unwrap());
 
     delete_user(&p, &member.id).unwrap();
     assert_eq!(admin_users(&p).unwrap().len(), 1);

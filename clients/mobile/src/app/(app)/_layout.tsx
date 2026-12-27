@@ -62,6 +62,7 @@ function AppStack() {
           title: t(tabTitle(getFocusedRouteNameFromRoute(route))),
         })}
       />
+      <Stack.Screen name="welcome" options={NO_BAR} />
       <Stack.Screen name="admin" options={NO_BAR} />
       <Stack.Screen name="cast" options={NO_BAR} />
       <Stack.Screen name="together/[roomId]" options={NO_BAR} />

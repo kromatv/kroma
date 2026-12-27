@@ -48,7 +48,11 @@ export type TestReport = z.infer<typeof TestReport>;
  * identity an account can still claim. */
 export const FlowResult = z.discriminatedUnion('status', [
   z.object({ status: z.literal('pending') }),
-  AuthResult.extend({ status: z.literal('signedIn') }),
+  AuthResult.extend({
+    status: z.literal('signedIn'),
+    /** Whether the person comes in for the first time. A server before 0.1.41 leaves it out. */
+    isNew: z.boolean().optional(),
+  }),
   z.object({ status: z.literal('requested') }),
   z.object({ status: z.literal('emailTaken') }),
   z.object({ status: z.literal('invitationOnly') }),

@@ -37,7 +37,12 @@ function useArrival() {
     }
     if (result.status === 'signedIn') {
       enter(result);
-      goBackTo(returnTo);
+      if (result.isNew) {
+        const redirect = safeRedirect(returnTo);
+        void navigate({ to: '/welcome', search: { redirect }, replace: true });
+      } else {
+        goBackTo(returnTo);
+      }
       return null;
     }
     return endingOf(end);
