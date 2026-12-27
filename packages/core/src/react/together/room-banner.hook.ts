@@ -16,12 +16,14 @@ export interface RoomBannerShown {
   positionMs: number;
 }
 
-function movedBanner({ room }: RoomSessionState, viewer: UserId | null): RoomBannerShown | null {
+type Banner = RoomBannerShown | null | undefined;
+
+function movedBanner({ room }: RoomSessionState, viewer: UserId | null): Banner {
   const by = room.members.find(({ userId }) => userId === viewer);
-  return by ? { said: LEFT_OUT_SAID.elsewhere, by, positionMs: room.anchor.positionMs } : null;
+  return by && { said: LEFT_OUT_SAID.elsewhere, by, positionMs: room.anchor.positionMs };
 }
 
-function bannerOf(state: RoomSessionState, viewer: UserId | null): RoomBannerShown | null {
+function bannerOf(state: RoomSessionState, viewer: UserId | null): Banner {
   const { room, change, leftOut } = state;
   if (leftOut === 'elsewhere') {
     return movedBanner(state, viewer);

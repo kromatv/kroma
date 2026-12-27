@@ -116,7 +116,6 @@
         "clients/web/src/shared/lib/commands/command-menu.test.tsx",
         "clients/web/src/shared/lib/connection/direct-offer.ts",
         "clients/web/src/shared/lib/device/push.test.ts",
-        "clients/web/src/shared/lib/settings/blur-pref.ts",
         "clients/web/src/shared/ui/posters/poster-tile.test.tsx"
       ],
       "rules": {

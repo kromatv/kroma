@@ -58,24 +58,14 @@ describe("a row's title", () => {
     expect(titleLines(play({ title: 'Arrival' }))).toEqual({ lead: 'Arrival', detail: null });
   });
 
-  it('names the series, the season, the episode number and the episode', () => {
-    const episode = play({
-      title: 'Chikhai Bardo',
-      showTitle: 'Severance',
-      season: 2,
-      episode: 7,
-    });
+  it.each([
+    ['its season and its number', { season: 2, episode: 7 }, 'S2E7 · Pilot'],
+    ['its season when the log kept no number', { season: 2 }, 'S2E? · Pilot'],
+    ['nothing more when the log kept no season', {}, 'Pilot'],
+  ])('names the series and the episode with %s', (_name, numbers, detail) => {
+    const episode = play({ title: 'Pilot', showTitle: 'Severance', ...numbers });
 
-    expect(titleLines(episode)).toEqual({
-      lead: 'Severance',
-      detail: 'S2E7 · Chikhai Bardo',
-    });
-  });
-
-  it('still names the series when the log kept no season number', () => {
-    const episode = play({ title: 'Pilot', showTitle: 'Severance' });
-
-    expect(titleLines(episode)).toEqual({ lead: 'Severance', detail: 'Pilot' });
+    expect(titleLines(episode)).toEqual({ lead: 'Severance', detail });
   });
 });
 

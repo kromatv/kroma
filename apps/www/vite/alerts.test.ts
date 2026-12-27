@@ -58,11 +58,17 @@ describe('remarkAlerts', () => {
     expect(node.data?.hProperties?.className).toEqual(['callout', 'callout-important']);
   });
 
-  it('leaves an ordinary quote as a quote', () => {
-    const node = run(quote(paragraph(text('Someone said this.'))));
+  it.each([
+    paragraph(text('Someone said this.')),
+    paragraph({ type: 'strong', children: [text('[!NOTE]')] }),
+    { type: 'heading', children: [text('[!NOTE]')] },
+  ])('leaves a quote that opens on no marker as a quote', (opening) => {
+    const said = plain(opening);
+
+    const node = run(quote(opening));
 
     expect(node.data).toBeUndefined();
-    expect(plain(node)).toBe('Someone said this.');
+    expect(plain(node)).toBe(said);
   });
 
   it('finds a callout nested in a list', () => {

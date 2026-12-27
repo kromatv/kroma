@@ -72,11 +72,13 @@ const PIN: ContributedAction = {
   icon: 'pin',
 };
 
+const PINS = async () => ({ actions: [PIN] });
+
 interface Mount {
   remote?: boolean;
   onReport?: () => void;
   trailers?: TrailerList;
-  actions?: ContributedAction[];
+  actions?: () => Promise<{ actions: ContributedAction[] }>;
   run?: Mock<(...args: unknown[]) => Promise<ActionOutcome>>;
 }
 
@@ -84,12 +86,12 @@ function mount({
   remote = false,
   onReport = vi.fn(),
   trailers = NO_TRAILER,
-  actions = [],
+  actions = async () => ({ actions: [] }),
   run = vi.fn(),
 }: Mount = {}) {
   const client = fakeClient({
     trailers: { list: async () => trailers },
-    ui: { actions: async () => ({ actions }), run },
+    ui: { actions, run },
   });
   inputHost.render(
     onScreen(
@@ -244,18 +246,28 @@ describe('the More round', () => {
     expect(state.toggleSeen).toHaveBeenCalledWith(DUNE);
   });
 
-  it('offers what the modules add after Report', async () => {
-    mount({ actions: [PIN] });
+  it.each([
+    ['what the modules add', PINS, 'Pin'],
+    [
+      'Report when that cannot be read',
+      () => Promise.reject(new Error('gone')),
+      'Report a problem',
+    ],
+  ])('ends on %s', async (_, actions, last) => {
+    mount({ actions });
     await act(async () => undefined);
 
     open('More');
 
-    expect(screen.getAllByRole('menuitem').at(-1)?.textContent).toBe('Pin');
+    expect(screen.getAllByRole('menuitem').at(-1)?.textContent).toBe(last);
   });
 
-  it('runs a module action on the title and shows what the module said', async () => {
-    const run = vi.fn(async (): Promise<ActionOutcome> => ({ kind: 'notice', text: 'Pinned' }));
-    mount({ actions: [PIN], run });
+  it.each<[string, ActionOutcome, string]>([
+    ['what the module said', { kind: 'notice', text: 'Pinned' }, 'Pinned'],
+    ['it done when it asks for what no television shows', { kind: 'refresh' }, 'Pin: done'],
+  ])('runs a module action on the title and says %s', async (_, outcome, message) => {
+    const run = vi.fn(async () => outcome);
+    mount({ actions: PINS, run });
     await act(async () => undefined);
     open('More');
 
@@ -263,19 +275,7 @@ describe('the More round', () => {
     await act(async () => undefined);
 
     expect(run).toHaveBeenCalledWith(PIN, { kind: 'movie', id: DUNE });
-    expect(state.toast).toHaveBeenCalledWith({ message: 'Pinned' });
-  });
-
-  it('says a module action is done when it asks for what a television cannot show', async () => {
-    const run = vi.fn(async (): Promise<ActionOutcome> => ({ kind: 'refresh' }));
-    mount({ actions: [PIN], run });
-    await act(async () => undefined);
-    open('More');
-
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Pin' }));
-    await act(async () => undefined);
-
-    expect(state.toast).toHaveBeenCalledWith({ message: 'Pin: done' });
+    expect(state.toast).toHaveBeenCalledWith({ message });
   });
 
   it('reports the title', () => {

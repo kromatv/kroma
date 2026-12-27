@@ -15,7 +15,7 @@ export const deferred: Record<string, () => Catalog> = {};
 
 const fetched = (file: string, locale: string) => async (): Promise<Catalog> => {
   const { sources } = await import('./catalog-files');
-  return sources[file]?.[locale]?.() ?? {};
+  return { ...(await sources[file]?.[locale]?.()) };
 };
 
 const inEachLanguage = (file: string) =>

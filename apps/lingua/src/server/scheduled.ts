@@ -9,7 +9,7 @@ import { report } from './log';
 const REQUESTS_PER_RUN = 45;
 
 /** Who a run talks to and where it keeps what it read, with a fresh budget of GitHub requests, or null without a database. */
-export async function syncingFor(env: Env, fetchFn: typeof fetch): Promise<Syncing | null> {
+export async function syncingFor(env: Env, fetchFn: typeof fetch = fetch): Promise<Syncing | null> {
   if (!env.LINGUA_DB) {
     return null;
   }
@@ -45,11 +45,7 @@ async function passesInTurn(syncing: Syncing, ids: readonly string[], now: numbe
  * over each one in turn, the longest unchecked first, while the run's budget
  * of GitHub requests lasts.
  */
-export async function refreshAll(
-  env: Env,
-  now: number,
-  fetchFn: typeof fetch = fetch,
-): Promise<void> {
+export async function refreshAll(env: Env, now: number, fetchFn?: typeof fetch): Promise<void> {
   const syncing = await syncingFor(env, fetchFn);
   if (!syncing) {
     return;
@@ -65,7 +61,7 @@ export async function refreshAll(
 
 /** A page's run: pass over project `id` when its last pass ended more than two minutes ago. */
 export async function refreshStale(env: Env, id: string, run: Run): Promise<void> {
-  const syncing = await syncingFor(env, run.fetchFn ?? fetch);
+  const syncing = await syncingFor(env, run.fetchFn);
   if (!syncing) {
     return;
   }
@@ -83,7 +79,7 @@ export async function refreshChained(
   at: { id: string; hop: number },
   run: Run,
 ): Promise<void> {
-  const syncing = await syncingFor(env, run.fetchFn ?? fetch);
+  const syncing = await syncingFor(env, run.fetchFn);
   if (!syncing) {
     return;
   }

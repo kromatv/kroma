@@ -4,7 +4,8 @@ import { LocaleTag, POLICY_FILE } from './config';
 
 const LocalePolicy = z.object({ stage: z.string().optional(), fallback: LocaleTag.optional() });
 
-const PolicyFile = z.object({
+/** What an `i18n.json` holds. */
+export const PolicyFile = z.object({
   source: LocaleTag,
   fallback: LocaleTag.optional(),
   locales: z.record(LocaleTag, LocalePolicy).optional(),
@@ -23,7 +24,10 @@ export function parsePolicy(
     const result = PolicyFile.safeParse(JSON.parse(text));
     return result.success
       ? { ok: true, policy: result.data }
-      : { ok: false, error: `${POLICY_FILE}: ${result.error.issues[0]?.message ?? 'invalid'}` };
+      : {
+          ok: false,
+          error: [POLICY_FILE, ...result.error.issues.slice(0, 1).map((i) => i.message)].join(': '),
+        };
   } catch {
     return { ok: false, error: `${POLICY_FILE} is not JSON` };
   }

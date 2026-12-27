@@ -8,6 +8,7 @@ import {
   libraryColumns,
   pageOf,
   useLibraryBulk,
+  useLibraryFilter,
 } from '#admin/features/monitoring/library-titles';
 
 const title = (tmdbId: number | null, nextAirDate: string | null = null): LibraryTitle => ({
@@ -67,6 +68,20 @@ describe('a page of library rows', () => {
 
     expect(pageCount).toBe(3);
     expect(page).toEqual(rows.slice(100));
+  });
+});
+
+describe('the filter of the library', () => {
+  it('tells the shell of another view, and keeps everything else itself', () => {
+    const onView = vi.fn();
+    const { result } = renderHook(() => useLibraryFilter({ view: 'all', onView }));
+
+    act(() => result.current.setFilter({ ...result.current.filter, needle: 'sho' }));
+    expect(onView).not.toHaveBeenCalled();
+    act(() => result.current.setFilter({ ...result.current.filter, state: 'missing' }));
+
+    expect(onView).toHaveBeenCalledExactlyOnceWith('missing');
+    expect(result.current.filter).toMatchObject({ state: 'all', needle: 'sho' });
   });
 });
 

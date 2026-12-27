@@ -16,7 +16,7 @@ const { signal } = new AbortController();
 
 it('asks for the beginning of the film and no more', async () => {
   const asked = serving({
-    [BEGINNING]: () => new Response(beginningOf('/hls/aac/0/0/parts.m3u8', '#EXTM3U')),
+    [BEGINNING]: () => new Response(beginningOf({ '/hls/aac/0/0/parts.m3u8': '#EXTM3U' })),
   });
 
   const { response, read } = await askStream({ beginning: BEGINNING, master: MASTER }, signal);
@@ -33,7 +33,7 @@ it('takes the beginning that was asked for before Play', async () => {
   const beginning = `${BEGINNING}?early`;
   const ahead = `${beginning}&ahead=1`;
   const asked = serving({
-    [ahead]: () => new Response(beginningOf('/hls/copy/0/0/parts.m3u8', '#EXTM3U')),
+    [ahead]: () => new Response(beginningOf({ '/hls/copy/0/0/parts.m3u8': '#EXTM3U' })),
   });
   askAhead({ beginning, ahead, master: MASTER });
 

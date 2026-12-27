@@ -1,4 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { DOC_NAV_LABEL, DOC_SECTION_LABEL } from '../components/docs/doc-labels';
 import {
   createDocs,
   type DocModule,
@@ -74,29 +76,31 @@ describe('createDocs', () => {
     expect(docs.listed()).toEqual([]);
   });
 
-  it('lists the guides in reading order, whatever order the files came in', () => {
-    const docs = createDocs(
-      {
-        [`${english}/troubleshooting.md`]: mod(),
-        [`${english}/README.md`]: mod(),
-        [`${english}/docker.md`]: mod(),
-      },
-      base,
-    );
+  it('knows nothing of a guide whose file is missing', () => {
+    expect(createDocs({}, base).getDoc('docker', 'en')).toBeUndefined();
+  });
 
+  it('gives each guide and each section a name of its own', () => {
+    const labels = [...Object.values(DOC_SECTION_LABEL), ...Object.values(DOC_NAV_LABEL)];
+    const names = labels.map((label) => label());
+
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  const docs = createDocs(
+    {
+      [`${english}/troubleshooting.md`]: mod(),
+      [`${english}/README.md`]: mod(),
+      [`${english}/docker.md`]: mod(),
+    },
+    base,
+  );
+
+  it('lists the guides in reading order, whatever order the files came in', () => {
     expect(docs.listed()).toEqual(['index', 'docker', 'troubleshooting']);
   });
 
   it('links each guide to the ones present before and after it', () => {
-    const docs = createDocs(
-      {
-        [`${english}/README.md`]: mod(),
-        [`${english}/docker.md`]: mod(),
-        [`${english}/troubleshooting.md`]: mod(),
-      },
-      base,
-    );
-
     expect(docs.neighbours('index')).toEqual({ prev: undefined, next: 'docker' });
     expect(docs.neighbours('docker')).toEqual({ prev: 'index', next: 'troubleshooting' });
     expect(docs.neighbours('synology')).toEqual({});

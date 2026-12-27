@@ -1,7 +1,7 @@
 import { ModuleId } from '@kromatv/client/modules';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = await vi.hoisted(async () => {
@@ -24,6 +24,7 @@ import {
   catalogRow,
   heldModule,
   OWNER,
+  planOf,
 } from '#admin/features/modules/module-store.fixture';
 import { OpProgress } from '#admin/features/modules/module-store-action.component';
 import { ModulesScreen } from '#admin/features/modules/modules.component';
@@ -282,14 +283,35 @@ describe('the catalog', () => {
     expect(opened).toEqual([{ to: '/admin/modules/$id', params: { id: 'tv.kroma.mdns' } }]);
   });
 
-  it('opens the install plan of a module it does not hold', async () => {
-    show();
-    api.fetchInstallPlan.mockReturnValue(new Promise(() => {}));
+  it.each<[string, (plan: HTMLElement) => Promise<void> | void, number]>([
+    [
+      'reads the lists again after an install was tried',
+      async (plan: HTMLElement) => {
+        press(within(plan).getByRole('button', { name: 'Install' }));
+        press(await within(plan).findByRole('button', { name: 'Close' }));
+      },
+      1,
+    ],
+    [
+      'reads nothing again after its plan was left alone',
+      (plan: HTMLElement) => press(within(plan).getByRole('button', { name: 'Cancel' })),
+      0,
+    ],
+  ])('%s', async (_name, answer, readings) => {
+    const refreshed = vi.fn();
+    show({ refreshed });
+    api.fetchInstallPlan.mockResolvedValue(planOf('tv.kroma.torrents', 'Torrents'));
+    api.installById.mockRejectedValue(new Error('disk is full'));
     await catalogShown();
 
     press(screen.getByRole('button', { name: 'Install' }));
+    const plan = await screen.findByRole('dialog');
+    await within(plan).findByText('Torrents');
+    await answer(plan);
 
-    await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.torrents', []));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.torrents', []);
+    expect(refreshed).toHaveBeenCalledTimes(readings);
   });
 
   it('says what an update brings', async () => {

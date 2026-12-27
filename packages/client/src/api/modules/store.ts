@@ -158,6 +158,8 @@ export const StoreCatalog = z.object({
   registries: z.array(StoreRegistry),
   modules: z.array(StoreModule),
   setup: z.array(ModuleId).default([]),
+  /** The `ed25519-` keys KROMA signs its own modules with. */
+  kromaKeys: z.array(z.string()).default([]),
 });
 export type StoreCatalog = z.infer<typeof StoreCatalog>;
 

@@ -26,21 +26,33 @@ const CANARY_RUN = {
 
 const TIZEN_ARTIFACT = { id: 9, name: 'kroma-tizen-tpk', size_in_bytes: 1024, expired: false };
 
-const ok = (body: unknown) =>
-  Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
+const RUN = {
+  id: 32406018041,
+  head_sha: 'a'.repeat(40),
+  html_url: 'https://github.com/x/y/actions/runs/32406018041',
+  updated_at: '2026-08-20T19:14:35Z',
+  display_title: 'a commit',
+};
 
-function github(over: { run?: object; artifacts?: object[]; location?: string } = {}) {
-  const upstream = vi.fn().mockImplementation((input: unknown) => {
+interface Answers {
+  run?: object;
+  artifacts?: object[] | null;
+  location?: string;
+}
+
+function github({ run = CANARY_RUN, artifacts = [TIZEN_ARTIFACT], location }: Answers = {}) {
+  const upstream = vi.fn(async (input: unknown) => {
     const url = String(input);
     if (url.endsWith('/zip')) {
-      return Promise.resolve({
-        headers: new Headers(over.location ? { location: over.location } : {}),
-      });
+      return new Response(null, { headers: location ? { location } : {} });
+    }
+    if (url.endsWith('/Cargo.toml')) {
+      return new Response('version = "0.1.39"');
     }
     if (url.includes('/artifacts')) {
-      return ok({ artifacts: over.artifacts ?? [TIZEN_ARTIFACT] });
+      return artifacts ? Response.json({ artifacts }) : new Response(null, { status: 404 });
     }
-    return ok(over.run ?? CANARY_RUN);
+    return Response.json(url.includes('/runs?') ? { workflow_runs: [RUN] } : run);
   });
   vi.stubGlobal('fetch', upstream);
   return upstream;
@@ -65,20 +77,19 @@ describe('the site worker', () => {
     expect(await res.text()).toBe('film');
   });
 
-  it('refuses a method the API does not answer', async () => {
-    expect((await get('/api/canary/index.json', 'POST')).status).toBe(405);
-  });
+  it.each(['/api/canary/index.json', '/api/downloads/canary.json'])(
+    'refuses to write to %s',
+    async (path) => {
+      expect((await get(path, 'POST')).status).toBe(405);
+    },
+  );
 
-  it('answers 404 for a path under the API that is not a route', async () => {
-    expect((await get('/api/canary/nope')).status).toBe(404);
-  });
-
-  it('refuses a run id a path segment could otherwise smuggle in', async () => {
-    expect((await get('/api/canary/dl/0/tizen')).status).toBe(404);
-  });
-
-  it('refuses a platform this channel does not offer', async () => {
-    expect((await get('/api/canary/dl/12345/plan9')).status).toBe(404);
+  it.each([
+    ['a path that is not a route', '/nope'],
+    ['a run id a path segment could otherwise smuggle in', '/dl/0/tizen'],
+    ['a platform this channel does not offer', '/dl/12345/beos'],
+  ])('answers 404 for %s', async (_, path) => {
+    expect((await get(`/api/canary${path}`)).status).toBe(404);
   });
 
   it('answers 503 rather than throwing when GitHub cannot be reached', async () => {
@@ -91,77 +102,44 @@ describe('the site worker', () => {
   });
 
   it('lists the builds a run left, pointing every file at this origin', async () => {
-    const run = {
-      id: 32406018041,
-      head_sha: 'a'.repeat(40),
-      html_url: 'https://github.com/x/y/actions/runs/32406018041',
-      updated_at: '2026-08-20T19:14:35Z',
-      display_title: 'a commit',
-    };
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockImplementation((input: unknown) => {
-        const url = String(input);
-        if (url.includes('/runs?')) {
-          return Promise.resolve({
-            ok: true,
-            status: 200,
-            json: () => Promise.resolve({ workflow_runs: [run] }),
-          });
-        }
-        if (url.includes('/artifacts')) {
-          return Promise.resolve({
-            ok: true,
-            status: 200,
-            json: () =>
-              Promise.resolve({
-                artifacts: [
-                  { id: 9, name: 'kroma-tizen-tpk', size_in_bytes: 1024, expired: false },
-                ],
-              }),
-          });
-        }
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          text: () => Promise.resolve('version = "0.1.39"'),
-        });
-      }),
-    );
+    github();
 
-    const res = await get('/api/canary/index.json?limit=1');
-    const body = (await res.json()) as { builds: { files: { url: string }[] }[] };
+    const res = await get('/api/canary/?limit=1');
 
     expect(res.status).toBe(200);
-    expect(body.builds[0]?.files[0]?.url).toBe('https://kroma.tv/api/canary/dl/32406018041/tizen');
+    expect(await res.json()).toMatchObject({
+      builds: [
+        {
+          version: '0.1.39',
+          files: [{ url: 'https://kroma.tv/api/canary/dl/32406018041/tizen' }],
+        },
+      ],
+    });
   });
 
-  it('redirects a download to the storage URL, so the bytes never cross this worker', async () => {
-    github({ location: 'https://blob/x.zip' });
+  it.each(['/dl/32406018041/tizen', '/dl/tizen'])(
+    'redirects %s to the storage URL, so the bytes never cross this worker',
+    async (path) => {
+      github({ location: 'https://blob/x.zip' });
 
-    const res = await get('/api/canary/dl/32406018041/tizen');
+      const res = await get(`/api/canary${path}`);
 
-    expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe('https://blob/x.zip');
-  });
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toBe('https://blob/x.zip');
+    },
+  );
 
   it('refuses a run the release workflow did not build from main', async () => {
     const upstream = github({
       location: 'https://blob/x.zip',
-      run: {
-        path: '.github/workflows/ci.yml',
-        head_branch: 'feature',
-        event: 'pull_request',
-        conclusion: 'success',
-        head_repository: { full_name: 'someone/kroma' },
-      },
+      run: { ...CANARY_RUN, path: '.github/workflows/ci.yml' },
     });
 
     const res = await get('/api/canary/dl/777/tizen');
 
     expect(res.status).toBe(404);
-    expect(upstream.mock.calls.map(([url]) => String(url))).toEqual([
-      'https://api.github.com/repos/kromatv/kroma/actions/runs/777',
+    expect(upstream.mock.calls).toEqual([
+      ['https://api.github.com/repos/kromatv/kroma/actions/runs/777', expect.anything()],
     ]);
   });
 
@@ -171,11 +149,18 @@ describe('the site worker', () => {
     expect((await get('/api/canary/dl/32406018041/tizen')).status).toBe(502);
   });
 
-  it('answers 404 for a build whose artifacts this platform has none of', async () => {
-    github({ artifacts: [] });
+  it.each([{ artifacts: [] }, { artifacts: null }])(
+    'neither lists nor hands over a build whose files are gone: %o',
+    async (answers) => {
+      github(answers);
 
-    expect((await get('/api/canary/dl/32406018041/tizen')).status).toBe(404);
-  });
+      const index = await get('/api/canary/index.json');
+      const download = await get('/api/canary/dl/32406018041/tizen');
+
+      expect(await index.json()).toMatchObject({ builds: [] });
+      expect(download.status).toBe(404);
+    },
+  );
 });
 
 const release = (tag: string) => ({
@@ -232,9 +217,5 @@ describe('live installer downloads', () => {
     expect(response.status).toBe(503);
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(put).not.toHaveBeenCalled();
-  });
-
-  it('refuses writes to the public listing', async () => {
-    expect((await get('/api/downloads/canary.json', 'POST')).status).toBe(405);
   });
 });

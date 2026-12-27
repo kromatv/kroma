@@ -21,7 +21,7 @@
     "android": "expo run:android",
     "prebuild": "expo prebuild",
     "typecheck": "bun check",
-    "bundle:check": "bun ../expo-build/bundle-check.ts ."
+    "bundle:check": "bun ../expo-build/bundle-check.ts . --max 19"
   },
   "dependencies": {
     "@expo/ui": "58.2.0",
@@ -45,7 +45,6 @@
     "@kromatv/site-meta": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "@kromatv/widgets": "workspace:*",
-    "@kromatv/workbench": "workspace:*",
     "@livekit/react-native-webrtc": "150.1.0",
     "@react-native-masked-view/masked-view": "0.3.2",
     "@shopify/flash-list": "^2.3.3",

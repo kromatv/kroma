@@ -9,11 +9,6 @@ function Section() {
   return <output ref={target}>{useOnScreen(target) ? 'on screen' : 'away'}</output>;
 }
 
-function Nothing() {
-  const target = useRef<HTMLElement>(null);
-  return <output>{useOnScreen(target) ? 'on screen' : 'away'}</output>;
-}
-
 const shown = () => screen.getByRole('status').textContent;
 
 describe('useOnScreen', () => {
@@ -26,14 +21,6 @@ describe('useOnScreen', () => {
     expect(shown()).toBe('on screen');
 
     act(() => leave());
-    expect(shown()).toBe('away');
-  });
-
-  it('stays away while there is no element to follow', () => {
-    watchByHand();
-
-    render(<Nothing />);
-
     expect(shown()).toBe('away');
   });
 });

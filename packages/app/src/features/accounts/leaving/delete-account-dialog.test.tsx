@@ -60,32 +60,26 @@ afterEach(() => {
 });
 
 describe('an account with a password', () => {
-  it('is deleted with it, and the shell is told once it is gone', async () => {
+  it.each([
+    ['the button', () => press('Delete my account')],
+    ['Enter', () => fireEvent.keyDown(screen.getByLabelText('Password'), { key: 'Enter' })],
+  ])('is deleted with it on %s, and the shell is told once it is gone', async (_, send) => {
     deleted.mockResolvedValue(new Response(null, { status: 204 }));
     asking(WITH_PASSWORD);
     await typePassword('hunter2');
 
-    await press('Delete my account');
+    await send();
 
+    await vi.waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
     expect(deleted).toHaveBeenCalledExactlyOnceWith({ password: 'hunter2' });
-    await vi.waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
-  });
-
-  it('is deleted on Enter too', async () => {
-    deleted.mockResolvedValue(new Response(null, { status: 204 }));
-    asking(WITH_PASSWORD);
-    await typePassword('hunter2');
-
-    fireEvent.keyDown(screen.getByLabelText('Password'), { key: 'Enter' });
-
-    await vi.waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
   });
 
   it('sends nothing before the password is typed', async () => {
     asking(WITH_PASSWORD);
-    await screen.findByLabelText('Password');
+    const field = await screen.findByLabelText('Password');
 
     await press('Delete my account');
+    fireEvent.keyDown(field, { key: 'Enter' });
 
     expect(deleted).not.toHaveBeenCalled();
   });

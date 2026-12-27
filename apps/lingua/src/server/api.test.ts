@@ -1,14 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { gitHubFetch } from '#site/github/test-support';
 import { MemoryStore } from '#site/store/memory-store';
 import type { Store } from '#site/store/store';
-import { asking, get, ORIGIN } from './api-test-support';
+import { fakeD1 } from '#site/store/test-support';
+import { asking, env, get, ORIGIN } from './api-test-support';
+import { CHAIN_HEADER, chainProof } from './chain';
 import { seededStore } from './test-support';
 
-const H = vi.hoisted((): { store: Store | null } => ({ store: null }));
+const H = vi.hoisted((): { store: Store | null; waited: Promise<unknown>[] } => ({
+  store: null,
+  waited: [],
+}));
 
 vi.mock('./env', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./env')>()),
   storeFor: async () => H.store,
+}));
+
+vi.mock('@kromatv/site-kit/worker-env', () => ({
+  workerContext: async () => ({ waitUntil: (work: Promise<unknown>) => H.waited.push(work) }),
 }));
 
 beforeEach(async () => {
@@ -16,6 +26,14 @@ beforeEach(async () => {
 });
 
 const { send, signedIn } = asking(() => H.store ?? new MemoryStore());
+
+const EDIT = {
+  project: 'o/r',
+  locale: 'fr',
+  file: 'p',
+  key: 'p.play',
+  value: 'Voir {title}',
+};
 
 describe('api', () => {
   it('leaves a path it does not route to the pages', async () => {
@@ -54,25 +72,13 @@ describe('setup', () => {
 
 describe('editing', () => {
   it('saves an edit from a signed-in contributor', async () => {
-    const response = await send('PUT', '/api/edits', {
-      project: 'o/r',
-      locale: 'fr',
-      file: 'p',
-      key: 'p.play',
-      value: 'Voir {title}',
-    });
+    const response = await send('PUT', '/api/edits', EDIT);
 
     expect(await response?.json()).toEqual({ draft: 'Voir {title}', issues: [] });
   });
 
   it('answers a refused edit with the issues that refused it', async () => {
-    const response = await send('PUT', '/api/edits', {
-      project: 'o/r',
-      locale: 'fr',
-      file: 'p',
-      key: 'p.play',
-      value: 'Voir {name}',
-    });
+    const response = await send('PUT', '/api/edits', { ...EDIT, value: 'Voir {name}' });
 
     expect(response?.status).toBe(422);
     expect(await response?.json()).toMatchObject({
@@ -98,23 +104,17 @@ describe('editing', () => {
   });
 
   it('asks a visitor who is not signed in to sign in', async () => {
-    const paths = ['/api/confirm', '/api/discard', '/api/locales', '/api/proposals'];
+    const paths = ['/api/confirm', '/api/discard', '/api/locales', '/api/proposals', '/api/sync'];
 
     const responses = await Promise.all(
       paths.map((path) => get(path, { method: 'POST', headers: { origin: ORIGIN } })),
     );
 
-    expect(responses.map((r) => r?.status)).toEqual([401, 401, 401, 401]);
+    expect(responses.map((r) => r?.status)).toEqual(paths.map(() => 401));
   });
 
   it('refuses an edit of a message the source does not have, with no issues to show', async () => {
-    const response = await send('PUT', '/api/edits', {
-      project: 'o/r',
-      locale: 'fr',
-      file: 'p',
-      key: 'p.nope',
-      value: 'x',
-    });
+    const response = await send('PUT', '/api/edits', { ...EDIT, key: 'p.nope' });
 
     expect(response?.status).toBe(404);
     expect(await response?.json()).toMatchObject({ issues: [] });
@@ -123,13 +123,7 @@ describe('editing', () => {
   it('refuses a body whose declared length is past its size bound, unread', async () => {
     const headers = { origin: ORIGIN, cookie: await signedIn(), 'content-length': '70000' };
 
-    const body = JSON.stringify({
-      project: 'o/r',
-      locale: 'fr',
-      file: 'p',
-      key: 'p.play',
-      value: 'Voir {title}',
-    });
+    const body = JSON.stringify(EDIT);
 
     const response = await get('/api/edits', { method: 'PUT', headers, body });
 
@@ -139,13 +133,7 @@ describe('editing', () => {
   it('refuses a body that is not JSON, or past its size bound', async () => {
     const [garbled, huge] = await Promise.all([
       send('PUT', '/api/edits', '{'),
-      send('PUT', '/api/edits', {
-        project: 'o/r',
-        locale: 'fr',
-        file: 'p',
-        key: 'p.play',
-        value: 'x'.repeat(70_000),
-      }),
+      send('PUT', '/api/edits', { ...EDIT, value: 'x'.repeat(70_000) }),
     ]);
 
     expect([garbled?.status, huge?.status]).toEqual([400, 400]);
@@ -184,12 +172,53 @@ describe('editing', () => {
   });
 
   it('refuses each write whose body does not parse', async () => {
-    const paths = ['/api/confirm', '/api/discard', '/api/locales', '/api/proposals'];
+    const paths = ['/api/confirm', '/api/discard', '/api/locales', '/api/proposals', '/api/sync'];
 
     const statuses = await Promise.all(
       paths.map(async (path) => (await send('POST', path, {}))?.status),
     );
 
-    expect(statuses).toEqual([400, 400, 400, 400]);
+    expect(statuses).toEqual(paths.map(() => 400));
+  });
+});
+
+describe('syncing', () => {
+  const withDatabase = { ...env, LINGUA_DB: fakeD1() };
+  const chained = (init: RequestInit) =>
+    get('/internal/sync', { method: 'POST', ...init }, withDatabase);
+
+  it('reads a repository again when a contributor asks, and says why it cannot', async () => {
+    vi.stubGlobal('fetch', gitHubFetch({ routes: {} }));
+    const asked = { project: 'o/r' };
+
+    const read = await asking(() => H.store ?? new MemoryStore(), withDatabase).send(
+      'POST',
+      '/api/sync',
+      asked,
+    );
+    const refused = await send('POST', '/api/sync', asked);
+
+    expect(await read?.json()).toMatchObject({ id: 'o/r', sync: { kind: 'failed' } });
+    expect(refused?.status).toBe(503);
+  });
+
+  it('goes on with a chained sync only for this deployment, logging one that fails', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const proof = (await chainProof(env, 'o/r')) ?? '';
+    const body = JSON.stringify({ project: 'o/r', hop: 1 });
+    H.store = null;
+
+    const [accepted, unsigned, garbled] = await Promise.all([
+      chained({ body, headers: { [CHAIN_HEADER]: proof } }),
+      chained({ body }),
+      chained({ body: '{}', headers: { [CHAIN_HEADER]: proof } }),
+    ]);
+    await Promise.all(H.waited);
+
+    expect([accepted, unsigned, garbled].map((r) => r?.status)).toEqual([202, 403, 403]);
+    expect(logged).toHaveBeenCalledExactlyOnceWith(
+      'lingua: o/r chained pass failed',
+      expect.any(Error),
+    );
   });
 });

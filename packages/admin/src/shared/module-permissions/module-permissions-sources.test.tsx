@@ -59,6 +59,10 @@ describe('installedSource', () => {
       ['accounts', true],
     ]);
   });
+
+  it('an installed module that says nothing is no source', () => {
+    expect(installedSource({})).toBeNull();
+  });
 });
 
 describe('addedAccess', () => {

@@ -45,7 +45,7 @@ const BASE = '/api/canary';
 
 function trimTrailingSlashes(pathname: string): string {
   let end = pathname.length;
-  while (end > 0 && pathname[end - 1] === '/') {
+  while (pathname[end - 1] === '/') {
     end--;
   }
   return pathname.slice(0, end);
@@ -59,7 +59,7 @@ const CACHE_SECONDS = 300;
 const edgeCache = (): Cache | undefined =>
   (globalThis as { caches?: { default?: Cache } }).caches?.default;
 
-const json = (data: unknown, status = 200, seconds = 0) =>
+const json = (data: unknown, status: number, seconds = 0) =>
   new Response(JSON.stringify(data, null, 2), {
     status,
     headers: {
@@ -68,14 +68,20 @@ const json = (data: unknown, status = 200, seconds = 0) =>
     },
   });
 
-async function index(env: Env, origin: string, limit: number, ctx: ExecCtx): Promise<Response> {
+async function cached(key: string, ctx: ExecCtx, read: () => Promise<unknown>): Promise<Response> {
   const cache = edgeCache();
-  const key = cacheKey(limit);
   const hit = await cache?.match(key);
   if (hit) {
     return hit;
   }
+  const res = json(await read(), 200, CACHE_SECONDS);
+  if (cache) {
+    ctx.waitUntil(cache.put(key, res.clone()));
+  }
+  return res;
+}
 
+async function canary(env: Env, origin: string, limit: number): Promise<Canary> {
   const runs = await latestRuns(env, limit);
   const resolved = await Promise.all(
     runs.map(async (run) =>
@@ -89,33 +95,16 @@ async function index(env: Env, origin: string, limit: number, ctx: ExecCtx): Pro
   );
 
   const builds = resolved.filter((b): b is CanaryBuild => b !== null);
-  const res = json(
-    { generatedAt: new Date().toISOString(), builds } satisfies Canary,
-    200,
-    CACHE_SECONDS,
-  );
-  if (cache) {
-    ctx.waitUntil(cache.put(key, res.clone()));
-  }
-  return res;
+  return { generatedAt: new Date().toISOString(), builds };
 }
 
 async function currentDownloads(request: Request, env: Env, ctx: ExecCtx): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return json({ error: 'method not allowed' }, 405);
   }
-  const cache = edgeCache();
   const key = `${new URL(request.url).origin}/api/downloads/canary.json`;
-  const hit = await cache?.match(key);
-  if (hit) {
-    return hit;
-  }
   try {
-    const res = json(await rollingReleases(env), 200, CACHE_SECONDS);
-    if (cache) {
-      ctx.waitUntil(cache.put(key, res.clone()));
-    }
-    return res;
+    return await cached(key, ctx, () => rollingReleases(env));
   } catch (err) {
     console.error('downloads refresh failed', err);
     return json({ error: 'downloads unavailable' }, 503);
@@ -163,41 +152,24 @@ export default {
     if (url.pathname === '/api/downloads/canary.json') {
       return currentDownloads(request, env, ctx);
     }
-    const path = (trimTrailingSlashes(url.pathname) || '/').slice(BASE.length) || '/';
-
     if (!url.pathname.startsWith(BASE)) {
       return renderRest(request, url.pathname, env);
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return json({ error: 'method not allowed' }, 405);
     }
+    const path = trimTrailingSlashes(url.pathname).slice(BASE.length);
 
     try {
-      if (path === '/' || path === '/index.json') {
-        return await index(
-          env,
-          `${url.origin}${BASE}`,
-          readLimit(url.searchParams.get('limit')),
-          ctx,
-        );
+      if (path === '' || path === '/index.json') {
+        const limit = readLimit(url.searchParams.get('limit'));
+        return await cached(cacheKey(limit), ctx, () => canary(env, `${url.origin}${BASE}`, limit));
       }
 
-      const pinned = /^\/dl\/(\d+)\/([a-z]+)$/.exec(path);
-      if (pinned?.[1] && pinned[2]) {
-        const runId = readRunId(pinned[1]);
-        if (!runId) {
-          return json({ error: 'unknown build' }, 404);
-        }
-        return await download(env, runId, pinned[2]);
-      }
-
-      const newest = /^\/dl\/([a-z]+)$/.exec(path);
-      if (newest?.[1]) {
-        const [run] = await latestRuns(env, 1);
-        if (!run) {
-          return json({ error: 'no build available' }, 503);
-        }
-        return await download(env, run.id, newest[1]);
+      const [, pinned, target] = /^\/dl\/(?:(\d+)\/)?([a-z]+)$/.exec(path) ?? [];
+      if (target) {
+        const runId = pinned ? readRunId(pinned) : (await latestRuns(env, 1))[0].id;
+        return runId ? await download(env, runId, target) : json({ error: 'unknown build' }, 404);
       }
     } catch (err) {
       console.error('canary failed', err);

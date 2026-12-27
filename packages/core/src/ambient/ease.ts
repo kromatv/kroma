@@ -44,12 +44,10 @@ export function easeColors(
   to: readonly LinearRgb[],
   step: Readonly<{ elapsedMs: number; intensity: AmbientIntensity }>,
 ): LinearRgb[] {
-  if (from?.length !== to.length) {
-    return [...to];
-  }
+  const before = from?.length === to.length ? from : [];
   const elapsed = Math.max(step.elapsedMs, 0);
   return to.map((target, i) => {
-    const last = from[i] ?? target;
+    const last = before[i] ?? target;
     return mix(last, target, 1 - Math.exp(-elapsed / followMs(last, target, step.intensity)));
   });
 }

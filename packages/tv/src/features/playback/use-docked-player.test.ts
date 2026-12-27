@@ -17,21 +17,22 @@ import { useDockedPlayer } from './use-docked-player.hook';
 
 const film = (id: string) => ({ id }) as MediaItem;
 
+const player = (over: { docked: boolean }) =>
+  renderHook(() => useDockedPlayer({ item: film('a'), ...over })).result.current;
+
 describe('a player on screen', () => {
   it('docks itself and goes back when its window opens', () => {
-    const { result } = renderHook(() => useDockedPlayer({ item: film('a'), docked: false }));
-
-    result.current.onPipStart();
+    player({ docked: false }).onPipStart();
 
     expect(dock.dock).toHaveBeenCalledWith({ item: film('a') }, nav.back);
   });
 
   it('moves through the stack to leave or change title', () => {
-    const { result } = renderHook(() => useDockedPlayer({ item: film('a'), docked: false }));
+    const onScreen = player({ docked: false });
 
-    result.current.leave();
-    result.current.home();
-    result.current.swap({ item: film('b') });
+    onScreen.leave();
+    onScreen.home();
+    onScreen.swap({ item: film('b') });
 
     expect(nav.back).toHaveBeenCalledOnce();
     expect(nav.home).toHaveBeenCalledOnce();
@@ -40,9 +41,7 @@ describe('a player on screen', () => {
   });
 
   it('ignores a window closing', () => {
-    const { result } = renderHook(() => useDockedPlayer({ item: film('a'), docked: false }));
-
-    result.current.onPipStop(true);
+    player({ docked: false }).onPipStop(true);
 
     expect(nav.go).not.toHaveBeenCalled();
     expect(dock.undock).not.toHaveBeenCalled();
@@ -50,30 +49,32 @@ describe('a player on screen', () => {
 });
 
 describe('a docked player', () => {
-  it('comes back to the front when its window closes on a playing film', () => {
-    const { result } = renderHook(() => useDockedPlayer({ item: film('a'), docked: true }));
+  it('ignores its window opening again', () => {
+    player({ docked: true }).onPipStart();
 
-    result.current.onPipStop(true);
+    expect(dock.dock).not.toHaveBeenCalled();
+  });
+
+  it('comes back to the front when its window closes on a playing film', () => {
+    player({ docked: true }).onPipStop(true);
 
     expect(nav.go).toHaveBeenCalledWith('player', { item: film('a') });
     expect(dock.undock).not.toHaveBeenCalled();
   });
 
   it('ends the session when its window is dismissed', () => {
-    const { result } = renderHook(() => useDockedPlayer({ item: film('a'), docked: true }));
-
-    result.current.onPipStop(false);
+    player({ docked: true }).onPipStop(false);
 
     expect(dock.undock).toHaveBeenCalledOnce();
     expect(nav.go).not.toHaveBeenCalled();
   });
 
   it('ends the session instead of touching the screen being browsed', () => {
-    const { result } = renderHook(() => useDockedPlayer({ item: film('a'), docked: true }));
+    const docked = player({ docked: true });
 
-    result.current.leave();
-    result.current.home();
-    result.current.swap({ item: film('b') });
+    docked.leave();
+    docked.home();
+    docked.swap({ item: film('b') });
 
     expect(dock.undock).toHaveBeenCalledTimes(3);
     expect(nav.back).not.toHaveBeenCalled();

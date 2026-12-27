@@ -1,10 +1,11 @@
+import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { type CatalogSet, parseLock, renderLock, syncSet } from '@kromatv/i18n-tools';
 import { placeOf } from '#site/core/config';
-import { parsePolicy } from '#site/core/policy';
+import { PolicyFile } from '#site/core/policy';
 import { memoryStore } from '#site/store/memory-store';
 import type { FileRow, Store, User } from '#site/store/store';
 import type { Forking } from './fork';
@@ -28,12 +29,9 @@ export function write(set: CatalogSet, path: string, content: string | Record<st
 }
 
 /** A project on disk, its locks written by i18n-tools' `sync`, as the set i18n-tools works on. */
-export function projectOnDisk(files: FixtureFiles): CatalogSet {
+export function projectOnDisk(files: FixtureFiles & { 'i18n.json': string }): CatalogSet {
   const dir = mkdtempSync(join(tmpdir(), 'lingua-'));
-  const parsed = parsePolicy(
-    typeof files['i18n.json'] === 'string' ? files['i18n.json'] : undefined,
-  );
-  const project = parsed.ok ? parsed.policy : { source: 'fr' };
+  const project = PolicyFile.parse(JSON.parse(files['i18n.json']));
   const set: CatalogSet = { name: 'core', dir, layout: 'folder', project };
   for (const [path, content] of Object.entries(files)) {
     write(set, path, content);
@@ -46,13 +44,10 @@ export function projectOnDisk(files: FixtureFiles): CatalogSet {
 export function markMachine(set: CatalogSet, locale: string, keys: readonly string[]) {
   const path = join(set.dir, locale, 'i18n.lock');
   const lock = parseLock(readFileSync(path, 'utf8'));
-  for (const key of keys) {
-    const entry = lock.get(key);
-    if (entry) {
-      lock.set(key, { ...entry, machine: true });
-    }
-  }
-  writeFileSync(path, renderLock(lock));
+  const marked = [...lock].map(
+    ([key, entry]) => [key, { ...entry, machine: keys.includes(key) }] as const,
+  );
+  writeFileSync(path, renderLock(new Map(marked)));
 }
 
 /** Every file of the project on disk, as a sync leaves them in the store. */
@@ -81,7 +76,7 @@ export function changed(before: readonly FileRow[], after: readonly FileRow[]) {
   return after
     .filter((row) => held.get(row.path) !== row.body)
     .map((row) => ({ path: row.path, content: row.body }))
-    .sort((a, b) => (a.path < b.path ? -1 : 1));
+    .sort((a, b) => a.path.localeCompare(b.path));
 }
 
 /** The contributor every proposal test sends as. */
@@ -110,7 +105,7 @@ export async function storeHolding(rows: readonly FileRow[], work: HeldWork): Pr
   await store.replaceFiles('o/r', rows, []);
   await Promise.all([
     ...Object.entries(work.edits ?? {}).map(([key, value]) =>
-      store.putEdit({ ...mine, file: key.split('.')[0] ?? '', key, value, updatedAt: 1 }),
+      store.putEdit({ ...mine, file: key.slice(0, key.indexOf('.')), key, value, updatedAt: 1 }),
     ),
     ...(work.confirms ?? []).map((key) => store.putConfirm({ ...mine, key, updatedAt: 1 })),
     ...(work.start ? [store.putStart({ ...mine, createdAt: 1 })] : []),
@@ -121,9 +116,7 @@ export async function storeHolding(rows: readonly FileRow[], work: HeldWork): Pr
 /** Send `ada`'s work for `locale` through her fork, from the project the store holds. */
 export async function sendAs(forking: Forking, store: Store, locale = 'en'): Promise<Outcome> {
   const project = await store.project('o/r');
-  if (!project) {
-    throw new Error('the project was not seeded');
-  }
+  assert(project);
   const files = await store.files('o/r');
   return propose(forking, store, {
     project,

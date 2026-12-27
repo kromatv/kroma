@@ -201,21 +201,20 @@ describe('play in a room', () => {
 });
 
 describe('transport', () => {
-  it('pause and resume respect what the player is already doing', async () => {
+  it.each<['pause' | 'resume' | 'togglePlay', { playing: boolean }, number]>([
+    ['pause', { playing: true }, 1],
+    ['pause', { playing: false }, 0],
+    ['resume', { playing: true }, 0],
+    ['resume', { playing: false }, 1],
+    ['togglePlay', { playing: true }, 1],
+  ])('%s respects what the player is already doing: %o', async (type, now, presses) => {
     const bridge = createCastBridge();
-    const playing = controller({ playing: true });
-    bridge.setCastTarget({ item: item('it1'), controller: playing.player });
-    await applyCastCommand({ type: 'resume' }, deps(bridge));
-    expect(playing.calls.togglePlay).not.toHaveBeenCalled();
-    await applyCastCommand({ type: 'pause' }, deps(bridge));
-    expect(playing.calls.togglePlay).toHaveBeenCalledTimes(1);
+    const { player, calls } = controller(now);
+    bridge.setCastTarget({ item: item('it1'), controller: player });
 
-    const paused = controller({ playing: false });
-    bridge.setCastTarget({ item: item('it1'), controller: paused.player });
-    await applyCastCommand({ type: 'pause' }, deps(bridge));
-    expect(paused.calls.togglePlay).not.toHaveBeenCalled();
-    await applyCastCommand({ type: 'resume' }, deps(bridge));
-    expect(paused.calls.togglePlay).toHaveBeenCalledTimes(1);
+    await applyCastCommand({ type }, deps(bridge));
+
+    expect(calls.togglePlay).toHaveBeenCalledTimes(presses);
   });
 
   it('converts the wire milliseconds into the player seconds', async () => {

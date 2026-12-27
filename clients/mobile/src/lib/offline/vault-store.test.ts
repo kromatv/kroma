@@ -14,6 +14,10 @@ vi.mock('react-native', () => ({
   },
 }));
 vi.mock(
+  '#mobile/lib/phone-folders',
+  async () => (await import('#mobile/lib/phone-folders.fixture')).plainFolders,
+);
+vi.mock(
   'expo-file-system/legacy',
   async () => (await import('./fake-disk.fixture')).fakeFileSystem,
 );

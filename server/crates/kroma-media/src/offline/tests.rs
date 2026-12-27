@@ -9,6 +9,8 @@ use crate::ffmpeg_gate::Footprint;
 use crate::hls::{Pipeline, NVENC};
 use crate::input;
 
+mod silence;
+
 const HOUR: Duration = Duration::from_secs(3600);
 
 fn recipe(input: &Path, video: Video) -> Recipe {

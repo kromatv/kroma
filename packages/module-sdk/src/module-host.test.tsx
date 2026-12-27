@@ -66,6 +66,12 @@ describe('useVisibleModuleNav', () => {
   });
 });
 
+describe('NO_MODULE_HOST', () => {
+  it('has nothing to refresh', async () => {
+    await expect(NO_MODULE_HOST.refresh()).resolves.toBeUndefined();
+  });
+});
+
 describe('moduleContributions', () => {
   it('collects every nav entry, page and panel the registry holds', () => {
     const registry = new ModuleRegistry().register({

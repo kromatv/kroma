@@ -7,10 +7,13 @@ describe('displayName', () => {
     expect(displayName('language', 'en')('fr-ch')).toBe('Swiss French');
   });
 
-  it('falls back to the code rather than throwing on one it cannot parse', () => {
-    expect(displayName('language', 'en')('aa-bb-cc-dd')).toBe('aa-bb-cc-dd');
-    expect(displayName('language', 'en')('constructor')).toBe('constructor');
-    expect(displayName('region', 'en')('Everything else')).toBe('Everything else');
-    expect(displayName('region', 'en')('')).toBe('');
+  it.each([
+    ['language', 'aa-bb-cc-dd'],
+    ['language', 'constructor'],
+    ['region', 'Everything else'],
+    ['region', ''],
+    ['region', 'QX'],
+  ] as const)('falls back to the code on a %s it cannot name: %s', (kind, code) => {
+    expect(displayName(kind, 'en')(code)).toBe(code);
   });
 });

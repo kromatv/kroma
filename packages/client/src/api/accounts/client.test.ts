@@ -135,6 +135,13 @@ describe('the accounts endpoints', () => {
       body: { current: '1234' },
     },
     {
+      name: 'clearPinWithPassword',
+      call: (c) => c.accounts.clearPinWithPassword('pw'),
+      method: 'DELETE',
+      path: '/auth/me/pin',
+      body: { password: 'pw' },
+    },
+    {
       name: 'deletion',
       call: (c) => c.accounts.deletion(),
       method: 'GET',

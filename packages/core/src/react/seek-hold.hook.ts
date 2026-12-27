@@ -25,7 +25,8 @@ interface Held {
   anchor: unknown;
 }
 
-const clamp = (abs: number, dur: number): number => Math.max(0, dur > 0 ? Math.min(abs, dur) : abs);
+const clamp = (abs: number, dur: number): number =>
+  Math.max(0, Math.min(abs, dur || Number.POSITIVE_INFINITY));
 
 function closerThanBefore(t: HeldSeekTransport, held: Held): boolean {
   return Math.abs(t.cur - held.at) < Math.abs(held.from - held.at);

@@ -36,6 +36,7 @@ describe('a score line text', () => {
     expect(read({ rule: 'x', code: 'season-pack', note: 'n', params: { episodes: 8 } })).toBe(
       'acq.score.seasonPack {"count":8}',
     );
+    expect(read({ rule: 'revision', note: 'n' })).toBe('acq.score.revision {"revision":0}');
   });
 
   it('prefers the code over the rule, and keeps the note for an unknown one', () => {

@@ -157,6 +157,7 @@ describe('the controller of a television', () => {
     const { controller } = control({ setEngine });
 
     act(() => controller().setEngine?.('remux'));
+    act(() => controller().setEngine?.('gone'));
 
     expect(controller().engines?.map((engine) => engine.id)).toContain('remux');
     expect(controller().engines?.every((engine) => engine.label && engine.note)).toBe(true);

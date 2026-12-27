@@ -21,6 +21,9 @@ encryption keeps its `http://`. `appLink` and `pageBehind` in
 [`packages/site-meta`](../../packages/site-meta/src/app-link.ts) write and read
 these links.
 
+The page runs no script but its own. `public/_headers` refuses every other one,
+and its `no-transform` stops Cloudflare from adding its statistics to the page.
+
 ## What a reader sees
 
 | Where | What happens |

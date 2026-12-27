@@ -137,9 +137,9 @@ const CASES: [string, { run?: unknown }, Args, keyof typeof handlers, Args][] = 
   [
     'test: every word, for the command to tell folders from names',
     test,
-    { _: ['modules/a', 'a_note'], rust: false },
+    { _: ['modules/a', 'a_note'], rust: false, component: true },
     'test',
-    { args: ['modules/a', 'a_note'], rust: false },
+    { args: ['modules/a', 'a_note'], rust: false, component: true },
   ],
   [
     'install: the id, the file and the server flags',

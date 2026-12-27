@@ -154,6 +154,16 @@ describe('a file kept on the device', () => {
     ]);
   });
 
+  it('says so when what to keep cannot be read', async () => {
+    folder();
+    vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(function (this: FileReader) {
+      this.dispatchEvent(new Event('error'));
+    });
+
+    await expect(saveFile(ARCHIVE, 'kroma-backup.kroma')).rejects.toThrow('unreadable');
+    expect(system.written).toEqual([]);
+  });
+
   it('is not kept when no folder is chosen', async () => {
     system.pickDirectoryAsync.mockRejectedValue(new Error('cancelled'));
 

@@ -2,7 +2,8 @@ import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { isTextSubtitle } from '@kromatv/core';
 import * as FileSystem from 'expo-file-system/legacy';
-import { type DownloadEntry, mediaPath, type OfflineSub } from './store';
+import { mediaPath } from './paths';
+import type { DownloadEntry, OfflineSub } from './store';
 
 export interface Sidecars {
   subs: OfflineSub[];

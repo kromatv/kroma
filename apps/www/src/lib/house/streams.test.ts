@@ -77,7 +77,7 @@ describe('streamsOf', () => {
   it('sends the first parcels at different moments, in the colour of their screen', () => {
     const streams = streamsOf('wide');
 
-    const ahead = streams.map(({ travelled, long }) => travelled - long);
+    const ahead = streams.map(({ travelled, long }) => travelled.value - long);
 
     expect(ahead.map((metres) => Number(metres.toFixed(2)))).toEqual([0, 0.55, 1.05, 0.3]);
     expect(new Set(streams.map(({ color }) => color.getHex())).size).toBe(4);
@@ -85,11 +85,11 @@ describe('streamsOf', () => {
 
   it('goes on by as much as the time that passed, and hides the parcels it does not need', () => {
     const [stream] = streamsOf('wide');
-    const before = stream?.travelled ?? 0;
+    const before = stream?.travelled.value ?? 0;
 
     stream?.step(2);
 
-    expect((stream?.travelled ?? 0) - before).toBeCloseTo(2 * SPEED, 5);
+    expect((stream?.travelled.value ?? 0) - before).toBeCloseTo(2 * SPEED, 5);
     expect(stream?.parcels.at(-1)?.w).toBe(0);
   });
 

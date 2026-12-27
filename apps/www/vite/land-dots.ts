@@ -46,7 +46,7 @@ function onLand(masses: readonly Landmass[], lng: number, lat: number): boolean 
  * they fall on land. `[lat, lng]` pairs in tenths of a degree, the same lattice
  * every build.
  */
-export function landDots(land: Feature<MultiPolygon>, rows = DEFAULT_ROWS): number[] {
+export function landDots(land: Feature<MultiPolygon>, rows: number): number[] {
   const masses = landmasses(land);
   const step = 180 / rows;
   const around = 360 / step;

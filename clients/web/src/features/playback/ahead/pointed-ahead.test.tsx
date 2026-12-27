@@ -103,14 +103,14 @@ it('gets ready the title the keyboard is on', async () => {
   expect(ready()).toBe('a-film ahead');
 });
 
-it.each(['All films', 'Someone', 'Nothing to open'])(
+it.each(['All films', 'Someone', 'Nothing to open', 'the page itself'])(
   'forgets the film once the mouse rests on %s',
   async (elsewhere) => {
     await openPage();
     fireEvent.mouseMove(screen.getByText('A film'));
     await pass(200);
 
-    fireEvent.mouseMove(screen.getByText(elsewhere));
+    fireEvent.mouseMove(screen.queryByText(elsewhere) ?? document);
     await pass(200);
 
     expect(ready()).toBeNull();

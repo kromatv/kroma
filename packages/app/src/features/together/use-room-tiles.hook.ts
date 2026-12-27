@@ -16,7 +16,7 @@ function useTileParts(): RoomTileParts {
     t,
     artOf: (item) => {
       const backdrop = artwork.backdropFor(item, width);
-      return backdrop ? imageUrl(backdrop) : null;
+      return backdrop && imageUrl(backdrop);
     },
     open: openRoom,
   };

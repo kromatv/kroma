@@ -91,7 +91,7 @@ export class D1WorkStore {
   async putEdit(e: Edit): Promise<void> {
     await this.db
       .prepare(UPSERT_EDIT)
-      .bind(e.project, e.userId, e.locale, e.file, e.key, e.value, e.proposed ? 1 : 0, e.updatedAt)
+      .bind(e.project, e.userId, e.locale, e.file, e.key, e.value, Number(e.proposed), e.updatedAt)
       .run();
   }
 
@@ -109,7 +109,7 @@ export class D1WorkStore {
   async putConfirm(c: Confirm): Promise<void> {
     await this.db
       .prepare(UPSERT_CONFIRM)
-      .bind(c.project, c.userId, c.locale, c.key, c.proposed ? 1 : 0, c.updatedAt)
+      .bind(c.project, c.userId, c.locale, c.key, Number(c.proposed), c.updatedAt)
       .run();
   }
 
@@ -123,7 +123,7 @@ export class D1WorkStore {
         `INSERT INTO starts (project, user_id, locale, proposed, created_at) VALUES (?1, ?2, ?3, ?4, ?5)
          ON CONFLICT (project, user_id, locale) DO UPDATE SET proposed = excluded.proposed`,
       )
-      .bind(s.project, s.userId, s.locale, s.proposed ? 1 : 0, s.createdAt)
+      .bind(s.project, s.userId, s.locale, Number(s.proposed), s.createdAt)
       .run();
   }
 
