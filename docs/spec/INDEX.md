@@ -1114,6 +1114,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-75** (SHIPPED) - A phone or a browser that drives a television drives it again after
 - **SURF-76** (SHIPPED) - On an iPhone, the title on the television it drives stays in the
 - **SURF-77** (SHIPPED) - An iPhone or iPad lists each downloaded film and episode by its
+- **SURF-78** (SHIPPED) - Downloads stay out of the iPhone's or iPad's backup, to iCloud or
 - **SURF-79** (SHIPPED) - On an iPhone, the downloads under way stay in the Dynamic Island and
 - **SURF-80** (SHIPPED) - A link on that address opens the phone app on the page it names,
 - **SURF-81** (SHIPPED) - KROMA never learns which server a link leads to, nor what the link
