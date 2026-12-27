@@ -1,0 +1,147 @@
+import OpenGLES
+import QuartzCore
+import UIKit
+
+/// Draws a film on a thread of its own, so that what the app does as it starts never holds a frame.
+final class Projector: NSObject {
+  enum News {
+    case ready, over, lost
+  }
+
+  private let film: Int32
+  private let screen: CAEAGLLayer
+  private let timeline: Timeline
+  private let tell: (News) -> Void
+  private var thread: Thread?
+
+  private var context: EAGLContext?
+  private var reel: OpaquePointer?
+  private var link: CADisplayLink?
+  private var frame: GLuint = 0
+  private var buffer: GLuint = 0
+  private var wide: Int32 = 0
+  private var tall: Int32 = 0
+  private var isReady = false
+  private var isOver = false
+  private var isClosed = false
+
+  init(film: Int32, screen: CAEAGLLayer, timeline: Timeline, tell: @escaping (News) -> Void) {
+    self.film = film
+    self.screen = screen
+    self.timeline = timeline
+    self.tell = tell
+  }
+
+  func open(scale: CGFloat) {
+    let size = screen.bounds.size
+    let fresh = Thread { [self] in
+      RunLoop.current.add(Port(), forMode: .default)
+      if !start(on: size, scale: scale) {
+        tell(.lost)
+      }
+      while !isClosed {
+        RunLoop.current.run(mode: .default, before: .distantFuture)
+      }
+    }
+    fresh.name = "GlFilm"
+    fresh.qualityOfService = .userInteractive
+    thread = fresh
+    fresh.start()
+  }
+
+  func close() {
+    ask(#selector(end), waits: false)
+  }
+
+  /// The chip is idle once this returns.
+  func rest() {
+    ask(#selector(pause), waits: true)
+  }
+
+  func wake() {
+    ask(#selector(resume), waits: false)
+  }
+
+  private func ask(_ selector: Selector, waits: Bool) {
+    if let thread {
+      perform(selector, on: thread, with: nil, waitUntilDone: waits)
+    }
+  }
+
+  private func start(on size: CGSize, scale: CGFloat) -> Bool {
+    guard let made = EAGLContext(api: .openGLES2), EAGLContext.setCurrent(made) else {
+      return false
+    }
+    context = made
+    reel = glfilm_open(film)
+    guard let reel else {
+      return false
+    }
+    let whole = Int32(size.width * scale)
+    wide = whole
+    tall = Int32(size.height * scale)
+    guard glfilm_fit(reel, &wide, &tall), keepScreen(made, scale: scale * CGFloat(wide) / CGFloat(whole)) else {
+      return false
+    }
+    let started = CADisplayLink(target: self, selector: #selector(draw))
+    started.preferredFramesPerSecond = 60
+    started.add(to: .current, forMode: .default)
+    link = started
+    return true
+  }
+
+  private func keepScreen(_ context: EAGLContext, scale: CGFloat) -> Bool {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    screen.contentsScale = scale
+    CATransaction.commit()
+    glGenFramebuffers(1, &frame)
+    glGenRenderbuffers(1, &buffer)
+    glBindFramebuffer(GLenum(GL_FRAMEBUFFER), frame)
+    glBindRenderbuffer(GLenum(GL_RENDERBUFFER), buffer)
+    guard context.renderbufferStorage(Int(GL_RENDERBUFFER), from: screen) else {
+      return false
+    }
+    glFramebufferRenderbuffer(
+      GLenum(GL_FRAMEBUFFER), GLenum(GL_COLOR_ATTACHMENT0), GLenum(GL_RENDERBUFFER), buffer)
+    glGetRenderbufferParameteriv(GLenum(GL_RENDERBUFFER), GLenum(GL_RENDERBUFFER_WIDTH), &wide)
+    glGetRenderbufferParameteriv(GLenum(GL_RENDERBUFFER), GLenum(GL_RENDERBUFFER_HEIGHT), &tall)
+    return glCheckFramebufferStatus(GLenum(GL_FRAMEBUFFER)) == GLenum(GL_FRAMEBUFFER_COMPLETE)
+  }
+
+  @objc private func draw(_ link: CADisplayLink) {
+    let played = timeline.played(at: link.targetTimestamp)
+    guard let reel, let context, !isOver, played != nil || !isReady else {
+      return
+    }
+    let wasLast = glfilm_draw(reel, played ?? glfilm_played(seconds: 0, freed: 0), frame, wide, tall)
+    context.presentRenderbuffer(Int(GL_RENDERBUFFER))
+    if !isReady {
+      isReady = true
+      tell(.ready)
+    }
+    if wasLast {
+      isOver = true
+      link.isPaused = true
+      tell(.over)
+    }
+  }
+
+  @objc private func pause() {
+    link?.isPaused = true
+    glFinish()
+  }
+
+  @objc private func resume() {
+    link?.isPaused = isOver
+  }
+
+  @objc private func end() {
+    link?.invalidate()
+    glfilm_close(reel)
+    reel = nil
+    context = nil
+    EAGLContext.setCurrent(nil)
+    isClosed = true
+  }
+}

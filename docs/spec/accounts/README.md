@@ -100,6 +100,9 @@ its place. A television offers the avatars alone.
 **ACCT-207** (SHIPPED) - A person an invitation brings picks their avatar or their photo as
 they make their account, and starts from one already chosen for them.
 
+**ACCT-216** (SHIPPED) - A person whose account a provider made is shown its picture and its
+name the first time they come in, and may change both before the app opens.
+
 **ACCT-208** (SHIPPED) - An avatar moves while it is pointed at or holds the focus, and the
 one being chosen keeps moving. It holds still for a person whose device asks for less
 movement.

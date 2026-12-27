@@ -220,10 +220,10 @@ the app's Expo config (`app.json`, `app.config.ts`, `package.json`), the
 folders that become the project or its native code (`app-intents/`,
 `modules/`, `plugins/`, `assets/images/`), the two packages its config imports
 (`clients/android-build`, `clients/build-info`), the workspace packages it
-links (`lan-beacon`, `lan-reach`, `media3-ffmpeg`) and the install. The app's
-TypeScript is left out: React Native's `react-native-xcode.sh` skips the Metro
-bundle in a Debug build for the simulator, so `src/` cannot change what this
-job compiles, and `src/` takes most of the app's commits (123 since September,
+links (`lan-beacon`, `lan-reach`, `media3-ffmpeg`, `room-call`, `gl-film`) and
+the install. The app's TypeScript is left out: React Native's
+`react-native-xcode.sh` skips the Metro bundle in a Debug build for the
+simulator, so `src/` cannot change what this job compiles, and `src/` takes most of the app's commits (123 since September,
 against 25 for the config, plugins and modules). Each run holds one of the
 org's five macOS runners, so the lane stays that narrow. It is part of
 `required`.
@@ -381,12 +381,15 @@ Desktop auto-update on main: in the three days to 2026-12-23, 20 of the 26 red
 CI runs there and all 9 red desktop runs had lost a Mac job and nothing else.
 
 CI stamps that version into the server binary as `KROMA_VERSION` through
-`server/build.rs`. A local build cannot ask GitHub which tags are prereleases,
-so it reads `server/Cargo.toml`, which names the version main is heading for and
-moves by hand when a release ships. The candidate records the version it stamped
-as the `candidate-version` artifact, and `deploy.yml` promotes that version with
-the run's exact bytes, behind the `production` environment approval, and writes
-the Release body (`releases/<v>/en.md` unless it is still a draft, then `ci
+`server/build.rs`, and into every app the same way: each `_release-*.yml` sets
+`KROMA_VERSION` and `KROMA_BUILD` for all its jobs, so the number an app shows
+and names itself by to the server is the one on its package. A local build
+cannot ask GitHub which tags are prereleases, so it reads `server/Cargo.toml`,
+which names the version main is heading for and moves by hand when a release
+ships. The candidate records the version it stamped as the `candidate-version`
+artifact, and `deploy.yml` promotes that version with the run's exact bytes,
+behind the `production` environment approval, and writes the Release body
+(`releases/<v>/en.md` unless it is still a draft, then `ci
 changelog`). A version whose tag already carries a prerelease on another commit
 is refused: release tags cannot move, so that prerelease and its tag are
 deleted first. The Release also carries `SHA256SUMS`, written from the bytes

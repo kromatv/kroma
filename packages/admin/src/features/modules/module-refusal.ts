@@ -1,4 +1,5 @@
 import type { StoreModule, StoreRefusal } from '@kromatv/client/modules';
+import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 
 type Translate = ReturnType<typeof useT>;
@@ -42,6 +43,15 @@ function updateEngineText(
 
 type SchemaRefusal = Extract<StoreRefusal, { kind: 'schema' }>;
 type CoreRefusal = Extract<StoreRefusal, { kind: 'coreSchema' | 'coreTable' }>;
+type SignatureRefusal = Extract<StoreRefusal, { kind: 'signature' }>;
+type BundleRefusal = SignatureRefusal | Extract<StoreRefusal, { kind: 'native' }>;
+
+const SIGNATURE: Record<SignatureRefusal['problem'], MessageKey> = {
+  unsigned: 'admin.modulesRefusalUnsigned',
+  unreadable: 'admin.modulesRefusalSignature',
+  mismatched: 'admin.modulesRefusalSignature',
+  otherKey: 'admin.modulesRefusalOtherKey',
+};
 
 function schemaText(refusal: SchemaRefusal, t: Translate) {
   return refusal.built > refusal.speaks
@@ -71,6 +81,16 @@ function updateCoreText(refusal: CoreRefusal, version: string, t: Translate) {
       });
 }
 
+function bundleText(refusal: BundleRefusal, t: Translate) {
+  return t(refusal.kind === 'native' ? 'admin.modulesRefusalNative' : SIGNATURE[refusal.problem]);
+}
+
+function updateBundleText({ kind }: BundleRefusal, version: string, t: Translate) {
+  return kind === 'native'
+    ? t('admin.modulesRefusalUpdateNative', { version })
+    : t('admin.modulesRefusalUpdateSignature', { version });
+}
+
 function entryText(refusal: StoreRefusal, t: Translate): string {
   switch (refusal.kind) {
     case 'engine':
@@ -84,11 +104,11 @@ function entryText(refusal: StoreRefusal, t: Translate): string {
         built: refusal.built,
         implements: refusal.implements,
       });
-    case 'coreSchema':
-    case 'coreTable':
-      return coreText(refusal, t);
     case 'native':
-      return t('admin.modulesRefusalNative');
+    case 'signature':
+      return bundleText(refusal, t);
+    default:
+      return coreText(refusal, t);
   }
 }
 
@@ -106,11 +126,11 @@ function updateText(refusal: StoreRefusal, version: string, t: Translate): strin
         implements: refusal.implements,
         version,
       });
-    case 'coreSchema':
-    case 'coreTable':
-      return updateCoreText(refusal, version, t);
     case 'native':
-      return t('admin.modulesRefusalUpdateNative', { version });
+    case 'signature':
+      return updateBundleText(refusal, version, t);
+    default:
+      return updateCoreText(refusal, version, t);
   }
 }
 

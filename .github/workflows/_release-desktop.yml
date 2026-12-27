@@ -21,6 +21,14 @@ on:
         description: 'stable | candidate | none (none = build-only dispatch).'
         type: string
         required: true
+      build:
+        description: 'The monotonic build number every store-bound package in this run carries (minutes since 2020).'
+        type: string
+        required: true
+
+env:
+  KROMA_VERSION: ${{ inputs.version }}
+  KROMA_BUILD: ${{ inputs.build }}
 
 jobs:
   desktop:

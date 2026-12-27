@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{
-    at_provider, get, raw, seed_session, send, test_app_served_at, ProviderRound, ORIGIN,
+    at_provider, get, raw, seed_session, send, test_app_served_at, ProviderRound, Returned, ORIGIN,
 };
 use crate::db;
 use crate::model::Permission;
@@ -88,6 +88,31 @@ async fn signing_in_again_reaches_the_same_account() {
 }
 
 #[tokio::test]
+async fn a_person_is_new_the_first_time_they_come_in_and_never_again() {
+    let round = creates_accounts();
+
+    let first = round.sign_in(lea()).await;
+    let second = round.sign_in(lea()).await;
+
+    assert_eq!(first["isNew"], json!(true));
+    assert_eq!(second["isNew"], json!(false));
+}
+
+#[tokio::test]
+async fn a_person_whose_first_sign_in_was_lost_is_new_when_they_come_back() {
+    let round = creates_accounts();
+    let (_, started) = round
+        .begin("/api/auth/sso/start", None, json!({ "provider": "p0" }))
+        .await;
+    round.through(&started, lea()).await;
+
+    let back = round.sign_in(lea()).await;
+
+    assert_eq!(db::user_count(&round.t.state.db).unwrap(), 2);
+    assert_eq!(back["isNew"], json!(true));
+}
+
+#[tokio::test]
 async fn a_stranger_waits_for_an_admin_and_gets_in_once_approved() {
     let round = at_provider(|_| {});
     let films = crate::api::test_support::seed_library(&round.t.state, "Films");
@@ -113,6 +138,7 @@ async fn a_stranger_waits_for_an_admin_and_gets_in_once_approved() {
     let admitted = round.sign_in(lea()).await;
 
     assert_eq!(admitted["status"], json!("signedIn"));
+    assert_eq!(admitted["isNew"], json!(true));
     assert_eq!(admitted["user"]["id"], approved["user"]["id"]);
     assert_eq!(admitted["user"]["libraries"], json!([films]));
     assert_eq!(
@@ -290,7 +316,22 @@ async fn a_flow_still_at_the_provider_is_pending() {
 }
 
 #[tokio::test]
-async fn a_callback_nobody_started_or_played_twice_is_refused() {
+async fn a_callback_nobody_started_ends_on_the_page_that_says_so() {
+    let round = creates_accounts();
+
+    let made_up = round
+        .follow(&format!("{ORIGIN}/api/auth/sso/callback?code=x&state=made-up"))
+        .await;
+    let no_state = round
+        .follow(&format!("{ORIGIN}/api/auth/sso/callback?code=x"))
+        .await;
+
+    assert_eq!(made_up, (StatusCode::SEE_OTHER, "/sso".to_string()));
+    assert_eq!(no_state, (StatusCode::SEE_OTHER, "/sso".to_string()));
+}
+
+#[tokio::test]
+async fn a_browser_that_opens_the_callback_twice_signs_in_to_one_new_account() {
     let round = creates_accounts();
     let (_, started) = round
         .begin("/api/auth/sso/start", None, json!({ "provider": "p0" }))
@@ -299,19 +340,15 @@ async fn a_callback_nobody_started_or_played_twice_is_refused() {
         .idp
         .approve(started["authorizeUrl"].as_str().unwrap(), lea());
 
-    let (made_up, _) = round
-        .follow(&format!("{ORIGIN}/api/auth/sso/callback?code=x&state=made-up"))
-        .await;
-    let (first, _) = round.follow(&redirect).await;
-    let (replayed, _) = round.follow(&redirect).await;
-    let (no_state, _) = round
-        .follow(&format!("{ORIGIN}/api/auth/sso/callback?code=x"))
-        .await;
+    let (dropped, followed) = tokio::join!(round.follow(&redirect), round.follow(&redirect));
+    let returned = Returned::from(&started, &followed.1);
+    let (_, result) = round.finish(&returned).await;
+    let collected = round.follow(&redirect).await;
 
-    assert_eq!(made_up, StatusCode::BAD_REQUEST);
-    assert_eq!(first, StatusCode::SEE_OTHER);
-    assert_eq!(replayed, StatusCode::BAD_REQUEST);
-    assert_eq!(no_state, StatusCode::BAD_REQUEST);
+    assert_eq!(dropped, followed);
+    assert_eq!(result["status"], json!("signedIn"));
+    assert_eq!(db::user_count(&round.t.state.db).unwrap(), 2);
+    assert_eq!(collected, (StatusCode::SEE_OTHER, "/sso".to_string()));
 }
 
 #[tokio::test]

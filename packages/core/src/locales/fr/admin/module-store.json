@@ -47,7 +47,7 @@
   "admin.moduleStore.readLicense": "Lire la licence",
   "admin.moduleStore.registriesHint": "Les catalogues d'où viennent vos modules. Quand deux proposent le même module, le premier de la liste l'emporte.",
   "admin.moduleStore.registryAddress": "Adresse",
-  "admin.moduleStore.registryAddressHint": "L'adresse de son fichier registry.json, donnée par la personne qui publie les modules.",
+  "admin.moduleStore.registryAddressHint": "L'adresse d'un dépôt Git (GitHub, GitLab, Gitea, Forgejo ou Bitbucket) ou d'un fichier registry.json.",
   "admin.moduleStore.registryCommunityHint": "Des modules d'auteurs indépendants, relus avant d'être référencés.",
   "admin.moduleStore.registryOfficialHint": "Le catalogue de KROMA",
   "admin.moduleStore.registryOfficialTitle": "Registre officiel",
@@ -74,5 +74,11 @@
   "admin.moduleStore.uninstallTitle": "Désinstaller {name} ?",
   "admin.moduleStore.usedBy": "Utilisé par",
   "admin.moduleStore.website": "Site web",
-  "admin.moduleStore.worksWith": "Fonctionne avec"
+  "admin.moduleStore.worksWith": "Fonctionne avec",
+  "admin.moduleStore.registrySigned": "Tous les modules sont signés avec cette clé",
+  "admin.moduleStore.registrySignedHint": "KROMA n'en acceptera aucune autre venant de ce registre. Comparez-la avec celle que publie l'auteur.",
+  "admin.moduleStore.registryUnsigned": "{count} modules ne sont pas signés",
+  "admin.moduleStore.registryUnsigned_one": "{count} module n'est pas signé",
+  "admin.moduleStore.registryUnsignedHint": "Depuis un dépôt Git, KROMA n'installe que des modules signés. Demandez à l'auteur de les signer.",
+  "admin.moduleStore.signature": "Signature"
 }

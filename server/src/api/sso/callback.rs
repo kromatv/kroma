@@ -1,12 +1,10 @@
 use axum::extract::{Query, State};
-use axum::http::StatusCode;
 use axum::response::{IntoResponse, Redirect, Response};
 use serde::Deserialize;
 
-use super::{sign_in_config, APP_RETURN};
+use super::{sign_in_config, APP_RETURN, WEB_RETURN};
 use crate::api::util::{blocking, query, tell};
 use crate::db;
-use crate::i18n::{self, ReqLocale};
 use crate::model::{Audience, NotificationEvent, NotificationSpec, Permission};
 use crate::services::jobs::now_secs;
 use crate::services::settings::{self, Provider};
@@ -28,20 +26,40 @@ pub struct CallbackQuery {
 /// `GET /api/auth/sso/callback?state&code` → 303 back to the client that began
 /// the flow. This is the address a provider redirects the person's browser to.
 /// Whatever happened is parked under the flow; the redirect carries only the
-/// code that, with the starter's secret, collects it.
+/// code that, with the starter's secret, collects it. A browser that opens the
+/// address twice, or hangs up on the first try, is sent to the same place.
 pub async fn callback(
     State(state): State<SharedState>,
-    ReqLocale(loc): ReqLocale,
     Query(q): Query<CallbackQuery>,
 ) -> Response {
-    let flow = q
+    let answer = q.error.as_deref().or(q.code.as_deref()).unwrap_or_default();
+    let arrival = q
         .state
         .as_deref()
-        .and_then(|sent| state.sso.flows.arrive(sent, now_secs()));
-    let Some(flow) = flow else {
-        return lapsed(loc);
+        .and_then(|sent| state.sso.flows.arrive(sent, answer, now_secs()));
+    let Some(arrival) = arrival else {
+        return lapsed();
     };
 
+    let back = match arrival.flow.return_to {
+        ReturnTo::Web => format!("{}{WEB_RETURN}", arrival.flow.origin),
+        ReturnTo::App => APP_RETURN.to_string(),
+    };
+    let flow_id = arrival.flow.id.clone();
+    if arrival.is_first {
+        tokio::spawn(conclude(state, arrival.flow.clone(), q));
+    }
+    match arrival.landed().await {
+        Some(code) => Redirect::to(&format!("{back}?flow={flow_id}&code={code}")).into_response(),
+        None => lapsed(),
+    }
+}
+
+fn lapsed() -> Response {
+    Redirect::to(WEB_RETURN).into_response()
+}
+
+async fn conclude(state: SharedState, flow: Flow, q: CallbackQuery) {
     let outcome = match (q.error, q.code) {
         (Some(error), _) => Outcome::Failed(provider_said(&error)),
         (None, None) => Outcome::Failed(provider_said("no_code")),
@@ -49,21 +67,7 @@ pub async fn callback(
             .await
             .unwrap_or_else(|_| Outcome::Failed(SERVER_FAILED.to_string())),
     };
-    match state.sso.flows.settle(&flow.id, outcome) {
-        Some(code) => {
-            let back = match flow.return_to {
-                ReturnTo::Web => format!("{}/sso", flow.origin),
-                ReturnTo::App => APP_RETURN.to_string(),
-            };
-            Redirect::to(&format!("{back}?flow={}&code={code}", flow.id)).into_response()
-        }
-        None => lapsed(loc),
-    }
-}
-
-fn lapsed(loc: &str) -> Response {
-    let said = i18n::t(loc, "sso.flowExpired", &[]);
-    (StatusCode::BAD_REQUEST, said).into_response()
+    state.sso.flows.settle(&flow.id, outcome);
 }
 
 async fn settle(state: &SharedState, flow: &Flow, code: String) -> Result<Outcome, Response> {

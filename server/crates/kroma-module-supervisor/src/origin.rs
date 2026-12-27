@@ -187,24 +187,6 @@ impl Supervisor {
         origin
     }
 
-    pub(crate) fn write_origin(&self, id: &str, source: Source<'_>) -> std::io::Result<()> {
-        let dir = self.installed_dir(id);
-        let component = dir.join(MODULE_COMPONENT);
-        let origin = Origin {
-            kind: source.kind.to_string(),
-            url: source.url.map(str::to_string),
-            installed_at: kroma_primitives::now_secs(),
-            bin: stamp_of(&component),
-            local_build: false,
-            official: source.official,
-            registry: source.registry.map(str::to_string),
-            component_sha256: std::fs::read(&component).ok().map(|wasm| sha256_hex(&wasm)),
-            signer: source.signer.map(str::to_string),
-            dev: source.dev,
-        };
-        write_origin_to(&dir, &origin)
-    }
-
     /// `id`'s component, as long as it is the one the host installed: its sha256
     /// must be the one recorded at install.
     pub(crate) fn verified_component(&self, id: &str) -> anyhow::Result<(Vec<u8>, String)> {
@@ -231,6 +213,24 @@ impl Supervisor {
         origin.component_sha256 = Some(sha256_hex(&wasm));
         write_origin_to(&dir, &origin)
     }
+}
+
+/// Records beside the module unpacked in `dir` where it came from.
+pub(crate) fn record_origin(dir: &Path, source: Source<'_>) -> std::io::Result<()> {
+    let component = dir.join(MODULE_COMPONENT);
+    let origin = Origin {
+        kind: source.kind.to_string(),
+        url: source.url.map(str::to_string),
+        installed_at: kroma_primitives::now_secs(),
+        bin: stamp_of(&component),
+        local_build: false,
+        official: source.official,
+        registry: source.registry.map(str::to_string),
+        component_sha256: std::fs::read(&component).ok().map(|wasm| sha256_hex(&wasm)),
+        signer: source.signer.map(str::to_string),
+        dev: source.dev,
+    };
+    write_origin_to(dir, &origin)
 }
 
 pub(crate) fn read_origin(dir: &Path) -> Option<Origin> {

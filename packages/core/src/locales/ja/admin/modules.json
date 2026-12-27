@@ -127,5 +127,9 @@
   "admin.registriesPreviewOk": "このカタログのモジュール：{count}個",
   "admin.registriesShadowed": "{count}個は非表示（優先度の高いレジストリがすでに提供しています）",
   "admin.registriesTitle": "レジストリ",
-  "admin.registriesTrustNote": "モジュールはサーバー上で動作します。信頼できるレジストリだけを追加してください。"
+  "admin.registriesTrustNote": "モジュールはサーバー上で動作します。信頼できるレジストリだけを追加してください。",
+  "admin.modulesRefusalOtherKey": "このレジストリとは別の鍵で署名されています",
+  "admin.modulesRefusalSignature": "署名が一致しません。改変された可能性があります",
+  "admin.modulesRefusalUnsigned": "署名がありません。このレジストリのモジュールには署名が必要です",
+  "admin.modulesRefusalUpdateSignature": "v{version}には、このサーバーが信頼できる署名がありません"
 }

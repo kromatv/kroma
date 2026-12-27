@@ -40,6 +40,8 @@ self.addEventListener('fetch', (event) => {
     const asked = askedFor(event);
     event.waitUntil(learnShell(asked.then((answer) => answer.clone())).catch(() => undefined));
     event.respondWith(answerPage(asked));
+  } else if (event.request.mode === 'navigate') {
+    event.respondWith(askedFor(event));
   } else if (isAppAsset(event.request, origin)) {
     event.respondWith(answerAsset(event.request));
   }

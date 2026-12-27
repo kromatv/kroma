@@ -226,6 +226,11 @@ not this app.
 
 ## Brand assets
 
-The icons and the splash logo are committed PNGs, drawn from the wheel geometry in
+The icons and the wheel of the widgets are committed PNGs, drawn from the wheel geometry in
 `packages/ui/src/lib/brand/wheel-paths.ts`. There is no generator: they changed roughly
 never, and the script that emitted them needed a dependency nothing else did.
+
+The launch screen is black with no logo, because the intro that follows draws it, and
+black is its first picture. `splash-clear.png` is a transparent picture, there on
+purpose: without an `image`, `expo-splash-screen` drops the background colour on iOS
+too, and an iPhone in light mode launches on white.
