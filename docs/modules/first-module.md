@@ -44,7 +44,7 @@ tests, and fetches `/hello` by hand in the page.
      server/src/lib.rs      the component: one route, GET /hello
      server/src/tests.rs    its tests
      ui/src/module.tsx      where the page sits in the admin
-     ui/src/NotesPage.tsx   the page
+     ui/src/notes-page.tsx  the page
      ui/src/api.gen.ts      the page's client for the routes, written by kroma
      locales/en.json        the page's strings, and fr.json beside it
    ```
@@ -106,7 +106,7 @@ hook per route, named after its handler: the `hello` handler gives `useHello`.
 `kroma dev` writes it again each time the component builds, so a field you add
 to `Hello` in Rust is typed in the page.
 
-1. In `ui/src/NotesPage.tsx`, give the page a subtitle, under its title:
+1. In `ui/src/notes-page.tsx`, give the page a subtitle, under its title:
 
    ```tsx
    <PageHeader.Root>
@@ -149,7 +149,7 @@ assert_eq!(hello.answer, "welcome back, sam");
 ```
 
 Run them again, and they pass, with the page's own, in
-`ui/src/NotesPage.test.tsx`. A test serves the module the way the server does,
+`ui/src/notes-page.test.tsx`. A test serves the module the way the server does,
 with no server running, so they take a second or two.
 [Test a module](testing.md) has the rest.
 

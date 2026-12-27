@@ -5,7 +5,7 @@ export default defineModule({
   pages: [
     {
       path: 'bedtime',
-      component: lazy(() => import('./BedtimePage')),
+      component: lazy(() => import('./bedtime-page')),
       nav: {
         label: 'nav.bedtime',
         icon: 'bed',

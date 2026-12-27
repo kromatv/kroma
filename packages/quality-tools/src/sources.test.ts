@@ -58,7 +58,7 @@ describe('starterOf', () => {
     expect(starterOf('packages/cli/examples/dim/server/src/lib.rs')).toBe(
       'packages/cli/examples/dim/',
     );
-    expect(starterOf('packages/cli/templates/samples/notes/ui/ui/src/__PAGE__.tsx')).toBe(
+    expect(starterOf('packages/cli/templates/samples/notes/ui/ui/src/__SLUG__-page.tsx')).toBe(
       'packages/cli/templates/',
     );
   });

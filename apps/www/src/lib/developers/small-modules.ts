@@ -16,7 +16,7 @@ export const SMALL_MODULES: readonly Walk[] = [
     body: m.dev_s_bedtime_body,
     whole: smallSource('bedtime'),
     picture: { src: bedtime, alt: m.dev_s_bedtime },
-    sources: () => [smallSourceOf('bedtime', 'ui/src/BedtimePage.tsx')],
+    sources: () => [smallSourceOf('bedtime', 'ui/src/bedtime-page.tsx')],
     notes: [
       { says: m.dev_s_bedtime_1, file: 0, marks: ['client.media.movieCards()'] },
       { says: m.dev_s_bedtime_2, file: 0, marks: ['films.data.filter', 'durationMs &&'] },
@@ -31,7 +31,7 @@ export const SMALL_MODULES: readonly Walk[] = [
     picture: { src: diary, alt: m.dev_s_diary },
     sources: () => [
       smallSourceOf('diary', 'server/src/lib.rs'),
-      smallSourceOf('diary', 'ui/src/DiaryPage.tsx'),
+      smallSourceOf('diary', 'ui/src/diary-page.tsx'),
       smallSourceOf('diary', 'migrations/0001_seen.sql'),
     ],
     notes: [

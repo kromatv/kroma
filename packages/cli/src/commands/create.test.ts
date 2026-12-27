@@ -64,10 +64,10 @@ describe('createCommand outside a checkout', () => {
       'server/src/main.rs',
       'server/src/tests.rs',
       'tsconfig.json',
-      'ui/src/NotesPage.test.tsx',
-      'ui/src/NotesPage.tsx',
       'ui/src/api.gen.ts',
       'ui/src/module.tsx',
+      'ui/src/notes-page.test.tsx',
+      'ui/src/notes-page.tsx',
     ]);
   });
 
@@ -91,7 +91,7 @@ describe('createCommand outside a checkout', () => {
 
     const files = tree(join(cwd, 'tv.acme.notes'));
     expect(files.filter((f) => f.startsWith('server/'))).toEqual([]);
-    expect(files).toContain('ui/src/NotesPage.tsx');
+    expect(files).toContain('ui/src/notes-page.tsx');
     expect(files).not.toContain('ui/src/api.gen.ts');
     expect(files).not.toContain('.vscode/settings.json');
     expect(printed()).not.toContain('kroma test');
@@ -156,7 +156,22 @@ describe('createCommand outside a checkout', () => {
       dependencies: { '@kromatv/sdk': expect.any(String) },
       scripts: { dev: 'kroma dev', test: 'kroma test', build: 'kroma build' },
     });
-    expect(json(at, 'tsconfig.json')).toMatchObject({ extends: '@kromatv/sdk/tsconfig' });
+    expect(readFileSync(join(at, 'tsconfig.json'), 'utf8')).toBe(
+      '{\n  "extends": "@kromatv/sdk/tsconfig",\n  "include": ["ui/src"]\n}\n',
+    );
+  });
+
+  it('names the page after its slug and imports it by that name', async () => {
+    const cwd = plain();
+
+    await create(cwd, { id: 'tv.acme.my-notes', kind: 'ui' });
+
+    const src = join(cwd, 'tv.acme.my-notes', 'ui', 'src');
+    expect(tree(src)).toEqual(['module.tsx', 'my-notes-page.test.tsx', 'my-notes-page.tsx']);
+    expect(readFileSync(join(src, 'module.tsx'), 'utf8')).toContain("import('./my-notes-page')");
+    expect(readFileSync(join(src, 'my-notes-page.test.tsx'), 'utf8')).toContain(
+      "import MyNotesPage from './my-notes-page';",
+    );
   });
 
   it('tells to step into the project and run the CLI its package brings', async () => {
