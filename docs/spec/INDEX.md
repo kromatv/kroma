@@ -1109,6 +1109,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all
 - **SURF-74** (SHIPPED) - Nothing the phone keeps is lost to a bad moment. An app woken while
 - **SURF-77** (SHIPPED) - An iPhone or iPad lists each downloaded film and episode by its
+- **SURF-78** (SHIPPED) - Downloads stay out of the iPhone's or iPad's backup, to iCloud or
 - **SURF-80** (SHIPPED) - A link on that address opens the phone app on the page it names,
 - **SURF-81** (SHIPPED) - KROMA never learns which server a link leads to, nor what the link
 - **SURF-82** (SHIPPED) - Anyone can write such a link, so the app names the server and waits
