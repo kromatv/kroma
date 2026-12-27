@@ -36,9 +36,9 @@ interface Trip extends Drive {
   reject: (error: Error) => void;
 }
 
-// A streamed remux never resumes mid-byte, and iOS parks the task instead of failing it: with no
-// bytes in this time the title starts again.
-const RESUME_STALL_MS = 20_000;
+// A transfer paused while its file was being made resumes once the server has the whole file. With
+// no bytes in this time the title starts again.
+const RESUME_STALL_MS = 5 * 60_000;
 
 class Watchdog {
   private timer: ReturnType<typeof setTimeout> | undefined;

@@ -47,15 +47,16 @@ fn make(store: &Store, key: &str, recipe: &Recipe) -> Result<(), String> {
             }
             None => Err(error),
         });
-    let kept = made.and_then(|out| {
-        std::fs::rename(out, shelf::finished(&store.root, key)).map_err(|e| e.to_string())
+    let kept = made.and_then(|(out, pass)| {
+        shelf::keep(&out, &shelf::finished(&store.root, key), pass).map_err(|e| e.to_string())
     });
     let _ = std::fs::remove_dir_all(&work);
     kept
 }
 
-fn attempt(store: &Store, key: &str, recipe: &Recipe) -> Result<PathBuf, String> {
-    let out = shelf::written(&store.root, key, store.begin_pass(key));
+fn attempt(store: &Store, key: &str, recipe: &Recipe) -> Result<(PathBuf, u64), String> {
+    let pass = store.begin_pass(key);
+    let out = shelf::written(&store.root, key, pass);
     let work = shelf::work(&store.root, key);
     let mut cmd = Command::new("ffmpeg");
     cmd.arg("-y")
@@ -67,5 +68,5 @@ fn attempt(store: &Store, key: &str, recipe: &Recipe) -> Result<PathBuf, String>
     ffmpeg_gate::behind_playback(&mut cmd);
     let _read = page_cache::release_while_reading(&recipe.input);
     let _written = page_cache::release_while_writing(&out);
-    run_capturing_cancellable(cmd, LONGEST, recipe.footprint, &|| false).map(|()| out)
+    run_capturing_cancellable(cmd, LONGEST, recipe.footprint, &|| false).map(|()| (out, pass))
 }

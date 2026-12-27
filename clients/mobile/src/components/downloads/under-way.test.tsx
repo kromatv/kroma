@@ -26,6 +26,7 @@ const held = vi.hoisted(() => {
   const pace: Pace = { rate: null, carried: {} };
   return {
     pace,
+    keepAwake: vi.fn(),
     downloads: {
       downloading,
       paused,
@@ -50,6 +51,7 @@ vi.mock(
   '#mobile/lib/i18n',
   async () => (await import('#mobile/screens/signed-in-phone.fixture')).i18nStub,
 );
+vi.mock('expo-keep-awake', () => ({ useKeepAwake: held.keepAwake }));
 vi.mock('#mobile/lib/session', () => ({ useClient: () => signedInPhone.client }));
 vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => held.downloads }));
 
@@ -233,6 +235,25 @@ describe('several downloads on their way', () => {
     openScreen(<UnderWay />);
 
     expect(document.querySelectorAll('[aria-busy="true"]')).toHaveLength(1);
+  });
+});
+
+describe('the screen', () => {
+  it('stays on while a download moves', () => {
+    held.downloads.downloading = [{ item: HEAT, progress: 0.5, mode: 'downloading' }];
+
+    openScreen(<UnderWay />);
+
+    expect(held.keepAwake).toHaveBeenCalled();
+  });
+
+  it('may go dark while all of them are paused or wait their turn', () => {
+    held.downloads.paused = [{ item: HEAT, progress: 0.5 }];
+    held.downloads.queuedItems = [DUNDIES];
+
+    openScreen(<UnderWay />);
+
+    expect(held.keepAwake).not.toHaveBeenCalled();
   });
 });
 
