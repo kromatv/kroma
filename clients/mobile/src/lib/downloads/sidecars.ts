@@ -1,8 +1,8 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { isTextSubtitle } from '@kromatv/core';
-import * as FileSystem from 'expo-file-system/legacy';
 import { mediaPath } from './paths';
+import { takeSmallFile } from './small-file';
 import type { DownloadEntry, OfflineSub } from './store';
 
 export interface Sidecars {
@@ -19,7 +19,7 @@ async function fetchSubs(client: KromaClient, item: MediaItem): Promise<OfflineS
     }
     const path = mediaPath(item.id, `e${index}.vtt`);
     try {
-      await FileSystem.downloadAsync(client.media.subtitleUrl(item.id, index), path);
+      await takeSmallFile(client.media.subtitleUrl(item.id, index), path);
       subs.push({ index, language: sub.language, title: sub.title, forced: sub.forced, path });
     } catch {
       // Track unavailable offline.
@@ -29,7 +29,7 @@ async function fetchSubs(client: KromaClient, item: MediaItem): Promise<OfflineS
     const generated = await client.subtitles.downloaded(item.id);
     for (const [i, gen] of generated.entries()) {
       const path = mediaPath(item.id, `g${i}.vtt`);
-      await FileSystem.downloadAsync(client.media.artwork.resolve(gen.url) ?? gen.url, path);
+      await takeSmallFile(client.media.artwork.resolve(gen.url) ?? gen.url, path);
       // Past the embedded tracks, so the two sets of indices never collide.
       subs.push({ index: 1000 + i, language: gen.language, label: gen.label, ai: true, path });
     }
@@ -51,10 +51,7 @@ export async function fetchStoryboard(
       return undefined;
     }
     const spritePath = mediaPath(item.id, 'sb.img');
-    await FileSystem.downloadAsync(
-      client.media.artwork.resolve(manifest.url) ?? manifest.url,
-      spritePath,
-    );
+    await takeSmallFile(client.media.artwork.resolve(manifest.url) ?? manifest.url, spritePath);
     return { manifest, spritePath };
   } catch {
     return undefined;
