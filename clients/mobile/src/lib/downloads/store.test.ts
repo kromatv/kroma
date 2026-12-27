@@ -1,17 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock(
+  '#mobile/lib/phone-folders',
+  async () => (await import('#mobile/lib/phone-folders.fixture')).plainFolders,
+);
+vi.mock(
   'expo-file-system/legacy',
   async () => (await import('#mobile/lib/offline/fake-disk.fixture')).fakeFileSystem,
 );
 
 const { disk, fakeFileSystem: fs } = await import('#mobile/lib/offline/fake-disk.fixture');
+const { DIR, currentPath, ensureDir, mediaPath } = await import('./paths');
 const {
-  DIR,
-  currentPath,
   deleteEntryFiles,
-  ensureDir,
-  mediaPath,
   readIndex,
   readPaused,
   readWanted,

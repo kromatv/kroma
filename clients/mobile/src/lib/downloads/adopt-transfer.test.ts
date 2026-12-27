@@ -16,10 +16,14 @@ vi.doMock('expo-file-system/legacy', () => ({
   },
 }));
 vi.doMock('@kesha-antonov/react-native-background-downloader', () => ({}));
-vi.doMock('./store', () => ({
+vi.doMock('./paths', () => ({
   currentPath: (uri: string) => uri,
   ensureDir: () => Promise.resolve(),
+  gatherDownloads: () => trail.push('gather'),
   mediaPath: (id: string) => `file:///${id}`,
+}));
+vi.doMock('./film-shelf', () => ({
+  shelve: (item: MediaItem) => Promise.resolve(`file:///listed/${item.id}.mp4`),
 }));
 vi.doMock('./cut-short', () => ({ isCutShort: () => Promise.resolve(false) }));
 vi.doMock('./sidecars', () => ({
@@ -66,7 +70,7 @@ describe('a transfer the platform kept while the app was away', () => {
     const { entry, fake } = adopt('DONE');
 
     await expect(entry).resolves.toMatchObject({ itemId: 'heat', sizeBytes: 5_000_000 });
-    expect(trail).toEqual(['ended i1']);
+    expect(trail).toEqual(['ended i1', 'gather']);
     expect(fake.calls).toEqual([]);
   });
 
@@ -75,8 +79,8 @@ describe('a transfer the platform kept while the app was away', () => {
 
     fake.ends();
 
-    await expect(entry).resolves.toMatchObject({ fileUri: 'file:///heat.mp4' });
-    expect(trail).toEqual(['held', 'ended i1']);
+    await expect(entry).resolves.toMatchObject({ fileUri: 'file:///listed/heat.mp4' });
+    expect(trail).toEqual(['held', 'ended i1', 'gather']);
     expect(fake.calls).not.toContain('start');
   });
 
@@ -86,6 +90,6 @@ describe('a transfer the platform kept while the app was away', () => {
     const { entry } = adopt('DONE');
 
     await expect(entry).rejects.toThrow('truncated: 1000000 of 5000000 bytes');
-    expect(trail).toEqual(['ended i1', 'delete file:///heat.mp4']);
+    expect(trail).toEqual(['ended i1', 'gather', 'delete file:///heat.mp4']);
   });
 });

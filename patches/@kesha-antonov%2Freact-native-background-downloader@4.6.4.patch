@@ -55,7 +55,38 @@ diff --git a/ios/RNBackgroundDownloader.mm b/ios/RNBackgroundDownloader.mm
 index 9f693bf..2c72b15 100644
 --- a/ios/RNBackgroundDownloader.mm
 +++ b/ios/RNBackgroundDownloader.mm
-@@ -528,6 +528,7 @@ RCT_EXPORT_METHOD(setAllowsCellularAccess:(BOOL)allows) {
+@@ -199,6 +199,21 @@
+ }
+ #endif
+ 
++// MMKV keeps its files in Documents by default, a folder the person sees once the
++// app shares it.
++- (NSString *)stateDirectory {
++    NSFileManager *fileManager = [NSFileManager defaultManager];
++    NSString *documents = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
++    NSString *support = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES) firstObject];
++    NSString *shared = [documents stringByAppendingPathComponent:@"mmkv"];
++    NSString *kept = [support stringByAppendingPathComponent:@"mmkv"];
++    if ([fileManager fileExistsAtPath:kept] || ![fileManager fileExistsAtPath:shared]) {
++        return kept;
++    }
++    [fileManager createDirectoryAtPath:support withIntermediateDirectories:YES attributes:nil error:nil];
++    return [fileManager moveItemAtPath:shared toPath:kept error:nil] ? kept : shared;
++}
++
+ - (id)init {
+     DLog(nil, @"[RNBackgroundDownloader] - [init]");
+ #ifdef RCT_NEW_ARCH_ENABLED
+@@ -211,7 +226,7 @@
+     self = [super initWithDisabledObservation];
+ #endif
+     if (self) {
+-        [MMKV initializeMMKV:nil];
++        [MMKV initializeMMKV:[self stateDirectory]];
+         mmkv = [MMKV mmkvWithID:@"RNBackgroundDownloader"];
+ 
+         NSString *bundleIdentifier = [[NSBundle mainBundle] bundleIdentifier];
+@@ -528,6 +543,7 @@ RCT_EXPORT_METHOD(setAllowsCellularAccess:(BOOL)allows) {
      NSString *metadata = options.metadata() ? options.metadata() : @"";
      NSDictionary *headers = options.headers() ? (NSDictionary *)options.headers() : nil;
      NSString *dataProtection = options.iosDataProtection() ? options.iosDataProtection() : nil;
@@ -63,7 +94,7 @@ index 9f693bf..2c72b15 100644
  
      if (options.progressInterval().has_value()) {
          progressInterval = options.progressInterval().value() / 1000.0;
-@@ -549,6 +550,7 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
+@@ -549,6 +565,7 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
      NSString *metadata = options[@"metadata"] ?: @"";
      NSDictionary *headers = options[@"headers"];
      NSString *dataProtection = options[@"iosDataProtection"];
@@ -71,7 +102,7 @@ index 9f693bf..2c72b15 100644
  
      NSNumber *progressIntervalScope = options[@"progressInterval"];
      if (progressIntervalScope) {
-@@ -577,6 +579,7 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
+@@ -577,6 +594,7 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
      }
  
      NSMutableURLRequest *request = [[NSMutableURLRequest alloc] initWithURL:[NSURL URLWithString:url]];

@@ -13,6 +13,7 @@ type Listener = (event: Record<string, unknown>) => void;
 type Ending = { kind: 'done' } | { kind: 'error'; error: string; errorCode: number };
 interface Created {
   url: string;
+  destination: string;
   isAllowedOverMetered: boolean;
   metadata: { estimatedTotal: number | null };
 }
@@ -31,11 +32,13 @@ const downloader = vi.hoisted(() => {
 });
 vi.mock('@kesha-antonov/react-native-background-downloader', () => downloader);
 
-vi.mock('./store', () => ({
-  currentPath: (uri: string) => `file:///docs/${uri.slice(uri.lastIndexOf('/') + 1)}`,
+const folder = vi.hoisted(() => ({ uri: 'file:///docs/' }));
+vi.mock('./paths', () => ({
+  currentPath: (uri: string) => `${folder.uri}${uri.slice(uri.lastIndexOf('/') + 1)}`,
   ensureDir: async () => undefined,
-  mediaPath: (id: string, ext: string) => `file:///docs/${id}.${ext}`,
+  mediaPath: (id: string, ext: string) => `${folder.uri}${id}.${ext}`,
 }));
+vi.mock('./film-shelf', () => ({ shelve: async (_item: unknown, uri: string) => uri }));
 const cut = vi.hoisted(() => ({ isCutShort: vi.fn(async (_uri: string, _size: number) => false) }));
 vi.mock('./cut-short', () => cut);
 vi.mock('./sidecars', () => ({ fetchSidecars: async () => ({ subs: [], storyboard: null }) }));
@@ -134,6 +137,7 @@ const dubbed = MediaItem.parse({
 });
 
 beforeEach(() => {
+  folder.uri = 'file:///docs/';
   cut.isCutShort.mockResolvedValue(false);
   caps.raw = false;
   downloader.ending = { kind: 'done' };
@@ -164,6 +168,17 @@ describe('runTransfer', () => {
     expect(downloader.created[0]?.url).toBe('download/i1');
     expect(downloader.created[0]?.metadata.estimatedTotal).toBe(2_000_000);
     expect(entry.sizeBytes).toBe(2_000_000);
+  });
+
+  it('hands the platform a path it can write to when the folder has a space', async () => {
+    const { client } = clientAnswering({ status: 'ready', bytes: 2_000_000 });
+    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 2_000_000 });
+    folder.uri = 'file:///phone/Application%20Support/';
+
+    const entry = await runTransfer(client, whole, hooks);
+
+    expect(downloader.created[0]?.destination).toBe('file:///phone/Application Support/i1.mp4');
+    expect(entry.fileUri).toBe('file:///phone/Application%20Support/i1.mp4');
   });
 
   it('refuses a prepared file that came back short', async () => {

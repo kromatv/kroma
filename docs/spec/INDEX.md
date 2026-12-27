@@ -1066,7 +1066,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-30** (SHIPPED) - A downloaded title plays with no server connection.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
-- **SURF-33** (DESIGN, NOT IMPLEMENTED) - Per-title rows in the OS storage manager, deletable
+- **SURF-33** (DESIGN, NOT IMPLEMENTED) - Rows with a poster in the OS storage manager, for
 - **SURF-34** (AGREED) - A surface stays current without asking a person to babysit it.
 - **SURF-35** (SHIPPED) - **Web.** The server serves the web surface itself. There is no
 - **SURF-36** (SHIPPED) - **Desktop.** The app checks for, fetches and applies updates in the
@@ -1108,3 +1108,4 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-72** (SHIPPED) - A viewer can give the phone some room to fill by itself with what
 - **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all
 - **SURF-74** (SHIPPED) - Nothing the phone keeps is lost to a bad moment. An app woken while
+- **SURF-77** (SHIPPED) - An iPhone or iPad lists each downloaded film and episode by its
