@@ -577,6 +577,11 @@ that testers join by their public link, with no invitation:
   workflow run testflight.yml`). A group that already has the newest build
   is left alone, so a night after a day with no app change sends nothing.
 
+Apple can refuse an upload after `altool` has validated and sent it, and says so
+by mail alone. Both jobs therefore end by asking what became of the newest
+upload of each platform, and fail with Apple's reason when it was refused. They
+give out the builds they have first.
+
 A crash a tester shares from TestFlight is read with `gh workflow run
 testflight-crashes.yml -f days=3`, which runs `ci testflight crashes`: the
 date, build, device and system of each crash shared in that window, with what

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readAscKey } from './asc-token';
 import { feed } from './distribute';
+import { refusedUpload } from './refused-upload';
 import { testerCrashes } from './tester-crashes';
 import { main } from './testflight-command';
 
@@ -14,6 +15,7 @@ vi.mock('./beta-groups', () => ({
   ),
 }));
 vi.mock('./distribute', () => ({ feed: vi.fn(), settled: vi.fn() }));
+vi.mock('./refused-upload', () => ({ refusedUpload: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('./tester-crashes', () => ({
   testerCrashes: vi.fn(() => Promise.resolve([])),
   crashesReport: vi.fn((_found: unknown, days: number) => `report for ${days} days`),
@@ -79,6 +81,28 @@ describe('testflight feed', () => {
     const text = printed.mock.calls.flat().join('\n');
     expect(text).toContain('| IOS | 3675445 | added | submitted, IN_BETA_TESTING |');
     expect(text).toContain('| TV_OS | none | | |');
+  });
+
+  it('gives out what it has, then fails when Apple refused the newest upload', async () => {
+    vi.mocked(readAscKey).mockReturnValueOnce(KEY);
+    vi.stubEnv('GITHUB_STEP_SUMMARY', '');
+    const printed = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.mocked(feed).mockResolvedValue({
+      platform: 'TV_OS',
+      build: '3668499',
+      added: false,
+      review: 'not needed',
+      state: 'IN_BETA_TESTING',
+    });
+    vi.mocked(refusedUpload)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce('Apple refused TV_OS build 3675702: 90683');
+
+    await expect(main(['feed', '--group', 'Canary'])).rejects.toThrow(
+      'Apple refused TV_OS build 3675702: 90683',
+    );
+
+    expect(printed.mock.calls.flat().join('\n')).toContain('| TV_OS | 3668499 | already there |');
   });
 });
 
