@@ -1,0 +1,158 @@
+name: Lab
+on:
+  push:
+    branches: [ci/live-intro-tizen-lab]
+permissions:
+  contents: read
+jobs:
+  tizen-native:
+    name: Tizen .tpk (native)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ['7a11f3bfe3b721254708f77082b50f8e3b4eed91', ci/live-intro-tizen-lab]
+    permissions:
+      contents: read # only reads the repo and uploads run artifacts
+    timeout-minutes: 120
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 1500M
+      # Tizen Studio is never installed: the build reads two of its packages,
+      # the IoT Headed 6.0 rootstrap it links against and the GCC 14.2 runtime
+      # it links in, fetched by the checksums Tizen's package lists give.
+      TIZEN_PACKAGES: >-
+        https://download.tizen.org/sdk/extensions/Tizen_IoT_Headed/binary/iot-headed-6.0-rs-device.core_0.0.78_ubuntu-64.zip=8cd90f988c43a6a83be24aef8e8853a5cd7153685e2e783268b46c9522cb01d8
+        https://download.tizen.org/sdk/tizenstudio/official/binary/cross-arm-gcc-14.2_0.2.16_ubuntu-64.zip=12c3aab23ff45d03d1b8b36d05cd4970d2ff7210b1940194320ce5e33e924bbd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.ref }}
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+
+      - name: Install the build tools
+        run: |
+          sudo apt-get update -q || echo "::warning::apt-get update could not refresh every source; installing from what it fetched"
+          sudo apt-get install -y -q --no-install-recommends clang lld llvm cmake ninja-build ccache
+          clang --version | head -1
+          dotnet --version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Fetch the Tizen rootstrap and GCC runtime
+        run: |
+          sdk="$RUNNER_TEMP/tizen-sdk"
+          zips="$RUNNER_TEMP/tizen-zips"
+          mkdir -p "$sdk" "$zips"
+          for entry in $TIZEN_PACKAGES; do
+            url="${entry%=*}"
+            sum="${entry##*=}"
+            zip="$zips/${url##*/}"
+            wget -q --https-only --max-redirect=0 --tries=3 --waitretry=10 -O "$zip" "$url"
+            echo "$sum  $zip" | sha256sum -c -
+            unzip -q -o "$zip" 'data/*' -d "$sdk"
+            rm "$zip"
+          done
+          touch "$sdk/data/sdk.version"
+          echo "TIZEN_SDK_DIR=$sdk/data" >> "$GITHUB_ENV"
+
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .ccache
+            ~/.cache/react-native-tizen/downloads
+          key: tizen-native-v1-${{ github.run_id }}
+          restore-keys: tizen-native-v1-
+
+      # Signed with a self-signed pair made for this run: a retail set takes only
+      # the certificates Samsung issued for it, so every install signs the
+      # package again (the installer does it on its own).
+      - name: Package .tpk
+        working-directory: clients/tv-native
+        env:
+          VERSION: 0.0.1
+        run: |
+          bun run rn-tv tizen certificate create-author kroma-ci
+          certificate="${XDG_STATE_HOME:-$HOME/.local/state}/react-native-tizen/certificates/kroma-ci"
+          password="$(cat "$certificate/author.pwd")"
+          echo "::add-mask::$password"
+          export RN_TIZEN_AUTHOR_PASSWORD="$password" RN_TIZEN_DISTRIBUTOR_PASSWORD="$password"
+          bun run rn-tv tizen package --arch armv7l --platform 6.0 \
+            --author "$certificate/author.p12" --distributor "$certificate/author.p12"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp tizen/bin/Release/*/tv.kroma.app-*.tpk "$GITHUB_WORKSPACE/out/KROMA-tizen-$VERSION.tpk"
+          ls -l "$GITHUB_WORKSPACE/out"
+
+      - name: Upload .tpk artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kroma-tizen-tpk-${{ strategy.job-index }}
+          path: out/*.tpk
+          if-no-files-found: error
+          retention-days: 1
+
+  webos-native:
+    name: webOS .ipk (native)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [ci/live-intro-tizen-lab]
+    permissions:
+      contents: read # only reads the repo and uploads run artifacts
+    timeout-minutes: 120
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 1500M
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.ref }}
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+
+      - name: Install the build tools
+        run: |
+          sudo apt-get update -q || echo "::warning::apt-get update could not refresh every source; installing from what it fetched"
+          sudo apt-get install -y -q --no-install-recommends clang lld llvm cmake ninja-build ccache
+          clang --version | head -1
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .ccache
+            ~/.cache/react-native-webos/downloads
+          key: webos-native-v1-${{ github.run_id }}
+          restore-keys: webos-native-v1-
+
+      - name: Package .ipk
+        working-directory: clients/tv-native
+        env:
+          VERSION: 0.0.1
+        run: |
+          bun run rn-tv webos package
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp webos/tv.kroma.app_*_arm.ipk "$GITHUB_WORKSPACE/out/KROMA-webos-$VERSION.ipk"
+          ls -l "$GITHUB_WORKSPACE/out"
+
+      - name: Upload .ipk artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kroma-webos-native-ipk-${{ strategy.job-index }}
+          path: out/*.ipk
+          if-no-files-found: error
+          retention-days: 1
+
