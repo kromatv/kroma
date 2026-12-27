@@ -1,0 +1,15 @@
+{
+  "page_title": "Abrir en KROMA",
+  "invite_title": "Tienes una invitación",
+  "invite_lead": "Crea tu cuenta en este servidor KROMA.",
+  "link_title": "Un enlace a KROMA",
+  "link_lead": "Lleva a una página de este servidor KROMA.",
+  "caution": "Continúa solo si conoces este servidor. Cada servidor KROMA pertenece a quien lo administra, y cualquiera puede escribir un enlace como este.",
+  "open_app": "Abrir en la app",
+  "get_app": "Obtener la app",
+  "get_app_hint": "Cuando esté instalada, vuelve aquí para abrir el enlace.",
+  "in_browser": "Continuar en el navegador",
+  "go_on": "Continuar",
+  "broken_title": "Este enlace está incompleto",
+  "broken_lead": "Falta la dirección del servidor. Pide el enlace completo a quien te lo ha enviado."
+}

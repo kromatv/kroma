@@ -601,6 +601,12 @@ it on GitHub Pages, through the `github-pages` environment, and deploys the
 watcher and the Worker's migrations go out by hand: see
 [`packages/status-watch`](../packages/status-watch/README.md).
 
+### The app links
+
+`open.yml` deploys `apps/open` (open.kroma.tv), the address of the links that
+open in the app, and checks that its `assetlinks.json` names the key Google Play
+signs the Android app with: see [`apps/open`](../apps/open/README.md).
+
 ### The desktop update feeds
 
 The installed desktop apps poll one of two feeds, by the channel of the server
@@ -698,7 +704,7 @@ environment secrets, and every environment but `npm` allows one branch, `main`:
 | environment | holds | read by |
 |---|---|---|
 | `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `app-store.yml`, `public-stores.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
-| `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml`, `status.yml` |
+| `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml`, `status.yml`, `open.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
 | `npm` | nothing: npm's trusted publisher names it | the `npm` job of `release.yml` |

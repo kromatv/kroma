@@ -1,0 +1,15 @@
+{
+  "page_title": "Mở trong KROMA",
+  "invite_title": "Bạn nhận được một lời mời",
+  "invite_lead": "Tạo tài khoản trên máy chủ KROMA này.",
+  "link_title": "Đường liên kết đến KROMA",
+  "link_lead": "Dẫn đến một trang trên máy chủ KROMA này.",
+  "caution": "Chỉ tiếp tục nếu bạn biết máy chủ này. Mỗi máy chủ KROMA thuộc về người vận hành nó, và ai cũng có thể viết một đường liên kết như thế này.",
+  "open_app": "Mở trong ứng dụng",
+  "get_app": "Tải ứng dụng",
+  "get_app_hint": "Cài đặt xong, quay lại đây để mở đường liên kết.",
+  "in_browser": "Tiếp tục trong trình duyệt",
+  "go_on": "Tiếp tục",
+  "broken_title": "Đường liên kết này không đầy đủ",
+  "broken_lead": "Thiếu địa chỉ máy chủ. Hãy hỏi người gửi để lấy đường liên kết đầy đủ."
+}

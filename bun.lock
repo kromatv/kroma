@@ -133,6 +133,28 @@
         "wrangler": "^4.175.0",
       },
     },
+    "apps/open": {
+      "name": "@kromatv/open",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/i18n": "workspace:*",
+        "@kromatv/site-meta": "workspace:*",
+        "@kromatv/ui": "workspace:*",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/node": "^22.20.8",
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "tailwindcss": "^4.3.5",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.4",
+        "wrangler": "^4.175.0",
+      },
+    },
     "apps/packages": {
       "name": "@kromatv/package-source",
       "version": "0.0.0",
@@ -1028,6 +1050,7 @@
       "dependencies": {
         "@hono/zod-validator": "^0.9.1",
         "@kromatv/relay-grant": "workspace:*",
+        "@kromatv/site-meta": "workspace:*",
         "hono": "^4.13.27",
         "zod": "^4.6.7",
       },
@@ -2152,6 +2175,8 @@
     "@kromatv/module-vpn": ["@kromatv/module-vpn@workspace:modules/tv.kroma.vpn"],
 
     "@kromatv/modules-site": ["@kromatv/modules-site@workspace:apps/modules"],
+
+    "@kromatv/open": ["@kromatv/open@workspace:apps/open"],
 
     "@kromatv/package-source": ["@kromatv/package-source@workspace:apps/packages"],
 

@@ -1,0 +1,15 @@
+{
+  "page_title": "KROMA에서 열기",
+  "invite_title": "초대를 받았습니다",
+  "invite_lead": "이 KROMA 서버에 계정을 만드세요.",
+  "link_title": "KROMA 링크",
+  "link_lead": "이 KROMA 서버의 페이지로 연결됩니다.",
+  "caution": "아는 서버일 때만 계속하세요. KROMA 서버는 각각의 소유자가 운영하며, 이런 링크는 누구나 만들 수 있습니다.",
+  "open_app": "앱에서 열기",
+  "get_app": "앱 받기",
+  "get_app_hint": "설치한 뒤 이 페이지로 돌아와 링크를 여세요.",
+  "in_browser": "브라우저에서 계속",
+  "go_on": "계속",
+  "broken_title": "링크가 완전하지 않습니다",
+  "broken_lead": "서버 주소가 빠져 있습니다. 링크를 보낸 사람에게 전체 링크를 요청하세요."
+}
