@@ -7,13 +7,15 @@ mod world;
 use std::net::SocketAddr;
 use std::time::Duration;
 
+use axum::routing::post;
+use axum::Router;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use kroma_pass::{Identity, Purpose};
 use kroma_tunnel::{Refusal, ServerName, Standing};
 use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpStream;
+use tokio::net::{TcpListener, TcpStream};
 use tokio::time::{sleep, timeout};
 use tokio_rustls::client::TlsStream;
 use world::{echoed, first_words, identity, now, pass, relay, server, Server, SOON, ZONE};
@@ -184,4 +186,23 @@ async fn a_pass_that_runs_out_sends_the_server_away_and_the_next_one_is_let_in()
         .unwrap()
         .unwrap();
     assert!(server.visited(relay.at).await.is_ok());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_whose_licence_is_blocked_is_sent_away_and_not_let_in_again() {
+    let blocks = json!({ "limits": [{ "lic": "one", "bps": null, "blocked": true }] }).to_string();
+    let service = Router::new().route("/", post(async || blocks));
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let reports = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async { axum::serve(listener, service).await });
+    let relay = relay(|config| config.reports = Some(reports)).await;
+    let key = identity(3);
+
+    let mut server = server(relay.at, key.clone(), pass(&key, json!({}))).await;
+
+    let out = |standing: &Standing| *standing == Standing::Refused(Refusal::Blocked);
+    timeout(SOON, server.standing.wait_for(out))
+        .await
+        .unwrap()
+        .unwrap();
 }

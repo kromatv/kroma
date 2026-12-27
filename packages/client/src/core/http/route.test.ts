@@ -237,6 +237,21 @@ describe('a request on the direct route', () => {
     expect(route.direct()).toBe(LAN);
   });
 
+  it('is aborted from the start when the caller aborted before it was sent', async () => {
+    const route = createRoute(CANONICAL);
+    route.useDirect(LAN);
+    const { ctx } = over(route, async (_, init) => {
+      init?.signal?.throwIfAborted();
+      return answer();
+    });
+
+    await expect(
+      ctx.get('/items/:id', Item, { params: { id: 'i1' }, signal: AbortSignal.abort() }),
+    ).rejects.toThrow('aborted');
+
+    expect(route.direct()).toBe(LAN);
+  });
+
   it('moves to the canonical base when the route is dropped while it waits', async () => {
     const route = createRoute(CANONICAL);
     route.useDirect(LAN);

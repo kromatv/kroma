@@ -1,5 +1,6 @@
 import { type BufferGeometry, Triangle } from 'three';
 import { finest } from './levels';
+import { numberAt } from './numbers';
 
 /** Points of a surface. Each has the three corners around it, and how much of each it is. */
 export interface Spots {
@@ -26,7 +27,10 @@ function cornersOf(body: BufferGeometry): Uint32Array {
 function wantedUpTo(body: BufferGeometry, corners: Uint32Array, wantedAt: WantedAt): Float64Array {
   let total = 0;
   return Float64Array.from({ length: corners.length / 3 }, (_, face) => {
-    const [one = 0, two = 0, three = 0] = corners.subarray(3 * face, 3 * face + 3);
+    const corner = 3 * face;
+    const one = numberAt(corners, corner);
+    const two = numberAt(corners, corner + 1);
+    const three = numberAt(corners, corner + 2);
     FACE.setFromAttributeAndIndices(body.getAttribute('position'), one, two, three);
     total += FACE.getArea() * (wantedAt(one) + wantedAt(two) + wantedAt(three));
     return total;
@@ -38,7 +42,7 @@ function firstAt(sums: Float64Array, far: number): number {
   let [from, to] = [0, sums.length - 1];
   while (from < to) {
     const middle = Math.floor((from + to) / 2);
-    if ((sums[middle] ?? 0) < far) {
+    if (numberAt(sums, middle) < far) {
       from = middle + 1;
     } else {
       to = middle;

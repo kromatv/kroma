@@ -17,8 +17,9 @@ It does four things:
 
 1. Installs the newest released SDK, and writes it to `package.json` and
    `bun.lock`. An exact version stays exact, and a range stays a range.
-2. Prints what each release since yours changed for a module, the breaking
-   changes first, with a link to each pull request.
+2. Prints what each release since yours changed for a module. What breaks comes
+   first, with [what to write instead](breaking-changes.md), and the rest has a
+   link to each pull request.
 3. Copies the contracts in `points/` again from the new SDK, as
    `kroma point sync` does.
 4. Runs `kroma check` with the new SDK, which also moves the Rust crates in
@@ -45,6 +46,9 @@ bunx kroma test
 bunx kroma upgrade --to 0.1.41
 ```
 
+Every release since the first, 0.1.39, stays on npm: none is ever removed, so a
+module that is not ready for a new SDK keeps building with the one it names.
+
 `--to canary` takes the SDK built from the last change on KROMA's `main` branch.
 Use it to try something that is not released yet, on a server that is a canary
 too, and move to the release when it comes out.
@@ -69,6 +73,7 @@ module starts to use something an older server does not have. See
 
 ## Related
 
+- [What a new SDK breaks](breaking-changes.md)
 - [Test a module](testing.md)
 - [Publish a module](publishing.md)
 - The changelog itself is `node_modules/@kromatv/sdk/CHANGELOG.md`.

@@ -8,23 +8,28 @@ mod absent;
 mod batches;
 mod held;
 
+fn dune() -> MediaItem {
+    movie(
+        "m1",
+        "Dune",
+        "lib",
+        vec![file("f1", "/media/m1.mkv", false)],
+    )
+}
+
+fn arrival() -> MediaItem {
+    movie(
+        "m2",
+        "Arrival",
+        "lib",
+        vec![file("f2", "/media/m2.mkv", false)],
+    )
+}
+
 #[test]
 fn sync_all_creates_updates_and_marks_what_it_did_not_find_absent() {
     let p = pool();
-    let items = vec![
-        movie(
-            "m1",
-            "Dune",
-            "lib",
-            vec![file("f1", "/media/m1.mkv", false)],
-        ),
-        movie(
-            "m2",
-            "Arrival",
-            "lib",
-            vec![file("f2", "/media/m2.mkv", false)],
-        ),
-    ];
+    let items = vec![dune(), arrival()];
     sync_all(&p, &[lib("lib")], &[], &items, &mtimes_of(&items, 100)).unwrap();
     assert_eq!(crate::counts(&p).unwrap(), (1, 2, 0));
     let got = crate::get_item(&p, "m1").unwrap().unwrap();
@@ -38,12 +43,7 @@ fn sync_all_creates_updates_and_marks_what_it_did_not_find_absent() {
         .iter()
         .any(|(id, abs, item)| id == "f1" && abs == "/media/m1.mkv" && item == "m1"));
 
-    let items = vec![movie(
-        "m1",
-        "Dune",
-        "lib",
-        vec![file("f1", "/media/m1.mkv", false)],
-    )];
+    let items = vec![dune()];
     sync_all(&p, &[lib("lib")], &[], &items, &mtimes_of(&items, 100)).unwrap();
     assert_eq!(crate::counts(&p).unwrap(), (1, 1, 0));
     assert!(crate::get_item(&p, "m2").unwrap().unwrap().files.is_empty());
@@ -52,12 +52,7 @@ fn sync_all_creates_updates_and_marks_what_it_did_not_find_absent() {
 #[test]
 fn sync_preserves_metadata_and_probe_across_rescans() {
     let p = pool();
-    let items = vec![movie(
-        "m1",
-        "Dune",
-        "lib",
-        vec![file("f1", "/media/m1.mkv", false)],
-    )];
+    let items = vec![dune()];
     sync_all(&p, &[lib("lib")], &[], &items, &mtimes_of(&items, 100)).unwrap();
 
     set_file_probe(
@@ -101,12 +96,7 @@ fn a_scan_that_cannot_write_an_item_fails_whole_rather_than_half() {
              BEGIN SELECT RAISE(ABORT, 'refused'); END",
     );
 
-    let items = vec![movie(
-        "m1",
-        "Dune",
-        "lib",
-        vec![file("f1", "/media/m1.mkv", false)],
-    )];
+    let items = vec![dune()];
     assert!(sync_all(&p, &[lib("lib")], &[], &items, &HashMap::new()).is_err());
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { groundShade, onPaper } from './ground-shade';
 import { KROMA, KROMA_LIGHT } from './theme-create';
+import { kidsTheme } from './theme-kids';
 import { withAlpha } from './tokens/colors';
 import { CSS_COLORS } from './tokens/css-palette';
 
@@ -22,5 +23,7 @@ describe('onPaper', () => {
 
   it('is true on the light theme only where no cascade repaints it', () => {
     expect(onPaper(KROMA_LIGHT)).toBe(!CSS_COLORS);
+    expect(onPaper(kidsTheme(KROMA_LIGHT))).toBe(!CSS_COLORS);
+    expect(onPaper(kidsTheme(KROMA))).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import { type KromaClient, KromaApiError } from '@kromatv/client';
 import type { UserId } from '@kromatv/client/accounts';
 import type { ItemId } from '@kromatv/client/media';
-import type { Room, RoomId } from '@kromatv/client/together';
+import type { Room, RoomId, RoomKey } from '@kromatv/client/together';
 
 type RoomCalls = Pick<KromaClient['together'], 'room' | 'join'>;
 
@@ -37,6 +37,28 @@ export async function enterRoom(
     return room;
   }
   return roomOrGone(together.join(roomId));
+}
+
+/** The room a link names, and the key it carries when someone watching in the
+ * room shared it. */
+export interface RoomLinkRead {
+  roomId: RoomId;
+  key?: RoomKey;
+}
+
+/** {@link enterRoom} from a link: its key lets in a `viewer` nobody invited. */
+export async function enterByLink(
+  together: RoomCalls,
+  { roomId, key }: RoomLinkRead,
+  viewer: UserId | null,
+): Promise<Room | null> {
+  const room = await enterRoom(together, roomId, viewer);
+  return room === null && key ? roomOrGone(together.join(roomId, key)) : room;
+}
+
+/** The path of the link that lets whoever holds it into the room, on its server. */
+export function roomLinkPath(roomId: RoomId, key: RoomKey): string {
+  return `/together/${roomId}?key=${key}`;
 }
 
 /** The room `viewer` watches in, on any of their screens, or null when they do

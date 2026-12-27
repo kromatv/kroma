@@ -229,6 +229,21 @@ fn a_batch_names_the_film_that_suits_each_reader_most() {
 }
 
 #[test]
+fn a_batch_is_announced_when_nobody_can_say_which_film_suits_a_reader() {
+    let (state, ana) = seeded();
+    add_movie(&state, "m0", "Seed", "2026-01-01T00:00:00Z");
+    run(&state).unwrap();
+    add_movie(&state, "m1", "Heat", "2026-01-03T00:00:00Z");
+    add_movie(&state, "m2", "Alien", "2026-01-04T00:00:00Z");
+    state.sql("DROP TABLE item_vectors");
+
+    let summary = run(&state).unwrap();
+
+    assert_eq!((summary.movies, summary.sent), (2, 1));
+    assert_eq!(named(&state, &ana).0, Some(ParamValue::Text("Alien".into())));
+}
+
+#[test]
 fn muting_the_media_category_silences_the_digest_for_that_user() {
     let (state, user) = seeded();
     add_movie(&state, "m1", "Dune", "2026-01-01T00:00:00Z");

@@ -1,7 +1,7 @@
 import { ItemId } from '@kromatv/client/media';
 import { RoomId } from '@kromatv/client/together';
 import { describe, expect, it } from 'vitest';
-import { playerInRoom, roomEntry, roomParam } from '#mobile/lib/room-routes';
+import { keyParam, playerInRoom, roomEntry, roomParam } from '#mobile/lib/room-routes';
 
 const ROOM = RoomId.parse('room-1');
 
@@ -28,5 +28,13 @@ describe('the routes of a room', () => {
     ['', null],
   ])('reads the room the param %j names as %j', (param, room) => {
     expect(roomParam(param)).toBe(room);
+  });
+
+  it.each([
+    ['k-1', 'k-1'],
+    [undefined, undefined],
+    ['', undefined],
+  ])('reads the key the param %j carries as %j', (param, key) => {
+    expect(keyParam(param)).toBe(key);
   });
 });

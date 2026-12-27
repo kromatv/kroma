@@ -9,7 +9,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use kroma_pass::{Identity, Purpose};
-use kroma_relay::{Config, Patience, Relay};
+use kroma_relay::{Config, Patience, Relay, Reporter};
 use kroma_tunnel::{Connector, Dial, ServerName, Standing};
 use rustls::crypto::{aws_lc_rs, CryptoProvider};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
@@ -132,6 +132,10 @@ pub async fn relay(change: impl FnOnce(&mut Config)) -> Running {
         let _ = stopped.await;
     };
     let relay = Relay::new(&config, relay_key());
+    if let Some(to) = config.reports {
+        let reporter = Reporter::new(relay.clone(), to).unwrap();
+        tokio::spawn(reporter.run(Duration::from_millis(20)));
+    }
     Running {
         at,
         stop: Some(stop),

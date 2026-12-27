@@ -34,7 +34,7 @@ directory:
 ```bash
 bunx expo start                                 # then t, or shift+t to pick a TV
 bunx expo run:tizen --device <tv-ip>            # a TV in Developer Mode
-bunx rn-tv tizen simulator run --instance <name>   # the aarch64 simulator
+bun run simulate:tizen                             # the simulator, signed in to the demo
 bunx rn-tv tizen package                           # tizen/bin/Release/tizen80/<id>-<version>.tpk
 ```
 
@@ -60,7 +60,7 @@ directory:
 
 ```bash
 bunx expo run:webos --device <tv-ip>            # a TV in Developer Mode
-bunx rn-tv webos simulator run --instance <name>   # the aarch64 simulator
+bun run simulate:webos                             # the simulator, signed in to the demo
 bunx rn-tv webos package                           # webos/<id>_<version>_arm.ipk
 ```
 

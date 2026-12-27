@@ -19,6 +19,30 @@ fn subj(pairs: &[(&str, &str)]) -> Vec<Subject> {
         .collect()
 }
 
+fn reconcile_a(p: &Pool, sig: &str, now: i64) {
+    reconcile(p, "s", "item", &subj(&[("a", sig)]), now).unwrap();
+}
+
+fn finish(p: &Pool, ids: &[&str], error: Option<&str>, now: i64) {
+    let results: Vec<TaskResult> = ids
+        .iter()
+        .map(|id| TaskResult {
+            id: id.to_string(),
+            error: error.map(str::to_string),
+            duration_ms: 1,
+        })
+        .collect();
+    finish_batch(p, "s", &results, now).unwrap();
+}
+
+fn failed_at_three() -> TempPool {
+    let p = pool();
+    reconcile_a(&p, "v1", 1);
+    claim_batch(&p, "s", 10, 2).unwrap();
+    finish(&p, &["a"], Some("boom"), 3);
+    p
+}
+
 #[test]
 fn reconcile_is_incremental_and_idempotent() {
     let p = pool();
@@ -27,17 +51,8 @@ fn reconcile_is_incremental_and_idempotent() {
     reconcile(&p, "s", "item", &s, 1).unwrap();
     assert_eq!(c(&p), (2, 0, 0, 0, 0));
 
-    let batch = claim_batch(&p, "s", 10, 2).unwrap();
-    assert_eq!(batch.len(), 2);
-    let ok: Vec<TaskResult> = batch
-        .iter()
-        .map(|(id, _)| TaskResult {
-            id: id.clone(),
-            error: None,
-            duration_ms: 1,
-        })
-        .collect();
-    finish_batch(&p, "s", &ok, 3).unwrap();
+    assert_eq!(claim_batch(&p, "s", 10, 2).unwrap().len(), 2);
+    finish(&p, &["a", "b"], None, 3);
     assert_eq!(c(&p), (0, 0, 2, 0, 0));
 
     reconcile(&p, "s", "item", &s, 4).unwrap();
@@ -63,14 +78,14 @@ fn reconcile_is_incremental_and_idempotent() {
 #[test]
 fn a_task_a_worker_already_claimed_is_left_alone_when_its_input_changes() {
     let p = pool();
-    reconcile(&p, "s", "item", &subj(&[("a", "v1")]), 1).unwrap();
+    reconcile_a(&p, "v1", 1);
     assert_eq!(
         claim_batch(&p, "s", 10, 2).unwrap(),
         vec![("a".to_string(), "v1".to_string())]
     );
     assert_eq!(c(&p), (0, 1, 0, 0, 0));
 
-    reconcile(&p, "s", "item", &subj(&[("a", "v2")]), 3).unwrap();
+    reconcile_a(&p, "v2", 3);
     assert_eq!(c(&p), (0, 1, 0, 0, 0));
     let sig: Option<String> = p
         .value(
@@ -84,7 +99,7 @@ fn a_task_a_worker_already_claimed_is_left_alone_when_its_input_changes() {
 #[test]
 fn failures_retry_up_to_max_then_stick() {
     let p = pool();
-    reconcile(&p, "s", "item", &subj(&[("a", "v1")]), 1).unwrap();
+    reconcile_a(&p, "v1", 1);
 
     for i in 0..MAX_ATTEMPTS {
         let batch = claim_batch(&p, "s", 10, 10 + i).unwrap();
@@ -94,25 +109,8 @@ fn failures_retry_up_to_max_then_stick() {
             "attempt {i} should have a pending task to claim"
         );
         let failed_at = 20 + i;
-        finish_batch(
-            &p,
-            "s",
-            &[TaskResult {
-                id: "a".into(),
-                error: Some("boom".into()),
-                duration_ms: 1,
-            }],
-            failed_at,
-        )
-        .unwrap();
-        reconcile(
-            &p,
-            "s",
-            "item",
-            &subj(&[("a", "v1")]),
-            failed_at + retry_backoff_ms(i + 1),
-        )
-        .unwrap();
+        finish(&p, &["a"], Some("boom"), failed_at);
+        reconcile_a(&p, "v1", failed_at + retry_backoff_ms(i + 1));
     }
     assert_eq!(c(&p), (0, 0, 0, 1, 0));
     assert!(claim_batch(&p, "s", 10, 99).unwrap().is_empty());
@@ -123,72 +121,26 @@ fn failures_retry_up_to_max_then_stick() {
 
 #[test]
 fn auto_retry_waits_for_the_backoff_window() {
-    let p = pool();
-    reconcile(&p, "s", "item", &subj(&[("a", "v1")]), 1).unwrap();
-    claim_batch(&p, "s", 10, 2).unwrap();
-    finish_batch(
-        &p,
-        "s",
-        &[TaskResult {
-            id: "a".into(),
-            error: Some("boom".into()),
-            duration_ms: 1,
-        }],
-        3,
-    )
-    .unwrap();
+    let p = failed_at_three();
 
-    reconcile(&p, "s", "item", &subj(&[("a", "v1")]), 4).unwrap();
+    reconcile_a(&p, "v1", 4);
     assert_eq!(c(&p), (0, 0, 0, 1, 0));
 
-    reconcile(
-        &p,
-        "s",
-        "item",
-        &subj(&[("a", "v1")]),
-        3 + retry_backoff_ms(1),
-    )
-    .unwrap();
+    reconcile_a(&p, "v1", 3 + retry_backoff_ms(1));
     assert_eq!(c(&p), (1, 0, 0, 0, 0));
 }
 
 #[test]
 fn changed_signature_requeues_despite_backoff() {
-    let p = pool();
-    reconcile(&p, "s", "item", &subj(&[("a", "v1")]), 1).unwrap();
-    claim_batch(&p, "s", 10, 2).unwrap();
-    finish_batch(
-        &p,
-        "s",
-        &[TaskResult {
-            id: "a".into(),
-            error: Some("boom".into()),
-            duration_ms: 1,
-        }],
-        3,
-    )
-    .unwrap();
+    let p = failed_at_three();
 
-    reconcile(&p, "s", "item", &subj(&[("a", "v2")]), 4).unwrap();
+    reconcile_a(&p, "v2", 4);
     assert_eq!(c(&p), (1, 0, 0, 0, 0));
 }
 
 #[test]
 fn manual_retry_ignores_the_backoff_window() {
-    let p = pool();
-    reconcile(&p, "s", "item", &subj(&[("a", "v1")]), 1).unwrap();
-    claim_batch(&p, "s", 10, 2).unwrap();
-    finish_batch(
-        &p,
-        "s",
-        &[TaskResult {
-            id: "a".into(),
-            error: Some("boom".into()),
-            duration_ms: 1,
-        }],
-        3,
-    )
-    .unwrap();
+    let p = failed_at_three();
 
     assert_eq!(retry(&p, "s", Some("a")).unwrap(), 1);
     assert_eq!(c(&p), (1, 0, 0, 0, 0));
@@ -218,26 +170,16 @@ fn enqueue_null_sig_is_backfilled_not_rerun() {
     enqueue(&p, "s", "item", "a", 100, 1).unwrap();
     let batch = claim_batch(&p, "s", 10, 2).unwrap();
     assert_eq!(batch.len(), 1);
-    finish_batch(
-        &p,
-        "s",
-        &[TaskResult {
-            id: "a".into(),
-            error: None,
-            duration_ms: 1,
-        }],
-        3,
-    )
-    .unwrap();
+    finish(&p, &["a"], None, 3);
     assert_eq!(c(&p), (0, 0, 1, 0, 0));
 
-    reconcile(&p, "s", "item", &subj(&[("a", "v1")]), 4).unwrap();
+    reconcile_a(&p, "v1", 4);
     assert_eq!(c(&p), (0, 0, 1, 0, 0));
     assert!(claim_batch(&p, "s", 10, 5).unwrap().is_empty());
 
-    reconcile(&p, "s", "item", &subj(&[("a", "v1")]), 6).unwrap();
+    reconcile_a(&p, "v1", 6);
     assert_eq!(c(&p), (0, 0, 1, 0, 0));
-    reconcile(&p, "s", "item", &subj(&[("a", "v2")]), 7).unwrap();
+    reconcile_a(&p, "v2", 7);
     assert_eq!(c(&p), (1, 0, 0, 0, 0));
 }
 
@@ -254,24 +196,16 @@ fn reset_running_recovers_stranded_tasks() {
 #[test]
 fn unreadable_signature_never_requeues_or_deletes() {
     let p = pool();
-    reconcile(&p, "s", "item", &subj(&[("a", "v1")]), 1).unwrap();
-    let batch = claim_batch(&p, "s", 10, 2).unwrap();
-    let ok: Vec<TaskResult> = batch
-        .iter()
-        .map(|(id, _)| TaskResult {
-            id: id.clone(),
-            error: None,
-            duration_ms: 1,
-        })
-        .collect();
-    finish_batch(&p, "s", &ok, 3).unwrap();
+    reconcile_a(&p, "v1", 1);
+    claim_batch(&p, "s", 10, 2).unwrap();
+    finish(&p, &["a"], None, 3);
     assert_eq!(c(&p), (0, 0, 1, 0, 0));
 
-    reconcile(&p, "s", "item", &subj(&[("a", UNREADABLE_SIG)]), 4).unwrap();
+    reconcile_a(&p, UNREADABLE_SIG, 4);
     assert_eq!(c(&p), (0, 0, 1, 0, 0));
     assert!(claim_batch(&p, "s", 10, 5).unwrap().is_empty());
 
-    reconcile(&p, "s", "item", &subj(&[("a", "v1")]), 6).unwrap();
+    reconcile_a(&p, "v1", 6);
     assert_eq!(c(&p), (0, 0, 1, 0, 0));
     assert!(claim_batch(&p, "s", 10, 7).unwrap().is_empty());
 }
@@ -280,16 +214,8 @@ fn unreadable_signature_never_requeues_or_deletes() {
 fn requeue_stage_rebuilds_done_tasks_after_cache_wipe() {
     let p = pool();
     reconcile(&p, "s", "item", &subj(&[("a", "v1"), ("b", "v1")]), 1).unwrap();
-    let batch = claim_batch(&p, "s", 10, 2).unwrap();
-    let ok: Vec<TaskResult> = batch
-        .iter()
-        .map(|(id, _)| TaskResult {
-            id: id.clone(),
-            error: None,
-            duration_ms: 1,
-        })
-        .collect();
-    finish_batch(&p, "s", &ok, 3).unwrap();
+    claim_batch(&p, "s", 10, 2).unwrap();
+    finish(&p, &["a", "b"], None, 3);
     assert_eq!(c(&p), (0, 0, 2, 0, 0));
 
     assert_eq!(requeue_stage(&p, "s", 4).unwrap(), 2);
@@ -300,8 +226,8 @@ fn requeue_stage_rebuilds_done_tasks_after_cache_wipe() {
 #[test]
 fn unreadable_brand_new_subject_is_deferred_not_inserted() {
     let p = pool();
-    reconcile(&p, "s", "item", &subj(&[("a", UNREADABLE_SIG)]), 1).unwrap();
+    reconcile_a(&p, UNREADABLE_SIG, 1);
     assert_eq!(c(&p), (0, 0, 0, 0, 0));
-    reconcile(&p, "s", "item", &subj(&[("a", "v1")]), 2).unwrap();
+    reconcile_a(&p, "v1", 2);
     assert_eq!(c(&p), (1, 0, 0, 0, 0));
 }
