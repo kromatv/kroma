@@ -44,6 +44,8 @@ every other screen gets the fix too.
   and the app draws the title (`BarTitle`): behind a title of its own, iOS stands a flat
   band that ends on a line, which no setting takes away. A page gives the bar its title
   with `barOptions` and its scroller `useUnderBar()`, and draws nothing behind the bar.
+- A page with little on it does not scroll: where its content fills the page, it takes
+  its height from `useFilledPage()`, which leaves out what the bar covers.
 - It stays while the page scrolls. The first page of a tab has no bar: the tab's name,
   or the mark on Home, stays in place instead.
 - The way back is the system's button. On an iPhone it opens the pages behind it on a
