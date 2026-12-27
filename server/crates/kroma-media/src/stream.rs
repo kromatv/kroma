@@ -71,6 +71,38 @@ where
 /// size and modification time, so a download can resume; a `Range` whose
 /// `If-Range` names neither is answered with the whole file.
 pub async fn stream_file<M: ByteMeter>(path: &Path, req_headers: &HeaderMap, meter: M) -> Response {
+    stream_as((path, None), req_headers, meter).await
+}
+
+/// [`stream_file`] under the `ETag` `tag`, for a file that was already sent
+/// under it before it was whole.
+pub async fn stream_tagged_file<M: ByteMeter>(
+    (path, tag): (&Path, &str),
+    req_headers: &HeaderMap,
+    meter: M,
+) -> Response {
+    stream_as((path, Some(tag)), req_headers, meter).await
+}
+
+/// Names what `headers` go with `tag`, and says it can be asked for in ranges.
+pub fn stamp_resumable(headers: &mut HeaderMap, tag: &str) {
+    if let Some(tag) = validators::etag(tag) {
+        headers.insert(header::ETAG, tag);
+        headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    }
+}
+
+/// Whether `req_headers` ask to go on with a transfer that was sent under `tag`.
+pub fn resumes(req_headers: &HeaderMap, tag: &str) -> bool {
+    let held = req_headers.get(header::IF_RANGE);
+    req_headers.contains_key(header::RANGE) && held.is_some() && held == validators::etag(tag).as_ref()
+}
+
+async fn stream_as<M: ByteMeter>(
+    (path, tag): (&Path, Option<&str>),
+    req_headers: &HeaderMap,
+    meter: M,
+) -> Response {
     let Ok(file) = File::open(path).await else {
         return json_error(StatusCode::NOT_FOUND, "media file not found on disk");
     };
@@ -80,7 +112,7 @@ pub async fn stream_file<M: ByteMeter>(path: &Path, req_headers: &HeaderMap, met
             "could not stat media file",
         );
     };
-    let validators = Validators::of(&metadata);
+    let validators = Validators::of(&metadata, tag);
     let asked = honoured(req_headers, validators.as_ref());
     let len = metadata.len();
     let mut resp = stream_reader(file, len, content_type_for(path), &asked, meter).await;

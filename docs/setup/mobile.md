@@ -137,7 +137,9 @@ download yourself always goes first, and KROMA never deletes it.
 If you delete one of these titles, KROMA does not download it again by itself.
 
 At the gate, open **Account** > **Downloads**: it shows the time left for each
-title and for all of them.
+title and for all of them. Stay on that page until they are done. The screen
+stays on, and the titles arrive faster than when the phone is locked or shows
+another app. If you do leave, they go on from where they were.
 
 The backup of an iPhone or iPad does not hold your downloads, so that films do
 not fill your iCloud storage. After you move to a new device, download them

@@ -60,6 +60,7 @@ vi.mock('#mobile/components/kromie/page-kromie.component', () => ({
   PageKromie: ({ scene }: { scene: string }) => <p>{`a kromie, ${scene}`}</p>,
 }));
 vi.mock('expo-router', async () => (await import('./signed-in-phone.fixture')).routerStub);
+vi.mock('expo-keep-awake', () => ({ useKeepAwake: () => undefined }));
 vi.mock('expo-file-system/legacy', () => ({
   getFreeDiskStorageAsync: async () => held.disk.free,
   getTotalDiskCapacityAsync: held.capacity,

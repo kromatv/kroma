@@ -31,6 +31,7 @@ vi.doMock('expo-file-system/legacy', () => ({
   getInfoAsync: vi.fn(() => Promise.resolve({ exists: false })),
   deleteAsync: vi.fn(() => Promise.resolve()),
   downloadAsync: vi.fn(() => Promise.resolve({})),
+  FileSystemSessionType: { BACKGROUND: 0, FOREGROUND: 1 },
 }));
 
 export const downloader = {

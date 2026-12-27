@@ -1,4 +1,5 @@
 import { Box, ListRow, Progress, Section, styles, Text } from '@kromatv/ui/kit';
+import { useKeepAwake } from 'expo-keep-awake';
 import { useDownloads } from '#mobile/lib/downloads';
 import type { Arrival } from '#mobile/lib/downloads/pace/forecast';
 import { useT } from '#mobile/lib/i18n';
@@ -40,11 +41,17 @@ function Whole(props: Readonly<WholeProps>) {
   );
 }
 
+function ScreenAwake() {
+  useKeepAwake('downloads');
+  return null;
+}
+
 /** What the phone is downloading: the time left for all of it once there are
- *  several titles, then a row for each. Draws nothing while there is none. */
+ *  several titles, then a row for each. The screen stays on while one of them
+ *  moves, since a locked phone slows it down. Draws nothing while there is none. */
 export function UnderWay() {
   const t = useT();
-  const { waiting } = useDownloads();
+  const { downloading, waiting } = useDownloads();
   const { transfers, titles, whole, telling } = useUnderWay();
   const several = transfers.length > 1;
   const rows = transfers.map((transfer) => {
@@ -57,6 +64,7 @@ export function UnderWay() {
   }
   return (
     <Section.Root>
+      {downloading.length > 0 ? <ScreenAwake /> : null}
       <Section.Header>
         <Section.Title>{t('offline.inProgress')}</Section.Title>
       </Section.Header>

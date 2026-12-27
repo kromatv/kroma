@@ -247,7 +247,7 @@ reconciliation cost is not worth paying five times.
   device direct-plays it, and otherwise one the server produces, re-encoding the picture only
   when the device cannot decode it ([`playback/`](../playback/)).
 - **SURF-63** (SHIPPED) - An interrupted download resumes where it stopped, a converted one
-  included: the server makes the file ahead, then the device downloads it like an original.
+  included, even one the server had not finished making when the connection broke.
 - **SURF-71** (SHIPPED) - A file the server made for a download leaves the server's disk once
   the device has it whole, and a day later when no device ever took it.
 - **SURF-64** (SHIPPED) - A download keeps every audio track unless the viewer asks, on that
@@ -273,6 +273,10 @@ reconciliation cost is not worth paying five times.
   says so once it is on the device.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
+- **SURF-84** (SHIPPED) - A phone paces what an app downloads in the background, so while the
+  app is open its downloads run as ordinary transfers. Leaving the app or coming back to it
+  loses nothing of what has arrived, and the page that lists them keeps the screen on while
+  one of them moves.
 - **SURF-74** (SHIPPED) - Nothing the phone keeps is lost to a bad moment. An app woken while
   the phone is locked waits to be able to read its accounts and downloads rather than take
   them for none, and a list or a setting being written when the app stops is either the old
