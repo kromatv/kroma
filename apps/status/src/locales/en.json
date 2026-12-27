@@ -24,6 +24,8 @@
   "service_push_about": "What makes a phone ring. The app works the same without it.",
   "service_mail_name": "Emails",
   "service_mail_about": "New passwords and address checks, for a server that sends them through us.",
+  "service_links_name": "Links to the app",
+  "service_links_about": "The address of the links that open in the app. A phone that already opens them does not need it.",
   "service_packages_name": "Synology packages",
   "service_packages_about": "Where a Synology finds KROMA and its updates.",
   "service_tv_name": "demo.kroma.tv",

@@ -1,4 +1,4 @@
-import { clearSession, saveSession } from '@kromatv/client/accounts';
+import { clearSession, saveSession, type User } from '@kromatv/client/accounts';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import { isFarAway } from '@kromatv/core';
 import type { Cast } from '@kromatv/ui';
@@ -89,8 +89,8 @@ const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 const signedIn = () => createWebTestRuntime({ baseUrl: `https://home-${server}.test` });
 
-async function arrive(runtime = signedIn()) {
-  await showOnStage(<FilmAhead id={FILM} />, { runtime, auth: { user: person('ana') } });
+async function arrive(runtime = signedIn(), user: User | null = person('ana')) {
+  await showOnStage(<FilmAhead id={FILM} />, { runtime, auth: { user } });
 }
 
 function PointedAt() {
@@ -105,8 +105,8 @@ function PointedAt() {
   );
 }
 
-async function show() {
-  await arrive();
+async function show(user?: User | null) {
+  await arrive(signedIn(), user);
   await pass(1000);
   await pass(1000);
   await pass(2000);
@@ -147,6 +147,10 @@ it('asks from the new place once the film was watched on another device', async 
   await show();
 
   viewed.positionMs = 200_000;
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  await pass(46_000);
+  expect(beginnings()).toHaveLength(1);
+  hidden.mockReturnValue(false);
   await pass(46_000);
 
   expect(beginnings().map(({ pathname }) => pathname)).toEqual([
@@ -231,6 +235,14 @@ it('leaves its answer to the page that opens a film pointed at a moment before',
   await pass(1000);
 
   await expect(opened).resolves.toMatchObject({ id: 'it2' });
+});
+
+it('asks for no film where nobody is signed in', async () => {
+  const beginnings = serving();
+
+  await show(null);
+
+  expect(beginnings()).toEqual([]);
 });
 
 it('does nothing while a television is driven', async () => {

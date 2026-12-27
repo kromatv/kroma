@@ -37,6 +37,10 @@ describe('gridPosters', () => {
     expect(urls.some((url) => url.includes('/m0'))).toBe(true);
     expect(urls.some((url) => url.includes('/s1'))).toBe(true);
   });
+
+  it('names none before the films and series were read', () => {
+    expect(gridPosters({ ...source(), queryClient: new QueryClient() }, 390)).toEqual([]);
+  });
 });
 
 describe('warmArt', () => {

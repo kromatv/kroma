@@ -38,14 +38,15 @@ describe('TalkerLinks', () => {
     expect(connections).toHaveLength(1);
   });
 
-  it('adds a path from a talker once its answer came', async () => {
+  it('adds a path from a talker once its answer came, and takes no offer from it', async () => {
     const { links, connections } = await hearing();
 
+    links.heard(ANA_TALKS, { type: 'offer', sdp: 'v=0 stray' });
     links.heard(ANA_TALKS, { type: 'candidate', candidate: PATH });
     links.heard(ANA_TALKS, { type: 'answer', sdp: 'v=0 back' });
     await settle();
 
-    expect(connections[0]?.paths).toEqual([PATH]);
+    expect(connections.map(({ paths }) => paths)).toEqual([[PATH]]);
   });
 
   it('passes over a late message from someone it no longer hears', async () => {

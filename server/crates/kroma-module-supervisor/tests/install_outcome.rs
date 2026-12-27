@@ -157,3 +157,35 @@ fn the_version_an_interrupted_install_had_replaced_is_cleared_at_the_next_start(
     assert_eq!(sup.installed_manifests()[0].version, "2.0.0");
     assert_eq!(std::fs::read_dir(&installed).unwrap().count(), 1);
 }
+
+#[test]
+fn a_module_kept_at_its_version_says_so_until_another_install_replaces_it() {
+    let scratch = temp_modules_dir("origin-held");
+    let sup = supervisor(scratch.path(), "9.9.9");
+    let kept = Source {
+        held: true,
+        ..uploaded()
+    };
+    sup.install(&library("1.0.0"), None, kept).unwrap();
+    let held = sup.origin(DEMO).held;
+
+    sup.install(&library("2.0.0"), None, uploaded()).unwrap();
+
+    assert!(held);
+    assert!(!sup.origin(DEMO).held);
+}
+
+#[test]
+fn an_installed_module_is_kept_at_its_version_and_released_again() {
+    let scratch = temp_modules_dir("origin-hold");
+    let sup = supervisor(scratch.path(), "9.9.9");
+    sup.install(&library("1.0.0"), None, uploaded()).unwrap();
+
+    sup.hold(DEMO, true).unwrap();
+    let held = sup.shipped(DEMO).origin.clone();
+    sup.hold(DEMO, false).unwrap();
+
+    assert!(held.held);
+    assert_eq!(held.kind, "upload");
+    assert!(!sup.shipped(DEMO).origin.held);
+}

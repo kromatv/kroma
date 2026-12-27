@@ -227,9 +227,13 @@ it('names a setting an update reads that the installed version did not', () => {
 });
 
 it('names a point an update answers that the installed version did not', () => {
-  showOne(updating({ contributes: [{ point: 'network-policy' }] }), [installedTorrents()]);
+  const contributes = [{ point: 'network-policy' }, { point: 'network', id: 'wireguard' }];
 
-  expect(screen.getByText('Torrents répond désormais à network-policy.')).toBeTruthy();
+  showOne(updating({ contributes }), [installedTorrents()]);
+
+  expect(
+    screen.getByText('Torrents répond désormais à network-policy et network:wireguard.'),
+  ).toBeTruthy();
   expect(screen.queryByText('Cette version ne demande aucun nouvel accès.')).toBeNull();
 });
 

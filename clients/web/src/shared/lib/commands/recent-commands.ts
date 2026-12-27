@@ -2,6 +2,7 @@ import type { CommandItem, IconName } from '@kromatv/ui/kit';
 import { hasGlyph } from '@kromatv/ui/kit';
 import { z } from 'zod';
 import type { CommandDef } from '#web/shared/lib/commands/command-menu';
+import { tryStorage } from '#web/shared/lib/device/try-storage';
 import type { RoutePath } from '#web/shared/ui/navigation/route-link.component';
 
 const LIMIT = 5;
@@ -28,16 +29,10 @@ export type RecentCommand = z.infer<typeof Recent>;
 const keyOf = (userId: string) => `kroma:command-menu:recent:${userId}`;
 
 /** Where this viewer last went through the menu on this device, latest first. */
-export function readRecentCommands(userId: string): RecentCommand[] {
-  try {
-    const parsed = z
-      .array(Recent)
-      .safeParse(JSON.parse(localStorage.getItem(keyOf(userId)) ?? '[]'));
-    return parsed.success ? parsed.data : [];
-  } catch {
-    return [];
-  }
-}
+export const readRecentCommands = (userId: string): RecentCommand[] =>
+  tryStorage(() =>
+    z.array(Recent).parse(JSON.parse(String(localStorage.getItem(keyOf(userId))))),
+  ) ?? [];
 
 type Place = Extract<CommandDef, { to: RoutePath }>;
 
@@ -64,11 +59,8 @@ export function rememberCommand(userId: string, id: string, command: CommandDef)
   }
   const entry = entryOf(id, command);
   const kept = readRecentCommands(userId).filter((recent) => recent.id !== id);
-  try {
-    localStorage.setItem(keyOf(userId), JSON.stringify([entry, ...kept].slice(0, LIMIT)));
-  } catch {
-    return;
-  }
+  const next = [entry, ...kept].slice(0, LIMIT);
+  tryStorage(() => localStorage.setItem(keyOf(userId), JSON.stringify(next)));
 }
 
 /** The titles among them, as rows: a title is only in the menu while a search finds

@@ -83,8 +83,11 @@ function follow(trip: Trip): void {
     hooks.onBytes?.({ done: bytesDownloaded, total });
     hooks.onProgress(shareOf(bytesDownloaded, total));
   });
-  task.done(() => {
+  task.done(({ bytesDownloaded }) => {
     watchdog.rest();
+    if (bytesDownloaded > 0) {
+      hooks.onBytes?.({ done: bytesDownloaded, total: bytesDownloaded });
+    }
     hooks.onEnded?.(task.id);
     trip.resolve();
   });

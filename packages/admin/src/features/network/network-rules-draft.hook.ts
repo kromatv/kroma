@@ -4,11 +4,7 @@ import { useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import { useConfirm } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import {
-  RULE_PRESETS,
-  type RulePreset,
-  presetRules,
-} from '#admin/features/network/network-presets';
+import { type PresetWords, presetRules } from '#admin/features/network/network-presets';
 import { sameRules } from '#admin/shared/network/network-rules';
 
 /** The rules page's list while the admin edits it, and what they can do to it. */
@@ -22,7 +18,7 @@ export interface RulesDraft {
   setRules: (rules: readonly Rule[]) => void;
   discard: () => void;
   save: () => Promise<void>;
-  pickPreset: (preset: RulePreset) => Promise<void>;
+  pickPreset: (preset: PresetWords) => Promise<void>;
   remove: (index: number) => Promise<void>;
 }
 
@@ -35,16 +31,12 @@ interface Questioned {
 function usePresetPick({ current, purposes, change }: Questioned) {
   const t = useT();
   const confirm = useConfirm();
-  return async (preset: RulePreset) => {
-    const entry = RULE_PRESETS.find((one) => one.preset === preset);
-    if (!entry) {
-      return;
-    }
+  return async ({ preset, labelKey, hintKey }: PresetWords) => {
     const ok =
       current.rules.length === 0 ||
       (await confirm({
-        title: t('network.presetConfirmTitle', { preset: t(entry.labelKey) }),
-        message: t('network.presetConfirmMessage', { hint: t(entry.hintKey) }),
+        title: t('network.presetConfirmTitle', { preset: t(labelKey) }),
+        message: t('network.presetConfirmMessage', { hint: t(hintKey) }),
         confirmLabel: t('network.presetConfirm'),
         cancelLabel: t('common.cancel'),
       }));

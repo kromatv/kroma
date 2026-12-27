@@ -93,7 +93,7 @@ export class MirrorFloor extends Mesh<PlaneGeometry, ShaderMaterial> {
     below.projectionMatrix.copy(camera.projectionMatrix);
     below.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
     this.#through.multiplyMatrices(below.projectionMatrix, below.matrixWorldInverse);
-    this.#lens.set(camera.near, camera.far, camera.projectionMatrix.elements[5] ?? 1);
+    this.#lens.set(camera.near, camera.far, camera.projectionMatrix.elements[5]);
   }
 
   /** Whether the size of the picture is another than before. */

@@ -5,6 +5,8 @@ const MAX_LANGUAGES: usize = 32;
 const MAX_WORD_CHARS: usize = 1000;
 const MAX_TAG_LEN: usize = 35;
 const MAX_SETUP: usize = 32;
+const MAX_DATE_LEN: usize = 40;
+const DAY: &str = "0000-00-00";
 
 pub(super) fn tagline(row: &Value) -> Option<String> {
     row.get("tagline").and_then(Value::as_str).and_then(bounded)
@@ -12,6 +14,18 @@ pub(super) fn tagline(row: &Value) -> Option<String> {
 
 pub(super) fn news(row: &Value) -> News {
     row.get("news").map(read_news).unwrap_or_default()
+}
+
+/// When a version came out, as the date and time its registry wrote.
+pub(super) fn released_at(row: &Value) -> Option<String> {
+    let written = row.get("releasedAt")?.as_str()?.trim();
+    let is_date = written.len() <= MAX_DATE_LEN
+        && written.len() >= DAY.len()
+        && written
+            .bytes()
+            .zip(DAY.bytes())
+            .all(|(is, shape)| if shape == b'0' { is.is_ascii_digit() } else { is == shape });
+    is_date.then(|| written.to_string())
 }
 
 pub(super) fn translations(row: &Value) -> Translations {
@@ -65,4 +79,24 @@ pub(crate) fn is_language(tag: &str) -> bool {
         && (2..=3).contains(&primary.len())
         && primary.bytes().all(|b| b.is_ascii_lowercase())
         && parts.all(subtag)
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn a_release_date_is_kept_as_written_when_it_is_one() {
+        let read = |written: &str| released_at(&json!({ "releasedAt": written }));
+
+        assert_eq!(read("2026-12-24T10:00:00Z").as_deref(), Some("2026-12-24T10:00:00Z"));
+        assert_eq!(read(" 2026-12-24 ").as_deref(), Some("2026-12-24"));
+        assert_eq!(
+            ["yesterday", "24-12-2026", "2026-12", &format!("2026-12-24{}", "0".repeat(31))].map(read),
+            [None, None, None, None]
+        );
+        assert_eq!(released_at(&json!({ "releasedAt": 1 })), None);
+    }
 }

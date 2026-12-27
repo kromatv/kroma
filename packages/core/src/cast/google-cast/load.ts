@@ -23,10 +23,10 @@ export interface GoogleCastAsk {
   rung: GoogleCastRung;
 }
 
-/** A LOAD ready to send, and the second of the title the TV's own clock counts
+/** A LOAD without the note it leaves on the TV, and the second of the title the TV's own clock counts
  *  from. */
 export interface PlannedLoad {
-  load: GoogleCastLoad;
+  load: Omit<GoogleCastLoad, 'note'>;
   originSec: number;
 }
 
@@ -65,7 +65,7 @@ export async function planLoad(deps: GoogleCastLoadDeps, ask: GoogleCastAsk): Pr
   );
   const originSec = await deps.masterStart(url, atSec);
   const durationMs = item.durationMs ?? null;
-  const load: GoogleCastLoad = {
+  const load: PlannedLoad['load'] = {
     itemId: item.id,
     url,
     contentType: HLS_TYPE,

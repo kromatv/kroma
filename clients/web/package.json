@@ -27,6 +27,7 @@
     "@kromatv/module-sdk": "workspace:*",
     "@kromatv/room-call": "workspace:*",
     "@kromatv/seal": "workspace:*",
+    "@kromatv/site-meta": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.171.0",

@@ -21,7 +21,6 @@ pub fn outbound() {
 /// available (which decides how much metadata the scan can extract).
 pub fn announce(config: &Config) -> bool {
     kroma_engine::process_started();
-    name_this_build();
     let (host, port, media_dirs) = (&config.host, config.port, config.media_dirs.len());
     let db = config.db_path();
     info!(%host, port, media_dirs, db = %db.display(), "starting KROMA server");
@@ -32,9 +31,9 @@ pub fn announce(config: &Config) -> bool {
     ffprobe_available
 }
 
-// Only the binary knows the released version; the engine crate's own
-// CARGO_PKG_VERSION is a stale 0.1.0.
-fn name_this_build() {
+/// Tell the engine which build it runs in. Only the binary knows: the engine
+/// crate's own `CARGO_PKG_VERSION` is a stale 0.1.0.
+pub fn name_this_build() {
     set_build_info(Build {
         version: crate::VERSION,
         commit: env!("KROMA_GIT_HASH"),
@@ -65,6 +64,16 @@ fn say_whether_tmdb_answers(language: &str) {
 /// Open the database and bring its schema up to date.
 pub fn open_db(config: &Config) -> anyhow::Result<db::Pool> {
     db::init(&config.db_path()).context("failed to initialise database")
+}
+
+/// The command `go-back`: leave the database as this build can open it, after a
+/// later one that is given up.
+pub fn go_back(config: &Config) -> anyhow::Result<()> {
+    match db::come_back(&config.db_path()).context("the database stays as it is")? {
+        Some(version) => println!("the database is back at the copy of version {version}"),
+        None => println!("this build reads the database as it is"),
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -101,6 +110,19 @@ mod tests {
         let pool = open_db(&config).unwrap();
 
         assert_eq!(db::user_count(&pool).unwrap(), 1);
+    }
+
+    #[test]
+    fn going_back_leaves_a_database_this_build_reads() {
+        let dir = kroma_testing::temp_dir("boot-go-back");
+        let config = config_in(dir.path());
+        let pool = open_db(&config).unwrap();
+        db::create_user(&pool, "ana@test.dev", "ana", "x", &[]).unwrap();
+        drop(pool);
+
+        go_back(&config).unwrap();
+
+        assert_eq!(db::user_count(&open_db(&config).unwrap()).unwrap(), 1);
     }
 
     #[test]

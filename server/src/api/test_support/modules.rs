@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use super::{TestApp, stub_service};
+use super::{TestApp, get, stub_service};
 
 /// Install a stub module `id` whose `module.json` ends with `extra` (`""`, or
 /// `, "settings": {...}`), and the token its callbacks carry.
@@ -87,4 +87,10 @@ async fn serve_registry(index: Value, records: &[(&str, Value)], setup: Option<V
 /// Aim the Store's official registry at `url`.
 pub fn point_store_at(t: &TestApp, url: &str) {
     store_settings(t, &[("moduleRegistryUrl", json!(url))]);
+}
+
+/// The first row of the store's catalog, as the console reads it.
+pub async fn store_row(t: &TestApp) -> Value {
+    let (_, body) = get(&t.app, "/api/admin/store/catalog", Some(&t.token)).await;
+    body["modules"][0].clone()
 }

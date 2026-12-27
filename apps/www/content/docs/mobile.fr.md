@@ -77,12 +77,16 @@ avant d'installer l'autre.
 Si le propriétaire vous a envoyé un lien d'invitation et que vous n'avez pas
 encore de compte, créez-le dans l'application :
 
-1. Ouvrez le lien sur votre téléphone, puis sélectionnez **Ouvrir dans l'app
-   KROMA**. Vous pouvez aussi copier le lien, sélectionner **J'ai une invitation**
-   dans la liste des serveurs de l'application, et le coller à cet endroit.
-2. Saisissez votre e-mail, un nom et un mot de passe, ou choisissez un
+1. Ouvrez le lien sur votre téléphone. KROMA s'ouvre et affiche l'adresse du
+   serveur. Si c'est votre navigateur qui s'ouvre, sélectionnez **Ouvrir dans
+   l'app**.
+2. Si vous connaissez ce serveur, sélectionnez **Continuer**.
+3. Saisissez votre e-mail, un nom et un mot de passe, ou choisissez un
    fournisseur comme Google si le serveur en propose un.
-3. Choisissez votre image, puis sélectionnez **Continuer**.
+4. Choisissez votre image, puis sélectionnez **Continuer**.
+
+Vous pouvez aussi copier le lien, sélectionner **J'ai une invitation** dans la
+liste des serveurs de l'application, et le coller à cet endroit.
 
 Hors de chez vous, l'application n'atteint le serveur que si celui-ci est
 accessible depuis Internet. Consultez

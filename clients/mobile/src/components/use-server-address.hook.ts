@@ -2,6 +2,7 @@ import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { readInvitation } from '#mobile/lib/invitation';
+import { agreeTo } from '#mobile/lib/links/agreed-servers';
 import { useSession } from '#mobile/lib/session';
 
 /** A server's address as it is typed, and the way to its sign-in form once it
@@ -18,6 +19,7 @@ async function wayIn(typed: string, connect: (url: string) => Promise<void>): Pr
   const invitation = readInvitation(typed);
   if (invitation) {
     const { serverUrl: server, token: invite } = invitation;
+    agreeTo(server);
     return { pathname: '/join', params: { server, invite } };
   }
   await connect(typed);

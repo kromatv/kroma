@@ -31,7 +31,7 @@ export interface ClientOptions {
 /** A client for `baseUrl` that names this television on every request: the
  * hardware in its User-Agent, and the app in `X-Kroma-Client` when `shell`
  * says which one it is. */
-export function makeClient(baseUrl: string, options: ClientOptions = {}): KromaClient {
+export function makeClient(baseUrl: string, options: ClientOptions): KromaClient {
   const { shell, version = buildInfo().version, artworkScale, storage } = options;
   const identity = tvIdentity(version);
   return createKromaClient({

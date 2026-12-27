@@ -27,7 +27,7 @@ vi.mock('@kromatv/ui/kit', async (original) => ({
 }));
 vi.mock('@tanstack/react-query', async (original) => ({
   ...(await original<typeof import('@tanstack/react-query')>()),
-  useQuery: () => ({ data: [] }),
+  useQuery: () => ({}),
 }));
 vi.mock('#web/modules/module-host-provider.component', () => ({
   useRefreshModules: () => mocks.refresh,
@@ -49,6 +49,7 @@ const ROKU = {
 
 function actionsFor(module: AdminModule = ROKU): readonly CommandActionDef[] {
   const { result } = renderHook(() => useModuleActions());
+  expect(result.current.modules).toEqual([]);
   return result.current.actionsOf(module);
 }
 

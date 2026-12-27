@@ -6,6 +6,10 @@ import { UNSENT_LANGUAGES, unsentLanguages } from '#mobile/lib/unsent-languages'
 import type { OfflineOwner } from './account-folder';
 
 vi.mock(
+  '#mobile/lib/phone-folders',
+  async () => (await import('#mobile/lib/phone-folders.fixture')).plainFolders,
+);
+vi.mock(
   'expo-file-system/legacy',
   async () => (await import('./fake-disk.fixture')).fakeFileSystem,
 );

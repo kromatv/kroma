@@ -46,9 +46,12 @@ describe('a clip that is not ready yet', () => {
 describe('a clip that plays', () => {
   it('starts on its own once the file is ready', async () => {
     const { result } = openClip();
+    await emit('statusChange', { status: 'idle' });
+    const early = player().play.mock.calls.length;
 
     await emit('statusChange', { status: 'readyToPlay' });
 
+    expect(early).toBe(0);
     expect(player().play).toHaveBeenCalledOnce();
     expect(result.current.waiting).toBe(false);
     expect(result.current.dur).toBe(7200);

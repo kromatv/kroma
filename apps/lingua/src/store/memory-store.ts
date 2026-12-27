@@ -172,9 +172,7 @@ export class MemoryStore implements Store {
 
   async sessionUser(hash: string, now: number): Promise<User | null> {
     const session = this.held.sessions.get(hash);
-    return session && session.expiresAt > now
-      ? (this.held.users.get(session.userId) ?? null)
-      : null;
+    return (session && session.expiresAt > now && this.held.users.get(session.userId)) || null;
   }
 
   async deleteSession(hash: string): Promise<void> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitStage, MIN_STAGE_W, STAGE_H, STAGE_W } from './stage';
+import { fitStage, installStage, MIN_STAGE_W, STAGE_H, STAGE_W } from './stage';
 
 describe('fitStage', () => {
   it('is the design canvas, untouched, on a 1080p television', () => {
@@ -54,4 +54,8 @@ describe('fitStage', () => {
   it('falls back to the design canvas for a window with no size yet', () => {
     expect(fitStage(0, 0)).toEqual({ scale: 1, width: STAGE_W, height: STAGE_H });
   });
+});
+
+it('installs nothing where there is no page to fit', () => {
+  expect(installStage).not.toThrow();
 });

@@ -1,3 +1,5 @@
+import type { GoogleCastNote } from './note';
+
 /** A Cast device a phone heard on its network. A browser lists none: it opens
  *  its own chooser instead. */
 export interface GoogleCastDevice {
@@ -19,6 +21,8 @@ export interface GoogleCastMediaStatus {
   /** The `itemId` of the load that started it, or null for media another
    *  sender loaded. */
   itemId: string | null;
+  /** What the load that started it left there, or null for one that left none. */
+  note: GoogleCastNote | null;
   state: 'idle' | 'playing' | 'paused' | 'buffering';
   /** Why the player went idle; null while it is not. */
   idleReason: 'finished' | 'error' | 'cancelled' | 'interrupted' | null;
@@ -47,6 +51,8 @@ export interface GoogleCastSnapshot {
  *  sender. */
 export interface GoogleCastLoad {
   itemId: string;
+  /** Goes on the TV's media as its `customData`. */
+  note: GoogleCastNote;
   url: string;
   contentType: string;
   startSec: number;

@@ -151,15 +151,18 @@ describe('agentDocs', () => {
     expect(index).toContain('- [Installer KROMA avec Docker](https://kroma.tv/fr/docs/docker.md)');
   });
 
-  it('leaves a link to a page that is not a guide on the site', () => {
+  it('leaves a link to a page that is not a guide on the site, and names a guide by its slug', () => {
     const out = agentDocs({
       siteUrl: 'https://kroma.tv',
       repoUrl: 'https://github.com/kromatv/kroma',
       baseLocale: 'en',
-      sources: { en: { docker: '# Docker\n\nSee [later](/docs/later#soon).' } },
+      sources: {
+        en: { docker: '# Docker\n\nSee [later](/docs/later#soon).', tv: '- A list' },
+      },
       labels: {},
     });
 
     expect(out.get('/docs/docker.md')).toContain('[later](https://kroma.tv/docs/later#soon)');
+    expect(out.get('/llms.txt')).toContain('- [tv](https://kroma.tv/docs/tv.md)\n');
   });
 });

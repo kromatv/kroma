@@ -187,6 +187,17 @@ describe('adding a download client', () => {
     expect(sent(host, LIST)).toHaveLength(1);
   });
 
+  it('asks for the folders alone where the engine describes no field', async () => {
+    const [engine] = ONE_ENGINE;
+    const contributes = [{ point: 'tv.kroma.torrents/client', id: 'nzb', flow: 'nzb' }];
+    await section({ [MODULES]: [{ ...engine, contributes }] });
+
+    await press('dlclients.add');
+
+    expect(screen.getByLabelText('dlclients.remoteFolder')).toBeTruthy();
+    expect(screen.queryByLabelText('field.url')).toBeNull();
+  });
+
   it('adds nothing on cancel', async () => {
     const host = await section();
     await press('dlclients.add');

@@ -28,7 +28,7 @@ export function BrandIntro({ onShown }: Readonly<{ onShown: () => void }>) {
 
   return film.isOver ? null : (
     <ThemeProvider theme={MOBILE}>
-      <KromaIntro isAppReady={isAppReady} onBegin={onShown} onDone={film.end} />
+      <KromaIntro isAppReady={isAppReady} onShown={onShown} onDone={film.end} />
     </ThemeProvider>
   );
 }

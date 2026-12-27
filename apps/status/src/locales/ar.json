@@ -24,6 +24,8 @@
   "service_push_about": "ما يصل إلى الهاتف من تنبيهات. يعمل التطبيق كالمعتاد من دونها.",
   "service_mail_name": "البريد الإلكتروني",
   "service_mail_about": "رسائل كلمات المرور الجديدة والتحقّق من العناوين، لخادم يرسلها عبر KROMA.",
+  "service_links_name": "روابط التطبيق",
+  "service_links_about": "عنوان الروابط التي تُفتح في التطبيق. الهاتف الذي يفتحها بالفعل لا يحتاج إليه.",
   "service_packages_name": "حزم Synology",
   "service_packages_about": "حيث يجد جهاز Synology تطبيق KROMA وتحديثاته.",
   "service_tv_name": "demo.kroma.tv",

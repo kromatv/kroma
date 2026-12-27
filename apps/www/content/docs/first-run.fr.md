@@ -111,7 +111,17 @@ KROMA peut aussi envoyer le lien à votre place. Dans **Serveur** >
 côté de l'invitation, puis saisissez l'adresse de la personne. Si KROMA ne peut
 pas encore envoyer d'e-mails, il vous le dit et vous indique où le régler.
 
-La personne ouvre le lien, crée son compte et voit vos bibliothèques.
+La personne ouvre le lien, crée son compte et voit vos bibliothèques. Sur un
+téléphone ou une tablette où l'application KROMA est installée, le lien s'ouvre
+dans l'application.
+
+Le lien commence par `https://open.kroma.tv/#` : c'est ce qui permet au téléphone
+d'ouvrir l'application. Ce qui suit le `#` est l'adresse de votre serveur et
+l'invitation. Le navigateur le garde pour lui, et KROMA ne le reçoit jamais.
+L'e-mail affiche aussi l'adresse de votre serveur.
+
+Sur votre réseau local, quand l'adresse de votre serveur commence par `http://`,
+le lien mène directement à votre serveur : il fonctionne donc sans internet.
 
 ## Étapes suivantes
 

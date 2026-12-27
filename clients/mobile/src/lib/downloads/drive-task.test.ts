@@ -45,6 +45,28 @@ describe('a task that runs', () => {
     expect(carried).toEqual([{ done: 250, total: of }]);
   });
 
+  it('counts what arrived with the app asleep once the task is done', () => {
+    const fake = fakeTask();
+    const { carried } = drive(fake);
+
+    fake.moves(250, 500);
+    fake.ends(500);
+
+    expect(carried).toEqual([
+      { done: 250, total: 500 },
+      { done: 500, total: 500 },
+    ]);
+  });
+
+  it('counts nothing for a task that ends without saying its size', () => {
+    const fake = fakeTask();
+    const { carried } = drive(fake);
+
+    fake.ends(0);
+
+    expect(carried).toEqual([]);
+  });
+
   it.each([null, 0])('shows nothing while no size is known (%s)', (estimatedTotal) => {
     const fake = fakeTask();
     const { progress } = drive(fake, { estimatedTotal });

@@ -6,8 +6,10 @@ import type { KromaClient } from '@kromatv/client';
 import * as FileSystem from 'expo-file-system/legacy';
 import { isCutShort } from './cut-short';
 import { type DrivenTask, driveTask } from './drive-task';
+import { shelve } from './film-shelf';
+import { ensureDir, gatherDownloads } from './paths';
 import { fetchSidecars } from './sidecars';
-import { type DownloadEntry, ensureDir } from './store';
+import type { DownloadEntry } from './store';
 import type { TransferHooks } from './transfer-hooks';
 import {
   discardMade,
@@ -48,7 +50,7 @@ async function finalizeTransfer(client: KromaClient, meta: TransferMeta): Promis
   return {
     itemId: item.id,
     item,
-    fileUri,
+    fileUri: await shelve(item, fileUri),
     posterUrl: client.media.artwork.posterFor(item),
     backdropUrl: client.media.artwork.backdropFor(item),
     sizeBytes: size,
@@ -87,7 +89,7 @@ export async function runTransfer(
     const task = createDownloadTask({
       id: meta.item.id,
       url,
-      destination: meta.fileUri,
+      destination: decodeURI(meta.fileUri),
       headers: client.authHeaders(),
       metadata: meta,
       isAllowedOverMetered: !order.wifiOnly,
@@ -117,6 +119,7 @@ export function adoptTransfer(
     } else {
       await driveTask(task, { estimatedTotal: meta.estimatedTotal, hooks, fresh: false });
     }
+    gatherDownloads();
     return finalizeTransfer(client, meta);
   });
 }

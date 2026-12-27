@@ -36,10 +36,11 @@ describe('sortReleases', () => {
     // unusable release at the top of a size or seeders sort.
     const list = [
       release({ guid: 'rejected', score: null, sizeBytes: 9000, seeders: 999 }),
+      release({ guid: 'too', score: null, sizeBytes: 9000, seeders: 999 }),
       release({ guid: 'ok', score: 5, sizeBytes: 1, seeders: 1 }),
     ];
     for (const sort of ['score', 'size', 'seeders', 'date'] as const) {
-      expect(sortReleases(list, sort).map((r) => r.guid)).toEqual(['ok', 'rejected']);
+      expect(sortReleases(list, sort).map((r) => r.guid)).toEqual(['ok', 'rejected', 'too']);
     }
   });
 

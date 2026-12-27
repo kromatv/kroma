@@ -12,3 +12,9 @@ export function safeRedirect(value: unknown): string | undefined {
   }
   return value.startsWith('/login') || value.startsWith('/sso') ? undefined : value;
 }
+
+/** The page of this site a person was on their way to when it asked them to
+ * sign in, else its home. */
+export function wantedPath(): string {
+  return safeRedirect(new URLSearchParams(window.location.search).get('redirect')) ?? '/';
+}

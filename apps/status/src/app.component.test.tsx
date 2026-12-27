@@ -24,7 +24,7 @@ describe('App', () => {
     await opened();
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Everything works');
-    expect(screen.getAllByRole('slider')).toHaveLength(9);
+    expect(screen.getAllByRole('slider')).toHaveLength(10);
     expect(screen.getAllByRole('heading', { level: 2 }).map((each) => each.textContent)).toEqual(
       expect.arrayContaining(['KROMA', 'KROMA+', 'Outages']),
     );
@@ -46,6 +46,7 @@ describe('App', () => {
       'Module catalog',
       'Notifications',
       'Emails',
+      'Links to the app',
       'Synology packages',
       'demo.kroma.tv',
       'KROMA+',

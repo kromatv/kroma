@@ -28,6 +28,14 @@ describe('PlayerSeeker', () => {
     expect(seeker.busy()).toBe(true);
   });
 
+  it('is free again after a seek the player refused', async () => {
+    const seeker = new PlayerSeeker({ seek: () => Promise.reject(new Error('gone')) }, Date.now);
+
+    await seekOnce(seeker);
+
+    expect(seeker.busy()).toBe(false);
+  });
+
   it('aims ahead by nothing before its first seek', () => {
     expect(seekerTaking([]).aheadMs()).toBe(0);
   });

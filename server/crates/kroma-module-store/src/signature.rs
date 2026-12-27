@@ -64,6 +64,8 @@ pub enum SignatureProblem {
     Mismatched,
     #[error("signed by another key than the one its registry was added with; remove the registry and add it again to accept the new key")]
     OtherKey,
+    #[error("not signed by the key that signed the installed version")]
+    OtherThanInstalled,
     #[error("signed by a key that is not KROMA's own")]
     #[serde(rename = "otherKey")]
     NotKroma,
@@ -111,6 +113,17 @@ pub(super) fn problem(entry: &CatalogModule) -> Option<SignatureProblem> {
             (!is_kroma(signer)).then_some(SignatureProblem::NotKroma)
         }
     }
+}
+
+/// Whether `entry` is signed by the key its installed version is `pinned` to,
+/// or that version is pinned to none.
+pub(super) fn keeps_pin(entry: &CatalogModule, pinned: Option<&str>) -> bool {
+    pinned.is_none_or(|pinned| {
+        entry
+            .signature
+            .signer()
+            .is_some_and(|signer| same_signer(signer, pinned))
+    })
 }
 
 fn is_kroma(key: &str) -> bool {
@@ -391,6 +404,9 @@ mod tests {
         let [in_use, spare] = KROMA_KEYS;
         let moved = official("1.1.0", Signature::By(spare.into()));
         let stranger = Author::new().key();
+
+        assert!(keeps_pin(&moved, Some(in_use)));
+        assert!(!keeps_pin(&moved, Some(&stranger)));
 
         let signer = accepted_signer(&moved, Some(in_use)).unwrap();
         let refused = accepted_signer(&moved, Some(&stranger));

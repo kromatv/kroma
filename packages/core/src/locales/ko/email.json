@@ -6,6 +6,7 @@
   "email.activate.preheader": "클릭 한 번이면 kroma.tv 릴레이를 통해 {name}의 회원에게 이메일을 보낼 수 있습니다.",
   "email.activate.subject": "{name}에서 KROMA를 통해 이메일을 보내도록 허용할까요?",
   "email.activate.text": "{name}에서 이메일을 보낼 때 쓸 kroma.tv 릴레이를 선택했습니다. 허용하면 이 서버가 릴레이를 통해 회원에게 이메일을 보낼 수 있습니다. 비밀번호 재설정, 주소 확인 등입니다.\n\n이 링크를 열어 서버의 호스트와 공인 IP 주소를 확인하고 허용하세요:\n{url}\n\n허용하기 전에는 누구에게도 아무것도 전송되지 않습니다. 직접 설정하지 않았다면 이 이메일을 무시하세요. 아무것도 달라지지 않습니다. 이 요청은 7일 후 만료됩니다.",
+  "email.invite.addressNote": "링크가 열리지 않으면 이 주소를 브라우저에 복사하세요:",
   "email.invite.button": "초대 수락",
   "email.invite.footer": "이 링크는 정해진 기간 동안 한 번만 사용할 수 있습니다. 예상하지 못한 메일이라면 무시하세요. 아무것도 달라지지 않습니다.",
   "email.invite.heading": "초대합니다",

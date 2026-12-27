@@ -61,16 +61,13 @@ export function selectionAfterDelete(active: number | null, position: number): n
   return active === deleted ? null : active - 1;
 }
 
-/** What to ask the server for, or null when there is no language to write in or
- * no text to translate from. An unknown language falls back to the first one. */
+/** What to ask the server for, or null when there is no text to
+ * translate from. An unknown language falls back to the first one. */
 export function generationRequest(
   asked: SubtitleGenRequest,
   tracks: readonly SubtitleView[],
 ): GenerateReq | null {
   const target = GEN_LANGS.find((lang) => lang.code === asked.lang) ?? GEN_LANGS[0];
-  if (!target) {
-    return null;
-  }
   if (asked.mode === 'transcribe') {
     return {
       mode: 'transcribe',

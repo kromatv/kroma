@@ -59,6 +59,28 @@ la donne : [Synology](synology.md#mettre-à-jour-le-conteneur) et
 | Téléviseur LG | `npx @kromatv/installer update`, ou installez le nouveau `.ipk` |
 | macOS, Windows, Linux | l'app se met à jour seule |
 
+## Revenir à une ancienne version d'un module
+
+Quand un module fonctionne moins bien après une mise à jour, réinstallez la
+version que vous aviez avant. KROMA garde ensuite le module à cette version.
+
+1. Ouvrez **Serveur** > **Modules**, puis la page du module.
+2. Sous **Versions**, sélectionnez la version à installer. **Afficher plus**
+   montre les plus anciennes. Quand une version ne peut pas tourner sur ce
+   serveur, la liste dit pourquoi.
+3. Sélectionnez **Revenir à cette version**.
+
+Si une version plus récente a converti les données du module, KROMA vous demande
+votre accord avant de changer quoi que ce soit. **Remettre la copie** rétablit la
+copie faite juste avant cette conversion. S'il n'y a pas de copie, le module
+repart sans données. Dans les deux cas, les données actuelles sont mises de côté
+sur le serveur, pas supprimées.
+
+Le module reste à cette version, même quand les modules se mettent à jour seuls.
+Pour relancer ses mises à jour, désactivez **Rester en v0.4.0**, avec votre propre
+numéro de version, sous **Versions**. Activez ce réglage pour tout module que vous
+voulez laisser tel quel.
+
 ## Sauvegarder votre serveur
 
 Vos films et séries ne sont jamais dans les données de KROMA : sauvegardez-les

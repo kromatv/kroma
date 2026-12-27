@@ -140,9 +140,6 @@ pub(super) fn operation(state: &SharedState) -> Option<Operation> {
 /// Startup recovery for work this server owned when it stopped. Once a request
 /// reaches a host bridge, only the independently supervised updater reconciles it.
 pub fn recover(state: &SharedState) -> Result<()> {
-    if let Some(dir) = state.config.self_update_dir.as_deref() {
-        super::trial::forget(dir);
-    }
     let unsettled = stored(state).filter(|op| !settled(op) && !running(&op.target));
     let Some(mut op) = unsettled else {
         return Ok(());

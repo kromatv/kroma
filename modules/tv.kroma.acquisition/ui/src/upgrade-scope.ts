@@ -2,9 +2,8 @@ import type { RequestKind, SearchScope } from '@kromatv/client/requests';
 import type { JudgedFile } from './judgement-schemas';
 
 function sharedSeason(files: readonly JudgedFile[]): number | null {
-  const seasons = new Set(files.map((file) => file.season));
-  const [season] = seasons;
-  return seasons.size === 1 ? (season ?? null) : null;
+  const [season = null, ...others] = new Set(files.map((file) => file.season));
+  return others.length > 0 ? null : season;
 }
 
 function onlyEpisode([only, ...rest]: readonly JudgedFile[]): number | null {

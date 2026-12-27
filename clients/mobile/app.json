@@ -11,10 +11,13 @@
     "ios": {
       "bundleIdentifier": "tv.kroma.app",
       "supportsTablet": true,
+      "associatedDomains": ["applinks:open.kroma.tv"],
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "UIViewControllerBasedStatusBarAppearance": false,
         "ITSAppUsesNonExemptEncryption": false,
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true,
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },
@@ -43,6 +46,14 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "open.kroma.tv", "path": "/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.RECORD_AUDIO",
@@ -58,6 +69,7 @@
       "./plugins/with-pod-pins",
       "./plugins/with-quiet-cast",
       "./plugins/with-kept-gl",
+      "./plugins/with-qr-only-scanner",
       [
         "expo-secure-store",
         {

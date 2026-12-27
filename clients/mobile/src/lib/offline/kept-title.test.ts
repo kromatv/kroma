@@ -35,6 +35,8 @@ describe('keptItem', () => {
   it('finds an episode in a show page the phone kept', () => {
     const source = sourceWith();
     const show = seriesCard('s1', 'The Office');
+    const { queryKey } = source.client.query.media.show(ShowId.parse('s0'));
+    source.queryClient.getQueryCache().build(source.queryClient, { queryKey });
     source.queryClient.setQueryData(
       source.client.query.media.show(ShowId.parse('s1')).queryKey,
       showPage(show, [episode('s1', 1, 1), episode('s1', 1, 2)]),
@@ -68,7 +70,9 @@ describe('keptItem', () => {
 
 describe('keptShow', () => {
   it('lays the downloaded episodes out as seasons, in order', () => {
-    const source = sourceWith([episode('s1', 2, 1), episode('s1', 1, 2), episode('s1', 1, 1)]);
+    const special = { ...episode('s1', 0, 0), season: null, episode: null };
+    const numbered = [episode('s1', 2, 1), episode('s1', 1, 2), episode('s1', 1, 1)];
+    const source = sourceWith([special, ...numbered, special]);
     source.queryClient.setQueryData(source.client.query.media.showCards().queryKey, [
       seriesCard('s1', 'The Office'),
     ]);
@@ -76,8 +80,8 @@ describe('keptShow', () => {
     const detail = keptShow(source, ShowId.parse('s1'));
 
     expect(detail?.show.title).toBe('The Office');
-    expect(detail?.seasons.map((season) => season.number)).toEqual([1, 2]);
-    expect(detail?.seasons[0]?.episodes.map((item) => item.episode)).toEqual([1, 2]);
+    expect(detail?.seasons.map((season) => season.number)).toEqual([0, 1, 2]);
+    expect(detail?.seasons[1]?.episodes.map((item) => item.episode)).toEqual([1, 2]);
   });
 
   it('keeps a show with nothing downloaded to its card alone', () => {

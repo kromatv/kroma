@@ -89,6 +89,16 @@ describe('following a trailer until it plays', () => {
     expect(result.current).toEqual({ state: 'ready', src: 'movie/7/v2' });
   });
 
+  it('drops the answer that comes once the player is gone', async () => {
+    const prepare = answers('preparing');
+    const { unmount } = follow(prepare);
+
+    unmount();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(prepare).toHaveBeenCalledTimes(1);
+  });
+
   it('stops asking once the player is gone', async () => {
     const prepare = answers('preparing', 'preparing', 'preparing');
     const { unmount } = follow(prepare);

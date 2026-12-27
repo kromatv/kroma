@@ -11,20 +11,17 @@ interface Scale {
 /** The axis to draw for a series peaking at `peak`: a round top, a whole-number
  * step, and as little empty plot above the data as those two allow. */
 export function scaleFor(peak: number): Scale {
-  let best: Scale | null = null;
+  let best: Scale = { top: Number.POSITIVE_INFINITY, lines: 4 };
   for (let power = 0; power < POWERS; power++) {
     for (const digit of STEPS) {
       const step = digit * 10 ** power;
       for (const lines of LINE_COUNTS) {
         const top = step * lines;
-        if (top < Math.max(peak, 1)) {
-          continue;
-        }
-        if (!best || top < best.top) {
+        if (top >= Math.max(peak, 1) && top < best.top) {
           best = { top, lines };
         }
       }
     }
   }
-  return best ?? { top: Math.max(peak, 1), lines: LINE_COUNTS[0] as number };
+  return best;
 }

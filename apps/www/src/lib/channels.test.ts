@@ -2,19 +2,25 @@ import { describe, expect, it } from 'vitest';
 import { toCanaryBuilds, toChannelBuilds, versionOf } from './channels.ts';
 import { Release } from './release-feed.ts';
 
-const asset = (name: string, createdAt: string, size = 1024) => ({
+const asset = (name: string, createdAt: string | null) => ({
   name,
-  size,
+  size: 1024,
   browser_download_url: `https://github.com/kromatv/kroma/releases/download/canary/${name}`,
   digest: null,
   created_at: createdAt,
 });
 
-const rolling = (tag: string, assets: ReturnType<typeof asset>[]) =>
+const PUBLISHED = '2026-07-10T19:42:27Z';
+
+const rolling = (
+  tag: string,
+  assets: ReturnType<typeof asset>[],
+  published: string | null = PUBLISHED,
+) =>
   Release.parse({
     tag_name: tag,
     prerelease: true,
-    published_at: '2026-07-10T19:42:27Z',
+    published_at: published,
     html_url: `https://github.com/kromatv/kroma/releases/tag/${tag}`,
     assets,
   });
@@ -33,21 +39,17 @@ const CANARY_RUN = [
 ];
 
 describe('versionOf', () => {
-  it('reads the version out of every name a channel build carries', () => {
-    expect(versionOf('KROMA_0.1.39-canary.20260821_amd64.AppImage')).toBe('0.1.39-canary.20260821');
-    expect(versionOf('KROMA-tizen-0.1.39-canary.20260821.wgt')).toBe('0.1.39-canary.20260821');
-    expect(versionOf('kroma-0.1.38.3482831-x86_64.spk')).toBe('0.1.38.3482831');
-    expect(versionOf('KROMA_0.1.39-3490257_aarch64.dmg')).toBe('0.1.39-3490257');
-    expect(versionOf('tv.kroma.webos_0.1.39_all.ipk')).toBe('0.1.39');
-  });
-
-  it('carries no extension into the version', () => {
-    expect(versionOf('KROMA-androidtv-0.1.39-canary.20260821.apk')).toBe('0.1.39-canary.20260821');
-  });
-
-  it('answers null for a name that names no version', () => {
-    expect(versionOf('kroma-canary-x86_64.spk')).toBeNull();
-    expect(versionOf('canary-manifest.json')).toBeNull();
+  it.each([
+    ['KROMA_0.1.39-canary.20260821_amd64.AppImage', '0.1.39-canary.20260821'],
+    ['KROMA-tizen-0.1.39-canary.20260821.wgt', '0.1.39-canary.20260821'],
+    ['kroma-0.1.38.3482831-x86_64.spk', '0.1.38.3482831'],
+    ['KROMA_0.1.39-3490257_aarch64.dmg', '0.1.39-3490257'],
+    ['tv.kroma.webos_0.1.39_all.ipk', '0.1.39'],
+    ['kroma-0.1.39-canary..spk', '0.1.39-canary'],
+    ['kroma-canary-x86_64.spk', null],
+    ['canary-manifest.json', null],
+  ])('reads out of %s the version %s', (name, version) => {
+    expect(versionOf(name)).toBe(version);
   });
 });
 
@@ -145,6 +147,26 @@ describe('toChannelBuilds', () => {
     expect(
       toChannelBuilds(rolling('canary', [asset('canary-manifest.json', '2026-08-21T03:58:35Z')])),
     ).toEqual([]);
+  });
+
+  it('tells files that name no version apart by their upload, or by the release they are on', () => {
+    const builds = toChannelBuilds(
+      rolling('canary', [
+        asset('kroma-canary-x86_64.spk', null),
+        asset('kroma-canary-x86_64.spk', '2026-08-15T15:22:51Z'),
+      ]),
+    );
+
+    expect(builds).toMatchObject([
+      { version: null, builtAt: '2026-08-15T15:22:51.000Z' },
+      { version: null, builtAt: new Date(PUBLISHED).toISOString() },
+    ]);
+  });
+
+  it('drops a file that nothing dates', () => {
+    const undated = rolling('canary', [asset('kroma-0.1.39-x86_64.spk', null)], null);
+
+    expect(toChannelBuilds(undated)).toEqual([]);
   });
 
   it('lists no build when the tag does not exist', () => {

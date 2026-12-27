@@ -119,6 +119,9 @@ describe('heldStartIn', () => {
   });
 });
 
+const BUFFERING: Partial<Engine> = { ready: true, waiting: true, waitReason: 'buffering' };
+const CAN_PLAY: Partial<Engine> = { ready: true, waiting: false, waitReason: null };
+
 describe('useWebRoomSession', () => {
   it('runs no session without a room', () => {
     const { hook, socket } = open(null);
@@ -127,10 +130,7 @@ describe('useWebRoomSession', () => {
     expect(socket.heard.listener).toBeNull();
   });
 
-  it.each<Partial<Engine>>([
-    { ready: true, waiting: false, waitReason: null },
-    { ready: true, waiting: true, waitReason: 'buffering' },
-  ])('tells nobody what a player alone is doing: %j', async (state) => {
+  it.each([CAN_PLAY, BUFFERING])('tells nobody what a player alone is doing: %j', async (state) => {
     const { hook, states } = open(null);
 
     hook.rerender({ pb: engine(state), pip: false });
@@ -211,67 +211,36 @@ describe('useWebRoomSession', () => {
     expect(await states()).toEqual(['loading']);
   });
 
-  it('tells the room once this player can play', async () => {
+  it.each<[string, Partial<Engine>, string[]]>([
+    ['tells the room once this player can play', CAN_PLAY, ['loading', 'watching']],
+    ['tells the room when this player runs out of data', BUFFERING, ['loading', 'stalled']],
+    ['says nothing while it waits for its first frames', { ready: true }, ['loading']],
+    ['says nothing before the player is ready', { ...CAN_PLAY, ready: false }, ['loading']],
+  ])('%s', async (_, now, said) => {
     const { hook, states } = open();
 
-    hook.rerender({ pb: engine({ ready: true, waiting: false, waitReason: null }), pip: false });
+    hook.rerender({ pb: engine(now), pip: false });
 
-    expect(await states()).toEqual(['loading', 'watching']);
+    expect(await states()).toEqual(said);
   });
 
-  it('tells the room when this player runs out of data', async () => {
-    const { hook, states } = open();
+  it.each<[string, DocumentVisibilityState[], { pip: boolean }, string[]]>([
+    ['tells the room when the tab goes away', ['hidden'], { pip: false }, ['loading', 'away']],
+    [
+      'tells the room when the tab comes back',
+      ['hidden', 'visible'],
+      { pip: false },
+      ['loading', 'away', 'watching'],
+    ],
+    ['keeps watching while the picture floats', ['hidden'], { pip: true }, ['loading']],
+  ])('%s', async (...[, tabs, window, said]) => {
+    const { states } = open(heldRoom(), { pb: engine(), ...window });
 
-    hook.rerender({
-      pb: engine({ ready: true, waiting: true, waitReason: 'buffering' }),
-      pip: false,
-    });
+    for (const state of tabs) {
+      act(() => tab(state));
+    }
 
-    expect(await states()).toEqual(['loading', 'stalled']);
-  });
-
-  it('says nothing while the player is still waiting for its first frames', async () => {
-    const { hook, states } = open();
-
-    hook.rerender({
-      pb: engine({ ready: true, waiting: true, waitReason: 'loading' }),
-      pip: false,
-    });
-
-    expect(await states()).toEqual(['loading']);
-  });
-
-  it('says nothing before the player is ready', async () => {
-    const { hook, states } = open();
-
-    hook.rerender({ pb: engine({ ready: false, waiting: false, waitReason: null }), pip: false });
-
-    expect(await states()).toEqual(['loading']);
-  });
-
-  it('tells the room when the tab goes to the background', async () => {
-    const { states } = open();
-
-    act(() => tab('hidden'));
-
-    expect(await states()).toEqual(['loading', 'away']);
-  });
-
-  it('tells the room when the tab comes back', async () => {
-    const { states } = open();
-    act(() => tab('hidden'));
-
-    act(() => tab('visible'));
-
-    expect(await states()).toEqual(['loading', 'away', 'watching']);
-  });
-
-  it('keeps watching in a hidden tab while the picture floats', async () => {
-    const { states } = open(heldRoom(), { pb: engine(), pip: true });
-
-    act(() => tab('hidden'));
-
-    expect(await states()).toEqual(['loading']);
+    expect(await states()).toEqual(said);
   });
 
   it('says nothing of a tab that was never hidden', async () => {
@@ -298,90 +267,54 @@ describe('useWebRoomSession', () => {
   });
 });
 
+type Opened = ReturnType<typeof open>;
+
 function video({ paused }: { paused: boolean }) {
   const el = document.createElement('video');
   const now = { paused };
   Object.defineProperty(el, 'paused', { get: () => now.paused });
   document.body.append(el);
-  return { el, now };
+  const says = (event: 'play' | 'pause') => act(() => void el.dispatchEvent(new Event(event)));
+  return { el, now, says };
+}
+
+function shownIn(room: Room | null, start: { paused: boolean }) {
+  const shown = video(start);
+  const pb = engine({ videoRef: { current: shown.el } });
+  return { shown, ...open(room, { pb, pip: false }) };
 }
 
 describe('useWebRoomSession, played or paused without the controls', () => {
   it('asks the room to pause when the person pauses with a media key', () => {
-    const shown = video({ paused: false });
-    const playing = heldRoom({
-      phase: 'playing',
-      anchor: { positionMs: 30_000, atServerMs: Date.now() },
-    });
-    const { commands } = open(playing, {
-      pb: engine({ videoRef: { current: shown.el } }),
-      pip: false,
-    });
+    const anchor = { positionMs: 30_000, atServerMs: Date.now() };
+    const { shown, commands } = shownIn(heldRoom({ phase: 'playing', anchor }), { paused: false });
+    shown.says('play');
     shown.now.paused = true;
 
-    act(() => {
-      shown.el.dispatchEvent(new Event('pause'));
-    });
+    shown.says('pause');
 
     expect(commands.map(({ type }) => type)).toEqual(['pause']);
   });
 
   it('asks the room to play when the person plays from the picture in picture window', () => {
-    const shown = video({ paused: true });
-    const { commands } = open(heldRoom(), {
-      pb: engine({ videoRef: { current: shown.el } }),
-      pip: true,
-    });
+    const { shown, commands } = shownIn(heldRoom(), { paused: true });
     shown.now.paused = false;
 
-    act(() => {
-      shown.el.dispatchEvent(new Event('play'));
-    });
+    shown.says('play');
 
     expect(commands.map(({ type }) => type)).toEqual(['play']);
   });
 
-  it('stops listening as the player closes', () => {
-    const shown = video({ paused: true });
-    const { hook, commands } = open(heldRoom(), {
-      pb: engine({ videoRef: { current: shown.el } }),
-      pip: false,
-    });
-    hook.unmount();
+  it.each<[string, Room | null, (hook: Opened['hook']) => unknown]>([
+    ['as the player closed', heldRoom(), (hook) => hook.unmount()],
+    ['once the person left the room', heldRoom(), (hook) => hook.result.current?.leave()],
+    ['without a room', null, () => undefined],
+  ])('asks nothing %s', async (_, room, happen) => {
+    const { shown, hook, commands } = shownIn(room, { paused: true });
+    await act(async () => void (await happen(hook)));
     shown.now.paused = false;
 
-    shown.el.dispatchEvent(new Event('play'));
-
-    expect(commands).toEqual([]);
-  });
-
-  it('asks nothing of the room once the person left it', async () => {
-    const shown = video({ paused: true });
-    const { hook, commands } = open(heldRoom(), {
-      pb: engine({ videoRef: { current: shown.el } }),
-      pip: false,
-    });
-    await act(async () => {
-      await hook.result.current?.leave();
-    });
-    shown.now.paused = false;
-
-    act(() => {
-      shown.el.dispatchEvent(new Event('play'));
-    });
-
-    expect(commands).toEqual([]);
-  });
-
-  it('listens to nothing without a room', () => {
-    const shown = video({ paused: true });
-    const { commands } = open(null, {
-      pb: engine({ videoRef: { current: shown.el } }),
-      pip: false,
-    });
-    shown.now.paused = false;
-
-    shown.el.dispatchEvent(new Event('play'));
+    shown.says('play');
 
     expect(commands).toEqual([]);
   });

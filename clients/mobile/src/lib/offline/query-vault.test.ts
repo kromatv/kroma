@@ -34,6 +34,13 @@ describe('one account’s kept reads', () => {
     expect(await new QueryVault(ANNA).read()).toEqual([FILMS, SHOWS]);
   });
 
+  it('passes over an answer the app closed in the middle of', async () => {
+    const torn = { ...queryLine(SHOWS), body: '["s' };
+    disk.files.set(LOG, writeLines([queryLine(FILMS), torn]));
+
+    expect(await new QueryVault(ANNA).read()).toEqual([FILMS]);
+  });
+
   it('answers nothing for an account it kept nothing for', async () => {
     expect(await new QueryVault(ANNA).read()).toEqual([]);
   });

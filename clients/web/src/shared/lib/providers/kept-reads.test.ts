@@ -105,6 +105,21 @@ it('forgets what it kept for an account that is no longer remembered', async () 
   expect(await records()).toEqual([]);
 });
 
+it('keeps the next reads after the browser had no room for the last', async () => {
+  signIn('ada');
+  const { queryClient } = await visit();
+  queryClient.setQueryData(ITEM, { title: 'Dune' });
+  const store = await browser.open('kroma-kept-reads');
+  const put = vi.spyOn(store, 'put').mockRejectedValueOnce(new Error('full'));
+
+  globalThis.dispatchEvent(new Event('pagehide'));
+  await vi.waitFor(() => expect(put).toHaveBeenCalledOnce());
+  queryClient.setQueryData(ITEM, { title: 'Alien' });
+  globalThis.dispatchEvent(new Event('pagehide'));
+
+  await vi.waitFor(async () => expect(await records()).toEqual(['/b1/ada']));
+});
+
 it('does without a record that cannot be read', async () => {
   signIn('ada');
   await (await browser.open('kroma-kept-reads')).put('/b1/ada', new Response('not json'));

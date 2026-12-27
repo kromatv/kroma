@@ -6,6 +6,7 @@
   "email.activate.preheader": "Chỉ một cú nhấp là {name} có thể gửi email cho thành viên qua dịch vụ chuyển tiếp kroma.tv.",
   "email.activate.subject": "Cho phép {name} gửi email qua KROMA?",
   "email.activate.text": "Bạn đã chọn dịch vụ chuyển tiếp kroma.tv cho {name}. Khi bạn cho phép, máy chủ này có thể gửi email cho các thành viên qua dịch vụ chuyển tiếp, chẳng hạn email đặt lại mật khẩu hay xác nhận địa chỉ.\n\nMở đường liên kết này để xem tên máy chủ và địa chỉ IP công khai, rồi cho phép:\n{url}\n\nSẽ không có email nào được gửi đi cho đến khi bạn cho phép. Nếu bạn không thiết lập việc này, hãy bỏ qua email này: mọi thứ vẫn giữ nguyên. Yêu cầu này hết hạn sau 7 ngày.",
+  "email.invite.addressNote": "Nếu đường liên kết không mở được, hãy sao chép địa chỉ này vào trình duyệt:",
   "email.invite.button": "Chấp nhận lời mời",
   "email.invite.footer": "Đường liên kết chỉ dùng được một lần, trong thời gian có hạn. Nếu bạn không chờ lời mời này, hãy bỏ qua email: mọi thứ vẫn giữ nguyên.",
   "email.invite.heading": "Bạn được mời",

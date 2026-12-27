@@ -1,3 +1,8 @@
+import type { Changed } from '../github/changed-files';
+
+const MOST = 4;
+const TESTS_PER_SHARD = 900;
+
 interface Shard {
   index: number;
   total: number;
@@ -16,6 +21,11 @@ export function parseShard(spec: string): Shard {
   }
   return { index, total };
 }
+
+/** How many machines share the test files a change runs, so that one more never saves less than
+ *  its own setup costs. */
+export const shardsFor = (tests: Readonly<Changed>) =>
+  tests === 'all' ? MOST : Math.min(MOST, Math.max(1, Math.ceil(tests.length / TESTS_PER_SHARD)));
 
 /** The blob file vitest writes for a shard, under `.vitest-reports/`. */
 export const blobName = ({ index, total }: Shard) => `blob-${index}-${total}.json`;

@@ -1,8 +1,9 @@
 //! The backup container: a real ZIP holding `backup.json` (the table dump,
 //! deflate-compressed at max level, since repetitive text shrinks a lot),
 //! `assets/<name>` for user-uploaded avatars (stored as-is, WebP is already
-//! compressed) and `subtitles/<name>` for WebVTT (deflated). Also reads the
-//! legacy v1 format (raw JSON with avatars hex-embedded) so old backups still
+//! compressed), `subtitles/<name>` for WebVTT (deflated) and
+//! `damaged/<module>/<name>` for a module's database that could not be read. Also
+//! reads the legacy v1 format (raw JSON with avatars hex-embedded) so old backups still
 //! import.
 
 use std::io::{Cursor, Read, Write};
@@ -18,22 +19,26 @@ use crate::db::BackupDoc;
 pub enum Folder {
     Images,
     Subtitles,
+    /// Databases no row could be read from, for someone to repair. A restore
+    /// leaves them in the archive.
+    Damaged,
 }
 
 impl Folder {
-    const ALL: [Self; 2] = [Self::Images, Self::Subtitles];
+    const RESTORED: [Self; 2] = [Self::Images, Self::Subtitles];
 
     fn prefix(self) -> &'static str {
         match self {
             Self::Images => "assets/",
             Self::Subtitles => "subtitles/",
+            Self::Damaged => "damaged/",
         }
     }
 
     fn compression(self) -> CompressionMethod {
         match self {
             Self::Images => CompressionMethod::Stored,
-            Self::Subtitles => CompressionMethod::Deflated,
+            Self::Subtitles | Self::Damaged => CompressionMethod::Deflated,
         }
     }
 }
@@ -112,7 +117,7 @@ impl Place {
         if entry == MANIFEST {
             return Some(Self::Manifest);
         }
-        Folder::ALL.into_iter().find_map(|folder| {
+        Folder::RESTORED.into_iter().find_map(|folder| {
             let name = entry.strip_prefix(folder.prefix())?;
             (!name.is_empty()).then(|| Self::Asset(folder, name.to_string()))
         })
@@ -161,6 +166,7 @@ mod tests {
             tables,
             assets: BTreeMap::new(),
             modules: BTreeMap::new(),
+            missing_modules: Vec::new(),
         }
     }
 
