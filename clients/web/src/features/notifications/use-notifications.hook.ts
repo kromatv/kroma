@@ -18,8 +18,9 @@ export function useReadState() {
   const key = queries.userQueries.notifications().queryKey;
   const settle = () => queryClient.invalidateQueries({ queryKey: key });
   const patch = (move: ReadMove) =>
-    queryClient.setQueryData(key, (inbox: NotificationsView | undefined) =>
-      inbox ? applyRead(inbox, move) : inbox,
+    queryClient.setQueryData(
+      key,
+      (inbox: NotificationsView | undefined) => inbox && applyRead(inbox, move),
     );
   const make = (move: ReadMove, write: (ids: NotificationId[]) => Promise<unknown>) => {
     patch(move);

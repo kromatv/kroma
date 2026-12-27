@@ -192,6 +192,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-213** (SHIPPED) - A person is told of a title they would like, one at a time: the first <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-214** (SHIPPED) - A suggestion comes in the hour before the one the person usually sits <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-215** (SHIPPED) - Two suggestions to one person are at least a week apart. Each of the <sub>[notifications.md](accounts/notifications.md)</sub>
+- **ACCT-216** (SHIPPED) - A person whose account a provider made is shown its picture and its <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-217** (SHIPPED) - An invited person makes their account in a browser or in the phone <sub>[README.md](accounts/README.md)</sub>
 
 ## ADMIN - [admin](admin/)
 
@@ -859,6 +861,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MOD-144** (SHIPPED) - A source of modules is read before it is added, and a `.kmod` before it is <sub>[README.md](modules/README.md)</sub>
 - **MOD-145** (SHIPPED) - A module says what changed for the people who use it, one sentence a day <sub>[README.md](modules/README.md)</sub>
 - **MOD-146** (SHIPPED) - A module shows pictures of its pages, in each language it speaks. Its page <sub>[README.md](modules/README.md)</sub>
+- **MOD-147** (SHIPPED) - A module's page lists every version its registry describes, with its <sub>[README.md](modules/README.md)</sub>
+- **MOD-148** (SHIPPED) - A module the operator put at an earlier version stays there. No update <sub>[README.md](modules/README.md)</sub>
+- **MOD-149** (SHIPPED) - An earlier version never opens data a later one converted. The operator is <sub>[README.md](modules/README.md)</sub>
 
 ## PLAY - [playback](playback/)
 
@@ -1064,7 +1069,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-30** (SHIPPED) - A downloaded title plays with no server connection.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
-- **SURF-33** (DESIGN, NOT IMPLEMENTED) - Per-title rows in the OS storage manager, deletable
+- **SURF-33** (DESIGN, NOT IMPLEMENTED) - Rows with a poster in the OS storage manager, for
 - **SURF-34** (AGREED) - A surface stays current without asking a person to babysit it.
 - **SURF-35** (SHIPPED) - **Web.** The server serves the web surface itself. There is no
 - **SURF-36** (SHIPPED) - **Desktop.** The app checks for, fetches and applies updates in the
@@ -1105,3 +1110,13 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-71** (SHIPPED) - A file the server made for a download leaves the server's disk once
 - **SURF-72** (SHIPPED) - A viewer can give the phone some room to fill by itself with what
 - **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all
+- **SURF-74** (SHIPPED) - Nothing the phone keeps is lost to a bad moment. An app woken while
+- **SURF-75** (SHIPPED) - A phone or a browser that drives a television drives it again after
+- **SURF-76** (SHIPPED) - On an iPhone, the title on the television it drives stays in the
+- **SURF-77** (SHIPPED) - An iPhone or iPad lists each downloaded film and episode by its
+- **SURF-78** (SHIPPED) - Downloads stay out of the iPhone's or iPad's backup, to iCloud or
+- **SURF-79** (SHIPPED) - On an iPhone, the downloads under way stay in the Dynamic Island and
+- **SURF-80** (SHIPPED) - A link on that address opens the phone app on the page it names,
+- **SURF-81** (SHIPPED) - KROMA never learns which server a link leads to, nor what the link
+- **SURF-82** (SHIPPED) - Anyone can write such a link, so the app names the server and waits
+- **SURF-83** (SHIPPED) - A link to a server the phone is not signed in to opens its page once

@@ -17,7 +17,7 @@ name: Synology
 # share one build job (only the version differs).
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   workflow_dispatch:
 
 # A push waits for the build before it: cancelling that build left a busy day
@@ -39,7 +39,7 @@ jobs:
       contents: read
     # Branch pushes only: tags and dispatches always build. The `synology`
     # lane (packages/ci-tools/src/lanes/lanes.ts) is the path list.
-    if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') && !github.event.created
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -304,7 +304,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
-            type=raw,value=${{ steps.payload.outputs.version }},enable={{is_default_branch}}
+            type=raw,value=${{ steps.payload.outputs.version }},enable=${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') }}
 
       # Every file in a layer is stamped with the commit time, so a layer whose
       # content did not move (ffmpeg, between two pins) keeps its digest and an
@@ -322,6 +322,7 @@ jobs:
           labels: |
             ${{ steps.meta.outputs.labels }}
             org.kroma.package-version=${{ steps.payload.outputs.version }}
+            org.kroma.goes-back=1
 
   # There is no attach-to-the-stable-release job here any more. This workflow
   # used to run on tags and upload the .spk itself, which had two costs. It

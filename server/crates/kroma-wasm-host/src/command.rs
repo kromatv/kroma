@@ -41,13 +41,10 @@ impl CommandComponent {
         let limits = grant.limits;
         let mut store = limited_store(self.pre.engine(), State::new(grant, args)?);
         begin_call(&mut store);
-        let command = self
-            .pre
-            .instantiate(&mut store)
-            .map_err(|error| classify(error, &limits, HostError::Instantiate))?;
+        let started = self.pre.instantiate(&mut store);
+        let command = started.map_err(|error| classify(error, &limits, HostError::Instantiate))?;
         match command.wasi_cli_run().call_run(&mut store) {
-            Ok(Ok(())) => Ok(0),
-            Ok(Err(())) => Ok(1),
+            Ok(answer) => Ok(i32::from(answer.is_err())),
             Err(error) => match error.downcast_ref::<I32Exit>() {
                 Some(exit) => Ok(exit.0),
                 None => Err(classify(error, &limits, HostError::Trap)),

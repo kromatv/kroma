@@ -49,6 +49,7 @@ mod tests {
     fn folders_are_compared_once_their_spelling_is_resolved() {
         assert!(holds("/media/Films/", "/media/Films/4K"));
         assert!(holds("/media/./Films", "/media/Films/4K"));
+        assert!(holds("./Films", "Films/4K"));
         assert!(holds("/media/Series/../Films", "/media/Films/4K"));
         assert!(holds(" /media/Films ", "/media/Films/4K"));
     }

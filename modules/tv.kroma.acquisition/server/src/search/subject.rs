@@ -5,6 +5,8 @@ use anyhow::{Result, anyhow};
 use kroma::db::{self, WantedRow};
 use kroma::domain::{MonitoredTitle, RequestKind, TitleRef};
 use kroma::host::HostStorage;
+use kroma_module_sdk::requests::lifecycle::preview_wanted;
+use kroma_module_sdk::requests::monitoring::preview_rows;
 use serde::Deserialize;
 
 use super::targets::SearchScope;
@@ -67,7 +69,7 @@ fn resolve_request<S: HostStorage>(state: &S, id: &str, scope: SearchScope) -> R
     // A pending request has no ledger yet: search as if it were approved, so a
     // moderator can look before green-lighting.
     if ledger.is_empty() {
-        ledger = kroma_module_sdk::requests::lifecycle::preview_wanted(state, &req)?;
+        ledger = preview_wanted(state, &req)?;
     }
     let title = TitleRef {
         kind: req.kind,
@@ -118,12 +120,7 @@ fn in_reach<S: HostStorage>(
 ) -> Result<Vec<WantedRow>> {
     let mut searched = forced_wanted(ledger);
     if !covers(&searched, scope) {
-        let previews = kroma_module_sdk::requests::monitoring::preview_rows(
-            state,
-            title.kind,
-            title.tmdb_id,
-            scope.season(),
-        )?;
+        let previews = preview_rows(state, title.kind, title.tmdb_id, scope.season())?;
         add_missing(&mut searched, previews);
     }
     Ok(searched)

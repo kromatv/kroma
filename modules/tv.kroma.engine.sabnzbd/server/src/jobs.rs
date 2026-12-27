@@ -214,7 +214,7 @@ mod tests {
     #[test]
     fn a_slot_with_no_size_falls_back_to_its_percentage() {
         let reply: QueueReply = serde_json::from_value(json!({
-            "queue": { "slots": [{ "nzo_id": "n", "status": "Grabbing", "percentage": "0" }] }
+            "queue": { "slots": [{ "nzo_id": "n", "status": "Grabbing", "mb": null, "percentage": "0" }] }
         }))
         .unwrap();
 

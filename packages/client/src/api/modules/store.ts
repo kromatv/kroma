@@ -68,6 +68,11 @@ export const StoreRefusal = z.discriminatedUnion('kind', [
     changed: z.number(),
   }),
   z.object({ kind: z.literal('native') }),
+  z.object({
+    kind: z.literal('signature'),
+    problem: z.enum(['unsigned', 'unreadable', 'mismatched', 'otherKey', 'otherThanInstalled']),
+  }),
+  z.object({ kind: z.literal('needed'), by: z.array(z.string()) }),
 ]);
 export type StoreRefusal = z.infer<typeof StoreRefusal>;
 
@@ -95,6 +100,8 @@ export const StoreModule = DeclaredAccess.extend(ModuleAbout.shape).extend({
   url: z.string().nullish(),
   size: z.number().nullish(),
   sha256: z.string().nullish(),
+  /** The `ed25519-` key that signed it, null when nobody did or the signature does not hold. */
+  signer: z.string().nullish(),
   installedVersion: z.string().nullish(),
   updateAvailable: z.boolean(),
   updateBlocked: z.boolean().default(false),
@@ -130,6 +137,10 @@ export const StoreRegistry = z.object({
   official: z.boolean(),
   community: z.boolean().default(false),
   enabled: z.boolean(),
+  /** It is a Git repository, which offers signed modules only. */
+  repository: z.boolean().default(false),
+  /** The one key its modules must be signed by, kept when it was added. */
+  signer: z.string().nullish(),
   skipped: z.string().nullish(),
   error: z.string().nullish(),
   moduleCount: z.number(),
@@ -148,6 +159,8 @@ export const StoreCatalog = z.object({
   registries: z.array(StoreRegistry),
   modules: z.array(StoreModule),
   setup: z.array(ModuleId).default([]),
+  /** The `ed25519-` keys KROMA signs its own modules with. */
+  kromaKeys: z.array(z.string()).default([]),
 });
 export type StoreCatalog = z.infer<typeof StoreCatalog>;
 
@@ -160,6 +173,8 @@ export const StorePlanModule = DeclaredAccess.extend(DeclaredPlaces.shape).exten
   size: z.number().nullish(),
   installedVersion: z.string().nullish(),
   requested: z.boolean(),
+  /** An earlier version than the installed one. */
+  goesBack: z.boolean().default(false),
   widensPermissions: z.boolean().default(false),
   /** The installed copy was uploaded, or came from another catalog. */
   installedElsewhere: z.boolean().default(false),
@@ -195,6 +210,8 @@ export type StoreMissingPoint = z.infer<typeof StoreMissingPoint>;
 /** `POST /api/admin/store/plan`: the dry-run behind the install dialog. */
 export const StorePlan = z.object({
   requested: z.string(),
+  /** The requested version is an earlier one, which no update will replace. */
+  held: z.boolean().default(false),
   modules: z.array(StorePlanModule),
   optional: z.array(StoreOptionalModule),
   missing: z.array(StoreMissingPoint),
@@ -219,6 +236,36 @@ export const StoreInstallReport = z.object({
   ),
 });
 export type StoreInstallReport = z.infer<typeof StoreInstallReport>;
+
+/** One published version of a module, and what this server makes of it. */
+export const StoreVersion = z.object({
+  version: z.string(),
+  /** ISO 8601. Null when its registry does not date its versions. */
+  releasedAt: z.string().nullish(),
+  size: z.number().nullish(),
+  compatible: z.boolean(),
+  reason: z.string().nullish(),
+  refusal: StoreRefusal.nullish().catch(null),
+});
+export type StoreVersion = z.infer<typeof StoreVersion>;
+
+/** `GET /api/admin/store/{id}/versions`, newest first. */
+export const StoreVersions = z.object({
+  id: ModuleId,
+  versions: z.array(StoreVersion),
+});
+export type StoreVersions = z.infer<typeof StoreVersions>;
+
+/** The structured `409 Conflict` body of `POST /api/admin/store/install-id`:
+ * a later version upgraded the module's data past what the asked one reads.
+ * `copiedAt`, in Unix seconds, dates the copy it would go back to, and is null
+ * when none was kept. Sent again with `rewindsData`, the install goes ahead. */
+export const StoreDataConflict = z.object({
+  error: z.string(),
+  kind: z.literal('data'),
+  copiedAt: z.number().nullish(),
+});
+export type StoreDataConflict = z.infer<typeof StoreDataConflict>;
 
 /** `POST /api/admin/store/update`: the batch update outcome. */
 export const StoreUpdateResult = z.object({
@@ -253,6 +300,12 @@ export type StoreBundleInspection = z.infer<typeof StoreBundleInspection>;
 export const StoreRegistryPreview = z.object({
   ok: z.boolean(),
   error: z.string().nullish(),
+  /** The address that answered, when it is not the one asked. */
+  url: z.string().nullish(),
+  repository: z.boolean().default(false),
+  /** The key every module is signed by, null when they share none. */
+  signer: z.string().nullish(),
+  unsigned: z.number().default(0),
   moduleCount: z.number(),
   modules: z.array(
     z.object({
@@ -275,6 +328,11 @@ export const ModuleEnabledResult = z.object({
   warning: z.string().nullish(),
 });
 export type ModuleEnabledResult = z.infer<typeof ModuleEnabledResult>;
+
+/** `POST /api/admin/modules/{id}/held`. While `held`, no update replaces the
+ * installed version. */
+export const ModuleHeldResult = z.object({ id: ModuleId, held: z.boolean() });
+export type ModuleHeldResult = z.infer<typeof ModuleHeldResult>;
 
 /** `POST /api/admin/modules/{id}/restart`. `running` is what the supervisor
  * reports once the process is back up. */

@@ -19,6 +19,8 @@ import { app, widget } from './widget-app.fixture.ts';
 
 type Entitlements = Parameters<ReturnType<typeof iosMods>['entitlements']>[0]['modResults'];
 
+type InfoPlist = Parameters<ReturnType<typeof iosMods>['infoPlist']>[0]['modResults'];
+
 const TARGET = 'KromaWidgetsExtension';
 const GROUPS = 'keychain-access-groups';
 const KEYCHAIN_GROUP = '$(AppIdentifierPrefix)tv.kroma.widgets';
@@ -48,6 +50,7 @@ function iosMods(config: ExportedConfig) {
   return {
     dangerous: registered(ios.dangerous),
     entitlements: registered(ios.entitlements),
+    infoPlist: registered(ios.infoPlist),
     xcodeproj: registered(ios.xcodeproj),
   };
 }
@@ -71,7 +74,7 @@ function modRequest(root: string, modName: string) {
   };
 }
 
-type Prebuilt = { entitlements: Entitlements; project: XcodeProject };
+type Prebuilt = { entitlements: Entitlements; infoPlist: InfoPlist; project: XcodeProject };
 
 async function prebuild(
   root: string,
@@ -90,12 +93,17 @@ async function prebuild(
     modRequest: modRequest(root, 'entitlements'),
     modResults: entitlements,
   });
+  const { modResults: infoPlist } = await mods.infoPlist({
+    ...props,
+    modRequest: modRequest(root, 'infoPlist'),
+    modResults: {},
+  });
   const project = await mods.xcodeproj({
     ...props,
     modRequest: modRequest(root, 'xcodeproj'),
     modResults: IOSConfig.XcodeUtils.getPbxproj(root),
   });
-  return { entitlements: plist.modResults, project: project.modResults };
+  return { entitlements: plist.modResults, infoPlist, project: project.modResults };
 }
 
 function extension(root: string, ...path: string[]): string {
@@ -147,7 +155,23 @@ describe('the iOS widgets Expo plugin', () => {
     expect(existsSync(extension(root, 'SharedKeychain.swift'))).toBe(true);
     expect(existsSync(extension(root, 'WidgetPayload.swift'))).toBe(true);
     expect(read(root, 'KromaWidgetsBundle.swift')).toContain(
-      '    NextUpWidget()\n    RecentWidget()',
+      '    NextUpWidget()\n    RecentWidget()\n    KromaActivityWidget()\n',
+    );
+  });
+
+  it('draws the Live Activities in the extension, and says the app has some', async () => {
+    const root = xcodeApp([widget('next-up', 'small')]);
+
+    const { infoPlist } = await prebuild(root);
+
+    expect(infoPlist.NSSupportsLiveActivities).toBe(true);
+    expect(readdirSync(extension(root))).toEqual(
+      expect.arrayContaining([
+        'ActivityClock.swift',
+        'KromaActivityAttributes.swift',
+        'KromaActivityWidget.swift',
+        'PressActivityIntent.swift',
+      ]),
     );
   });
 

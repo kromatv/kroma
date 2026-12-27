@@ -127,13 +127,8 @@ async fn admin_module_proxy(
 ) -> Result<Response, Response> {
     let tail = uri.path().strip_prefix("/api/admin/m/").unwrap_or_default();
     let (id, rest) = tail.split_once('/').unwrap_or((tail, ""));
-    match sup.endpoint_of(id) {
-        Some(endpoint) => {
-            let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
-            Ok(kroma_module_supervisor::proxy_to(&endpoint, &format!("/{rest}{query}"), req).await)
-        }
-        None => Ok((StatusCode::NOT_FOUND, "not found").into_response()),
-    }
+    let answer = super::router::proxied(&sup, (id, rest), req).await;
+    Ok(answer.unwrap_or_else(|| (StatusCode::NOT_FOUND, "not found").into_response()))
 }
 
 /// The base the reset and verification links are built on, and the origin the

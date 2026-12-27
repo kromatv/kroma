@@ -1,65 +1,25 @@
 use kroma_module_manifest::EngineRefusal;
 use serde::Serialize;
 
+use crate::signature::SignatureProblem;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Refusal {
-    #[serde(rename_all = "camelCase")]
     Schema {
         built: u64,
         speaks: u64,
     },
-    UnknownEngine {
-        engine: String,
-    },
-    #[serde(rename_all = "camelCase")]
-    Engine {
-        engine: String,
-        range: String,
-        server_version: String,
-    },
-    Interface {
-        built: String,
-        implements: String,
-    },
-    CoreSchema {
-        needs: String,
-        has: u32,
-    },
-    CoreTable {
-        table: String,
-        built: u32,
-        changed: u32,
-    },
     Native,
-}
-
-impl From<EngineRefusal> for Refusal {
-    fn from(refusal: EngineRefusal) -> Self {
-        match refusal {
-            EngineRefusal::Unknown { engine } => Self::UnknownEngine { engine },
-            EngineRefusal::Unsatisfied {
-                engine,
-                range,
-                server_version,
-            } => Self::Engine {
-                engine,
-                range,
-                server_version,
-            },
-            EngineRefusal::Interface { built, implements } => Self::Interface { built, implements },
-            EngineRefusal::CoreSchema { needs, has } => Self::CoreSchema { needs, has },
-            EngineRefusal::CoreTable {
-                table,
-                built,
-                changed,
-            } => Self::CoreTable {
-                table,
-                built,
-                changed,
-            },
-        }
-    }
+    Signature {
+        problem: SignatureProblem,
+    },
+    /// Other modules need another version of this one.
+    Needed {
+        by: Vec<String>,
+    },
+    #[serde(untagged)]
+    Engine(EngineRefusal),
 }
 
 impl Refusal {
@@ -68,41 +28,61 @@ impl Refusal {
             Self::Schema { built, speaks } => format!(
                 "built for manifest schema v{built} (this server speaks v{speaks}); it needs rebuilding"
             ),
-            Self::UnknownEngine { engine } => EngineRefusal::Unknown {
-                engine: engine.clone(),
-            }
-            .to_string(),
-            Self::Engine {
-                engine,
-                range,
-                server_version,
-            } => EngineRefusal::Unsatisfied {
-                engine: engine.clone(),
-                range: range.clone(),
-                server_version: server_version.clone(),
-            }
-            .to_string(),
-            Self::Interface { built, implements } => EngineRefusal::Interface {
-                built: built.clone(),
-                implements: implements.clone(),
-            }
-            .to_string(),
-            Self::CoreSchema { needs, has } => EngineRefusal::CoreSchema {
-                needs: needs.clone(),
-                has: *has,
-            }
-            .to_string(),
-            Self::CoreTable {
-                table,
-                built,
-                changed,
-            } => EngineRefusal::CoreTable {
-                table: table.clone(),
-                built: *built,
-                changed: *changed,
-            }
-            .to_string(),
             Self::Native => "a native build, which this server no longer runs".to_string(),
+            Self::Signature { problem } => problem.to_string(),
+            Self::Needed { by } => format!("not the version {} needs", by.join(", ")),
+            Self::Engine(refusal) => refusal.to_string(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{json, to_value};
+
+    use super::*;
+
+    #[test]
+    fn a_client_reads_what_is_missing_by_its_kind() {
+        let engine = Refusal::Engine(EngineRefusal::Unsatisfied {
+            engine: "server".into(),
+            range: ">=9".into(),
+            server_version: "0.1.41".into(),
+        });
+        let unknown = Refusal::Engine(EngineRefusal::Unknown {
+            engine: "gpu".into(),
+        });
+        let unsigned = Refusal::Signature {
+            problem: SignatureProblem::Unsigned,
+        };
+        let needed = Refusal::Needed {
+            by: vec!["Remote".into()],
+        };
+
+        assert_eq!(
+            [engine, unknown, Refusal::Native, unsigned, needed].map(|r| to_value(r).unwrap()),
+            [
+                json!({ "kind": "engine", "engine": "server", "range": ">=9", "serverVersion": "0.1.41" }),
+                json!({ "kind": "unknownEngine", "engine": "gpu" }),
+                json!({ "kind": "native" }),
+                json!({ "kind": "signature", "problem": "unsigned" }),
+                json!({ "kind": "needed", "by": ["Remote"] }),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_core_table_that_changed_is_named() {
+        let table = Refusal::Engine(EngineRefusal::CoreTable {
+            table: "items".into(),
+            built: 80,
+            changed: 90,
+        });
+
+        assert_eq!(
+            to_value(&table).unwrap(),
+            json!({ "kind": "coreTable", "table": "items", "built": 80, "changed": 90 })
+        );
+        assert!(table.reason().contains("reads items as core schema 80"));
     }
 }

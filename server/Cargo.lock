@@ -2599,6 +2599,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
+ "futures-util",
  "hex",
  "kroma-config",
  "kroma-db",
@@ -2611,6 +2612,7 @@ dependencies = [
  "ring",
  "serde",
  "serde_json",
+ "thiserror 2.0.21",
  "tokio",
  "tracing",
 ]
@@ -2788,6 +2790,7 @@ dependencies = [
  "async-trait",
  "axum",
  "axum-server",
+ "base64 0.23.1",
  "brotli",
  "dioxus-devtools",
  "flate2",
@@ -2820,6 +2823,7 @@ dependencies = [
  "openssl",
  "rand 0.10.5",
  "rcgen",
+ "ring",
  "rusqlite",
  "serde",
  "serde_json",

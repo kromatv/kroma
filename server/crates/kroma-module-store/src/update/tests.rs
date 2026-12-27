@@ -13,8 +13,9 @@ fn a_peer_moving_past_a_dependents_range_strands_it() {
     ];
 
     let candidate = offered("0.6.6");
-    let stranded = Review::new(&installed, &[], &|_| true).stranded_by(&candidate);
+    let stranded = stranded_by(&installed, &|_| true, &candidate);
 
+    let stranded: Vec<&str> = stranded.iter().map(|m| m.id.as_str()).collect();
     assert_eq!(stranded, ["tv.kroma.acquisition"]);
 }
 
@@ -29,7 +30,7 @@ fn a_floor_the_candidate_clears_strands_nobody() {
     ];
 
     let candidate = offered("0.6.6");
-    let stranded = Review::new(&installed, &[], &|_| true).stranded_by(&candidate);
+    let stranded = stranded_by(&installed, &|_| true, &candidate);
 
     assert!(stranded.is_empty());
 }
@@ -45,7 +46,7 @@ fn a_dependent_that_is_disabled_is_not_stranded() {
     ];
 
     let candidate = offered("0.6.6");
-    let stranded = Review::new(&installed, &[], &|_| false).stranded_by(&candidate);
+    let stranded = stranded_by(&installed, &|_| false, &candidate);
 
     assert!(stranded.is_empty());
 }
@@ -58,7 +59,7 @@ fn a_dependency_declared_with_no_range_accepts_every_version() {
     ];
 
     let candidate = offered("9.9.9");
-    let stranded = Review::new(&installed, &[], &|_| true).stranded_by(&candidate);
+    let stranded = stranded_by(&installed, &|_| true, &candidate);
 
     assert!(stranded.is_empty());
 }
@@ -246,4 +247,20 @@ fn an_outcome_says_what_moved_what_waits_and_what_failed() {
         (before, outcome.failure()),
         (None, Some("1 update(s) failed".into()))
     );
+}
+
+#[test]
+fn a_module_kept_at_its_version_is_not_updated_even_when_it_is_asked_for() {
+    let installed = [module("tv.kroma.torrents", &[])];
+    let modules = [offered("9.9.9")];
+    let review = Review {
+        held: &|id| id == "tv.kroma.torrents",
+        ..Review::new(&installed, &modules, &|_| true)
+    };
+    let mut outcome = UpdateOutcome::default();
+
+    let updates = review.updates(Some(&["tv.kroma.torrents".to_string()]), &mut outcome);
+
+    assert!(updates.is_empty());
+    assert!(outcome.failed.is_empty() && outcome.needs_consent.is_empty());
 }

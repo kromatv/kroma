@@ -101,13 +101,15 @@ migrations/
 ```
 
 `0001` is the baseline a new database is created from. Every later file is a
-step, named by its file name, applied once and in order, each in its own
-transaction. The version is kept in the file's `PRAGMA user_version`. A gap,
-or two files with one number, fail the compile.
+step, named by its file name, applied once and in order. The steps a database is
+missing run in one transaction: if one fails, none of them is kept. The version
+is in the file's `PRAGMA user_version`. A gap, or two files with one number, fail
+the compile.
 
 A step that rebuilds a table (create the new one, copy, drop, rename) starts
-with the line `-- kroma: rebuilds`. The host then turns foreign keys off
-around it and checks them before it commits.
+with the line `-- kroma: rebuilds`. The host then turns foreign keys off for the
+whole upgrade, so no step of it can count on `ON DELETE CASCADE`, and checks them
+after the step.
 
 `kroma check` refuses a locked file that changed or is gone, and a file that is
 not locked. A locked file that changed fails the compile too, with the name of
@@ -118,7 +120,8 @@ not notice a new file in a folder, and the lock that `--fix` rewrites makes it
 look again.
 
 The host applies the steps through the same guard as every other statement
-on the file, and keeps a copy of the file before an upgrade. A database written
+on the file, and keeps a copy of the file before an upgrade. If it cannot keep
+one (a full disk), it does not upgrade and the module does not start. A database written
 before the module had steps runs its baseline once more, then takes them. The
 host refuses to start the module on a database that a newer version of the
 module wrote, instead of reading it with the wrong shape. The release of the

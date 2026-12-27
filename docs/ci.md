@@ -8,6 +8,7 @@ TypeScript with tests rather than YAML and shell.
 ```
 bun run ci lanes [--json] [--lane rust]   which jobs a change can reach
 bun run ci typecheck [--jobs N]           every workspace's typecheck, N at a time (the root `typecheck` script)
+bun run ci test [--since origin/main]      the unit tests, or only those a change since that commit can affect
 bun run ci test --shard 2/4 | --merge     vitest shards (blob + coverage), then one report
 bun run ci rust clippy | test [--part P]  every cargo workspace; `test` runs under cargo llvm-cov
 bun run ci lcov merge <out> <report or folder...>   one lcov from several, a file two reports carry counted once
@@ -26,8 +27,8 @@ bun run ci snyk code [--publish]          Snyk Code, as SARIF; --publish adds th
 ## ci.yml: the gate
 
 ```
-lanes ─┬─ checks (typecheck + lint)                     code
-       ├─ test 1..4 ──── test-report (merge → lcov)     code
+lanes ─┬─ checks (typecheck + lint, js; else format)    code
+       ├─ test 1..n ──── test-report (merge → lcov)     code
        ├─ build (web, site, tizen, webos, tv-native)    fleet, off on a push to main
        ├─ android (Kotlin compile)                      android
        ├─ ios (phone app, simulator build)              ios
@@ -59,7 +60,8 @@ request.
 The ruleset **branch names** refuses to create a branch under any other name. It
 restricts creation on every branch but the allowed ones, because GitHub's own
 rule for names needs an Enterprise plan. A new type goes in three places: that
-ruleset, `.githooks/pre-push` and the `Branch name` job.
+ruleset, `.githooks/pre-push` and the `Branch name` job. `release/X.Y` is
+allowed too, for [a hotfix](#hotfixes).
 
 The org runs on GitHub's Free plan: 20 jobs at once across every workflow, 5
 of them on macOS, and a merge to main starts Build & Release, Synology and
@@ -72,8 +74,11 @@ Rust coverage is merged by the scan that reads it.
 
 `lanes` lists the changed files through the GitHub API (pull request files, or
 the push's compare) and matches them against `packages/ci-tools/src/lanes/lanes.ts`.
-A change to `.github/workflows/ci.yml` or `packages/ci-tools` opens every lane;
-so does a push with no earlier green run, or a manual run. A GitHub that
+A change to `.github/workflows/ci.yml`, or to the tools of `packages/ci-tools`
+it runs, opens every lane; so does a push with no earlier green run, or a manual
+run. The folders only another workflow runs (`release`, `testflight`, `notes`
+and the others `ELSEWHERE` names in `lanes.ts`) open **code** and **js** alone.
+A GitHub that
 answers 5xx or 429 is asked again, four times in all, and a change that still
 cannot be listed opens every lane with a warning: one failed API call costs a
 longer run, not a red one. Another workflow, or a script only a release
@@ -132,10 +137,40 @@ core at a time. `bun run --filter '*'` starts all thirty-seven at once, and
 thirty-six native `tsc` processes on a four-core runner took the runner itself
 down ("The runner has received a shutdown signal") twice in three runs.
 
-Unit tests run as four shards, each with coverage, and `test-report` merges
-the blobs into one `coverage/lcov.info` and one summary. The shards are not
-required checks; the merge is, so a shard that never ran cannot pass as a
-green run.
+**js** opens on a source, a stylesheet or a JSON file. Without it the same job
+checks the formatting and leaves out the typecheck and the lint, which read
+nothing the change touched: 110 of 300 pull requests in December had none.
+
+Unit tests run in shards, each with coverage, and `test-report` merges the
+blobs into one `coverage/lcov.info` and one summary. The shards are not required
+checks; the merge is, so a shard that never ran cannot pass as a green run.
+
+A push to main runs every test file, on four machines. A pull request runs the
+ones its change can affect, on one machine per 900 of them. Until 2026-12-27
+every run took four machines for twelve minutes each, a third of the runner time
+of the whole repository, and most of it went to tests that load nothing the
+change touched. `packages/ci-tools/src/affected/` picks them:
+
+- A test is affected when it names a changed file, directly or through other
+  files. Any string literal counts, so an import, a mock, a glob and a
+  `new URL('./x', import.meta.url)` are all links. Both halves of a file split
+  by platform answer to one import.
+- A catalog of the core is linked by message: `t('player.resume')` links a file
+  to `player.json`. The core globs every catalog, so its import would link them
+  all to everything.
+- A test that touches the file system and works out the paths by itself always
+  runs, about 310 of 3,860. No literal says what it reads.
+- Data, like the messages a generator reads, counts as a change to its whole
+  workspace. Rust, SQL and prose do not.
+- The install, the vitest config, any plugin it imports, what those plugins read
+  or add to a source, and the pipeline's own tools run every test.
+
+The rules were checked against what each test file really imports and reads when
+it runs. They find every link but those of one audit test, whose compiled styles
+load the whole kit and use none of it. When a pull request passes and the same
+test fails on main, a link is missing: add it to `links.ts` with a test. `bun run ci test --since origin/main`
+runs the same selection on a laptop.
+
 Each shard uploads its blob as `vitest-blob-<shard>-attempt-<n>`, and the
 merge keeps the newest attempt of each shard, so re-running the failed jobs
 merges the rerun's report rather than the one that failed.
@@ -179,7 +214,9 @@ setups and three queue slots on every Rust run. `Rust (server clippy)` lints it,
 the tests of the four crates that build and run WebAssembly components
 (`--part host`): the supervisor, the wasm host, the audit host and the test
 runner. Those were two thirds of the server's test time, one binary after
-another behind the rest. The two test jobs read the `rust-server` cache, and
+another behind the rest. `Rust (module host)` runs only when one
+of those four crates is reached, which leaves it out of a change to the engine or
+to the server's own handlers. The two test jobs read the `rust-server` cache, and
 the core one writes it. `bun run ci rust test --only <id,id>` runs the same on a
 laptop, the whole server when no `--part` is given. The clippy job keeps a
 `rust-server-clippy` entry of its own: clippy checks every dependency in a
@@ -199,8 +236,8 @@ that crate's claim (RFC 480) is that a WebAssembly component is isolated the
 same way on each system; `Rust (module host)` runs the same suite on Linux.
 Its tests build a guest component for `wasm32-wasip2`, so the job and the
 server's two test jobs install that target. Only what can move that claim
-opens its lane, **wasmhost**: the crate itself, `server/Cargo.lock` (wasmtime)
-and the toolchain. It keeps no cache, since two more entries would push the
+opens its lane, **wasmhost**: the crate itself, `server/Cargo.lock` (wasmtime),
+the toolchain and `ci.yml`. It keeps no cache, since two more entries would push the
 10 GB budget below over, and it is not part of `required`.
 Locally, run `rustup target add wasm32-wasip2` once before `cargo test
 --workspace` in `server/`.
@@ -303,8 +340,9 @@ the Gradle home without writing a copy, and there is one Rust tree.
 
 ## codeql.yml and snyk.yml: the security scans
 
-`codeql.yml` runs on every push and pull request that is not prose, and each
-Monday for advisories published against unchanged code. CodeQL reads the JS/TS
+`codeql.yml` runs on every push that is not prose, on a pull request that changes
+JS/TS, a workflow or a lockfile, and each Monday for advisories published against
+unchanged code. CodeQL reads the JS/TS
 and the workflows, `cargo audit` every shipped `Cargo.lock`, and `bun audit`
 the `bun.lock`.
 
@@ -354,7 +392,8 @@ See [the relay](relay.md#run-one).
 ## release.yml: candidates and the canary channel
 
 Every push to `main` builds the whole fleet for the version its commits make, as
-a **candidate** that publishes no Release. `ci version` takes the last `vX.Y.Z`
+a **candidate** that publishes no Release. A push to a release branch does the
+same for [a hotfix](#hotfixes). `ci version` takes the last `vX.Y.Z`
 tag whose GitHub Release is not a prerelease (a prerelease is a canary of the
 version it names, still to ship) and bumps it by the squash titles since: below
 1.0 a breaking change (`!` or a `BREAKING CHANGE:` footer) bumps the minor and a
@@ -381,12 +420,15 @@ Desktop auto-update on main: in the three days to 2026-12-23, 20 of the 26 red
 CI runs there and all 9 red desktop runs had lost a Mac job and nothing else.
 
 CI stamps that version into the server binary as `KROMA_VERSION` through
-`server/build.rs`. A local build cannot ask GitHub which tags are prereleases,
-so it reads `server/Cargo.toml`, which names the version main is heading for and
-moves by hand when a release ships. The candidate records the version it stamped
-as the `candidate-version` artifact, and `deploy.yml` promotes that version with
-the run's exact bytes, behind the `production` environment approval, and writes
-the Release body (`releases/<v>/en.md` unless it is still a draft, then `ci
+`server/build.rs`, and into every app the same way: each `_release-*.yml` sets
+`KROMA_VERSION` and `KROMA_BUILD` for all its jobs, so the number an app shows
+and names itself by to the server is the one on its package. A local build
+cannot ask GitHub which tags are prereleases, so it reads `server/Cargo.toml`,
+which names the version main is heading for and moves by hand when a release
+ships. The candidate records the version it stamped as the `candidate-version`
+artifact, and `deploy.yml` promotes that version with the run's exact bytes,
+behind the `production` environment approval, and writes the Release body
+(`releases/<v>/en.md` unless it is still a draft, then `ci
 changelog`). A version whose tag already carries a prerelease on another commit
 is refused: release tags cannot move, so that prerelease and its tag are
 deleted first. The Release also carries `SHA256SUMS`, written from the bytes
@@ -397,7 +439,7 @@ it attaches, so `sha256sum -c SHA256SUMS` checks a whole download folder.
 A promotion also moves the npm packages, `@kromatv/sdk`, `@kromatv/ui` and
 `@kromatv/installer`, to `latest`. npm trusts one workflow to publish them,
 `release.yml`, and only from a job in the `npm` environment (see
-[Secrets](#secrets-only-main-can-read-them)). The tag `deploy.yml` makes with
+[Secrets](#secrets-only-protected-branches-can-read-them)). The tag `deploy.yml` makes with
 the workflow token starts no run, so `deploy.yml`'s `packages` job dispatches
 `release.yml` at that tag with `targets=packages`. `ci version` reads a
 `packages` dispatch at a `vX.Y.Z` tag as stable: the three package jobs build
@@ -443,6 +485,11 @@ The two `.ipa` bundles are not on the channel: TestFlight is the only way onto
 an Apple device. The channel is not a gate either: a failed upload does not
 make a candidate unpromotable.
 
+Both ship without the names of their private functions and without the debug
+information of their JavaScript. Each run keeps them for 90 days, as
+`mobile-ios-symbols` and `appletv-symbols`: see
+[The names an Apple build leaves out](reference/apple-app-symbols.md).
+
 Both archives compile their pods' C, Objective-C and C++ through `ccache`:
 about 1,200 compile steps for Apple TV and 600 for the phone, and most of
 each archive. `bun install` writes every source with a fresh mtime, so Xcode
@@ -461,6 +508,40 @@ the wrapper and left ccache's statistics at zero, because an empty
 `CCACHE_BINARY` runs `clang` itself. The archive step therefore exports
 `CCACHE_BINARY` before `xcodebuild`, and the keys moved to `v2`, since the `v1`
 entries were saved empty and an exact hit is never saved again.
+
+### Hotfixes
+
+A **hotfix** is the last release plus the fixes it needs, without the rest of
+`main`: v0.1.42 is v0.1.41 with one fix, whatever `main` has become since. It
+ships from a release branch, one per `X.Y`:
+
+1. Land the fix on `main` first, with its notes in `releases/<version>/` and the
+   [store texts](release-notes.md#the-store-texts) beside them. `deploy.yml`
+   reads the store texts from `main`, and the next release needs the fix too.
+2. Cut the branch at the tag, once per line: `git push origin
+   v0.1.41:refs/heads/release/0.1`. That push builds nothing. A branch that is
+   already there, and holds the last release, is used again.
+3. Cherry-pick the fix and its notes on a `fix/<slug>` branch cut from the
+   release branch, and open a pull request against the release branch. It passes
+   the same checks as one against `main`.
+4. The merge starts Build & Release and Synology, which build the hotfix as a
+   candidate, signed as on `main`.
+5. Promote that run with `deploy.yml`, as any other. The public stores follow.
+
+`ci version` numbers the branch, and stops the run before anything is built when
+the branch holds more than a hotfix: a `feat` or a breaking change, or a change
+to a database migration or an upgrade task. An installed server keeps its data
+as it is through a hotfix, so going back to the release before it stays safe.
+
+`verify-candidate.sh` refuses a version below the latest release, so only the
+latest release takes a hotfix. It also refuses a candidate that was built before
+that release: after a hotfix `main` needs a newer candidate, because Google Play
+refuses a build number below the one it has.
+
+A push to a release branch leaves alone what belongs to `main`: the canary
+channel and its Synology package, the `canary` packages on npm, and the image's
+`latest` tag. The promotion moves the stable channels, as it does for `main`.
+The testers on Google Play and TestFlight do get the hotfix.
 
 ### TestFlight: Canary on a push, Beta each night
 
@@ -506,8 +587,8 @@ LG package that fails to build does not hold the Play drafts back.
 
 Then `Android apps open` installs the phone `.apk` and the TV one on an
 emulated phone, opens each for a minute, and fails when one closes by itself
-or draws no text (`.github/scripts/android-opens.sh`). Google Play and the candidate gate both
-wait for it. A release build is the only one R8 shrinks, so an app that has
+or draws next to nothing (`.github/scripts/android-opens.sh`). Google Play and
+the candidate gate both wait for it. A release build is the only one R8 shrinks, so an app that has
 lost a class it needs passes every other check and closes at launch: see
 [reference/android-release-shrinking.md](reference/android-release-shrinking.md).
 The run keeps the screen and the logs of each app as the `android-opens`
@@ -598,6 +679,12 @@ it on GitHub Pages, through the `github-pages` environment, and deploys the
 watcher and the Worker's migrations go out by hand: see
 [`packages/status-watch`](../packages/status-watch/README.md).
 
+### The app links
+
+`open.yml` deploys `apps/open` (open.kroma.tv), the address of the links that
+open in the app, and checks that its `assetlinks.json` names the key Google Play
+signs the Android app with: see [`apps/open`](../apps/open/README.md).
+
 ### The desktop update feeds
 
 The installed desktop apps poll one of two feeds, by the channel of the server
@@ -640,7 +727,7 @@ launch check) stamped `<X.Y.Z>-pr.<number>`, without an updater bundle and
 publishing nothing. The dmg is a run artifact kept seven days, and one comment
 on the pull request links the newest. The dmg is unsigned, because the job
 runs the pull request's own scripts and the signing secrets are out of its
-reach (see [Secrets](#secrets-only-main-can-read-them)); a fork's run also
+reach (see [Secrets](#secrets-only-protected-branches-can-read-them)); a fork's run also
 gets no comment. It reads the release build's Rust cache and never writes one.
 
 ## modules.yml: the module train
@@ -672,24 +759,37 @@ catalog. `publish-modules.sh` cuts the releases, then
 refreshes the rolling `modules` prerelease that holds `modules.json`. A manual
 run with `dry_run` prints the plan and publishes nothing.
 
+`publish` is also where a module is signed, with KROMA's own key
+([Official modules](module-registries.md#the-key-of-the-official-modules)). The
+key is in the `modules` environment and named on the one step that runs
+`kroma release --sign`. The jobs that build the bundles and run their tests
+never see it, and `publish` installs the workspace without running any
+package's scripts. A run without the key, such as one dispatched on another
+branch, fails there unless it is a `dry_run`. `sign_published` also signs every
+version that was published before there was a key.
+
 The workflow runs on a push to `main` that touches `modules/`, the module
 crates under `server/crates`, `packages/cli`, `packages/module-sdk` or the
 toolchain pin. No lane reaches it: like the other release workflows, a change
 to it is linted as code in `ci.yml` and builds nothing there.
 
-## Secrets: only `main` can read them
+## Secrets: only protected branches can read them
 
 A repository secret reaches a workflow on any branch, so anyone who can push
 a branch can print it. The signing and publishing secrets are therefore
-environment secrets, and every environment but `npm` allows one branch, `main`:
+environment secrets. Every environment allows `main` alone, but two: `npm` also
+allows the version tags, and `release` the release branches (`release/*`). The
+rulesets protect those branches as `main` is, a pull request that passed the
+same checks and no rewrite, and only an administrator can cut one:
 
 | environment | holds | read by |
 |---|---|---|
 | `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `app-store.yml`, `public-stores.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
-| `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml`, `status.yml` |
+| `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml`, `status.yml`, `open.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
 | `npm` | nothing: npm's trusted publisher names it | the `npm` job of `release.yml` |
+| `modules` | `KROMA_SIGNING_KEY`, the key that signs the official modules | the `publish` job of `modules.yml` |
 
 A job that needs one declares it the same way everywhere:
 
@@ -698,6 +798,9 @@ environment:
   name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
   deployment: false
 ```
+
+A job that signs a build also accepts `startsWith(github.ref,
+'refs/heads/release/')`, because [a hotfix](#hotfixes) is built there.
 
 On `main` the job gets the environment and its secrets. Anywhere else the name
 is empty, so the job runs with no environment and every secret reads as empty,

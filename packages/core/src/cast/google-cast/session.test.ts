@@ -3,7 +3,8 @@ import type { CastCommand } from '@kromatv/client/cast';
 import { ItemId, type MediaItem } from '@kromatv/client/media';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GoogleCastSnapshot } from './bridge';
-import { GoogleCastSession, type GoogleCastSessionOptions } from './session';
+import { GoogleCastSession } from './session';
+import type { GoogleCastSessionOptions } from './session-options';
 import { castClient, castItem, fakeBridge, keyOnly, mediaStatus, onPage } from './testing';
 
 const FILM = ItemId.parse('it1');
@@ -724,5 +725,44 @@ describe('the resume point', () => {
 
     expect(ctx.client.playback.save).toHaveBeenLastCalledWith('it1', 44_000, 100_000);
     expect(ctx.session.receivers()[0]?.nowPlaying).toBeUndefined();
+  });
+});
+
+describe('a title this device had put on the TV before it was closed', () => {
+  const note = { itemId: FILM, originSec: 597.5, audioIndex: 1, rung: 0 };
+  const media = mediaStatus({ note, positionSec: 30 });
+  const back = { snapshot: { connected: SALON }, options: { mine: () => FILM } };
+
+  it('is taken back where the TV is, and driven as before', async () => {
+    const ctx = setup({ ...back, items: [REMUX] });
+
+    ctx.set({ media });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(ctx.session.position()).toBe(627_500);
+    expect(ctx.session.receivers()[0]?.nowPlaying?.state).toBe('playing');
+    expect(await send(ctx, { type: 'pause' })).toBeNull();
+    expect(ctx.bridge.pause).toHaveBeenCalledOnce();
+  });
+
+  it('gives way to a title cast while it was looked up', async () => {
+    const ctx = setup({ ...back, items: [REMUX, castItem({ id: 'it2' })] });
+
+    ctx.set({ media });
+    await ctx.session.play(CHOOSER, ItemId.parse('it2'), 0);
+
+    expect(ctx.session.title()).toBe('it2');
+  });
+
+  it('does not come back once it was stopped', async () => {
+    const ctx = setup({ ...back, items: [REMUX] });
+    ctx.set({ media });
+    await vi.advanceTimersByTimeAsync(0);
+
+    await send(ctx, { type: 'stop' });
+    ctx.set({ connected: SALON, media });
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(ctx.session.title()).toBeNull();
   });
 });

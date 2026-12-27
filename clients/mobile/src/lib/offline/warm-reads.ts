@@ -55,7 +55,7 @@ export function detailTargets({ client, queryClient, downloadedShows }: WarmSour
   const shows = queryClient.getQueryData(media.showCards().queryKey) ?? [];
   const resumed = queryClient.getQueryData(playback.continueWatching().queryKey) ?? [];
   const showIds = [
-    ...resumed.flatMap(({ item }) => (item.showId ? [item.showId] : [])),
+    ...resumed.map(({ item }) => item.showId).filter((id) => typeof id === 'string'),
     ...downloadedShows,
     ...shows.filter((show) => saved.has(show.id)).map((show) => show.id),
   ];

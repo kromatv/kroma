@@ -49,7 +49,7 @@ SECRET_OF = {
 # Apple ACCOUNT and should be a deliberate line in a diff. APP_GROUPS is absent
 # on purpose: it has to be pointed at a specific group, so it stays manual.
 REQUIRED_CAPABILITIES = {
-    BUNDLE: ["PUSH_NOTIFICATIONS"],
+    BUNDLE: ["PUSH_NOTIFICATIONS", "ASSOCIATED_DOMAINS"],
 }
 
 # App IDs this script registers itself when the account lacks one: those whose
@@ -78,7 +78,10 @@ def ensure_capabilities(bundle: str, bundle_id: str, jwt: str) -> bool:
     for capability in wanted:
         if capability in have:
             continue
-        asc.post(
+        # The iPhone and Apple TV jobs mint side by side for this one App ID.
+        # The second to ask is told the capability is there (409), and changes
+        # nothing, so the profile the first one minted meanwhile stays valid.
+        added = asc.post_unless_there(
             "bundleIdCapabilities",
             jwt,
             {
@@ -91,8 +94,9 @@ def ensure_capabilities(bundle: str, bundle_id: str, jwt: str) -> bool:
                 }
             },
         )
-        print(f"  enabled {capability} on {bundle}")
-        changed = True
+        if added:
+            print(f"  enabled {capability} on {bundle}")
+        changed = changed or added
     return changed
 
 

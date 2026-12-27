@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playToken, readPlayAccount } from './play-token';
 import { main } from './play-store-command';
 import { release, underReview } from './production';
+import { signedWith, unnamedKeys } from './signing-key';
 
 vi.mock('./play-token', () => ({
   readPlayAccount: vi.fn(() => null),
@@ -12,6 +13,10 @@ vi.mock('./production', () => ({
   PRODUCTION: { phone: 'production', tv: 'tv:production' },
   release: vi.fn(async () => undefined),
   underReview: vi.fn(async () => false),
+}));
+vi.mock('./signing-key', () => ({
+  signedWith: vi.fn(async () => ['AA:01', 'BB:02']),
+  unnamedKeys: vi.fn(() => []),
 }));
 vi.mock('../release/store-notes', () => ({
   storeNotes: vi.fn((_root: string, _version: string, screen: string) => [
@@ -122,6 +127,42 @@ describe('play-store reviewing', () => {
       ['::notice::No Google Play service account, so Google Play is left alone.'],
       ['reviewing=false'],
     ]);
+  });
+});
+
+describe('play-store app-links', () => {
+  it('compares what the page names with what Google signs for the testers', async () => {
+    vi.mocked(readPlayAccount).mockReturnValueOnce(ACCOUNT);
+    const log = printed();
+
+    await main(['app-links']);
+
+    expect(signedWith).toHaveBeenCalledWith({ token: 'granted' }, 'internal');
+    expect(unnamedKeys).toHaveBeenCalledWith(
+      expect.stringMatching(/apps\/open\/public\/\.well-known\/assetlinks\.json$/),
+      ['AA:01', 'BB:02'],
+    );
+    expect(log).toHaveBeenCalledWith(
+      '::notice::open.kroma.tv names every key Google Play signs with: AA:01, BB:02',
+    );
+  });
+
+  it('fails on the key to add', async () => {
+    vi.mocked(readPlayAccount).mockReturnValueOnce(ACCOUNT);
+    vi.mocked(unnamedKeys).mockReturnValueOnce(['BB:02']);
+    printed();
+
+    await expect(main(['app-links'])).rejects.toThrow(
+      'apps/open/public/.well-known/assetlinks.json leaves out a key Google Play signs with: BB:02',
+    );
+  });
+
+  it('asks nothing without a service account', async () => {
+    printed();
+
+    await main(['app-links']);
+
+    expect(signedWith).not.toHaveBeenCalled();
   });
 });
 

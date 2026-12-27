@@ -46,6 +46,16 @@ async fn a_health_probe_answers_from_the_counts_it_last_read() {
 }
 
 #[tokio::test]
+async fn a_health_probe_that_cannot_count_the_library_fails() {
+    let t = test_app();
+    t.sql("DROP TABLE libraries");
+
+    let (status, _) = t.signed_out().get("/api/health").await;
+
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+}
+
+#[tokio::test]
 async fn the_clock_tells_a_signed_in_caller_the_time_in_unix_milliseconds_and_is_never_cached() {
     let t = test_app();
     let before = crate::services::jobs::now_ms();

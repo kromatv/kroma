@@ -53,7 +53,15 @@ describe('packageJsonFor', () => {
     expect(pkg).toMatchObject({
       name: 'tv.acme.notes',
       dependencies: { '@kromatv/sdk': '^1.2.3' },
-      devDependencies: { react: '^19.3.0', '@types/react': '^19.3.0', typescript: '^7.1.2' },
+      devDependencies: {
+        react: '^19.3.0',
+        '@testing-library/react': '^16.3.3',
+        jsdom: '^30.1.3',
+        'react-dom': '^19.3.0',
+        vitest: '^5.1.2',
+        '@types/react': '^19.3.0',
+        typescript: '^7.1.2',
+      },
     });
     expect(pkg?.devDependencies).not.toHaveProperty('react-native');
     expect(pkg?.overrides).toBeUndefined();

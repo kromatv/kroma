@@ -19,7 +19,6 @@ impl SyncLock {
         let path = dir.join(LOCK_FILE);
         loop {
             match OpenOptions::new().write(true).create_new(true).open(&path) {
-                Ok(_) => return Ok(Self { path }),
                 Err(e) if e.kind() == ErrorKind::AlreadyExists => {
                     if is_abandoned(&path) {
                         let _ = std::fs::remove_file(&path);
@@ -27,7 +26,7 @@ impl SyncLock {
                         std::thread::sleep(POLL_EVERY);
                     }
                 }
-                Err(e) => return Err(e).context("take the sync lock"),
+                taken => return taken.map(|_| Self { path }).context("take the sync lock"),
             }
         }
     }

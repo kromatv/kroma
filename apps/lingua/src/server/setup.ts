@@ -6,7 +6,7 @@ import { syncOf } from './sync-state';
 import { asViewer, type Context } from './views';
 
 /** Where the sync of a listed repository stands, from its project, or waiting when it has none yet. */
-export function statusOf(listed: ListedProject, project: Project | undefined): RepositoryStatus {
+export function statusOf(listed: ListedProject, project?: Project | null): RepositoryStatus {
   if (!project) {
     return {
       id: listed.id,

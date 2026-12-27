@@ -123,14 +123,12 @@ impl Builder {
         locales.sort_by_key(|l| l.code != default);
         // `$t(key)` expands once, here, as `expandRefs` does in @kromatv/i18n. The default locale
         // leads, so the others borrow its entries.
-        if let Some((first, rest)) = locales.split_first_mut() {
-            let fallback = std::mem::take(&mut first.entries);
-            for locale in rest {
-                let entries = std::mem::take(&mut locale.entries);
-                locale.entries = crate::expand_refs(entries, &fallback);
-            }
-            first.entries = crate::expand_refs(fallback, &HashMap::new());
+        let fallback = std::mem::take(&mut locales[0].entries);
+        for locale in &mut locales[1..] {
+            let entries = std::mem::take(&mut locale.entries);
+            locale.entries = crate::expand_refs(entries, &fallback);
         }
+        locales[0].entries = crate::expand_refs(fallback, &HashMap::new());
         attach_fallbacks(&mut locales, self.fallbacks, &default);
         Ok(I18n {
             default,
@@ -213,32 +211,24 @@ mod tests {
         ));
     }
 
+    fn refused(builder: Builder) -> BuildError {
+        builder.build().err().expect("a wrong catalog is an error")
+    }
+
     #[test]
     fn every_build_error_says_which_catalog_is_wrong() {
-        let Err(missing) = I18n::builder().build() else {
-            panic!("no default is an error")
-        };
-        let missing = missing.to_string();
-        assert!(missing.contains("default locale"), "{missing}");
-
-        let Err(not_loaded) = I18n::builder()
+        let missing = refused(I18n::builder()).to_string();
+        let not_loaded = I18n::builder()
             .default_locale("de")
-            .catalog_json("en", "{}")
-            .build()
-        else {
-            panic!("a default with no catalog is an error")
-        };
-        let not_loaded = not_loaded.to_string();
-        assert!(not_loaded.contains("de"), "{not_loaded}");
-
-        let Err(nested) = I18n::builder()
+            .catalog_json("en", "{}");
+        let not_loaded = refused(not_loaded).to_string();
+        let nested = I18n::builder()
             .default_locale("fr")
-            .catalog_json("fr", r#"{ "a": { "b": "c" } }"#)
-            .build()
-        else {
-            panic!("a nested catalog is an error")
-        };
-        let nested = nested.to_string();
+            .catalog_json("fr", r#"{ "a": { "b": "c" } }"#);
+        let nested = refused(nested).to_string();
+
+        assert!(missing.contains("default locale"), "{missing}");
+        assert!(not_loaded.contains("de"), "{not_loaded}");
         assert!(nested.contains("fr"), "{nested}");
         assert!(nested.contains("flat"), "{nested}");
     }
@@ -272,17 +262,15 @@ mod tests {
 
     #[test]
     fn a_key_two_parts_both_define_is_an_error_that_names_it() {
-        let Err(err) = I18n::builder()
+        let twice = I18n::builder()
             .default_locale("en")
             .catalog_json("en", r#"{ "nav.home": "Home" }"#)
             .catalog(
                 "en",
                 HashMap::from([("nav.home".to_string(), "Start".to_string())]),
-            )
-            .build()
-        else {
-            panic!("a repeated key is an error")
-        };
+            );
+
+        let err = refused(twice);
 
         assert!(matches!(err, BuildError::DuplicateKey(..)));
         let message = err.to_string();

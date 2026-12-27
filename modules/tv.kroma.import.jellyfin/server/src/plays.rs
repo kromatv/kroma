@@ -91,10 +91,8 @@ impl Place {
 }
 
 fn play(user: &str, item: &Item) -> Option<Play> {
-    let played_at = item.user_data.as_ref().and_then(last_played)?;
-    if item.id.is_empty() {
-        return None;
-    }
+    let data = item.user_data.as_ref().filter(|_| !item.id.is_empty())?;
+    let played_at = last_played(data)?;
     Some(Play {
         id: format!("{user}:{}:{played_at}", item.id),
         user: user.to_string(),

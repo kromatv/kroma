@@ -1,4 +1,4 @@
-import { clientUserAgent } from '@kromatv/client';
+import { APP_VERSION_HEADER, appVersionHeader, clientUserAgent } from '@kromatv/client';
 import { createQueryClient, type QueryClient } from '@kromatv/client/query';
 import { deviceLocale } from '@kromatv/core';
 import * as Device from 'expo-device';
@@ -26,13 +26,24 @@ export function userAgent(): string {
 }
 
 const UA = userAgent();
+const APP = { shell: Platform.OS, version: buildInfo.version };
+
+/** What names this app on a request made in place of its client, in `locale`. */
+export function requestHeaders(locale: string): Record<string, string> {
+  const app = appVersionHeader(APP);
+  return {
+    'User-Agent': UA,
+    'Accept-Language': locale,
+    ...(app ? { [APP_VERSION_HEADER]: app } : {}),
+  };
+}
 
 /** A client for `baseUrl` that identifies this phone on every request. */
 export function makeClient(baseUrl: string, locale: string = deviceLocale()): QueryClient {
   return createQueryClient({
     baseUrl,
     userAgent: UA,
-    app: { shell: Platform.OS, version: buildInfo.version },
+    app: APP,
     locale,
     directMedia: true,
     directArtwork: false,

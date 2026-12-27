@@ -6,7 +6,7 @@ import { Toaster } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { act, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { movie } from '#tv/shared/playback/engine.fixture';
 import { type TvNav, TvNavProvider, TvOutlet, useNav } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
@@ -14,7 +14,12 @@ import { ConnectionProvider } from '#tv/shared/providers/connection';
 import { connectionWith } from '#tv/shared/providers/connection.fixture';
 import { useOpenRoom } from '#tv/shared/together/use-open-room.hook';
 
-vi.mock('#tv/shared/providers/auth', () => ({ useAuth: () => ({ user: { id: 'u-ana' } }) }));
+const auth = vi.hoisted((): { user?: { id: string } } => ({}));
+vi.mock('#tv/shared/providers/auth', () => ({ useAuth: () => auth }));
+
+beforeEach(() => {
+  auth.user = { id: 'u-ana' };
+});
 
 const ROOM = RoomId.parse('room-1');
 
@@ -92,7 +97,8 @@ describe('useOpenRoom', () => {
     expect(screen.getByText(/unexpected error/)).toBeTruthy();
   });
 
-  it('does nothing before the television has a server', () => {
+  it('does nothing before the television has a server and a profile', () => {
+    auth.user = undefined;
     render(
       onScreen(
         <ConnectionProvider value={connectionWith()}>

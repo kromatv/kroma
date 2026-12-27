@@ -24,6 +24,8 @@
   "service_push_about": "O que faz o celular tocar. Sem elas, o aplicativo funciona normalmente.",
   "service_mail_name": "E-mails",
   "service_mail_about": "Senhas novas e confirmação de endereços, para um servidor que os envia pelo KROMA.",
+  "service_links_name": "Links para o app",
+  "service_links_about": "O endereço dos links que abrem no app. Um celular que já os abre não precisa dele.",
   "service_packages_name": "Pacotes Synology",
   "service_packages_about": "Onde um Synology encontra o KROMA e as atualizações dele.",
   "service_tv_name": "demo.kroma.tv",

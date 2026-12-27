@@ -72,6 +72,13 @@ fn every_user_is_walked_in_id_order_first_what_they_watched_then_what_they_start
 }
 
 #[test]
+fn a_film_without_an_id_is_no_play() {
+    let nameless = json!({ "UserData": { "LastPlayedDate": "2023-11-14T22:13:20Z" } });
+
+    assert!(play(ANA, &serde_json::from_value(nameless).unwrap()).is_none());
+}
+
+#[test]
 fn a_watched_film_is_one_play_at_the_time_it_was_last_played() {
     let world = World::over(ana_watched());
 

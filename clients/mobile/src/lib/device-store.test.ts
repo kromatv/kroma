@@ -1,159 +1,148 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = {
-  dirExists: true,
-  fileExists: true,
-  text: '{}',
-  written: [] as string[],
-  created: 0,
-  throwOnOpen: false,
-  throwOnWrite: false,
-  throwOnRead: false,
+const FILE = '/documents/kroma/kroma-prefs.json';
+const DRAFT = '/documents/kroma/draft.kroma-prefs.json';
+
+const phone = {
+  files: new Map<string, string>(),
+  noDocuments: false,
+  full: false,
+  locked: false,
 };
 
 class FakeDirectory {
-  constructor(..._parts: unknown[]) {
-    if (state.throwOnOpen) {
+  readonly path: string;
+  exists = false;
+  constructor(...parts: string[]) {
+    if (phone.noDocuments) {
       throw new Error('no document directory');
     }
-  }
-  get exists() {
-    return state.dirExists;
+    this.path = parts.join('/');
   }
   create() {
-    state.created += 1;
-    state.dirExists = true;
+    this.exists = true;
   }
 }
 
 class FakeFile {
+  readonly path: string;
+  constructor(dir: FakeDirectory, name: string) {
+    this.path = `${dir.path}/${name}`;
+  }
   get exists() {
-    return state.fileExists;
+    return phone.files.has(this.path);
   }
   writeSync(body: string) {
-    if (state.throwOnWrite) {
+    phone.files.set(this.path, phone.full ? body.slice(0, 3) : body);
+    if (phone.full) {
       throw new Error('disk full');
     }
-    state.written.push(body);
-    state.text = body;
-    state.fileExists = true;
+  }
+  moveSync(to: FakeFile) {
+    phone.files.set(to.path, this.textSync());
+    phone.files.delete(this.path);
   }
   textSync() {
-    if (state.throwOnRead) {
-      throw new Error('unreadable');
+    if (phone.locked) {
+      throw new Error('the phone is locked');
     }
-    return state.text;
+    return phone.files.get(this.path) ?? '';
   }
 }
 
-vi.mock('expo-file-system', () => ({
-  Directory: FakeDirectory,
-  File: FakeFile,
-  Paths: { document: '/documents' },
+vi.mock('expo-file-system', () => ({ Directory: FakeDirectory, File: FakeFile }));
+vi.mock('#mobile/lib/phone-folders', () => ({
+  privateFolder: (name: string) => `/documents/${name}`,
 }));
 
 const { createDeviceStore } = await import('./device-store');
 
-type Store = {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-};
+const keeps = (text: string) => phone.files.set(FILE, text);
 
-const install = (): Store => createDeviceStore();
+const kept = (): unknown => JSON.parse(phone.files.get(FILE) ?? 'null');
 
 beforeEach(() => {
-  state.dirExists = true;
-  state.fileExists = true;
-  state.text = '{}';
-  state.written = [];
-  state.created = 0;
-  state.throwOnOpen = false;
-  state.throwOnWrite = false;
-  state.throwOnRead = false;
+  phone.files.clear();
+  phone.noDocuments = false;
+  phone.full = false;
+  phone.locked = false;
 });
 
-describe('createDeviceStore', () => {
-  it('hands @kromatv/core a store that reads what it wrote', () => {
-    const store = install();
-    expect(store.getItem('kroma:theme')).toBeNull();
+describe('the preferences a phone keeps', () => {
+  it('are read back once written, in this launch and in the next', () => {
+    const store = createDeviceStore();
+    const before = store.getItem('kroma:theme');
 
     store.setItem('kroma:theme', 'light');
+
+    expect(before).toBeNull();
     expect(store.getItem('kroma:theme')).toBe('light');
-    expect(JSON.parse(state.written.at(-1) ?? '{}')).toEqual({ 'kroma:theme': 'light' });
+    expect(createDeviceStore().getItem('kroma:theme')).toBe('light');
+    expect([...phone.files.keys()]).toEqual([FILE]);
   });
 
-  it('forgets a removed key, on disk as well as in memory', () => {
-    const store = install();
-    store.setItem('kroma:theme', 'dark');
+  it('forget a removed key, on disk as well as in memory', () => {
+    keeps('{"kroma:theme":"dark","other":"x"}');
+    const store = createDeviceStore();
+
     store.removeItem('kroma:theme');
 
     expect(store.getItem('kroma:theme')).toBeNull();
-    expect(JSON.parse(state.written.at(-1) ?? '{}')).toEqual({});
+    expect(kept()).toEqual({ other: 'x' });
   });
 
-  it('seeds from the file already on disk', () => {
-    state.text = '{"kroma:theme":"dark","other":"x"}';
-    const store = install();
+  it.each(['not json at all', '{"kroma:theme":{"nested":true}}'])(
+    'start empty when the file says %s',
+    (text) => {
+      keeps(text);
 
-    expect(store.getItem('kroma:theme')).toBe('dark');
-    expect(store.getItem('other')).toBe('x');
+      expect(createDeviceStore().getItem('kroma:theme')).toBeNull();
+    },
+  );
+
+  it('are read from the draft an iPhone had no time to put in place', () => {
+    phone.files.set(DRAFT, '{"kroma:theme":"dark"}');
+
+    expect(createDeviceStore().getItem('kroma:theme')).toBe('dark');
   });
 
-  it('creates the directory and the file when neither is there yet', () => {
-    state.dirExists = false;
-    state.fileExists = false;
-    install();
+  it('are never written over while the phone cannot read them', () => {
+    keeps('{"kroma:theme":"dark"}');
+    const store = createDeviceStore();
+    phone.locked = true;
 
-    expect(state.created).toBe(1);
-    expect(state.written).toEqual(['{}']);
+    const whileLocked = store.getItem('kroma:theme');
+    store.setItem('kroma:lang', 'fr');
+    phone.locked = false;
+    store.setItem('other', 'x');
+
+    expect(whileLocked).toBeNull();
+    expect(kept()).toEqual({ 'kroma:theme': 'dark', 'kroma:lang': 'fr', other: 'x' });
   });
 
-  it('starts empty rather than throwing when the file is not JSON', () => {
-    state.text = 'not json at all';
-    expect(install().getItem('kroma:theme')).toBeNull();
-  });
-
-  it('starts empty when the file holds JSON of the wrong shape', () => {
-    state.text = '{"kroma:theme":{"nested":true}}';
-    expect(install().getItem('kroma:theme')).toBeNull();
-  });
-
-  it('starts empty when the file cannot be read', () => {
-    state.throwOnRead = true;
-    expect(install().getItem('kroma:theme')).toBeNull();
-  });
-
-  it('keeps serving from memory when the location is refused', () => {
-    state.throwOnOpen = true;
-    const store = install();
+  it('are served from memory when the phone has no place for them', () => {
+    phone.noDocuments = true;
+    const store = createDeviceStore();
 
     store.setItem('kroma:theme', 'light');
+
     expect(store.getItem('kroma:theme')).toBe('light');
-    expect(state.written).toEqual([]);
+    expect(phone.files.size).toBe(0);
   });
 
-  it('keeps the value in memory when the write fails', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    state.throwOnWrite = true;
-    const store = install();
+  it('stay as they were on disk when a write fails, and say so', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    keeps('{"kroma:theme":"dark"}');
+    const store = createDeviceStore();
+    phone.full = true;
 
     store.setItem('kroma:theme', 'light');
+
     expect(store.getItem('kroma:theme')).toBe('light');
-    expect(warn).toHaveBeenCalled();
-    warn.mockRestore();
-  });
-
-  it('warns with the cause when the write fails', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    state.throwOnWrite = true;
-    const store = install();
-
-    store.setItem('kroma:theme', 'light');
+    expect(kept()).toEqual({ 'kroma:theme': 'dark' });
     expect(warn).toHaveBeenCalledWith(
       '[kroma] preference store write failed:',
       new Error('disk full'),
     );
-    warn.mockRestore();
   });
 });

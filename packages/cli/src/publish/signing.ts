@@ -7,7 +7,7 @@ import {
 } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { publicKeyText, signedMessage } from '@kromatv/registry';
+import { type ArtifactSignature, publicKeyText, signedMessage } from '@kromatv/registry';
 import type { Bundle } from '../bundle/read';
 import { configDir } from '../config';
 
@@ -16,6 +16,14 @@ export interface Signer {
   publicKey: string;
   from: string;
   sign: (bundle: Bundle) => Bundle;
+  signRelease: (release: Release) => ArtifactSignature;
+}
+
+/** What a signature covers: one version of a module, by its bundle's checksum. */
+export interface Release {
+  id: string;
+  version: string;
+  sha256: string;
 }
 
 /** Where `kroma publish` finds its key, so a test can stand in for the disk. */
@@ -35,13 +43,17 @@ export function signingKeyPath(): string {
 function signerOf(privateKey: KeyObject, from: string): Signer {
   const spki = createPublicKey(privateKey).export({ format: 'der', type: 'spki' });
   const publicKey = publicKeyText(spki.subarray(-32));
+  const signRelease = ({ id, version, sha256 }: Release): ArtifactSignature => {
+    const value = sign(null, signedMessage(id, version, sha256), privateKey).toString('base64');
+    return { publicKey, value };
+  };
   return {
     publicKey,
     from,
+    signRelease,
     sign: (bundle) => {
-      const message = signedMessage(bundle.manifest.id, bundle.manifest.version, bundle.sha256);
-      const value = sign(null, message, privateKey).toString('base64');
-      return { ...bundle, signature: { publicKey, value } };
+      const { id, version } = bundle.manifest;
+      return { ...bundle, signature: signRelease({ id, version, sha256: bundle.sha256 }) };
     },
   };
 }
@@ -85,6 +97,13 @@ export function createSigner(path = signingKeyPath()): Signer {
   writeFileSync(path, privateKey.export({ format: 'pem', type: 'pkcs8' }), { mode: 0o600 });
   chmodSync(path, 0o600);
   return signerOf(privateKey, path);
+}
+
+/** The key of `source`, created when it has none yet, which it says. */
+export function signerOn(source: SignerSource): Signer {
+  const signer = source.load() ?? source.create();
+  console.log(`signing with ${signer.publicKey} (${signer.from})`);
+  return signer;
 }
 
 /** The key on this machine. */

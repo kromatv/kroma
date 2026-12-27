@@ -1,23 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const fs = vi.hoisted(() => ({
-  documentDirectory: 'file:///docs/',
-  getInfoAsync: vi.fn(async (_uri: string): Promise<{ exists: boolean }> => ({ exists: true })),
-  makeDirectoryAsync: vi.fn(async (_uri: string, _opts?: unknown) => undefined),
-  readAsStringAsync: vi.fn(async (_uri: string) => '[]'),
-  writeAsStringAsync: vi.fn(async (_uri: string, _contents: string) => undefined),
-  readDirectoryAsync: vi.fn(async (_uri: string): Promise<string[]> => []),
-  deleteAsync: vi.fn(async (_uri: string, _opts?: unknown) => undefined),
-}));
+vi.mock(
+  '#mobile/lib/phone-folders',
+  async () => (await import('#mobile/lib/phone-folders.fixture')).plainFolders,
+);
+vi.mock(
+  'expo-file-system/legacy',
+  async () => (await import('#mobile/lib/offline/fake-disk.fixture')).fakeFileSystem,
+);
 
-vi.mock('expo-file-system/legacy', () => fs);
-
+const { disk, fakeFileSystem: fs } = await import('#mobile/lib/offline/fake-disk.fixture');
+const { DIR, currentPath, ensureDir, mediaPath } = await import('./paths');
 const {
-  DIR,
-  currentPath,
   deleteEntryFiles,
-  ensureDir,
-  mediaPath,
   readIndex,
   readPaused,
   readWanted,
@@ -53,20 +48,39 @@ describe('currentPath', () => {
   });
 });
 
+const onDisk = (name: string, list: unknown) => {
+  disk.files.set(`${DIR}${name}`, JSON.stringify(list));
+};
+
+const downloaded = (...ids: string[]) => {
+  for (const id of ids) {
+    disk.files.set(`${DIR}${id}.mp4`, 'film');
+  }
+};
+
+afterEach(() => {
+  disk.files.clear();
+});
+
 describe('readIndex', () => {
-  it('parses the manifest', async () => {
-    fs.readAsStringAsync.mockResolvedValueOnce(JSON.stringify([entry('a')]));
+  it('answers the downloads it was given', async () => {
+    downloaded('a');
+
+    await writeIndex([entry('a')]);
+
     await expect(readIndex()).resolves.toEqual([entry('a')]);
   });
 
   it('reads every path an earlier build stored under this launch’s folder', async () => {
-    const stored = {
-      itemId: 'a',
-      fileUri: `${OLD}a.mp4`,
-      subs: [{ index: 0, language: 'fre', path: `${OLD}a.e0.vtt` }],
-      storyboard: { manifest: {}, spritePath: `${OLD}a.sb.img` },
-    };
-    fs.readAsStringAsync.mockResolvedValueOnce(JSON.stringify([stored]));
+    downloaded('a');
+    onDisk('index.json', [
+      {
+        itemId: 'a',
+        fileUri: `${OLD}a.mp4`,
+        subs: [{ index: 0, language: 'fre', path: `${OLD}a.e0.vtt` }],
+        storyboard: { manifest: {}, spritePath: `${OLD}a.sb.img` },
+      },
+    ]);
 
     const [read] = await readIndex();
 
@@ -76,8 +90,8 @@ describe('readIndex', () => {
   });
 
   it('leaves out a download whose media file is gone', async () => {
-    fs.readAsStringAsync.mockResolvedValueOnce(JSON.stringify([entry('gone'), entry('kept')]));
-    fs.getInfoAsync.mockResolvedValueOnce({ exists: false });
+    downloaded('kept');
+    onDisk('index.json', [entry('gone'), entry('kept')]);
 
     const read = await readIndex();
 
@@ -85,73 +99,55 @@ describe('readIndex', () => {
   });
 
   it('keeps a download whose file it could not look at', async () => {
-    fs.readAsStringAsync.mockResolvedValueOnce(JSON.stringify([entry('a')]));
+    onDisk('index.json', [entry('a')]);
+    fs.getInfoAsync.mockResolvedValueOnce({ exists: true });
     fs.getInfoAsync.mockRejectedValueOnce(new Error('EACCES'));
 
     await expect(readIndex()).resolves.toEqual([entry('a')]);
   });
 
-  it('reads as empty when the manifest is missing or corrupt', async () => {
-    fs.readAsStringAsync.mockRejectedValueOnce(new Error('ENOENT'));
-    await expect(readIndex()).resolves.toEqual([]);
-    fs.readAsStringAsync.mockResolvedValueOnce('{not json');
+  it('holds nothing on a phone that never downloaded', async () => {
     await expect(readIndex()).resolves.toEqual([]);
   });
-});
 
-describe('writeIndex', () => {
-  it('creates the directory before writing into it', async () => {
-    await writeIndex([]);
-    expect(fs.makeDirectoryAsync).toHaveBeenCalled();
-    expect(fs.writeAsStringAsync).toHaveBeenCalled();
+  it('refuses to pass a list it cannot read for an empty one', async () => {
+    disk.files.set(`${DIR}index.json`, '[{"itemId":');
+
+    await expect(readIndex()).rejects.toThrow(SyntaxError);
   });
 });
 
 describe('ensureDir', () => {
   it('says nothing about a directory that already exists', async () => {
     fs.makeDirectoryAsync.mockRejectedValueOnce(new Error('EEXIST'));
+
     await expect(ensureDir()).resolves.toBeUndefined();
   });
 });
 
-describe('the wanted list', () => {
-  it('round-trips the titles still waiting for a transfer', async () => {
+describe('the lists beside the index', () => {
+  it('hold the titles still waiting for a transfer', async () => {
     await writeWanted([{ id: 'itm_1' }] as never);
-    const [uri, contents] = fs.writeAsStringAsync.mock.calls.at(-1) ?? [];
-    expect(uri).toBe(`${DIR}wanted.json`);
 
-    fs.readAsStringAsync.mockResolvedValueOnce(contents ?? '');
     await expect(readWanted()).resolves.toEqual([{ id: 'itm_1' }]);
   });
 
-  it('creates the directory before writing into it', async () => {
-    await writeWanted([]);
-    expect(fs.makeDirectoryAsync).toHaveBeenCalled();
-  });
-
-  it('reads as empty when the list is missing or corrupt', async () => {
-    fs.readAsStringAsync.mockRejectedValueOnce(new Error('ENOENT'));
-    await expect(readWanted()).resolves.toEqual([]);
-    fs.readAsStringAsync.mockResolvedValueOnce('{not json');
-    await expect(readWanted()).resolves.toEqual([]);
-  });
-});
-
-describe('the paused list', () => {
-  it('round-trips the titles the viewer paused', async () => {
+  it('hold the titles the viewer paused', async () => {
     await writePaused(['itm_1']);
-    const [uri, contents] = fs.writeAsStringAsync.mock.calls.at(-1) ?? [];
-    expect(uri).toBe(`${DIR}paused.json`);
 
-    fs.readAsStringAsync.mockResolvedValueOnce(contents ?? '');
     await expect(readPaused()).resolves.toEqual(['itm_1']);
   });
 
-  it('reads as empty when the list is missing or holds something else', async () => {
-    fs.readAsStringAsync.mockRejectedValueOnce(new Error('ENOENT'));
+  it.each(['{not json', '[1, 2]'])('pause nothing when the list says %s', async (text) => {
+    disk.files.set(`${DIR}paused.json`, text);
+
     await expect(readPaused()).resolves.toEqual([]);
-    fs.readAsStringAsync.mockResolvedValueOnce('[1, 2]');
-    await expect(readPaused()).resolves.toEqual([]);
+  });
+
+  it('want nothing when the list is cut short', async () => {
+    disk.files.set(`${DIR}wanted.json`, '[{"id":');
+
+    await expect(readWanted()).resolves.toEqual([]);
   });
 });
 
@@ -162,9 +158,12 @@ describe('sweepOrphans', () => {
     expect(deleted()).toEqual([`${DIR}orphan.mp4`]);
   });
 
-  it('never touches the manifests themselves', async () => {
-    fs.readDirectoryAsync.mockResolvedValueOnce(['index.json', 'wanted.json', 'paused.json']);
+  it('never touches the lists themselves, nor one being written', async () => {
+    const lists = ['index.json', 'wanted.json', 'paused.json'];
+    fs.readDirectoryAsync.mockResolvedValueOnce(lists.flatMap((name) => [name, `draft.${name}`]));
+
     await sweepOrphans([]);
+
     expect(deleted()).toEqual([]);
   });
 

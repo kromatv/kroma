@@ -43,6 +43,9 @@ export const downloader = {
 };
 vi.doMock('@kesha-antonov/react-native-background-downloader', () => downloader);
 
+export const backup = { leaveOutOfBackup: vi.fn((_uris: string[]) => Promise.resolve()) };
+vi.doMock('../../../modules/phone-backup', () => backup);
+
 export const network: { listener: ((state: { isConnected: boolean }) => void) | null } = {
   listener: null,
 };
@@ -93,6 +96,7 @@ export const store = {
   writePaused: vi.fn((paused: string[]) => note('paused', paused)),
   sweepOrphans: vi.fn((_entries: DownloadEntry[], live: string[]) => note('sweep', live)),
   deleteEntryFiles: vi.fn((_entry: DownloadEntry) => Promise.resolve()),
+  deletedOutside: vi.fn((_entries: readonly DownloadEntry[]) => Promise.resolve<string[]>([])),
 };
 vi.doMock('./store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

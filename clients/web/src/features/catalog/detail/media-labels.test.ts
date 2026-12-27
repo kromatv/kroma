@@ -23,8 +23,11 @@ const audio = (fields: Partial<AudioTrack>): AudioTrack => ({
 });
 
 describe('the audio line', () => {
-  it('reads a dash when the title has no audio track', () => {
+  it('reads a dash when the title has no audio track, or one nothing is known of', () => {
+    const unknown = audio({ codec: '', channels: null, language: null });
+
     expect(audioString(t, { audio: null })).toBe('-');
+    expect(audioString(t, { audio: unknown })).toBe('-');
   });
 
   it('names the language first, then the codec and the layout', () => {

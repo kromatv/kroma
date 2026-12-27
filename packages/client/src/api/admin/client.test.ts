@@ -112,6 +112,13 @@ describe('the admin console endpoints', () => {
       body: { level: 10, password: 'secret' },
     },
     {
+      name: 'setCountry follows the household again with null',
+      call: (c) => c.admin.restrictions.setCountry(user, null, 'secret'),
+      method: 'PUT',
+      path: '/admin/users/u1/restrictions/country',
+      body: { country: null, password: 'secret' },
+    },
+    {
       name: 'updateUser',
       call: (c) => c.admin.updateUser(user, { permissions: ['playback'] }),
       method: 'PATCH',

@@ -32,7 +32,7 @@ function chain(err: unknown): string {
     messages.push(step.message);
     step = step.cause;
   }
-  return messages.join(': ') || String(err);
+  return messages.join(': ');
 }
 
 async function once(url: string, options: Options): Promise<string> {

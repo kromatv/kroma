@@ -131,12 +131,21 @@ describe('pathDestination', () => {
     });
   });
 
+  it('opens an address nobody can decode as it is written', () => {
+    expect(pathDestination('/movies/%E0%A4%A', SERVER, PAGES)).toEqual({
+      kind: 'screen',
+      href: '/item/%25E0%25A4%25A',
+    });
+  });
+
   it.each([
     ['/', '/'],
     ['/movies', '/films'],
     ['/shows', '/series'],
     ['/my-list', '/mylist'],
     ['/genres', '/genres'],
+    ['/genres/science-fiction', '/genre/science-fiction'],
+    ['/people/Denis%20Villeneuve', '/person/Denis%20Villeneuve'],
     ['/search', '/search'],
     ['/downloads', '/downloads'],
     ['/watch/m1?t=90', '/player/m1?t=90'],

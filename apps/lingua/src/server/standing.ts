@@ -7,9 +7,10 @@ import { localeFiles, lockOn } from '#site/core/shelf';
 import type { Language, LocaleSummary, Progress, RowState, StateCounts } from '#site/lib/views';
 import type { Reading, Workspace } from './workspace';
 
-/** One row of a language, with the text the default branch gives it and where it stands. */
+/** One row of a language, with the message it is a form of, the text the default branch gives it and where it stands. */
 export interface Stood {
   row: Row;
+  base: string;
   current: string | null;
   state: RowState;
 }
@@ -37,7 +38,7 @@ function stoodIn(source: Source, at: { target: Messages; standing: Map<string, S
   return (row: Row): Stood => {
     const current = at.target[row.key] ?? null;
     const base = baseOf(source, row.key) ?? row.key;
-    return { row, current, state: rowStateOf(current ?? '', at.standing.get(base)) };
+    return { row, base, current, state: rowStateOf(current ?? '', at.standing.get(base)) };
   };
 }
 

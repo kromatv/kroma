@@ -55,10 +55,7 @@ pub fn plan(
         services::demo::media::ensure(&config.data_dir);
     }
     if let Ok((_, items @ 1.., _)) = db::counts(db) {
-        info!(
-            items,
-            "serving the stored index; rescanning after the port opens"
-        );
+        info!(items, "serving the stored index; rescanning after the port opens");
         return Ok(Plan::Deferred);
     }
     let turn = services::scan::WalkTurn::wait();
@@ -112,12 +109,8 @@ fn startup_scan(
 }
 
 fn index_ready(data: Box<services::scan::ScanData>) -> services::scan::Scanned {
-    info!(
-        libraries = data.libraries.len(),
-        shows = data.shows.len(),
-        items = data.items.len(),
-        "library index ready (phase 1)"
-    );
+    let (libraries, shows, items) = (data.libraries.len(), data.shows.len(), data.items.len());
+    info!(libraries, shows, items, "library index ready (phase 1)");
     services::scan::Scanned::Applied(data)
 }
 

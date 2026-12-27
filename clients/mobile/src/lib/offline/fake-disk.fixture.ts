@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 
-/** The files an in-memory phone holds, by path. */
-export const disk = { files: new Map<string, string>() };
+/** The files an in-memory phone holds, by path. Nothing moves on a locked one. */
+export const disk = { files: new Map<string, string>(), locked: false };
 
 function held(path: string): string {
   const body = disk.files.get(path);
@@ -14,7 +14,7 @@ function held(path: string): string {
 function namesUnder(folder: string): string[] {
   const names = [...disk.files.keys()]
     .filter((path) => path.startsWith(folder))
-    .map((path) => path.slice(folder.length).split('/')[0] ?? '');
+    .map((path) => decodeURIComponent(path.slice(folder.length).split('/')[0] ?? ''));
   if (names.length === 0) {
     throw new Error(`missing ${folder}`);
   }
@@ -40,6 +40,7 @@ function remove(path: string): void {
 export const fakeFileSystem = {
   documentDirectory: 'file:///docs/',
   makeDirectoryAsync: vi.fn(() => Promise.resolve()),
+  getInfoAsync: vi.fn((path: string) => Promise.resolve({ exists: disk.files.has(path) })),
   readAsStringAsync: vi.fn((path: string) => settled(() => held(path))),
   writeAsStringAsync: vi.fn((path: string, body: string, { append = false } = {}) =>
     settled(() => {

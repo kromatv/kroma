@@ -32,7 +32,7 @@ function join(at = '/join?invite=i1') {
 function fill(password = 'a secret') {
   type('Email', ' ana@kroma.test ');
   type('Username', ' ana ');
-  type('Password (8+ characters)', password);
+  type('Password', password);
 }
 
 function pickPhoto(photo?: File) {
@@ -41,6 +41,9 @@ function pickPhoto(photo?: File) {
     fireEvent.change(input ?? document.body, { target: { files: photo ? [photo] : [] } });
   });
 }
+
+const ANDROID = 'Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/143 Mobile Safari/537.36';
+const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/143 Safari/537.36';
 
 const refusal = (error: string) => new KromaApiError(409, 'failed (409)', { error });
 
@@ -172,6 +175,27 @@ describe('the join route', () => {
 
     expect(screen.getByText(said)).toBeTruthy();
     expect(router.state.location.pathname).toBe('/join');
+  });
+});
+
+describe('the way from the web to the app', () => {
+  it('opens the same invitation in the app from a phone', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ANDROID);
+
+    await join();
+
+    expect(screen.getByRole('link', { name: 'Open in the KROMA app' })).toHaveProperty(
+      'href',
+      `https://open.kroma.tv/#${window.location.origin}/join?invite=i1`,
+    );
+  });
+
+  it('is not offered on a computer', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(MAC);
+
+    await join();
+
+    expect(screen.queryByRole('link', { name: 'Open in the KROMA app' })).toBeNull();
   });
 });
 

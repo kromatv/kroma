@@ -16,7 +16,7 @@ comes late, those in between are left out, and nothing slows down.
 | Platform | Player | Drawn on | Thread |
 | --- | --- | --- | --- |
 | Browser, desktop, Tizen and webOS web apps | `src/player.ts` | a canvas, WebGL 1 | the page's |
-| Android, Android TV | `android/`, over `common/` | a `GLSurfaceView` | its own |
+| Android, Android TV | `android/`, over `common/` | a `SurfaceView` | its own |
 | iPhone, iPad, Apple TV | `ios/`, over `common/` | a `CAEAGLLayer` | its own |
 | Samsung TV, native | `tizen/`, over `common/` | an Evas GL image | the main one |
 | LG TV, native | `webos/`, over `common/` | a picture that Skia shows | the main one |
@@ -34,8 +34,26 @@ What a film may use, so that it plays on every television:
   or that is kept in smaller sizes, has sides that are powers of two.
 
 A player draws the hardest second of the film before it begins, and takes the
-largest picture that the device can draw in time, of a full HD screen at most.
+largest picture that the device can draw in time, of the screen's own size and
+of a 4K one at most.
 Where even the smallest one is far too slow, twice in a row, it calls `onFail`.
 
+A graphics driver that fails on a film ends the whole app, at every start. So a
+native player counts a start as lost, on the disk, before it touches the chip,
+and forgets it when the film is taken down, or when somebody leaves the app, once
+the app has gone on for two more seconds. Without that wait the count would never
+grow: Android tells an app that crashes to leave the screen while it still runs.
+After two lost starts in a row a player calls `onFail` at once, until the app is
+updated ([`src/starts.ts`](src/starts.ts)). A browser keeps nothing on the disk
+in time, so `src/player.ts` does not count.
+
+What goes wrong on the thread of a player, a missing context or a window that is
+gone, calls `onFail` too. The thread of the app never waits for the chip to take
+the film in: on Android it waits a quarter of a second at most, when the window
+goes while a picture is being drawn.
+
 On Android the film lies over the whole window, a splash screen included, so it
-shows nothing of its own until it begins.
+shows nothing of its own until it begins. An app that keeps its splash screen up
+by itself mounts the film after `takeLaunchScreen()` came back: the chip is too
+busy with a film for Android to hand the splash screen over in time
+([why](../../docs/reference/android-splash-hand-over.md)).

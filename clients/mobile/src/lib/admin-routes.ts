@@ -1,4 +1,5 @@
 import { type AdminPath, type AdminTarget, targetHref } from '@kromatv/admin';
+import { percentDecoded } from '@kromatv/core';
 import type { ConsoleLayout } from '#mobile/lib/console-layout';
 
 const MODULE_PAGE = '/admin/m/$';
@@ -6,12 +7,13 @@ const APP_MODULE_PAGE = '/m/$';
 const CONSOLE_PREFIX = '/admin/';
 /** The console's own first screen: its menu on a phone. */
 export const CONSOLE_INDEX: AdminPath = '/admin';
+const CONSOLE_HOME = '/admin/dashboard';
 
 const SCREENS: Partial<Record<AdminPath, string>> = {
   '/': '/',
   '/$': APP_MODULE_PAGE,
   '/account': '/profile-pin',
-  '/admin': '/admin/dashboard',
+  '/admin': CONSOLE_HOME,
   '/admin/$': MODULE_PAGE,
   '/admin/ai': '/admin/ai',
   '/admin/backup': '/admin/backup',
@@ -44,8 +46,10 @@ const SCREENS: Partial<Record<AdminPath, string>> = {
 const APP_SCREENS: Readonly<Record<string, string>> = {
   '/downloads': '/downloads',
   '/genres': '/genres',
+  '/genres/$id': '/genre/$id',
   '/movies': '/films',
   '/my-list': '/mylist',
+  '/people/$person': '/person/$person',
   '/search': '/search',
   '/shows': '/series',
   '/together/$roomId': '/together/$roomId',
@@ -84,15 +88,12 @@ export function screenOf(target: AdminTarget): string | null {
  *  its dashboard where the menu stands beside it, and the menu itself on a
  *  phone. */
 export function shownScreen(pathname: string, layout: ConsoleLayout): string {
-  if (layout === 'split' && pathname === CONSOLE_INDEX) {
-    return screenOf({ to: CONSOLE_INDEX }) ?? pathname;
-  }
-  return pathname;
+  return layout === 'split' && pathname === CONSOLE_INDEX ? CONSOLE_HOME : pathname;
 }
 
 function decoded(groups: Record<string, string> = {}): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(groups).map(([name, value]) => [name, decodeURIComponent(value)]),
+    Object.entries(groups).map(([name, value]) => [name, percentDecoded(value)]),
   );
 }
 

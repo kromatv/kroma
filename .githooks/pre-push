@@ -14,6 +14,7 @@ while read -r local_ref local_sha _remote_ref _remote_sha; do
 	esac
 	[ "$local_sha" = "$zero" ] && continue
 	[ "$branch" = "main" ] && continue
+	printf '%s' "$branch" | grep -Eq '^release/[0-9]+\.[0-9]+$' && continue
 	if ! printf '%s' "$branch" | grep -Eq "$pattern"; then
 		printf 'refused: branch "%s" breaks the naming convention.\n' "$branch" >&2
 		printf 'use <type>/<slug> — type in: feat fix docs chore ci refactor perf test build revert kit\n' >&2

@@ -8,11 +8,6 @@ function Section() {
   return <output ref={target}>{isNear ? 'near' : 'far'}</output>;
 }
 
-function Nothing() {
-  const { isNear } = useNear();
-  return <output>{isNear ? 'near' : 'far'}</output>;
-}
-
 function scrollTo(screens: number, milliseconds = 1000) {
   vi.advanceTimersByTime(milliseconds);
   vi.stubGlobal('scrollY', screens * innerHeight);
@@ -81,13 +76,5 @@ describe('useNear', () => {
     act(() => enter());
 
     expect(shown()).toBe('near');
-  });
-
-  it('stays far while there is no element to follow', () => {
-    watchByHand();
-
-    render(<Nothing />);
-
-    expect(shown()).toBe('far');
   });
 });

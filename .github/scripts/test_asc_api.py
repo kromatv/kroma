@@ -90,6 +90,24 @@ class AscApiTests(unittest.TestCase):
             str(stopped.exception), '::error::GET certificates -> HTTP 500\n{"errors": "boom"}'
         )
 
+    def test_an_addition_the_account_already_holds_is_no_error(self):
+        body = {"data": {"type": "bundleIdCapabilities"}}
+
+        with patch.object(asc.urllib.request, "urlopen", return_value=io.BytesIO(b"{}")):
+            added = asc.post_unless_there("bundleIdCapabilities", "jwt", body)
+        with patch.object(asc.urllib.request, "urlopen", side_effect=http_error(409)):
+            again = asc.post_unless_there("bundleIdCapabilities", "jwt", body)
+
+        self.assertTrue(added)
+        self.assertFalse(again)
+
+    def test_any_other_refusal_of_an_addition_exits(self):
+        with patch.object(asc.urllib.request, "urlopen", side_effect=http_error(403)), \
+                self.assertRaises(SystemExit) as stopped:
+            asc.post_unless_there("bundleIdCapabilities", "jwt", {})
+
+        self.assertIn("POST bundleIdCapabilities -> HTTP 403", str(stopped.exception))
+
     def test_delete_answers_true_once_apple_deleted(self):
         with patch.object(asc.urllib.request, "urlopen", return_value=io.BytesIO(b"")) as open_url:
             deleted = asc.delete("profiles/P1", "jwt")

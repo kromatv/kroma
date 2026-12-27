@@ -2,9 +2,11 @@
 //! full record of it (`GET /m/{id}.json`, RFC 110), for a module whose newest
 //! version this server refuses.
 
+use std::sync::Arc;
+
 use serde_json::{Map, Value};
 
-use super::parse::{parse_module, Registries, REGISTRY_API_VERSION};
+use super::parse::{signed, Registries, REGISTRY_API_VERSION};
 use super::{compat_verdict, CatalogModule, Newest};
 
 const PER_VERSION: &[&str] = &[
@@ -22,6 +24,7 @@ const PER_VERSION: &[&str] = &[
     "helpers",
     "ui",
     "artifacts",
+    "releasedAt",
 ];
 
 /// `newest` when this server runs it. Otherwise the newest older version the
@@ -36,17 +39,8 @@ pub(super) async fn runnable(
     let Err(refusal) = compat_verdict(&newest) else {
         return newest;
     };
-    let Some(url) = record_url(index_url, &newest.id) else {
-        return newest;
-    };
-    let record = match registries.document(&url).await {
-        Ok(record) => record,
-        Err(e) => {
-            tracing::debug!(module = %newest.id, error = %format!("{e:#}"), "no module record to fall back on");
-            return newest;
-        }
-    };
-    match newest_runnable(entry, &record, &newest.version) {
+    let record = record_of(registries, index_url, &newest.id).await;
+    match record.and_then(|record| newest_runnable(entry, &record, &newest)) {
         Some(mut older) => {
             older.newest = Some(Newest {
                 version: newest.version,
@@ -56,6 +50,19 @@ pub(super) async fn runnable(
         }
         None => newest,
     }
+}
+
+/// The registry's full record of `id`, `None` when it serves none that can be
+/// read.
+pub(super) async fn record_of(
+    registries: Registries<'_>,
+    index_url: &str,
+    id: &str,
+) -> Option<Arc<Value>> {
+    let record = registries.document(&record_url(index_url, id)?).await;
+    record
+        .inspect_err(|e| tracing::debug!(module = %id, error = %format!("{e:#}"), "no module record to read"))
+        .ok()
 }
 
 fn is_reverse_dns(id: &str) -> bool {
@@ -76,21 +83,36 @@ fn record_url(index_url: &str, id: &str) -> Option<String> {
     kroma_module_supervisor::sibling_url(index_url, &format!("m/{id}.json")).ok()
 }
 
-fn newest_runnable(entry: &Value, record: &Value, newest: &str) -> Option<CatalogModule> {
+/// The versions `record` describes of the module `entry` lists, by version.
+/// `None` when it is another module's, or in a contract this server does not
+/// speak.
+pub(super) fn versions_in<'a>(entry: &Value, record: &'a Value) -> Option<&'a Map<String, Value>> {
     let api = record.get("apiVersion").and_then(Value::as_u64)?;
     if api > REGISTRY_API_VERSION || record.get("id") != entry.get("id") {
         return None;
     }
-    let versions = record.get("versions")?.as_object()?;
-    kroma_module_manifest::fallbacks_newest_first(versions.keys().map(String::as_str), newest)
-        .into_iter()
-        .find_map(|version| {
-            let row = parse_module(&version_row(entry, version, versions.get(version)?)?)?;
-            compat_verdict(&row).is_ok().then_some(row)
-        })
+    record.get("versions")?.as_object()
 }
 
-fn version_row(entry: &Value, version: &str, described: &Value) -> Option<Value> {
+fn newest_runnable(entry: &Value, record: &Value, newest: &CatalogModule) -> Option<CatalogModule> {
+    let versions = versions_in(entry, record)?;
+    kroma_module_manifest::fallbacks_newest_first(
+        versions.keys().map(String::as_str),
+        &newest.version,
+    )
+    .into_iter()
+    .find_map(|version| {
+        let row = signed(
+            &version_row(entry, version, versions.get(version)?)?,
+            &newest.signing,
+        )?;
+        compat_verdict(&row).is_ok().then_some(row)
+    })
+}
+
+/// The row `described`, one version of the module `entry` lists, would have in
+/// the index: the module's own words, and nothing else of the newest version.
+pub(super) fn version_row(entry: &Value, version: &str, described: &Value) -> Option<Value> {
     let mut row: Map<String, Value> = entry.as_object()?.clone();
     for key in PER_VERSION {
         row.remove(*key);
@@ -105,6 +127,15 @@ mod tests {
     use serde_json::{json, Value};
 
     use super::{newest_runnable, record_url};
+    use crate::catalog::{test_module, CatalogModule};
+    use crate::signature::Signing;
+
+    fn newest(signing: Signing) -> CatalogModule {
+        CatalogModule {
+            signing,
+            ..test_module("tv.kroma.vpn", "2.0.0")
+        }
+    }
 
     fn version(server: &str) -> Value {
         json!({
@@ -141,7 +172,7 @@ mod tests {
             "1.0.0": version(">=0.0.1"),
         }));
 
-        let picked = newest_runnable(&entry(), &record, "2.0.0").unwrap();
+        let picked = newest_runnable(&entry(), &record, &newest(Signing::Optional)).unwrap();
 
         assert_eq!(picked.version, "1.1.0");
     }
@@ -161,7 +192,7 @@ mod tests {
             "1.8.0": needing("19"),
         }));
 
-        let picked = newest_runnable(&entry(), &record, "2.0.0").unwrap();
+        let picked = newest_runnable(&entry(), &record, &newest(Signing::Optional)).unwrap();
 
         assert_eq!(picked.version, "1.8.0");
     }
@@ -170,7 +201,7 @@ mod tests {
     fn the_picked_version_keeps_the_module_identity_and_its_own_declarations() {
         let record = record(json!({ "1.0.0": version(">=0.0.1") }));
 
-        let picked = newest_runnable(&entry(), &record, "2.0.0").unwrap();
+        let picked = newest_runnable(&entry(), &record, &newest(Signing::Optional)).unwrap();
 
         assert_eq!(picked.name, "VPN");
         assert_eq!(picked.icon.as_deref(), Some("data:image/svg+xml,x"));
@@ -187,7 +218,20 @@ mod tests {
     fn a_version_described_by_its_download_alone_is_never_offered() {
         let bare = json!({ "artifacts": [{ "target": null, "url": "https://x/1.kmod", "size": 1, "sha256": "aa" }] });
 
-        let picked = newest_runnable(&entry(), &record(json!({ "1.0.0": bare })), "2.0.0");
+        let picked = newest_runnable(
+            &entry(),
+            &record(json!({ "1.0.0": bare })),
+            &newest(Signing::Optional),
+        );
+
+        assert!(picked.is_none());
+    }
+
+    #[test]
+    fn an_unsigned_older_version_is_not_picked_where_a_signature_is_required() {
+        let record = record(json!({ "1.0.0": version(">=0.0.1") }));
+
+        let picked = newest_runnable(&entry(), &record, &newest(Signing::Required));
 
         assert!(picked.is_none());
     }
@@ -197,7 +241,7 @@ mod tests {
         let mut record = record(json!({ "1.0.0": version(">=0.0.1") }));
         record["id"] = json!("tv.kroma.other");
 
-        assert!(newest_runnable(&entry(), &record, "2.0.0").is_none());
+        assert!(newest_runnable(&entry(), &record, &newest(Signing::Optional)).is_none());
     }
 
     #[test]
@@ -205,7 +249,7 @@ mod tests {
         let mut record = record(json!({ "1.0.0": version(">=0.0.1") }));
         record["apiVersion"] = json!(2);
 
-        assert!(newest_runnable(&entry(), &record, "2.0.0").is_none());
+        assert!(newest_runnable(&entry(), &record, &newest(Signing::Optional)).is_none());
     }
 
     #[test]

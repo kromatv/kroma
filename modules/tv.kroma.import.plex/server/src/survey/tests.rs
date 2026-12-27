@@ -173,34 +173,43 @@ fn a_count_the_server_does_not_give_is_left_out() {
 }
 
 #[test]
-fn a_sign_in_plex_no_longer_accepts_fails_and_says_to_sign_in_again() {
-    let (home, sign_in) = Household::signed_in();
-    home.web.answers(
-        get(&format!("{ACCOUNT}/api/users")).with("X-Plex-Token", &home.account_token),
-        401,
-        "<errors/>",
-    );
+fn a_survey_that_fails_says_what_was_answered_and_by_whom() {
+    let again = "refused the sign-in: sign in to Plex again";
+    let unreadable = "gave an answer this importer cannot read";
+    for (status, body, said) in [
+        (401, "<errors/>", again),
+        (500, "", "answered HTTP 500"),
+        (200, "<html", unreadable),
+    ] {
+        let (home, sign_in) = Household::signed_in();
+        let users = get(&format!("{ACCOUNT}/api/users"));
+        let users = users.with("X-Plex-Token", &home.account_token);
+        home.web.answers(users, status, body);
+        let (denying, its_sign_in) = Household::signed_in();
+        denying
+            .web
+            .answers(owner(&denying, "/library/sections"), status, body);
 
-    let error = home.plex.survey(&ask(&sign_in)).unwrap_err();
+        let error = home.plex.survey(&ask(&sign_in)).unwrap_err();
+        let of_server = denying.plex.survey(&ask(&its_sign_in)).unwrap_err();
 
-    assert_eq!(
-        error.to_string(),
-        "plex.tv refused the sign-in: sign in to Plex again"
-    );
+        assert_eq!(error.to_string(), format!("plex.tv {said}"));
+        assert_eq!(of_server.to_string(), format!("the Plex server {said}"));
+    }
 }
 
 #[test]
-fn a_server_that_does_not_answer_fails_the_survey_and_is_looked_for_again() {
-    let (home, sign_in) = Household::signed_in();
-    home.web.is_silent(owner(&home, "/library/sections"));
+fn a_server_that_stops_answering_fails_the_survey_and_is_looked_for_again() {
+    for path in ["/library/sections", "/playlists"] {
+        let (home, sign_in) = Household::signed_in();
+        home.web.is_silent(owner(&home, path));
 
-    let error = home.plex.survey(&ask(&sign_in)).unwrap_err();
+        let error = home.plex.survey(&ask(&sign_in)).unwrap_err();
 
-    let kept = store::server(&home.pool, home.key(&sign_in))
-        .unwrap()
-        .unwrap();
-    assert_eq!(error.to_string(), "the Plex server did not answer");
-    assert_eq!(kept.route, None);
+        let kept = store::server(&home.pool, home.key(&sign_in));
+        assert_eq!(error.to_string(), "the Plex server did not answer");
+        assert_eq!(kept.unwrap().unwrap().route, None);
+    }
 }
 
 #[test]

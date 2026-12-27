@@ -28,6 +28,11 @@ like any other that also holds the server itself.
 by invitation from [`admin/`](../admin/), or through a sign-in provider under the rules an
 admin set for it (ACCT-79). A KROMA server is never self-signup.
 
+**ACCT-217** (SHIPPED) - An invited person makes their account in a browser or in the phone
+app. The app takes the invitation from the link that opened it (SURF-80), from the one they
+paste, or from the web page the link opens, and says which server they are joining before
+they type anything.
+
 **ACCT-4** (SHIPPED) - There are no profiles under an account, and there will not be. A person
 who wants their own Continue Watching gets an account; a shared screen in the kitchen signs
 into one account and stays there.
@@ -99,6 +104,9 @@ its place. A television offers the avatars alone.
 
 **ACCT-207** (SHIPPED) - A person an invitation brings picks their avatar or their photo as
 they make their account, and starts from one already chosen for them.
+
+**ACCT-216** (SHIPPED) - A person whose account a provider made is shown its picture and its
+name the first time they come in, and may change both before the app opens.
 
 **ACCT-208** (SHIPPED) - An avatar moves while it is pointed at or holds the focus, and the
 one being chosen keeps moving. It holds still for a person whose device asks for less

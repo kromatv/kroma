@@ -142,6 +142,49 @@ async fn a_removal_the_server_stopped_halfway_is_undone_when_it_starts_again() {
 }
 
 #[kroma::test]
+async fn a_removal_stopped_halfway_whose_file_is_gone_stays_a_removal() {
+    let house = alien_removed().await;
+    let store = house.app.ctx().store();
+    let halfway = "UPDATE removals SET state = 'removing'";
+    store.execute(halfway, ()).await.unwrap();
+    std::fs::remove_dir_all(house.at("bin")).unwrap();
+
+    house.work().await;
+
+    let removal = &house.removals().await[0];
+    assert_eq!(
+        (&removal["state"], &removal["reason"]),
+        (&json!("removed"), &json!("notMoved"))
+    );
+}
+
+#[kroma::test]
+async fn a_film_of_two_files_comes_back_whole_or_not_at_all() {
+    let house = House::new();
+    house.rule("films", 30).await;
+    std::fs::create_dir(house.at("films/Extras")).unwrap();
+    house.film("heat", "Alien (1979)/Heat.mkv");
+    house.file("heat", "films/Extras/Heat.mkv");
+    house.watched("ana", "heat", 100);
+    house.remove(&["heat"]).await;
+    std::fs::write(house.at("films/Extras"), "in the way").unwrap();
+
+    house.put_back(&house.removals().await[0]).await;
+    let refused = house.removals().await[0].clone();
+    let binned = house.binned();
+    std::fs::remove_file(house.at("films/Extras")).unwrap();
+    house.put_back(&refused).await;
+
+    assert_eq!(
+        (&refused["state"], &refused["reason"]),
+        (&json!("removed"), &json!("notMoved"))
+    );
+    assert_eq!(binned.len(), 2, "{binned:?}");
+    assert_eq!(house.removals().await[0]["state"], "back");
+    assert!(house.at("films/Extras/Heat.mkv").exists());
+}
+
+#[kroma::test]
 async fn a_return_the_server_stopped_halfway_goes_on_with_what_is_left() {
     let house = House::new();
     house.rule("films", 30).await;

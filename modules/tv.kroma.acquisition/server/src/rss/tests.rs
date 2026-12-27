@@ -446,6 +446,18 @@ async fn a_closed_kill_switch_reads_nothing() {
 }
 
 #[tokio::test]
+async fn a_release_of_a_protocol_the_kill_switch_holds_is_counted_and_left() {
+    let mut fakes = Fakes::new().offering(&[DUNE_1080]);
+    fakes.releases[0]["protocol"] = json!("torrent");
+    fakes.held = vec!["torrent"];
+    let host = wanting_dune(&fakes).await;
+
+    let (summary, _) = rss(host).await;
+
+    assert_eq!((summary.matched, summary.grabbed), (1, 0));
+}
+
+#[tokio::test]
 async fn a_weekly_pack_prevents_separate_grabs_of_its_episodes() {
     let fakes = Fakes::new().offering(&[
         "The Court.S01E18.720p.WEB-DL.x264-GRP",

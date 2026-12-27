@@ -21,6 +21,7 @@ const OFFICIAL: StoreRegistry = {
   official: true,
   community: false,
   enabled: true,
+  repository: false,
   moduleCount: 21,
   shadowed: [],
 };
@@ -43,8 +44,19 @@ const MINE: StoreRegistry = {
 };
 const BROKEN: StoreRegistry = { ...MINE, name: '', url: 'https://gone.test/registry.json' };
 
+const KEY = 'ed25519-11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=';
+const REPOSITORY: StoreRegistry = {
+  ...MINE,
+  name: 'acme/notes',
+  url: 'https://github.com/acme/notes',
+  repository: true,
+  signer: KEY,
+};
+
 const SERVED: StoreRegistryPreview = {
   ok: true,
+  repository: false,
+  unsigned: 0,
   moduleCount: 1,
   modules: [{ id: 'tv.x.notes', name: 'Notes', version: '1.0.0', library: false }],
 };
@@ -66,7 +78,7 @@ const saved = (setting: Record<string, unknown>) => [
   '/settings',
   { method: 'PUT', body: JSON.stringify(setting) },
 ];
-const stored = ({ name, url, enabled }: StoreRegistry) => ({ name, url, enabled });
+const stored = ({ name, url, signer, enabled }: StoreRegistry) => ({ name, url, signer, enabled });
 
 const field = (name: string) => screen.queryByRole('textbox', { name });
 
@@ -102,6 +114,12 @@ describe('the list of registries', () => {
 
     expect(screen.getByText('HTTP 404')).toBeTruthy();
     expect(screen.getByRole('button', { name: BROKEN.url })).toBeTruthy();
+  });
+
+  it('places a repository by its address without the scheme', () => {
+    show([OFFICIAL, REPOSITORY]);
+
+    expect(screen.getByText('github.com/acme/notes')).toBeTruthy();
   });
 
   it('turns the community one on in the setting of its own', async () => {
@@ -171,6 +189,70 @@ describe('the registry dialog', () => {
     );
   });
 
+  it('adds a repository by the address that answered, with the key that signs its modules', async () => {
+    store.previewRegistry.mockResolvedValue({
+      ...SERVED,
+      url: REPOSITORY.url,
+      repository: true,
+      signer: KEY,
+    });
+    show([OFFICIAL]);
+    await openForm('Add a registry');
+    write('Address', 'https://github.com/acme/notes/tree/main');
+    press('Verify');
+
+    expect(await screen.findByText(KEY)).toBeTruthy();
+    press('Add');
+
+    await waitFor(() =>
+      expect(store.adminApi).toHaveBeenCalledWith(
+        ...saved({ moduleRegistries: [stored(REPOSITORY)] }),
+      ),
+    );
+  });
+
+  it('says which modules of a repository nobody signed', async () => {
+    store.previewRegistry.mockResolvedValue({ ...SERVED, repository: true, unsigned: 1 });
+    show([OFFICIAL]);
+    await openForm('Add a registry');
+    write('Address', 'https://github.com/acme/notes');
+    press('Verify');
+
+    expect(await screen.findByText("1 module isn't signed")).toBeTruthy();
+  });
+
+  it.each([
+    { registry: 'one that is no repository', served: { repository: false, unsigned: 1 } },
+    { registry: 'a repository signed whole', served: { repository: true, unsigned: 0 } },
+  ])('says nothing about signatures for $registry', async ({ served }) => {
+    store.previewRegistry.mockResolvedValue({ ...SERVED, ...served });
+    show([OFFICIAL]);
+    await openForm('Add a registry');
+    write('Address', 'https://new.test/registry.json');
+    press('Verify');
+
+    expect(await screen.findByText('1 module in this catalog')).toBeTruthy();
+    expect(screen.queryByText(/signed/)).toBeNull();
+  });
+
+  it('keeps the key of a renamed repository, and drops it when the address changes', async () => {
+    show([OFFICIAL, REPOSITORY]);
+    await openForm('acme/notes');
+    expect(screen.getByText(KEY)).toBeTruthy();
+
+    write('Name', 'Notes');
+    press('Save');
+    await waitFor(() =>
+      expect(store.adminApi).toHaveBeenCalledWith(
+        ...saved({ moduleRegistries: [{ ...stored(REPOSITORY), name: 'Notes' }] }),
+      ),
+    );
+    await openForm('acme/notes');
+    write('Address', 'https://github.com/acme/other');
+
+    expect(screen.queryByText(KEY)).toBeNull();
+  });
+
   it('does not add one it cannot read, and asks again once the address changes', async () => {
     store.previewRegistry.mockResolvedValue({
       ...SERVED,
@@ -199,6 +281,17 @@ describe('the registry dialog', () => {
     expect(screen.getByText('A registry URL must start with https://')).toBeTruthy();
     press('Verify');
     expect(store.previewRegistry).not.toHaveBeenCalled();
+  });
+
+  it('asks for https only once another address is typed', async () => {
+    show([{ ...OFFICIAL, url: 'http://127.0.0.1/registry.json' }]);
+    await openForm('Add a registry');
+    expect(screen.queryByText('A registry URL must start with https://')).toBeNull();
+    press('Cancel');
+
+    await openForm('Official');
+
+    expect(screen.queryByText('A registry URL must start with https://')).toBeNull();
   });
 
   it('renames an added one without reading it again', async () => {

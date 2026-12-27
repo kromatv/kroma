@@ -6,6 +6,7 @@ import { createWebGoogleCast } from './web-google-cast';
 
 const REMUX: GoogleCastLoad = {
   itemId: 'it1',
+  note: { itemId: 'it1', originSec: 117.5, audioIndex: 1, rung: 0 },
   url: 'https://kroma.example/api/items/it1/hls/aac/120/1/index.m3u8?t=T',
   contentType: 'application/x-mpegURL',
   startSec: 2.5,
@@ -49,6 +50,7 @@ describe('what the TV reports', () => {
 
     expect(bridge.snapshot().media).toEqual({
       itemId: 'it1',
+      note: REMUX.note,
       state: 'playing',
       idleReason: null,
       positionSec: 12.4,

@@ -1,7 +1,7 @@
 import { PersonProfile } from '@kromatv/app';
 import type { KromaClient } from '@kromatv/client';
 import type { PersonDetail, SearchHit, TmdbCredit } from '@kromatv/client/media';
-import { creditsOutsideLibrary, personInvolvement, roleLabels } from '@kromatv/core';
+import { creditsOutsideLibrary, personInvolvement, personName, roleLabels } from '@kromatv/core';
 import { EmptyState } from '@kromatv/ui/kit';
 import type { ReactElement } from 'react';
 import { useWindowDimensions } from 'react-native';
@@ -134,7 +134,7 @@ export function PersonFilmography({ person, titles, detail, credits }: PersonFil
   const t = useT();
   const { cards, elsewhere } = usePersonCards(titles, credits);
   const involvement = personInvolvement(titles.map(metadataOf), person);
-  const name = detail?.name ?? person;
+  const name = personName(detail?.name, person) ?? t('person.unnamed');
 
   return (
     <Screen padded={false} scrolls>

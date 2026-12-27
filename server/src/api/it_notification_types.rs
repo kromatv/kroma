@@ -136,8 +136,13 @@ async fn the_matrix_lists_every_kind_under_its_category_in_the_readers_language(
     let (_, ana) = admin(&t, "ana");
 
     let (status, prefs) = t.signed_in(&ana).get("/api/notifications/prefs").await;
+    let unchanged = t
+        .signed_in(&ana)
+        .put("/api/notifications/prefs", json!({}))
+        .await;
 
     assert_eq!(status, StatusCode::OK);
+    assert_eq!(unchanged, (StatusCode::OK, prefs.clone()));
     let job = kind(&prefs, "system.job.failed");
     assert_eq!(job["category"], json!("system"));
     assert_eq!(job["label"], json!("Task failed"));

@@ -49,6 +49,24 @@ describe('what may leave under a grant', () => {
     }
   });
 
+  it('lets the link that opens the server’s own page in the app through', () => {
+    const link = 'https://open.kroma.tv/#kroma.example/join?invite=tok_1';
+
+    expect(refuseContent(allowed, `Open ${link}`, html(`<a href="${link}">Join</a>`))).toBeNull();
+  });
+
+  it.each([
+    'https://open.kroma.tv/#evil.example/join',
+    'https://open.kroma.tv/#kroma.example.evil.com/join',
+    'https://open.kroma.tv/#http://kroma.example/join',
+    'https://open.kroma.tv/#kroma.example&commat;evil.com/join',
+    'https://open.kroma.tv/&num;evil.com/#kroma.example/join',
+    'https://open.kroma.tv/?&num;evil.com/#kroma.example/join',
+    'https://open.kroma.tv/',
+  ])('refuses an app link that leads to another server: %s', (link) => {
+    expect(refuseContent(allowed, 'ok', html(`<a href="${link}">Join</a>`))).toMatch(/leads where/);
+  });
+
   it('refuses anything that runs, submits, embeds or redirects', () => {
     for (const bad of [
       '<script>1</script>',

@@ -2,12 +2,16 @@
 //! migrations on top of it.
 
 use std::path::Path;
+#[cfg(not(target_family = "wasm"))]
+use std::sync::Weak;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
 use rusqlite::Connection;
 
 use crate::{Change, Legacy, Migrated, Pool, PoolInner, Schema, SqlStep, Step};
+
+const STORE_BASELINE: u32 = 1;
 
 /// A pool over `path` with the pragmas applied and NO schema.
 ///
@@ -53,13 +57,14 @@ pub(crate) fn scoped_pool_at(
     scope: Option<crate::authorizer::Scope>,
 ) -> Result<Pool> {
     let _ = path.parent().map(std::fs::create_dir_all);
-    let pool = Arc::new(PoolInner {
+    let pool = Arc::new_cyclic(|itself| PoolInner {
         path: path.to_path_buf(),
         idle: Mutex::new(Vec::new()),
         max_idle,
         watches: Arc::default(),
         scope,
         log: crate::pool::checkpoint::Log::default(),
+        itself: Weak::clone(itself),
     });
     let _ = pool.get()?;
     crate::private::keep_private(path);
@@ -88,13 +93,19 @@ pub fn migrate_store_sql(store: &Pool, name: &str, baseline: &str, steps: &[SqlS
     migrate_own(store, name, baseline, steps)
 }
 
+/// The schema version [`migrate_store`] brings a database to with `steps` steps.
+pub fn store_version(steps: usize) -> u32 {
+    STORE_BASELINE + steps as u32
+}
+
 fn migrate_own<C: Change>(store: &Pool, name: &str, baseline: &str, steps: &[C]) -> Result<Migrated> {
     let schema = Schema {
         name,
         baseline,
-        baseline_version: 1,
+        baseline_version: STORE_BASELINE,
         steps,
         legacy: Some(Legacy::Sql(baseline)),
+        readable_from: None,
     };
     let mut conn = store.get()?;
     crate::migrate(&mut conn, &schema, Some(store.path()))

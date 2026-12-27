@@ -3,7 +3,7 @@
   "modulePermissions.accountsUnnamed": "{count} thông tin tài khoản",
   "modulePermissions.allModules": "Tất cả {count} mô-đun",
   "modulePermissions.canDo": "Những gì mô-đun có thể làm",
-  "modulePermissions.canDoAdded": "Những gì bản cập nhật này bổ sung",
+  "modulePermissions.canDoAdded": "Những gì phiên bản này bổ sung",
   "modulePermissions.dataTitle": "Cơ sở dữ liệu máy chủ",
   "modulePermissions.dataUnnamed": "{count} bảng trong cơ sở dữ liệu của máy chủ",
   "modulePermissions.denied": "Mọi quyền khác ngoài danh sách này đều bị từ chối.",

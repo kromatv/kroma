@@ -23,10 +23,8 @@ fn a_port() -> u16 {
 
 fn fresh() -> Ports {
     let api = a_port();
-    let mut peers = a_port();
-    while peers == api {
-        peers = a_port();
-    }
+    let mut drawn = std::iter::repeat_with(a_port);
+    let peers = drawn.find(|port| *port != api).expect("ports are drawn without end");
     Ports { api, peers }
 }
 
@@ -89,6 +87,18 @@ mod tests {
         let rotated = rotate(dir.path());
 
         assert_eq!(chosen(dir.path()), rotated);
+    }
+
+    #[test]
+    fn ports_that_cannot_be_kept_are_used_all_the_same() {
+        let dir = kroma::testing::temp_dir("engine-ports-unkept");
+        let taken = dir.path().join("a-file");
+        std::fs::write(&taken, b"").unwrap();
+
+        let ports = rotate(&taken);
+
+        assert!(CHOOSE_FROM.contains(&u32::from(ports.api)));
+        assert!(taken.is_file());
     }
 
     #[test]

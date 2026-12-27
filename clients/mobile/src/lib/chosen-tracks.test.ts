@@ -63,6 +63,10 @@ describe('the tracks picked in a title', () => {
   it('say nothing of a track that is not there', () => {
     expect(audioIn(HEAT, 9)).toBeUndefined();
   });
+
+  it('name no language for a track the file names none for', () => {
+    expect(markOf(HEAT, [{ index: 0 }], 0)?.language).toBeNull();
+  });
 });
 
 describe('the audio track a title opens on', () => {

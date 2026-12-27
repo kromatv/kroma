@@ -49,6 +49,7 @@ pub(super) fn empty_doc() -> BackupDoc {
         tables: BTreeMap::new(),
         assets: BTreeMap::new(),
         modules: BTreeMap::new(),
+        missing_modules: Vec::new(),
     }
 }
 

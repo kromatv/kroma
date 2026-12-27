@@ -24,6 +24,13 @@ describe('the monitoring endpoints', () => {
       body: { preset: 'missing' },
     },
     {
+      name: 'monitor as the household does by default',
+      call: (c) => c.monitoring.monitor('movie', 603),
+      method: 'PUT',
+      path: '/monitoring/movie/603',
+      body: {},
+    },
+    {
       name: 'unmonitor',
       call: (c) => c.monitoring.unmonitor('movie', 603),
       method: 'DELETE',
@@ -35,6 +42,13 @@ describe('the monitoring endpoints', () => {
       method: 'POST',
       path: '/monitoring/show/77/search',
       body: { units: [{ season: 1, episode: 3 }] },
+    },
+    {
+      name: 'search for everything missing by default',
+      call: (c) => c.monitoring.search('show', 77),
+      method: 'POST',
+      path: '/monitoring/show/77/search',
+      body: { units: [] },
     },
     {
       name: 'setEpisodes',
@@ -49,6 +63,13 @@ describe('the monitoring endpoints', () => {
       method: 'POST',
       path: '/monitoring/bulk',
       body: { titles: [{ kind: 'movie', tmdbId: 603 }], preset: 'all' },
+    },
+    {
+      name: 'bulk as the household does by default',
+      call: (c) => c.monitoring.bulk([{ kind: 'movie', tmdbId: 603 }]),
+      method: 'POST',
+      path: '/monitoring/bulk',
+      body: { titles: [{ kind: 'movie', tmdbId: 603 }] },
     },
     {
       name: 'ledger',

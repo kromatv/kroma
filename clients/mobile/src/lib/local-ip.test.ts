@@ -1,14 +1,5 @@
-import Module from 'node:module';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-type Loader = (request: string, ...rest: unknown[]) => unknown;
-const loader = Module as unknown as { _load: Loader };
-const realLoad = loader._load;
-
-function withExpoNetwork(stub: unknown): void {
-  loader._load = (request, ...rest) =>
-    request === 'expo-network' ? stub : realLoad.call(Module, request, ...rest);
-}
+import { withExpoNetwork } from './expo-network.fixture';
 
 async function freshImport(): Promise<typeof import('./local-ip')> {
   vi.resetModules();
@@ -16,7 +7,6 @@ async function freshImport(): Promise<typeof import('./local-ip')> {
 }
 
 afterEach(() => {
-  loader._load = realLoad;
   vi.resetModules();
 });
 

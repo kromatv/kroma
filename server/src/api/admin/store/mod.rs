@@ -6,14 +6,16 @@ mod uninstall;
 use std::sync::Arc;
 
 use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, Query, State};
+use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Extension, Json, Router};
-use kroma_module_store::catalog::{self, CatalogModule, Registries};
-use kroma_module_store::{inspection, install, plan, registries, update};
-use kroma_module_supervisor::{Age, Supervisor};
+use kroma_module_store::catalog::{self, Registries};
+use kroma_module_store::{
+    inspection, install, plan, preview, registries, update, versions, Wanted,
+};
+use kroma_module_supervisor::{Age, DataTooNew, Supervisor};
 use serde_json::{json, Value};
 
 use crate::api::permission::SettingsManager;
@@ -39,6 +41,7 @@ pub fn routes() -> Router<SharedState> {
         .route("/store/registry-preview", post(registry_preview))
         .route("/store/catalog", get(catalog_view))
         .route("/store/{id}", delete(uninstall::uninstall))
+        .route("/store/{id}/versions", get(versions_of))
 }
 
 #[derive(serde::Deserialize)]
@@ -79,24 +82,31 @@ async fn install_from_url(
     .map_err(|e| bad(&format!("install failed: {e:#}")))
 }
 
-#[derive(serde::Deserialize)]
-struct InstallId {
-    id: String,
-    // Optional-dependency ids the admin opted into installing alongside.
-    #[serde(default)]
-    include: Vec<String>,
-}
-
 async fn install_id(
     State(state): State<SharedState>,
     Extension(sup): Extension<Arc<Supervisor>>,
     _: SettingsManager,
-    Json(body): Json<InstallId>,
+    Json(body): Json<Wanted>,
 ) -> Result<Response, Response> {
-    let report = install::install_with_deps(&state, &sup, &body.id, &body.include)
+    let report = install::install_with_deps(&state, &sup, &body)
         .await
-        .map_err(|e| bad(&format!("install failed: {e:#}")))?;
+        .map_err(|e| refused(&e))?;
     Ok(Json(report).into_response())
+}
+
+// An earlier version that cannot read the module's data is told apart, so the
+// UI asks before it is sent again with `rewindsData`.
+fn refused(why: &anyhow::Error) -> Response {
+    let Some(data) = why.downcast_ref::<DataTooNew>() else {
+        return bad(&format!("install failed: {why:#}"));
+    };
+    let body = json!({
+        "error": data.to_string(),
+        "kind": "data",
+        "id": data.id,
+        "copiedAt": data.copied_at,
+    });
+    (StatusCode::CONFLICT, Json(body)).into_response()
 }
 
 // The dry-run behind the install dialog: what installing `id` would pull
@@ -105,9 +115,20 @@ async fn plan(
     State(state): State<SharedState>,
     Extension(sup): Extension<Arc<Supervisor>>,
     _: SettingsManager,
-    Json(body): Json<InstallId>,
+    Json(body): Json<Wanted>,
 ) -> Result<Response, Response> {
-    let view = plan::plan_view(&state, &sup, &body.id, &body.include)
+    let view = plan::plan_view(&state, &sup, &body)
+        .await
+        .map_err(|e| bad(&format!("{e:#}")))?;
+    Ok(Json(view).into_response())
+}
+
+async fn versions_of(
+    (State(state), Extension(sup)): (State<SharedState>, Extension<Arc<Supervisor>>),
+    _: SettingsManager,
+    Path(id): Path<String>,
+) -> Result<Response, Response> {
+    let view = versions::versions_view(&state, &sup, &id)
         .await
         .map_err(|e| bad(&format!("{e:#}")))?;
     Ok(Json(view).into_response())
@@ -143,19 +164,7 @@ async fn registry_preview(
     Json(body): Json<PreviewBody>,
 ) -> Result<Response, Response> {
     let url = registry_address(&body.url).map_err(bad)?;
-    let registries = Registries::new(&sup, Age::Fresh);
-    let (modules, error) = match catalog::fetch(registries, url).await {
-        Ok(listing) => (listing.modules, None),
-        Err(e) => (Vec::new(), Some(format!("{e:#}"))),
-    };
-    let sample: Vec<Value> = modules.iter().take(10).map(sampled).collect();
-    Ok(Json(json!({
-        "ok": error.is_none(),
-        "error": error,
-        "moduleCount": modules.len(),
-        "modules": sample,
-    }))
-    .into_response())
+    Ok(Json(preview::preview(&sup, url).await).into_response())
 }
 
 fn registry_address(typed: &str) -> Result<&str, &'static str> {
@@ -167,17 +176,6 @@ fn registry_address(typed: &str) -> Result<&str, &'static str> {
         return Err("a registry URL must be https");
     }
     Ok(url)
-}
-
-fn sampled(module: &CatalogModule) -> Value {
-    json!({
-        "id": module.id,
-        "name": module.name,
-        "translations": module.translations,
-        "version": module.version,
-        "library": module.library,
-        "icon": module.icon,
-    })
 }
 
 // Drawn from what each registry said last, and read again behind the answer. A registry that is out
@@ -255,4 +253,40 @@ fn installed_json(manifest: &kroma_module_manifest::ModuleManifest) -> Json<Valu
 
 fn bad(msg: &str) -> Response {
     (StatusCode::BAD_REQUEST, msg.to_string()).into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::Value;
+
+    use super::*;
+
+    async fn body_of(answer: Response) -> Value {
+        let bytes = axum::body::to_bytes(answer.into_body(), 4096).await.unwrap();
+        serde_json::from_slice(&bytes).unwrap()
+    }
+
+    #[tokio::test]
+    async fn an_earlier_version_that_cannot_read_the_data_is_told_apart_from_a_failure() {
+        let too_new = DataTooNew {
+            id: "tv.x.notes".into(),
+            copied_at: Some(1_790_000_000),
+        };
+
+        let answer = refused(&anyhow::Error::new(too_new).context("installing 'tv.x.notes' failed"));
+
+        assert_eq!(answer.status(), StatusCode::CONFLICT);
+        let body = body_of(answer).await;
+        assert_eq!(
+            [&body["kind"], &body["id"], &body["copiedAt"]],
+            [&json!("data"), &json!("tv.x.notes"), &json!(1_790_000_000)]
+        );
+    }
+
+    #[test]
+    fn any_other_failure_is_a_refusal_in_its_own_words() {
+        let answer = refused(&anyhow::anyhow!("the disk is full"));
+
+        assert_eq!(answer.status(), StatusCode::BAD_REQUEST);
+    }
 }

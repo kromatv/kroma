@@ -1,3 +1,5 @@
+use serde::Deserialize;
+use serde::de::value::BytesDeserializer;
 use serde_json::{Value, json};
 
 use super::*;
@@ -150,8 +152,22 @@ fn a_method_spelled_wrong_is_refused_with_what_is_wrong() {
             "`seconds` is not a whole number",
         ),
         (
+            json!({ "answer": "unit", "limits": { "seconds": "soon" } }),
+            "`seconds` is not a whole number",
+        ),
+        (
             json!({ "answer": "unit", "examples": {} }),
             "`examples` is a list",
+        ),
+        (json!({ "answer": 3 }), "`answer` is not a string"),
+        (json!({ "answer": "string??" }), "is optional twice"),
+        (
+            json!({ "answer": "unit", "ask": "text" }),
+            "method `run`: `text` is neither a type",
+        ),
+        (
+            json!({ "answer": "unit", "optional": "yes" }),
+            "`optional` is not true or false",
         ),
     ];
 
@@ -170,6 +186,22 @@ fn a_type_spelled_wrong_is_refused_with_what_is_wrong() {
         (
             json!({ "S": { "enum": ["a"], "other": "b" } }),
             "`other` is not one of its values",
+        ),
+        (
+            json!({ "S": { "enum": "a", "other": "a" } }),
+            "`enum` is a list of strings",
+        ),
+        (
+            json!({ "S": { "fields": [] } }),
+            "type `S`: `fields` is not an object",
+        ),
+        (
+            json!({ "S": { "union": [] } }),
+            "type `S`: `union` is not an object",
+        ),
+        (
+            json!({ "S": { "union": { "a": 3 } } }),
+            "variant `a` is \\\"unit\\\", a type, or",
         ),
         (
             field(json!({ "type": "string", "omit": "never" })),
@@ -212,10 +244,27 @@ fn a_point_spelled_wrong_is_refused_with_what_is_wrong() {
         (point(0, "one", run), "`version` and `revision` start at 1"),
         (point(1, "one", json!({})), "point `job` has no method"),
         (
+            point(1, "one", json!([])),
+            "point `job`: `methods` is not an object",
+        ),
+        (
+            json!({ "Job": { "version": 1, "revision": 1, "answers": "one" } }),
+            "a point name is lowercase",
+        ),
+        (
             point(1, "one", json!({ "Run": { "answer": "unit" } })),
             "a method name is lowercase",
         ),
     ];
 
     refuses_each(cases, |points| expand(points, json!({})));
+}
+
+#[test]
+fn a_value_that_is_no_json_is_refused_for_what_it_is() {
+    let bytes = BytesDeserializer::<serde_json::Error>::new(b"points");
+
+    let refused = json::Value::deserialize(bytes).err().unwrap();
+
+    assert_eq!(refused.to_string(), "invalid type: byte array, expected JSON");
 }

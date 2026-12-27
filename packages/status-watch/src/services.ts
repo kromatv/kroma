@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { AllReady, Catalog, Healthy, Release, Sources } from './answers';
+import { AllReady, AppClaims, Catalog, Healthy, Release, Sources } from './answers';
 
 /** Where a watcher stands: on Cloudflare's network, or on a server of its own. */
 export type Watcher = 'edge' | 'host';
@@ -23,6 +23,7 @@ export type ServiceId =
   | 'modules'
   | 'push'
   | 'mail'
+  | 'links'
   | 'packages'
   | 'tv'
   | 'licences'
@@ -63,6 +64,16 @@ export const SERVICES: readonly Service[] = [
     plan: 'free',
     outside: 'host',
     probe: { kind: 'json', url: 'https://mail.kroma.tv/health', expect: AllReady },
+  },
+  {
+    id: 'links',
+    plan: 'free',
+    outside: 'host',
+    probe: {
+      kind: 'json',
+      url: 'https://open.kroma.tv/.well-known/apple-app-site-association',
+      expect: AppClaims,
+    },
   },
   {
     id: 'packages',

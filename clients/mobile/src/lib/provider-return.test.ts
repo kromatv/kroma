@@ -40,6 +40,9 @@ function arrival(change: Partial<Arrival> & { answer?: Promise<FlowEnd | null> }
   return { shown, went, adopted };
 }
 
+const session = (first: { isNew?: true } = {}) =>
+  FlowResult.parse({ status: 'signedIn', token: 't', accessToken: 'a', user: LEA, ...first });
+
 describe('a provider return link the router opens', () => {
   it('steps back to the console for an admin test, whose own browser collects it', () => {
     const { shown, went } = arrival({ flow: 'test' });
@@ -50,17 +53,21 @@ describe('a provider return link the router opens', () => {
   });
 
   it('opens the app on a sign-in it collects', async () => {
-    const signedIn = FlowResult.parse({
-      status: 'signedIn',
-      token: 't',
-      accessToken: 'a',
-      user: LEA,
-    });
-    const { shown, went, adopted } = arrival({ answer: Promise.resolve(ended(signedIn)) });
+    const { shown, went, adopted } = arrival({ answer: Promise.resolve(ended(session())) });
 
     settleReturn(shown);
 
     await vi.waitFor(() => expect(went).toEqual(['/(app)/(tabs)']));
+    expect(adopted).toEqual(['https://kroma.example']);
+  });
+
+  it('welcomes a person who comes in for the first time', async () => {
+    const answer = Promise.resolve(ended(session({ isNew: true })));
+    const { shown, went, adopted } = arrival({ answer });
+
+    settleReturn(shown);
+
+    await vi.waitFor(() => expect(went).toEqual(['/(app)/welcome']));
     expect(adopted).toEqual(['https://kroma.example']);
   });
 

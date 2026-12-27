@@ -209,12 +209,12 @@ modules/lib/        shared Rust libraries, not modules: naming, weights (and sce
 
 A module links a strict subset: `kroma-module-{sdk,runtime,host,manifest,
 macros,wire}`, `kroma-sqlite`, `kroma-http`, `kroma-primitives`,
-`kroma-testing`. A first-party module may go further through the SDK's in-repo
-features: `core` and `domain` link `kroma-db` and `kroma-domain`, which build for
-wasm, and `requests` links `kroma-requests`. `engine` (all of `kroma-engine`)
-exists and no module enables it. The published SDK carries none of these, which
-is why the JSON both sides exchange lives in `kroma-module-wire` and the pool in
-`kroma-sqlite`, and the core crates re-export both.
+`kroma-testing`. A module that reads the core database may go further through
+three features of the SDK, off by default: `core` and `domain` link `kroma-db` and
+`kroma-domain`, which build for wasm, and `requests` links `kroma-requests`. The
+published SDK carries them, with no promise from one version to the next. What a
+module and the server agree on lives in `kroma-module-wire` (the JSON) and
+`kroma-sqlite` (the pool), and the core crates re-export both.
 
 `api/` translates HTTP↔services and holds no business logic; `main.rs` and the
 engine's `state.rs` are the only composition points. Integration tests live beside
@@ -343,6 +343,8 @@ apps/      the web properties, deployed to Cloudflare unless their line says oth
             each contributor's edits as a pull request (`lingua.json` at the root)
   status/   @kromatv/status: status.kroma.tv, how every service is, from the two
             watchers in packages/status-watch. On GitHub Pages, not on Cloudflare
+  open/     @kromatv/open: open.kroma.tv, the address of the links that open in the
+            app, whichever server they lead to
 ```
 
 A client ships the product; an app is a website about it. The two never import

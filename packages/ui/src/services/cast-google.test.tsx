@@ -6,6 +6,7 @@ import type { GoogleCastBridge, GoogleCastLoad, GoogleCastSnapshot } from '@krom
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryStorage } from '#ui/map-store.fixture';
 import { CastProvider, useCast } from './cast';
 
 const events = vi.hoisted(() => {
@@ -118,7 +119,7 @@ function castClient(kroma: CastReceiver[] = []) {
 
 function mount(client: KromaClient, bridge?: GoogleCastBridge) {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <CastProvider client={client} enabled deviceName="Chrome" googleCast={bridge}>
+    <CastProvider client={client} enabled deviceName="Chrome" googleCast={bridge} userId="u1">
       {children}
     </CastProvider>
   );
@@ -279,5 +280,118 @@ describe('the KROMA televisions beside them', () => {
     const { result } = mount(castClient([kromaTv]));
 
     await waitFor(() => expect(result.current.receivers.map((r) => r.id)).toEqual([SALON_TV]));
+  });
+});
+
+describe('a TV this device drove before it was closed', () => {
+  const KEPT = 'kroma:cast:u1';
+  const note = { itemId: FILM, originSec: 0, audioIndex: 1, rung: 0 };
+  const media: GoogleCastSnapshot['media'] = {
+    itemId: FILM,
+    note,
+    state: 'playing',
+    idleReason: null,
+    positionSec: 12,
+    durationSec: null,
+    tracks: [],
+    activeTrackIds: [],
+  };
+  const playing = { item: film, positionMs: 1000, state: 'playing' as const };
+  const kromaTvPlaying = { ...kromaTv, nowPlaying: { ...playing, audioTracks: [], subtitles: [] } };
+  const kept = (receiverId: DeviceId, itemId: ItemId | null) =>
+    memoryStorage({ [KEPT]: JSON.stringify({ receiverId, itemId }) });
+
+  it('is kept while it is driven', async () => {
+    const held = memoryStorage();
+    const { result } = mount(castClient(), fakeBridge().bridge);
+    await waitFor(() => expect(result.current.available).toBe(true));
+
+    await act(async () => {
+      await result.current.playOn(CHOOSER, FILM);
+    });
+    expect(JSON.parse(held.get(KEPT) ?? '')).toEqual({ receiverId: CHOOSER, itemId: FILM });
+
+    act(() => result.current.select(null));
+    expect(held.has(KEPT)).toBe(false);
+  });
+
+  it('is driven again with its title when it is a Google Cast one', async () => {
+    kept(CHOOSER, FILM);
+    const { bridge, set } = fakeBridge();
+    const { result } = mount(castClient(), bridge);
+
+    act(() => set({ connected: SALON, media }));
+
+    await waitFor(() => expect(result.current.active?.nowPlaying?.item.id).toBe(FILM));
+    expect(result.current.active?.name).toBe('Salon');
+  });
+
+  it('is not driven when another app put the title there', async () => {
+    const { bridge, set } = fakeBridge();
+    const { result } = mount(castClient(), bridge);
+
+    act(() => set({ connected: SALON }));
+
+    expect(result.current.receivers.map((r) => r.name)).toEqual(['Salon']);
+    expect(result.current.active).toBeNull();
+  });
+
+  it('is left alone when a KROMA TV was chosen before its title was found', async () => {
+    kept(CHOOSER, FILM);
+    const { bridge, set } = fakeBridge();
+    const client = castClient([kromaTvPlaying]);
+    let find: ((item: MediaItem) => void) | undefined;
+    vi.mocked(client.media.item).mockReturnValue(
+      new Promise((resolve) => {
+        find = resolve;
+      }),
+    );
+    const { result } = mount(client, bridge);
+    await waitFor(() => expect(result.current.receivers).toHaveLength(2));
+
+    act(() => set({ connected: SALON, media }));
+    act(() => result.current.select(SALON_TV));
+    await act(async () => find?.(film));
+
+    expect(result.current.receivers.at(-1)?.nowPlaying?.item.id).toBe(FILM);
+    expect(result.current.active?.id).toBe(SALON_TV);
+  });
+
+  it('stays the one driven when its row takes the name the phone heard', async () => {
+    kept(CHOOSER, FILM);
+    const { bridge, set } = fakeBridge();
+    const { result } = mount(castClient(), bridge);
+    act(() => set({ connected: SALON, media }));
+    await waitFor(() => expect(result.current.active).not.toBeNull());
+
+    act(() => set({ devices: [SALON] }));
+
+    expect(result.current.active?.id).toBe('googlecast.chromecast-1');
+  });
+
+  it('is driven again when it is a KROMA TV that still plays', async () => {
+    kept(SALON_TV, null);
+
+    const { result } = mount(castClient([kromaTvPlaying]), fakeBridge().bridge);
+
+    await waitFor(() => expect(result.current.active?.id).toBe(SALON_TV));
+  });
+
+  it('is forgotten when the KROMA TV plays nothing any more', async () => {
+    const held = kept(SALON_TV, null);
+
+    const { result } = mount(castClient([kromaTv]), fakeBridge().bridge);
+
+    await waitFor(() => expect(held.has(KEPT)).toBe(false));
+    expect(result.current.active).toBeNull();
+  });
+
+  it('is nobody when what was kept cannot be read', async () => {
+    memoryStorage({ [KEPT]: '{' });
+
+    const { result } = mount(castClient([kromaTvPlaying]));
+
+    await waitFor(() => expect(result.current.receivers).toHaveLength(1));
+    expect(result.current.active).toBeNull();
   });
 });

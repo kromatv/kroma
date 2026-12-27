@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, renderHook } from '@testing-library/react';
 import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Looking } from '#site/lib/house/look';
@@ -79,6 +79,14 @@ describe('useLooking', () => {
     point(house, 'pointermove', { clientX: 400, clientY: 0, pointerType: 'touch' });
 
     expect(lookAfter(AN_AGE)?.yaw).toBeCloseTo(0, 5);
+  });
+
+  it('stands still while there is no house on the page', () => {
+    const { result } = renderHook(() => useLooking());
+
+    fireEvent.scroll(window);
+
+    expect(result.current.looking.step(AN_AGE).yaw).toBeCloseTo(0, 5);
   });
 
   it('turns as the page scrolls past it, until it is gone', () => {

@@ -82,6 +82,9 @@ export function tsconfigPreset(
 const RUNTIME = ['vite'];
 const TYPED: string[] = [];
 
+/** What a page test runs on, and a module with no page test does without. */
+const TESTING = ['@testing-library/react', 'react-dom', 'vitest'];
+
 function ranges(
   names: readonly string[],
   from: ReadonlyArray<PackageJson>,
@@ -101,10 +104,10 @@ function ranges(
 
 /**
  * The published manifest of the one package: the SDK's own identity, the
- * CLI's runtime dependencies, React as the one peer (React Native's types
- * ship inside, its runtime is the host's), the `kroma` bin, and the kit's
- * `#ui/*` alias pointed at its declarations. Public, and the only thing that
- * is.
+ * CLI's runtime dependencies, React as the one required peer (React Native's
+ * types ship inside, its runtime is the host's), what page tests run on as
+ * optional ones, the `kroma` bin, and the kit's `#ui/*` alias pointed at its
+ * declarations. Public, and the only thing that is.
  */
 export function sdkManifest(
   sdk: PackageJson,
@@ -114,9 +117,9 @@ export function sdkManifest(
 ): string {
   const all = [cli, sdk, ...builtIn.map(([, pkg]) => pkg)];
   const dependencies = ranges([...RUNTIME, ...TYPED], all);
-  const peerDependencies = ranges(['react'], all);
-  const own = declarationOf('module-sdk', sdk.exports?.['.'] ?? './src/index.ts');
-  const shared = declarationOf('module-sdk', sdk.exports?.['./shared'] ?? './src/shared.ts');
+  const peerDependencies = ranges(['react', ...TESTING], all);
+  const typesOf = (entry: string, source: string) =>
+    declarationOf('module-sdk', sdk.exports?.[entry] ?? source);
   const manifest = {
     name: SDK,
     version,
@@ -130,14 +133,23 @@ export function sdkManifest(
     type: 'module',
     bin: { kroma: './dist/cli.js' },
     exports: {
-      '.': { types: own },
-      './shared': { types: shared },
+      '.': { types: typesOf('.', './src/index.ts') },
+      './shared': { types: typesOf('./shared', './src/shared.ts') },
+      './testing': {
+        types: typesOf('./testing', './src/testing.tsx'),
+        default: './testing/@kromatv/module-sdk/testing.js',
+      },
+      './vitest': {
+        types: typesOf('./vitest', './src/vitest.ts'),
+        default: './testing/vitest.js',
+      },
       './tsconfig': './tsconfig.module.json',
     },
     imports: { '#ui/*': { types: ['./types/ui/src/*.d.ts', './types/ui/src/*/index.d.ts'] } },
     files: [
       'dist',
       'types',
+      'testing',
       'rust',
       'templates',
       'examples',
@@ -145,11 +157,13 @@ export function sdkManifest(
       'table_versions.json',
       'points',
       'README.md',
+      'CHANGELOG.md',
     ],
     engines: { bun: '>=1.4.0' },
     publishConfig: { access: 'public' },
     dependencies: sorted(dependencies),
     peerDependencies: sorted(peerDependencies),
+    peerDependenciesMeta: Object.fromEntries(TESTING.map((name) => [name, { optional: true }])),
   };
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }

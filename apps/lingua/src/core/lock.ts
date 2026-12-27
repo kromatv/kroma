@@ -18,11 +18,16 @@ export type Standing = 'missing' | 'translated' | 'outdated' | 'unreviewed';
 
 const VERSION = 1;
 const MACHINE = 'mt';
-const ENTRY = /^([0-9a-f]{8}) ([0-9a-f]{8})(?: (mt))?$/;
+const ENTRY = /^[0-9a-f]{8} [0-9a-f]{8}(?: mt)?$/;
+
+function entryOf(text: string): LockEntry {
+  const entry = { source: text.slice(0, 8), translation: text.slice(9, 17) };
+  return text.endsWith(MACHINE) ? { ...entry, machine: true } : entry;
+}
 
 const LockFile = z.strictObject({
   version: z.literal(VERSION),
-  messages: z.record(z.string(), z.string().regex(ENTRY)),
+  messages: z.record(z.string(), z.string().regex(ENTRY).transform(entryOf)),
 });
 
 const hex = (bytes: ArrayBuffer) =>
@@ -56,14 +61,11 @@ export function digest(message: Pick<Message, 'key' | 'forms'>): Promise<string>
 
 /** The digest of each message, by key. */
 export async function digests(messages: Iterable<Message>): Promise<Map<string, string>> {
-  const all = [...messages];
-  const said = await Promise.all(all.map(digest));
-  return new Map(all.map((message, at) => [message.key, said[at] ?? '']));
-}
-
-function entryOf(text: string): LockEntry {
-  const [, source = '', translation = '', machine] = ENTRY.exec(text) ?? [];
-  return machine === MACHINE ? { source, translation, machine: true } : { source, translation };
+  return new Map(
+    await Promise.all(
+      [...messages].map(async (message) => [message.key, await digest(message)] as const),
+    ),
+  );
 }
 
 /** A lock file's entries; a missing or unreadable one is empty, as i18n-tools reads it. */
@@ -73,7 +75,7 @@ export function parseLock(text: string | undefined): Lock {
   }
   try {
     const { messages } = LockFile.parse(JSON.parse(text));
-    return new Map(Object.entries(messages).map(([key, entry]) => [key, entryOf(entry)]));
+    return new Map(Object.entries(messages));
   } catch {
     return new Map();
   }
@@ -128,13 +130,13 @@ export async function inspect(
   const said = await digests([...messages.values()].filter((m) => Boolean(generalForm(m))));
   const standing = new Map<string, Standing>();
   const next: Lock = new Map();
-  for (const key of against.source.messages.keys()) {
+  for (const [key, from] of against.digests) {
     const translation = said.get(key);
     if (translation === undefined) {
       standing.set(key, 'missing');
       continue;
     }
-    const reading = reconciled(against.digests.get(key) ?? '', translation, lock.get(key));
+    const reading = reconciled(from, translation, lock.get(key));
     next.set(key, reading.entry);
     standing.set(key, reading.standing);
   }

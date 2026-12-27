@@ -6,8 +6,10 @@ const WALL = -1.7;
 
 const BEND = 0.16;
 
+type Corner = readonly [number, number, number?];
+
 interface Way {
-  corners: readonly (readonly [number, number, number?])[];
+  corners: readonly [Corner, Corner, ...Corner[]];
   slack?: readonly [Spot, Spot, Spot];
 }
 
@@ -62,37 +64,29 @@ function toward(from: Vector3, to: Vector3): Vector3 {
   return way.setLength(Math.min(BEND, way.length() / 2)).add(from);
 }
 
-function along(points: readonly Vector3[]): CurvePath<Vector3> {
-  const path = new CurvePath<Vector3>();
-  let [from = new Vector3()] = points;
-  const last = points.at(-1) ?? from;
-  for (const [index, corner] of points.slice(1, -1).entries()) {
-    const into = toward(corner, from);
-    const out = toward(corner, points[index + 2] ?? last);
-    path.add(new LineCurve3(from, into));
-    path.add(new QuadraticBezierCurve3(into, corner, out));
-    from = out;
-  }
-  path.add(new LineCurve3(from, last));
-  return path;
-}
+const at = ([x, y, z = WALL]: Corner) => new Vector3(x, y, z);
 
 /** The cable from the server to a screen, with its corners rounded. */
 export function wayTo(screen: ScreenName): CurvePath<Vector3> {
-  const { corners, slack } = WAYS[screen];
-  const points = corners.map(([x, y, z = WALL]) => new Vector3(x, y, z));
-  const path = along(points);
-  const end = points.at(-1);
-  if (slack && end) {
-    const [first, second, last] = slack;
-    path.add(
-      new CubicBezierCurve3(
-        end,
-        new Vector3(...first),
-        new Vector3(...second),
-        new Vector3(...last),
-      ),
-    );
+  const {
+    corners: [start, first, ...rest],
+    slack,
+  } = WAYS[screen];
+  const path = new CurvePath<Vector3>();
+  let from = at(start);
+  let corner = at(first);
+  for (const next of rest.map(at)) {
+    const into = toward(corner, from);
+    const out = toward(corner, next);
+    path.add(new LineCurve3(from, into));
+    path.add(new QuadraticBezierCurve3(into, corner, out));
+    from = out;
+    corner = next;
+  }
+  path.add(new LineCurve3(from, corner));
+  if (slack) {
+    const [near, low, end] = slack;
+    path.add(new CubicBezierCurve3(corner, at(near), at(low), at(end)));
   }
   return path;
 }

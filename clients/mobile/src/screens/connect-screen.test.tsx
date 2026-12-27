@@ -62,6 +62,21 @@ describe('adding a server by its address', () => {
     expect(screen.getByText('connect.connectingServer')).toBeTruthy();
   });
 
+  it('opens an invitation pasted in place of the address', async () => {
+    open();
+    type('https://attic.test/join?invite=i1');
+
+    enter();
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledExactlyOnceWith({
+        pathname: '/join',
+        params: { server: 'https://attic.test', invite: 'i1' },
+      }),
+    );
+    expect(session.connect).not.toHaveBeenCalled();
+  });
+
   it('asks nothing of an empty address', () => {
     open();
     type('   ');

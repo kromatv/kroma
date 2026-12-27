@@ -89,16 +89,21 @@ describe('PlaybackCoordinator reporting', () => {
     ]);
   });
 
-  it('answers a starting room it already stands on with its state for that seq', async () => {
+  it('answers a starting room it already stands on once with its state for that seq', async () => {
     const { coordinator, reports } = coordinated(pausedAt(0, 3));
     coordinator.ready();
 
-    coordinator.update(
-      room({ phase: 'starting', anchor: { positionMs: 0, atServerMs: 0 }, seq: 4 }),
-    );
+    const starting = room({
+      phase: 'starting',
+      anchor: { positionMs: 0, atServerMs: 0 },
+      seq: 4,
+    });
+
+    coordinator.update(starting);
+    coordinator.update(starting);
     await settle();
 
-    expect(reports.at(-1)).toEqual({ state: 'watching', seq: 4 });
+    expect(reports.slice(2)).toEqual([{ state: 'watching', seq: 4 }]);
   });
 
   it('leaves a room frame that is not a start unanswered', async () => {
@@ -162,18 +167,11 @@ describe('PlaybackCoordinator commands', () => {
     expect([player.playing, player.seeks]).toEqual([false, []]);
   });
 
-  it('follows the room its command is answered with', async () => {
-    const { coordinator, player, answer } = coordinated(pausedAt(0, 1));
-    coordinator.play();
-
-    answer({ ...playingFromZero(), seq: 2 });
-    await settle();
-
-    expect(player.playing).toBe(true);
-  });
-
-  it('follows an answer with the seq of the room it holds', async () => {
-    const { coordinator, player, answer } = coordinated(pausedAt(0, 2));
+  it.each([
+    ['the seq after', 1],
+    ['the seq of', 2],
+  ])('follows an answer with %s the room it holds', async (_, held) => {
+    const { coordinator, player, answer } = coordinated(pausedAt(0, held));
     coordinator.play();
 
     answer({ ...playingFromZero(), seq: 2 });

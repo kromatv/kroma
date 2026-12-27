@@ -11,8 +11,7 @@ export function serverAddress(value: string): string | null {
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
       return null;
     }
-    const authority = address.split(/[/?#]/)[0] ?? '';
-    const hasExplicitPort = /:\d+$/.test(authority);
+    const hasExplicitPort = /^[^/?#]*:\d+(?:[/?#]|$)/.test(address);
     if (!hasProtocol && !url.port && !hasExplicitPort) {
       url.port = '4040';
     }

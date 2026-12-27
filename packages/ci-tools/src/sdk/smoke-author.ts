@@ -73,16 +73,13 @@ export async function createModule(
   return project;
 }
 
-/** Checks a project and runs its tests, all but the Rust half without a
+/** Checks a project and runs its tests, all but the Rust halves without a
  *  toolchain. */
 export async function checkModule({ dir, rust }: Author, project: string): Promise<void> {
   const env = { ...process.env, KMOD_TARGET_DIR: join(dir, 'target') };
-  if (!rust) {
-    await $`bun x kroma check --no-rust`.cwd(project).env(env);
-    return;
-  }
-  await $`bun x kroma check`.cwd(project).env(env);
-  await $`bun x kroma test`.cwd(project).env(env);
+  const halves = rust ? [] : ['--no-rust'];
+  await $`bun x kroma check ${halves}`.cwd(project).env(env);
+  await $`bun x kroma test ${halves}`.cwd(project).env(env);
 }
 
 /** Builds a project's bundle, as `kroma build` leaves it. */
@@ -92,4 +89,13 @@ export async function buildModule(project: string, id: string): Promise<void> {
   if (!existsSync(bundle)) {
     throw new Error(`sdk smoke: kroma build left no bundle at ${bundle}`);
   }
+}
+
+/** Compiles the SDK with the core's crates, which no scaffold turns on. */
+export async function checkCoreCrates({ dir }: Author, project: string): Promise<void> {
+  const crate = join('node_modules', SDK, 'rust', 'kroma-module-sdk', 'Cargo.toml');
+  const env = { ...process.env, CARGO_TARGET_DIR: join(dir, 'target') };
+  await $`cargo check --manifest-path ${crate} --features requests --target wasm32-wasip2`
+    .cwd(project)
+    .env(env);
 }

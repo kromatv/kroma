@@ -29,6 +29,9 @@ vi.mock('expo-router', () => ({
 vi.mock('#mobile/components/cast/remote-room.component', () => ({
   SteeredRoom: ({ children }: { children: ReactNode }) => children,
 }));
+vi.mock('#mobile/components/cast/remote-activity.component', () => ({
+  RemoteActivity: () => null,
+}));
 vi.mock('#mobile/components/compat-gate.component', () => ({
   CompatGate: ({ children }: { children: ReactNode }) => children,
 }));
@@ -41,7 +44,11 @@ vi.mock('#mobile/lib/modules/app-module-host.component', () => ({
 vi.mock('#mobile/lib/icon-shortcuts/icon-shortcuts.component', () => ({
   IconShortcuts: () => null,
 }));
+vi.mock('#mobile/components/downloads/downloads-activity.component', () => ({
+  DownloadsActivity: () => null,
+}));
 vi.mock('#mobile/components/offline-notice.component', () => ({ OfflineNotice: () => null }));
+vi.mock('#mobile/lib/links/follow-links.component', () => ({ FollowLinks: () => null }));
 vi.mock('#mobile/lib/intents/system-intents.component', () => ({ SystemIntents: () => null }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/top-bar.hook', () => ({ useTopBar: () => () => ({}) }));
@@ -79,7 +86,7 @@ describe('the app behind its sign-in', () => {
 
   it.each([
     ['https://kroma.test', '/sign-in'],
-    [null, '/connect'],
+    [null, '/sign-in?phase=server'],
   ])('leads a signed-out phone whose server is %s to %s', (serverUrl, page) => {
     phone.session = { status: 'signedOut', serverUrl };
 

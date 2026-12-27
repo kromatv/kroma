@@ -23,6 +23,8 @@ mod own_file;
 #[cfg(not(target_family = "wasm"))]
 mod private;
 mod pool;
+#[cfg(not(target_family = "wasm"))]
+mod rewind;
 mod statements;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
@@ -34,14 +36,14 @@ pub use migrate::snapshots::KEPT_SNAPSHOTS;
 pub use migrate::{
     migrate, user_version, Change, Legacy, Migrated, Migrations, Run, Schema, SqlStep, Step,
 };
-/// Keeps the newest [`KEPT_SNAPSHOTS`] of the copies [`migrate`] made beside a
-/// database, and removes the rest.
 #[cfg(not(target_family = "wasm"))]
-pub use migrate::snapshots::prune_snapshots;
-pub use open::{apply_migrations, migrate_store, migrate_store_sql, open, open_with};
+pub use migrate::snapshots::copy::copy_database;
+pub use open::{apply_migrations, migrate_store, migrate_store_sql, open, open_with, store_version};
 #[cfg(not(target_family = "wasm"))]
 pub use own_file::{journal_of, module_databases_dir, open_owned, refuse_unowned, JOURNALS};
 pub use pool::{Generation, Pool, PoolInner, PooledConn};
+#[cfg(not(target_family = "wasm"))]
+pub use rewind::{bring_back, earlier_copy, rewind, start_over, version_of, EarlierCopy};
 pub use statements::{placeholders, Statements, IN_CHUNK};
 
 pub const MODULE_DATABASES_DIR: &str = "databases";

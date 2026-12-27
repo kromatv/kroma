@@ -24,6 +24,8 @@
   "service_push_about": "手机上收到的提醒。没有通知时，应用仍可正常使用。",
   "service_mail_name": "邮件",
   "service_mail_about": "服务器通过 KROMA 发送的重设密码和验证地址邮件。",
+  "service_links_name": "打开应用的链接",
+  "service_links_about": "在应用中打开的链接所用的地址。已经能打开这些链接的手机不需要它。",
   "service_packages_name": "Synology 套件",
   "service_packages_about": "Synology 在这里获取 KROMA 及其更新。",
   "service_tv_name": "demo.kroma.tv",

@@ -167,10 +167,8 @@ pub async fn set_country(
     call: MemberCall,
     Json(body): Json<CountryBody>,
 ) -> Result<Response, Response> {
-    let country = match body.country.as_deref() {
-        Some(asked) => Some(known_country(asked, &call.admin)?),
-        None => None,
-    };
+    let asked = body.country.as_deref();
+    let country = asked.map(|asked| known_country(asked, &call.admin)).transpose()?;
     let change = Change {
         password: &body.password,
         restricts: false,

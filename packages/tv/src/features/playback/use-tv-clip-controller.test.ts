@@ -39,6 +39,16 @@ describe('the clip controller', () => {
     expect(result.current.waiting).toBe(true);
   });
 
+  it('stays at the start when it is skipped or scrubbed before then', () => {
+    const { result } = mount(null);
+
+    act(() => result.current.skip(10));
+    act(() => result.current.scrubPreview(30));
+    act(() => result.current.scrubCommit());
+
+    expect(result.current.cur).toBe(0);
+  });
+
   it('opens the trailer once the server has it', () => {
     const { built, rerender } = mount(null);
 

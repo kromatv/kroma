@@ -2,6 +2,7 @@
 //! the admin can tell an artifact apart from a locally built component.
 
 use std::path::Path;
+use std::sync::PoisonError;
 
 use kroma_module_manifest::Declared;
 use sha2::Digest;
@@ -55,6 +56,9 @@ pub struct Origin {
     /// again.
     #[serde(default)]
     pub dev: bool,
+    /// Kept at this version: no update nobody is looking at replaces it.
+    #[serde(default)]
+    pub held: bool,
 }
 
 /// Where a module being installed came from, as the caller knows it.
@@ -75,6 +79,11 @@ pub struct Source<'a> {
     pub accept: Accept<'a>,
     /// Uploaded by `kroma dev`, recorded as [`Origin::dev`].
     pub dev: bool,
+    /// Kept at this version, recorded as [`Origin::held`].
+    pub held: bool,
+    /// The operator agreed that this version, an earlier one, puts the module's
+    /// database back to what it can read. Refused with [`DataTooNew`] otherwise.
+    pub rewinds_data: bool,
 }
 
 impl<'a> Source<'a> {
@@ -139,6 +148,28 @@ impl std::fmt::Display for AsksForMore {
 
 impl std::error::Error for AsksForMore {}
 
+/// An earlier version refused because a later one upgraded the module's database
+/// past what it reads. Nothing changed: the later version still runs.
+#[derive(Debug)]
+pub struct DataTooNew {
+    pub id: String,
+    /// When the copy this version would go back to was made, in Unix seconds.
+    /// `None` when none was kept, so it would start with an empty database.
+    pub copied_at: Option<i64>,
+}
+
+impl std::fmt::Display for DataTooNew {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "a later version upgraded '{}'s database, and this one cannot read it",
+            self.id
+        )
+    }
+}
+
+impl std::error::Error for DataTooNew {}
+
 /// Identity of an installed component, enough to notice it was replaced.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -187,32 +218,17 @@ impl Supervisor {
         origin
     }
 
-    pub(crate) fn write_origin(&self, id: &str, source: Source<'_>) -> std::io::Result<()> {
-        let dir = self.installed_dir(id);
-        let component = dir.join(MODULE_COMPONENT);
-        let origin = Origin {
-            kind: source.kind.to_string(),
-            url: source.url.map(str::to_string),
-            installed_at: kroma_primitives::now_secs(),
-            bin: stamp_of(&component),
-            local_build: false,
-            official: source.official,
-            registry: source.registry.map(str::to_string),
-            component_sha256: std::fs::read(&component).ok().map(|wasm| sha256_hex(&wasm)),
-            signer: source.signer.map(str::to_string),
-            dev: source.dev,
-        };
-        write_origin_to(&dir, &origin)
-    }
-
-    /// `id`'s component, as long as it is the one the host installed: its sha256
-    /// must be the one recorded at install.
-    pub(crate) fn verified_component(&self, id: &str) -> anyhow::Result<(Vec<u8>, String)> {
-        let dir = self.installed_dir(id);
+    /// `id`'s component in `dir`, as long as it is the one the host put there:
+    /// its sha256 must be the one recorded beside it.
+    pub(crate) fn verified_component(
+        &self,
+        dir: &Path,
+        id: &str,
+    ) -> anyhow::Result<(Vec<u8>, String)> {
         let wasm = std::fs::read(dir.join(MODULE_COMPONENT))
             .map_err(|error| anyhow::anyhow!("read '{id}'s component: {error}"))?;
         let actual = sha256_hex(&wasm);
-        match read_origin(&dir).and_then(|origin| origin.component_sha256) {
+        match read_origin(dir).and_then(|origin| origin.component_sha256) {
             Some(recorded) if recorded == actual => Ok((wasm, actual)),
             Some(_) => anyhow::bail!(
                 "'{id}'s component does not match the sha256 recorded when it was installed, so it was not \
@@ -224,6 +240,18 @@ impl Supervisor {
         }
     }
 
+    /// Keeps `id` at the version it is at, or lets updates replace it again.
+    pub fn hold(&self, id: &str, held: bool) -> std::io::Result<()> {
+        let _alone = self.replacing.lock().unwrap_or_else(PoisonError::into_inner);
+        let dir = self.installed_dir(id);
+        let mut origin = read_origin(&dir).unwrap_or_else(Origin::unknown);
+        origin.held = held;
+        write_origin_to(&dir, &origin)?;
+        self.shipped.forget(id);
+        self.shipped(id);
+        Ok(())
+    }
+
     pub(crate) fn accept_local_build(&self, id: &str) -> std::io::Result<()> {
         let dir = self.installed_dir(id);
         let wasm = std::fs::read(dir.join(MODULE_COMPONENT))?;
@@ -231,6 +259,25 @@ impl Supervisor {
         origin.component_sha256 = Some(sha256_hex(&wasm));
         write_origin_to(&dir, &origin)
     }
+}
+
+/// Records beside the module unpacked in `dir` where it came from.
+pub(crate) fn record_origin(dir: &Path, source: Source<'_>) -> std::io::Result<()> {
+    let component = dir.join(MODULE_COMPONENT);
+    let origin = Origin {
+        kind: source.kind.to_string(),
+        url: source.url.map(str::to_string),
+        installed_at: kroma_primitives::now_secs(),
+        bin: stamp_of(&component),
+        local_build: false,
+        official: source.official,
+        registry: source.registry.map(str::to_string),
+        component_sha256: std::fs::read(&component).ok().map(|wasm| sha256_hex(&wasm)),
+        signer: source.signer.map(str::to_string),
+        dev: source.dev,
+        held: source.held,
+    };
+    write_origin_to(dir, &origin)
 }
 
 pub(crate) fn read_origin(dir: &Path) -> Option<Origin> {

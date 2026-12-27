@@ -19,10 +19,7 @@ pub(crate) fn thread_cpu_time() -> Duration {
         tv_nsec: 0,
     };
     // SAFETY: clock_gettime writes only into `now`, which outlives the call.
-    let read = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut now) };
-    if read != 0 {
-        return Duration::ZERO;
-    }
+    unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut now) };
     Duration::new(
         u64::try_from(now.tv_sec).unwrap_or(0),
         u32::try_from(now.tv_nsec).unwrap_or(0),

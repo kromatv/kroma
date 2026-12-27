@@ -4,7 +4,6 @@ import type { MovieView } from '#web/shared/lib/connection/api';
 
 /** The catalog/session surface the `useWebSubtitles` suites stub out. */
 export const H = {
-  genLangs: [] as { code: string; label: string }[],
   generations: [] as { id: string; status: string }[],
   user: null as { subtitleLanguage?: string | null } | null,
   downloadedSubtitles: vi.fn(),
@@ -30,13 +29,6 @@ function kromaClientStub() {
     media: { artwork: { resolve: H.resolveArt } },
   };
 }
-
-vi.doMock('@kromatv/client/subtitles', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@kromatv/client/subtitles')>()),
-  get GEN_LANGS() {
-    return H.genLangs;
-  },
-}));
 
 vi.doMock('@kromatv/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/core')>()),
@@ -88,10 +80,6 @@ export function installHarness(): void {
   beforeEach(() => {
     vi.resetAllMocks();
     H.user = null;
-    H.genLangs = [
-      { code: 'fr', label: 'Français' },
-      { code: 'en', label: 'English' },
-    ];
     H.generations = [];
     H.resolveArt.mockImplementation((u: string) => u);
     H.downloadedSubtitles.mockResolvedValue([]);

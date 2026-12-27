@@ -65,9 +65,23 @@ other.
 
 ## Connect to your server
 
-1. Open KROMA. On your home network, it finds the server on its own. If it
-   does not, enter the server's address, for example `http://192.168.1.50:4040`.
-2. Sign in with your account, or with the invitation link the owner sent you.
+1. Open KROMA. On your home network, it lists the servers it finds. If yours is
+   not there, select **Add a server** and enter its address, for example
+   `http://192.168.1.50:4040`.
+2. Sign in with your account.
+
+If the owner sent you an invitation link and you have no account yet, make it in
+the app:
+
+1. Open the link on your phone. KROMA opens and shows the address of the server.
+   If your browser opens instead, select **Open in the app**.
+2. If you know this server, select **Continue**.
+3. Enter your email, a name and a password, or select a provider such as Google
+   if the server offers one.
+4. Choose your picture, then select **Continue**.
+
+You can also copy the link, select **I have an invitation** in the app's list of
+servers, and paste it there.
 
 Away from home, the app reaches the server only if the server is reachable from
 the internet. See [HTTPS, reverse proxies and remote access](network.md).
@@ -107,6 +121,25 @@ If you delete one of these titles, KROMA does not download it again by itself.
 
 At the gate, open **Account** > **Downloads**: it shows the time left for each
 title and for all of them.
+
+The backup of an iPhone or iPad does not hold your downloads, so that films do
+not fill your iCloud storage. After you move to a new device, download them
+again.
+
+## Delete downloads in the iPhone's settings
+
+When the iPhone or iPad is full, you can delete films without opening KROMA:
+
+1. Open **Settings** > **General** > **iPhone Storage** > **KROMA**. Under
+   **Documents**, iOS lists each film and episode you downloaded, with its size.
+2. Select **Edit**, then delete the ones you no longer want.
+
+They are gone from **Downloads** the next time you open KROMA. Films and episodes
+downloaded with an earlier version appear there after you open KROMA once.
+
+The same files are in Apple's **Files** app, under **On My iPhone** > **KROMA**.
+Anyone who can unlock the phone sees them there, whichever KROMA profile
+downloaded them.
 
 ## Open the pages your server's modules add
 
@@ -230,12 +263,14 @@ every page of the server console your account may open, grouped as on the web.
   the modules in each place they fill in the apps. **Features** says what the
   modules let KROMA do, such as trailers or subtitles, and which one to install
   for what is missing. **Registries** adds or removes the catalogs modules come
-  from. The button at the top imports a **.kmod** file from your phone and shows
-  what is in it before it installs. Tap a module to open its page: what it does,
-  who made it, its license and its source code, what it may do and the modules
-  it works with. **Manage**, on the page of an installed one, holds its state,
-  its settings, with the panels the module draws itself, its connections and its
-  latest log lines, with buttons to update, restart or uninstall it.
+  from, by the address of a Git repository or of a registry. The button at the
+  top imports a **.kmod** file from your phone and shows what is in it before it
+  installs. Tap a module to open its page: what it does, who made it, its
+  license and its source code, what it may do, the modules it works with and its
+  versions, to [go back to an earlier one](updates.md#go-back-to-an-earlier-version-of-a-module).
+  **Manage**, on the page of an installed one, holds its state, its settings,
+  with the panels the module draws itself, its connections and its latest log
+  lines, with buttons to update, restart or uninstall it.
   If the app could not load a module's screens, its settings say why.
 
 Pull down on any of these pages to refresh it, except General, Transcoding,

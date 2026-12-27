@@ -82,8 +82,7 @@ impl network::Host for SocketsView<'_> {
 
 impl network::HostNetwork for SocketsView<'_> {
     fn drop(&mut self, this: Resource<network::Network>) -> wasmtime::Result<()> {
-        self.table.delete(this)?;
-        Ok(())
+        discard::<network::Network, _>(self.table, &this)
     }
 }
 

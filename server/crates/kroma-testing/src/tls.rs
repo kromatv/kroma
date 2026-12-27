@@ -73,9 +73,7 @@ fn server_config(cert: Vec<u8>, key: Vec<u8>) -> ServerConfig {
 }
 
 fn answer(config: &Arc<ServerConfig>, stream: TcpStream) -> Vec<u8> {
-    let Ok(connection) = ServerConnection::new(Arc::clone(config)) else {
-        return Vec::new();
-    };
+    let connection = ServerConnection::new(Arc::clone(config)).expect("a server connection");
     let mut tls = StreamOwned::new(connection, stream);
     let mut received = Vec::new();
     let mut chunk = [0u8; 1024];

@@ -54,7 +54,8 @@ function memoryStorage(): Storage {
 // Only where a DOM is expected. The `node` environment is where the native
 // tests run, and one of them asserts a device with no store at all: handing it
 // one would make it pass for the wrong reason.
-const hasDom = typeof document !== 'undefined';
+const page = typeof document === 'undefined' ? undefined : document;
+const hasDom = page !== undefined;
 
 for (const name of hasDom ? (['localStorage', 'sessionStorage'] as const) : []) {
   let usable = false;
@@ -107,7 +108,14 @@ function emptyPage() {
   sessionStorage.clear();
 }
 
+function letGoOfTheMouse(drawnInto: readonly Element[]) {
+  for (const root of drawnInto) {
+    root.dispatchEvent(new MouseEvent('mouseup'));
+  }
+}
+
 function startClean() {
+  const drawnInto = [...(page?.body.children ?? [])];
   cleanup();
   vi.clearAllMocks();
   vi.restoreAllMocks();
@@ -116,6 +124,7 @@ function startClean() {
   vi.useRealTimers();
   Object.assign(globalThis, clock);
   if (hasDom) {
+    letGoOfTheMouse(drawnInto);
     emptyPage();
   }
 }

@@ -6,7 +6,7 @@
   "modulePermissions.allModules": "Todos os {count} módulos",
   "modulePermissions.canDo": "O que estes módulos poderão fazer",
   "modulePermissions.canDo_zero": "O que estes módulos poderão fazer",
-  "modulePermissions.canDoAdded": "O que esta atualização acrescenta",
+  "modulePermissions.canDoAdded": "O que esta versão acrescenta",
   "modulePermissions.canDo_one": "O que este módulo poderá fazer",
   "modulePermissions.dataTitle": "Banco de dados do servidor",
   "modulePermissions.dataUnnamed": "{count} tabelas do banco de dados do servidor",

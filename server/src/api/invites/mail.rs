@@ -79,10 +79,10 @@ fn delivered(delivery: Delivery) -> Response {
 
 /// `POST /api/invites/:token/mail` `{ to, locale? }` (Bearer + `users.manage`)
 /// → `{ delivered }`, as a reset answers. The message is written in `locale`,
-/// else in the caller's language, and its one link leads to this server's
-/// public address, the only origin the relay lets it link to. `manual` when
-/// the server sends no mail or knows no public address. `400` for an address
-/// that is not one, `404` for an unknown invitation, `409` for one spent or
+/// else in the caller's language, and it leads to this server's public
+/// address, the only origin the relay lets it link to. `manual` when the
+/// server sends no mail or knows no public address. `400` for an address that
+/// is not one, `404` for an unknown invitation, `409` for one spent or
 /// expired, `502` when the mail could not leave. The invitation never changes.
 pub(super) async fn mail_invite(
     State(state): State<SharedState>,

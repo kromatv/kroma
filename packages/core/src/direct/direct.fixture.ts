@@ -22,6 +22,8 @@ export interface Host {
   /** Makes a proof this many characters longer than it has to be. */
   padding?: number;
   hangs?: boolean;
+  /** Sends a proof that is not JSON. */
+  garbles?: boolean;
   roundTripMs?: number;
 }
 
@@ -61,7 +63,7 @@ export function network(hosts: Record<string, Host>) {
       status: body ? 200 : 404,
       url,
       json: async () => JSON.parse(text),
-      text: async () => text,
+      text: async () => (host.garbles ? '<html>' : text),
     } as Response;
   }) as unknown as typeof globalThis.fetch;
   return { fetch, seen };

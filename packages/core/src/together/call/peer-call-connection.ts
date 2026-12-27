@@ -77,7 +77,7 @@ export interface CallPeer<T> {
 
 type Sent = CallSending['voice'] | CallSending['camera'];
 
-const Described = z.object({ sdp: z.string().optional() });
+const Described = z.object({ sdp: z.string().default('') });
 
 const STATES: Partial<Record<string, CallPathState>> = {
   connected: 'up',
@@ -200,7 +200,7 @@ export abstract class PeerCallConnection<
   }
 
   private async describe(type: PeerDescription['type'], made: unknown): Promise<string> {
-    const { sdp = '' } = Described.parse(made);
+    const { sdp } = Described.parse(made);
     await this.peer.setLocalDescription({ type, sdp });
     return sdp;
   }

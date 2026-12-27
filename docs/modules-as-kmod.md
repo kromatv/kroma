@@ -108,6 +108,16 @@ processes, declared in the manifest. See
   and leaves the second; an uninstall deletes both. A server that kept both in
   `<data>/modules/<id>/` moves them apart on its first start. See
   [what the host installed](module-security.md#how-each-permission-is-enforced).
+- **An update that does not start goes back.** An install sets the version it
+  replaces aside as `<data>/installed/.previous-<id>/` and waits, a minute at
+  most, for the first instance of the new one. If that instance fails, the
+  earlier folder returns and starts again, and the install answers why. When the
+  failed version had already upgraded the module's database, the database goes
+  back to the copy made just before (`module.sqlite.pre-v<n>`), and what it held
+  is kept beside it as `module.sqlite.at-v<n>`. With no such copy the database is
+  left alone and the module stays stopped. A `kroma dev` upload that does not
+  start is left in place, for its author to read its log. An install the server
+  stopped in the middle of is settled at its next start.
 - **What a server refuses.** A bundle whose manifest schema is not 3, and a
   bundle that carries a native `module` binary, from every registry and from an
   upload. A native module an older server left on disk is never started: its
@@ -160,6 +170,21 @@ processes, declared in the manifest. See
   it runs instead, naming the newer one and what it needs; install, update and
   automatic updates all take that version, and none of them downgrades an
   installed module ([RFC 627](rfcs/627-version-compatibility.md)).
+- **A chosen version**: `GET /api/admin/store/<id>/versions` lists every version
+  the module's registry serves, newest first, each with its date, its size and
+  this server's verdict. `POST /api/admin/store/install-id` and its dry run,
+  `/plan`, take a `version`; an older one than the installed is the operator's
+  explicit downgrade. An older version that is asked for is **held**: its
+  `origin.json` says so, no update replaces it, automatic or not, and a module
+  that needs a newer one is refused by name. The newest version lets go of it,
+  and `POST /api/admin/modules/<id>/held` with `{ "held": true | false }`
+  changes nothing else.
+- **Data a chosen version cannot read**: a database upgraded past the asked
+  version is answered with a `409` of `kind: "data"` before anything changes,
+  with `copiedAt`, when a copy was kept from before the upgrade. Sent again with
+  `rewindsData: true`, the install sets the current database aside, puts that
+  copy back, or starts with none, and puts everything back if the older version
+  does not start. One database is kept aside, the last one replaced.
 
 ## The release train
 
@@ -181,6 +206,7 @@ modules.yml
     |     unchanged -> skip, carry the live entry forward at its own older tag
     |     stale     -> name it, leave it unpublished (kroma stamp leaves none)
     |     withdrawn -> no source left under modules/: drop it from the catalog
+    |     --sign    -> sign each bundle with KROMA's key, which this job alone reads
     |- publish-modules.sh        the per-module releases, then modules.json
                                  onto the rolling `modules` release
 ```

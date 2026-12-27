@@ -18,7 +18,7 @@ a clear refusal instead.
 |---|---|
 | **Official** | Pinned first, cannot be removed or disabled. Points at `https://modules.kroma.tv/modules.json`, the first-party registry worker (`apps/modules`), which serves the merged `modules.json` this project's module release train publishes, with edge caching and a stale fallback. The URL is editable (`moduleRegistryUrl`) so it can be aimed at a mirror or a private build. |
 | **Community** | Pinned second, off until the operator turns it on (`moduleCommunityRegistry`). Points at `https://modules.kroma.tv/community/registry.json`, the registries listed on modules.kroma.tv gathered into one (see below). Its modules are not official: they never reach the core tables that hold accounts and credentials. |
-| **Added** | Any number of operator-added registries (`moduleRegistries`), each with a name, an https URL and an enabled flag. |
+| **Added** | Any number of operator-added registries (`moduleRegistries`), each with a name, an https URL, an enabled flag and, when every module it served as it was added carried the same signature, that key (`signer`). The URL is a registry's own or a [Git repository's](#a-git-repository-as-a-registry). |
 
 **Official always wins.** When two registries publish the same module id, the
 higher-precedence one supplies it and the other's copy is hidden, reported per
@@ -91,6 +91,45 @@ A proxying registry that degrades to an **empty catalog carrying an `error`
 field** (the first-party worker does this when its upstream is down) counts as
 a fetch failure, not as "this registry offers nothing": otherwise an official
 outage would let a lower-priority registry claim first-party ids.
+
+## A Git repository as a registry
+
+A registry's address may be the page of a Git repository, such as
+`https://github.com/acme/notes`. The server reads the registry documents from
+the repository itself, so nothing is hosted beside it:
+
+| Address | Read from |
+|---|---|
+| `github.com/{owner}/{repo}` | `raw.githubusercontent.com/{owner}/{repo}/{branch}/registry.json` |
+| `gitlab.com/{group}/…/{repo}` | `gitlab.com/…/-/raw/{branch}/registry.json` |
+| `codeberg.org` and `gitea.com` `/{owner}/{repo}` | `…/raw/branch/{branch}/registry.json` |
+| `bitbucket.org/{owner}/{repo}` | `…/raw/{branch}/registry.json` |
+| `https://{any host}/…/{repo}.git` | as GitLab, then as Gitea or Forgejo |
+
+`{branch}` is `kroma-registry`, else `gh-pages`, else `HEAD`, the default
+branch: the first one that holds a `registry.json` with an `apiVersion` is the
+registry, and its `index.json` and `m/{id}.json` are read beside it. Any page
+of the repository names it, so `…/tree/main` and `…/releases` work, and the
+server keeps the repository's own address. An address that ends in `.json`, or
+that already goes through `raw`, is read as it is. The repository must be
+public.
+
+An address on another host with no `.git` is read as an ordinary registry
+first. When that fails, the preview tries it again as a clone address, and
+keeps the one that answered.
+
+**A repository offers signed modules only.** Whoever can push to a repository
+can change its documents and its bundles together, so a checksum alone proves
+nothing about who made them. A module of a repository that carries no
+[signature](#signed-artifacts), or one that does not hold, is listed with the
+reason and never installed.
+
+When every module of a registry carries the same key as it is added, whether a
+repository or not, the console shows that key whole, to compare with the one
+the author publishes, and keeps it with the registry. From then on the server
+takes nothing from that registry that another key signed, a module it never
+installed included. An author who changed keys is followed by removing the
+registry and adding it again.
 
 ## Site URLs and autodiscovery
 
@@ -235,15 +274,20 @@ it releases (see [Publish a module](modules/publishing.md#publish-from-github)).
 Integrity says the bytes are the ones the registry described; the signature says
 who made them, which matters once the registry itself is not trusted.
 
-A server checks the signature after it has hashed the downloaded bytes, and
+A server checks the signature as it reads the registry, over the checksum the
+artifact names, and refuses a module whose signature does not hold before it
+downloads anything. The bytes it then downloads must have that checksum. It
 keeps the key in the module's `origin.json` (`signer`, also on the installed row
 the Store returns). From then on that module installs, updates and reinstalls
 from a registry only signed by the same key:
 
 | Refusal | When |
 |---|---|
-| `'{id}' {version} carries a signature this server cannot read` | the `signature` is there but is not an Ed25519 key and signature |
-| `'{id}' {version} carries a signature that does not match its bundle` | it does not verify |
+| `'{id}' {version} is signed in a way this server cannot read` | the `signature` is there but is not an Ed25519 key and signature |
+| `'{id}' {version} is signed, but the signature does not match its bundle` | it does not verify |
+| `'{id}' {version} is unsigned, and its registry must offer signed modules only` | an unsigned module of a [Git repository](#a-git-repository-as-a-registry), of a registry added with a key, or of the official one |
+| `'{id}' {version} is signed by another key than the one its registry was added with; …` | another key than the registry's |
+| `'{id}' {version} is signed by a key that is not KROMA's own` | a module of the official registry signed by [neither of KROMA's keys](#the-key-of-the-official-modules) |
 | `'{id}' is pinned to the key that signed it (…), but {version} is unsigned` | an unsigned version of a pinned module |
 | `'{id}' is pinned to the key that signed it (…), but {version} is signed by another key (…)` | another key |
 
@@ -252,6 +296,28 @@ signs it then: that is the operator's way to follow an author who changed keys.
 An upload or a URL install is the operator's own act; it is held to no pin and
 leaves none. A module installed unsigned takes an unsigned update, and is
 pinned by the first signed version it installs.
+
+### The key of the official modules
+
+The modules of `modules.kroma.tv` are signed by KROMA itself, every published
+version of them. Two keys can sign them:
+
+| Key | Public key | Where the private key is |
+|---|---|---|
+| in use | `ed25519-KKj8i90NDydYovdZDn4A1khsK8VizqZE11f5JNg4Mnk=` | the `modules` environment of the repository, which only a run on `main` can read ([CI](ci.md#secrets-only-main-can-read-them)), and a copy the maintainer keeps |
+| spare | `ed25519-CiC5YX/4u5OlflZDsO+dXWj3zPMgdBR3+f7RMeKzXXc=` | the maintainer. It signs nothing until the first one is lost or stolen |
+
+An official module signed by any other key is not one of KROMA's, and a server
+refuses it. It holds both public keys (`KROMA_KEYS` in `kroma-module-store`) and
+takes nothing else from the official registry, as long as that registry is read
+from `modules.kroma.tv`: an address of the operator's own is held to no key.
+The two keys count as one author, so a module pinned to the first takes a
+version signed by the spare.
+
+The versions released before there was a key are signed too, all at once, by a
+manual run of `modules.yml` with `sign_published`. That run signs the checksums
+the history records, so each one is first compared with the digest GitHub keeps
+of the file.
 
 ### Where the reference registry gets its modules
 
@@ -286,6 +352,22 @@ many releases GitHub lists at once.
 
 A version neither source describes carries its artifacts and their integrity, but
 not what it needs, and a server never offers it.
+
+Each version of `/m/{id}.json` may say `releasedAt`, an ISO 8601 date. The
+reference registry takes it from that history, and `kroma publish` writes the
+day it adds a version to a registry. A version with no date is listed without
+one.
+
+### Every version stays installable
+
+The page of a module, in the store, lists every version of its record that a
+server can judge, newest first, and says for each one this server refuses what
+keeps it out. The operator installs any of the others, an older one included.
+All the checks above apply to it, and two more: the key that signed the
+installed version, and the ranges of the enabled modules that depend on it.
+
+So a registry keeps what it published. A version taken out of `/m/{id}.json`,
+or whose bundle no longer downloads, is one nobody can go back to.
 
 The listing is walked at most three pages and cached at the edge for an hour, so
 a cold request cannot turn into an unbounded crawl. The history is cached for five
@@ -331,14 +413,14 @@ does, so a module published only as native builds is listed with the reason and
 never offered.
 
 Host the documents and the `.kmod` files anywhere that serves them over https
-(GitHub Releases, GitHub Pages, an S3 bucket, a NAS), then add the URL under
-Admin → Modules → Registries.
+(a branch of a Git repository, GitHub Releases, GitHub Pages, an S3 bucket, a
+NAS), then add the URL under Admin → Modules → Registries.
 
 `kroma publish` does all of it on GitHub in one command, from a module's own
 repository: it builds the bundle, creates the release `<id>@<version>` and
-uploads the `.kmod` to it, commits the documents to the `gh-pages` branch with
-every artifact URL pointing at its release, turns Pages on, and prints the
-registry URL. It reads what the branch already serves first, so a module's
+uploads the `.kmod` to it, commits the documents to the `kroma-registry` branch
+with every artifact URL pointing at its release, and prints the address to add,
+the repository's own. It reads what the branch already serves first, so a module's
 earlier versions stay in its `/m/{id}.json` and a module published from another
 folder stays in the index. A version already released with other content is
 refused. See [Publish a module](modules/publishing.md#publish-from-github).

@@ -1,10 +1,9 @@
 import type { KromaClient } from '@kromatv/client';
 import type { PersonDetailResponse, SearchHit } from '@kromatv/client/media';
-import { creditsOutsideLibrary, personInvolvement, roleLabels } from '@kromatv/core';
+import { creditsOutsideLibrary, personInvolvement, personName, roleLabels } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import type { CatalogEntry } from '#web/features/catalog/catalog-grid.component';
-import { personName } from '#web/features/catalog/person/person-name';
 import { toMovieView, toShowView } from '#web/shared/lib/connection/api';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 

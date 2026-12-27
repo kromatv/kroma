@@ -1,5 +1,5 @@
 use axum::body::Body;
-use axum::http::{header, Request};
+use axum::http::{header, Method, Request};
 use kroma::db::{Run, Step};
 use kroma::prelude::*;
 use kroma::primitives::now_ms;
@@ -28,6 +28,7 @@ impl Module for Notes {
             .route("/notes/{item}", get(list).post(add))
             .route("/notes", delete(clear))
             .route("/whoami", get(whoami))
+            .route("/echo", put(echo).patch(echo))
             .into()
     }
 
@@ -84,6 +85,10 @@ async fn clear(ctx: Ctx, user: User) -> Result<StatusCode> {
     user.require(Permission::SettingsManage)?;
     ctx.store().execute("DELETE FROM notes", ()).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+async fn echo(method: Method, body: String) -> ([(&'static str, String); 1], String) {
+    ([("x-method", method.to_string())], body)
 }
 
 async fn whoami(user: Option<User>) -> String {
@@ -168,6 +173,23 @@ async fn what_the_routes_wrote_is_read_back_through_the_module_s_own_database() 
         .unwrap();
 
     assert_eq!(stored, 1);
+}
+
+#[kroma::test]
+async fn a_put_and_a_patch_carry_their_body_as_json_and_answer_with_their_headers() {
+    let app = TestApp::new(Notes);
+
+    let put = app.put("/echo", json!({ "body": "a" })).await;
+    let patch = app.patch("/echo", json!({ "body": "b" })).await;
+
+    assert_eq!((put.header("x-method"), put.text().as_str()), (Some("PUT"), r#"{"body":"a"}"#));
+    assert_eq!((patch.header("x-method"), patch.text().as_str()), (Some("PATCH"), r#"{"body":"b"}"#));
+}
+
+#[kroma::test]
+#[should_panic(expected = "GET /whoami answered 200 OK (expected value at line 1 column 1): anyone")]
+async fn an_answer_that_is_not_the_json_asked_for_fails_naming_the_call() {
+    TestApp::new(Notes).get("/whoami").await.json::<Vec<Note>>();
 }
 
 #[kroma::test]

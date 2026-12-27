@@ -5,10 +5,9 @@ import { useSyncExternalStore } from 'react';
 
 const QUIET: RoomChatState = { entries: [], unread: 0 };
 
-const SILENT: RoomChatFeed = {
+const SILENT: Pick<RoomChatFeed, 'subscribe' | 'snapshot'> = {
   subscribe: () => () => undefined,
   snapshot: () => QUIET,
-  read: () => undefined,
 };
 
 /** What is said in the room `session` watches in while it runs: nothing

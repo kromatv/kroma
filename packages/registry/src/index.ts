@@ -4,6 +4,7 @@ export {
   buildModuleRecord,
   type KnownVersions,
   sriFromHex,
+  withReleaseDates,
   withSetup,
 } from './build.ts';
 export * from './client.ts';

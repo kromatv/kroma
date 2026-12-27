@@ -79,7 +79,7 @@ export function useAiDraft({ load }: Readonly<{ load: boolean }>) {
   const { config, setConfig } = useLoadedConfig({ client, load });
   const [stands, setStands] = useState<'loaded' | 'changed' | 'saved'>('loaded');
   const edits = useProviderEdits((next) => {
-    setConfig((was) => (was ? next(was) : was));
+    setConfig((was) => was && next(was));
     setStands('changed');
   });
   const { busy, error, save } = useSave(client, (fresh, sent) => {

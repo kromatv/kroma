@@ -7,6 +7,8 @@ use rusqlite::Connection;
 use kroma_sqlite::{open_with, Legacy, Pool, Schema};
 
 mod ddl;
+#[cfg(not(target_family = "wasm"))]
+mod going_back;
 mod legacy;
 mod migrations;
 mod steps;
@@ -15,6 +17,8 @@ mod titled_wanted;
 mod waiting_accounts;
 
 pub(crate) use ddl::{FILE_COLS, ITEM_COLS, SCHEMA};
+#[cfg(not(target_family = "wasm"))]
+pub use going_back::{come_back, go_back};
 pub(crate) use migrations::MIGRATIONS;
 
 pub(crate) const BASELINE: &str = include_str!("schema/baseline.sql");
@@ -25,6 +29,7 @@ pub(crate) const CORE: Schema<'static> = Schema {
     baseline_version: 1,
     steps: steps::STEPS,
     legacy: Some(Legacy::Code(legacy::adopt)),
+    readable_from: Some(steps::READABLE_FROM),
 };
 
 pub fn init(path: &Path) -> Result<Pool> {
@@ -33,6 +38,16 @@ pub fn init(path: &Path) -> Result<Pool> {
     kroma_sqlite::migrate(&mut conn, &CORE, Some(path))?;
     drop(conn);
     Ok(pool)
+}
+
+/// The version this build brings the core database to.
+pub fn schema_version() -> u32 {
+    CORE.latest()
+}
+
+/// The version the database behind `pool` is at, a newer build's included.
+pub fn version_held(pool: &Pool) -> Result<u32> {
+    kroma_sqlite::user_version(&*pool.get()?)
 }
 
 /// Re-derives what the legacy migrations used to fill in on every boot, for rows
@@ -51,7 +66,11 @@ pub(crate) fn legacy_database(path: &Path) -> Pool {
 }
 
 #[cfg(test)]
+mod every_row;
+#[cfg(test)]
 mod history;
+#[cfg(test)]
+mod shipped;
 
 #[cfg(test)]
 mod tests {

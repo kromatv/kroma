@@ -21,11 +21,11 @@ SHA="$(jq -r '.head_sha' <<<"$run")"
 [[ "$origin" = "$GH_REPO" ]] \
   || { echo "::error::Run $RUN_ID built $origin, a fork. Only $GH_REPO is promotable."; exit 1; }
 [[ "$event" = "push" ]] \
-  || { echo "::error::Run $RUN_ID answered a $event, not a push. Only a push to main is a candidate."; exit 1; }
+  || { echo "::error::Run $RUN_ID answered a $event, not a push. Only a push to main or to a release branch is a candidate."; exit 1; }
 [[ "$status" = "completed" ]] \
   || { echo "::error::Run $RUN_ID is still $status."; exit 1; }
-[[ "$branch" = "main" ]] \
-  || { echo "::error::Run $RUN_ID built '$branch'. Only main is promotable."; exit 1; }
+[[ "$branch" = "main" || "$branch" =~ ^release/[0-9]+\.[0-9]+$ ]] \
+  || { echo "::error::Run $RUN_ID built '$branch'. Only main and a release branch are promotable."; exit 1; }
 
 # The gate job, not the run conclusion: a run can be red for an unrelated reason
 # with a complete artifact set, or green with a covered job skipped.
@@ -40,6 +40,23 @@ gh run download "$RUN_ID" -n candidate-version -D "$dir" \
   || { echo "::error::Run $RUN_ID recorded no candidate-version; it predates the computed version."; exit 1; }
 VERSION="$(tr -d '[:space:]' < "$dir/candidate-version.txt")"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Run $RUN_ID recorded '$VERSION', not X.Y.Z."; exit 1; }
+
+# Every channel moves to the release that is published last, so one below what is
+# out would take people back, and Google Play refuses a build below the one it
+# has: a candidate main built before a hotfix shipped is spent.
+latest="$(gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name, (.assets[].name | select(endswith("-x86_64.spk")))')"
+out="$(head -1 <<<"$latest")"
+out="${out#v}"
+[[ "$(printf '%s\n' "$out" "$VERSION" | sort -V | tail -1)" = "$VERSION" ]] \
+  || { echo "::error::v$out is out, above $VERSION. Only the latest release takes a hotfix."; exit 1; }
+spk="$(sed -n 2p <<<"$latest")"
+out_build="${spk#"kroma-$out."}"
+out_build="${out_build%-x86_64.spk}"
+build="$(cat "$dir/candidate-build.txt" 2>/dev/null || echo 0)"
+if [[ "$out" != "$VERSION" && "$out_build" =~ ^[0-9]+$ && "$build" -le "$out_build" ]]; then
+  echo "::error::Run $RUN_ID is build $build, older than build $out_build of v$out; promote a newer candidate."
+  exit 1
+fi
 
 # Already released is a conflict only for a different commit: deploy-release.sh
 # reuses the tag and re-uploads with --clobber, so re-promoting the same one is
@@ -83,7 +100,7 @@ fi
 # The .spk comes from synology.yml, a separate workflow, so it is matched by
 # commit rather than by run id.
 SYN="$(gh api "repos/$GH_REPO/actions/runs?head_sha=$SHA&status=success" --paginate \
-  --jq "[.workflow_runs[] | select(.path == \".github/workflows/synology.yml\" and .head_repository.full_name == \"$GH_REPO\" and .head_branch == \"main\" and (.event == \"push\" or .event == \"workflow_dispatch\"))] | max_by(.run_started_at) | .id // empty")"
+  --jq "[.workflow_runs[] | select(.path == \".github/workflows/synology.yml\" and .head_repository.full_name == \"$GH_REPO\" and .head_branch == \"$branch\" and (.event == \"push\" or .event == \"workflow_dispatch\"))] | max_by(.run_started_at) | .id // empty")"
 [[ -n "$SYN" ]] \
   || { echo "::error::No successful Synology run for $SHA; the .spk would be missing."; exit 1; }
 

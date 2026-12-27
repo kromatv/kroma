@@ -40,7 +40,7 @@ export type ScreenBeside = 'voiced' | 'mute';
 export interface RoomCallOptions {
   client: RoomCallClient;
   session: CallRoomSource;
-  viewer: UserId | null;
+  viewer: UserId;
   media: CallMedia | null;
   listen: (listener: RoomFrameListener) => () => void;
   beside?: ScreenBeside;
@@ -195,7 +195,7 @@ export class RoomCall extends Watched<RoomCallState> {
     this.watch(voice);
     const { viewer } = this.options;
     const now = { ...this.state, mic: this.mic.state, camera: this.camera.state };
-    this.change(viewer ? facedIn(now, viewer, camera?.picture ?? null) : now);
+    this.change(facedIn(now, viewer, camera?.picture ?? null));
     this.part.tell(on);
   }
 
@@ -268,10 +268,8 @@ export class RoomCall extends Watched<RoomCallState> {
     }
   }
 
-  private hearing(userId: UserId | null, heard: { speaking: boolean }): void {
-    if (userId) {
-      this.change(heardIn(this.state, userId, heard));
-    }
+  private hearing(userId: UserId, heard: { speaking: boolean }): void {
+    this.change(heardIn(this.state, userId, heard));
   }
 
   private room(): Room {

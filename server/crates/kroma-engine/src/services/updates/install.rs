@@ -144,16 +144,21 @@ pub fn recover(state: &SharedState) -> Result<()> {
     let Some(mut op) = unsettled else {
         return Ok(());
     };
-    let Some(message) = interrupted(state.config.update_dir.as_deref(), &op) else {
+    let Some(message) = gave_back(state, &op).or_else(|| interrupted(state, &op)) else {
         return Ok(());
     };
     op.phase = "failed".into();
-    op.message = Some(message.into());
+    op.message = Some(message);
     save_operation(state, &op)
 }
 
-fn interrupted(host: Option<&Path>, op: &Operation) -> Option<&'static str> {
-    match host {
+fn gave_back(state: &SharedState, op: &Operation) -> Option<String> {
+    let dir = state.config.self_update_dir.as_deref()?;
+    super::trial::word_of(dir, &op.target)
+}
+
+fn interrupted(state: &SharedState, op: &Operation) -> Option<String> {
+    let message = match state.config.update_dir.as_deref() {
         Some(dir) => (!handed_over(dir, op)).then_some(
             "The server restarted before the update was handed to the host. Try again.",
         ),
@@ -161,7 +166,8 @@ fn interrupted(host: Option<&Path>, op: &Operation) -> Option<&'static str> {
             "The server restarted on its previous build. Try again, or install the package from Package Center.",
         ),
         None => Some("The server restarted before the update was ready. Try again."),
-    }
+    };
+    message.map(Into::into)
 }
 
 fn handed_over(dir: &Path, op: &Operation) -> bool {

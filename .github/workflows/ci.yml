@@ -26,9 +26,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  SHARDS: 4
-
 jobs:
   lanes:
     name: Lanes
@@ -40,6 +37,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.lanes.outputs.code }}
+      js: ${{ steps.lanes.outputs.js }}
+      test_shards: ${{ steps.lanes.outputs.test_shards }}
+      test_total: ${{ steps.lanes.outputs.test_total }}
       fleet: ${{ steps.lanes.outputs.fleet }}
       android: ${{ steps.lanes.outputs.android }}
       ios: ${{ steps.lanes.outputs.ios }}
@@ -125,13 +125,20 @@ jobs:
           path: packages/lint-rules/coverage/lcov.info
           retention-days: 1
           if-no-files-found: error
-      - run: bun run typecheck
-      - run: bun run check
+      - if: needs.lanes.outputs.js == 'true'
+        run: bun run typecheck
+      - if: needs.lanes.outputs.js == 'true'
+        run: bun run check
+      - if: needs.lanes.outputs.js != 'true'
+        run: bun fmt --check
       - run: bun run sonar:lint
       - run: bun run ci embeds
 
+  # A pull request runs the test files its change can reach, on as many
+  # machines as they fill; a push to main runs all of them, so a test the
+  # selection missed fails there.
   test:
-    name: Unit tests ${{ matrix.shard }}/4
+    name: Unit tests ${{ matrix.shard }}/${{ needs.lanes.outputs.test_total }}
     needs: lanes
     if: needs.lanes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -141,15 +148,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.lanes.outputs.test_shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # a pull request's merge commit and main under it
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
           no-cache: true
       - run: bun install --frozen-lockfile
-      - run: bun run ci test --shard ${{ matrix.shard }}/${{ env.SHARDS }}
+      - run: bun run ci test --shard "$SHARD" $SINCE
+        env:
+          SHARD: ${{ matrix.shard }}/${{ needs.lanes.outputs.test_total }}
+          SINCE: ${{ github.event_name == 'pull_request' && '--since HEAD^1' || '' }}
       - name: Host updater tests
         if: matrix.shard == 1
         run: |
@@ -183,7 +195,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # One report from the four shards: the lcov Sonar reads and the summary the
+  # One report from every shard: the lcov Sonar reads and the summary the
   # run page shows. Required on main in place of the shards themselves, so a
   # shard that never ran (a cancelled runner) cannot pass as a green run.
   test-report:
@@ -205,7 +217,7 @@ jobs:
         with:
           pattern: vitest-blob-*
           path: .vitest-attempts
-      - run: bun run ci test --merge --expect ${{ env.SHARDS }}
+      - run: bun run ci test --merge --expect ${{ needs.lanes.outputs.test_total }}
       # How far every language has come, on the page of every run. The catalog
       # check itself is one of the unit tests above.
       - if: ${{ !cancelled() }}
@@ -568,6 +580,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The history and the tags are what the SDK's changelog is written from.
+          fetch-depth: 0
+          filter: blob:none
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version

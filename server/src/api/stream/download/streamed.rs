@@ -21,7 +21,7 @@ const HEAD: usize = 64 * 1024;
 
 struct Exit {
     child: Child,
-    stderr: Option<ChildStderr>,
+    stderr: ChildStderr,
 }
 
 struct Started {
@@ -58,13 +58,11 @@ pub(super) async fn remux(
 
 async fn started(item_id: &str, recipe: &Recipe) -> Result<Started, String> {
     let first = start(recipe).await;
-    let Some(software) = recipe.in_software().filter(|_| first.is_err()) else {
+    let software = recipe.in_software().filter(|_| first.is_err());
+    let Some(software) = software else {
         return first;
     };
-    tracing::warn!(
-        item = %item_id,
-        "the encoder device could not remux a download; the CPU does it"
-    );
+    tracing::warn!(item = %item_id, "the encoder device could not remux a download; the CPU does it");
     start(&software).await
 }
 
@@ -79,17 +77,15 @@ async fn start(recipe: &Recipe) -> Result<Started, String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     ffmpeg_gate::behind_playback(cmd.as_std_mut());
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| format!("ffmpeg spawn failed: {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| format!("ffmpeg spawn failed: {e}"))?;
     let mut stdout = child.stdout.take().ok_or("ffmpeg stdout unavailable")?;
-    let mut stderr = child.stderr.take();
+    let mut stderr = child.stderr.take().ok_or("ffmpeg stderr unavailable")?;
     let mut head = vec![0u8; HEAD];
     let filled = stdout.read(&mut head).await.unwrap_or(0);
     if filled == 0 {
-        let detail = last_line(stderr.as_mut()).await;
+        let said = all_of(&mut stderr).await;
         let _ = child.wait().await;
-        return Err(detail);
+        return Err(said.lines().last().unwrap_or_default().trim().to_owned());
     }
     head.truncate(filled);
     Ok(Started {
@@ -99,12 +95,10 @@ async fn start(recipe: &Recipe) -> Result<Started, String> {
     })
 }
 
-async fn last_line(stderr: Option<&mut ChildStderr>) -> String {
-    let mut buf = String::new();
-    if let Some(stderr) = stderr {
-        let _ = stderr.read_to_string(&mut buf).await;
-    }
-    buf.lines().last().unwrap_or_default().trim().to_owned()
+async fn all_of(stderr: &mut ChildStderr) -> String {
+    let mut said = String::new();
+    let _ = stderr.read_to_string(&mut said).await;
+    said
 }
 
 fn unconvertible(detail: &str) -> String {
@@ -118,17 +112,15 @@ fn unconvertible(detail: &str) -> String {
 // the handler returns; stderr is drained so a chatty ffmpeg cannot block on a
 // full pipe.
 fn reap(exit: Exit, permit: OwnedSemaphorePermit, item_id: String) {
-    let Exit { mut child, stderr } = exit;
+    let Exit {
+        mut child,
+        mut stderr,
+    } = exit;
     tokio::spawn(async move {
-        let mut detail = String::new();
-        if let Some(mut stderr) = stderr {
-            let _ = stderr.read_to_string(&mut detail).await;
-        }
-        if let Ok(status) = child.wait().await {
-            if !status.success() {
-                let error = detail.trim();
-                tracing::warn!(item = %item_id, %status, error, "download remux exited non-zero");
-            }
+        let detail = all_of(&mut stderr).await;
+        let ended = child.wait().await.ok();
+        if let Some(status) = ended.filter(|status| !status.success()) {
+            tracing::warn!(item = %item_id, %status, error = detail.trim(), "download remux exited non-zero");
         }
         drop(permit);
     });

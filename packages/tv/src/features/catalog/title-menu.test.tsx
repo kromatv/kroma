@@ -305,17 +305,15 @@ describe('the title menu', () => {
     ]);
   });
 
-  it('offers an episode its play, its series, watched and report rows', () => {
-    mount({ kind: 'episode', item: EPISODE });
+  it.each([
+    ['its series', EPISODE, ['Go to series']],
+    ['no series it does not have', { ...EPISODE, showId: null }, []],
+  ])('offers an episode its play, %s, watched and report rows', (_, item, series) => {
+    mount({ kind: 'episode', item });
 
     hold();
 
-    expect(rows('Le Pacte')).toEqual([
-      'Play',
-      'Go to series',
-      'Mark as watched',
-      'Report a problem',
-    ]);
+    expect(rows('Le Pacte')).toEqual(['Play', ...series, 'Mark as watched', 'Report a problem']);
   });
 
   it('opens the series an episode belongs to', () => {

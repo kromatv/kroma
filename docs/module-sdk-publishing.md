@@ -11,6 +11,7 @@ it is too.
 | `types/<pkg>/` declarations | `packages/{module-sdk,ui,core,client,registry,i18n,spatial-nav}` |
 | `types/react-native/` | the declaration files of the React Native fork the kit is typed against, so a module installs no React Native (it and its toolchain are most of a 250 MB `node_modules`; the runtime is the host's) |
 | `tsconfig.module.json` | `packages/cli/tsconfig.module.json` plus `paths` mapping every `@kromatv/*` specifier and `react-native` onto `types/` |
+| `testing/` | what a page test runs against: the packages of `SHARED_MODULES`, built once from source by `packages/module-sdk/vite.testing.config.ts`, and the Vitest preset that points a test at them |
 | `rust/` | the thirteen crates a module links and the four `kroma audit` runs it on, out of `server/crates` (the SDK's own, not the server's) |
 | `templates/` | what `kroma create` renders |
 | `examples/` | the complete modules `kroma create --example` copies, out of `packages/cli/examples` |
@@ -26,11 +27,17 @@ A module's page never carries React, the kit, the SDK, `@kromatv/core` or
 `@kromatv/client`. `kroma build` rewrites every import of a package the host
 provides (`SHARED_MODULES` in `@kromatv/module-sdk`; `@kromatv/sdk` itself is read as
 the SDK) into a read of one global, and the KROMA app fills that global before
-it imports `remoteEntry.js`. So the package holds `.d.ts` files and nothing
-that runs: `tsc` reads the declarations through the preset's `paths`, Vite
+it imports `remoteEntry.js`. So what a module is built against is `.d.ts` files
+and nothing that runs: `tsc` reads the declarations through the preset's `paths`, Vite
 never resolves the packages, and a `@kromatv/*` import the host does not provide
 fails the build with the list of what it does. The kit's `#ui/*` alias resolves
 through the package's `imports` map, also under a `types` condition.
+
+`testing/` is the one exception, and no bundle carries any of it. It is the host
+itself, for a page test to run against, and only the Vitest preset resolves to
+it. It is one build, so a test and the page it draws share each context. It
+leaves out what no test reads: the drawings of the icons, the flags, the intro
+film and every language but English.
 
 ## Versions move in lock-step with the server
 
@@ -61,31 +68,49 @@ Four more ride along for `kroma audit`, which starts a module the way the
 server does: `kroma-module-audit`, `kroma-module-supervisor`, `kroma-wasm-host`
 and `kroma-egress`. No module links them. Cargo builds them on the author's
 machine the first time `kroma audit` runs, wasmtime included, into the module's
-own target directory. The supervisor ships without its `core` feature, the one
-that knows the core database, so the rule below still holds.
+own target directory. `kroma test --component` builds `kroma-wasm-test-runner`
+the same way, on the same host.
 
-None of it is server code, and that is the rule the split enforces.
-`kroma-domain` and `kroma-db` carry the core's forty-table schema and every query
-over it, 1.1 MB of source, where a module needs 84 KB of contract. That contract
+The last three are the core's own: `kroma-domain` (its shapes), `kroma-db` (its
+schema and the queries over it) and `kroma-requests` (the request and monitoring
+workflows). A module needs none of them to run on a server. What the two agree on
 is `kroma-module-wire` (the JSON both sides exchange) and `kroma-sqlite` (the WAL
 pool, the SQLite authorizer behind a `storage` grant, and a module's own
 migrations), which the server's crates re-export.
 
-The SDK's four in-repo features are dropped from the vendored crate along with
-the dependency and the comment that introduced it: `core` (the core schema, so
-a first-party grant test prepares against the real tables), `domain` (all of
-`kroma-domain`), `requests` (`kroma-requests`, the request and monitoring
-workflows acquisition runs) and `engine` (the whole core, which no module
-enables).
+They ship for a module that reads the core database, behind three features of the
+SDK that are off by default: `core` (a grant test then prepares against the real
+tables), `domain` and `requests`. With them, a module such as acquisition or
+torrents builds on the published package alone, at one version with the rest of
+its SDK. They follow the core and promise nothing from one version to the next, so
+a module that turns one on moves to a new SDK with more care.
 
-`transcode` is not one of them. `kroma-media` is reading and re-encoding one
-input and nothing else, so it ships: a module that holds a media file gets
-ffprobe, the HLS engine and the per-request program over it without the database
-those used to arrive with. It is in the closure for the same reason
-`kroma-module-wire` is, and the crate's own dependency list is what proves it:
+Every crate a shipped crate depends on ships too: the stage step refuses a
+dependency that is not in the closure.
+
+`transcode` needs none of the three. `kroma-media` is reading and re-encoding one
+input and nothing else: a module that holds a media file gets ffprobe, the HLS
+engine and the per-request program over it without the database those used to
+arrive with. The crate's own dependency list is what proves it:
 `kroma-module-wire`, `kroma-module-host`, `kroma-primitives`, axum, tokio,
 serde, tracing, time and walkdir. No `rusqlite`, so `cargo tree` on the SDK with
 `transcode` alone finds no SQLite at all.
+
+## The changelog is written from the titles
+
+`CHANGELOG.md` in the package lists what each release changed for a module, and
+`kroma upgrade` prints the part between two versions. Nobody writes it. The
+stage step reads the titles of the commits between the release tags, and keeps
+a `feat`, a `fix` or a `perf` whose scope is `sdk`, `cli`, `kit` or `modules`.
+A `!` after the scope puts it under Breaking. What no release holds yet is
+listed under the release being prepared.
+
+So the title of a pull request is what a module's author reads. Give it one of
+those scopes when it changes something they can see, and say what changed for
+them.
+
+The step needs the history and the tags, and stops without them: a job that runs
+it checks out with `fetch-depth: 0`.
 
 ## The lane
 

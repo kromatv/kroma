@@ -69,11 +69,24 @@ avant d'installer l'autre.
 
 ## Se connecter à votre serveur
 
-1. Ouvrez KROMA. Sur votre réseau domestique, il trouve le serveur tout seul.
-   Sinon, saisissez l'adresse du serveur, par exemple
-   `http://192.168.1.50:4040`.
-2. Connectez-vous avec votre compte, ou avec le lien d'invitation que le
-   propriétaire vous a envoyé.
+1. Ouvrez KROMA. Sur votre réseau domestique, il liste les serveurs qu'il
+   trouve. Si le vôtre n'y est pas, sélectionnez **Ajouter un serveur** et
+   saisissez son adresse, par exemple `http://192.168.1.50:4040`.
+2. Connectez-vous avec votre compte.
+
+Si le propriétaire vous a envoyé un lien d'invitation et que vous n'avez pas
+encore de compte, créez-le dans l'application :
+
+1. Ouvrez le lien sur votre téléphone. KROMA s'ouvre et affiche l'adresse du
+   serveur. Si c'est votre navigateur qui s'ouvre, sélectionnez **Ouvrir dans
+   l'app**.
+2. Si vous connaissez ce serveur, sélectionnez **Continuer**.
+3. Saisissez votre e-mail, un nom et un mot de passe, ou choisissez un
+   fournisseur comme Google si le serveur en propose un.
+4. Choisissez votre image, puis sélectionnez **Continuer**.
+
+Vous pouvez aussi copier le lien, sélectionner **J'ai une invitation** dans la
+liste des serveurs de l'application, et le coller à cet endroit.
 
 Hors de chez vous, l'application n'atteint le serveur que si celui-ci est
 accessible depuis Internet. Consultez

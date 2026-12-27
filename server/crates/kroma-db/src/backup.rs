@@ -23,6 +23,8 @@ use serde_json::{Map, Value};
 
 use super::{now_or_blank, Pool};
 
+#[cfg(not(target_family = "wasm"))]
+mod damaged;
 mod module_stores;
 mod rows;
 
@@ -34,6 +36,9 @@ mod left_out;
 mod test_support;
 #[cfg(test)]
 mod waiting;
+
+#[cfg(not(target_family = "wasm"))]
+pub use damaged::module_files;
 
 use crate::Statements;
 use module_stores::{dump_modules, restore_modules};
@@ -117,6 +122,9 @@ pub struct BackupDoc {
     // so a backup taken before modules had their own file still deserializes.
     #[serde(default)]
     pub modules: BTreeMap<String, BTreeMap<String, Vec<Map<String, Value>>>>,
+    /// The modules whose database could not be read, so whose rows are not here.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub missing_modules: Vec<String>,
 }
 
 // A key a backup never carries is one this machine owns, so a restore must not
@@ -151,12 +159,14 @@ pub fn export_portable(pool: &Pool, data_dir: &std::path::Path) -> Result<Backup
         let rows = dump_query(&conn, &format!("SELECT * {}", portable_rows(table)))?;
         tables.insert(table.to_string(), rows);
     }
+    let (modules, missing_modules) = dump_modules(data_dir);
     Ok(BackupDoc {
         version: VERSION,
         exported_at: now_or_blank(),
         tables,
         assets: BTreeMap::new(),
-        modules: dump_modules(data_dir),
+        modules,
+        missing_modules,
     })
 }
 
