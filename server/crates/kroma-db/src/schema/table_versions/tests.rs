@@ -1,6 +1,6 @@
 use kroma_sqlite::{Run, Schema, Step};
 
-use super::{derive, Versions};
+use super::{derive, History, Versions};
 
 const BASELINE: &str = "
     CREATE TABLE users (id TEXT PRIMARY KEY, username TEXT NOT NULL);
@@ -17,12 +17,17 @@ fn sql(name: &'static str, sql: &'static str) -> Step {
 }
 
 fn history(steps: &[Step]) -> std::collections::BTreeMap<String, Versions> {
+    derived(steps).tables
+}
+
+fn derived(steps: &[Step]) -> History {
     let schema = Schema {
         name: "a test database",
         baseline: BASELINE,
         baseline_version: 1,
         steps,
         legacy: None,
+        readable_from: None,
     };
     derive(&schema, &[("0002_rewrite_titles", &["items"])])
 }
@@ -193,4 +198,18 @@ fn a_code_step_breaks_the_tables_it_names() {
 
     assert_eq!(versions["items"], at(2, 2));
     assert_eq!(versions["users"], at(1, 1));
+}
+
+#[test]
+fn only_a_change_to_what_was_there_raises_the_oldest_build_that_still_reads() {
+    let steps = [
+        sql("0002_drop_codec", "ALTER TABLE items DROP COLUMN v_codec"),
+        sql("0003_titles", "CREATE TABLE titles (id TEXT PRIMARY KEY)"),
+        sql(
+            "0004_downloads_protocol",
+            "ALTER TABLE downloads ADD COLUMN protocol TEXT NOT NULL DEFAULT 'torrent'",
+        ),
+    ];
+
+    assert_eq!(derived(&steps).readable_from, 2);
 }

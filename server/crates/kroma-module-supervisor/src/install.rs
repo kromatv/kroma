@@ -92,9 +92,9 @@ impl Supervisor {
             carry_compiled_copy(&self.installed_dir(&id), &staging);
             let behind = self.data_behind(&staging, &manifest, origin)?;
             self.stop(&id);
-            self.replace(&staging, &id, Replacing { origin, behind })?;
-            self.frontend(&id);
-            Ok::<ModuleManifest, anyhow::Error>(manifest)
+            let replaced = self.replace(&staging, &id, Replacing { origin, behind });
+            self.read_listings_ahead();
+            replaced.map(|()| manifest)
         })();
         let _ = std::fs::remove_dir_all(&staging);
         result
@@ -215,6 +215,7 @@ impl Supervisor {
         let removed = std::fs::remove_dir_all(self.installed_dir(id));
         self.listing_changed(id);
         self.forget_frontend(id);
+        self.read_listings_ahead();
         Ok(removed?)
     }
 

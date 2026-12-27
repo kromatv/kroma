@@ -1,7 +1,9 @@
 #include "Projector.h"
 #include "Shelf.h"
 #include "Showing.h"
+#include "Starts.h"
 
+#include "expo/AppDirectories.h"
 #include "expo/ExpoModuleRegistry.h"
 #include "expo/ModuleDefinition.h"
 #include "expo/views/ViewDefinition.h"
@@ -14,6 +16,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 
 namespace kroma::film {
 
@@ -95,7 +98,15 @@ class GlFilmModule final : public rnwebos::expo::Module {
   rnwebos::expo::ModuleDefinition definition() override {
     return rnwebos::expo::ModuleDefinition("GlFilm")
         .function("keep", [](const rnwebos::expo::Bytes &film) { return keepFilm(std::as_bytes(std::span(film.data))); })
-        .function("drop", [](int film) { dropFilm(film); });
+        .function("drop", [](int film) { dropFilm(film); })
+        .function("lostStarts", [] { return lostStarts(starts()); })
+        .function("setLostStarts", [](int lost) { setLostStarts(starts(), lost); });
+  }
+
+ private:
+  static std::string starts() {
+    const auto &places = rnwebos::expo::appDirectories();
+    return startsFile(places.data, places.resource);
   }
 };
 

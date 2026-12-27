@@ -265,6 +265,10 @@
       "broke": 68,
       "changed": 68
     },
+    "schema_history": {
+      "broke": 70,
+      "changed": 70
+    },
     "season_meta": {
       "broke": 1,
       "changed": 1
@@ -346,5 +350,5 @@
       "changed": 1
     }
   },
-  "version": 69
+  "version": 70
 }

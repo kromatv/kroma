@@ -2,7 +2,8 @@ package expo.modules.glfilm
 
 import android.content.Context
 import android.graphics.PixelFormat
-import android.opengl.GLSurfaceView
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
@@ -14,7 +15,9 @@ class GlFilmView(context: Context, appContext: AppContext) : ExpoView(context, a
   private val onFail by EventDispatcher()
 
   private val timeline = Timeline()
-  private var screen: GLSurfaceView? = null
+  private var film = 0
+  private var projector: Projector? = null
+  private var screen: SurfaceView? = null
 
   private val hall = object : Hall {
     override fun resize(wide: Int, tall: Int) {
@@ -26,7 +29,6 @@ class GlFilmView(context: Context, appContext: AppContext) : ExpoView(context, a
     }
 
     override fun isOver() {
-      screen?.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
       post { onEnd(emptyMap()) }
     }
 
@@ -35,16 +37,27 @@ class GlFilmView(context: Context, appContext: AppContext) : ExpoView(context, a
     }
   }
 
+  private val window = object : SurfaceHolder.Callback {
+    override fun surfaceCreated(holder: SurfaceHolder) = Unit
+
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, wide: Int, tall: Int) {
+      val opened = projector ?: Projector(film, timeline, hall).also { projector = it }
+      opened.show(holder.surface, wide, tall)
+    }
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+      projector?.hide()
+    }
+  }
+
   fun show(film: Int) {
     screen?.let { removeView(it) }
-    val fresh = GLSurfaceView(context).apply {
-      setEGLContextClientVersion(2)
-      setEGLConfigChooser(PlainConfig)
-      preserveEGLContextOnPause = true
+    close()
+    this.film = film
+    val fresh = SurfaceView(context).apply {
       setZOrderOnTop(true)
       holder.setFormat(PixelFormat.TRANSLUCENT)
-      setRenderer(Projector(film, timeline, hall))
-      renderMode = modeNow()
+      holder.addCallback(window)
     }
     screen = fresh
     addView(fresh, MATCH_PARENT, MATCH_PARENT)
@@ -52,11 +65,18 @@ class GlFilmView(context: Context, appContext: AppContext) : ExpoView(context, a
 
   fun cue(begun: Double) {
     timeline.cue(begun)
-    screen?.renderMode = modeNow()
+    projector?.play()
   }
 
   fun letEnd() = timeline.letEnd()
 
-  private fun modeNow() =
-    if (timeline.plays) GLSurfaceView.RENDERMODE_CONTINUOUSLY else GLSurfaceView.RENDERMODE_WHEN_DIRTY
+  override fun onDetachedFromWindow() {
+    super.onDetachedFromWindow()
+    close()
+  }
+
+  private fun close() {
+    projector?.close()
+    projector = null
+  }
 }

@@ -1,11 +1,13 @@
 import type { MediaItem, StoryboardManifest } from '@kromatv/client/media';
 import * as FileSystem from 'expo-file-system/legacy';
 import { z } from 'zod';
+import { draftName, makeFolder, readWhole, writeWhole } from '#mobile/lib/offline/whole-file';
 
 export const DIR = `${FileSystem.documentDirectory}kroma-downloads/`;
-const INDEX = `${DIR}index.json`;
-const WANTED = `${DIR}wanted.json`;
-const PAUSED = `${DIR}paused.json`;
+const INDEX = 'index.json';
+const WANTED = 'wanted.json';
+const PAUSED = 'paused.json';
+const LISTS = [INDEX, WANTED, PAUSED];
 
 export interface OfflineSub {
   index: number;
@@ -73,31 +75,28 @@ async function present(entry: DownloadEntry): Promise<boolean> {
   return info?.exists !== false;
 }
 
-export async function ensureDir(): Promise<void> {
-  await FileSystem.makeDirectoryAsync(DIR, { intermediates: true }).catch(() => undefined);
+export function ensureDir(): Promise<void> {
+  return makeFolder(DIR);
 }
 
-async function storedList<T>(uri: string): Promise<T[]> {
-  try {
-    const raw = await FileSystem.readAsStringAsync(uri);
-    return JSON.parse(raw) as T[];
-  } catch {
-    return [];
-  }
+async function storedList<T>(name: string): Promise<T[]> {
+  return JSON.parse((await readWhole(DIR, name)) ?? '[]') as T[];
 }
+
+const none = () => [];
 
 /** The downloads on the phone, each at its path under this launch's directory.
  *  An entry whose media file is gone is left out, so its title plays online
- *  instead of failing on a file that is not there. */
+ *  instead of failing on a file that is not there. Rejects when the list is there
+ *  and cannot be read, which is not the same as holding none. */
 export async function readIndex(): Promise<DownloadEntry[]> {
   const entries = (await storedList<DownloadEntry>(INDEX)).map(relocated);
   const kept = await Promise.all(entries.map(present));
   return entries.filter((_, at) => kept[at]);
 }
 
-async function storeList(uri: string, list: unknown[]): Promise<void> {
-  await ensureDir();
-  await FileSystem.writeAsStringAsync(uri, JSON.stringify(list));
+function storeList(name: string, list: unknown[]): Promise<void> {
+  return writeWhole(DIR, name, JSON.stringify(list));
 }
 
 export function writeIndex(entries: DownloadEntry[]): Promise<void> {
@@ -108,7 +107,7 @@ export function writeIndex(entries: DownloadEntry[]): Promise<void> {
  * iOS cancels background tasks on force-quit and they must be requeued at the
  * next launch. */
 export function readWanted(): Promise<MediaItem[]> {
-  return storedList<MediaItem>(WANTED);
+  return storedList<MediaItem>(WANTED).catch(none);
 }
 
 export function writeWanted(items: MediaItem[]): Promise<void> {
@@ -120,7 +119,7 @@ const PausedIds = z.array(z.string());
 /** Titles the viewer paused. A launch keeps them parked, and lets any other
  * transfer the platform hands back paused carry on. */
 export async function readPaused(): Promise<string[]> {
-  const parsed = PausedIds.safeParse(await storedList<unknown>(PAUSED));
+  const parsed = PausedIds.safeParse(await storedList<unknown>(PAUSED).catch(none));
   return parsed.success ? parsed.data : [];
 }
 
@@ -136,7 +135,7 @@ export async function sweepOrphans(
   live: Iterable<string> = [],
 ): Promise<void> {
   try {
-    const known = new Set<string>([INDEX, WANTED, PAUSED].map(nameOf));
+    const known = new Set<string>([...LISTS, ...LISTS.map(draftName)]);
     for (const entry of entries) {
       known.add(nameOf(entry.fileUri));
       for (const sub of entry.subs ?? []) {

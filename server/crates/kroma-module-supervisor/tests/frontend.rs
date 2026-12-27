@@ -185,6 +185,34 @@ fn after_an_install_every_frontend_is_answered_without_looking_at_its_files() {
 }
 
 #[test]
+fn a_module_that_comes_or_goes_leaves_the_others_answered_from_memory() {
+    let says = current(&format!(
+        r#""id": "{ID}", "name": "Demo", "version": "1.0.0", "library": true, "notifications": [
+            {{ "type": "{ID}/done", "category": "downloads", "titleKey": "done", "bodyKey": "done" }}]"#
+    ));
+    let says = tar_with_files(&[("module.json", &says), ("locales/en.json", r#"{ "done": "Done" }"#)]);
+    let other = "com.example.other";
+    let scratch = temp_modules_dir("catalogs-kept");
+    let sup = supervisor(scratch.path(), "0.1.4");
+    let locales = frontend_dir(scratch.path(), ID).with_file_name("locales");
+    let english = || {
+        let types = sup.notification_types();
+        types.iter().any(|m| m.catalogs.iter().any(|(code, _)| code == "en"))
+    };
+
+    sup.install(&says, None, uploaded()).unwrap();
+    sup.install(&bundle_of(other, &[]), None, uploaded()).unwrap();
+    std::fs::rename(&locales, locales.with_extension("away")).unwrap();
+    let after_an_install = english();
+    std::fs::rename(locales.with_extension("away"), &locales).unwrap();
+    sup.uninstall(other).unwrap();
+    std::fs::remove_dir_all(&locales).unwrap();
+    let after_an_uninstall = english();
+
+    assert!(after_an_install && after_an_uninstall);
+}
+
+#[test]
 fn a_frontend_says_whether_its_bundle_carries_a_native_script() {
     let scratch = temp_modules_dir("fe-native");
     let sup = supervisor(scratch.path(), "0.1.4");

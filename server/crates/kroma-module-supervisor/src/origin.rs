@@ -248,6 +248,7 @@ impl Supervisor {
         origin.held = held;
         write_origin_to(&dir, &origin)?;
         self.shipped.forget(id);
+        self.shipped(id);
         Ok(())
     }
 

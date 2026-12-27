@@ -25,18 +25,27 @@ export interface SignIn {
   openSaved: (url: string) => void;
   openFound: (url: string) => void;
   addServer: () => void;
+  join: () => void;
+}
+
+function doorsOf({ replace, push }: ReturnType<typeof useRouter>) {
+  return {
+    enterApp: () => replace('/(app)/(tabs)'),
+    welcome: () => replace('/(app)/welcome'),
+    addServer: () => push('/connect'),
+    join: () => push('/join'),
+  };
 }
 
 export function useSignIn(): SignIn {
   const t = useT();
   const router = useRouter();
   const session = useSession();
-  const { serverUrl } = session;
+  const { serverUrl, accounts } = session;
   const clientFor = useClientCache();
-  const form = useSignInForm();
+  const form = useSignInForm({ gated: accounts.length > 0 || serverUrl !== null });
   const servers = useSignInServers(session, form.phase);
-  const enterApp = () => router.replace('/(app)/(tabs)');
-  const welcome = () => router.replace('/(app)/welcome');
+  const { enterApp, welcome, ...doors } = doorsOf(router);
   const way = { ...form, session, clientFor, t, enterApp, online: servers.online };
   const enter = (account: MobileAccount, pin?: string) => void enterSavedAccount(way, account, pin);
   const serverLabel = serverUrl ? servers.nameOf(serverUrl) : 'KROMA';
@@ -54,6 +63,6 @@ export function useSignIn(): SignIn {
     submit: (who) => void signInWithPassword(credentials, who),
     openSaved: (url) => openSavedServer(credentials, url),
     openFound: (url) => void openFoundServer(credentials, url),
-    addServer: () => router.push('/connect'),
+    ...doors,
   };
 }
