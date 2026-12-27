@@ -8,7 +8,7 @@ export function answers(over: Partial<Answers> = {}): Answers {
     description: 'Jot things down',
     kind: 'full',
     storage: false,
-    inRepo: false,
+    home: 'own',
     ...over,
   };
 }

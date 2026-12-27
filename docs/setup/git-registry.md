@@ -21,7 +21,8 @@ The registry is a branch named `kroma-registry`, which the `kroma` command
 writes for you. It can live in two places:
 
 - **In the repository of the module.** Choose this for one module, or for
-  several modules kept in one repository. They all go to the same registry.
+  [several modules kept in one repository](#optional-keep-several-modules-in-one-repository).
+  They all go to the same registry.
 - **In a repository of its own.** Choose this when your modules are in several
   repositories and you want to share one address for all of them.
 
@@ -70,6 +71,38 @@ The repository must be public, because servers read it without an account.
 > This file is your signature. Someone who has it can publish a module in your
 > name, and a server that installed your module takes updates signed with it
 > and no other. Never put it in a repository.
+
+### Optional: keep several modules in one repository
+
+One repository can hold as many modules as you want, each in its own folder.
+They share one registry, one key and one version of the SDK, and other people
+can add theirs with a pull request.
+
+1. Start the repository, then add a module to it, as many times as you want:
+
+   ```bash
+   bunx @kromatv/sdk init kroma-modules
+   cd kroma-modules
+   bunx kroma create com.acme.notes
+   bunx kroma create com.acme.diary
+   ```
+
+   Replace the names with yours. Each module is in its own folder,
+   `modules/com.acme.notes`.
+
+2. Try one of them on a server:
+
+   ```bash
+   bunx kroma dev modules/com.acme.notes
+   ```
+
+3. Publish the repository with the steps above, from its main folder.
+   `kroma publish` publishes every module, each in a release of its own.
+
+After that, let GitHub publish. The repository has a **Publish** workflow that
+publishes only the modules that changed and writes their next version by
+itself. See
+[Several modules in one repository](../modules/publishing.md#several-modules-in-one-repository).
 
 ### Optional: gather several repositories in one registry
 

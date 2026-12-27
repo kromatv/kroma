@@ -16,6 +16,7 @@ describe('cli', () => {
     const main = runMain.mock.calls[0]?.[0];
     expect(Object.keys(main.subCommands)).toEqual([
       'create',
+      'init',
       'dev',
       'build',
       'test',

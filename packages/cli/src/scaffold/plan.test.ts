@@ -16,20 +16,30 @@ describe('treesFor', () => {
   it('renders a kind from the trees that kind has, around the sample it starts from', () => {
     expect(trees({ kind: 'full' })).toEqual([
       'base',
+      'checked',
       'standalone',
+      'toolchain',
       'standalone-server',
       'ui',
       'samples/hello/ui',
       'server',
       'samples/hello/server',
     ]);
-    expect(trees({ kind: 'ui' })).toEqual(['base', 'standalone', 'ui', 'samples/page/ui']);
+    expect(trees({ kind: 'ui' })).toEqual([
+      'base',
+      'checked',
+      'standalone',
+      'ui',
+      'samples/page/ui',
+    ]);
   });
 
   it('starts a module that keeps a database from one that uses it', () => {
     expect(trees({ kind: 'server', storage: true })).toEqual([
       'base',
+      'checked',
       'standalone',
+      'toolchain',
       'standalone-server',
       'server',
       'samples/notes/server',
@@ -37,7 +47,7 @@ describe('treesFor', () => {
   });
 
   it('leaves out in the repository what the repository already gives', () => {
-    expect(trees({ inRepo: true }).filter((tree) => tree.startsWith('standalone'))).toEqual([]);
+    expect(trees({ home: 'kroma' }).filter((tree) => tree.startsWith('standalone'))).toEqual([]);
   });
 });
 
@@ -56,7 +66,7 @@ describe('templateVars', () => {
   });
 
   it('points the crates at the workspace in the repository and at node_modules outside it', () => {
-    expect(templateVars(answers({ inRepo: true }), V)).toMatchObject({
+    expect(templateVars(answers({ home: 'kroma' }), V)).toMatchObject({
       SDK: '@kromatv/module-sdk',
       SDK_CRATES: '../../../server/crates',
     });
@@ -67,14 +77,14 @@ describe('templateVars', () => {
   });
 
   it('builds in the repository with the dev profile its modules share, and outside with its own config', () => {
-    expect(templateVars(answers({ inRepo: true }), V).DEV_PROFILE).toBe(
+    expect(templateVars(answers({ home: 'kroma' }), V).DEV_PROFILE).toBe(
       '\n\n[profile.dev]\ndebug = false',
     );
     expect(templateVars(answers(), V).DEV_PROFILE).toBe('');
   });
 
   it('runs the CLI from the repository root inside a checkout and from the package outside it', () => {
-    expect(templateVars(answers({ inRepo: true }), V)).toMatchObject({
+    expect(templateVars(answers({ home: 'kroma' }), V)).toMatchObject({
       KROMA: 'bun run kroma',
       HERE: ' modules/tv.acme.notes',
     });
@@ -91,7 +101,7 @@ describe('templateVars', () => {
   it('describes the folders the module has, and how to run the tests it has', () => {
     const page = templateVars(answers({ kind: 'ui' }), V);
     const component = templateVars(answers({ kind: 'server', storage: true }), V);
-    const inRepo = templateVars(answers({ kind: 'ui', inRepo: true }), V);
+    const inRepo = templateVars(answers({ kind: 'ui', home: 'kroma' }), V);
 
     expect(page.LAYOUT).toContain('`ui/`');
     expect(page.LAYOUT).not.toContain('`server/`');

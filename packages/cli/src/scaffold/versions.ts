@@ -14,7 +14,8 @@ export interface Versions {
 
 const OWN_NAMES = new Set(['@kromatv/cli', PUBLIC_NAME]);
 
-function andAbove(dir: string): string[] {
+/** `dir` and every folder it is in, the nearest first. */
+export function andAbove(dir: string): string[] {
   const parent = dirname(dir);
   return parent === dir ? [dir] : [dir, ...andAbove(parent)];
 }

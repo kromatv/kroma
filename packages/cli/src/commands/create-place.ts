@@ -1,24 +1,20 @@
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { emptyFolder } from '../scaffold/folder';
+import type { Place } from '../scaffold/place';
+import type { Site } from '../scaffold/write';
 import { isBareId } from './create-answers';
 
-/** Where a new module goes: the folder the command ran in, and the KROMA
- *  checkout it belongs to when it is one of its modules. */
-export interface Place {
-  cwd: string;
-  repo: string | null;
-}
-
 /** The empty folder a module is written to: the one asked for, else one named
- *  after its id, under `modules/` in a checkout. */
-export function folderFor(dir: string | undefined, id: string, { cwd, repo }: Place): string {
-  const home = repo ? join(repo, 'modules') : cwd;
-  const target = dir && !isBareId(dir) ? resolve(cwd, dir) : join(home, id);
-  if (existsSync(target) && readdirSync(target).length > 0) {
-    throw new Error(`${target} exists and is not empty`);
+ *  after its id, under `modules/` in a repository that holds several. */
+export function folderFor(dir: string | undefined, id: string, place: Place): string {
+  const { cwd, home, root } = place;
+  const modules = root ? join(root, 'modules') : cwd;
+  const target = dir && !isBareId(dir) ? resolve(cwd, dir) : join(modules, id);
+  if (home === 'shared' && dirname(target) !== modules) {
+    throw new Error(`the modules of this repository go in ${modules}: leave the folder out`);
   }
-  mkdirSync(target, { recursive: true });
-  return target;
+  return emptyFolder(target);
 }
 
 function cdTo(cwd: string, dir: string): string[] {
@@ -27,12 +23,12 @@ function cdTo(cwd: string, dir: string): string[] {
 }
 
 /** What to type next, one command a line. */
-export function nextSteps(target: string, { cwd, repo }: Place): string {
-  const kroma = repo ? 'bun run kroma' : 'bunx kroma';
-  const here = repo ? ` ${relative(repo, target)}` : '';
+export function nextSteps({ target, cwd, home, root }: Site): string {
+  const kroma = home === 'kroma' ? 'bun run kroma' : 'bunx kroma';
+  const here = root ? ` ${relative(root, target)}` : '';
   const tested = existsSync(join(target, 'server'));
   return [
-    ...cdTo(cwd, repo ?? target),
+    ...cdTo(cwd, root ?? target),
     `${kroma} dev${here}    # run it on a KROMA server, and rebuild it on every save`,
     ...(tested ? [`${kroma} test${here}   # run its tests`] : []),
   ].join('\n');

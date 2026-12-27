@@ -23,8 +23,9 @@ modules et leurs mises à jour. Vous n'hébergez rien.
 Le registre est une branche nommée `kroma-registry`, que la commande `kroma`
 écrit pour vous. Elle peut se trouver à deux endroits :
 
-- **Dans le dépôt du module.** À choisir pour un seul module, ou pour plusieurs
-  modules rangés dans le même dépôt. Ils vont tous dans le même registre.
+- **Dans le dépôt du module.** À choisir pour un seul module, ou pour
+  [plusieurs modules rangés dans le même dépôt](#facultatif--garder-plusieurs-modules-dans-un-seul-dépôt).
+  Ils vont tous dans le même registre.
 - **Dans un dépôt à part.** À choisir quand vos modules sont dans plusieurs
   dépôts et que vous voulez partager une seule adresse pour tous.
 
@@ -73,6 +74,40 @@ Le dépôt doit être public, car les serveurs le lisent sans compte.
 > Ce fichier est votre signature. Quiconque le possède peut publier un module
 > en votre nom, et un serveur qui a installé votre module n'accepte que les
 > mises à jour signées avec lui. Ne le mettez jamais dans un dépôt.
+
+### Facultatif : garder plusieurs modules dans un seul dépôt
+
+Un dépôt peut contenir autant de modules que vous voulez, chacun dans son
+dossier. Ils ont en commun un registre, une clé et une version du SDK, et
+d'autres personnes peuvent y ajouter les leurs par une pull request.
+
+1. Créez le dépôt, puis ajoutez-y un module, autant de fois que vous voulez :
+
+   ```bash
+   bunx @kromatv/sdk init kroma-modules
+   cd kroma-modules
+   bunx kroma create com.acme.notes
+   bunx kroma create com.acme.diary
+   ```
+
+   Remplacez ces noms par les vôtres. Chaque module a son propre dossier,
+   `modules/com.acme.notes`.
+
+2. Essayez-en un sur un serveur :
+
+   ```bash
+   bunx kroma dev modules/com.acme.notes
+   ```
+
+3. Publiez le dépôt en suivant les étapes ci-dessus, depuis son dossier
+   principal. `kroma publish` publie tous les modules, chacun dans sa propre
+   release.
+
+Ensuite, laissez GitHub publier. Le dépôt contient un workflow **Publish**, qui
+ne publie que les modules modifiés et écrit lui-même leur nouvelle version.
+Voir
+[Plusieurs modules dans un dépôt](../modules/publishing.md#several-modules-in-one-repository)
+(en anglais).
 
 ### Facultatif : réunir plusieurs dépôts dans un registre
 

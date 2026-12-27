@@ -71,7 +71,8 @@ that server's log it shows what is about the module, or all of it with
 
 | Command | What it does |
 |---|---|
-| `create [dir]` | Scaffold a module, with tests and a git history. `--yes` takes every default; `--kind full\|server\|ui`, `--storage` for one that keeps notes in a database, `--example tonight` for a complete one, or a smaller one: `bedtime`, `diary`, `dim`, `next`, `week`. |
+| `create [dir]` | Scaffold a module, with tests and a git history; under `modules/` in a repository that holds several. `--yes` takes every default; `--kind full\|server\|ui`, `--storage` for one that keeps notes in a database, `--example tonight` for a complete one, or a smaller one: `bedtime`, `diary`, `dim`, `next`, `week`. |
+| `init [dir]` | Start a repository that holds several modules, on one version of the SDK and one toolchain. |
 | `dev` | Build once, install, then rebuild and reinstall on every save; the frontend reloads live in the page. `--server`, `--token`; with no server running, starts a throwaway one: `--server-bin`, `--server-image`, `--server-logs`. |
 | `build [dirs]` | Pack `.kmod` bundles into `dist/modules`. `--out`, `--debug`. |
 | `check [dirs]` | Manifest valid, migrations locked, generated client current, frontend typed and its imports in bounds, clippy clean here and for `wasm32-wasip2`. `--fix` locks new migrations; `--no-rust`, `--no-ts`. |
@@ -84,7 +85,7 @@ that server's log it shows what is about the module, or all of it with
 | `cargo <sub>` | One cargo subcommand in every module workspace. |
 | `registry` / `serve` | A directory of bundles as a static or live RFC 110 registry. `registry --sign` signs each bundle with your key. |
 | `point add\|sync` | Pin a copy of a definer's point contract in `points/` and print the manifest entries; refresh every pin, `--major` for a breaking one. `add --from <path\|url>`. |
-| `stamp [dirs]` | Build every module at the version its release takes: the published one, or the next where its bundle moved. `--published`, `--out`. |
+| `stamp [dirs]` | Build every module at the version its release takes: the published one, or the next where its bundle moved. Starts from what the repository publishes, or `--published`. `--out`. |
 | `release` | Which packed modules publish on their own tags, against the live catalog. |
 | `publish [dirs]` | Build, sign with your key (`~/.config/kroma/signing-key.pem`, or `KROMA_SIGNING_KEY`), release `<id>@<version>` on GitHub, keep the registry on the `kroma-registry` branch and print the address to add. `--repo`, `--branch`, `--from`, `--dry-run`. |
 

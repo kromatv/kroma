@@ -1,4 +1,5 @@
 import { PUBLIC_NAME } from '@kromatv/module-sdk/shared';
+import type { Home } from './place';
 import type { Vars } from './render';
 import type { Versions } from './versions';
 
@@ -10,12 +11,10 @@ export interface Answers {
   description: string;
   kind: Kind;
   storage: boolean;
-  /** Path deps into this repository's `server/crates` and `workspace:*` links,
-   *  for a module that lives under `modules/` here. */
-  inRepo: boolean;
+  home: Home;
 }
 
-type Shape = Pick<Answers, 'kind' | 'storage' | 'inRepo'>;
+type Shape = Pick<Answers, 'kind' | 'storage' | 'home'>;
 
 /** The npm slug of an id: `tv.acme.notes` → `notes`; `tv.acme.my-notes` → `my-notes`. */
 export function slugOf(id: string): string {
@@ -42,12 +41,13 @@ function sampleOf({ kind, storage }: Shape): string {
 }
 
 /** The trees around a module's own code: its README, and what a project of its
- *  own needs that the repository already gives. */
-export function shellTrees({ kind, inRepo }: Omit<Shape, 'storage'>): string[] {
-  if (inRepo) {
+ *  own needs that the repository it joins already gives. */
+export function shellTrees({ kind, home }: Omit<Shape, 'storage'>): string[] {
+  if (home !== 'own') {
     return ['base'];
   }
-  return kind === 'ui' ? ['base', 'standalone'] : ['base', 'standalone', 'standalone-server'];
+  const own = ['base', 'checked', 'standalone'];
+  return kind === 'ui' ? own : [...own, 'toolchain', 'standalone-server'];
 }
 
 /** The template trees a module is rendered from: its shell, then the code to
@@ -64,19 +64,18 @@ export function treesFor(a: Shape): string[] {
   return trees;
 }
 
-const IN_REPO = {
-  SDK: '@kromatv/module-sdk',
-  SDK_CRATES: '../../../server/crates',
-  KROMA: 'bun run kroma',
-  DEV_PROFILE: '\n\n[profile.dev]\ndebug = false',
-};
+const PUBLISHED = { SDK: PUBLIC_NAME, KROMA: 'bunx kroma', DEV_PROFILE: '' };
+const CRATES = `node_modules/${PUBLIC_NAME}/rust`;
 
-const OUTSIDE = {
-  SDK: PUBLIC_NAME,
-  SDK_CRATES: `../node_modules/${PUBLIC_NAME}/rust`,
-  KROMA: 'bunx kroma',
-  HERE: '',
-  DEV_PROFILE: '',
+const HOMES: Record<Home, Vars> = {
+  kroma: {
+    SDK: '@kromatv/module-sdk',
+    SDK_CRATES: '../../../server/crates',
+    KROMA: 'bun run kroma',
+    DEV_PROFILE: '\n\n[profile.dev]\ndebug = false',
+  },
+  shared: { ...PUBLISHED, SDK_CRATES: `../../../${CRATES}` },
+  own: { ...PUBLISHED, SDK_CRATES: `../${CRATES}` },
 };
 
 function layoutOf({ kind, storage }: Shape): string {
@@ -100,12 +99,14 @@ function layoutOf({ kind, storage }: Shape): string {
 export function templateVars(a: Answers, v: Versions): Vars {
   const slug = slugOf(a.id);
   const crate = `kroma-module-${slug}`;
-  const project = a.inRepo ? { ...IN_REPO, HERE: ` modules/${a.id}` } : OUTSIDE;
+  const HERE = a.home === 'own' ? '' : ` modules/${a.id}`;
+  const project = HOMES[a.home];
   return {
     ID: a.id,
     ...project,
+    HERE,
     TESTS:
-      a.kind === 'ui' && a.inRepo ? '' : `\n${project.KROMA} test${project.HERE}    # its tests`,
+      a.kind === 'ui' && a.home === 'kroma' ? '' : `\n${project.KROMA} test${HERE}    # its tests`,
     SDK_FEATURES: a.storage ? ', features = ["storage"]' : '',
     LAYOUT: layoutOf(a),
     SLUG: slug,
