@@ -40,6 +40,7 @@ function remove(path: string): void {
 export const fakeFileSystem = {
   documentDirectory: 'file:///docs/',
   makeDirectoryAsync: vi.fn(() => Promise.resolve()),
+  getInfoAsync: vi.fn((path: string) => Promise.resolve({ exists: disk.files.has(path) })),
   readAsStringAsync: vi.fn((path: string) => settled(() => held(path))),
   writeAsStringAsync: vi.fn((path: string, body: string, { append = false } = {}) =>
     settled(() => {
