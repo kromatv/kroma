@@ -18,7 +18,14 @@ const RESTART = 'gh api --method POST repos/kromatv/kroma/actions/runs/500/rerun
 const iphone = { id: 71, name: 'Mobile .ipa', conclusion: 'cancelled', runner_id: 0 };
 const android = { id: 72, name: 'Mobile Android', conclusion: 'success', runner_id: 9 };
 
-const finished = { id: 500, run_number: 40, run_attempt: 1, workflow_id: 6, head_branch: 'main' };
+const finished = {
+  id: 500,
+  run_number: 40,
+  run_attempt: 1,
+  workflow_id: 6,
+  event: 'push',
+  head_branch: 'main',
+};
 
 interface Github {
   jobs: (typeof iphone)[];
@@ -107,6 +114,28 @@ describe('unstarted', () => {
     await main();
 
     expect(shell.commands).toEqual([RESTART]);
+  });
+
+  it('starts again the lost jobs of a pull request', async () => {
+    github({
+      jobs: [iphone],
+      runs: [{ run_number: 40, event: 'pull_request', conclusion: 'failure' }],
+    });
+    ended({ event: 'pull_request', head_branch: 'fix/subtitles' });
+
+    await main();
+
+    expect(shell.commands).toEqual([RESTART]);
+  });
+
+  it('leaves the jobs of a pull request to the run of its next push', async () => {
+    github({ jobs: [iphone], runs: [{ run_number: 41, event: 'pull_request', conclusion: null }] });
+    ended({ event: 'pull_request', head_branch: 'fix/subtitles' });
+
+    await main();
+
+    expect(shell.commands).toEqual([]);
+    expect(page.join('\n')).toContain('newer run');
   });
 
   it('starts them again three times at most', async () => {
