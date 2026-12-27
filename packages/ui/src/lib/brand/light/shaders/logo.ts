@@ -72,7 +72,7 @@ void main() {
   gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - uDoor.y * (1.0 - smoothstep(0.7 * uDoor.x, uDoor.x, r)));
 }`;
 
-/** The wheel, whose colours run into each other first, and which opens from its hub to its rim. */
+/** The wheel, whose colours run into each other first and shine into its hub, and which opens from there to its rim. */
 export const WHEEL_FS = `
 precision mediump float;
 varying vec3 vOn;
@@ -90,8 +90,8 @@ void main() {
   float soft = min(0.5, 0.4775 * dot_ / max(r, 0.05) + 0.5 * max(uWheel.z, 1.0 - solid));
   vec3 tone = ${WHEEL.map((tone, i) => `${vec3(tone)} * piece(at, ${i}.5, soft)`).join('\n    + ')};
   float q = clamp(r / uWheel.x, 0.0, 1.0), crest = 4.0 * solid * (1.0 - solid) * min(1.0, open_ * 4.0);
-  vec3 spill = mix(${vec3(MEAN)}, tone, sqrt(q)) * mix(0.5 - 0.42 * open_, 1.0 - 0.15 * open_, pow(q, 2.0 + 2.5 * open_)) * (0.3 + 0.5 * uWheel.z);
+  vec3 spill = mix(${vec3(MEAN)}, tone, sqrt(q)) * mix(0.36 - 0.3 * open_, 0.95 - 0.65 * open_, pow(q, 2.2 + 2.0 * open_));
   vec3 inside = 1.0 - (1.0 - vec3(0.012, 0.020, 0.027)) * (1.0 - min(spill, 1.0));
   vec3 lit = mix(min(tone * (1.0 + 0.12 * uWheel.z), 1.0), vec3(1.0), uMuch.y * crest) * uMuch.x;
-  gl_FragColor = vec4(mix(inside * uWheel.y, lit, solid), mix(uWheel.y * (1.0 - 0.35 * open_), 1.0, solid)) * cover * uMuch.z * mix(1.0, smoothstep(0.93, 0.78, r), open_ * (1.0 - solid));
+  gl_FragColor = vec4(mix(inside * uWheel.y * uMuch.x, lit, solid), mix(uWheel.y * (1.0 - 0.35 * open_), 1.0, solid)) * cover * uMuch.z * mix(1.0, smoothstep(0.93, 0.78, r), open_ * (1.0 - solid));
 }`;
