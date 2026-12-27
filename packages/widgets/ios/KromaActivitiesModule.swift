@@ -14,8 +14,9 @@ public class KromaActivitiesModule: Module {
     Events(Self.press)
 
     OnStartObserving(Self.press) { [weak self] in
+      let hear: @Sendable (ActivityPress) -> Void = { self?.sendEvent(Self.press, $0.event) }
       Task {
-        await ActivityPresses.shared.listen { self?.sendEvent(Self.press, $0.event) }
+        await ActivityPresses.shared.listen(hear)
       }
     }
 
