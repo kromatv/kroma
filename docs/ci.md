@@ -146,7 +146,8 @@ blobs into one `coverage/lcov.info` and one summary. The shards are not required
 checks; the merge is, so a shard that never ran cannot pass as a green run.
 
 A push to main runs every test file, on four machines. A pull request runs the
-ones its change can affect, on one machine per 900 of them. Until 2026-12-27
+ones its change can affect, on one machine per 600 of them: a change to the kit
+picks the slowest ones, and 900 of those took 17 to 20 minutes. Until 2026-12-27
 every run took four machines for twelve minutes each, a third of the runner time
 of the whole repository, and most of it went to tests that load nothing the
 change touched. `packages/ci-tools/src/affected/` picks them:
