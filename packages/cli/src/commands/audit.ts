@@ -1,9 +1,9 @@
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildComponent, targetDir } from '../cargo';
 import { exec } from '../exec';
+import { hostCrate } from '../host-crate';
 import { findProjects, type Project, workingDir } from '../project';
-import { CLI_ROOT, repoRoot } from '../scaffold/versions';
+import { repoRoot } from '../scaffold/versions';
 import { style } from '../style';
 
 export interface AuditOptions {
@@ -26,16 +26,10 @@ export interface AuditHost {
  * so it survives a reinstall of `node_modules`.
  */
 export function auditHost(cwd: string, moduleTarget: string): AuditHost {
-  const repo = repoRoot(cwd);
-  if (repo) {
-    return { manifest: join(repo, 'server/crates/kroma-module-audit/Cargo.toml'), env: {} };
-  }
-  const crate = join(CLI_ROOT, 'rust', 'kroma-module-audit');
-  const manifest = join(crate, 'Cargo.toml');
-  if (!existsSync(manifest)) {
-    throw new Error(`kroma audit: no audit host at ${crate}; reinstall @kromatv/sdk`);
-  }
-  return { manifest, env: { CARGO_TARGET_DIR: join(moduleTarget, 'audit-host') } };
+  return {
+    manifest: hostCrate('kroma-module-audit', cwd),
+    env: repoRoot(cwd) ? {} : { CARGO_TARGET_DIR: join(moduleTarget, 'audit-host') },
+  };
 }
 
 async function passes(
