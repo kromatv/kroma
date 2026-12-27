@@ -68,28 +68,30 @@ Four more ride along for `kroma audit`, which starts a module the way the
 server does: `kroma-module-audit`, `kroma-module-supervisor`, `kroma-wasm-host`
 and `kroma-egress`. No module links them. Cargo builds them on the author's
 machine the first time `kroma audit` runs, wasmtime included, into the module's
-own target directory. The supervisor ships without its `core` feature, the one
-that knows the core database, so the rule below still holds.
+own target directory. `kroma test --component` builds `kroma-wasm-test-runner`
+the same way, on the same host.
 
-None of it is server code, and that is the rule the split enforces.
-`kroma-domain` and `kroma-db` carry the core's forty-table schema and every query
-over it, 1.1 MB of source, where a module needs 84 KB of contract. That contract
+The last three are the core's own: `kroma-domain` (its shapes), `kroma-db` (its
+schema and the queries over it) and `kroma-requests` (the request and monitoring
+workflows). A module needs none of them to run on a server. What the two agree on
 is `kroma-module-wire` (the JSON both sides exchange) and `kroma-sqlite` (the WAL
 pool, the SQLite authorizer behind a `storage` grant, and a module's own
 migrations), which the server's crates re-export.
 
-The SDK's four in-repo features are dropped from the vendored crate along with
-the dependency and the comment that introduced it: `core` (the core schema, so
-a first-party grant test prepares against the real tables), `domain` (all of
-`kroma-domain`), `requests` (`kroma-requests`, the request and monitoring
-workflows acquisition runs) and `engine` (the whole core, which no module
-enables).
+They ship for a module that reads the core database, behind three features of the
+SDK that are off by default: `core` (a grant test then prepares against the real
+tables), `domain` and `requests`. With them, a module such as acquisition or
+torrents builds on the published package alone, at one version with the rest of
+its SDK. They follow the core and promise nothing from one version to the next, so
+a module that turns one on moves to a new SDK with more care.
 
-`transcode` is not one of them. `kroma-media` is reading and re-encoding one
-input and nothing else, so it ships: a module that holds a media file gets
-ffprobe, the HLS engine and the per-request program over it without the database
-those used to arrive with. It is in the closure for the same reason
-`kroma-module-wire` is, and the crate's own dependency list is what proves it:
+Every crate a shipped crate depends on ships too: the stage step refuses a
+dependency that is not in the closure.
+
+`transcode` needs none of the three. `kroma-media` is reading and re-encoding one
+input and nothing else: a module that holds a media file gets ffprobe, the HLS
+engine and the per-request program over it without the database those used to
+arrive with. The crate's own dependency list is what proves it:
 `kroma-module-wire`, `kroma-module-host`, `kroma-primitives`, axum, tokio,
 serde, tracing, time and walkdir. No `rusqlite`, so `cargo tree` on the SDK with
 `transcode` alone finds no SQLite at all.

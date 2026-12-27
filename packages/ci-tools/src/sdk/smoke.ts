@@ -6,6 +6,7 @@ import { oneByOne } from '../one-by-one';
 import {
   type Author,
   buildModule,
+  checkCoreCrates,
   checkModule,
   createModule,
   installRunner,
@@ -41,6 +42,7 @@ async function smokeDefault(author: Author): Promise<void> {
   await $`bun x kroma i18n check`.cwd(project);
   if (author.rust) {
     await buildModule(project, id);
+    await checkCoreCrates(author, project);
   }
   const installed = await $`du -sm ${join(project, 'node_modules')}`.text();
   const [size] = installed.trim().split('\t');

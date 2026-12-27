@@ -2,12 +2,13 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { Image } from 'expo-image';
 import * as Network from 'expo-network';
 import { Dimensions } from 'react-native';
+import { privateFolder } from '#mobile/lib/phone-folders';
 import { type ArtDisk, ArtVault, KeptArt } from './art-vault';
 import { jsonFile } from './json-file';
 import { logFile } from './log-file';
 import type { ArtPlatform } from './warm-art';
 
-const FOLDER = `${FileSystem.documentDirectory}kroma-art/`;
+const FOLDER = privateFolder('kroma-art');
 
 const ignore = () => undefined;
 
@@ -21,7 +22,7 @@ async function copy(from: string, to: string): Promise<number> {
 }
 
 /** The vault's reach into the phone: expo-image's disk cache, and a folder of
- *  the app's Documents, which the system never clears on its own. */
+ *  the app's own, which the system never clears. */
 export function phoneArtDisk(): ArtDisk {
   return {
     folder: FOLDER,

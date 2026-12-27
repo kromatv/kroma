@@ -1,9 +1,10 @@
 import type { MediaItem, StoryboardManifest } from '@kromatv/client/media';
 import * as FileSystem from 'expo-file-system/legacy';
 import { z } from 'zod';
-import { draftName, makeFolder, readWhole, writeWhole } from '#mobile/lib/offline/whole-file';
+import { draftName, readWhole, writeWhole } from '#mobile/lib/offline/whole-file';
+import { putInPlace, unlistedPath, withListedPaths } from './film-shelf';
+import { currentPath, DIR, nameOf } from './paths';
 
-export const DIR = `${FileSystem.documentDirectory}kroma-downloads/`;
 const INDEX = 'index.json';
 const WANTED = 'wanted.json';
 const PAUSED = 'paused.json';
@@ -46,19 +47,6 @@ export type DownloadState =
   | { status: 'waiting'; progress: number | null }
   | { status: 'done'; entry: DownloadEntry };
 
-export function mediaPath(itemId: string, ext: string): string {
-  return `${DIR}${itemId}.${ext}`;
-}
-
-const nameOf = (uri: string) => uri.slice(uri.lastIndexOf('/') + 1);
-
-/** The file `uri` names, under this launch's download directory. iOS moves the
- *  app's container to a new folder on every update, so a path an earlier build
- *  stored points at a folder that is gone. */
-export function currentPath(uri: string): string {
-  return `${DIR}${nameOf(uri)}`;
-}
-
 function relocated(entry: DownloadEntry): DownloadEntry {
   entry.fileUri = currentPath(entry.fileUri);
   for (const sub of entry.subs ?? []) {
@@ -75,24 +63,40 @@ async function present(entry: DownloadEntry): Promise<boolean> {
   return info?.exists !== false;
 }
 
-export function ensureDir(): Promise<void> {
-  return makeFolder(DIR);
-}
-
 async function storedList<T>(name: string): Promise<T[]> {
   return JSON.parse((await readWhole(DIR, name)) ?? '[]') as T[];
 }
 
 const none = () => [];
 
-/** The downloads on the phone, each at its path under this launch's directory.
+async function listed(entries: DownloadEntry[]): Promise<DownloadEntry[]> {
+  const named = withListedPaths(entries);
+  if (named.every((entry, at) => entry === entries[at])) {
+    return entries;
+  }
+  // Written before a video moves: a launch cut short in between finds it by its name.
+  return writeIndex(named).then(
+    () => named,
+    () => entries,
+  );
+}
+
+/** The downloads on the phone, each at its path under this launch's folders.
  *  An entry whose media file is gone is left out, so its title plays online
  *  instead of failing on a file that is not there. Rejects when the list is there
  *  and cannot be read, which is not the same as holding none. */
 export async function readIndex(): Promise<DownloadEntry[]> {
-  const entries = (await storedList<DownloadEntry>(INDEX)).map(relocated);
+  const stored = (await storedList<DownloadEntry>(INDEX)).map(relocated);
+  const entries = await Promise.all((await listed(stored)).map(putInPlace));
   const kept = await Promise.all(entries.map(present));
   return entries.filter((_, at) => kept[at]);
+}
+
+/** The titles among `entries` whose video is no longer on the phone: an iPhone
+ *  lets the person delete it in Settings and in Files. */
+export async function deletedOutside(entries: readonly DownloadEntry[]): Promise<string[]> {
+  const kept = await Promise.all(entries.map(present));
+  return entries.filter((_, at) => !kept[at]).map(({ itemId }) => itemId);
 }
 
 function storeList(name: string, list: unknown[]): Promise<void> {
@@ -127,6 +131,12 @@ export function writePaused(ids: string[]): Promise<void> {
   return storeList(PAUSED, ids);
 }
 
+const filesOf = (entry: DownloadEntry): string[] => [
+  entry.fileUri,
+  ...(entry.subs ?? []).map((sub) => sub.path),
+  ...(entry.storyboard ? [entry.storyboard.spritePath] : []),
+];
+
 /** Deletes everything in the download directory that no index entry claims.
  * Must run after still-running platform transfers are re-adopted, so their
  * in-flight files can be passed in as `live` rather than swept. */
@@ -137,12 +147,8 @@ export async function sweepOrphans(
   try {
     const known = new Set<string>([...LISTS, ...LISTS.map(draftName)]);
     for (const entry of entries) {
-      known.add(nameOf(entry.fileUri));
-      for (const sub of entry.subs ?? []) {
-        known.add(nameOf(sub.path));
-      }
-      if (entry.storyboard) {
-        known.add(nameOf(entry.storyboard.spritePath));
+      for (const uri of [unlistedPath(entry), ...filesOf(entry)]) {
+        known.add(nameOf(uri));
       }
     }
     for (const uri of live) {
@@ -164,12 +170,9 @@ export async function sweepOrphans(
 }
 
 export async function deleteEntryFiles(entry: DownloadEntry): Promise<void> {
-  const paths = [
-    entry.fileUri,
-    ...(entry.subs ?? []).map((s) => s.path),
-    ...(entry.storyboard ? [entry.storyboard.spritePath] : []),
-  ];
   await Promise.all(
-    paths.map((p) => FileSystem.deleteAsync(p, { idempotent: true }).catch(() => undefined)),
+    filesOf(entry).map((uri) =>
+      FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined),
+    ),
   );
 }

@@ -23,14 +23,11 @@ license.workspace = true
 kroma-module-manifest = { workspace = true }
 kroma-sqlite = { workspace = true, optional = true }
 kroma-testing = { workspace = true, optional = true }
-# The whole core, for the two modules that orchestrate it.
-kroma-engine = { workspace = true, optional = true }
+# The scratch folders of a test.
 serde = { workspace = true }
 
 [features]
 storage = ["dep:kroma-sqlite", "kroma-module-host/storage"]
-testing = ["kroma-sqlite/testing", "kroma-engine?/testing", "dep:kroma-testing"]
-engine = ["dep:kroma-engine", "storage"]
 
 [dev-dependencies]
 kroma-testing = { workspace = true }
@@ -94,32 +91,15 @@ describe('standaloneCargoToml', () => {
     expect(out).not.toContain('[dev-dependencies]');
   });
 
-  it('drops a crate outside the closure with the feature naming it, and allows the cfg', () => {
-    expect(out).not.toContain('kroma-engine');
+  it('keeps the features and the comments as they stand', () => {
     expect(out).toContain('storage = ["dep:kroma-sqlite", "kroma-module-host/storage"]');
-    expect(out).toContain(
-      '[lints.rust]\nunexpected_cfgs = { level = "allow", check-cfg = [\'cfg(feature, values("engine"))\'] }',
-    );
+    expect(out).toContain('# The scratch folders of a test.\nserde = {');
   });
 
-  it('keeps a feature that only turned a dropped crate on, minus that entry', () => {
-    expect(out).toContain('testing = ["kroma-sqlite/testing", "dep:kroma-testing"]');
-  });
-
-  it('takes a dropped feature out of the list that turned it on by default', () => {
-    const defaulted = MEMBER.replace(
-      '[features]\n',
-      '[features]\ndefault = ["engine", "storage"]\n',
-    );
-
-    const standalone = standaloneCargoToml(defaulted, WORKSPACE);
-
-    expect(standalone).toContain('default = ["storage"]');
-    expect(standalone).toContain('serde = { version = "1", features = ["derive"] }');
-  });
-
-  it('takes the comment that introduced a dropped dependency with it', () => {
-    expect(out).not.toContain('The whole core, for the two modules');
+  it('refuses a crate the SDK does not ship', () => {
+    expect(() =>
+      standaloneCargoToml('[dependencies]\nkroma-engine = { workspace = true }\n', WORKSPACE),
+    ).toThrow('kroma-engine does not ship in the SDK: add it to the closure');
   });
 
   it('ends on one line break, however many blank lines the manifest ends with', () => {

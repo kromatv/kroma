@@ -90,3 +90,12 @@ export async function buildModule(project: string, id: string): Promise<void> {
     throw new Error(`sdk smoke: kroma build left no bundle at ${bundle}`);
   }
 }
+
+/** Compiles the SDK with the core's crates, which no scaffold turns on. */
+export async function checkCoreCrates({ dir }: Author, project: string): Promise<void> {
+  const crate = join('node_modules', SDK, 'rust', 'kroma-module-sdk', 'Cargo.toml');
+  const env = { ...process.env, CARGO_TARGET_DIR: join(dir, 'target') };
+  await $`cargo check --manifest-path ${crate} --features requests --target wasm32-wasip2`
+    .cwd(project)
+    .env(env);
+}

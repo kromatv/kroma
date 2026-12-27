@@ -16,6 +16,8 @@
         "CFBundleAllowMixedLocalizations": true,
         "UIViewControllerBasedStatusBarAppearance": false,
         "ITSAppUsesNonExemptEncryption": false,
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true,
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },
@@ -67,6 +69,7 @@
       "./plugins/with-pod-pins",
       "./plugins/with-quiet-cast",
       "./plugins/with-kept-gl",
+      "./plugins/with-qr-only-scanner",
       [
         "expo-secure-store",
         {

@@ -4,9 +4,9 @@ import { MediaItem } from '@kromatv/client/media';
 import { z } from 'zod';
 import { canRawDownload, downloadCopyCodecs, mobileVideoCodecs } from '#mobile/player/caps';
 import { withKeptAudio } from './audio-choice';
+import { currentPath, mediaPath } from './paths';
 import { preparedDownload, type SettledDownload } from './prepared';
 import { sourceBytes, withSmallPicture } from './smaller/picture';
-import { currentPath, mediaPath } from './store';
 import type { TransferHooks } from './transfer-hooks';
 
 const DownloadChoice = z.object({

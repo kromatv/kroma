@@ -50,10 +50,9 @@ class FakeFile {
   }
 }
 
-vi.mock('expo-file-system', () => ({
-  Directory: FakeDirectory,
-  File: FakeFile,
-  Paths: { document: '/documents' },
+vi.mock('expo-file-system', () => ({ Directory: FakeDirectory, File: FakeFile }));
+vi.mock('#mobile/lib/phone-folders', () => ({
+  privateFolder: (name: string) => `/documents/${name}`,
 }));
 
 const { createDeviceStore } = await import('./device-store');
