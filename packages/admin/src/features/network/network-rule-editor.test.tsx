@@ -44,6 +44,11 @@ function Providers({ children }: Readonly<{ children?: ReactNode }>) {
 
 const inputHost = createInputTestHost();
 
+const pickPreset = async () => {
+  press('Presets');
+  press(await screen.findByRole('menuitem', { name: 'Everything through the VPN' }));
+};
+
 const ids = (update: RulesUpdate) => update.rules.map((rule) => rule.id);
 
 function pressLast(scope: HTMLElement, name: string) {
@@ -67,6 +72,16 @@ beforeEach(() => {
 });
 
 describe('the rule editor', () => {
+  it.each([
+    ['allow' as const, /^Everything goes out direct\./],
+    ['block' as const, /^Everything is blocked\./],
+  ])('says what no rule means where the default is to %s', async (defaultAction, said) => {
+    api.rules.mockResolvedValue({ ...RULES_VIEW, defaultAction, rules: [] });
+    inputHost.render(<RuleEditor onDirtyChange={vi.fn()} />, { wrapper: Providers });
+
+    expect(await screen.findByText(said)).toBeTruthy();
+  });
+
   it('names a module by the name its manifest gives', async () => {
     await mount();
 
@@ -123,9 +138,7 @@ describe('the rule editor', () => {
   it('replaces the list with a preset once the admin agrees', async () => {
     await mount();
 
-    press('Presets');
-    const preset = await screen.findByRole('menuitem', { name: 'Everything through the VPN' });
-    fireEvent.click(preset);
+    await pickPreset();
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Replace' }));
     await waitForElementToBeRemoved(() => screen.queryByText('*.doubleclick.net'));
@@ -200,6 +213,21 @@ describe('the rule editor', () => {
 
     await waitFor(() => expect(api.saveRules).toHaveBeenCalledTimes(1));
     expect(ids(api.saveRules.mock.calls[0]?.[0])).toEqual(['r-2']);
+  });
+
+  it.each<[string, () => Promise<void> | void]>([
+    ['a preset', pickPreset],
+    ['deleting a rule', () => press('Delete rule 1')],
+  ])('leaves the list as it is when the admin backs out of %s', async (_name, ask) => {
+    await mount();
+
+    await ask();
+    const question = await screen.findByRole('dialog');
+    fireEvent.click(within(question).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByText('Torrent downloads')).toBeTruthy();
+    expect(screen.queryByText('Unsaved changes')).toBeNull();
   });
 
   it('puts the stored list back when the edits are discarded', async () => {

@@ -100,7 +100,8 @@ const item = mediaItem('i1', {
   defaultFileId: 'f1',
 });
 
-function clientAnswering(answer: PreparedDownload) {
+function clientAnswering(answer: PreparedDownload, onDisk = 0) {
+  fs.getInfoAsync.mockResolvedValue({ exists: true, size: onDisk });
   const prepare = vi.fn(async () => answer);
   const discard = vi.fn(async () => undefined);
   const client = fakeClient({
@@ -155,8 +156,7 @@ describe('runTransfer', () => {
   });
 
   it('downloads the file the server made ahead and holds it to its exact size', async () => {
-    const { client, prepare } = clientAnswering({ status: 'ready', bytes: 2_000_000 });
-    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 2_000_000 });
+    const { client, prepare } = clientAnswering({ status: 'ready', bytes: 2_000_000 }, 2_000_000);
 
     const entry = await runTransfer(client, whole, hooks);
 
@@ -167,15 +167,13 @@ describe('runTransfer', () => {
   });
 
   it('refuses a prepared file that came back short', async () => {
-    const { client } = clientAnswering({ status: 'ready', bytes: 2_000_000 });
-    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });
+    const { client } = clientAnswering({ status: 'ready', bytes: 2_000_000 }, 1_500_000);
 
     await expect(runTransfer(client, whole, hooks)).rejects.toThrow('truncated');
   });
 
   it('takes the streamed remux when the server does not make it ahead', async () => {
-    const { client } = clientAnswering({ status: 'stream' });
-    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });
+    const { client } = clientAnswering({ status: 'stream' }, 1_500_000);
 
     const entry = await runTransfer(client, whole, hooks);
 
@@ -184,8 +182,7 @@ describe('runTransfer', () => {
   });
 
   it('refuses a remux that stopped before its end', async () => {
-    const { client } = clientAnswering({ status: 'stream' });
-    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });
+    const { client } = clientAnswering({ status: 'stream' }, 1_500_000);
     cut.isCutShort.mockResolvedValue(true);
 
     await expect(runTransfer(client, whole, hooks)).rejects.toThrow('unfinished');
@@ -194,8 +191,7 @@ describe('runTransfer', () => {
 
   it('does not look for a fragment index in a title fetched as it is', async () => {
     caps.raw = true;
-    const { client } = clientAnswering({ status: 'ready', bytes: 1 });
-    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 4_000_000 });
+    const { client } = clientAnswering({ status: 'ready', bytes: 1 }, 4_000_000);
 
     await runTransfer(client, whole, hooks);
 
@@ -204,8 +200,7 @@ describe('runTransfer', () => {
 
   it('fetches a title the phone plays as it is without asking the server to make it', async () => {
     caps.raw = true;
-    const { client, prepare } = clientAnswering({ status: 'ready', bytes: 1 });
-    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 4_000_000 });
+    const { client, prepare } = clientAnswering({ status: 'ready', bytes: 1 }, 4_000_000);
 
     await runTransfer(client, whole, hooks);
 
@@ -215,12 +210,14 @@ describe('runTransfer', () => {
 
   it('keeps only the chosen audio tracks, even of a title the phone plays as it is', async () => {
     caps.raw = true;
-    const { client, prepare } = clientAnswering({
-      status: 'ready',
-      bytes: 2_000_000,
-      audio: [0, 2],
-    });
-    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 2_000_000 });
+    const { client, prepare } = clientAnswering(
+      {
+        status: 'ready',
+        bytes: 2_000_000,
+        audio: [0, 2],
+      },
+      2_000_000,
+    );
 
     const entry = await runTransfer(client, { item: dubbed, audio: [2, 0] }, hooks);
 
@@ -234,8 +231,7 @@ describe('runTransfer', () => {
 
   it('asks for the smaller size, even of a title the phone plays as it is', async () => {
     caps.raw = true;
-    const { client, prepare } = clientAnswering({ status: 'stream' });
-    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });
+    const { client, prepare } = clientAnswering({ status: 'stream' }, 1_500_000);
 
     await runTransfer(client, { item, audio: null, size: 'small' }, hooks);
 
@@ -245,8 +241,7 @@ describe('runTransfer', () => {
   });
 
   it('says the picture of a smaller download is in AV1', async () => {
-    const { client } = clientAnswering({ status: 'ready', bytes: 1_500_000 });
-    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });
+    const { client } = clientAnswering({ status: 'ready', bytes: 1_500_000 }, 1_500_000);
     const video = { codec: 'hevc', width: 3840, height: 2160, hdr: false, bitDepth: 10 };
 
     const entry = await runTransfer(
@@ -259,8 +254,7 @@ describe('runTransfer', () => {
   });
 
   it('lists every track when the server kept them all whatever was asked', async () => {
-    const { client } = clientAnswering({ status: 'stream' });
-    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 1_500_000 });
+    const { client } = clientAnswering({ status: 'stream' }, 1_500_000);
 
     const entry = await runTransfer(client, { item: dubbed, audio: [2, 0] }, hooks);
 
@@ -287,8 +281,7 @@ describe('runTransfer', () => {
 
 describe('a transfer that ends', () => {
   it('tells its queue which task ended, so the wake iOS gives it can be held', async () => {
-    const { client } = clientAnswering({ status: 'ready', bytes: 2_000_000 });
-    fs.getInfoAsync.mockResolvedValue({ exists: true, size: 2_000_000 });
+    const { client } = clientAnswering({ status: 'ready', bytes: 2_000_000 }, 2_000_000);
     const onEnded = vi.fn();
 
     await runTransfer(client, whole, { ...hooks, onEnded });
@@ -380,5 +373,9 @@ describe('transferMetaOf', () => {
     const meta = transferMetaOf({ metadata });
 
     expect(meta?.fileUri).toBe('file:///docs/i1.mp4');
+  });
+
+  it('knows nothing of a transfer another version started', () => {
+    expect(transferMetaOf({ metadata: {} })).toBeNull();
   });
 });

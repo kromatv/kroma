@@ -47,10 +47,8 @@ function useOutsideToggles(session: RoomSession | null, player: WebRoomPlayer): 
     }
     const heard = (event: Event) => {
       const now = player.outside(event);
-      if (now === 'pause') {
-        session.pause();
-      } else if (now === 'play') {
-        session.play();
+      if (now) {
+        session[now]();
       }
     };
     const stop = new AbortController();

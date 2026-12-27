@@ -26,7 +26,10 @@ const resume = JSON.stringify([
 const channels = JSON.stringify([
   {
     title: 'Récemment ajoutés',
-    items: [{ id: 'm9', title: 'Dune', subtitle: '2021', imageUrl: card('m9') }],
+    items: [
+      { id: 'm9', title: 'Dune', subtitle: '2021', imageUrl: card('m9') },
+      { id: 'm8', title: '', imageUrl: card('m8') },
+    ],
   },
   { title: 'Tendances', items: [{ id: 'm5', title: 'Arrival', imageUrl: card('m5') }] },
 ]);
@@ -48,6 +51,7 @@ describe('smartHubSections', () => {
         url: 'kroma://item/m9',
         playable: false,
       },
+      { image: card('m8'), ratio: '16:9', url: 'kroma://item/m8', playable: false },
     ]);
   });
 

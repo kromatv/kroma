@@ -60,6 +60,10 @@ const RUNNING = job('library.scan', {
   progressTotal: 10,
 });
 
+const refusedStart = () => ({
+  'POST /admin/jobs/library.scan/run': Response.json({ error: 'It already runs' }, { status: 409 }),
+});
+
 const sockets: FakeSocket[] = [];
 
 class FakeSocket {
@@ -152,6 +156,16 @@ describe('the background jobs of a server', () => {
     press('Run now');
 
     await waitFor(() => expect(heard).toContain('POST /admin/jobs/library.scan/run'));
+  });
+
+  it('says why the server would not start one, last run for a time it never told', async () => {
+    const untimed = job('library.scan', { lastRun: run('r1', { durationMs: null }) });
+    tasks({ jobs: [untimed], answers: refusedStart() });
+    expect(await screen.findByText('Last 2 hours ago')).toBeTruthy();
+
+    press('Run now');
+
+    expect(await screen.findByText('It already runs')).toBeTruthy();
   });
 
   it('stops a running job', async () => {
@@ -366,6 +380,13 @@ describe('the jobs on a phone', () => {
     expect(await screen.findByText('Scanned 12 files')).toBeTruthy();
   });
 
+  it('open on how far one that runs is, with no date for one started by hand', async () => {
+    const { sheet: panel } = await sheet({ jobs: [{ ...RUNNING, schedule: null }] });
+
+    expect(panel.textContent).toContain('3/10');
+    expect(panel.textContent).not.toMatch(/Next run|Last run|Run automatically/);
+  });
+
   it('start from the foot of the sheet', async () => {
     const { heard } = await sheet({
       answers: { 'POST /admin/jobs/library.scan/run': { runId: 'r2' } },
@@ -377,14 +398,7 @@ describe('the jobs on a phone', () => {
   });
 
   it('say in the sheet why the server refused', async () => {
-    await sheet({
-      answers: {
-        'POST /admin/jobs/library.scan/run': Response.json(
-          { error: 'It already runs' },
-          { status: 409 },
-        ),
-      },
-    });
+    await sheet({ answers: refusedStart() });
 
     press('Run now');
 

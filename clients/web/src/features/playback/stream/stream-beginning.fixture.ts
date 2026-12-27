@@ -1,13 +1,12 @@
-/** The body of a film's beginning, of one file called `name` that holds `text`. */
-export function beginningOf(name: string, text: string): Blob {
+/** The body of a film's beginning, of the files called by the keys of `texts`. */
+export function beginningOf(texts: Record<string, string>): Blob {
   const bytes = new TextEncoder();
-  const file = bytes.encode(text);
-  const contents = bytes.encode(
-    JSON.stringify({ files: [{ name, seconds: 0, size: file.length }] }),
-  );
+  const files = Object.entries(texts).map(([name, text]) => ({ name, body: bytes.encode(text) }));
+  const listed = files.map(({ name, body }) => ({ name, seconds: 0, size: body.length }));
+  const contents = bytes.encode(JSON.stringify({ files: listed }));
   const length = new DataView(new ArrayBuffer(4));
   length.setUint32(0, contents.length);
-  return new Blob([length, contents, file]);
+  return new Blob([length, contents, ...files.map(({ body }) => body)]);
 }
 
 /** Stands in for the server: `answers` by whole address, and a 404 for any other.
@@ -18,9 +17,10 @@ export function streamServer(answers: Record<string, () => Response>) {
     const response = answers[url]?.() ?? new Response(null, { status: 404 });
     return Object.defineProperty(response, 'url', { value: url });
   };
-  const fetch = (url: string, { signal }: RequestInit = {}): Promise<Response> => {
+  const fetch = async (url: string, { signal }: RequestInit = {}): Promise<Response> => {
     asked.push(url);
-    return signal?.aborted ? Promise.reject(signal.reason) : Promise.resolve(answer(url));
+    signal?.throwIfAborted();
+    return answer(url);
   };
   return { asked, fetch };
 }

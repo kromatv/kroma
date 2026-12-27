@@ -50,6 +50,13 @@ describe('findPicture', () => {
     expect(findPicture(letterboxed(1, GREY))).toEqual(WHOLE_FRAME);
   });
 
+  it('takes the lines a short frame lacks for a bar', () => {
+    const frame = letterboxed(9, GREY);
+    const short = { ...frame, data: frame.data.subarray(0, 4 * 64 * 63) };
+
+    expect(findPicture(short)).toEqual(findPicture(frame));
+  });
+
   it('never takes more than a fifth from a side', () => {
     expect(findPicture(letterboxed(30, GREY))?.y).toBeCloseTo(14 / 72);
   });

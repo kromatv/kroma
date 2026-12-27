@@ -72,6 +72,12 @@ describe('the AI settings as the page edits them', () => {
     expect(config.defaultKey).toBe('provider-p-ollama');
   });
 
+  it('has no default once the last provider is removed', () => {
+    const lone = withoutProvider(loaded(), 'provider-p-ollama');
+
+    expect(withoutProvider(lone, 'provider-p-claude').defaultKey).toBe('');
+  });
+
   it('keeps the default when another provider is removed', () => {
     expect(withoutProvider(loaded(), 'provider-p-ollama').defaultKey).toBe('provider-p-claude');
   });

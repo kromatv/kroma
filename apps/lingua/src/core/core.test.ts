@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { parseCatalog, parseMessages, renderCatalog } from './catalog';
-import { blocks, check } from './checks';
+import { blocks, check, MAX_MESSAGE } from './checks';
 import { parseConfig, pathOf, placeOf } from './config';
 import { parseNotes } from './notes';
 import { withDraftLocale } from './policy';
 import { pluralCategories, rowsFor } from './rows';
+import { localeFiles, shelfOf } from './shelf';
 
 const ROOT = 'packages/core/src/locales';
 
@@ -29,7 +30,10 @@ describe('lingua.json', () => {
 
   it('says why a file is not usable', () => {
     expect(parseConfig('{')).toEqual({ ok: false, error: 'lingua.json is not JSON' });
-    expect(parseConfig('{"projects":[]}')).toMatchObject({ ok: false });
+    expect(parseConfig('{"projects":[]}')).toEqual({
+      ok: false,
+      error: expect.stringMatching(/^lingua\.json: projects: must name exactly one project/),
+    });
   });
 });
 
@@ -61,6 +65,7 @@ describe('places', () => {
 
     expect(pathOf(ROOT, place)).toBe(`${ROOT}/de/admin/backup.json`);
     expect(pathOf(ROOT, { kind: 'lock', locale: 'de', file: '' })).toBe(`${ROOT}/de/i18n.lock`);
+    expect(pathOf(ROOT, { kind: 'notes', locale: '', file: '' })).toBe(`${ROOT}/notes.json`);
   });
 });
 
@@ -81,8 +86,11 @@ describe('catalog files', () => {
   });
 
   it('reads only a flat map of strings', () => {
-    expect(parseMessages('{"a": {"b": "c"}}')).toBeNull();
+    const body = '{"a": {"b": "c"}}';
+
+    expect(parseMessages(body)).toBeNull();
     expect(parseMessages('nope')).toBeNull();
+    expect(localeFiles(shelfOf(ROOT, [{ path: `${ROOT}/en/a.json`, body }]), 'en').size).toBe(0);
   });
 });
 
@@ -173,6 +181,12 @@ describe('checks', () => {
     expect(check('$t(q.play)', { source: 'x', keys, plural: false })).toEqual([
       { level: 'error', code: 'unknown-ref', detail: 'q.play' },
     ]);
+  });
+
+  it('blocks a text longer than a message may be', () => {
+    const issues = check('a'.repeat(MAX_MESSAGE + 1), { source: 'a', keys, plural: false });
+
+    expect(issues).toEqual([{ level: 'error', code: 'too-long' }]);
   });
 
   it('blocks control characters but keeps line breaks', () => {

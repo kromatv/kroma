@@ -9,6 +9,7 @@ import { TvNavProvider, TvOutlet, useNav } from '#tv/shared/navigation/router';
 import { stubScreens } from '#tv/shared/navigation/router.fixtures';
 import type { SettingsPane } from './panes';
 import { SettingsPanes } from './settings-panes.component';
+import { useSettingsPopup } from './settings-popups';
 
 vi.mock('#tv/shared/providers/handoff-beacon', () => ({ useHandoffBeacon: () => null }));
 
@@ -84,6 +85,11 @@ const QUIT: SettingsPane = {
   description: 'settings.quitAppDesc',
   run: () => {},
 };
+
+function Popup() {
+  useSettingsPopup(true);
+  return null;
+}
 
 function Home() {
   const nav = useNav();
@@ -174,8 +180,11 @@ describe('SettingsPanes', () => {
     expect(wearsRing(screen.getByRole('button', { name: /^About/ }))).toBe(true);
   });
 
-  it('leaves the screen on Back from the left pane', () => {
-    openFromHome([[QUIT]]);
+  it.each([
+    ['from the left pane', QUIT],
+    ['when it has nothing to list', { ...QUIT, available: () => false }],
+  ])('leaves the screen on Back %s', (_, pane) => {
+    openFromHome([[pane]]);
     expect(screen.queryByText('Settings')).toBeNull();
 
     pressKey('Escape');
@@ -183,13 +192,14 @@ describe('SettingsPanes', () => {
     expect(screen.getByText('Settings')).toBeTruthy();
   });
 
-  it('leaves the screen on Back when it has nothing to list', () => {
-    openFromHome([[{ ...QUIT, available: () => false }]]);
-    expect(screen.queryByText('Settings')).toBeNull();
+  it('leaves Back to a popup open over it', () => {
+    openFromHome([
+      [{ kind: 'panel', id: 'about', icon: 'info-circle', label: 'about.title', Panel: Popup }],
+    ]);
 
     pressKey('Escape');
 
-    expect(screen.getByText('Settings')).toBeTruthy();
+    expect(screen.queryByText('Settings')).toBeNull();
   });
 
   it('has a back button only over a screen to go back to', () => {

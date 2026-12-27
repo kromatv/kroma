@@ -82,8 +82,8 @@ describe('the page of a person', () => {
     expect(screen.queryByText('9273')).toBeNull();
   });
 
-  it('shows the films and the shows held, with no heading over them alone', async () => {
-    await open({ 'GET /people': HELD });
+  it('shows the films and the shows held alone until the provider answers', async () => {
+    await open({ 'GET /people': HELD, 'GET /people/details': new Promise(() => undefined) });
 
     expect((await screen.findByRole('link', { name: /Arrival/ })).getAttribute('href')).toBe(
       '/movies/it1',

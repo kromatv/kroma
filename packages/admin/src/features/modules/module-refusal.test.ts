@@ -1,6 +1,11 @@
 import type { StoreModule } from '@kromatv/client/modules';
 import { describe, expect, it } from 'vitest';
-import { newestText, readableRange, refusalText } from '#admin/features/modules/module-refusal';
+import {
+  newestText,
+  readableRange,
+  refusalText,
+  refusedAsInstalled,
+} from '#admin/features/modules/module-refusal';
 
 const t = ((key: string, values?: Record<string, unknown>) =>
   values ? `${key} ${JSON.stringify(values)}` : key) as Parameters<typeof refusalText>[1];
@@ -136,6 +141,9 @@ describe('refusalText', () => {
   });
 
   it('names the blocked version for every kind of refusal', () => {
+    expect(refusalText(blocked({ ...engine, engine: 'ffmpeg' }), t)).toBe(
+      'admin.modulesRefusalUpdateEngineOther {"engine":"ffmpeg","range":"≥ 0.1.40","version":"0.4.1"}',
+    );
     expect(refusalText(blocked({ kind: 'native' }), t)).toBe(
       'admin.modulesRefusalUpdateNative {"version":"0.4.1"}',
     );
@@ -158,6 +166,14 @@ describe('refusalText', () => {
 
   it('falls back to the reason from a server that sends no refusal', () => {
     expect(refusalText(entry({ reason: 'requires server >=9' }), t)).toBe('requires server >=9');
+    expect(refusalText(entry({}), t)).toBeNull();
+  });
+
+  it('tells a version already installed that this server refuses from one it takes', () => {
+    const held = { installedVersion: '0.4.1' };
+
+    expect(refusedAsInstalled(entry(held))).toBe(true);
+    expect(refusedAsInstalled(entry({ ...held, compatible: true }))).toBe(false);
   });
 });
 

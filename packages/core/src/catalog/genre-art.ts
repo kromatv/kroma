@@ -2,25 +2,6 @@ import { compareTitles, type Sortable } from './browse';
 import { hueFromString } from '../format/format';
 import { genreSlug, genreSlugs } from './genre';
 
-// Ties keep the earliest one, so the pick is the same on an engine with no stable sort.
-function bestUnused<T extends Sortable>(
-  list: readonly T[],
-  used: ReadonlySet<T>,
-  byRating: (a: T, b: T) => number,
-): T | undefined {
-  let best: T | undefined;
-  let free: T | undefined;
-  for (const it of list) {
-    if (best === undefined || byRating(it, best) < 0) {
-      best = it;
-    }
-    if (!used.has(it) && (free === undefined || byRating(it, free) < 0)) {
-      free = it;
-    }
-  }
-  return free ?? best;
-}
-
 function byGenre<T extends Sortable>(items: readonly T[]): Map<string, T[]> {
   const lists = new Map<string, T[]>();
   for (const item of items) {
@@ -48,11 +29,12 @@ export function genreShowcases<T extends Sortable>(items: readonly T[]): Map<str
   const used = new Set<T>();
   const picks = new Map<string, T>();
   for (const [slug, list] of scarcestFirst) {
-    const pick = bestUnused(list, used, byRating);
-    if (pick) {
-      picks.set(slug, pick);
-      used.add(pick);
-    }
+    const free = list.filter((it) => !used.has(it));
+    const pick = (free.length > 0 ? free : list).reduce((best, it) =>
+      byRating(it, best) < 0 ? it : best,
+    );
+    picks.set(slug, pick);
+    used.add(pick);
   }
   return picks;
 }

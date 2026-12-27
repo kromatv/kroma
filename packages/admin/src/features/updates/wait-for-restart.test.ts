@@ -17,7 +17,7 @@ describe('waiting for the server to come back', () => {
   it('resolves as soon as a new process answers', async () => {
     const read = answers('new-boot');
 
-    await waitForRestart(read, 'old-boot', { intervalMs: 0 });
+    await waitForRestart(read, 'old-boot');
 
     expect(read).toHaveBeenCalledTimes(1);
   });

@@ -1,3 +1,4 @@
+import { projectParams } from '#site/lib/project-id';
 import type { Project, Proposal, User } from '#site/store/store';
 import type { At } from './branch';
 import { type Forking, forkOf, syncFork } from './fork';
@@ -16,8 +17,6 @@ export interface Lane {
   restart: boolean;
 }
 
-const forkHead = (owner: string, branch: string) => `${owner.toLowerCase()}:${branch}`;
-
 /**
  * The lane one contributor's language takes: the branch `lingua/<locale>` of
  * their fork, which starts over unless `open` is the pull request it carries,
@@ -33,6 +32,6 @@ export async function laneFor(
   const at = await forkOf(forking, project.id, user.login);
   await syncFork(at, project.branch);
   const branch = `lingua/${locale}`;
-  const head = forkHead(at.repo.split('/')[0] ?? user.login, branch);
+  const head = `${projectParams(at.repo).owner.toLowerCase()}:${branch}`;
   return { at, upstream, branch, head, restart: open?.branch !== head };
 }

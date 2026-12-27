@@ -67,6 +67,9 @@ describe('locale setting', () => {
 
   it('falls back rather than showing a blank row for an unknown code', () => {
     expect(labelOf(localeSetting, 'xx')).toBe('common.language');
+    expect('valueText' in localeSetting && localeSetting.valueText?.(t, 'xx')).toBe(
+      'common.language',
+    );
   });
 });
 

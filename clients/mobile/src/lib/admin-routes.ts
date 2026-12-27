@@ -6,12 +6,13 @@ const APP_MODULE_PAGE = '/m/$';
 const CONSOLE_PREFIX = '/admin/';
 /** The console's own first screen: its menu on a phone. */
 export const CONSOLE_INDEX: AdminPath = '/admin';
+const CONSOLE_HOME = '/admin/dashboard';
 
 const SCREENS: Partial<Record<AdminPath, string>> = {
   '/': '/',
   '/$': APP_MODULE_PAGE,
   '/account': '/profile-pin',
-  '/admin': '/admin/dashboard',
+  '/admin': CONSOLE_HOME,
   '/admin/$': MODULE_PAGE,
   '/admin/ai': '/admin/ai',
   '/admin/backup': '/admin/backup',
@@ -84,10 +85,7 @@ export function screenOf(target: AdminTarget): string | null {
  *  its dashboard where the menu stands beside it, and the menu itself on a
  *  phone. */
 export function shownScreen(pathname: string, layout: ConsoleLayout): string {
-  if (layout === 'split' && pathname === CONSOLE_INDEX) {
-    return screenOf({ to: CONSOLE_INDEX }) ?? pathname;
-  }
-  return pathname;
+  return layout === 'split' && pathname === CONSOLE_INDEX ? CONSOLE_HOME : pathname;
 }
 
 function decoded(groups: Record<string, string> = {}): Record<string, string> {

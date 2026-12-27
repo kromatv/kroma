@@ -20,7 +20,7 @@ const STARTED = { flowId: 'f1', secret: 's', authorizeUrl: 'https://id.test/a', 
 
 let server = 0;
 
-function gate(finish: object) {
+function gate(finish: object, chosen: Readonly<{ serverUrl?: null }> = {}) {
   const serverUrl = `https://kroma-${server++}.example`;
   const { client, calls } = recordingClient((url) => {
     if (url.endsWith('/auth/sso/finish')) {
@@ -45,7 +45,7 @@ function gate(finish: object) {
   });
   made.client = client;
   const deps = {
-    session: { serverUrl, adopt: vi.fn(), requestLocale: () => 'en' },
+    session: { serverUrl, adopt: vi.fn(), requestLocale: () => 'en', ...chosen },
     clientFor: () => client,
     t: ((key: string) => key) as Translate,
     serverName: 'Home',
@@ -104,6 +104,16 @@ describe('the provider gate', () => {
 
     expect(deps.setError).toHaveBeenCalledWith('sso.refused.group.body');
     expect(hook.result.current.notice).toBeNull();
+  });
+
+  it('opens nothing and signs nobody in before a server is chosen', async () => {
+    const { hook, calls } = gate({}, { serverUrl: null });
+
+    await act(() => hook.result.current.press(keycloak));
+
+    await expect(hook.result.current.loginAndClaim('ana', 'secret')).rejects.toThrow('no server');
+    expect(browser.openAuthSessionAsync).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
   });
 
   it('does nothing when the browser closes with no return', async () => {

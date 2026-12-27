@@ -49,6 +49,12 @@ it('is the item once it lands', async () => {
   await waitFor(() => expect(result.current).toBe(DUNE));
 });
 
+it('is the item it already holds at once', () => {
+  const { result } = renderHook(() => useFullItem(DUNE));
+
+  expect(result.current).toBe(DUNE);
+});
+
 it('stays nothing when the item cannot be fetched', async () => {
   H.item.mockRejectedValue(new Error('gone'));
 

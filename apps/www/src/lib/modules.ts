@@ -49,7 +49,7 @@ export function toSiteCatalog(raw: Catalog): SiteCatalog {
       .map((e) => ({
         id: e.id,
         name: e.name || e.id,
-        version: e.version ?? '',
+        version: e.version,
         description: e.description ?? null,
         words: wordsOf(e),
         icon: e.icon ?? null,

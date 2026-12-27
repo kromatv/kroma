@@ -57,6 +57,37 @@ const fork = (locale: string, head?: string): FakeRepository => ({
   }),
 });
 
+async function resumed(edits: Record<string, string>) {
+  const rows = rowsOf(repository());
+  const store = await storeHolding(rows, { edits });
+  await store.saveProposal({
+    project: 'o/r',
+    userId: 42,
+    locale: 'en',
+    branch: 'ada:lingua/en',
+    prNumber: 7,
+    prUrl: 'https://github.com/o/r/pull/7',
+    headSha: sha('9'),
+    updatedAt: 1,
+  });
+  const onBranch =
+    '{\n  "nav.home": "Home",\n  "nav.back": "Go back",\n  "nav.count": "{count} movies"\n}\n';
+  const gh = fakeGitHub({
+    routes: {
+      ...fork('en', sha('9')).routes,
+      'GET /repos/o/r/pulls?state=open&head=Ada:lingua%2Fen': () => [
+        { number: 7, html_url: 'https://github.com/o/r/pull/7' },
+      ],
+    },
+    blobs: { [sha('8')]: onBranch },
+    paths: {
+      ...Object.fromEntries(rows.map((row) => [`${sha('9')}:${row.path}`, row.blobSha])),
+      [`${sha('9')}:${ROOT}/en/nav.json`]: sha('8'),
+    },
+  });
+  return { store, gh };
+}
+
 const TreeBody = z.object({ tree: z.array(z.object({ path: z.string(), content: z.string() })) });
 
 function committed(gh: ReturnType<typeof fakeGitHub>) {
@@ -70,6 +101,7 @@ describe('propose', () => {
       'nav.back': 'Back',
       'nav.count_one': '{count} movie',
       'admin.title': 'Administration',
+      'admin.gone': 'Gone',
     };
     const set = repository();
     const store = await storeHolding(rowsOf(set), { edits, confirms: ['admin.backup.title'] });
@@ -143,33 +175,7 @@ describe('propose', () => {
   });
 
   it('catches an existing branch up with the default branch and builds on what it holds', async () => {
-    const rows = rowsOf(repository());
-    const store = await storeHolding(rows, { edits: { 'nav.count_one': '{count} movie' } });
-    await store.saveProposal({
-      project: 'o/r',
-      userId: 42,
-      locale: 'en',
-      branch: 'ada:lingua/en',
-      prNumber: 7,
-      prUrl: 'https://github.com/o/r/pull/7',
-      headSha: sha('9'),
-      updatedAt: 1,
-    });
-    const onBranch =
-      '{\n  "nav.home": "Home",\n  "nav.back": "Go back",\n  "nav.count": "{count} movies"\n}\n';
-    const gh = fakeGitHub({
-      routes: {
-        ...fork('en', sha('9')).routes,
-        'GET /repos/o/r/pulls?state=open&head=Ada:lingua%2Fen': () => [
-          { number: 7, html_url: 'https://github.com/o/r/pull/7' },
-        ],
-      },
-      blobs: { [sha('8')]: onBranch },
-      paths: {
-        ...Object.fromEntries(rows.map((row) => [`${sha('9')}:${row.path}`, row.blobSha])),
-        [`${sha('9')}:${ROOT}/en/nav.json`]: sha('8'),
-      },
-    });
+    const { store, gh } = await resumed({ 'nav.count_one': '{count} movie' });
 
     await send(store, gh);
 
@@ -184,6 +190,15 @@ describe('propose', () => {
       '{\n  "nav.home": "Home",\n  "nav.back": "Go back",\n  "nav.count": "{count} movies",\n  "nav.count_one": "{count} movie"\n}\n',
     );
     expect(gh.calls.some((c) => c.method === 'POST' && c.path === '/repos/o/r/pulls')).toBe(false);
+  });
+
+  it('adds no commit to a branch that already holds every text', async () => {
+    const { store, gh } = await resumed({ 'nav.back': 'Go back' });
+
+    const outcome = await send(store, gh);
+
+    expect(outcome).toMatchObject({ kind: 'proposed', proposal: { headSha: sha('9') } });
+    expect(gh.calls.some((c) => c.path === '/repos/Ada/r/git/commits')).toBe(false);
   });
 
   it('sends nothing and drops the work when the default branch already says the same', async () => {

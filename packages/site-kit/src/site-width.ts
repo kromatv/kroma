@@ -4,6 +4,11 @@ import { guessDesignWidth } from './guess-design-width';
 
 const STAMP = 'data-design-width';
 
+/** The width the server stamped the document with, if it did. */
+export function stampedWidth(): number | undefined {
+  return Number(document.documentElement.getAttribute(STAMP)) || undefined;
+}
+
 /** The width the page is first laid out at. A server guesses it from the
  *  request, so a desktop's first paint is already its layout. A browser reads
  *  the guess off the document the server stamped with {@link widthStamp}, so
@@ -15,10 +20,7 @@ export const visitorWidth = createIsomorphicFn()
       agent: getRequestHeader('user-agent'),
     }),
   )
-  .client((): number | undefined => {
-    const stamped = Number(document.documentElement.getAttribute(STAMP));
-    return stamped > 0 ? stamped : undefined;
-  });
+  .client(stampedWidth);
 
 /** The `<html>` attribute that carries the server's design width to the browser. */
 export function widthStamp(width: number | undefined): { [STAMP]?: number } {

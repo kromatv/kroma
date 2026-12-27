@@ -35,6 +35,7 @@ function stage(inbox: () => Promise<readonly Notification[]>) {
   }));
   const open = vi.fn();
   const detach = notices.attach({ tap, inbox: vi.fn(inbox), press, open });
+  tap.opened();
   const hear = async (frame: Record<string, unknown>) => {
     tap.heard(ServerEvent.parse(frame));
     await new Promise((settle) => setTimeout(settle, 0));
@@ -99,10 +100,22 @@ describe('the notice on screen', () => {
 
     rows = [row({ resolved: true, actions: [] })];
     await hear(updated('n9'));
+    await hear({ type: 'library.updated' });
     const stillShown = notices.current()?.id;
     await hear(updated());
 
     expect(stillShown).toBe('n1');
+    expect(notices.current()).toBeNull();
+  });
+
+  it('stays away when it was put away while it was read again', async () => {
+    const { notices, hear } = stage(async () => [row()]);
+    await hear(created());
+
+    const again = hear(updated());
+    notices.dismiss();
+    await again;
+
     expect(notices.current()).toBeNull();
   });
 
@@ -165,9 +178,9 @@ describe('the notice on screen', () => {
     expect(open).toHaveBeenCalledWith({ type: 'room', id: 'r1' });
   });
 
-  it('opens nothing for a place the television has no screen for', async () => {
+  it.each(['/admin/requests', undefined])('opens nothing for %s', async (href) => {
     const { notices, press, open, hear } = stage(async () => [row()]);
-    press.mockResolvedValueOnce({ href: '/admin/requests', unread: 0, unseen: 0 });
+    press.mockResolvedValueOnce({ href, unread: 0, unseen: 0 });
     await hear(created());
 
     await notices.press('join');

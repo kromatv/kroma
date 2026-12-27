@@ -44,9 +44,6 @@ export function usePinCheck({ check, onExpired }: PinCheck) {
   const locked = busy || cooldown > 0;
 
   const submit = async (value: string) => {
-    if (locked) {
-      return;
-    }
     setBusy(true);
     forget();
     const result = await check(value);

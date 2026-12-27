@@ -24,7 +24,7 @@ describe('autoPickOf', () => {
   it('picks the best scored release of the group that fills a gap', () => {
     const weaker: Judged = { score: 400, verdict: { kind: 'fill' } };
 
-    const picked = autoPickOf(groupByEffect([weaker, improves, fills, refused]));
+    const picked = autoPickOf(groupByEffect([weaker, improves, fills, weaker, refused]));
 
     expect(picked).toBe(fills);
   });

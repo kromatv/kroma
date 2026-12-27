@@ -28,15 +28,15 @@ const KIND: Record<ReportSubjectKind, MessageKey> = {
 };
 
 export function categoryMeta(c: ReportCategory): Meta {
-  return CATEGORY[c] ?? CATEGORY.other;
+  return CATEGORY[c];
 }
 
 export function statusMeta(s: ReportStatus): Meta {
-  return STATUS[s] ?? STATUS.open;
+  return STATUS[s];
 }
 
 export function kindLabelKey(k: ReportSubjectKind): MessageKey {
-  return KIND[k] ?? KIND.movie;
+  return KIND[k];
 }
 
 /** The wash a report chip sits on: its own colour at 13%. */

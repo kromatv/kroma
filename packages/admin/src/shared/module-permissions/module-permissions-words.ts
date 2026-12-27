@@ -129,15 +129,12 @@ export function accountWord(entry: string, t: Translate): Word | null {
 }
 
 export function tableWord(entry: string, t: Translate): Word {
-  const table = entry.split('.')[0] ?? entry;
+  const table = entry.replace(/\..*/, '');
   return wordFor(table, TABLE[table], t);
 }
 
 export function settingWord(key: string, t: Translate): Word {
-  if (key in SETTING) {
-    return wordFor(key, SETTING[key], t);
-  }
-  return key.startsWith('acq') ? wordFor(key, ACQUISITION, t) : wordFor(key, undefined, t);
+  return wordFor(key, SETTING[key] ?? (key.startsWith('acq') ? ACQUISITION : undefined), t);
 }
 
 /** How a module may touch one thing: read it, change it, or both. */

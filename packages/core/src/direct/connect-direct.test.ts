@@ -1,3 +1,4 @@
+import type { DirectOffer } from '@kromatv/client/server';
 import { recordingClient } from '@kromatv/client/test';
 import { describe, expect, it, vi } from 'vitest';
 import { connectDirect } from './connect-direct';
@@ -5,22 +6,23 @@ import { CANONICAL, clientOffering, LAN, network, OFFER, PUBLIC } from './direct
 
 const OUR_SERVER = { instanceId: 'srv-1', proofs: { n1: 'a1' } };
 
+async function connecting(offer: DirectOffer, hosts: Parameters<typeof network>[0]) {
+  const { client, calls } = clientOffering(offer);
+  const { fetch, seen } = network(hosts);
+  const outcome = await connectDirect(client, { fetch });
+  return { client, calls, fetch, seen, outcome };
+}
+
 describe('connectDirect', () => {
   it('takes the route that is this server and answers its challenge', async () => {
-    const { client } = clientOffering(OFFER);
-    const { fetch } = network({ [LAN]: OUR_SERVER });
-
-    const outcome = await connectDirect(client, { fetch });
+    const { outcome, client } = await connecting(OFFER, { [LAN]: OUR_SERVER });
 
     expect(outcome).toEqual({ kind: 'direct', route: LAN });
     expect(client.route.api()).toBe(LAN);
   });
 
   it('asks for the offer on the configured base and probes without the bearer', async () => {
-    const { client, calls } = clientOffering(OFFER);
-    const { fetch, seen } = network({ [LAN]: OUR_SERVER });
-
-    await connectDirect(client, { fetch });
+    const { calls, seen } = await connecting(OFFER, { [LAN]: OUR_SERVER });
 
     expect(calls.map((call) => call.url)).toEqual([`${CANONICAL}/api/server/direct`]);
     expect(seen.map((probe) => probe.url)).toEqual([
@@ -31,10 +33,9 @@ describe('connectDirect', () => {
   });
 
   it('takes the public address of the server from outside its house', async () => {
-    const { client } = clientOffering({ ...OFFER, routes: [LAN, PUBLIC], sameNetwork: false });
-    const { fetch } = network({ [PUBLIC]: OUR_SERVER });
+    const offer = { ...OFFER, routes: [LAN, PUBLIC], sameNetwork: false };
 
-    const outcome = await connectDirect(client, { fetch });
+    const { outcome, client } = await connecting(offer, { [PUBLIC]: OUR_SERVER });
 
     expect(outcome).toEqual({ kind: 'direct', route: PUBLIC });
     expect(client.route.media()).toBe(PUBLIC);
@@ -115,65 +116,45 @@ describe('connectDirect', () => {
   });
 
   it('never probes an address that is neither a private http one nor a public https one', async () => {
-    const { client } = clientOffering({
-      ...OFFER,
-      routes: ['http://203.0.113.7:4040', 'https://192.168.1.2:4443', 'http://kroma.local:4040'],
-    });
-    const { fetch } = network({});
+    const routes = [
+      'http://203.0.113.7:4040',
+      'https://192.168.1.2:4443',
+      'http://kroma.local:4040',
+    ];
 
-    const outcome = await connectDirect(client, { fetch });
+    const { outcome, fetch } = await connecting({ ...OFFER, routes }, {});
 
     expect(outcome).toEqual({ kind: 'canonical', reason: 'no-route' });
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('passes over a host that is another server', async () => {
-    const { client } = clientOffering(OFFER);
-    const { fetch } = network({ [LAN]: { instanceId: 'someone-else', proofs: { n1: 'a1' } } });
+  it.each([
+    ['is another server', { instanceId: 'someone-else', proofs: { n1: 'a1' } }, 'unreachable'],
+    ['cannot answer the challenge', { instanceId: 'srv-1', proofs: { n1: 'a guess' } }, 'unproven'],
+    ['does not answer the challenge at all', { instanceId: 'srv-1' }, 'unproven'],
+    ['answers the challenge with something else', { ...OUR_SERVER, garbles: true }, 'unproven'],
+  ])('passes over a host that %s', async (_what, host, reason) => {
+    const { outcome, client } = await connecting(OFFER, { [LAN]: host });
 
-    const outcome = await connectDirect(client, { fetch });
-
-    expect(outcome).toEqual({ kind: 'canonical', reason: 'unreachable' });
-    expect(client.route.direct()).toBeUndefined();
-  });
-
-  it('refuses a host that wears the server instance but cannot answer the challenge', async () => {
-    const { client } = clientOffering(OFFER);
-    const { fetch } = network({ [LAN]: { instanceId: 'srv-1', proofs: { n1: 'a guess' } } });
-
-    const outcome = await connectDirect(client, { fetch });
-
-    expect(outcome).toEqual({ kind: 'canonical', reason: 'unproven' });
+    expect(outcome).toEqual({ kind: 'canonical', reason });
     expect(client.route.direct()).toBeUndefined();
   });
 
   it('reads a proof of 1024 bytes, and none that is longer', async () => {
     const shortest = JSON.stringify({ answer: 'a1', pad: '' }).length;
     const kindFor = async (bytes: number) => {
-      const { client } = clientOffering(OFFER);
-      const { fetch } = network({ [LAN]: { ...OUR_SERVER, padding: bytes - shortest } });
-      return (await connectDirect(client, { fetch })).kind;
+      const padding = bytes - shortest;
+      return (await connecting(OFFER, { [LAN]: { ...OUR_SERVER, padding } })).outcome.kind;
     };
 
     expect(await kindFor(1024)).toBe('direct');
     expect(await kindFor(1025)).toBe('canonical');
   });
 
-  it('refuses a host that does not answer the challenge at all', async () => {
-    const { client } = clientOffering(OFFER);
-    const { fetch } = network({ [LAN]: { instanceId: 'srv-1' } });
-
-    const outcome = await connectDirect(client, { fetch });
-
-    expect(outcome).toEqual({ kind: 'canonical', reason: 'unproven' });
-  });
-
   it('takes whichever of several routes answers', async () => {
-    const other = 'http://10.0.0.4:4040';
-    const { client } = clientOffering({ ...OFFER, routes: [other, LAN] });
-    const { fetch } = network({ [LAN]: OUR_SERVER });
+    const offer = { ...OFFER, routes: ['http://10.0.0.4:4040', LAN] };
 
-    const outcome = await connectDirect(client, { fetch });
+    const { outcome } = await connecting(offer, { [LAN]: OUR_SERVER });
 
     expect(outcome).toEqual({ kind: 'direct', route: LAN });
   });
@@ -226,6 +207,17 @@ describe('connectDirect', () => {
 
     expect(outcome).toEqual({ kind: 'direct', route: LAN });
     expect(seen.at(-1)?.url).toBe(`${LAN}/api/server/direct/proof?nonce=n2`);
+  });
+
+  it('keeps the route in use when no fresh challenge can be had for an older offer', async () => {
+    const { client } = clientOffering();
+    client.route.useDirect(LAN);
+    const { fetch } = network({ [LAN]: OUR_SERVER });
+
+    const outcome = await connectDirect(client, { fetch, routesFrom: OFFER });
+
+    expect(outcome).toEqual({ kind: 'unknown' });
+    expect(client.route.direct()).toBe(LAN);
   });
 
   it('uses an offer it is handed without asking for another', async () => {

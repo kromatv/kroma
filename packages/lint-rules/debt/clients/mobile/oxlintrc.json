@@ -83,12 +83,6 @@
       }
     },
     {
-      "files": ["clients/mobile/src/lib/local-ip.test.ts"],
-      "rules": {
-        "eslint/no-underscore-dangle": "off"
-      }
-    },
-    {
       "files": [
         "clients/mobile/src/components/sign-in-hooks.ts",
         "clients/mobile/src/lib/notifications/notifications.hook.tsx",
@@ -135,7 +129,6 @@
         "clients/mobile/src/lib/downloads/store.ts",
         "clients/mobile/src/lib/home-filter.test.ts",
         "clients/mobile/src/lib/lang-prefs.test.ts",
-        "clients/mobile/src/lib/local-ip.test.ts",
         "clients/mobile/src/lib/notifications/push.test.ts",
         "clients/mobile/src/lib/notifications/relay.test.ts",
         "clients/mobile/src/lib/notifications/taps.test.ts",
@@ -199,7 +192,6 @@
         "clients/mobile/src/lib/downloads/store.ts",
         "clients/mobile/src/lib/home-filter.test.ts",
         "clients/mobile/src/lib/lang-prefs.test.ts",
-        "clients/mobile/src/lib/local-ip.test.ts",
         "clients/mobile/src/lib/notifications/push.test.ts",
         "clients/mobile/src/lib/notifications/relay.test.ts",
         "clients/mobile/src/lib/notifications/taps.test.ts",

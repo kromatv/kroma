@@ -66,6 +66,14 @@ function press(el: HTMLElement) {
   fireEvent.keyUp(el, { key: 'Enter' });
 }
 
+async function shown(text: string, ...groups: SettingGroup[]) {
+  const view = mount(groups);
+  await waitFor(() => expect(view.container.textContent).toContain(text));
+  return view;
+}
+
+const offered = () => screen.getAllByRole('option').map((row) => row.textContent);
+
 describe('access', () => {
   it('denies the page without settings.manage', () => {
     const { admin } = mount([group([{}])], { perms: ['playback'] });
@@ -73,46 +81,46 @@ describe('access', () => {
   });
 
   it('renders for a settings manager', async () => {
-    const { container } = mount([group([{ label: 'Server name' }])]);
-    await waitFor(() => expect(container.textContent).toContain('Server name'));
+    await shown('Server name', group([{ label: 'Server name' }]));
   });
 });
 
 describe('rendering', () => {
   it('shows each group and its description', async () => {
-    const { container } = mount([
-      { ...group([{}]), title: 'Network', desc: 'How the server is reached' },
-    ]);
-    await waitFor(() => expect(container.textContent).toContain('Network'));
+    const { container } = await shown('Network', {
+      ...group([{}]),
+      title: 'Network',
+      desc: 'How the server is reached',
+    });
     expect(container.textContent).toContain('How the server is reached');
   });
 
   it('draws a toggle for a boolean row', async () => {
-    const { container } = mount([group([{ kind: 'toggle', value: true, label: 'Enable scan' }])]);
-    await waitFor(() => expect(container.textContent).toContain('Enable scan'));
+    await shown('Enable scan', group([{ kind: 'toggle', value: true, label: 'Enable scan' }]));
   });
 
   it('marks a row that is stored but not yet applied', async () => {
-    const { container } = mount([group([{ kind: 'toggle', value: true, applied: false }])]);
-    await waitFor(() => expect(container.textContent).toContain('Row 0'));
+    const { container } = await shown(
+      'Row 0',
+      group([{ kind: 'toggle', value: true, applied: false }]),
+    );
     expect(container.textContent).toContain('preference saved');
   });
 
   it('does not mark a plain value row, which has nothing to apply', async () => {
-    const { container } = mount([group([{ kind: 'value', applied: false }])]);
-    await waitFor(() => expect(container.textContent).toContain('Row 0'));
+    const { container } = await shown('Row 0', group([{ kind: 'value', applied: false }]));
     expect(container.textContent).not.toContain('preference saved');
   });
 
   it('prints a value row that is not a string', async () => {
-    const { container } = mount([
+    const { container } = await shown(
+      'Port',
       group([
         { kind: 'value', value: 4040, label: 'Port' },
         { kind: 'value', value: { host: 'nas' }, label: 'Peer' },
         { kind: 'value', value: null, label: 'Nothing' },
       ]),
-    ]);
-    await waitFor(() => expect(container.textContent).toContain('Port'));
+    );
     expect(container.textContent).toContain('4040');
     expect(container.textContent).toContain('{"host":"nas"}');
   });
@@ -180,21 +188,18 @@ describe('secret rows', () => {
   });
 
   it('says whether a key is stored, without showing it', async () => {
-    const { container } = mount([secret(true)]);
-    await waitFor(() => expect(container.textContent).toContain('Auth key'));
+    const { container } = await shown('Auth key', secret(true));
     expect(container.textContent).toContain('Configured');
     expect(secretField(container).value).toBe('');
   });
 
   it('reports an unset key rather than looking the same as a set one', async () => {
-    const { container } = mount([secret(false)]);
-    await waitFor(() => expect(container.textContent).toContain('Auth key'));
+    const { container } = await shown('Auth key', secret(false));
     expect(container.textContent).toContain('Not set');
   });
 
   it('sends a pasted key once, then forgets it', async () => {
-    const { container, admin } = mount([secret(false)]);
-    await waitFor(() => expect(container.textContent).toContain('Auth key'));
+    const { container, admin } = await shown('Auth key', secret(false));
     const input = secretField(container);
     fireEvent.change(input, { target: { value: '-----BEGIN PRIVATE KEY-----' } });
     fireEvent.blur(input);
@@ -207,8 +212,7 @@ describe('secret rows', () => {
   });
 
   it('does not erase a stored key when the secretField is left empty', async () => {
-    const { container, admin } = mount([secret(true)]);
-    await waitFor(() => expect(container.textContent).toContain('Auth key'));
+    const { container, admin } = await shown('Auth key', secret(true));
     fireEvent.blur(secretField(container));
     fireEvent.change(secretField(container), { target: { value: '   ' } });
     fireEvent.blur(secretField(container));
@@ -217,14 +221,18 @@ describe('secret rows', () => {
   });
 
   it('clears a stored key on an explicit request', async () => {
-    const { container, admin } = mount([secret(true)]);
-    await waitFor(() => expect(container.textContent).toContain('Auth key'));
+    const { container, admin } = await shown(
+      'Auth key',
+      secret(true),
+      group([{ key: 'mtu', value: '1420' }]),
+    );
     const clear = [...container.querySelectorAll('[role="button"]')].find((b) =>
       b.textContent?.includes('Clear'),
     );
     fireEvent.click(clear as HTMLElement);
     await waitFor(() => expect(admin.updateSettings).toHaveBeenCalledWith({ k0: '' }));
     expect(container.textContent).toContain('Not set');
+    expect(container.textContent).toContain('1420');
   });
 });
 
@@ -233,8 +241,7 @@ const language = (options: string[], value = 'fr') =>
 
 describe('select rows', () => {
   it('saves the option that was picked', async () => {
-    const { container, admin } = mount([language(['fr', 'en'])]);
-    await waitFor(() => expect(container.textContent).toContain('Language'));
+    const { admin } = await shown('Language', language(['fr', 'en']));
 
     press(screen.getByRole('combobox'));
     fireEvent.click(screen.getAllByRole('option')[1] as HTMLElement);
@@ -242,11 +249,10 @@ describe('select rows', () => {
   });
 
   it('keeps a stored value the list no longer offers', async () => {
-    const { container } = mount([language(['fr', 'en'], 'sv')]);
-    await waitFor(() => expect(container.textContent).toContain('Language'));
+    await shown('Language', language(['fr', 'en'], 'sv'));
 
     press(screen.getByRole('combobox'));
-    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual(['sv', 'fr', 'en']);
+    expect(offered()).toEqual(['sv', 'fr', 'en']);
   });
 
   it.each([
@@ -258,20 +264,21 @@ describe('select rows', () => {
     ],
   ] as const)(
     'names each %s option for the reader, sorted by name after the options that are not codes',
-    async (names, options, shown) => {
-      const { container } = mount([
+    async (names, options, sorted) => {
+      await shown(
+        'Row 0',
         group([{ kind: 'select', value: 'Auto', options: [...options], names }]),
-      ]);
-      await waitFor(() => expect(container.textContent).toContain('Row 0'));
+      );
 
       press(screen.getByRole('combobox'));
 
-      expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual(shown);
+      expect(offered()).toEqual(sorted);
     },
   );
 
   it('names each option by the label the server gave it, in the order it gave them', async () => {
-    const { container } = mount([
+    await shown(
+      'Row 0',
       group([
         {
           kind: 'select',
@@ -280,16 +287,11 @@ describe('select rows', () => {
           optionLabels: ['Off', 'Chapters', 'Fingerprint'],
         },
       ]),
-    ]);
-    await waitFor(() => expect(container.textContent).toContain('Row 0'));
+    );
 
     press(screen.getByRole('combobox'));
 
-    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([
-      'Off',
-      'Chapters',
-      'Fingerprint',
-    ]);
+    expect(offered()).toEqual(['Off', 'Chapters', 'Fingerprint']);
   });
 
   const percents = group([
@@ -297,16 +299,13 @@ describe('select rows', () => {
   ]);
 
   it('shows the chosen option by its label', async () => {
-    const { container } = mount([percents]);
-
-    await waitFor(() => expect(container.textContent).toContain('Row 0'));
+    await shown('Row 0', percents);
 
     expect(screen.getByRole('combobox').textContent).toContain('5%');
   });
 
   it('saves the value a labelled option stands for', async () => {
-    const { container, admin } = mount([percents]);
-    await waitFor(() => expect(container.textContent).toContain('Row 0'));
+    const { admin } = await shown('Row 0', percents);
 
     press(screen.getByRole('combobox'));
     fireEvent.click(screen.getByRole('option', { name: '0%' }));
@@ -315,25 +314,21 @@ describe('select rows', () => {
   });
 
   it('keeps a stored value the labelled list no longer offers under its own name', async () => {
-    const { container } = mount([
+    await shown(
+      'Row 0',
       group([{ kind: 'select', value: 'amf', options: ['Auto'], optionLabels: ['Automatic'] }]),
-    ]);
-    await waitFor(() => expect(container.textContent).toContain('Row 0'));
+    );
 
     press(screen.getByRole('combobox'));
 
-    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([
-      'amf',
-      'Automatic',
-    ]);
+    expect(offered()).toEqual(['amf', 'Automatic']);
   });
 
   it('shows the chosen region by its name', async () => {
-    const { container } = mount([
+    await shown(
+      'Row 0',
       group([{ kind: 'select', value: 'CA-QC', options: ['Auto', 'CA-QC'], names: 'region' }]),
-    ]);
-
-    await waitFor(() => expect(container.textContent).toContain('Row 0'));
+    );
 
     expect(screen.getByRole('combobox').textContent).toContain('Quebec');
   });
@@ -519,8 +514,12 @@ describe('row layout', () => {
   });
 });
 
-async function sheetTitled(label: string): Promise<HTMLElement> {
-  const sheet = await screen.findByRole('dialog', { name: label });
+const sheetTitled = (label: string) => screen.findByRole('dialog', { name: label });
+
+async function renamedInSheet(): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Server name: kroma' }));
+  const sheet = await sheetTitled('Server name');
+  fireEvent.change(within(sheet).getByRole('textbox'), { target: { value: 'salon' } });
   return sheet;
 }
 
@@ -555,22 +554,16 @@ describe('on a compact width', () => {
   it('edits it in a sheet titled with its label, and saves what was typed', async () => {
     const { admin } = mount([name]);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Server name: kroma' }));
-    const sheet = await sheetTitled('Server name');
+    const sheet = await renamedInSheet();
     expect(sheet.textContent).toContain('Seen by guests');
-    fireEvent.change(within(sheet).getByRole('textbox'), {
-      target: { value: 'salon' },
-    });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(admin.updateSettings).toHaveBeenCalledWith({ k0: 'salon' }));
   });
 
   it('says under the setting why the server refused what the sheet saved', async () => {
-    mount([group([{ kind: 'text', value: 'kroma', label: 'Server name' }])], { over: refusing() });
-    fireEvent.click(await screen.findByRole('button', { name: 'Server name: kroma' }));
-    const sheet = await sheetTitled('Server name');
-    fireEvent.change(within(sheet).getByRole('textbox'), { target: { value: 'salon' } });
+    mount([name], { over: refusing() });
+    const sheet = await renamedInSheet();
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
 
@@ -581,11 +574,7 @@ describe('on a compact width', () => {
   it('sends nothing when the sheet is cancelled', async () => {
     const { admin } = mount([name]);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Server name: kroma' }));
-    const sheet = await sheetTitled('Server name');
-    fireEvent.change(within(sheet).getByRole('textbox'), {
-      target: { value: 'salon' },
-    });
+    await renamedInSheet();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(admin.updateSettings).not.toHaveBeenCalled();

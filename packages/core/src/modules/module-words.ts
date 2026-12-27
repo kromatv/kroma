@@ -25,7 +25,7 @@ export interface ModuleNote {
 
 function spokenIn(module: Pick<Worded, 'translations'>, locale: string): Words {
   const own = module.translations ?? {};
-  const language = locale.split('-')[0] ?? locale;
+  const language = locale.replace(/-.*/, '');
   return own[locale] ?? own[language] ?? {};
 }
 

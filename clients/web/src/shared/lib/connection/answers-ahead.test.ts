@@ -7,7 +7,7 @@ const HREF = `${location.origin}${PATH}`;
 
 const server = vi.fn<typeof fetch>();
 const app = withAnswersAhead(async () => new Response('asked again'));
-const read = async (href: string) => (await app(href)).text();
+const read = async (asked: string | Request) => (await app(asked)).text();
 
 beforeEach(() => {
   window.kromaAnswers = undefined;
@@ -20,7 +20,7 @@ describe('an answer asked for ahead', () => {
     askAhead(PATH);
 
     expect(await read(`${location.origin}/api/health`)).toBe('asked again');
-    expect(await read(HREF)).toBe('asked ahead');
+    expect(await read(new Request(HREF))).toBe('asked ahead');
     expect(await read(HREF)).toBe('asked again');
   });
 

@@ -26,14 +26,16 @@ beforeEach(() => {
 });
 
 describe('ListenerLinks', () => {
-  it('answers a listener with what it sends, and adds its paths', async () => {
+  it('answers a listener with what it sends, adds its paths and takes no answer from it', async () => {
     const { links, connections } = await sendingTo(ANA_LISTENS);
 
     links.heard(ANA_LISTENS, { type: 'candidate', candidate: PATH });
+    links.heard(ANA_LISTENS, { type: 'answer', sdp: 'v=0 stray' });
     await settle();
 
     expect(connections[0]?.sent).toEqual([VOICE]);
     expect(connections[0]?.paths).toEqual([PATH]);
+    expect(connections[0]?.accepted).toEqual([]);
   });
 
   it('answers nobody while it sends nothing', async () => {
