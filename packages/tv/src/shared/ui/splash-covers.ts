@@ -47,7 +47,7 @@ export function coverOf(
   { t, scale }: { t: Translate; scale: number },
 ): SplashCover {
   return {
-    url: sizedImageUrl(backdropUrl, SPLASH_W, scale) ?? backdropUrl,
+    url: sizedImageUrl(backdropUrl, SPLASH_W, scale),
     caption: [title, year].filter(Boolean).join(' · '),
     eyebrow: t(kind === 'show' ? 'content.series' : 'content.film'),
   };

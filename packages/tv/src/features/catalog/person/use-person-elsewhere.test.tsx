@@ -70,20 +70,16 @@ describe('the provider titles a person page offers beyond the library', () => {
     expect(result.current?.[0]?.overline).toBeUndefined();
   });
 
-  it('opens a show on its discover page as a title the library lacks', () => {
-    const { result } = elsewhere([DOCS], []);
+  it.each([
+    ['a show', DOCS, { kind: 'show', tmdbId: 90_001, title: 'Making Of', year: 2022 }],
+    ['a film', ARRIVAL, { kind: 'movie', tmdbId: 329_865, title: 'Arrival', year: null }],
+  ])('opens %s on its discover page as a title the library lacks', (_, credit, named) => {
+    const { result } = elsewhere([credit], []);
 
     result.current?.[0]?.onClick();
 
     expect(nav.go).toHaveBeenCalledWith('discover', {
-      entry: expect.objectContaining({
-        kind: 'show',
-        tmdbId: 90_001,
-        title: 'Making Of',
-        year: 2022,
-        inLibrary: false,
-        requestStatus: null,
-      }),
+      entry: expect.objectContaining({ ...named, inLibrary: false, requestStatus: null }),
     });
   });
 });

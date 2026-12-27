@@ -25,7 +25,7 @@ export interface CallOpening {
  * once the person is in the room, and stops when the player closes, the room
  * ends or the person leaves it, which turns their microphone off (PLAY-161).
  * On a shell with no sound for a call it never opens, and marks who talks
- * (PLAY-154). Null without a room. */
+ * (PLAY-154). Null without a room, or a person in it. */
 export function useRoomCall({
   client,
   session,
@@ -35,7 +35,7 @@ export function useRoomCall({
 }: CallOpening): RoomCall | null {
   const live = useLiveSession(session);
   const call = useMemo(() => {
-    if (!live) {
+    if (!live || !viewer) {
       return null;
     }
     return new RoomCall({ client, session: live, viewer, media, beside, listen: live.listen });

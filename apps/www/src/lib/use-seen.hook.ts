@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { watchOnScreen } from '#site/lib/watch-on-screen';
 
 const THIRD = { threshold: 0.35 };
 
@@ -6,18 +7,6 @@ const THIRD = { threshold: 0.35 };
 export function useSeen<T extends HTMLElement>() {
   const target = useRef<T>(null);
   const [isSeen, setIsSeen] = useState(false);
-  useEffect(() => {
-    if (!target.current) {
-      return undefined;
-    }
-    const watcher = new IntersectionObserver((entries) => {
-      if (entries.some(({ isIntersecting }) => isIntersecting)) {
-        setIsSeen(true);
-        watcher.disconnect();
-      }
-    }, THIRD);
-    watcher.observe(target.current);
-    return () => watcher.disconnect();
-  }, []);
+  useEffect(() => (isSeen ? undefined : watchOnScreen(target, THIRD, setIsSeen)), [isSeen]);
   return { target, isSeen };
 }

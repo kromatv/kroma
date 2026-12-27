@@ -36,9 +36,7 @@ export interface HomeReach {
 
 type Reply = LanAnswer | { failure: LanFailure };
 
-function hostOf(url: string): string {
-  return /^https:\/\/([^/:?#]+)/.exec(url)?.[1] ?? url;
-}
+const hostOf = (url: string) => url.replace(/^https:\/\/([^/:?#]+).*/, '$1');
 
 async function reply(request: LanRequest, reach: HomeReach): Promise<Reply> {
   const name = await reach.nameOf(request.module);

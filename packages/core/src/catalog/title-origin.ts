@@ -65,7 +65,7 @@ function folded(text: string): string {
     .trim();
 }
 
-const NAMED = new Map<string, ReadonlyMap<string, string>>();
+const NAMED = new Map<string | undefined, ReadonlyMap<string, string>>();
 
 function nameOf(t: Translate, code: string, locale: string | undefined): string {
   const former = FORMER[code];
@@ -73,8 +73,7 @@ function nameOf(t: Translate, code: string, locale: string | undefined): string 
 }
 
 function countryNames(t: Translate, locale: string | undefined): ReadonlyMap<string, string> {
-  const key = locale ?? '';
-  const known = NAMED.get(key);
+  const known = NAMED.get(locale);
   if (known) {
     return known;
   }
@@ -83,7 +82,7 @@ function countryNames(t: Translate, locale: string | undefined): ReadonlyMap<str
     names.set(folded(countryName(code, 'en')), code);
     names.set(folded(nameOf(t, code, locale)), code);
   }
-  NAMED.set(key, names);
+  NAMED.set(locale, names);
   return names;
 }
 

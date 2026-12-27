@@ -1,5 +1,6 @@
 import { KromaApiError, KromaSchemaError } from '@kromatv/client';
 import type { ItemId, ProgressEntry } from '@kromatv/client/media';
+import { z } from 'zod';
 import { belongsTo, PendingProgress, type ProgressAccount, progressKey } from './pending';
 import { shouldReplay } from './replay';
 
@@ -41,11 +42,10 @@ export interface ProgressQueue {
   replay(account: ProgressAccount, target: ProgressTarget): Promise<ReplayReport>;
 }
 
+const Stored = z.array(z.unknown()).catch([]);
+
 function usable(stored: unknown): PendingProgress[] {
-  if (!Array.isArray(stored)) {
-    return [];
-  }
-  return stored.flatMap((raw) => {
+  return Stored.parse(stored).flatMap((raw) => {
     const entry = PendingProgress.safeParse(raw);
     return entry.success ? [entry.data] : [];
   });

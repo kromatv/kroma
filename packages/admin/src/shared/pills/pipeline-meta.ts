@@ -64,12 +64,11 @@ export const kindMeta = (k: string): KindMeta => KIND_META[k] ?? FILM_KIND;
 
 /** What a title is, in one line: its year, genre and length, or its seasons. */
 export function elementFacts(t: Translate, fmt: Format, el: ElementRow): string {
-  const length = el.durationMs ? fmt.duration(el.durationMs) : '';
-  const seasons = el.seasonCount ? `${el.seasonCount} ${t('pipeline.seasons')}` : '';
-  const facts: Record<string, readonly (string | null)[]> = {
+  const length = el.durationMs && fmt.duration(el.durationMs);
+  const seasons = el.seasonCount && `${el.seasonCount} ${t('pipeline.seasons')}`;
+  const facts: Record<string, readonly (string | number | null)[]> = {
     series: [el.genre, seasons],
     episode: [length],
   };
-  const year = el.year ? String(el.year) : '';
-  return (facts[el.kind] ?? [year, el.genre, length]).filter(Boolean).join(' · ');
+  return (facts[el.kind] ?? [el.year, el.genre, length]).filter(Boolean).join(' · ');
 }

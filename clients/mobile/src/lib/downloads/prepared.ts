@@ -1,5 +1,6 @@
 import { KromaApiError, KromaSchemaError } from '@kromatv/client';
 import type { PreparedDownload } from '@kromatv/client/media';
+import { messageOf } from '#mobile/lib/message-of';
 import {
   CANCELLED,
   type TransferHandle,
@@ -70,7 +71,7 @@ async function standing(ask: () => Promise<PreparedDownload>): Promise<PreparedD
     if (predatesPreparing(err)) {
       return { status: 'stream' };
     }
-    const message = err instanceof Error ? err.message : String(err);
+    const message = messageOf(err);
     throw refused(err) ? new Error(message) : new TransferInterrupted(message);
   }
 }

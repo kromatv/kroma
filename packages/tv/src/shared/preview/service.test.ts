@@ -6,7 +6,9 @@ const buildPreviewData = vi.hoisted(() => vi.fn(() => '{"sections":[]}' as strin
 vi.mock('#tv/shared/preview/cards', () => ({ buildPreviewData }));
 
 function runtime(
-  over: { resolveFails?: boolean; openFails?: boolean; noFile?: boolean; nullFile?: boolean } = {},
+  over: Partial<
+    Record<'resolveFails' | 'openFails' | 'writeFails' | 'noFile' | 'nullFile', boolean>
+  > = {},
 ) {
   const writes: string[] = [];
   const opened: string[] = [];
@@ -45,7 +47,12 @@ function runtime(
           return;
         }
         onSuccess({
-          write: (data: string) => writes.push(data),
+          write: (data: string) => {
+            if (over.writeFails) {
+              throw new Error('disk full');
+            }
+            writes.push(data);
+          },
           close: () => {
             closed += 1;
           },
@@ -186,24 +193,21 @@ describe('the private file', () => {
     expect(tv.closed).toBe(1);
   });
 
-  it('survives a directory it cannot resolve', async () => {
-    runtime({ resolveFails: true });
-    const { publishPreview } = await load();
-    await expect(publishPreview(client, movies)).resolves.toBeUndefined();
-  });
-
-  it('survives a firmware that creates no file, rather than hanging', async () => {
-    runtime({ noFile: true, nullFile: true });
-    const { publishPreview } = await load();
-    await expect(publishPreview(client, movies)).resolves.toBeUndefined();
-  }, 3000);
-
-  it('survives a stream it cannot open', async () => {
-    const tv = runtime({ openFails: true });
-    const { publishPreview } = await load();
-    await expect(publishPreview(client, movies)).resolves.toBeUndefined();
-    expect(tv.launched).toEqual([]);
-  });
+  it.each([
+    ['a directory it cannot resolve', { resolveFails: true }],
+    ['a firmware that creates no file', { noFile: true, nullFile: true }],
+    ['a stream it cannot open', { openFails: true }],
+    ['a stream it cannot write', { writeFails: true }],
+  ])(
+    'survives %s, and nudges nobody',
+    async (_, over) => {
+      const tv = runtime(over);
+      const { publishPreview } = await load();
+      await expect(publishPreview(client, movies)).resolves.toBeUndefined();
+      expect(tv.launched).toEqual([]);
+    },
+    3000,
+  );
 });
 
 describe('nudging the background service', () => {
@@ -237,13 +241,6 @@ describe('nudging the background service', () => {
     await publishPreview(client, movies);
     expect(tv.writes).toHaveLength(2);
     expect(tv.launched).toHaveLength(1);
-  });
-
-  it('does not nudge when the file was never written', async () => {
-    const tv = runtime({ resolveFails: true });
-    const { publishPreview } = await load();
-    await publishPreview(client, movies);
-    expect(tv.launched).toEqual([]);
   });
 });
 

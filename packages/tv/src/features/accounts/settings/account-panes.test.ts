@@ -11,6 +11,12 @@ describe('the account’s panes in the settings', () => {
     expect(ids({ hasPin: false })).toEqual(['avatar', 'pin', 'changeProfile', 'signOut']);
   });
 
+  it('say that a profile has its PIN', () => {
+    const pin = accountPanes({ hasPin: true }, actions).find((pane) => paneId(pane) === 'pin');
+
+    expect(pin).toMatchObject({ hint: 'profileMenu.on' });
+  });
+
   it('leave a Kids session only the way out, switching profile', () => {
     expect(ids({ hasPin: false, kids: true })).toEqual(['changeProfile']);
   });

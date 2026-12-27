@@ -4,11 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { useAirPlay } from './use-airplay.hook';
 
 function safariVideo() {
-  const video = Object.assign(document.createElement('video'), {
+  return Object.assign(document.createElement('video'), {
     webkitShowPlaybackTargetPicker: vi.fn(),
     webkitCurrentPlaybackTargetIsWireless: false,
   });
-  return video;
 }
 
 function availability(video: HTMLVideoElement, value: string) {
@@ -32,6 +31,11 @@ function mount(video: HTMLVideoElement, surface = { key: '0:0', native: true }) 
   return renderHook(() => useAirPlay(ref, surface));
 }
 
+function inSafari(surface?: Parameters<typeof mount>[1]) {
+  const video = safariVideo();
+  return { video, result: mount(video, surface).result };
+}
+
 function remounted() {
   const first = safariVideo();
   const second = safariVideo();
@@ -52,11 +56,11 @@ describe('useAirPlay', () => {
     availability(video, 'available');
 
     expect(result.current.available).toBe(false);
+    expect(result.current.show).not.toThrow();
   });
 
   it('offers AirPlay once Safari reports a screen in reach', () => {
-    const video = safariVideo();
-    const { result } = mount(video);
+    const { video, result } = inSafari();
 
     availability(video, 'available');
 
@@ -64,8 +68,7 @@ describe('useAirPlay', () => {
   });
 
   it('offers nothing for a stream fed through Media Source Extensions', () => {
-    const video = safariVideo();
-    const { result } = mount(video, { key: '0:0', native: false });
+    const { video, result } = inSafari({ key: '0:0', native: false });
 
     availability(video, 'available');
 
@@ -73,16 +76,13 @@ describe('useAirPlay', () => {
   });
 
   it('marks the element as one AirPlay may carry', () => {
-    const video = safariVideo();
-
-    mount(video);
+    const { video } = inSafari();
 
     expect(video.getAttribute('x-webkit-airplay')).toBe('allow');
   });
 
   it('stops offering it when Safari reports the screen gone', () => {
-    const video = safariVideo();
-    const { result } = mount(video);
+    const { video, result } = inSafari();
     availability(video, 'available');
 
     availability(video, 'not-available');
@@ -91,8 +91,7 @@ describe('useAirPlay', () => {
   });
 
   it('says AirPlay has the picture once Safari sends it to the screen', () => {
-    const video = safariVideo();
-    const { result } = mount(video);
+    const { video, result } = inSafari();
 
     route(video, { wireless: true });
 
@@ -100,8 +99,7 @@ describe('useAirPlay', () => {
   });
 
   it('says the picture is back once Safari brings it home', () => {
-    const video = safariVideo();
-    const { result } = mount(video);
+    const { video, result } = inSafari();
     route(video, { wireless: true });
 
     route(video, { wireless: false });
@@ -119,8 +117,7 @@ describe('useAirPlay', () => {
   });
 
   it("opens Safari's picker when asked", () => {
-    const video = safariVideo();
-    const { result } = mount(video);
+    const { video, result } = inSafari();
 
     result.current.show();
 

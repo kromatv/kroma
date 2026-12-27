@@ -49,6 +49,15 @@ describe('goalOf', () => {
     });
   });
 
+  it('names a cutoff no rung allows by its quality', () => {
+    const cutoff = 'webdl-2160p';
+
+    expect(goalOf(profile({ tiers: TIERS_1080P, cutoff }), FORMATS)).toMatchObject({
+      rung: { kind: 'quality', quality: cutoff },
+      cutoffTier: -1,
+    });
+  });
+
   it('prefers the name a person gave the rung', () => {
     const named = profile({
       tiers: [{ name: 'HD', qualities: ['webdl-1080p', 'webdl-720p'], allowed: true }],
@@ -118,6 +127,16 @@ describe('goalOf', () => {
 
 describe('shortfallsOf', () => {
   const goal = goalOf(VFF, FORMATS);
+
+  it('gives the score of a file under a goal that asks for no format', () => {
+    const file = holding('webdl-720p', [], -5);
+
+    expect(shortfallsOf(goalOf(profile(), FORMATS), file)).toContainEqual({
+      kind: 'score',
+      score: -5,
+      need: 0,
+    });
+  });
 
   it('finds nothing missing in a file on the cutoff rung with the format', () => {
     expect(shortfallsOf(goal, holding('webdl-1080p', ['vff'], 500))).toEqual([]);

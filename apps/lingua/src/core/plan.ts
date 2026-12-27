@@ -1,5 +1,5 @@
 import { generalForm, groupMessages } from '@kromatv/i18n/model';
-import { baseOf, merged, type Source, sourceOf } from '@kromatv/i18n-tools/source';
+import { merged, type Source, sourceOf } from '@kromatv/i18n-tools/source';
 import type { Messages } from './catalog';
 import { placeOf } from './config';
 import { fill } from './fill';
@@ -65,9 +65,8 @@ async function relock(
 }
 
 function incompleteIn(draft: Shelf, source: Source, at: { locale: string; written: string[] }) {
-  const bases = new Set(at.written.flatMap((key) => baseOf(source, key) ?? []));
   const { messages } = groupMessages(merged(localeFiles(draft, at.locale)), source.bases);
-  return [...bases].filter((base) => {
+  return [...new Set(at.written)].filter((base) => {
     const message = messages.get(base);
     return message !== undefined && !generalForm(message);
   });

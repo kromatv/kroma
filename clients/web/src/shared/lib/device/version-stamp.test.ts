@@ -30,8 +30,8 @@ const client = (patch: Partial<Parameters<typeof clientStamp>[0]> = {}) =>
   clientStamp({ version: '0.1.39', build: 3488516, commit: '1fadb4f', dirty: false, ...patch });
 
 describe('serverStamp', () => {
-  it('reads a local server as having no build number', () => {
-    expect(serverStamp(health({ build: 0 })).build).toBeNull();
+  it.each([0, undefined])('reads a build of %s as having no build number', (build) => {
+    expect(serverStamp(health({ build })).build).toBeNull();
   });
 
   it('reads a server too old to send a commit, or one that never knew it, as no commit', () => {

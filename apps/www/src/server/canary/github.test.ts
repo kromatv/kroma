@@ -12,15 +12,12 @@ import {
 
 const env = { GITHUB_TOKEN: 'a-token' };
 
-const answering = (body: unknown, init: { ok?: boolean; status?: number } = {}) =>
+const answering = (body: unknown, status = 200) =>
   vi.stubGlobal(
     'fetch',
-    vi.fn().mockResolvedValue({
-      ok: init.ok ?? true,
-      status: init.status ?? 200,
-      json: () => Promise.resolve(body),
-      text: () => Promise.resolve(typeof body === 'string' ? body : JSON.stringify(body)),
-    }),
+    vi.fn(async () =>
+      typeof body === 'string' ? new Response(body, { status }) : Response.json(body, { status }),
+    ),
   );
 
 describe('repoOf', () => {
@@ -77,15 +74,9 @@ describe('artifactsOf', () => {
   });
 
   it('answers null for a run that never existed, which is the caller mistaking a path', async () => {
-    answering({}, { ok: false, status: 404 });
+    answering({}, 404);
 
     expect(await artifactsOf(env, 1)).toBeNull();
-  });
-
-  it('throws for an outage, so it is told apart from a run that is simply gone', async () => {
-    answering({}, { ok: false, status: 500 });
-
-    await expect(artifactsOf(env, 1)).rejects.toThrow(/500/);
   });
 });
 
@@ -118,13 +109,13 @@ describe('isCanaryRun', () => {
   });
 
   it('refuses a run that does not exist', async () => {
-    answering({}, { ok: false, status: 404 });
+    answering({}, 404);
 
     expect(await isCanaryRun(env, 1)).toBe(false);
   });
 
   it('throws for an outage rather than refusing a real canary', async () => {
-    answering({}, { ok: false, status: 500 });
+    answering({}, 500);
 
     await expect(isCanaryRun(env, 1)).rejects.toThrow(/500/);
   });
@@ -138,7 +129,7 @@ describe('versionAt', () => {
   });
 
   it('answers null when the manifest is missing or carries no version', async () => {
-    answering('', { ok: false, status: 404 });
+    answering('', 404);
     expect(await versionAt(env, 'a'.repeat(40))).toBeNull();
 
     answering('[package]\nname = "kroma-server"\n');

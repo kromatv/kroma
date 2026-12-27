@@ -52,7 +52,7 @@ const entryOf = (item: MediaItem): DownloadEntry => ({
 
 type Server = ReturnType<typeof serverSaying>;
 
-function phone(server: Server, account = ANN) {
+function phone(server: Server, account: typeof ANN | null = ANN) {
   const enqueue = vi.fn();
   const initialProps: { entries: DownloadEntry[] } = { entries: [] };
   const view = renderHook(
@@ -71,6 +71,15 @@ beforeEach(() => {
 });
 
 describe('a title asked for in its smaller size', () => {
+  it('is kept for nobody on a signed-out phone', async () => {
+    const { result } = phone(serverSaying(waitingAt(null)), null);
+
+    act(() => result.current.ask(film));
+    await pass(0);
+
+    expect(result.current.waiting).toEqual([]);
+  });
+
   it('waits, with how far the server is', async () => {
     const server = serverSaying(waitingAt(null));
     const { result } = phone(server);

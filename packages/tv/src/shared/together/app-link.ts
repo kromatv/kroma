@@ -13,8 +13,7 @@ export function linkOf(href: string): AppLink | null {
     return null;
   }
   if (page === 'together') {
-    const room = RoomId.safeParse(id);
-    return room.success ? { type: 'room', id: room.data } : null;
+    return { type: 'room', id: RoomId.parse(id) };
   }
   return { type: page === 'shows' ? 'show' : 'movie', id };
 }

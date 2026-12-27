@@ -41,7 +41,8 @@ export function itemFromCard(card: MediaCard): MediaItem {
 function keptShowDetails({ client, queryClient }: KeptSource): ShowDetail[] {
   return queryClient
     .getQueriesData<ShowDetail>({ queryKey: readsKey(client.baseUrl, 'media', 'show') })
-    .flatMap(([, detail]) => (detail ? [detail] : []));
+    .map(([, detail]) => detail)
+    .filter((detail) => detail !== undefined);
 }
 
 function heldWhole(source: KeptSource, id: ItemId): MediaItem | undefined {

@@ -21,6 +21,11 @@ function group(source: Parameters<typeof groups>[0], category: PermissionCategor
   return found;
 }
 
+type Connections = NonNullable<NonNullable<ModulePermissions['net']>['connect']>;
+
+const internetTo = (...connect: Connections) =>
+  group({ permissions: { net: { connect } } }, 'internet');
+
 describe('permissionGroups', () => {
   it('says nothing for a module that declares nothing', () => {
     expect(groups({})).toEqual([]);
@@ -60,16 +65,7 @@ describe('permissionGroups', () => {
   });
 
   it('says where a connection goes and why when it has one purpose', () => {
-    const internet = group(
-      {
-        permissions: {
-          net: {
-            connect: [{ purpose: 'metadata', to: ['api.themoviedb.org'], ports: [443] }],
-          },
-        },
-      },
-      'internet',
-    );
+    const internet = internetTo({ purpose: 'metadata', to: ['api.themoviedb.org'], ports: [443] });
 
     expect(internet.summary).toBe(
       'Connects to api.themoviedb.org to fetch film and series details',
@@ -80,18 +76,9 @@ describe('permissionGroups', () => {
   });
 
   it('says any website once, whatever the purposes behind it', () => {
-    const internet = group(
-      {
-        permissions: {
-          net: {
-            connect: [
-              { purpose: 'peers', to: ['public', 'lan'] },
-              { purpose: 'binary-download', to: ['github.com', '*.githubusercontent.com'] },
-            ],
-          },
-        },
-      },
-      'internet',
+    const internet = internetTo(
+      { purpose: 'peers', to: ['public', 'lan'] },
+      { purpose: 'binary-download', to: ['github.com', '*.githubusercontent.com'] },
     );
 
     expect(internet.summary).toBe('Connects to any website');
@@ -102,30 +89,17 @@ describe('permissionGroups', () => {
   });
 
   it('drops a wildcard in the summary and keeps the host as written in the sheet', () => {
-    const internet = group(
-      {
-        permissions: {
-          net: {
-            connect: [
-              { purpose: 'model-download', to: ['huggingface.co', '*.huggingface.co', '*.hf.co'] },
-            ],
-          },
-        },
-      },
-      'internet',
-    );
+    const internet = internetTo({
+      purpose: 'model-download',
+      to: ['huggingface.co', '*.huggingface.co', '*.hf.co'],
+    });
 
     expect(internet.summary).toBe('Connects to huggingface.co and hf.co to download its models');
     expect(internet.details[0]?.hint).toBe('huggingface.co, *.huggingface.co and *.hf.co');
   });
 
   it('never names the setting behind a destination', () => {
-    const internet = group(
-      {
-        permissions: { net: { connect: [{ purpose: 'seal-check', to: ['setting:vpnCheckUrl'] }] } },
-      },
-      'internet',
-    );
+    const internet = internetTo({ purpose: 'seal-check', to: ['setting:vpnCheckUrl'] });
 
     expect(JSON.stringify(internet)).not.toContain('vpnCheckUrl');
     expect(internet.summary).toBe(
@@ -177,13 +151,16 @@ describe('permissionGroups', () => {
     expect(listen.details[0]?.hint).toBe('The port you set and the 4 after it');
   });
 
-  it('names the run of ports a fixed listener holds', () => {
-    const listen = group(
-      { permissions: { net: { listen: [{ purpose: 'proxy', port: 4000, count: 3 }] } } },
-      'listen',
-    );
+  it('names the ports several fixed listeners hold, and counts them in short', () => {
+    const several = [
+      { purpose: 'peers', port: 8080 },
+      { purpose: 'proxy', port: 4000, count: 3 },
+    ];
 
-    expect(listen.details[0]?.hint).toBe('Ports 4000 to 4002');
+    const listen = group({ permissions: { net: { listen: several } } }, 'listen');
+
+    expect([listen.summary, listen.brief]).toEqual(['Accepts incoming connections', '2 ports']);
+    expect(listen.details.map(({ hint }) => hint)).toEqual(['Port 8080', 'Ports 4000 to 4002']);
   });
 
   it('leaves its own folder out of your files', () => {
@@ -230,18 +207,9 @@ describe('permissionGroups', () => {
   });
 
   it('says a module that reaches several sites by name lists them, without a purpose', () => {
-    const internet = group(
-      {
-        permissions: {
-          net: {
-            connect: [
-              { purpose: 'metadata', to: ['api.themoviedb.org'] },
-              { purpose: 'binary-download', to: ['github.com'] },
-            ],
-          },
-        },
-      },
-      'internet',
+    const internet = internetTo(
+      { purpose: 'metadata', to: ['api.themoviedb.org'] },
+      { purpose: 'binary-download', to: ['github.com'] },
     );
 
     expect(internet.summary).toBe('Connects to api.themoviedb.org and github.com');

@@ -9,28 +9,16 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { tryStorage } from '#web/shared/lib/device/try-storage';
 
 const KEY = 'kroma:blur';
-export function getBlurPref(): boolean {
-  try {
-    return localStorage.getItem(KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-function persist(on: boolean): void {
-  try {
-    localStorage.setItem(KEY, on ? 'on' : 'off');
-  } catch {
-    /* the root still keeps its choice */
-  }
-}
+export const getBlurPref = (): boolean => tryStorage(() => localStorage.getItem(KEY)) !== 'off';
 const Context = createContext<readonly [boolean, (on: boolean) => void] | null>(null);
 export function BlurPreferenceProvider({ children }: { children: ReactNode }) {
   const [enabled, setEnabled] = useState(getBlurPref);
   const set = useCallback((next: boolean) => {
     setEnabled(next);
-    persist(next);
+    tryStorage(() => localStorage.setItem(KEY, next ? 'on' : 'off'));
   }, []);
   const value = useMemo(() => [enabled, set] as const, [enabled, set]);
   const config = useMemo(() => ({ frostEnabled: enabled }), [enabled]);

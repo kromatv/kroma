@@ -30,13 +30,17 @@ describe('upgradeScope', () => {
     expect(upgradeScope('show', [file(1, 1), file(1, 4)])).toEqual({ scope: 'season', season: 1 });
   });
 
-  it('searches the season of a file spanning two episodes', () => {
-    const double = { ...file(2, 4), episodeEnd: 5 };
-
-    expect(upgradeScope('show', [double])).toEqual({ scope: 'season', season: 2 });
+  it.each([
+    ['spanning two episodes', { ...file(2, 4), episodeEnd: 5 }],
+    ['of no known episode', file(2, null)],
+  ])('searches the season of a file %s', (_, one) => {
+    expect(upgradeScope('show', [one])).toEqual({ scope: 'season', season: 2 });
   });
 
-  it('searches the whole show when the files sit in several seasons', () => {
-    expect(upgradeScope('show', [file(1, 1), file(2, 3)])).toEqual({ scope: 'all' });
+  it.each([
+    ['the files sit in several seasons', [file(1, 1), file(2, 3)]],
+    ['no file is under the goal', [file(1, 1, false)]],
+  ])('searches the whole show when %s', (_, files) => {
+    expect(upgradeScope('show', files)).toEqual({ scope: 'all' });
   });
 });

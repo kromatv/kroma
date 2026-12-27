@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { projectParams } from '#site/lib/project-id';
 import type { At } from './branch';
 import { type GitHub, GitHubError, unlessMissing, type Write } from './client';
 
@@ -47,8 +48,8 @@ async function made(forking: Forking, repo: string, looks: number): Promise<stri
 
 /** The contributor's fork of `upstream`: the one `login` has, else a new one, once GitHub answers for it. */
 export async function forkOf(forking: Forking, upstream: string, login: string): Promise<At> {
-  const name = upstream.split('/')[1] ?? '';
-  const mine = await repository(forking.gh, `${login}/${name}`);
+  const { repo } = projectParams(upstream);
+  const mine = await repository(forking.gh, `${login}/${repo}`);
   if (mine && isForkOf(mine, upstream)) {
     return { gh: forking.gh, repo: mine.full_name };
   }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { projectParams } from '#site/lib/project-id';
 import { type GitHub, unlessMissing } from './client';
 
 const Sha = z.string().regex(/^[0-9a-f]{40}$/);
@@ -51,7 +52,7 @@ export async function catchUp(at: At, branch: string, head: string): Promise<Hea
 }
 
 async function oidsAt(at: At, sha: string, paths: readonly string[]): Promise<[string, string][]> {
-  const [owner, name] = at.repo.split('/');
+  const { owner, repo: name } = projectParams(at.repo);
   const fields = paths.map((path, i) => {
     const expression = JSON.stringify(sha + ':' + path);
     return `p${i}: object(expression: ${expression}) { ... on Blob { oid } }`;
@@ -65,7 +66,7 @@ async function oidsAt(at: At, sha: string, paths: readonly string[]): Promise<[s
 }
 
 async function blobBatch(at: At, oids: readonly string[]): Promise<[string, string][]> {
-  const [owner, name] = at.repo.split('/');
+  const { owner, repo: name } = projectParams(at.repo);
   const fields = oids
     .map((oid, i) => `b${i}: object(oid: "${Sha.parse(oid)}") { ... on Blob { text } }`)
     .join('\n');

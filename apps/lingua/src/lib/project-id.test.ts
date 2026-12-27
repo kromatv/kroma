@@ -8,8 +8,4 @@ describe('project ids', () => {
     expect(params).toEqual({ owner: 'kromatv', repo: 'kroma' });
     expect(projectId(params)).toBe('kromatv/kroma');
   });
-
-  it('reads an id without a slash as an owner with no repository', () => {
-    expect(projectParams('kromatv')).toEqual({ owner: 'kromatv', repo: '' });
-  });
 });

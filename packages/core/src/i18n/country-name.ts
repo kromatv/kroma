@@ -23,7 +23,7 @@ function tableName(code: string, locale: string | undefined): string | undefined
 
 function engineName(code: string, locale: string | undefined): string | undefined {
   try {
-    const names = new Intl.DisplayNames(locale ? [locale] : [], {
+    const names = new Intl.DisplayNames(locale, {
       type: 'region',
       fallback: 'none',
     });

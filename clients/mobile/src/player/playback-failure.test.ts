@@ -30,11 +30,18 @@ describe('explaining playback failures', () => {
     ).toEqual({ kind: 'missing', detail: 'media file unavailable (mount offline?)' });
   });
 
-  it('keeps signed stream credentials out of the displayed native detail', () => {
-    const result = nativePlaybackFailure(
-      new Error('Failed https://user:pass@server.test/stream/a?ticket=secret#token'),
-    );
-    expect(result.detail).toBe('Failed https://server.test/stream/a');
+  it.each([
+    [500, 'server'],
+    [418, 'unknown'],
+  ])('reads the cause of an API failure from its status %i', (status, kind) => {
+    expect(nativePlaybackFailure(new KromaApiError(status, 'refused')).kind).toBe(kind);
+  });
+
+  it.each([
+    ['https://user:pass@server.test/stream/a?ticket=secret#token', 'https://server.test/stream/a'],
+    ['https://user:pass@', '[URL]'],
+  ])('keeps the credentials of %s out of the displayed native detail', (address, shown) => {
+    expect(nativePlaybackFailure(new Error(`Failed ${address}`)).detail).toBe(`Failed ${shown}`);
   });
 
   it('falls back for absent or malformed native errors', () => {

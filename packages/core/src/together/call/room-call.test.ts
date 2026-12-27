@@ -450,10 +450,11 @@ describe('someone who leaves the room', () => {
 });
 
 describe('who is heard', () => {
-  it('marks a member the room says is speaking, until they stop talking', async () => {
+  it('marks another member the room says is speaking, until they stop talking', async () => {
     const { call, feed, session } = await started(talking());
 
     feed.send(speakingFrame(ANA, { speaking: true }));
+    feed.send(speakingFrame(ME, { speaking: true }));
     const heard = new Set(call.snapshot().speaking);
     session.set(quiet());
 
