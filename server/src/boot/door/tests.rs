@@ -98,6 +98,16 @@ async fn a_port_another_program_holds_is_never_said_to_be_ours() {
     assert!(followed(None, taken, (&t.state, &Router::new())).await.is_none());
 }
 
+#[tokio::test]
+async fn a_server_that_cannot_keep_a_certificate_opens_no_way_in() {
+    let t = test_app();
+    std::fs::write(t.state.config.tls_dir(), "a file in the way of the certificates").unwrap();
+
+    let opened = followed(None, Some(free_port()), (&t.state, &Router::new())).await;
+
+    assert!(opened.is_none());
+}
+
 #[test]
 fn https_refused_by_the_environment_stays_off_whatever_the_page_asks() {
     let (free, refused) = (test_app(), test_app_without_https());

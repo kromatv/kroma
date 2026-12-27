@@ -66,7 +66,7 @@ impl Listener {
         }
     }
 
-    fn module(id: &str, endpoint: &Endpoint) -> Self {
+    fn module((id, endpoint): &(String, Endpoint)) -> Self {
         Self::unix(id, &endpoint.socket, "component")
     }
 }
@@ -81,15 +81,9 @@ pub(super) async fn list(
         let https = SocketAddr::new(state.config.socket_addr().ip(), port);
         listeners.push(Listener::tcp(CORE, https, "web-tls"));
     }
-    if cfg!(unix) {
-        listeners.push(Listener::unix(CORE, &supervisor.host_socket(), "seam"));
-    }
-    listeners.extend(
-        supervisor
-            .running()
-            .iter()
-            .map(|(id, endpoint)| Listener::module(id, endpoint)),
-    );
+    #[cfg(unix)]
+    listeners.push(Listener::unix(CORE, &supervisor.host_socket(), "seam"));
+    listeners.extend(supervisor.running().iter().map(Listener::module));
     Ok(Json(json!({ "listeners": listeners })).into_response())
 }
 
@@ -106,12 +100,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_port_opened_on_every_address_is_within_reach_of_the_network() {
+        let everywhere = SocketAddr::from(([0, 0, 0, 0], 4040));
+
+        let listener = Listener::tcp(CORE, everywhere, "web");
+
+        assert_eq!(listener.exposure, Exposure::Network);
+    }
+
+    #[test]
     fn a_module_on_its_socket_is_listed_by_path_as_reachable_from_this_machine_only() {
         let socket = Endpoint {
             socket: "/data/run/modules/tv.kroma.vpn/module.sock".into(),
         };
 
-        let listener = Listener::module("tv.kroma.vpn", &socket);
+        let listener = Listener::module(&("tv.kroma.vpn".into(), socket));
 
         assert_eq!(
             serde_json::to_value(listener).unwrap(),

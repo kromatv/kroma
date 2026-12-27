@@ -127,5 +127,9 @@
   "admin.registriesPreviewOk": "{count} mô-đun trong danh mục này",
   "admin.registriesShadowed": "{count} mô-đun bị ẩn (đã có từ một kho mô-đun ưu tiên cao hơn)",
   "admin.registriesTitle": "Kho mô-đun",
-  "admin.registriesTrustNote": "Mô-đun chạy trên máy chủ của bạn: chỉ thêm kho mô-đun bạn tin cậy."
+  "admin.registriesTrustNote": "Mô-đun chạy trên máy chủ của bạn: chỉ thêm kho mô-đun bạn tin cậy.",
+  "admin.modulesRefusalOtherKey": "Được ký bằng khóa khác với khóa của kho mô-đun này",
+  "admin.modulesRefusalSignature": "Chữ ký không khớp, mô-đun có thể đã bị sửa đổi",
+  "admin.modulesRefusalUnsigned": "Chưa được ký, trong khi mô-đun của kho này phải có chữ ký",
+  "admin.modulesRefusalUpdateSignature": "v{version} không có chữ ký mà máy chủ này có thể tin cậy"
 }

@@ -7,6 +7,12 @@ type Json = Record<string, unknown>;
 
 const REACT = '^19.3.0';
 const ZOD = '^4.6.7';
+const TESTS = {
+  '@testing-library/react': '^16.3.3',
+  jsdom: '^30.1.3',
+  'react-dom': REACT,
+  vitest: '^5.1.2',
+};
 const TYPES = { '@types/react': '^19.3.0', typescript: '^7.1.2' };
 
 /** The manifest, built as data rather than rendered, so it is valid JSON by
@@ -31,8 +37,8 @@ export function manifestFor(a: Answers, v: Versions): Json {
 }
 
 /** The module's `package.json`: the SDK, whose package also carries the CLI and
- *  the Rust crates, and what a page is typed with. Inside this repository only
- *  a page needs one, and every KROMA package is `workspace:*`. */
+ *  the Rust crates, and what a page is typed and tested with. Inside this
+ *  repository only a page needs one, and every KROMA package is `workspace:*`. */
 export function packageJsonFor(a: Answers, v: Versions): Json | null {
   if (a.inRepo) {
     return a.kind === 'server' ? null : repoPackage(a);
@@ -72,7 +78,10 @@ function standalonePackage(a: Answers, sdk: string): Json {
     },
     dependencies: { [PUBLIC_NAME]: sdk, ...(page ? { zod: ZOD } : {}) },
     ...(page
-      ? { peerDependencies: { react: REACT }, devDependencies: { react: REACT, ...TYPES } }
+      ? {
+          peerDependencies: { react: REACT },
+          devDependencies: { react: REACT, ...TESTS, ...TYPES },
+        }
       : {}),
   };
 }

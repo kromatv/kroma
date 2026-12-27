@@ -10,6 +10,8 @@
 
 use std::collections::BTreeMap;
 
+use serde::Serialize;
+
 use crate::{CoreSchema, Storage};
 
 /// The engines this build knows how to check. A module may only require what a
@@ -21,12 +23,15 @@ const HOST_ENGINE: &str = "host";
 const CORE_ENGINE: &str = "core";
 
 /// Why a module's `engines` map refuses this build.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
 pub enum EngineRefusal {
     /// The module requires an engine this build cannot check.
+    #[serde(rename = "unknownEngine")]
     Unknown { engine: String },
     /// The module requires `engine` within `range`, and this build, at
     /// `server_version`, is not.
+    #[serde(rename = "engine", rename_all = "camelCase")]
     Unsatisfied {
         engine: String,
         range: String,

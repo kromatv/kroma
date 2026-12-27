@@ -18,6 +18,31 @@ function SampleModule({ module }: Readonly<{ module: Sample }>) {
   );
 }
 
+function Unsigned({ count }: Readonly<{ count: number }>) {
+  const t = useT();
+  return (
+    <Callout.Root icon="shield-x">
+      <Callout.Title>{t('admin.moduleStore.registryUnsigned', { count })}</Callout.Title>
+      <Callout.Detail>{t('admin.moduleStore.registryUnsignedHint')}</Callout.Detail>
+    </Callout.Root>
+  );
+}
+
+/** The one key a registry's modules are signed by, whole, so it can be read
+ *  against the one their author publishes. */
+export function RegistrySigner({ signer }: Readonly<{ signer: string }>) {
+  const t = useT();
+  return (
+    <Callout.Root icon="shield-check">
+      <Callout.Title>{t('admin.moduleStore.registrySigned')}</Callout.Title>
+      <Callout.Detail>{t('admin.moduleStore.registrySignedHint')}</Callout.Detail>
+      <Text variant="meta" font="mono" selectable>
+        {signer}
+      </Text>
+    </Callout.Root>
+  );
+}
+
 /** What a registry serves, read before it is added: how many modules and the
  *  first of them, or why it cannot be read. */
 export function RegistryPreview({ preview }: Readonly<{ preview: StoreRegistryPreview }>) {
@@ -42,6 +67,7 @@ export function RegistryPreview({ preview }: Readonly<{ preview: StoreRegistryPr
           <SampleModule key={module.id} module={module} />
         ))}
       </Row>
+      {preview.repository && preview.unsigned > 0 ? <Unsigned count={preview.unsigned} /> : null}
     </Box>
   );
 }

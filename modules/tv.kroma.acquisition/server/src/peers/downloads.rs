@@ -50,9 +50,7 @@ pub fn activate(host: &dyn HostCtx, id: &str) {
 /// [`activate`], once the caller has answered: an engine add is slow. Needs a
 /// tokio runtime, which every route and job here runs under.
 pub fn activate_later<H: HostCtx + Send + Sync + 'static>(host: H, id: String) {
-    kroma::tokio::spawn(async move {
-        let _ = run_blocking(move || activate(&host, &id)).await;
-    });
+    kroma::tokio::spawn(run_blocking(move || activate(&host, &id)));
 }
 
 pub fn queue_cleanup(host: &dyn HostCtx, id: &str) -> anyhow::Result<()> {

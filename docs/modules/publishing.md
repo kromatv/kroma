@@ -90,9 +90,12 @@ address that is not https: use `kroma install` to try a local build.
 
 ## Publish from GitHub
 
-`kroma publish` releases a module from its own GitHub repository and serves
-its registry from GitHub Pages. You need a GitHub repository that holds the
-module, and a token: `GH_TOKEN`, else `GITHUB_TOKEN`, else the one
+`kroma publish` releases a module from its own GitHub repository, and makes
+that repository a registry: an operator adds the repository's address and
+their server lists its modules. Nothing is hosted beside it.
+[Create your own module registry](../setup/git-registry.md) goes through it step
+by step, up to the address to share. You need a public GitHub repository that
+holds the module, and a token: `GH_TOKEN`, else `GITHUB_TOKEN`, else the one
 `gh auth login` signed in.
 
 1. Print every step without writing anything:
@@ -109,20 +112,31 @@ module, and a token: `GH_TOKEN`, else `GITHUB_TOKEN`, else the one
 
    It builds the `.kmod`, creates the release `<id>@<version>` on the
    repository `origin` points at, and uploads the bundle and its `.sha256` to
-   it. It then commits the registry documents to the `gh-pages` branch,
-   keeping every version published before, and turns GitHub Pages on for that
-   branch if it is off.
+   it. It then commits the registry documents to the `kroma-registry` branch,
+   keeping every version published before.
 
-3. Give operators the URL it prints last:
+3. Give operators the address it prints last, with your key:
 
    ```
-   registry: https://acme.github.io/kroma-notes/registry.json
+   registry: https://github.com/acme/kroma-notes
      add it under Admin > Modules > Registries
+     on a KROMA before 0.1.41, add https://raw.githubusercontent.com/acme/kroma-notes/kroma-registry/registry.json instead
+     signed with ed25519-…
+     write that key in your README, so an operator can compare it
    ```
 
-`--repo owner/name` publishes to another repository, and `--branch` serves the
-registry from another branch. `--from dist/modules` publishes bundles already
-packed, for a workflow that builds in a step of its own.
+The bundles stay on the releases, outside the repository's history: the branch
+holds the documents alone. A repository that holds several modules publishes
+them all to the same branch, whichever folder the command runs in.
+
+A repository whose registry an earlier `kroma publish` put on `gh-pages` goes
+on there, at the address its operators already have, and its repository's
+address works too.
+
+`--repo owner/name` publishes to another repository, and `--branch` keeps the
+registry on another branch, which an operator adds by the address of its
+`registry.json`. `--from dist/modules` publishes bundles already packed, for a
+workflow that builds in a job of its own.
 
 A version already released with other content is refused: write a new
 `version` in `module.json`. Running it again with the same bundle uploads
@@ -143,9 +157,40 @@ until its operator removes the module and installs it again, and
 `kroma publish` refuses to publish a version signed by another key than the one
 before.
 
-To publish from CI, store the content of the key file in the
-`KROMA_SIGNING_KEY` secret. On CI, `kroma publish` creates no key: it stops
-when it has none.
+A server installs nothing unsigned from a repository, and shows the key when
+an operator adds it. Write yours in your README, so they can compare the two.
+
+### Publish from GitHub Actions
+
+A project that `kroma create` wrote holds
+[`.github/workflows/publish.yml`](../../packages/cli/templates/standalone/.github/workflows/publish.yml),
+and you can copy it to another. Its first job builds the bundles and holds no
+secret. Its second job signs them and publishes them, and it alone reads the
+key, so no code of a dependency's build ever runs beside it.
+
+1. Publish once from your computer, which creates the key.
+
+2. In the repository's **Settings** > **Environments**, create an environment
+   named `release`, and under **Deployment branches and tags** allow `main`
+   only.
+
+3. Add a secret named `KROMA_SIGNING_KEY` to that environment, with the content
+   of `~/.config/kroma/signing-key.pem`.
+
+4. Write the new `version` in `module.json`, push it to `main`, and run the
+   **Publish** workflow from the **Actions** tab.
+
+A pull request cannot reach the secret, not even one that changes the
+workflow, because the environment belongs to `main`. On CI, `kroma publish`
+creates no key: it stops when it has none.
+
+## Publish from GitLab, Gitea, Forgejo or Bitbucket
+
+A server reads these repositories the same way, from their `kroma-registry`
+branch. `kroma registry --sign` writes the documents and the bundles to
+`dist/registry`, and you push that folder to the branch yourself, which then
+holds the newest version only. The addresses and the commands of each host are
+in [Create your own module registry](../setup/git-registry.md#create-the-registry-on-gitlab-codeberg-gitea-forgejo-or-bitbucket).
 
 ## List it on modules.kroma.tv
 
@@ -164,7 +209,7 @@ A registry joins by pull request. Add one entry to `community.json`:
   "name": "Acme Notes",
   "author": "Acme",
   "repo": "acme/kroma-notes",
-  "url": "https://acme.github.io/kroma-notes/registry.json",
+  "url": "https://raw.githubusercontent.com/acme/kroma-notes/kroma-registry/registry.json",
   "prefix": "io.acme",
   "publicKey": "ed25519-…"
 }
@@ -172,7 +217,7 @@ A registry joins by pull request. Add one entry to `community.json`:
 
 - `id` is a lowercase slug.
 - `repo` is the GitHub repository with the module's source.
-- `url` is the https URL `kroma publish` printed.
+- `url` is the https address of the `registry.json` that `kroma publish` wrote.
 - `prefix` is the id space only this registry may serve: `io.acme` covers
   `io.acme` and every id that starts with `io.acme.`. It has at least two
   labels, is never `tv.kroma` or under it, and no two entries reserve the same

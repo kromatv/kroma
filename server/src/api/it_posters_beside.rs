@@ -103,10 +103,31 @@ async fn a_picture_beside_a_matched_film_replaces_its_fetched_poster() {
     });
     let meta = serde_json::from_value(fetched_art).expect("metadata literal");
     db::set_item_metadata(&t.state.db, &film, &meta).expect("set item metadata");
+    let show = crate::api::test_support::demo_show_id("The Office");
+    db::set_show_metadata(&t.state.db, &show, &meta).expect("set show metadata");
+    let matched = [
+        fetched(&t, &format!("/api/items/{film}/poster")).await.1,
+        fetched(&t, &format!("/api/shows/{show}/poster")).await.1,
+    ];
     let url = keep_poster(&t, (ITEM, &film), &put(&t, "Blade Runner 2049.png", PNG));
 
     let (status, item) = t.owner().get(&format!("/api/items/{film}")).await;
 
     assert_eq!(status, StatusCode::OK);
+    assert_eq!(matched, ["/api/images/feedfeedfeedfeed.webp"; 2]);
     assert_eq!(item["metadata"]["posterUrl"], serde_json::json!(url));
+}
+
+#[tokio::test]
+async fn a_poster_nobody_has_is_a_404_and_an_episode_of_no_show_gets_the_placeholder() {
+    let t = test_app();
+    let episode = crate::api::test_support::demo_item_id("Islands");
+    t.sql("UPDATE items SET show_id = NULL");
+
+    let show = fetched(&t, "/api/shows/ghost/poster").await;
+    let film = fetched(&t, "/api/items/ghost/poster").await;
+    let alone = fetched(&t, &format!("/api/items/{episode}/poster")).await;
+
+    assert_eq!([show.0, film.0], [StatusCode::NOT_FOUND; 2]);
+    assert!(alone.1.starts_with("image/svg+xml"));
 }

@@ -1,4 +1,5 @@
 use super::DeclaredPurposes;
+use kroma_http::Fetch;
 use kroma_module_manifest::ModuleManifest;
 
 fn declaring(permissions: serde_json::Value) -> DeclaredPurposes {
@@ -46,4 +47,35 @@ fn a_module_that_declares_no_permissions_declares_no_purpose() {
     .expect("a valid manifest");
 
     assert!(DeclaredPurposes::of(&manifest).check("metadata").is_err());
+}
+
+#[test]
+fn a_test_of_no_module_calls_out_for_whatever_purpose_it_names() {
+    for purpose in ["metadata", "artwork"] {
+        assert!(Fetch::new()
+            .purpose(purpose)
+            .get("http://127.0.0.1:1/")
+            .is_err());
+    }
+}
+
+#[cfg(feature = "testing")]
+#[test]
+fn the_same_test_run_beside_a_module_json_that_does_not_declare_the_purpose_fails() {
+    let module = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/purpose_fixture/server");
+    let call =
+        "testing::purposes::tests::a_test_of_no_module_calls_out_for_whatever_purpose_it_names";
+
+    let held = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([call, "--exact", "--nocapture"])
+        .env("CARGO_MANIFEST_DIR", module)
+        .output()
+        .unwrap();
+
+    let said = String::from_utf8_lossy(&held.stderr);
+    assert!(!held.status.success());
+    assert!(
+        said.contains("tv.kroma.fixture.purposes calls out for purpose `artwork`"),
+        "{said}"
+    );
 }

@@ -1,7 +1,7 @@
 //! Conditional reads for the JSON listings: a validator over the body, so a
 //! client revisiting an unchanged list is answered `304` without one.
 
-use axum::body::{to_bytes, Body};
+use axum::body::{to_bytes, Body, Bytes};
 use axum::extract::Request;
 use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::Next;
@@ -15,19 +15,15 @@ use crate::api::error::json_error;
 /// already names it. The tag hashes the body the handler built, so a revisit
 /// saves the transfer and its compression, not the work behind it, and one
 /// viewer's tag never matches a body built for another.
-pub async fn revalidate(req: Request, next: Next) -> Response {
-    if req.method() != Method::GET {
-        return next.run(req).await;
-    }
+pub async fn revalidate(req: Request, next: Next) -> Result<Response, Response> {
+    let is_read = req.method() == Method::GET;
     let held = req.headers().get(header::IF_NONE_MATCH).cloned();
     let res = next.run(req).await;
-    if res.status() != StatusCode::OK || !is_json(res.headers()) {
-        return res;
+    if !is_read || res.status() != StatusCode::OK || !is_json(res.headers()) {
+        return Ok(res);
     }
     let (mut parts, body) = res.into_parts();
-    let Ok(bytes) = to_bytes(body, usize::MAX).await else {
-        return json_error(StatusCode::INTERNAL_SERVER_ERROR, "response body failed");
-    };
+    let bytes = whole(body).await?;
     let tag = weak_tag(&bytes);
     let revisit = held.as_ref().is_some_and(|held| names(held, &tag));
     parts.headers.insert(header::ETAG, tag);
@@ -36,12 +32,18 @@ pub async fn revalidate(req: Request, next: Next) -> Response {
         HeaderValue::from_static("private, no-cache"),
     );
     if !revisit {
-        return Response::from_parts(parts, Body::from(bytes));
+        return Ok(Response::from_parts(parts, Body::from(bytes)));
     }
     parts.status = StatusCode::NOT_MODIFIED;
     parts.headers.remove(header::CONTENT_TYPE);
     parts.headers.remove(header::CONTENT_LENGTH);
-    Response::from_parts(parts, Body::empty())
+    Ok(Response::from_parts(parts, Body::empty()))
+}
+
+/// The bytes of a `body` a handler built, or a 500 when it breaks off.
+pub(super) async fn whole(body: Body) -> Result<Bytes, Response> {
+    let bytes = to_bytes(body, usize::MAX).await;
+    bytes.map_err(|_| json_error(StatusCode::INTERNAL_SERVER_ERROR, "response body failed"))
 }
 
 // A validator, not a signature: XXH3 hashes a 14 MB listing in under a
@@ -68,7 +70,7 @@ fn opaque(tag: &str) -> &str {
     tag.trim_prefix("W/")
 }
 
-fn is_json(headers: &HeaderMap) -> bool {
+pub(super) fn is_json(headers: &HeaderMap) -> bool {
     headers
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
@@ -89,24 +91,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn only_a_json_answer_that_went_well_is_tagged() {
+    async fn only_a_json_answer_to_a_read_that_went_well_is_tagged() {
+        let list = || async { Json([1, 2]) };
         let app = Router::new()
-            .route("/list", get(|| async { Json([1, 2]) }))
+            .route("/list", get(list).post(list))
             .route("/page", get(|| async { "words" }))
             .route(
                 "/gone",
                 get(|| async { json_error(StatusCode::NOT_FOUND, "gone") }),
             )
             .layer(from_fn(revalidate));
-        let tagged = async |uri: &str| {
-            let asked = Request::builder().uri(uri).body(Body::empty()).unwrap();
+        let tagged = async |asked: axum::http::request::Builder| {
+            let asked = asked.body(Body::empty()).unwrap();
             let answer = app.clone().oneshot(asked).await.unwrap();
             answer.headers().contains_key(header::ETAG)
         };
 
-        assert!(tagged("/list").await);
-        assert!(!tagged("/page").await);
-        assert!(!tagged("/gone").await);
+        assert!(tagged(Request::get("/list")).await);
+        assert!(!tagged(Request::post("/list")).await);
+        assert!(!tagged(Request::get("/page")).await);
+        assert!(!tagged(Request::get("/gone")).await);
     }
 
     #[test]

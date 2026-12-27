@@ -34,10 +34,8 @@ pub(crate) fn upgrade_targets(
 
 fn by_season(rows: &[WantedRow]) -> BTreeMap<u32, Vec<&WantedRow>> {
     let mut seasons: BTreeMap<u32, Vec<&WantedRow>> = BTreeMap::new();
-    for w in rows {
-        if let Some(season) = w.season {
-            seasons.entry(season).or_default().push(w);
-        }
+    for (season, w) in rows.iter().filter_map(|w| Some((w.season?, w))) {
+        seasons.entry(season).or_default().push(w);
     }
     seasons
 }

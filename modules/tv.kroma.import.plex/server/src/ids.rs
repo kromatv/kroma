@@ -9,10 +9,8 @@ const MAX_ID_BYTES: usize = 32;
 /// out.
 pub(crate) fn external(item: &Element) -> ExternalIds {
     let mut ids = ExternalIds::default();
-    for guid in item.named("Guid") {
-        let Some((catalogue, id)) = guid.attr("id").and_then(|id| id.split_once("://")) else {
-            continue;
-        };
+    let guids = item.named("Guid").filter_map(|guid| guid.attr("id"));
+    for (catalogue, id) in guids.filter_map(|id| id.split_once("://")) {
         let plain = !id.is_empty()
             && id.len() <= MAX_ID_BYTES
             && id.bytes().all(|byte| byte.is_ascii_alphanumeric());

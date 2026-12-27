@@ -126,11 +126,16 @@ async fn settings_put_persists_a_known_key() {
     let t = test_app();
     let (status, body) = t
         .owner()
-        .put("/api/admin/settings", json!({ "serverName": "Ma Kroma" }))
+        .put(
+            "/api/admin/settings",
+            json!({ "serverName": "Ma Kroma", "hwDevice": "Auto" }),
+        )
         .await;
     assert_eq!(status, StatusCode::OK);
     let updated = body["updated"].as_array().expect("updated array");
-    assert!(updated.iter().any(|k| k == &json!("serverName")));
+    for key in ["serverName", "hwDevice"] {
+        assert!(updated.contains(&json!(key)), "{body}");
+    }
 
     let (_, info) = t.owner().get("/api/admin/server").await;
     assert_eq!(info["name"], json!("Ma Kroma"));

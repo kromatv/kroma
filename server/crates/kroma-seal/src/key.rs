@@ -1,6 +1,6 @@
 use std::fmt;
 
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result};
 use aws_lc_rs::aead::{Aad, RandomizedNonceKey, AES_256_GCM};
 use aws_lc_rs::hkdf::{KeyType, Salt, HKDF_SHA256};
 
@@ -35,7 +35,7 @@ impl SealKey {
             .extract(secret)
             .expand(&[channel.as_str().as_bytes()], Okm)
             .and_then(|okm_of| okm_of.fill(&mut okm))
-            .map_err(|_| anyhow!("deriving the seal key failed"))?;
+            .context("deriving the seal key failed")?;
         Self::from_bytes(&okm)
     }
 
@@ -67,7 +67,7 @@ impl SealKey {
         text.resize(text.len().next_multiple_of(BLOCK), b' ');
         let nonce = RandomizedNonceKey::new(&AES_256_GCM, &self.key)
             .and_then(|key| key.seal_in_place_append_tag(Aad::from(&header), &mut text))
-            .map_err(|_| anyhow!("sealing failed"))?;
+            .context("sealing failed")?;
         let blob = [nonce.as_ref().as_slice(), &text].concat();
         Ok(format!("{header}.{}", encode(blob)))
     }

@@ -30,6 +30,8 @@ mod candle;
 mod model;
 #[cfg(feature = "semantic")]
 mod semantic;
+#[cfg(all(test, feature = "semantic"))]
+mod tiny;
 #[cfg(feature = "semantic")]
 mod unigram;
 

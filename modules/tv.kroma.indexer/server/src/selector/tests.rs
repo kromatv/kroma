@@ -67,6 +67,7 @@ fn a_selector_that_cannot_be_read_matches_nothing() {
 
     for unreadable in [
         "tr:bogus-pseudo",
+        "tr:bogus(1)",
         "tr[[",
         "",
         "td:contains(GB",

@@ -18,9 +18,7 @@ mod test_support;
 /// module with no `locales/` gets an empty slice.
 #[proc_macro]
 pub fn embedded_locales(_input: TokenStream) -> TokenStream {
-    locales::expansion(std::env::var("CARGO_MANIFEST_DIR").ok())
-        .parse()
-        .expect("embedded_locales!(): generated a valid const expression")
+    generated(&locales::expansion(crate_dir()))
 }
 
 /// Builds a module's schema from its `migrations/` folder, beside its
@@ -30,7 +28,17 @@ pub fn embedded_locales(_input: TokenStream) -> TokenStream {
 /// `kroma_module_sdk::migrations!()` passes.
 #[proc_macro]
 pub fn migrations(krate: TokenStream) -> TokenStream {
-    migrations::tokens(krate, std::env::var("CARGO_MANIFEST_DIR").ok())
+    let block = migrations::expansion(crate_dir()).map(|body| migrations::block(krate, &body));
+    block.unwrap_or_else(|message| generated(&compile_error(&message)))
+}
+
+fn crate_dir() -> Option<String> {
+    std::env::var("CARGO_MANIFEST_DIR").ok()
+}
+
+pub(crate) fn generated(code: &str) -> TokenStream {
+    code.parse()
+        .expect("a kroma module macro generated valid Rust")
 }
 
 pub(crate) fn compile_error(message: &str) -> String {

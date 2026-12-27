@@ -106,24 +106,19 @@ async fn cache_path(
     asked: &Asked<'_>,
 ) -> Result<std::path::PathBuf, Response> {
     let (abs, data_dir, index) = (asked.abs.to_string(), data_dir.to_path_buf(), asked.index);
-    tokio::task::spawn_blocking(move || subtitles::cache_path(&data_dir, &abs, index))
-        .await
-        .map_err(|_| json_error(StatusCode::INTERNAL_SERVER_ERROR, "subtitle cache error"))
+    let found = tokio::task::spawn_blocking(move || subtitles::cache_path(&data_dir, &abs, index));
+    found.await.map_err(|_| json_error(StatusCode::INTERNAL_SERVER_ERROR, "subtitle cache error"))
 }
 
 async fn extracted_alone(asked: &Asked<'_>, cache: &std::path::Path) -> Option<Vec<u8>> {
     let bytes = extract_webvtt(asked.abs, asked.index).await?;
-    if let Some(dir) = cache.parent() {
-        let _ = tokio::fs::create_dir_all(dir).await;
-    }
+    let _ = tokio::fs::create_dir_all(cache.parent()?).await;
     let _ = tokio::fs::write(cache, &bytes).await;
     Some(bytes)
 }
 
 async fn warm_every_track(item: &MediaItem, abs: &str, data_dir: &std::path::Path) {
-    let Ok(permit) = EXTRACTIONS.acquire().await else {
-        return;
-    };
+    let Ok(permit) = EXTRACTIONS.acquire().await else { return };
     let departure = Departure::default();
     let gone = departure.flag();
     let subs = item.subtitles.clone();
@@ -162,10 +157,8 @@ pub(crate) async fn extract_webvtt(path: &str, index: usize) -> Option<Vec<u8>> 
 
     // On timeout the future is dropped, which via kill_on_drop kills ffmpeg.
     let budget = kroma_media::subtitles::timeout_for(path);
-    let out = tokio::time::timeout(budget, child.wait_with_output())
-        .await
-        .ok()?
-        .ok()?;
+    let out = tokio::time::timeout(budget, child.wait_with_output()).await;
+    let out = out.ok()?.ok()?;
     (out.status.success() && !out.stdout.is_empty()).then_some(out.stdout)
 }
 

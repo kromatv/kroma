@@ -349,7 +349,7 @@ mod tests {
     }
 
     #[test]
-    fn two_declared_types_about_one_subject_fold_apart() {
+    fn two_declared_types_about_one_subject_fold_apart_until_a_key_joins_them() {
         let subject = NotificationSubject::new("tv.kroma.torrents/download", "d1");
         let done = NotificationSpec::declared("tv.kroma.torrents/download.completed")
             .subject(subject.clone());
@@ -361,6 +361,7 @@ mod tests {
             Some("tv.kroma.torrents/download.completed:tv.kroma.torrents/download:d1")
         );
         assert_ne!(done.group(), stalled.group());
+        assert_eq!(stalled.group_key("d1").group().as_deref(), Some("d1"));
     }
 
     #[test]

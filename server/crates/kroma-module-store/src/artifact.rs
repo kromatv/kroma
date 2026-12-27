@@ -66,7 +66,7 @@ impl<'a> Fetch<'a> {
     }
 
     fn verified(self, bytes: Vec<u8>, pinned: Option<&str>) -> Result<Verified> {
-        let signer = signature::accepted_signer(self.entry, self.sha256, pinned)?;
+        let signer = signature::accepted_signer(self.entry, pinned)?;
         Ok(Verified {
             id: self.entry.id.clone(),
             official: self.entry.official,

@@ -125,6 +125,8 @@ mod tests {
             "magnet:?dn=no-hash-here",
             "magnet:?xt=urn:btih:deadbeef",
             "magnet:?xt=urn:other:deadbeef",
+            "stremio:?xt=urn:btih:Z7QRDHYSJCA4U4HXGBXTFYUSDFGIRQMV",
+            "magnet:?xt=urn:btih:17QRDHYSJCA4U4HXGBXTFYUSDFGIRQMV",
         ] {
             assert_eq!(parse(refused), None, "{refused}");
         }

@@ -169,14 +169,12 @@ impl Outside for TheMachine {
         let ran = Command::new("ffmpeg")
             .args(kroma_primitives::pcm::decode_args(source, spec.track, spec.pcm, destination))
             .stdin(Stdio::null())
-            .output()
-            .map_err(|error| format!("spawn ffmpeg: {error}"))?;
+            .output();
+        let ran = ran.map_err(|error| format!("spawn ffmpeg: {error}"))?;
         if !ran.status.success() {
             let _ = std::fs::remove_file(destination);
             return Err(String::from_utf8_lossy(&ran.stderr).trim().to_string());
         }
-        std::fs::metadata(destination)
-            .map(|meta| meta.len())
-            .map_err(|error| error.to_string())
+        std::fs::metadata(destination).map(|meta| meta.len()).map_err(|error| error.to_string())
     }
 }

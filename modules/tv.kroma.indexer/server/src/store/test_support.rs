@@ -1,10 +1,10 @@
-use std::io::{BufRead, BufReader, Write};
-use std::net::TcpListener;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use flate2::write::GzEncoder;
 use flate2::Compression;
+use kroma::http::fake::{self, Received};
+use kroma::http::Response;
 use tar::{Builder, Header};
 
 use super::DefinitionStore;
@@ -63,31 +63,17 @@ pub(super) fn serve(status: u16, body: Vec<u8>) -> String {
 }
 
 pub(super) fn counted(status: u16, body: Vec<u8>) -> (String, Arc<AtomicUsize>) {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = listener.local_addr().unwrap().port();
+    static SOURCES: AtomicUsize = AtomicUsize::new(0);
+    let n = SOURCES.fetch_add(1, Ordering::SeqCst);
+    let origin = format!("http://definitions-{n}.test");
     let served = Arc::new(AtomicUsize::new(0));
     let counting = Arc::clone(&served);
-    std::thread::spawn(move || {
-        for stream in listener.incoming() {
-            let Ok(mut stream) = stream else { break };
-            counting.fetch_add(1, Ordering::SeqCst);
-            let mut reader = BufReader::new(stream.try_clone().unwrap());
-            loop {
-                let mut line = String::new();
-                if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
-                    break;
-                }
-            }
-            let head = format!(
-                "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nContent-Type: application/gzip\r\nConnection: close\r\n\r\n",
-                body.len()
-            );
-            let _ = stream.write_all(head.as_bytes());
-            let _ = stream.write_all(&body);
-            let _ = stream.flush();
-        }
-    });
-    (format!("http://127.0.0.1:{port}/master.tar.gz"), served)
+    let answer = move |_: &Received| {
+        counting.fetch_add(1, Ordering::SeqCst);
+        Response::new(status, body.clone())
+    };
+    fake::serve(&origin, Arc::new(answer));
+    (format!("{origin}/master.tar.gz"), served)
 }
 
 pub(super) struct TempStore {

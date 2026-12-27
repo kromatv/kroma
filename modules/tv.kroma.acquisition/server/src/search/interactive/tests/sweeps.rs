@@ -134,6 +134,16 @@ async fn a_grab_with_no_search_before_it_searches_first() {
 }
 
 #[tokio::test]
+async fn a_search_that_cannot_be_kept_for_its_grab_still_answers() {
+    let host = wanting_dune(&Fakes::new().offering(&[DUNE_1080])).await;
+    host.store().write("DROP TABLE search_results", []).unwrap();
+
+    let view = search_for(&host, RequestKind::Movie, 2).await;
+
+    assert_eq!(view.releases[0].title, DUNE_1080);
+}
+
+#[tokio::test]
 async fn a_release_no_indexer_offers_anymore_asks_for_a_new_search() {
     let host = wanting_dune(&Fakes::new().offering(&[DUNE_1080])).await;
 

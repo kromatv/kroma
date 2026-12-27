@@ -28,26 +28,23 @@ impl IntoResponse for Sent {
 /// Send a [`Sent`] answer in the form the request's `Accept-Encoding`
 /// prefers, made once and kept for the callers after it. Any other answer
 /// passes untouched, and is compressed on the way out as before.
-pub async fn encode(req: Request, next: Next) -> Response {
+pub async fn encode(req: Request, next: Next) -> Result<Response, Response> {
     let encoding = accepted(req.headers());
     let res = next.run(req).await;
     let Some(held) = res.extensions().get::<Arc<SentJson>>().cloned() else {
-        return res;
+        return Ok(res);
     };
     let (mut parts, body) = res.into_parts();
     let vary = HeaderValue::from_static("accept-encoding");
     parts.headers.append(header::VARY, vary);
     let Some(name) = encoding.header().filter(|_| parts.status == StatusCode::OK) else {
-        return Response::from_parts(parts, body);
+        return Ok(Response::from_parts(parts, body));
     };
-    let encoded = match blocking(move || Ok(held.in_encoding(encoding))).await {
-        Ok(encoded) => encoded,
-        Err(failed) => return failed,
-    };
+    let encoded = blocking(move || Ok(held.in_encoding(encoding))).await?;
     parts.headers.remove(header::CONTENT_LENGTH);
     let named = HeaderValue::from_static(name);
     parts.headers.insert(header::CONTENT_ENCODING, named);
-    Response::from_parts(parts, Body::from(encoded))
+    Ok(Response::from_parts(parts, Body::from(encoded)))
 }
 
 fn accepted(headers: &HeaderMap) -> Encoding {

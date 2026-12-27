@@ -30,7 +30,7 @@ fn failure(code: i32, message: impl Into<String>) -> SqlFailure {
     }
 }
 
-fn failure_of(error: &rusqlite::Error) -> SqlFailure {
+fn failure_of(error: rusqlite::Error) -> SqlFailure {
     let code = error
         .sqlite_error()
         .map_or(SQLITE_ERROR, |e| e.extended_code);
@@ -49,12 +49,16 @@ impl Databases for ScratchDatabases {
         let connection = kroma_sqlite::open_guarded(file, TEST_MODULE)
             .and_then(|pool| pool.get())
             .map_err(|error| failure(SQLITE_ERROR, format!("{error:#}")))?;
-        Ok(Box::new(ScratchConnection { connection }))
+        Ok(Box::new(ScratchConnection {
+            connection,
+            file: file.to_path_buf(),
+        }))
     }
 }
 
 struct ScratchConnection {
     connection: PooledConn,
+    file: PathBuf,
 }
 
 fn bound(value: &SqlValue) -> Value {
@@ -80,25 +84,20 @@ fn read(value: Value) -> SqlValue {
 impl SqlConnection for ScratchConnection {
     fn run(&mut self, statement: &str, params: &[SqlValue]) -> Result<SqlOutcome, SqlFailure> {
         let conn: &rusqlite::Connection = &self.connection;
-        let mut prepared = conn.prepare_cached(statement).map_err(|e| failure_of(&e))?;
+        let mut prepared = conn.prepare_cached(statement).map_err(failure_of)?;
         let columns: Vec<String> = prepared
             .column_names()
             .iter()
             .map(ToString::to_string)
             .collect();
         let width = columns.len();
-        let mut rows = prepared
-            .query(rusqlite::params_from_iter(params.iter().map(bound)))
-            .map_err(|e| failure_of(&e))?;
-        let mut collected = Vec::new();
-        while let Some(row) = rows.next().map_err(|e| failure_of(&e))? {
-            let one = (0..width)
-                .map(|at| row.get(at).map(read))
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|e| failure_of(&e))?;
-            collected.push(one);
-        }
-        drop(rows);
+        let values = rusqlite::params_from_iter(params.iter().map(bound));
+        let rows = prepared
+            .query_map(values, |row| {
+                (0..width).map(|at| row.get(at).map(read)).collect()
+            })
+            .and_then(Iterator::collect)
+            .map_err(failure_of)?;
         let changes = if prepared.readonly() {
             0
         } else {
@@ -106,7 +105,7 @@ impl SqlConnection for ScratchConnection {
         };
         Ok(SqlOutcome {
             columns,
-            rows: collected,
+            rows,
             changes,
             last_insert_rowid: conn.last_insert_rowid(),
         })
@@ -115,20 +114,15 @@ impl SqlConnection for ScratchConnection {
     fn batch(&mut self, statements: &str) -> Result<(), SqlFailure> {
         self.connection
             .execute_batch(statements)
-            .map_err(|e| failure_of(&e))
+            .map_err(failure_of)
     }
 
     fn snapshot(&mut self, target: &str) -> Result<(), SqlFailure> {
-        let path = self
-            .connection
-            .path()
-            .map(PathBuf::from)
-            .ok_or_else(|| failure(SQLITE_ERROR, "no file"))?;
-        let unguarded = rusqlite::Connection::open(path).map_err(|e| failure_of(&e))?;
+        let unguarded = rusqlite::Connection::open(&self.file).map_err(failure_of)?;
         unguarded
             .execute("VACUUM INTO ?1", [target])
             .map(|_| ())
-            .map_err(|e| failure_of(&e))
+            .map_err(failure_of)
     }
 }
 
@@ -139,3 +133,6 @@ impl Drop for ScratchConnection {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

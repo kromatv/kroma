@@ -17,12 +17,17 @@ const ANSWER_WITHIN_SECS: u32 = 10;
 /// too slow to read, both miss events, and the module reconciles on its next job.
 /// Only broadcasts go out, because an addressed event is one user's business.
 pub fn deliver(state: SharedState, supervisor: Arc<Supervisor>, subs: Arc<Subscriptions>) {
-    let mut bus = state.events.subscribe();
-    tokio::spawn(async move {
-        while let Some(envelope) = next(&mut bus).await {
-            send(&supervisor, &subs, &envelope);
-        }
-    });
+    tokio::spawn(until_closed(state.events.subscribe(), supervisor, subs));
+}
+
+async fn until_closed(
+    mut bus: Receiver<Envelope>,
+    supervisor: Arc<Supervisor>,
+    subs: Arc<Subscriptions>,
+) {
+    while let Some(envelope) = next(&mut bus).await {
+        send(&supervisor, &subs, &envelope);
+    }
 }
 
 async fn next(bus: &mut Receiver<Envelope>) -> Option<Envelope> {

@@ -132,16 +132,12 @@ impl Child {
 
     /// Ask it to stop.
     pub fn terminate(&self) {
-        if let Ok(outside) = outside() {
-            let _ = outside.kill_program(self.id, false);
-        }
+        let _ = outside().and_then(|outside| outside.kill_program(self.id, false));
     }
 
     /// Stop it now.
     pub fn kill(&self) {
-        if let Ok(outside) = outside() {
-            let _ = outside.kill_program(self.id, true);
-        }
+        let _ = outside().and_then(|outside| outside.kill_program(self.id, true));
     }
 }
 

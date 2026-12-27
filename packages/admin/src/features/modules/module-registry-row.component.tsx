@@ -3,7 +3,7 @@ import { useT } from '@kromatv/ui';
 import { Box, ListRow, Row, Switch, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { ModuleIcon } from '#admin/features/modules/module-icon.component';
-import { hostOf } from '#admin/features/modules/registry-host';
+import { registryPlace } from '#admin/features/modules/registry-host';
 import { faceOf } from '#admin/features/modules/registry-kind';
 import type { Registries } from '#admin/features/modules/use-registries.hook';
 
@@ -14,7 +14,7 @@ function useWords(registry: StoreRegistry) {
   const { name, about } = faceOf(registry);
   return {
     name: name ? t(name) : registry.name || registry.url,
-    about: about ? t(about) : hostOf(registry.url),
+    about: about ? t(about) : registryPlace(registry),
   };
 }
 

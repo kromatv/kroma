@@ -137,3 +137,6 @@ fn section<T>(out: &mut String, title: &str, rows: &[T], line: impl Fn(&T) -> (b
         let _ = writeln!(out, "  {verdict}  {text}");
     }
 }
+
+#[cfg(test)]
+mod tests;

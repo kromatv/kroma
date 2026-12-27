@@ -4,7 +4,6 @@ use super::super::test_support::{counted, serve, store_for, tarball, tmpdir, DEM
 use super::*;
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_sync_the_vpn_must_carry_is_refused_while_the_vpn_is_down() {
     let archive = tarball(&[("Indexers-master/definitions/v9/demo.yml", DEMO_YML)]);
     let (source, served) = counted(200, archive);
@@ -62,7 +61,6 @@ fn version_dir_none_when_no_versioned_subdir() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_new_schema_folder_holding_almost_nothing_does_not_replace_the_full_one() {
     let bytes = tarball(&[
         ("Indexers-master/definitions/v11/demo.yml", DEMO_YML),
@@ -78,7 +76,6 @@ fn a_new_schema_folder_holding_almost_nothing_does_not_replace_the_full_one() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_sync_extracts_the_highest_schema_version_and_nothing_else() {
     let bytes = tarball(&[
         ("Indexers-master/definitions/v1/ancient.yml", DEMO_YML),
@@ -115,7 +112,6 @@ fn a_sync_extracts_the_highest_schema_version_and_nothing_else() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_sync_brings_every_definition_however_many_there_are() {
     let names: Vec<String> = (0..600)
         .map(|n| format!("Indexers-master/definitions/v11/t{n}.yml"))
@@ -134,7 +130,6 @@ fn a_sync_brings_every_definition_however_many_there_are() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_synced_definition_can_be_listed_and_loaded() {
     let bytes = tarball(&[("Indexers-master/definitions/v9/demo.yml", DEMO_YML)]);
     let store = store_for(serve(200, bytes));
@@ -152,7 +147,6 @@ fn a_synced_definition_can_be_listed_and_loaded() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_definition_whose_filename_differs_from_its_internal_id_is_keyed_by_the_file() {
     let bytes = tarball(&[("Indexers-master/definitions/v9/demo-api.yml", DEMO_YML)]);
     let store = store_for(serve(200, bytes));
@@ -168,7 +162,6 @@ fn a_definition_whose_filename_differs_from_its_internal_id_is_keyed_by_the_file
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn an_archive_that_already_is_the_definitions_directory_still_works() {
     let bytes = tarball(&[("definitions/v9/demo.yml", DEMO_YML)]);
     let store = store_for(serve(200, bytes));
@@ -176,7 +169,6 @@ fn an_archive_that_already_is_the_definitions_directory_still_works() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_sync_replaces_what_was_cached_before() {
     let first = tarball(&[("Indexers-master/definitions/v9/demo.yml", DEMO_YML)]);
     let store = store_for(serve(200, first));
@@ -202,6 +194,13 @@ fn a_sync_replaces_what_was_cached_before() {
 fn every_way_a_sync_can_fail_says_which_one_it_was() {
     let unreachable = store_for("http://127.0.0.1:1/nope.tar.gz".into());
     assert!(unreachable.sync().is_err(), "an unreachable source");
+
+    let proxied = DefinitionStore {
+        dir: unreachable.dir().to_path_buf(),
+        source: serve(200, tarball(&[("definitions/v9/demo.yml", DEMO_YML)])),
+        route: Ok(Some("127.0.0.1:1".into())),
+    };
+    assert!(proxied.sync().is_err(), "a proxy that does not answer");
 
     let missing = store_for(serve(404, b"not found".to_vec()));
     assert!(missing.sync().is_err(), "a 404 from the source");
@@ -230,7 +229,6 @@ fn every_way_a_sync_can_fail_says_which_one_it_was() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_sync_records_when_it_brought_the_catalog() {
     let store = store_for(serve(
         200,
@@ -246,7 +244,6 @@ fn a_sync_records_when_it_brought_the_catalog() {
 }
 
 #[test]
-#[cfg_attr(target_family = "wasm", ignore = "a component holds no socket")]
 fn a_failed_sync_records_why_and_keeps_the_last_good_date() {
     let good = store_for(serve(
         200,

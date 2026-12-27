@@ -108,10 +108,8 @@ fn judge_file<S: HostStorage>(
     rules: &Rules,
     original: Option<&Language>,
 ) -> Result<JudgedFile> {
-    let release = match held.file.abs_path.as_deref() {
-        Some(path) => store::release_of(state.store(), path)?,
-        None => None,
-    };
+    let path = held.file.abs_path.as_deref();
+    let release = path.map(|path| store::release_of(state.store(), path)).transpose()?.flatten();
     let facts = file_facts(&held.file, release.as_deref());
     let evaluation = evaluate(&facts, original, rules);
     Ok(JudgedFile {

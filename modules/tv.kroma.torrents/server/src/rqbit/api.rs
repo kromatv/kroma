@@ -135,9 +135,8 @@ impl Api {
 
     pub(super) fn list(&self) -> Result<Vec<Listed>> {
         let url = self.url("/torrents?with_stats=true");
-        Ok(checked(self.fetch(QUICK_SECS).get(&url)?)?
-            .json::<Rows>()?
-            .torrents)
+        let response = checked(self.fetch(QUICK_SECS).get(&url)?)?;
+        Ok(response.json::<Rows>()?.torrents)
     }
 
     pub(super) fn details(&self, client_ref: &str) -> Result<Details> {

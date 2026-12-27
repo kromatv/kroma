@@ -148,8 +148,9 @@ sam". In `server/src/tests.rs`, change it to what the component answers now:
 assert_eq!(hello.answer, "welcome back, sam");
 ```
 
-Run them again, and both pass. A test serves the module the way the server
-does, with no server running, so they take a second or two.
+Run them again, and they pass, with the page's own, in
+`ui/src/NotesPage.test.tsx`. A test serves the module the way the server does,
+with no server running, so they take a second or two.
 [Test a module](testing.md) has the rest.
 
 ## Pack the bundle

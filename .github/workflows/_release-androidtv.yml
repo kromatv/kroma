@@ -24,6 +24,10 @@ on:
         type: string
         required: true
 
+env:
+  KROMA_VERSION: ${{ inputs.version }}
+  KROMA_BUILD: ${{ inputs.build }}
+
 jobs:
   tv-native:
     name: Android TV (APK + Play bundle)

@@ -39,6 +39,8 @@ mod tests {
 
     impl Module for Bare {}
 
+    crate::main!(Bare);
+
     fn args(words: &[&str]) -> impl Iterator<Item = String> {
         words
             .iter()
@@ -63,7 +65,7 @@ mod tests {
 
     #[test]
     fn a_native_main_under_the_test_runner_refuses_to_run() {
-        let code = native_main(&Bare);
+        let code = main();
 
         assert_eq!(code, ExitCode::FAILURE);
     }

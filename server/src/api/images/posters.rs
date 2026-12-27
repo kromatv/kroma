@@ -68,13 +68,14 @@ async fn show_art(
     locale: &'static str,
 ) -> Result<Option<String>, Response> {
     query(&state.db, move |pool| {
-        if let Some(mut meta) = db::show_metadata(&pool, &show_id)? {
-            db::localize::overlay_show_metadata(&pool, &show_id, &mut meta, locale)?;
-            if meta.poster_url.is_some() {
-                return Ok(meta.poster_url);
-            }
+        let mut meta = db::show_metadata(&pool, &show_id)?;
+        if let Some(meta) = &mut meta {
+            db::localize::overlay_show_metadata(&pool, &show_id, meta, locale)?;
         }
-        db::art_beside::poster_of(&pool, SHOW, &show_id)
+        match meta.and_then(|meta| meta.poster_url) {
+            None => db::art_beside::poster_of(&pool, SHOW, &show_id),
+            fetched => Ok(fetched),
+        }
     })
     .await
 }

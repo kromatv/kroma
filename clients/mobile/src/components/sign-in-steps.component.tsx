@@ -31,6 +31,7 @@ function ServerStep({ signIn }: StepProps) {
       onPickSaved={signIn.openSaved}
       onPickDiscovered={signIn.openFound}
       onAddServer={signIn.addServer}
+      onJoin={signIn.join}
     />
   );
 }
@@ -81,6 +82,7 @@ function CredentialsStep({ signIn }: StepProps) {
       onPassword={form.setPassword}
       onSubmit={() => signIn.submit(identity?.name ?? form.identifier)}
       onProvider={(provider) => void providers.press(provider)}
+      onJoin={signIn.join}
     />
   );
 }

@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -42,24 +43,21 @@ impl TestWorld {
     }
 
     fn env(&self) -> Vec<(String, String)> {
-        let mut env: Vec<(String, String)> = std::env::vars()
-            .filter(|(name, _)| PASSED_THROUGH.iter().any(|prefix| name.starts_with(prefix)))
-            .collect();
-        env.push((
+        let mut env = HashMap::from([(NO_CAPTURE.to_string(), "1".to_string())]);
+        env.extend(
+            std::env::vars()
+                .filter(|(name, _)| PASSED_THROUGH.iter().any(|prefix| name.starts_with(prefix))),
+        );
+        env.insert(
             "TMPDIR".to_string(),
             self.scratch.to_string_lossy().into_owned(),
-        ));
-        if !env.iter().any(|(name, _)| name == NO_CAPTURE) {
-            env.push((NO_CAPTURE.to_string(), "1".to_string()));
-        }
-        env
+        );
+        env.into_iter().collect()
     }
 
     fn preopens(&self) -> Vec<Preopen> {
         let mut preopens = vec![held(&self.scratch, true)];
-        if let Some(root) = &self.module_root {
-            preopens.push(held(root, false));
-        }
+        preopens.extend(self.module_root.iter().map(|root| held(root, false)));
         preopens
     }
 

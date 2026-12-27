@@ -117,6 +117,5 @@ pub(crate) fn provider_name(config: &SignIn, issuer: &str) -> String {
         .next()
         .map(|p| p.label.clone())
         .filter(|label| !label.is_empty())
-        .or_else(|| web_target(issuer).map(|target| target.host))
-        .unwrap_or_else(|| issuer.to_string())
+        .unwrap_or_else(|| web_target(issuer).map_or(issuer.to_string(), |target| target.host))
 }

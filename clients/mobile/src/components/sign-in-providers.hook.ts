@@ -2,6 +2,7 @@ import { apiErrorText } from '@kromatv/client';
 import type { KromaClient } from '@kromatv/client';
 import {
   DEFAULT_SIGN_IN_METHODS,
+  type InviteToken,
   type SignInButton,
   type SignInMethods,
 } from '@kromatv/client/accounts';
@@ -19,7 +20,11 @@ export interface ProviderGateDeps {
   clientFor: (url: string) => KromaClient;
   t: Translate;
   serverName: string;
+  /** The invitation the person arrived on. */
+  invite?: InviteToken;
   enterApp: () => void;
+  /** Opens the welcome of a person who comes in for the first time. */
+  welcome: () => void;
   setBusy: (busy: string | null) => void;
   setError: (error: string | null) => void;
 }
@@ -40,11 +45,19 @@ function useSignInMethods({ session, clientFor }: ProviderGateDeps): SignInMetho
   return methods;
 }
 
+function open({ welcome, enterApp }: ProviderGateDeps, { isNew }: { isNew?: boolean }): void {
+  if (isNew) {
+    welcome();
+  } else {
+    enterApp();
+  }
+}
+
 /** The provider half of the sign-in screen: which ways in the current server
  * offers, what pressing a provider's button does, and what a flow that ended
  * without a session leaves behind. */
 export function useProviderGate(deps: ProviderGateDeps) {
-  const { session, clientFor, t, serverName, enterApp, setBusy, setError } = deps;
+  const { session, clientFor, t, serverName, setBusy, setError } = deps;
   const { serverUrl } = session;
   const methods = useSignInMethods(deps);
   const [notice, setNotice] = useState<string | null>(null);
@@ -53,7 +66,7 @@ export function useProviderGate(deps: ProviderGateDeps) {
   const settle = ({ result, keys }: FlowEnd, server: string, provider: string) => {
     if (result.status === 'signedIn') {
       session.adopt(server, result);
-      enterApp();
+      open(deps, result);
       return;
     }
     const said = t(`sso.${flowMessage(result)}.body`, { provider, server: serverName });
@@ -69,7 +82,9 @@ export function useProviderGate(deps: ProviderGateDeps) {
     setError(null);
     setNotice(null);
     try {
-      const end = await authFor(serverUrl, clientFor(serverUrl)).signIn.with(id);
+      const end = await authFor(serverUrl, clientFor(serverUrl)).signIn.with(id, {
+        invite: deps.invite,
+      });
       if (end) {
         settle(end, serverUrl, label);
       }

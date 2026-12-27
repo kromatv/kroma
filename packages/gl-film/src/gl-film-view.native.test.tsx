@@ -16,8 +16,13 @@ vi.mock('expo', () => ({
   requireNativeView: () => device.view,
 }));
 
-async function open(kept: number | null) {
-  const films = { keep: vi.fn(() => kept ?? 0), drop: vi.fn() };
+async function open(kept: number | null, lost = 0) {
+  const films = {
+    keep: vi.fn(() => kept ?? 0),
+    drop: vi.fn(),
+    lostStarts: () => lost,
+    setLostStarts: vi.fn(),
+  };
   device.films = kept === null ? null : films;
   vi.resetModules();
   const { GlFilmView } = await import('./gl-film-view.component');
@@ -56,6 +61,27 @@ describe('a film on a device', () => {
     unmount();
 
     expect(films.drop).toHaveBeenCalledWith(7);
+  });
+
+  it('counts the start as lost before anything reaches the chip, until it is gone', async () => {
+    const { films, unmount } = await open(7);
+    const [counted] = films.setLostStarts.mock.invocationCallOrder;
+    const [handedOver] = films.keep.mock.invocationCallOrder;
+
+    unmount();
+
+    expect(counted).toBeLessThan(handedOver ?? 0);
+    expect(films.setLostStarts.mock.calls).toEqual([[1], [0]]);
+  });
+
+  it('is left out of a device that it ended the app of twice, which stays so', async () => {
+    const { films, told, unmount } = await open(7, 2);
+
+    unmount();
+
+    expect(told.onFail).toHaveBeenCalledOnce();
+    expect(films.keep).not.toHaveBeenCalled();
+    expect(films.setLostStarts).not.toHaveBeenCalled();
   });
 
   it.each([

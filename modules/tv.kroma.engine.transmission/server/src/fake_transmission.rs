@@ -1,17 +1,13 @@
-use serde_json::{json, Value};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::Transmission;
+use kroma::http::Response;
+use kroma::testing::{FakeUpstream, Received};
+use serde_json::{json, Value};
+
 use crate::rpc::SESSION_HEADER;
 use crate::torrents::{AddArgs, Client};
+use crate::Transmission;
 
-// `Fetch` shells out to curl, so only a real socket drives the connector as it ships.
-
-use std::io::{BufRead, BufReader, Read, Write};
-use std::net::TcpListener;
-use std::sync::Arc;
-
-#[derive(Clone)]
 pub(crate) struct Call {
     pub(crate) method: String,
     pub(crate) args: Value,
@@ -19,151 +15,55 @@ pub(crate) struct Call {
     pub(crate) auth: Option<String>,
 }
 
-pub(crate) struct Reply {
-    status: u16,
-    session: Option<String>,
-    body: String,
+impl From<&Received> for Call {
+    fn from(call: &Received) -> Self {
+        let sent: Value = call.json();
+        let header = |name| call.header(name).map(str::to_string);
+        Self {
+            method: sent["method"].as_str().unwrap_or_default().to_string(),
+            args: sent["arguments"].clone(),
+            session: header(SESSION_HEADER),
+            auth: header("authorization"),
+        }
+    }
 }
 
+pub(crate) struct Reply;
+
 impl Reply {
-    pub(crate) fn ok(arguments: Value) -> Self {
-        Self {
-            status: 200,
-            session: None,
-            body: json!({ "result": "success", "arguments": arguments }).to_string(),
-        }
+    pub(crate) fn ok(arguments: Value) -> Response {
+        json!({ "result": "success", "arguments": arguments }).into()
     }
 
     // 200 with a non-"success" result: how Transmission reports most errors.
-    pub(crate) fn refuses(result: &str) -> Self {
-        Self {
-            status: 200,
-            session: None,
-            body: json!({ "result": result }).to_string(),
-        }
+    pub(crate) fn refuses(result: &str) -> Response {
+        json!({ "result": result }).into()
     }
 
     // The CSRF challenge: 409 carrying the session id to replay with.
-    pub(crate) fn challenge(sid: &str) -> Self {
-        Self {
-            status: 409,
-            session: Some(sid.to_string()),
-            body: "Conflict".into(),
-        }
-    }
-
-    pub(crate) fn raw(status: u16, body: &str) -> Self {
-        Self {
-            status,
-            session: None,
-            body: body.into(),
-        }
+    pub(crate) fn challenge(sid: &str) -> Response {
+        Response::new(409, "Conflict").with_header(SESSION_HEADER, sid)
     }
 }
 
-pub(crate) struct FakeTransmission {
-    base: String,
-    calls: Arc<Mutex<Vec<Call>>>,
-}
-
-#[derive(Default)]
-pub(crate) struct Headers {
-    len: usize,
-    session: Option<String>,
-    auth: Option<String>,
-}
-
-pub(crate) fn read_headers(reader: &mut impl BufRead) -> Option<Headers> {
-    let mut request_line = String::new();
-    if reader.read_line(&mut request_line).unwrap_or(0) == 0 {
-        return None;
-    }
-    let mut out = Headers::default();
-    loop {
-        let mut line = String::new();
-        if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
-            return Some(out);
-        }
-        let lower = line.to_ascii_lowercase();
-        let value = || line.split_once(':').map(|(_, v)| v.trim().to_string());
-        if let Some(v) = lower.strip_prefix("content-length:") {
-            out.len = v.trim().parse().unwrap_or(0);
-        } else if lower.starts_with("x-transmission-session-id:") {
-            out.session = value();
-        } else if lower.starts_with("authorization:") {
-            out.auth = value();
-        }
-    }
-}
-
-pub(crate) fn write_reply(stream: &mut impl Write, reply: Reply) {
-    let handshake = reply
-        .session
-        .map(|s| format!("{SESSION_HEADER}: {s}\r\n"))
-        .unwrap_or_default();
-    let reason = if reply.status == 200 { "OK" } else { "ERR" };
-    let resp = format!(
-        "HTTP/1.1 {} {reason}\r\nContent-Length: {}\r\nContent-Type: application/json\r\n{handshake}Connection: close\r\n\r\n{}",
-        reply.status,
-        reply.body.len(),
-        reply.body,
-    );
-    let _ = stream.write_all(resp.as_bytes());
-    let _ = stream.flush();
-}
+pub(crate) struct FakeTransmission(FakeUpstream);
 
 impl FakeTransmission {
-    pub(crate) fn start(route: impl Fn(&str, &Value, usize) -> Reply + Send + 'static) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
-        let port = listener.local_addr().unwrap().port();
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let log = Arc::clone(&calls);
-
-        std::thread::spawn(move || {
-            let mut counts: std::collections::HashMap<String, usize> =
-                std::collections::HashMap::new();
-            for stream in listener.incoming() {
-                let Ok(mut stream) = stream else { break };
-                let mut reader = BufReader::new(stream.try_clone().unwrap());
-                let Some(headers) = read_headers(&mut reader) else {
-                    continue;
-                };
-
-                let mut body = vec![0u8; headers.len];
-                if headers.len > 0 {
-                    let _ = reader.read_exact(&mut body);
-                }
-
-                let sent: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
-                let method = sent
-                    .get("method")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_string();
-                let args = sent.get("arguments").cloned().unwrap_or(Value::Null);
-
-                let n = counts.entry(method.clone()).or_insert(0);
-                *n += 1;
-                let reply = route(&method, &args, *n);
-                log.lock().unwrap().push(Call {
-                    method,
-                    args,
-                    session: headers.session,
-                    auth: headers.auth,
-                });
-                write_reply(&mut stream, reply);
-            }
-        });
-
-        Self {
-            base: format!("http://127.0.0.1:{port}"),
-            calls,
-        }
+    pub(crate) fn start(
+        route: impl Fn(&str, &Value, usize) -> Response + Send + Sync + 'static,
+    ) -> Self {
+        let answered = AtomicUsize::new(0);
+        let answer = move |received: &Received| {
+            let call = Call::from(received);
+            let n = answered.fetch_add(1, Ordering::Relaxed) + 1;
+            route(&call.method, &call.args, n)
+        };
+        Self(FakeUpstream::new().post("/transmission/rpc", answer))
     }
 
     pub(crate) fn client(&self) -> Transmission {
         Transmission::new(&Client {
-            url: self.base.clone(),
+            url: self.0.url(),
             username: "admin".into(),
             password: "secret".into(),
             ..Client::default()
@@ -172,13 +72,13 @@ impl FakeTransmission {
 
     pub(crate) fn anonymous(&self) -> Transmission {
         Transmission::new(&Client {
-            url: self.base.clone(),
+            url: self.0.url(),
             ..Client::default()
         })
     }
 
     pub(crate) fn calls(&self) -> Vec<Call> {
-        self.calls.lock().unwrap().clone()
+        self.0.requests().iter().map(Call::from).collect()
     }
 }
 

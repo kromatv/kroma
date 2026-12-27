@@ -1,6 +1,7 @@
 //! Accepting callers, dialling what the policy allows, relaying the bytes and
 //! reporting each connection.
 
+use std::io::ErrorKind;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -21,10 +22,7 @@ const RELAY_BUFFER: usize = 64 * 1024;
 
 /// Serve callers on a TCP listener until it fails. Bind it to loopback only.
 pub async fn serve_tcp(listener: TcpListener, policy: Arc<dyn Policy>) {
-    loop {
-        let Ok((stream, _)) = listener.accept().await else {
-            return;
-        };
+    while let Ok((stream, _)) = listener.accept().await {
         let _ = stream.set_nodelay(true);
         tokio::spawn(handle(stream, Arc::clone(&policy)));
     }
@@ -112,13 +110,11 @@ async fn dial(request: &Request, verdict: Verdict) -> (Route, Result<TcpStream, 
 }
 
 async fn dial_upstream(proxy: &Upstream, request: &Request) -> Result<TcpStream, Refusal> {
-    tokio::time::timeout(
-        CONNECT_BUDGET,
-        upstream::connect(proxy, &request.host, request.port),
-    )
-    .await
-    .unwrap_or_else(|_| Err(anyhow!("the upstream proxy did not answer in time")))
-    .map_err(|e| (Reply::HostUnreachable, format!("{e:#}")))
+    let dialled = upstream::connect(proxy, &request.host, request.port);
+    tokio::time::timeout(CONNECT_BUDGET, dialled)
+        .await
+        .unwrap_or_else(|_| Err(anyhow!("the upstream proxy did not answer in time")))
+        .map_err(|e| (Reply::HostUnreachable, format!("{e:#}")))
 }
 
 async fn relay<S>(stream: &mut S, mut target: TcpStream, route: Route) -> Served
@@ -194,13 +190,13 @@ async fn resolve(host: &Host, port: u16) -> Result<Vec<SocketAddr>, Refusal> {
 async fn connect_first(host: &Host, addrs: Vec<SocketAddr>) -> Result<TcpStream, Refusal> {
     let mut failure = format!("could not reach {host}");
     for addr in addrs {
-        match tokio::time::timeout(CONNECT_BUDGET, TcpStream::connect(addr)).await {
-            Ok(Ok(stream)) => {
+        let dialled = tokio::time::timeout(CONNECT_BUDGET, TcpStream::connect(addr)).await;
+        match dialled.unwrap_or_else(|_| Err(ErrorKind::TimedOut.into())) {
+            Ok(stream) => {
                 let _ = stream.set_nodelay(true);
                 return Ok(stream);
             }
-            Ok(Err(e)) => failure = format!("connect {addr}: {e}"),
-            Err(_) => failure = format!("connect {addr}: timed out"),
+            Err(e) => failure = format!("connect {addr}: {e}"),
         }
     }
     Err((Reply::ConnectionRefused, failure))

@@ -1,4 +1,4 @@
-import { ProviderButton } from '@kromatv/app';
+import { ProviderButton } from '#app/features/accounts/provider-button.component';
 import {
   offersSignIn,
   type SignInButton,

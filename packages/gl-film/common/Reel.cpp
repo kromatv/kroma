@@ -16,10 +16,14 @@ namespace {
 /// Below this a step adds nothing that eight bits can show.
 constexpr float kNothing = 0.002F;
 
-constexpr double kMostDots = 1920.0 * 1080.0;
+constexpr double kMostDots = 3840.0 * 2160.0;
 
 /// How large the film is drawn, of the screen's own size: the first that is fast enough.
-constexpr std::array<double, 4> kSizes{1, 0.75, 0.5, 0.375};
+constexpr std::array<double, 6> kSizes{1, 0.75, 0.5, 0.375, 0.25, 0.1875};
+
+/// The smallest size for any screen, and how many dots a smaller one still has to have.
+constexpr double kSmall = 0.375;
+constexpr double kFewDots = 200'000;
 
 /// Milliseconds a frame may take, of the 16 there are.
 constexpr double kFast = 9;
@@ -124,6 +128,7 @@ void Reel::wire(const Step &step) {
 }
 
 void Reel::draw(double second, const Target &target) {
+  if (!std::exchange(warm_, true)) drawAll(target);
   film_->readMoment(second, now_);
   beginFrame();
   for (const auto &wired : steps_) play(wired, target);
@@ -161,16 +166,24 @@ void Reel::drawBody(const WiredStep &wired) {
   for (const auto &aim : wired.aims) glDisableVertexAttribArray(aim.place);
 }
 
+void Reel::drawAll(const Target &target) {
+  film_->readMoment(film_->hardest, now_);
+  beginFrame();
+  for (const auto &wired : steps_) {
+    now_[wired.step->power] = 1;
+    play(wired, target);
+  }
+}
+
 double Reel::millisecondsFor(const Target &target) {
   std::array<std::byte, 4> dot{};
-  const auto drawWhole = [&] {
+  const auto timed = [&] {
+    const auto begun = std::chrono::steady_clock::now();
     draw(film_->hardest, target);
     glReadPixels(0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, dot.data());
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count();
   };
-  drawWhole();
-  const auto begun = std::chrono::steady_clock::now();
-  drawWhole();
-  return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count();
+  return std::min(timed(), timed());
 }
 
 std::optional<Size> Reel::fit(Size screen) {
@@ -185,15 +198,16 @@ std::optional<Size> Reel::fit(Size screen) {
     return took;
   };
   double took = 0;
+  Size size{};
   for (const auto by : kSizes) {
-    const auto size = scaled(screen, most * by);
+    if (by < kSmall && dots * most * most * by * by < kFewDots) break;
+    size = scaled(screen, most * by);
     took = tryOut(size);
-    if (took < kFast) return size;
+    if (took < kFast) break;
   }
-  if (const auto smallest = scaled(screen, most * kSizes.back()); took < kSlowest || tryOut(smallest) < kSlowest) {
-    return smallest;
-  }
-  return std::nullopt;
+  const auto fits = took < kSlowest || tryOut(size) < kSlowest;
+  warm_ = false;
+  return fits ? std::optional(size) : std::nullopt;
 }
 
 void Reel::release() {

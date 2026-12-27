@@ -6,7 +6,8 @@ use std::net::IpAddr;
 use std::time::Duration;
 
 use anyhow::Result;
-use kroma::host::{lan, run_blocking};
+use kroma::host::lan::{self, LanReply};
+use kroma::host::run_blocking;
 
 use crate::address::DeviceAddress;
 
@@ -20,20 +21,19 @@ pub struct Found {
 }
 
 pub async fn search() -> Result<Vec<Found>> {
-    let replies = run_blocking(|| lan::search(SEARCH_TARGET, WINDOW))
-        .await
-        .map_err(|error| anyhow::anyhow!("{error}"))?
-        .map_err(anyhow::Error::msg)?;
+    let replies = run_blocking(|| lan::search(SEARCH_TARGET, WINDOW)).await?;
+    replies.map(boxes).map_err(anyhow::Error::msg)
+}
+
+fn boxes(replies: Vec<LanReply>) -> Vec<Found> {
     let mut found: BTreeMap<String, Found> = BTreeMap::new();
     for reply in replies {
-        let Ok(from) = reply.source.parse() else {
-            continue;
-        };
-        if let Some(f) = parse_response(from, &reply.headers) {
+        let from = reply.source.parse().ok();
+        if let Some(f) = from.and_then(|from| parse_response(from, &reply.headers)) {
             found.entry(f.serial.clone()).or_insert(f);
         }
     }
-    Ok(found.into_values().collect())
+    found.into_values().collect()
 }
 
 /// The box that answered, at the address its packet came from. A reply's
@@ -102,6 +102,25 @@ USN: uuid:roku:ecp:P0A070000007\r\n\r\n";
         assert_eq!(parse_response(from("203.0.113.7"), &headers(REPLY)), None);
         assert_eq!(parse_response(from("100.64.0.1"), &headers(REPLY)), None);
         assert_eq!(parse_response(from("2001:db8::1"), &headers(REPLY)), None);
+    }
+
+    #[test]
+    fn a_box_that_answers_twice_is_listed_once_and_a_reply_from_nowhere_not_at_all() {
+        let reply = |source: &str| LanReply {
+            source: source.into(),
+            headers: headers(REPLY),
+        };
+
+        let found = boxes(vec![
+            reply("nowhere"),
+            reply("192.168.1.134"),
+            reply("192.168.1.7"),
+        ]);
+
+        assert_eq!(
+            found,
+            [parse_response(from("192.168.1.134"), &headers(REPLY)).unwrap()]
+        );
     }
 
     #[test]

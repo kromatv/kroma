@@ -17,9 +17,9 @@ pub mod torrents {
     kroma::contract!("tv.kroma.torrents");
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
 mod fake_transmission;
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
 mod it_download_client;
 
 const STATUS_FIELDS: &[&str] = &[
