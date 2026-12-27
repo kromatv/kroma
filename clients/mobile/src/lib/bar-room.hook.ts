@@ -45,3 +45,15 @@ export function useUnderBar(onScroll?: Scrolled) {
     },
   } as const;
 }
+
+/** The content of a scroller given `useUnderBar()` that fills the page. iOS adds
+ *  the bar and the phone's bottom edge to what scrolls, so they are left out of
+ *  the height, and a page that fits does not scroll. A scroller told not to
+ *  bounce asks for the `always` inset: with `automatic`, iOS adds nothing to one
+ *  that cannot move, and its content starts behind the bar. */
+export function useFilledPage() {
+  const shown = use(HeaderShownContext);
+  const { bar } = useBarRoom();
+  const { bottom } = useSafeAreaInsets();
+  return { flexGrow: 1, marginBottom: shown ? bar + bottom : 0 };
+}
