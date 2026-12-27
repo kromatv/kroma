@@ -71,7 +71,7 @@ jobs:
       - name: Strip and compare
         run: bash .github/lab/compare.sh /tmp/KROMA.xcarchive
       - name: Open it
-        if: matrix.kind == 'simulator'
+        if: ${{ !cancelled() && matrix.kind == 'simulator' }}
         run: bash .github/lab/open.sh /tmp/KROMA.xcarchive/Products/Applications/KROMA.app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()

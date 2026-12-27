@@ -28,7 +28,7 @@ for framework in "$app"/Frameworks/*.framework; do
   name=$(basename "$framework" .framework)
   binary="$framework/$name"
   if [[ "$known" != *"$(uuid_of "$binary")"* ]]; then
-    dsymutil "$binary" -o "$symbols/$name.framework.dSYM"
+    dsymutil "$binary" -o "$symbols/$name.framework.dSYM" 2>&1 | { grep -v '^warning:' || true; }
   fi
   strip -S -x "$binary"
   sign "$framework"
