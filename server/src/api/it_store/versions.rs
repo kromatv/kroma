@@ -90,6 +90,7 @@ async fn an_install_plan_takes_the_version_this_server_runs() {
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["modules"][0]["version"], json!("1.4.0"));
+    assert_eq!(body["held"], json!(false));
 }
 
 #[tokio::test]
