@@ -1,5 +1,7 @@
 import { Box, styles } from '@kromatv/ui/kit';
+import { SheetTitle } from '#mobile/components/ui';
 import type { useT } from '#mobile/lib/i18n';
+import { spacing } from '#mobile/lib/theme';
 import { OutsideRoom } from '#mobile/player/room/room-chrome.component';
 import { MenuRow } from '#mobile/player/track-sheet-rows.component';
 
@@ -30,6 +32,9 @@ export function SheetMenu(
 ) {
   return (
     <Box style={s.menuList}>
+      <Box px={spacing.md}>
+        <SheetTitle>{at.t('player.settings')}</SheetTitle>
+      </Box>
       <MenuRow
         icon="badge-4k"
         label={at.t('player.quality')}

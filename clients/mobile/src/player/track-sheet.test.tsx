@@ -8,6 +8,19 @@ beforeEach(() => {
   trail.length = 0;
 });
 
+describe('every page of the sheet', () => {
+  it.each(['menu', 'quality', 'audio', 'audioFilter', 'subtitles', 'appearance', 'speed'] as const)(
+    'has a close button: %s',
+    (initialView) => {
+      open({ initialView });
+
+      fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
+
+      expect(trail).toEqual(['close']);
+    },
+  );
+});
+
 describe('the menu of the sheet', () => {
   it('says how the title plays now', () => {
     open();

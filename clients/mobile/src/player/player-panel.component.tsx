@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSheetMinHeight } from '#mobile/components/ui';
+import { SheetCloseContext, useSheetMinHeight } from '#mobile/components/ui';
 import { radius, spacing } from '#mobile/lib/theme';
 
 const onIos = () => Platform.OS === 'ios';
@@ -65,7 +65,7 @@ function PanelWindow({
       <Box style={usePanelStyle(dock)}>
         <PanelGlass dock={dock} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
-          {children}
+          <SheetCloseContext value={onClose}>{children}</SheetCloseContext>
         </ScrollView>
       </Box>
     </KeyboardAvoidingView>

@@ -80,31 +80,19 @@ function StepNews({ steps }: Readonly<StepsProps>) {
   );
 }
 
-function WaysOut({
-  steps: { step, busy },
-  onCancel,
-  onForgot,
-}: Readonly<StepsProps & { onCancel: () => void; onForgot: () => void }>) {
+function Forgot({ steps, onPress }: Readonly<StepsProps & { onPress: () => void }>) {
   const t = useT();
+  if (steps.step !== 'current') {
+    return null;
+  }
   return (
-    <Box row wrap center gap={8}>
-      <Button
-        variant="ghost"
-        size="sm"
-        label={t('common.cancel')}
-        onPress={onCancel}
-        disabled={busy}
-      />
-      {step === 'current' ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          label={t('account.pinForgot')}
-          onPress={onForgot}
-          disabled={busy}
-        />
-      ) : null}
-    </Box>
+    <Button
+      variant="ghost"
+      size="sm"
+      label={t('account.pinForgot')}
+      onPress={onPress}
+      disabled={steps.busy}
+    />
   );
 }
 
@@ -122,13 +110,13 @@ export function PinDialog({ task, onClose }: Readonly<PinDialogProps>) {
       open
       title={t(PIN_TITLE[task])}
       width="sm"
-      onClose={steps.busy ? () => {} : onClose}
+      onClose={steps.busy ? undefined : onClose}
     >
       <Box center gap={18} py={8}>
         <IconWell name="lock" size="tv" tone="accent" />
         <CodeField steps={steps} />
         <StepNews steps={steps} />
-        <WaysOut steps={steps} onCancel={onClose} onForgot={() => setForgot(true)} />
+        <Forgot steps={steps} onPress={() => setForgot(true)} />
       </Box>
     </Dialog.Root>
   );

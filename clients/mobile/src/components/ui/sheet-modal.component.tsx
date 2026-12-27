@@ -18,6 +18,7 @@ import {
 import { spacing } from '#mobile/lib/theme';
 import { PhoneSheet } from './phone-sheet.component';
 import { SheetFrameContext } from './sheet';
+import { SheetCloseContext } from './sheet-close.component';
 import { useSheetHandle } from './sheet-handle.hook';
 import type { SheetModalProps } from './sheet-props';
 
@@ -54,7 +55,7 @@ function DialogSheet({
               fullHeight={keyboard === 'extend'}
               pad={spacing.sm}
             >
-              {dialogParts(children)}
+              <SheetCloseContext value={close}>{dialogParts(children)}</SheetCloseContext>
             </Dialog.Root>
           </OverlayHost>
         </SheetFrameContext>

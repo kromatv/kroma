@@ -16,6 +16,7 @@ describe('Dialog.Actions', () => {
   it('is a part of the dialog, and the one name for a row of its controls', () => {
     expect(Object.keys(Dialog).sort()).toEqual([
       'Actions',
+      'Close',
       'Footer',
       'Header',
       'Media',

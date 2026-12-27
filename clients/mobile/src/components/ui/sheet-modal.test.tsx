@@ -1,8 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import { I18nProvider } from '@kromatv/ui';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef, type ReactNode, type Ref } from 'react';
 import { Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('#mobile/lib/i18n', async () => ({ useT: (await import('@kromatv/ui')).useT }));
 vi.mock('@gorhom/bottom-sheet', async () => {
   const { useImperativeHandle, useState } = await import('react');
   function BottomSheetModal({
@@ -39,7 +41,11 @@ vi.mock('@gorhom/bottom-sheet', async () => {
 });
 
 const { SheetFlatList, SheetHeader, SheetModal } = await import('./sheet-modal.component');
-const { SheetBody } = await import('./sheet');
+const { SheetBody, SheetTitle } = await import('./sheet');
+
+function English({ children }: Readonly<{ children: ReactNode }>) {
+  return <I18nProvider locale="en">{children}</I18nProvider>;
+}
 
 type Handle = { present(): void; dismiss(then?: () => void): void };
 
@@ -71,6 +77,36 @@ function sheet({ onDismiss = vi.fn(), onPresent = vi.fn() } = {}) {
   );
   return handle;
 }
+
+describe('the title of a sheet', () => {
+  it.each([
+    ['a dialog', 1024],
+    ['a drawer', 390],
+  ])('has one close button, which closes it: %s', (_frame, width) => {
+    windowOf(width);
+    const onDismiss = vi.fn();
+    const handle = createRef<Handle>();
+    render(
+      <SheetModal ref={handle} title="Genres" onDismiss={onDismiss}>
+        <SheetBody>
+          <SheetTitle>Genres</SheetTitle>
+        </SheetBody>
+      </SheetModal>,
+      { wrapper: English },
+    );
+    act(() => handle.current?.present());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
+  it('has none where nothing around it closes', () => {
+    render(<SheetTitle>Genres</SheetTitle>, { wrapper: English });
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});
 
 afterEach(() => {
   Reflect.deleteProperty(document.documentElement, 'clientWidth');

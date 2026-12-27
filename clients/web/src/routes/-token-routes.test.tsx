@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { pendingAnswer, press, type } from '#web/shared/lib/providers/page-stage.fixture';
+import type { AuthValue } from '#web/shared/lib/providers/auth-context';
+import { pendingAnswer, person, press, type } from '#web/shared/lib/providers/page-stage.fixture';
 import { visitRoute } from './-route-stage.fixture';
 import { Route as ResetRoute } from './reset';
 import { Route as VerifyEmailRoute } from './verify-email';
@@ -20,11 +21,14 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-const reset = (at = '/reset?token=t1') =>
+const wayOut = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
+
+const reset = (at = '/reset?token=t1', auth?: Partial<AuthValue>) =>
   visitRoute(ResetRoute, {
     path: '/reset',
     at,
     client: { accounts: { checkReset, redeemReset } },
+    auth,
   });
 
 describe('the reset route', () => {
@@ -42,10 +46,23 @@ describe('the reset route', () => {
     expect(canPress('Set my new password')).toBe(false);
   });
 
-  it('says a link with no token is invalid', async () => {
+  it('says a link with no token is invalid, and leads to the sign-in page', async () => {
     await reset('/reset');
 
     expect(screen.getByRole('heading', { name: 'Invalid reset link' })).toBeTruthy();
+    expect(wayOut('Back to sign-in')).toBe('/login');
+  });
+
+  it('may be left without a new password', async () => {
+    await reset();
+
+    expect(wayOut('Back to sign-in')).toBe('/login');
+  });
+
+  it('leads home whoever is signed in already', async () => {
+    await reset('/reset?token=t1', { user: person('ana') });
+
+    expect(wayOut('Continue to KROMA')).toBe('/');
   });
 
   it('sets the password with the code typed, without the spaces around it', async () => {
@@ -127,6 +144,7 @@ describe('the email verification route', () => {
     expect(checkEmailVerification).toHaveBeenCalledExactlyOnceWith('t1');
     expect(screen.getByRole('heading', { name: 'Confirm your email address' })).toBeTruthy();
     expect(screen.getByText('ana')).toBeTruthy();
+    expect(wayOut('Back to sign-in')).toBe('/login');
     expect(confirmEmailVerification).not.toHaveBeenCalled();
     expect(config).not.toHaveBeenCalled();
   });
@@ -135,6 +153,7 @@ describe('the email verification route', () => {
     await verify('');
 
     expect(screen.getByRole('heading', { name: 'Invalid link' })).toBeTruthy();
+    expect(wayOut('Back to sign-in')).toBe('/login');
   });
 
   it('confirms the address on a press', async () => {

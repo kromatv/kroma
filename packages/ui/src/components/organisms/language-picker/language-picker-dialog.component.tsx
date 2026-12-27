@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Box } from '#ui/components/atoms/box';
+import { Box, Row } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { Dialog } from '#ui/components/organisms/dialog';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
@@ -12,7 +12,10 @@ function SearchHead({ state }: Readonly<{ state: LanguagePickerState }>) {
   return (
     <LanguagePickerContext value={state}>
       <Box gap={16}>
-        <Text variant="h2">{state.label}</Text>
+        <Row between gap={12} align="flex-start">
+          <Text variant="h2">{state.label}</Text>
+          <Dialog.Close />
+        </Row>
         <Input />
       </Box>
     </LanguagePickerContext>

@@ -4,6 +4,7 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 import type { CornerValue } from '#ui/core';
 import type { ControlSize } from '#ui/lib/field/field-shell';
 import { groupedScale, useGroupMember } from '#ui/lib/parts/group-shape';
+import { ClosesSurfaceAs } from '#ui/lib/surface/way-out';
 import { useCoat, useShape } from './icon-button-box.hook';
 import { type IconButtonVariant, iconButtonVariants } from './icon-button-variants';
 
@@ -41,7 +42,9 @@ interface IconButtonProps extends Omit<FocusableProps, 'children' | 'focusScale'
 }
 
 /** A round, icon-only control: the theme-song mute, a close button, a player
- *  transport key. The same focus behaviour as <Button>, with no label. */
+ *  transport key. The same focus behaviour as <Button>, with no label. An `x`
+ *  named Close is the way out of the <Dialog> or <Drawer> it stands in, which
+ *  then draws no close button of its own. */
 function IconButton({
   icon,
   diameter,
@@ -79,6 +82,7 @@ function IconButton({
         delegate.wrap(
           <>
             {coat.layerFor(slots.root)}
+            {icon === 'x' ? <ClosesSurfaceAs label={focusProps.label} /> : null}
             {delegate.content ?? (icon ? <Icon name={icon} size={size} {...slots.icon} /> : null)}
           </>,
         )

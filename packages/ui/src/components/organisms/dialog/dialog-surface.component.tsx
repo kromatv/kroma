@@ -8,6 +8,7 @@ import { DismissBackdrop } from '#ui/lib/overlay/dismiss-backdrop.component';
 import { type FocusHold, HeldFocus } from '#ui/lib/overlay/held-focus.component';
 import { PlacedBands } from '#ui/lib/surface/surface-band.component';
 import { dialogPad, SURFACE_WIDTH, surfaceFrame } from '#ui/lib/surface/surface-shell';
+import { WayOutScope } from '#ui/lib/surface/way-out';
 import { useDialogBands } from './dialog-bands.hook';
 import { useDialogEntryFocus } from './dialog-entry-focus.hook';
 import { ShellContext } from './dialog-parts.component';
@@ -72,7 +73,9 @@ export function DialogSurface({
     <HeldFocus trapped={trapped} bridge={bridge}>
       <Box flex center bg="overlay" {...frame}>
         <DismissBackdrop onPress={onClose} />
-        <PanelBox {...panel} box={box} pad={pad ?? dialogPad(windowWidth)} />
+        <WayOutScope onClose={onClose}>
+          <PanelBox {...panel} box={box} pad={pad ?? dialogPad(windowWidth)} />
+        </WayOutScope>
       </Box>
     </HeldFocus>
   );
