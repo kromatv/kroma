@@ -1,7 +1,7 @@
 use crate::together::{MemberState, ReportedState, RoomAnchor, RoomPhase};
 
 use crate::together::test_support::{
-    ana, beat, crowd, leo, opened, r7, sam, state_of, told, watched, watcher, T0,
+    ana, beat, crowd, key, leo, opened, r7, sam, state_of, told, watched, watcher, T0,
 };
 use crate::together::{Change, ChangeKind, Settled};
 use crate::together::{Refused, Turn};
@@ -68,6 +68,75 @@ fn someone_not_invited_cannot_join() {
     let joined = Turn::new(&mut room, T0).join(&watcher("u-9", "Max"));
 
     assert_eq!(joined, Err(Refused::Uninvited));
+}
+
+#[test]
+fn whoever_holds_the_link_of_a_room_joins_it_without_an_invitation() {
+    let mut room = opened();
+    let key = Turn::new(&mut room, T0).link("u-1", key("k-1")).unwrap();
+
+    let joined = Turn::new(&mut room, T0).join_by_link(&watcher("u-9", "Max"), &key);
+
+    assert_eq!(joined, Ok(()));
+    assert_eq!(state_of(&room, "u-9"), Some(MemberState::Loading));
+}
+
+#[test]
+fn someone_who_joined_by_the_link_may_come_back_after_they_left() {
+    let mut room = opened();
+    let max = watcher("u-9", "Max");
+    let key = Turn::new(&mut room, T0).link("u-1", key("k-1")).unwrap();
+    Turn::new(&mut room, T0).join_by_link(&max, &key).unwrap();
+    Turn::new(&mut room, T0).leave("u-9", None).unwrap();
+
+    let back = Turn::new(&mut room, T0).join(&max);
+
+    assert_eq!(back, Ok(()));
+}
+
+#[test]
+fn a_wrong_key_opens_no_room_and_neither_does_any_key_before_a_member_shared_it() {
+    let mut room = opened();
+    let max = watcher("u-9", "Max");
+
+    let before = Turn::new(&mut room, T0).join_by_link(&max, &key("k-1"));
+    Turn::new(&mut room, T0).link("u-1", key("k-1")).unwrap();
+    let wrong = Turn::new(&mut room, T0).join_by_link(&max, &key("k-2"));
+
+    assert_eq!(
+        [before, wrong],
+        [Err(Refused::Uninvited), Err(Refused::Uninvited)]
+    );
+}
+
+#[test]
+fn a_full_room_lets_nobody_in_by_its_link() {
+    let mut room = opened();
+    let key = Turn::new(&mut room, T0).link("u-1", key("k-1")).unwrap();
+    told(&mut room, T0, |turn| turn.invite("u-1", &crowd(6)));
+
+    let joined = Turn::new(&mut room, T0).join_by_link(&watcher("u-9", "Max"), &key);
+
+    assert_eq!(joined, Err(Refused::Full));
+}
+
+#[test]
+fn a_room_keeps_the_first_key_it_was_given() {
+    let mut room = watched();
+
+    let first = Turn::new(&mut room, T0).link("u-1", key("k-1"));
+    let second = Turn::new(&mut room, T0).link("u-2", key("k-2"));
+
+    assert_eq!([first, second], [Ok(key("k-1")), Ok(key("k-1"))]);
+}
+
+#[test]
+fn someone_only_invited_shares_no_link() {
+    let mut room = opened();
+
+    let asked = Turn::new(&mut room, T0).link("u-2", key("k-1"));
+
+    assert_eq!(asked, Err(Refused::NotWatching));
 }
 
 #[test]

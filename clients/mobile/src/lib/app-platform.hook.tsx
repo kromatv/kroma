@@ -8,6 +8,7 @@ import type {
   PagePadding,
   PlayPressProps,
   PlayTarget,
+  SharePressProps,
   TitleTarget,
 } from '@kromatv/app';
 import { lanBeacon } from '@kromatv/lan-beacon';
@@ -25,6 +26,7 @@ import { useMyList } from '#mobile/lib/my-list.hook';
 import { usePlay } from '#mobile/lib/play.hook';
 import { playerInRoom } from '#mobile/lib/room-routes';
 import { useSession } from '#mobile/lib/session';
+import { useSharePage } from '#mobile/lib/share-page.hook';
 
 const lan = lanBeacon ?? undefined;
 
@@ -61,6 +63,10 @@ function PlayPress({ children }: Readonly<PlayPressProps>) {
   return children((id) => {
     void play(id);
   });
+}
+
+function SharePress({ children }: Readonly<SharePressProps>) {
+  return children(useSharePage());
 }
 
 function MyList({ id, children }: Readonly<MyListProps>) {
@@ -115,6 +121,7 @@ export function useMobileAppPlatform(): AppPlatform {
     pagePadding: PADDED_BY_EACH_ROW,
     PlayLink: PlayHost,
     PlayPress,
+    SharePress,
     MyList,
     PageInFront,
     EdgeDock,

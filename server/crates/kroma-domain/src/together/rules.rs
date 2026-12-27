@@ -47,6 +47,7 @@ impl KeptRoom {
             phase_since_ms: now_ms,
             members: vec![Member::joining(opening.by.clone(), now_ms)],
             invited: Vec::new(),
+            key: None,
         };
         room.play_from(opening.position_ms, now_ms);
         Ok(room)

@@ -12,7 +12,7 @@ mod tell;
 use crate::db;
 use crate::domain::together::{
     Call, IceServer, IceServers, KeptRoom, MemberReport, NextTitle, Opening, Peer, PeerId, Reaction, Refused, Room, RoomCommand,
-    RoomId, RoomWatch, SignalSend, Speaking, Told, Turn, Watcher,
+    RoomId, RoomKey, RoomLink, RoomWatch, SignalSend, Speaking, Told, Turn, Watcher,
 };
 use crate::infra::events::ServerEvent;
 use crate::state::SharedState;
@@ -22,6 +22,7 @@ pub use people::{invitable, watcher, who_may_watch};
 pub use sweep::Sweeper;
 
 const ROOM_ID_BYTES: usize = 9;
+const ROOM_KEY_BYTES: usize = 18;
 const STUN: [&str; 2] = [
     "stun:stun.cloudflare.com:3478",
     "stun:stun.cloudflare.com:443",
@@ -72,6 +73,23 @@ impl<'a> Together<'a> {
     /// Also settles the joiner's invitation on every device.
     pub fn join(&self, room: &RoomId, by: &Watcher) -> Answer<Room> {
         self.then_shown(room, &by.user_id, |turn| turn.join(by))
+    }
+
+    /// The room as whoever holds `link` may read it.
+    pub fn room_by_link(&self, room: &RoomId, link: &RoomLink) -> Answer<Room> {
+        self.in_room(room, |turn| turn.shown_by_link(&link.key))
+    }
+
+    /// [`Together::join`] for someone holding `link`, invited or not.
+    pub fn join_by_link(&self, room: &RoomId, by: &Watcher, link: &RoomLink) -> Answer<Room> {
+        self.then_shown(room, &by.user_id, |turn| turn.join_by_link(by, &link.key))
+    }
+
+    /// What lets whoever `user_id`, who watches in the room, gives it to join.
+    /// The same for everyone who asks, while the room lasts.
+    pub fn link(&self, room: &RoomId, user_id: &str) -> Answer<RoomLink> {
+        self.in_room(room, |turn| turn.link(user_id, room_key()))
+            .map(|answer| answer.map(|key| RoomLink { key }))
     }
 
     /// The room once `user_id` watches on `seat`, and on no other device.
@@ -247,11 +265,18 @@ fn taken<T>(kept: &mut KeptRoom, act: impl FnOnce(&mut Turn) -> T) -> (T, Told) 
 }
 
 fn room_id() -> RoomId {
-    let hex: String = random_bytes(ROOM_ID_BYTES)
+    RoomId::try_from(random_hex(ROOM_ID_BYTES)).expect("hex digits make a room id")
+}
+
+fn room_key() -> RoomKey {
+    RoomKey::try_from(random_hex(ROOM_KEY_BYTES)).expect("hex digits make a room key")
+}
+
+fn random_hex(bytes: usize) -> String {
+    random_bytes(bytes)
         .iter()
         .map(|b| format!("{b:02x}"))
-        .collect();
-    RoomId::try_from(hex).expect("hex digits make a room id")
+        .collect()
 }
 
 #[cfg(test)]
