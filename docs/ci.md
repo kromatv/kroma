@@ -668,9 +668,10 @@ newest.
 [simulators](tv-simulators.md), for Apple silicon, for Linux on x86-64 and
 aarch64, and for Windows, which a Linux machine compiles. It adds what is new to
 the `vendor-tv-simulators` prerelease. A runtime's file name is a hash of its
-native code, so a push that changes none builds nothing. The build jobs
-run the install scripts of dependencies and only read the repository; the
-`publish` job, which writes the release, runs none.
+native code, so a push that changes none builds nothing. Each system is a run of
+`_tv-simulator.yml` and publishes its own as soon as they are built. The build
+jobs run the install scripts of dependencies and only read the repository; the
+`publish` jobs, which write the release, run none.
 
 The web apps are still built beside them. Samsung's ships as four files from
 one build (`clients/tizen/scripts/package-all.ts`): `KROMA-tizen-<v>.wgt` with
