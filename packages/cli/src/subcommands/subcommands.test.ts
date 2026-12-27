@@ -196,6 +196,13 @@ const CASES: [string, { run?: unknown }, Args, keyof typeof handlers, Args][] = 
     },
   ],
   [
+    'release: both signing flags',
+    release,
+    { repo: 'o/n', sign: true, 'sign-published': true },
+    'release',
+    { repo: 'o/n', dryRun: false, strict: false, sign: true, signPublished: true },
+  ],
+  [
     'publish: the directories, the repository, the branch and the dry-run flag',
     publish,
     { _: ['m'], repo: 'o/n', branch: 'pages', 'dry-run': true },

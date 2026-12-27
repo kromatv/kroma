@@ -191,6 +191,7 @@ modules.yml
     |     unchanged -> skip, carry the live entry forward at its own older tag
     |     stale     -> name it, leave it unpublished (kroma stamp leaves none)
     |     withdrawn -> no source left under modules/: drop it from the catalog
+    |     --sign    -> sign each bundle with KROMA's key, which this job alone reads
     |- publish-modules.sh        the per-module releases, then modules.json
                                  onto the rolling `modules` release
 ```

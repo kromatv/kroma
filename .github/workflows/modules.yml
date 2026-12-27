@@ -12,6 +12,11 @@ name: Modules
 # compares each packed bundle with the live catalog: a new version publishes and
 # identical bytes are left as they are.
 #
+# `kroma release --sign` signs every bundle with KROMA's own key, which only the
+# `publish` job of a run on main can read. A server that installed a signed
+# module takes no unsigned version of it any more, so a run without the key
+# fails instead of publishing.
+#
 # What publishing produces:
 #   <module-id>@<version>   one prerelease per module, holding its .kmod and
 #                           .sha256
@@ -43,6 +48,11 @@ on:
     inputs:
       dry_run:
         description: 'Decide and print, publish nothing'
+        type: boolean
+        default: false
+        required: false
+      sign_published:
+        description: 'Sign the published versions that carry no signature too'
         type: boolean
         default: false
         required: false
@@ -143,6 +153,9 @@ jobs:
   publish:
     name: Publish the module releases
     needs: [modules, test]
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'modules' || '' }}
+      deployment: false
     runs-on: ubuntu-latest
     permissions:
       contents: write # cut per-module releases, refresh the catalog release
@@ -160,9 +173,10 @@ jobs:
           no-cache: true
 
       # `kroma release` reads the registry contract (`@kromatv/registry`) to
-      # order versions, so this job needs the workspace links like any other.
+      # order versions, so this job needs the workspace links like any other. No
+      # package runs a script of its own beside the signing key.
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Collect the bundles
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -179,7 +193,15 @@ jobs:
       # The same catalog asset `kroma stamp` started from, which the registry
       # worker serves to every server.
       - name: Decide what to publish
-        run: bun run kroma release --repo "$GH_REPO" --published "https://github.com/$GH_REPO/releases/download/modules/modules.json" --published-history dist/registry/history.json
+        run: |
+          flags=()
+          [[ $DRY_RUN == true ]] || flags+=(--sign)
+          [[ $SIGN_PUBLISHED != true ]] || flags+=(--sign-published)
+          bun run kroma release --repo "$GH_REPO" --published "https://github.com/$GH_REPO/releases/download/modules/modules.json" --published-history dist/registry/history.json "${flags[@]}"
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          SIGN_PUBLISHED: ${{ inputs.sign_published }}
+          KROMA_SIGNING_KEY: ${{ secrets.KROMA_SIGNING_KEY }}
 
       - name: Show the plan
         run: |

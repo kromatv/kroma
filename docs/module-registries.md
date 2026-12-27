@@ -296,6 +296,21 @@ An upload or a URL install is the operator's own act; it is held to no pin and
 leaves none. A module installed unsigned takes an unsigned update, and is
 pinned by the first signed version it installs.
 
+### The key of the official modules
+
+The modules of `modules.kroma.tv` are signed by KROMA itself, every published
+version of them. Two keys can sign them:
+
+| Key | Public key | Where the private key is |
+|---|---|---|
+| in use | `ed25519-KKj8i90NDydYovdZDn4A1khsK8VizqZE11f5JNg4Mnk=` | the `modules` environment of the repository, which only a run on `main` can read ([CI](ci.md#secrets-only-main-can-read-them)), and a copy the maintainer keeps |
+| spare | `ed25519-CiC5YX/4u5OlflZDsO+dXWj3zPMgdBR3+f7RMeKzXXc=` | the maintainer. It signs nothing until the first one is lost or stolen |
+
+An official module signed by any other key is not one of KROMA's. The versions
+released before there was a key are signed too, all at once, by a manual run of
+`modules.yml` with `sign_published`. That run signs the checksums the history
+records, so each one is first compared with the digest GitHub keeps of the file.
+
 ### Where the reference registry gets its modules
 
 Three sources, and the split matters:
