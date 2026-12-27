@@ -1,0 +1,25 @@
+name: Film bundle lab
+on:
+  push:
+    branches: [ci/film-bundle-lab]
+concurrency:
+  group: film-bundle-lab
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github
+      - run: |
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+      - run: command -v ffmpeg || brew install ffmpeg > /dev/null
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      - run: bash .github/lab/run.sh
