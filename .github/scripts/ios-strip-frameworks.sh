@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Take the symbol names out of the frameworks an archive embeds, and keep them in
+# its dSYMs. Xcode strips what it links, but copies a prebuilt framework as it
+# came: docs/reference/iphone-app-size.md has the sizes. Apple gets the dSYMs with
+# the .ipa, so a crash report still names the function.
+#
+#   ios-strip-frameworks.sh KROMA.xcarchive
+set -euo pipefail
+
+archive="$1"
+app=$(find "$archive/Products/Applications" -maxdepth 1 -name '*.app')
+symbols="$archive/dSYMs"
+mkdir -p "$symbols"
+
+uuid_of() { dwarfdump --uuid "$1" | awk '{ print $2; exit }'; }
+
+# Stripping breaks a signature, and the app's covers its frameworks: both are
+# signed again with the certificate the archive was made with.
+identity=$({ codesign -dvv "$app" 2>&1 || true; } | sed -n 's/^Authority=//p' | head -1)
+sign() {
+  codesign --force --sign "${identity:--}" \
+    --preserve-metadata=identifier,entitlements,flags "$1"
+}
+
+known=$(find "$symbols" -name '*.dSYM' -exec dwarfdump --uuid {} +)
+before=$(du -sk "$app" | cut -f1)
+for framework in "$app"/Frameworks/*.framework; do
+  name=$(basename "$framework" .framework)
+  binary="$framework/$name"
+  if [[ "$known" != *"$(uuid_of "$binary")"* ]]; then
+    dsymutil "$binary" -o "$symbols/$name.framework.dSYM"
+  fi
+  strip -S -x "$binary"
+  sign "$framework"
+done
+sign "$app"
+codesign --verify --deep --strict "$app"
+echo "$(basename "$app"): $((before / 1024)) MB before, $(($(du -sk "$app" | cut -f1) / 1024)) MB after"

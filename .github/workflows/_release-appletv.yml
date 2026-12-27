@@ -448,3 +448,13 @@ jobs:
           path: out/*.ipa
           if-no-files-found: error
           retention-days: 30
+
+      # Not named `kroma-*`: deploy.yml publishes every artifact that is.
+      - name: Keep what reads a crash of this build
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appletv-symbols
+          path: symbols
+          if-no-files-found: error
+          retention-days: 90
