@@ -87,26 +87,6 @@ fn target(plan: &Schedule) -> Result<PathBuf> {
     Ok(folder)
 }
 
-#[cfg(unix)]
-fn owner_only(file: &Path) -> Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o600))?;
-    Ok(())
-}
-
-#[cfg(not(unix))]
-fn owner_only(_file: &Path) -> Result<()> {
-    Ok(())
-}
-
-fn write(file: &Path, bytes: &[u8]) -> Result<()> {
-    let part = file.with_extension("part");
-    std::fs::write(&part, bytes).with_context(|| format!("could not write {}", part.display()))?;
-    owner_only(&part)?;
-    std::fs::rename(&part, file).with_context(|| format!("could not write {}", file.display()))?;
-    Ok(())
-}
-
 fn scheduled(path: &Path) -> bool {
     let named = path.file_name().and_then(OsStr::to_str);
     let ours = named.is_some_and(|name| name.starts_with(PREFIX));
@@ -142,7 +122,7 @@ pub fn save(state: &SharedState, stamp: &str) -> Result<Saved> {
     let folder = target(&plan)?;
     let bytes = super::export(&state.db, &state.config.data_dir, None)?;
     let file = folder.join(format!("{PREFIX}{stamp}.{EXTENSION}"));
-    write(&file, &bytes)?;
+    super::write_private(&file, &bytes)?;
     let removed = prune(&folder, plan.keep)?;
     Ok(Saved {
         file,

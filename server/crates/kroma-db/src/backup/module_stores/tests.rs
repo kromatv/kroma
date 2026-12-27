@@ -184,9 +184,37 @@ fn only_a_folder_named_like_a_module_that_holds_a_database_is_exported() {
     std::fs::copy(&store, stores.join("not a module").join(MODULE_STORE)).unwrap();
     std::fs::create_dir_all(stores.join("tv.kroma.empty")).unwrap();
 
-    let found = module_stores(&dir);
+    let found = module_stores(&dir).unwrap();
 
     assert_eq!(found, [("tv.kroma.indexer".to_string(), store)]);
+}
+
+#[test]
+fn a_database_that_cannot_be_read_is_named_and_the_others_are_exported() {
+    let src = fresh_pool("mod-unread");
+    let dir = data_dir(&src);
+    seed_indexer_store(&dir, "");
+    let broken = dir
+        .join(kroma_sqlite::MODULE_DATABASES_DIR)
+        .join("tv.kroma.broken");
+    std::fs::create_dir_all(&broken).unwrap();
+    std::fs::write(broken.join(MODULE_STORE), "not a database".repeat(100)).unwrap();
+
+    let doc = export_portable(&src, &dir).unwrap();
+
+    assert_eq!(doc.missing_modules, ["tv.kroma.broken"]);
+    assert!(doc.modules.contains_key("tv.kroma.indexer"));
+}
+
+#[test]
+fn a_folder_of_databases_that_cannot_be_listed_is_not_an_empty_one() {
+    let src = fresh_pool("mod-unlisted");
+    let dir = data_dir(&src);
+    std::fs::write(dir.join(kroma_sqlite::MODULE_DATABASES_DIR), "a file").unwrap();
+
+    let doc = export_portable(&src, &dir).unwrap();
+
+    assert_eq!(doc.missing_modules, ["every module"]);
 }
 
 #[test]

@@ -1,6 +1,6 @@
 use super::*;
 
-const DARK_2: &str = "shows/Dark/Season 01/Dark S01E02.mkv";
+pub(super) const DARK_2: &str = "shows/Dark/Season 01/Dark S01E02.mkv";
 
 fn elsewhere(id: &str, described: Value) -> (&'static str, Value) {
     let mut title = json!({ "id": id, "kind": "movie", "paths": [format!("/elsewhere/{id}.mkv")] });
@@ -11,7 +11,7 @@ fn elsewhere(id: &str, described: Value) -> (&'static str, Value) {
     ("1", title)
 }
 
-fn watched(title: &str) -> Value {
+pub(super) fn watched(title: &str) -> Value {
     json!({ "title": title, "watched": true, "lastPlayedAt": LAST_WEEK })
 }
 
@@ -27,15 +27,21 @@ pub(super) fn known_to_tmdb_as(world: &World, kind: &str, subject: &str, tmdb: i
         .unwrap();
 }
 
-fn watched_here(world: &World) -> Vec<String> {
+pub(super) fn watched_here(world: &World) -> Vec<String> {
     db::list_watched(&world.state.db, &world.ana).unwrap()
 }
 
 #[test]
 fn a_title_whose_file_is_not_here_is_matched_by_the_id_another_catalogue_gives_it() {
     let titles = vec![
-        elsewhere("t1", json!({ "title": "La Chaleur", "ids": { "tmdb": "949" } })),
-        elsewhere("t2", json!({ "title": "Rien", "ids": { "imdb": "tt8195" } })),
+        elsewhere(
+            "t1",
+            json!({ "title": "La Chaleur", "ids": { "tmdb": "949" } }),
+        ),
+        elsewhere(
+            "t2",
+            json!({ "title": "Rien", "ids": { "imdb": "tt8195" } }),
+        ),
     ];
     let world = a_household_that_holds(titles, of_ana(vec![watched("t1"), watched("t2")]));
     world.has_scanned(&[HEAT, RONIN]);
@@ -56,7 +62,10 @@ fn a_title_whose_file_is_not_here_is_matched_by_the_id_another_catalogue_gives_i
 #[test]
 fn a_title_no_id_matches_is_matched_by_its_name_and_its_year() {
     let titles = vec![
-        elsewhere("t1", json!({ "title": "HEAT!", "year": 1995, "ids": { "tmdb": "1" } })),
+        elsewhere(
+            "t1",
+            json!({ "title": "HEAT!", "year": 1995, "ids": { "tmdb": "1" } }),
+        ),
         elsewhere("t2", json!({ "title": "Ronin", "year": 1999 })),
         elsewhere("t3", json!({ "title": "Ronin" })),
     ];

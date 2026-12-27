@@ -8,6 +8,7 @@ import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { MyListMark } from '#web/shared/lib/providers/mylist';
 import { PlayLink, PlayPress } from '#web/shared/ui/navigation/play-link.component';
 import { openRoom, watchInRoom } from '#web/shared/ui/navigation/room-navigation';
+import { SharePress } from '#web/shared/ui/navigation/share-press.component';
 import {
   BrowserTitleMenu,
   openTitle,
@@ -39,6 +40,7 @@ export function useBrowserPlatform(client: WebRuntime['client']): AppPlatform {
     pagePadding: PAGE_PADDING,
     PlayLink,
     PlayPress,
+    SharePress,
     MyList: MyListMark,
     PageInFront: TabInFront,
     EdgeDock,

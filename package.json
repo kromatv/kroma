@@ -57,6 +57,8 @@
     "dev:tizen:device": "bash clients/tizen/scripts/dev-device.sh",
     "dev:webos": "bun run --filter '@kromatv/webos' dev",
     "dev:tv-web": "bun run --filter '@kromatv/tv-web' dev",
+    "simulate:tizen": "bun clients/tv-native/scripts/simulator/cli.ts tizen",
+    "simulate:webos": "bun clients/tv-native/scripts/simulator/cli.ts webos",
     "dev:desktop": "bun run --filter '@kromatv/desktop' dev",
     "dev:mobile": "bun run gen:types && bun run --filter '@kromatv/mobile' start",
     "dev:kit": "bun run --filter '@kromatv/kit' dev",

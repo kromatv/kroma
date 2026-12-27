@@ -5,7 +5,8 @@
 // See packages/ui/README.md for the authoring guide.
 
 import { use } from 'react';
-import { breakpointIndex, breakpointStep } from '#ui/core/breakpoint';
+import { breakpointIndex } from '#ui/core/breakpoint';
+import { stepAt } from '#ui/core/breakpoint-cascade';
 import { compileRecipe, type Recipe } from '#ui/core/recipe-compile';
 import { type RecipeConfig, variantsOf } from '#ui/core/recipe-layers';
 import { declaredBreakpoints } from '#ui/core/shorthand-resolve';
@@ -93,7 +94,7 @@ function defineRecipe(config: RecipeConfig): Recipe {
   const roots = new WeakMap<StyleScope, { version: number; index: number; recipe: Recipe }>();
   const bind = (scope: StyleScope): Recipe => {
     const version = themeVersion(scope.theme);
-    const index = breakpointStep(steps(), breakpointIndex(scope.breakpoints));
+    const index = stepAt(steps(), breakpointIndex(scope.breakpoints));
     const hit = roots.get(scope);
     if (hit?.version === version && hit.index === index) {
       return hit.recipe;

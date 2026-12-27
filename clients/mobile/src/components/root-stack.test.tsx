@@ -3,7 +3,7 @@ import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RootStack } from '#mobile/components/root-stack.component';
-import { MOBILE, MOBILE_KIDS, MOBILE_LIGHT } from '#mobile/lib/theme';
+import { MOBILE, MOBILE_KIDS, MOBILE_KIDS_LIGHT, MOBILE_LIGHT } from '#mobile/lib/theme';
 
 interface NavigatorTheme {
   dark: boolean;
@@ -14,10 +14,17 @@ const router = vi.hoisted(() => {
   const themes: NavigatorTheme[] = [];
   const grounds: string[] = [];
   const options: unknown[] = [];
-  return { themes, grounds, options };
+  const bars: string[] = [];
+  return { themes, grounds, options, bars };
 });
 
 vi.mock('#ui/lib/platform', () => ({ WEB: false }));
+vi.mock('expo-status-bar', () => ({
+  StatusBar: ({ style }: { style: string }) => {
+    router.bars.push(style);
+    return null;
+  },
+}));
 vi.mock('expo-router', () => ({
   DefaultTheme: { dark: false, colors: { background: 'rgb(242, 242, 242)' }, fonts: {} },
   ThemeProvider: ({ value, children }: { value: NavigatorTheme; children: ReactNode }) => {
@@ -35,6 +42,7 @@ beforeEach(() => {
   router.themes.length = 0;
   router.grounds.length = 0;
   router.options.length = 0;
+  router.bars.length = 0;
 });
 
 describe("the app's outermost navigator", () => {
@@ -60,6 +68,17 @@ describe("the app's outermost navigator", () => {
     render(<RootStack theme={MOBILE_LIGHT} orientation="portrait" />);
 
     expect(router.grounds.at(-1)).toBe(router.themes.at(-1)?.colors.background);
+  });
+
+  it.each([
+    ['light', 'dark', MOBILE],
+    ['dark', 'light', MOBILE_LIGHT],
+    ['light', 'Kids', MOBILE_KIDS],
+    ['dark', 'light Kids', MOBILE_KIDS_LIGHT],
+  ])('writes the clock in %s on the %s ground', (style, _name, theme) => {
+    render(<RootStack theme={theme} orientation="portrait" />);
+
+    expect(router.bars.at(-1)).toBe(style);
   });
 
   it('turns to the sides it is given, with no header of its own', () => {

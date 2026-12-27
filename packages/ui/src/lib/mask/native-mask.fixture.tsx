@@ -19,15 +19,24 @@ function Stop({ stopColor, stopOpacity, offset }: Readonly<Record<string, string
 
 interface MaskedProps extends Holding {
   style?: object;
+  contentStyle?: object;
   maskElement: ReactNode;
   onLayout?: () => void;
 }
 
-function StableMaskedView({ style, maskElement, onLayout, children }: Readonly<MaskedProps>) {
+function StableMaskedView({
+  style,
+  contentStyle,
+  maskElement,
+  onLayout,
+  children,
+}: Readonly<MaskedProps>) {
   return (
     <View testID="masked" style={style} onLayout={onLayout}>
       <View testID="mask">{maskElement}</View>
-      {children}
+      <View testID="content" style={contentStyle}>
+        {children}
+      </View>
     </View>
   );
 }

@@ -11,13 +11,13 @@ function weightAt(time: number, seconds: number): number {
 }
 
 /** A foot leaves the ground only once the other one carries everything. */
-function free(weight: number, lift = 0.03): Step {
+function free(weight: number, lift: number): Step {
   const share = smooth((weight - 0.5) / 0.5);
   return { lift: lift * share, toes: 14 * share };
 }
 
-function steps(weight: number, lift?: number) {
-  return { footL: free(-weight, lift), footR: free(weight, lift) };
+function steps(weight: number) {
+  return { footL: free(-weight, 0.026), footR: free(weight, 0.026) };
 }
 
 /** Its head in one elbow and the other arm to the sky, on one side, then on the other. */
@@ -165,7 +165,7 @@ const chicken: Move = {
       tilt: -6 * weight,
       rise: -0.02 + 0.016 * flap,
       stretch: 0.97 + 0.04 * flap,
-      feet: steps(weight, 0.026),
+      feet: steps(weight),
     });
   },
 };

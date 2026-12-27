@@ -4,7 +4,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{raw, test_app};
+use crate::api::test_support::{raw, store_settings, test_app};
 use serde_json::Value;
 
 #[tokio::test]
@@ -75,6 +75,28 @@ async fn the_clock_is_not_read_without_a_session() {
     let t = test_app();
 
     let (status, _) = t.signed_out().get("/api/server/time").await;
+
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn a_signed_in_caller_reads_the_address_that_works_away_from_home() {
+    let t = test_app();
+
+    let (_, unknown) = t.owner().get("/api/server/address").await;
+    store_settings(&t, &[("remoteUrl", json!("https://kroma.test"))]);
+    let (status, known) = t.owner().get("/api/server/address").await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(unknown, json!({ "url": null }));
+    assert_eq!(known, json!({ "url": "https://kroma.test" }));
+}
+
+#[tokio::test]
+async fn the_address_is_not_read_without_a_session() {
+    let t = test_app();
+
+    let (status, _) = t.signed_out().get("/api/server/address").await;
 
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }

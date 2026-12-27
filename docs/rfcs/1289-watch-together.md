@@ -119,6 +119,20 @@ the phone took them out of the room the television played.
 - **Only the room.** A device answers the people in the room and nobody else, and hangs up on
   whoever leaves it.
 
+## 2026-12-27: a link lets someone in
+
+An invitation reaches only an account the app can name, and only where its notifications are
+read. A link reaches anyone the sender can write to.
+
+- `POST /api/together/rooms/{roomId}/link` answers `{ key }`, to someone watching in the room.
+  The room makes its key the first time it is asked for, 18 random bytes, and keeps it while it
+  lasts. No frame carries it.
+- `POST /api/together/rooms/{roomId}/join` takes `{ key }`. The server first checks that the
+  caller may see the title, then counts them as invited, so they may leave and come back.
+- The link is `/together/{roomId}?key=`. The room's id alone lets nobody in, because a cast order
+  and a television's report name it too.
+- An older server answers 404 to `link`, and the app says it could not make one.
+
 ## 2026-12-21: talking and faces
 
 People in a room can talk while they watch, and later show their faces, as FaceTime does

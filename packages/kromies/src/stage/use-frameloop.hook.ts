@@ -7,8 +7,8 @@ const LESS_MOTION = '(prefers-reduced-motion: reduce)';
 function useOnScreen(box: RefObject<HTMLElement | null>): boolean {
   const [onScreen, setOnScreen] = useState(true);
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => {
-      setOnScreen(entry?.isIntersecting ?? true);
+    const observer = new IntersectionObserver((seen) => {
+      setOnScreen(seen.every(({ isIntersecting }) => isIntersecting));
     });
     if (box.current) {
       observer.observe(box.current);

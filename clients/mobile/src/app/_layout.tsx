@@ -7,7 +7,6 @@ import {
   closeNewestModal,
   configureKit,
   KitProvider,
-  onPaper,
   readMode,
   styles,
   useSystemGround,
@@ -19,7 +18,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { BlurView } from 'expo-blur';
 import { useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandIntro } from '#mobile/components/brand-intro.component';
@@ -177,14 +175,12 @@ function RootShell() {
   useSystemGround();
   useSystemLook();
   useKeyboardEscape(closeNewestModal);
-  const paper = onPaper(useTheme());
   return (
     <GestureHandlerRootView style={s.root}>
       <ZoomedSafeArea>
         <KitSafeInsets>
           <SessionProvider>
             <MobileAppPlatform>
-              <StatusBar style={paper ? 'dark' : 'light'} />
               <Shell />
             </MobileAppPlatform>
           </SessionProvider>

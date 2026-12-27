@@ -46,8 +46,15 @@ export type {
 } from './room-chat';
 export type { RoomClockOptions } from './room-clock';
 export { RoomClock } from './room-clock';
-export type { RoomWatcher } from './room-entry';
-export { enterRoom, isWatching, roomJoined, roomWatched } from './room-entry';
+export type { RoomLinkRead, RoomWatcher } from './room-entry';
+export {
+  enterByLink,
+  enterRoom,
+  isWatching,
+  roomJoined,
+  roomLinkPath,
+  roomWatched,
+} from './room-entry';
 export { roomPositionMs } from './room-position';
 export { isRoomFull } from './room-size';
 export type {

@@ -5,9 +5,10 @@ use rusqlite::Connection;
 use super::shape::{describe, Table};
 use super::{legacy, CORE};
 
-const RELEASES: &[(&str, &str)] = &[
+pub(super) const RELEASES: &[(&str, &str)] = &[
     ("v0.1.30", include_str!("fixtures/v0.1.30.sql")),
     ("v0.1.38", include_str!("fixtures/v0.1.38.sql")),
+    ("v0.1.40", include_str!("fixtures/v0.1.40.sql")),
 ];
 
 pub(super) fn blessed(file: &str, derived: &str) -> String {

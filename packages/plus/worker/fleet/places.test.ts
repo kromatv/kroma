@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ACCOUNT, askName, holder } from '../names/test-support';
 import { addRelay, NOW, RELAY, RELAY_IP, VECTORS } from '../test-support';
-import { nearest } from './places';
+import { nearest, placesOf } from './places';
 import { relayStore } from './relay-store';
 
 const AUCKLAND = { latitude: '-36.85', longitude: '174.76' };
@@ -90,6 +90,10 @@ describe('the place of the relays', () => {
     expect(none.relay.relays).toEqual([]);
     expect(none.licence.place).toEqual({ chosen: null, at: null, open: [] });
   });
+});
+
+it('shows no place this service does not know', () => {
+  expect(placesOf(['au', 'mars']).map(({ id }) => id)).toEqual(['au']);
 });
 
 describe('the nearest place', () => {

@@ -56,6 +56,7 @@ describe('a subscription', () => {
     ['will stop', { cancel_at_period_end: true }, NOW + YEAR, false],
     ['will stop on a date', { cancel_at: NOW + YEAR }, NOW + YEAR, false],
     ['was stopped midway', { status: 'canceled', ended_at: NOW + DAY }, NOW + DAY, false],
+    ['ended, on no date', { status: 'canceled' }, NOW + YEAR, false],
     ['ended with its year', { status: 'canceled', ended_at: NOW + YEAR + 9 }, NOW + YEAR, false],
     [
       'ended unpaid',

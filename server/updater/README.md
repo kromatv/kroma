@@ -251,9 +251,10 @@ logs for command diagnostics.
 Before publishing a request, the server writes a private portable ZIP to
 `<KROMA_DATA_DIR>/update-backups/<request-id>.zip`. Failure to create the backup
 prevents installation. Backups include accounts, watch history, settings and
-portable module data; they exclude media and regenerable caches. Export an
-off-host copy through Admin → Backup too. Backups are retained until the operator
-removes them; monitor space and protect these files like the live database.
+portable module data; they exclude media and regenerable caches. The damaged
+database of a module is in there as it is, under `damaged/`. Export an
+off-host copy through Admin → Backup too. The last five are kept, and an update
+removes the older ones. Protect these files like the live database.
 
 This is a portable application export, not a complete installation snapshot.
 See the [backup and recovery audit](../../docs/backup-recovery-audit.md) for

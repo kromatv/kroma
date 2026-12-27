@@ -140,5 +140,6 @@ describe('registered', () => {
     expect(b).toBe(a);
     expect(flat(a)).toEqual({ paddingTop: 8, opacity: 0.5 });
     expect(registered({ paddingTop: 9 })).not.toBe(a);
+    expect(flat(registered(undefined))).toEqual({});
   });
 });

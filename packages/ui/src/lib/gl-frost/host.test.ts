@@ -15,8 +15,9 @@ describe('createFrostHost', () => {
     host.offer(a);
     const withdraw = host.offer(b);
     withdraw();
+    withdraw();
 
     expect(host.current()).toBe(a);
-    expect(heard).toHaveBeenCalledTimes(3);
+    expect(heard).toHaveBeenCalledTimes(4);
   });
 });

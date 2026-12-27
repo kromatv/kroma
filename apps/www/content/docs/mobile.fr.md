@@ -92,6 +92,23 @@ Hors de chez vous, l'application n'atteint le serveur que si celui-ci est
 accessible depuis Internet. Consultez
 [HTTPS, reverse proxy et accès distant](network.md).
 
+## Envoyer un film ou une série à quelqu'un
+
+1. Ouvrez le film ou la série, puis sélectionnez **Plus** > **Partager**.
+2. Choisissez comment envoyer le lien, par exemple par message ou par e-mail.
+
+Sur un téléphone qui a KROMA, le lien ouvre le titre dans l'application. La
+première fois, KROMA affiche l'adresse du serveur et attend que vous
+sélectionniez **Continuer**. Sur un ordinateur, le lien ouvre une page qui mène
+au serveur. La personne doit avoir un compte sur votre serveur.
+
+La page web du serveur propose le même **Partager** dans son menu. Sur un
+ordinateur, il copie le lien.
+
+Le lien fonctionne hors de chez vous seulement si le serveur est accessible
+depuis Internet et connaît son adresse publique. Consultez
+[HTTPS, reverse proxy et accès distant](network.md).
+
 ## Changer de langue
 
 KROMA démarre dans la langue de votre téléphone. Pour en choisir une autre,

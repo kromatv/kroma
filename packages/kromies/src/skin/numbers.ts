@@ -7,6 +7,11 @@ export function numbers(seed: number): () => number {
   };
 }
 
+/** The number at a place of a list that is known to go so far. */
+export function numberAt(values: ArrayLike<number>, place: number): number {
+  return values[place] ?? 0;
+}
+
 /** Mostly near 0, seldom further than 2. */
 export function around(next: () => number): number {
   return (next() + next() + next() + next() - 2) * 1.73;

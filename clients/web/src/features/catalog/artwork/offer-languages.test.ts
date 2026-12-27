@@ -14,6 +14,12 @@ const inLanguage = (language: string | null): ArtOffer => ({
   current: false,
 });
 
+it('names a language it does not know by its code', () => {
+  const [language] = offerLanguages(en, [inLanguage('xx')]);
+
+  expect(language?.label).toBe('XX');
+});
+
 it('lists the languages of the pictures, the most common first, with how many have each', () => {
   const offers = ['fr', null, 'en', 'en', null, 'en'].map(inLanguage);
 
