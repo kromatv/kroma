@@ -40,11 +40,13 @@ function columnsOf(row: Row): Columns {
   );
 }
 
-const dots = (side: number, seed: number) =>
-  Uint8Array.from(
-    { length: side * side * 4 },
-    (_, i) => 255 * chance(seed + Math.floor(i / 4) * 0.37),
-  );
+function grain(side: number): Uint8Array {
+  const dots = new Uint8Array(side * side * 4);
+  for (let i = 0; i < side * side; i++) {
+    dots.fill(255 * chance(i * 0.37), i * 4, i * 4 + 4);
+  }
+  return dots;
+}
 
 function picturesOf(wide: number, high: number): FilmPicture[] {
   const part = SMALL / Math.min(wide, high);
@@ -53,7 +55,7 @@ function picturesOf(wide: number, high: number): FilmPicture[] {
     tall: Math.max(2, Math.round((high * part) / 2 ** times)),
   });
   const own: Record<keyof typeof PICTURES, FilmPicture> = {
-    grain: { wide: 64, tall: 64, dots: dots(64, 0), isEndless: true },
+    grain: { wide: 64, tall: 64, dots: grain(64), isEndless: true },
     satin: satin(),
   };
   return [...Object.values(own), ...HALVES.map(halved)];
