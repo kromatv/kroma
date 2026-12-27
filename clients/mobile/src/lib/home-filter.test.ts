@@ -1,6 +1,6 @@
 import type { ContinueItem, MediaItem, SectionItem, Show } from '@kromatv/client/media';
 import { describe, expect, it } from 'vitest';
-import { filterEntries, filterResume } from './home-filter';
+import { filterEntries, filterResume, titleFilterOf } from './home-filter';
 
 const movie = (id: string): SectionItem => ({ type: 'movie', item: { id } as MediaItem });
 const show = (id: string): SectionItem => ({ type: 'show', show: { id } as Show });
@@ -46,5 +46,16 @@ describe('filterResume', () => {
     const rail = [resume('a', 'movie')];
 
     expect(filterResume(rail, null)).toBe(rail);
+  });
+});
+
+describe('titleFilterOf', () => {
+  it.each([
+    ['movie', 'movie'],
+    ['show', 'show'],
+    ['episode', null],
+    [undefined, null],
+  ])('reads %s as %s', (param, filter) => {
+    expect(titleFilterOf(param)).toBe(filter);
   });
 });

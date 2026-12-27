@@ -484,6 +484,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the
 - **BROWSE-84** (SHIPPED) - Under the hero, the new episodes and "For you", the rows of a home
 - **BROWSE-85** (SHIPPED) - When the server has an AI model, a title's page also offers what the
+- **BROWSE-86** (SHIPPED) - The Films and Series pages offer every genre their titles carry in one
+- **BROWSE-87** (SHIPPED) - The list marks the genre that is set, and its first choice goes back to
+- **BROWSE-88** (SHIPPED) - On the web and on mobile, the page of a genre opens the same list, and
 
 ## DISC - [discovery](discovery/)
 

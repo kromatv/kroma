@@ -6,7 +6,6 @@
   },
   "eslint/max-lines-per-function": {
     "clients/mobile/src/app/(app)/connect-device.tsx": 1,
-    "clients/mobile/src/app/(app)/genre/[name].tsx": 1,
     "clients/mobile/src/app/(app)/player/[id].tsx": 1,
     "clients/mobile/src/app/(app)/trailer/[kind]/[tmdbId].tsx": 1,
     "clients/mobile/src/app/_layout.tsx": 1,

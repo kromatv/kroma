@@ -1,97 +1,63 @@
 import { genreSegment } from '@kromatv/core';
-import type { MessageKey } from '@kromatv/i18n';
-import { Chip, Icon, IconButton, styles } from '@kromatv/ui/kit';
+import { IconButton, styles } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { useRef } from 'react';
 import { ScrollView } from 'react-native';
-import { GenrePickerSheet } from '#mobile/components/genre-picker-sheet.component';
+import { GenreDoorChip } from '#mobile/components/genre-chip.component';
+import { KindChips } from '#mobile/components/kind-chips.component';
 import type { TitleFilter } from '#mobile/lib/home-filter';
 import { useT } from '#mobile/lib/i18n';
 import { STRIP_REACH, useGutters } from '#mobile/lib/layout';
 import { spacing } from '#mobile/lib/theme';
-import type { SheetHandle } from '#mobile/components/ui';
-
-type FilterKind = NonNullable<TitleFilter>;
-
-const LABEL: Record<FilterKind, MessageKey> = { movie: 'nav.films', show: 'nav.series' };
 
 interface HomeFilterChipsProps {
   filter: TitleFilter;
   onFilter: (next: TitleFilter) => void;
 }
 
-interface KindFiltersProps {
-  filter: TitleFilter;
-  onChoose: (next: TitleFilter) => void;
-}
-
-function KindFilters({ filter, onChoose }: Readonly<KindFiltersProps>) {
+function ShowAll({ onPress }: Readonly<{ onPress: () => void }>) {
   const t = useT();
-  const kinds: FilterKind[] = filter ? [filter] : ['movie', 'show'];
   return (
-    <>
-      {filter ? (
-        <IconButton
-          variant="glass"
-          diameter={36}
-          glyph={16}
-          icon="x"
-          label={t('content.clearFilter')}
-          onPress={() => onChoose(null)}
-        />
-      ) : null}
-      {kinds.map((kind) => (
-        <Chip
-          key={kind}
-          variant="outline"
-          label={t(LABEL[kind])}
-          active={filter === kind}
-          pressed={filter === kind}
-          onPress={() => onChoose(filter ? null : kind)}
-        />
-      ))}
-    </>
+    <IconButton
+      variant="glass"
+      diameter={36}
+      glyph={16}
+      icon="x"
+      label={t('content.clearFilter')}
+      onPress={onPress}
+    />
   );
-}
-
-function useGenrePicker() {
-  const router = useRouter();
-  const sheet = useRef<SheetHandle>(null);
-  return {
-    sheet,
-    open: () => sheet.current?.present(),
-    pick: (slug: string) => {
-      sheet.current?.dismiss();
-      router.push(`/genre/${genreSegment(slug)}`);
-    },
-  };
 }
 
 /** What the home page can be narrowed to: films, series, or a genre's own page. */
 export function HomeFilterChips({ filter, onFilter }: Readonly<HomeFilterChipsProps>) {
-  const t = useT();
   const gutters = useGutters();
-  const { sheet, open, pick } = useGenrePicker();
+  const router = useRouter();
+  const openGenre = (slug: string) =>
+    router.push({
+      pathname: '/genre/[name]',
+      params: { name: genreSegment(slug), ...(filter && { kind: filter }) },
+    });
   const choose = (next: TitleFilter) => {
     void Haptics.selectionAsync();
     onFilter(next);
   };
   return (
-    <>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={s.strip}
-        contentContainerStyle={[s.row, gutters.style]}
-      >
-        <KindFilters filter={filter} onChoose={choose} />
-        <Chip variant="outline" label={t('nav.genres')} onPress={open}>
-          <Icon name="chevron-down" size={14} thickness={2} color="text" />
-        </Chip>
-      </ScrollView>
-      <GenrePickerSheet ref={sheet} onPick={pick} />
-    </>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={s.strip}
+      contentContainerStyle={[s.row, gutters.style]}
+    >
+      {filter ? <ShowAll onPress={() => choose(null)} /> : null}
+      <KindChips
+        variant="outline"
+        kinds={filter ? [filter] : undefined}
+        kind={filter}
+        onKind={choose}
+      />
+      <GenreDoorChip variant="outline" kind={filter} onPick={openGenre} />
+    </ScrollView>
   );
 }
 
