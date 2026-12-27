@@ -21,32 +21,9 @@ pick() {
     if echo "$said" | grep SPEED | grep -vq ' 0 KB/s'; then echo "$u"; return; fi
   done
 }
-near=$(pick "https://speed.cloudflare.com/__down?bytes=90000000" https://ash-speed.hetzner.com/1GB.bin)
-far=$(pick https://syd-au-ping.vultr.com/vultr.com.1000MB.bin https://sgp-ping.vultr.com/vultr.com.1000MB.bin https://fra-de-ping.vultr.com/vultr.com.1000MB.bin https://proof.ovh.net/files/1Gb.dat https://mirror.aarnet.edu.au/pub/ubuntu/releases/24.04/ubuntu-24.04.3-live-server-amd64.iso)
-echo "near $near, far $far"
-for from in "$near" "$far"; do
-  [ -n "$from" ] || continue
-  echo "=== $from"
-  $lab speed default plain plain 12 "$from"
-  $lab speed background plain plain 12 "$from"
-  $lab speed background responsive responsive 12 "$from"
-  $lab speed background responsive plain 9 "$from"
-  $lab speed background plain responsive 9 "$from"
+far=https://proof.ovh.net/files/1Gb.dat
+for from in plain responsive plain responsive; do
+  $lab speed discretionary $from $from 20 "$far"
+  $lab speed background $from $from 10 "$far"
 done
-far=${far:-$near}
-echo "=== resumed"
-$lab resume background plain plain 9 "$far"
-$lab resume background responsive responsive 9 "$far"
-$lab resume background responsive plain 9 "$far"
-echo "=== a delay that moves by up to 90 ms, as over mobile data"
-printf 'dummynet-anchor "lab"\nanchor "lab"\n' | cat /etc/pf.conf - > pf.conf
-sudo pfctl -E -f pf.conf 2>&1 | tail -1
-echo "dummynet in quick proto tcp from any port 443 to any pipe 1" | sudo pfctl -a lab -f - 2>&1 | tail -1
-sudo dnctl pipe 1 config delay 1
-( while true; do sudo dnctl pipe 1 config delay $((RANDOM % 90)); sleep 0.2; done ) & MOVES=$!
-for round in 1 2; do
-  $lab speed default plain plain 15 "$far"
-  $lab speed background plain plain 15 "$far"
-  $lab speed background responsive responsive 15 "$far"
-done
-kill $MOVES
+$lab speed background background background 10 "$far"

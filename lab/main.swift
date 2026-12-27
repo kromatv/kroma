@@ -21,9 +21,9 @@ let services: [String: Service] = [
 
 func session(_ kind: String, _ service: String, _ meter: Meter) -> URLSession {
   let config: URLSessionConfiguration =
-    kind == "background" ? .background(withIdentifier: "lab.\(UUID().uuidString)") : .default
+    kind != "default" ? .background(withIdentifier: "lab.\(UUID().uuidString)") : .default
   print("  \(kind) session's own service type: \(config.networkServiceType.rawValue)")
-  config.isDiscretionary = false
+  config.isDiscretionary = kind == "discretionary"
   config.urlCache = nil
   config.networkServiceType = services[service]!
   return URLSession(configuration: config, delegate: meter, delegateQueue: nil)
@@ -44,7 +44,7 @@ func sh(_ line: String) {
   run.waitUntilExit()
 }
 func look() {
-  sh("nettop -n -x -m tcp -t external -L 1 2>/dev/null | awk -F, '/^time/ {next} !/tcp[46]/ {who=$2} /tcp[46]/ && who ~ /^(lab|nsurlsessiond)/ && $5 > 20000 {print \"  \" who, $4, \"in\", $5, \"rtt\", $10, \"rcvsize\", $11, \"CLASS\", $13, \"MGT\", $14, \"CC\", $15}'")
+  sh("nettop -n -x -m tcp -t external -L 1 2>/dev/null | awk -F, '/^time/ {next} !/tcp[46]/ {who=$2} /tcp[46]/ && who ~ /^(lab|nsurlsessiond)/ && $5 > 200000 && $4 == \"Established\" {print \"  \" who, $4, \"in\", $5, \"rtt\", $10, \"rcvsize\", $11, \"CLASS\", $13, \"MGT\", $14, \"CC\", $15}'")
 }
 #else
 func look() {}
@@ -56,7 +56,7 @@ func follow(_ name: String, _ meter: Meter, _ seconds: Int) {
   var before = start
   for second in 1...seconds {
     Thread.sleep(forTimeInterval: 1)
-    if second == 6 { look() }
+    if second == 3 || second == 8 { look() }
     if second % 3 == 0 {
       line.append(String((meter.bytes - before) / 3000))
       before = meter.bytes
