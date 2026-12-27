@@ -31,6 +31,7 @@ import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { BrandFilmProvider } from '#mobile/lib/brand-film';
 import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
 import { createDeviceStore } from '#mobile/lib/device-store';
+import { LAB, LabDownload } from '#mobile/lab';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
 import { useKeepAhead } from '#mobile/lib/downloads/ahead/keep-ahead.hook';
 import { I18nProvider, useI18n } from '#mobile/lib/i18n';
@@ -130,7 +131,8 @@ function Shell() {
         <I18nProvider>
           <KitI18nBridge>
             <ProgressQueueProvider client={client} userId={user?.id ?? null}>
-              <DownloadsProvider client={client} account={downloadAccount}>
+              <DownloadsProvider client={LAB} account={downloadAccount}>
+                <LabDownload />
                 <PhoneCast>
                   <NotificationStream />
                   <DirectRoute />
