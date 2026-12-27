@@ -47,7 +47,7 @@ function useAuthSession(): AuthSession {
   const { requestClient, ...language } = useRequestClient();
   const open = useOpenSession(remembered, requestClient);
   const waysIn = useEnterSession(open, requestClient);
-  const waysOut = useLeaveSession(remembered, open);
+  const waysOut = useLeaveSession({ remembered, open, requestClient });
   const serverChoice = useServerChoice(remembered, open, requestClient);
   useBootRestore({ ...remembered, ...open, ...waysIn, makeClient: requestClient });
   return {

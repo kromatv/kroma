@@ -70,6 +70,11 @@ other.
    `http://192.168.1.50:4040`.
 2. Sign in with your account.
 
+To take a server out of the list, select **Edit** beside **Your servers**, then
+the server, and confirm with **Remove**. A swipe or a long press on the server
+offers it too. Its profiles are signed out of your phone, and nothing is deleted
+on the server. To see the list from the profiles, select **Add**.
+
 If the owner sent you an invitation link and you have no account yet, make it in
 the app:
 

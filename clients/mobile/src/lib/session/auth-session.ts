@@ -26,6 +26,8 @@ export interface AuthSession {
   switchProfile: () => void;
   signOut: () => void;
   forgetAccount: (account: MobileAccount) => void;
+  /** Takes a server off the phone, and signs out every profile kept for it. */
+  forgetServer: (url: string) => void;
   setUser: (user: User) => void;
   setRequestLocale: (locale: string) => void;
   requestLocale: () => string;

@@ -31,7 +31,10 @@ export function OnboardingScreen({
   children,
 }: Readonly<{
   keyboardBehavior?: NonNullable<KeyboardAvoidingViewProps['behavior']>;
-  onBack?: () => void;
+  /** The way back. A screen that has none says so with `null`. A stack is not
+   *  asked whether it can go back while a screen draws: its answer may be the
+   *  one from before the screen opened. */
+  onBack: (() => void) | null;
   /** The language gear. On by default because this scaffold's usual job is a
    *  pre-sign-in gate, where picking a language is the one thing a reader may
    *  need before anything else. A screen reached from INSIDE the app is past

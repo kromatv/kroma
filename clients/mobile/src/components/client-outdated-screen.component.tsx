@@ -11,7 +11,7 @@ import { useT } from '#mobile/lib/i18n';
 export function ClientOutdatedScreen({ server }: Readonly<{ server: string }>) {
   const t = useT();
   return (
-    <OnboardingScreen settings={false}>
+    <OnboardingScreen onBack={null} settings={false}>
       <OnboardingBox>
         <OnboardingTitle
           title={t('compat.clientOutdatedTitle')}

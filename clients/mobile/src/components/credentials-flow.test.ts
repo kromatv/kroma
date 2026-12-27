@@ -88,7 +88,7 @@ describe('opening the form of a server', () => {
 
     const opening = openFoundServer(deps, URL);
 
-    expect(shown).toEqual({ busy: 'connect', error: null, phase: { kind: 'server' } });
+    expect(shown).toEqual({ busy: URL, error: null, phase: { kind: 'server' } });
     await opening;
     expect(deps.session.connect).toHaveBeenCalledWith(URL);
     expect(shown).toEqual({ busy: null, error: null, phase: { kind: 'form' } });

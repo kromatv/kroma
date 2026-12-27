@@ -39,10 +39,11 @@ export function openSavedServer({ form, session }: CredentialsDeps, url: string)
   form.setPhase({ kind: 'form' });
 }
 
-/** Connects to a server found on the network, then opens its form. */
+/** Connects to a server that may not answer, found on the network or known and
+ *  out of reach, then opens its form. */
 export async function openFoundServer(deps: CredentialsDeps, url: string): Promise<void> {
   const { t, form, session } = deps;
-  form.setBusy('connect');
+  form.setBusy(url);
   form.setError(null);
   try {
     await session.connect(url);

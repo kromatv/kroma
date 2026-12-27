@@ -3,6 +3,7 @@
   "connect.addServerTitle": "Añadir un servidor",
   "connect.authorize": "Autorizar",
   "connect.backToProfiles": "Pulsa Atrás para volver a los perfiles",
+  "connect.chooseServer": "Elige el servidor donde está este perfil.",
   "connect.codePrompt": "Introduce el código de 4 dígitos que aparece en tu televisor para conectarlo a la cuenta.",
   "connect.codePromptForUser": "Introduce el código de 4 dígitos que aparece en tu televisor para conectarlo a la cuenta de {name}.",
   "connect.connect": "Conectar",
@@ -22,6 +23,9 @@
   "connect.orInAppSuffix": ":",
   "connect.quickConnect": "Conexión rápida",
   "connect.quickConnectUnavailable": "Conexión rápida no disponible",
+  "connect.removeServer": "Quitar {name}",
+  "connect.removeServerSub": "Se cerrará la sesión de sus perfiles en este dispositivo. No se borra nada en el servidor.",
+  "connect.removeServerTitle": "¿Quitar {name}?",
   "connect.scanOrType": "Escanea el código QR de tu televisor o escribe el código que aparece debajo.",
   "connect.scanQrConnected": "Escanea este código QR con un dispositivo que ya tenga la sesión iniciada",
   "connect.scanTvQr": "Toca para escanear",
@@ -30,6 +34,8 @@
   "connect.schemeSecure": "Conexión cifrada (HTTPS)",
   "connect.schemeUnknown": "Todavía no ha respondido ningún servidor",
   "connect.searchingServer": "Buscando el servidor KROMA…",
+  "connect.serverAddress": "Dirección del servidor",
+  "connect.serverAddressHint": "La que abres en el navegador, o una dirección local como 192.168.1.50:4040.",
   "connect.serverNotFound": "No se encuentra el servidor KROMA",
   "connect.serverPlaceholder": "ejemplo.kroma.net",
   "connect.serverUnownedCheck": "Volver a comprobar",
@@ -40,5 +46,6 @@
   "connect.tooManyPending": "Hay demasiados dispositivos esperando para conectarse. Vuelve a intentarlo en un momento.",
   "connect.unreachable": "Ningún servidor responde en esta dirección",
   "connect.waitingApproval": "Esperando la aprobación en otro dispositivo…",
-  "connect.willConnectSoon": "Tu televisor estará listo en un momento."
+  "connect.willConnectSoon": "Tu televisor estará listo en un momento.",
+  "connect.yourServers": "Tus servidores"
 }

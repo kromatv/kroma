@@ -1,14 +1,13 @@
 import { NotificationRow as Line } from '@kromatv/admin';
 import type { Notification } from '@kromatv/client/notifications';
 import { notificationWords } from '@kromatv/core';
-import { IconButton, Row } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
 import { radius } from '#mobile/lib/theme';
 import { HoldMenu } from './hold-menu/hold-menu.component';
-import type { HoldEntry } from './hold-menu/hold-menu-props';
 import { useNotificationActions } from './notification-actions.hook';
 import { SwipeRow } from './swipe-row.component';
+import { SwipedActions } from './swiped-actions.component';
 import { timeSince } from './time-since';
 
 interface NotificationRowProps {
@@ -16,29 +15,6 @@ interface NotificationRowProps {
   canArchive: boolean;
   archived: boolean;
   onError: (message: string | null) => void;
-}
-
-function SwipedActions({
-  entries,
-  close,
-}: Readonly<{ entries: readonly HoldEntry[]; close: () => void }>) {
-  return (
-    <Row align="center" gap={8} px={12}>
-      {entries.map((entry) => (
-        <IconButton
-          key={entry.key}
-          icon={entry.icon}
-          label={entry.label}
-          diameter={44}
-          variant={entry.key === 'delete' ? 'danger' : 'glass'}
-          onPress={() => {
-            close();
-            entry.onSelect();
-          }}
-        />
-      ))}
-    </Row>
-  );
 }
 
 /** One notification of the inbox or of its archive. A press opens it; a long
