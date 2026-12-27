@@ -68,6 +68,21 @@ describe('bun run ci test', () => {
     expect(shell.commands().at(-1)).toMatch(/--testTimeout=15000 home\.test\.ts$/);
   });
 
+  it('reads the lock before it counts as a change to every test', async () => {
+    const lock = '+++ b/bun.lock\n+        "@kromatv/ui": "workspace:*",\n';
+    shell.reply = ({ command }) => {
+      if (command.startsWith('git diff --unified')) {
+        return { stdout: lock };
+      }
+      return command.startsWith('git diff') ? { stdout: 'bun.lock\nhome.ts\n' } : {};
+    };
+
+    await main(['--since', 'HEAD^1']);
+
+    expect(shell.commands()).toContain('git diff --unified=0 --merge-base HEAD^1 -- bun.lock');
+    expect(shell.commands().at(-1)).toBe(`${VITEST} run home.test.ts`);
+  });
+
   it('runs them all when the change touches how they run', async () => {
     changing('bun.lock');
 

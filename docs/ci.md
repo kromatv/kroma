@@ -79,10 +79,18 @@ earlier green run, or a manual run. A change to the tools of `packages/ci-tools`
 it runs opens them all but the app compiles (**android**, **ios**, **tvos**) and
 **wasmhost**, whose jobs call none of them. The folders only another workflow
 runs (`release`, `testflight`, `notes` and the others `ELSEWHERE` names in
-`lanes.ts`) open **code** and **js** alone. A GitHub that
-answers 5xx or 429 is asked again, four times in all, and a change that still
-cannot be listed opens every lane with a warning: one failed API call costs a
-longer run, not a red one. Another workflow, or a script only a release
+`lanes.ts`) open **code** and **js** alone.
+
+`bun.lock` counts as changed only when it installs something else than before.
+A workspace that starts to use another one, or a package that is installed
+already, writes a line under its own name in the lock and nothing else: the
+manifest beside it then says which jobs and which tests to run. That was 10 of
+the 16 changes to the lock in 300 pull requests of December, each of which ran
+every test and compiled every app.
+
+A GitHub that answers 5xx or 429 is asked again, four times in all, and a change
+that still cannot be listed opens every lane with a warning: one failed API call
+costs a longer run, not a red one. Another workflow, or a script only a release
 workflow calls, cannot change what CI checks: it is linted as code and builds
 nothing (`synology.yml` reaches the synology lane).
 

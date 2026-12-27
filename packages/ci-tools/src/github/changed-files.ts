@@ -3,6 +3,7 @@ import { $ } from 'bun';
 import { z } from 'zod';
 import { warning } from './actions';
 import type { Event, Repo } from './event';
+import { withoutQuietLock } from './lock';
 
 const NO_COMMIT = '0'.repeat(40);
 const PER_PAGE = 100;
@@ -14,8 +15,10 @@ const BACKOFF_MS = 2000;
 const File = z.object({
   filename: z.string().nonempty(),
   previous_filename: z.string().nonempty().optional(),
+  patch: z.string().default(''),
 });
 const FileList = z.array(File);
+type Files = z.infer<typeof FileList>;
 const Compare = z.object({ files: FileList.default([]) });
 
 export type Changed = string[] | 'all';
@@ -23,6 +26,14 @@ export type Changed = string[] | 'all';
 /** Both names of a file that moved: whoever still says the old one is touched too. */
 const namesOf = (file: z.infer<typeof File>) =>
   file.previous_filename === undefined ? [file.filename] : [file.filename, file.previous_filename];
+
+const listed = (files: Files) =>
+  withoutQuietLock(files.flatMap(namesOf), (lock) =>
+    files
+      .filter((file) => file.filename === lock)
+      .map((file) => file.patch)
+      .join('\n'),
+  );
 
 const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -78,17 +89,22 @@ export async function orAll(list: () => Promise<Changed>): Promise<Changed> {
   }
 }
 
-async function pullRequestFiles(repo: Repo, number: number): Promise<Changed> {
-  const files: string[] = [];
+async function filesOnEveryPage(repo: Repo, number: number): Promise<Files | 'all'> {
+  const files: Files = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
     const path = `/pulls/${number}/files?per_page=${PER_PAGE}&page=${page}`;
     const batch = FileList.parse(await githubGet(repo, path));
-    files.push(...batch.flatMap(namesOf));
+    files.push(...batch);
     if (batch.length < PER_PAGE) {
       return files;
     }
   }
   return 'all';
+}
+
+async function pullRequestFiles(repo: Repo, number: number): Promise<Changed> {
+  const files = await filesOnEveryPage(repo, number);
+  return files === 'all' ? 'all' : await listed(files);
 }
 
 async function pushFiles(repo: Repo, before: string, after: string): Promise<Changed> {
@@ -99,7 +115,7 @@ async function pushFiles(repo: Repo, before: string, after: string): Promise<Cha
   if (files.length >= COMPARE_FILE_CAP) {
     return 'all';
   }
-  return files.flatMap(namesOf);
+  return await listed(files);
 }
 
 const lines = (output: string): string[] => output.split('\n').filter((line) => line !== '');
@@ -107,7 +123,10 @@ const lines = (output: string): string[] => output.split('\n').filter((line) => 
 async function localFiles(base: string): Promise<string[]> {
   const committed = await $`git diff --name-only --no-renames ${base}...HEAD`.text();
   const pending = await $`git status --porcelain --untracked-files=all`.text();
-  return [...new Set([...lines(committed), ...lines(pending).map((line) => line.slice(3).trim())])];
+  const changed = [...lines(committed), ...lines(pending).map((line) => line.slice(3).trim())];
+  return await withoutQuietLock([...new Set(changed)], (lock) =>
+    $`git diff --unified=0 --merge-base ${base} -- ${lock}`.text(),
+  );
 }
 
 /**

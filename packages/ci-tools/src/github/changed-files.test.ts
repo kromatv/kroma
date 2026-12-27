@@ -49,6 +49,29 @@ describe('changedFiles', () => {
     expect(files).toEqual(['packages/ui/new.ts', 'packages/ui/old.ts']);
   });
 
+  it('leaves out a lock whose change installs nothing else than before', async () => {
+    const manifest = { filename: 'packages/app/package.json' };
+    const lock = {
+      filename: 'bun.lock',
+      patch: '@@ -1 +1 @@\n+        "@kromatv/ui": "workspace:*",',
+    };
+    answers(Response.json([lock, manifest]), Response.json({ files: [lock, manifest] }));
+
+    const asked = await changedFiles(pullRequest, repo, 'origin/main');
+    const pushed = await changedFiles(push, repo, 'origin/main');
+
+    expect(asked).toEqual(['packages/app/package.json']);
+    expect(pushed).toEqual(['packages/app/package.json']);
+  });
+
+  it('keeps a lock whose diff GitHub leaves out', async () => {
+    answers(Response.json([{ filename: 'bun.lock' }, { filename: 'package.json' }]));
+
+    const files = await changedFiles(pullRequest, repo, 'origin/main');
+
+    expect(files).toEqual(['bun.lock', 'package.json']);
+  });
+
   it('lists the files a push changed', async () => {
     const fetch = answers(compare('server/src/main.rs'));
 
