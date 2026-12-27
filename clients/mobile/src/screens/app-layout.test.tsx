@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MOBILE } from '#mobile/lib/theme';
 
 interface ScreenProps {
   name: string;
@@ -107,6 +108,14 @@ describe('the app behind its sign-in', () => {
       });
     },
   );
+
+  it.each(['player/[id]', 'trailer/[kind]/[tmdbId]'])('opens %s on a dark page', (name) => {
+    render(<AppLayout />);
+
+    const player = phone.screens.find((drawn) => drawn.name === name);
+
+    expect(player?.options).toMatchObject({ contentStyle: { backgroundColor: MOBILE.colors.bg } });
+  });
 
   it('names the tabs after the one shown, for whoever goes back to them', () => {
     render(<AppLayout />);

@@ -10,7 +10,6 @@ import {
   readMode,
   styles,
   useSystemGround,
-  useTheme,
   WindowZoom,
   zoomWindow,
 } from '@kromatv/ui/kit';
@@ -27,6 +26,7 @@ import { RootStack } from '#mobile/components/root-stack.component';
 import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { BrandFilmProvider } from '#mobile/lib/brand-film';
+import { useAppTheme } from '#mobile/lib/app-theme.hook';
 import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
 import { createDeviceStore } from '#mobile/lib/device-store';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
@@ -49,7 +49,6 @@ import { ProgressQueueProvider } from '#mobile/lib/progress';
 import { PHONE_NETWORK } from '#mobile/lib/network-change';
 import { SessionProvider, useSession } from '#mobile/lib/session';
 import { useSystemLook } from '#mobile/lib/system-look.hook';
-import { MOBILE, mobileTheme } from '#mobile/lib/theme';
 import { useUnsentLanguages } from '#mobile/lib/unsent-languages.hook';
 import { PlaybackOwnerProvider } from '#mobile/player/playback-owner';
 import { useKeyboardEscape } from '../../modules/escape-key';
@@ -110,15 +109,11 @@ function DirectRoute() {
 }
 
 function Shell() {
-  const { status, user, client } = useSession();
+  const { user, client } = useSession();
   const downloadAccount = useDownloadAccount();
-  // Decided here: a subtree that drives the theme store from an effect remounts itself.
   const segments: string[] = useSegments();
-  const inPlayer = segments.includes('player');
-  const upright = useUprightScene({ playerShown: inPlayer });
-  const overArtwork = status !== 'signedIn' || inPlayer;
-  const ground = useTheme();
-  const theme = overArtwork ? MOBILE : mobileTheme(ground, user);
+  const upright = useUprightScene({ playerShown: segments.includes('player') });
+  const theme = useAppTheme();
   const owner = useOfflineOwner(client, user);
   const { queryClient, ready } = useAccountQueries(owner);
   useKeepUser(owner, user);
