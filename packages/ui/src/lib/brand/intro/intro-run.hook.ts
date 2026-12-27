@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { LENGTH, OPENS, RESTS } from '#ui/lib/brand/light/score';
+import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
 import { useAfter } from './after.hook';
 import { useIntroSound } from './intro-sound.hook';
 import { usePageShown } from './page-shown.hook';
 
-/** How long the film may take to be there, and a page to be seen. */
+/** How long a splash may take to go, then the film to be there, and a page to be seen. */
 const GIVE_UP_MS = 4000;
 const HIDDEN_MS = 16_000;
 
@@ -26,6 +27,8 @@ const SLACK_MS = 1500;
 
 export interface IntroRunParams {
   isAppReady: boolean;
+  /** The splash is gone, and the film is being made ready. */
+  isAlone: boolean;
   onDone: () => void;
 }
 
@@ -76,7 +79,7 @@ function useBeginning({ isLoaded }: { isLoaded: boolean }) {
 }
 
 /** Plays the intro once, from when its film is there to when the app is. */
-export function useIntroRun({ isAppReady, onDone }: IntroRunParams): IntroRun {
+export function useIntroRun({ isAppReady, isAlone, onDone }: IntroRunParams): IntroRun {
   const [isThere, setIsThere] = useState(false);
   const [isSeen, setIsSeen] = useState(false);
   const [mayEnd, setMayEnd] = useState(false);
@@ -86,8 +89,10 @@ export function useIntroRun({ isAppReady, onDone }: IntroRunParams): IntroRun {
   const letEnd = () => setMayEnd(true);
   const hasBegun = begun !== null;
 
+  useAfter({ ms: 0, while: useReducedMotion() }, done);
   useAfter({ ms: SEEN_MS, while: hasBegun }, () => setIsSeen(true));
-  useAfter({ ms: GIVE_UP_MS, while: !isThere }, done);
+  useAfter({ ms: GIVE_UP_MS, while: !isAlone }, done);
+  useAfter({ ms: GIVE_UP_MS, while: isAlone && !isThere }, done);
   useAfter({ ms: HIDDEN_MS, while: !isShown }, done);
   useAfter({ ms: SETTLE_MS, while: isAppReady && hasBegun }, letEnd);
   useAfter({ ms: PATIENCE_MS, while: hasBegun }, letEnd);

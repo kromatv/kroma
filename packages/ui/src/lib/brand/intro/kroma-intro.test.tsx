@@ -8,7 +8,16 @@ import { fakeTimers, pass } from '#ui/timers.fixture';
 
 const film = vi.hoisted((): { props: GlFilmViewProps | null } => ({ props: null }));
 
+const phone = vi.hoisted(() => ({
+  hasLaunchScreen: (): void => undefined,
+  takeLaunchScreen: () =>
+    new Promise<void>((resolve) => {
+      phone.hasLaunchScreen = resolve;
+    }),
+}));
+
 vi.mock('@kromatv/gl-film', () => ({
+  takeLaunchScreen: phone.takeLaunchScreen,
   GlFilmView: (props: GlFilmViewProps) => {
     film.props = props;
     return null;
@@ -39,7 +48,7 @@ beforeEach(() => {
 });
 
 function open() {
-  const told = { onShown: vi.fn(), onDone: vi.fn() };
+  const told = { onDone: vi.fn() };
   const { rerender } = render(<KromaIntro isAppReady={false} {...told} />);
   return { ...told, appIsReady: () => rerender(<KromaIntro isAppReady {...told} />) };
 }
@@ -93,15 +102,52 @@ describe('the brand film over the app', () => {
     expect(film.props?.begun).toBe(Date.now() - 50);
   });
 
-  it('lets a splash go once it covers the app, before its film is there', () => {
-    const { onShown } = open();
-    const before = onShown.mock.calls.length;
+  it('lets a splash go once it covers the app, and has its film made ready after that', async () => {
+    film.props = null;
+    const onShown = vi.fn();
+    render(<KromaIntro isAppReady={false} onShown={onShown} onDone={vi.fn()} />);
 
     layout(stageOf(), { width: 400, height: 800 });
+    const underTheSplash = film.props;
+    await act(async () => phone.hasLaunchScreen());
 
-    expect(before).toBe(0);
     expect(onShown).toHaveBeenCalledOnce();
-    expect(film.props?.begun).toBeNull();
+    expect(underTheSplash).toBeNull();
+    expect(film.props).toMatchObject({ begun: null });
+  });
+
+  it('gives its film all of its time after the splash', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const onDone = vi.fn();
+    render(<KromaIntro isAppReady={false} onShown={vi.fn()} onDone={onDone} />);
+    layout(stageOf(), { width: 400, height: 800 });
+
+    pass(3000);
+    await act(async () => phone.hasLaunchScreen());
+    pass(3900);
+    const inTime = onDone.mock.calls.length;
+    pass(200);
+
+    expect(inTime).toBe(0);
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it('opens the app when the splash does not go', () => {
+    const onDone = vi.fn();
+    render(<KromaIntro isAppReady={false} onShown={vi.fn()} onDone={onDone} />);
+    layout(stageOf(), { width: 400, height: 800 });
+
+    pass(4000);
+
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it('has nothing to wait for without a splash', () => {
+    film.props = null;
+
+    render(<KromaIntro isAppReady={false} onDone={vi.fn()} />);
+
+    expect(film.props).not.toBeNull();
   });
 
   it('hides the app under it until the film is on screen', () => {
