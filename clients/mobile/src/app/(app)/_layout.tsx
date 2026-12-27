@@ -11,6 +11,7 @@ import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { useT } from '#mobile/lib/i18n';
 import { IconShortcuts } from '#mobile/lib/icon-shortcuts/icon-shortcuts.component';
 import { SystemIntents } from '#mobile/lib/intents/system-intents.component';
+import { FollowLinks } from '#mobile/lib/links/follow-links.component';
 import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
 import { appEntry } from '#mobile/lib/offline/app-entry';
 import { useKeptReadsReady } from '#mobile/lib/offline/offline';
@@ -95,6 +96,7 @@ export default function AppLayout() {
         <SteeredRoom>
           <AppStack />
         </SteeredRoom>
+        <FollowLinks signedInTo={serverUrl} />
       </AppModuleHost>
     </CompatGate>
   );

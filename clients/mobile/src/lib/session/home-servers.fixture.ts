@@ -12,6 +12,7 @@ interface Asked {
   call: string;
   body: unknown;
   locale: string | null;
+  authorization: string | null;
 }
 
 type Answer = Reply | Promise<Reply>;
@@ -51,10 +52,12 @@ const cancelled = (signal?: AbortSignal | null) =>
   });
 
 function record(call: string, init: RequestInit): void {
+  const headers = new Headers(init.headers);
   asked.push({
     call,
     body: typeof init.body === 'string' ? JSON.parse(init.body) : null,
-    locale: new Headers(init.headers).get('Accept-Language'),
+    locale: headers.get('Accept-Language'),
+    authorization: headers.get('Authorization'),
   });
 }
 

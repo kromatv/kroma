@@ -42,6 +42,7 @@
     "@kromatv/module-sdk": "workspace:*",
     "@kromatv/room-call": "workspace:*",
     "@kromatv/seal": "workspace:*",
+    "@kromatv/site-meta": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "@kromatv/widgets": "workspace:*",
     "@kromatv/workbench": "workspace:*",

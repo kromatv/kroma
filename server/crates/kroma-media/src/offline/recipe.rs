@@ -17,6 +17,8 @@ const TRAILER: [&str; 7] = [
     "mp4",
 ];
 
+const MILLISECONDS: &str = "1:1000";
+
 /// What happens to the picture.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Video {
@@ -147,6 +149,7 @@ impl Recipe {
             }
         }
         args.extend(["-c:s", "mov_text", "-disposition:s", "0"].map(str::to_owned));
+        args.extend(["-time_base:s", MILLISECONDS].map(str::to_owned));
         args
     }
 
