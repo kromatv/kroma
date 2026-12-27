@@ -18,7 +18,7 @@ mod waiting_accounts;
 
 pub(crate) use ddl::{FILE_COLS, ITEM_COLS, SCHEMA};
 #[cfg(not(target_family = "wasm"))]
-pub use going_back::go_back;
+pub use going_back::{come_back, go_back};
 pub(crate) use migrations::MIGRATIONS;
 
 pub(crate) const BASELINE: &str = include_str!("schema/baseline.sql");

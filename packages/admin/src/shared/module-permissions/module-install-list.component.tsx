@@ -7,6 +7,9 @@ type Icons = Readonly<Record<string, string | null | undefined>>;
 
 function plannedHint(module: StorePlanModule, requested: boolean, t: Translate): string | null {
   const from = module.installedVersion;
+  if (from && module.goesBack) {
+    return t('admin.moduleStore.versionReplaces', { from });
+  }
   if (from) {
     return t(requested ? 'admin.modulesInstallUpdate' : 'admin.modulesInstallRequiredUpdate', {
       from,

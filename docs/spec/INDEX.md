@@ -861,6 +861,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MOD-144** (SHIPPED) - A source of modules is read before it is added, and a `.kmod` before it is <sub>[README.md](modules/README.md)</sub>
 - **MOD-145** (SHIPPED) - A module says what changed for the people who use it, one sentence a day <sub>[README.md](modules/README.md)</sub>
 - **MOD-146** (SHIPPED) - A module shows pictures of its pages, in each language it speaks. Its page <sub>[README.md](modules/README.md)</sub>
+- **MOD-147** (SHIPPED) - A module's page lists every version its registry describes, with its <sub>[README.md](modules/README.md)</sub>
+- **MOD-148** (SHIPPED) - A module the operator put at an earlier version stays there. No update <sub>[README.md](modules/README.md)</sub>
+- **MOD-149** (SHIPPED) - An earlier version never opens data a later one converted. The operator is <sub>[README.md](modules/README.md)</sub>
 
 ## PLAY - [playback](playback/)
 
@@ -1111,6 +1114,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-75** (SHIPPED) - A phone or a browser that drives a television drives it again after
 - **SURF-76** (SHIPPED) - On an iPhone, the title on the television it drives stays in the
 - **SURF-77** (SHIPPED) - An iPhone or iPad lists each downloaded film and episode by its
+- **SURF-78** (SHIPPED) - Downloads stay out of the iPhone's or iPad's backup, to iCloud or
 - **SURF-79** (SHIPPED) - On an iPhone, the downloads under way stay in the Dynamic Island and
 - **SURF-80** (SHIPPED) - A link on that address opens the phone app on the page it names,
 - **SURF-81** (SHIPPED) - KROMA never learns which server a link leads to, nor what the link

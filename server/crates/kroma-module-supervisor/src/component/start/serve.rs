@@ -35,6 +35,22 @@ impl Start<'_> {
             _gateway: Running { tasks },
         })
     }
+
+    /// The schema version `component` brings the module's own database to, asked
+    /// without serving it.
+    pub(in crate::component) fn store_version(
+        &self,
+        component: ModuleComponent,
+    ) -> anyhow::Result<Option<u32>> {
+        let _entered = self.wiring.runtime.enter();
+        let (gateway, gateway_task) = self.gateway()?;
+        let _gateway = Running {
+            tasks: vec![gateway_task],
+        };
+        let folders = self.folders()?;
+        let pool = self.pool(component, gateway, folders.roots);
+        pool.store_version().map_err(anyhow::Error::msg)
+    }
 }
 
 fn listen_on(socket: &Path) -> std::io::Result<UnixListener> {

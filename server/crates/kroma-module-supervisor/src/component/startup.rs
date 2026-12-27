@@ -1,6 +1,6 @@
 use std::sync::atomic::Ordering;
 
-use kroma_module_wire::{LIFECYCLE_HEADER, LIFECYCLE_PATH, Lifecycle, Migrations};
+use kroma_module_wire::{LIFECYCLE_HEADER, LIFECYCLE_PATH, Lifecycle, Migrations, Role};
 use kroma_sqlite::Migrated;
 use kroma_wasm_host::{Header, ModuleInstance, NetPolicy, Request, Response};
 
@@ -56,6 +56,16 @@ impl Pool {
             self.readers.open(&lifecycle.reads);
         }
         Ok(())
+    }
+
+    /// The schema version this component brings its own database to, `None` when
+    /// it declares none.
+    pub(super) fn store_version(&self) -> Result<Option<u32>, String> {
+        let mut asked = self.instantiate(Role::Worker)?;
+        let lifecycle = self.declared_by(&mut asked.instance)?;
+        Ok(lifecycle
+            .and_then(|lifecycle| lifecycle.migrations)
+            .map(|migrations| kroma_sqlite::store_version(migrations.steps.len())))
     }
 
     fn declared_by(&self, primary: &mut ModuleInstance) -> Result<Option<Lifecycle>, String> {

@@ -39,7 +39,9 @@ async function fetchSubs(client: KromaClient, item: MediaItem): Promise<OfflineS
   return subs;
 }
 
-async function fetchStoryboard(
+/** The pictures of a title's scrub bar, saved on the phone. Undefined while the
+ *  server makes them, and when it cannot. */
+export async function fetchStoryboard(
   client: KromaClient,
   item: MediaItem,
 ): Promise<DownloadEntry['storyboard']> {

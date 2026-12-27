@@ -2,10 +2,9 @@ name: Security scan
 
 # Static analysis (CodeQL) for the JS/TS surface and the workflows themselves,
 # a RustSec advisory audit of every Cargo lockfile that ships, and an advisory
-# audit of bun.lock. Runs on pushes/PRs to main and weekly (catches new CVEs
-# on unchanged code). Docs-only changes reach no analyzer (CodeQL scans JS/TS
-# and workflows, the audits read lockfiles); the weekly schedule keeps full
-# coverage of unchanged code.
+# audit of bun.lock. A pull request runs it only for a file one of them reads:
+# JS/TS, a workflow, a lockfile. Pushes to main run it on everything but docs,
+# and once a week it catches new CVEs on unchanged code.
 on:
   push:
     branches: [main]
@@ -16,11 +15,13 @@ on:
       - 'LICENSE'
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.claude/**'
-      - 'LICENSE'
+    paths:
+      - '**/*.[jt]sx?'
+      - '**/*.[cm][jt]s'
+      - '**/*.html'
+      - '.github/**/*.yml'
+      - '**/Cargo.lock'
+      - 'bun.lock'
   schedule:
     - cron: '0 6 * * 1' # Monday 06:00 UTC
 

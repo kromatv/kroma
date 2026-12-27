@@ -46,13 +46,13 @@ describe('the brand film of the phone', () => {
     expect(phone.intro.mock.lastCall?.[0].isAppReady).toBe(true);
   });
 
-  it('keeps the splash screen until the film begins', () => {
+  it('keeps the splash screen until the intro covers the app', () => {
     phone.status = 'signedIn';
     const onShown = vi.fn();
     render(<BrandIntro onShown={onShown} />, { wrapper: BrandFilmProvider });
     const before = onShown.mock.calls.length;
 
-    phone.intro.mock.lastCall?.[0].onBegin?.();
+    phone.intro.mock.lastCall?.[0].onShown?.();
 
     expect(before).toBe(0);
     expect(onShown).toHaveBeenCalledOnce();

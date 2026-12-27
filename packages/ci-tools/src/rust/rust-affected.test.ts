@@ -45,6 +45,7 @@ describe('nodesOf', () => {
     expect(reachesEvery('rust-toolchain.toml')).toBe(true);
     expect(reachesEvery('packages/ci-tools/src/rust/rust.ts')).toBe(true);
     expect(reachesEvery('packages/ci-tools/src/rust/rust.test.ts')).toBe(false);
+    expect(reachesEvery('packages/ci-tools/src/release/plan.ts')).toBe(false);
     expect(reachesEvery('server/src/main.rs')).toBe(false);
   });
 });
@@ -87,7 +88,7 @@ describe('affected', () => {
 
 describe('shards', () => {
   it('gives the server its lint, its tests and its component tests apart, and every module one job', () => {
-    expect(shards(['server', 'a', 'b', 'c'])).toEqual([
+    expect(shards(['server', 'server:kroma-wasm-host', 'a', 'b', 'c'])).toEqual([
       { name: 'server', workspaces: ['server'], part: 'core' },
       { name: 'module host', workspaces: ['server'], part: 'host' },
       { name: 'server clippy', workspaces: ['server'], part: 'clippy' },
@@ -99,17 +100,19 @@ describe('shards', () => {
     expect(shards(['a'])).toEqual([{ name: 'modules', workspaces: ['a'] }]);
     expect(shards(['server']).map((shard) => shard.name)).not.toContain('modules');
   });
+
+  it('tests only the crates that run components when only they are affected', () => {
+    const jobs = shards(['server:kroma-wasm-host', 'server:kroma-module-audit']);
+
+    expect(jobs.map((shard) => shard.name)).toEqual(['module host', 'server clippy']);
+  });
 });
 
 describe('reach', () => {
-  it('keeps the server jobs alone for a change only the server builds', () => {
+  it('runs only the server, without its component tests, for a change only the server builds', () => {
     const jobs = reach(affected(['server/src/main.rs'], graph), graph);
 
-    expect(jobs.shards.map((shard) => shard.name)).toEqual([
-      'server',
-      'module host',
-      'server clippy',
-    ]);
+    expect(jobs.shards.map((shard) => shard.name)).toEqual(['server', 'server clippy']);
     expect(jobs.components).toEqual([]);
     expect(jobs.audit).toEqual([]);
   });
