@@ -60,7 +60,6 @@ export const LANES = {
       'packages/{lan-beacon,lan-reach,media3-ffmpeg}/**',
       'packages/gl-film/{ios/**,common/**,*.podspec,*.json}',
       'packages/room-call/{ios/**,*.json}',
-      'packages/widgets/{ios,ios-extension,plugin}/**',
       ...INSTALL,
     ],
     except: PROSE,
