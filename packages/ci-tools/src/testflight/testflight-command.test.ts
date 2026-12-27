@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readAscKey } from './asc-token';
 import { feed } from './distribute';
-import { refusedUpload } from './refused-upload';
 import { testerCrashes } from './tester-crashes';
 import { main } from './testflight-command';
+import { uploadFate } from './upload-fate';
 
 vi.mock('../github/changed-files', () => ({ changedFiles: vi.fn() }));
 vi.mock('./asc-token', () => ({ readAscKey: vi.fn(() => null) }));
@@ -15,10 +15,14 @@ vi.mock('./beta-groups', () => ({
   ),
 }));
 vi.mock('./distribute', () => ({ feed: vi.fn(), settled: vi.fn() }));
-vi.mock('./refused-upload', () => ({ refusedUpload: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('./tester-crashes', () => ({
   testerCrashes: vi.fn(() => Promise.resolve([])),
   crashesReport: vi.fn((_found: unknown, days: number) => `report for ${days} days`),
+}));
+vi.mock('./upload-fate', () => ({
+  uploadFate: vi.fn((_asc: unknown, _app: string, platform: string) =>
+    Promise.resolve({ platform, upload: '3675702 COMPLETE', build: 'none', refusal: null }),
+  ),
 }));
 
 const KEY = { keyId: 'k', issuerId: 'i', privateKey: 'p' };
@@ -94,15 +98,20 @@ describe('testflight feed', () => {
       review: 'not needed',
       state: 'IN_BETA_TESTING',
     });
-    vi.mocked(refusedUpload)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce('Apple refused TV_OS build 3675702: 90683');
+    vi.mocked(uploadFate).mockResolvedValueOnce({
+      platform: 'IOS',
+      upload: '3675702 FAILED',
+      build: '3668499 VALID',
+      refusal: 'Apple refused IOS build 3675702: 90683',
+    });
 
     await expect(main(['feed', '--group', 'Canary'])).rejects.toThrow(
-      'Apple refused TV_OS build 3675702: 90683',
+      'Apple refused IOS build 3675702: 90683',
     );
 
-    expect(printed.mock.calls.flat().join('\n')).toContain('| TV_OS | 3668499 | already there |');
+    const text = printed.mock.calls.flat().join('\n');
+    expect(text).toContain('| TV_OS | 3668499 | already there |');
+    expect(text).toContain('| IOS | 3675702 FAILED | 3668499 VALID |');
   });
 });
 
