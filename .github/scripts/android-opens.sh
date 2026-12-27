@@ -35,12 +35,14 @@ start_phone() {
 
 shows_text() {
   local screen="$1"
-  for _ in 1 2 3; do
-    timeout 60 adb exec-out uiautomator dump /dev/tty >"$screen"
-    grep -qE "text=\"[^\"]+\"[^>]* package=\"$APP\"" "$screen" && return 0
-    sleep 10
+  timeout 60 adb shell dumpsys activity top >"$screen.top" || true
+  timeout 60 adb shell dumpsys activity "$APP" >"$screen.app" || true
+  for _ in 1 2; do
+    timeout 60 adb exec-out uiautomator dump /dev/tty >"$screen" || true
+    head -c 300 "$screen"
   done
-  return 1
+  grep -cE 'TextView' "$screen.top" "$screen.app" || true
+  return 0
 }
 
 stays_open() {

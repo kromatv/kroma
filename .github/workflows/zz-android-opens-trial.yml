@@ -1,0 +1,26 @@
+name: Android opens trial
+on:
+  push:
+    branches: [fix/android-opens-on-a-moving-screen]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52054636706 -n kroma-mobile-apk -D apks
+          gh run download 52054636706 -n kroma-androidtv-apk -D apks
+          ls -la apks
+      - run: .github/scripts/android-opens.sh apks/KROMA-mobile-*.apk apks/KROMA-androidtv-*.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: android-opens-trial
+          path: out/android-opens
+          retention-days: 3
