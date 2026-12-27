@@ -3,14 +3,21 @@
 # `all` adds what their runtimes are compiled with.
 set -euo pipefail
 
-app="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-platforms="$(dirname "$(realpath "$app/node_modules/@kromatv/react-native-tv")")"
+packages=(
+  libatomic1 libcurl4t64 libegl1 libgl1-mesa-dri libgles2 libmpv2 zlib1g
+  fontconfig-config fonts-dejavu-core fonts-noto-core
+)
+if [[ "${1:-run}" == all ]]; then
+  packages+=(
+    ccache clang cmake git lld llvm ninja-build patch pkg-config python3 xz-utils
+    libcurl4-openssl-dev libegl-dev libgles-dev libicu-dev zlib1g-dev
+    libx11-dev libxcursor-dev libxext-dev libxfixes-dev libxi-dev libxkbcommon-dev libxrandr-dev libxss-dev libxtst-dev
+  )
+fi
 
 missing=()
-for platform in tizen webos; do
-  provision="$platforms/react-native-$platform/simulator/guest/provision.sh"
-  read -ra packages <<<"$(bash "$provision" --missing "${1:-run}")"
-  missing+=("${packages[@]}")
+for package in "${packages[@]}"; do
+  if [[ "$(dpkg-query -W -f '${db:Status-Status}' "$package" 2>/dev/null)" != installed ]]; then missing+=("$package"); fi
 done
 if [[ ${#missing[@]} -eq 0 ]]; then exit 0; fi
 
