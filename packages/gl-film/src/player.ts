@@ -2,11 +2,14 @@ import type { GlFilm } from './film';
 import { secondAt } from './moment';
 import { openReel, type Reel } from './reel';
 
-/** Dots that a film draws at most: a full HD screen. */
-const MOST = 1920 * 1080;
+/** Dots that a film draws at most: a 4K screen. */
+const MOST = 3840 * 2160;
 
 /** How large it is drawn, of the screen's own size: the first that is fast enough. */
-const SIZES = [1, 0.75, 0.5, 0.375];
+const SIZES = [1, 0.75, 0.5, 0.375, 0.25, 0.1875];
+
+/** The smallest size for any screen, and how many dots a smaller one still has to have. */
+const [SMALL, FEW] = [0.375, 200_000];
 
 /** Milliseconds a frame may take, of the 16 there are. */
 const FAST = 9;
@@ -42,8 +45,10 @@ function fits(canvas: HTMLCanvasElement, reel: Reel): boolean {
   const { clientWidth, clientHeight } = canvas;
   const most = Math.sqrt(MOST / Math.max(1, clientWidth * clientHeight));
   const dense = Math.min(window.devicePixelRatio, most);
+  const dots = clientWidth * clientHeight * dense ** 2;
+  const sizes = SIZES.filter((size) => size >= SMALL || dots * size ** 2 >= FEW);
   let took = 0;
-  const isFast = SIZES.some((size) => {
+  const isFast = sizes.some((size) => {
     canvas.width = Math.max(1, Math.round(clientWidth * dense * size));
     canvas.height = Math.max(1, Math.round(clientHeight * dense * size));
     took = reel.tryOut();

@@ -20,7 +20,8 @@ two version codes share one namespace, so both must be unique across tracks.
 
 Build & Release produces both APKs and Play-ready AABs. Both Android jobs restore
 the same upload identity from the secrets of the `release` environment, which
-only `main` can read (see [`ci.md`](ci.md#secrets-only-main-can-read-them)):
+only protected branches can read (see
+[`ci.md`](ci.md#secrets-only-protected-branches-can-read-them)):
 
 - `ANDROID_KEYSTORE`: base64-encoded keystore.
 - `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
