@@ -1,6 +1,6 @@
 import { use, useSyncExternalStore } from 'react';
-import { breakpointIndex, breakpointStep } from './breakpoint';
-import { breakpointBits, type Responsive, valueAt } from './breakpoint-cascade';
+import { breakpointIndex } from './breakpoint';
+import { breakpointBits, type Responsive, stepAt, valueAt } from './breakpoint-cascade';
 import { BreakpointIndexContext, useStyleScope } from './style-context';
 import { BREAKPOINTS, type BreakpointName } from './tokens';
 
@@ -15,7 +15,7 @@ export function useBreakpointIndex(): number {
 }
 export function useBreakpointStep(mask: number): number {
   const { breakpoints } = useStyleScope();
-  const read = () => breakpointStep(mask, breakpointIndex(breakpoints));
+  const read = () => stepAt(mask, breakpointIndex(breakpoints));
   return useSyncExternalStore(breakpoints?.subscribe ?? EMPTY_SUBSCRIBE, read, read);
 }
 

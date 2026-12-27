@@ -16,16 +16,7 @@ function aimsOf(pose: Stance, by: Hand): Pick<Stance, 'aims' | 'long' | 'round'>
 /** The same instant with its arms round something it holds. */
 export function carrying(pose: Stance, by: Hand): Stance {
   if (by === 'both') {
-    const { nod, turn, tilt } = pose;
-    const {
-      aims,
-      long = pose.long,
-      round = pose.round,
-    } = hands(IN_BOTH, mirrored(IN_BOTH), {
-      nod,
-      turn,
-      tilt,
-    });
+    const { aims, long, round } = hands(IN_BOTH, mirrored(IN_BOTH), pose);
     return { ...pose, aims, long, round };
   }
   return { ...pose, ...aimsOf(pose, by) };

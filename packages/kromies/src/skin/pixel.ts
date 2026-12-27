@@ -1,4 +1,5 @@
 import { type Camera, type Object3D, Vector2, Vector3, type WebGLRenderer } from 'three';
+import { numberAt } from './numbers';
 
 const SIZE = new Vector2();
 const PLACE = new Vector3();
@@ -14,5 +15,5 @@ export function pixelAt(
 ): number {
   HEIGHT.value = renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(SIZE).y;
   const { z } = PLACE.setFromMatrixPosition(matrixWorld).applyMatrix4(camera.matrixWorldInverse);
-  return (-2 * z) / ((camera.projectionMatrix.elements[5] ?? 1) * HEIGHT.value);
+  return (-2 * z) / (numberAt(camera.projectionMatrix.elements, 5) * HEIGHT.value);
 }

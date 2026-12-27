@@ -52,6 +52,14 @@ describe('sv', () => {
     expect(one({ big: 'true' }).root).toEqual({ padding: 20 });
   });
 
+  it('takes an option that says nothing of a slot', () => {
+    const one = sv({
+      slots: { root: { padding: 4 } },
+      variants: { big: { true: { root: undefined } } },
+    });
+    expect(one({ big: true }).root).toEqual({ padding: 4 });
+  });
+
   it('works with no variants at all', () => {
     expect(sv({ slots: { root: { flex: 1 } } })().root).toEqual({ flex: 1 });
     // @ts-expect-error a recipe that names no slot paints nothing
