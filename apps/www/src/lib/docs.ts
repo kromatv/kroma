@@ -16,6 +16,7 @@ export const DOC_SECTIONS = [
     id: 'operate',
     slugs: ['hardware-transcoding', 'network', 'updates', 'configuration', 'troubleshooting'],
   },
+  { id: 'modules', slugs: ['git-registry'] },
 ] as const;
 
 export type DocSectionId = (typeof DOC_SECTIONS)[number]['id'];

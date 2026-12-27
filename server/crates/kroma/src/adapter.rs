@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use async_trait::async_trait;
 use kroma_module_host::{BlockingFailed, ModuleJob, ServerModule};
 use kroma_module_runtime::RemoteHost;
@@ -16,9 +14,10 @@ pub fn adapt<M: Module>(module: M, id: &'static str) -> Box<dyn ServerModule<Rem
 
 /// What `module` hands the runtime once its database is migrated: its state,
 /// registered on `host`, and its point routes.
+#[cfg(target_family = "wasm")]
 pub fn wire<M: Module>(module: &M, host: &RemoteHost) -> axum::Router<RemoteHost> {
     let ctx = Ctx::new(host.clone());
-    host.register_service(Arc::new(module.state(&ctx)));
+    host.register_service(std::sync::Arc::new(module.state(&ctx)));
     module.points().with_state(Host::from(ctx))
 }
 

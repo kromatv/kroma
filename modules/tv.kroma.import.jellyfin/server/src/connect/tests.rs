@@ -178,6 +178,28 @@ fn an_address_where_nothing_answers_is_refused_as_unreachable() {
 }
 
 #[test]
+fn a_server_that_sends_the_password_elsewhere_is_refused_as_unreachable() {
+    let moved = (302, json!(null));
+    let world = World::over(Recorded::jellyfin().answering(JELLYFIN.sign_in.path, &[], moved));
+
+    let answer = world.importer.connect(&world.form(ADDRESS, "sam")).unwrap();
+
+    assert_eq!(refusal(answer), (RefusalReason::Unreachable, None));
+}
+
+#[test]
+fn a_sign_in_that_cannot_be_kept_is_an_error_and_not_a_refusal() {
+    let world = World::over(Recorded::jellyfin());
+    let store = world.importer.store.get().unwrap();
+    store.execute("DROP TABLE sign_ins", ()).unwrap();
+    drop(store);
+
+    let answer = world.importer.connect(&world.form(ADDRESS, "sam"));
+
+    assert!(answer.unwrap_err().to_string().contains("sign_ins"));
+}
+
+#[test]
 fn an_address_that_is_not_a_web_address_is_refused_as_unreachable() {
     let world = World::over(Recorded::jellyfin());
 

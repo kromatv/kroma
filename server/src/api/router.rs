@@ -52,17 +52,20 @@ pub(super) async fn module_proxy(
     Path((id, rest)): Path<(String, String)>,
     req: Request,
 ) -> Response {
-    match sup.endpoint_of(&id) {
-        Some(endpoint) => {
-            let query = req
-                .uri()
-                .query()
-                .map(|q| format!("?{q}"))
-                .unwrap_or_default();
-            kroma_module_supervisor::proxy_to(&endpoint, &format!("/{rest}{query}"), req).await
-        }
-        None => (StatusCode::NOT_FOUND, "module not running").into_response(),
-    }
+    let answer = proxied(&sup, (&id, &rest), req).await;
+    answer.unwrap_or_else(|| (StatusCode::NOT_FOUND, "module not running").into_response())
+}
+
+/// What the module `id` answers `req` with at `rest`, or `None` while it does
+/// not run.
+pub(super) async fn proxied(
+    sup: &Supervisor,
+    (id, rest): (&str, &str),
+    req: Request,
+) -> Option<Response> {
+    let endpoint = sup.endpoint_of(id)?;
+    let query = req.uri().query().map_or(String::new(), |q| format!("?{q}"));
+    Some(kroma_module_supervisor::proxy_to(&endpoint, &format!("/{rest}{query}"), req).await)
 }
 
 fn module_routes() -> Router<SharedState> {

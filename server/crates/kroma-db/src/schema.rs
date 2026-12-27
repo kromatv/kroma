@@ -35,6 +35,16 @@ pub fn init(path: &Path) -> Result<Pool> {
     Ok(pool)
 }
 
+/// The version this build brings the core database to.
+pub fn schema_version() -> u32 {
+    CORE.latest()
+}
+
+/// The version the database behind `pool` is at, a newer build's included.
+pub fn version_held(pool: &Pool) -> Result<u32> {
+    kroma_sqlite::user_version(&*pool.get()?)
+}
+
 /// Re-derives what the legacy migrations used to fill in on every boot, for rows
 /// a restored backup wrote in an older shape.
 pub(crate) fn repair_restored(conn: &Connection) {

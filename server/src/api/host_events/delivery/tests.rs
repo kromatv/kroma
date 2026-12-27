@@ -86,11 +86,17 @@ async fn an_event_addressed_to_one_user_never_reaches_a_module() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_module_that_does_not_run_does_not_stop_the_next_event() {
+async fn a_module_that_does_not_run_or_answer_does_not_stop_the_next_event() {
     let t = test_app();
     let mut delivered = listening_module(&t);
     let subs = subscribed(MODULE, "note.added");
-    subs.set("tv.kroma.stopped", ["note.removed".to_string()].into());
+    for silent in ["tv.kroma.stopped", "tv.kroma.gone"] {
+        subs.set(silent, ["note.removed".to_string()].into());
+    }
+    t.supervisor
+        .stand_in("tv.kroma.gone", axum::Router::new());
+    let gone = t.supervisor.endpoint_of("tv.kroma.gone").unwrap();
+    std::fs::remove_file(&gone.socket).unwrap();
     deliver(t.state.clone(), t.supervisor.clone(), subs);
 
     t.state
@@ -121,11 +127,20 @@ async fn a_bus_read_too_late_goes_on_with_what_it_still_holds() {
 }
 
 #[tokio::test]
-async fn a_closed_bus_ends_the_delivery() {
-    let (tell, mut bus) = tokio::sync::broadcast::channel::<Envelope>(1);
+async fn an_event_nobody_subscribed_to_is_dropped_and_a_closed_bus_ends_the_delivery() {
+    let t = test_app();
+    let mut bus = t.state.events.subscribe();
+    t.state
+        .events
+        .publish_value(json!({ "type": "note.added", "id": "n1" }));
+    let (tell, closing) = tokio::sync::broadcast::channel::<Envelope>(1);
+    tell.send(next(&mut bus).await.unwrap()).unwrap();
     drop(tell);
 
-    assert!(next(&mut bus).await.is_none());
+    let ended = until_closed(closing, t.supervisor.clone(), Arc::default());
+
+    let ended = tokio::time::timeout(Duration::from_secs(10), ended).await;
+    assert!(ended.is_ok());
 }
 
 #[test]

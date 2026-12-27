@@ -127,5 +127,9 @@
   "admin.registriesPreviewOk": "此目录有 {count} 个模块",
   "admin.registriesShadowed": "{count} 个已隐藏（优先级更高的源已提供）",
   "admin.registriesTitle": "模块源",
-  "admin.registriesTrustNote": "模块在你的服务器上运行：只添加你信任的模块源。"
+  "admin.registriesTrustNote": "模块在你的服务器上运行：只添加你信任的模块源。",
+  "admin.modulesRefusalOtherKey": "签名所用的密钥与此模块源的不同",
+  "admin.modulesRefusalSignature": "签名不匹配，模块可能已被篡改",
+  "admin.modulesRefusalUnsigned": "未签名，而此模块源的模块必须签名",
+  "admin.modulesRefusalUpdateSignature": "v{version} 没有此服务器可信任的签名"
 }

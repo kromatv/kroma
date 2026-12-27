@@ -92,6 +92,7 @@ pub fn echo() -> SocketAddr {
     std::thread::spawn(move || {
         let mut datagram = [0u8; 64];
         if let Ok((_, from)) = socket.recv_from(&mut datagram) {
+            std::thread::sleep(std::time::Duration::from_millis(20));
             let _ = socket.send_to(b"pong", from);
         }
     });

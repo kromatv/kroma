@@ -59,7 +59,11 @@ fn fake_torznab() -> kroma::axum::Router<()> {
             req["query"]
         );
         Json(Ok(vec![
-            json!({ "title": "From The Endpoint", "guid": url }),
+            json!({
+                "title": "From The Endpoint",
+                "guid": url,
+                "categories": req["endpoint"]["categories"],
+            }),
         ]))
     }
 
@@ -94,6 +98,7 @@ async fn a_torznab_search_goes_out_through_the_resolved_provider() {
     let pool = db_pool();
     let mut row = seed_row("tz-engine", "torznab", true, 100);
     row.url = "http://tracker.example/api".into();
+    row.categories = vec![2000, 5000];
     db::insert_indexer(&pool, &row).unwrap();
     let resolve = kroma::testing::serve(fake_torznab(), ()).await;
     let (base, token) = resolve().expect("the fake provider is up");
@@ -110,6 +115,7 @@ async fn a_torznab_search_goes_out_through_the_resolved_provider() {
     assert_eq!(outcome.releases.len(), 1);
     assert_eq!(outcome.releases[0].title, "From The Endpoint");
     assert_eq!(outcome.releases[0].guid, "http://tracker.example/api");
+    assert_eq!(outcome.releases[0].categories, [2000]);
 
     let stored = db::get_indexer(&pool.get().unwrap(), "tz-engine")
         .unwrap()

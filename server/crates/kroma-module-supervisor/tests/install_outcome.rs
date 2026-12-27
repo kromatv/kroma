@@ -118,3 +118,42 @@ fn an_installed_frontend_is_dated_by_the_install_rather_than_by_the_bundle() {
         .join("remoteEntry.js");
     assert!(std::fs::metadata(entry).unwrap().modified().unwrap() > started);
 }
+
+const DEMO: &str = "com.example.demo";
+
+fn library(version: &str) -> Vec<u8> {
+    tar_with_manifest(&current(&format!(
+        r#""id": "{DEMO}", "name": "Demo", "version": "{version}", "library": true"#
+    )))
+}
+
+#[test]
+fn a_module_an_interrupted_install_had_set_aside_is_back_at_the_next_start() {
+    let scratch = temp_modules_dir("interrupted-aside");
+    let installed = scratch.path().join(INSTALLED_DIR);
+    supervisor(scratch.path(), "0.1.4")
+        .install(&library("1.0.0"), None, uploaded())
+        .unwrap();
+    std::fs::rename(installed.join(DEMO), installed.join(format!(".previous-{DEMO}"))).unwrap();
+    std::fs::create_dir_all(installed.join(".staging-1")).unwrap();
+
+    let sup = supervisor(scratch.path(), "0.1.4");
+
+    assert_eq!(sup.installed_manifests()[0].version, "1.0.0");
+    assert_eq!(std::fs::read_dir(&installed).unwrap().count(), 1);
+}
+
+#[test]
+fn the_version_an_interrupted_install_had_replaced_is_cleared_at_the_next_start() {
+    let scratch = temp_modules_dir("interrupted-replaced");
+    let installed = scratch.path().join(INSTALLED_DIR);
+    let sup = supervisor(scratch.path(), "0.1.4");
+    sup.install(&library("1.0.0"), None, uploaded()).unwrap();
+    std::fs::rename(installed.join(DEMO), installed.join(format!(".previous-{DEMO}"))).unwrap();
+    sup.install(&library("2.0.0"), None, uploaded()).unwrap();
+
+    let sup = supervisor(scratch.path(), "0.1.4");
+
+    assert_eq!(sup.installed_manifests()[0].version, "2.0.0");
+    assert_eq!(std::fs::read_dir(&installed).unwrap().count(), 1);
+}

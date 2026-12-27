@@ -6,17 +6,15 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const disk = vi.hoisted(() => ({ held: '[]' }));
-vi.mock('expo-file-system/legacy', () => ({
-  documentDirectory: 'file:///docs/',
-  makeDirectoryAsync: vi.fn(async () => undefined),
-  readAsStringAsync: vi.fn(async () => disk.held),
-  writeAsStringAsync: vi.fn(async (_path: string, body: string) => {
-    disk.held = body;
-  }),
-}));
+vi.mock(
+  'expo-file-system/legacy',
+  async () => (await import('#mobile/lib/offline/fake-disk.fixture')).fakeFileSystem,
+);
 
-import { ProgressQueueProvider, useProgressQueue } from './index';
+const { disk } = await import('#mobile/lib/offline/fake-disk.fixture');
+const { ProgressQueueProvider, useProgressQueue } = await import('./index');
+
+const PENDING = 'file:///docs/kroma-progress/pending.json';
 
 const ITEM = ItemId.parse('itm-1');
 const SERVER = 'https://kroma.test';
@@ -45,11 +43,11 @@ function mounted(client: KromaClient, queryClient = new QueryClient()) {
 const POSITION = { itemId: ITEM, positionMs: 600_000, durationMs: 3_600_000, reachedEnd: false };
 
 function queued(): unknown[] {
-  return JSON.parse(disk.held) as unknown[];
+  return JSON.parse(disk.files.get(PENDING) ?? '[]') as unknown[];
 }
 
 beforeEach(() => {
-  disk.held = '[]';
+  disk.files.clear();
   onlineManager.setOnline(true);
 });
 
@@ -89,7 +87,7 @@ describe('a position the server refused', () => {
   });
 
   it('stays with the account that played it', async () => {
-    disk.held = heldPosition({ userId: 'usr-2' });
+    disk.files.set(PENDING, heldPosition({ userId: 'usr-2' }));
     const { result } = mounted(fakeClient(async () => undefined));
 
     expect(await result.current.held(ITEM)).toBeNull();
@@ -114,7 +112,7 @@ const heldPosition = (over: { userId?: string } = {}) =>
 describe('replaying what the device was holding', () => {
   it('sends it at launch and forgets it once the server answers', async () => {
     const saved: number[] = [];
-    disk.held = heldPosition();
+    disk.files.set(PENDING, heldPosition());
 
     mounted(
       fakeClient(async (_itemId, positionMs) => {
@@ -128,7 +126,7 @@ describe('replaying what the device was holding', () => {
 
   it('leaves nothing waiting once the account is gone, though the server came back meanwhile', async () => {
     vi.useFakeTimers();
-    disk.held = heldPosition();
+    disk.files.set(PENDING, heldPosition());
     const screen = mounted(fakeClient(() => Promise.reject(new TypeError('unreachable'))));
     onlineManager.setOnline(false);
     onlineManager.setOnline(true);
@@ -140,7 +138,7 @@ describe('replaying what the device was holding', () => {
   });
 
   it('asks again for the positions on screen once the server took it', async () => {
-    disk.held = heldPosition();
+    disk.files.set(PENDING, heldPosition());
     const queryClient = new QueryClient();
     const listed = readsKey(SERVER, 'playback', 'progress');
     queryClient.setQueryData(listed, []);
@@ -156,7 +154,7 @@ describe('replaying what the device was holding', () => {
   it('keeps it and tries again when the server answers again', async () => {
     const saved: number[] = [];
     let reachable = false;
-    disk.held = heldPosition();
+    disk.files.set(PENDING, heldPosition());
 
     mounted(
       fakeClient(async (_itemId, positionMs) => {

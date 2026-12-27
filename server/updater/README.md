@@ -119,6 +119,12 @@ service script must be installed once through Package Center. Later updates
 replace only the server, the web app and ffmpeg. A change to the package scripts
 still needs an install through Package Center.
 
+Before it hands over, a build leaves two hidden entries in `releases/`: a note of
+the schema it can read (`.on-trial.json`), and its own files (`.previous`, hard
+links, so they take room only from the moment the script deletes the originals,
+about 150 MB). The build that starts next removes both. One that cannot be written
+is logged and never stops the update.
+
 A new build that does not start leaves the service stopped. The script does not
 go back to the previous build, because the new build may have migrated the
 database. To recover, install a later build through Package Center, or follow

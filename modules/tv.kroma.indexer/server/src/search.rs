@@ -7,6 +7,7 @@
 
 use kroma::host::HostStorage;
 
+use crate::contract::Endpoint;
 use crate::db::IndexerRow;
 use crate::{admin, peers, DownloadTarget, Query, Release, SearchOutcome};
 
@@ -17,13 +18,7 @@ pub fn run<S: HostStorage>(
     query: &Query,
     categories: &[u32],
 ) -> anyhow::Result<SearchOutcome> {
-    tracing::info!(
-        indexer = %row.name,
-        id = %row.id,
-        kind = %row.kind,
-        categories = ?categories,
-        "indexer search",
-    );
+    tracing::info!(indexer = %row.name, id = %row.id, kind = %row.kind, ?categories, "indexer search");
     if row.kind == admin::KIND_BUILTIN {
         let session = admin::builtin_session(host, host.store(), row)?;
         let outcome = session.search(query, categories);
@@ -33,7 +28,10 @@ pub fn run<S: HostStorage>(
         });
     }
     let caps = admin::indexer_caps(host, host.store(), row)?;
-    let endpoint = admin::endpoint_of(host, row)?;
+    let endpoint = Endpoint {
+        categories: categories.to_vec(),
+        ..admin::endpoint_of(host, row)?
+    };
     let releases = peers::search(host, &row.kind, &endpoint, query, &caps)?;
     tracing::info!(indexer = %row.name, releases = releases.len(), "engine answered");
     Ok(SearchOutcome {

@@ -104,9 +104,8 @@ impl DefinitionStore {
     pub fn load(&self, id: &str) -> Result<Definition> {
         let path = self.path_for(id)?;
         let bytes = match std::fs::read(&path) {
-            Ok(bytes) => bytes,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => self.heal(id, &path)?,
-            Err(e) => return Err(e).with_context(|| format!("read definition '{id}'")),
+            read => read.with_context(|| format!("read definition '{id}'"))?,
         };
         definition::parse(&bytes).with_context(|| format!("parse definition '{id}'"))
     }

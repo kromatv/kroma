@@ -16,6 +16,7 @@ import { release } from './release';
 import { serve } from './serve';
 import { stamp } from './stamp';
 import { test } from './test';
+import { upgrade } from './upgrade';
 
 const handlers = vi.hoisted(() => ({
   audit: vi.fn(),
@@ -35,6 +36,7 @@ const handlers = vi.hoisted(() => ({
   serve: vi.fn(),
   stamp: vi.fn(),
   test: vi.fn(),
+  upgrade: vi.fn(),
 }));
 
 vi.mock('../exit-after', () => ({ exitAfter: (work: Promise<number>) => work }));
@@ -53,6 +55,7 @@ vi.mock('../commands/release', () => ({ releaseCommand: handlers.release }));
 vi.mock('../commands/serve', () => ({ serveCommand: handlers.serve }));
 vi.mock('../commands/stamp', () => ({ stampCommand: handlers.stamp }));
 vi.mock('../commands/test', () => ({ testCommand: handlers.test }));
+vi.mock('../commands/upgrade', () => ({ upgradeCommand: handlers.upgrade }));
 vi.mock('../commands/point', () => ({
   pointAdd: handlers.pointAdd,
   pointSync: handlers.pointSync,
@@ -134,9 +137,9 @@ const CASES: [string, { run?: unknown }, Args, keyof typeof handlers, Args][] = 
   [
     'test: every word, for the command to tell folders from names',
     test,
-    { _: ['modules/a', 'a_note'] },
+    { _: ['modules/a', 'a_note'], rust: false },
     'test',
-    { args: ['modules/a', 'a_note'] },
+    { args: ['modules/a', 'a_note'], rust: false },
   ],
   [
     'install: the id, the file and the server flags',
@@ -196,6 +199,13 @@ const CASES: [string, { run?: unknown }, Args, keyof typeof handlers, Args][] = 
     },
   ],
   [
+    'release: both signing flags',
+    release,
+    { repo: 'o/n', sign: true, 'sign-published': true },
+    'release',
+    { repo: 'o/n', dryRun: false, strict: false, sign: true, signPublished: true },
+  ],
+  [
     'publish: the directories, the repository, the branch and the dry-run flag',
     publish,
     { _: ['m'], repo: 'o/n', branch: 'pages', 'dry-run': true },
@@ -217,6 +227,13 @@ const CASES: [string, { run?: unknown }, Args, keyof typeof handlers, Args][] = 
     { definer: 'core', from: 'core.json' },
   ],
   ['point sync: the major flag', sync, { major: true }, 'pointSync', { major: true }],
+  [
+    'upgrade: the version to move to and the file for the notes',
+    upgrade,
+    { to: 'canary', notes: 'pr.md' },
+    'upgrade',
+    { to: 'canary', notes: 'pr.md' },
+  ],
 ];
 
 beforeEach(() => {

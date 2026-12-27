@@ -178,9 +178,7 @@ fn announce(video: &VideoId, fetched: &TrailerFetched, took: Duration) {
         height,
         ..
     } = fetched;
-    tracing::info!(
-        "trailer {video} ready through {client} in {seconds:.1} s ({bytes} bytes, {height}p)"
-    );
+    tracing::info!("trailer {video} ready through {client} in {seconds:.1} s ({bytes} bytes, {height}p)");
 }
 
 fn streams(player: &Player, max_height: u32) -> Result<(&Format, &Format)> {

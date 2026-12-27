@@ -131,5 +131,9 @@
   "admin.registriesTitle": "Registros",
   "admin.registriesTrustNote": "Un módulo se ejecuta en tu servidor: añade solo registros en los que confíes.",
   "admin.registriesModuleCount_one": "{count} módulo",
-  "admin.registriesPreviewOk_one": "{count} módulo en este catálogo"
+  "admin.registriesPreviewOk_one": "{count} módulo en este catálogo",
+  "admin.modulesRefusalOtherKey": "Firmado con una clave distinta a la de este registro",
+  "admin.modulesRefusalSignature": "Su firma no coincide: puede que lo hayan modificado",
+  "admin.modulesRefusalUnsigned": "Sin firmar, y los módulos de este registro deben estarlo",
+  "admin.modulesRefusalUpdateSignature": "La v{version} no tiene una firma en la que este servidor pueda confiar"
 }

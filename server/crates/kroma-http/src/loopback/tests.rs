@@ -1,3 +1,5 @@
+use std::io::{Read, Write};
+
 use super::*;
 
 #[derive(Debug)]
@@ -96,4 +98,47 @@ fn the_builder_accumulates_headers_and_a_budget() {
     assert_eq!(call.headers.len(), 2);
     assert_eq!(call.max_time_secs, 5);
     assert_eq!(Loopback::new().max_time_secs, DEFAULT_MAX_TIME_SECS);
+}
+
+#[test]
+fn several_posts_are_answered_in_the_order_they_were_asked() {
+    register(Arc::new(Stub("all://")));
+    let calls = ["all://a", "all://b"].map(|url| (url.to_string(), serde_json::json!({})));
+    let asked = calls.each_ref().map(|(url, _)| Request {
+        method: Method::Post,
+        url,
+        headers: &[],
+        body: None,
+        timeout: Duration::from_secs(1),
+    });
+    let bodies = |answers: Vec<Result<Response>>| -> Vec<String> {
+        answers
+            .into_iter()
+            .map(|answer| answer.unwrap().text())
+            .collect()
+    };
+
+    assert_eq!(
+        bodies(Loopback::new().post_json_all(&calls)),
+        ["POST all://a", "POST all://b"]
+    );
+    assert_eq!(
+        bodies(Stub("all://").send_all(&asked)),
+        ["POST all://a", "POST all://b"]
+    );
+}
+
+#[test]
+fn a_body_that_breaks_off_is_an_error_that_says_so() {
+    let peer = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/", peer.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let (mut stream, _) = peer.accept().unwrap();
+        let _ = stream.read(&mut [0; 1024]);
+        stream.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\nshort").unwrap();
+    });
+
+    let failed = Loopback::new().get(&url).unwrap_err().to_string();
+
+    assert!(failed.starts_with("read the loopback response body: "), "{failed}");
 }

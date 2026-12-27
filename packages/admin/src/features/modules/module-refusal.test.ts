@@ -77,6 +77,20 @@ describe('refusalText', () => {
     );
   });
 
+  it.each([
+    ['unsigned', 'admin.modulesRefusalUnsigned'],
+    ['unreadable', 'admin.modulesRefusalSignature'],
+    ['mismatched', 'admin.modulesRefusalSignature'],
+    ['otherKey', 'admin.modulesRefusalOtherKey'],
+  ] as const)('words the refusal of a module whose signature is %s', (problem, key) => {
+    const refusal = { kind: 'signature', problem } as const;
+
+    expect(refusalText(entry({ refusal }), t)).toBe(key);
+    expect(refusalText(blocked(refusal), t)).toBe(
+      'admin.modulesRefusalUpdateSignature {"version":"0.4.1"}',
+    );
+  });
+
   it('names the interface a module was built for and the one this server implements', () => {
     const refusal = { kind: 'interface', built: '0.3.0', implements: '0.2.0' } as const;
 

@@ -59,6 +59,26 @@ describe('the release pipeline', () => {
   );
 });
 
+describe('the apps of a release', () => {
+  const APPS = ['androidtv', 'appletv', 'desktop', 'mobile', 'tv'];
+
+  it.each(APPS)('_release-%s.yml gives every job the version and the build of the run', (app) => {
+    const lines = read(`_release-${app}.yml`).split('\n');
+
+    const env = blockBelow(lines, lines.indexOf('env:'), 0);
+
+    expect(env).toMatch(/^ {2}KROMA_VERSION: \$\{\{ inputs\.(?:version|triplet) \}\}$/m);
+    expect(env).toMatch(/^ {2}KROMA_BUILD: \$\{\{ inputs\.build \}\}$/m);
+  });
+
+  it('desktop-autoupdate.yml builds the app under the version its feed names', () => {
+    const build = jobs(read('desktop-autoupdate.yml')).get('build');
+
+    expect(build).toContain('KROMA_VERSION: ${{ needs.version.outputs.version }}');
+    expect(build).toContain('KROMA_BUILD: ${{ needs.version.outputs.build }}');
+  });
+});
+
 describe('release.yml', () => {
   const release = jobs(read('release.yml'));
 

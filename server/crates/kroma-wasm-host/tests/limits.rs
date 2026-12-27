@@ -88,6 +88,18 @@ fn an_instance_stopped_by_a_limit_refuses_every_later_call() {
 }
 
 #[test]
+fn an_instance_told_to_stop_neither_ticks_nor_stops_again() {
+    let mut module = sandboxed();
+
+    let ticked = module.tick().unwrap();
+    module.stop().unwrap();
+
+    assert!(!ticked, "the guest leaves nothing running");
+    assert!(matches!(module.tick(), Err(HostError::Stopped)));
+    assert!(matches!(module.stop(), Err(HostError::Stopped)));
+}
+
+#[test]
 fn the_host_serves_a_fresh_instance_after_one_passes_its_ceiling() {
     let mut stopped = sandboxed();
     stopped

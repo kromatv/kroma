@@ -3,6 +3,8 @@
 use std::ops::{Deref, DerefMut};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicU64;
+#[cfg(not(target_family = "wasm"))]
+use std::sync::Weak;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
@@ -38,6 +40,8 @@ pub struct PoolInner {
     pub(crate) scope: Option<crate::authorizer::Scope>,
     #[cfg(not(target_family = "wasm"))]
     pub(crate) log: checkpoint::Log,
+    #[cfg(not(target_family = "wasm"))]
+    pub(crate) itself: Weak<PoolInner>,
 }
 
 pub(crate) struct Kept {
@@ -75,7 +79,7 @@ impl PoolInner {
     fn open(&self) -> Result<Kept> {
         let conn = crate::own_file::connect(&self.path, self.scope.as_ref())?;
         turns::until_free(|| conn.execute_batch(PRAGMAS)).context("apply pragmas")?;
-        turns::take_turns(&conn)?;
+        turns::take_turns(&conn, Weak::clone(&self.itself))?;
         // After the pragmas, never before: the authorizer denies PRAGMA, and
         // these are the host's own, not the module's.
         if let Some(scope) = &self.scope {
@@ -135,8 +139,6 @@ impl Drop for PooledConn {
     fn drop(&mut self) {
         let kept = self.inner.take().expect("connection present");
         self.pool.give_back(kept);
-        #[cfg(not(target_family = "wasm"))]
-        checkpoint::returned(&self.pool);
     }
 }
 

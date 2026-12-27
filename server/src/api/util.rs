@@ -169,6 +169,14 @@ pub(crate) fn client_ip(headers: &HeaderMap, addr: &SocketAddr, list: &[String])
     addr.ip().to_string()
 }
 
+/// [`client_ip`] as one spelling per client: an IPv4 address that came in
+/// mapped to IPv6 is written as IPv4.
+pub(crate) fn client_address(headers: &HeaderMap, addr: &SocketAddr, list: &[String]) -> String {
+    let seen = client_ip(headers, addr, list);
+    seen.parse::<IpAddr>()
+        .map_or(seen, |ip| ip.to_canonical().to_string())
+}
+
 const FORWARDING_HEADERS: &[&str] = &[
     "forwarded",
     "via",

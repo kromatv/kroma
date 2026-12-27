@@ -111,15 +111,17 @@ mod tests {
 
     use crate::testing;
 
+    struct Bare;
+
+    #[async_trait]
+    impl ServerModule<Arc<testing::StubHost>> for Bare {
+        fn id(&self) -> &'static str {
+            "tv.kroma.bare"
+        }
+    }
+
     #[test]
     fn a_module_that_declares_nothing_gets_empty_defaults() {
-        struct Bare;
-        #[async_trait]
-        impl ServerModule<Arc<testing::StubHost>> for Bare {
-            fn id(&self) -> &'static str {
-                "tv.kroma.bare"
-            }
-        }
         assert_eq!(Bare.id(), "tv.kroma.bare");
         assert_eq!(Bare.migrations(), "");
         #[cfg(feature = "storage")]
@@ -128,6 +130,7 @@ mod tests {
             .admin_routes(&Arc::new(testing::StubHost::new()))
             .is_none());
         assert!(Bare.api().is_none());
+        assert!(Bare.reads().is_empty());
         assert!(Bare.jobs().is_empty());
         assert!(Bare.events().is_empty());
 
@@ -143,15 +146,6 @@ mod tests {
         });
     }
 
-    struct Scheduled;
-
-    #[async_trait]
-    impl ServerModule<Arc<testing::StubHost>> for Scheduled {
-        fn id(&self) -> &'static str {
-            "tv.kroma.scheduled"
-        }
-    }
-
     fn prune(_host: &Arc<testing::StubHost>) -> anyhow::Result<()> {
         anyhow::bail!("pruned nothing")
     }
@@ -165,7 +159,7 @@ mod tests {
             run: prune,
         };
 
-        let ran = Scheduled
+        let ran = Bare
             .run_job(Arc::new(testing::StubHost::new()), &job)
             .await
             .unwrap();

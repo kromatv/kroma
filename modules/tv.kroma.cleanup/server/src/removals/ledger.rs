@@ -213,3 +213,23 @@ pub async fn reopen(ctx: &Ctx, id: i64, reason: &'static str) -> Result<()> {
     ctx.store().execute(sql, (id, reason)).await?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_state_is_stored_under_the_name_it_is_read_back_from() {
+        for state in [
+            State::Queued,
+            State::Removing,
+            State::Removed,
+            State::Stayed,
+            State::Failed,
+            State::Returning,
+            State::Back,
+        ] {
+            assert_eq!(json!(state), state.stored());
+        }
+    }
+}

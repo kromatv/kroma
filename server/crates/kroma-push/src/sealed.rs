@@ -34,9 +34,7 @@ fn fit(mut notification: Value) -> Result<String> {
         if excess(&notification) == 0 {
             break;
         }
-        if let Some(fields) = notification.as_object_mut() {
-            fields.remove(field);
-        }
+        notification.as_object_mut().and_then(|fields| fields.remove(field));
     }
     let excess_left = excess(&notification);
     if excess_left > 0 {

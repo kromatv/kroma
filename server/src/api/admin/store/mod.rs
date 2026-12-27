@@ -11,10 +11,10 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Extension, Json, Router};
-use kroma_module_store::catalog::{self, CatalogModule, Registries};
-use kroma_module_store::{inspection, install, plan, registries, update};
+use kroma_module_store::catalog::{self, Registries};
+use kroma_module_store::{inspection, install, plan, preview, registries, update};
 use kroma_module_supervisor::{Age, Supervisor};
-use serde_json::{json, Value};
+use serde_json::Value;
 
 use crate::api::permission::SettingsManager;
 use crate::state::SharedState;
@@ -143,19 +143,7 @@ async fn registry_preview(
     Json(body): Json<PreviewBody>,
 ) -> Result<Response, Response> {
     let url = registry_address(&body.url).map_err(bad)?;
-    let registries = Registries::new(&sup, Age::Fresh);
-    let (modules, error) = match catalog::fetch(registries, url).await {
-        Ok(listing) => (listing.modules, None),
-        Err(e) => (Vec::new(), Some(format!("{e:#}"))),
-    };
-    let sample: Vec<Value> = modules.iter().take(10).map(sampled).collect();
-    Ok(Json(json!({
-        "ok": error.is_none(),
-        "error": error,
-        "moduleCount": modules.len(),
-        "modules": sample,
-    }))
-    .into_response())
+    Ok(Json(preview::preview(&sup, url).await).into_response())
 }
 
 fn registry_address(typed: &str) -> Result<&str, &'static str> {
@@ -167,17 +155,6 @@ fn registry_address(typed: &str) -> Result<&str, &'static str> {
         return Err("a registry URL must be https");
     }
     Ok(url)
-}
-
-fn sampled(module: &CatalogModule) -> Value {
-    json!({
-        "id": module.id,
-        "name": module.name,
-        "translations": module.translations,
-        "version": module.version,
-        "library": module.library,
-        "icon": module.icon,
-    })
 }
 
 // Drawn from what each registry said last, and read again behind the answer. A registry that is out

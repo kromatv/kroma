@@ -8,9 +8,11 @@ use tokio::sync::Semaphore;
 
 use super::{database, files, lan, media, outside, programs};
 
+mod first_start;
 mod readers;
 mod reclaim;
 
+pub(crate) use first_start::FirstStart;
 pub(super) use readers::{Readers, answered};
 pub(crate) use reclaim::Lifetimes;
 
@@ -57,6 +59,7 @@ pub(crate) struct Pool {
     pub(super) port_token: String,
     pub(super) started_up: AtomicBool,
     pub(super) primary_up: AtomicBool,
+    pub(crate) first_start: FirstStart,
     pub(super) awake: AtomicBool,
     pub(super) say: Arc<dyn Fn(&str) + Send + Sync>,
 }
@@ -68,9 +71,10 @@ impl Pool {
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
             .is_ok()
         {
-            return self
-                .primary()
-                .inspect_err(|_| self.primary_up.store(false, Ordering::Release));
+            let primary = self.primary();
+            self.first_start
+                .went(primary.as_ref().map(|_| ()).map_err(String::clone));
+            return primary.inspect_err(|_| self.primary_up.store(false, Ordering::Release));
         }
         if let Some(parked) = self.idle_one() {
             return Ok(parked);
@@ -226,6 +230,7 @@ impl Pool {
         };
         self.slots.close();
         drop(held);
+        self.first_start.went(Ok(()));
         self.readers.close();
         let waiting: Vec<Parked> =
             std::mem::take(&mut *self.idle.lock().unwrap_or_else(PoisonError::into_inner));

@@ -165,3 +165,24 @@ fn every_request_made_is_reported_with_how_the_module_answered() {
 
     assert_eq!((echo.method.as_str(), echo.status), ("GET", Some(200)));
 }
+
+#[test]
+fn a_module_that_cannot_be_audited_says_what_is_missing() {
+    let dir = kroma_testing::temp_dir("audit-refused");
+    let component = dir.path().join("module.wasm");
+    let refused = || format!("{:#}", audit(dir.path(), &component).unwrap_err());
+
+    let no_manifest = refused();
+    module_asking(dir.path(), "", &[]);
+    let no_component = refused();
+    std::fs::write(dir.path().join("audit.json"), "{ requests").unwrap();
+    let no_fixtures = refused();
+    std::fs::remove_file(dir.path().join("audit.json")).unwrap();
+    std::fs::write(&component, "not a component").unwrap();
+    let no_start = refused();
+
+    assert!(no_manifest.contains("holds no module.json"), "{no_manifest}");
+    assert!(no_component.starts_with("read "), "{no_component}");
+    assert!(no_fixtures.contains("is not a valid audit file"), "{no_fixtures}");
+    assert!(no_start.starts_with("start 'tv.example.guest'"), "{no_start}");
+}

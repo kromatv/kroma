@@ -1,6 +1,7 @@
 import { fakeClient } from '@kromatv/client/test';
 import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { appIs } from '#mobile/lib/phone-screen.fixture';
 import {
   downloader,
   entryFor,
@@ -27,6 +28,37 @@ const adoptable = (id: string) => ({
   fileUri: `file:///docs/${id}.mp4`,
   raw: true,
   estimatedTotal: 100,
+});
+
+describe('a list of downloads the phone cannot read', () => {
+  it('costs no file on the phone', async () => {
+    appIs('visible');
+    store.readIndex.mockRejectedValue(new Error('cut short'));
+
+    const view = await mounted();
+
+    expect(view.result.current.entries).toEqual([]);
+    expect(store.sweepOrphans).not.toHaveBeenCalled();
+  });
+
+  it('is waited for while the phone is locked, and joins what finished meanwhile', async () => {
+    appIs('hidden');
+    store.readIndex.mockRejectedValueOnce(new Error('locked'));
+    store.readIndex.mockResolvedValue([owned('a', 'u1')]);
+    downloader.getExistingDownloadTasks.mockResolvedValue([platformTask('b', 'DONE', [100, 100])]);
+    order.transferMetaOf.mockReturnValue(adoptable('b'));
+
+    const view = await mounted();
+    await finishes('b');
+    act(() => appIs('visible'));
+    await flush();
+
+    expect(view.result.current.entries.map(({ itemId }) => itemId)).toEqual(['a', 'b']);
+    expect(store.writeIndex).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({ itemId: 'a' }),
+      expect.objectContaining({ itemId: 'b' }),
+    ]);
+  });
 });
 
 describe('a transfer the platform kept alive', () => {

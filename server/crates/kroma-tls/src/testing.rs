@@ -37,6 +37,7 @@ struct State {
     asked: Vec<String>,
     accounts: usize,
     forgets: bool,
+    remembers: bool,
     unreachable: bool,
     thumbprint: String,
     identifier: Value,
@@ -72,9 +73,9 @@ impl FakeAuthority {
         format!("{}/directory", self.origin)
     }
 
-    pub(crate) fn orders(&self) -> usize {
+    pub(crate) fn asked(&self, path: &str) -> usize {
         let state = self.state.lock().expect("the authority");
-        state.asked.iter().filter(|path| *path == "/order").count()
+        state.asked.iter().filter(|asked| *asked == path).count()
     }
 
     pub(crate) fn accounts(&self) -> usize {
@@ -83,6 +84,10 @@ impl FakeAuthority {
 
     pub(crate) fn forget_accounts(&self) {
         self.state.lock().expect("the authority").forgets = true;
+    }
+
+    pub(crate) fn remember_checks(&self) {
+        self.state.lock().expect("the authority").remembers = true;
     }
 
     pub(crate) fn reach(&self, reaches: bool) {
@@ -116,6 +121,7 @@ impl State {
             asked: Vec::new(),
             accounts: 0,
             forgets: false,
+            remembers: false,
             unreachable: false,
             thumbprint: String::new(),
             identifier: Value::Null,
@@ -142,16 +148,13 @@ impl State {
             "/authorizations/1" => self.authorization(at),
             "/challenges/1" => self.checks(at),
             "/finalize/1" => self.signs(at, received),
-            "/certificate/1" => self.chain.clone().unwrap_or_default().into(),
-            _ => Response::new(404, ""),
+            _ => self.chain.clone().unwrap_or_default().into(),
         }
     }
 
     fn registers(&mut self, at: &str, received: &Received) -> Response {
         let asked = payload(received);
-        if asked["termsOfServiceAgreed"] != true || asked["onlyReturnExisting"] == true {
-            return refused("userActionRequired");
-        }
+        assert!(asked["termsOfServiceAgreed"] == true && asked["onlyReturnExisting"] != true);
         self.accounts += 1;
         let jwk = &protected(received)["jwk"];
         let canonical = format!(
@@ -174,7 +177,7 @@ impl State {
             _ => Value::Null,
         };
         assert_eq!(order["profile"], expected);
-        self.checked = None;
+        self.checked = self.remembers.then_some(true);
         self.chain = None;
         let mut opened = self.order(at);
         opened.status = 201;

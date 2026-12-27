@@ -22,6 +22,7 @@ build/
 # `/android`, which is anchored to the generated prebuild folder: gradle also runs
 # inside the tracked Expo modules at clients/tv-native/modules/*/android/.
 .gradle/
+.cxx/
 *.tsbuildinfo
 .tanstack/
 # On-device TV live-dev staging (clients/tizen/.dev-shell)

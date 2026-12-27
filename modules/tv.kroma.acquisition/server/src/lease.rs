@@ -183,6 +183,27 @@ mod tests {
     }
 
     #[test]
+    fn a_connection_already_importing_cannot_claim_the_import_again() {
+        let pool = store();
+        let mut conn = import_lock(&pool).unwrap();
+        conn.execute_batch("BEGIN").unwrap();
+
+        assert!(claim_import(&mut conn).is_err());
+    }
+
+    #[test]
+    fn a_run_whose_lease_table_is_gone_ends_without_a_panic() {
+        let pool = store();
+        let slot = SEARCH.claim(&pool, 0).unwrap().unwrap();
+        pool.write("DROP TABLE run_leases", []).unwrap();
+
+        slot.renew();
+        drop(slot);
+
+        assert!(SEARCH.held(&pool, 0).is_err());
+    }
+
+    #[test]
     fn a_second_import_gives_up_at_once_instead_of_waiting_on_the_first() {
         let store = store();
         let mut first = import_lock(&store).unwrap();

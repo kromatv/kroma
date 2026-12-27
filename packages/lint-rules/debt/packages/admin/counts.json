@@ -52,9 +52,6 @@
     "packages/admin/src/shared/module-permissions/module-permissions-words.ts": 2,
     "packages/admin/src/shared/monitoring/use-monitoring.ts": 4
   },
-  "typescript/consistent-return": {
-    "packages/admin/src/features/modules/module-refusal.ts": 2
-  },
   "typescript/consistent-type-assertions": {
     "packages/admin/src/features/modules/module-data.test.ts": 4,
     "packages/admin/src/features/modules/module-ops.test.ts": 1,

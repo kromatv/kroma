@@ -118,9 +118,8 @@ impl Server<'_> {
 
 fn answered(read: Result<Element, Failure>) -> Result<Option<Element>, Failure> {
     match read {
-        Ok(list) => Ok(Some(list)),
         Err(failure) if failure.is_an_answer() => Ok(None),
-        Err(failure) => Err(failure),
+        read => read.map(Some),
     }
 }
 
@@ -171,9 +170,7 @@ pub(crate) fn identity(web: &dyn Web, base: &str) -> Option<String> {
         max_bytes: SMALL,
         max_seconds: PROBE_SECONDS,
     };
-    let answer = web.get(&call).ok()?;
-    if !(200..300).contains(&answer.status) {
-        return None;
-    }
+    let answered = web.get(&call).ok();
+    let answer = answered.filter(|answer| (200..300).contains(&answer.status))?;
     Element::parse(&answer.body).ok()?.text("machineIdentifier")
 }

@@ -63,9 +63,8 @@ pub async fn pair(ctx: Ctx, user: User, at: Address) -> Result<Bridge> {
     let mut pairing = kroma::blocking(move || hue::pair(&reach, &origin)).await?;
     pairing.link.television = television;
     keep(&ctx, &user.id, Paired { address, pairing }).await?;
-    bridge(ctx, user)
-        .await?
-        .ok_or_else(|| Error::not_found("lights.pairFailed"))
+    let kept = bridge(ctx, user).await?;
+    kept.ok_or_else(|| Error::not_found("lights.pairFailed"))
 }
 
 async fn allowed(ctx: &Ctx, user: &User, television: Option<&str>) -> Result {

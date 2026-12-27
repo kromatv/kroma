@@ -25,12 +25,14 @@ async fn a_new_server_saves_no_backup_by_itself() {
 }
 
 #[tokio::test]
-async fn the_owner_turns_scheduled_backups_on() {
+async fn the_owner_turns_scheduled_backups_on_and_says_how_many_are_kept() {
     let t = test_app();
 
-    change(&t, json!({ "enabled": true })).await;
+    change(&t, json!({ "enabled": true, "keep": 5 })).await;
 
-    assert_eq!(schedule_of(&t).await["enabled"], true);
+    let schedule = schedule_of(&t).await;
+    assert_eq!(schedule["enabled"], true);
+    assert_eq!(schedule["keep"], 5);
 }
 
 #[tokio::test]

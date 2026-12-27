@@ -5,7 +5,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{test_app, PASSWORD};
+use crate::api::test_support::{test_app, test_app_served_at, PASSWORD};
 
 async fn mint_invite(t: &crate::api::test_support::TestApp, perms: serde_json::Value) -> String {
     let (status, body) = t
@@ -18,9 +18,12 @@ async fn mint_invite(t: &crate::api::test_support::TestApp, perms: serde_json::V
 
 #[tokio::test]
 async fn invite_create_list_check_and_delete() {
-    let t = test_app();
+    let t = test_app_served_at(Some("https://kroma.test"), None);
 
-    let token = mint_invite(&t, json!(["playback"])).await;
+    let (_, minted) = t.owner().post("/api/invites", json!({})).await;
+    let token = minted["token"].as_str().unwrap();
+    let link = format!("https://kroma.test/join?invite={token}");
+    assert_eq!(minted["url"], json!(link));
 
     let (status, list) = t.owner().get("/api/invites").await;
     assert_eq!(status, StatusCode::OK);

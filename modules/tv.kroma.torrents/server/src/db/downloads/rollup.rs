@@ -14,18 +14,15 @@ pub struct DownloadTotals {
     pub uploaded_bytes: u64,
 }
 
+const BYTES: &str =
+    "SELECT COALESCE(SUM(downloaded_bytes), 0), COALESCE(SUM(uploaded_bytes), 0) FROM downloads";
+
 pub fn download_totals(conn: &Connection) -> rusqlite::Result<DownloadTotals> {
     let mut stmt = conn.prepare("SELECT status, COUNT(*) FROM downloads GROUP BY status")?;
-    let by_status = stmt
-        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?
-        .collect::<rusqlite::Result<BTreeMap<String, i64>>>()?;
-    let (down, up) = conn.query_row(
-        "SELECT COALESCE(SUM(downloaded_bytes), 0), COALESCE(SUM(uploaded_bytes), 0) FROM downloads",
-        [],
-        |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
-    )?;
+    let counted = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    let (down, up): (i64, i64) = conn.query_row(BYTES, [], |r| Ok((r.get(0)?, r.get(1)?)))?;
     Ok(DownloadTotals {
-        by_status,
+        by_status: counted.collect::<rusqlite::Result<_>>()?,
         downloaded_bytes: down.max(0) as u64,
         uploaded_bytes: up.max(0) as u64,
     })

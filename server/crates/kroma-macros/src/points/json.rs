@@ -112,9 +112,7 @@ impl<'de> Visitor<'de> for InOrder {
     }
 
     fn visit_f64<E: Error>(self, number: f64) -> Result<Value, E> {
-        serde_json::Number::from_f64(number)
-            .map(Value::Number)
-            .ok_or_else(|| E::custom("a number JSON cannot hold"))
+        Ok(serde_json::Number::from_f64(number).map_or(Value::Null, Value::Number))
     }
 
     fn visit_str<E: Error>(self, text: &str) -> Result<Value, E> {

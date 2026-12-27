@@ -83,11 +83,8 @@ fn bucket_days(span_days: i64) -> i64 {
 }
 
 fn bucket_label(from: i64, to: i64) -> String {
-    let day = |ts: i64| {
-        time::OffsetDateTime::from_unix_timestamp(ts)
-            .map(|d| format!("{:02}/{:02}", d.day(), d.month() as u8))
-            .unwrap_or_else(|_| "??".into())
-    };
+    let named = |d: time::OffsetDateTime| format!("{:02}/{:02}", d.day(), d.month() as u8);
+    let day = |ts: i64| time::OffsetDateTime::from_unix_timestamp(ts).map_or("??".into(), named);
     let (from, to) = (day(from), day(to));
     if from == to {
         from

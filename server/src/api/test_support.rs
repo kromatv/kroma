@@ -19,6 +19,7 @@ mod sso;
 mod waiting;
 
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
@@ -52,7 +53,7 @@ pub use passkey::{SoftPasskey, PASSKEY_ORIGIN};
 pub use point_module::{module_answering, HeardCalls};
 pub use requests::{fetch, get, get_from, raw, raw_from, send, send_from, text, upload};
 pub use socket::{serve, EventSocket};
-pub use sso::{at_provider, ProviderRound, ORIGIN};
+pub use sso::{at_provider, ProviderRound, Returned, ORIGIN};
 pub use waiting::{join, mint_invitation, put_to_wait, seed_waiting};
 
 static SEQ: AtomicU32 = AtomicU32::new(0);
@@ -129,6 +130,19 @@ fn test_supervisor(data_dir: &Path) -> Arc<kroma_module_supervisor::Supervisor> 
 
 pub fn test_app() -> TestApp {
     build_app(None, &[], None)
+}
+
+const ALONE: &str = "KROMA_TEST_ALONE";
+
+/// `test`, named by its whole path, again in a process of its own, for what a
+/// process settles once. `None` in that process.
+pub fn alone(test: &str) -> Option<Command> {
+    if std::env::var_os(ALONE).is_some() {
+        return None;
+    }
+    let mut again = Command::new(std::env::current_exe().unwrap());
+    again.args(["--exact", test, "--nocapture"]).env(ALONE, "1");
+    Some(again)
 }
 
 /// Like [`test_app`] but speaking to a mail relay at `relay_url`, a stub a

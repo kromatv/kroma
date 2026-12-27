@@ -30,7 +30,7 @@ fn a_write_reports_how_many_rows_it_changed() {
     conn.execute("INSERT INTO t (name) VALUES ('a'), ('b')", [])
         .unwrap();
 
-    let updated = conn.execute("UPDATE t SET size = 1", []).unwrap();
+    let updated = conn.execute("UPDATE t SET size = ?1, raw = ?2", (1, None::<i64>)).unwrap();
 
     assert_eq!(updated, 2);
     assert_eq!(conn.changes(), 2);
@@ -145,4 +145,9 @@ fn a_busy_timeout_is_accepted_and_left_to_the_host() {
 
     assert!(set.is_ok());
     assert!(batches_after_the_schema(conn.handle).is_empty());
+}
+
+#[test]
+fn a_connection_never_claims_to_be_outside_a_transaction() {
+    assert!(!connection().is_autocommit());
 }

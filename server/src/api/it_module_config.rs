@@ -176,3 +176,14 @@ async fn uninstalling_a_module_removes_the_values_it_held() {
         Value::Null
     );
 }
+
+#[tokio::test]
+async fn a_save_that_reaches_no_database_is_an_error() {
+    let t = test_app();
+    notes_installed(&t);
+    t.sql("DROP TABLE settings");
+
+    let (status, _) = save(&t, json!({ "limit": 25 })).await;
+
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+}

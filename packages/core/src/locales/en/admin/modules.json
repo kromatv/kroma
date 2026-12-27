@@ -131,5 +131,9 @@
   "admin.registriesTitle": "Registries",
   "admin.registriesTrustNote": "A module runs on your server: only add registries you trust.",
   "admin.registriesModuleCount_one": "{count} module",
-  "admin.registriesPreviewOk_one": "{count} module in this catalog"
+  "admin.registriesPreviewOk_one": "{count} module in this catalog",
+  "admin.modulesRefusalOtherKey": "Signed with another key than this registry's",
+  "admin.modulesRefusalSignature": "Its signature doesn't match, so it may have been altered",
+  "admin.modulesRefusalUnsigned": "Not signed, and this registry's modules must be",
+  "admin.modulesRefusalUpdateSignature": "v{version} has no signature this server can trust"
 }

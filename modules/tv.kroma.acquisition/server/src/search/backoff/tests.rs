@@ -31,6 +31,7 @@ fn a_row_without_an_air_date_is_treated_as_old() {
 fn a_malformed_date_does_not_panic() {
     assert_eq!(base_delay_ms(Some("nope"), TODAY), MAX);
     assert_eq!(base_delay_ms(Some("2026-13-01"), TODAY), MAX);
+    assert_eq!(base_delay_ms(Some("2026-07"), TODAY), MAX);
     assert_eq!(base_delay_ms(Some("2026-07-16"), "nope"), MAX);
 }
 

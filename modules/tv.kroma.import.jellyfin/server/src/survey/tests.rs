@@ -153,6 +153,16 @@ fn watch_state_and_plays_count_what_each_user_watched_or_started() {
 }
 
 #[test]
+fn what_more_than_fifty_users_watched_is_not_counted() {
+    let users: Vec<_> = (0..51).map(|n| json!({ "Id": n.to_string() })).collect();
+    let world = World::over(Recorded::jellyfin().on(JELLYFIN.users.path, &[], json!(users)));
+
+    let survey = surveyed(&world);
+
+    assert_eq!((survey.users.len(), survey.counts.states), (51, None));
+}
+
+#[test]
 fn a_count_asks_for_no_row() {
     let world = World::over(Recorded::jellyfin());
 

@@ -5,6 +5,14 @@ fn public(ip: &str) -> bool {
 }
 
 #[test]
+fn a_row_of_the_table_is_the_network_it_names() {
+    let network = |ip: &str, prefix: u32| (ip.parse::<Ipv6Addr>().unwrap(), prefix);
+
+    assert_eq!(v4([100, 64, 0], 10), network("::ffff:100.64.0.0", 106));
+    assert_eq!(v6([0x2001, 0x0db8], 32), network("2001:db8::", 32));
+}
+
+#[test]
 fn internet_addresses_are_public() {
     for ip in [
         "1.1.1.1",

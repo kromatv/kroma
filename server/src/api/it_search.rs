@@ -13,9 +13,13 @@ use crate::model::Permission;
 const BY_MEANING: &str = "/api/search?q=robots%20dreaming%20awake";
 
 fn an_app_that_reads_meaning(floor: f32) -> TestApp {
+    an_app_that_reads(floor, json!([1.0, 0.0]))
+}
+
+fn an_app_that_reads(floor: f32, meaning: Value) -> TestApp {
     let answer = move |method: &str, _: &Value| match method {
         "meta" => Some(json!({ "dim": 2, "relevance_floor": floor })),
-        "embed" => Some(json!([1.0, 0.0])),
+        "embed" => Some(meaning.clone()),
         _ => None,
     };
     let t = test_app_with_embedder(Point::stubs(
@@ -90,6 +94,15 @@ async fn a_single_word_no_title_holds_is_not_searched_by_meaning() {
     let t = an_app_that_reads_meaning(0.5);
 
     let (_, body) = t.owner().get("/api/search?q=zzzzqqqq").await;
+
+    assert_eq!(found(&body), []);
+}
+
+#[tokio::test]
+async fn words_the_model_reads_nothing_in_are_not_searched_by_meaning() {
+    let t = an_app_that_reads(0.5, json!([]));
+
+    let (_, body) = t.owner().get(BY_MEANING).await;
 
     assert_eq!(found(&body), []);
 }

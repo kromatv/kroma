@@ -13,9 +13,8 @@ pub(crate) fn install(store: &kroma::db::Pool) {
     let conn = store.get().unwrap();
     kroma::db::apply_migrations(&conn, MIGRATIONS).unwrap();
     for step in STEPS {
-        if let kroma::db::Run::Sql(sql) = step.run {
-            conn.execute_batch(sql).unwrap();
-        }
+        let kroma::db::Run::Sql(sql) = step.run else { continue };
+        conn.execute_batch(sql).unwrap();
     }
 }
 

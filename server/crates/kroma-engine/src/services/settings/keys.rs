@@ -77,8 +77,8 @@ fn registry_keys(m: &mut Declared) {
     // Empty = the built-in catalog (modules.json on this repo's GitHub Releases).
     // This is the OFFICIAL slot: it stays pinned first and wins on an id clash.
     m.core_only("moduleRegistryUrl", json!(""));
-    // `[{ "name": str, "url": str, "enabled": bool }]`, checked on every read: it is the
-    // operator's own input.
+    // `[{ "name": str, "url": str, "enabled": bool, "signer": str? }]`, checked on every
+    // read: it is the operator's own input.
     m.core_only("moduleRegistries", json!([]));
     m.core_only("moduleCommunityRegistry", json!(false));
 }

@@ -135,7 +135,7 @@ still does not fit fails.
 
 | What | Algorithm | Who decides |
 | --- | --- | --- |
-| Module artifacts | Ed25519 author signature, key pinned on first install | KROMA. The `ed25519-` prefix of the key leaves room for another algorithm |
+| Module artifacts | Ed25519 author signature, key pinned on first install, and per registry when it is added | KROMA. The `ed25519-` prefix of the key leaves room for another algorithm |
 | Self-signed HTTPS certificate | ECDSA P-256 (rcgen) | Browsers, which accept no ML-DSA certificate yet |
 | Certificate of the public address, and the account that asks for it | ECDSA P-256 keys (instant-acme on aws-lc-rs) | Let's Encrypt, which signs no ML-DSA certificate yet. A certificate lives about six days |
 | Certificate of the name a KROMA+ relay leads to, and an account of its own | The same | The same. It lives 90 days, and the name's DNS record says no other account may have one |

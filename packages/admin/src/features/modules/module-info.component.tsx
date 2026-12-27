@@ -23,6 +23,10 @@ function versionOf({ installed, entry }: KnownModule): string | undefined {
   return installed?.version ?? entry?.version;
 }
 
+function signerOf({ installed, entry }: KnownModule): string | null | undefined {
+  return installed?.origin?.signer ?? entry?.signer;
+}
+
 function serverRange({ installed, entry }: KnownModule): string | null {
   const range = (entry?.engines ?? installed?.engines)?.server;
   return range ? `KROMA ${readableRange(range)}` : null;
@@ -38,6 +42,7 @@ function factsOf({ module, about }: InfoProps, t: Translate): Fact[] {
     { label: t('admin.modulesMinServer'), value: serverRange(module) },
     { label: t('admin.moduleStore.license'), value: about.license },
     { label: t('admin.moduleStore.identifier'), value: id },
+    { label: t('admin.moduleStore.signature'), value: signerOf(module) },
   ];
 }
 
@@ -65,7 +70,8 @@ function FactRow({ label, value }: Readonly<Fact>) {
 }
 
 /** What there is to know of a module before trusting it: who made it, its
- *  version, where it comes from, what it needs and its licence. */
+ *  version, where it comes from, what it needs, its licence and the key that
+ *  signed it. */
 export function ModuleInfo(props: Readonly<InfoProps>) {
   const t = useT();
   const installedOn = useInstalledOn(props.module);

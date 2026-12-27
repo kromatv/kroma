@@ -169,10 +169,14 @@ fn feed_level_elements_outside_an_item_are_ignored() {
 fn attributes_the_parser_does_not_model_are_skipped_rather_than_confused() {
     let xml = r#"<rss xmlns:torznab="http://torznab.com/"><channel><item>
       <title>Rel 1080p</title><guid>g</guid>
+      <enclosure url="https://jackett.local/cover.png" type="image/png" />
       <torznab:attr name="seeders" value="7" type="int" />
+      <torznab:attr name="peers" value="many" />
     </item></channel></rss>"#;
     let items = parse_items(xml.as_bytes()).unwrap();
     assert_eq!(items[0].seeders, Some(7));
+    assert_eq!(items[0].leechers, None);
+    assert_eq!(items[0].protocol, TORRENT);
 
     let err = r#"<error code="100" description="bad key" xmlns="http://x" other="ignored" />"#;
     let message = parse_items(err.as_bytes()).unwrap_err().to_string();

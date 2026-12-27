@@ -196,3 +196,21 @@ pub enum PolicyVerdict {
         reason: Option<String>,
     },
 }
+
+#[cfg(test)]
+mod tests {
+    use super::NetworkEndpoint;
+
+    #[test]
+    fn a_printed_endpoint_says_where_it_is_and_not_how_to_sign_in() {
+        let endpoint = NetworkEndpoint {
+            address: "10.0.0.1:1080".into(),
+            username: Some("kroma".into()),
+            password: Some("hunter2".into()),
+        };
+
+        let printed = format!("{endpoint:?}");
+
+        assert_eq!(printed, r#"NetworkEndpoint { address: "10.0.0.1:1080", .. }"#);
+    }
+}

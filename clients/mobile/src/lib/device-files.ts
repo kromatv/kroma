@@ -24,6 +24,10 @@ export async function pickImage(options: ImagePickerOptions = {}): Promise<Blob 
   return bytesOf(asset.uri);
 }
 
+/** A photo for the person's own picture, framed square before it is taken.
+ *  Resolves null when the person closes the library without choosing one. */
+export const pickPortrait = () => pickImage({ allowsEditing: true, aspect: [1, 1] });
+
 /** One file from the system's document picker, offered by the MIME types
  *  among `kinds` (a file input's `accept`: the picker has no extensions).
  *  Resolves null when the person closes it without choosing one. */

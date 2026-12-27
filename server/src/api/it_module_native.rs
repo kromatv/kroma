@@ -87,3 +87,22 @@ async fn the_native_script_is_served_as_javascript_and_held_under_its_revision()
     );
     assert_eq!(body, NATIVE_SOURCE);
 }
+
+#[tokio::test]
+async fn a_modules_own_routes_hear_the_query_through_both_doors() {
+    let t = test_app();
+    let echo = |uri: axum::http::Uri| async move { uri.to_string() };
+    t.supervisor
+        .stand_in(NOTES, axum::Router::new().fallback(echo));
+
+    let mut heard = Vec::new();
+    for door in ["admin/m", "module"] {
+        let uri = format!("/api/{door}/{NOTES}/list?page=2");
+        heard.push(text(&t.app, "GET", &uri, Some(&t.token), None).await.1);
+    }
+
+    assert!(
+        heard.iter().all(|h| h.ends_with("/list?page=2")),
+        "{heard:?}"
+    );
+}

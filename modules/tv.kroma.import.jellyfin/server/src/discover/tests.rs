@@ -81,14 +81,13 @@ fn a_server_that_answers_is_found_by_its_id_and_name() {
 #[test]
 fn the_address_is_the_one_the_answer_came_from_with_the_port_it_names() {
     let lying = r#"{"Address":"https://elsewhere.example:8920/jellyfin","Id":"abc","Name":"Den"}"#;
-    let lan = Heard::answering(&[("192.168.1.7:7359", lying)]);
+    let bracketed = r#"{"Address":"http://[fd00::7]:8097","Id":"def","Name":"Loft"}"#;
+    let lan = Heard::answering(&[("192.168.1.7:7359", lying), ("192.168.1.8:7359", bracketed)]);
 
     let servers = found(&lan, &JELLYFIN);
 
-    assert_eq!(
-        servers[0].address.as_deref(),
-        Some("https://192.168.1.7:8920")
-    );
+    let addresses: Vec<_> = servers.iter().filter_map(|one| one.address.as_deref()).collect();
+    assert_eq!(addresses, ["https://192.168.1.7:8920", "http://192.168.1.8:8097"]);
 }
 
 #[test]
