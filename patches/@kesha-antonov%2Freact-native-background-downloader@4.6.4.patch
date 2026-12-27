@@ -52,10 +52,19 @@ index deaecd0..9d6570c 100644
        .setSmallIcon(icon)
        .setPriority(NotificationCompat.PRIORITY_LOW)
 diff --git a/ios/RNBackgroundDownloader.mm b/ios/RNBackgroundDownloader.mm
-index 9f693bf..a027740 100644
+index 9f693bf..e155c82 100644
 --- a/ios/RNBackgroundDownloader.mm
 +++ b/ios/RNBackgroundDownloader.mm
-@@ -28,6 +28,15 @@ static const NSTimeInterval kTaskReconciliationDelay = 0.1;  // Delay to allow s
+@@ -22,12 +22,24 @@
+ static const NSInteger kMaxConnectionsPerHost = 4;
+ static const NSTimeInterval kRequestTimeoutSeconds = 60 * 60;        // 1 hour - max time to get new data
+ static const NSTimeInterval kResourceTimeoutSeconds = 60 * 60 * 24;  // 1 day - max time to download resource
++// A background session is held back like upkeep nobody waits for unless it says otherwise: on mobile
++// data its receive window stays at a few packets.
++static const NSURLRequestNetworkServiceType kServiceType = NSURLNetworkServiceTypeResponsiveData;
+ 
+ // Progress reporting constants
+ static const NSTimeInterval kTaskReconciliationDelay = 0.1;  // Delay to allow session tasks to stabilize
  static const float kProgressReportThreshold = 0.01f;         // Report progress every 1% change
  static const NSTimeInterval kCompletionHandlerTimeout = 30.0; // Timeout for completion handler (30 seconds)
  
@@ -71,7 +80,7 @@ index 9f693bf..a027740 100644
  // DLog accepts taskId as first parameter to help debugging
  // Only logs if isLogsEnabled is true (works in both DEBUG and RELEASE builds)
  // Note: Cannot be used in class methods (+) since it references self->isLogsEnabled
-@@ -70,6 +79,21 @@ static CompletionHandler storedCompletionHandler;
+@@ -70,6 +82,21 @@ static CompletionHandler storedCompletionHandler;
      // Controls whether debug logs are sent to JS
      BOOL isLogsEnabled;
  
@@ -93,7 +102,7 @@ index 9f693bf..a027740 100644
      // Downloads that finished but whose file couldn't be moved to its destination because
      // the device was locked. Keyed by configId -> staging/destination info. Retried on
      // UIApplicationProtectedDataDidBecomeAvailable, app foreground, and launch. See #101.
-@@ -102,12 +126,22 @@ RCT_EXPORT_MODULE();
+@@ -102,12 +129,22 @@ RCT_EXPORT_MODULE();
  
  #pragma mark - Helper methods
  
@@ -118,7 +127,7 @@ index 9f693bf..a027740 100644
  }
  
  - (dispatch_queue_t)methodQueue
-@@ -199,6 +233,21 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
+@@ -199,6 +236,21 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
  }
  #endif
  
@@ -140,7 +149,7 @@ index 9f693bf..a027740 100644
  - (id)init {
      DLog(nil, @"[RNBackgroundDownloader] - [init]");
  #ifdef RCT_NEW_ARCH_ENABLED
-@@ -211,7 +260,7 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
+@@ -211,7 +263,7 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
      self = [super initWithDisabledObservation];
  #endif
      if (self) {
@@ -149,16 +158,18 @@ index 9f693bf..a027740 100644
          mmkv = [MMKV mmkvWithID:@"RNBackgroundDownloader"];
  
          NSString *bundleIdentifier = [[NSBundle mainBundle] bundleIdentifier];
-@@ -223,7 +272,7 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
+@@ -223,8 +275,9 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
          sessionConfig.discretionary = NO;
          sessionConfig.sessionSendsLaunchEvents = YES;
          // These APIs are available since our minimum iOS version (15.1)
 -        sessionConfig.shouldUseExtendedBackgroundIdleMode = YES;
 +        sessionConfig.shouldUseExtendedBackgroundIdleMode = NO;
          sessionConfig.allowsExpensiveNetworkAccess = YES;
++        sessionConfig.networkServiceType = kServiceType;
  
          sharedLock = [NSNumber numberWithInt:1];
-@@ -232,6 +281,14 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
+ 
+@@ -232,6 +285,14 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
          NSMutableDictionary *taskToConfigMapDataDefault = [[NSMutableDictionary alloc] init];
          NSMutableDictionary *taskToConfigMapDataDecoded = taskToConfigMapData != nil ? [self deserialize:taskToConfigMapData] : nil;
          taskToConfigMap = taskToConfigMapDataDecoded != nil ? taskToConfigMapDataDecoded : taskToConfigMapDataDefault;
@@ -173,7 +184,7 @@ index 9f693bf..a027740 100644
          idToTaskMap = [[NSMutableDictionary alloc] init];
          idToResumeDataMap = [[NSMutableDictionary alloc] init];
          idToPercentMap = [[NSMutableDictionary alloc] init];
-@@ -275,6 +332,12 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
+@@ -275,6 +336,12 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
          // Initialize session early to receive background events on app relaunch
          [self lazyRegisterSession];
  
@@ -186,7 +197,7 @@ index 9f693bf..a027740 100644
          // Retry any moves that were deferred while the device was locked (e.g. a download
          // that finished in the background before the first unlock). See #101.
          [self processPendingMoves];
-@@ -353,6 +416,8 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
+@@ -353,6 +420,8 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
          [urlSession invalidateAndCancel];
          urlSession = nil;
      }
@@ -195,7 +206,7 @@ index 9f693bf..a027740 100644
      isSessionActivated = NO;
      [pendingDownloads removeAllObjects];
  }
-@@ -367,6 +432,16 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
+@@ -367,6 +436,16 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
                                                    name:UIApplicationWillEnterForegroundNotification
                                                    object:nil];
  
@@ -212,7 +223,7 @@ index 9f693bf..a027740 100644
              [[NSNotificationCenter defaultCenter] addObserver:self
                                                    selector:@selector(handleBridgeHotReload:)
                                                    name:RCTJavaScriptWillStartLoadingNotification
-@@ -421,9 +496,254 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
+@@ -421,9 +500,255 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
      }
  }
  
@@ -233,6 +244,7 @@ index 9f693bf..a027740 100644
 +        config.timeoutIntervalForResource = kResourceTimeoutSeconds;
 +        config.allowsCellularAccess = sessionConfig.allowsCellularAccess;
 +        config.allowsExpensiveNetworkAccess = YES;
++        config.networkServiceType = kServiceType;
 +        config.URLCache = nil;
 +        openSession = [NSURLSession sessionWithConfiguration:config delegate:self delegateQueue:nil];
 +        [self listenForSilence:openSession];
@@ -468,7 +480,7 @@ index 9f693bf..a027740 100644
          RNBGDTaskConfig *taskConfig = taskToConfigMap[taskId];
          DLog(taskConfig.id, @"[RNBackgroundDownloader] - [removeTaskFromMap]");
  
-@@ -431,6 +751,7 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
+@@ -431,6 +756,7 @@ static const int kMaxEventRetries = 50;  // 50 retries * 100ms = 5 seconds max w
          [mmkv setData:[self serialize: taskToConfigMap] forKey:ID_TO_CONFIG_MAP_KEY];
  
          if (taskConfig) {
@@ -476,7 +488,7 @@ index 9f693bf..a027740 100644
              [self -> idToTaskMap removeObjectForKey:taskConfig.id];
              [idToPercentMap removeObjectForKey:taskConfig.id];
              [idToLastBytesMap removeObjectForKey:taskConfig.id];
-@@ -528,6 +849,7 @@ RCT_EXPORT_METHOD(setAllowsCellularAccess:(BOOL)allows) {
+@@ -528,6 +854,7 @@ RCT_EXPORT_METHOD(setAllowsCellularAccess:(BOOL)allows) {
      NSString *metadata = options.metadata() ? options.metadata() : @"";
      NSDictionary *headers = options.headers() ? (NSDictionary *)options.headers() : nil;
      NSString *dataProtection = options.iosDataProtection() ? options.iosDataProtection() : nil;
@@ -484,7 +496,7 @@ index 9f693bf..a027740 100644
  
      if (options.progressInterval().has_value()) {
          progressInterval = options.progressInterval().value() / 1000.0;
-@@ -549,6 +871,7 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
+@@ -549,6 +876,7 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
      NSString *metadata = options[@"metadata"] ?: @"";
      NSDictionary *headers = options[@"headers"];
      NSString *dataProtection = options[@"iosDataProtection"];
@@ -492,15 +504,16 @@ index 9f693bf..a027740 100644
  
      NSNumber *progressIntervalScope = options[@"progressInterval"];
      if (progressIntervalScope) {
-@@ -577,6 +900,7 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
+@@ -577,6 +905,8 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
      }
  
      NSMutableURLRequest *request = [[NSMutableURLRequest alloc] initWithURL:[NSURL URLWithString:url]];
 +    request.allowsExpensiveNetworkAccess = isAllowedOverMetered;
++    request.networkServiceType = kServiceType;
      // Query in the getExistingDownloadTasks function.
      [request setValue:identifier forHTTPHeaderField:@"configId"];
      if (headers != nil) {
-@@ -625,6 +949,7 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
+@@ -625,6 +955,7 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
          DLog(identifier, @"[RNBackgroundDownloader] - [executeDownloadWithRequest]");
          [self sendDebugLog:@"executeDownloadWithRequest: creating download task" taskId:identifier];
  
@@ -508,7 +521,7 @@ index 9f693bf..a027740 100644
          NSURLSessionDownloadTask __strong *task = [self createDownloadTaskWithRequest:request identifier:identifier];
          if (task == nil) {
              DLog(identifier, @"[RNBackgroundDownloader] - [Error] failed to create download task");
-@@ -643,7 +968,7 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
+@@ -643,7 +974,7 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
          // nil means "use the library default" when saving the file (see -nsFileProtectionFromKey:)
          taskConfig.dataProtection = dataProtection;
  
@@ -517,7 +530,7 @@ index 9f693bf..a027740 100644
          [mmkv setData:[self serialize: taskToConfigMap] forKey:ID_TO_CONFIG_MAP_KEY];
  
          self->idToTaskMap[identifier] = task;
-@@ -665,6 +990,12 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
+@@ -665,6 +996,12 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
  // Must be called while holding sharedLock.
  // See https://github.com/kesha-antonov/react-native-background-downloader/issues/157
  - (NSURLSessionDownloadTask *)createDownloadTaskWithRequest:(NSMutableURLRequest *)request identifier:(NSString *)identifier {
@@ -530,7 +543,7 @@ index 9f693bf..a027740 100644
      @try {
          return [urlSession downloadTaskWithRequest:request];
      } @catch (NSException *exception) {
-@@ -736,38 +1067,21 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
+@@ -736,38 +1073,21 @@ RCT_EXPORT_METHOD(download: (NSDictionary *) options) {
      @try {
          @synchronized (sharedLock) {
              NSURLSessionDownloadTask *task = self->idToTaskMap[identifier];
@@ -581,7 +594,7 @@ index 9f693bf..a027740 100644
          }
      } @catch (NSException *exception) {
          reject(@"ERR_PAUSE_TASK", exception.reason, nil);
-@@ -792,6 +1106,10 @@ RCT_EXPORT_METHOD(pauseTask:(NSString *)id resolver:(RCTPromiseResolveBlock)reso
+@@ -792,6 +1112,10 @@ RCT_EXPORT_METHOD(pauseTask:(NSString *)id resolver:(RCTPromiseResolveBlock)reso
  
              // Remove from pause set when resuming
              [idsToPauseSet removeObject:identifier];
@@ -592,7 +605,7 @@ index 9f693bf..a027740 100644
  
              NSData *resumeData = self->idToResumeDataMap[identifier];
              NSURLSessionDownloadTask *task = self->idToTaskMap[identifier];
-@@ -826,23 +1144,23 @@ RCT_EXPORT_METHOD(pauseTask:(NSString *)id resolver:(RCTPromiseResolveBlock)reso
+@@ -826,23 +1150,23 @@ RCT_EXPORT_METHOD(pauseTask:(NSString *)id resolver:(RCTPromiseResolveBlock)reso
                          // Add Range header to resume from where we left off
                          NSString *rangeValue = [NSString stringWithFormat:@"bytes=%lld-", taskConfig.bytesDownloaded];
                          [request setValue:rangeValue forHTTPHeaderField:@"Range"];
@@ -621,7 +634,7 @@ index 9f693bf..a027740 100644
                      } else {
                          // Task not in idToTaskMap, find config by id and remove old mapping
                          taskConfig = [self findConfigById:identifier];
-@@ -859,11 +1177,12 @@ RCT_EXPORT_METHOD(pauseTask:(NSString *)id resolver:(RCTPromiseResolveBlock)reso
+@@ -859,11 +1183,12 @@ RCT_EXPORT_METHOD(pauseTask:(NSString *)id resolver:(RCTPromiseResolveBlock)reso
                          taskConfig.state = NSURLSessionTaskStateRunning;
                          taskConfig.errorCode = 0;
                          taskConfig.hasResumeData = NO; // Clear flag after resuming
@@ -635,7 +648,7 @@ index 9f693bf..a027740 100644
                      [self->idToResumeDataMap removeObjectForKey:identifier];
                      // Delete the resume data file after successful resume
                      [self deleteResumeDataForTaskId:identifier];
-@@ -872,14 +1191,16 @@ RCT_EXPORT_METHOD(pauseTask:(NSString *)id resolver:(RCTPromiseResolveBlock)reso
+@@ -872,14 +1197,16 @@ RCT_EXPORT_METHOD(pauseTask:(NSString *)id resolver:(RCTPromiseResolveBlock)reso
              } else if (task != nil && task.state == NSURLSessionTaskStateSuspended) {
                  // Task was suspended normally, just resume it
                  DLog(identifier, @"[RNBackgroundDownloader] - [resumeTask] resuming suspended task for %@", identifier);
@@ -654,7 +667,7 @@ index 9f693bf..a027740 100644
              }
          }
          resolve(nil);
-@@ -919,6 +1240,7 @@ RCT_EXPORT_METHOD(resumeTask:(NSString *)id resolver:(RCTPromiseResolveBlock)res
+@@ -919,6 +1246,7 @@ RCT_EXPORT_METHOD(resumeTask:(NSString *)id resolver:(RCTPromiseResolveBlock)res
                      }
                  }
              }
@@ -662,7 +675,7 @@ index 9f693bf..a027740 100644
              [self->idToResumeDataMap removeObjectForKey:identifier];
              // Delete resume data file when stopping
              [self deleteResumeDataForTaskId:identifier];
-@@ -1032,6 +1354,9 @@ RCT_EXPORT_METHOD(completeHandler:(nonnull NSString *)jobId resolver:(RCTPromise
+@@ -1032,6 +1360,9 @@ RCT_EXPORT_METHOD(completeHandler:(nonnull NSString *)jobId resolver:(RCTPromise
                  for (NSURLSessionDownloadTask *task in downloadTasks) {
                      RNBGDTaskConfig *taskConfig = [self findAndReconcileTaskConfig:task];
  
@@ -672,7 +685,7 @@ index 9f693bf..a027740 100644
                      if (taskConfig) {
                          NSURLSessionDownloadTask *mutableTask = task;
                          [self restoreTaskIfNeeded:&mutableTask];
-@@ -1043,6 +1368,14 @@ RCT_EXPORT_METHOD(completeHandler:(nonnull NSString *)jobId resolver:(RCTPromise
+@@ -1043,6 +1374,14 @@ RCT_EXPORT_METHOD(completeHandler:(nonnull NSString *)jobId resolver:(RCTPromise
                      }
                  }
  
@@ -687,7 +700,7 @@ index 9f693bf..a027740 100644
                  // Phase 2: Add paused tasks with resume data (not in active session)
                  [self addPausedTasksToResults:foundTasks processedIds:processedIds];
  
-@@ -1128,7 +1461,7 @@ RCT_EXPORT_METHOD(getExistingDownloadTasks: (RCTPromiseResolveBlock)resolve reje
+@@ -1128,7 +1467,7 @@ RCT_EXPORT_METHOD(getExistingDownloadTasks: (RCTPromiseResolveBlock)resolve reje
      taskConfig.state = task.state;
      taskConfig.errorCode = task.error ? task.error.code : 0;
  
@@ -696,7 +709,7 @@ index 9f693bf..a027740 100644
      idToTaskMap[taskConfig.id] = task;
      idToPercentMap[taskConfig.id] = percent;
      idToLastBytesMap[taskConfig.id] = @(task.countOfBytesReceived);
-@@ -1434,6 +1767,19 @@ RCT_EXPORT_METHOD(getExistingDownloadTasks: (RCTPromiseResolveBlock)resolve reje
+@@ -1434,6 +1773,19 @@ RCT_EXPORT_METHOD(getExistingDownloadTasks: (RCTPromiseResolveBlock)resolve reje
  
          DLog(taskConfig.id, @"[RNBackgroundDownloader] - [didWriteData]");
  
@@ -716,7 +729,7 @@ index 9f693bf..a027740 100644
          [self reportBeginIfNeeded:taskConfig downloadTask:downloadTask expectedBytes:bytesTotalExpectedToWrite];
          [self updateProgressIfNeeded:taskConfig bytesWritten:bytesTotalWritten bytesTotal:bytesTotalExpectedToWrite];
          [self flushProgressReportsIfNeeded];
-@@ -1529,6 +1875,10 @@ RCT_EXPORT_METHOD(getExistingDownloadTasks: (RCTPromiseResolveBlock)resolve reje
+@@ -1529,6 +1881,10 @@ RCT_EXPORT_METHOD(getExistingDownloadTasks: (RCTPromiseResolveBlock)resolve reje
              return;
          }
  
@@ -727,7 +740,7 @@ index 9f693bf..a027740 100644
          DLog(taskConfig.id, @"[RNBackgroundDownloader] - [didCompleteWithError] error: %@", error);
          [self sendDebugLog:[NSString stringWithFormat:@"didCompleteWithError: error code=%ld, %@", (long)error.code, error.localizedDescription] taskId:taskConfig.id];
  
-@@ -1552,6 +1902,11 @@ RCT_EXPORT_METHOD(getExistingDownloadTasks: (RCTPromiseResolveBlock)resolve reje
+@@ -1552,6 +1908,11 @@ RCT_EXPORT_METHOD(getExistingDownloadTasks: (RCTPromiseResolveBlock)resolve reje
              return;
          }
  
@@ -739,7 +752,7 @@ index 9f693bf..a027740 100644
          // Not a pause - remove from pause set if it was there (cleanup on failure)
          [idsToPauseSet removeObject:taskConfig.id];
  
-@@ -1573,16 +1928,16 @@ RCT_EXPORT_METHOD(getExistingDownloadTasks: (RCTPromiseResolveBlock)resolve reje
+@@ -1573,16 +1934,16 @@ RCT_EXPORT_METHOD(getExistingDownloadTasks: (RCTPromiseResolveBlock)resolve reje
              [request setValue:taskConfig.id forHTTPHeaderField:@"configId"]; // ensure config id header
  
              // Remove old mapping keyed by previous task identifier
