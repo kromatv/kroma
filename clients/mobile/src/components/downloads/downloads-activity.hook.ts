@@ -22,15 +22,21 @@ const ignored = () => undefined;
 /** Shows the downloads under way in their Live Activity, at each change of them. */
 export function useDownloadsTold(store: ActivityStore, lastRef: LastToldRef): void {
   const { locale: language } = useI18n();
-  const { pace } = useDownloads();
-  const { transfers, whole, telling } = useUnderWay();
+  const { transfers, titles, whole, telling } = useUnderWay();
   const [current] = transfers;
   const picture = usePosterImage(current?.item);
-  const run = new Set([...Object.keys(pace.read().carried), ...transfers.map((t) => t.item.id)]);
+  const left = transfers.length;
+  const [alone = whole] = titles.values();
 
   useEffect(() => {
     if (current) {
-      const activity = downloadsMoment({ current, whole, titles: run.size, telling, language });
+      const activity = downloadsMoment({
+        current,
+        whole: left > 1 ? whole : alone,
+        titles: left,
+        telling,
+        language,
+      });
       lastRef.current = { item: current.item, activity };
       void store.show({ activity, picture }).catch(ignored);
     }

@@ -7,8 +7,9 @@ import { remaining, speedOf, standingOf, type Telling, type Transfer } from './t
 
 type Clock = Pick<LiveActivity, 'elapsed' | 'total' | 'runs'>;
 
-/** The downloads as their Live Activity tells them: the one under way, all of them
- * together, and how many titles this run of the queue has. */
+/** The downloads as their Live Activity tells them: the one under way, how many
+ * titles are left with it, and when they are here: all of them together, or the
+ * last one by itself. */
 export interface Run {
   current: Transfer;
   whole: Arrival;

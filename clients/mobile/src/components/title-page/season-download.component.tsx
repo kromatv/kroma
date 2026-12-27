@@ -5,7 +5,11 @@ import { type DownloadState, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { type } from '#mobile/lib/theme';
 
-const ACTIVE: ReadonlySet<DownloadState['status']> = new Set(['downloading', 'queued']);
+const ACTIVE: ReadonlySet<DownloadState['status']> = new Set([
+  'preparing',
+  'downloading',
+  'queued',
+]);
 
 function SeasonTransfer({ episodes, done }: Readonly<{ episodes: MediaItem[]; done: number }>) {
   const t = useT();

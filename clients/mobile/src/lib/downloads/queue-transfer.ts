@@ -41,7 +41,7 @@ function outcomeOf(error: unknown): Outcome {
 function hooksFor({ board, wake, ...rig }: QueueRig, id: string): TransferHooks {
   return {
     onTask: (handle) => board.accept(id, handle),
-    onBytes: (carried) => board.pace.note(id, carried),
+    onBytes: (carried) => board.carry(id, carried),
     onProgress: (progress) => {
       if (progress > 0) {
         board.attempts.delete(id);

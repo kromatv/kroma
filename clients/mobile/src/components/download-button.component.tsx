@@ -29,6 +29,7 @@ function DoneGlyph({ size }: Readonly<{ size: number }>) {
 
 function Glyph({ state, size }: Drawn) {
   switch (state.status) {
+    case 'preparing':
     case 'downloading':
       return <ProgressRing progress={state.progress} />;
     case 'queued':

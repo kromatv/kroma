@@ -1,16 +1,20 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { DownloadState } from '#mobile/lib/downloads';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
 
 const choose = vi.hoisted(() => vi.fn());
-const server = vi.hoisted(() => ({ downloads: true }));
+const server = vi.hoisted((): { downloads: boolean; state: DownloadState } => ({
+  downloads: true,
+  state: { status: 'none' },
+}));
 
 vi.mock('expo-router', () => ({ useRouter: () => ({}) }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({
     choose,
-    stateFor: () => ({ status: 'none' }),
+    stateFor: () => server.state,
     canDownload: () => server.downloads,
   }),
 }));
@@ -29,6 +33,7 @@ function rounds(): (string | null)[] {
 
 afterEach(() => {
   server.downloads = true;
+  server.state = { status: 'none' };
 });
 
 describe('the rounds under the title in the player', () => {
@@ -55,6 +60,31 @@ describe('the rounds under the title in the player', () => {
 
     expect(choose).toHaveBeenCalledWith(film);
   });
+
+  it.each([
+    { status: 'preparing', progress: 0.4 } as const,
+    { status: 'downloading', progress: 0.4 } as const,
+    { status: 'paused', progress: 0.4 } as const,
+  ])('wear a ring for how far the download is ($status)', (state) => {
+    server.state = state;
+
+    render(<PlayerTitleActions item={movie([])} online onLeave={vi.fn()} />);
+
+    expect(screen.getByRole('progressbar', { hidden: true }).getAttribute('aria-valuenow')).toBe(
+      '40',
+    );
+  });
+
+  it.each([{ status: 'none' } as const, { status: 'queued' } as const])(
+    'wear none while nothing moves ($status)',
+    (state) => {
+      server.state = state;
+
+      render(<PlayerTitleActions item={movie([])} online onLeave={vi.fn()} />);
+
+      expect(screen.queryByRole('progressbar', { hidden: true })).toBeNull();
+    },
+  );
 
   it('offer a film its download, My List and a rating', () => {
     render(<PlayerTitleActions item={movie([])} online onLeave={vi.fn()} />);
