@@ -53,6 +53,25 @@ every other screen gets the fix too.
   nothing in the bar.
 - The title is short, 15 letters or so, and is the words that opened the page.
 
+## Everything can be left
+
+- Whatever opens shows how to leave it, in the same place each time. Escape, a press
+  outside and a swipe are shortcuts nobody can see.
+
+| What opened | What closes it |
+| --- | --- |
+| A page | the back arrow of the bar, or the menu it stands in |
+| A question or a form in a dialog | Cancel, beside the action |
+| Any other dialog, drawer or sheet | the X at the end of its title |
+| A page reached by a link, signed out | a link to the sign-in page |
+| Anything on a television | Back on the remote, and no button |
+
+- Kit surfaces draw that X by themselves when nothing in them closes them. A phone sheet
+  gets it from `SheetTitle`.
+- A dialog that cannot be closed for now, as it saves, takes no `onClose` and shows no X.
+  A wait that may never end becomes closable.
+- A small menu beside the button that opened it needs none: that button closes it.
+
 ## One edge
 
 The title, the sentence under it, section titles, notes, fields and cards all start on

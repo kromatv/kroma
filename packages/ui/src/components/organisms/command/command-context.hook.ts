@@ -30,6 +30,7 @@ interface CommandState extends CommandResults {
   chooseAction: (action: CommandAction) => void;
   actions: ReturnType<typeof useActionPanel>;
   close: () => void;
+  closeLabel: string;
   /** Where the list should be, recomputed whenever the cursor moves. */
   scroll: (offset: number, viewport: number) => number | null;
 }

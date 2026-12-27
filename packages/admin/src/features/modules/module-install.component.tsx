@@ -209,6 +209,10 @@ function showsRows(stage: InstallStage, rows: readonly ProgressRow[]): boolean {
   return stage === 'running' || (stage === 'error' && rows.length > 0);
 }
 
+function closeOf(stage: InstallStage, end: (attempted: boolean) => void) {
+  return stage === 'running' ? undefined : () => end(stage !== 'plan');
+}
+
 /** The install of module `id`, at `version` when it names one: the plan to
  *  accept before anything is fetched, then each module's progress while it
  *  installs. An earlier version that cannot read the module's data asks once
@@ -228,11 +232,7 @@ export const InstallModal = createCallable<InstallTarget, boolean>(({ call, id, 
   const rows = runningRows(plan, install.op);
   const subtitle =
     stage === 'plan' && plan ? planSubtitle(plan, asked.optional, fmt.bytes, t) : undefined;
-  const close = () => {
-    if (stage !== 'running') {
-      call.end(stage !== 'plan');
-    }
-  };
+  const close = closeOf(stage, call.end);
   return (
     <Dialog.Root
       open
@@ -247,7 +247,7 @@ export const InstallModal = createCallable<InstallTarget, boolean>(({ call, id, 
         {showsRows(stage, rows) ? <RunningRows rows={rows} op={install.op} /> : null}
         <Outcome stage={stage} result={install.result} />
       </Dialog.Panel>
-      {stage === 'running' ? null : (
+      {close ? (
         <Dialog.Footer>
           <StageActions
             stage={stage}
@@ -260,7 +260,7 @@ export const InstallModal = createCallable<InstallTarget, boolean>(({ call, id, 
             onAgree={install.agree}
           />
         </Dialog.Footer>
-      )}
+      ) : null}
     </Dialog.Root>
   );
 });

@@ -7,6 +7,7 @@ import { useGutters } from '#mobile/lib/layout';
 import { spacing, type } from '#mobile/lib/theme';
 import { useBarRoom } from '#mobile/lib/bar-room.hook';
 
+export { SheetClose, SheetCloseContext } from './sheet-close.component';
 export { SheetBackdrop, SheetBody, SheetTitle, sheetChrome, useSheetMinHeight } from './sheet';
 export { SheetFlatList, SheetHeader, SheetModal, SheetTextInput } from './sheet-modal.component';
 export type { SheetHandle } from './sheet-props';

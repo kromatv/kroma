@@ -1,7 +1,8 @@
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
-import { type Ref, useImperativeHandle, useRef } from 'react';
+import { type Ref, useCallback, useImperativeHandle, useRef } from 'react';
 import { sheetChrome } from './sheet';
+import { SheetCloseContext } from './sheet-close.component';
 import type { SheetHandle, SheetModalProps } from './sheet-props';
 
 function keyboardProps(keyboard: SheetModalProps['keyboard']) {
@@ -51,17 +52,19 @@ export function PhoneSheet({
   children,
 }: Readonly<SheetModalProps>) {
   const scope = useStyleScope();
+  const sheet = useDrawerHandle(ref);
+  const close = useCallback(() => sheet.current?.dismiss(), [sheet]);
   useThemeVersion();
   return (
     <BottomSheetModal
-      ref={useDrawerHandle(ref)}
+      ref={sheet}
       {...sheetChrome(scope)}
       {...snapProps(share)}
       onChange={onShown(onPresent)}
       onDismiss={onDismiss}
       {...keyboardProps(keyboard)}
     >
-      {children}
+      <SheetCloseContext value={close}>{children}</SheetCloseContext>
     </BottomSheetModal>
   );
 }

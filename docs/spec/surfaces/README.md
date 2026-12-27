@@ -167,6 +167,10 @@ experience the televisions render, on a fixed stage, and bridges a gamepad onto 
 events a remote raises. A window with a mouse attached does not make it a pointer app, and
 web is where the pointer model lives.
 
+- **SURF-91** (SHIPPED) - Whatever opens shows how to leave it: a page has a way back or
+  stands in a menu, a question has a cancel, and any other dialog or sheet has a close
+  button. A key, a gesture or a press outside is never the only way. A television is the
+  exception: its remote has Back.
 - **SURF-23** (SHIPPED) - **Pointer**, on web, is the reference model: dense layouts, hover
   affordances, a visible cursor, right-click and keyboard shortcuts. Every other model is a
   deliberate departure from it. Web is the only pointer surface.

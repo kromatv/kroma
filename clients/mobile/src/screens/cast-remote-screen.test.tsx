@@ -243,7 +243,10 @@ describe('the sheets of the remote', () => {
 
     fireEvent.click(screen.getByText('player.audioTrack'));
     const sheet = within(screen.getByRole('dialog'));
-    const ticked = sheet.getAllByRole('button').map((row) => row.querySelector('svg') !== null);
+    const ticked = sheet
+      .getAllByRole('button')
+      .filter((row) => row.textContent !== '')
+      .map((row) => row.querySelector('svg') !== null);
     fireEvent.click(sheet.getByText('English'));
 
     expect(ticked).toEqual([true, false]);

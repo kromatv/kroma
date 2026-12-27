@@ -65,6 +65,16 @@ vi.mock('#mobile/lib/use-kids-routes.hook', () => ({ useKidsRoutes: () => undefi
 
 const { default: AppLayout } = await import('../app/(app)/_layout');
 
+function hidesItsBar(options: unknown): boolean {
+  const drawn: unknown = typeof options === 'function' ? options({ route: {} }) : options;
+  return (
+    typeof drawn === 'object' &&
+    drawn !== null &&
+    'headerShown' in drawn &&
+    drawn.headerShown === false
+  );
+}
+
 beforeEach(() => {
   phone.session = { status: 'signedIn', serverUrl: 'https://kroma.test' };
   phone.screens.length = 0;
@@ -97,18 +107,20 @@ describe('the app behind its sign-in', () => {
     expect(screen.getByText(`sent to ${page}`)).toBeTruthy();
   });
 
-  it.each(['(tabs)', 'admin', 'cast', 'together/[roomId]', 'player/[id]'])(
-    'draws no bar over %s, which has its own',
-    (name) => {
-      render(<AppLayout />);
+  it('draws the bar and its way back over every page but the ones that draw their own', () => {
+    render(<AppLayout />);
 
-      const options = phone.screens.find((drawn) => drawn.name === name)?.options;
+    const barless = phone.screens.filter(({ options }) => hidesItsBar(options));
 
-      expect(typeof options === 'function' ? options({ route: {} }) : options).toMatchObject({
-        headerShown: false,
-      });
-    },
-  );
+    expect(barless.map(({ name }) => name)).toEqual([
+      '(tabs)',
+      'welcome',
+      'admin',
+      'cast',
+      'player/[id]',
+      'trailer/[kind]/[tmdbId]',
+    ]);
+  });
 
   it.each(['player/[id]', 'trailer/[kind]/[tmdbId]'])('opens %s on a dark page', (name) => {
     render(<AppLayout />);

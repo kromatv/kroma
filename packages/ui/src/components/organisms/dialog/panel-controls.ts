@@ -16,8 +16,12 @@ function isOff(node: HTMLElement): boolean {
   return node.hasAttribute('disabled') || node.getAttribute('aria-disabled') === 'true';
 }
 
-/** The first control in `panel` that Tab would stop at. */
+const comesLast = (node: HTMLElement) => node.closest('[data-last-to-focus]') !== null;
+
+/** The first control in `panel` that Tab would stop at, and the close button
+ *  its header was given only where there is no other. */
 export function firstControl(panel: HTMLElement): HTMLElement | null {
   const nodes = [...panel.querySelectorAll<HTMLElement>(CONTROL)];
-  return nodes.find((node) => !isOff(node) && node.tabIndex >= 0) ?? null;
+  const stops = nodes.filter((node) => !isOff(node) && node.tabIndex >= 0);
+  return stops.find((node) => !comesLast(node)) ?? stops[0] ?? null;
 }

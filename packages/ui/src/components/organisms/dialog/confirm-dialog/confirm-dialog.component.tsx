@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '#ui/components/atoms/button';
 import { Dialog, type DialogRootProps } from '#ui/components/organisms/dialog/dialog.component';
+import { Cancel } from '#ui/components/organisms/dialog/dialog-actions.component';
 
 interface ConfirmDialogProps extends DialogRootProps {
   /** What the question needs beyond its words: a `<Dialog.Media>` heads the
@@ -27,7 +28,7 @@ function ConfirmDialog({
       {children}
       <Dialog.Footer>
         <Dialog.Actions>
-          <Button variant="ghost" label={cancelLabel} onPress={dialog.onClose} />
+          <Cancel label={cancelLabel} onPress={dialog.onClose} />
           <Button
             variant={destructive ? 'danger' : 'primary'}
             label={confirmLabel}

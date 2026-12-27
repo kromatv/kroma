@@ -24,6 +24,16 @@ describe('firstControl', () => {
     expect(firstControl(panel)?.id).toBe('first');
   });
 
+  it('leaves a close button drawn for the panel to the end', () => {
+    const close = '<div data-last-to-focus=""><button id="close">Close</button></div>';
+
+    const beside = panelOf(`${close}<button id="play">Play</button>`);
+    const alone = panelOf(`${close}<p>Text</p>`);
+
+    expect(firstControl(beside)?.id).toBe('play');
+    expect(firstControl(alone)?.id).toBe('close');
+  });
+
   it('finds none in a panel that only reads', () => {
     const panel = panelOf('<h2>Title</h2><p>Text</p>');
 

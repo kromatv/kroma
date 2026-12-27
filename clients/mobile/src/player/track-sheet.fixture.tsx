@@ -5,6 +5,13 @@ import type { ComponentProps, ReactNode } from 'react';
 import { vi } from 'vitest';
 import { dub, movie } from '#mobile/lib/downloads/media-item.fixture';
 
+interface PanelProps {
+  visible: boolean;
+  onClose: () => void;
+  onRequestClose: () => void;
+  children: ReactNode;
+}
+
 export const trail: string[] = [];
 const panel: { leave: () => void } = { leave: () => undefined };
 
@@ -28,12 +35,15 @@ vi.doMock('#mobile/player/room/room-chrome.component', () => ({
   OutsideRoom: ({ children }: { children: ReactNode }) => children,
 }));
 vi.doMock('#mobile/player/player-panel.component', () => ({
-  PlayerPanel: (props: { visible: boolean; onRequestClose: () => void; children: ReactNode }) => {
+  PlayerPanel: (props: PanelProps) => {
     panel.leave = props.onRequestClose;
-    return props.visible ? props.children : null;
+    return props.visible ? (
+      <SheetCloseContext value={props.onClose}>{props.children}</SheetCloseContext>
+    ) : null;
   },
 }));
 
+const { SheetCloseContext } = await import('#mobile/components/ui');
 const { TrackSheet } = await import('./track-sheet.component');
 
 type Sheet = ComponentProps<typeof TrackSheet>;
@@ -67,7 +77,7 @@ function sheetOf(props: Partial<Sheet>) {
   return (
     <TrackSheet
       visible
-      onClose={note('close')}
+      onClose={() => note('close')()}
       engine={engine}
       subs={subs}
       item={FILM}
@@ -87,10 +97,11 @@ export function open(props: Partial<Sheet> = {}) {
 
 export const press = (text: string) => fireEvent.click(screen.getByText(text));
 
-export const rows = () => screen.queryAllByRole('button').map((row) => row.textContent);
+const written = () => screen.queryAllByRole('button').filter((row) => row.textContent !== '');
+
+export const rows = () => written().map((row) => row.textContent);
 
 export const chosen = () =>
-  screen
-    .queryAllByRole('button')
-    .filter((row) => row.querySelector('svg'))
+  written()
+    .filter((row) => row.lastElementChild?.matches('svg'))
     .map((row) => row.textContent);

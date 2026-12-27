@@ -67,7 +67,7 @@ describe('the genre picker', () => {
     const { onPick, present } = sheet();
     present();
 
-    fireEvent.click(await screen.findByRole('button'));
+    fireEvent.click(within(await screen.findByRole('list')).getByRole('button'));
 
     expect(onPick).toHaveBeenCalledExactlyOnceWith('science-fiction');
   });

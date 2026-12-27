@@ -10,6 +10,7 @@ import { createContext, type ReactNode, use, useMemo } from 'react';
 import { type StyleProp, StyleSheet, useWindowDimensions, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radius, spacing, type } from '#mobile/lib/theme';
+import { SheetClose } from './sheet-close.component';
 
 const MIN_HEIGHT = 320;
 
@@ -71,8 +72,14 @@ function DrawerBody({
   return <BottomSheetView style={body}>{children}</BottomSheetView>;
 }
 
+/** A sheet's name, with the button that closes it at its end. */
 export function SheetTitle({ children }: Readonly<{ children: ReactNode }>) {
-  return <Text style={s.title}>{children}</Text>;
+  return (
+    <Box style={s.head}>
+      <Text style={s.title}>{children}</Text>
+      <SheetClose />
+    </Box>
+  );
 }
 
 const s = styles({
@@ -80,7 +87,8 @@ const s = styles({
   grabber: { w: 40, bg: 'textDim' },
   body: { px: spacing.md, pt: spacing.sm },
   underGrabber: { pt: spacing.lg, pb: spacing.sm },
-  title: { ...type.title, mb: spacing.md, color: 'text' },
+  head: { row: true, align: 'center', gap: spacing.sm, mb: spacing.md },
+  title: { ...type.title, flex: true, color: 'text' },
 });
 
 /** The backdrop, surface and grabber every drawer spreads onto its modal.

@@ -9,6 +9,7 @@ import {
 } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
+import { SheetClose } from '#mobile/components/ui';
 import { colors, spacing, type } from '#mobile/lib/theme';
 
 export function Row({
@@ -89,10 +90,17 @@ export function MenuRow({
 
 export function SubHeader({ title, onBack }: Readonly<{ title: string; onBack(): void }>) {
   return (
-    <Pressable onPress={onBack} style={({ pressed }) => [s.subHeader, pressed && { opacity: 0.7 }]}>
-      <Icon name="chevron-left" size={20} thickness={2.4} color={colors.text} />
-      <Text style={s.subTitle}>{title}</Text>
-    </Pressable>
+    <Box style={s.head}>
+      <Pressable
+        onPress={onBack}
+        accessibilityRole="button"
+        style={({ pressed }) => [s.subHeader, pressed && { opacity: 0.7 }]}
+      >
+        <Icon name="chevron-left" size={20} thickness={2.4} color={colors.text} />
+        <Text style={s.subTitle}>{title}</Text>
+      </Pressable>
+      <SheetClose />
+    </Box>
   );
 }
 
@@ -119,7 +127,8 @@ const s = styles({
   menuLabel: { ...type.body, color: 'text', fontWeight: '700' },
   menuValue: { ...type.small, mt: 1 },
   noShrink: { shrink: 0 },
-  subHeader: { row: true, align: 'center', gap: 8, px: spacing.sm, py: 10, mb: spacing.xs },
+  head: { row: true, align: 'center', mb: spacing.xs, pe: spacing.sm },
+  subHeader: { row: true, flex: true, align: 'center', gap: 8, px: spacing.sm, py: 10 },
   subTitle: { ...type.section, color: 'text' },
   group: {
     ...type.small,

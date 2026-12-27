@@ -21,6 +21,8 @@ function routeFiles(): RouteFile[] {
     }));
 }
 
+const OUTSIDE_THE_APP = ['join', 'login', 'reset', 'setup', 'sso', 'verify-email', 'welcome'];
+
 const isParentOf = (parent: RouteFile, child: RouteFile): boolean =>
   child.segments.length > parent.segments.length &&
   parent.segments.every((segment, at) => child.segments[at] === segment);
@@ -36,5 +38,13 @@ describe('the flat route files', () => {
     );
 
     expect(swallowed).toEqual([]);
+  });
+
+  it('stand in the menu of the app or of the console, but the ones that draw their own way out', () => {
+    const outside = routeFiles()
+      .map(({ segments }) => segments.join('.'))
+      .filter((route) => !/^(?:__root|_app|admin)\b/.test(route) && !route.startsWith('-'));
+
+    expect(outside.sort((a, b) => a.localeCompare(b))).toEqual(OUTSIDE_THE_APP);
   });
 });

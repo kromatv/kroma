@@ -5,15 +5,14 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Divider } from '#ui/components/atoms/divider';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { IconButton, type IconButtonProps } from '#ui/components/atoms/icon-button';
 
 import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
 import { SurfaceBand } from '#ui/lib/surface/surface-band.component';
+import { SurfaceHead } from '#ui/lib/surface/surface-head.component';
 import { useTDefault } from '#ui/services/i18n';
 
 interface Shell {
   pad: number;
-  onClose?: () => void;
   step?: () => void;
 }
 
@@ -41,12 +40,13 @@ const bandOf = (pad: number, scope: StyleScope) =>
     },
     scope,
   );
+/** The pinned top. A sheet nothing else closes gets a close button at its end. */
 function Header({ children, style }: Readonly<DrawerBandProps>) {
   const { pad } = useShell();
   return (
     <SurfaceBand part="Drawer.Header">
       <Box shrink={0} px={pad} py={BAND_Y} style={style}>
-        {children}
+        <SurfaceHead>{children}</SurfaceHead>
       </Box>
       <Divider />
     </SurfaceBand>
@@ -80,30 +80,6 @@ function Footer({ children, style }: Readonly<DrawerBandProps>) {
   );
 }
 
-/** Everything an icon button takes except what dismissing the sheet decides:
- *  the glyph, the accessible name and what pressing it does. */
-type DrawerCloseProps = Omit<IconButtonProps, 'icon' | 'label' | 'onPress' | 'children'>;
-
-/** The way out, wired to the Root's `onClose`. Renders nothing when the sheet
- *  cannot be dismissed, so a header composed by a caller needs no condition of
- *  its own. */
-function Close({ variant = 'ghost', ...button }: Readonly<DrawerCloseProps>) {
-  const { onClose } = useShell();
-  const t = useTDefault();
-  if (!onClose) {
-    return null;
-  }
-  return (
-    <IconButton
-      {...button}
-      variant={variant}
-      icon="x"
-      label={t('common.close')}
-      onPress={onClose}
-    />
-  );
-}
-
 /** The grip a sheet with `snapPoints` is moved by: one stop across the whole
  *  strip, and a press, a tap or OK steps the sheet to its next height, back to
  *  the first after the last. Renders nothing on a sheet with no snap points.
@@ -127,5 +103,5 @@ const s = styles({
   grip: { w: 48, h: 5, radius: 'circle', bg: 'tint/20' },
 });
 
-export type { DrawerBandProps, DrawerCloseProps, Shell };
-export { Close, Footer, Handle, Header, PAD, Panel, ShellContext };
+export type { DrawerBandProps, Shell };
+export { Footer, Handle, Header, PAD, Panel, ShellContext };
