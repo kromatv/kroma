@@ -38,8 +38,8 @@ each of the app's folders is for. The phone app lists its downloads this way
 - `Library/Caches` and `tmp` count in neither, are not backed up, and the system
   may empty them. (TALK)
 - Documents and Application Support are both in the iPhone's backup. A video or
-  audio file the app downloaded should be left out of it, with
-  `NSURLIsExcludedFromBackupKey`. (FSPG) The app does not do it yet.
+  audio file the app downloaded should be left out of it (FSPG), and the app does:
+  see [`ios-backup.md`](ios-backup.md).
 - MMKV keeps its files in `Documents/mmkv` unless it is given a folder. (MMKV)
   Our patch of `@kesha-antonov/react-native-background-downloader`, the one
   package that uses it, gives it `Library/Application Support/mmkv` and moves
