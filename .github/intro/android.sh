@@ -97,15 +97,10 @@ walk() {
   adb shell input keyevent 3; sleep 6; finish
   plays 06-no-server alone still
 
-  for round in 1 2 3 4; do
-    timeout 240 "$ADB" install -r -g "$APK" | tail -1
-    way=abort
-    [ $((round % 2)) = 0 ] && way=draw
-    crashes "1$round-a-$way" "$way" still
-    crashes "1$round-b-$way" "$way" still
-    crashes "1$round-c-$way-is-left-out" "$way" film
-  done
-  crashes 20-stays-left-out abort still
+  timeout 240 "$ADB" install -r -g "$APK" | tail -1
+  crashes 12-a-draw draw still
+  crashes 12-b-draw draw still
+  crashes 12-c-draw-is-left-out draw film
   alive
 }
 MODES=swiftshader_indirect

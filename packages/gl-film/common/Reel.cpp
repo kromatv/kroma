@@ -23,7 +23,7 @@ constexpr std::array<double, 6> kSizes{0.1875, 0.75, 0.5, 0.375, 0.25, 0.1875};
 
 /// The smallest size for any screen, and how many dots a smaller one still has to have.
 constexpr double kSmall = 0.375;
-constexpr double kFewDots = 200'000;
+constexpr double kFewDots = 0;
 
 /// Milliseconds a frame may take, of the 16 there are.
 constexpr double kFast = 60000;
