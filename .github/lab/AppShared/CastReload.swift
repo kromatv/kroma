@@ -32,16 +32,11 @@ struct CastReload {
 
   /** `address` with the second its stream starts at replaced, nil when it is none of KROMA's. */
   static func anchored(_ address: String, at second: Double) -> URL? {
-    guard var parts = URLComponents(string: address) else {
+    guard let start = address.firstMatch(of: #//hls/[^/?#]+/([^/?#]+)/#)?.output.1 else {
       return nil
     }
-    var path = parts.percentEncodedPath.components(separatedBy: "/")
-    guard let hls = path.firstIndex(of: "hls"), path.indices.contains(hls + 2) else {
-      return nil
-    }
-    path[hls + 2] = String(Int(second.rounded()))
-    parts.percentEncodedPath = path.joined(separator: "/")
-    return parts.url
+    let wanted = String(Int(second.rounded()))
+    return URL(string: address.replacingCharacters(in: start.startIndex..<start.endIndex, with: wanted))
   }
 
   private func start(of master: URL) async throws -> Double? {

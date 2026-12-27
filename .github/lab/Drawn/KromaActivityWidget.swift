@@ -29,7 +29,8 @@ struct KromaActivityWidget: Widget {
   private func island(_ activity: ShownActivity) -> DynamicIsland {
     DynamicIsland {
       DynamicIslandExpandedRegion(.leading) {
-        ActivityPictureView(activity: activity, height: 48).padding([.top, .leading], Self.fromCurve)
+        ActivityPictureView(activity: activity, height: activity.isRemote ? 48 : 64)
+          .padding([.top, .leading], Self.fromCurve)
       }
       DynamicIslandExpandedRegion(.center) {
         ActivityTitles(activity: activity).frame(maxWidth: .infinity, alignment: .leading)
@@ -62,15 +63,17 @@ struct ActivityCard: View {
   let activity: ShownActivity
 
   var body: some View {
-    VStack(spacing: 12) {
-      HStack(spacing: 12) {
-        ActivityPictureView(activity: activity, height: 60)
-        ActivityTitles(activity: activity)
-        Spacer(minLength: 0)
-        ActivityTurn(activity: activity)
+    HStack(spacing: 14) {
+      ActivityPictureView(activity: activity, height: 96)
+      VStack(alignment: .leading, spacing: 10) {
+        HStack(spacing: 12) {
+          ActivityTitles(activity: activity)
+          Spacer(minLength: 0)
+          ActivityTurn(activity: activity)
+        }
+        ActivityProgress(activity: activity)
       }
-      ActivityProgress(activity: activity)
     }
-    .padding(16)
+    .padding(14)
   }
 }

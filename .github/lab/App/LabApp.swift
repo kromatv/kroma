@@ -6,13 +6,14 @@ private let log = Logger(subsystem: "lab", category: "lab")
 typealias Said = KromaActivityAttributes.ContentState
 
 private let labels = [
-  "pause": "Pause", "resume": "Reprendre", "timeLeft": "Il reste {time}", "late": "Calcul du temps restant",
+  "pause": "Pause", "resume": "Reprendre", "timeLeft": "Encore {time}", "late": "Calcul du temps restant",
 ]
-private let attributes = KromaActivityAttributes(kind: "downloads", href: "kroma://downloads", labels: labels)
+private let attributes = KromaActivityAttributes(kind: "downloads", href: "kroma://downloads", labels: labels, language: "fr")
 
 @MainActor
 final class Lab: ObservableObject {
   @Published var said = "ready"
+  private var poster = WidgetPayloadImage(file: "a", url: "http://127.0.0.1:8123/poster.png", headers: [:])
   private var state = Said(title: "", detail: "", clock: ActivityClock(elapsed: 0, total: 1, at: Date(), runs: false), resting: false)
 
   init() {
@@ -38,9 +39,8 @@ final class Lab: ObservableObject {
   }
 
   func show() async {
-    let picture = WidgetPayloadImage(file: "a", url: "http://127.0.0.1:8123/poster.png", headers: [:])
     do {
-      try await ActivityStore.shared.show(attributes, state, picture: picture)
+      try await ActivityStore.shared.show(attributes, state, picture: poster)
       said = "shown"
     } catch {
       said = "refused \(error)"
@@ -69,14 +69,28 @@ final class Lab: ObservableObject {
 
   func run(_ scene: String) async {
     said = "busy"
+    poster = WidgetPayloadImage(file: "a", url: "http://127.0.0.1:8123/poster.png", headers: [:])
     let clock = { (elapsed: Double, total: Double, runs: Bool) in ActivityClock(elapsed: elapsed, total: total, at: Date(), runs: runs) }
     switch scene {
     case "several":
-      state = Said(title: "3 titres", detail: "Stranger Things · S04E02", clock: clock(400, 1100, true), resting: false)
+      state = Said(title: "3 titres", detail: "Stranger Things · S04E02", clock: clock(400, 1100, true), resting: false, pace: "11,4 Mo/s")
+    case "crawl":
+      poster = WidgetPayloadImage(file: "demo", url: "https://demo.kroma.tv/api/items/4c352e65e15ddde3/poster", headers: [:])
+      state = Said(title: "Black Mirror", detail: "S01E01 · 1,6 Go", clock: clock(970, 161_726, true), resting: false, pace: "11 Ko/s")
+    case "hours":
+      poster = WidgetPayloadImage(file: "gone", url: "http://127.0.0.1:8124/gone", headers: [:])
+      state = Said(title: "Dune : deuxième partie", detail: "24,8 Go", clock: clock(1500, 6500, true), resting: false, pace: "4,8 Mo/s")
+    case "broken":
+      poster = WidgetPayloadImage(file: "broken", url: "http://127.0.0.1:8124/broken", headers: [:])
+      state = Said(title: "Dune", detail: "6,2 Go", clock: clock(300, 900, true), resting: false, pace: "9 Mo/s")
+    case "slow":
+      poster = WidgetPayloadImage(file: "slow", url: "http://127.0.0.1:8124/slow", headers: [:])
+      state = Said(title: "Dune", detail: "6,2 Go", clock: clock(300, 900, true), resting: false, pace: "9 Mo/s")
+    case "beside":
+      await remote("cast")
+      return
     case "measuring":
       state = Said(title: "Dune", detail: "Calcul du temps restant", clock: clock(0.02, 1, false), resting: false)
-    case "short":
-      state = Said(title: "Le Seigneur des anneaux : la communauté de l'anneau", detail: "", clock: clock(20, 26, true), resting: false)
     case "done":
       let last = Said(title: "3 titres", detail: "Téléchargé", clock: clock(1, 1, false), resting: false)
       await ActivityStore.shared.end("downloads", saying: last)
@@ -88,6 +102,7 @@ final class Lab: ObservableObject {
       return
     default:
       await ActivityStore.shared.end("downloads", saying: nil)
+      await ActivityStore.shared.end("remote", saying: nil)
       said = "ended"
       return
     }
@@ -104,7 +119,7 @@ struct LabApp: App {
       VStack(spacing: 20) {
         Text(lab.said).accessibilityIdentifier("said")
         Text((UserDefaults.standard.stringArray(forKey: "presses") ?? []).joined(separator: ",") + "!").accessibilityIdentifier("presses")
-        ForEach(["several", "measuring", "short", "done", "cast", "kroma", "end"], id: \.self) { scene in
+        ForEach(["several", "crawl", "hours", "broken", "slow", "beside", "measuring", "done", "cast", "end"], id: \.self) { scene in
           Button(scene) { Task { await lab.run(scene) } }
         }
       }
