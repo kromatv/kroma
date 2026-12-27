@@ -10,7 +10,6 @@ import {
   useRouter,
 } from 'expo-router';
 import { useEffect } from 'react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useT } from '#mobile/lib/i18n';
 import { goBack } from '#mobile/lib/nav';
 import { isUnreachable } from '#mobile/lib/offline/reach';
@@ -18,6 +17,7 @@ import { useClient } from '#mobile/lib/session';
 import { trailerListQuery, trailerRoute } from '#mobile/lib/trailer';
 import { OfflineScreen } from '#mobile/player/offline-screen.component';
 import { WaitingPlayer } from '#mobile/player/player-frame.component';
+import { PlayerGround } from '#mobile/player/player-ground.component';
 import { PlayerTrouble } from '#mobile/player/player-trouble.component';
 import { TrailerPlayer } from '#mobile/player/trailer-player.component';
 import { useUnreachableBeforeStart } from '#mobile/player/unreachable-before-start.hook';
@@ -26,14 +26,14 @@ export default function TrailerRoute() {
   const route =
     trailerRoute(useLocalSearchParams<{ kind?: string; tmdbId?: string; title?: string }>());
   return route ? (
-    <SafeAreaProvider>
+    <PlayerGround>
       <TrailerScreen
         key={`${route.kind}:${route.tmdbId}`}
         kind={route.kind}
         tmdbId={route.tmdbId}
         title={route.title}
       />
-    </SafeAreaProvider>
+    </PlayerGround>
   ) : (
     <Redirect href="/" />
   );
@@ -43,14 +43,14 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   const t = useT();
   const router = useRouter();
   return (
-    <SafeAreaProvider>
+    <PlayerGround>
       <PlayerTrouble
         icon="movie-off"
         title={t('trailer.failed')}
         onBack={() => goBack(router)}
         onRetry={retry}
       />
-    </SafeAreaProvider>
+    </PlayerGround>
   );
 }
 
