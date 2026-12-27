@@ -105,12 +105,7 @@ export const LANES = {
     except: [...PROSE, 'modules/*/ui/**'],
   },
   wasmhost: {
-    paths: [
-      'server/crates/kroma-wasm-host/**',
-      'server/Cargo.lock',
-      'rust-toolchain.toml',
-      WORKFLOW,
-    ],
+    paths: ['server/crates/kroma-wasm-host/**', 'server/Cargo.lock', 'rust-toolchain.toml'],
     except: PROSE,
   },
   sdk: {
@@ -175,10 +170,10 @@ const inLane = (file: string, lane: Lane) =>
   (!matchesAny(file, lane.except ?? []) || matchesAny(file, lane.keep ?? []));
 
 /** Lanes whose jobs call nothing of the pipeline's tools. */
-const PLAIN: ReadonlySet<LaneName> = new Set(['wasmhost']);
+const PLAIN: ReadonlySet<LaneName> = new Set(['android', 'ios', 'tvos', 'wasmhost']);
 
 const opens = (file: string, name: LaneName) =>
-  inLane(file, LANES[name]) || (isPipeline(file) && !PLAIN.has(name));
+  inLane(file, LANES[name]) || file === WORKFLOW || (isPipeline(file) && !PLAIN.has(name));
 
 /**
  * Which lanes a set of changed files lands in. `'all'` is a change whose
