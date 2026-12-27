@@ -25,6 +25,7 @@ pub(crate) const CORE: Schema<'static> = Schema {
     baseline_version: 1,
     steps: steps::STEPS,
     legacy: Some(Legacy::Code(legacy::adopt)),
+    readable_from: Some(steps::READABLE_FROM),
 };
 
 pub fn init(path: &Path) -> Result<Pool> {
@@ -33,6 +34,16 @@ pub fn init(path: &Path) -> Result<Pool> {
     kroma_sqlite::migrate(&mut conn, &CORE, Some(path))?;
     drop(conn);
     Ok(pool)
+}
+
+/// The version this build brings the core database to.
+pub fn schema_version() -> u32 {
+    CORE.latest()
+}
+
+/// The version the database behind `pool` is at, a newer build's included.
+pub fn version_held(pool: &Pool) -> Result<u32> {
+    kroma_sqlite::user_version(&*pool.get()?)
 }
 
 /// Re-derives what the legacy migrations used to fill in on every boot, for rows

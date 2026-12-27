@@ -43,8 +43,11 @@ describe('noticeOf', () => {
     expect(options).toMatchObject(FACELESS);
   });
 
-  it('says who a push is from and that it is new when it carried nothing', async () => {
-    const { title, options } = await noticeOf(null, keys(null), WORDS);
+  it.each([
+    ['carried nothing', null],
+    ['lost what it carried', { json: () => JSON.parse('') }],
+  ])('says who a push is from and that it is new when it %s', async (_, push) => {
+    const { title, options } = await noticeOf(push, keys(null), WORDS);
 
     expect(title).toBe('KROMA');
     expect(options).toMatchObject(FACELESS);

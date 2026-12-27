@@ -46,7 +46,7 @@ impl Pipeline {
 
     /// [`Self::choose`] off the reactor: the first call makes every candidate
     /// device encode a test frame, and a session starts inside a request.
-    pub(super) async fn choose_off_the_reactor(
+    pub async fn choose_off_the_reactor(
         source: Option<(u32, u32)>,
         target: Option<(u32, u32)>,
     ) -> Self {

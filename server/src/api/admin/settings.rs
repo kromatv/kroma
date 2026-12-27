@@ -160,9 +160,9 @@ fn check_the_new_channel(state: &SharedState) {
     }
     let state = state.clone();
     tokio::task::spawn_blocking(move || {
-        if let Err(error) = updates::check(&state) {
-            tracing::warn!(%error, "the update check after a channel change failed");
-        }
+        updates::check(&state).inspect_err(
+            |error| tracing::warn!(%error, "the update check after a channel change failed"),
+        )
     });
 }
 

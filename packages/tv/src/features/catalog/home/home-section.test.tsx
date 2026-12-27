@@ -21,6 +21,7 @@ const DUNE = mediaCard({
 });
 const ALIEN = mediaCard({ id: 'seen', title: 'Alien' });
 const SILO = show({ id: 's1', title: 'Silo', progress: 40 });
+const ANDOR = show({ id: 's2', title: 'Andor' });
 
 const ENTRIES: CardSection['items'] = [
   { type: 'movie', item: ALIEN },
@@ -169,15 +170,24 @@ describe('HomeSection', () => {
     expect(nav().route).toEqual({ name: 'show', params: { show: SILO } });
   });
 
-  it('hands the title to the menu when OK is held on it', () => {
+  it.each<[CardSection['items'][number], object]>([
+    [
+      { type: 'show', show: ANDOR },
+      { kind: 'show', item: ANDOR },
+    ],
+    [
+      { type: 'movie', item: DUNE },
+      { kind: 'movie', item: DUNE },
+    ],
+  ])('hands the title to the menu when OK is held on it', (entry, held) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const { onHold } = mount(section('spotlight', { items: [{ type: 'show', show: SILO }] }));
+    const { onHold } = mount(section('spotlight', { items: [entry] }));
 
     key('keydown', 'ArrowDown');
     key('keydown', 'Enter');
     act(() => void vi.advanceTimersByTime(500));
     key('keyup', 'Enter');
 
-    expect(onHold).toHaveBeenCalledWith({ kind: 'show', item: SILO });
+    expect(onHold).toHaveBeenCalledWith(held);
   });
 });

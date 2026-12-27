@@ -166,6 +166,26 @@ async fn an_episode_search_never_asks_an_indexer_that_holds_only_films() {
 }
 
 #[kroma::test]
+async fn a_search_reads_the_categories_asked_for_rather_than_the_ones_of_the_indexer() {
+    let search = |categories: [u32; 1]| {
+        let film =
+            json!({ "Movie": { "tmdb_id": null, "imdb_id": null, "title": "T", "year": null } });
+        let ask = json!({ "indexer_id": "films", "query": film, "categories": categories });
+        let host = host_with(&[("films", "torznab", true, 30)]);
+        call(host, "/_port/tv.kroma.indexer/search/search", ask)
+    };
+
+    let (_, episodes) = search([5000]).await;
+    let (_, films) = search([2000]).await;
+
+    assert_eq!(episodes["Ok"]["releases"], json!([]));
+    assert_eq!(
+        films["Err"],
+        "no module answers tv.kroma.indexer/engine as torznab"
+    );
+}
+
+#[kroma::test]
 async fn a_magnet_resolves_without_touching_a_session() {
     let host = host_with(&[("a", "torznab", true, 30)]);
 

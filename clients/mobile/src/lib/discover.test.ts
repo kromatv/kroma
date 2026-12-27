@@ -30,6 +30,10 @@ describe('a title the phone found beyond the library', () => {
     expect(discoverCard(entry({ kind: 'show' }), client, 200).route).toBe('/discover/tv/45745');
   });
 
+  it('says no year for a title nobody dated', () => {
+    expect(discoverCard(entry({ year: null }), client, 200).subtitle).toBeUndefined();
+  });
+
   it('keys itself apart from a library card of the same number', () => {
     expect(discoverCard(entry(), client, 200).key).toBe('tmdb:45745');
   });

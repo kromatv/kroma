@@ -1,5 +1,4 @@
-import { render, screen } from '@testing-library/react';
-import { createElement, Suspense } from 'react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import vpnModule from './module';
 import { open } from './stage.fixture';
@@ -32,13 +31,5 @@ describe('the VPN page', () => {
         requires: 'settings.manage',
       }),
     ]);
-  });
-
-  it('waits behind a lazy boundary, outside the bundle of the console', () => {
-    const [route] = vpnModule.routes ?? [];
-
-    render(<Suspense fallback="pending">{createElement(route?.component ?? 'div')}</Suspense>);
-
-    expect(document.body.textContent).toBe('pending');
   });
 });

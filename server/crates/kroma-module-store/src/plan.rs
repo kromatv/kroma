@@ -51,11 +51,8 @@ impl<'a> Planner<'a> {
         let manifests = kroma_module_supervisor::installed::manifests(state);
         let present_answers = manifests
             .iter()
-            .flat_map(|m| {
-                m.contributes
-                    .iter()
-                    .map(|c| (c.point.clone(), c.id.clone()))
-            })
+            .flat_map(|m| &m.contributes)
+            .map(|c| (c.point.clone(), c.id.clone()))
             .collect();
         let present = manifests
             .iter()
@@ -166,6 +163,9 @@ fn runs_here(entry: &CatalogModule) -> Result<()> {
     }
     if catalog::pick_artifact(entry).is_none() {
         bail!("'{id}' is {}", super::refusal::Refusal::Native.reason());
+    }
+    if let Some(problem) = super::signature::problem(entry) {
+        bail!("'{id}' is {problem}");
     }
     Ok(())
 }

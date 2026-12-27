@@ -1,5 +1,5 @@
 import { signedInUser } from '@kromatv/client/test';
-import { StoreCatalog, StoreModule, type StoreRegistry } from '@kromatv/client/modules';
+import { StoreCatalog, StoreModule, StorePlan, type StoreRegistry } from '@kromatv/client/modules';
 import { type Mocked, vi } from 'vitest';
 import type { AdminModule, createAdminApi } from '#admin/shared/module-api/module-api';
 
@@ -50,6 +50,7 @@ const OFFICIAL: StoreRegistry = {
   official: true,
   community: false,
   enabled: true,
+  repository: false,
   moduleCount: 1,
   shadowed: [],
 };
@@ -63,6 +64,17 @@ export function catalogOf(modules: StoreModule[], error?: string): StoreCatalog 
     error,
     registries: [OFFICIAL],
     modules,
+  });
+}
+
+/** The plan of installing module `id`, called `name`, and nothing else. */
+export function planOf(id: string, name: string): StorePlan {
+  return StorePlan.parse({
+    requested: id,
+    modules: [{ id, name, version: '1.0.0', size: 4000, requested: true }],
+    optional: [],
+    missing: [],
+    totalSize: 4000,
   });
 }
 

@@ -15,11 +15,11 @@ pub mod torrents {
     kroma::contract!("tv.kroma.torrents");
 }
 
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
 mod fake_nzbget;
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
 mod it_download_client;
-#[cfg(all(test, not(target_family = "wasm")))]
+#[cfg(test)]
 mod it_queue;
 
 pub const PROTOCOL: &str = "usenet";

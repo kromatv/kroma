@@ -133,5 +133,9 @@
   "admin.registriesTitle": "Registros",
   "admin.registriesTrustNote": "Um módulo roda no seu servidor: adicione só registros em que você confia.",
   "admin.registriesModuleCount_one": "{count} módulo",
-  "admin.registriesPreviewOk_one": "{count} módulo neste catálogo"
+  "admin.registriesPreviewOk_one": "{count} módulo neste catálogo",
+  "admin.modulesRefusalOtherKey": "Assinado com uma chave diferente da deste registro",
+  "admin.modulesRefusalSignature": "A assinatura não confere: o módulo pode ter sido alterado",
+  "admin.modulesRefusalUnsigned": "Sem assinatura, e os módulos deste registro precisam ter uma",
+  "admin.modulesRefusalUpdateSignature": "A v{version} não tem uma assinatura em que este servidor possa confiar"
 }

@@ -26,22 +26,24 @@ describe('listedProjects', () => {
 });
 
 describe('readEnv', () => {
-  it('keeps the D1 binding and every non-blank string it reads, and nothing else', () => {
+  it('keeps the bindings and every non-blank string it reads, and nothing else', () => {
     const db = fakeD1();
+    const self = { fetch: async () => new Response() };
 
     const env = readEnv({
       LINGUA_DB: db,
+      SELF: self,
       LINGUA_PROJECTS: 'o/r',
       GITHUB_OAUTH_CLIENT_ID: ' ',
       OTHER: 'x',
       LINGUA_DEV_LOGIN: 7,
     });
 
-    expect(env).toEqual({ LINGUA_DB: db, LINGUA_PROJECTS: 'o/r' });
+    expect(env).toEqual({ LINGUA_DB: db, SELF: self, LINGUA_PROJECTS: 'o/r' });
   });
 
-  it('ignores a database binding that is not D1', () => {
-    expect(readEnv({ LINGUA_DB: { prepare: () => null } })).toEqual({});
+  it('ignores a binding that is not what its name says', () => {
+    expect(readEnv({ LINGUA_DB: { prepare: () => null }, SELF: {} })).toEqual({});
   });
 });
 

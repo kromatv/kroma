@@ -2,7 +2,7 @@ use std::future::Future;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{anyhow, Context, Result};
 use bytes::Bytes;
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Incoming;
@@ -59,7 +59,7 @@ async fn collected(response: hyper::Response<Incoming>) -> Result<Response> {
     let body = Limited::new(response.into_body(), MAX_BODY_BYTES)
         .collect()
         .await
-        .map_err(|e| anyhow::anyhow!("read the loopback response body: {e}"))?;
+        .map_err(|e| anyhow!("read the loopback response body: {e}"))?;
     Ok(Response {
         status,
         headers,
@@ -87,8 +87,5 @@ where
     runtime().spawn(async move {
         let _ = tx.send(future.await);
     });
-    match rx.recv() {
-        Ok(outcome) => outcome,
-        Err(_) => bail!("the loopback exchange ended without a response"),
-    }
+    rx.recv().unwrap_or_else(|_| Err(anyhow!("the loopback exchange ended without a response")))
 }

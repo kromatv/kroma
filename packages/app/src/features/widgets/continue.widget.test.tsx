@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { continueData } from './continue-data';
 import { client, WATCHING } from './continue.fixture';
 import { continueWidget } from './continue.widget';
+import { widgetTemplates } from './templates';
 
 const CATALOGS = {
   en: {
@@ -18,7 +19,7 @@ const CATALOGS = {
   },
 };
 
-const BUNDLE = compileBundle([continueWidget(CATALOGS)], kromaTokens());
+const BUNDLE = compileBundle(widgetTemplates(CATALOGS), kromaTokens());
 
 function data(items = WATCHING) {
   return continueData(items, { client, t: createTranslator('en') }).data;

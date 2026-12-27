@@ -2,9 +2,10 @@ import { join } from 'node:path';
 import type { Catalog } from '../bundle/catalog';
 import { type Bundle, readBundles } from '../bundle/read';
 import { findProjects, workingDir } from '../project';
+import { publishedCatalog, registryFiles } from '../publish/documents';
 import { type GitHub, restGitHub } from '../publish/github';
+import { type Home, homeOf } from '../publish/home';
 import { resolveRepo, resolveToken } from '../publish/origin';
-import { pagesFiles, pagesTarget, publishedCatalog } from '../publish/pages';
 import { type Checked, checkRelease } from '../publish/release-check';
 import { localSigner, type Signer, type SignerSource, signingKeyPath } from '../publish/signing';
 import { describeStep, releaseSteps, runSteps, type Step } from '../publish/steps';
@@ -103,22 +104,20 @@ async function refusals(checked: readonly Checked[], gh: GitHub, branch: string)
   return { decided, refused: [...refused, ...decided.errors] };
 }
 
-async function plan(gh: GitHub, checked: readonly Checked[], branch: string) {
+async function plan(gh: GitHub, checked: readonly Checked[], home: Home) {
+  const { branch } = home;
   const { decided, refused } = await refusals(checked, gh, branch);
   if (refused.length > 0) {
-    return { refused, steps: [], registry: '' };
+    return { refused, steps: [] };
   }
-  const target = await pagesTarget(gh, branch);
-  const registry = `${target.base}/registry.json`;
-  const files = await pagesFiles(gh, { branch, base: target.base }, decided.catalog);
+  const files = await registryFiles(gh, home, decided.catalog);
   const tags = checked.filter((c) => c.upload).map((c) => c.tag);
   const message = tags.length > 0 ? `Publish ${tags.join(', ')}` : 'Refresh the registry';
   const steps: Step[] = [
-    ...checked.flatMap((c) => releaseSteps(c, registry)),
+    ...checked.flatMap((c) => releaseSteps(c, home.address)),
     { kind: 'commit', change: { branch, files, message } },
-    ...(target.enable ? [{ kind: 'pages', branch } as const] : []),
   ];
-  return { refused, steps, registry };
+  return { refused, steps };
 }
 
 function printRefused(refused: readonly string[]): number {
@@ -135,9 +134,9 @@ function printUnchanged(checked: readonly Checked[]): void {
   }
 }
 
-function printDryRun(steps: readonly Step[], gh: GitHub, registry: string): number {
+function printDryRun(steps: readonly Step[], gh: GitHub, { address }: Home): number {
   steps.forEach((step) => console.log(`  ${describeStep(step, gh.repo)}`));
-  console.log(`\n--dry-run: nothing was released or pushed. The registry would be ${registry}`);
+  console.log(`\n--dry-run: nothing was released or pushed. The registry would be ${address}`);
   return 0;
 }
 
@@ -147,9 +146,14 @@ function signingLine(signer: Signer | null, source: SignerSource): string {
     : `  create a signing key at ${source.path} and sign every bundle with it`;
 }
 
-function printPublished(registry: string, signer: Signer | null): number {
-  console.log(`\nregistry: ${registry}\n  add it under Admin > Modules > Registries`);
+function printPublished({ address, base }: Home, signer: Signer | null): number {
+  const file = `${base}/registry.json`;
+  console.log(`\nregistry: ${address}\n  add it under Admin > Modules > Registries`);
+  if (file !== address) {
+    console.log(`  on a KROMA before 0.1.41, add ${file} instead`);
+  }
   console.log(`  signed with ${signer?.publicKey}`);
+  console.log('  write that key in your README, so an operator can compare it');
   console.log(`  list it on modules.kroma.tv: ${COMMUNITY_GUIDE}`);
   return 0;
 }
@@ -157,25 +161,25 @@ function printPublished(registry: string, signer: Signer | null): number {
 /**
  * `kroma publish`: builds the module, signs each bundle with the author's key,
  * releases it on its own `<id>@<version>` tag of the author's GitHub
- * repository, commits the registry documents to the Pages branch, and prints the
- * URL an operator adds under Admin > Modules > Registries. A version already
- * released with other content is refused. `--dry-run` reads and plans
- * everything and writes nothing.
+ * repository, commits the registry documents to a branch of it, and prints the
+ * address an operator adds under Admin > Modules > Registries: the repository's
+ * own. A version already released with other content is refused. `--dry-run`
+ * reads and plans everything and writes nothing.
  */
 export async function publishCommand(
   options: PublishOptions,
   deps: PublishDeps = realDeps,
 ): Promise<number> {
   const cwd = workingDir(options);
-  const branch = options.branch ?? 'gh-pages';
   const gh = await connect(options, cwd, deps);
+  const home = await homeOf(gh, options.branch);
   const signer = signerFor(options, deps.signer);
   const bundles = await bundlesFor(options, cwd, deps);
   if (bundles.length === 0) {
     throw new Error('no module to publish');
   }
   const checked = signedChecks(await Promise.all(bundles.map((b) => checkRelease(gh, b))), signer);
-  const { refused, steps, registry } = await plan(gh, checked, branch);
+  const { refused, steps } = await plan(gh, checked, home);
   if (refused.length > 0) {
     return printRefused(refused);
   }
@@ -183,8 +187,8 @@ export async function publishCommand(
   printUnchanged(checked);
   if (options.dryRun) {
     console.log(signingLine(signer, deps.signer));
-    return printDryRun(steps, gh, registry);
+    return printDryRun(steps, gh, home);
   }
   await runSteps(gh, steps);
-  return printPublished(registry, signer);
+  return printPublished(home, signer);
 }

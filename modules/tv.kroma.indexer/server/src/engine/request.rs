@@ -141,11 +141,7 @@ fn on_site_only(requests: Vec<SearchRequest>, base: &str, indexer: &str) -> Vec<
         .into_iter()
         .partition(|request| on_site(&request.url, base));
     if !left.is_empty() {
-        tracing::warn!(
-            indexer,
-            skipped = left.len(),
-            "a search path leaves the indexer's own site; skipped"
-        );
+        tracing::warn!(indexer, skipped = left.len(), "a search path leaves the indexer's own site; skipped");
     }
     kept
 }

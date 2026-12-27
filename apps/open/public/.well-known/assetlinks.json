@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "tv.kroma.app",
+      "sha256_cert_fingerprints": [
+        "51:12:7E:41:2F:E8:87:14:C5:50:EA:51:7A:09:86:A9:22:BB:67:8F:F1:51:9C:82:68:A1:D8:C1:2E:4E:D3:CD"
+      ]
+    }
+  }
+]

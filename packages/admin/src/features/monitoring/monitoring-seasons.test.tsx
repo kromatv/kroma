@@ -101,6 +101,12 @@ describe('the seasons of a followed show', () => {
     expect(await screen.findByText('Season 1 is no longer followed')).toBeTruthy();
   });
 
+  it('names the season TMDB numbers zero the specials', async () => {
+    openDetail({ ledger: showLedger({ seasons: [seasonOne({ season: 0 })] }) });
+
+    expect(await screen.findByText('Specials')).toBeTruthy();
+  });
+
   it('says so when TMDB lists no episode of the season yet', async () => {
     listing([]);
 

@@ -23,18 +23,10 @@ function useDraft() {
     setDraft((was) => ({ ...was, ...patch }));
     setSent(null);
   };
-  const sort = (next: string) => {
-    const parsed = NotificationCategory.safeParse(next);
-    if (parsed.success) {
-      edit({ category: parsed.data });
-    }
-  };
+  const sort = (next: string) => edit({ category: NotificationCategory.parse(next) });
   const aim = (next: string) => {
-    const parsed = NotificationTarget.safeParse(next);
-    if (parsed.success) {
-      setTarget(parsed.data);
-      setSent(null);
-    }
+    setTarget(NotificationTarget.parse(next));
+    setSent(null);
   };
   return { draft, edit, sort, target, aim, sent, setSent };
 }

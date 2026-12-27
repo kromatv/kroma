@@ -2,14 +2,26 @@ package expo.modules.glfilm
 
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.File
 
 class GlFilmModule : Module() {
+  /** A file of this build of the app alone. */
+  private val starts by lazy {
+    val app = requireNotNull(appContext.reactContext)
+    val build = app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime
+    File(app.noBackupFilesDir, "gl-film-$build").path
+  }
+
   override fun definition() = ModuleDefinition {
     Name("GlFilm")
 
     Function("keep") { bytes: ByteArray -> Reels.keep(bytes) }
 
     Function("drop") { film: Int -> Reels.drop(film) }
+
+    Function("lostStarts") { Reels.lostStarts(starts) }
+
+    Function("setLostStarts") { lost: Int -> Reels.setLostStarts(starts, lost) }
 
     View(GlFilmView::class) {
       Events("onReady", "onEnd", "onFail")

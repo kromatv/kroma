@@ -9,7 +9,8 @@ use crate::api::permission::RequestsManager;
 use crate::api::util::query;
 use crate::db;
 use crate::i18n::AskedLocale;
-use crate::services::settings;
+use crate::model::{MediaRequest, RequestLedgerView, SeasonLedgerView};
+use crate::services::{request_ledger, settings};
 use crate::state::SharedState;
 
 use super::service;
@@ -49,9 +50,9 @@ pub async fn coverage(
     _: RequestsManager,
     Path(id): Path<String>,
     Json(covers): Json<crate::model::RequestCoverage>,
-) -> Result<Response, Response> {
-    let req = service(move || crate::services::requests::set_coverage(&state, &id, covers)).await?;
-    Ok(Json(req).into_response())
+) -> Result<Json<MediaRequest>, Response> {
+    let req = service(move || crate::services::requests::set_coverage(&state, &id, covers)).await;
+    req.map(Json)
 }
 
 /// `GET /api/requests/:id/ledger` (requests.manage) the requested title as TMDB
@@ -63,11 +64,10 @@ pub async fn ledger(
     AskedLocale(reader): AskedLocale,
     _: RequestsManager,
     Path(id): Path<String>,
-) -> Result<Response, Response> {
+) -> Result<Json<RequestLedgerView>, Response> {
     let language = settings::metadata_language_for(&state.settings, &state.config, reader);
-    let view =
-        service(move || crate::services::request_ledger::ledger(&state, &id, &language)).await?;
-    Ok(Json(view).into_response())
+    let view = service(move || request_ledger::ledger(&state, &id, &language)).await;
+    view.map(Json)
 }
 
 /// `GET /api/requests/:id/ledger/:season` (requests.manage) one season's
@@ -78,11 +78,8 @@ pub async fn season_ledger(
     AskedLocale(reader): AskedLocale,
     _: RequestsManager,
     Path((id, season)): Path<(String, u32)>,
-) -> Result<Response, Response> {
+) -> Result<Json<SeasonLedgerView>, Response> {
     let language = settings::metadata_language_for(&state.settings, &state.config, reader);
-    let view = service(move || {
-        crate::services::request_ledger::season_ledger(&state, &id, season, &language)
-    })
-    .await?;
-    Ok(Json(view).into_response())
+    let view = service(move || request_ledger::season_ledger(&state, &id, season, &language));
+    view.await.map(Json)
 }

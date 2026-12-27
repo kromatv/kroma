@@ -4,7 +4,7 @@
 
 use aes_gcm::aead::Aead;
 use aes_gcm::{Aes128Gcm, KeyInit, Nonce};
-use anyhow::{bail, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
 use hkdf::Hkdf;
 use p256::ecdh::diffie_hellman;
 use p256::elliptic_curve::sec1::ToEncodedPoint;
@@ -68,21 +68,12 @@ pub fn encrypt_with(
     key_info.extend_from_slice(b"WebPush: info\0");
     key_info.extend_from_slice(ua_public);
     key_info.extend_from_slice(as_public);
-    let mut ikm = [0u8; 32];
-    Hkdf::<Sha256>::new(Some(auth_secret), ecdh_secret)
-        .expand(&key_info, &mut ikm)
-        .map_err(|_| anyhow::anyhow!("HKDF expand (IKM) failed"))?;
+    let ikm: [u8; 32] = expanded(&Hkdf::new(Some(auth_secret), ecdh_secret), &key_info)?;
 
     // RFC 8188 §2.2: content key + nonce come from the record salt and that IKM.
-    let content = Hkdf::<Sha256>::new(Some(salt), &ikm);
-    let mut cek = [0u8; 16];
-    content
-        .expand(b"Content-Encoding: aes128gcm\0", &mut cek)
-        .map_err(|_| anyhow::anyhow!("HKDF expand (CEK) failed"))?;
-    let mut nonce = [0u8; 12];
-    content
-        .expand(b"Content-Encoding: nonce\0", &mut nonce)
-        .map_err(|_| anyhow::anyhow!("HKDF expand (nonce) failed"))?;
+    let content = Hkdf::new(Some(salt), &ikm);
+    let cek: [u8; 16] = expanded(&content, b"Content-Encoding: aes128gcm\0")?;
+    let nonce: [u8; 12] = expanded(&content, b"Content-Encoding: nonce\0")?;
 
     // A single record, so the delimiter is 0x02 ("last record"). 0x01 here would
     // make the browser wait for a continuation that never comes.
@@ -90,10 +81,8 @@ pub fn encrypt_with(
     plaintext.extend_from_slice(payload);
     plaintext.push(0x02);
 
-    let cipher = Aes128Gcm::new_from_slice(&cek).map_err(|_| anyhow::anyhow!("bad CEK length"))?;
-    let ciphertext = cipher
-        .encrypt(&Nonce::from(nonce), plaintext.as_ref())
-        .map_err(|_| anyhow::anyhow!("AES-128-GCM encryption failed"))?;
+    let sealed = Aes128Gcm::new(&cek.into()).encrypt(&Nonce::from(nonce), plaintext.as_ref());
+    let ciphertext = sealed.map_err(|_| anyhow!("AES-128-GCM encryption failed"))?;
 
     // RFC 8188 §2.1 header, then the record.
     let mut body = Vec::with_capacity(21 + P256_POINT_LEN + ciphertext.len());
@@ -103,6 +92,13 @@ pub fn encrypt_with(
     body.extend_from_slice(as_public);
     body.extend_from_slice(&ciphertext);
     Ok(body)
+}
+
+fn expanded<const N: usize>(secret: &Hkdf<Sha256>, info: &[u8]) -> Result<[u8; N]> {
+    let mut key = [0u8; N];
+    let filled = secret.expand(info, &mut key);
+    filled.map_err(|_| anyhow!("HKDF expand failed"))?;
+    Ok(key)
 }
 
 #[cfg(test)]

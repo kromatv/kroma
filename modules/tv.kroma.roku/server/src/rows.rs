@@ -108,11 +108,10 @@ mod tests {
 
     #[test]
     fn the_home_starts_with_what_is_in_progress_and_skips_empty_rows() {
-        let continuing =
-            json!([{ "positionMs": 600000, "durationMs": 2400000, "item": episode() }]);
+        let continuing = json!([{ "positionMs": 600000, "durationMs": 2400000, "item": episode() }, { "item": movie() }]);
         let sections = json!([
             { "title": "Empty", "items": [] },
-            { "title": "Films", "items": [{ "type": "movie", "item": movie() }, { "type": "show", "show": show() }] }
+            { "title": "Films", "items": [{ "type": "movie", "item": movie() }, { "type": "show", "show": show() }, { "type": "person" }] }
         ]);
 
         let rows = home(strings::for_locale("fr"), &continuing, &sections);
@@ -120,9 +119,11 @@ mod tests {
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0].title, "Reprendre la lecture");
         assert_eq!(rows[0].tiles[0].progress, 0.25);
+        assert_eq!(rows[0].tiles[1].progress, 0.0);
         assert_eq!(rows[1].title, "Films");
         assert_eq!(rows[1].tiles[1].subtitle, "2022 · 12 épisodes");
         assert_eq!(rows[1].tiles[1].poster, "/api/shows/s1/poster");
+        assert_eq!(rows[1].tiles.len(), 2);
     }
 
     #[test]

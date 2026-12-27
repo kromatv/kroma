@@ -88,6 +88,31 @@ async fn signing_in_again_reaches_the_same_account() {
 }
 
 #[tokio::test]
+async fn a_person_is_new_the_first_time_they_come_in_and_never_again() {
+    let round = creates_accounts();
+
+    let first = round.sign_in(lea()).await;
+    let second = round.sign_in(lea()).await;
+
+    assert_eq!(first["isNew"], json!(true));
+    assert_eq!(second["isNew"], json!(false));
+}
+
+#[tokio::test]
+async fn a_person_whose_first_sign_in_was_lost_is_new_when_they_come_back() {
+    let round = creates_accounts();
+    let (_, started) = round
+        .begin("/api/auth/sso/start", None, json!({ "provider": "p0" }))
+        .await;
+    round.through(&started, lea()).await;
+
+    let back = round.sign_in(lea()).await;
+
+    assert_eq!(db::user_count(&round.t.state.db).unwrap(), 2);
+    assert_eq!(back["isNew"], json!(true));
+}
+
+#[tokio::test]
 async fn a_stranger_waits_for_an_admin_and_gets_in_once_approved() {
     let round = at_provider(|_| {});
     let films = crate::api::test_support::seed_library(&round.t.state, "Films");
@@ -113,6 +138,7 @@ async fn a_stranger_waits_for_an_admin_and_gets_in_once_approved() {
     let admitted = round.sign_in(lea()).await;
 
     assert_eq!(admitted["status"], json!("signedIn"));
+    assert_eq!(admitted["isNew"], json!(true));
     assert_eq!(admitted["user"]["id"], approved["user"]["id"]);
     assert_eq!(admitted["user"]["libraries"], json!([films]));
     assert_eq!(
@@ -362,6 +388,38 @@ async fn a_person_who_says_no_at_the_provider_comes_back_with_its_word() {
     assert_eq!(
         body,
         json!({ "status": "failed", "reason": "provider.access_denied" })
+    );
+}
+
+#[tokio::test]
+async fn a_provider_that_sends_no_code_and_a_server_that_cannot_settle_both_say_so() {
+    let round = creates_accounts();
+    let start = async || {
+        round
+            .begin("/api/auth/sso/start", None, json!({ "provider": "p0" }))
+            .await
+            .1
+    };
+    let (codeless, unsettled) = (start().await, start().await);
+    let sent_back = round
+        .idp
+        .approve(codeless["authorizeUrl"].as_str().unwrap(), lea());
+    let (address, query) = sent_back.split_once('?').unwrap();
+    let state = query.split('&').find(|p| p.starts_with("state=")).unwrap();
+
+    let (_, no_code) = round.follow(&format!("{address}?{state}")).await;
+    round.t.sql("DROP TABLE identities");
+    let broken = round.through(&unsettled, lea()).await;
+
+    let keys = json!({
+        "flowId": codeless["flowId"], "secret": codeless["secret"],
+        "code": no_code.split("code=").nth(1).unwrap(),
+    });
+    let (_, no_code) = send(&round.t.app, "POST", "/api/auth/sso/finish", None, Some(keys)).await;
+    let (_, broken) = round.finish(&broken).await;
+    assert_eq!(
+        [no_code["reason"].clone(), broken["reason"].clone()],
+        ["provider.no_code", "server.failed"]
     );
 }
 

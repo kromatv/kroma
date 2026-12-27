@@ -97,6 +97,10 @@ export function commitsSince(since: string | null, to = 'HEAD'): Commit[] {
     });
 }
 
+/** Every file that differs between `since` and `to`. */
+export const filesSince = (since: string, to = 'HEAD'): string[] =>
+  git('diff', '--name-only', '-z', since, to).split('\0').filter(Boolean);
+
 /** The range a release at `to` covers, and the version it makes. */
 export interface Heading {
   last: string | null;

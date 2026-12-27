@@ -46,16 +46,6 @@ export interface DefineModuleOptions<Exports = unknown> {
   optionalDependencies?: Dependencies;
 }
 
-function manifestOf(
-  first: ModuleManifestInput | DefineModuleOptions,
-  options: DefineModuleOptions,
-): ModuleManifestInput | undefined {
-  if (first === options) {
-    return options.manifest;
-  }
-  return 'id' in first ? first : undefined;
-}
-
 function navItemsOf(pages: readonly ModulePage[]): NavItem[] {
   return pages.flatMap(({ nav, path }) =>
     nav ? [{ ...nav, to: pageHref(nav.section, path) }] : [],
@@ -74,7 +64,7 @@ export function defineModule<Exports = unknown>(
   maybeOptions?: DefineModuleOptions<Exports>,
 ): KromaModule<Exports> {
   const options: DefineModuleOptions<Exports> = maybeOptions ?? manifestOrOptions;
-  const manifest = manifestOf(manifestOrOptions, options);
+  const manifest = 'id' in manifestOrOptions ? manifestOrOptions : options.manifest;
   if (!manifest) {
     throw new Error(
       'defineModule: no manifest. Pass it as the first argument, or enable the ' +

@@ -43,9 +43,7 @@ mod tests {
 
         let refused = require(&app.state, &account("ana", &[]), "invented-by-nobody");
 
-        let Err(response) = refused else {
-            panic!("a point nothing answers must not resolve")
-        };
-        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+        let status = refused.err().map(|response| response.status());
+        assert_eq!(status, Some(StatusCode::NOT_FOUND));
     }
 }

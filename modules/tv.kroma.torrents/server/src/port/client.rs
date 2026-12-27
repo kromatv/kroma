@@ -7,7 +7,7 @@ use kroma::{blocking, Ctx, Result};
 use super::manager;
 use crate::engine::{AddTorrentReq, DownloadClient, TorrentStatus, TORRENT};
 use crate::points::torrents::client::Provider;
-use crate::points::torrents::{AddArgs, AddCall, Caps, ClientCall, RefCall, RemoveCall};
+use crate::points::torrents::{AddArgs, AddCall, Caps, ClientCall, RefCall, Removal, RemoveCall};
 
 /// The embedded rqbit engine, answering the `client` point.
 pub struct Embedded;
@@ -44,11 +44,11 @@ impl Provider for Embedded {
     }
 
     async fn remove(&self, ctx: Ctx, ask: RemoveCall) -> Result<()> {
-        let removal = ask.args;
-        on_engine(ctx, move |engine| {
-            engine.remove(&removal.client_ref, removal.delete_data)
-        })
-        .await
+        let Removal {
+            client_ref,
+            delete_data,
+        } = ask.args;
+        on_engine(ctx, move |engine| engine.remove(&client_ref, delete_data)).await
     }
 }
 
@@ -61,10 +61,8 @@ where
 }
 
 fn embedded(ctx: &Ctx) -> anyhow::Result<Box<dyn DownloadClient>> {
-    let engine = manager(&**ctx)?
-        .rqbit()
-        .ok_or_else(|| anyhow::anyhow!("the embedded engine is not started"))?;
-    Ok(engine.client())
+    let client = manager(&**ctx)?.rqbit().map(|engine| engine.client());
+    client.ok_or_else(|| anyhow::anyhow!("the embedded engine is not started"))
 }
 
 fn request_of(args: &AddArgs) -> AddTorrentReq<'_> {

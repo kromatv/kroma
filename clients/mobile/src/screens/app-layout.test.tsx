@@ -82,7 +82,7 @@ describe('the app behind its sign-in', () => {
 
   it.each([
     ['https://kroma.test', '/sign-in'],
-    [null, '/connect'],
+    [null, '/sign-in?phase=server'],
   ])('leads a signed-out phone whose server is %s to %s', (serverUrl, page) => {
     phone.session = { status: 'signedOut', serverUrl };
 

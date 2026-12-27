@@ -21,12 +21,20 @@ on:
         description: 'stable | candidate | none (none = build-only dispatch).'
         type: string
         required: true
+      build:
+        description: 'The monotonic build number every store-bound package in this run carries (minutes since 2020).'
+        type: string
+        required: true
+
+env:
+  KROMA_VERSION: ${{ inputs.version }}
+  KROMA_BUILD: ${{ inputs.build }}
 
 jobs:
   desktop:
     name: Desktop ${{ matrix.label }}
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && 'release' || '' }}
       deployment: false
     if: ${{ (github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","desktop"]'), github.event.inputs.targets)) }}
     strategy:

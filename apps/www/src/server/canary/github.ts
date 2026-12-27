@@ -60,11 +60,13 @@ export function headers(env: Env): HeadersInit {
   return head;
 }
 
-const get = (env: Env, path: string) =>
-  fetch(`https://api.github.com${path}`, { headers: headers(env) });
-
+// Null for a 404: a well-formed id for a run that never existed is the caller's mistake, not an
+// outage, which throws.
 async function api(env: Env, path: string): Promise<unknown> {
-  const res = await get(env, path);
+  const res = await fetch(`https://api.github.com${path}`, { headers: headers(env) });
+  if (res.status === 404) {
+    return null;
+  }
   if (!res.ok) {
     throw new Error(`GitHub ${path} answered ${res.status}`);
   }
@@ -83,32 +85,24 @@ const LATEST_GREEN_PUSH =
  * GitHub deletes an artifact ninety days after its run: past that the tail of
  * this list is runs with nothing left to hand over.
  */
-export async function latestRuns(env: Env, limit: number): Promise<Run[]> {
+export async function latestRuns(env: Env, limit: number): Promise<[Run, ...Run[]]> {
   const runs = Runs.parse(
     await api(env, `/repos/${repoOf(env)}${LATEST_GREEN_PUSH}&per_page=${limit}`),
   );
-  if (runs.workflow_runs.length === 0) {
+  const [newest, ...older] = runs.workflow_runs;
+  if (!newest) {
     throw new Error('no successful build of main');
   }
-  return runs.workflow_runs;
+  return [newest, ...older];
 }
 
-/**
- * The artifacts still attached to a run, or null when there is no such run.
- *
- * A well-formed id for a run that never existed is the caller's mistake, not an
- * outage: a 404 answers null, every other failure throws.
- */
+/** The artifacts still attached to a run, or null when there is no such run. */
 export async function artifactsOf(env: Env, runId: number): Promise<Artifact[] | null> {
-  const res = await get(env, `/repos/${repoOf(env)}/actions/runs/${runId}/artifacts?per_page=100`);
-  if (res.status === 404) {
-    return null;
-  }
-  if (!res.ok) {
-    throw new Error(`GitHub artifacts for run ${runId} answered ${res.status}`);
-  }
-  const { artifacts } = Artifacts.parse(await res.json());
-  return artifacts.filter((a) => !a.expired);
+  const found = await api(
+    env,
+    `/repos/${repoOf(env)}/actions/runs/${runId}/artifacts?per_page=100`,
+  );
+  return found === null ? null : Artifacts.parse(found).artifacts.filter((a) => !a.expired);
 }
 
 const fromCanaryWorkflow = (run: RunSource, repo: string) =>
@@ -124,14 +118,8 @@ const fromCanaryWorkflow = (run: RunSource, repo: string) =>
  * a pull request's run or a branch build never stands in for a canary.
  */
 export async function isCanaryRun(env: Env, runId: number): Promise<boolean> {
-  const res = await get(env, `/repos/${repoOf(env)}/actions/runs/${runId}`);
-  if (res.status === 404) {
-    return false;
-  }
-  if (!res.ok) {
-    throw new Error(`GitHub run ${runId} answered ${res.status}`);
-  }
-  return fromCanaryWorkflow(RunSource.parse(await res.json()), repoOf(env));
+  const found = await api(env, `/repos/${repoOf(env)}/actions/runs/${runId}`);
+  return found !== null && fromCanaryWorkflow(RunSource.parse(found), repoOf(env));
 }
 
 /**

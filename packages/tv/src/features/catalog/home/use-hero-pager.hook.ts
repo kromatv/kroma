@@ -39,9 +39,6 @@ export function useHeroPager({ count, held }: HeroPagerOptions): HeroPager {
   }, [playing, position, count]);
 
   const page = (by: 1 | -1) => {
-    if (count < 2) {
-      return;
-    }
     setPagedByHand(true);
     setPosition((at) => ({ index: (shownOf(at, count) + by + count) % count }));
   };

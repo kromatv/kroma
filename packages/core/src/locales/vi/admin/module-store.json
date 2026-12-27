@@ -47,7 +47,7 @@
   "admin.moduleStore.readLicense": "Đọc giấy phép",
   "admin.moduleStore.registriesHint": "Các danh mục cung cấp mô-đun cho máy chủ. Khi hai kho có cùng một mô-đun, kho đứng trước trong danh sách được ưu tiên.",
   "admin.moduleStore.registryAddress": "Địa chỉ",
-  "admin.moduleStore.registryAddressHint": "Địa chỉ tệp registry.json, do người phát hành mô-đun cung cấp.",
+  "admin.moduleStore.registryAddressHint": "Địa chỉ của một kho Git (GitHub, GitLab, Gitea, Forgejo hoặc Bitbucket) hoặc của tệp registry.json.",
   "admin.moduleStore.registryCommunityHint": "Mô-đun của các tác giả độc lập, được xem xét trước khi đưa vào danh mục.",
   "admin.moduleStore.registryOfficialHint": "Danh mục của KROMA",
   "admin.moduleStore.registryOfficialTitle": "Kho chính thức",
@@ -74,5 +74,10 @@
   "admin.moduleStore.uninstallTitle": "Gỡ cài đặt {name}?",
   "admin.moduleStore.usedBy": "Được dùng bởi",
   "admin.moduleStore.website": "Trang web",
-  "admin.moduleStore.worksWith": "Hoạt động cùng"
+  "admin.moduleStore.worksWith": "Hoạt động cùng",
+  "admin.moduleStore.registrySigned": "Mọi mô-đun đều được ký bằng khóa này",
+  "admin.moduleStore.registrySignedHint": "KROMA sẽ không nhận khóa nào khác từ kho mô-đun này. Hãy so với khóa mà tác giả công bố.",
+  "admin.moduleStore.registryUnsigned": "{count} mô-đun chưa được ký",
+  "admin.moduleStore.registryUnsignedHint": "Từ kho Git, KROMA chỉ cài mô-đun đã ký. Hãy đề nghị tác giả ký chúng.",
+  "admin.moduleStore.signature": "Chữ ký"
 }

@@ -110,6 +110,10 @@ impl ServerModule<RemoteHost> for Lifecycle {
     async fn on_enable(&self, host: RemoteHost) {
         ENABLED.store(true, Ordering::SeqCst);
         if let Ok(conn) = host.store().get() {
+            let breaks_it = conn
+                .query_row("SELECT EXISTS (SELECT 1 FROM enabled WHERE at < 0)", [], |row| row.get(0))
+                .unwrap_or(false);
+            assert!(!breaks_it, "a bug in the module");
             let _ = conn.execute("INSERT INTO enabled (at) VALUES (1)", []);
         }
     }

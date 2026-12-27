@@ -17,6 +17,10 @@ describe('linearOf and srgbByte', () => {
   it('clamps light outside what a screen shows', () => {
     expect([srgbByte(-0.5), srgbByte(3)]).toEqual([0, 255]);
   });
+
+  it('reads a channel that is no colour as black', () => {
+    expect([linearOf(256), srgbByte(Number.NaN)]).toEqual([0, 0]);
+  });
 });
 
 describe('luminance', () => {

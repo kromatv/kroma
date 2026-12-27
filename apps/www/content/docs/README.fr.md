@@ -93,5 +93,9 @@ Faire tourner le serveur :
 - [Référence de configuration](configuration.md)
 - [Dépannage](troubleshooting.md)
 
+Partager des modules :
+
+- [Créer votre propre registre de modules](git-registry.md)
+
 Si aucun de ces guides ne répond à votre question, cherchez dans les
 [issues](https://github.com/kromatv/kroma/issues) ou ouvrez-en une nouvelle.

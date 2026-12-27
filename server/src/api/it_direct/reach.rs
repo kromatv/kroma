@@ -101,6 +101,24 @@ async fn the_origin_seen_through_the_tunnel_may_read_the_lan_answers() {
 }
 
 #[tokio::test]
+async fn a_proxy_that_names_no_host_is_still_offered_the_routes() {
+    let t = test_app();
+    let headers = [("x-forwarded-proto", "https")];
+
+    let (status, _, _) = raw(
+        &t.app,
+        "GET",
+        "/api/server/direct",
+        Some(&t.token),
+        None,
+        &headers,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
 async fn an_origin_claimed_without_a_named_proxy_is_not_learned() {
     let t = test_app();
 

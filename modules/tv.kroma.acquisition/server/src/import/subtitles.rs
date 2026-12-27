@@ -1,5 +1,6 @@
 //! The subtitle files a release ships beside its video, imported with it.
 
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
@@ -27,9 +28,7 @@ impl Placer<'_> {
     }
 
     fn place_subtitles(&self, src: &Path, around: &[PathBuf], at: &Path) -> usize {
-        let Some(stem) = at.file_stem().and_then(std::ffi::OsStr::to_str) else {
-            return 0;
-        };
+        let Some(stem) = at.file_stem().and_then(OsStr::to_str) else { return 0 };
         beside(src, around)
             .iter()
             .filter(|found| {

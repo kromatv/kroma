@@ -18,9 +18,9 @@ so there is no guaranteed remediation window. The advisory thread settles the ti
 
 ## Supported versions
 
-Only the latest release is supported. KROMA ships from `main` on a rolling `v0.1.x`
-line, and modules release independently on their own `<module-id>@<version>` tags.
-Fixes land in the next release, never as a backport.
+Only the latest release is supported. KROMA ships from `main`, and modules release
+independently on their own `<module-id>@<version>` tags. A fix that cannot wait for
+the next release ships as a hotfix of the latest one, never of an older one.
 
 ## Scope
 

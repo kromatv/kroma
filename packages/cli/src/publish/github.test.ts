@@ -138,22 +138,6 @@ describe('restGitHub', () => {
     expect(sent[0]?.headers.accept).toBe('application/vnd.github.raw+json');
   });
 
-  it('turns Pages on from the root of the branch', async () => {
-    const site = {
-      html_url: 'https://acme.github.io/x/',
-      source: { branch: 'gh-pages', path: '/' },
-    };
-    const sent = server(() => Response.json(site));
-
-    await gh.enablePages('gh-pages');
-
-    expect(sent[0]).toMatchObject({
-      method: 'POST',
-      url: 'https://api.github.com/repos/acme/x/pages',
-      body: { build_type: 'legacy', source: { branch: 'gh-pages', path: '/' } },
-    });
-  });
-
   it('downloads an asset as bytes through the API', async () => {
     const sent = server(() => new Response(new Uint8Array([9, 8])));
     const asset = { id: 1, name: 'a.kmod', url: 'https://api.github.com/assets/1' };

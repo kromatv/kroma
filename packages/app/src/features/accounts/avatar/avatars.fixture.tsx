@@ -17,7 +17,7 @@ export const AVATARS: AvatarCatalogue = {
   ],
 };
 
-type Answer = () => Response | Promise<Response>;
+type Answer = (request: Request) => Response | Promise<Response>;
 
 const listed: Answer = () => Response.json(AVATARS);
 
@@ -31,7 +31,8 @@ export function AvatarServer({
     [],
   );
   const platform = useMemo(() => {
-    const fetch = () => Promise.resolve(answer());
+    const fetch = async (input: RequestInfo | URL, init?: RequestInit) =>
+      answer(new Request(input, init));
     return testPlatform({ client: createQueryClient({ baseUrl: 'http://kroma.test', fetch }) });
   }, [answer]);
   return (

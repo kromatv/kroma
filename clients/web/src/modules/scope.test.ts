@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { SHARED_MODULES } from '@kromatv/module-sdk';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_LOADERS } from './remote-loaders';
 import { provideEntryShared, provideShared } from './shared-scope';
 
 const SCOPES: Record<string, [() => Promise<object>, () => Promise<object>]> = {
@@ -79,9 +80,23 @@ describe('what an entry is handed before the full set', () => {
     expect(Reflect.get(Object(shared['@kromatv/module-sdk']), 'Table')).toBe(sdk.Table);
   });
 
+  it('is the domain of the client the entry reads', async () => {
+    const shared = await provideEntryShared([{ '@kromatv/client/media': ['ItemId'] }]);
+
+    expect(shared).toEqual({ '@kromatv/client/media': await import('@kromatv/client/media') });
+  });
+
   it('leaves out a package the host does not provide', async () => {
     const shared = await provideEntryShared([{ 'left-pad': ['default'] }]);
 
     expect(shared).toEqual({});
   });
+});
+
+it('imports an entry from the address it is served at', async () => {
+  const entry = await DEFAULT_LOADERS.importRemote(
+    'data:text/javascript,export default { id: "notes", version: "1.0.0" }',
+  );
+
+  expect(entry.default).toEqual({ id: 'notes', version: '1.0.0' });
 });

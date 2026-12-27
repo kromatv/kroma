@@ -52,9 +52,8 @@ impl TranscriberClient {
         loop {
             row.follow(job);
             match answer.recv_timeout(LOOK_EVERY) {
-                Ok(text) => return text,
-                Err(RecvTimeoutError::Disconnected) => return None,
                 Err(RecvTimeoutError::Timeout) => {}
+                ended => return ended.ok().flatten(),
             }
         }
     }

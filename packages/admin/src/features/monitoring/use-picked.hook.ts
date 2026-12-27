@@ -11,9 +11,7 @@ export interface Picked<T> {
 
 function flipped<T>(previous: ReadonlyMap<string, T>, key: string, row: T): ReadonlyMap<string, T> {
   const next = new Map(previous);
-  if (next.has(key)) {
-    next.delete(key);
-  } else {
+  if (!next.delete(key)) {
     next.set(key, row);
   }
   return next;

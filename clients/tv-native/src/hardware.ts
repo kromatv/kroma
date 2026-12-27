@@ -1,5 +1,6 @@
 import { readClientHardware } from '@kromatv/tv/hardware';
-import { nativeHardware } from './lib/native-hardware';
+import { cpuCores, freeMemoryBytes, memoryBytes } from '../modules/device-hardware';
+
 export function clientHardware() {
-  return readClientHardware(nativeHardware);
+  return readClientHardware({ cpuCores, memoryBytes, freeMemoryBytes });
 }

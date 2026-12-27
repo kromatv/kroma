@@ -1,6 +1,6 @@
 import { useDeviceStore } from '@kromatv/ui';
 import { useState } from 'react';
-import { FACE_CORNERS, type FaceCorner } from '#app/features/together/room/face-corner';
+import { type FaceCorner, isFaceCorner } from '#app/features/together/room/face-corner';
 
 const KEY = 'kroma.together.faces';
 
@@ -8,9 +8,10 @@ const KEY = 'kroma.together.faces';
  *  until they move them (PLAY-149), and what keeps another. */
 export function useFaceCorner(): [FaceCorner, (corner: FaceCorner) => void] {
   const store = useDeviceStore();
-  const [corner, setCorner] = useState<FaceCorner>(
-    () => FACE_CORNERS.find((known) => known === store?.getItem(KEY)) ?? 'topRight',
-  );
+  const [corner, setCorner] = useState<FaceCorner>(() => {
+    const kept = store?.getItem(KEY);
+    return isFaceCorner(kept) ? kept : 'topRight';
+  });
   const keep = (next: FaceCorner) => {
     setCorner(next);
     store?.setItem(KEY, next);

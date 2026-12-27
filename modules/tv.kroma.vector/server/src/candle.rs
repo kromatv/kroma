@@ -18,7 +18,7 @@
 
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{anyhow, Context, Result};
 use candle_core::{Device, Module, Tensor};
 use candle_nn::{embedding, Embedding};
 use candle_transformers::models::bert::{BertEncoder, Config, DTYPE};
@@ -69,7 +69,7 @@ impl MiniLmEmbedder {
         .context("parse config.json")?;
 
         let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json"))
-            .map_err(|e| anyhow::anyhow!("load tokenizer.json: {e}"))?;
+            .map_err(|e| anyhow!("load tokenizer.json: {e}"))?;
 
         let weights = dir.join("model.safetensors");
         let words = Rows::open(&weights, WORDS).context("read the word table")?;
@@ -124,10 +124,7 @@ impl MiniLmEmbedder {
     }
 
     fn embed_inner(&self, text: &str) -> Result<Vec<f32>> {
-        let enc = self
-            .tokenizer
-            .encode(text, true)
-            .map_err(|e| anyhow::anyhow!("tokenize: {e}"))?;
+        let enc = self.tokenizer.encode(text, true).map_err(|e| anyhow!("tokenize: {e}"))?;
 
         // [1, seq_len, 384] → mean-pool over the sequence → [384].
         let out = self.sequence(enc.get_ids())?;
@@ -162,79 +159,66 @@ impl Embedder for MiniLmEmbedder {
 
 #[cfg(test)]
 mod tests {
+    use kroma::testing::temp_dir;
+
     use super::*;
-    use crate::Embedder;
+    use crate::tiny::{write_model, FILES};
 
     #[test]
-    #[ignore = "needs the MiniLM model files (models/minilm) on disk"]
-    fn minilm_embeds_as_candles_bert_model_does() {
-        use candle_transformers::models::bert::BertModel;
+    fn the_rows_read_off_the_file_give_what_candles_bert_model_gives() {
+        let dir = temp_dir("vector-tiny");
+        let reference = write_model(dir.path());
+        let embedder = MiniLmEmbedder::load(dir.path()).unwrap();
+        let ids = [2, 3, 0];
+        let tokens = Tensor::new(&[ids], &Device::Cpu).unwrap();
+        let ones = tokens.ones_like().unwrap();
 
-        let dir = crate::model::place().dir;
-        let e = MiniLmEmbedder::load(&dir).expect("load MiniLM model");
-        let config: Config =
-            serde_json::from_str(&std::fs::read_to_string(dir.join("config.json")).unwrap())
-                .unwrap();
-        let vb = kroma_weights::var_builder(&dir.join("model.safetensors"), DTYPE, &Device::Cpu)
-            .unwrap();
-        let whole = BertModel::load(vb, &config).unwrap();
-        let ids = e
-            .tokenizer
-            .encode(
-                "un film de Noël chaleureux about santa and his family",
-                true,
-            )
-            .unwrap()
-            .get_ids()
-            .to_vec();
-        let tokens = Tensor::new(&ids[..], &Device::Cpu)
-            .unwrap()
-            .unsqueeze(0)
-            .unwrap();
-        let expected = whole
-            .forward(
-                &tokens,
-                &tokens.zeros_like().unwrap(),
-                Some(&tokens.ones_like().unwrap()),
-            )
-            .unwrap();
+        let gathered = embedder.sequence(&ids).unwrap();
 
-        let gathered = e.sequence(&ids).unwrap();
-
+        let expected = reference
+            .forward(&tokens, &tokens.zeros_like().unwrap(), Some(&ones))
+            .unwrap();
         assert_eq!(
-            gathered.flatten_all().unwrap().to_vec1::<f32>().unwrap(),
-            expected.flatten_all().unwrap().to_vec1::<f32>().unwrap()
+            gathered.to_vec3::<f32>().unwrap(),
+            expected.to_vec3::<f32>().unwrap()
         );
     }
 
-    /// End-to-end runtime check: loads the real model and verifies the output is a
-    /// 384-d unit vector AND that it ranks *meaning*, not words the whole reason
-    /// for this backend. Needs the model files on disk, so it's ignored by default:
-    ///   KROMA_EMBED_MODEL_DIR=models/minilm \
-    ///     cargo test -p kroma-vector --features semantic minilm -- --ignored --nocapture
     #[test]
-    #[ignore = "needs the MiniLM model files (models/minilm) on disk"]
-    fn minilm_embeds_and_ranks_by_meaning() {
-        let e = MiniLmEmbedder::load(&crate::model::place().dir).expect("load MiniLM model");
-        assert_eq!(e.dim(), 384);
+    fn a_text_is_a_unit_vector_and_one_too_long_for_the_model_scores_nothing() {
+        let dir = temp_dir("vector-tiny");
+        write_model(dir.path());
+        let embedder = MiniLmEmbedder::load(dir.path()).unwrap();
 
-        let christmas = e.embed("a heartwarming christmas movie about santa and family");
-        let holiday = e.embed("a festive holiday film with father christmas giving gifts");
-        let war = e.embed("a brutal documentary about tank warfare and combat");
+        let film = embedder.embed("a heist film");
+        let too_long = embedder.embed("a heist film a heist film");
 
-        let norm = christmas.iter().map(|x| x * x).sum::<f32>().sqrt();
-        assert_eq!(christmas.len(), 384);
-        assert!(
-            (norm - 1.0).abs() < 1e-3,
-            "expected unit length, got {norm}"
-        );
+        let length = film.iter().map(|x| x * x).sum::<f32>().sqrt();
+        assert_eq!((film.len(), embedder.dim()), (384, 384));
+        assert_eq!(embedder.relevance_floor(), MINILM_RELEVANCE_FLOOR);
+        assert!((length - 1.0).abs() < 1e-3, "{length}");
+        assert_eq!(too_long, vec![0.0; 384]);
+    }
 
-        let dot = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(x, y)| x * y).sum::<f32>();
-        let near = dot(&christmas, &holiday); // same vibe, different words
-        let far = dot(&christmas, &war); // different vibe
-        assert!(
-            near > far + 0.1,
-            "christmas~holiday {near:.3} should ≫ christmas~war {far:.3}"
+    #[test]
+    fn a_model_missing_a_part_is_refused_naming_the_part() {
+        let dir = temp_dir("vector-tiny");
+        write_model(dir.path());
+        let refused = |file: &str, text: &str| {
+            let kept = std::fs::read(dir.path().join(file)).unwrap();
+            std::fs::write(dir.path().join(file), text).unwrap();
+            let refusal = MiniLmEmbedder::load(dir.path()).err().unwrap();
+            std::fs::write(dir.path().join(file), kept).unwrap();
+            format!("{refusal:#}")
+        };
+        let config = std::fs::read_to_string(dir.path().join(FILES[0])).unwrap();
+
+        assert!(refused(FILES[0], "{}").starts_with("parse config.json"));
+        assert!(refused(FILES[1], "{}").starts_with("load tokenizer.json"));
+        assert!(refused(FILES[2], "").starts_with("read the word table"));
+        assert_eq!(
+            refused(FILES[0], &config.replace("384", "8")),
+            "the word table is 384 wide, the model 8"
         );
     }
 }

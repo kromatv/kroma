@@ -104,6 +104,12 @@ describe('the encoder the host settled on', () => {
     expect(screen.queryByText('videotoolbox')).toBeNull();
   });
 
+  it('writes an encoder it does not know as the server named it', () => {
+    stageOn({ ...NO_DEVICE, accel: 'rkmpp' }, []);
+
+    expect(screen.getByText('rkmpp')).toBeTruthy();
+  });
+
   it('says which tier the processor encodes at', () => {
     stageOn(NO_DEVICE, [session({ accel: 'software', onTheCpu: true, effort: 'realtime' })]);
 

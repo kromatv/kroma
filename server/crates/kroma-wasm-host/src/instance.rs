@@ -64,10 +64,8 @@ impl ModuleComponent {
         let state = State::new(grant, &[])?;
         let mut store = limited_store(self.pre.engine(), state);
         begin_call(&mut store);
-        let module = self
-            .pre
-            .instantiate(&mut store)
-            .map_err(|error| classify(error, &limits, HostError::Instantiate))?;
+        let started = self.pre.instantiate(&mut store);
+        let module = started.map_err(|error| classify(error, &limits, HostError::Instantiate))?;
         Ok(ModuleInstance {
             store,
             module,
@@ -79,45 +77,42 @@ impl ModuleComponent {
 }
 
 impl ModuleInstance {
-    pub fn handle(&mut self, request: &Request) -> Result<Response, HostError> {
+    fn begin(&mut self) -> Result<(), HostError> {
         if self.stopped {
             return Err(HostError::Stopped);
         }
         begin_call(&mut self.store);
-        let route = self.module.kroma_module_route();
-        route
-            .call_handle(&mut self.store, request)
-            .map_err(|error| {
-                self.stopped = true;
-                classify(error, &self.limits, HostError::Trap)
-            })
+        Ok(())
     }
 
-    /// Let what this instance's module left running advance, and answer whether
-    /// anything is still running.
-    pub fn tick(&mut self) -> Result<bool, HostError> {
-        if self.stopped {
-            return Err(HostError::Stopped);
-        }
-        begin_call(&mut self.store);
-        let route = self.module.kroma_module_route();
-        route.call_tick(&mut self.store).map_err(|error| {
+    fn judged<T>(&mut self, answer: wasmtime::Result<T>) -> Result<T, HostError> {
+        answer.map_err(|error| {
             self.stopped = true;
             classify(error, &self.limits, HostError::Trap)
         })
     }
 
+    pub fn handle(&mut self, request: &Request) -> Result<Response, HostError> {
+        self.begin()?;
+        let route = self.module.kroma_module_route();
+        let answer = route.call_handle(&mut self.store, request);
+        self.judged(answer)
+    }
+
+    /// Let what this instance's module left running advance, and answer whether
+    /// anything is still running.
+    pub fn tick(&mut self) -> Result<bool, HostError> {
+        self.begin()?;
+        let answer = self.module.kroma_module_route().call_tick(&mut self.store);
+        self.judged(answer)
+    }
+
     /// Tell this instance's module it is stopping. It runs nothing after this.
     pub fn stop(&mut self) -> Result<(), HostError> {
-        if self.stopped {
-            return Err(HostError::Stopped);
-        }
+        self.begin()?;
         self.stopped = true;
-        begin_call(&mut self.store);
-        let route = self.module.kroma_module_route();
-        route
-            .call_stop(&mut self.store)
-            .map_err(|error| classify(error, &self.limits, HostError::Trap))
+        let answer = self.module.kroma_module_route().call_stop(&mut self.store);
+        self.judged(answer)
     }
 
     /// The size of this instance's largest linear memory. It never shrinks: what

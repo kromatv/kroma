@@ -26,7 +26,7 @@ export interface HeroPager {
 export function useHeroPager(count: number): HeroPager {
   const estimate = usePageWidth();
   const [measured, setMeasured] = useState(0);
-  const width = measured > 0 ? measured : estimate;
+  const width = measured || estimate;
   const scroller = useRef<ScrollView>(null);
   const [page, setPage] = useState(0);
   const realign = useEffectEvent((at: number) =>
@@ -53,13 +53,14 @@ export function useHold() {
   const [dragged, setDragged] = useState(false);
   const [focused, setFocused] = useState(false);
   const { hovered, hoverProps } = useHover();
+  const letGo = () => setTouched(false);
   return {
     held: touched || dragged || focused || hovered,
     box: { ...hoverProps, onFocus: () => setFocused(true), onBlur: () => setFocused(false) },
     scroll: {
       onTouchStart: () => setTouched(true),
-      onTouchEnd: () => setTouched(false),
-      onTouchCancel: () => setTouched(false),
+      onTouchEnd: letGo,
+      onTouchCancel: letGo,
       onScrollBeginDrag: () => setDragged(true),
       onScrollEndDrag: () => setDragged(false),
     },

@@ -47,7 +47,7 @@
   "admin.moduleStore.readLicense": "Lizenz lesen",
   "admin.moduleStore.registriesHint": "Die Kataloge, aus denen deine Module kommen. Bieten zwei dasselbe Modul an, gilt der erste in der Liste.",
   "admin.moduleStore.registryAddress": "Adresse",
-  "admin.moduleStore.registryAddressHint": "Die Adresse der Datei registry.json. Du bekommst sie von der Person, die die Module veröffentlicht.",
+  "admin.moduleStore.registryAddressHint": "Die Adresse eines Git-Repositorys (GitHub, GitLab, Gitea, Forgejo oder Bitbucket) oder einer registry.json-Datei.",
   "admin.moduleStore.registryCommunityHint": "Module unabhängiger Entwickler, die vor der Aufnahme geprüft werden.",
   "admin.moduleStore.registryOfficialHint": "Der Katalog von KROMA",
   "admin.moduleStore.registryOfficialTitle": "Offizielle Registry",
@@ -74,5 +74,11 @@
   "admin.moduleStore.uninstallTitle": "{name} deinstallieren?",
   "admin.moduleStore.usedBy": "Verwendet von",
   "admin.moduleStore.website": "Website",
-  "admin.moduleStore.worksWith": "Arbeitet zusammen mit"
+  "admin.moduleStore.worksWith": "Arbeitet zusammen mit",
+  "admin.moduleStore.registrySigned": "Alle Module sind mit diesem Schlüssel signiert",
+  "admin.moduleStore.registrySignedHint": "KROMA akzeptiert aus dieser Registry keinen anderen. Vergleiche ihn mit dem, den der Entwickler veröffentlicht.",
+  "admin.moduleStore.registryUnsigned": "{count} Module sind nicht signiert",
+  "admin.moduleStore.registryUnsigned_one": "{count} Modul ist nicht signiert",
+  "admin.moduleStore.registryUnsignedHint": "Aus einem Git-Repository installiert KROMA nur signierte Module. Bitte den Entwickler, sie zu signieren.",
+  "admin.moduleStore.signature": "Signatur"
 }

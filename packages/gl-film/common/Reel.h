@@ -82,10 +82,14 @@ class Reel {
   void wire(const Step &step);
   void play(const WiredStep &wired, const Target &screen);
   void drawBody(const WiredStep &wired);
+  void drawAll(const Target &target);
   double millisecondsFor(const Target &target);
 
   const std::shared_ptr<const Film> film_;
   std::vector<float> now_;
+  /// Whether every program has drawn once into a frame of the kind in use. A driver finishes a program at its
+  /// first picture, and that one would be late.
+  bool warm_ = false;
   std::vector<GLuint> programs_;
   std::vector<ChipBody> bodies_;
   std::vector<ChipPicture> pictures_;

@@ -117,10 +117,7 @@ impl Query {
     /// The free-text keywords a definition's `{{ .Keywords }}` expands to.
     pub fn keywords(&self) -> String {
         match self {
-            Query::Movie { title, year, .. } => match year {
-                Some(y) => format!("{title} {y}"),
-                None => title.clone(),
-            },
+            Query::Movie { .. } | Query::Text { .. } => self.title(),
             Query::Episode {
                 title,
                 season,
@@ -130,7 +127,6 @@ impl Query {
                 format!("{title} S{season:02}E{episode:02}")
             }
             Query::Season { title, season, .. } => format!("{title} S{season:02}"),
-            Query::Text { query } => query.clone(),
         }
     }
 }

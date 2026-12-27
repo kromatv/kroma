@@ -1,16 +1,27 @@
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useT } from '#mobile/lib/i18n';
+import { readInvitation } from '#mobile/lib/invitation';
 import { useSession } from '#mobile/lib/session';
 
 /** A server's address as it is typed, and the way to its sign-in form once it
- *  answers. */
+ *  answers. An invitation link typed there opens the invitation instead. */
 export interface ServerAddress {
   address: string;
   busy: boolean;
   error: string | null;
   edit: (address: string) => void;
   submit: () => Promise<void>;
+}
+
+async function wayIn(typed: string, connect: (url: string) => Promise<void>): Promise<Href> {
+  const invitation = readInvitation(typed);
+  if (invitation) {
+    const { serverUrl: server, token: invite } = invitation;
+    return { pathname: '/join', params: { server, invite } };
+  }
+  await connect(typed);
+  return '/sign-in?phase=form';
 }
 
 export function useServerAddress(): ServerAddress {
@@ -34,8 +45,7 @@ export function useServerAddress(): ServerAddress {
     setBusy(true);
     setError(null);
     try {
-      await connect(typed);
-      router.replace('/sign-in?phase=form');
+      router.replace(await wayIn(typed, connect));
     } catch {
       setError(t('connect.serverNotFound'));
       setBusy(false);

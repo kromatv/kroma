@@ -187,20 +187,14 @@ describe('showTotals', () => {
 });
 
 describe('fileLabel', () => {
-  it('snaps a height to the rung below it, so a 1088-line file reads as 1080p', () => {
-    expect(fileLabel(video({ height: 1088 }))).toBe('1080p · H.264');
-  });
-
-  it('names a 4K HEVC file by its rung and its codec', () => {
-    expect(fileLabel(video({ height: 2160, codec: 'hevc' }))).toBe('2160p · H.265');
-  });
-
-  it('keeps the codec for a file shorter than any rung', () => {
-    expect(fileLabel(video({ height: 240 }))).toBe('H.264');
-  });
-
-  it('has nothing to say about an episode with no file', () => {
-    expect(fileLabel(null)).toBeNull();
+  it.each([
+    ['snaps a 1088-line file to the rung below it', video({ height: 1088 }), '1080p · H.264'],
+    ['names a 4K HEVC file', video({ height: 2160, codec: 'hevc' }), '2160p · H.265'],
+    ['keeps the codec of a file shorter than any rung', video({ height: 240 }), 'H.264'],
+    ['says nothing of a file nothing was read of', video({ height: null, codec: '' }), null],
+    ['says nothing of an episode with no file', null, null],
+  ])('%s', (_name, file, label) => {
+    expect(fileLabel(file)).toBe(label);
   });
 });
 

@@ -37,12 +37,9 @@ async function messageOf(
 ): Promise<Found | null> {
   const locales = [...new Set([workspace.policy.source, input.locale])];
   const shelf = shelfOf(workspace.root, await store.files(input.project, locales));
-  const source = localeFiles(shelf, workspace.policy.source).get(input.file);
-  const row = source ? rowsFor(source, input.locale).find((r) => r.key === input.key) : undefined;
-  if (!source || !row) {
-    return null;
-  }
-  return { source, row, current: merged(localeFiles(shelf, input.locale))[input.key] };
+  const source = localeFiles(shelf, workspace.policy.source).get(input.file) ?? {};
+  const row = rowsFor(source, input.locale).find((r) => r.key === input.key);
+  return row ? { source, row, current: merged(localeFiles(shelf, input.locale))[input.key] } : null;
 }
 
 async function keep(

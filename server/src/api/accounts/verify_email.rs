@@ -25,13 +25,9 @@ async fn usable(state: &SharedState, token: &str) -> Answer<Option<(String, Stri
         return Ok(None);
     };
     let uid = v.user_id.clone();
-    let Some(user) = query(&state.db, move |pool| db::user_by_id(&pool, &uid)).await? else {
-        return Ok(None);
-    };
-    if !user.email.eq_ignore_ascii_case(&v.email) {
-        return Ok(None);
-    }
-    Ok(Some((v.user_id, user.username)))
+    let user = query(&state.db, move |pool| db::user_by_id(&pool, &uid)).await?;
+    let current = user.filter(|user| user.email.eq_ignore_ascii_case(&v.email));
+    Ok(current.map(|user| (v.user_id, user.username)))
 }
 
 /// `GET /api/auth/verify-email/:token` → `{ valid, username? }`, so the page can

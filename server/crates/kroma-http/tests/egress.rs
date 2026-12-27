@@ -1,12 +1,13 @@
 mod support;
 
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::JoinHandle;
 
 use kroma_http::egress::{self, Decision, Exchange, Gateway, Outgoing, Route, Ruling, BLOCKED};
-use kroma_http::Fetch;
+use kroma_http::{fake, Fetch, PeerKey};
+use kroma_testing::TlsDevice;
 use support::{one_shot_server, read_request, text};
 
 fn recorded() -> &'static Mutex<Vec<Exchange>> {
@@ -48,12 +49,28 @@ fn exchange_for(purpose: &str) -> Exchange {
 }
 
 #[test]
-fn a_second_gate_is_refused() {
+fn a_second_gate_and_a_second_sink_are_refused() {
     install_hooks();
 
-    let second = egress::set_gate(Arc::new(|_| Decision::Direct.into()));
+    let gate = egress::set_gate(Arc::new(|_| Decision::Direct.into()));
+    let sink = egress::set_sink(Arc::new(|_, _| ()));
 
-    assert!(second.is_err());
+    assert!(gate.is_err() && sink.is_err());
+}
+
+#[test]
+fn a_stand_in_never_hears_a_call_the_gate_blocks() {
+    install_hooks();
+    fake::serve("http://blocked.test", Arc::new(|_| "answered".into()));
+
+    let blocked = Fetch::new()
+        .purpose("test-blocked")
+        .get("http://blocked.test/");
+
+    assert_eq!(
+        blocked.unwrap_err().to_string(),
+        format!("{BLOCKED}: the test says no")
+    );
 }
 
 #[test]
@@ -167,7 +184,35 @@ fn read_prefixed(stream: &mut TcpStream) -> String {
     String::from_utf8(read_exactly(stream, usize::from(len))).unwrap()
 }
 
-fn socks_gateway(response: &'static str) -> (Gateway, JoinHandle<Tunnel>) {
+fn answering(response: &'static str) -> impl FnOnce(TcpStream) -> Vec<u8> + Send + 'static {
+    move |mut stream| {
+        let request = read_request(&mut stream);
+        stream.write_all(response.as_bytes()).unwrap();
+        request
+    }
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test's own device, on loopback"
+)]
+fn reaching(server: String) -> impl FnOnce(TcpStream) -> Vec<u8> + Send + 'static {
+    move |stream| {
+        let server = TcpStream::connect(server).unwrap();
+        std::thread::scope(|threads| {
+            threads.spawn(|| {
+                let _ = std::io::copy(&mut &stream, &mut &server);
+                let _ = server.shutdown(Shutdown::Write);
+            });
+            let _ = std::io::copy(&mut &server, &mut &stream);
+        });
+        Vec::new()
+    }
+}
+
+fn socks_gateway(
+    beyond: impl FnOnce(TcpStream) -> Vec<u8> + Send + 'static,
+) -> (Gateway, JoinHandle<Tunnel>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let gateway = Gateway {
         address: listener.local_addr().unwrap().to_string(),
@@ -186,13 +231,11 @@ fn socks_gateway(response: &'static str) -> (Gateway, JoinHandle<Tunnel>) {
         let host = read_prefixed(&mut stream);
         let port = read_exactly(&mut stream, 2);
         stream.write_all(&[5, 0, 0, 1, 127, 0, 0, 1, 0, 0]).unwrap();
-        let request = read_request(&mut stream);
-        stream.write_all(response.as_bytes()).unwrap();
         Tunnel {
             username,
             password,
             target: format!("{host}:{}", u16::from_be_bytes([port[0], port[1]])),
-            request,
+            request: beyond(stream),
         }
     });
     (gateway, tunnel)
@@ -200,7 +243,8 @@ fn socks_gateway(response: &'static str) -> (Gateway, JoinHandle<Tunnel>) {
 
 #[test]
 fn a_carried_call_reaches_its_server_through_the_gateway_with_its_body() {
-    let (gateway, tunnel) = socks_gateway("HTTP/1.1 201 Created\r\ncontent-length: 2\r\n\r\n{}");
+    let created = "HTTP/1.1 201 Created\r\ncontent-length: 2\r\n\r\n{}";
+    let (gateway, tunnel) = socks_gateway(answering(created));
     let body = br#"{"title":"Dune"}"#;
 
     let response = Fetch::new()
@@ -224,7 +268,7 @@ fn a_carried_call_reaches_its_server_through_the_gateway_with_its_body() {
 
 #[test]
 fn a_carried_call_without_a_body_sends_none() {
-    let (gateway, tunnel) = socks_gateway("HTTP/1.1 204 No Content\r\n\r\n");
+    let (gateway, tunnel) = socks_gateway(answering("HTTP/1.1 204 No Content\r\n\r\n"));
 
     let response = Fetch::new()
         .carry(
@@ -241,4 +285,34 @@ fn a_carried_call_without_a_body_sends_none() {
     assert!(request.starts_with("DELETE /notes/1 "));
     assert!(request.ends_with("\r\n\r\n"));
     assert!(!request.to_ascii_lowercase().contains("content-length"));
+}
+
+#[test]
+fn a_carried_download_goes_through_the_gateway_to_its_file() {
+    let (gateway, tunnel) =
+        socks_gateway(answering("HTTP/1.1 200 OK\r\ncontent-length: 3\r\n\r\nabc"));
+    let folder = kroma_testing::temp_dir("carried");
+    let file = folder.path().join("abc");
+
+    let response = Fetch::new()
+        .carry_download(&gateway, "store", "http://catalog.test/abc", &file)
+        .unwrap();
+
+    let tunnel = tunnel.join().unwrap();
+    assert_eq!((response.status, tunnel.username.as_str()), (200, "store"));
+    assert!(text(&tunnel.request).starts_with("GET /abc "));
+    assert_eq!(std::fs::read(file).unwrap(), b"abc");
+}
+
+#[test]
+fn the_key_of_a_device_is_read_through_the_gateway() {
+    let device = TlsDevice::serving(1);
+    let at = device.url.replace("https://", "").replace("/api", "");
+    let (gateway, tunnel) = socks_gateway(reaching(at));
+
+    let shown = Fetch::new().carry_peer_key(&gateway, "lights", "https://bridge.test/api");
+
+    let expected: PeerKey = device.key.parse().unwrap();
+    assert_eq!(shown.unwrap(), expected);
+    assert_eq!(tunnel.join().unwrap().target, "bridge.test:443");
 }

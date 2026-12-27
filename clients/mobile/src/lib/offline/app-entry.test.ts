@@ -33,9 +33,11 @@ describe('useOfflineOwner', () => {
   });
 
   it('names no one while nobody is signed in', () => {
-    const { result } = renderHook(() => useOfflineOwner({ baseUrl: 'https://kroma.test' }, null));
+    const client = { baseUrl: 'https://kroma.test' };
+    const nobody = renderHook(() => useOfflineOwner(client, null));
+    const nowhere = renderHook(() => useOfflineOwner(null, U1));
 
-    expect(result.current).toBeNull();
+    expect([nobody.result.current, nowhere.result.current]).toEqual([null, null]);
   });
 
   it('keeps the same owner across renders', () => {

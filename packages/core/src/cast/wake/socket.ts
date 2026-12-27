@@ -11,7 +11,7 @@ interface Waiter {
  * `waiters`: only one of the two holds anything. */
 class Inbox {
   private readonly frames: string[] = [];
-  private readonly waiters: Waiter[] = [];
+  private waiters: Waiter[] = [];
   private closed = false;
 
   deliver(text: string): void {
@@ -48,11 +48,8 @@ class Inbox {
   }
 
   private giveUp(waiter: Waiter): void {
-    const at = this.waiters.indexOf(waiter);
-    if (at >= 0) {
-      this.waiters.splice(at, 1);
-      waiter.reject(new Error('no answer'));
-    }
+    this.waiters = this.waiters.filter((other) => other !== waiter);
+    waiter.reject(new Error('no answer'));
   }
 }
 

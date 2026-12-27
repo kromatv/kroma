@@ -45,19 +45,14 @@ function useSamples() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    let live = true;
-    const whileLive = (act: () => void) => (live ? act() : undefined);
     const timer = setTimeout(() => {
       Promise.all(
         SAMPLE_NAMES.map(async (name) => sampleOf(name, await acquisition.testRules(name, 'en'))),
       )
-        .then((tried) => whileLive(() => setSamples(tried)))
-        .catch(() => whileLive(() => setFailed(true)));
+        .then(setSamples)
+        .catch(() => setFailed(true));
     }, DEBOUNCE_MS);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
+    return () => clearTimeout(timer);
   }, [acquisition]);
 
   return { samples, failed };

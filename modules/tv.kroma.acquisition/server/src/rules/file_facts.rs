@@ -8,9 +8,7 @@ pub fn file_facts(file: &MediaFile, release: Option<&str>) -> Facts {
     let name = release.map(str::to_string).unwrap_or_else(|| stem(file));
     let parsed = kroma_scene::parse_release_name(&name);
     let mut facts = Facts::from_release(&name, &parsed, file.size);
-    if file.edition.is_some() {
-        facts.edition = file.edition.clone();
-    }
+    facts.edition = file.edition.clone().or(facts.edition);
     if !file.probed {
         return facts;
     }
@@ -20,10 +18,9 @@ pub fn file_facts(file: &MediaFile, release: Option<&str>) -> Facts {
 fn stem(file: &MediaFile) -> String {
     let path = file.rel_path.as_deref().unwrap_or(&file.id);
     let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
-    match name.rsplit_once('.') {
-        Some((stem, _)) => stem.to_string(),
-        None => name.to_string(),
-    }
+    name.rsplit_once('.')
+        .map_or(name, |(stem, _)| stem)
+        .to_string()
 }
 
 fn probe_of(file: &MediaFile) -> Probe {
@@ -77,7 +74,7 @@ fn hdr_of(video: &kroma::domain::VideoStream) -> Vec<HdrFormat> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kroma::domain::{AudioStream, VideoStream};
+    use kroma::domain::{AudioStream, SubtitleTrack, VideoStream};
 
     fn file() -> MediaFile {
         MediaFile {
@@ -128,6 +125,41 @@ mod tests {
         assert_eq!(facts.hdr, [HdrFormat::DolbyVision, HdrFormat::Hdr10]);
         assert!(facts.languages.has(&Language::new("fr", Some("CA")), None));
         assert!(!facts.languages.has(&Language::new("fr", Some("FR")), None));
+    }
+
+    #[test]
+    fn a_video_has_the_dynamic_range_its_probe_read() {
+        for (probed, hdr, shown) in [
+            (Some(ProbedHdr::Hdr10Plus), true, vec![HdrFormat::Hdr10Plus]),
+            (Some(ProbedHdr::Hdr10), true, vec![HdrFormat::Hdr10]),
+            (Some(ProbedHdr::Hlg), true, vec![HdrFormat::Hlg]),
+            (None, true, vec![HdrFormat::Hdr10]),
+            (None, false, vec![]),
+        ] {
+            let video = VideoStream {
+                hdr,
+                hdr_format: probed,
+                dolby_vision_profile: None,
+                ..file().video.unwrap()
+            };
+
+            assert_eq!(hdr_of(&video), shown, "{probed:?} {hdr}");
+        }
+    }
+
+    #[test]
+    fn a_probed_file_speaks_the_languages_of_its_subtitles() {
+        let mut subtitled = file();
+        subtitled.subtitles = vec![SubtitleTrack {
+            language: Some("ger".into()),
+            codec: "subrip".into(),
+            title: None,
+            forced: false,
+        }];
+
+        let facts = file_facts(&subtitled, None);
+
+        assert_eq!(facts.subtitles, [Language::new("de", None)]);
     }
 
     #[test]

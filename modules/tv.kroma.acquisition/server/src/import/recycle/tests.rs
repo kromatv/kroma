@@ -43,6 +43,27 @@ fn the_subtitles_of_a_replaced_file_follow_it_into_the_recycle_bin() {
 }
 
 #[test]
+fn a_subtitle_the_recycle_bin_has_no_free_name_for_stays_behind() {
+    let (lib, bin) = (dir("recycle-long-lib"), dir("recycle-long-bin"));
+    let name = "f".repeat(248);
+    let day = bin.path().join(today_ymd());
+    std::fs::create_dir(&day).unwrap();
+    for file in [
+        lib.path().join(format!("{name}.mkv")),
+        lib.path().join(format!("{name}.fr.srt")),
+        day.join(format!("{name}.fr.srt")),
+    ] {
+        std::fs::write(file, b"x").unwrap();
+    }
+
+    let film = lib.path().join(format!("{name}.mkv"));
+    let retired = retire_with_subtitles(&keeping(&bin), &film).unwrap();
+
+    assert_eq!(retired, Retired::Recycled(day.join(format!("{name}.mkv"))));
+    assert!(lib.path().join(format!("{name}.fr.srt")).exists());
+}
+
+#[test]
 fn a_file_just_replaced_is_still_there_after_the_recycle_bin_is_emptied() {
     let (lib, bin) = (dir("recycle-kept-lib"), dir("recycle-kept-bin"));
     let host = keeping(&bin);

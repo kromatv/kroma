@@ -42,9 +42,8 @@ impl grab::Provider for Ledger {
     }
 
     async fn held(&self, ctx: Ctx) -> Result<Vec<String>> {
-        Ok(manager(&*ctx)
-            .map(|m| m.held_protocols())
-            .unwrap_or_default())
+        let held = manager(&*ctx).map(|m| m.held_protocols());
+        Ok(held.unwrap_or_default())
     }
 
     async fn activate(&self, ctx: Ctx, ask: IdAsk) -> Result<bool> {

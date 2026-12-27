@@ -42,6 +42,20 @@ describe('useTitleSearch', () => {
     });
   });
 
+  it('forgets a sweep closed before it answered', async () => {
+    const host = moduleHost({ 'POST /acquisition/titles/movie/603/search': VIEW });
+
+    const { result } = renderHook(() => useTitleSearch('movie', 603), host);
+    act(() => {
+      result.current.run({ scope: 'movie' });
+      result.current.reset();
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    expect(host.requests).toHaveLength(1);
+    expect(result.current.state).toMatchObject({ busy: false, view: null, scope: null });
+  });
+
   it('keeps the scope a failed sweep was aimed at', async () => {
     const host = moduleHost({ 'POST /acquisition/titles/show/1399/search': new Error() });
 

@@ -4,7 +4,7 @@ use axum::http::StatusCode;
 use kroma_tunnel::Standing;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{module_answering, raw, test_app};
+use crate::api::test_support::{module_answering, raw, store_settings, test_app};
 use crate::model::Permission;
 use crate::services::network::{FlowReport, FlowRoute};
 use crate::services::relay::Signed;
@@ -198,12 +198,13 @@ async fn the_summary_for_one_module_holds_that_modules_flows_alone() {
     assert_eq!(hosts, [&json!("tracker.example")]);
 }
 
-fn phone_on_the_tunnel() -> [(&'static str, &'static str); 4] {
+fn phone_on_the_tunnel() -> [(&'static str, &'static str); 5] {
     [
         ("x-forwarded-for", "203.0.113.9"),
         ("cf-connecting-ip", "203.0.113.9"),
         ("cf-ray", "8f00000000000000-ZRH"),
         ("user-agent", "Kroma/1.0 (iPhone 17 Pro; iOS 26.0)"),
+        ("content-length", "12"),
     ]
 }
 
@@ -231,6 +232,7 @@ async fn a_client_on_the_tunnel_is_tallied_with_its_address_and_device() {
         json!("Kroma/1.0 (iPhone 17 Pro; iOS 26.0)")
     );
     assert_eq!(row["count"], json!(1));
+    assert_eq!(row["bytesIn"], json!(12));
     assert!(row["bytesOut"].as_i64().unwrap() > 0, "{row}");
 }
 
@@ -338,6 +340,27 @@ async fn the_listeners_name_the_cores_own_socket_and_its_exposure() {
             "purpose": "web", "exposure": "loopback"
         })
     );
+}
+
+#[tokio::test]
+async fn a_server_that_speaks_https_lists_that_port_too() {
+    let t = test_app();
+    store_settings(&t, &[("httpsEnabled", json!(true))]);
+
+    let (_, body) = t.owner().get("/api/admin/network/listeners").await;
+
+    let purposes: Vec<_> = body["listeners"].as_array().unwrap().iter().map(|l| &l["purpose"]).collect();
+    assert!(purposes.contains(&&json!("web-tls")), "{body}");
+}
+
+#[tokio::test]
+async fn rules_that_reach_no_database_are_an_error() {
+    let t = test_app();
+    t.sql("DROP TABLE settings");
+
+    let (status, _) = t.owner().put("/api/admin/network/rules", rules_blocking("tmdb")).await;
+
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
 }
 
 #[cfg(unix)]

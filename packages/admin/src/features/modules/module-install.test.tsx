@@ -114,16 +114,38 @@ describe('the install dialog', () => {
     expect(api.installById).toHaveBeenCalledWith(TORRENTS, []);
   });
 
-  it('says the module is installed once the server answers', async () => {
-    api.installById.mockResolvedValue({
-      op: 'op1',
-      requested: TORRENTS,
-      installed: [{ id: TORRENTS, name: 'Torrents' }],
-    });
+  it('asks for the plan again with the add-on picked, and keeps offering it', async () => {
+    const indexer = { id: 'tv.kroma.vpn', name: 'VPN', version: '1.0.0', size: 10 };
+    const offering = { ...PLAN, optional: [{ ...indexer, suggested: false }] };
+    api.fetchInstallPlan
+      .mockResolvedValueOnce(StorePlan.parse(offering))
+      .mockResolvedValueOnce(PLAN);
+    open();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: /VPN/ }));
+
+    await waitFor(() =>
+      expect(api.fetchInstallPlan).toHaveBeenLastCalledWith(TORRENTS, ['tv.kroma.vpn']),
+    );
+    expect(await screen.findByRole('checkbox', { name: /VPN/ })).toBeTruthy();
+  });
+
+  it('says why there is no plan', async () => {
+    api.fetchInstallPlan.mockRejectedValue(new Error('no such module'));
+    open();
+
+    expect(await screen.findByText('no such module')).toBeTruthy();
+  });
+
+  it.each([
+    ['by its name', 'Torrents', [{ id: TORRENTS, name: 'Torrents' }]],
+    ['by its id when the server lists it under none', TORRENTS, []],
+  ])('says the module is installed once the server answers, %s', async (_how, name, installed) => {
+    api.installById.mockResolvedValue({ op: 'op1', requested: TORRENTS, installed });
     open();
     await confirm();
 
-    expect(await screen.findByText('Torrents is installed and running.')).toBeTruthy();
+    expect(await screen.findByText(`${name} is installed and running.`)).toBeTruthy();
   });
 
   it('says why the install failed', async () => {

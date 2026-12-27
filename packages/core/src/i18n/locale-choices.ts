@@ -64,7 +64,7 @@ export function groupLocales<L extends string>(
   suggested: readonly L[],
 ): LocaleGroups<L> {
   return {
-    suggested: suggested.flatMap((code) => sorted.find((choice) => choice.code === code) ?? []),
+    suggested: suggested.flatMap((code) => sorted.filter((choice) => choice.code === code)),
     others: sorted.filter((choice) => !suggested.includes(choice.code)),
   };
 }

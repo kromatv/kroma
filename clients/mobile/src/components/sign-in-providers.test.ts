@@ -20,7 +20,7 @@ const STARTED = { flowId: 'f1', secret: 's', authorizeUrl: 'https://id.test/a', 
 
 let server = 0;
 
-function gate(finish: object) {
+function gate(finish: object, chosen: Readonly<{ serverUrl?: null }> = {}) {
   const serverUrl = `https://kroma-${server++}.example`;
   const { client, calls } = recordingClient((url) => {
     if (url.endsWith('/auth/sso/finish')) {
@@ -45,11 +45,12 @@ function gate(finish: object) {
   });
   made.client = client;
   const deps = {
-    session: { serverUrl, adopt: vi.fn(), requestLocale: () => 'en' },
+    session: { serverUrl, adopt: vi.fn(), requestLocale: () => 'en', ...chosen },
     clientFor: () => client,
     t: ((key: string) => key) as Translate,
     serverName: 'Home',
     enterApp: vi.fn(),
+    welcome: vi.fn(),
     setBusy: vi.fn(),
     setError: vi.fn(),
   };
@@ -87,6 +88,16 @@ describe('the provider gate', () => {
     expect(deps.setBusy).toHaveBeenLastCalledWith(null);
   });
 
+  it('welcomes a person who comes in for the first time, with their session open', async () => {
+    const { hook, deps } = gate({ status: 'signedIn', isNew: true, ...session });
+
+    await act(() => hook.result.current.press(keycloak));
+
+    expect(deps.session.adopt).toHaveBeenCalledOnce();
+    expect(deps.welcome).toHaveBeenCalledOnce();
+    expect(deps.enterApp).not.toHaveBeenCalled();
+  });
+
   it('says a join request was sent, as a notice and not as an error', async () => {
     const { hook, deps } = gate({ status: 'requested' });
 
@@ -104,6 +115,16 @@ describe('the provider gate', () => {
 
     expect(deps.setError).toHaveBeenCalledWith('sso.refused.group.body');
     expect(hook.result.current.notice).toBeNull();
+  });
+
+  it('opens nothing and signs nobody in before a server is chosen', async () => {
+    const { hook, calls } = gate({}, { serverUrl: null });
+
+    await act(() => hook.result.current.press(keycloak));
+
+    await expect(hook.result.current.loginAndClaim('ana', 'secret')).rejects.toThrow('no server');
+    expect(browser.openAuthSessionAsync).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
   });
 
   it('does nothing when the browser closes with no return', async () => {

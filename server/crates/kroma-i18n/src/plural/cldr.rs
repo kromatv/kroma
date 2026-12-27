@@ -240,18 +240,10 @@ mod tests {
             .map(|count| count.parse().expect("a count"))
             .collect();
 
-        let wrong: Vec<String> = lines
-            .filter_map(|line| line.split_once(' '))
-            .flat_map(|(locale, expected)| {
-                counts
-                    .iter()
-                    .zip(expected.chars())
-                    .filter(move |(count, want)| letter(cldr(locale, **count)) != *want)
-                    .map(move |(count, want)| format!("{locale} {count}: expected {want}"))
-            })
-            .collect();
-
-        assert_eq!(wrong, Vec::<String>::new());
+        for (locale, expected) in lines.filter_map(|line| line.split_once(' ')) {
+            let picked: String = counts.iter().map(|n| letter(cldr(locale, *n))).collect();
+            assert_eq!(picked, expected, "{locale} for {counts:?}");
+        }
     }
 
     #[test]

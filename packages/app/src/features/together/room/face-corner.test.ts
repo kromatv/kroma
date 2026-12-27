@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   clearOf,
   cornerSpot,
-  FACE_CORNERS,
   faceRow,
   faceSize,
   nearestCorner,
-  nextCorner,
 } from '#app/features/together/room/face-corner';
 
 const STAGE = { width: 1000, height: 600 };
@@ -72,14 +70,5 @@ describe('the corners of the picture', () => {
     [{ x: 399, y: 255 }, 'bottomLeft'],
   ] as const)('take the faces dropped nearest to them, at %o', (at, corner) => {
     expect(nearestCorner(at, STAGE, ROW)).toBe(corner);
-  });
-
-  it('follow one another clockwise', () => {
-    expect(FACE_CORNERS.map(nextCorner)).toEqual([
-      'topRight',
-      'bottomRight',
-      'bottomLeft',
-      'topLeft',
-    ]);
   });
 });

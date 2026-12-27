@@ -117,6 +117,21 @@ describe('coming back from a provider', () => {
     expect(router.history).toHaveLength(1);
   });
 
+  it.each([
+    ['/movies?sort=recent', { redirect: '/movies?sort=recent' }],
+    ['//evil.test/', {}],
+  ])('welcomes a person who comes in for the first time, from %s', async (returnTo, search) => {
+    const enter = vi.fn();
+    finish.mockResolvedValue({ ...SESSION, isNew: true });
+    begin({ returnTo });
+
+    const router = await comeBack({ enter });
+
+    expect(enter).toHaveBeenCalledOnce();
+    expect(router.state.location.pathname).toBe('/welcome');
+    expect(router.state.location.search).toEqual(search);
+  });
+
   it.each(['https://evil.test/', '//evil.test/', '/login'])(
     'goes home rather than to %s',
     async (returnTo) => {

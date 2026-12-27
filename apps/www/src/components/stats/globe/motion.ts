@@ -79,7 +79,7 @@ export function pitchAt(tour: Tour, yaw: number): number {
     sum += weight * stop.pitch;
     total += weight;
   }
-  return total > 0 ? clamp(sum / total, -PITCH_LIMIT, PITCH_LIMIT) : TILT;
+  return clamp(sum / total, -PITCH_LIMIT, PITCH_LIMIT);
 }
 
 /** The pointer moved the globe by `dyaw` and `dpitch` radians over `dt` seconds. */

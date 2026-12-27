@@ -5,20 +5,26 @@ import { FILM } from './film.fixture';
 import { openPlayer } from './player';
 
 interface Screen {
+  size?: readonly [wide: number, tall: number];
   chip?: ReturnType<typeof fakeChip> | null;
   /** Milliseconds that a picture takes at each size it is tried at. */
   takes?: readonly number[];
 }
 
-function screen({ chip = fakeChip(), takes = [1] }: Screen = {}) {
+const STRONG: Required<Pick<Screen, 'size' | 'takes'>> = { size: [3840, 2160], takes: [1] };
+
+function screen(given: Screen = {}) {
+  const { size, chip, takes } = { ...STRONG, chip: fakeChip(), ...given };
   const host = document.createElement('div');
   const heard = { isReady: vi.fn(), isOver: vi.fn(), isLost: vi.fn() };
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(chip?.gl ?? null);
-  vi.spyOn(HTMLCanvasElement.prototype, 'clientWidth', 'get').mockReturnValue(3840);
-  vi.spyOn(HTMLCanvasElement.prototype, 'clientHeight', 'get').mockReturnValue(2160);
+  vi.spyOn(HTMLCanvasElement.prototype, 'clientWidth', 'get').mockReturnValue(size[0]);
+  vi.spyOn(HTMLCanvasElement.prototype, 'clientHeight', 'get').mockReturnValue(size[1]);
   const clock = vi.spyOn(performance, 'now');
   for (const took of takes) {
-    clock.mockReturnValueOnce(0).mockReturnValueOnce(took);
+    for (const ms of [2 * took, took]) {
+      clock.mockReturnValueOnce(0).mockReturnValueOnce(ms);
+    }
   }
   const player = openPlayer(host, FILM, heard);
   clock.mockRestore();
@@ -32,29 +38,49 @@ beforeEach(() => {
 });
 
 describe('the player of a film', () => {
-  it('is ready with its first frame, no larger than a full HD screen', () => {
+  it('is ready with its first frame, at the size of the screen', () => {
     const { heard, canvas } = screen();
 
     expect(heard.isReady).toHaveBeenCalledOnce();
-    expect([canvas?.width, canvas?.height]).toEqual([1920, 1080]);
+    expect([canvas?.width, canvas?.height]).toEqual([3840, 2160]);
   });
 
   it('draws a smaller picture on a device that cannot keep up', () => {
     const { heard, canvas } = screen({ takes: [40, 20, 8] });
 
-    expect(canvas?.width).toBe(960);
+    expect(canvas?.width).toBe(1920);
     expect(heard.isLost).not.toHaveBeenCalled();
   });
 
+  it('is no larger than a 4K screen on a screen that is', () => {
+    const { canvas } = screen({ size: [7680, 4320] });
+
+    expect(canvas?.width).toBe(3840);
+  });
+
+  it('goes down to two hundred thousand dots on a dense screen', () => {
+    vi.stubGlobal('devicePixelRatio', 2);
+
+    const { canvas } = screen({ size: [1000, 800], takes: [90, 80, 70, 60, 40] });
+
+    expect(canvas?.width).toBe(500);
+  });
+
+  it('goes down to three eighths of a small screen, though that has fewer', () => {
+    const { canvas } = screen({ size: [960, 540], takes: [90, 80, 70, 60] });
+
+    expect(canvas?.width).toBe(360);
+  });
+
   it('takes the smallest picture when a few frames are missed even there', () => {
-    const { heard, canvas } = screen({ takes: [90, 60, 40, 30] });
+    const { heard, canvas } = screen({ takes: [90, 80, 70, 60, 40, 30] });
 
     expect(canvas?.width).toBe(720);
     expect(heard.isReady).toHaveBeenCalledOnce();
   });
 
   it('tries the smallest picture again before it gives up, since a start is a busy moment', () => {
-    const { heard, canvas } = screen({ takes: [900, 700, 500, 300, 40] });
+    const { heard, canvas } = screen({ takes: [900, 800, 700, 500, 400, 300, 40] });
 
     expect(canvas?.width).toBe(720);
     expect(heard.isReady).toHaveBeenCalledOnce();
@@ -63,7 +89,7 @@ describe('the player of a film', () => {
   it.each([
     ['has no chip', { chip: null }],
     ['refuses the film', { chip: fakeChip({ linked: false }) }],
-    ['is far too slow for it', { takes: [900, 700, 500, 300, 300] }],
+    ['is far too slow for it', { takes: [900, 800, 700, 500, 400, 300, 300] }],
   ])('gives up on a device that %s', (_, device: Screen) => {
     const { heard, player } = screen(device);
 
