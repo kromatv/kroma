@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { setOutput } from '../github/actions';
-import { heading } from './history';
+import { filesSince, heading } from './history';
+import { hotfixVersion, lineOf } from './hotfix';
 import { root } from '../root';
 
 type Channel = 'stable' | 'candidate' | 'none';
@@ -50,10 +51,10 @@ function tagVersion(refName: string | undefined): string {
  * The one version a run stamps on everything it builds, and the channel it
  * is for. A tag push is a stable release of that tag, and so is a dispatch of
  * `packages` at a tag, which is how `deploy.yml` publishes the npm packages
- * once it has made one; a push to main builds the version it is heading for as
- * a candidate, which `deploy.yml` promotes byte for byte; any other dispatch
- * builds whatever it was asked for, that same version by default, and
- * publishes nothing.
+ * once it has made one; a push to main or to a release branch builds the version
+ * it is heading for as a candidate, which `deploy.yml` promotes byte for byte;
+ * any other dispatch builds whatever it was asked for, that same version by
+ * default, and publishes nothing.
  */
 export function resolveVersion(ctx: Context): Resolved {
   let version: string;
@@ -85,6 +86,15 @@ function manifestVersion(): string {
   return version;
 }
 
+function headingOf(branch: string | undefined): string {
+  const line = lineOf(branch);
+  const { last, commits, version } = heading();
+  if (line === null) {
+    return version ?? manifestVersion();
+  }
+  return hotfixVersion(line, { last, commits, files: last ? filesSince(`v${last}`) : [] });
+}
+
 export function main(argv: string[]): void {
   const { values } = parseArgs({
     args: argv,
@@ -96,7 +106,7 @@ export function main(argv: string[]): void {
     refName: process.env.GITHUB_REF_NAME,
     input: values.input,
     targets: process.env.TARGETS_INPUT,
-    heading: heading().version ?? manifestVersion(),
+    heading: headingOf(process.env.GITHUB_REF_NAME),
     now: new Date(),
   });
   for (const [key, value] of Object.entries(resolved)) {

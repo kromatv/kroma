@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "messages": {
+    "broken_lead": "7ad3b4ff f2462ccd",
+    "broken_title": "20e2399a 92b343fb",
+    "caution": "3383f62b 42b79fbe",
+    "get_app": "887b092e ae05d665",
+    "get_app_hint": "d8bc56e8 b49f28d7",
+    "go_on": "8fbd0e25 0e6f011b",
+    "in_browser": "fae1e679 cd198fa1",
+    "invite_lead": "3778c947 15c5414e",
+    "invite_title": "2ce2b203 95d91af1",
+    "link_lead": "1e48579d ecb4302e",
+    "link_title": "23c52381 875524e9",
+    "open_app": "1bf4e5a4 110be3f9",
+    "page_title": "c877c531 40b4d743"
+  }
+}

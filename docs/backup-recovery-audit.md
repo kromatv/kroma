@@ -7,9 +7,11 @@ Reviewed 2026-10-29, alongside the server updater implementation.
 The portable backup covers important irreplaceable application data, but it is
 **not a complete installation snapshot or a guaranteed rollback point**. The
 updater does **not automatically roll back the application and databases**.
-A failing versioned SQLite migration step rolls back its own transaction; earlier
-successful steps remain committed. Restoring an older application alone can be
-refused because the database is already at a newer schema version.
+A failing versioned SQLite migration leaves the database as it was before the
+update, so the previous application still opens it. After an update that
+succeeded, an older application opens the database when the newer one noted that
+it still reads it, and refuses it otherwise. See
+[Database migrations](database-migrations.md#opening-a-database-a-newer-kroma-upgraded).
 
 ## What is covered
 
@@ -54,18 +56,16 @@ they still matter to full disaster recovery and require a separate host backup.
   structured restore report, fail on required missing assets/stores, and stage
   a complete restore before replacing the live state.
 - **P1: No coordinated rollback exists for an entire upgrade.**
-  Versioned migrations commit one step at a time. The regression test
-  `a_failing_step_leaves_the_database_at_the_version_before_it` proves that an
-  earlier successful step remains applied. The updater only verifies health and
-  reports failure; it neither restores snapshots nor reinstalls the old image/SPK.
+  A database's own upgrade is all or nothing since 0.1.41, and the regression test
+  `a_failing_step_undoes_the_steps_before_it` proves it. The updater only verifies
+  health and reports failure; it neither restores snapshots nor reinstalls the old
+  image/SPK.
   Add a host-managed recovery bundle with the previous distribution identity,
   coordinated database/file snapshots, and an offline restore procedure tested
-  with injected failures. Never launch an older binary against an upgraded DB.
-- **P1: Migration snapshots are best-effort.**
-  `kroma-sqlite/src/migrate.rs` uses `VACUUM INTO` and retains two pre-upgrade
-  copies, but logs a failed snapshot and continues migrating. Require a verified
-  recoverable snapshot before destructive migration; make failure visible and
-  prevent installation from proceeding without the intended safety net.
+  with injected failures.
+- **Done in 0.1.41: Migration snapshots were best-effort.**
+  A pre-upgrade copy is now read back and flushed before it gets its name, and an
+  upgrade older builds could not read is refused when no copy can be kept.
 - **P2: Export is not a single consistent snapshot across stores.**
   Core tables and module tables are read sequentially without an export-wide
   read transaction. Concurrent writes can produce a logically mixed backup.
@@ -93,7 +93,7 @@ reporting and manual recovery, not automatic rollback or a full-machine backup.
 
 These cover row/asset roundtrips, encrypted exports, archive bounds, table
 classification, orphan progress, module SQLite rows, newer backup/schema
-rejection, per-step rollback and pre-migration snapshot retention. They do not
+rejection, rollback and pre-migration snapshot retention. They do not
 prove a coordinated multi-store or full-installation rollback.
 
 ## Related updater review fix

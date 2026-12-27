@@ -285,8 +285,9 @@ from a registry only signed by the same key:
 |---|---|
 | `'{id}' {version} is signed in a way this server cannot read` | the `signature` is there but is not an Ed25519 key and signature |
 | `'{id}' {version} is signed, but the signature does not match its bundle` | it does not verify |
-| `'{id}' {version} is unsigned, and its registry must offer signed modules only` | an unsigned module of a [Git repository](#a-git-repository-as-a-registry), or of a registry added with a key |
+| `'{id}' {version} is unsigned, and its registry must offer signed modules only` | an unsigned module of a [Git repository](#a-git-repository-as-a-registry), of a registry added with a key, or of the official one |
 | `'{id}' {version} is signed by another key than the one its registry was added with; …` | another key than the registry's |
+| `'{id}' {version} is signed by a key that is not KROMA's own` | a module of the official registry signed by [neither of KROMA's keys](#the-key-of-the-official-modules) |
 | `'{id}' is pinned to the key that signed it (…), but {version} is unsigned` | an unsigned version of a pinned module |
 | `'{id}' is pinned to the key that signed it (…), but {version} is signed by another key (…)` | another key |
 
@@ -306,10 +307,17 @@ version of them. Two keys can sign them:
 | in use | `ed25519-KKj8i90NDydYovdZDn4A1khsK8VizqZE11f5JNg4Mnk=` | the `modules` environment of the repository, which only a run on `main` can read ([CI](ci.md#secrets-only-main-can-read-them)), and a copy the maintainer keeps |
 | spare | `ed25519-CiC5YX/4u5OlflZDsO+dXWj3zPMgdBR3+f7RMeKzXXc=` | the maintainer. It signs nothing until the first one is lost or stolen |
 
-An official module signed by any other key is not one of KROMA's. The versions
-released before there was a key are signed too, all at once, by a manual run of
-`modules.yml` with `sign_published`. That run signs the checksums the history
-records, so each one is first compared with the digest GitHub keeps of the file.
+An official module signed by any other key is not one of KROMA's, and a server
+refuses it. It holds both public keys (`KROMA_KEYS` in `kroma-module-store`) and
+takes nothing else from the official registry, as long as that registry is read
+from `modules.kroma.tv`: an address of the operator's own is held to no key.
+The two keys count as one author, so a module pinned to the first takes a
+version signed by the spare.
+
+The versions released before there was a key are signed too, all at once, by a
+manual run of `modules.yml` with `sign_published`. That run signs the checksums
+the history records, so each one is first compared with the digest GitHub keeps
+of the file.
 
 ### Where the reference registry gets its modules
 

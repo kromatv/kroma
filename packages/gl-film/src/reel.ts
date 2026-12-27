@@ -12,7 +12,7 @@ const NOTHING = 0.002;
 export interface Reel {
   /** Draws a second of the film over the whole of the canvas. */
   draw: (seconds: number) => void;
-  /** Milliseconds that the hardest second takes at the canvas's size of now. */
+  /** Milliseconds that the hardest second takes at the canvas's size of now: the better of two. */
   tryOut: () => number;
 }
 
@@ -96,17 +96,17 @@ export function openReel(gl: Gl, film: GlFilm): Reel {
   };
   gl.clearColor(0, 0, 0, 1);
   gl.enable(gl.BLEND);
+  readMoment(film, film.hardest, now);
+  for (const step of steps) {
+    now[step.step.power] = 1;
+    play(step);
+  }
   const dot = new Uint8Array(4);
-  const finished = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
-  return {
-    draw,
-    tryOut: () => {
-      draw(film.hardest);
-      finished();
-      const begun = performance.now();
-      draw(film.hardest);
-      finished();
-      return performance.now() - begun;
-    },
+  const timeHardest = () => {
+    const begun = performance.now();
+    draw(film.hardest);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
+    return performance.now() - begun;
   };
+  return { draw, tryOut: () => Math.min(timeHardest(), timeHardest()) };
 }

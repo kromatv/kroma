@@ -266,3 +266,25 @@ describe('a field under a developer tool', () => {
     expect(screenText()).not.toContain('hunter2');
   });
 });
+
+describe('the text a TextField has selected', () => {
+  it.each(['at first', 'after a test that held the mouse down'])('is reported %s', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <TextField
+        label="Titre"
+        defaultValue="Dune"
+        onSelectionChange={onSelectionChange}
+        physicalKeyboard
+      />,
+    );
+    const field = screen.getByLabelText<HTMLInputElement>('Titre');
+
+    field.focus();
+    field.setSelectionRange(1, 4);
+    fireEvent.select(field);
+    fireEvent.mouseDown(field);
+
+    expect(onSelectionChange).toHaveBeenLastCalledWith({ start: 1, end: 4 });
+  });
+});

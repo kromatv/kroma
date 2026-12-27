@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kroma-open",
+  "compatibility_date": "2026-07-01",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "open.kroma.tv", "custom_domain": true }],
+}
