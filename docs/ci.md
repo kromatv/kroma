@@ -74,11 +74,12 @@ Rust coverage is merged by the scan that reads it.
 
 `lanes` lists the changed files through the GitHub API (pull request files, or
 the push's compare) and matches them against `packages/ci-tools/src/lanes/lanes.ts`.
-A change to `.github/workflows/ci.yml`, or to the tools of `packages/ci-tools`
-it runs, opens every lane; so does a push with no earlier green run, or a manual
-run. The folders only another workflow runs (`release`, `testflight`, `notes`
-and the others `ELSEWHERE` names in `lanes.ts`) open **code** and **js** alone.
-A GitHub that
+A change to `.github/workflows/ci.yml` opens every lane; so does a push with no
+earlier green run, or a manual run. A change to the tools of `packages/ci-tools`
+it runs opens them all but the app compiles (**android**, **ios**, **tvos**) and
+**wasmhost**, whose jobs call none of them. The folders only another workflow
+runs (`release`, `testflight`, `notes` and the others `ELSEWHERE` names in
+`lanes.ts`) open **code** and **js** alone. A GitHub that
 answers 5xx or 429 is asked again, four times in all, and a change that still
 cannot be listed opens every lane with a warning: one failed API call costs a
 longer run, not a red one. Another workflow, or a script only a release
