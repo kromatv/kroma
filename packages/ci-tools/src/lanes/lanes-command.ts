@@ -1,8 +1,12 @@
 import { parseArgs } from 'node:util';
+import { affectedTests } from '../affected/affected-tests';
+import { trackedTree } from '../affected/tree';
+import { shardsFor } from '../checks/shard';
 import { setOutput, summary } from '../github/actions';
 import { type Changed, changedFiles, orAll } from '../github/changed-files';
 import { type Event, readEvent, readRepo, readRun } from '../github/event';
 import { lastSuccess } from '../github/last-success';
+import { root } from '../root';
 import { forPush, LANE_NAMES, type LaneName, matchLanes } from './lanes';
 import { affected, type Reach, reach } from '../rust/rust-affected';
 import { dependencyGraph } from '../rust/rust-graph';
@@ -34,15 +38,17 @@ export async function main(argv: string[]): Promise<void> {
   }
 
   const graph = dependencyGraph();
+  const tests = testsOf(event, files);
   const jobs = reach(verdict.rust ? affected(files, graph) : [], graph);
 
   if (values.json) {
     const { shards: rust, components, audit } = jobs;
-    console.log(JSON.stringify({ files, lanes: verdict, rust, components, audit }, null, 2));
+    console.log(JSON.stringify({ files, lanes: verdict, tests, rust, components, audit }, null, 2));
     return;
   }
 
   publishLanes(verdict, files);
+  publishTests(verdict, tests);
   publishRust(jobs);
 }
 
@@ -60,6 +66,13 @@ async function filesOf(event: Event, base: string): Promise<Changed> {
   });
 }
 
+/** What a pull request can affect. Anything else runs the whole suite, which is where a test the
+ *  selection missed shows up. */
+const testsOf = (event: Event, files: Changed): Changed =>
+  event.kind === 'pull_request' || event.kind === 'local'
+    ? affectedTests(files, trackedTree(root))
+    : 'all';
+
 function answerLane(verdict: Verdict, lane: string): void {
   if (!isLane(lane)) {
     throw new Error(`unknown lane '${lane}'`);
@@ -75,6 +88,16 @@ function publishLanes(verdict: Verdict, files: Readonly<Changed>): void {
   const on = LANE_NAMES.filter((name) => verdict[name]);
   const count = files === 'all' ? 'every file' : `${files.length} file(s)`;
   summary(`**Lanes** (${count} changed): ${on.length > 0 ? on.join(', ') : 'none'}`);
+}
+
+function publishTests(verdict: Verdict, tests: Readonly<Changed>): void {
+  const total = shardsFor(tests);
+  setOutput('test_total', total);
+  setOutput('test_shards', JSON.stringify(Array.from({ length: total }, (_, i) => i + 1)));
+  if (verdict.code) {
+    const count = tests === 'all' ? 'every file' : `${tests.length} file(s)`;
+    summary(`**Unit tests**: ${count} on ${total} machine(s)`);
+  }
 }
 
 function publishRust({ shards, components, audit }: Reach): void {
