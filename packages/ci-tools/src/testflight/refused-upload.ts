@@ -30,7 +30,7 @@ export async function refusedUpload(
     sort: '-uploadedDate',
     limit: '1',
   });
-  const { data } = await asc.get(`apps/${app}/buildUploads?${query}`, Uploads);
+  const { data } = await asc.get(`apps/${app}/buildUploads?${query.toString()}`, Uploads);
   const newest = data[0]?.attributes;
   if (newest?.state.state !== 'FAILED') {
     return null;
