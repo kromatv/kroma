@@ -19,6 +19,7 @@ export interface EntryIndex {
   hasEntry: (itemId: string) => boolean;
   upsertEntry: (itemId: string, entry: DownloadEntry) => void;
   share: (itemId: string) => void;
+  addPreviews: (itemId: string, storyboard: DownloadEntry['storyboard']) => void;
   remove: (itemId: string) => Promise<void>;
   drop: (itemIds: readonly string[]) => Promise<void>;
 }
@@ -93,6 +94,14 @@ function useOwnership(
   return { share, remove };
 }
 
+function useAddPreviews(allRef: RefObject<DownloadEntry[]>, commit: Commit) {
+  return useCallback<EntryIndex['addPreviews']>(
+    (itemId, storyboard) =>
+      commit(allRef.current.map((e) => (e.itemId === itemId ? { ...e, storyboard } : e))),
+    [allRef, commit],
+  );
+}
+
 function useDrop(allRef: RefObject<DownloadEntry[]>, commit: Commit) {
   return useCallback(
     async (itemIds: readonly string[]) => {
@@ -146,9 +155,12 @@ export function useEntries(account: DownloadAccount | null): EntryIndex {
   const loaded = useStoredIndex({ allRef, readRef, show: setAll, commit });
   useClaimUnowned(all, account, commit);
   useLeftOutOfBackup(all);
-  const { share, remove } = useOwnership(allRef, account, commit);
-  const drop = useDrop(allRef, commit);
-  useDeletedOutside(allRef, drop);
+  const edits = {
+    ...useOwnership(allRef, account, commit),
+    addPreviews: useAddPreviews(allRef, commit),
+    drop: useDrop(allRef, commit),
+  };
+  useDeletedOutside(allRef, edits.drop);
 
   const entries = account ? all.filter((e) => isOwnedBy(e, account)) : [];
 
@@ -159,5 +171,5 @@ export function useEntries(account: DownloadAccount | null): EntryIndex {
     commit([...allRef.current.filter((e) => e.itemId !== itemId), owned]);
   };
 
-  return { entries, everyone: all, loaded, hasEntry, upsertEntry, share, remove, drop };
+  return { entries, everyone: all, loaded, hasEntry, upsertEntry, ...edits };
 }
