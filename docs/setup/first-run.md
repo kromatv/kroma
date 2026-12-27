@@ -103,7 +103,12 @@ KROMA can also send the link for you. Under **Server** > **Users**, select the
 envelope icon, **Send by e-mail**, beside the invitation, then enter their
 address. If KROMA cannot send e-mail yet, it says so and where to set it up.
 
-They open the link, create their account, and see your libraries.
+They open the link, create their account, and see your libraries. On a phone or
+a tablet that has the KROMA app, the link opens in the app.
+
+The link starts with `https://open.kroma.tv/#`, which is what lets a phone open
+the app. What follows the `#` is the address of your server and the invitation:
+the browser keeps it, so KROMA never receives it.
 
 ## Next steps
 

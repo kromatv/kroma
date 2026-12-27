@@ -8,7 +8,7 @@ import { canPress, OWNER, press, settle, showStep } from './setup-screen.fixture
 
 const INVITE = 'Create an invitation link';
 const MORE = 'More actions';
-const LINK = 'http://localhost/join?invite=t1';
+const LINK = 'https://open.kroma.tv/#http://localhost/join?invite=t1';
 const UNEXPECTED = 'The server hit an unexpected error. Try again in a moment.';
 
 const accounts = {
@@ -93,7 +93,7 @@ describe('the people step', () => {
     await press(INVITE);
 
     expect(accounts.createInvite).toHaveBeenCalledExactlyOnceWith({ permissions: undefined });
-    expect(screen.getByText('https://kroma.test/join/t2')).toBeTruthy();
+    expect(screen.getByText('https://open.kroma.tv/#kroma.test/join/t2')).toBeTruthy();
   });
 
   it('waits for the server before it creates another', async () => {

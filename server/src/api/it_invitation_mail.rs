@@ -60,7 +60,7 @@ async fn an_invitation_leaves_through_the_relay_with_a_link_to_this_server_only(
     assert_eq!(message["to"], json!("lea@test.dev"));
     let subject = crate::i18n::t("fr", "email.invite.subject", &[("name", "Home Cinema")]);
     assert_eq!(message["subject"], json!(subject));
-    let link = format!("https://kroma.test/join?invite={token}");
+    let link = format!("https://open.kroma.tv/#kroma.test/join?invite={token}");
     let text = message["text"].as_str().unwrap();
     let html = message["html"].as_str().unwrap();
     assert_eq!(links(text), [link.as_str()]);

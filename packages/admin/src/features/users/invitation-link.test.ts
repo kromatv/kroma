@@ -5,11 +5,15 @@ const HERE = 'http://localhost';
 const SERVER_LINK = 'https://kroma.test/join/made-by-the-server';
 
 describe('the address of an invitation', () => {
-  it('is the one the server made for it', () => {
-    expect(invitationLink({ url: SERVER_LINK, token: 't1' }, HERE)).toBe(SERVER_LINK);
+  it('opens the page the server made for it in the app', () => {
+    const link = invitationLink({ url: SERVER_LINK, token: 't1' }, HERE);
+
+    expect(link).toBe('https://open.kroma.tv/#kroma.test/join/made-by-the-server');
   });
 
-  it('is the join page of this address when the server made none', () => {
-    expect(invitationLink({ url: null, token: 't1' }, HERE)).toBe(`${HERE}/join?invite=t1`);
+  it('opens the join page of this address in the app when the server made none', () => {
+    const link = invitationLink({ url: null, token: 't1' }, HERE);
+
+    expect(link).toBe('https://open.kroma.tv/#http://localhost/join?invite=t1');
   });
 });

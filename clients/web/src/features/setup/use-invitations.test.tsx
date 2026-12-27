@@ -97,7 +97,9 @@ describe('the invitations the owner sees', () => {
 
     const { result } = await renderInvitations([open]);
 
-    expect(result.current.linkOf(open)).toBe(`${HERE}/join?invite=${open.token}`);
+    expect(result.current.linkOf(open)).toBe(
+      `https://open.kroma.tv/#${HERE}/join?invite=${open.token}`,
+    );
   });
 });
 
@@ -124,7 +126,9 @@ describe('creating an invitation', () => {
     await answered();
 
     expect(result.current.open).toEqual([made]);
-    expect(result.current.linkOf(made)).toBe(SERVER_LINK);
+    expect(result.current.linkOf(made)).toBe(
+      'https://open.kroma.tv/#kroma.test/join/made-by-the-server',
+    );
   });
 
   it('keeps the owner waiting until the server has answered', async () => {

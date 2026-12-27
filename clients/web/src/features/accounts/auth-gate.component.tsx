@@ -3,6 +3,8 @@ import { Box, classes, Logo, styles } from '@kromatv/ui/kit';
 import { Navigate } from '@tanstack/react-router';
 import { GateBody } from '#web/features/accounts/gate-body.component';
 import { LoginSettings } from '#web/features/accounts/login-settings.component';
+import { OpenInApp } from '#web/features/accounts/open-in-app.component';
+import { wantedPath } from '#web/shared/lib/navigation/safe-redirect';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { PAGE_RADIAL } from '#web/shared/ui';
 import { ServerBackdrop } from '#web/shared/ui/accounts/server-backdrop.component';
@@ -54,10 +56,19 @@ export function LoginGate({ config }: Readonly<{ config: AuthConfig }>) {
       <div className={classes(s.column)}>
         <Box my="auto" w="100%" align="center">
           <Brand />
-          <GateBody config={config} />
+          <Ways config={config} />
         </Box>
       </div>
     </main>
+  );
+}
+
+function Ways({ config }: Readonly<{ config: AuthConfig }>) {
+  return (
+    <Box w="100%" align="center" gap={28}>
+      <GateBody config={config} />
+      <OpenInApp path={wantedPath()} />
+    </Box>
   );
 }
 

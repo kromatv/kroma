@@ -218,11 +218,13 @@ describe('an invitation link', () => {
     const { heard, handed } = people({ answers: MINTED });
     await inviting();
 
-    await screen.findByDisplayValue('http://kroma.test/join?invite=tok-2');
+    await screen.findByDisplayValue('https://open.kroma.tv/#http://kroma.test/join?invite=tok-2');
     press('Copy');
 
     expect(heard).toContain('POST /invites');
-    await waitFor(() => expect(handed).toEqual(['http://kroma.test/join?invite=tok-2']));
+    await waitFor(() =>
+      expect(handed).toEqual(['https://open.kroma.tv/#http://kroma.test/join?invite=tok-2']),
+    );
   });
 
   it('goes to the share sheet on a phone', async () => {

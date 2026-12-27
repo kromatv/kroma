@@ -21,6 +21,7 @@ use crate::state::SharedState;
 
 const MAX_ADDRESS_CHARS: usize = 254;
 const ADDRESS_INVALID: &str = "admin.invitationMailAddressInvalid";
+const APP_LINK: &str = "https://open.kroma.tv/#";
 
 pub(super) struct InviteManager {
     user: User,
@@ -56,6 +57,10 @@ fn recipient(raw: &str) -> Option<String> {
     plausible.then_some(address)
 }
 
+fn in_the_app(page: &str) -> String {
+    format!("{APP_LINK}{}", page.trim_start_matches("https://"))
+}
+
 async fn live_invite(state: &SharedState, loc: &str, token: &str) -> Result<(), Response> {
     let token = token.to_string();
     let invite = query(&state.db, move |pool| db::get_invite(&pool, &token)).await?;
@@ -79,11 +84,12 @@ fn delivered(delivery: Delivery) -> Response {
 
 /// `POST /api/invites/:token/mail` `{ to, locale? }` (Bearer + `users.manage`)
 /// → `{ delivered }`, as a reset answers. The message is written in `locale`,
-/// else in the caller's language, and its one link leads to this server's
-/// public address, the only origin the relay lets it link to. `manual` when
-/// the server sends no mail or knows no public address. `400` for an address
-/// that is not one, `404` for an unknown invitation, `409` for one spent or
-/// expired, `502` when the mail could not leave. The invitation never changes.
+/// else in the caller's language, and its one link opens the KROMA app on this
+/// server's public address, the only origin the relay lets it lead to. `manual`
+/// when the server sends no mail or knows no public address. `400` for an
+/// address that is not one, `404` for an unknown invitation, `409` for one
+/// spent or expired, `502` when the mail could not leave. The invitation never
+/// changes.
 pub(super) async fn mail_invite(
     State(state): State<SharedState>,
     call: InviteManager,
@@ -99,7 +105,7 @@ pub(super) async fn mail_invite(
     let message = OutboundEmail {
         to,
         locale: written_in(&body, &call.user),
-        url: format!("{origin}/join?invite={}", call.token),
+        url: in_the_app(&format!("{origin}/join?invite={}", call.token)),
         server_name: state.settings.get_str("serverName"),
         kind: EmailKind::Invite,
     };
@@ -129,6 +135,18 @@ fn not_sent(loc: &str, why: &str) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_link_for_the_app_names_the_scheme_only_when_it_is_not_https() {
+        let secure = in_the_app("https://kroma.test/join?invite=t1");
+        let plain = in_the_app("http://192.168.1.5:4040/join?invite=t1");
+
+        assert_eq!(secure, "https://open.kroma.tv/#kroma.test/join?invite=t1");
+        assert_eq!(
+            plain,
+            "https://open.kroma.tv/#http://192.168.1.5:4040/join?invite=t1"
+        );
+    }
 
     #[test]
     fn an_address_is_one_word_of_at_most_254_letters() {

@@ -88,7 +88,7 @@ describe('making an invitation', () => {
       permissions: ['playback'],
       expiresInDays: 7,
     });
-    expect(link()).toHaveProperty('value', 'https://home.test/join?invite=new');
+    expect(link()).toHaveProperty('value', 'https://open.kroma.tv/#home.test/join?invite=new');
     expect(screen.getByText('Expires on 12/8/2026')).toBeTruthy();
   });
 
@@ -120,7 +120,10 @@ describe('making an invitation', () => {
 
     await press('Create invitation link');
 
-    expect(link()).toHaveProperty('value', 'http://localhost/join?invite=new');
+    expect(link()).toHaveProperty(
+      'value',
+      'https://open.kroma.tv/#http://localhost/join?invite=new',
+    );
   });
 
   it('is busy until the server answers, then lists the new invitation', async () => {
@@ -176,7 +179,9 @@ describe('copying a link', () => {
 
     await press('Copy');
 
-    expect(writeText).toHaveBeenCalledExactlyOnceWith('https://home.test/join?invite=new');
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(
+      'https://open.kroma.tv/#home.test/join?invite=new',
+    );
     expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
 
     await act(async () => vi.advanceTimersByTime(1499));
@@ -277,7 +282,9 @@ describe('the invitations that wait', () => {
 
     await press('Copy');
 
-    expect(writeText).toHaveBeenCalledExactlyOnceWith('http://localhost/join?invite=i1');
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(
+      'https://open.kroma.tv/#http://localhost/join?invite=i1',
+    );
     expect(screen.getByRole('button', { name: 'Link copied' })).toBeTruthy();
   });
 
