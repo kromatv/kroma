@@ -109,7 +109,7 @@ fn with_an_ffmpeg_that_waits(dir: &std::path::Path) -> std::ffi::OsString {
         case $out in *.mp4) head -c 6000000 /dev/zero > \"$out\"\n\
         until [ -e \"${0%/*}/end\" ]; do sleep 0.05; done;; esac\n";
     std::fs::write(&program, script).unwrap();
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
     let path = std::env::var_os("PATH").unwrap_or_default();
     std::env::join_paths(std::iter::once(dir.to_owned()).chain(std::env::split_paths(&path)))
         .unwrap()
@@ -119,7 +119,7 @@ async fn let_that_ffmpeg_end() {
     let path = std::env::var_os("PATH").unwrap();
     let dir = std::env::split_paths(&path).next().unwrap();
     tokio::time::sleep(Duration::from_millis(300)).await;
-    std::fs::write(dir.join("end"), "").unwrap();
+    tokio::fs::write(dir.join("end"), "").await.unwrap();
 }
 
 async fn followable(t: &TestApp, item: &str, choice: &str) {
