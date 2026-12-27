@@ -43,6 +43,8 @@ pub async fn install_with_deps(
     }
 }
 
+const KIB: u64 = 1024;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Unattended {
     Yes,
@@ -58,6 +60,21 @@ fn accepting(declared: Declared<'_>, unattended: Unattended) -> Accept<'_> {
     }
 }
 
+#[derive(Default)]
+struct Told(AtomicU64);
+
+impl Told {
+    fn is_due(&self, received: u64, total: Option<u64>) -> bool {
+        let step = total.map_or(512 * KIB, |total| (total / 100).max(64 * KIB));
+        let next = self.0.load(Ordering::Relaxed) + step;
+        let due = received >= next || total == Some(received);
+        if due {
+            self.0.store(received, Ordering::Relaxed);
+        }
+        due
+    }
+}
+
 async fn run_plan(
     sup: &Arc<Supervisor>,
     op: &Op,
@@ -67,20 +84,13 @@ async fn run_plan(
     let mut installed = Vec::new();
     for p in plan {
         let entry = p.entry;
-        let verified = {
-            // Throttled: one frame per ~1% (floor 64 KiB), plus the final byte count.
-            let last = AtomicU64::new(0);
-            let on_progress = |received: u64, total: Option<u64>| {
-                let step = total.map_or(512 * 1024, |t| (t / 100).max(64 * 1024));
-                let done = total == Some(received);
-                if !done && received < last.load(Ordering::Relaxed) + step {
-                    return;
-                }
-                last.store(received, Ordering::Relaxed);
+        let told = Told::default();
+        let on_progress = |received: u64, total: Option<u64>| {
+            if told.is_due(received, total) {
                 op.download(&entry.id, received, total);
-            };
-            verified_artifact(sup, entry, &on_progress).await?
+            }
         };
+        let verified = verified_artifact(sup, entry, &on_progress).await?;
         op.installing(&entry.id);
         let row = install_verified(sup, verified, unattended)
             .await
@@ -186,135 +196,4 @@ pub fn installed_row(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{
-        accepting, install_verified, may_reinstall, reinstall, run_unattended, Unattended,
-    };
-    use crate::artifact::Verified;
-    use crate::catalog::{CatalogModule, Declaration};
-    use crate::events::Op;
-    use crate::plan::Planner;
-    use crate::test_support::{installed_module, offered, test_app};
-    use kroma_module_manifest::Declared;
-    use kroma_module_supervisor::{Accept, AsksForMore, Origin};
-
-    #[tokio::test]
-    async fn verified_bytes_that_are_not_a_bundle_install_nothing() {
-        let t = test_app();
-        let verified = Verified {
-            id: "com.example.demo".into(),
-            official: false,
-            registry: String::new(),
-            declaration: Declaration::default(),
-            url: "https://x/demo.kmod".into(),
-            bytes: b"not a bundle".to_vec(),
-            signer: None,
-        };
-
-        let installed = install_verified(&t.supervisor, verified, Unattended::Yes).await;
-
-        assert!(installed.is_err());
-    }
-
-    #[tokio::test]
-    async fn an_unattended_plan_that_brings_a_module_this_server_lacks_installs_nothing() {
-        let t = test_app();
-        let modules = [offered("0.7.0")];
-        let mut planner = Planner::new(&t.state, &modules);
-        planner.roots(&["tv.kroma.torrents"]).unwrap();
-        let op = Op::begin(&t.state, "update", "", serde_json::Value::Null);
-
-        let held = run_unattended(&t.supervisor, &op, &planner.plan).await;
-
-        let held = held.unwrap_err();
-        assert!(held.downcast_ref::<AsksForMore>().is_some(), "{held:#}");
-        assert!(t.supervisor.installed_manifests().is_empty());
-    }
-
-    #[tokio::test]
-    async fn an_unattended_plan_does_not_replace_a_module_no_catalog_installed() {
-        let t = test_app();
-        installed_module(&t, "tv.kroma.torrents", r#", "library": true"#);
-        let modules = [offered("0.7.0")];
-        let mut planner = Planner::new(&t.state, &modules);
-        planner.roots(&["tv.kroma.torrents"]).unwrap();
-        let op = Op::begin(&t.state, "update", "", serde_json::Value::Null);
-
-        let held = run_unattended(&t.supervisor, &op, &planner.plan).await;
-
-        let held = held.unwrap_err();
-        assert!(held.downcast_ref::<AsksForMore>().is_some(), "{held:#}");
-        assert_eq!(t.supervisor.installed_manifests()[0].version, "1.0.0");
-    }
-
-    #[tokio::test]
-    async fn a_module_that_is_not_installed_is_refused_before_anything_is_fetched() {
-        let t = test_app();
-
-        let refused = reinstall(&t.state, &t.supervisor, "tv.kroma.absent").await;
-
-        assert_eq!(
-            refused.unwrap_err().to_string(),
-            "'tv.kroma.absent' is not installed or its manifest is unreadable"
-        );
-    }
-
-    fn origin(record: serde_json::Value) -> Origin {
-        serde_json::from_value(record).unwrap()
-    }
-
-    fn official(version: &str) -> (CatalogModule, Origin) {
-        let entry = CatalogModule {
-            official: true,
-            ..offered(version)
-        };
-        let record = serde_json::json!({ "kind": "registry", "installedAt": 0, "official": true });
-        (entry, origin(record))
-    }
-
-    #[test]
-    fn a_reinstall_that_would_downgrade_the_module_is_refused() {
-        let (entry, came_from) = official("1.0.0");
-
-        let refused = may_reinstall(&entry, "1.2.0", &came_from).unwrap_err();
-
-        assert!(
-            refused.to_string().contains("would downgrade it"),
-            "{refused:#}"
-        );
-    }
-
-    #[test]
-    fn a_reinstall_from_another_catalog_than_the_one_it_came_from_is_refused() {
-        let uploaded = origin(serde_json::json!({ "kind": "upload", "installedAt": 0 }));
-
-        let refused = may_reinstall(&offered("1.0.0"), "1.0.0", &uploaded).unwrap_err();
-
-        assert!(
-            refused.to_string().contains("did not come from"),
-            "{refused:#}"
-        );
-    }
-
-    #[test]
-    fn a_reinstall_of_the_same_version_from_its_own_catalog_goes_ahead() {
-        let (entry, came_from) = official("1.0.0");
-
-        assert!(may_reinstall(&entry, "1.0.0", &came_from).is_ok());
-    }
-
-    #[test]
-    fn an_install_someone_is_looking_at_takes_exactly_what_its_row_showed() {
-        let accepted = accepting(Declared::default(), Unattended::No);
-
-        assert!(matches!(accepted, Accept::Exactly(_)));
-    }
-
-    #[test]
-    fn an_install_nobody_is_looking_at_takes_no_more_than_is_installed_and_its_row_showed() {
-        let accepted = accepting(Declared::default(), Unattended::Yes);
-
-        assert!(matches!(accepted, Accept::NoWider(Some(_))));
-    }
-
-}
+mod tests;

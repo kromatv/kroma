@@ -72,9 +72,11 @@ mod tests {
 
     #[test]
     fn a_picture_too_heavy_to_send_inline_is_left_out() {
-        let page = shown(&bundle(Some(vec![0; MAX_ICON_LEN])), None);
+        let inline = |bytes: usize| shown(&bundle(Some(vec![0; bytes])), None)["icon"].take();
+        let heaviest = (MAX_ICON_LEN - "data:image/png;base64,".len()) / 4 * 3;
 
-        assert!(page["icon"].is_null());
+        assert!(inline(heaviest).is_string());
+        assert!(inline(heaviest + 3).is_null());
     }
 
     #[test]

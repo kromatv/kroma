@@ -110,7 +110,7 @@ fn version_row(entry: &Value, version: &str, described: &Value) -> Option<Value>
 mod tests {
     use serde_json::{json, Value};
 
-    use super::{newest_runnable, record_url};
+    use super::{is_reverse_dns, newest_runnable, record_url};
     use crate::catalog::{test_module, CatalogModule};
     use crate::signature::Signing;
 
@@ -248,11 +248,19 @@ mod tests {
 
     #[test]
     fn an_id_that_is_not_reverse_dns_never_becomes_a_path() {
-        let index = "https://modules.kroma.tv/index.json";
+        let ids = [
+            "../secrets",
+            "tv.kroma/../x",
+            "nodots",
+            "Tv.Kroma.Vpn",
+            "tv..vpn",
+        ];
 
-        let urls = ["../secrets", "tv.kroma/../x", "nodots", "Tv.Kroma.Vpn"]
-            .map(|id| record_url(index, id));
-
-        assert_eq!(urls, [None, None, None, None]);
+        assert_eq!(ids.map(is_reverse_dns), [false; 5]);
+        assert!(is_reverse_dns("tv.kroma.home-assistant2"));
+        assert_eq!(
+            record_url("https://modules.kroma.tv/index.json", ids[0]),
+            None
+        );
     }
 }

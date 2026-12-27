@@ -30,6 +30,11 @@ pub fn test_app() -> TestApp {
 
 /// The torrents module as a catalog offers it, at `version`.
 pub fn offered(version: &str) -> CatalogModule {
+    published("tv.kroma.torrents", version)
+}
+
+/// `id` as a catalog offers it, with something to install.
+pub fn published(id: &str, version: &str) -> CatalogModule {
     CatalogModule {
         artifacts: vec![Artifact {
             target: None,
@@ -38,7 +43,7 @@ pub fn offered(version: &str) -> CatalogModule {
             sha256: Some("00".into()),
             signature: None,
         }],
-        ..catalog::test_module("tv.kroma.torrents", version)
+        ..catalog::test_module(id, version)
     }
 }
 
