@@ -145,6 +145,7 @@ mod tests {
     fn the_request_carries_the_grant_and_the_structure() {
         let request = build_request(PHONE, &alert(), Urgency::High).unwrap();
         assert_eq!(request.url, "https://push.kroma.tv/v1/push");
+        assert!(!request.http2);
 
         let body = body_of(&request);
         assert_eq!(body["grant"], "v1.SEALED");

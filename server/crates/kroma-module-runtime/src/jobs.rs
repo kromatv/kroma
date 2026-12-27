@@ -8,8 +8,7 @@ use kroma_module_host::{BlockingFailed, ModuleJob, ServerModule};
 use kroma_module_wire::JobSpec;
 
 use crate::remote_host::RemoteHost;
-
-type Modules = Arc<Vec<Box<dyn ServerModule<RemoteHost>>>>;
+use crate::serve::Modules;
 
 pub(crate) fn job_specs(modules: &[Box<dyn ServerModule<RemoteHost>>]) -> Vec<JobSpec> {
     modules
@@ -24,12 +23,12 @@ pub(crate) fn job_specs(modules: &[Box<dyn ServerModule<RemoteHost>>]) -> Vec<Jo
 }
 
 pub(crate) struct JobTable {
-    modules: Modules,
+    modules: Arc<Modules>,
     by_key: HashMap<&'static str, (usize, ModuleJob<RemoteHost>)>,
 }
 
 impl JobTable {
-    pub(crate) fn of(modules: &Modules) -> Self {
+    pub(crate) fn of(modules: &Arc<Modules>) -> Self {
         let mut by_key = HashMap::new();
         for (index, module) in modules.iter().enumerate() {
             for job in module.jobs() {

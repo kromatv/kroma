@@ -586,10 +586,9 @@ mod tests {
 
     #[test]
     fn a_group_key_that_fits_is_its_own_collapse_id() {
-        assert_eq!(
-            collapse_id_for("media.added:movie:ab12"),
-            "media.added:movie:ab12"
-        );
+        for key in ["media.added:movie:ab12", &"x".repeat(64)] {
+            assert_eq!(collapse_id_for(key), key);
+        }
     }
 
     #[test]

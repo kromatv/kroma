@@ -228,6 +228,31 @@ mod tests {
         let _ = recorder.decide_socket("m", &udp_to("8.8.8.8:6881"));
         let _ = recorder.decide_lookup("m", "peer.example.com");
 
-        assert!(recorder.connections().iter().all(|connection| connection.declared));
+        let written: Vec<(u16, bool)> = recorder
+            .connections()
+            .iter()
+            .map(|connection| (connection.port, connection.declared))
+            .collect();
+        assert_eq!(written, [(6881, true), (0, true)]);
+    }
+
+    #[test]
+    fn an_entry_declares_no_other_port_transport_or_side_of_the_router() {
+        let recorder = Recorder::new(
+            declaring(
+                r#"[
+                    { "purpose": "peers", "to": ["public"], "ports": [6881], "proto": ["udp"] },
+                    { "purpose": "tracker", "to": ["public"], "ports": [6969], "proto": ["tcp"] }
+                ]"#,
+            ),
+            BTreeMap::new(),
+        )
+        .on_networks(home());
+
+        for address in ["8.8.8.8:53", "8.8.8.8:6969", "192.168.1.20:6881"] {
+            let _ = recorder.decide_socket("m", &udp_to(address));
+        }
+
+        assert!(recorder.connections().iter().all(|connection| !connection.declared));
     }
 }
