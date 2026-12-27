@@ -3,17 +3,26 @@ import { useAsyncAction } from '@kromatv/module-sdk';
 import { message } from '#admin/shared/module-api/module-api';
 import { useModuleApi } from '#admin/shared/module-api/use-module-api.hook';
 
-/** A registry as the operator wrote it: its name and its address. */
+/** A registry as the operator wrote it, with the one key its modules must be
+ *  signed by from then on, when they all are. */
 export interface RegistryDraft {
   name: string;
   url: string;
+  signer: string | undefined;
 }
 
-type Stored = Pick<StoreRegistry, 'name' | 'url' | 'enabled'>;
+interface Stored extends RegistryDraft {
+  enabled: boolean;
+}
 
 const isExtra = ({ official, community }: StoreRegistry) => !official && !community;
 
-const storedOf = ({ name, url, enabled }: StoreRegistry): Stored => ({ name, url, enabled });
+const storedOf = ({ name, url, signer, enabled }: StoreRegistry): Stored => ({
+  name,
+  url,
+  signer: signer ?? undefined,
+  enabled,
+});
 
 function useSave(refresh: () => Promise<void>) {
   const { adminApi } = useModuleApi();

@@ -167,6 +167,9 @@ fn runs_here(entry: &CatalogModule) -> Result<()> {
     if catalog::pick_artifact(entry).is_none() {
         bail!("'{id}' is {}", super::refusal::Refusal::Native.reason());
     }
+    if let Some(problem) = super::signature::problem(entry) {
+        bail!("'{id}' is {problem}");
+    }
     Ok(())
 }
 

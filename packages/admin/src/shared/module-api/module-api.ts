@@ -44,6 +44,8 @@ export interface ModuleOrigin {
   /** The official registry listed it. False too for an install that predates
    *  this record. */
   official: boolean;
+  /** The `ed25519-` key that signed the installed version, when one did. */
+  signer?: string;
 }
 
 export const message = (e: unknown) => (e instanceof Error ? e.message : String(e));

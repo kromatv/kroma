@@ -131,5 +131,9 @@
   "admin.registriesTitle": "Registres",
   "admin.registriesTrustNote": "Un module s'exécute sur votre serveur : n'ajoutez que des registres de confiance.",
   "admin.registriesModuleCount_one": "{count} module",
-  "admin.registriesPreviewOk_one": "{count} module dans ce catalogue"
+  "admin.registriesPreviewOk_one": "{count} module dans ce catalogue",
+  "admin.modulesRefusalOtherKey": "Signé avec une autre clé que celle de ce registre",
+  "admin.modulesRefusalSignature": "Sa signature ne correspond pas : il a pu être modifié",
+  "admin.modulesRefusalUnsigned": "Non signé, alors que les modules de ce registre doivent l'être",
+  "admin.modulesRefusalUpdateSignature": "La v{version} n'a pas de signature à laquelle ce serveur peut se fier"
 }

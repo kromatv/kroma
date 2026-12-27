@@ -18,7 +18,7 @@ a clear refusal instead.
 |---|---|
 | **Official** | Pinned first, cannot be removed or disabled. Points at `https://modules.kroma.tv/modules.json`, the first-party registry worker (`apps/modules`), which serves the merged `modules.json` this project's module release train publishes, with edge caching and a stale fallback. The URL is editable (`moduleRegistryUrl`) so it can be aimed at a mirror or a private build. |
 | **Community** | Pinned second, off until the operator turns it on (`moduleCommunityRegistry`). Points at `https://modules.kroma.tv/community/registry.json`, the registries listed on modules.kroma.tv gathered into one (see below). Its modules are not official: they never reach the core tables that hold accounts and credentials. |
-| **Added** | Any number of operator-added registries (`moduleRegistries`), each with a name, an https URL and an enabled flag. |
+| **Added** | Any number of operator-added registries (`moduleRegistries`), each with a name, an https URL, an enabled flag and, when every module it served as it was added carried the same signature, that key (`signer`). The URL is a registry's own or a [Git repository's](#a-git-repository-as-a-registry). |
 
 **Official always wins.** When two registries publish the same module id, the
 higher-precedence one supplies it and the other's copy is hidden, reported per
@@ -91,6 +91,45 @@ A proxying registry that degrades to an **empty catalog carrying an `error`
 field** (the first-party worker does this when its upstream is down) counts as
 a fetch failure, not as "this registry offers nothing": otherwise an official
 outage would let a lower-priority registry claim first-party ids.
+
+## A Git repository as a registry
+
+A registry's address may be the page of a Git repository, such as
+`https://github.com/acme/notes`. The server reads the registry documents from
+the repository itself, so nothing is hosted beside it:
+
+| Address | Read from |
+|---|---|
+| `github.com/{owner}/{repo}` | `raw.githubusercontent.com/{owner}/{repo}/{branch}/registry.json` |
+| `gitlab.com/{group}/…/{repo}` | `gitlab.com/…/-/raw/{branch}/registry.json` |
+| `codeberg.org` and `gitea.com` `/{owner}/{repo}` | `…/raw/branch/{branch}/registry.json` |
+| `bitbucket.org/{owner}/{repo}` | `…/raw/{branch}/registry.json` |
+| `https://{any host}/…/{repo}.git` | as GitLab, then as Gitea or Forgejo |
+
+`{branch}` is `kroma-registry`, else `gh-pages`, else `HEAD`, the default
+branch: the first one that holds a `registry.json` with an `apiVersion` is the
+registry, and its `index.json` and `m/{id}.json` are read beside it. Any page
+of the repository names it, so `…/tree/main` and `…/releases` work, and the
+server keeps the repository's own address. An address that ends in `.json`, or
+that already goes through `raw`, is read as it is. The repository must be
+public.
+
+An address on another host with no `.git` is read as an ordinary registry
+first. When that fails, the preview tries it again as a clone address, and
+keeps the one that answered.
+
+**A repository offers signed modules only.** Whoever can push to a repository
+can change its documents and its bundles together, so a checksum alone proves
+nothing about who made them. A module of a repository that carries no
+[signature](#signed-artifacts), or one that does not hold, is listed with the
+reason and never installed.
+
+When every module of a registry carries the same key as it is added, whether a
+repository or not, the console shows that key whole, to compare with the one
+the author publishes, and keeps it with the registry. From then on the server
+takes nothing from that registry that another key signed, a module it never
+installed included. An author who changed keys is followed by removing the
+registry and adding it again.
 
 ## Site URLs and autodiscovery
 
@@ -235,15 +274,19 @@ it releases (see [Publish a module](modules/publishing.md#publish-from-github)).
 Integrity says the bytes are the ones the registry described; the signature says
 who made them, which matters once the registry itself is not trusted.
 
-A server checks the signature after it has hashed the downloaded bytes, and
+A server checks the signature as it reads the registry, over the checksum the
+artifact names, and refuses a module whose signature does not hold before it
+downloads anything. The bytes it then downloads must have that checksum. It
 keeps the key in the module's `origin.json` (`signer`, also on the installed row
 the Store returns). From then on that module installs, updates and reinstalls
 from a registry only signed by the same key:
 
 | Refusal | When |
 |---|---|
-| `'{id}' {version} carries a signature this server cannot read` | the `signature` is there but is not an Ed25519 key and signature |
-| `'{id}' {version} carries a signature that does not match its bundle` | it does not verify |
+| `'{id}' {version} is signed in a way this server cannot read` | the `signature` is there but is not an Ed25519 key and signature |
+| `'{id}' {version} is signed, but the signature does not match its bundle` | it does not verify |
+| `'{id}' {version} is unsigned, and its registry must offer signed modules only` | an unsigned module of a [Git repository](#a-git-repository-as-a-registry), or of a registry added with a key |
+| `'{id}' {version} is signed by another key than the one its registry was added with; …` | another key than the registry's |
 | `'{id}' is pinned to the key that signed it (…), but {version} is unsigned` | an unsigned version of a pinned module |
 | `'{id}' is pinned to the key that signed it (…), but {version} is signed by another key (…)` | another key |
 
@@ -331,8 +374,8 @@ does, so a module published only as native builds is listed with the reason and
 never offered.
 
 Host the documents and the `.kmod` files anywhere that serves them over https
-(GitHub Releases, GitHub Pages, an S3 bucket, a NAS), then add the URL under
-Admin → Modules → Registries.
+(a branch of a Git repository, GitHub Releases, GitHub Pages, an S3 bucket, a
+NAS), then add the URL under Admin → Modules → Registries.
 
 `kroma publish` does all of it on GitHub in one command, from a module's own
 repository: it builds the bundle, creates the release `<id>@<version>` and
