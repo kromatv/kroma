@@ -247,17 +247,17 @@ Locally, run `rustup target add wasm32-wasip2` once before `cargo test
 --workspace` in `server/`.
 
 `Mobile iOS compile` builds the phone app for the iOS simulator, Debug and
-unsigned, on `macos-26`, which a public repository runs for free. Until it
-existed the app's Swift compiled only in the signed archive on main
-(`_release-mobile.yml`), so a Swift error or an App Intents metadata error
-first showed up as a failed TestFlight build. It prebuilds `ios/` under node
-and runs `pod install` as the release job does, then compiles one
-architecture, arm64. It keeps that job's Swift 6.2 floor and drops its iOS 27
-SDK floor, which is an App Store rule: the image's newest Xcode is 26, so code
-that calls an iOS 27 API fails here and not in the archive. The pods' C,
-Objective-C and C++ go through ccache as in the archives, in a
-`ccache-mobile-ios-sim-v1-*` entry written from main. Its lane, **ios**, is
-the app's Expo config (`app.json`, `app.config.ts`, `package.json`), the
+unsigned, on `xcode-27`, the image the archives build on, so both compile
+against the same SDK. It ran on `macos-26` until GitHub ran short of those: from
+10:10 to 13:30 UTC on 27 December 2026, 11 of the 27 jobs that asked for one got
+it, and 5 of the 6 that asked for `xcode-27`. Until the job existed the app's
+Swift compiled only in the signed archive on main (`_release-mobile.yml`), so a
+Swift error or an App Intents metadata error first showed up as a failed
+TestFlight build. It prebuilds `ios/` under node and runs `pod install` as the
+release job does, then compiles one architecture, arm64. It keeps that job's
+Swift 6.2 floor. The pods' C, Objective-C and C++ go through ccache as in the
+archives, in a `ccache-mobile-ios-sim-v1-*` entry written from main. Its lane,
+**ios**, is the app's Expo config (`app.json`, `app.config.ts`, `package.json`), the
 folders that become the project or its native code (`app-intents/`,
 `modules/`, `plugins/`, `assets/images/`), the two packages its config imports
 (`clients/android-build`, `clients/build-info`), the workspace packages it
