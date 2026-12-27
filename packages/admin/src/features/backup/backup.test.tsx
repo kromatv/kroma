@@ -154,6 +154,26 @@ describe('an import', () => {
     expect(await screen.findByText(/Backup imported \(3 accounts\)/)).toBeTruthy();
     expect(heard).toContain(RESTORE);
     expect(heard).not.toContain(PREVIEW);
+    expect(screen.queryByText(/data was not restored/)).toBeNull();
+  });
+
+  it('names the modules whose data is still only in the backup', async () => {
+    const leftOut = ['tv.kroma.torrents', 'tv.kroma.indexers'];
+    console({
+      file: PLAIN,
+      answers: { [RESTORE]: { imported: { users: 3 }, leftOut, rescanStarted: true } },
+    });
+
+    press('Import a backup');
+    await screen.findByDisplayValue('kroma-backup.kroma');
+    press('Restore');
+
+    expect(
+      await screen.findByText(
+        'Modules whose data was not restored: tv.kroma.torrents, tv.kroma.indexers',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Install the modules this server is missing/)).toBeTruthy();
   });
 
   it('asks for the password of an encrypted backup', async () => {

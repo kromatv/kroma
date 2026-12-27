@@ -17,6 +17,8 @@
   "admin.backupImporting": "正在导入…",
   "admin.backupInvalid": "备份文件无效或已损坏。",
   "admin.backupKeepRange": "保留数量应在 1 到 365 之间。",
+  "admin.backupLeftOut": "未恢复数据的模块：{modules}",
+  "admin.backupLeftOutHint": "请安装此服务器上缺少的模块，然后重新导入备份。",
   "admin.backupPassword": "加密密码",
   "admin.backupPasswordHint": "可选。留空则导出未加密的 ZIP；设置密码即可加密备份（恢复时需要）。",
   "admin.backupPasswordRequired": "此备份已加密。请输入密码。",

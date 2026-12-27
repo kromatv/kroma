@@ -1,30 +1,32 @@
 import { Denied, useCap } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import { Callout, ListRow, PageHeader, Section } from '@kromatv/ui/kit';
+import { ListRow, PageHeader, Section } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 import { ExportModal } from '#admin/features/backup/backup-export.component';
 import { BACKUP_KINDS, isEncryptedBackup } from '#admin/features/backup/backup-file';
 import { ImportModal } from '#admin/features/backup/backup-import.component';
 import { BackupScheduleSection } from '#admin/features/backup/backup-schedule.component';
+import { RestoredNotice } from '#admin/features/backup/restored-notice.component';
+import type { RestoredBackup } from '#admin/features/backup/use-backup-restore.hook';
 
 function useRestoreFromFile() {
   const { pickFile } = useAdminPlatform();
-  const [notice, setNotice] = useState<string | null>(null);
+  const [restored, setRestored] = useState<RestoredBackup | null>(null);
   const restore = async () => {
     const file = await pickFile(BACKUP_KINDS);
     if (file) {
-      setNotice(null);
+      setRestored(null);
       const encrypted = await isEncryptedBackup(file.data);
-      setNotice(await ImportModal.call({ file, encrypted }));
+      setRestored(await ImportModal.call({ file, encrypted }));
     }
   };
-  return { notice, restore };
+  return { restored, restore };
 }
 
 function FileSection() {
   const t = useT();
-  const { notice, restore } = useRestoreFromFile();
+  const { restored, restore } = useRestoreFromFile();
   return (
     <Section.Root mt={28}>
       <Section.Header>
@@ -41,11 +43,7 @@ function FileSection() {
         </ListRow.Root>
       </ListRow.Group>
       <Section.Footer>{t('admin.backupWarning')}</Section.Footer>
-      {notice ? (
-        <Callout.Root tone="success">
-          <Callout.Title>{notice}</Callout.Title>
-        </Callout.Root>
-      ) : null}
+      {restored ? <RestoredNotice restored={restored} /> : null}
     </Section.Root>
   );
 }

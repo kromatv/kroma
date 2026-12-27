@@ -127,6 +127,17 @@ pub struct BackupDoc {
     pub missing_modules: Vec<String>,
 }
 
+/// What a restore brought back.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Restored {
+    /// The rows written per table, in restore order. A module's tables are named
+    /// `<module>/<table>`.
+    pub counts: Vec<(String, usize)>,
+    /// The modules whose data stayed behind: the backup did not hold it, the module
+    /// is not installed here, or its database refused it.
+    pub left_out: Vec<String>,
+}
+
 // A key a backup never carries is one this machine owns, so a restore must not
 // take it away either: wiping `statsId` would leave the row already written at
 // the collector with nobody able to name it, which is the erasure right gone.
@@ -181,13 +192,12 @@ fn table_exists(conn: &Connection, name: &str) -> Result<bool> {
 /// Runs in one transaction with foreign keys disabled (see module docs). When
 /// `reset` is set, the portable tables are emptied first (a true A→B clone)
 /// still inside the same transaction, so a crash mid-restore rolls back wholesale.
-/// Returns `(table, rows_written)` pairs in restore order.
 pub fn import_portable(
     pool: &Pool,
     data_dir: &std::path::Path,
     doc: &BackupDoc,
     reset: bool,
-) -> Result<Vec<(String, usize)>> {
+) -> Result<Restored> {
     if doc.version > VERSION {
         anyhow::bail!(
             "backup version {} is newer than supported {VERSION}",
@@ -200,10 +210,11 @@ pub fn import_portable(
     conn.execute_batch("PRAGMA foreign_keys = OFF;")?;
     let result = restore_all(&mut conn, doc, reset);
     let _ = conn.execute_batch("PRAGMA foreign_keys = ON;");
-    let mut summary = result?;
+    let mut counts = result?;
     crate::schema::repair_restored(&conn);
-    summary.extend(restore_modules(data_dir, doc, reset));
-    Ok(summary)
+    let modules = restore_modules(data_dir, doc, reset);
+    counts.extend(modules.counts);
+    Ok(Restored { counts, ..modules })
 }
 
 fn clear(conn: &Connection, tables: &[&str]) -> Result<()> {
@@ -333,7 +344,7 @@ mod tests {
         );
 
         let summary = import_portable(&dst, &data_dir(&dst), &doc, true).unwrap();
-        assert_eq!(summary, vec![("users".to_string(), 1)]);
+        assert_eq!(summary.counts, [("users".to_string(), 1)]);
         assert_eq!(count(&dst, "users"), 1);
     }
 

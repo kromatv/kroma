@@ -88,6 +88,15 @@ describe('active session', () => {
     expect(loadAccounts().map((a) => a.serverUrl)).toEqual(['http://b', 'http://a']);
   });
 
+  it('keeps one profile for an account that a restored backup gave another id', () => {
+    saveSession(session('u2'));
+    saveSession(session('u1'));
+
+    saveSession({ ...session('u1'), user: U('restored') });
+
+    expect(loadAccounts().map((a) => a.user.id)).toEqual(['restored', 'u2']);
+  });
+
   it('clearSession drops only the active session, not the roster', () => {
     saveSession(session('u1'));
     clearSession();
