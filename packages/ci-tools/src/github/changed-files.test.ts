@@ -40,6 +40,15 @@ const warnings = () => {
 };
 
 describe('changedFiles', () => {
+  it('gives both names of a file a pull request moved', async () => {
+    const moved = { filename: 'packages/ui/new.ts', previous_filename: 'packages/ui/old.ts' };
+    answers(Response.json([moved]));
+
+    const files = await changedFiles(pullRequest, repo, 'origin/main');
+
+    expect(files).toEqual(['packages/ui/new.ts', 'packages/ui/old.ts']);
+  });
+
   it('lists the files a push changed', async () => {
     const fetch = answers(compare('server/src/main.rs'));
 

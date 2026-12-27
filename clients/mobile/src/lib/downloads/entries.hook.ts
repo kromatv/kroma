@@ -1,11 +1,13 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { onceReadable } from '#mobile/lib/once-readable';
 import { useOnScreen } from '#mobile/lib/on-screen.hook';
+import { leaveOutOfBackup } from '../../../modules/phone-backup';
 import { afterRemoval, claimUnowned, type DownloadAccount, isOwnedBy, withOwner } from './owners';
 import {
   type DownloadEntry,
   deletedOutside,
   deleteEntryFiles,
+  filesOf,
   readIndex,
   writeIndex,
 } from './store';
@@ -17,6 +19,7 @@ export interface EntryIndex {
   hasEntry: (itemId: string) => boolean;
   upsertEntry: (itemId: string, entry: DownloadEntry) => void;
   share: (itemId: string) => void;
+  addPreviews: (itemId: string, storyboard: DownloadEntry['storyboard']) => void;
   remove: (itemId: string) => Promise<void>;
   drop: (itemIds: readonly string[]) => Promise<void>;
 }
@@ -91,6 +94,14 @@ function useOwnership(
   return { share, remove };
 }
 
+function useAddPreviews(allRef: RefObject<DownloadEntry[]>, commit: Commit) {
+  return useCallback<EntryIndex['addPreviews']>(
+    (itemId, storyboard) =>
+      commit(allRef.current.map((e) => (e.itemId === itemId ? { ...e, storyboard } : e))),
+    [allRef, commit],
+  );
+}
+
 function useDrop(allRef: RefObject<DownloadEntry[]>, commit: Commit) {
   return useCallback(
     async (itemIds: readonly string[]) => {
@@ -112,11 +123,20 @@ function useDeletedOutside(allRef: RefObject<DownloadEntry[]>, drop: EntryIndex[
   }, [allRef, drop, onScreen]);
 }
 
+function useLeftOutOfBackup(all: DownloadEntry[]) {
+  useEffect(() => {
+    if (all.length > 0) {
+      void leaveOutOfBackup(all.flatMap(filesOf));
+    }
+  }, [all]);
+}
+
 /** The downloads on the phone, `everyone`'s, of which `entries` are the
  *  signed-in account's, once the disk was read (`loaded`). `hasEntry` answers for
  *  every account: one file serves each owner. `drop` deletes downloads for all
  *  their owners. One whose video the person deleted in the phone's own settings
- *  goes when the app comes back on screen. */
+ *  goes when the app comes back on screen. The phone's backup holds none of their
+ *  files, which it would only make larger: the server still has them. */
 export function useEntries(account: DownloadAccount | null): EntryIndex {
   const [all, setAll] = useState<DownloadEntry[]>([]);
   // A state updater runs twice under StrictMode, so what writes files reads this instead.
@@ -133,10 +153,14 @@ export function useEntries(account: DownloadAccount | null): EntryIndex {
   }, []);
 
   const loaded = useStoredIndex({ allRef, readRef, show: setAll, commit });
+  useLeftOutOfBackup(all);
   useClaimUnowned(all, account, commit);
-  const { share, remove } = useOwnership(allRef, account, commit);
-  const drop = useDrop(allRef, commit);
-  useDeletedOutside(allRef, drop);
+  const edits = {
+    ...useOwnership(allRef, account, commit),
+    addPreviews: useAddPreviews(allRef, commit),
+    drop: useDrop(allRef, commit),
+  };
+  useDeletedOutside(allRef, edits.drop);
 
   const entries = account ? all.filter((e) => isOwnedBy(e, account)) : [];
 
@@ -147,5 +171,5 @@ export function useEntries(account: DownloadAccount | null): EntryIndex {
     commit([...allRef.current.filter((e) => e.itemId !== itemId), owned]);
   };
 
-  return { entries, everyone: all, loaded, hasEntry, upsertEntry, share, remove, drop };
+  return { entries, everyone: all, loaded, hasEntry, upsertEntry, ...edits };
 }

@@ -131,10 +131,11 @@ export function writePaused(ids: string[]): Promise<void> {
   return storeList(PAUSED, ids);
 }
 
-const filesOf = (entry: DownloadEntry): string[] => [
-  entry.fileUri,
-  ...(entry.subs ?? []).map((sub) => sub.path),
-  ...(entry.storyboard ? [entry.storyboard.spritePath] : []),
+/** What a download holds on the phone: its video, its subtitles, its previews. */
+export const filesOf = ({ fileUri, subs, storyboard }: DownloadEntry): string[] => [
+  fileUri,
+  ...(subs ?? []).map(({ path }) => path),
+  ...(storyboard ? [storyboard.spritePath] : []),
 ];
 
 /** Deletes everything in the download directory that no index entry claims.

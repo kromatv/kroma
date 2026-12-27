@@ -11,10 +11,18 @@ const COMPARE_FILE_CAP = 300;
 const ATTEMPTS = 4;
 const BACKOFF_MS = 2000;
 
-const FileList = z.array(z.object({ filename: z.string().nonempty() }));
+const File = z.object({
+  filename: z.string().nonempty(),
+  previous_filename: z.string().nonempty().optional(),
+});
+const FileList = z.array(File);
 const Compare = z.object({ files: FileList.default([]) });
 
 export type Changed = string[] | 'all';
+
+/** Both names of a file that moved: whoever still says the old one is touched too. */
+const namesOf = (file: z.infer<typeof File>) =>
+  file.previous_filename === undefined ? [file.filename] : [file.filename, file.previous_filename];
 
 const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -70,26 +78,17 @@ export async function orAll(list: () => Promise<Changed>): Promise<Changed> {
   }
 }
 
-async function paged(
-  repo: Repo,
-  path: string,
-  read: (body: unknown) => string[],
-): Promise<Changed> {
+async function pullRequestFiles(repo: Repo, number: number): Promise<Changed> {
   const files: string[] = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const batch = read(await githubGet(repo, `${path}per_page=${PER_PAGE}&page=${page}`));
-    files.push(...batch);
+    const path = `/pulls/${number}/files?per_page=${PER_PAGE}&page=${page}`;
+    const batch = FileList.parse(await githubGet(repo, path));
+    files.push(...batch.flatMap(namesOf));
     if (batch.length < PER_PAGE) {
       return files;
     }
   }
   return 'all';
-}
-
-function pullRequestFiles(repo: Repo, number: number): Promise<Changed> {
-  return paged(repo, `/pulls/${number}/files?`, (body) =>
-    FileList.parse(body).map((f) => f.filename),
-  );
 }
 
 async function pushFiles(repo: Repo, before: string, after: string): Promise<Changed> {
@@ -100,13 +99,13 @@ async function pushFiles(repo: Repo, before: string, after: string): Promise<Cha
   if (files.length >= COMPARE_FILE_CAP) {
     return 'all';
   }
-  return files.map((f) => f.filename);
+  return files.flatMap(namesOf);
 }
 
 const lines = (output: string): string[] => output.split('\n').filter((line) => line !== '');
 
 async function localFiles(base: string): Promise<string[]> {
-  const committed = await $`git diff --name-only ${base}...HEAD`.text();
+  const committed = await $`git diff --name-only --no-renames ${base}...HEAD`.text();
   const pending = await $`git status --porcelain --untracked-files=all`.text();
   return [...new Set([...lines(committed), ...lines(pending).map((line) => line.slice(3).trim())])];
 }
