@@ -134,6 +134,7 @@
         }
       ],
       "./plugins/with-notification-service",
+      "./plugins/with-film-posters",
       "@kromatv/media3-ffmpeg",
       "expo-app-intents",
       [

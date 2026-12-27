@@ -30,6 +30,21 @@ describe('extensionInfoPlist', () => {
     );
   });
 
+  it('says what a point asks the extension to say of itself', () => {
+    const plist = extensionInfoPlist(KROMA, {
+      identifier: 'com.apple.quicklook.thumbnail',
+      attributes: { QLSupportedContentTypes: ['tv.kroma.kmov'], QLThumbnailMinimumDimension: 0 },
+    });
+
+    expect(plist).toContain(
+      '<key>NSExtensionAttributes</key><dict><key>QLSupportedContentTypes</key><array><string>tv.kroma.kmov</string></array><key>QLThumbnailMinimumDimension</key><integer>0</integer></dict>',
+    );
+  });
+
+  it('says nothing of itself to a point that asks nothing', () => {
+    expect(extensionInfoPlist(KROMA, WIDGETS)).not.toContain('NSExtensionAttributes');
+  });
+
   it('lets the extension load images from a plain-http server', () => {
     expect(extensionInfoPlist(KROMA, WIDGETS)).toContain(
       '<key>NSAllowsArbitraryLoads</key><true/>',
