@@ -3,7 +3,7 @@ import { notice, setOutput, summary, warning } from '../github/actions';
 import { changedFiles } from '../github/changed-files';
 import { readRepo } from '../github/event';
 import { runVerb, type Verb } from '../verbs';
-import { ascClient } from './asc-client';
+import { type Asc, ascClient } from './asc-client';
 import { readAscKey } from './asc-token';
 import {
   APPS,
@@ -16,6 +16,7 @@ import {
 import { appId, type BetaGroup, type GroupWanted, resolveGroup } from './beta-groups';
 import { type Delivery, feed, settled } from './distribute';
 import { lastUpload } from './last-upload';
+import { refusedUpload } from './refused-upload';
 import { crashesReport, testerCrashes } from './tester-crashes';
 
 const PLATFORMS: readonly Platform[] = ['IOS', 'TV_OS'];
@@ -94,6 +95,16 @@ function tell(text: string): void {
   summary(text);
 }
 
+async function failOnRefusal(asc: Asc, app: string): Promise<void> {
+  const refusals = await Promise.all(
+    PLATFORMS.map((platform) => refusedUpload(asc, app, platform)),
+  );
+  const reasons = refusals.filter((reason) => reason !== null);
+  if (reasons.length > 0) {
+    throw new Error(reasons.join('\n'));
+  }
+}
+
 async function feedGroup(argv: string[]): Promise<void> {
   const { values } = parseArgs({
     args: argv,
@@ -122,6 +133,7 @@ async function feedGroup(argv: string[]): Promise<void> {
     PLATFORMS.map((platform) => feed(asc, { app, group }, platform)),
   );
   tell(table(group, deliveries));
+  await failOnRefusal(asc, app);
 }
 
 async function crashes(argv: string[]): Promise<void> {
