@@ -12,7 +12,14 @@ export type DownloadsLabels = { pause: string; resume: string; timeLeft: string;
 export type RemoteLabels = Record<'pause' | 'resume' | 'back' | 'forward' | 'stop', string>;
 
 type Told =
-  | { kind: 'downloads'; labels: DownloadsLabels }
+  | {
+      kind: 'downloads';
+      labels: DownloadsLabels;
+      /** What comes in a second, in words, beside the time left. */
+      pace: string | null;
+      /** The language iOS writes a time left of an hour or more in. */
+      language: string;
+    }
   | { kind: 'remote'; labels: RemoteLabels };
 
 /** A Live Activity at one moment. `elapsed` of `total` seconds are behind it, and

@@ -14,6 +14,7 @@ const run = (change: Partial<Run> = {}): Run => ({
   whole: { done: 25, total: 100, seconds: 300 },
   titles: 1,
   telling: { t, bytes: String, rate: 5 },
+  language: 'fr',
   ...change,
 });
 
@@ -28,8 +29,10 @@ describe('the downloads as their Live Activity tells them', () => {
         timeLeft: 'timeLeft {time}',
         late: 'measuring',
       },
+      language: 'fr',
+      pace: 'speed 5',
       title: 'Heat',
-      detail: '',
+      detail: '100',
       elapsed: 100,
       total: 400,
       runs: true,
@@ -37,12 +40,12 @@ describe('the downloads as their Live Activity tells them', () => {
     });
   });
 
-  it('name the episode', () => {
+  it('name the episode and its size', () => {
     const current = { item: DUNDIES, progress: 0.25, mode: 'downloading' as const };
 
     const { title, detail } = downloadsMoment(run({ current }));
 
-    expect([title, detail]).toEqual(['The Office', 'S02E01']);
+    expect([title, detail]).toEqual(['The Office', 'S02E01\u00a0· 100']);
   });
 
   it('count the titles once there are several, and name the one on its way', () => {

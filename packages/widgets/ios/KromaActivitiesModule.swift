@@ -50,13 +50,15 @@ struct ActivityRecord: Record {
   @Field var total: Double = 0
   @Field var runs: Bool = false
   @Field var resting: Bool = false
+  @Field var pace: String?
+  @Field var language: String?
 
   var attributes: KromaActivityAttributes {
-    KromaActivityAttributes(kind: kind, href: href, labels: labels)
+    KromaActivityAttributes(kind: kind, href: href, labels: labels, language: language)
   }
 
   var state: KromaActivityAttributes.ContentState {
     let clock = ActivityClock(elapsed: elapsed, total: total, at: Date(), runs: runs)
-    return .init(title: title, detail: detail, clock: clock, resting: resting)
+    return .init(title: title, detail: detail, clock: clock, resting: resting, pace: pace)
   }
 }

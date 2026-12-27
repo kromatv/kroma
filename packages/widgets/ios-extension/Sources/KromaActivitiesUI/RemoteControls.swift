@@ -1,20 +1,5 @@
 import SwiftUI
 
-struct RemoteCard: View {
-  let activity: ShownActivity
-
-  var body: some View {
-    HStack(spacing: 14) {
-      ActivityPictureView(activity: activity, height: 112)
-      VStack(alignment: .leading, spacing: 8) {
-        ActivityTitles(activity: activity)
-        RemoteControls(activity: activity)
-      }
-    }
-    .padding(14)
-  }
-}
-
 struct RemoteControls: View {
   let activity: ShownActivity
   var side: CGFloat = 44
@@ -24,10 +9,9 @@ struct RemoteControls: View {
       RemoteTimeline(activity: activity)
       HStack(spacing: 0) {
         Group {
-          button("back", "gobackward.10")
-          ActivityTurn(activity: activity, side: side)
-          button("forward", "goforward.10")
-          button("stop", "stop.fill")
+          skip("back", "gobackward.10")
+          ActivityTurn(activity: activity, look: ButtonLook(side: side, glyph: 32))
+          skip("forward", "goforward.10")
         }
         .frame(maxWidth: .infinity)
       }
@@ -35,8 +19,8 @@ struct RemoteControls: View {
     .environment(\.layoutDirection, .leftToRight)
   }
 
-  private func button(_ action: String, _ symbol: String) -> some View {
-    ActivityButton(activity: activity, action: action, symbol: symbol, isMain: false, side: side)
+  private func skip(_ action: String, _ symbol: String) -> some View {
+    ActivityButton(activity: activity, action: action, symbol: symbol, look: ButtonLook(side: side, glyph: 26))
   }
 }
 
@@ -45,19 +29,21 @@ struct RemoteTimeline: View {
 
   var body: some View {
     HStack(spacing: 6) {
-      elapsed.frame(width: widest, alignment: .leading).multilineTextAlignment(.leading)
-      ActivityMeter(activity: activity).progressViewStyle(.linear)
-      left.frame(width: widest, alignment: .trailing).multilineTextAlignment(.trailing)
+      elapsed.frame(width: width(clock.elapsed), alignment: .leading).multilineTextAlignment(.leading)
+      ActivityBar(activity: activity)
+      left.frame(width: width(clock.total - clock.elapsed), alignment: .trailing).multilineTextAlignment(.trailing)
     }
-    .font(.caption2)
+    .font(.caption.weight(.medium))
     .monospacedDigit()
     .lineLimit(1)
+    .minimumScaleFactor(0.7)
     .foregroundStyle(activity.muted)
     .accessibilityElement(children: .combine)
   }
 
   private var clock: ActivityClock { activity.state.clock }
-  private var widest: CGFloat { clock.total < 3600 ? 40 : 54 }
+
+  private func width(_ seconds: Double) -> CGFloat { seconds < 3600 ? 44 : 58 }
 
   private var elapsed: Text {
     clock.span.map { Text(timerInterval: $0, countsDown: false) } ?? Text(clock.elapsed.asClock)

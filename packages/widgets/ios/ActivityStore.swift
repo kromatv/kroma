@@ -82,8 +82,10 @@ public actor ActivityStore {
     }
     coming[kind] = picture.file
     Task {
+      let time = await BackgroundTime()
       let jpeg = await ActivityPicture.fetch(picture)
       await draw(jpeg, named: picture.file, in: kind)
+      await time.end()
     }
   }
 

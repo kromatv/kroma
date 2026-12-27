@@ -9,11 +9,12 @@ const SLACK_STILL = 0.01;
 
 const fractionOf = ({ elapsed, total }: LiveActivity) => (total > 0 ? elapsed / total : 0);
 
-function saysTheSame(a: PicturedActivity, b: PicturedActivity): boolean {
-  const { elapsed: _elapsed, total: _total, ...said } = a.activity;
-  const { elapsed: _newElapsed, total: _newTotal, ...next } = b.activity;
-  return JSON.stringify([said, a.picture]) === JSON.stringify([next, b.picture]);
-}
+const PASSING = new Set(['elapsed', 'total', 'pace']);
+
+const wordsOf = ({ activity, picture }: PicturedActivity) =>
+  JSON.stringify([activity, picture], (key, value) => (PASSING.has(key) ? undefined : value));
+
+const saysTheSame = (a: PicturedActivity, b: PicturedActivity) => wordsOf(a) === wordsOf(b);
 
 function keepsTime(shown: ShownMoment, next: LiveActivity, now: number): boolean {
   const left = next.total - next.elapsed;
@@ -28,7 +29,8 @@ function standsAt(shown: LiveActivity, next: LiveActivity): boolean {
 }
 
 /** Whether what is on screen still tells `next` at `now`: the same words, and a bar
- * that iOS has moved to about where it should be. */
+ * that iOS has moved to about where it should be. A new pace alone is not told: it
+ * goes with the next time left that is. */
 export function sameMoment(shown: ShownMoment, next: PicturedActivity, now: number): boolean {
   if (!saysTheSame(shown, next)) {
     return false;
