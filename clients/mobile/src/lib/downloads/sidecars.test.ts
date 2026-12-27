@@ -4,10 +4,10 @@ import { type DownloadedSub, SubtitleId } from '@kromatv/client/subtitles';
 import { fakeClient } from '@kromatv/client/test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const downloadAsync = vi.hoisted(() => vi.fn(async (_url: string, _path: string) => ({})));
+const takeSmallFile = vi.hoisted(() => vi.fn(async (_url: string, _path: string) => undefined));
+vi.mock('./small-file', () => ({ takeSmallFile }));
 // ./store reads `documentDirectory` as it loads.
 vi.mock('expo-file-system/legacy', () => ({
-  downloadAsync,
   documentDirectory: 'file:///data/',
   makeDirectoryAsync: vi.fn(async () => undefined),
   getInfoAsync: vi.fn(async () => ({ exists: false })),
@@ -65,7 +65,7 @@ const sheetManifest = (over: Partial<StoryboardManifest> = {}): StoryboardManife
 });
 
 beforeEach(() => {
-  downloadAsync.mockResolvedValue({});
+  takeSmallFile.mockResolvedValue(undefined);
 });
 
 describe('embedded subtitle tracks', () => {
@@ -79,7 +79,7 @@ describe('embedded subtitle tracks', () => {
   it('skips image subtitles, which cannot be converted at all', async () => {
     const { subs } = await fetchSidecars(client(), item(['hdmv_pgs_subtitle', 'dvd_subtitle']));
     expect(subs).toEqual([]);
-    expect(downloadAsync).not.toHaveBeenCalled();
+    expect(takeSmallFile).not.toHaveBeenCalled();
   });
 
   it('keeps the ORIGINAL index when an earlier track is skipped', async () => {
@@ -94,18 +94,18 @@ describe('embedded subtitle tracks', () => {
   });
 
   it('keeps the tracks it CAN fetch when one fails', async () => {
-    downloadAsync.mockImplementation(async (_url: string, path: string) => {
+    takeSmallFile.mockImplementation(async (_url: string, path: string) => {
       if (path.endsWith('e0.vtt')) {
         throw new Error('404');
       }
-      return {};
+      return undefined;
     });
     const { subs } = await fetchSidecars(client(), item(['subrip', 'subrip']));
     expect(subs.map((s) => s.index)).toEqual([1]);
   });
 
   it('survives every track failing', async () => {
-    downloadAsync.mockRejectedValue(new Error('offline'));
+    takeSmallFile.mockRejectedValue(new Error('offline'));
     const { subs } = await fetchSidecars(client(), item(['subrip', 'ass']));
     expect(subs).toEqual([]);
   });
@@ -145,7 +145,7 @@ describe('server-generated subtitles', () => {
       }),
       item([]),
     );
-    expect(downloadAsync).toHaveBeenCalledWith(
+    expect(takeSmallFile).toHaveBeenCalledWith(
       'https://kroma.test/gen/0.vtt',
       expect.stringContaining('itm_1'),
     );
@@ -159,7 +159,7 @@ describe('server-generated subtitles', () => {
       }),
       item([]),
     );
-    expect(downloadAsync).toHaveBeenCalledWith('https://cdn.test/g.vtt', expect.any(String));
+    expect(takeSmallFile).toHaveBeenCalledWith('https://cdn.test/g.vtt', expect.any(String));
   });
 
   it('keeps the embedded tracks when the generated list cannot be fetched', async () => {
@@ -189,7 +189,7 @@ describe('the storyboard', () => {
   it('takes nothing when the server has none', async () => {
     const { storyboard } = await fetchSidecars(client({ storyboard: async () => null }), item([]));
     expect(storyboard).toBeUndefined();
-    expect(downloadAsync).not.toHaveBeenCalled();
+    expect(takeSmallFile).not.toHaveBeenCalled();
   });
 
   it('takes nothing while the server is still building one', async () => {
@@ -198,7 +198,7 @@ describe('the storyboard', () => {
       item([]),
     );
     expect(storyboard).toBeUndefined();
-    expect(downloadAsync).not.toHaveBeenCalled();
+    expect(takeSmallFile).not.toHaveBeenCalled();
   });
 
   it('falls back to the raw sprite url when nothing resolves it', async () => {
@@ -209,11 +209,11 @@ describe('the storyboard', () => {
       }),
       item([]),
     );
-    expect(downloadAsync).toHaveBeenCalledWith('https://cdn.test/sb.jpg', expect.any(String));
+    expect(takeSmallFile).toHaveBeenCalledWith('https://cdn.test/sb.jpg', expect.any(String));
   });
 
   it('gives up quietly when the sprite cannot be fetched', async () => {
-    downloadAsync.mockRejectedValue(new Error('offline'));
+    takeSmallFile.mockRejectedValue(new Error('offline'));
     const { storyboard } = await fetchSidecars(
       client({ storyboard: async () => sheetManifest({ url: '/sb.jpg' }) }),
       item([]),
@@ -224,7 +224,7 @@ describe('the storyboard', () => {
 
 describe('the two together', () => {
   it('never throws, whatever the server does', async () => {
-    downloadAsync.mockRejectedValue(new Error('offline'));
+    takeSmallFile.mockRejectedValue(new Error('offline'));
     await expect(
       fetchSidecars(
         client({
