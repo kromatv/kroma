@@ -105,6 +105,8 @@ kroma-seal = { workspace = true, features = ["testing"] }
 # `testing::FakeTmdb`, and the base override it needs.
 kroma-requests = { workspace = true, features = ["testing"] }
 kroma-testing = { workspace = true }
+# `fake::serve`: the archive of theme songs, on nobody's network.
+kroma-http = { workspace = true, features = ["testing"] }
 getrandom = { version = "0.4", features = ["sys_rng"] }
 # `test-util` gives the runtime a clock a test can advance, so the loops that
 # sleep between sweeps are reachable without waiting out their interval.
