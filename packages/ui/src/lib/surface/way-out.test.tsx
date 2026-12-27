@@ -68,6 +68,24 @@ describe('the close button a surface draws for itself', () => {
     expect(closers()).toHaveLength(1);
   });
 
+  it.each([
+    ['the one it draws', <Text key="body">One picture</Text>],
+    [
+      'the one a header places',
+      <Dialog.Header key="header">
+        <Text>My pictures</Text>
+        <Dialog.Close />
+      </Dialog.Header>,
+    ],
+  ])('stands as near the top of a dialog as its end: %s', (_which, body) => {
+    render(dialog(body));
+
+    const corner = getComputedStyle(closers()[0]?.parentElement ?? document.body);
+
+    expect(corner.marginTop).toBe('-14px');
+    expect(corner.marginRight).toBe('-14px');
+  });
+
   it('brings a hidden title into view beside it', () => {
     render(
       <Dialog.Root open title="Rate" titleHidden onClose={nothing}>

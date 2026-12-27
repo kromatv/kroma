@@ -12,9 +12,9 @@ function SearchHead({ state }: Readonly<{ state: LanguagePickerState }>) {
   return (
     <LanguagePickerContext value={state}>
       <Box gap={16}>
-        <Row between gap={12}>
+        <Row between gap={12} align="flex-start">
           <Text variant="h2">{state.label}</Text>
-          <Dialog.Close diameter={40} />
+          <Dialog.Close />
         </Row>
         <Input />
       </Box>

@@ -46,7 +46,7 @@ function Header({ children, style }: Readonly<DrawerBandProps>) {
   return (
     <SurfaceBand part="Drawer.Header">
       <Box shrink={0} px={pad} py={BAND_Y} style={style}>
-        <SurfaceHead>{children}</SurfaceHead>
+        <SurfaceHead pad={{ x: pad, y: BAND_Y }}>{children}</SurfaceHead>
       </Box>
       <Divider />
     </SurfaceBand>

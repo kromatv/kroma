@@ -44,7 +44,9 @@ function Header({ children }: Readonly<{ children?: ReactNode }>) {
   return (
     <SurfaceBand part="Dialog.Header">
       <Box shrink={0} gap={8} px={pad} pt={pad} pb={band(pad)}>
-        <SurfaceHead gap={8}>{children}</SurfaceHead>
+        <SurfaceHead pad={{ x: pad, y: pad }} gap={8}>
+          {children}
+        </SurfaceHead>
       </Box>
     </SurfaceBand>
   );

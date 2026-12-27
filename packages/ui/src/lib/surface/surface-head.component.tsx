@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
 import { IconButton, type IconButtonProps } from '#ui/components/atoms/icon-button';
-import { styles } from '#ui/core';
+import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
 import { useTDefault } from '#ui/services/i18n';
 import { useInsideFocusScope } from '../focus/focus-presence';
 import { Uncounted, useWayOut } from './way-out';
@@ -32,9 +32,47 @@ function SurfaceClose({ variant = 'ghost', ...button }: Readonly<SurfaceClosePro
 
 const CLOSE = { diameter: 40, glyph: 20 } as const;
 
-/** What a surface's header holds, with a close button at its end while nothing
- *  else in the surface closes it. */
-function SurfaceHead({ gap, children }: Readonly<{ gap?: number; children?: ReactNode }>) {
+const CORNER = 6;
+
+const LAST_TO_FOCUS = { lastToFocus: '' } as const;
+
+const cornerOf = ({ x, y }: Readonly<SurfacePad>, scope: StyleScope) =>
+  sharedStyle(
+    `surface:corner:${x}:${y}`,
+    { marginTop: CORNER - y, marginBottom: CORNER - y, marginEnd: CORNER - x },
+    scope,
+  );
+
+interface SurfacePad {
+  x: number;
+  y: number;
+}
+
+interface SurfaceHeadProps {
+  /** The header's own padding, which the close button reaches back over. */
+  pad: SurfacePad;
+  gap?: number;
+  children?: ReactNode;
+}
+
+/** {@link SurfaceClose} in the corner of a surface whose header is padded by
+ *  `pad`, for a row that starts at the top of that header. */
+function CornerClose({ pad, ...button }: Readonly<SurfaceCloseProps & { pad: SurfacePad }>) {
+  const { onClose } = useWayOut();
+  const corner = cornerOf(pad, useStyleScope());
+  if (!onClose) {
+    return null;
+  }
+  return (
+    <Box style={corner} dataSet={LAST_TO_FOCUS}>
+      <SurfaceClose {...CLOSE} {...button} />
+    </Box>
+  );
+}
+
+/** What a surface's header holds, with a close button in the corner of the
+ *  surface while nothing else in it closes it. */
+function SurfaceHead({ pad, gap, children }: Readonly<SurfaceHeadProps>) {
   const { missing } = useWayOut();
   if (useInsideFocusScope()) {
     return children;
@@ -46,18 +84,12 @@ function SurfaceHead({ gap, children }: Readonly<{ gap?: number; children?: Reac
       </Box>
       {missing ? (
         <Uncounted>
-          <Box style={s.close} dataSet={LAST_TO_FOCUS}>
-            <SurfaceClose {...CLOSE} />
-          </Box>
+          <CornerClose pad={pad} />
         </Uncounted>
       ) : null}
     </Box>
   );
 }
 
-const LAST_TO_FOCUS = { lastToFocus: '' } as const;
-
-const s = styles({ close: { mt: -6, mb: -6, me: -10 } });
-
 export type { SurfaceCloseProps };
-export { SurfaceClose, SurfaceHead };
+export { CornerClose, SurfaceClose, SurfaceHead };

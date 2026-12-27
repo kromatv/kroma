@@ -1,7 +1,8 @@
+import { useContext } from 'react';
 import { useModalSurface } from '#ui/lib/overlay/modal-surface.hook';
-import { SurfaceClose, type SurfaceCloseProps } from '#ui/lib/surface/surface-head.component';
+import { CornerClose, type SurfaceCloseProps } from '#ui/lib/surface/surface-head.component';
 import { Actions } from './dialog-actions.component';
-import { Footer, Header, Media, Panel } from './dialog-parts.component';
+import { Footer, Header, Media, Panel, ShellContext } from './dialog-parts.component';
 import type { DialogRootProps } from './dialog-props';
 import { DialogSurface } from './dialog-surface.component';
 
@@ -12,7 +13,8 @@ function Root({ open, onClose, ...panel }: Readonly<DialogRootProps>) {
 }
 
 function Close(button: Readonly<SurfaceCloseProps>) {
-  return <SurfaceClose {...button} />;
+  const { pad } = useContext(ShellContext);
+  return <CornerClose {...button} pad={{ x: pad, y: pad }} />;
 }
 
 /**
@@ -39,9 +41,9 @@ function Close(button: Readonly<SurfaceCloseProps>) {
  * shelf, for a panel that puts something above its buttons there.
  *
  * A panel with an `onClose` always shows a way out. A cancel in its `Actions`
- * is one; without it, the header gets a close button at its end, drawn even
- * where the title is hidden. `Close` is that button, for a header of your own
- * that places it elsewhere. A television has Back and gets none.
+ * is one; without it, a close button stands in the panel's corner, drawn even
+ * where the title is hidden. `Close` is that button, for a header of your own:
+ * write it last in a row that starts at the top. A television has Back and gets none.
  */
 const Dialog = { Root, Header, Panel, Footer, Actions, Media, Close };
 

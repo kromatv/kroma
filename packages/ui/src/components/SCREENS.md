@@ -62,12 +62,15 @@ every other screen gets the fix too.
 | --- | --- |
 | A page | the back arrow of the bar, or the menu it stands in |
 | A question or a form in a dialog | Cancel, beside the action |
-| Any other dialog, drawer or sheet | the X at the end of its title |
+| Any other dialog or drawer | the X in its corner |
+| A sheet of the phone | the X at the end of its title, under the grabber |
 | A page reached by a link, signed out | a link to the sign-in page |
 | Anything on a television | Back on the remote, and no button |
 
 - Kit surfaces draw that X by themselves when nothing in them closes them. A phone sheet
   gets it from `SheetTitle`.
+- Cancel says that nothing is kept, so it goes where something would be lost. An X is
+  for what is only looked at or picked from. Never both.
 - A dialog that cannot be closed for now, as it saves, takes no `onClose` and shows no X.
   A wait that may never end becomes closable.
 - A small menu beside the button that opened it needs none: that button closes it.
