@@ -325,6 +325,7 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
       channel: ${{ needs.version.outputs.channel }}
+      build: ${{ needs.version.outputs.build }}
     secrets: inherit
 
   # ------------------------------------------------------------- Publish ---

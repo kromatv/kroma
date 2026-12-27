@@ -1,7 +1,7 @@
 import type { StoreRegistry, StoreRegistryPreview } from '@kromatv/client/modules';
 import { useAsyncAction } from '@kromatv/module-sdk';
 import { useState } from 'react';
-import { hostOf } from '#admin/features/modules/registry-host';
+import { registryName } from '#admin/features/modules/registry-host';
 import type { RegistryDraft } from '#admin/features/modules/use-registries.hook';
 import { message } from '#admin/shared/module-api/module-api';
 import { useModuleApi } from '#admin/shared/module-api/use-module-api.hook';
@@ -20,9 +20,18 @@ interface Checked {
   result: StoreRegistryPreview;
 }
 
-function draftOf({ name, address }: Typed): RegistryDraft {
-  const url = address.trim();
-  return { name: name.trim() || hostOf(url), url };
+type Found = Pick<StoreRegistryPreview, 'url' | 'repository' | 'signer'>;
+
+const NOTHING: Found = { repository: false };
+
+function draftOf({ name, address }: Typed, found: Found | null): RegistryDraft {
+  const { url, repository, signer } = found ?? NOTHING;
+  const kept = url ?? address.trim();
+  return {
+    name: name.trim() || registryName({ url: kept, repository }),
+    url: kept,
+    signer: signer ?? undefined,
+  };
 }
 
 function isAccepted(url: string, registry: StoreRegistry | null): boolean {
@@ -47,22 +56,23 @@ function useCheck(url: string) {
 
 /** What is typed in the form of `registry`, a new one when null. An address is
  *  `read` once the registry there answered, or when it is the one in use; the
- *  official one left empty goes back to the address it comes with. */
+ *  official one left empty goes back to the address it comes with. The `draft`
+ *  carries the address that answered and the key its modules are signed by. */
 export function useRegistryForm(registry: StoreRegistry | null) {
   const saved = typedIn(registry);
   const [typed, setTyped] = useState<Typed>(saved);
-  const draft = draftOf(typed);
-  const reading = useCheck(draft.url);
-  const accepted = isAccepted(draft.url, registry);
-  const moved = draft.url !== saved.address;
+  const address = typed.address.trim();
+  const reading = useCheck(address);
+  const accepted = isAccepted(address, registry);
+  const moved = address !== saved.address;
   return {
     typed,
     write: (part: Partial<Typed>) => setTyped({ ...typed, ...part }),
-    draft,
+    draft: draftOf(typed, moved ? reading.result : registry),
     reading,
     accepted,
-    refused: moved && draft.url !== '' && !accepted,
-    read: isKnown(draft.url, registry) || reading.result?.ok === true,
+    refused: moved && address !== '' && !accepted,
+    read: isKnown(address, registry) || reading.result?.ok === true,
     changed: moved || typed.name.trim() !== saved.name,
   };
 }

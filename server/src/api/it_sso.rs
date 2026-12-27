@@ -88,6 +88,31 @@ async fn signing_in_again_reaches_the_same_account() {
 }
 
 #[tokio::test]
+async fn a_person_is_new_the_first_time_they_come_in_and_never_again() {
+    let round = creates_accounts();
+
+    let first = round.sign_in(lea()).await;
+    let second = round.sign_in(lea()).await;
+
+    assert_eq!(first["isNew"], json!(true));
+    assert_eq!(second["isNew"], json!(false));
+}
+
+#[tokio::test]
+async fn a_person_whose_first_sign_in_was_lost_is_new_when_they_come_back() {
+    let round = creates_accounts();
+    let (_, started) = round
+        .begin("/api/auth/sso/start", None, json!({ "provider": "p0" }))
+        .await;
+    round.through(&started, lea()).await;
+
+    let back = round.sign_in(lea()).await;
+
+    assert_eq!(db::user_count(&round.t.state.db).unwrap(), 2);
+    assert_eq!(back["isNew"], json!(true));
+}
+
+#[tokio::test]
 async fn a_stranger_waits_for_an_admin_and_gets_in_once_approved() {
     let round = at_provider(|_| {});
     let films = crate::api::test_support::seed_library(&round.t.state, "Films");
@@ -113,6 +138,7 @@ async fn a_stranger_waits_for_an_admin_and_gets_in_once_approved() {
     let admitted = round.sign_in(lea()).await;
 
     assert_eq!(admitted["status"], json!("signedIn"));
+    assert_eq!(admitted["isNew"], json!(true));
     assert_eq!(admitted["user"]["id"], approved["user"]["id"]);
     assert_eq!(admitted["user"]["libraries"], json!([films]));
     assert_eq!(

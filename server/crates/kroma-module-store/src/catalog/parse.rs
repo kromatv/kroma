@@ -3,17 +3,21 @@
 
 use std::sync::Arc;
 
+use futures_util::future::join_all;
 use kroma_module_manifest::{About, Contribution};
 use kroma_module_supervisor::{Age, Supervisor};
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::{Artifact, ArtifactSignature, CatalogModule, MAX_ICON_LEN};
+use super::{repository, Artifact, ArtifactSignature, CatalogModule, MAX_ICON_LEN};
+use crate::signature::{Signature, Signing};
 
 /// The registry contract this server speaks. A document declaring a higher one
 /// is refused rather than half-read: an unknown major means fields this build
 /// would silently ignore.
 pub(super) const REGISTRY_API_VERSION: u64 = 1;
+
+const NO_REGISTRY: &str = "this repository cannot be read or publishes no module: it must be public, and hold the registry.json that `kroma publish` writes";
 
 /// The one-request module list an RFC 110 descriptor fronts, resolved against
 /// the URL the descriptor was actually FETCHED from rather than the `url` it
@@ -66,13 +70,37 @@ impl<'a> Registries<'a> {
     }
 }
 
+async fn descriptor(registries: Registries<'_>, url: &str) -> anyhow::Result<(Arc<Value>, String)> {
+    let addresses = repository::descriptors(url);
+    if addresses.is_empty() {
+        return Ok((registries.document(url).await?, url.to_string()));
+    }
+    let read = join_all(addresses.iter().map(|address| registries.document(address))).await;
+    let mut unread = None;
+    for (address, document) in addresses.into_iter().zip(read) {
+        match document {
+            Ok(document) if document.get("apiVersion").is_some() => return Ok((document, address)),
+            Ok(_) => {}
+            Err(error) => unread = unread.or(Some(error)),
+        }
+    }
+    Err(unread.map_or_else(
+        || anyhow::anyhow!(NO_REGISTRY),
+        |error| error.context(NO_REGISTRY),
+    ))
+}
+
 /// The modules a registry offers this server: each one's newest version, or the
-/// newest older version this server runs when it refuses the newest.
-pub async fn fetch(registries: Registries<'_>, url: &str) -> anyhow::Result<Listing> {
-    let mut raw = registries.document(url).await?;
-    let mut fetched_from = url.to_string();
+/// newest older version this server runs when it refuses the newest. `signing`
+/// is whose signature they must carry.
+pub async fn fetch(
+    registries: Registries<'_>,
+    url: &str,
+    signing: &Signing,
+) -> anyhow::Result<Listing> {
+    let (mut raw, mut fetched_from) = descriptor(registries, url).await?;
     let mut setup = Vec::new();
-    if let Some(index) = index_url(&raw, url)? {
+    if let Some(index) = index_url(&raw, &fetched_from)? {
         setup = super::words::setup(&raw);
         raw = registries.document(&index).await?;
         fetched_from = index;
@@ -82,7 +110,7 @@ pub async fn fetch(registries: Registries<'_>, url: &str) -> anyhow::Result<List
     };
     let mut modules = Vec::with_capacity(entries.len());
     for entry in entries {
-        let Some(newest) = parse_module(entry) else {
+        let Some(newest) = signed(entry, signing) else {
             continue;
         };
         modules.push(super::versions::runnable(registries, &fetched_from, entry, newest).await);
@@ -90,10 +118,17 @@ pub async fn fetch(registries: Registries<'_>, url: &str) -> anyhow::Result<List
     Ok(Listing { modules, setup })
 }
 
+/// The row `m` describes, held to `signing`, with what its signature is worth.
+pub(super) fn signed(m: &Value, signing: &Signing) -> Option<CatalogModule> {
+    let mut module = parse_module(m)?;
+    module.signature = Signature::of(&module);
+    module.signing = signing.clone();
+    Some(module)
+}
+
 pub(super) fn parse_module(m: &Value) -> Option<CatalogModule> {
     let id = m.get("id")?.as_str()?.to_string();
     Some(CatalogModule {
-        official: false,
         schema_version: m.get("schemaVersion").and_then(Value::as_u64).unwrap_or(0),
         id,
         name: declared(m, "name").unwrap_or_default(),
@@ -115,8 +150,7 @@ pub(super) fn parse_module(m: &Value) -> Option<CatalogModule> {
         artifacts: each(m, "artifacts", parse_artifact),
         declaration: declaration(m),
         ui: ui(m),
-        newest: None,
-        registry: String::new(),
+        ..CatalogModule::default()
     })
 }
 

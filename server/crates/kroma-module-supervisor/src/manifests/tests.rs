@@ -200,3 +200,21 @@ fn the_modules_are_listed_by_their_ids_whatever_order_the_disk_gives() {
     assert!(listed.is_sorted(), "{listed:?}");
     assert_eq!(listed.len(), 4);
 }
+
+#[test]
+fn a_module_being_replaced_is_listed_once() {
+    let dir = kroma_testing::temp_dir("modules-replaced");
+    install(dir.path(), "org.notes", r#""description": "D""#);
+    let sup = supervisor(dir.path());
+    let installed = dir.path().join(INSTALLED_DIR);
+    for beside in [".previous-org.notes", ".staging-1"] {
+        std::fs::create_dir_all(installed.join(beside)).unwrap();
+        std::fs::copy(
+            installed.join("org.notes/module.json"),
+            installed.join(beside).join("module.json"),
+        )
+        .unwrap();
+    }
+
+    assert_eq!(sup.installed_ids(), ["org.notes"]);
+}

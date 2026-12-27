@@ -50,6 +50,7 @@ function gate(finish: object) {
     t: ((key: string) => key) as Translate,
     serverName: 'Home',
     enterApp: vi.fn(),
+    welcome: vi.fn(),
     setBusy: vi.fn(),
     setError: vi.fn(),
   };
@@ -85,6 +86,16 @@ describe('the provider gate', () => {
     );
     expect(deps.enterApp).toHaveBeenCalled();
     expect(deps.setBusy).toHaveBeenLastCalledWith(null);
+  });
+
+  it('welcomes a person who comes in for the first time, with their session open', async () => {
+    const { hook, deps } = gate({ status: 'signedIn', isNew: true, ...session });
+
+    await act(() => hook.result.current.press(keycloak));
+
+    expect(deps.session.adopt).toHaveBeenCalledOnce();
+    expect(deps.welcome).toHaveBeenCalledOnce();
+    expect(deps.enterApp).not.toHaveBeenCalled();
   });
 
   it('says a join request was sent, as a notice and not as an error', async () => {

@@ -17,10 +17,12 @@ use serde_json::{json, Value};
 
 use super::refusal::Refusal;
 use crate::screenshots::{self, Screenshots};
+use crate::signature::{self, Signature, Signing};
 use kroma_engine::state::SharedState;
 
 mod forms;
 mod parse;
+mod repository;
 mod row;
 mod source;
 mod versions;
@@ -28,6 +30,7 @@ mod words;
 
 pub use forms::Form;
 pub use parse::{fetch, Listing, Registries};
+pub use repository::{is_repository, repository_address};
 pub use source::{listed_where_installed, update_waits};
 pub(crate) use words::is_language;
 
@@ -64,6 +67,7 @@ pub struct ArtifactSignature {
     pub value: String,
 }
 
+#[derive(Default)]
 pub struct CatalogModule {
     /// The manifest contract the bundle was built against; `0` when the registry
     /// row predates the field, which is the same answer as "too old".
@@ -109,6 +113,9 @@ pub struct CatalogModule {
     /// Set when this server refuses the registry's newest version and this row
     /// is the newest older version it runs instead.
     pub newest: Option<Newest>,
+    /// Whose signature its registry's modules must carry, and whose it carries.
+    pub signing: Signing,
+    pub signature: Signature,
     /// The address of the catalog this row came from. Set when the fetched
     /// registries are merged, and recorded at install time.
     pub registry: String,
@@ -172,7 +179,10 @@ pub fn compat_verdict(m: &CatalogModule) -> Result<(), Refusal> {
     if pick_artifact(m).is_none() {
         return Err(Refusal::Native);
     }
-    Ok(())
+    match signature::problem(m) {
+        Some(problem) => Err(Refusal::Signature { problem }),
+        None => Ok(()),
+    }
 }
 
 /// The `GET /api/admin/store/catalog` response, merged across every configured
@@ -222,30 +232,11 @@ fn installed_as<'a>(
 #[cfg(test)]
 pub(super) fn test_module(id: &str, version: &str) -> CatalogModule {
     CatalogModule {
-        official: false,
         schema_version: u64::from(kroma_module_manifest::MODULE_SCHEMA_VERSION),
         id: id.into(),
         name: id.into(),
         version: version.into(),
-        description: String::new(),
-        tagline: None,
-        translations: kroma_module_manifest::Translations::new(),
-        news: kroma_module_manifest::News::new(),
-        screenshots: Screenshots::new(),
-        about: About::default(),
-        engines: std::collections::BTreeMap::new(),
-        library: false,
-        icon: None,
-        dependencies: Vec::new(),
-        optional_dependencies: Vec::new(),
-        contributes: Vec::new(),
-        forms: Vec::new(),
-        consumes: Vec::new(),
-        artifacts: Vec::new(),
-        declaration: Declaration::default(),
-        ui: kroma_module_manifest::Ui::new(),
-        newest: None,
-        registry: String::new(),
+        ..CatalogModule::default()
     }
 }
 

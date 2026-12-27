@@ -5,7 +5,7 @@ import { isTestFlow } from '#mobile/lib/provider-sign-in';
 interface Router {
   back: () => void;
   canGoBack: () => boolean;
-  replace: (href: '/(app)/(tabs)' | '/sign-in') => void;
+  replace: (href: '/(app)/(tabs)' | '/(app)/welcome' | '/sign-in') => void;
 }
 
 /** A provider's return link as the router received it, and what the app holds
@@ -36,13 +36,14 @@ function collect(arrival: Arrival, link: Link, leave: () => void) {
         return;
       }
       arrival.adopt(link.serverUrl, end.result);
-      arrival.router.replace('/(app)/(tabs)');
+      arrival.router.replace(end.result.isNew ? '/(app)/welcome' : '/(app)/(tabs)');
     }, leave);
 }
 
-/** Collects a sign-in the return link carries and opens the app, or gets out
- *  of the way: back to the console for an admin's test, whose own browser
- *  collects it, else to where the person was. */
+/** Collects a sign-in the return link carries and opens the app, on the welcome
+ *  for a person who comes in for the first time, or gets out of the way: back
+ *  to the console for an admin's test, whose own browser collects it, else to
+ *  where the person was. */
 export function settleReturn(arrival: Arrival) {
   const { flow, code, serverUrl, router } = arrival;
   if (flow && isTestFlow(flow) && router.canGoBack()) {
