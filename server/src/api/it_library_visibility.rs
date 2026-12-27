@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::test_support::{
-    demo_item_id, demo_library_ids, demo_show_id, grant_libraries, raw, test_app,
+    demo_item_id, demo_library_ids, demo_show_id, grant_libraries, test_app,
 };
 use crate::db;
 use crate::model::Permission;
@@ -148,7 +148,7 @@ async fn the_byte_routes_refuse_a_session_without_the_grant() {
         format!("/api/items/{}/storyboard.img", h.episode),
         format!("/api/items/{}/subtitles/0", h.episode),
     ] {
-        let (status, _headers, _) = raw(&h.app.app, "GET", &uri, Some(&h.viewer), None, &[]).await;
+        let (status, _) = h.app.signed_in(&h.viewer).get(&uri).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{uri} should refuse");
     }
 }

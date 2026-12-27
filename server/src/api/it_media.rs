@@ -9,7 +9,7 @@ use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
 use crate::api::test_support::{
-    demo_item_id, demo_show_id, raw, store_settings, test_app, test_app_with_tmdb,
+    demo_item_id, demo_show_id, store_settings, test_app, test_app_with_tmdb,
 };
 use crate::db;
 
@@ -203,7 +203,7 @@ async fn a_cached_theme_is_served_with_a_week_of_cache() {
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("424242.mp3"), b"ID3fake-mp3-bytes").unwrap();
 
-    let (status, headers, _) = raw(&t.app, "GET", "/api/themes/424242.mp3", None, None, &[]).await;
+    let (status, headers, _) = t.signed_out().get_with("/api/themes/424242.mp3", &[]).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers["cache-control"], "public, max-age=604800");
 }

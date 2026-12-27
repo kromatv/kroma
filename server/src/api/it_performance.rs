@@ -5,7 +5,7 @@ use kroma_perf::{Measured, profiler};
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
-use crate::api::test_support::{alone, raw, test_app, text};
+use crate::api::test_support::{alone, test_app};
 use crate::boot::profiling::PROFILING_KEY;
 use crate::model::Permission;
 
@@ -26,8 +26,7 @@ async fn a_request_answers_with_its_server_timing() {
     let _serial = SERIAL.lock().await;
     let t = test_app();
 
-    let (status, headers, _) =
-        raw(&t.app, "GET", "/api/libraries", Some(&t.token), None, &[]).await;
+    let (status, headers, _) = t.owner().get_with("/api/libraries", &[]).await;
 
     assert_eq!(status, StatusCode::OK);
     let timing = headers["server-timing"].to_str().unwrap();
@@ -97,7 +96,7 @@ async fn a_switched_off_server_sends_no_timing_and_remembers_the_choice() {
             json!({ "enabled": false }),
         )
         .await;
-    let (_, headers, _) = raw(&t.app, "GET", "/api/libraries", Some(&t.token), None, &[]).await;
+    let (_, headers, _) = t.owner().get_with("/api/libraries", &[]).await;
     let stored = t.state.settings.get_bool(PROFILING_KEY);
     t.owner()
         .put("/api/admin/performance/enabled", json!({ "enabled": true }))
@@ -114,14 +113,10 @@ async fn the_export_is_one_json_record_per_line_opened_by_its_meta() {
     let t = test_app();
     t.owner().get("/api/libraries").await;
 
-    let (status, body) = text(
-        &t.app,
-        "GET",
-        "/api/admin/performance/export?window=1h",
-        Some(&t.token),
-        None,
-    )
-    .await;
+    let (status, body) = t
+        .owner()
+        .text("GET", "/api/admin/performance/export?window=1h", None)
+        .await;
 
     assert_eq!(status, StatusCode::OK);
     let records: Vec<Value> = body

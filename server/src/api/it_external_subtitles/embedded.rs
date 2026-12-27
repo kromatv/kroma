@@ -2,13 +2,13 @@ use axum::http::StatusCode;
 
 use crate::api::it_offline_downloads::clip_with;
 use crate::api::test_support::{
-    TestApp, demo_item_id, media_ticket_for, seed_playable_item, test_app, text, ticketed,
+    TestApp, demo_item_id, media_ticket_for, seed_playable_item, test_app, ticketed,
 };
 
 async fn track(t: &TestApp, item: &str, index: &str) -> (StatusCode, String) {
     let ticket = media_ticket_for(&t.state, &t.token);
     let uri = ticketed(&format!("/api/items/{item}/subtitles/{index}"), &ticket);
-    text(&t.app, "GET", &uri, None, None).await
+    t.signed_out().text("GET", &uri, None).await
 }
 
 #[tokio::test]

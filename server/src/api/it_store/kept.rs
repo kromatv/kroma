@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{
-    installed_module, point_store_at, registry_serving, send, store_row, test_app, text, TestApp,
+    installed_module, point_store_at, registry_serving, send, store_row, test_app, TestApp,
 };
 
 const VPN: &str = "tv.kroma.vpn";
@@ -31,7 +31,7 @@ async fn vpn_with_a_newer_version() -> TestApp {
 
 async fn keep(t: &TestApp, id: &str, held: bool) -> (StatusCode, String) {
     let uri = format!("/api/admin/modules/{id}/held");
-    text(&t.app, "POST", &uri, Some(&t.token), Some(json!({ "held": held }))).await
+    t.owner().text("POST", &uri, json!({ "held": held })).await
 }
 
 #[tokio::test]
@@ -73,7 +73,7 @@ async fn a_kept_module_is_repaired_at_the_version_it_is_kept_at() {
     std::fs::write(dir.join("origin.json"), origin.to_string()).unwrap();
 
     let uri = "/api/admin/modules/tv.kroma.vpn/reinstall";
-    let (_, message) = text(&t.app, "POST", uri, Some(&t.token), None).await;
+    let (_, message) = t.owner().text("POST", uri, None).await;
 
     assert!(message.contains("127.0.0.1:1/1.kmod"), "{message}");
 }

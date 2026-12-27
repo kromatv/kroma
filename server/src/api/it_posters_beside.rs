@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use axum::http::StatusCode;
 
-use crate::api::test_support::{raw, seed_playable_item, test_app, TestApp};
+use crate::api::test_support::{seed_playable_item, test_app, TestApp};
 use crate::db;
 use crate::db::art_beside::{Picture, POSTER};
 use crate::db::metadata_core::{ITEM, SHOW};
@@ -35,7 +35,7 @@ fn keep_poster(t: &TestApp, subject: (&'static str, &str), picture: &Path) -> St
 }
 
 async fn fetched(t: &TestApp, uri: &str) -> (StatusCode, String) {
-    let (status, headers, _) = raw(&t.app, "GET", uri, Some(&t.token), None, &[]).await;
+    let (status, headers, _) = t.owner().get_with(uri, &[]).await;
     let header = |name: &str| headers.get(name).map(|v| v.to_str().unwrap().to_string());
     let shown = header("location").or_else(|| header("content-type"));
     (status, shown.unwrap_or_default())

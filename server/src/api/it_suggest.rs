@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::test_support::{
-    demo_item_id, demo_show_id, household_where_the_viewer_only_sees_films, raw, test_app, TestApp,
+    demo_item_id, demo_show_id, household_where_the_viewer_only_sees_films, test_app, TestApp,
 };
 use crate::db;
 
@@ -28,9 +28,7 @@ fn configure_an_llm_nobody_answers_at(t: &TestApp) {
 async fn read_in(t: &TestApp, seed: &str, language: &str) -> serde_json::Value {
     let uri = format!("/api/items/{seed}/ai-suggest");
     let headers = [("accept-language", language)];
-    raw(&t.app, "GET", &uri, Some(&t.token), None, &headers)
-        .await
-        .2
+    t.owner().get_with(&uri, &headers).await.2
 }
 
 #[tokio::test]

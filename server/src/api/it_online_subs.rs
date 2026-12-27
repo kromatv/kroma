@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::json;
 
 use crate::api::test_support::{
-    TestApp, demo_item_id, household_where_the_viewer_only_sees_films, test_app, text, ticketed,
+    TestApp, demo_item_id, household_where_the_viewer_only_sees_films, test_app, ticketed,
 };
 use crate::db;
 use crate::services::subtitles::{Admission, GenRequest};
@@ -35,7 +35,7 @@ async fn a_hidden_items_track_is_not_served_under_a_visible_item() {
         &format!("/api/items/{film}/subtitles/dl/hidden-track.vtt"),
         &h.ticket,
     );
-    let (status, _) = text(&h.app.app, "GET", &uri, None, None).await;
+    let (status, _) = h.app.signed_out().text("GET", &uri, None).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -82,7 +82,7 @@ async fn a_visible_items_track_is_still_served() {
         &format!("/api/items/{film}/subtitles/dl/film-track.vtt"),
         &h.ticket,
     );
-    let (status, _) = text(&h.app.app, "GET", &uri, None, None).await;
+    let (status, _) = h.app.signed_out().text("GET", &uri, None).await;
 
     assert_eq!(status, StatusCode::OK);
 }

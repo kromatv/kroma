@@ -222,6 +222,15 @@ impl Client<'_> {
         self.send("GET", uri, None).await
     }
 
+    /// A `GET` sent with `headers`, which answers with its own as well.
+    pub async fn get_with(
+        &self,
+        uri: &str,
+        headers: &[(&str, &str)],
+    ) -> (StatusCode, axum::http::HeaderMap, Value) {
+        raw(self.app, "GET", uri, self.token, None, headers).await
+    }
+
     pub async fn post(&self, uri: &str, body: impl Into<Option<Value>>) -> (StatusCode, Value) {
         self.send("POST", uri, body).await
     }
@@ -245,6 +254,16 @@ impl Client<'_> {
         body: impl Into<Option<Value>>,
     ) -> (StatusCode, Value) {
         send(self.app, method, uri, self.token, body.into()).await
+    }
+
+    /// Like [`send`](Self::send), for the handlers that answer `text/plain`.
+    pub async fn text(
+        &self,
+        method: &str,
+        uri: &str,
+        body: impl Into<Option<Value>>,
+    ) -> (StatusCode, String) {
+        text(self.app, method, uri, self.token, body.into()).await
     }
 }
 

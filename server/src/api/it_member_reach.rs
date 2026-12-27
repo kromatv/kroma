@@ -10,7 +10,7 @@ async fn a_member_cannot_read_the_server_log() {
     let t = test_app();
     let (_, member) = t.member("member");
 
-    let (status, _, _) = raw(&t.app, "GET", "/api/logs", Some(&member), None, &[]).await;
+    let (status, _) = t.signed_in(&member).get("/api/logs").await;
 
     assert_eq!(status, StatusCode::FORBIDDEN);
 }

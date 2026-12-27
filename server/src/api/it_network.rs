@@ -4,7 +4,7 @@ use axum::http::StatusCode;
 use kroma_tunnel::Standing;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{module_answering, raw, store_settings, test_app};
+use crate::api::test_support::{module_answering, store_settings, test_app};
 use crate::model::Permission;
 use crate::services::network::{FlowReport, FlowRoute};
 use crate::services::relay::Signed;
@@ -212,15 +212,7 @@ fn phone_on_the_tunnel() -> [(&'static str, &'static str); 5] {
 async fn a_client_on_the_tunnel_is_tallied_with_its_address_and_device() {
     let t = test_app();
 
-    raw(
-        &t.app,
-        "GET",
-        "/api/health",
-        None,
-        None,
-        &phone_on_the_tunnel(),
-    )
-    .await;
+    t.signed_out().get_with("/api/health", &phone_on_the_tunnel()).await;
 
     let (status, body) = t.owner().get("/api/admin/network/inbound?days=1").await;
     assert_eq!(status, StatusCode::OK);

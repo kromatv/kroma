@@ -58,7 +58,7 @@ mod tests {
     use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 
     use super::*;
-    use crate::api::test_support::{raw, test_app_with_web};
+    use crate::api::test_support::test_app_with_web;
 
     const NAVIGATION: &[(&str, &str)] = &[("accept", "text/html,application/xhtml+xml,*/*;q=0.8")];
 
@@ -69,15 +69,17 @@ mod tests {
             ("assets/index-DXQwrN_7.js", "console.log(1)"),
         ]);
 
-        let (status, headers, _) =
-            raw(&t.app, "GET", "/assets/index-DXQwrN_7.js", None, None, &[]).await;
+        let (status, headers, _) = t
+            .signed_out()
+            .get_with("/assets/index-DXQwrN_7.js", &[])
+            .await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(
             headers[CACHE_CONTROL],
             "public, max-age=31536000, immutable"
         );
 
-        let (status, headers, _) = raw(&t.app, "GET", "/movies", None, None, NAVIGATION).await;
+        let (status, headers, _) = t.signed_out().get_with("/movies", NAVIGATION).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(headers[CONTENT_TYPE], "text/html");
         assert_eq!(headers[CACHE_CONTROL], "no-cache");
@@ -97,7 +99,7 @@ mod tests {
             "/.well-known/ard.json",
             "/assets/gone-DXQwrN_7.js",
         ] {
-            let (status, _, _) = raw(&t.app, "GET", path, None, None, &[("accept", "*/*")]).await;
+            let (status, _, _) = t.signed_out().get_with(path, &[("accept", "*/*")]).await;
 
             assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
         }
