@@ -92,18 +92,8 @@ impl SqlConnection for HostConnection {
             return Err(failure(SQLITE_AUTH, "a copy does not replace the database it copies"));
         }
         kroma_sqlite::refuse_unowned(&target).map_err(|error| failure_of_any(&error))?;
-        match std::fs::remove_file(&target) {
-            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-                return Err(failure(SQLITE_ERROR, error.to_string()));
-            }
-            _ => {}
-        }
         let unguarded = kroma_sqlite::open_owned(&source).map_err(|error| failure_of_any(&error))?;
-        unguarded
-            .execute("VACUUM INTO ?1", [target.to_string_lossy()])
-            .map_err(failure_of)?;
-        kroma_sqlite::prune_snapshots(&source);
-        Ok(())
+        kroma_sqlite::copy_database(&unguarded, &source, &target).map_err(|error| failure_of_any(&error))
     }
 }
 

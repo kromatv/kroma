@@ -10,6 +10,7 @@ use rusqlite::Connection;
 
 use crate::Statements;
 
+mod reach;
 pub(crate) mod snapshots;
 
 /// What a [`Step`] runs, inside the transaction that also records its version.
@@ -22,10 +23,11 @@ pub enum Run {
 pub struct Step {
     pub name: &'static str,
     pub run: Run,
-    /// Turns foreign keys off around the step and checks them before it
-    /// commits: SQLite ignores the pragma inside a transaction, and rebuilding a
+    /// Turns foreign keys off around the whole upgrade and checks them after the
+    /// step: SQLite ignores the pragma inside a transaction, and rebuilding a
     /// table drops it while other tables still point at it. Rows that pointed
-    /// at nothing before the step do not count against it.
+    /// at nothing before the step do not count against it. No step of that
+    /// upgrade can count on a cascade.
     pub rebuilds: bool,
 }
 
@@ -95,6 +97,11 @@ pub struct Schema<'a, C = Step> {
     /// Brings a database written before versioning existed (tables present,
     /// `user_version` still 0) up to the baseline. `None` refuses such a file.
     pub legacy: Option<Legacy<'a>>,
+    /// The oldest version whose build still reads the latest one. The upgrade
+    /// writes it to the `schema_history` table, which a step must create, so an
+    /// older build knows whether it may open the newer database. `None` writes
+    /// nothing, and every older build refuses it.
+    pub readable_from: Option<u32>,
 }
 
 /// How a [`Schema`] adopts a database from before versioning.
@@ -110,6 +117,13 @@ impl<C> Schema<'_, C> {
     pub fn latest(&self) -> u32 {
         self.baseline_version + self.steps.len() as u32
     }
+
+    fn pending(&self, reached: Option<u32>) -> impl Iterator<Item = (u32, &C)> {
+        let reached = reached.unwrap_or(self.baseline_version);
+        (self.baseline_version + 1..)
+            .zip(self.steps)
+            .skip_while(move |(version, _)| *version <= reached)
+    }
 }
 
 /// What [`migrate`] found and did.
@@ -120,13 +134,14 @@ pub enum Migrated {
     Upgraded { from: u32, to: u32 },
 }
 
-/// Brings the database behind `conn` to `schema.latest()`.
+/// Brings the database behind `conn` to `schema.latest()`, every step or none:
+/// a step that fails, or a power cut, leaves the version that was there.
 ///
-/// A database already there is left untouched. One written by a newer build is
-/// refused rather than read with the wrong shape. Before upgrading an existing
-/// file, `path` (when given) is copied beside it with `VACUUM INTO`, keeping the
-/// last [`crate::KEPT_SNAPSHOTS`]; a copy that cannot be made is logged and the upgrade
-/// goes on, so a full disk does not stop the server from starting.
+/// A database already there is left untouched. One a newer build upgraded is
+/// opened as it is when that build noted that this one still reads it, and
+/// refused otherwise. Before upgrading an existing file, `path` (when given) is
+/// copied beside it, keeping the last [`crate::KEPT_SNAPSHOTS`]. Without that copy
+/// an upgrade that older builds could not read is refused, and any other goes on.
 pub fn migrate<C: Change>(
     conn: &mut Connection,
     schema: &Schema<'_, C>,
@@ -135,16 +150,12 @@ pub fn migrate<C: Change>(
     let found = user_version(conn)?;
     match found.cmp(&schema.latest()) {
         Ordering::Equal => Ok(Migrated::Current),
-        Ordering::Greater => bail!(
-            "{} is at schema version {found}, written by a newer KROMA than this one \
-             (which knows up to {}); update KROMA, or restore a backup this version made",
-            schema.name,
-            schema.latest()
-        ),
+        Ordering::Greater => reach::open_newer(conn, schema, found),
         Ordering::Less if is_new(conn, found)? => start(conn, schema),
         Ordering::Less => {
             if let Some(path) = path {
-                snapshots::snapshot(conn, path, found);
+                snapshots::snapshot(conn, path, found)
+                    .or_else(|error| reach::go_on_without_a_copy(schema, found, error))?;
             }
             upgrade(conn, schema, found)
         }
@@ -152,8 +163,7 @@ pub fn migrate<C: Change>(
 }
 
 fn start<C: Change>(conn: &mut Connection, schema: &Schema<'_, C>) -> Result<Migrated> {
-    create(conn, schema)?;
-    apply_steps(conn, schema, schema.baseline_version)?;
+    take_steps(conn, schema, None)?;
     Ok(Migrated::Created)
 }
 
@@ -172,7 +182,7 @@ fn upgrade<C: Change>(
         ),
         version => version,
     };
-    apply_steps(conn, schema, from)?;
+    take_steps(conn, schema, Some(from))?;
     Ok(Migrated::Upgraded {
         from: found,
         to: schema.latest(),
@@ -203,46 +213,50 @@ fn has_tables(conn: &Connection) -> Result<bool> {
     Ok(conn.value("SELECT EXISTS (SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%')", [])?)
 }
 
-fn create<C>(conn: &mut Connection, schema: &Schema<'_, C>) -> Result<()> {
-    let tx = conn.transaction()?;
-    tx.execute_batch(schema.baseline)
-        .with_context(|| format!("{} could not create its baseline", schema.name))?;
-    tx.pragma_update(None, "user_version", schema.baseline_version)?;
-    tx.commit()?;
-    Ok(())
+fn take_steps<C: Change>(
+    conn: &mut Connection,
+    schema: &Schema<'_, C>,
+    reached: Option<u32>,
+) -> Result<()> {
+    if !schema.pending(reached).any(|(_, step)| step.rebuilds()) {
+        return all_or_none(conn, schema, reached);
+    }
+    conn.execute_batch("PRAGMA foreign_keys = OFF")?;
+    let taken = all_or_none(conn, schema, reached);
+    conn.execute_batch("PRAGMA foreign_keys = ON")?;
+    taken
 }
 
-fn apply_steps<C: Change>(conn: &mut Connection, schema: &Schema<'_, C>, from: u32) -> Result<()> {
-    let done = (from - schema.baseline_version) as usize;
-    for (at, step) in schema.steps.iter().enumerate().skip(done) {
-        let version = schema.baseline_version + at as u32 + 1;
-        apply(conn, step, version)
+fn all_or_none<C: Change>(
+    conn: &mut Connection,
+    schema: &Schema<'_, C>,
+    reached: Option<u32>,
+) -> Result<()> {
+    let tx = conn.transaction()?;
+    if reached.is_none() {
+        create(&tx, schema)?;
+    }
+    for (version, step) in schema.pending(reached) {
+        run(&tx, step)
             .with_context(|| format!("{} step {version} ({}) failed", schema.name, step.name()))?;
     }
-    Ok(())
+    tx.pragma_update(None, "user_version", schema.latest())?;
+    reach::note(&tx, schema)?;
+    Ok(tx.commit()?)
 }
 
-fn apply(conn: &mut Connection, step: &impl Change, version: u32) -> Result<()> {
-    if step.rebuilds() {
-        conn.execute_batch("PRAGMA foreign_keys = OFF")?;
-    }
-    let applied = run(conn, step, version);
-    if step.rebuilds() {
-        conn.execute_batch("PRAGMA foreign_keys = ON")?;
-    }
-    applied
+fn create<C>(conn: &Connection, schema: &Schema<'_, C>) -> Result<()> {
+    conn.execute_batch(schema.baseline)
+        .with_context(|| format!("{} could not create its baseline", schema.name))
 }
 
-fn run(conn: &mut Connection, step: &impl Change, version: u32) -> Result<()> {
-    let tx = conn.transaction()?;
-    let dangling = dangling_rows(&tx, step)?;
-    step.apply(&tx)?;
-    let broken = dangling_rows(&tx, step)? - dangling;
+fn run(conn: &Connection, step: &impl Change) -> Result<()> {
+    let dangling = dangling_rows(conn, step)?;
+    step.apply(conn)?;
+    let broken = dangling_rows(conn, step)? - dangling;
     if broken > 0 {
         bail!("{broken} rows point at a row the step removed");
     }
-    tx.pragma_update(None, "user_version", version)?;
-    tx.commit()?;
     Ok(())
 }
 
