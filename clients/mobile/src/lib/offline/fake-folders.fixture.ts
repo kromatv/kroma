@@ -61,16 +61,20 @@ class FakeDirectory {
   }
 }
 
-const asBytes = (text: string) => Uint8Array.from(text, (char) => char.charCodeAt(0));
+const asBytes = (text: string) => Uint8Array.from(text, (char) => char.codePointAt(0) ?? 0);
 
-const asText = (bytes: Uint8Array) => Array.from(bytes, (b) => String.fromCharCode(b)).join('');
+const asText = (bytes: Uint8Array) => Array.from(bytes, (b) => String.fromCodePoint(b)).join('');
 
 class FakeHandle {
   offset = 0;
+  private open = true;
 
   constructor(private readonly uri: string) {}
 
   private get text() {
+    if (!this.open) {
+      throw new Error(`closed ${this.uri}`);
+    }
     return disk.files.get(this.uri) ?? '';
   }
 
@@ -94,7 +98,9 @@ class FakeHandle {
     return written.length < bytes.length ? Promise.reject(new Error('stopped')) : Promise.resolve();
   }
 
-  close() {}
+  close() {
+    this.open = false;
+  }
 }
 
 class FakeFile {

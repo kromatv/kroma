@@ -1,12 +1,12 @@
-const asBytes = (text: string) => Uint8Array.from(text, (char) => char.charCodeAt(0));
+const asBytes = (text: string) => Uint8Array.from(text, (char) => char.codePointAt(0) ?? 0);
 
 const ID = '1029f5e215d14d3d878d67fe94a3bc1a';
 
 const hex = (text: string) =>
-  Array.from(text, (char) => char.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+  Array.from(asBytes(text), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 /** The type and the id of a box of ours, a character for each byte. */
-export const KROMA_BOX = `uuid${(ID.match(/../g) ?? []).map((byte) => String.fromCharCode(Number.parseInt(byte, 16))).join('')}`;
+export const KROMA_BOX = `uuid${(ID.match(/../g) ?? []).map((byte) => String.fromCodePoint(Number.parseInt(byte, 16))).join('')}`;
 
 export interface HeldPart {
   label: { part: string };
