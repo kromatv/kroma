@@ -5,11 +5,11 @@ final class FilesTap: XCTestCase {
 
   private func shot(_ name: String) {
     let png = XCUIScreen.main.screenshot().pngRepresentation
-    try? png.write(to: URL(fileURLWithPath: "\(out)/6-files-\(name).png"))
+    try? png.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
   }
 
   private func dump(_ app: XCUIApplication, _ name: String) {
-    try? app.debugDescription.write(toFile: "\(out)/6-files-\(name).txt", atomically: true, encoding: .utf8)
+    try? app.debugDescription.write(toFile: "\(out)/\(name).txt", atomically: true, encoding: .utf8)
   }
 
   private func tap(_ app: XCUIApplication, _ words: String, timeout: TimeInterval = 8) -> Bool {
@@ -26,34 +26,44 @@ final class FilesTap: XCTestCase {
     return false
   }
 
-  func testAFilmOpensFromFiles() throws {
-    let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-    let refuse = board.alerts.buttons.firstMatch
-    if refuse.waitForExistence(timeout: 2) { print("LAB alert \(refuse.label)"); refuse.tap() }
-    let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
-    files.launch()
-    sleep(4)
-    shot("1-open"); dump(files, "1-open")
-    if !tap(files, "On My iPhone") {
-      _ = tap(files, "Browse"); sleep(1); _ = tap(files, "Browse"); sleep(1)
-      shot("2-browse"); dump(files, "2-browse")
-      _ = tap(files, "On My iPhone")
-    }
-    sleep(2)
-    _ = tap(files, "KROMA")
-    sleep(8)
-    shot("3-folder"); dump(files, "3-folder")
-    guard tap(files, "Heat") else { return XCTFail("no Heat in Files") }
+  private var step: String { ProcessInfo.processInfo.environment["LAB_STEP"] ?? "x" }
+
+  func testByHand() throws {
     let kroma = XCUIApplication(bundleIdentifier: "tv.kroma.app")
-    let opened = kroma.wait(for: .runningForeground, timeout: 12)
-    print("LAB KROMA in front after the tap: \(opened)")
-    sleep(3); shot("4-tapped"); dump(files, "4-tapped")
-    if !opened {
-      let share = NSPredicate(format: "label CONTAINS[c] 'KROMA'")
-      let open = files.buttons.matching(share).firstMatch
-      if open.waitForExistence(timeout: 3) { open.tap(); print("LAB pressed \(open.label)") }
+    kroma.activate()
+    shot("\(step)-1"); dump(kroma, "\(step)-1")
+    guard tap(kroma, "Go to downloads") else { return XCTFail("no notice") }
+    sleep(3); shot("\(step)-2")
+    let row = kroma.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Heat'")).firstMatch
+    guard row.waitForExistence(timeout: 5) else { dump(kroma, "\(step)-2"); return XCTFail("no Heat in Downloads") }
+    row.tap()
+    sleep(6); shot("\(step)-3"); dump(kroma, "\(step)-3")
+  }
+
+  func testFilesHoldsThem() throws {
+    let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
+    let kroma = XCUIApplication(bundleIdentifier: "tv.kroma.app")
+    files.activate(); sleep(2)
+    let heat = files.cells.matching(NSPredicate(format: "label BEGINSWITH 'Heat' OR identifier BEGINSWITH 'Heat'")).firstMatch
+    if !heat.waitForExistence(timeout: 4) {
+      _ = tap(files, "Browse"); sleep(1); _ = tap(files, "Browse"); sleep(1)
+      _ = tap(files, "On My iPhone"); sleep(2)
+      let folder = files.cells.matching(NSPredicate(format: "label BEGINSWITH 'KROMA'")).firstMatch
+      for turn in 1...3 where !heat.exists && folder.exists {
+        turn == 2 ? folder.doubleTap() : folder.tap()
+        sleep(4); print("LAB folder tapped, turn \(turn), Heat \(heat.exists)")
+      }
+      if !heat.exists && folder.exists {
+        folder.press(forDuration: 1.5); sleep(2); shot("\(step)-menu"); dump(files, "\(step)-menu")
+        _ = tap(files, "Open")
+        sleep(3)
+      }
     }
-    sleep(8); shot("5-later"); sleep(3); shot("6-later-still")
-    print("LAB KROMA state at the end: \(kroma.state.rawValue)")
+    sleep(6); shot("\(step)-1"); dump(files, "\(step)-1")
+    guard heat.exists else { return XCTFail("no Heat in Files") }
+    heat.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+    let opened = kroma.wait(for: .runningForeground, timeout: 15)
+    print("LAB KROMA in front after the tap: \(opened)")
+    sleep(10); shot("\(step)-2"); dump(opened ? kroma : files, "\(step)-2")
   }
 }

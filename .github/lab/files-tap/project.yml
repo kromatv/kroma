@@ -29,5 +29,3 @@ schemes:
         FilesTap: [test]
     test:
       targets: [FilesTap]
-      environmentVariables:
-        LAB_OUT: "${LAB_OUT}"

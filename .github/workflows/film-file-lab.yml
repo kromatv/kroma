@@ -20,7 +20,7 @@ env:
 jobs:
   try:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -28,7 +28,6 @@ jobs:
       - run: |
           newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
           sudo xcode-select -s "$newest"
-          git fetch -q --depth 1 origin "$OLD_REV" "$LISTED_REV"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
@@ -46,21 +45,14 @@ jobs:
       - name: The three apps
         run: |
           set -euo pipefail
-          mkdir -p /tmp/dl/old /tmp/dl/new /tmp/dl/server
-          gh run download "$OLD_FROM" -n backup-lab-app -D /tmp/dl/old
+          mkdir -p /tmp/dl/new /tmp/dl/server
           gh run download "${APP_FROM:-$GITHUB_RUN_ID}" -n film-lab-app -D /tmp/dl/new
           gh run download "${SERVER_FROM:-$GITHUB_RUN_ID}" -n film-lab-server -D /tmp/dl/server
-          ditto -x -k /tmp/dl/old/KROMA.app.zip /tmp/dl/old
           ditto -x -k /tmp/dl/new/KROMA.app.zip /tmp/dl/new
           tar -xzf /tmp/dl/server/server.tgz -C /tmp/dl/server
-          bash /tmp/lab/bundle.sh "$OLD_REV" /tmp/dl/old/KROMA.app /tmp/apps/old
-          bash /tmp/lab/bundle.sh "$LISTED_REV" /tmp/dl/new/KROMA.app /tmp/apps/listed
           bash /tmp/lab/bundle.sh "$GITHUB_SHA" /tmp/dl/new/KROMA.app /tmp/apps/new
-      - name: From the build testers have
-        run: bash /tmp/lab/run.sh old /tmp/apps/old/KROMA.app /tmp/apps/new/KROMA.app /tmp/dl/server/kroma-server
-      - name: From the build that lists films
-        if: always()
-        run: rm -rf /tmp/lab/files-tap; bash /tmp/lab/run.sh listed /tmp/apps/listed/KROMA.app /tmp/apps/new/KROMA.app /tmp/dl/server/kroma-server
+      - name: Where a download opens when the app is up
+        run: bash /tmp/lab/warm.sh warm /tmp/apps/new/KROMA.app /tmp/apps/new/KROMA.app /tmp/dl/server/kroma-server
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
