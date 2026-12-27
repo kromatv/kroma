@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { notice, setOutput, summary } from '../github/actions';
@@ -7,12 +8,16 @@ import { runVerb, type Verb } from '../verbs';
 import { type Play, playClient } from './play-client';
 import { playToken, readPlayAccount } from './play-token';
 import { PRODUCTION, release, type StoreBundle, underReview } from './production';
+import { signedWith, unnamedKeys } from './signing-key';
 
 const USAGE = [
   'usage: bun run ci play-store release --version <x.y.z> --mobile <aab> --mobile-code <n>',
   '                                     --tv <aab> --tv-code <n>',
   '       bun run ci play-store reviewing',
+  '       bun run ci play-store app-links',
 ].join('\n');
+
+const ASSET_LINKS = 'apps/open/public/.well-known/assetlinks.json';
 
 async function connect(): Promise<Play | null> {
   const account = readPlayAccount();
@@ -86,9 +91,25 @@ async function reviewing(): Promise<void> {
   setOutput('reviewing', waits);
 }
 
+async function appLinks(): Promise<void> {
+  const play = await connect();
+  if (!play) {
+    return;
+  }
+  const signed = await signedWith(play, 'internal');
+  const unnamed = unnamedKeys(join(root, ASSET_LINKS), signed);
+  if (unnamed.length > 0) {
+    throw new Error(
+      `${ASSET_LINKS} leaves out a key Google Play signs with: ${unnamed.join(', ')}`,
+    );
+  }
+  notice(`open.kroma.tv names every key Google Play signs with: ${signed.join(', ')}`);
+}
+
 const VERBS = new Map<string, Verb>([
   ['release', releaseBundles],
   ['reviewing', reviewing],
+  ['app-links', appLinks],
 ]);
 
 /** `bun run ci play-store`: the public tracks of Google Play, for the phone and the television. */

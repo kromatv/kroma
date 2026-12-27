@@ -69,6 +69,7 @@ describe('the module endpoints', () => {
       registries: [],
       modules: [],
       setup: [],
+      kromaKeys: [],
     };
     stubFetch(new Response(JSON.stringify(catalog), { status: 200 }));
     await expect(fetchStoreCatalog()).resolves.toEqual(catalog);

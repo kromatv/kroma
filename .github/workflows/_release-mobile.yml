@@ -52,7 +52,7 @@ jobs:
   mobile-android:
     name: Mobile Android (APK + Play bundle)
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && 'release' || '' }}
       deployment: false
     if: ${{ (contains(fromJSON('["stable","candidate"]'), inputs.channel) || github.event_name == 'workflow_dispatch') && (github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","mobile","android"]'), github.event.inputs.targets)) }}
     runs-on: ubuntu-latest
@@ -204,7 +204,7 @@ jobs:
   mobile-ios:
     name: Mobile .ipa (TestFlight)
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && 'release' || '' }}
       deployment: false
     if: ${{ (contains(fromJSON('["stable","candidate"]'), inputs.channel) || github.event_name == 'workflow_dispatch') && (github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","mobile"]'), github.event.inputs.targets)) }}
     # xcode-27, NOT macos-26: from April 2027 App Store Connect refuses a build

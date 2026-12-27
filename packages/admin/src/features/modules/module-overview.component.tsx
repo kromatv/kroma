@@ -49,7 +49,7 @@ function Side({ view, name, about }: Readonly<SideProps>) {
         name={name}
         source={permissionSourceOf({ installed, entry, catalog })}
       />
-      {useStepAtLeast('lg') ? null : <ModuleInfo module={module} about={about} />}
+      {useStepAtLeast('lg') ? null : <ModuleInfo module={module} about={about} catalog={catalog} />}
       <ModuleLinks about={about} />
     </Box>
   );
@@ -85,7 +85,9 @@ export function ModuleOverview({ view, onOpen, ...on }: Readonly<ModuleOverviewP
           onOpen={onOpen}
         />
         {entry ? <ModuleVersions module={module} {...on} /> : null}
-        {useStepAtLeast('lg') ? <ModuleInfo module={module} about={about} /> : null}
+        {useStepAtLeast('lg') ? (
+          <ModuleInfo module={module} about={about} catalog={catalog} />
+        ) : null}
       </Box>
       <Side view={view} name={words.name} about={about} />
     </Box>

@@ -1,3 +1,5 @@
+import { pageBehind } from '@kromatv/site-meta';
+
 const FORBIDDEN_TAG =
   /<\/?\s*(script|form|iframe|frame|frameset|object|embed|base|applet|svg|math|template|noscript|link)\b/i;
 const FORBIDDEN_ATTR = /\b(srcset|formaction|ping|http-equiv|on[a-z]+)\s*=/i;
@@ -8,12 +10,15 @@ const CSS_ESCAPE = /url\s*\(|@import\b|expression\s*\(|-moz-binding|behavior\s*:
 /** Where a message's links may lead. */
 export type Allowed = (url: string) => boolean;
 
-/** Any link on `origin`: what a grant permits. */
+/** Any page on `origin`, or the link that opens one in the KROMA app: what a
+ *  grant permits. */
 export function onOrigin(origin: string): Allowed {
   const o = origin.toLowerCase();
   return (url) => {
     const u = url.trim().toLowerCase();
-    return u === o || u.startsWith(`${o}/`) || u.startsWith(`${o}?`) || u.startsWith(`${o}#`);
+    const direct =
+      u === o || u.startsWith(`${o}/`) || u.startsWith(`${o}?`) || u.startsWith(`${o}#`);
+    return direct || pageBehind(u)?.origin === o;
   };
 }
 

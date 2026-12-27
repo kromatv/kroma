@@ -15,6 +15,7 @@ pub(super) const MAX_NAME_LEN: usize = 64;
 pub(super) const MAX_URL_LEN: usize = 512;
 
 pub const OFFICIAL_NAME: &str = "Official";
+const KROMA_SITE: &str = "https://modules.kroma.tv";
 const COMMUNITY_NAME: &str = "Community";
 pub(super) const COMMUNITY_URL: &str = "https://modules.kroma.tv/community/registry.json";
 pub(super) const ALREADY_LISTED: &str = "not consulted: already listed";
@@ -36,9 +37,15 @@ impl Registry {
     pub(crate) fn signing(&self) -> Signing {
         match &self.signer {
             Some(key) => Signing::By(key.clone()),
+            None if self.official && served_by_kroma(&self.url) => Signing::Kroma,
             None => Signing::at(&self.url),
         }
     }
+}
+
+fn served_by_kroma(url: &str) -> bool {
+    url.strip_prefix(KROMA_SITE)
+        .is_some_and(|path| path.is_empty() || path.starts_with('/'))
 }
 
 #[derive(Deserialize)]
