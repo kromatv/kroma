@@ -49,10 +49,10 @@ final class Lab: ObservableObject {
 
   func remote(_ scene: String) async {
     _ = try? await URLSession.shared.data(from: URL(string: "http://127.0.0.1:8124/reset")!)
-    let isCast = scene == "cast"
+    let isCast = scene != "kroma"
     let words = ["pause": "Pause", "resume": "Lecture", "back": "Reculer de 10 s", "forward": "Avancer de 10 s", "stop": "Arrêter la diffusion"]
-    let remote = KromaActivityAttributes(kind: "remote", href: "kroma://cast", labels: words)
-    let clock = ActivityClock(elapsed: 1890, total: isCast ? 9360 : 4500, at: Date(), runs: true)
+    let remote = KromaActivityAttributes(kind: "remote", href: "kroma://cast", labels: words, language: "fr")
+    let clock = ActivityClock(elapsed: scene == "hour" ? 3585 : 1890, total: isCast ? 9360 : 4500, at: Date(), runs: true)
     let title = isCast ? "Dune : deuxième partie" : "Stranger Things"
     let state = Said(title: title, detail: isCast ? "Lecture sur TV du salon" : "S04E04 · TV du salon", clock: clock, resting: false)
     let target = isCast
@@ -96,7 +96,7 @@ final class Lab: ObservableObject {
       await ActivityStore.shared.end("downloads", saying: last)
       said = "ended"
       return
-    case "cast", "kroma":
+    case "cast", "kroma", "hour":
       await ActivityStore.shared.end("downloads", saying: nil)
       await remote(scene)
       return
@@ -119,7 +119,7 @@ struct LabApp: App {
       VStack(spacing: 20) {
         Text(lab.said).accessibilityIdentifier("said")
         Text((UserDefaults.standard.stringArray(forKey: "presses") ?? []).joined(separator: ",") + "!").accessibilityIdentifier("presses")
-        ForEach(["several", "crawl", "hours", "broken", "slow", "beside", "measuring", "done", "cast", "end"], id: \.self) { scene in
+        ForEach(["several", "crawl", "hours", "broken", "slow", "beside", "measuring", "done", "cast", "hour", "end"], id: \.self) { scene in
           Button(scene) { Task { await lab.run(scene) } }
         }
       }

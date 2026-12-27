@@ -15,7 +15,7 @@ struct ActivityMark: View {
     if activity.picture == nil {
       MarkView(size: 20, tint: activity.accent)
     } else {
-      ActivityPictureView(activity: activity, height: 24, corner: 5)
+      ActivityPictureView(activity: activity, height: 24, corner: 5).padding(.leading, 4)
     }
   }
 }

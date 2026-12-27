@@ -3,6 +3,7 @@ import XCTest
 final class LabTests: XCTestCase {
   private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   private let app = XCUIApplication()
+  private let hotspot = XCUIApplication(bundleIdentifier: "dev.lab.Beside")
 
   override func setUp() {
     continueAfterFailure = true
@@ -102,6 +103,11 @@ final class LabTests: XCTestCase {
 
   private func locked(_ name: String) {
     lock()
+    let always = springboard.buttons["Always Allow"].firstMatch
+    if always.waitForExistence(timeout: 1) {
+      always.tap()
+      sleep(2)
+    }
     shoot("\(name)-lock")
     words("\(name)-lock")
   }
@@ -119,7 +125,7 @@ final class LabTests: XCTestCase {
       return
     }
     found.tap()
-    usleep(1_200_000)
+    sleep(3)
     shoot(name)
     say("pressed \(button) for \(name)")
   }
@@ -129,96 +135,86 @@ final class LabTests: XCTestCase {
     run("end")
   }
 
+  private func share(_ button: String) {
+    hotspot.activate()
+    sleep(1)
+    hotspot.buttons[button].tap()
+    sleep(2)
+    say("hotspot \(button): \(hotspot.staticTexts["said"].label)")
+  }
+
+  private func beside(_ name: String) {
+    run(name)
+    home()
+    sleep(3)
+    shoot("\(name)-minimal")
+  }
+
   func test1Several() {
     fresh()
     scene("several")
-    home()
-    allow()
-    expand()
-    quick("Pause", "paused-expanded")
-    sleep(6)
-    home()
-    shoot("paused-compact")
-    locked("paused")
-    quick("Reprendre", "several-lock")
+    sleep(5)
+    locked("several")
+    quick("Pause", "paused-lock")
+    quick("Reprendre", "resumed-lock")
     unlock()
   }
 
   func test2Crawl() {
     fresh()
     scene("crawl")
-    words("crawl-expanded")
-    sleep(6)
+    sleep(5)
     locked("crawl")
     unlock()
-    sleep(120)
-    locked("crawl-later")
-    unlock()
-    expand()
-    shoot("crawl-later-expanded")
-    words("crawl-later-expanded")
   }
 
   func test3Hours() {
     fresh()
     scene("hours")
-    words("hours-expanded")
-    sleep(6)
-    shoot("hours-compact-again")
+    sleep(5)
     locked("hours")
     unlock()
   }
 
-  func test4Pictures() {
-    fresh()
-    run("broken")
-    home()
-    sleep(8)
-    expand()
-    shoot("broken-expanded")
-    sleep(6)
-    run("end")
-    run("slow")
-    home()
-    sleep(12)
-    expand()
-    shoot("slow-expanded")
-  }
-
-  func test5Beside() {
-    fresh()
-    run("several")
-    run("beside")
-    home()
-    sleep(3)
-    shoot("beside-compact")
-    lock()
-    shoot("beside-lock")
-    unlock()
-  }
-
-  func test6Measuring() {
-    fresh()
-    scene("measuring")
-    sleep(6)
-    run("several")
-    run("done")
-    locked("done")
-    unlock()
-  }
-
-  func test7Remote() {
+  func test4Remote() {
     fresh()
     scene("cast")
-    quick("Pause", "cast-paused-expanded")
-    sleep(6)
-    home()
-    shoot("cast-paused-compact")
-    allow()
-    locked("cast-paused")
-    quick("Lecture", "cast-lock")
-    quick("Avancer de 10 s", "cast-forward-lock")
+    sleep(5)
+    locked("cast")
+    quick("Pause", "cast-paused-lock")
+    quick("Lecture", "cast-again-lock")
     quick("Arrêter la diffusion", "cast-stopped-lock")
+    unlock()
+  }
+
+  func test5Hour() {
+    fresh()
+    run("hour")
+    home()
+    sleep(20)
+    expand()
+    shoot("hour-expanded")
+    sleep(5)
+    locked("hour")
+    unlock()
+  }
+
+  func test6Beside() {
+    fresh()
+    share("share")
+    beside("crawl")
+    beside("several")
+    run("end")
+    beside("cast")
+    share("end")
+  }
+
+  func test7Done() {
+    fresh()
+    run("several")
+    sleep(3)
+    run("done")
+    locked("done")
     unlock()
   }
 }

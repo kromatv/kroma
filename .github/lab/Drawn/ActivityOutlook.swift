@@ -14,6 +14,7 @@ struct ActivityOutlook: View {
     .font(.subheadline.weight(.medium))
     .monospacedDigit()
     .lineLimit(1)
+    .environment(\.locale, activity.locale)
   }
 }
 

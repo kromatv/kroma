@@ -9,20 +9,12 @@ struct KromaActivityWidget: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: KromaActivityAttributes.self) { context in
       let activity = ShownActivity(context)
-      card(activity)
+      ActivityCard(activity: activity)
         .activityBackgroundTint(activity.ground.opacity(0.9))
         .activitySystemActionForegroundColor(.white)
         .widgetURL(activity.destination)
     } dynamicIsland: { context in
       island(ShownActivity(context))
-    }
-  }
-
-  @ViewBuilder private func card(_ activity: ShownActivity) -> some View {
-    if activity.isRemote {
-      RemoteCard(activity: activity)
-    } else {
-      ActivityCard(activity: activity)
     }
   }
 
@@ -36,9 +28,7 @@ struct KromaActivityWidget: Widget {
         ActivityTitles(activity: activity).frame(maxWidth: .infinity, alignment: .leading)
       }
       DynamicIslandExpandedRegion(.trailing) {
-        if !activity.isRemote {
-          ActivityTurn(activity: activity).padding([.top, .trailing], Self.fromCurve)
-        }
+        ActivityCorner(activity: activity).padding([.top, .trailing], Self.fromCurve)
       }
       DynamicIslandExpandedRegion(.bottom) {
         if activity.isRemote {
@@ -56,24 +46,5 @@ struct KromaActivityWidget: Widget {
     }
     .widgetURL(activity.destination)
     .keylineTint(activity.accent)
-  }
-}
-
-struct ActivityCard: View {
-  let activity: ShownActivity
-
-  var body: some View {
-    HStack(spacing: 14) {
-      ActivityPictureView(activity: activity, height: 96)
-      VStack(alignment: .leading, spacing: 10) {
-        HStack(spacing: 12) {
-          ActivityTitles(activity: activity)
-          Spacer(minLength: 0)
-          ActivityTurn(activity: activity)
-        }
-        ActivityProgress(activity: activity)
-      }
-    }
-    .padding(14)
   }
 }

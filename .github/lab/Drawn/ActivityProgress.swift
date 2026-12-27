@@ -36,7 +36,7 @@ struct ActivityRing: View {
         .progressViewStyle(.circular)
         .overlay {
           Image(systemName: activity.glyph)
-            .font(.system(size: 10, weight: .heavy))
+            .font(.system(size: activity.isRemote ? 8 : 10, weight: .heavy))
             .foregroundStyle(activity.accent)
         }
         .frame(width: 24, height: 24)

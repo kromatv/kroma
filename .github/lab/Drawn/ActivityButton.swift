@@ -45,3 +45,15 @@ struct ActivityTurn: View {
     }
   }
 }
+
+struct ActivityCorner: View {
+  let activity: ShownActivity
+
+  var body: some View {
+    if activity.isRemote {
+      ActivityButton(activity: activity, action: "stop", symbol: "stop.fill", look: .alone)
+    } else {
+      ActivityTurn(activity: activity)
+    }
+  }
+}

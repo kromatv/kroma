@@ -3,7 +3,7 @@ import Foundation
 /** How much of something is behind it: `elapsed` of `total` seconds at `at`, and
  whether the time goes by from there. */
 struct ActivityClock: Codable, Hashable, Sendable {
-  private static let least = 0.03
+  private static let least = 0.05
 
   var elapsed: Double
   var total: Double

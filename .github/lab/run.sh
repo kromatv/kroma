@@ -21,6 +21,7 @@ xcodebuild build-for-testing -project Lab.xcodeproj -scheme Lab -destination "id
 grep -E "warning:" /tmp/lab-shots/build.log | sort -u | head -20
 xcrun simctl bootstatus "$DEVICE" -b
 xcrun simctl ui "$DEVICE" appearance dark
+xcrun simctl install "$DEVICE" "$(ls -d /tmp/lab-dd/Build/Products/*-iphonesimulator/Beside.app)"
 xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100
 xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab -destination "id=$DEVICE" -derivedDataPath /tmp/lab-dd \
   > /tmp/lab-shots/test.log 2>&1

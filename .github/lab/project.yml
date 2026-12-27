@@ -44,6 +44,31 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.lab.Lab.Widgets
+  Beside:
+    type: application
+    platform: iOS
+    sources: [Beside, BesideShared]
+    dependencies:
+      - target: BesideWidgets
+    info:
+      path: Beside/Info.plist
+      properties:
+        CFBundleDisplayName: Hotspot
+        UILaunchScreen: {}
+        NSSupportsLiveActivities: true
+  BesideWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [BesideWidgets, BesideShared]
+    info:
+      path: BesideWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Hotspot
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.lab.Beside.Widgets
   LabTests:
     type: bundle.ui-testing
     platform: iOS
@@ -59,6 +84,7 @@ schemes:
     build:
       targets:
         Lab: all
+        Beside: all
         LabTests: [test]
     test:
       targets: [LabTests]
