@@ -97,9 +97,7 @@ describe('the invitations the owner sees', () => {
 
     const { result } = await renderInvitations([open]);
 
-    expect(result.current.linkOf(open)).toBe(
-      `https://open.kroma.tv/#${HERE}/join?invite=${open.token}`,
-    );
+    expect(result.current.linkOf(open)).toBe(`${HERE}/join?invite=${open.token}`);
   });
 });
 

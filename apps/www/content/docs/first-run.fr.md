@@ -118,6 +118,10 @@ dans l'application.
 Le lien commence par `https://open.kroma.tv/#` : c'est ce qui permet au téléphone
 d'ouvrir l'application. Ce qui suit le `#` est l'adresse de votre serveur et
 l'invitation. Le navigateur le garde pour lui, et KROMA ne le reçoit jamais.
+L'e-mail affiche aussi l'adresse de votre serveur.
+
+Sur votre réseau local, quand l'adresse de votre serveur commence par `http://`,
+le lien mène directement à votre serveur : il fonctionne donc sans internet.
 
 ## Étapes suivantes
 

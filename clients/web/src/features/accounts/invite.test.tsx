@@ -120,10 +120,7 @@ describe('making an invitation', () => {
 
     await press('Create invitation link');
 
-    expect(link()).toHaveProperty(
-      'value',
-      'https://open.kroma.tv/#http://localhost/join?invite=new',
-    );
+    expect(link()).toHaveProperty('value', 'http://localhost/join?invite=new');
   });
 
   it('is busy until the server answers, then lists the new invitation', async () => {
@@ -282,9 +279,7 @@ describe('the invitations that wait', () => {
 
     await press('Copy');
 
-    expect(writeText).toHaveBeenCalledExactlyOnceWith(
-      'https://open.kroma.tv/#http://localhost/join?invite=i1',
-    );
+    expect(writeText).toHaveBeenCalledExactlyOnceWith('http://localhost/join?invite=i1');
     expect(screen.getByRole('button', { name: 'Link copied' })).toBeTruthy();
   });
 

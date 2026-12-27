@@ -8,7 +8,7 @@ import { canPress, OWNER, press, settle, showStep } from './setup-screen.fixture
 
 const INVITE = 'Create an invitation link';
 const MORE = 'More actions';
-const LINK = 'https://open.kroma.tv/#http://localhost/join?invite=t1';
+const LINK = 'http://localhost/join?invite=t1';
 const UNEXPECTED = 'The server hit an unexpected error. Try again in a moment.';
 
 const accounts = {

@@ -108,7 +108,11 @@ a tablet that has the KROMA app, the link opens in the app.
 
 The link starts with `https://open.kroma.tv/#`, which is what lets a phone open
 the app. What follows the `#` is the address of your server and the invitation:
-the browser keeps it, so KROMA never receives it.
+the browser keeps it, so KROMA never receives it. The e-mail shows the address of
+your server too.
+
+On your home network, where the address of your server starts with `http://`, the
+link leads straight to your server, so it works without the internet.
 
 ## Next steps
 
