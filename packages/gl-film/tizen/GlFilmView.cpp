@@ -1,7 +1,9 @@
 #include "Projector.h"
 #include "Shelf.h"
 #include "Showing.h"
+#include "Starts.h"
 
+#include "expo/AppDirectories.h"
 #include "expo/ExpoModuleRegistry.h"
 #include "expo/ModuleDefinition.h"
 #include "expo/views/ViewDefinition.h"
@@ -10,6 +12,7 @@
 
 #include <memory>
 #include <span>
+#include <string>
 
 namespace kroma::film {
 
@@ -102,7 +105,15 @@ class GlFilmModule final : public rntizen::expo::Module {
   rntizen::expo::ModuleDefinition definition() override {
     return rntizen::expo::ModuleDefinition("GlFilm")
         .function("keep", [](const rntizen::expo::Bytes &film) { return keepFilm(std::as_bytes(std::span(film.data))); })
-        .function("drop", [](int film) { dropFilm(film); });
+        .function("drop", [](int film) { dropFilm(film); })
+        .function("lostStarts", [] { return lostStarts(starts()); })
+        .function("setLostStarts", [](int lost) { setLostStarts(starts(), lost); });
+  }
+
+ private:
+  static std::string starts() {
+    const auto &places = rntizen::expo::appDirectories();
+    return startsFile(places.data, places.resource);
   }
 };
 

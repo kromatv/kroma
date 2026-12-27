@@ -65,25 +65,7 @@ export function PinPhase({
   );
 }
 
-/** The sign-in form. The providers' buttons form one group and the password
- * fields another, in the order the server lists them, and the group that comes
- * first carries the main action. A server with passwords off shows a link that
- * opens the fields for an admin. Passkeys have no prompt on this app. */
-export function CredentialsPhase({
-  identity,
-  serverLabel,
-  identifier,
-  password,
-  busy,
-  providerBusy = false,
-  error,
-  notice = null,
-  methods = DEFAULT_SIGN_IN_METHODS,
-  onIdentifier,
-  onPassword,
-  onSubmit,
-  onProvider,
-}: Readonly<{
+interface CredentialsPhaseProps {
   identity: Identity | null;
   serverLabel: string | null;
   identifier: string;
@@ -97,13 +79,18 @@ export function CredentialsPhase({
   onPassword(next: string): void;
   onSubmit(): void;
   onProvider?(provider: SignInButton): void;
-}>) {
+  onJoin(): void;
+}
+
+function CredentialsHead({
+  identity,
+  serverLabel,
+  notice = null,
+  error,
+}: Readonly<Pick<CredentialsPhaseProps, 'identity' | 'serverLabel' | 'notice' | 'error'>>) {
   const t = useT();
-  const [opened, setOpened] = useState(false);
-  const typing = signInLayout(methods, { passkey: false }).password || opened;
-  const entry = { identity, identifier, password, busy, onIdentifier, onPassword, onSubmit };
   return (
-    <OnboardingBox>
+    <>
       {identity ? (
         <IdentityHeader identity={identity} />
       ) : (
@@ -111,6 +98,42 @@ export function CredentialsPhase({
       )}
       {notice ? <Text style={s.notice}>{notice}</Text> : null}
       <ErrorBanner message={error} />
+    </>
+  );
+}
+
+function OtherWays({
+  typing,
+  known,
+  onType,
+  onJoin,
+}: Readonly<{ typing: boolean; known: boolean; onType(): void; onJoin(): void }>) {
+  const t = useT();
+  return (
+    <>
+      {typing ? null : <Button variant="ghost" label={t('auth.usePassword')} onPress={onType} />}
+      {known ? null : <Button variant="ghost" label={t('auth.haveInvite')} onPress={onJoin} />}
+    </>
+  );
+}
+
+/** The sign-in form. The providers' buttons form one group and the password
+ * fields another, in the order the server lists them, and the group that comes
+ * first carries the main action. A server with passwords off shows a link that
+ * opens the fields for an admin. Passkeys have no prompt on this app. A person
+ * the form does not know may have an invitation instead of an account. */
+export function CredentialsPhase({
+  methods = DEFAULT_SIGN_IN_METHODS,
+  providerBusy = false,
+  onProvider,
+  onJoin,
+  ...entry
+}: Readonly<CredentialsPhaseProps>) {
+  const [opened, setOpened] = useState(false);
+  const typing = signInLayout(methods, { passkey: false }).password || opened;
+  return (
+    <OnboardingBox>
+      <CredentialsHead {...entry} />
       <CredentialsChoices
         methods={methods}
         typing={typing}
@@ -118,9 +141,12 @@ export function CredentialsPhase({
         providerBusy={providerBusy}
         onProvider={onProvider}
       />
-      {typing ? null : (
-        <Button variant="ghost" label={t('auth.usePassword')} onPress={() => setOpened(true)} />
-      )}
+      <OtherWays
+        typing={typing}
+        known={entry.identity !== null}
+        onType={() => setOpened(true)}
+        onJoin={onJoin}
+      />
     </OnboardingBox>
   );
 }

@@ -79,6 +79,7 @@ fn the_copy_a_migration_keeps_is_readable_by_its_owner_only() {
         baseline_version: 1,
         steps: &steps,
         legacy: Some(Legacy::Sql(NOTES)),
+        readable_from: None,
     };
 
     migrate(&mut pool.get().unwrap(), &schema, Some(&path)).unwrap();

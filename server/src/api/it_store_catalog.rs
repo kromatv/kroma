@@ -78,6 +78,7 @@ async fn store_catalog_enriches_a_reachable_registry() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["schema"], json!(2));
     assert_eq!(body["registryUrl"], json!(url));
+    assert_eq!(body["kromaKeys"].as_array().map(Vec::len), Some(2));
     assert!(body["serverVersion"].is_string());
     assert!(body.get("target").is_none());
 

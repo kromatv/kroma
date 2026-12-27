@@ -1,22 +1,23 @@
 import type { PendingProgress, PendingProgressStore } from '@kromatv/core';
 import * as FileSystem from 'expo-file-system/legacy';
+import { readWhole, writeWhole } from '#mobile/lib/offline/whole-file';
+import { onceReadable } from '#mobile/lib/once-readable';
 
 const DIR = `${FileSystem.documentDirectory}kroma-progress/`;
-const FILE = `${DIR}pending.json`;
+const FILE = 'pending.json';
 
 export function pendingProgressStore(): PendingProgressStore {
   return {
     async read(): Promise<unknown> {
+      const text = await onceReadable(() => readWhole(DIR, FILE));
       try {
-        return JSON.parse(await FileSystem.readAsStringAsync(FILE));
+        return JSON.parse(text ?? '[]');
       } catch {
         return [];
       }
     },
 
-    async write(entries: PendingProgress[]): Promise<void> {
-      await FileSystem.makeDirectoryAsync(DIR, { intermediates: true }).catch(() => undefined);
-      await FileSystem.writeAsStringAsync(FILE, JSON.stringify(entries)).catch(() => undefined);
-    },
+    write: (entries: PendingProgress[]) =>
+      writeWhole(DIR, FILE, JSON.stringify(entries)).catch(() => undefined),
   };
 }

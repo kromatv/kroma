@@ -116,7 +116,7 @@ fn a_database_an_update_that_did_not_start_had_upgraded_goes_back_with_the_modul
 }
 
 #[test]
-fn a_database_with_no_copy_from_before_the_update_is_left_and_the_install_says_so() {
+fn an_update_that_cannot_copy_the_database_first_leaves_it_as_it_was() {
     let server = Server::new("component-back-no-copy", NetworkAction::Direct);
     install(&server, "1.0.0", STORES, guest_component()).unwrap();
     holding_a_row_that_breaks_the_update(&server);
@@ -125,9 +125,10 @@ fn a_database_with_no_copy_from_before_the_update_is_left_and_the_install_says_s
     let updated = install(&server, "2.0.0", STORES, lifecycle_component());
 
     let refused = updated.unwrap_err();
-    assert!(refused.contains("Version 1.0.0 could not be put back"), "{refused}");
+    assert!(refused.contains("was left at version 1"), "{refused}");
+    assert!(refused.ends_with("Version 1.0.0 is back"), "{refused}");
     assert_eq!(installed_version(&server), "1.0.0");
-    assert_eq!(schema(&server), 2);
+    assert_eq!(schema(&server), 1);
 }
 
 #[test]

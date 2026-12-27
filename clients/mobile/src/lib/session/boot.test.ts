@@ -4,6 +4,7 @@ import { KromaApiError } from '@kromatv/client';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '#mobile/lib/deferred.fixture';
+import { appIs } from '#mobile/lib/phone-screen.fixture';
 
 const loadServers = vi.hoisted(() => vi.fn(async () => [] as Array<{ url: string }>));
 const loadAccounts = vi.hoisted(() => vi.fn(async () => [] as Account[]));
@@ -151,6 +152,35 @@ describe('restoring what was saved', () => {
     await boot();
 
     expect(sweepAccountFolders).toHaveBeenCalledWith([account()]);
+  });
+
+  it('deletes nothing when the keychain cannot say which accounts it holds', async () => {
+    appIs('visible');
+    loadAccounts.mockRejectedValue(new Error('the keychain is shut'));
+
+    const { state } = await boot();
+
+    expect(state.signedOut).toBe(1);
+    expect(sweepAccountFolders).not.toHaveBeenCalled();
+  });
+
+  it('waits for the phone to be unlocked before it says who is signed in', async () => {
+    appIs('hidden');
+    loadAccounts
+      .mockRejectedValueOnce(new Error('the keychain is shut'))
+      .mockResolvedValue([account()]);
+    loadActive.mockResolvedValue({ serverUrl: 'https://attic', userId: 'u1' });
+
+    const { d, state } = deps();
+    renderHook(() => useBootRestore(d));
+    await flush();
+    const whileLocked = state.hydratedAccounts;
+    appIs('visible');
+    await waitFor(() => expect(state.entered).not.toBeNull());
+
+    expect(whileLocked).toBeNull();
+    expect(state.signedOut).toBe(0);
+    expect(sweepAccountFolders).toHaveBeenCalledExactlyOnceWith([account()]);
   });
 });
 
