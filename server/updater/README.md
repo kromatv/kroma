@@ -97,6 +97,23 @@ docker compose --project-name kroma -f /opt/kroma/docker-compose.yml \
 ```
 
 The override is created on the first update. Keep it with deployment state.
+
+Just before it recreates the service, the adapter gives the running image the tag
+`kroma-before-update:latest`. When the container of the new build ends for good or
+restarts twice, or the build is not healthy after half an hour, the adapter goes
+back to it:
+
+1. It stops the service and points the override at that image.
+2. It runs the image once with the command `go-back`, which leaves the database as
+   it is when that build reads it, and otherwise puts back the copy made before the
+   upgrade. What the new build made of it stays beside it as
+   `kroma.db.at-v<version>`.
+3. It starts the service, waits for the previous build to be healthy, and reports
+   the update as failed.
+
+An image older than this command (it has no `org.kroma.goes-back` label) skips the
+second step, and starts only when it reads the database.
+
 The service account must be able to read the original `.env` file; environment
 substitution must resolve the same way as your normal Compose deployment. On
 Windows use Windows paths in JSON (escaped backslashes or forward slashes).
@@ -243,12 +260,14 @@ See the [backup and recovery audit](../../docs/backup-recovery-audit.md) for
 known partial-export/restore behavior and the remaining rollback work.
 
 Health must return the same `instanceId` and the selected version **and build**
-within five minutes (host config `health_timeout` can adjust this). A failure does
-not trigger an automatic downgrade: a migrated database may not be readable by
-an older server. Inspect the host logs, fix the installation, or restore the
-portable backup on a suitable version through Admin → Backup. If the updater
-crashed, restart it to reconcile health before starting another update. Do not
-remove an active journal/request to force a second installation.
+within half an hour (host config `health_timeout` can adjust this, in seconds): an
+upgrade of a large database on a slow disk takes minutes. The Docker adapter does
+not wait that long for a container that keeps ending. It then goes back to the
+image before, as described above. The other adapters do not: inspect the host
+logs, fix the installation, or restore the portable backup on a suitable version
+through Admin → Backup. If the updater crashed, restart it to reconcile health
+before starting another update. Do not remove an active journal/request to force a
+second installation.
 
 Changing from Canary to Stable never downgrades the database: Stable must catch
 up to the installed version/build before an update is offered.

@@ -39,6 +39,18 @@ page install updates for you, run KROMA's host updater beside Docker. It is a
 small Python script that you install once on the computer; its setup is in
 [server/updater](../../server/updater/README.md#docker-compose-linux-macos-windows-docker-hosts).
 
+If the new version does not start, go back to the one you had, from KROMA 0.1.41
+on. Its number is on the
+[releases page](https://github.com/kromatv/kroma/releases).
+
+1. Stop the server: `docker compose down`.
+2. In your compose file, write that version instead of `latest`, such as
+   `ghcr.io/kromatv/kroma:VERSION`.
+3. Let it check the database: `docker compose run --rm kroma go-back`. A new
+   version can change the database so that the one before no longer reads it. This
+   command then puts back the copy KROMA made before the update.
+4. Start the server: `docker compose up -d`.
+
 ### Synology Container Manager, QNAP, Unraid and TrueNAS
 
 Use your NAS's own way to update a container. Each guide gives it:

@@ -66,6 +66,16 @@ pub fn open_db(config: &Config) -> anyhow::Result<db::Pool> {
     db::init(&config.db_path()).context("failed to initialise database")
 }
 
+/// The command `go-back`: leave the database as this build can open it, after a
+/// later one that is given up.
+pub fn go_back(config: &Config) -> anyhow::Result<()> {
+    match db::come_back(&config.db_path()).context("the database stays as it is")? {
+        Some(version) => println!("the database is back at the copy of version {version}"),
+        None => println!("this build reads the database as it is"),
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,6 +110,19 @@ mod tests {
         let pool = open_db(&config).unwrap();
 
         assert_eq!(db::user_count(&pool).unwrap(), 1);
+    }
+
+    #[test]
+    fn going_back_leaves_a_database_this_build_reads() {
+        let dir = kroma_testing::temp_dir("boot-go-back");
+        let config = config_in(dir.path());
+        let pool = open_db(&config).unwrap();
+        db::create_user(&pool, "ana@test.dev", "ana", "x", &[]).unwrap();
+        drop(pool);
+
+        go_back(&config).unwrap();
+
+        assert_eq!(db::user_count(&open_db(&config).unwrap()).unwrap(), 1);
     }
 
     #[test]
