@@ -107,8 +107,16 @@ function emptyPage() {
   sessionStorage.clear();
 }
 
+function letGoOfTheMouse(drawnInto: readonly Element[]) {
+  for (const root of drawnInto) {
+    root.dispatchEvent(new MouseEvent('mouseup'));
+  }
+}
+
 function startClean() {
+  const drawnInto = hasDom ? [...document.body.children] : [];
   cleanup();
+  letGoOfTheMouse(drawnInto);
   vi.clearAllMocks();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
