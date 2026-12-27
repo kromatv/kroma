@@ -15,6 +15,7 @@ APP = "tv.kroma.app"
 TOP_SHELF = "tv.kroma.app.TopShelf"
 WIDGETS = "tv.kroma.app.Widgets"
 NOTIFICATIONS = "tv.kroma.app.NotificationService"
+POSTERS = "tv.kroma.app.FilmPosters"
 
 
 def profile_name(bundle: str, profile_type: str) -> str:
@@ -39,7 +40,8 @@ def profile(profile_id: str, name: str, state: str) -> dict:
 class FakeAsc:
     def __init__(self, **account):
         self.bundles = account.get(
-            "bundles", {APP: "B1", TOP_SHELF: "B2", WIDGETS: "B3", NOTIFICATIONS: "B4"}
+            "bundles",
+            {APP: "B1", TOP_SHELF: "B2", WIDGETS: "B3", NOTIFICATIONS: "B4", POSTERS: "B5"},
         )
         self.capabilities = account.get(
             "capabilities", ["PUSH_NOTIFICATIONS", "ASSOCIATED_DOMAINS"]
@@ -117,6 +119,7 @@ class MintProfilesTests(unittest.TestCase):
         self.assertIn("using certificate C2", printed)
         self.assertEqual(self.written(), {
             "ios-notifications.b64": f"minted {profile_name(NOTIFICATIONS, 'IOS_APP_STORE')}",
+            "ios-posters.b64": f"minted {profile_name(POSTERS, 'IOS_APP_STORE')}",
             "ios-widgets.b64": f"minted {profile_name(WIDGETS, 'IOS_APP_STORE')}",
             "ios.b64": f"minted {profile_name(APP, 'IOS_APP_STORE')}",
             "tvos-topshelf.b64": f"minted {profile_name(TOP_SHELF, 'TVOS_APP_STORE')}",
@@ -239,6 +242,15 @@ class MintProfilesTests(unittest.TestCase):
         self.assertEqual(
             sorted(self.written()), ["ios-notifications.b64", "ios-widgets.b64", "ios.b64"]
         )
+
+    def test_registers_the_film_posters_app_id_and_mints_its_profile(self):
+        fake = FakeAsc(bundles={APP: "B1"})
+
+        code, printed = self.run_mint(fake, "--only", "ios,ios-posters")
+
+        self.assertEqual(code, 0)
+        self.assertIn(f"registered the App ID {POSTERS}", printed)
+        self.assertEqual(sorted(self.written()), ["ios-posters.b64", "ios.b64"])
 
     def test_registers_no_app_id_the_run_does_not_mint(self):
         fake = FakeAsc(bundles={APP: "B1"})
