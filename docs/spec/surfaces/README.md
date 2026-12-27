@@ -280,7 +280,8 @@ reconciliation cost is not worth paying five times.
 - **SURF-84** (SHIPPED) - A phone paces what an app downloads in the background, so while the
   app is open its downloads run as ordinary transfers. Leaving the app or coming back to it
   loses nothing of what has arrived, and the page that lists them keeps the screen on while
-  one of them moves.
+  one of them moves. Once the app is left, the phone is told that somebody waits for them, so
+  that a locked phone does not hold them back like upkeep.
 - **SURF-74** (SHIPPED) - Nothing the phone keeps is lost to a bad moment. An app woken while
   the phone is locked waits to be able to read its accounts and downloads rather than take
   them for none, and a list or a setting being written when the app stops is either the old
