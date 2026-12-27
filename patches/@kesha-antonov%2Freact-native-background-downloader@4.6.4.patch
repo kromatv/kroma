@@ -52,7 +52,7 @@ index deaecd0..9d6570c 100644
        .setSmallIcon(icon)
        .setPriority(NotificationCompat.PRIORITY_LOW)
 diff --git a/ios/RNBackgroundDownloader.mm b/ios/RNBackgroundDownloader.mm
-index 9f693bf..a027740 100644
+index 9f693bf..64f44fc 100644
 --- a/ios/RNBackgroundDownloader.mm
 +++ b/ios/RNBackgroundDownloader.mm
 @@ -28,6 +28,15 @@ static const NSTimeInterval kTaskReconciliationDelay = 0.1;  // Delay to allow s
@@ -321,7 +321,7 @@ index 9f693bf..a027740 100644
 +}
 +
 +- (BOOL)hasEveryByte:(NSURLSessionDownloadTask *)task {
-+    return task.countOfBytesExpectedToReceive > 0 && task.countOfBytesReceived >= task.countOfBytesExpectedToReceive;
++    return task.response != nil && task.countOfBytesExpectedToReceive > 0 && task.countOfBytesReceived >= task.countOfBytesExpectedToReceive;
 +}
 +
 +// Ends `task` and goes on with its download in the session that suits the app now.
