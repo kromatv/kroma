@@ -81,7 +81,7 @@ export default function AppLayout() {
     return null;
   }
   if (entry === 'signedOut') {
-    return <Redirect href={serverUrl ? '/sign-in' : '/connect'} />;
+    return <Redirect href={serverUrl ? '/sign-in' : '/sign-in?phase=server'} />;
   }
   return (
     <CompatGate>
