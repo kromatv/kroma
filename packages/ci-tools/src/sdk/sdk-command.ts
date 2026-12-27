@@ -1,6 +1,9 @@
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { root } from '../root';
+import { runVerb, type Verb } from '../verbs';
+import { breaks } from './breaks/breaks-command';
+import { targetBranch } from './breaks/releases';
 import { smoke } from './smoke';
 import { stage } from './stage';
 
@@ -32,13 +35,23 @@ async function runSmoke(argv: string[]): Promise<void> {
   await smoke({ out: values.out ?? DEFAULT_OUT, rust: !values['no-rust'] });
 }
 
-export async function main(argv: string[]): Promise<void> {
-  const [sub, ...rest] = argv;
-  if (sub === 'stage') {
-    return runStage(rest);
-  }
-  if (sub === 'smoke') {
-    return runSmoke(rest);
-  }
-  throw new Error('usage: bun run ci sdk <stage|smoke> [options]');
+async function runBreaks(argv: string[]): Promise<void> {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      out: { type: 'string', default: DEFAULT_OUT },
+      ref: { type: 'string', default: targetBranch(process.env) },
+    },
+  });
+  await breaks(values);
+}
+
+const VERBS: ReadonlyMap<string, Verb> = new Map([
+  ['stage', runStage],
+  ['breaks', runBreaks],
+  ['smoke', runSmoke],
+]);
+
+export function main(argv: string[]): Promise<void> {
+  return runVerb(VERBS, 'usage: bun run ci sdk <stage|breaks|smoke> [options]', argv);
 }

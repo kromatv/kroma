@@ -112,6 +112,7 @@ export const LANES = {
     paths: [
       'packages/{cli,client,core,i18n,module-sdk,registry,spatial-nav,ui}/**',
       'packages/ci-tools/src/sdk/**',
+      'docs/modules/breaking-changes.md',
       'server/crates/{kroma-module-*,kroma-domain,kroma-http,kroma-i18n,kroma-db,kroma-primitives,kroma-testing}/**',
       'server/Cargo.toml',
       ...INSTALL,
