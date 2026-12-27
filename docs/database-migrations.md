@@ -54,7 +54,8 @@ rebuilt.
 An upgrade is every pending step in one transaction, with the version it reaches
 in the same commit. A step that fails, or a power cut, leaves the database
 exactly as the build before left it, at the version it had. The server then does
-not start and names the step, and the build before still opens the database.
+not start and names the step, and the build before still opens the database. On a
+Synology that build is started again by itself.
 
 A step that has shipped is never edited. A fix is a new step.
 

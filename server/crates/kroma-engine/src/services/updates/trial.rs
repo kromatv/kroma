@@ -1,7 +1,7 @@
 //! What a build leaves behind when the package replaces it with another: a note
 //! of what it can read, and its own files. Both are hidden, because the service
 //! script deletes everything else in the folder before it starts the new build.
-//! They last until a build has started.
+//! They last until that build has served, or has given its place back.
 
 use std::path::Path;
 
@@ -12,7 +12,10 @@ use super::Target;
 use crate::services::settings::build_info;
 use crate::state::SharedState;
 
+mod first_start;
 mod keep;
+
+pub use first_start::OnTrial;
 
 const NOTE: &str = ".on-trial.json";
 const KEPT: &str = ".previous";
@@ -29,6 +32,12 @@ pub(super) struct Trial {
     pub schema: u32,
     /// The version the core database is at when it stops.
     pub database: u32,
+    /// How many times the build taking over has started.
+    #[serde(default)]
+    pub starts: u32,
+    /// Why the last start failed, when it could say.
+    #[serde(default)]
+    pub reason: Option<String>,
 }
 
 /// What a build that could not start says to the one it gave its place back to.
@@ -62,11 +71,13 @@ fn leave_note(state: &SharedState, dir: &Path, to: &Target) -> Result<()> {
         previous: build_info().number,
         schema: kroma_db::schema_version(),
         database: kroma_db::version_held(&state.db)?,
+        starts: 0,
+        reason: None,
     };
     write(&dir.join(NOTE), &note)
 }
 
-/// Removes the note and the files kept for it, once a build has started.
+/// Removes the note and the files kept for it.
 pub(super) fn forget(dir: &Path) {
     let _ = std::fs::remove_file(dir.join(NOTE));
     let _ = std::fs::remove_dir_all(dir.join(KEPT));

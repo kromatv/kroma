@@ -21,7 +21,6 @@ pub fn outbound() {
 /// available (which decides how much metadata the scan can extract).
 pub fn announce(config: &Config) -> bool {
     kroma_engine::process_started();
-    name_this_build();
     let (host, port, media_dirs) = (&config.host, config.port, config.media_dirs.len());
     let db = config.db_path();
     info!(%host, port, media_dirs, db = %db.display(), "starting KROMA server");
@@ -32,9 +31,9 @@ pub fn announce(config: &Config) -> bool {
     ffprobe_available
 }
 
-// Only the binary knows the released version; the engine crate's own
-// CARGO_PKG_VERSION is a stale 0.1.0.
-fn name_this_build() {
+/// Tell the engine which build it runs in. Only the binary knows: the engine
+/// crate's own `CARGO_PKG_VERSION` is a stale 0.1.0.
+pub fn name_this_build() {
     set_build_info(Build {
         version: crate::VERSION,
         commit: env!("KROMA_GIT_HASH"),
