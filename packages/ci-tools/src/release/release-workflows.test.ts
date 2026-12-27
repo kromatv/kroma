@@ -82,6 +82,8 @@ describe('the apps of a release', () => {
 describe('release.yml', () => {
   const release = jobs(read('release.yml'));
 
+  const NOT_A_HOTFIX = "&& !startsWith(github.ref, 'refs/heads/release/')";
+
   const jobsWith = (text: string) =>
     [...release].filter(([, body]) => body.includes(text)).map(([job]) => job);
 
@@ -92,7 +94,18 @@ describe('release.yml', () => {
   });
 
   it('publishes a build of main or of a version tag alone', () => {
-    expect(release.get('npm')).toContain("needs.version.outputs.channel != 'none'");
+    const npm = release.get('npm');
+
+    expect(npm).toContain("needs.version.outputs.channel != 'none'");
+    expect(npm).toContain(NOT_A_HOTFIX);
+  });
+
+  it('leaves the canary channel to main', () => {
+    expect(release.get('canary')).toContain(NOT_A_HOTFIX);
+  });
+
+  it('builds nothing for the push that cuts a release branch', () => {
+    expect(release.get('version')).toContain('if: ${{ !github.event.created }}');
   });
 
   it('builds nothing and runs no install script where it publishes', () => {
@@ -100,6 +113,42 @@ describe('release.yml', () => {
 
     expect(run).toContain('bun install --frozen-lockfile --ignore-scripts');
     expect(run).not.toMatch(/\bbuild\b|cargo|ci sdk/);
+  });
+});
+
+describe('a hotfix', () => {
+  const ON_A_RELEASE_BRANCH = "startsWith(github.ref, 'refs/heads/release/')";
+
+  it.each(['release.yml', 'synology.yml'])('is built by a push to its branch in %s', (name) => {
+    expect(read(name)).toContain("push:\n    branches: [main, 'release/**']\n");
+  });
+
+  it.each(['androidtv', 'appletv', 'desktop', 'mobile', 'play'])(
+    'is signed in _release-%s.yml as main is',
+    (app) => {
+      const names = read(`_release-${app}.yml`)
+        .split('\n')
+        .filter((line) => line.includes("'release' || ''"));
+
+      expect(names).not.toEqual([]);
+      expect(names.filter((line) => !line.includes(ON_A_RELEASE_BRANCH))).toEqual([]);
+    },
+  );
+
+  it('pushes its server image under its version and leaves latest to main', () => {
+    const tags = read('synology.yml')
+      .split('\n')
+      .filter((line) => line.includes('type=raw'));
+
+    expect(tags).toHaveLength(2);
+    expect(tags[0]).toContain('value=latest,enable={{is_default_branch}}');
+    expect(tags[1]).toContain(ON_A_RELEASE_BRANCH);
+  });
+
+  it('leaves the canary package to main', () => {
+    expect(jobs(read('synology.yml')).get('publish-canary')).toContain(
+      "github.ref == 'refs/heads/main'",
+    );
   });
 });
 

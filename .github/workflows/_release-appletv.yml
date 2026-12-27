@@ -59,7 +59,7 @@ jobs:
   appletv:
     name: Apple TV .ipa (TestFlight)
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && 'release' || '' }}
       deployment: false
     if: ${{ (contains(fromJSON('["stable","candidate"]'), inputs.channel) || github.event_name == 'workflow_dispatch') && (github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","tv"]'), github.event.inputs.targets)) }}
     # xcode-27, NOT macos-26, like the phone job: Apple's yearly SDK floor has

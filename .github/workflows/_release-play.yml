@@ -23,7 +23,7 @@ jobs:
     name: Public release under review
     if: ${{ vars.PLAY_PRODUCTION_READY == 'true' }}
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && 'release' || '' }}
       deployment: false
     runs-on: ubuntu-latest
     permissions:
@@ -48,7 +48,7 @@ jobs:
     needs: review
     if: ${{ !cancelled() && needs.review.result != 'failure' && needs.review.outputs.reviewing != 'true' }}
     environment:
-      name: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+      name: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && 'release' || '' }}
       deployment: false
     runs-on: ubuntu-latest
     permissions:
