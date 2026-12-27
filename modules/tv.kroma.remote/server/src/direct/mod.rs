@@ -67,6 +67,7 @@ pub(crate) struct Direct {
     opening: Mutex<Opening>,
     status: Mutex<DirectStatus>,
     busy: AtomicBool,
+    closed: AtomicBool,
 }
 
 impl Direct {
@@ -78,6 +79,7 @@ impl Direct {
             opening: Mutex::new(Opening::default()),
             status: Mutex::new(DirectStatus::default()),
             busy: AtomicBool::new(false),
+            closed: AtomicBool::new(false),
         }
     }
 
@@ -117,12 +119,20 @@ impl Direct {
     }
 
     pub(crate) async fn close(self: &Arc<Self>) {
+        self.closed.store(true, Ordering::SeqCst);
         let direct = self.clone();
         let _ = run_blocking(move || direct.step(Wish::Off)).await;
     }
 
+    pub(crate) fn resume(&self) {
+        self.closed.store(false, Ordering::SeqCst);
+    }
+
     pub(crate) fn step(&self, wish: Wish) {
         let mut opening = self.opening.lock().unwrap_or_else(PoisonError::into_inner);
+        if self.closed.load(Ordering::SeqCst) && wish != Wish::Off {
+            return;
+        }
         match wish {
             Wish::Open(port) => {
                 opening.https_awaited_since = None;
