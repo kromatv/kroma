@@ -112,8 +112,8 @@ async fn put_master_back(state: &SharedState, master: &str) {
 #[tracing::instrument(level = "trace", skip_all)]
 async fn read_image(state: &SharedState, path: PathBuf) -> Option<Vec<u8>> {
     let data_dir = state.config.data_dir.clone();
-    let read = blocking(move || Ok(crate::infra::image::read_picture(&data_dir, &path)?));
-    read.await.ok()
+    let read = blocking(move || Ok(crate::infra::image::read_picture(&data_dir, &path).ok()));
+    read.await.ok().flatten()
 }
 
 async fn on_hand_response(state: &SharedState, name: &str, q: &ImageQuery) -> Option<Response> {
