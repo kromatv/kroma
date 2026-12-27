@@ -1,6 +1,6 @@
-//! The homes held for viewers, their heroes, and the sections held for their
-//! films and series pages, built again once what moved them settles, so the
-//! next visit finds them ready instead of building them.
+//! The homes held for viewers, their heroes, the films offered to them, and the
+//! sections held for their films and series pages, built again once what moved
+//! them settles, so the next visit finds them ready instead of building them.
 
 use std::sync::PoisonError;
 use std::time::Duration;
@@ -48,6 +48,9 @@ fn rebuild_held(state: &SharedState, whose: impl Fn(&Key) -> bool) {
     }
     for (key, _) in state.home.hero.held_keys(now, &whose) {
         super::hero(state, &state.db, &key.locale, &key.user_id);
+    }
+    for (key, _) in state.home.for_you.held_keys(now, &whose) {
+        super::for_you(state, &state.db, &key.user_id);
     }
     let bands = state.home.bands.held_keys(now, &whose);
     for ask in bands.iter().filter_map(|(key, day)| key.band_ask(*day)) {
