@@ -9,6 +9,7 @@ import {
   checkCoreCrates,
   checkModule,
   createModule,
+  createRepository,
   installRunner,
   tarballIn,
 } from './smoke-author';
@@ -61,6 +62,8 @@ export async function smoke(options: SmokeOptions): Promise<void> {
   try {
     await installRunner(author);
     await smokeDefault(author);
+    await checkModule(author, await createRepository(author, 'tv.kroma.smoke-shared'));
+    console.log('sdk smoke: a repository of several modules started and checked');
     await oneByOne(OTHERS, async ([id, flags]) => {
       await checkModule(author, await createModule(author, id, flags));
       console.log(`sdk smoke: ${id} scaffolded and checked`);

@@ -53,6 +53,22 @@ export async function installRunner({ dir, tarball }: Author): Promise<void> {
   await $`bun install`.cwd(runner);
 }
 
+async function installOnTarball(project: string, tarball: string): Promise<void> {
+  const manifest = join(project, 'package.json');
+  writeFileSync(manifest, wireToTarball(readFileSync(manifest, 'utf8'), tarball));
+  await $`bun install`.cwd(project);
+}
+
+/** A repository from `kroma init`, installed with the tarball, and the module
+ *  `id` that `kroma create` adds to it. */
+export async function createRepository({ dir, tarball }: Author, id: string): Promise<string> {
+  const repository = join(dir, 'several-modules');
+  await $`bun x kroma init ${repository} --no-install`.cwd(join(dir, 'runner'));
+  await installOnTarball(repository, tarball);
+  await $`bun x kroma create ${id} --yes`.cwd(repository);
+  return repository;
+}
+
 /** A project from `kroma create`, installed with the tarball in place of the
  *  SDK it would take from the registry. */
 export async function createModule(
@@ -64,9 +80,7 @@ export async function createModule(
   await $`bun x kroma create ${project} --id ${id} --yes --no-install ${flags}`.cwd(
     join(dir, 'runner'),
   );
-  const manifest = join(project, 'package.json');
-  writeFileSync(manifest, wireToTarball(readFileSync(manifest, 'utf8'), tarball));
-  await $`bun install`.cwd(project);
+  await installOnTarball(project, tarball);
   if (existsSync(join(project, 'node_modules', 'react-native'))) {
     throw new Error(`${id} installed react-native: the SDK must carry its types`);
   }

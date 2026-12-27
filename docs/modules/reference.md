@@ -103,7 +103,8 @@ another through a point name and the contract its definer publishes; see
 
 | Command | What it does |
 | --- | --- |
-| `create [dir]` | Scaffold a module. `--yes` takes every default; `--kind full`, `server` or `ui`; `--storage`. |
+| `create [dir]` | Scaffold a module, under `modules/` in a repository that holds several. `--yes` takes every default; `--kind full`, `server` or `ui`; `--storage`. |
+| `init [dir]` | Start a repository that holds [several modules](publishing.md#several-modules-in-one-repository). |
 | `login [server]` | Sign in once with a code approved in a browser. `--email` and `--password` sign in with a password; `--no-browser`. |
 | `dev [dir]` | Build, install, and install again on every save; see [Iterate on a server](dev-loop.md). `--server`, `--token`. |
 | `check [dirs]` | Validate the manifest, its `ui` and the migration lock, write the page's client and slot types, typecheck the page, and run clippy for the computer and for `wasm32-wasip2`. `--fix` locks new migrations; `--no-rust`, `--no-ts`. |
@@ -112,7 +113,7 @@ another through a point name and the contract its definer publishes; see
 | `i18n` | The module's translations; see [Translate a module](strings.md). |
 | `install [id]` | Upload a packed bundle to a server. `--file`, `--from`, `--server`, `--token`. |
 | `serve` / `registry` | Serve the packed bundles as a live registry, or write them as a static one; see [Publish a module](publishing.md). |
-| `stamp [dirs]` | Build every module at the version its release takes. `--published`, `--out`. |
+| `stamp [dirs]` | Build every module at the version its release takes, from what the repository publishes. `--published`, `--out`. |
 | `release` | Decide which packed modules release on their own tags, against the live catalog. |
 | `cargo` | Run one cargo command in every module workspace. |
 

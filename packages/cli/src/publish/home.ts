@@ -14,7 +14,8 @@ export interface Home {
   site: boolean;
 }
 
-async function branchOf(gh: GitHub): Promise<string> {
+/** The branch of `gh` that holds its registry, or will. */
+export async function branchOf(gh: GitHub): Promise<string> {
   const [own, pages] = await Promise.all(
     [REGISTRY_BRANCH, PAGES_BRANCH].map((branch) => gh.readFile(branch, DESCRIPTOR)),
   );

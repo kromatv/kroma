@@ -126,8 +126,9 @@ holds the module, and a token: `GH_TOKEN`, else `GITHUB_TOKEN`, else the one
    ```
 
 The bundles stay on the releases, outside the repository's history: the branch
-holds the documents alone. A repository that holds several modules publishes
-them all to the same branch, whichever folder the command runs in.
+holds the documents alone. A repository that holds
+[several modules](#several-modules-in-one-repository) publishes them all to the
+same branch, whichever folder the command runs in.
 
 A repository whose registry an earlier `kroma publish` put on `gh-pages` goes
 on there, at the address its operators already have, and its repository's
@@ -183,6 +184,51 @@ key, so no code of a dependency's build ever runs beside it.
 A pull request cannot reach the secret, not even one that changes the
 workflow, because the environment belongs to `main`. On CI, `kroma publish`
 creates no key: it stops when it has none.
+
+### Several modules in one repository
+
+`kroma init` starts a repository that holds several modules, and `kroma create`
+run in it adds one:
+
+```
+kroma-modules/
+  modules/com.acme.notes/      a module: module.json, server/, ui/, locales/
+  modules/com.acme.diary/      another one
+  package.json                 the one version of @kromatv/sdk they are built on
+  .github/workflows/           Check, on each pull request, and Publish
+```
+
+Every command takes the folder of a module, such as
+`bunx kroma test modules/com.acme.notes`. `build`, `check`, `test` and `publish`
+run over all of them when you name none.
+
+Set up the **Publish** workflow as above, without step 4: here it writes the
+versions itself. It builds with `kroma stamp`, which leaves a module that did
+not change at its published version, and gives one that changed the next
+version, from the titles of the commits that touched its folder:
+
+- below `1.0`, a breaking change (`feat!: …`) raises the middle number, and
+  anything else the last one;
+- from `1.0` on, a breaking change raises the first number, `feat: …` the
+  middle one, and anything else the last one.
+
+A later version written in `module.json` wins. The first run also gives a new
+version to the modules you published from your computer, because another
+computer does not build the same bytes.
+
+To publish at every merge instead of from the **Actions** tab, replace
+`on: workflow_dispatch` at the top of `publish.yml`:
+
+```yaml
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+```
+
+Someone else adds a module the same way: `bunx kroma create` in a fork, then a
+pull request, which **Check** checks and tests. Once merged, it is signed with
+the key of the repository, so read it as you would your own code.
 
 ## Publish from GitLab, Gitea, Forgejo or Bitbucket
 
