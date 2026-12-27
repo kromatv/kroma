@@ -99,6 +99,10 @@ const open = () =>
 const type = (field: string, value: string) =>
   fireEvent.change(screen.getByPlaceholderText(field), { target: { value } });
 
+const linkField = () => screen.getByLabelText<HTMLInputElement>('Invitation link');
+
+const paste = (link: string) => fireEvent.change(linkField(), { target: { value: link } });
+
 const press = (name: string) =>
   act(async () => fireEvent.click(screen.getByRole('button', { name })));
 
@@ -124,7 +128,7 @@ describe('the invitation link', () => {
   it('opens the form of the server it names', async () => {
     answering();
     await open();
-    type('Invitation link', `Join us: ${LINK}`);
+    paste(`Join us: ${LINK}`);
 
     await press('Continue');
 
@@ -146,7 +150,7 @@ describe('the invitation link', () => {
     phone.session.servers = [];
     phone.params = { server: HOME, invite: 'i1' };
     await open();
-    const before = { calls: [...calls], link: field('Invitation link') };
+    const before = { calls: [...calls], link: linkField().value };
 
     await press('Continue');
 
@@ -166,7 +170,7 @@ describe('the invitation link', () => {
   it('is refused without asking anyone when it is another link', async () => {
     const calls = answering();
     await open();
-    type('Invitation link', 'https://home.test/reset?token=i1');
+    paste('https://home.test/reset?token=i1');
 
     await press('Continue');
 
@@ -177,11 +181,11 @@ describe('the invitation link', () => {
   it('says when it no longer holds, until it is changed', async () => {
     answering({ '/invites/i1': { json: { valid: false } } });
     await open();
-    type('Invitation link', LINK);
+    paste(LINK);
     await press('Continue');
     const refused = await screen.findByText(/invitation link has expired/);
 
-    type('Invitation link', '');
+    paste('');
 
     expect(refused).toBeTruthy();
     expect(screen.queryByText(/invitation link has expired/)).toBeNull();
@@ -190,7 +194,7 @@ describe('the invitation link', () => {
   it('says when its server does not answer', async () => {
     answering({ '/health': { ok: false, status: 502 } });
     await open();
-    type('Invitation link', LINK);
+    paste(LINK);
 
     await press('Continue');
 

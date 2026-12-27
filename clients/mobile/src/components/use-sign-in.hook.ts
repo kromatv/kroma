@@ -24,6 +24,7 @@ export interface SignIn {
   submit: (who: string) => void;
   openSaved: (url: string) => void;
   openFound: (url: string) => void;
+  forgetServer: (url: string) => void;
   addServer: () => void;
   join: () => void;
 }
@@ -63,6 +64,7 @@ export function useSignIn(): SignIn {
     submit: (who) => void signInWithPassword(credentials, who),
     openSaved: (url) => openSavedServer(credentials, url),
     openFound: (url) => void openFoundServer(credentials, url),
+    forgetServer: session.forgetServer,
     ...doors,
   };
 }

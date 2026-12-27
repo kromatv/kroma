@@ -3,6 +3,7 @@
   "connect.addServerTitle": "Adicionar servidor",
   "connect.authorize": "Autorizar",
   "connect.backToProfiles": "Pressione Voltar para retornar aos perfis",
+  "connect.chooseServer": "Escolha o servidor em que este perfil está.",
   "connect.codePrompt": "Digite o código de 4 dígitos que aparece na TV para conectá-la à conta.",
   "connect.codePromptForUser": "Digite o código de 4 dígitos que aparece na TV para conectá-la à conta de {name}.",
   "connect.connect": "Conectar",
@@ -22,6 +23,9 @@
   "connect.orInAppSuffix": ", digite:",
   "connect.quickConnect": "Conexão rápida",
   "connect.quickConnectUnavailable": "Conexão rápida indisponível",
+  "connect.removeServer": "Remover {name}",
+  "connect.removeServerSub": "Os perfis dele serão desconectados deste dispositivo. Nada é excluído no servidor.",
+  "connect.removeServerTitle": "Remover {name}?",
   "connect.scanOrType": "Escaneie o QR code na TV ou digite o código que aparece embaixo dele.",
   "connect.scanQrConnected": "Escaneie este QR code com um dispositivo que já esteja conectado",
   "connect.scanTvQr": "Toque para escanear",
@@ -30,6 +34,8 @@
   "connect.schemeSecure": "Conexão criptografada (HTTPS)",
   "connect.schemeUnknown": "Nenhum servidor respondeu ainda",
   "connect.searchingServer": "Procurando o servidor KROMA…",
+  "connect.serverAddress": "Endereço do servidor",
+  "connect.serverAddressHint": "O que você abre no navegador, ou um endereço local como 192.168.1.50:4040.",
   "connect.serverNotFound": "Servidor KROMA não encontrado",
   "connect.serverPlaceholder": "exemplo.kroma.net",
   "connect.serverUnownedCheck": "Verificar de novo",
@@ -40,5 +46,6 @@
   "connect.tooManyPending": "Há muitos dispositivos esperando para conectar. Tente novamente daqui a pouco.",
   "connect.unreachable": "Nenhum servidor respondeu neste endereço",
   "connect.waitingApproval": "Aguardando aprovação em outro dispositivo…",
-  "connect.willConnectSoon": "A TV fica pronta em instantes."
+  "connect.willConnectSoon": "A TV fica pronta em instantes.",
+  "connect.yourServers": "Seus servidores"
 }

@@ -26,9 +26,10 @@ function ServerStep({ signIn }: StepProps) {
     <ServerPicker
       saved={servers.saved}
       discovered={servers.found}
-      busy={form.busy !== null}
+      busy={form.busy}
       error={form.error}
-      onPickSaved={signIn.openSaved}
+      onPick={({ url, offline }) => (offline ? signIn.openFound : signIn.openSaved)(url)}
+      onRemove={signIn.forgetServer}
       onPickDiscovered={signIn.openFound}
       onAddServer={signIn.addServer}
       onJoin={signIn.join}
