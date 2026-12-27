@@ -296,6 +296,21 @@ An upload or a URL install is the operator's own act; it is held to no pin and
 leaves none. A module installed unsigned takes an unsigned update, and is
 pinned by the first signed version it installs.
 
+### The key of the official modules
+
+The modules of `modules.kroma.tv` are signed by KROMA itself, every published
+version of them. Two keys can sign them:
+
+| Key | Public key | Where the private key is |
+|---|---|---|
+| in use | `ed25519-KKj8i90NDydYovdZDn4A1khsK8VizqZE11f5JNg4Mnk=` | the `modules` environment of the repository, which only a run on `main` can read ([CI](ci.md#secrets-only-main-can-read-them)), and a copy the maintainer keeps |
+| spare | `ed25519-CiC5YX/4u5OlflZDsO+dXWj3zPMgdBR3+f7RMeKzXXc=` | the maintainer. It signs nothing until the first one is lost or stolen |
+
+An official module signed by any other key is not one of KROMA's. The versions
+released before there was a key are signed too, all at once, by a manual run of
+`modules.yml` with `sign_published`. That run signs the checksums the history
+records, so each one is first compared with the digest GitHub keeps of the file.
+
 ### Where the reference registry gets its modules
 
 Three sources, and the split matters:
@@ -395,9 +410,9 @@ NAS), then add the URL under Admin → Modules → Registries.
 
 `kroma publish` does all of it on GitHub in one command, from a module's own
 repository: it builds the bundle, creates the release `<id>@<version>` and
-uploads the `.kmod` to it, commits the documents to the `gh-pages` branch with
-every artifact URL pointing at its release, turns Pages on, and prints the
-registry URL. It reads what the branch already serves first, so a module's
+uploads the `.kmod` to it, commits the documents to the `kroma-registry` branch
+with every artifact URL pointing at its release, and prints the address to add,
+the repository's own. It reads what the branch already serves first, so a module's
 earlier versions stay in its `/m/{id}.json` and a module published from another
 folder stays in the index. A version already released with other content is
 refused. See [Publish a module](modules/publishing.md#publish-from-github).

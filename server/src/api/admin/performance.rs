@@ -191,11 +191,8 @@ mod tests {
 
         let plan = explain(&db, "SELECT id FROM files WHERE item_id IN (?…)").unwrap();
 
-        assert!(
-            plan.iter().any(|step| step.detail.contains("SCAN files")),
-            "{:?}",
-            plan.iter().map(|s| &s.detail).collect::<Vec<_>>()
-        );
+        let details: Vec<_> = plan.iter().map(|step| &step.detail).collect();
+        assert!(details.iter().any(|detail| detail.contains("SCAN files")), "{details:?}");
     }
 
     #[test]

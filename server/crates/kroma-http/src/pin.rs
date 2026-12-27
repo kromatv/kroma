@@ -18,21 +18,28 @@ pub(crate) fn public_resolve_line(url: &str) -> Result<String> {
         ensure_public(host, literal)?;
         return Ok(String::new());
     }
-    let addrs: Vec<SocketAddr> = (host, port)
-        .to_socket_addrs()
+    let resolved = (host, port).to_socket_addrs();
+    let addrs: Vec<SocketAddr> = resolved
         .with_context(|| format!("resolve {host}"))?
         .collect();
+    pinned(host, &addrs)
+}
+
+fn pinned(host: &str, addrs: &[SocketAddr]) -> Result<String> {
     let Some(first) = addrs.first() else {
         bail!("{host} resolved to no address");
     };
-    for addr in &addrs {
+    for addr in addrs {
         ensure_public(host, addr.ip())?;
     }
-    let pinned = match first.ip() {
+    let ip = match first.ip() {
         IpAddr::V4(v4) => v4.to_string(),
         IpAddr::V6(v6) => format!("[{v6}]"),
     };
-    Ok(option_line("resolve", &format!("{host}:{port}:{pinned}")))
+    Ok(option_line(
+        "resolve",
+        &format!("{host}:{}:{ip}", first.port()),
+    ))
 }
 
 fn ensure_public(host: &str, ip: IpAddr) -> Result<()> {
@@ -75,6 +82,22 @@ mod tests {
             .to_string();
 
         assert!(err.contains("not a public internet address"), "{err}");
+    }
+
+    #[test]
+    fn a_name_is_pinned_to_the_first_of_its_addresses_when_all_are_public() {
+        let pin = |addrs: &[&str]| {
+            let addrs: Vec<SocketAddr> = addrs.iter().map(|at| at.parse().unwrap()).collect();
+            pinned("kroma.tv", &addrs)
+        };
+
+        let v4 = pin(&["1.1.1.1:443", "[2606:4700::1]:443"]).unwrap();
+        let v6 = pin(&["[2606:4700::1]:443"]).unwrap();
+
+        assert_eq!(v4, option_line("resolve", "kroma.tv:443:1.1.1.1"));
+        assert_eq!(v6, option_line("resolve", "kroma.tv:443:[2606:4700::1]"));
+        assert!(pin(&["1.1.1.1:443", "10.0.0.1:443"]).is_err());
+        assert!(pin(&[]).is_err());
     }
 
     #[test]

@@ -2,7 +2,9 @@
 //! Catalogue/stream endpoints stay open (LAN trust model); only these per-user
 //! routes require a valid session via the [`AuthUser`] extractor.
 
-use axum::extract::State;
+use std::net::SocketAddr;
+
+use axum::extract::{ConnectInfo, State};
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
@@ -116,12 +118,8 @@ pub(crate) fn accept_language(headers: &HeaderMap) -> Option<String> {
     let raw = headers
         .get(axum::http::header::ACCEPT_LANGUAGE)
         .and_then(|v| v.to_str().ok())?;
-    let tag: String = raw
-        .split(',')
-        .next()?
-        .split(';')
-        .next()?
-        .trim()
+    let first = raw.split([',', ';']).next().unwrap_or_default().trim();
+    let tag: String = first
         .to_ascii_lowercase()
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
@@ -160,26 +158,29 @@ impl axum::extract::FromRequestParts<SharedState> for ThisDevice {
         parts: &mut axum::http::request::Parts,
         state: &SharedState,
     ) -> Result<Self, Self::Rejection> {
-        let mut hints = device_hints(&parts.headers);
-        let peer = parts
-            .extensions
-            .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>();
-        if let Some(axum::extract::ConnectInfo(peer)) = peer {
-            let proxies = &state.config.trusted_proxies;
-            let seen = crate::api::util::client_ip(&parts.headers, peer, proxies);
-            let address = seen
-                .parse::<std::net::IpAddr>()
-                .map_or(seen.clone(), |ip| ip.to_canonical().to_string());
-            let road = crate::services::network::via_of(
-                &address,
-                crate::api::util::tunnelled(&parts.headers, peer, proxies),
-                &crate::services::settings::local_networks(&state.settings),
-            );
-            hints.via = Some(road.as_str().to_string());
-            hints.address = Some(address);
-        }
-        Ok(Self(hints))
+        let peer = parts.extensions.get::<ConnectInfo<SocketAddr>>();
+        let (via, address) = peer.map(|peer| road_of(state, &parts.headers, peer)).unzip();
+        Ok(Self(db::DeviceHints {
+            via,
+            address,
+            ..device_hints(&parts.headers)
+        }))
     }
+}
+
+fn road_of(
+    state: &SharedState,
+    headers: &HeaderMap,
+    ConnectInfo(peer): &ConnectInfo<SocketAddr>,
+) -> (String, String) {
+    let proxies = &state.config.trusted_proxies;
+    let address = crate::api::util::client_address(headers, peer, proxies);
+    let road = crate::services::network::via_of(
+        &address,
+        crate::api::util::tunnelled(headers, peer, proxies),
+        &crate::services::settings::local_networks(&state.settings),
+    );
+    (road.as_str().to_string(), address)
 }
 
 /// `GET /api/auth/config` → `{ publicUserList, hasAccounts, signIn }`.
@@ -194,18 +195,14 @@ pub async fn auth_config(State(state): State<SharedState>) -> Response {
     };
     let relay = crate::services::settings::email_delivery(&state.settings)
         == crate::services::settings::EmailDelivery::Relay;
+    let relay_url = state.config.mail_relay_url.as_deref();
+    let relay_url = relay_url.unwrap_or(crate::services::email::RELAY_URL);
     Json(crate::api::dto::AuthConfig {
         sign_in: crate::api::sso::gate_methods(&state),
         public_user_list: state.settings.get_bool("publicUserList"),
         has_accounts,
         server_name: crate::services::settings::server_name(&state.settings),
-        mail_relay_url: relay.then(|| {
-            state
-                .config
-                .mail_relay_url
-                .clone()
-                .unwrap_or_else(|| crate::services::email::RELAY_URL.to_string())
-        }),
+        mail_relay_url: relay.then(|| relay_url.to_string()),
     })
     .into_response()
 }

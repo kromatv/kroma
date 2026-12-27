@@ -108,10 +108,8 @@ fn through(ctx: &Ctx, television: &str, call: &Call) -> Result<Reply> {
         key: call.key.map(PeerKey::to_string),
     };
     let answer = ctx.lan_request(television, &request).map_err(failed)?;
-    let key = answer
-        .key
-        .parse()
-        .map_err(|_| unreachable("the television named no key"))?;
+    let named = answer.key.parse();
+    let key = named.map_err(|_| unreachable("the television named no key"))?;
     Ok(Reply {
         status: answer.status,
         body: answer.body,

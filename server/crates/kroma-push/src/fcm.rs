@@ -158,14 +158,12 @@ fn fcm_data(alert: &Alert<'_>) -> Value {
     if !alert.actions.is_empty() {
         // Every `data` value must be a string on FCM, so the list travels as
         // encoded JSON.
-        data["actions"] = json!(serde_json::to_string(
-            &alert
-                .actions
-                .iter()
-                .map(|(id, method, href)| json!({ "id": id, "method": method, "href": href }))
-                .collect::<Vec<_>>()
-        )
-        .unwrap_or_else(|_| "[]".into()));
+        let actions: Value = alert
+            .actions
+            .iter()
+            .map(|(id, method, href)| json!({ "id": id, "method": method, "href": href }))
+            .collect();
+        data["actions"] = json!(actions.to_string());
     }
     data
 }

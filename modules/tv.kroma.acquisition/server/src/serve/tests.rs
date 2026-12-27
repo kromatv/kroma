@@ -1,8 +1,11 @@
 use kroma::db::testing::temp_pool;
+use kroma::domain::RequestStatus;
+use kroma::host::HostStorage as _;
 use kroma::testing::{StubHost, TestApp};
 use serde_json::{json, Value};
 
 use super::*;
+use crate::search::best::test_world::{host, monitored, want, wanted_row, Fakes};
 use crate::AcquisitionModule;
 
 mod conformance;
@@ -46,6 +49,36 @@ async fn the_core_can_ask_this_module_to_search_a_title_now() {
 
     assert_eq!(body["Ok"]["started"], false, "{body}");
     assert_eq!(body["Ok"]["reason"], "vpnClosed", "{body}");
+}
+
+#[tokio::test]
+async fn the_core_grabs_a_release_out_of_the_search_it_asked_for() {
+    const DUNE: &str = "Dune.2021.1080p.BluRay.x264-GRP";
+    let fakes = Fakes::new().offering(&[DUNE]);
+    let host = host(&fakes).await;
+    let dune = monitored(RequestKind::Movie, 2, "Dune", Some(2021));
+    let request = kroma::db::NewRequest {
+        id: "r1".into(),
+        kind: RequestKind::Movie,
+        tmdb_id: 2,
+        title: "Dune".into(),
+        status: RequestStatus::Approved,
+        ..Default::default()
+    };
+    kroma::db::insert_request(host.db(), &request, 1).unwrap();
+    let mut wanted = wanted_row("m1", &dune, None, None, "wanted");
+    wanted.request_id = Some("r1".into());
+    want(&host, &[wanted]);
+    let app = TestApp::with_host(AcquisitionModule, host);
+
+    let ask = json!({ "request_id": "r1", "guid": DUNE, "indexer_id": "idx1" });
+    let found = app.post("/_port/acquisition/search", ask.clone()).await;
+    let grabbed = app.post("/_port/acquisition/grab", ask).await;
+
+    let found: Value = found.expect(200).json();
+    assert_eq!(found["Ok"]["releases"][0]["title"], DUNE, "{found}");
+    assert_eq!(grabbed.expect(200).json::<Value>()["Ok"], "dl1");
+    assert_eq!(fakes.grabbed_rows(), [["m1"]]);
 }
 
 #[tokio::test]

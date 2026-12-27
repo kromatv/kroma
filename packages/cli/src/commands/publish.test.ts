@@ -43,9 +43,19 @@ const publish = () => publishCommand({ dirs: [], cwd: dir }, deps());
 
 const keyPath = () => join(dir, 'signing-key.pem');
 
-function served(path: string): unknown {
-  const text = gh.branches.get('gh-pages')?.get(path);
+function served(path: string, branch = 'kroma-registry'): unknown {
+  const text = gh.branches.get(branch)?.get(path);
   return text === undefined ? undefined : JSON.parse(text);
+}
+
+function holding(branch: string, name = 'Acme'): void {
+  const descriptor = { apiVersion: 1, name, url: 'https://a.test', modules: [] };
+  gh.branches.set(branch, new Map([['registry.json', JSON.stringify(descriptor)]]));
+}
+
+function pagesFrom(branch: string, path = '/'): void {
+  const html_url = 'https://modules.acme.org/';
+  gh.site = { html_url, build_type: 'legacy', source: { branch, path } };
 }
 
 const kmod = () => readFileSync(join(dir, 'dist', 'modules', 'tv.acme.notes.kmod'));
@@ -80,33 +90,54 @@ describe('publishCommand', () => {
     expect(gh.releases.get('tv.acme.notes@0.2.0')?.files.get('tv.acme.notes.kmod')).toEqual(kmod());
   });
 
-  it('serves a registry from gh-pages whose artifact is the released bundle', async () => {
+  it('keeps the registry on a branch, read from the repository itself', async () => {
     pack('tv.acme.notes', '0.2.0');
 
     await publish();
 
     expect(served('registry.json')).toMatchObject({
-      url: 'https://acme.github.io/kroma-notes',
+      url: 'https://raw.githubusercontent.com/acme/kroma-notes/kroma-registry',
       modules: ['tv.acme.notes'],
     });
     const [entry] = RegistryIndex.parse(served('index.json'));
     expect(entry?.artifacts[0]?.url).toBe(
       'https://github.com/acme/kroma-notes/releases/download/tv.acme.notes@0.2.0/tv.acme.notes.kmod',
     );
+    expect(gh.branches.get('kroma-registry')?.get('README.md')).toContain(
+      'Add `https://github.com/acme/kroma-notes` under',
+    );
+    expect(gh.site).toBeNull();
+  });
+
+  it('goes on with the registry an earlier version kept on gh-pages', async () => {
+    pack('tv.acme.notes', '0.2.0');
+    holding('gh-pages');
+    pagesFrom('gh-pages');
+
+    await publish();
+
+    expect(gh.branches.has('kroma-registry')).toBe(false);
+    expect(served('registry.json', 'gh-pages')).toMatchObject({ url: 'https://modules.acme.org' });
     expect(gh.branches.get('gh-pages')?.get('index.html')).toContain(
       '<link rel="kroma-modules" href="registry.json">',
     );
   });
 
+  it('starts on its own branch in a repository whose gh-pages is a website', async () => {
+    pack('tv.acme.notes', '0.2.0');
+    gh.branches.set('gh-pages', new Map([['index.html', '<h1>Notes</h1>']]));
+    pagesFrom('gh-pages');
+
+    await publish();
+
+    expect(served('registry.json')).toBeDefined();
+    expect(served('registry.json', 'gh-pages')).toBeUndefined();
+  });
+
   it('keeps the name the registry already has, escaped on the landing page', async () => {
     pack('tv.acme.notes', '0.2.0');
-    const named = {
-      apiVersion: 1,
-      name: 'Acme <notes> & "co"',
-      url: 'https://a.test',
-      modules: [],
-    };
-    gh.branches.set('gh-pages', new Map([['registry.json', JSON.stringify(named)]]));
+    holding('gh-pages', 'Acme <notes> & "co"');
+    pagesFrom('gh-pages');
 
     await publish();
 
@@ -145,25 +176,55 @@ describe('publishCommand', () => {
     expect(gh.releases.has('tv.acme.notes@0.2.0')).toBe(false);
   });
 
-  it('writes nothing on a dry run, not even a key, and still prints every step', async () => {
+  it('creates no key on a dry run and says it would', async () => {
+    pack('tv.acme.notes', '0.2.0');
+
+    await publishCommand({ dirs: [], cwd: dir, dryRun: true }, deps(null));
+
+    expect(existsSync(keyPath())).toBe(false);
+    expect(console.log).toHaveBeenCalledWith(
+      `  create a signing key at ${keyPath()} and sign every bundle with it`,
+    );
+  });
+
+  it('prints the address of the repository, the one to add on an older KROMA, and the key', async () => {
+    pack('tv.acme.notes', '0.2.0');
+
+    await publish();
+
+    const printed = vi.mocked(console.log).mock.calls.flat().join('\n');
+    expect(printed).toContain('registry: https://github.com/acme/kroma-notes\n');
+    expect(printed).toContain(
+      'add https://raw.githubusercontent.com/acme/kroma-notes/kroma-registry/registry.json instead',
+    );
+    expect(printed).toContain(`signed with ${loadSigner(keyPath())?.publicKey}`);
+  });
+
+  it('prints the address of the file for a branch a server does not look at', async () => {
+    pack('tv.acme.notes', '0.2.0');
+
+    await publishCommand({ dirs: [], cwd: dir, branch: 'modules' }, deps());
+
+    expect(served('registry.json', 'modules')).toBeDefined();
+    const printed = vi.mocked(console.log).mock.calls.flat().join('\n');
+    expect(printed).toContain(
+      'registry: https://raw.githubusercontent.com/acme/kroma-notes/modules/registry.json\n',
+    );
+    expect(printed).not.toContain('on a KROMA before');
+  });
+
+  it('writes nothing on a dry run and still prints every step', async () => {
     pack('tv.acme.notes', '0.2.0');
 
     const code = await publishCommand({ dirs: [], cwd: dir, dryRun: true }, deps(null));
 
     expect(code).toBe(0);
-    expect([existsSync(keyPath()), gh.releases.size, gh.commits, gh.site]).toEqual([
-      false,
-      0,
-      [],
-      null,
-    ]);
-    expect(vi.mocked(console.log).mock.calls.flat()).toEqual(
-      expect.arrayContaining([
-        `  create a signing key at ${keyPath()} and sign every bundle with it`,
-        '  release  tv.acme.notes@0.2.0 on github.com/acme/kroma-notes',
-        '  pages    serve gh-pages on GitHub Pages',
-      ]),
+    expect(gh.releases.size).toBe(0);
+    expect(gh.commits).toEqual([]);
+    expect(console.log).toHaveBeenCalledWith(
+      '  release  tv.acme.notes@0.2.0 on github.com/acme/kroma-notes',
     );
+    expect(console.log).toHaveBeenCalledWith('  registry 15 files to kroma-registry');
   });
 
   it('builds the module and plans against GitHub itself when nothing stands in for them', async () => {
@@ -187,35 +248,6 @@ describe('publishCommand', () => {
 
     await expect(publishCommand({ dirs: [], cwd: dir, from: 'empty' }, deps())).rejects.toThrow(
       'no module to publish',
-    );
-  });
-
-  it.each([
-    [
-      'the root of the domain for a repository named after its owner',
-      'https://acme.github.io',
-      false,
-    ],
-    ['the address of a Pages site that is already on', 'https://modules.acme.org', true],
-  ])('serves the registry at %s', async (_, url, on) => {
-    pack('tv.acme.notes', '0.2.0');
-    gh = fakeGitHub('Acme/acme.github.io');
-    const source = { branch: 'gh-pages', path: '/' };
-    gh.site = on ? { html_url: `${url}/`, build_type: 'legacy', source } : null;
-
-    await publish();
-
-    expect(served('registry.json')).toMatchObject({ url });
-  });
-
-  it('turns GitHub Pages on for the branch and prints the URL to add', async () => {
-    pack('tv.acme.notes', '0.2.0');
-
-    await publish();
-
-    expect(gh.site?.source).toEqual({ branch: 'gh-pages', path: '/' });
-    expect(console.log).toHaveBeenCalledWith(
-      expect.stringContaining('registry: https://acme.github.io/kroma-notes/registry.json'),
     );
   });
 
@@ -327,15 +359,15 @@ describe('publishCommand', () => {
     expect(gh.releases.has('tv.acme.notes@0.1.0')).toBe(false);
   });
 
-  it.each([
-    ['main/docs', { build_type: 'legacy', source: { branch: 'main', path: '/docs' } }],
-    ['a workflow', { build_type: 'workflow' }],
-  ])('refuses a repository whose Pages site is built from %s', async (from, site) => {
+  it('leaves alone a Pages site built from a folder of the branch', async () => {
     pack('tv.acme.notes', '0.2.0');
-    gh.site = { html_url: 'https://acme.github.io/kroma-notes/', ...site };
+    pagesFrom('kroma-registry', '/docs');
 
-    await expect(publish()).rejects.toThrow(`is built from ${from}`);
-    expect(gh.releases.size).toBe(0);
+    await publish();
+
+    expect(served('registry.json')).toMatchObject({
+      url: 'https://raw.githubusercontent.com/acme/kroma-notes/kroma-registry',
+    });
   });
 
   it('needs a GitHub token to write', async () => {

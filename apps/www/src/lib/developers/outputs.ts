@@ -56,9 +56,9 @@ export const OUTPUTS = {
     line('  release  tv.acme.tonight@0.1.0'),
     line('  upload   tv.acme.tonight.kmod (518 KB)'),
     line('  upload   tv.acme.tonight.kmod.sha256'),
-    line('  pages    16 files to gh-pages'),
+    line('  registry 15 files to kroma-registry'),
     line(''),
-    line('registry: https://acme.github.io/tonight/registry.json', 'good'),
+    line('registry: https://github.com/acme/tonight', 'good'),
     line('  add it under Admin > Modules > Registries'),
     line('  signed with ed25519-s/Bh0rl/HMrMiNa/1oJEmAow…'),
   ],
@@ -70,6 +70,6 @@ export const COMMUNITY_ENTRY = `{
   "name": "Tonight",
   "author": "Acme",
   "repo": "acme/tonight",
-  "url": "https://acme.github.io/tonight/registry.json",
+  "url": "https://raw.githubusercontent.com/acme/tonight/kroma-registry/registry.json",
   "prefix": "tv.acme"
 }`;

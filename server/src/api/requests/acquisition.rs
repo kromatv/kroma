@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use crate::api::error::{json_error, lerr};
 use crate::api::permission::RequestsManager;
 use crate::api::point;
-use crate::services::jobs::TriggerError;
+use crate::services::jobs::{JobKey, TriggerError};
 use crate::state::SharedState;
 
 use super::service;
@@ -24,7 +24,7 @@ use release::best_release;
 use scope::ScopeParams;
 
 const ACQUISITION: &str = "acquisition";
-const SEARCH_JOB: &str = "acquisition.search";
+const SEARCH_JOB: JobKey = JobKey("acquisition.search");
 
 fn search_at(
     resolve: &kroma_module_host::Resolver,
@@ -66,18 +66,16 @@ pub async fn search_all_missing(
     State(state): State<SharedState>,
     RequestsManager(user): RequestsManager,
 ) -> Result<Response, Response> {
-    let disabled = || {
-        let locale = crate::i18n::user_locale(&user);
-        lerr(locale, StatusCode::NOT_FOUND, "error.moduleDisabled")
-    };
-    let job = state.jobs.resolve(SEARCH_JOB).ok_or_else(disabled)?;
-    match state.jobs.trigger(state.clone(), job, "manual") {
+    match state.jobs.trigger(state.clone(), SEARCH_JOB, "manual") {
         Ok(run_id) => Ok(Json(json!({ "runId": run_id })).into_response()),
         Err(TriggerError::AlreadyRunning) => Err(json_error(
             StatusCode::CONFLICT,
             "a search pass is already running",
         )),
-        Err(TriggerError::Unknown) => Err(disabled()),
+        Err(TriggerError::Unknown) => {
+            let locale = crate::i18n::user_locale(&user);
+            Err(lerr(locale, StatusCode::NOT_FOUND, "error.moduleDisabled"))
+        }
     }
 }
 

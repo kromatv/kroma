@@ -141,10 +141,8 @@ pub async fn list_shows(
         for s in &mut shows {
             s.progress = prog.get(&s.id).copied();
         }
-        let languages = cards
-            .then(|| shared.listings.show_languages(&pool))
-            .transpose()?;
-        Ok((shows, languages))
+        let languages = cards.then(|| shared.listings.show_languages(&pool));
+        Ok((shows, languages.transpose()?))
     })
     .await?;
     visibility::keep_shows(&viewer, &mut shows);

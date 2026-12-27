@@ -181,9 +181,7 @@ pub(super) async fn version_of(
 /// What the official registry offers a server's guided setup, in its order: the
 /// modules it serves itself and nothing else. An added registry offers nothing.
 pub fn setup_offer(fetched: &[Fetched]) -> Vec<String> {
-    let Some(official) = fetched.iter().find(|f| f.registry.official) else {
-        return Vec::new();
-    };
+    let Some(official) = fetched.iter().find(|f| f.registry.official) else { return Vec::new() };
     official
         .setup
         .iter()

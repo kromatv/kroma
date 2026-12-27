@@ -162,3 +162,14 @@ async fn a_title_outside_the_grant_is_neither_offered_nor_made_smaller() {
 
     assert_eq!([offer, asked], [StatusCode::NOT_FOUND; 2]);
 }
+
+#[tokio::test]
+async fn a_title_the_server_failed_to_make_smaller_is_refused() {
+    let t = test_app();
+    let item = seed_playable_item(&t.state, "Heat", b"not a film");
+    measured(&t, &item, 4, false);
+
+    let answer = settled(&t, &item).await;
+
+    assert_eq!(answer, json!({ "status": "refused" }));
+}

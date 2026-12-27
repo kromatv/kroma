@@ -63,19 +63,13 @@ fn readable_bodies<T: DeserializeOwned>(pool: &Pool, sql: &str) -> Result<Vec<T>
         .collect())
 }
 
+const SAVE_FORMAT: &str = "INSERT INTO custom_formats (id, body, position, updated_at) \
+    VALUES (?1, ?2, (SELECT COALESCE(MAX(position), -1) + 1 FROM custom_formats), ?3) \
+    ON CONFLICT(id) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at";
+
 pub fn save_format(pool: &Pool, format: &CustomFormat, now_ms: i64) -> Result<()> {
-    let conn = pool.get()?;
-    let next: i64 = conn.query_row(
-        "SELECT COALESCE(MAX(position), -1) + 1 FROM custom_formats",
-        [],
-        |r| r.get(0),
-    )?;
-    conn.execute(
-        "INSERT INTO custom_formats (id, body, position, updated_at) VALUES (?1, ?2, ?3, ?4) \
-         ON CONFLICT(id) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at",
-        params![format.id, serde_json::to_string(format)?, next, now_ms],
-    )?;
-    Ok(())
+    let body = serde_json::to_string(format)?;
+    pool.write(SAVE_FORMAT, params![format.id, body, now_ms])
 }
 
 pub fn delete_format(pool: &Pool, id: &str) -> Result<bool> {
@@ -159,12 +153,10 @@ const LAST_UPGRADE_SEARCH: &str =
 /// Whether a title's next upgrade search is due: half a day after a search
 /// that grabbed, doubling with each one that found nothing, at most a week.
 pub fn upgrade_due(pool: &Pool, kind: RequestKind, tmdb_id: u64, now_ms: i64) -> Result<bool> {
-    let last: Option<(i64, i64)> = pool.query_optional(
-        LAST_UPGRADE_SEARCH,
-        params![kind.as_str(), tmdb_id as i64],
-        |r| Ok((r.get(0)?, r.get(1)?)),
-    )?;
-    Ok(last.is_none_or(|(at, attempts)| now_ms >= at + upgrade_delay(attempts)))
+    let title = params![kind.as_str(), tmdb_id as i64];
+    let next = |r: &rusqlite::Row| Ok(r.get::<_, i64>(0)? + upgrade_delay(r.get(1)?));
+    let due_at = pool.query_optional(LAST_UPGRADE_SEARCH, title, next)?;
+    Ok(due_at.is_none_or(|at| now_ms >= at))
 }
 
 fn upgrade_delay(attempts: i64) -> i64 {

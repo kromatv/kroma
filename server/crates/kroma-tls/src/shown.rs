@@ -147,3 +147,17 @@ pub(crate) fn paired(chain_pem: &[u8], key_pem: &[u8]) -> Result<Arc<CertifiedKe
         any_supported_type(&key)?,
     )))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::certified;
+
+    #[test]
+    fn a_file_that_holds_a_key_and_no_certificate_is_refused() {
+        let key = rcgen::KeyPair::generate().unwrap().serialize_pem();
+
+        let refused = certified(key.as_bytes(), key.as_bytes()).unwrap_err();
+
+        assert_eq!(refused.to_string(), "the certificate file holds no certificate");
+    }
+}

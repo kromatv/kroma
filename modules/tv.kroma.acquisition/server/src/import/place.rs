@@ -65,9 +65,7 @@ pub(super) fn numbered_path(dest: &Path, is_taken: impl Fn(&Path) -> bool) -> Pa
 }
 
 fn write_to(src: &Path, dest: PathBuf) -> Result<PathBuf> {
-    if let Some(parent) = dest.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
+    dest.parent().map_or(Ok(()), std::fs::create_dir_all)?;
     if std::fs::hard_link(src, &dest).is_err() {
         files::copy(src, &dest).map_err(anyhow::Error::msg)?;
     }

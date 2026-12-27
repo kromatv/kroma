@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use axum::extract::{DefaultBodyLimit, FromRequestParts, Query, State};
 use axum::http::request::Parts;
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
@@ -18,6 +18,7 @@ use kroma_module_wire::{LanFailure, PinnedRequest};
 use serde::Deserialize;
 use serde_json::json;
 
+use super::host_config::caller;
 use crate::infra::events::ServerEvent;
 use crate::services::lan_requests::{ANSWER_WITHIN, MAX_BODY};
 use crate::state::SharedState;
@@ -52,11 +53,9 @@ impl FromRequestParts<SharedState> for Declaring {
     type Rejection = Response;
 
     async fn from_request_parts(parts: &mut Parts, _: &SharedState) -> Result<Self, Response> {
-        let supervisor = parts.extensions.get::<Arc<Supervisor>>().cloned();
+        let supervisor = parts.extensions.get::<Arc<Supervisor>>();
         let module = supervisor
-            .as_ref()
-            .zip(bearer(&parts.headers))
-            .and_then(|(supervisor, bearer)| supervisor.module_of_token(bearer))
+            .and_then(|supervisor| caller(supervisor, &parts.headers))
             .ok_or_else(|| (StatusCode::UNAUTHORIZED, "bad host token").into_response())?;
         let declared = supervisor
             .and_then(|supervisor| supervisor.permissions_of(&module))
@@ -67,14 +66,6 @@ impl FromRequestParts<SharedState> for Declaring {
             Err(failure(LanFailure::Undeclared))
         }
     }
-}
-
-fn bearer(headers: &HeaderMap) -> Option<&str> {
-    headers
-        .get(axum::http::header::AUTHORIZATION)?
-        .to_str()
-        .ok()?
-        .strip_prefix("Bearer ")
 }
 
 async fn televisions(
@@ -122,13 +113,8 @@ fn noted(module: &str, television: &str, request: &PinnedRequest) {
     let to = web_target(&request.url)
         .map(|target| target.host)
         .unwrap_or_default();
-    tracing::info!(
-        module,
-        television,
-        method = %request.method,
-        %to,
-        "a television makes a request on its network for a module"
-    );
+    let method = &request.method;
+    tracing::info!(module, television, %method, %to, "a television makes a request on its network for a module");
 }
 
 fn failure(failure: LanFailure) -> Response {

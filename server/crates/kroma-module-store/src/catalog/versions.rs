@@ -39,10 +39,8 @@ pub(super) async fn runnable(
     let Err(refusal) = compat_verdict(&newest) else {
         return newest;
     };
-    let Some(record) = record_of(registries, index_url, &newest.id).await else {
-        return newest;
-    };
-    match newest_runnable(entry, &record, &newest) {
+    let record = record_of(registries, index_url, &newest.id).await;
+    match record.and_then(|record| newest_runnable(entry, &record, &newest)) {
         Some(mut older) => {
             older.newest = Some(Newest {
                 version: newest.version,

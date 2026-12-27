@@ -257,6 +257,15 @@ fn the_runtime_knows_a_module_by_the_id_it_was_adapted_with() {
 }
 
 #[test]
+fn a_module_whose_routes_are_written_by_hand_has_no_table_of_them() {
+    let adapter = demo();
+
+    let table = served(&adapter).api();
+
+    assert!(table.is_none());
+}
+
+#[test]
 fn a_module_that_writes_nothing_has_no_job_event_or_migration() {
     let adapter = bare();
     let module = served(&adapter);

@@ -88,10 +88,8 @@ pub(super) async fn require_made(recipe: &Recipe) -> Result<(), Response> {
     let Video::Small(picture) = &recipe.video else {
         return Ok(());
     };
-    match tokio::fs::try_exists(picture).await {
-        Ok(true) => Ok(()),
-        _ => Err(not_made()),
-    }
+    let made = tokio::fs::try_exists(picture).await.unwrap_or(false);
+    made.then_some(()).ok_or_else(not_made)
 }
 
 /// Where the smaller download `recipe` stands before its picture is made. `None`

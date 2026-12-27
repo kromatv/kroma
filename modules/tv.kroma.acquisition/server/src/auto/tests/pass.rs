@@ -260,3 +260,16 @@ async fn a_title_a_cancelled_pass_never_reached_stays_due() {
     assert_eq!(summary.targets, 1);
     assert_eq!(still_due(&host).len(), 1);
 }
+
+#[tokio::test]
+async fn a_pass_cancelled_inside_a_title_leaves_the_rest_of_it_due() {
+    let fakes = Fakes::new();
+    let host = host(&fakes).await;
+    monitor(&host, &show());
+    want(&host, &[aired("e1", 1), aired("e2", 2)]);
+
+    let (summary, _) = pass_stopped_after(host.clone(), 3).await;
+
+    assert_eq!(summary.targets, 1);
+    assert_eq!(still_due(&host).len(), 1);
+}

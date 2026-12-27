@@ -129,6 +129,13 @@ fn a_child_points_back_at_its_parent_so_the_picker_can_go_up() {
 }
 
 #[test]
+fn a_folder_that_cannot_be_listed_is_not_found() {
+    let read = read_subdirs(Path::new("/nowhere/at/all"));
+
+    assert!(matches!(read, Err(BrowseErr::NotFound)));
+}
+
+#[test]
 fn browsing_with_no_path_lands_on_a_root_with_nowhere_above_it() {
     let body = browse("");
     assert!(body["parent"].is_null(), "{body}");

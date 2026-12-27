@@ -225,13 +225,27 @@ fn plex_not_answering_at_the_start_is_refused_as_unreachable() {
 }
 
 #[test]
-fn plex_turning_the_pin_request_down_is_refused_as_other() {
+fn plex_giving_no_pin_to_the_request_is_refused_as_other() {
+    for (status, body) in [(429, "<errors/>"), (201, r#"<pin id="4242"/>"#)] {
+        let home = Household::new();
+        home.web.answers(post(PINS), status, body);
+
+        let answer = home.plex.connect(&ConnectAsk::default(), NOW).unwrap();
+
+        assert_eq!(answer, refused(RefusalReason::Other));
+    }
+}
+
+#[test]
+fn an_approval_plex_takes_back_is_refused_as_credentials() {
     let home = Household::new();
-    home.web.answers(post(PINS), 429, "<errors/>");
+    let (pending, code) = started(&home);
+    home.web
+        .answers(get(THE_PIN), 200, &pin(&code, &mint("taken-back")));
 
-    let answer = home.plex.connect(&ConnectAsk::default(), NOW).unwrap();
+    let answer = asked_again(&home, &pending, NOW + 30);
 
-    assert_eq!(answer, refused(RefusalReason::Other));
+    assert_eq!(answer, refused(RefusalReason::Credentials));
 }
 
 #[test]

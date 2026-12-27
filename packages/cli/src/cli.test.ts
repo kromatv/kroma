@@ -31,6 +31,7 @@ describe('cli', () => {
       'stamp',
       'release',
       'publish',
+      'upgrade',
     ]);
   });
 });

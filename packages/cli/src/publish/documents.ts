@@ -1,44 +1,8 @@
-import { basename, dirname } from 'node:path/posix';
 import { type KnownVersions, ModuleRecord, RegistryDescriptor } from '@kromatv/registry';
 import { Catalog } from '../bundle/catalog';
 import { documentText, registryDocuments } from '../commands/registry';
-import type { GitHub, Pages } from './github';
-
-/** Where GitHub Pages serves a repository that has no custom domain. */
-export function pagesUrl(repo: string): string {
-  const host = `${dirname(repo).toLowerCase()}.github.io`;
-  const name = basename(repo);
-  return name.toLowerCase() === host ? `https://${host}` : `https://${host}/${name}`;
-}
-
-/** Where the registry will be served, and whether Pages still has to be turned on. */
-export interface PagesTarget {
-  base: string;
-  enable: boolean;
-}
-
-function builtFrom(pages: Pages): string {
-  if (pages.build_type === 'workflow' || !pages.source) {
-    return 'a workflow';
-  }
-  return `${pages.source.branch}${pages.source.path}`;
-}
-
-/** The Pages site the branch is served at. A site already built from another
- *  branch, another folder or a workflow is refused: the registry would not be served. */
-export async function pagesTarget(gh: GitHub, branch: string): Promise<PagesTarget> {
-  const pages = await gh.pages();
-  if (!pages) {
-    return { base: pagesUrl(gh.repo), enable: true };
-  }
-  const from = builtFrom(pages);
-  if (from !== `${branch}/`) {
-    throw new Error(
-      `GitHub Pages on ${gh.repo} is built from ${from}, so a registry on ${branch} would not be served. Build Pages from ${branch} (/), or pass --branch.`,
-    );
-  }
-  return { base: pages.html_url.replace(/\/$/, ''), enable: false };
-}
+import type { GitHub } from './github';
+import type { Home } from './home';
 
 async function readJson(gh: GitHub, branch: string, path: string): Promise<unknown> {
   const text = await gh.readFile(branch, path);
@@ -79,33 +43,49 @@ function landingPage(name: string, base: string): string {
   ].join('\n');
 }
 
+function readme(name: string, { address }: Home): string {
+  return [
+    `# ${name}`,
+    '',
+    'The modules of this repository, as a registry that KROMA servers read.',
+    '`kroma publish` writes this branch: change the module, not these files.',
+    '',
+    `Add \`${address}\` under **Admin** > **Modules** > **Registries**.`,
+    '',
+  ].join('\n');
+}
+
+function frontPage(name: string, home: Home): [string, string][] {
+  return home.site
+    ? [
+        ['index.html', landingPage(name, home.base)],
+        ['.nojekyll', '\n'],
+      ]
+    : [['README.md', readme(name, home)]];
+}
+
 /** What the branch will hold once the catalog is published: every registry
- *  document with each module's earlier versions kept, a landing page that
- *  points a browser at the registry, and `.nojekyll`. */
-export async function pagesFiles(
+ *  document with each module's earlier versions kept, and a page for whoever
+ *  opens it, in GitHub or on the site Pages makes of it. */
+export async function registryFiles(
   gh: GitHub,
-  target: { branch: string; base: string },
+  home: Home,
   catalog: Catalog,
 ): Promise<Map<string, string>> {
-  const descriptor = RegistryDescriptor.safeParse(
-    await readJson(gh, target.branch, 'registry.json'),
-  );
+  const { branch, base } = home;
+  const descriptor = RegistryDescriptor.safeParse(await readJson(gh, branch, 'registry.json'));
   const name = descriptor.success ? descriptor.data.name : gh.repo;
   const known = new Map<string, KnownVersions | undefined>(
     await Promise.all(
-      catalog.modules.map(
-        async (m) => [m.id, await knownVersions(gh, target.branch, m.id)] as const,
-      ),
+      catalog.modules.map(async (m) => [m.id, await knownVersions(gh, branch, m.id)] as const),
     ),
   );
   const documents = registryDocuments({
     name,
-    base: target.base,
+    base,
     modules: catalog.modules,
     known: (id) => known.get(id),
   });
-  const files = new Map([...documents].map(([path, value]) => [path, documentText(value)]));
-  files.set('index.html', landingPage(name, target.base));
-  files.set('.nojekyll', '\n');
-  return files;
+  const files = [...documents].map(([path, value]) => [path, documentText(value)] as const);
+  return new Map([...files, ...frontPage(name, home)]);
 }

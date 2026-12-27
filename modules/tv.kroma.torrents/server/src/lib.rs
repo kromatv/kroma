@@ -170,8 +170,13 @@ mod tests {
         DownloadsModule.on_disable(ctx).await;
     }
 
+    fn status_of_d1(host: &kroma::testing::StubHost) -> String {
+        let ledger = host.db().get().unwrap();
+        db::get_download(&ledger, "d1").unwrap().unwrap().status
+    }
+
     #[tokio::test]
-    async fn disabling_the_module_pauses_what_the_embedded_engine_was_downloading() {
+    async fn disabling_the_module_pauses_the_embedded_engine_s_downloads_until_it_is_enabled_again() {
         let host =
             kroma::testing::StubHost::with_core(kroma::db::testing::temp_pool("torrents-disable"));
         db::insert_download(
@@ -179,16 +184,19 @@ mod tests {
             &db::test_support::download("d1", "downloading", 1),
         )
         .unwrap();
+        db::test_support::own_schema(&host.store().get().unwrap());
         let host = kroma::testing::with_state(&DownloadsModule, host);
+        let ctx = kroma::testing::ctx(host.clone());
 
-        DownloadsModule
-            .on_disable(kroma::testing::ctx(host.clone()))
-            .await;
+        DownloadsModule.on_disable(ctx.clone()).await;
+        let disabled = status_of_d1(&host);
+        DownloadsModule.on_enable(ctx).await;
 
-        let ledger = host.db().get().unwrap();
-        assert_eq!(
-            db::get_download(&ledger, "d1").unwrap().unwrap().status,
-            "paused"
-        );
+        assert_eq!(disabled, "paused");
+        while status_of_d1(&host) == "paused" {
+            kroma::tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        let store = host.store().get().unwrap();
+        assert!(db::get_download_client(&store, db::EMBEDDED_CLIENT_ID).unwrap().is_some());
     }
 }

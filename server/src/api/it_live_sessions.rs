@@ -7,9 +7,11 @@ use crate::model::Permission;
 #[tokio::test]
 async fn metrics_snapshot_is_admin_only() {
     let t = test_app();
-    let (status, body) = t.owner().get("/api/admin/metrics").await;
-    assert_eq!(status, StatusCode::OK);
-    assert!(body.is_object());
+    for uri in ["/api/admin/metrics", "/api/admin/metrics?range=24h"] {
+        let (status, body) = t.owner().get(uri).await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(body.is_object());
+    }
 
     let m = t.member("metrics-member").1;
     let (status, _) = t.signed_in(&m).get("/api/admin/metrics").await;

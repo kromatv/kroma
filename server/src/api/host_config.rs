@@ -12,6 +12,7 @@ use axum::{Extension, Json, Router};
 use kroma_engine::modules::ModuleConfig;
 use kroma_module_supervisor::Supervisor;
 
+use crate::api::extract::bearer_from_headers;
 use crate::api::util::blocking;
 use crate::state::SharedState;
 
@@ -22,12 +23,7 @@ pub fn routes() -> Router<SharedState> {
 }
 
 pub(super) fn caller(supervisor: &Supervisor, headers: &HeaderMap) -> Option<String> {
-    let bearer = headers
-        .get(axum::http::header::AUTHORIZATION)?
-        .to_str()
-        .ok()?
-        .strip_prefix("Bearer ")?;
-    supervisor.module_of_token(bearer)
+    supervisor.module_of_token(&bearer_from_headers(headers)?)
 }
 
 async fn own_config(

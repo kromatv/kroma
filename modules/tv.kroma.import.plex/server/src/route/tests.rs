@@ -61,6 +61,15 @@ fn never_tries_plain_http_outside_the_local_network() {
 }
 
 #[test]
+fn tries_a_local_address_written_in_brackets() {
+    let listed = [local("https://[fd00::20]:32400", "fd00::20")];
+
+    let order = candidates(&listed);
+
+    assert_eq!(order, ["https://[fd00::20]:32400"]);
+}
+
+#[test]
 fn leaves_out_a_name_the_manifest_does_not_declare() {
     let listed = [
         connection("https://plex.example.org:443", "203.0.113.9"),

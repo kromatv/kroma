@@ -30,7 +30,7 @@ pub(super) fn drop_replaced<S: HostStorage>(state: &S, upgrade: &Upgrade) {
         .iter()
         .map(|file| canonical(&file.at))
         .collect();
-    for path in superseded(state, upgrade) {
+    for path in superseded(state, upgrade).unwrap_or_default() {
         if !kept.contains(&canonical(&path)) {
             retire_replaced(state, &upgrade.row.release_title, &path);
         }
@@ -41,36 +41,30 @@ pub(super) fn drop_replaced<S: HostStorage>(state: &S, upgrade: &Upgrade) {
 // for it.
 fn retire_replaced<S: HostStorage>(state: &S, release: &str, path: &str) {
     match retire_with_subtitles(state, Path::new(path)) {
-        Ok(Retired::Deleted) => tracing::info!(
-            target: "acquisition",
-            release = %release,
-            "replaced by the upgrade, deleted {path}"
-        ),
-        Ok(Retired::Recycled(to)) => tracing::info!(
-            target: "acquisition",
-            release = %release,
-            "replaced by the upgrade, moved {path} to {}",
-            to.display()
-        ),
+        Ok(Retired::Deleted) => {
+            tracing::info!(target: "acquisition", release = %release, "replaced by the upgrade, deleted {path}");
+        }
+        Ok(Retired::Recycled(to)) => {
+            let to = to.display();
+            tracing::info!(target: "acquisition", release = %release, "replaced by the upgrade, moved {path} to {to}");
+        }
         Err(e) => tracing::warn!(target: "acquisition", "could not remove {path}: {e}"),
     }
 }
 
-fn superseded<S: HostStorage>(state: &S, upgrade: &Upgrade) -> Vec<String> {
-    let Ok(conn) = state.db().get() else {
-        return Vec::new();
-    };
+fn superseded<S: HostStorage>(state: &S, upgrade: &Upgrade) -> anyhow::Result<Vec<String>> {
+    let conn = state.db().get()?;
     let title = HeldTitle {
         conn: &conn,
         tmdb_id: upgrade.row.tmdb_id,
         library: upgrade.library,
         show: db::show_by_tmdb(&conn, upgrade.row.tmdb_id).ok().flatten(),
     };
-    upgrade
+    Ok(upgrade
         .placed
         .iter()
         .flat_map(|file| same_cut_singletons(&title.files_of(file.holding), Path::new(&file.at)))
-        .collect()
+        .collect())
 }
 
 struct HeldTitle<'a> {
