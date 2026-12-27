@@ -55,7 +55,7 @@ jobs:
           bash /tmp/lab/bundle.sh "$BEFORE_REV" /tmp/dl/new/KROMA.app /tmp/apps/before
           bash /tmp/lab/bundle.sh "$GITHUB_SHA" /tmp/dl/new/KROMA.app /tmp/apps/after
       - name: Does the player show
-        run: bash /tmp/lab/look.sh look /tmp/apps/before/KROMA.app /tmp/apps/after/KROMA.app /tmp/dl/server/kroma-server
+        run: bash /tmp/lab/away.sh away /tmp/apps/before/KROMA.app /tmp/apps/after/KROMA.app /tmp/dl/server/kroma-server
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

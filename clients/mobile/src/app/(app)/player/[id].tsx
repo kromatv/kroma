@@ -5,6 +5,7 @@ import type { Translate } from '@kromatv/i18n';
 import { ThemeProvider } from '@kromatv/ui/kit';
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 import { useKeepAwake } from 'expo-keep-awake';
+import { StatusBar } from 'expo-status-bar';
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
@@ -34,6 +35,7 @@ import { nativePlaybackFailure, playbackTrouble } from '#mobile/player/playback-
 function PlayerStage({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <ThemeProvider theme={MOBILE}>
+      <StatusBar style="light" />
       <SafeAreaProvider>{children}</SafeAreaProvider>
     </ThemeProvider>
   );

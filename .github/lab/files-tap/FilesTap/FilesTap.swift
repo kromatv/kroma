@@ -42,21 +42,19 @@ final class FilesTap: XCTestCase {
     sleep(6); shot("\(step)-3"); dump(kroma, "\(step)-3")
   }
 
-  func testAgainAndAgain() throws {
+  func testTree() throws {
     let kroma = XCUIApplication(bundleIdentifier: "tv.kroma.app")
-    kroma.activate()
-    for turn in 1...4 {
-      let row = kroma.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Heat'")).firstMatch
-      guard row.waitForExistence(timeout: 5) else { dump(kroma, "\(step)-\(turn)"); return XCTFail("no Heat, turn \(turn)") }
-      row.tap()
-      sleep(6); shot("\(step)-\(turn)")
-      let back = kroma.buttons.matching(NSPredicate(format: "label == 'Back'")).allElementsBoundByIndex.last
-      let shown = kroma.staticTexts["Now playing"].exists
-      print("LAB turn \(turn), player on screen: \(shown)")
-      if turn == 1 { dump(kroma, "\(step)-1") }
-      guard shown, let back else { return }
-      back.tap(); sleep(3)
-    }
+    dump(kroma, "\(step)-tree")
+    print("LAB player on screen: \(kroma.staticTexts["Now playing"].exists)")
+  }
+
+  func testTapsHeat() throws {
+    let kroma = XCUIApplication(bundleIdentifier: "tv.kroma.app")
+    let row = kroma.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Heat'")).firstMatch
+    guard row.waitForExistence(timeout: 8) else { dump(kroma, "\(step)"); return XCTFail("no Heat in Downloads") }
+    row.tap()
+    sleep(7); shot("\(step)")
+    print("LAB player on screen: \(kroma.staticTexts["Now playing"].exists)")
   }
 
   func testPosters() throws {
@@ -79,28 +77,20 @@ final class FilesTap: XCTestCase {
     }
   }
 
-  func testFilesHoldsThem() throws {
+  func testFilesFindsHeat() throws {
     let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
     let kroma = XCUIApplication(bundleIdentifier: "tv.kroma.app")
-    files.activate(); sleep(2)
-    let heat = files.cells.matching(NSPredicate(format: "label BEGINSWITH 'Heat' OR identifier BEGINSWITH 'Heat'")).firstMatch
-    if !heat.waitForExistence(timeout: 4) {
-      _ = tap(files, "Browse"); sleep(1); _ = tap(files, "Browse"); sleep(1)
-      _ = tap(files, "On My iPhone"); sleep(2)
-      let folder = files.cells.matching(NSPredicate(format: "label BEGINSWITH 'KROMA'")).firstMatch
-      for turn in 1...3 where !heat.exists && folder.exists {
-        turn == 2 ? folder.doubleTap() : folder.tap()
-        sleep(4); print("LAB folder tapped, turn \(turn), Heat \(heat.exists)")
-      }
-      if !heat.exists && folder.exists {
-        folder.press(forDuration: 1.5); sleep(2); shot("\(step)-menu"); dump(files, "\(step)-menu")
-        _ = tap(files, "Open")
-        sleep(3)
-      }
-    }
-    sleep(6); shot("\(step)-1"); dump(files, "\(step)-1")
-    guard heat.exists else { return XCTFail("no Heat in Files") }
-    heat.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+    files.launch(); sleep(3)
+    let field = files.searchFields.firstMatch
+    guard field.waitForExistence(timeout: 5) else { dump(files, "\(step)-1"); return XCTFail("no search in Files") }
+    field.tap(); sleep(2)
+    let go = files.buttons["Continue"]
+    if go.exists { go.tap(); sleep(1) }
+    field.typeText("Heat"); sleep(8)
+    shot("\(step)-1"); dump(files, "\(step)-1")
+    let heat = files.cells.matching(NSPredicate(format: "label CONTAINS 'Heat' OR identifier CONTAINS 'Heat'")).firstMatch
+    guard heat.waitForExistence(timeout: 5) else { return XCTFail("Files does not find Heat") }
+    heat.tap()
     let opened = kroma.wait(for: .runningForeground, timeout: 15)
     print("LAB KROMA in front after the tap: \(opened)")
     sleep(10); shot("\(step)-2"); dump(opened ? kroma : files, "\(step)-2")
