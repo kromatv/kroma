@@ -73,7 +73,7 @@ export interface UpgradeOptions {
   /** A version of the SDK, or the npm tag that names one. */
   to: string;
   /** A file to write what changed to, such as the text of a pull request. */
-  notes?: string | undefined;
+  notes?: string;
   cwd?: string;
 }
 

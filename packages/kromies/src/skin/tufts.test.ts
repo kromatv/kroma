@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { numbers } from './numbers';
 import { tuftFrom } from './tufts';
 
 function middleOf(root: Vector3): Vector3 {
@@ -26,6 +27,24 @@ describe('tuftFrom', () => {
       expect(way.length()).toBeLessThan(0.03);
       expect(close).toBeGreaterThanOrEqual(0);
       expect(close).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('sends a hair to the nearest tuft, never to a farther one of the hairs around it', () => {
+    const beside = [-0.01, 0.01].flatMap((step) => [
+      new Vector3(step),
+      new Vector3(0, step),
+      new Vector3(0, 0, step),
+    ]);
+    const chance = numbers(5);
+
+    for (let hair = 0; hair < 200; hair++) {
+      const root = new Vector3(chance(), chance(), chance());
+      const least = root.distanceTo(middleOf(root)) - 1e-6;
+      for (const step of beside) {
+        const theirs = middleOf(root.clone().add(step));
+        expect(root.distanceTo(theirs)).toBeGreaterThanOrEqual(least);
+      }
     }
   });
 

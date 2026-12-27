@@ -94,9 +94,10 @@ mod tests {
         let peer = answering(0);
         let asked = Instant::now();
 
+        let at_once = Udp.ask(peer, b"who is there?", Duration::ZERO).unwrap();
         let heard = Udp.ask(peer, b"who is there?", Duration::from_millis(200)).unwrap();
 
-        assert!(heard.is_empty());
+        assert!(at_once.is_empty() && heard.is_empty());
         assert!(asked.elapsed() >= Duration::from_millis(200));
     }
 

@@ -5,7 +5,7 @@ use kroma::testing::Fake;
 
 use super::super::*;
 use super::{download, host};
-use crate::points::torrents::db::{Point, method};
+use crate::points::torrents::db::{method, Point};
 
 fn stalled_since_the_first_hour(host: StubHost) -> StubHost {
     let host = host.with_setting("acqStallHours", serde_json::json!(1));
@@ -23,9 +23,8 @@ fn said() -> (Arc<Mutex<Vec<String>>>, impl Fn(String) + Send + 'static) {
     (said, log)
 }
 
-#[test]
-fn a_download_that_has_not_moved_for_the_limit_has_stalled() {
-    let d = Download {
+fn downloading() -> Download {
+    Download {
         id: "d".into(),
         kind: "movie".into(),
         tmdb_id: 1,
@@ -39,7 +38,12 @@ fn a_download_that_has_not_moved_for_the_limit_has_stalled() {
         error: None,
         progress: 0.4,
         grabbed_at: 0,
-    };
+    }
+}
+
+#[test]
+fn a_download_that_has_not_moved_for_the_limit_has_stalled() {
+    let d = downloading();
 
     assert!(stalled(&d, Some(0), 72 * HOUR_MS, 72));
     assert!(!stalled(&d, Some(0), 71 * HOUR_MS, 72));
@@ -58,19 +62,8 @@ fn a_download_that_has_not_moved_for_the_limit_has_stalled() {
 #[test]
 fn a_download_still_moving_is_not_given_up_on_however_long_ago_it_was_grabbed() {
     let d = Download {
-        id: "d".into(),
-        kind: "movie".into(),
-        tmdb_id: 1,
-        season: None,
-        episodes: None,
-        release_title: "M".into(),
-        info_hash: None,
-        indexer_id: None,
-        client_ref: String::new(),
-        status: "downloading".into(),
-        error: None,
         progress: 0.9,
-        grabbed_at: 0,
+        ..downloading()
     };
 
     assert!(!stalled(&d, Some(1000 * HOUR_MS), 1001 * HOUR_MS, 72));

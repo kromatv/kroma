@@ -10,7 +10,7 @@
 // rendering <TvStage> at half size) states it with `pinDesignWidth`.
 
 import { Dimensions, Platform } from 'react-native';
-import { breakpointAt, stepAt } from '#ui/core/breakpoint-cascade';
+import { breakpointAt } from '#ui/core/breakpoint-cascade';
 import { createListeners } from '#ui/core/listeners';
 import { sharedLease } from '#ui/core/shared-lease';
 import { BREAKPOINTS, type BreakpointName, CANVAS } from '#ui/core/tokens';
@@ -58,7 +58,4 @@ export function breakpointIndex(runtime?: BreakpointRuntime): number {
 }
 export function currentBreakpoint(runtime?: BreakpointRuntime): BreakpointName {
   return BREAKPOINTS[breakpointIndex(runtime)] as BreakpointName;
-}
-export function breakpointStep(mask: number, at = breakpointIndex()): number {
-  return stepAt(mask, at);
 }

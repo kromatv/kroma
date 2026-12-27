@@ -6,7 +6,8 @@
 
 import { use } from 'react';
 import { type StyleProp, StyleSheet } from 'react-native';
-import { breakpointIndex, breakpointStep } from '#ui/core/breakpoint';
+import { breakpointIndex } from '#ui/core/breakpoint';
+import { stepAt } from '#ui/core/breakpoint-cascade';
 import { normalize, split } from '#ui/core/normalize';
 import { declaredBreakpoints } from '#ui/core/shorthand-resolve';
 import { stabilise } from '#ui/core/stabilise';
@@ -70,7 +71,7 @@ export function styles<const N extends string>(
     at = themeVersion(scope.theme),
     index = breakpointIndex(scope.breakpoints),
   ): Styles<N> => {
-    const step = breakpointStep(steps(), index);
+    const step = stepAt(steps(), index);
     const cached = owners.get(scope);
     if (cached?.at === at && cached.step === step) {
       return cached.built;
@@ -96,8 +97,8 @@ export function styles<const N extends string>(
 }
 
 function entry(decl: EntryDecl, index: number, theme: Theme): AnyStyle {
-  const { rest, states, declared } = split(decl, index, theme);
-  const coats = declared.map((name) => [name, stabilise(states[name] ?? {})] as const);
+  const { rest, states } = split(decl, index, theme);
+  const coats = Object.entries(states).map(([name, coat]) => [name, stabilise(coat)] as const);
   return stabilise(rest, coats.length > 0 ? Object.fromEntries(coats) : undefined);
 }
 

@@ -7,27 +7,15 @@ use crate::translations::TransData;
 
 use kroma_domain::{CastMember, Kind, ListedEpisode, Season, SectionItem};
 
+fn put_french(p: &Pool, kind: &str, id: &str, data: &TransData) {
+    translations::put(p, kind, id, "fr", translations::TMDB, data).unwrap();
+}
+
 #[test]
 fn overlay_shows_and_section_items() {
     let p = pool();
-    translations::put(
-        &p,
-        metadata_core::SHOW,
-        "s1",
-        "fr",
-        translations::TMDB,
-        &td("Serie FR", vec![]),
-    )
-    .unwrap();
-    translations::put(
-        &p,
-        metadata_core::ITEM,
-        "m1",
-        "fr",
-        translations::TMDB,
-        &td("Film FR", vec![]),
-    )
-    .unwrap();
+    put_french(&p, metadata_core::SHOW, "s1", &td("Serie FR", vec![]));
+    put_french(&p, metadata_core::ITEM, "m1", &td("Film FR", vec![]));
 
     let mut shows = vec![show("s1")];
     overlay_shows(&p, &mut shows, "fr").unwrap();
@@ -64,46 +52,19 @@ fn overlay_shows_and_section_items() {
 #[test]
 fn overlay_show_detail_covers_show_episodes_and_season_cast() {
     let p = pool();
-    translations::put(
-        &p,
-        metadata_core::SHOW,
-        "s1",
-        "fr",
-        translations::TMDB,
-        &td("Serie FR", vec![]),
-    )
-    .unwrap();
-    translations::put(
-        &p,
-        "episode_guide",
-        "s1:1:2",
-        "fr",
-        translations::TMDB,
-        &td("Listé FR", vec![]),
-    )
-    .unwrap();
-    translations::put(
-        &p,
-        "episode",
-        "e1",
-        "fr",
-        translations::TMDB,
-        &td("Ep FR", vec![]),
-    )
-    .unwrap();
+    put_french(&p, metadata_core::SHOW, "s1", &td("Serie FR", vec![]));
+    put_french(&p, "episode_guide", "s1:1:2", &td("Listé FR", vec![]));
+    put_french(&p, "episode", "e1", &td("Ep FR", vec![]));
     keep_beside(&p, &[(metadata_core::ITEM, "e1", STILL)]);
-    translations::put(
+    put_french(
         &p,
         "season_cast",
         "s1:1",
-        "fr",
-        translations::TMDB,
         &TransData {
             characters: vec![Some("Perso Saison".into())],
             ..Default::default()
         },
-    )
-    .unwrap();
+    );
 
     let mut detail = ShowDetail {
         show: show("s1"),

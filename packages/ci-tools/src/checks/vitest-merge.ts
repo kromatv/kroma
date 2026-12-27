@@ -14,8 +14,10 @@ function gatherAttempts(): void {
     return;
   }
   mkdirSync(REPORTS, { recursive: true });
-  for (const artifact of newestAttempts(readdirSync(ATTEMPTS))) {
-    cpSync(join(ATTEMPTS, artifact), REPORTS, { recursive: true });
+  const artifacts = newestAttempts(readdirSync(ATTEMPTS));
+  const folders = artifacts.length > 0 ? artifacts : ['.'];
+  for (const folder of folders) {
+    cpSync(join(ATTEMPTS, folder), REPORTS, { recursive: true });
   }
 }
 

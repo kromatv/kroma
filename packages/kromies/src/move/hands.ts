@@ -1,6 +1,6 @@
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { FORE, SHOULDER, UPPER } from '../anatomy/anatomy';
-import { type Direction, mirrored, type Pose } from './pose';
+import { type Direction, mirrored, type Pose, type Stance } from './pose';
 import { smooth } from './time';
 
 /** Where the shoulder goes when an arm comes round to the front of the ring, so that it passes
@@ -65,7 +65,11 @@ function leaning([x, y, z]: Direction, { nod = 0, turn = 0, tilt = 0 }: Lean): D
 
 /** A pose with each hand at a place of the body: metres to its left, up from the ground, and
  *  before it, on a body that stands still. The hands go with the body when it leans. */
-export function hands(left: Direction, right: Direction, pose: Omit<Pose, 'aims'> = {}): Pose {
+export function hands(
+  left: Direction,
+  right: Direction,
+  pose: Omit<Pose, 'aims'>,
+): Pose & Pick<Stance, 'long' | 'round'> {
   const one = reached(left);
   const other = reached(mirrored(right));
   return {

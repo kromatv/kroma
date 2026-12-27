@@ -110,6 +110,16 @@ fn only_a_revised_release_has_a_revision_line_and_a_film_is_no_pack() {
 }
 
 #[test]
+fn a_quality_with_no_size_limit_takes_any_size() {
+    let mut f = fixture();
+    f.sizes.movie.clear();
+
+    let judged = f.judge("Movie.2020.1080p.WEB-DL.x265", 9000, 40, movie());
+
+    assert!(judged.is_ok());
+}
+
+#[test]
 fn a_release_right_at_a_limit_is_taken() {
     let name = "Movie.2020.1080p.WEB-DL.x265";
     let mut f = fixture();

@@ -1,7 +1,7 @@
 import type { Changed } from '../github/changed-files';
 
 const MOST = 4;
-const TESTS_PER_SHARD = 900;
+const TESTS_PER_SHARD = 600;
 
 interface Shard {
   index: number;

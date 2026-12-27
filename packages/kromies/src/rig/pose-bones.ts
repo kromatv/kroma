@@ -43,19 +43,19 @@ function point({ bone, rest }: Limb, head: Object3D, aim: Vector3): void {
 }
 
 const SIDES = [
-  { arm: 'armL', fore: 'foreL', mirror: new Vector3(1, 1, 1) },
-  { arm: 'armR', fore: 'foreR', mirror: new Vector3(-1, 1, 1) },
+  { arm: 'armL', fore: 'foreL', mirror: new Vector3(1, 1, 1), side: 0 },
+  { arm: 'armR', fore: 'foreR', mirror: new Vector3(-1, 1, 1), side: 1 },
 ] as const;
 
 const shoulder = new Vector3();
 
 /** A shoulder comes round to the front of the ring, and an upper arm grows, to reach with. */
 function reachOut(arms: Skeleton['arms'], { long, round }: Stance): void {
-  SIDES.forEach(({ arm, fore, mirror }, side) => {
+  for (const { arm, fore, mirror, side } of SIDES) {
     shoulder.copy(ROUND).multiply(mirror);
-    arms[arm].bone.position.copy(arms[arm].joint).addScaledVector(shoulder, round[side] ?? 0);
-    arms[fore].bone.position.copy(arms[fore].joint).multiplyScalar(long[side] ?? 1);
-  });
+    arms[arm].bone.position.copy(arms[arm].joint).addScaledVector(shoulder, round[side]);
+    arms[fore].bone.position.copy(arms[fore].joint).multiplyScalar(long[side]);
+  }
 }
 
 /** Puts every bone where the pose wants it. */

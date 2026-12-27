@@ -7,7 +7,7 @@ import {
   type InterleavedBufferAttribute,
   Vector3,
 } from 'three';
-import { around, numbers } from './numbers';
+import { around, numberAt, numbers } from './numbers';
 import { type Spots, scatter } from './scatter';
 import { tuftFrom } from './tufts';
 
@@ -55,7 +55,7 @@ function mixedAt(at: number, known: Float64Array, { corners, shares }: Spots): n
   const [spot, axis] = [at - (at % 3), at % 3];
   let sum = 0;
   for (let side = spot; side < spot + 3; side += 1) {
-    sum += (known[3 * (corners[side] ?? 0) + axis] ?? 0) * (shares[side] ?? 0);
+    sum += numberAt(known, 3 * numberAt(corners, side) + axis) * numberAt(shares, side);
   }
   return sum;
 }
@@ -75,9 +75,9 @@ function small(values: Float32Array, last: () => number): InstancedBufferAttribu
   const count = values.length / 3;
   const bytes = new Int8Array(4 * count);
   for (let hair = 0; hair < count; hair += 1) {
-    bytes[4 * hair] = 127 * (values[3 * hair] ?? 0);
-    bytes[4 * hair + 1] = 127 * (values[3 * hair + 1] ?? 0);
-    bytes[4 * hair + 2] = 127 * (values[3 * hair + 2] ?? 0);
+    bytes[4 * hair] = 127 * numberAt(values, 3 * hair);
+    bytes[4 * hair + 1] = 127 * numberAt(values, 3 * hair + 1);
+    bytes[4 * hair + 2] = 127 * numberAt(values, 3 * hair + 2);
     bytes[4 * hair + 3] = 127 * last();
   }
   return new InstancedBufferAttribute(bytes, 4, true);
@@ -101,19 +101,17 @@ function leanings(roots: Float32Array, next: () => number): Leanings {
       leans[hair + axis] =
         (TANGLED * around(next) + TUFTED * flow + GATHERED * TO_TUFT.getComponent(axis)) / WILDEST;
     }
-    leans[hair + 1] = (leans[hair + 1] ?? 0) + COMBED / WILDEST;
+    leans[hair + 1] = numberAt(leans, hair + 1) + COMBED / WILDEST;
   }
   return { leans, lights };
 }
 
 function nearestTo(hair: number, { corners, shares }: Spots): number {
-  const [one, two, three] = [
-    shares[3 * hair] ?? 0,
-    shares[3 * hair + 1] ?? 0,
-    shares[3 * hair + 2] ?? 0,
-  ];
+  const one = numberAt(shares, 3 * hair);
+  const two = numberAt(shares, 3 * hair + 1);
+  const three = numberAt(shares, 3 * hair + 2);
   const nearest = two > one ? 1 : 0;
-  return corners[3 * hair + (three > Math.max(one, two) ? 2 : nearest)] ?? 0;
+  return numberAt(corners, 3 * hair + (three > Math.max(one, two) ? 2 : nearest));
 }
 
 /** A hair moves with the corner that is nearest to its root. */
@@ -125,8 +123,8 @@ function carry(hairs: InstancedBufferGeometry, body: BufferGeometry, spots: Spot
   for (let hair = 0; hair < spots.count; hair += 1) {
     const corner = nearestTo(hair, spots);
     for (let slot = 0; slot < 4; slot += 1) {
-      held[4 * hair + slot] = bones[4 * corner + slot] ?? 0;
-      holds[4 * hair + slot] = Math.round(255 * (weights[4 * corner + slot] ?? 0));
+      held[4 * hair + slot] = numberAt(bones, 4 * corner + slot);
+      holds[4 * hair + slot] = Math.round(255 * numberAt(weights, 4 * corner + slot));
     }
   }
   hairs.setAttribute('skinIndex', new InstancedBufferAttribute(held, 4));
@@ -151,7 +149,7 @@ function know(hairs: InstancedBufferGeometry, body: BufferGeometry, spots: Spots
   let hair = 0;
   hairs.setAttribute(
     'lean',
-    small(leans, () => lights[hair++] ?? 0),
+    small(leans, () => numberAt(lights, hair++)),
   );
 }
 

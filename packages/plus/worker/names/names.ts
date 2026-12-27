@@ -45,7 +45,7 @@ async function correct({ zone, store }: Names, { host, account, wanted }: Stale)
 export async function correctNames(
   names: Names,
   now: number,
-  server: string | null = null,
+  server: string | null,
 ): Promise<number> {
   const stale = await names.store.stale({ now, server, most: MOST_AT_ONCE });
   const corrected = await Promise.allSettled(stale.map((each) => correct(names, each)));

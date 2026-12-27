@@ -66,6 +66,20 @@ fn a_viewer_is_ranked_by_what_was_learnt_from_the_moment_it_is_kept_until_it_is_
 }
 
 #[test]
+fn a_viewer_is_ranked_as_before_when_what_was_learnt_cannot_be_asked_for() {
+    let state = library();
+    let before = ranked(&state, "ana", CHRISTMAS_EVE);
+    learnt(&state, Signal::Season);
+    let restarted = LearntMemo::default();
+    state.sql("DROP TABLE learnt_ranking");
+
+    let lessons = restarted.get(&state.db);
+
+    assert!(lessons.titles.is_none());
+    assert_ne!(ranked(&state, "ana", CHRISTMAS_EVE), before);
+}
+
+#[test]
 fn what_was_learnt_outlives_a_restart_and_is_passed_over_when_it_cannot_be_read() {
     let state = library();
     let found = Found {
