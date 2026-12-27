@@ -1,0 +1,97 @@
+name: Film file lab
+on:
+  push:
+    branches: [ci/film-file-lab-merged]
+concurrency:
+  group: film-file-lab
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+env:
+  APP_FROM: '52074438794'
+  SERVER_FROM: '52081664563'
+  LISTED_REV: f9d56ebfbb6d021451e1323e75949bcdc8b2ed0b
+  BEFORE_REV: 8bef29c5ee9a096f0fd684c10b27931f5c37c30b
+  LANG: en_US.UTF-8
+  HOMEBREW_NO_AUTO_UPDATE: '1'
+  HOMEBREW_NO_INSTALL_CLEANUP: '1'
+jobs:
+  try:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      USE_CCACHE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select Xcode
+        run: |
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          echo "XCODE_VERSION=$(xcodebuild -version | head -1 | tr ' ' '-')" >> "$GITHUB_ENV"
+          git fetch -q --depth 1 origin "$LISTED_REV" "$BEFORE_REV"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Tools and films
+        run: |
+          set -euo pipefail
+          cp -R .github/lab /tmp/lab
+          brew install ffmpeg xcodegen ccache > /tmp/brew.log 2>&1 || tail -20 /tmp/brew.log
+          bash /tmp/lab/media.sh /tmp/lab-media
+          bun install --frozen-lockfile > /tmp/install.log 2>&1 || { tail -20 /tmp/install.log; exit 1; }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/ccache
+          key: ccache-mobile-ios-v2-${{ env.XCODE_VERSION }}-lab
+          restore-keys: ccache-mobile-ios-v2-${{ env.XCODE_VERSION }}-
+      - name: Build
+        working-directory: clients/mobile
+        run: |
+          set -euo pipefail
+          npx expo prebuild --platform ios --no-install
+          (cd ios && pod install > /tmp/pods.log 2>&1) || { tail -40 /tmp/pods.log; exit 1; }
+          cd ios
+          CCACHE_BINARY=$(command -v ccache); export CCACHE_BINARY
+          xcodebuild -workspace KROMA.xcworkspace -scheme KROMA \
+            -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath /tmp/lab-dd \
+            -skipPackagePluginValidation -skipMacroValidation \
+            ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO \
+            build > /tmp/build.log 2>&1 || { grep -E "error:" /tmp/build.log | sort -u | head -30; tail -40 /tmp/build.log; exit 1; }
+          APP=/tmp/lab-dd/Build/Products/Release-iphonesimulator/KROMA.app
+          ls "$APP/PlugIns"
+          plutil -p "$APP/PlugIns/KromaFilmPosters.appex/Info.plist" | grep -A12 NSExtension || true
+          ditto -c -k --keepParent "$APP" /tmp/KROMA.app.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: film-lab-app
+          path: /tmp/KROMA.app.zip
+          retention-days: 3
+      - name: The three apps
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dl/new /tmp/dl/old /tmp/dl/server
+          ditto -x -k /tmp/KROMA.app.zip /tmp/dl/new
+          gh run download "$APP_FROM" -n film-lab-app -D /tmp/dl/old
+          gh run download "$SERVER_FROM" -n film-lab-server -D /tmp/dl/server
+          ditto -x -k /tmp/dl/old/KROMA.app.zip /tmp/dl/old
+          tar -xzf /tmp/dl/server/server.tgz -C /tmp/dl/server
+          bash /tmp/lab/bundle.sh "$LISTED_REV" /tmp/dl/old/KROMA.app /tmp/apps/listed
+          bash /tmp/lab/bundle.sh "$BEFORE_REV" /tmp/dl/new/KROMA.app /tmp/apps/before
+          bash /tmp/lab/bundle.sh "$GITHUB_SHA" /tmp/dl/new/KROMA.app /tmp/apps/after
+      - name: The code that merges
+        run: bash /tmp/lab/final.sh merged /tmp/apps/before/KROMA.app /tmp/apps/after/KROMA.app /tmp/dl/server/kroma-server /tmp/apps/listed/KROMA.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: film-lab
+          path: /tmp/lab-out
+          retention-days: 5
+          if-no-files-found: ignore
