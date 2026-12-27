@@ -1,5 +1,6 @@
 import { matchesAny } from '../glob';
-import { isTest } from '../lanes/lanes';
+import { isPipeline, isTest } from '../lanes/lanes';
+import { HOST_CRATES } from './rust-scope';
 
 /**
  * Each node and the nodes it path-depends on. A module workspace is a node by
@@ -30,18 +31,20 @@ export interface Reach {
 
 const SERVER = 'server';
 
-const SERVER_JOBS: readonly { name: string; part: ServerPart }[] = [
-  { name: 'server', part: 'core' },
-  { name: 'module host', part: 'host' },
-  { name: 'server clippy', part: 'clippy' },
+const isServer = (node: string) => node === SERVER || node.startsWith(`${SERVER}:`);
+const isHost = (node: string) => HOST_CRATES.some((crate) => node === `${SERVER}:${crate}`);
+
+const SERVER_JOBS: readonly {
+  name: string;
+  part: ServerPart;
+  runsFor: (node: string) => boolean;
+}[] = [
+  { name: 'server', part: 'core', runsFor: (node) => isServer(node) && !isHost(node) },
+  { name: 'module host', part: 'host', runsFor: isHost },
+  { name: 'server clippy', part: 'clippy', runsFor: isServer },
 ];
 
-const EVERY = [
-  'rust-toolchain.toml',
-  '.github/workflows/ci.yml',
-  'packages/ci-tools/**',
-  'packages/cli/**',
-];
+const EVERY = ['rust-toolchain.toml', 'packages/cli/**'];
 const MODULE = /^modules\/([^/]+)\/(?!ui\/)/;
 const CRATE = /^server\/crates\/([^/]+)\//;
 
@@ -49,10 +52,9 @@ const CATALOGS = 'server:kroma-engine';
 const TEST_RUNNER = 'server:kroma-wasm-test-runner';
 const AUDIT_HOST = 'server:kroma-module-audit';
 
-const isServer = (node: string) => node === SERVER || node.startsWith(`${SERVER}:`);
-
 /** Whether a changed file reaches every workspace: the toolchain, the CI workflow and the tools that run it. */
-export const reachesEvery = (file: string) => matchesAny(file, EVERY) && !isTest(file);
+export const reachesEvery = (file: string) =>
+  isPipeline(file) || (matchesAny(file, EVERY) && !isTest(file));
 
 /**
  * The nodes a changed file belongs to, none for a file no Rust build reads.
@@ -115,15 +117,16 @@ export function affected(files: readonly string[] | 'all', graph: Graph): string
 }
 
 /**
- * The parallel jobs for the workspaces `ids` name: the server in three, since
- * it is the largest build, and every module in one, since a module's own
- * tests take seconds and a runner's setup takes minutes.
+ * The parallel jobs for the nodes `hit` names: the server in three, since it is
+ * the largest build, and every module in one, since a module's own tests take
+ * seconds and a runner's setup takes minutes. The crates that run components
+ * link few of the others, so most server changes leave their job out.
  */
-export function shards(ids: readonly string[]): Shard[] {
-  const out: Shard[] = ids.includes(SERVER)
-    ? SERVER_JOBS.map(({ name, part }) => ({ name, workspaces: [SERVER], part }))
-    : [];
-  const modules = ids.filter((id) => id !== SERVER);
+export function shards(hit: readonly string[]): Shard[] {
+  const out: Shard[] = SERVER_JOBS.filter(({ runsFor }) => hit.some(runsFor)).map(
+    ({ name, part }) => ({ name, workspaces: [SERVER], part }),
+  );
+  const modules = hit.filter((id) => !isServer(id));
   if (modules.length > 0) {
     out.push({ name: 'modules', workspaces: modules });
   }
@@ -138,9 +141,8 @@ export function shards(ids: readonly string[]): Shard[] {
 export function reach(hit: readonly string[], graph: Graph): Reach {
   const every = Object.keys(graph).filter((id) => !isServer(id));
   const modules = hit.filter((id) => !isServer(id));
-  const server = hit.some(isServer) ? [SERVER] : [];
   return {
-    shards: shards([...server, ...modules]),
+    shards: shards(hit),
     components: hit.includes(TEST_RUNNER) ? every : modules,
     audit: hit.includes(AUDIT_HOST) ? every : modules,
   };

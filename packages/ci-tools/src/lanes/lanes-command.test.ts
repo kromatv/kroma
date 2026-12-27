@@ -10,6 +10,7 @@ interface Run {
   event: Event;
   files: string[] | 'all';
   graph: Graph;
+  sources: Record<string, string>;
 }
 
 const run = vi.hoisted((): Run => ({
@@ -23,6 +24,11 @@ const run = vi.hoisted((): Run => ({
     'tv.kroma.vpn': ['server:kroma-module-sdk'],
     'tv.kroma.scene': [],
   },
+  sources: {
+    'packages/tv/src/home.ts': '',
+    'packages/tv/src/home.test.ts': "import { home } from './home';\n",
+    'packages/tv/src/away.test.ts': '',
+  },
 }));
 
 vi.mock('../github/event', () => ({
@@ -30,6 +36,10 @@ vi.mock('../github/event', () => ({
   readRepo: () => ({ slug: 'a/b' }),
 }));
 vi.mock('../github/changed-files', () => ({ changedFiles: async () => run.files }));
+vi.mock('../affected/tree', async () => {
+  const { treeOf } = await import('../affected/tree.fixture');
+  return { trackedTree: () => treeOf(run.sources) };
+});
 vi.mock('../rust/rust-graph', () => ({ dependencyGraph: () => run.graph }));
 
 let log: string[];
@@ -88,6 +98,7 @@ describe('--json', () => {
     expect(JSON.parse(log.join('\n'))).toMatchObject({
       files: run.files,
       lanes: { rust: true },
+      tests: [],
       rust: [
         { name: 'server' },
         { name: 'module host' },
@@ -116,6 +127,27 @@ describe('step outputs', () => {
     expect(summary).toMatch(/^\*\*Lanes\*\* \(1 file\(s\) changed\): .*rust/);
     expect(summary).toContain('- modules: tv.kroma.vpn');
     expect(summary).toContain('- module audit: tv.kroma.vpn');
+  });
+
+  it('runs the unit tests the change reaches, on as many machines as they fill', async () => {
+    const files = outputs();
+    run.files = ['packages/tv/src/home.ts'];
+
+    await main([]);
+
+    expect(read(files.output)).toContain('test_total=1\ntest_shards=[1]\n');
+    expect(read(files.summary)).toContain('**Unit tests**: 1 file(s) on 1 machine(s)\n');
+  });
+
+  it('runs every unit test of a manual run, whatever changed', async () => {
+    const files = outputs();
+    run.event = { kind: 'other', name: 'workflow_dispatch' };
+    run.files = ['packages/tv/src/home.ts'];
+
+    await main([]);
+
+    expect(read(files.output)).toContain('test_total=4\ntest_shards=[1,2,3,4]\n');
+    expect(read(files.summary)).toContain('**Unit tests**: every file on 4 machine(s)\n');
   });
 
   it('runs every Rust job when the changed files cannot be listed', async () => {

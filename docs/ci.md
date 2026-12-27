@@ -8,6 +8,7 @@ TypeScript with tests rather than YAML and shell.
 ```
 bun run ci lanes [--json] [--lane rust]   which jobs a change can reach
 bun run ci typecheck [--jobs N]           every workspace's typecheck, N at a time (the root `typecheck` script)
+bun run ci test [--since origin/main]      the unit tests, or only those a change since that commit can affect
 bun run ci test --shard 2/4 | --merge     vitest shards (blob + coverage), then one report
 bun run ci rust clippy | test [--part P]  every cargo workspace; `test` runs under cargo llvm-cov
 bun run ci lcov merge <out> <report or folder...>   one lcov from several, a file two reports carry counted once
@@ -26,8 +27,8 @@ bun run ci snyk code [--publish]          Snyk Code, as SARIF; --publish adds th
 ## ci.yml: the gate
 
 ```
-lanes ─┬─ checks (typecheck + lint)                     code
-       ├─ test 1..4 ──── test-report (merge → lcov)     code
+lanes ─┬─ checks (typecheck + lint, js; else format)    code
+       ├─ test 1..n ──── test-report (merge → lcov)     code
        ├─ build (web, site, tizen, webos, tv-native)    fleet, off on a push to main
        ├─ android (Kotlin compile)                      android
        ├─ ios (phone app, simulator build)              ios
@@ -73,8 +74,11 @@ Rust coverage is merged by the scan that reads it.
 
 `lanes` lists the changed files through the GitHub API (pull request files, or
 the push's compare) and matches them against `packages/ci-tools/src/lanes/lanes.ts`.
-A change to `.github/workflows/ci.yml` or `packages/ci-tools` opens every lane;
-so does a push with no earlier green run, or a manual run. A GitHub that
+A change to `.github/workflows/ci.yml`, or to the tools of `packages/ci-tools`
+it runs, opens every lane; so does a push with no earlier green run, or a manual
+run. The folders only another workflow runs (`release`, `testflight`, `notes`
+and the others `ELSEWHERE` names in `lanes.ts`) open **code** and **js** alone.
+A GitHub that
 answers 5xx or 429 is asked again, four times in all, and a change that still
 cannot be listed opens every lane with a warning: one failed API call costs a
 longer run, not a red one. Another workflow, or a script only a release
@@ -133,10 +137,40 @@ core at a time. `bun run --filter '*'` starts all thirty-seven at once, and
 thirty-six native `tsc` processes on a four-core runner took the runner itself
 down ("The runner has received a shutdown signal") twice in three runs.
 
-Unit tests run as four shards, each with coverage, and `test-report` merges
-the blobs into one `coverage/lcov.info` and one summary. The shards are not
-required checks; the merge is, so a shard that never ran cannot pass as a
-green run.
+**js** opens on a source, a stylesheet or a JSON file. Without it the same job
+checks the formatting and leaves out the typecheck and the lint, which read
+nothing the change touched: 110 of 300 pull requests in December had none.
+
+Unit tests run in shards, each with coverage, and `test-report` merges the
+blobs into one `coverage/lcov.info` and one summary. The shards are not required
+checks; the merge is, so a shard that never ran cannot pass as a green run.
+
+A push to main runs every test file, on four machines. A pull request runs the
+ones its change can affect, on one machine per 900 of them. Until 2026-12-27
+every run took four machines for twelve minutes each, a third of the runner time
+of the whole repository, and most of it went to tests that load nothing the
+change touched. `packages/ci-tools/src/affected/` picks them:
+
+- A test is affected when it names a changed file, directly or through other
+  files. Any string literal counts, so an import, a mock, a glob and a
+  `new URL('./x', import.meta.url)` are all links. Both halves of a file split
+  by platform answer to one import.
+- A catalog of the core is linked by message: `t('player.resume')` links a file
+  to `player.json`. The core globs every catalog, so its import would link them
+  all to everything.
+- A test that touches the file system and works out the paths by itself always
+  runs, about 310 of 3,860. No literal says what it reads.
+- Data, like the messages a generator reads, counts as a change to its whole
+  workspace. Rust, SQL and prose do not.
+- The install, the vitest config, any plugin it imports, what those plugins read
+  or add to a source, and the pipeline's own tools run every test.
+
+The rules were checked against what each test file really imports and reads when
+it runs. They find every link but those of one audit test, whose compiled styles
+load the whole kit and use none of it. When a pull request passes and the same
+test fails on main, a link is missing: add it to `links.ts` with a test. `bun run ci test --since origin/main`
+runs the same selection on a laptop.
+
 Each shard uploads its blob as `vitest-blob-<shard>-attempt-<n>`, and the
 merge keeps the newest attempt of each shard, so re-running the failed jobs
 merges the rerun's report rather than the one that failed.
@@ -180,7 +214,9 @@ setups and three queue slots on every Rust run. `Rust (server clippy)` lints it,
 the tests of the four crates that build and run WebAssembly components
 (`--part host`): the supervisor, the wasm host, the audit host and the test
 runner. Those were two thirds of the server's test time, one binary after
-another behind the rest. The two test jobs read the `rust-server` cache, and
+another behind the rest. `Rust (module host)` runs only when one
+of those four crates is reached, which leaves it out of a change to the engine or
+to the server's own handlers. The two test jobs read the `rust-server` cache, and
 the core one writes it. `bun run ci rust test --only <id,id>` runs the same on a
 laptop, the whole server when no `--part` is given. The clippy job keeps a
 `rust-server-clippy` entry of its own: clippy checks every dependency in a
@@ -200,8 +236,8 @@ that crate's claim (RFC 480) is that a WebAssembly component is isolated the
 same way on each system; `Rust (module host)` runs the same suite on Linux.
 Its tests build a guest component for `wasm32-wasip2`, so the job and the
 server's two test jobs install that target. Only what can move that claim
-opens its lane, **wasmhost**: the crate itself, `server/Cargo.lock` (wasmtime)
-and the toolchain. It keeps no cache, since two more entries would push the
+opens its lane, **wasmhost**: the crate itself, `server/Cargo.lock` (wasmtime),
+the toolchain and `ci.yml`. It keeps no cache, since two more entries would push the
 10 GB budget below over, and it is not part of `required`.
 Locally, run `rustup target add wasm32-wasip2` once before `cargo test
 --workspace` in `server/`.
@@ -304,8 +340,9 @@ the Gradle home without writing a copy, and there is one Rust tree.
 
 ## codeql.yml and snyk.yml: the security scans
 
-`codeql.yml` runs on every push and pull request that is not prose, and each
-Monday for advisories published against unchanged code. CodeQL reads the JS/TS
+`codeql.yml` runs on every push that is not prose, on a pull request that changes
+JS/TS, a workflow or a lockfile, and each Monday for advisories published against
+unchanged code. CodeQL reads the JS/TS
 and the workflows, `cargo audit` every shipped `Cargo.lock`, and `bun audit`
 the `bun.lock`.
 
