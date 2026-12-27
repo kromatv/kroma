@@ -258,13 +258,30 @@ describe('a module the server holds', () => {
     ).toBeTruthy();
   });
 
-  it('restarts it and says it came back', async () => {
+  it.each([
+    ['Module restarted', async () => ({ restarted: true, running: true })],
+    ['it did not come back', () => Promise.reject(new Error('it did not come back'))],
+  ])('restarts it and says "%s"', async (said, restart) => {
     await managed();
-    api.restartModule.mockResolvedValue({ restarted: true, running: true });
+    api.restartModule.mockImplementation(restart);
 
     press(await screen.findByRole('button', { name: 'Restart' }));
 
-    expect(await screen.findByText('Module restarted')).toBeTruthy();
+    expect(await screen.findByText(said)).toBeTruthy();
+  });
+
+  it.each([
+    ['held, that runs nothing there', [heldModule('tv.x.codecs', { hasSidecar: false })]],
+    ['offered, that runs inside another module', []],
+  ])('says nothing of the access of a library %s', async (_name, held) => {
+    api.fetchAdminModules.mockResolvedValue(held);
+    api.fetchStoreCatalog.mockResolvedValue(
+      catalogOf([catalogRow('tv.x.codecs', { library: true })]),
+    );
+    show({ id: 'tv.x.codecs' });
+
+    expect(await screen.findByRole('link', { name: 'Modules' })).toBeTruthy();
+    expect(screen.queryByText('Security')).toBeNull();
   });
 
   it('says that no registry offers it any more, and that it can go', async () => {

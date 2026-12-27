@@ -12,7 +12,11 @@ const file = (target: SiteDownload['target'], name: string): SiteDownload => ({
   builtAt: null,
 });
 
-const build = (version: string, builtAt: string, downloads: SiteDownload[]): ChannelBuild => ({
+const build = (
+  version: string | null,
+  builtAt: string,
+  downloads: SiteDownload[],
+): ChannelBuild => ({
   version,
   builtAt,
   downloads,
@@ -49,13 +53,16 @@ describe('canaryRelease', () => {
       'kroma-0.1.40.3570000-x86_64.spk',
     ]);
   });
-  it('keeps a Windows upload that lands after the macOS upload', () => {
+
+  it('keeps a Windows upload that lands after the macOS upload, in a build that names no version', () => {
     const release = canaryRelease([
-      build('0.1.40-3580000', '2026-10-20T12:30:00Z', [
+      build(null, '2026-10-20T12:30:00Z', [
         { ...file('windows-exe', 'setup.exe'), builtAt: '2026-10-20T12:30:00Z' },
         { ...file('macos', 'apple.dmg'), builtAt: '2026-10-20T12:00:00Z' },
       ]),
     ]);
+
+    expect(release?.version).toBe('canary');
     expect(release?.downloads.map((download) => download.target)).toEqual(['windows-exe', 'macos']);
   });
 
@@ -66,6 +73,7 @@ describe('canaryRelease', () => {
         { ...file('tizen', 'new.wgt'), builtAt: '2026-10-20T12:30:00Z' },
       ]),
     ]);
+
     expect(release?.downloads.map((download) => download.name)).toEqual(['new.wgt']);
   });
 });

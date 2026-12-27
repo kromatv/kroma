@@ -21,16 +21,11 @@ import {
 
 type List<T> = readonly T[] | null | undefined;
 type Net = NonNullable<ModulePermissions['net']>;
-type Files = NonNullable<ModulePermissions['fs']>;
 
 interface Reach<T> {
   read?: readonly T[] | null;
   write?: readonly T[] | null;
 }
-
-const NO_NET: Net = {};
-const NO_FILES: Files = {};
-const NO_ACCESS: Access = {};
 
 const union = <T>(lists: readonly List<T>[]): T[] => [
   ...new Set(lists.flatMap((list) => list ?? [])),
@@ -79,23 +74,23 @@ export function fromOfficialRegistry(catalog: StoreCatalog, entry: StoreModule):
 }
 
 function mergedNet(declared: readonly ModulePermissions[]): Net {
-  const nets = declared.map((one) => one.net ?? NO_NET);
+  const nets = declared.map((one) => one.net);
   return {
-    connect: nets.flatMap((net) => net.connect ?? []),
-    listen: nets.flatMap((net) => net.listen ?? []),
-    discovery: union(nets.map((net) => net.discovery)),
-    host: nets.some((net) => net.host),
+    connect: nets.flatMap((net) => net?.connect ?? []),
+    listen: nets.flatMap((net) => net?.listen ?? []),
+    discovery: union(nets.map((net) => net?.discovery)),
+    host: nets.some((net) => net?.host),
   };
 }
 
 /** Everything several modules declare, as if one module declared it all. */
 export function mergeSources(sources: readonly PermissionSource[]): PermissionSource {
   const declared = sources.map((source) => source.permissions);
-  const files = declared.map((one) => one.fs ?? NO_FILES);
+  const files = declared.map((one) => one.fs);
   return {
     permissions: {
       net: mergedNet(declared),
-      fs: { read: union(files.map((fs) => fs.read)), write: union(files.map((fs) => fs.write)) },
+      fs: { read: union(files.map((fs) => fs?.read)), write: union(files.map((fs) => fs?.write)) },
       run: union(declared.map((one) => one.run)),
       env: union(declared.map((one) => one.env)),
     },
@@ -104,8 +99,8 @@ export function mergeSources(sources: readonly PermissionSource[]): PermissionSo
   };
 }
 
-function addedReach<T>(next: Reach<T>, before: Reach<T>) {
-  return { read: added(next.read, before.read), write: added(next.write, before.write) };
+function addedReach<T>(next: Reach<T> | null | undefined, before: Reach<T> | null | undefined) {
+  return { read: added(next?.read, before?.read), write: added(next?.write, before?.write) };
 }
 
 function addedNet(now: Net, was: Net): Net {
@@ -119,22 +114,20 @@ function addedNet(now: Net, was: Net): Net {
 
 function addedPermissions(now: ModulePermissions, was: ModulePermissions): ModulePermissions {
   return {
-    net: addedNet(now.net ?? NO_NET, was.net ?? NO_NET),
-    fs: addedReach(now.fs ?? NO_FILES, was.fs ?? NO_FILES),
+    net: addedNet({ ...now.net }, { ...was.net }),
+    fs: addedReach(now.fs, was.fs),
     run: added(now.run, was.run),
     env: added(now.env, was.env),
   };
 }
-
-const coreOf = (source: PermissionSource): Access => source.storage?.core ?? NO_ACCESS;
 
 /** What `next` declares that `before` did not: what an update asks for on top
  *  of the version installed. */
 export function addedAccess(next: PermissionSource, before: PermissionSource): PermissionSource {
   return {
     permissions: addedPermissions(next.permissions, before.permissions),
-    storage: { core: addedReach(coreOf(next), coreOf(before)) },
-    settings: addedReach(next.settings ?? NO_ACCESS, before.settings ?? NO_ACCESS),
+    storage: { core: addedReach(next.storage?.core, before.storage?.core) },
+    settings: addedReach(next.settings, before.settings),
     helpers: next.helpers,
     official: next.official,
   };

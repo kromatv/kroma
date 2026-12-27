@@ -10,16 +10,10 @@ interface PickedPhoto {
 export function usePickedPhoto() {
   const [picked, setPicked] = useState<PickedPhoto | null>(null);
 
-  const pick = (file: File | undefined) => {
-    if (file) {
-      setPicked({ file, url: URL.createObjectURL(file) });
-    }
-  };
+  const pick = (file: File) => setPicked({ file, url: URL.createObjectURL(file) });
 
-  const close = () => {
-    if (picked) {
-      URL.revokeObjectURL(picked.url);
-    }
+  const close = ({ url }: PickedPhoto) => {
+    URL.revokeObjectURL(url);
     setPicked(null);
   };
 

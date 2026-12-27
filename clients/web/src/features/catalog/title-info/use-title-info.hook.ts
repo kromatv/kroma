@@ -92,11 +92,11 @@ function useSave(save: (edit: TitleEdit) => Promise<unknown>, onDone: () => void
 }
 
 function useDraft(loaded: TitleDraft | undefined) {
-  const [edited, setEdited] = useState<TitleDraft | null>(null);
+  const [edited, setEdited] = useState<TitleDraft>();
   const put = (change: Partial<TitleDraft>) =>
     setEdited((now) => {
       const base = now ?? loaded;
-      return base ? { ...base, ...change } : now;
+      return base && { ...base, ...change };
     });
   const change = (field: TextKey) => (text: string) => put({ [field]: FIT[field](text) });
   const setNames = (field: ListKey) => (names: Names) => put({ [field]: names });
@@ -105,8 +105,9 @@ function useDraft(loaded: TitleDraft | undefined) {
 
 function useCast(written: TitleEdit['cast'] | undefined, shown: TitleShown | undefined) {
   const [edited, setEdited] = useState<CastDraft | null>(null);
-  const cast = edited ?? castDraftOf(written ?? null, shown?.cast ?? []);
-  const reset = () => setEdited(castDraftOf(null, written ? [] : (shown?.cast ?? [])));
+  const onPage = shown?.cast ?? [];
+  const cast = edited ?? castDraftOf(written ?? null, onPage);
+  const reset = () => setEdited(castDraftOf(null, written ? [] : onPage));
   return { cast, onCast: setEdited, resetCast: reset };
 }
 

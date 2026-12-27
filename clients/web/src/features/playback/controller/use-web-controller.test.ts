@@ -191,8 +191,9 @@ describe('useWebController ended nonce', () => {
   it('honours the shared contract for quality and engine picks', () => {
     const { result } = renderController();
     expect(() => result.current.controller.setQuality?.('auto')).not.toThrow();
+    result.current.controller.setEngine?.('an engine of a later build');
     result.current.controller.setEngine?.('shaka');
-    expect(H.pb?.setEnginePref).toHaveBeenCalledWith('shaka');
+    expect(H.pb?.setEnginePref).toHaveBeenCalledExactlyOnceWith('shaka');
     expect(result.current.controller.engineId).toBe('auto');
     expect(result.current.controller.engines?.map((e) => e.id)).toEqual([
       'auto',

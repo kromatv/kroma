@@ -2,11 +2,11 @@ import type { ItemId } from '@kromatv/client/media';
 import type { MemberReport, Room, RoomCommand } from '@kromatv/client/together';
 import { driftCorrection } from './drift-correction';
 import { MemberReporter } from './member-reporter';
-import { PlayerSeeker } from './player-seeker';
+import { PlayerSeeker, seekQuietly } from './player-seeker';
 import type { RoomClock } from './room-clock';
 import { roomPositionMs } from './room-position';
 import { pastTheEnd, withinTitle } from './title-end';
-import { monotonicNow, repeat, type Schedule, scheduleTimeout } from './timing';
+import { repeat, type Schedule, scheduleTimeout } from './timing';
 import type { TogetherPlayer } from './together-player';
 
 const TICK_MS = 250;
@@ -19,14 +19,13 @@ export interface RoomSink {
   report(report: MemberReport): Promise<unknown>;
 }
 
-/** `room` is the room as joined; `now` is the local monotonic clock in ms, by
- * default `performance.now()`. */
+/** `room` is the room as joined; `now` is the local monotonic clock in ms. */
 export interface PlaybackCoordinatorOptions {
   room: Room;
   clock: Pick<RoomClock, 'serverNow'>;
   player: TogetherPlayer;
   sink: RoomSink;
-  now?: () => number;
+  now: () => number;
   schedule?: Schedule;
 }
 
@@ -62,7 +61,7 @@ export class PlaybackCoordinator {
     clock,
     player,
     sink,
-    now = monotonicNow,
+    now,
     schedule = scheduleTimeout,
   }: PlaybackCoordinatorOptions) {
     this.room = room;
@@ -115,9 +114,7 @@ export class PlaybackCoordinator {
 
   preview(positionMs: number): void {
     this.previewing = true;
-    void Promise.resolve()
-      .then(() => this.player.seek(positionMs))
-      .catch(() => undefined);
+    void seekQuietly(this.player, positionMs);
   }
 
   cancelPreview(): void {

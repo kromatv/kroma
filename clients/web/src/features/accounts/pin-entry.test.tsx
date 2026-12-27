@@ -57,6 +57,8 @@ describe('a profile behind a PIN', () => {
 
     expect(screen.getByText('Verifying…')).toBeTruthy();
     expect(code().readOnly).toBe(true);
+    await enter('5678');
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith('1234');
     await act(async () => answer.answer({ ok: true }));
     expect(screen.queryByText('Verifying…')).toBeNull();
   });

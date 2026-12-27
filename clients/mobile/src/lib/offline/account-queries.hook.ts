@@ -77,7 +77,7 @@ export function useAccountQueries(owner: OfflineOwner | null): AccountQueries {
     if (!held.kept || held.ready) {
       return undefined;
     }
-    const restored = () => setHeld((was) => (was === held ? { ...held, ready: true } : was));
+    const restored = () => setHeld({ ...held, ready: true });
     return whenAnswered(restore(held.queryClient, held.kept.vault), restored, restored);
   }, [held]);
 

@@ -23,9 +23,6 @@ export function generationOf(
   tracks: readonly SourceTrack[],
 ): GenerateReq | null {
   const target = GEN_LANGS.find(({ code }) => code === lang) ?? GEN_LANGS[0];
-  if (!target) {
-    return null;
-  }
   if (mode === 'transcribe') {
     return { mode, lang: target.label, spokenLang: target.code, quality };
   }

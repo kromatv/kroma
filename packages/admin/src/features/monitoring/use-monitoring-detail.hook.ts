@@ -16,19 +16,19 @@ import {
 
 type Say = MonitoringNoticeState['say'];
 
-const REFUSED: Readonly<Record<string, MessageKey>> = {
-  busy: 'monitoring.searchBusy',
-  noIndexer: 'monitoring.searchNoIndexer',
-  vpnClosed: 'monitoring.searchVpnClosed',
-  noModule: 'monitoring.searchNoModule',
-};
+const REFUSED = new Map<SearchNow['reason'], MessageKey>([
+  ['busy', 'monitoring.searchBusy'],
+  ['noIndexer', 'monitoring.searchNoIndexer'],
+  ['vpnClosed', 'monitoring.searchVpnClosed'],
+  ['noModule', 'monitoring.searchNoModule'],
+]);
 
 function searchSaid(t: Translate, search: SearchNow | null): string {
   if (!search) {
     return t('monitoring.searchStarted');
   }
   if (!search.started) {
-    return t(REFUSED[search.reason ?? ''] ?? 'monitoring.searchRefused');
+    return t(REFUSED.get(search.reason) ?? 'monitoring.searchRefused');
   }
   if (search.units > 0) {
     return t('monitoring.searchStartedCount', { count: search.units });

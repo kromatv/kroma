@@ -9,5 +9,6 @@ export function obviousReceiver(
   if (active) {
     return active;
   }
-  return receivers.length === 1 ? (receivers[0] ?? null) : null;
+  const [only = null, ...others] = receivers;
+  return others.length > 0 ? null : only;
 }

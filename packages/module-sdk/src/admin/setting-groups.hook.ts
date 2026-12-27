@@ -51,7 +51,7 @@ export function useSettingGroups(view: string, onSaved: () => void) {
 
   const set = useStableCallback((key: string, value: unknown) => {
     setRefusal(null);
-    setGroups((gs) => (gs ? applySetting(gs, key, value) : gs));
+    setGroups((gs) => gs && applySetting(gs, key, value));
     client.admin
       .updateSettings({ [key]: value })
       .then(onSaved)

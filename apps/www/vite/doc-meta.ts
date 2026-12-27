@@ -8,14 +8,13 @@ interface MdNode {
   children?: MdNode[];
 }
 
-function plain(node: MdNode): string {
-  if (node.type === 'text' || node.type === 'inlineCode') {
-    return node.value ?? '';
-  }
-  if (node.type === 'break') {
+const SAID = new Set(['text', 'inlineCode']);
+
+function plain({ type, value, children = [] }: MdNode): string {
+  if (type === 'break') {
     return ' ';
   }
-  return (node.children ?? []).map(plain).join('');
+  return value && SAID.has(type) ? value : children.map(plain).join('');
 }
 
 /** Lifts a guide's `# Title` out of its body into `export const title`, and

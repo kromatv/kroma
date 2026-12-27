@@ -134,6 +134,21 @@ describe('a row’s actions', () => {
     ]);
   });
 
+  it('open that tab and copy that link', async () => {
+    const open = vi.fn();
+    const writeText = vi.fn();
+    vi.stubGlobal('window', { open });
+    vi.stubGlobal('location', { origin: 'https://kroma.home' });
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const { items, byId } = resolve([page('Stats')]);
+    const actions = byId.get(items[0]?.id ?? '')?.actions ?? new Map();
+
+    await Promise.all([...actions.values()].map(({ run }) => run?.()));
+
+    expect(open).toHaveBeenCalledWith('/somewhere', '_blank', 'noopener');
+    expect(writeText).toHaveBeenCalledWith('https://kroma.home/somewhere');
+  });
+
   it('come with neither for a row that only runs', () => {
     expect(actionLabels(action('Scan'))).toEqual(['commands.actionRun']);
   });

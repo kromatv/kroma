@@ -8,23 +8,23 @@ export interface Filling {
   readonly entries: Readonly<Messages>;
 }
 
-/** Write translations into the files the source keeps their keys in, as i18n-tools' `fill` does. Returns the keys written. */
+/** Write translations into the files the source keeps their keys in, as i18n-tools' `fill` does. Returns the messages written, each by its base key. */
 export function fill(shelf: Shelf, source: Source, filling: Filling): string[] {
   const files = localeFiles(shelf, filling.locale);
-  const touched = new Set<string>();
+  const touched = new Map<string, Messages>();
   const written: string[] = [];
   for (const [key, text] of Object.entries(filling.entries)) {
-    if (text === '' || baseOf(source, key) === null) {
+    const base = baseOf(source, key);
+    if (base === null) {
       continue;
     }
     const file = folderFileOf(source, key);
-    files.set(file, { ...files.get(file), [key]: text });
-    touched.add(file);
-    written.push(key);
+    touched.set(file, { ...files.get(file), ...touched.get(file), [key]: text });
+    written.push(base);
   }
-  for (const file of touched) {
+  for (const [file, messages] of touched) {
     const at = { locale: filling.locale, file, source: source.locale };
-    writeCatalog(shelf, at, inSourceOrder(files.get(file) ?? {}, source));
+    writeCatalog(shelf, at, inSourceOrder(messages, source));
   }
   return written;
 }

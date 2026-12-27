@@ -1,4 +1,5 @@
 import { createHighlighter, type ThemeRegistration } from 'shiki';
+import { z } from 'zod';
 import type { CodeWord, WordKind } from '../src/lib/code-words.ts';
 
 const KINDS: readonly { kind: WordKind; colour: string; scope: string[] }[] = [
@@ -45,7 +46,9 @@ const KINDS: readonly { kind: WordKind; colour: string; scope: string[] }[] = [
   },
 ];
 
-const KIND_OF = new Map(KINDS.map(({ kind, colour }) => [colour, kind]));
+const KIND_OF = new Map<string | undefined, WordKind>(
+  KINDS.map(({ kind, colour }) => [colour, kind]),
+);
 
 const THEME: ThemeRegistration = {
   name: 'kroma-kinds',
@@ -58,9 +61,8 @@ const THEME: ThemeRegistration = {
   ],
 };
 
-const LANGUAGES = ['rust', 'tsx', 'typescript', 'json', 'sql', 'toml'] as const;
-
-export type SourceLanguage = (typeof LANGUAGES)[number];
+/** The endings of the files the page shows. */
+export const Ending = z.enum(['rs', 'tsx', 'ts', 'json', 'sql', 'toml']);
 
 function joined(words: readonly CodeWord[]): CodeWord[] {
   const line: CodeWord[] = [];
@@ -77,13 +79,13 @@ function joined(words: readonly CodeWord[]): CodeWord[] {
 
 /** Cuts source code into lines of words, each of the kind that gives it its colour. */
 export async function sourceHighlighter() {
-  const highlighter = await createHighlighter({ themes: [THEME], langs: [...LANGUAGES] });
-  return (code: string, lang: SourceLanguage): CodeWord[][] =>
+  const highlighter = await createHighlighter({ themes: [THEME], langs: Ending.options });
+  return (code: string, lang: z.infer<typeof Ending>): CodeWord[][] =>
     highlighter.codeToTokensBase(code, { lang, theme: THEME, tokenizeTimeLimit: 0 }).map((line) =>
       joined(
         line.map(({ content, color }) => ({
           text: content,
-          kind: KIND_OF.get(color ?? '') ?? 'plain',
+          kind: KIND_OF.get(color) ?? 'plain',
         })),
       ),
     );

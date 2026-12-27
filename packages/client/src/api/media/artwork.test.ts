@@ -91,6 +91,10 @@ describe('artworkWidth', () => {
     expect(artworkWidth(8000)).toBe(1280);
   });
 
+  it('asks for the widest rendition for a width that is not known yet', () => {
+    expect(artworkWidth(Number.NaN)).toBe(1280);
+  });
+
   it('caps before scaling, so a lower step always asks for less', () => {
     expect(artworkWidth(4000, 0.5)).toBe(780);
   });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { tryStorage } from '#web/shared/lib/device/try-storage';
 
 const MAX_ROWS = 120;
 const MAX_QUERIES = 8;
@@ -25,14 +26,8 @@ const keyOf = (userId: string) => `kroma:command-menu:usage:${userId}`;
 const normal = (query: string) => query.trim().toLowerCase();
 
 /** What this viewer has chosen before. */
-export function readCommandUsage(userId: string): CommandUsage {
-  try {
-    const parsed = Usage.safeParse(JSON.parse(localStorage.getItem(keyOf(userId)) ?? '{}'));
-    return parsed.success ? parsed.data : {};
-  } catch {
-    return {};
-  }
-}
+export const readCommandUsage = (userId: string): CommandUsage =>
+  tryStorage(() => Usage.parse(JSON.parse(String(localStorage.getItem(keyOf(userId)))))) ?? {};
 
 function strongest(queries: Record<string, number>): Record<string, number> {
   const kept = Object.entries(queries).sort((a, b) => b[1] - a[1]);
@@ -58,11 +53,7 @@ export function recordCommandUse(
     ? strongest({ ...entry.queries, [typed]: (entry.queries[typed] ?? 0) + 1 })
     : entry.queries;
   const next = latest({ ...usage, [id]: { uses: entry.uses + 1, last: now, queries } });
-  try {
-    localStorage.setItem(keyOf(userId), JSON.stringify(next));
-  } catch {
-    return;
-  }
+  tryStorage(() => localStorage.setItem(keyOf(userId), JSON.stringify(next)));
 }
 
 function frecency(uses: number, last: number, now: number): number {

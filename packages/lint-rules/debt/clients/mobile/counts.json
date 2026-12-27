@@ -57,9 +57,6 @@
     "clients/mobile/src/lib/device-store.ts": 1,
     "clients/mobile/src/lib/notifications/use-download-prompt.hook.ts": 1
   },
-  "eslint/no-underscore-dangle": {
-    "clients/mobile/src/lib/local-ip.test.ts": 3
-  },
   "kroma/no-boolean-flag-param": {
     "clients/mobile/src/components/sign-in-hooks.ts": 1,
     "clients/mobile/src/lib/notifications/notifications.hook.tsx": 1,
@@ -90,7 +87,6 @@
     "clients/mobile/src/lib/downloads/store.ts": 1,
     "clients/mobile/src/lib/home-filter.test.ts": 4,
     "clients/mobile/src/lib/lang-prefs.test.ts": 4,
-    "clients/mobile/src/lib/local-ip.test.ts": 2,
     "clients/mobile/src/lib/notifications/push.test.ts": 5,
     "clients/mobile/src/lib/notifications/relay.test.ts": 8,
     "clients/mobile/src/lib/notifications/taps.test.ts": 4,
@@ -139,7 +135,6 @@
     "clients/mobile/src/lib/downloads/store.ts": 1,
     "clients/mobile/src/lib/home-filter.test.ts": 4,
     "clients/mobile/src/lib/lang-prefs.test.ts": 1,
-    "clients/mobile/src/lib/local-ip.test.ts": 1,
     "clients/mobile/src/lib/notifications/push.test.ts": 1,
     "clients/mobile/src/lib/notifications/relay.test.ts": 4,
     "clients/mobile/src/lib/notifications/taps.test.ts": 2,

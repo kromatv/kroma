@@ -261,6 +261,12 @@ describe('collectGenres', () => {
     expect(unknown.find((g) => g.slug === 'horror')?.name).toBe('Horror');
   });
 
+  it('names a genre its title gave the id of alone by its slug', () => {
+    const items = [title({ title: 'a', tmdbGenreIds: [27], genres: [] })];
+
+    expect(collectGenres(items)).toEqual([{ slug: 'horror', name: 'horror', count: 1 }]);
+  });
+
   it('counts one genre once across the languages its titles were enriched in', () => {
     const items = [
       title({ title: 'a', tmdbGenreIds: [10751], genres: ['Family'] }),

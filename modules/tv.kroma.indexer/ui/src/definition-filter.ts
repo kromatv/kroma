@@ -9,7 +9,7 @@ export interface DefinitionFilter {
   language: string;
 }
 
-const baseLanguage = (tag: string) => tag.split('-')[0]?.toLowerCase() ?? '';
+const baseLanguage = (tag: string) => tag.toLowerCase().replace(/-.*/, '');
 
 const kindMatches = (kind: string, wanted: KindFilter) =>
   wanted === 'all' || (wanted === 'public' ? kind === 'public' : kind !== 'public');

@@ -1,4 +1,4 @@
-const OS = new Map([
+const OS = new Map<string | undefined, string>([
   ['linux', 'Linux'],
   ['darwin', 'macOS'],
   ['windows', 'Windows'],
@@ -6,7 +6,7 @@ const OS = new Map([
   ['android', 'Android'],
 ]);
 
-const LIBC = new Map([
+const LIBC = new Map<string | undefined, string>([
   ['musl', 'musl'],
   ['gnu', 'glibc'],
 ]);
@@ -16,10 +16,10 @@ const LIBC = new Map([
  * it came. */
 export function targetName(key: string): string {
   const [os, env] = key.split('-');
-  const name = os === undefined ? undefined : OS.get(os);
+  const name = OS.get(os);
   if (!name) {
     return key;
   }
-  const libc = env === undefined ? undefined : LIBC.get(env);
+  const libc = LIBC.get(env);
   return libc ? `${name} (${libc})` : name;
 }

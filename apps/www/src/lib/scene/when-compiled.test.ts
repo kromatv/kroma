@@ -12,7 +12,7 @@ let next: FrameRequestCallback | undefined;
 
 const nextFrame = () => next?.(0);
 
-function graphics(extension: object | null, programs: { program: unknown }[]) {
+function graphics(extension: object | null, programs: { program: unknown }[] | null) {
   const { renderer, asked } = rendererByHand({ wide: 1, tall: 1 });
   const seen = Object.assign(renderer, {
     compile: vi.fn(),
@@ -61,9 +61,12 @@ describe('whenCompiled', () => {
     nextFrame();
     const other = wait(graphics({}, [{ program: undefined }]));
     nextFrame();
+    const none = wait(graphics({}, null));
+    nextFrame();
 
     expect(blind.onDone).toHaveBeenCalledTimes(1);
     expect(other.onDone).toHaveBeenCalledTimes(1);
+    expect(none.onDone).toHaveBeenCalledTimes(1);
   });
 
   it('compiles once more for the reflection of a floor', () => {

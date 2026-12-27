@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import { Trouble } from '#mobile/components/trouble.component';
 import { useT } from '#mobile/lib/i18n';
+import { messageOf } from '#mobile/lib/message-of';
 
 interface Thrown {
   error: unknown;
@@ -14,10 +15,6 @@ interface BoundaryState {
   thrown: Thrown | null;
 }
 
-function causeOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function Failure({ error, retry }: Readonly<Thrown & { retry: () => void }>) {
   const t = useT();
   return (
@@ -25,7 +22,7 @@ function Failure({ error, retry }: Readonly<Thrown & { retry: () => void }>) {
       kromie="broken"
       title={t('crash.title')}
       hint={t('crash.body')}
-      detail={causeOf(error)}
+      detail={messageOf(error)}
       onRetry={retry}
     />
   );

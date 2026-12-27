@@ -34,7 +34,8 @@ describe('remarkDocMeta', () => {
         {
           type: 'paragraph',
           children: [
-            text('KROMA runs\n'),
+            text('KROMA\nruns'),
+            { type: 'break' },
             { type: 'strong', children: [text('anywhere')] },
             text('.'),
           ],

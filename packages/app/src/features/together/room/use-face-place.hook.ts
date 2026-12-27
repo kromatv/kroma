@@ -6,8 +6,8 @@ import {
   type FaceClearance,
   faceRow,
   faceSize,
+  NEXT_CORNER,
   nearestCorner,
-  nextCorner,
   type PixelBox,
   type PixelPoint,
 } from '#app/features/together/room/face-corner';
@@ -43,7 +43,7 @@ export function useFacePlace(
   useEffect(() => carry.dropsOn((at) => drop(at)), [carry]);
   const press = () => {
     if (carry.pressed()) {
-      keep(nextCorner(corner));
+      keep(NEXT_CORNER[corner]);
     }
   };
   const at = { x: spot.x + (by?.x ?? 0), y: spot.y + (by?.y ?? 0) };

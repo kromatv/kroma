@@ -10,6 +10,14 @@ const request = JoinRequestId.parse('j1');
 describe('the sign-in flow endpoints', () => {
   it.each<Endpoint>([
     {
+      name: 'start',
+      call: (c) => c.sso.start(provider),
+      method: 'POST',
+      path: '/auth/sso/start',
+      auth: 'public',
+      body: { provider: 'p0' },
+    },
+    {
       name: 'start with the invitation the person arrived on',
       call: (c) => c.sso.start(provider, { invite: InviteToken.parse('inv1') }),
       method: 'POST',

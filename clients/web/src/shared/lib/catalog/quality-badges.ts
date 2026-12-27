@@ -7,7 +7,7 @@ export function qualityBadges(video: VideoTrack | null | undefined): QualityTone
     return [];
   }
   const out: QualityTone[] = [];
-  if ((video.width ?? 0) >= 3840) {
+  if (Number(video.width) >= 3840) {
     out.push('4K');
   }
   if (video.hdr) {

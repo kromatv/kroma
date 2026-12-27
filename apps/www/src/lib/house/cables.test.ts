@@ -60,7 +60,7 @@ describe('Cables', () => {
     cables.step(700);
 
     const seen = lines.map((line) => valueOf(line, 'uTravelled'));
-    const [television, tablet, laptop, phone] = streams.map(({ travelled }) => travelled);
+    const [television, tablet, laptop, phone] = streams.map(({ travelled }) => travelled.value);
     expect(seen).toEqual([television, tablet, laptop, phone, phone, phone]);
   });
 });

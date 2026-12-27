@@ -75,7 +75,7 @@ that server's log it shows what is about the module, or all of it with
 | `dev` | Build once, install, then rebuild and reinstall on every save; the frontend reloads live in the page. `--server`, `--token`; with no server running, starts a throwaway one: `--server-bin`, `--server-image`, `--server-logs`. |
 | `build [dirs]` | Pack `.kmod` bundles into `dist/modules`. `--out`, `--debug`. |
 | `check [dirs]` | Manifest valid, migrations locked, generated client current, frontend typed and its imports in bounds, clippy clean here and for `wasm32-wasip2`. `--fix` locks new migrations; `--no-rust`, `--no-ts`. |
-| `test [dirs] [names]` | Run the module's cargo tests, or the ones whose name holds a word. |
+| `test [dirs] [names]` | Run the module's cargo tests and its page's, or the ones whose name holds a word. `--no-rust` runs the page's alone; `--component` the cargo ones as the component a server runs. |
 | `audit [dirs]` | Start the module alone, let nothing out, and print what it attempted beside what it declares. `--json`. |
 | `upgrade` | Install the newest SDK, print what changed for a module since the one it had, refresh its pinned contracts and check it. `--to <version\|canary>`, `--notes <file>`. |
 | `i18n` | The module's translations: how far each language has come, `new`, `todo`, `fill`, `check`. |

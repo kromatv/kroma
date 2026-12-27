@@ -18,8 +18,10 @@ describe('daysFromToday', () => {
     expect(daysFromToday('2026-07-10', NOW)).toBe(-5);
   });
 
-  it('counts across month boundaries', () => {
+  it('counts across month boundaries, to the first day of a month or a year alone', () => {
     expect(daysFromToday('2026-08-01', NOW)).toBe(17);
+    expect(daysFromToday('2026-08', NOW)).toBe(17);
+    expect(daysFromToday('2027', NOW)).toBe(170);
   });
 });
 

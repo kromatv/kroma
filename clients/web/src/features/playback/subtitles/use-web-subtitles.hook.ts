@@ -64,7 +64,7 @@ export function useWebSubtitles(item: MovieView, t: Translate): WebSubtitles {
 
   const [failed, setFailed] = useState<ReadonlySet<number>>(() => new Set());
   const markFailed = (index: number) => {
-    setFailed((known) => (known.has(index) ? known : new Set(known).add(index)));
+    setFailed((known) => new Set(known).add(index));
     select((active) => (active === index ? null : active));
   };
 

@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const native = vi.hoisted(() => {
+  const info: { exists: boolean; size?: number } = { exists: true, size: 42_000 };
   const copied: { from: string; to: string }[] = [];
   return {
-    network: { type: 'WIFI' },
+    network: Promise.resolve({ type: 'WIFI' }),
+    info,
     copied,
+    remove: vi.fn(() => Promise.resolve()),
     prefetch: vi.fn(() => Promise.resolve(true)),
     clearDisk: vi.fn(() => Promise.resolve(true)),
     clearMemory: vi.fn(() => Promise.reject(new Error('busy'))),
@@ -18,8 +21,8 @@ vi.mock('expo-file-system/legacy', () => ({
     native.copied.push(paths);
     return Promise.resolve();
   },
-  getInfoAsync: () => Promise.resolve({ exists: true, size: 42_000 }),
-  deleteAsync: () => Promise.resolve(),
+  getInfoAsync: () => Promise.resolve(native.info),
+  deleteAsync: native.remove,
   readDirectoryAsync: () => Promise.reject(new Error('missing')),
   readAsStringAsync: () => Promise.reject(new Error('missing')),
 }));
@@ -33,14 +36,14 @@ vi.mock('expo-image', () => ({
 }));
 vi.mock('expo-network', () => ({
   NetworkStateType: { WIFI: 'WIFI', ETHERNET: 'ETHERNET', CELLULAR: 'CELLULAR' },
-  getNetworkStateAsync: () => Promise.resolve(native.network),
+  getNetworkStateAsync: () => native.network,
 }));
 vi.mock('react-native', () => ({ Dimensions: { get: () => ({ width: 390, height: 844 }) } }));
 
 const { artVault, clearPhoneArt, phoneArt, phoneArtDisk } = await import('./phone-art');
 
 beforeEach(() => {
-  native.network = { type: 'WIFI' };
+  native.network = Promise.resolve({ type: 'WIFI' });
   native.copied.length = 0;
 });
 
@@ -56,6 +59,20 @@ describe('phoneArtDisk', () => {
     ]);
   });
 
+  it('counts no bytes for a copy that left no file', async () => {
+    native.info = { exists: false };
+    const disk = phoneArtDisk();
+
+    await expect(disk.copy('file:///caches/a', `${disk.folder}a`)).resolves.toBe(0);
+    expect(native.copied[0]?.from).toBe('file:///caches/a');
+  });
+
+  it('deletes a picture that may already be gone', async () => {
+    await phoneArtDisk().remove('file:///docs/kroma-art/dune');
+
+    expect(native.remove).toHaveBeenCalledWith('file:///docs/kroma-art/dune', { idempotent: true });
+  });
+
   it('lists nothing before the folder exists', async () => {
     await expect(phoneArtDisk().list()).resolves.toEqual([]);
   });
@@ -66,12 +83,14 @@ describe('phoneArtDisk', () => {
 });
 
 describe('phoneArt', () => {
-  it('counts Wi-Fi and a cable as room for posters, and mobile data as none', async () => {
+  it('counts Wi-Fi and a cable as room for posters, and mobile data or an unread radio as none', async () => {
     const wifi = await phoneArt.onWifi();
-    native.network = { type: 'CELLULAR' };
+    native.network = Promise.resolve({ type: 'CELLULAR' });
     const cellular = await phoneArt.onWifi();
+    native.network = Promise.reject(new Error('no radio'));
+    const unknown = await phoneArt.onWifi();
 
-    expect([wifi, cellular]).toEqual([true, false]);
+    expect([wifi, cellular, unknown]).toEqual([true, false, false]);
   });
 
   it('prefetches into the disk cache, for the window width', async () => {

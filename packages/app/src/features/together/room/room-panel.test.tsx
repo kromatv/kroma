@@ -24,6 +24,12 @@ function staged(options: Parameters<typeof stagedRoom>[0] = {}) {
   return room;
 }
 
+function opened(options?: Parameters<typeof stagedRoom>[0]) {
+  const room = staged(options);
+  room.open();
+  return room;
+}
+
 const field = () => screen.getByRole('textbox', { name: 'Write a message' });
 
 const write = (text: string) => {
@@ -47,9 +53,7 @@ afterEach(() => {
 
 describe('the room pill', () => {
   it('opens the room panel beside the picture', () => {
-    const { open } = staged();
-
-    open();
+    opened();
 
     expect([screen.getByText('picture'), screen.getByText('No messages yet.')]).toEqual([
       expect.anything(),
@@ -58,8 +62,7 @@ describe('the room pill', () => {
   });
 
   it('closes the room panel when pressed again', () => {
-    const { open } = staged();
-    open();
+    const { open } = opened();
 
     open();
 
@@ -106,8 +109,7 @@ describe('the room pill', () => {
 
 describe('the head of the room panel', () => {
   it('closes the panel', () => {
-    const { open } = staged();
-    open();
+    opened();
 
     tap('Close');
 
@@ -115,8 +117,7 @@ describe('the head of the room panel', () => {
   });
 
   it('leaves the room from its people, and the panel with it', async () => {
-    const { open, together } = staged();
-    open();
+    const { together } = opened();
     const [, faces] = screen.getAllByRole('button', { name: '3 people watching' });
     act(() => {
       if (faces) {
@@ -133,8 +134,7 @@ describe('the head of the room panel', () => {
   });
 
   it('shuts once the room is over', () => {
-    const { open, send } = staged();
-    open();
+    const { send } = opened();
 
     act(() => {
       send({ type: 'together.room', room: heldRoom({ phase: 'ended', seq: 9 }) });
@@ -146,8 +146,7 @@ describe('the head of the room panel', () => {
 
 describe('the conversation in the room panel', () => {
   it('names someone else once above the messages they wrote in a row', () => {
-    const { open, wrote } = staged();
-    open();
+    const { wrote } = opened();
 
     wrote('Popcorn?');
     wrote('Salted');
@@ -159,8 +158,7 @@ describe('the conversation in the room panel', () => {
   });
 
   it('says what someone did to the room, and where', () => {
-    const { open, send } = staged();
-    open();
+    const { send } = opened();
 
     act(() => {
       send({
@@ -178,8 +176,7 @@ describe('the conversation in the room panel', () => {
   });
 
   it('leaves a reaction out of the conversation, which shows over the picture', () => {
-    const { open, send } = staged();
-    open();
+    const { send } = opened();
 
     act(() => {
       send({ type: 'together.reaction', roomId: 'room-1', by: ANA, reaction: 'fire' });
@@ -189,8 +186,7 @@ describe('the conversation in the room panel', () => {
   });
 
   it('keeps what the viewer sent, once the server took it', async () => {
-    const { open, together } = staged();
-    open();
+    const { together } = opened();
     write('  Salted  ');
 
     tap('Send');
@@ -200,8 +196,7 @@ describe('the conversation in the room panel', () => {
   });
 
   it('sends what is written on Enter, and empties the field', async () => {
-    const { open, together } = staged();
-    open();
+    const { together } = opened();
     write('Popcorn?');
 
     fireEvent.keyDown(field(), { key: 'Enter' });
@@ -211,11 +206,12 @@ describe('the conversation in the room panel', () => {
   });
 
   it('offers Send only once there is something to send', () => {
-    const { open } = staged();
-    open();
+    const { together } = opened();
 
     write('   ');
+    fireEvent.keyDown(field(), { key: 'Enter' });
 
+    expect(together.message).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
   });
 
@@ -232,8 +228,7 @@ describe('the conversation in the room panel', () => {
   });
 
   it('sends a reaction with one press', async () => {
-    const { open, together } = staged();
-    open();
+    const { together } = opened();
 
     tap('Fire');
 
@@ -251,8 +246,7 @@ describe('the conversation in the room panel', () => {
   });
 
   it('reads every message that comes while it shows', () => {
-    const { open, wrote, pill } = staged();
-    open();
+    const { wrote, pill } = opened();
 
     wrote('Popcorn?');
 
@@ -262,9 +256,7 @@ describe('the conversation in the room panel', () => {
 
 describe('the room panel of a Kids profile', () => {
   it('lists who is here in place of the messages, and offers no field', () => {
-    const { open } = staged({ kids: true });
-
-    open();
+    opened({ kids: true });
 
     expect([
       screen.getByText('Messages are off on this profile'),
@@ -274,9 +266,7 @@ describe('the room panel of a Kids profile', () => {
   });
 
   it('still offers the reactions', () => {
-    const { open } = staged({ kids: true });
-
-    open();
+    opened({ kids: true });
 
     expect(screen.getByRole('button', { name: 'Love' })).toBeTruthy();
   });
@@ -290,9 +280,7 @@ describe('a room panel for someone not in the room', () => {
   });
 
   it('draws nothing', () => {
-    const { open } = staged({ members: [member('u-ana', 'Ana')] });
-
-    open();
+    opened({ members: [member('u-ana', 'Ana')] });
 
     expect(screen.queryByText('No messages yet.')).toBeNull();
   });

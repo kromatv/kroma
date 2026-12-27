@@ -50,7 +50,7 @@ describe('the time axis of a metrics chart', () => {
     expect([names[0], names[399]]).toEqual(['Dec 2026', 'May 2032']);
   });
 
-  it('names nothing when there is no sample', () => {
-    expect(timeAxisNames([], 3, english)).toEqual([]);
+  it.each([3, 600])('names nothing when there is no sample every %i seconds', (stepSec) => {
+    expect(timeAxisNames([], stepSec, english)).toEqual([]);
   });
 });
