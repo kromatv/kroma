@@ -47,11 +47,11 @@ they still matter to full disaster recovery and require a separate host backup.
 
 ## Findings and follow-up tasks
 
-- **P1: A backup can succeed while module data was omitted.**
-  `export_portable` logs unreadable module databases and continues.
-  `module_stores` also treats directory-read errors as an empty inventory.
-  Add an explicit manifest of expected stores/files and a strict pre-update
-  export mode that refuses installation when required data cannot be read.
+- **Done in 0.1.41: A backup could succeed while module data was omitted.**
+  A backup names the modules whose rows it could not read in `missing_modules`,
+  and holds their database as it is under `damaged/`, for someone to repair. A
+  restore leaves it there. An update is refused only when a database cannot be
+  read as a file either.
 - **P1: Restore can report success after a partial restore.**
   `restore_modules` skips absent module databases and logs restore failures.
   Asset restore ignores mkdir/write errors. Core rows commit before module
@@ -86,7 +86,8 @@ they still matter to full disaster recovery and require a separate host backup.
   Run a full backup → update → injected migration failure → recovery drill on
   Docker amd64/arm64 and DSM, including module data, credentials, user assets
   and watch history. Exercise disk-full, unreadable stores and failed downloads.
-  Add retention/free-space checks and an off-host backup policy.
+  Add free-space checks and an off-host backup policy. The last five backups made
+  before an update are kept.
 
 These are follow-up implementation tasks, not claims of completed recovery work.
 The current automation must be described as backup-before-update with failure

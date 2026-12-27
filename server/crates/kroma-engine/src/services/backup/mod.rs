@@ -6,6 +6,7 @@ mod archive;
 mod assets;
 mod crypto;
 mod libraries;
+mod private_file;
 pub mod schedule;
 
 #[cfg(test)]
@@ -18,9 +19,10 @@ use anyhow::Result;
 use crate::db::{self, BackupDoc, Pool};
 use crate::services::settings::HeldLibrary;
 
-use archive::Assets;
+use archive::{Asset, Assets, Folder};
 
 pub use libraries::Plan;
+pub use private_file::write_private;
 
 /// Why an import couldn't proceed mapped to localized HTTP errors by the API.
 #[derive(Debug)]
@@ -35,13 +37,43 @@ pub enum ImportError {
 
 /// A non-empty `password` wraps the ZIP in an encrypted envelope; import auto-detects.
 pub fn export(pool: &Pool, data_dir: &Path, password: Option<&str>) -> Result<Vec<u8>> {
-    let mut doc = db::export_portable(pool, data_dir)?;
-    let files = assets::gather(&mut doc, data_dir);
-    let zip = archive::write_zip(&doc, &files)?;
+    let doc = db::export_portable(pool, data_dir)?;
+    let files = damaged(&doc, data_dir).flatten().flatten().collect();
+    let zip = pack(doc, data_dir, files)?;
     match password.filter(|p| !p.is_empty()) {
         Some(pw) => crypto::seal(&zip, pw),
         None => Ok(zip),
     }
+}
+
+/// The backup without a password, with the data of every module: a database that
+/// cannot be read as one is packed as the file it is. Fails when it cannot be read
+/// at all.
+pub fn export_whole(pool: &Pool, data_dir: &Path) -> Result<Vec<u8>> {
+    let doc = db::export_portable(pool, data_dir)?;
+    let files = damaged(&doc, data_dir).collect::<Result<Vec<_>>>()?;
+    pack(doc, data_dir, files.into_iter().flatten().collect())
+}
+
+fn damaged<'a>(
+    doc: &'a BackupDoc,
+    data_dir: &'a Path,
+) -> impl Iterator<Item = Result<Assets>> + 'a {
+    doc.missing_modules.iter().map(move |module| {
+        let files = db::module_files(data_dir, module)?;
+        let packed = files.into_iter().map(|(name, bytes)| Asset {
+            folder: Folder::Damaged,
+            name: format!("{module}/{name}"),
+            bytes,
+        });
+        Ok(packed.collect())
+    })
+}
+
+fn pack(mut doc: BackupDoc, data_dir: &Path, damaged: Assets) -> Result<Vec<u8>> {
+    let mut files = assets::gather(&mut doc, data_dir);
+    files.extend(damaged);
+    archive::write_zip(&doc, &files)
 }
 
 /// Accepts an encrypted envelope, a ZIP, or legacy v1 JSON. A `plan` that
@@ -165,6 +197,24 @@ mod tests {
                 .to_string_lossy()
         );
         assert_eq!(std::fs::read(path).unwrap(), b"WEBVTT\n\nhello");
+    }
+
+    #[test]
+    fn a_damaged_database_is_packed_as_it_is_and_no_restore_puts_it_back() {
+        let (src, src_dir) = fresh("damaged-src");
+        seed_user_with_avatar(&src, src_dir.path());
+        let broken = src_dir.path().join("databases/tv.kroma.broken");
+        std::fs::create_dir_all(&broken).unwrap();
+        std::fs::write(broken.join("module.sqlite"), "not a database").unwrap();
+        let bytes = export(&src, src_dir.path(), None).unwrap();
+        let (dst, dst_dir) = fresh("damaged-dst");
+
+        import(&dst, dst_dir.path(), &bytes, None, &merge()).unwrap();
+
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+        assert!(zip.by_name("damaged/tv.kroma.broken/module.sqlite").is_ok());
+        assert_eq!(user_count(&dst), 1);
+        assert!(!dst_dir.path().join("databases").exists());
     }
 
     #[test]
