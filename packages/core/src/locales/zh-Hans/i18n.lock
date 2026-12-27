@@ -292,6 +292,8 @@
     "admin.backupImporting": "2bc15158 7ed7bfea mt",
     "admin.backupInvalid": "61f3ae7b 637f3133 mt",
     "admin.backupKeepRange": "9eda6c27 6c0fc517 mt",
+    "admin.backupLeftOut": "82299290 0a19e776 mt",
+    "admin.backupLeftOutHint": "e488a93c 328d1b78 mt",
     "admin.backupPassword": "e99ae4a5 3441ec35 mt",
     "admin.backupPasswordHint": "9920ab82 293baae4 mt",
     "admin.backupPasswordRequired": "d7044c4a a32045f2 mt",

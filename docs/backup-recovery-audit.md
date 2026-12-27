@@ -52,12 +52,14 @@ they still matter to full disaster recovery and require a separate host backup.
   and holds their database as it is under `damaged/`, for someone to repair. A
   restore leaves it there. An update is refused only when a database cannot be
   read as a file either.
-- **P1: Restore can report success after a partial restore.**
-  `restore_modules` skips absent module databases and logs restore failures.
-  Asset restore ignores mkdir/write errors. Core rows commit before module
-  restoration, and files are written before the core transaction. Return a
-  structured restore report, fail on required missing assets/stores, and stage
-  a complete restore before replacing the live state.
+- **P1: A restore is not all or nothing.**
+  Since 0.1.41 a restore names the modules whose data did not come over
+  (`leftOut` in the answer, a red notice in **Backup**): the backup did not hold
+  it, the module is not installed, or its database took none of it. The rest is
+  open. Asset restore ignores mkdir/write errors. Core rows commit before module
+  restoration, and files are written before the core transaction. Fail on
+  required missing assets, and stage a complete restore before replacing the live
+  state.
 - **P1: No coordinated rollback exists for an entire upgrade.**
   A database's own upgrade is all or nothing since 0.1.41, and the regression test
   `a_failing_step_undoes_the_steps_before_it` proves it. A Synology package also

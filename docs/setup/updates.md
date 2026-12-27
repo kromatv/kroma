@@ -141,13 +141,22 @@ reason on the Backup page.
 ## Restore or move to another machine
 
 1. Install KROMA on the new machine and create a first account.
-2. Open **Server** > **Backup**.
-3. Under **Import a backup**, select **Import a file** and choose the backup.
-4. Enter its password, then select **Restore**.
+2. Install the modules you used on the old one: a restore brings back the data of
+   the modules that are there.
+3. Open **Server** > **Backup**.
+4. Under **Import a backup**, select **Import a file** and choose the backup.
+5. Enter its password, then select **Restore**.
 
 KROMA restores the accounts, settings and history, then scans your libraries.
 If your media folders have another path on the new machine, change them under
 **Sources** and scan again.
+
+An account of the backup replaces the one with the same email here. When that
+one is yours, you stay signed in, and your password is the one from the old
+server.
+
+When the data of a module could not be restored, KROMA names the module. Install
+it, then import the same backup again.
 
 A restore keeps the libraries this server already has and adds the ones from
 the backup. To make this server an exact copy of the old one instead, turn on

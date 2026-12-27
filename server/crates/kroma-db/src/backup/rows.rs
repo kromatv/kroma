@@ -123,7 +123,7 @@ mod tests {
 
         let summary = import_portable(&dst, &data_dir(&dst), &doc, false).unwrap();
 
-        assert_eq!(summary, vec![("users".to_string(), 1)]);
+        assert_eq!(summary.counts, [("users".to_string(), 1)]);
     }
 
     #[test]
@@ -157,8 +157,10 @@ mod tests {
             )])],
         );
         assert_eq!(
-            import_portable(&dst, &data_dir(&dst), &doc, false).unwrap(),
-            vec![("users".to_string(), 0)]
+            import_portable(&dst, &data_dir(&dst), &doc, false)
+                .unwrap()
+                .counts,
+            [("users".to_string(), 0)]
         );
         assert_eq!(count(&dst, "users"), 0);
     }
