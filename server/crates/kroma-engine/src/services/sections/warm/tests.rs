@@ -91,7 +91,7 @@ fn every_viewer_seen_lately_finds_the_films_offered_to_them_already_ranked() {
 
     warm(&state);
     let ranked = state.home.films_held(&ann).unwrap();
-    let visit = super::super::for_you(&state, &state.db, &ann);
+    let visit = super::super::for_you(&state, &state.db, &ann).unwrap();
 
     assert!(!visit.is_empty());
     assert!(Arc::ptr_eq(&ranked, &visit));

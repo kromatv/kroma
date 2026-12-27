@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use anyhow::Result;
+use anyhow::{Context as _, Result};
 use kroma_primitives::now_secs;
 
 use crate::db::{self, Pool, TitleFacts};
@@ -65,7 +65,7 @@ fn vectors_beside(state: &SharedState, title: &Title) -> Result<HashMap<String, 
 
 /// "For You" with films alone, as [`sections::for_you`] ranks them for `viewer`.
 pub fn for_you(state: &SharedState, viewer: &str) -> Result<Vec<MediaItem>> {
-    let films = sections::for_you(state, &state.db, viewer);
+    let films = sections::for_you(state, &state.db, viewer).context("the films for a viewer could not be ranked")?;
     db::items_by_ids(&state.db, &films.iter().map(String::as_str).collect::<Vec<_>>())
 }
 

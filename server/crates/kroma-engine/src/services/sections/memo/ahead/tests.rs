@@ -223,12 +223,12 @@ fn the_films_offered_to_a_viewer_are_ranked_again_once_the_catalogue_moved() {
     let state = test_state();
     catalogue(&state);
     let ann = viewer(&state, "ann");
-    let first = for_you(&state, &state.db, &ann);
+    let first = for_you(&state, &state.db, &ann).unwrap();
     renamed_and_announced(&state);
 
     rebuild_held(&state, |_| true);
     let ahead = state.home.films_held(&ann).unwrap();
-    let visit = for_you(&state, &state.db, &ann);
+    let visit = for_you(&state, &state.db, &ann).unwrap();
 
     assert!(!Arc::ptr_eq(&first, &ahead));
     assert!(Arc::ptr_eq(&ahead, &visit));
