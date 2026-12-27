@@ -13,14 +13,22 @@ use super::catalog::{self, ArtifactSignature, CatalogModule};
 const CONTEXT: &str = "kroma-module-signature/1";
 const KEY_PREFIX: &str = "ed25519-";
 
+/// The keys KROMA signs its own modules with: the one in use, then the spare
+/// that takes over if the first is lost or stolen.
+pub const KROMA_KEYS: [&str; 2] = [
+    "ed25519-KKj8i90NDydYovdZDn4A1khsK8VizqZE11f5JNg4Mnk=",
+    "ed25519-CiC5YX/4u5OlflZDsO+dXWj3zPMgdBR3+f7RMeKzXXc=",
+];
+
 /// Whose signature the modules of a registry must carry: nobody's, anybody's,
-/// or that of one `ed25519-` key.
+/// that of one `ed25519-` key, or KROMA's own.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum Signing {
     #[default]
     Optional,
     Required,
     By(String),
+    Kroma,
 }
 
 impl Signing {
@@ -56,6 +64,9 @@ pub enum SignatureProblem {
     Mismatched,
     #[error("signed by another key than the one its registry was added with; remove the registry and add it again to accept the new key")]
     OtherKey,
+    #[error("signed by a key that is not KROMA's own")]
+    #[serde(rename = "otherKey")]
+    NotKroma,
 }
 
 impl Signature {
@@ -94,9 +105,20 @@ pub(super) fn problem(entry: &CatalogModule) -> Option<SignatureProblem> {
         (Signing::Optional, _) | (Signing::Required, Signature::By(_)) => None,
         (_, Signature::Absent) => Some(SignatureProblem::Unsigned),
         (Signing::By(key), Signature::By(signer)) => {
-            (key != signer).then_some(SignatureProblem::OtherKey)
+            (!same_signer(key, signer)).then_some(SignatureProblem::OtherKey)
+        }
+        (Signing::Kroma, Signature::By(signer)) => {
+            (!is_kroma(signer)).then_some(SignatureProblem::NotKroma)
         }
     }
+}
+
+fn is_kroma(key: &str) -> bool {
+    KROMA_KEYS.contains(&key)
+}
+
+fn same_signer(key: &str, other: &str) -> bool {
+    key == other || (is_kroma(key) && is_kroma(other))
 }
 
 /// The `ed25519-` key that signed `entry`'s artifact, or `None` when it is
@@ -137,7 +159,7 @@ fn held_to_pin(entry: &CatalogModule, pinned: Option<&str>, signer: Option<&str>
     };
     let (id, version) = (&entry.id, &entry.version);
     match signer {
-        Some(key) if key == pinned => Ok(()),
+        Some(key) if same_signer(key, pinned) => Ok(()),
         Some(key) => bail!(
             "'{id}' is pinned to the key that signed it ({pinned}), but {version} is signed by another key ({key}); remove the module and install it again to accept the new key"
         ),
@@ -341,6 +363,70 @@ mod tests {
         assert_eq!(problem(&theirs), None);
         assert_eq!(problem(&foreign), Some(SignatureProblem::OtherKey));
         assert_eq!(problem(&unsigned), Some(SignatureProblem::Unsigned));
+    }
+
+    fn official(version: &str, signature: Signature) -> CatalogModule {
+        CatalogModule {
+            signing: Signing::Kroma,
+            signature,
+            ..catalog::test_module(ID, version)
+        }
+    }
+
+    #[test]
+    fn the_official_registry_offers_what_either_of_kroma_s_keys_signed_and_nothing_else() {
+        let ours = KROMA_KEYS.map(|key| problem(&official("1.0.0", Signature::By(key.into()))));
+        let stranger = official("1.0.0", Signature::By(Author::new().key()));
+        let unsigned = official("1.0.0", Signature::Absent);
+
+        let refused = accepted_signer(&stranger, None).unwrap_err();
+
+        assert_eq!(ours, [None, None]);
+        assert_eq!(problem(&unsigned), Some(SignatureProblem::Unsigned));
+        assert!(refused.to_string().contains("not KROMA's"), "{refused}");
+    }
+
+    #[test]
+    fn a_module_pinned_to_one_of_kroma_s_keys_follows_kroma_to_the_other() {
+        let [in_use, spare] = KROMA_KEYS;
+        let moved = official("1.1.0", Signature::By(spare.into()));
+        let stranger = Author::new().key();
+
+        let signer = accepted_signer(&moved, Some(in_use)).unwrap();
+        let refused = accepted_signer(&moved, Some(&stranger));
+
+        assert_eq!(signer.as_deref(), Some(spare));
+        assert!(refused.is_err());
+    }
+
+    #[test]
+    fn a_repository_added_with_kroma_s_key_follows_it_to_the_other_too() {
+        let [in_use, spare] = KROMA_KEYS;
+        let entry = CatalogModule {
+            signing: Signing::By(in_use.into()),
+            ..official("1.0.0", Signature::By(spare.into()))
+        };
+
+        assert_eq!(problem(&entry), None);
+    }
+
+    #[test]
+    fn kroma_s_keys_are_keys_a_signature_can_be_checked_with() {
+        let lengths = KROMA_KEYS.map(|key| {
+            let raw = STANDARD.decode(key.strip_prefix(KEY_PREFIX).unwrap());
+            raw.unwrap().len()
+        });
+
+        assert_eq!(lengths, [32, 32]);
+    }
+
+    #[test]
+    fn a_client_reads_a_stranger_s_key_the_same_way_in_every_registry() {
+        let problems = [SignatureProblem::OtherKey, SignatureProblem::NotKroma];
+
+        let read = problems.map(|problem| serde_json::to_value(problem).unwrap());
+
+        assert_eq!(read, ["otherKey", "otherKey"]);
     }
 
     #[test]

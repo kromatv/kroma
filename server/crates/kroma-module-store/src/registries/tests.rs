@@ -375,6 +375,29 @@ fn a_blank_key_holds_a_registry_to_none() {
 }
 
 #[test]
+fn the_official_registry_is_held_to_kroma_s_keys_wherever_it_is_read_on_its_site() {
+    let addresses = [
+        crate::DEFAULT_REGISTRY,
+        "https://modules.kroma.tv/modules.json",
+        "https://modules.kroma.tv",
+    ];
+
+    let held = addresses.map(|url| considered(url.into(), true, Vec::new()).remove(0).signing());
+
+    assert_eq!(held, [Signing::Kroma, Signing::Kroma, Signing::Kroma]);
+}
+
+#[test]
+fn only_kroma_s_own_catalog_is_held_to_its_keys() {
+    let community = considered(crate::DEFAULT_REGISTRY.into(), true, Vec::new()).remove(1);
+    let elsewhere = "https://modules.kroma.tv.example/registry.json";
+    let mirror = considered(elsewhere.into(), true, Vec::new()).remove(0);
+
+    assert_eq!(community.signing(), Signing::Optional);
+    assert_eq!(mirror.signing(), Signing::Optional);
+}
+
+#[test]
 fn a_registry_at_an_address_of_its_own_may_offer_unsigned_modules() {
     let added = stored_entry("Mine", "https://mine/registry.json", true);
 
