@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); W=/tmp/films; mkdir -p "$W"; cd "$W"
-printf 'WEBVTT\n\n00:01.000 --> 00:03.000\nBonjour\n\n01:40:00.000 --> 01:40:04.000\nFin\n' > fr.vtt
-make() { ffmpeg -v error -y -stream_loop "$1" -i "$HERE/piece.mp4" -i fr.vtt -map 0:v:0 -c:v copy -map 0:a:0 -c:a copy -map 1:s:0 -metadata:s:s:0 language=fra -c:s mov_text -disposition:s 0 -dn -map_chapters -1 -movflags frag_keyframe+default_base_moof -f mp4 "$2"; }
+subs() { python3 -c 'import sys
+print("WEBVTT\n")
+for s in range(1, int(sys.argv[1]), 9): print("%02d:%02d:%02d.000 --> %02d:%02d:%02d.000\nLigne %d\n" % (s//3600, s//60%60, s%60, (s+3)//3600, (s+3)//60%60, (s+3)%60, s))' "$1"; }
+make() { subs $((($1 + 1) * 10 - 4)) > fr.vtt;  ffmpeg -v error -y -stream_loop "$1" -i "$HERE/piece.mp4" -i fr.vtt -map 0:v:0 -c:v copy -map 0:a:0 -c:a copy -map 1:s:0 -metadata:s:s:0 language=fra -c:s mov_text -disposition:s 0 -dn -map_chapters -1 -movflags frag_keyframe+default_base_moof -f mp4 "$2"; }
 make 2 short.mp4; make 719 long.mp4
 head -c 3000000 /dev/urandom > extra
 for size in short long; do
