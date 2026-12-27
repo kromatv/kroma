@@ -6,8 +6,12 @@ permissions:
   contents: read
 jobs:
   measure:
-    name: Measure
-    runs-on: xcode-27
+    name: Measure ${{ matrix.image }}
+    runs-on: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [macos-15, macos-26]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
