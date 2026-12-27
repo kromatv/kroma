@@ -68,8 +68,10 @@ Four more ride along for `kroma audit`, which starts a module the way the
 server does: `kroma-module-audit`, `kroma-module-supervisor`, `kroma-wasm-host`
 and `kroma-egress`. No module links them. Cargo builds them on the author's
 machine the first time `kroma audit` runs, wasmtime included, into the module's
-own target directory. `kroma test --component` builds `kroma-wasm-test-runner`
-the same way, on the same host.
+own target directory, with optimisations: the host compiles each component it
+starts, and without them that takes many times longer. `kroma test --component`
+builds `kroma-wasm-test-runner` the same way, on the same host and in the same
+directory.
 
 The last three are the core's own: `kroma-domain` (its shapes), `kroma-db` (its
 schema and the queries over it) and `kroma-requests` (the request and monitoring

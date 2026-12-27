@@ -1,7 +1,6 @@
-import { join } from 'node:path';
 import { buildComponent, targetDir } from '../cargo';
 import { exec } from '../exec';
-import { hostCrate } from '../host-crate';
+import { HOST_PROFILE, hostCrate, hostTarget } from '../host-crate';
 import { findProjects, type Project, workingDir } from '../project';
 import { repoRoot } from '../scaffold/versions';
 import { style } from '../style';
@@ -16,6 +15,8 @@ export interface AuditOptions {
 /** Where the crate that runs an audit is, and where cargo builds it. */
 export interface AuditHost {
   manifest: string;
+  /** Empty inside the repository, whose own `dev` profile optimises the host. */
+  profile: readonly string[];
   /** Empty inside the repository, where the server workspace's own target is used. */
   env: { CARGO_TARGET_DIR?: string };
 }
@@ -26,10 +27,10 @@ export interface AuditHost {
  * so it survives a reinstall of `node_modules`.
  */
 export function auditHost(cwd: string, moduleTarget: string): AuditHost {
-  return {
-    manifest: hostCrate('kroma-module-audit', cwd),
-    env: repoRoot(cwd) ? {} : { CARGO_TARGET_DIR: join(moduleTarget, 'audit-host') },
-  };
+  const manifest = hostCrate('kroma-module-audit', cwd);
+  return repoRoot(cwd)
+    ? { manifest, profile: [], env: {} }
+    : { manifest, profile: HOST_PROFILE, env: { CARGO_TARGET_DIR: hostTarget(moduleTarget) } };
 }
 
 async function passes(
@@ -46,8 +47,8 @@ async function passes(
     }
     return true;
   }
-  const args = ['run', '--quiet', '--manifest-path', host.manifest, '--bin', 'kroma-audit', '--'];
-  args.push(project.dir, component);
+  const args = ['run', '--quiet', ...host.profile, '--manifest-path', host.manifest];
+  args.push('--bin', 'kroma-audit', '--', project.dir, component);
   if (options.json) {
     args.push('--json');
   } else {
