@@ -438,6 +438,11 @@ the run's lost jobs again, three times at most. It does the same for CI and
 Desktop auto-update on main: in the three days to 2026-12-23, 20 of the 26 red
 CI runs there and all 9 red desktop runs had lost a Mac job and nothing else.
 
+It does so for a pull request too. Of its last 300 CI runs on 2026-12-27, 40
+attempts ended red, and 28 of those had lost a Mac job and nothing else: each
+waited until somebody looked and started it again. The run of a fork is left
+alone, and so is a run that a newer push has replaced.
+
 CI stamps that version into the server binary as `KROMA_VERSION` through
 `server/build.rs`, and into every app the same way: each `_release-*.yml` sets
 `KROMA_VERSION` and `KROMA_BUILD` for all its jobs, so the number an app shows

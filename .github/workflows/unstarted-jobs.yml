@@ -4,13 +4,13 @@ name: Unstarted jobs
 # and the run ends red with that job cancelled. On 2026-12-22 it did so to one
 # Mac job in four, and no push built the iPhone app for three hours. The next
 # push builds what is missing; when none is waiting, this starts the lost jobs
-# again, three times at most (docs/ci.md).
+# again, three times at most (docs/ci.md). A pull request's too: its run is red
+# for the lost job alone. Never a fork's, whose run is not ours to start.
 
 on:
   workflow_run:
     workflows: ['Build & Release', 'CI', 'Desktop auto-update']
     types: [completed]
-    branches: [main, 'release/**']
 
 permissions: {}
 
@@ -19,7 +19,10 @@ jobs:
     name: Start them again
     if: >-
       github.event.workflow_run.conclusion == 'failure'
-      && github.event.workflow_run.event != 'pull_request'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && (github.event.workflow_run.event == 'pull_request'
+      || github.event.workflow_run.head_branch == 'main'
+      || startsWith(github.event.workflow_run.head_branch, 'release/'))
     runs-on: ubuntu-latest
     permissions:
       actions: write # starts the lost jobs again
