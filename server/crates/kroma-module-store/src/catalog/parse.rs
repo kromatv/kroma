@@ -90,6 +90,40 @@ async fn descriptor(registries: Registries<'_>, url: &str) -> anyhow::Result<(Ar
     ))
 }
 
+/// A registry's list of modules as it wrote it, and where it was read from.
+pub(super) struct Index {
+    document: Arc<Value>,
+    pub(super) url: String,
+    setup: Vec<String>,
+}
+
+impl Index {
+    pub(super) async fn read(registries: Registries<'_>, url: &str) -> anyhow::Result<Self> {
+        let (raw, fetched_from) = descriptor(registries, url).await?;
+        let read = match index_url(&raw, &fetched_from)? {
+            Some(index) => Self {
+                document: registries.document(&index).await?,
+                url: index,
+                setup: super::words::setup(&raw),
+            },
+            None => Self {
+                document: raw,
+                url: fetched_from,
+                setup: Vec::new(),
+            },
+        };
+        anyhow::ensure!(
+            read.document.is_array(),
+            "not an RFC 110 registry: expected a descriptor or a module index"
+        );
+        Ok(read)
+    }
+
+    pub(super) fn entries(&self) -> &[Value] {
+        self.document.as_array().map_or(&[], Vec::as_slice)
+    }
+}
+
 /// The modules a registry offers this server: each one's newest version, or the
 /// newest older version this server runs when it refuses the newest. `signing`
 /// is whose signature they must carry.
@@ -98,24 +132,18 @@ pub async fn fetch(
     url: &str,
     signing: &Signing,
 ) -> anyhow::Result<Listing> {
-    let (mut raw, mut fetched_from) = descriptor(registries, url).await?;
-    let mut setup = Vec::new();
-    if let Some(index) = index_url(&raw, &fetched_from)? {
-        setup = super::words::setup(&raw);
-        raw = registries.document(&index).await?;
-        fetched_from = index;
-    }
-    let Value::Array(entries) = &*raw else {
-        anyhow::bail!("not an RFC 110 registry: expected a descriptor or a module index");
-    };
-    let mut modules = Vec::with_capacity(entries.len());
-    for entry in entries {
+    let index = Index::read(registries, url).await?;
+    let mut modules = Vec::with_capacity(index.entries().len());
+    for entry in index.entries() {
         let Some(newest) = signed(entry, signing) else {
             continue;
         };
-        modules.push(super::versions::runnable(registries, &fetched_from, entry, newest).await);
+        modules.push(super::versions::runnable(registries, &index.url, entry, newest).await);
     }
-    Ok(Listing { modules, setup })
+    Ok(Listing {
+        modules,
+        setup: index.setup,
+    })
 }
 
 /// The row `m` describes, held to `signing`, with what its signature is worth.
@@ -150,6 +178,7 @@ pub(super) fn parse_module(m: &Value) -> Option<CatalogModule> {
         artifacts: each(m, "artifacts", parse_artifact),
         declaration: declaration(m),
         ui: ui(m),
+        released_at: super::words::released_at(m),
         ..CatalogModule::default()
     })
 }

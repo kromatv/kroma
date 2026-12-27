@@ -6,8 +6,10 @@ import {
   buildModuleRecord,
   jsonSchema,
   type KnownVersions,
+  type ModuleRecord,
   SCHEMA_NAMES,
   schemaPath,
+  withReleaseDates,
 } from '@kromatv/registry';
 import type { Entry } from '../bundle/catalog';
 import { type Bundle, readBundles, toEntries } from '../bundle/read';
@@ -39,17 +41,30 @@ export interface RegistryInput {
   known?: (id: string) => KnownVersions | undefined;
 }
 
+function recordOf(entry: Entry, { known }: RegistryInput, now: string): ModuleRecord {
+  const published = known?.(entry.id);
+  const record = buildModuleRecord(entry, published);
+  if (!known) {
+    return record;
+  }
+  const versions = published?.versions ?? {};
+  return withReleaseDates(record, (version) =>
+    version in versions ? versions[version]?.releasedAt : now,
+  );
+}
+
 /** Every RFC 110 document of a registry tree, by its path under the root, plus
  *  the schema-2 `catalog.json` mirror. */
 export function registryDocuments(input: RegistryInput): Map<string, unknown> {
   const modules = [...input.modules];
+  const now = new Date().toISOString();
   const documents = new Map<string, unknown>([
-    ['catalog.json', { schema: 2, generatedAt: new Date().toISOString(), modules }],
+    ['catalog.json', { schema: 2, generatedAt: now, modules }],
     ['registry.json', buildDescriptor(input.name, input.base, modules)],
     ['index.json', buildIndex(modules)],
   ]);
   for (const entry of modules) {
-    documents.set(`m/${entry.id}.json`, buildModuleRecord(entry, input.known?.(entry.id)));
+    documents.set(`m/${entry.id}.json`, recordOf(entry, input, now));
   }
   for (const name of SCHEMA_NAMES) {
     const schema = jsonSchema(name);

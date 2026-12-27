@@ -3,7 +3,7 @@
   "modulePermissions.accountsUnnamed": "アカウント情報{count}件",
   "modulePermissions.allModules": "すべてのモジュール（{count}個）",
   "modulePermissions.canDo": "モジュールができること",
-  "modulePermissions.canDoAdded": "このアップデートで追加される権限",
+  "modulePermissions.canDoAdded": "このバージョンで追加される権限",
   "modulePermissions.dataTitle": "サーバーのデータベース",
   "modulePermissions.dataUnnamed": "サーバーのデータベースのテーブル{count}個",
   "modulePermissions.denied": "ここに記載されていない操作はすべて拒否されます。",

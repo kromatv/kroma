@@ -82,5 +82,7 @@ export function moduleApiMock(): Mocked<Omit<ModuleApi, 'adminApi'>> & Pick<Modu
     installBundle: vi.fn(),
     inspectBundle: vi.fn(),
     restartModule: vi.fn(),
+    fetchModuleVersions: vi.fn(() => Promise.resolve([])),
+    setModuleHeld: vi.fn(),
   };
 }

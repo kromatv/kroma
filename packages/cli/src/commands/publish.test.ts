@@ -60,6 +60,12 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
+async function publishOn(day: string, version: string): Promise<void> {
+  vi.setSystemTime(day);
+  pack('tv.acme.notes', version);
+  await publishCommand({ dirs: [], cwd: dir }, deps());
+}
+
 describe('publishCommand', () => {
   it('releases the bundle on its own tag with its checksum beside it', async () => {
     pack('tv.acme.notes', '0.2.0');
@@ -281,6 +287,19 @@ describe('publishCommand', () => {
     const record = ModuleRecord.parse(served('m/tv.acme.notes.json'));
     expect(record.latest).toBe('0.2.0');
     expect(Object.keys(record.versions)).toEqual(['0.1.0', '0.2.0']);
+  });
+
+  it('dates each version once, the day it is published', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+
+    await publishOn('2026-12-01T09:00:00.000Z', '0.1.0');
+    await publishOn('2026-12-20T09:00:00.000Z', '0.2.0');
+
+    const { versions } = ModuleRecord.parse(served('m/tv.acme.notes.json'));
+    expect(versions).toMatchObject({
+      '0.1.0': { releasedAt: '2026-12-01T09:00:00.000Z' },
+      '0.2.0': { releasedAt: '2026-12-20T09:00:00.000Z' },
+    });
   });
 
   it('keeps the modules of the registry it did not build this time', async () => {

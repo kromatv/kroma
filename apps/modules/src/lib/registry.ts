@@ -10,6 +10,7 @@ import {
   publishesSchema,
   SCHEMA_NAMES,
   type SchemaName,
+  withReleaseDates,
   withSetup,
 } from '@kromatv/registry';
 import type { ModuleEntry } from '#site/catalog';
@@ -92,7 +93,11 @@ export async function moduleResponse(id: string, env: Env, waitUntil: WaitUntil)
     publishedVersions(env, waitUntil, id),
   ]);
   const known = withDescriptions(listed[id], published?.versions);
-  return jsonResponse(JSON.stringify(buildModuleRecord(entry, known)), DOCUMENT_TTL);
+  const record = withReleaseDates(
+    buildModuleRecord(entry, known),
+    (version) => published?.releasedAt[`${id}@${version}`],
+  );
+  return jsonResponse(JSON.stringify(record), DOCUMENT_TTL);
 }
 
 /** `GET /schemas/{version}/{name}.json`: the spec, derived from the schemas this

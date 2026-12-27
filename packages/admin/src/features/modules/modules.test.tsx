@@ -289,7 +289,9 @@ describe('the catalog', () => {
 
     press(screen.getByRole('button', { name: 'Install' }));
 
-    await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.torrents', []));
+    await waitFor(() =>
+      expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.torrents', [], {}),
+    );
   });
 
   it('says what an update brings', async () => {
@@ -434,7 +436,7 @@ describe('the other tabs', () => {
 
     press(await screen.findByRole('button', { name: 'Install' }));
 
-    await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.plex', []));
+    await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.plex', [], {}));
   });
 
   it('lists the registries the modules come from', async () => {
@@ -496,7 +498,7 @@ describe('the other tabs', () => {
 
     press(await screen.findByRole('button', { name: /^(Update|Review)$/ }));
 
-    await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.vpn', []));
+    await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith('tv.kroma.vpn', [], {}));
     expect(api.updateModules).not.toHaveBeenCalled();
   });
 });

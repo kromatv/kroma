@@ -40,12 +40,12 @@ pub use migrate::{
 /// database, and removes the rest.
 #[cfg(not(target_family = "wasm"))]
 pub use migrate::snapshots::prune_snapshots;
-pub use open::{apply_migrations, migrate_store, migrate_store_sql, open, open_with};
+pub use open::{apply_migrations, migrate_store, migrate_store_sql, open, open_with, store_version};
 #[cfg(not(target_family = "wasm"))]
 pub use own_file::{journal_of, module_databases_dir, open_owned, refuse_unowned, JOURNALS};
 pub use pool::{Generation, Pool, PoolInner, PooledConn};
 #[cfg(not(target_family = "wasm"))]
-pub use rewind::{earlier_copy, rewind, version_of, EarlierCopy};
+pub use rewind::{bring_back, earlier_copy, rewind, start_over, version_of, EarlierCopy};
 pub use statements::{placeholders, Statements, IN_CHUNK};
 
 pub const MODULE_DATABASES_DIR: &str = "databases";

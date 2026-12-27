@@ -1,4 +1,4 @@
-import type { StoreModule, StoreRefusal } from '@kromatv/client/modules';
+import type { StoreModule, StoreRefusal, StoreVersion } from '@kromatv/client/modules';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 
@@ -51,6 +51,7 @@ const SIGNATURE: Record<SignatureRefusal['problem'], MessageKey> = {
   unreadable: 'admin.modulesRefusalSignature',
   mismatched: 'admin.modulesRefusalSignature',
   otherKey: 'admin.modulesRefusalOtherKey',
+  otherThanInstalled: 'admin.moduleStore.refusalOtherThanInstalled',
 };
 
 function schemaText(refusal: SchemaRefusal, t: Translate) {
@@ -91,6 +92,10 @@ function updateBundleText({ kind }: BundleRefusal, version: string, t: Translate
     : t('admin.modulesRefusalUpdateSignature', { version });
 }
 
+function neededText({ by }: Extract<StoreRefusal, { kind: 'needed' }>, t: Translate) {
+  return t('admin.moduleStore.refusalNeeded', { list: by.join(', ') });
+}
+
 function entryText(refusal: StoreRefusal, t: Translate): string {
   switch (refusal.kind) {
     case 'engine':
@@ -107,6 +112,8 @@ function entryText(refusal: StoreRefusal, t: Translate): string {
     case 'native':
     case 'signature':
       return bundleText(refusal, t);
+    case 'needed':
+      return neededText(refusal, t);
     default:
       return coreText(refusal, t);
   }
@@ -129,6 +136,8 @@ function updateText(refusal: StoreRefusal, version: string, t: Translate): strin
     case 'native':
     case 'signature':
       return updateBundleText(refusal, version, t);
+    case 'needed':
+      return neededText(refusal, t);
     default:
       return updateCoreText(refusal, version, t);
   }
@@ -148,6 +157,15 @@ export function refusalText(m: StoreModule | undefined, t: Translate): string | 
     return m.reason ?? null;
   }
   return m.updateBlocked ? updateText(m.refusal, m.version, t) : entryText(m.refusal, t);
+}
+
+/** What stands between one version of a module and this server, null when
+ *  nothing does. */
+export function versionRefusalText(version: StoreVersion, t: Translate): string | null {
+  if (version.compatible) {
+    return null;
+  }
+  return version.refusal ? entryText(version.refusal, t) : (version.reason ?? null);
 }
 
 /** {@link refusalText} in the reader's language. */

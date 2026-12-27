@@ -2,6 +2,8 @@
 //! full record of it (`GET /m/{id}.json`, RFC 110), for a module whose newest
 //! version this server refuses.
 
+use std::sync::Arc;
+
 use serde_json::{Map, Value};
 
 use super::parse::{signed, Registries, REGISTRY_API_VERSION};
@@ -22,6 +24,7 @@ const PER_VERSION: &[&str] = &[
     "helpers",
     "ui",
     "artifacts",
+    "releasedAt",
 ];
 
 /// `newest` when this server runs it. Otherwise the newest older version the
@@ -36,15 +39,8 @@ pub(super) async fn runnable(
     let Err(refusal) = compat_verdict(&newest) else {
         return newest;
     };
-    let Some(url) = record_url(index_url, &newest.id) else {
+    let Some(record) = record_of(registries, index_url, &newest.id).await else {
         return newest;
-    };
-    let record = match registries.document(&url).await {
-        Ok(record) => record,
-        Err(e) => {
-            tracing::debug!(module = %newest.id, error = %format!("{e:#}"), "no module record to fall back on");
-            return newest;
-        }
     };
     match newest_runnable(entry, &record, &newest) {
         Some(mut older) => {
@@ -56,6 +52,19 @@ pub(super) async fn runnable(
         }
         None => newest,
     }
+}
+
+/// The registry's full record of `id`, `None` when it serves none that can be
+/// read.
+pub(super) async fn record_of(
+    registries: Registries<'_>,
+    index_url: &str,
+    id: &str,
+) -> Option<Arc<Value>> {
+    let record = registries.document(&record_url(index_url, id)?).await;
+    record
+        .inspect_err(|e| tracing::debug!(module = %id, error = %format!("{e:#}"), "no module record to read"))
+        .ok()
 }
 
 fn is_reverse_dns(id: &str) -> bool {
@@ -76,12 +85,19 @@ fn record_url(index_url: &str, id: &str) -> Option<String> {
     kroma_module_supervisor::sibling_url(index_url, &format!("m/{id}.json")).ok()
 }
 
-fn newest_runnable(entry: &Value, record: &Value, newest: &CatalogModule) -> Option<CatalogModule> {
+/// The versions `record` describes of the module `entry` lists, by version.
+/// `None` when it is another module's, or in a contract this server does not
+/// speak.
+pub(super) fn versions_in<'a>(entry: &Value, record: &'a Value) -> Option<&'a Map<String, Value>> {
     let api = record.get("apiVersion").and_then(Value::as_u64)?;
     if api > REGISTRY_API_VERSION || record.get("id") != entry.get("id") {
         return None;
     }
-    let versions = record.get("versions")?.as_object()?;
+    record.get("versions")?.as_object()
+}
+
+fn newest_runnable(entry: &Value, record: &Value, newest: &CatalogModule) -> Option<CatalogModule> {
+    let versions = versions_in(entry, record)?;
     kroma_module_manifest::fallbacks_newest_first(
         versions.keys().map(String::as_str),
         &newest.version,
@@ -96,7 +112,9 @@ fn newest_runnable(entry: &Value, record: &Value, newest: &CatalogModule) -> Opt
     })
 }
 
-fn version_row(entry: &Value, version: &str, described: &Value) -> Option<Value> {
+/// The row `described`, one version of the module `entry` lists, would have in
+/// the index: the module's own words, and nothing else of the newest version.
+pub(super) fn version_row(entry: &Value, version: &str, described: &Value) -> Option<Value> {
     let mut row: Map<String, Value> = entry.as_object()?.clone();
     for key in PER_VERSION {
         row.remove(*key);

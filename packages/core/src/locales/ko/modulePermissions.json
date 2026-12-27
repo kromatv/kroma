@@ -3,7 +3,7 @@
   "modulePermissions.accountsUnnamed": "계정 정보 {count}개",
   "modulePermissions.allModules": "모듈 {count}개 전체",
   "modulePermissions.canDo": "이 모듈들이 할 수 있는 작업",
-  "modulePermissions.canDoAdded": "이 업데이트로 추가되는 권한",
+  "modulePermissions.canDoAdded": "이 버전에서 추가되는 권한",
   "modulePermissions.dataTitle": "서버 데이터베이스",
   "modulePermissions.dataUnnamed": "서버 데이터베이스 테이블 {count}개",
   "modulePermissions.denied": "여기에 나열되지 않은 권한은 모두 거부됩니다.",

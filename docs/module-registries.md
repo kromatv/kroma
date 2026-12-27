@@ -330,6 +330,22 @@ many releases GitHub lists at once.
 A version neither source describes carries its artifacts and their integrity, but
 not what it needs, and a server never offers it.
 
+Each version of `/m/{id}.json` may say `releasedAt`, an ISO 8601 date. The
+reference registry takes it from that history, and `kroma publish` writes the
+day it adds a version to a registry. A version with no date is listed without
+one.
+
+### Every version stays installable
+
+The page of a module, in the store, lists every version of its record that a
+server can judge, newest first, and says for each one this server refuses what
+keeps it out. The operator installs any of the others, an older one included.
+All the checks above apply to it, and two more: the key that signed the
+installed version, and the ranges of the enabled modules that depend on it.
+
+So a registry keeps what it published. A version taken out of `/m/{id}.json`,
+or whose bundle no longer downloads, is one nobody can go back to.
+
 The listing is walked at most three pages and cached at the edge for an hour, so
 a cold request cannot turn into an unbounded crawl. The history is cached for five
 minutes, with a week-old copy to fall back on. Both degrade to "no history"

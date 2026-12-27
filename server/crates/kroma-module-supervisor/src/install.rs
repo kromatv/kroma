@@ -16,10 +16,12 @@ use super::{
 };
 
 mod bundle;
+mod data;
 mod previous;
 mod row;
 
 use bundle::{decompressed_tar, unpack_validated};
+use data::Behind;
 use row::says_what_its_row_showed;
 
 /// What a `.kmod` says of itself, read without installing it.
@@ -28,6 +30,11 @@ pub struct Inspected {
     pub manifest: ModuleManifest,
     /// The picture it carries, with its content type.
     pub icon: Option<(&'static str, Vec<u8>)>,
+}
+
+struct Replacing<'a> {
+    origin: crate::Source<'a>,
+    behind: Option<Behind>,
 }
 
 impl Supervisor {
@@ -82,8 +89,10 @@ impl Supervisor {
             self.check_accepted(&id, &manifest, origin)?;
             record_origin(&staging, origin)?;
             let _alone = self.replacing.lock().unwrap_or_else(PoisonError::into_inner);
+            carry_compiled_copy(&self.installed_dir(&id), &staging);
+            let behind = self.data_behind(&staging, &manifest, origin)?;
             self.stop(&id);
-            self.replace(&staging, &id, origin)?;
+            self.replace(&staging, &id, Replacing { origin, behind })?;
             self.frontend(&id);
             Ok::<ModuleManifest, anyhow::Error>(manifest)
         })();
@@ -91,13 +100,12 @@ impl Supervisor {
         result
     }
 
-    fn replace(&self, staging: &Path, id: &str, origin: crate::Source<'_>) -> anyhow::Result<()> {
-        let installed = self.installed_dir(id);
-        carry_compiled_copy(&installed, staging);
-        let previous = if origin.dev { None } else { self.set_aside(id)? };
+    fn replace(&self, staging: &Path, id: &str, how: Replacing<'_>) -> anyhow::Result<()> {
+        let previous = if how.origin.dev { None } else { self.set_aside(id)? };
         let started = self
             .swap_in(staging, id)
             .map_err(anyhow::Error::from)
+            .and_then(|()| self.put_data_behind(id, how.behind))
             .and_then(|()| self.start_after_install(id));
         let Some(previous) = previous else {
             return started;

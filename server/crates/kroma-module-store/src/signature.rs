@@ -56,6 +56,8 @@ pub enum SignatureProblem {
     Mismatched,
     #[error("signed by another key than the one its registry was added with; remove the registry and add it again to accept the new key")]
     OtherKey,
+    #[error("not signed by the key that signed the installed version")]
+    OtherThanInstalled,
 }
 
 impl Signature {
@@ -97,6 +99,12 @@ pub(super) fn problem(entry: &CatalogModule) -> Option<SignatureProblem> {
             (key != signer).then_some(SignatureProblem::OtherKey)
         }
     }
+}
+
+/// Whether `entry` is signed by the key its installed version is `pinned` to,
+/// or that version is pinned to none.
+pub(super) fn keeps_pin(entry: &CatalogModule, pinned: Option<&str>) -> bool {
+    pinned.is_none_or(|pinned| entry.signature.signer() == Some(pinned))
 }
 
 /// The `ed25519-` key that signed `entry`'s artifact, or `None` when it is

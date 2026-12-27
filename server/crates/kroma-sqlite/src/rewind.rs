@@ -2,7 +2,7 @@
 //! read what a later one made of it.
 
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use anyhow::{ensure, Context, Result};
 use rusqlite::backup::{Backup, StepResult};
@@ -21,6 +21,7 @@ pub struct EarlierCopy {
     pub file: PathBuf,
     /// The schema version it was copied at.
     pub version: u32,
+    pub taken_at: Option<SystemTime>,
 }
 
 /// The schema version the database at `path` holds, `None` when there is none.
@@ -38,7 +39,11 @@ pub fn earlier_copy(path: &Path, readable: u32) -> Option<EarlierCopy> {
         .into_iter()
         .filter(|(version, _)| *version <= readable)
         .max_by_key(|(version, _)| *version)
-        .map(|(version, file)| EarlierCopy { file, version })
+        .map(|(version, file)| EarlierCopy {
+            taken_at: file.metadata().and_then(|meta| meta.modified()).ok(),
+            file,
+            version,
+        })
 }
 
 /// Puts the database at `path` back to its [`earlier_copy`] and answers the
@@ -51,12 +56,28 @@ pub fn rewind(path: &Path, readable: u32) -> Result<Option<u32>> {
     let Some(copy) = earlier_copy(path, readable) else {
         return Ok(None);
     };
-    let earlier = opened(&copy).with_context(|| format!("read {}", copy.file.display()))?;
+    replace(path, &opened(&copy.file, copy.version)?)?;
+    Ok(Some(copy.version))
+}
+
+/// Empties the database at `path`, for a build that reads none of its copies.
+/// What it held is kept beside it, the way [`rewind`] keeps it.
+pub fn start_over(path: &Path) -> Result<()> {
+    replace(path, &Connection::open_in_memory()?)
+}
+
+/// Undoes a [`rewind`] or a [`start_over`]: the database at `path` holds again
+/// what was kept of it at `version`.
+pub fn bring_back(path: &Path, version: u32) -> Result<()> {
+    let kept = path.with_added_extension(format!("{SET_ASIDE}{version}"));
+    restore(&opened(&kept, version)?, &mut open_owned(path)?)
+        .with_context(|| format!("put {} back to {}", path.display(), kept.display()))
+}
+
+fn replace(path: &Path, earlier: &Connection) -> Result<()> {
     let mut current = open_owned(path)?;
     set_aside(&current, path)?;
-    restore(&earlier, &mut current)
-        .with_context(|| format!("put {} back to {}", path.display(), copy.file.display()))?;
-    Ok(Some(copy.version))
+    restore(earlier, &mut current).with_context(|| format!("replace {}", path.display()))
 }
 
 fn set_aside(current: &Connection, path: &Path) -> Result<()> {
@@ -74,13 +95,18 @@ fn set_aside(current: &Connection, path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn opened(copy: &EarlierCopy) -> Result<Connection> {
+fn opened(copy: &Path, version: u32) -> Result<Connection> {
     let conn = Connection::open_with_flags(
-        &copy.file,
+        copy,
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )?;
+    )
+    .with_context(|| format!("open {}", copy.display()))?;
     let found = user_version(&conn)?;
-    ensure!(found == copy.version, "it is at schema version {found}");
+    ensure!(
+        found == version,
+        "{} is at schema version {found}",
+        copy.display()
+    );
     Ok(conn)
 }
 

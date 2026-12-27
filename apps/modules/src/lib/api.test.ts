@@ -339,6 +339,7 @@ describe('the RFC-110 documents', () => {
                 '0.9.0': {
                   schemaVersion: 3,
                   engines: { server: '>=0.1.38' },
+                  releasedAt: '2026-12-01T09:00:00Z',
                   artifacts: [
                     { target: null, url: 'https://dl/old.kmod', size: 9, integrity: SRI },
                   ],
@@ -352,10 +353,12 @@ describe('the RFC-110 documents', () => {
     );
 
     const record = (await (await machine('/m/tv.kroma.demo.json')).json()) as {
-      versions: Record<string, { engines?: Record<string, string> }>;
+      versions: Record<string, { engines?: Record<string, string>; releasedAt?: string }>;
     };
 
     expect(record.versions['0.9.0']?.engines).toEqual({ server: '>=0.1.38' });
+    expect(record.versions['0.9.0']?.releasedAt).toBe('2026-12-01T09:00:00Z');
+    expect(record.versions['1.0.0']).not.toHaveProperty('releasedAt');
   });
 
   it('404s a module the registry does not carry', async () => {

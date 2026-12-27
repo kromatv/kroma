@@ -7,6 +7,7 @@ import {
   StorePlanModule,
   StoreRegistryPreview,
   StoreRegistry,
+  StoreVersions,
 } from './store';
 
 const ENTRY = {
@@ -42,6 +43,19 @@ describe('StoreModule', () => {
     const parsed = StoreModule.parse(entry);
 
     expect(parsed.refusal).toEqual({ kind: 'native' });
+  });
+});
+
+describe('the versions of a module', () => {
+  it('keeps a version it can install and one refused for a reason it does not know', () => {
+    const versions = [
+      { version: '0.4.0', compatible: true },
+      { version: '0.3.0', compatible: false, reason: 'later', refusal: { kind: 'moon' } },
+    ];
+
+    const parsed = StoreVersions.parse({ id: 'tv.kroma.vpn', versions });
+
+    expect(parsed.versions).toEqual([versions[0], { ...versions[1], refusal: null }]);
   });
 });
 

@@ -132,6 +132,52 @@ pub async fn fetch_merged(
     Ok(fetched.into_iter().flat_map(|f| f.modules).collect())
 }
 
+/// Every version of `id` the registry that offers it describes, newest first.
+pub async fn versions(
+    state: &SharedState,
+    registries: Registries<'_>,
+    id: &str,
+) -> anyhow::Result<Vec<CatalogModule>> {
+    let fetched = fetch_all(state, registries).await;
+    let offering = fetched
+        .iter()
+        .find(|f| f.modules.iter().any(|m| m.id == id))
+        .ok_or_else(|| anyhow::anyhow!("'{id}' is not in any registry"))?;
+    versions_at(registries, &offering.registry, id).await
+}
+
+async fn versions_at(
+    registries: Registries<'_>,
+    registry: &Registry,
+    id: &str,
+) -> anyhow::Result<Vec<CatalogModule>> {
+    let mut versions = catalog::every_version(registries, registry, id).await?;
+    for m in &mut versions {
+        m.official = registry.official;
+        m.registry.clone_from(&registry.url);
+    }
+    Ok(versions)
+}
+
+/// One version of a module, by its name.
+pub(super) struct At<'a> {
+    pub id: &'a str,
+    pub version: &'a str,
+}
+
+/// The module `at` names, from the registry that lists it.
+pub(super) async fn version_of(
+    state: &SharedState,
+    sup: &Supervisor,
+    At { id, version }: At<'_>,
+) -> anyhow::Result<CatalogModule> {
+    versions(state, Registries::new(sup, Age::Fresh), id)
+        .await?
+        .into_iter()
+        .find(|m| m.version == version)
+        .ok_or_else(|| anyhow::anyhow!("the registry no longer serves '{id}' {version}"))
+}
+
 /// What the official registry offers a server's guided setup, in its order: the
 /// modules it serves itself and nothing else. An added registry offers nothing.
 pub fn setup_offer(fetched: &[Fetched]) -> Vec<String> {

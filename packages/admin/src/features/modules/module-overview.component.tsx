@@ -12,6 +12,7 @@ import { ModuleScreenshots } from '#admin/features/modules/module-screenshots.co
 import { screenshotsOf } from '#admin/features/modules/module-screenshots';
 import { RelatedModules } from '#admin/features/modules/module-relations.component';
 import { relationsOf } from '#admin/features/modules/module-relations';
+import { ModuleVersions } from '#admin/features/modules/module-versions.component';
 import type { ModuleView } from '#admin/features/modules/module-view';
 import { useStepAtLeast } from '#admin/shared/console/step-at-least.hook';
 import { DetailPlaces } from '#admin/shared/module-permissions/module-places-section.component';
@@ -57,12 +58,14 @@ function Side({ view, name, about }: Readonly<SideProps>) {
 interface ModuleOverviewProps {
   view: ModuleView;
   onOpen: (id: string) => void;
+  onInstall: (version: string) => void;
+  onKept: () => void;
 }
 
 /** What a module is, for someone deciding whether to install it: what it does,
- *  what changed, where it shows up, the modules it goes with, what it may reach, who made it
- *  and where its source and its licence are. */
-export function ModuleOverview({ view, onOpen }: Readonly<ModuleOverviewProps>) {
+ *  what changed, where it shows up, the modules it goes with, the versions of it there are,
+ *  what it may reach, who made it and where its source and its licence are. */
+export function ModuleOverview({ view, onOpen, ...on }: Readonly<ModuleOverviewProps>) {
   const { module, known, catalog } = view;
   const { installed, entry } = module;
   const locale = useLocale();
@@ -81,6 +84,7 @@ export function ModuleOverview({ view, onOpen }: Readonly<ModuleOverviewProps>) 
           held={installed !== undefined}
           onOpen={onOpen}
         />
+        {entry ? <ModuleVersions module={module} {...on} /> : null}
         {useStepAtLeast('lg') ? <ModuleInfo module={module} about={about} /> : null}
       </Box>
       <Side view={view} name={words.name} about={about} />

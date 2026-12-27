@@ -233,7 +233,8 @@ every page of the server console your account may open, grouped as on the web.
   from, by the address of a Git repository or of a registry. The button at the
   top imports a **.kmod** file from your phone and shows what is in it before it
   installs. Tap a module to open its page: what it does, who made it, its
-  license and its source code, what it may do and the modules it works with.
+  license and its source code, what it may do, the modules it works with and its
+  versions, to [go back to an earlier one](updates.md#go-back-to-an-earlier-version-of-a-module).
   **Manage**, on the page of an installed one, holds its state, its settings,
   with the panels the module draws itself, its connections and its latest log
   lines, with buttons to update, restart or uninstall it.

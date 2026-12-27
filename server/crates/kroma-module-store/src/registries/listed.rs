@@ -33,7 +33,7 @@ pub struct Registry {
 }
 
 impl Registry {
-    pub(super) fn signing(&self) -> Signing {
+    pub(crate) fn signing(&self) -> Signing {
         match &self.signer {
             Some(key) => Signing::By(key.clone()),
             None => Signing::at(&self.url),

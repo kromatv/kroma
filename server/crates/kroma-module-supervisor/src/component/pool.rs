@@ -21,7 +21,7 @@ const STOP_WAIT: Duration = Duration::from_secs(10);
 const STOP_STEP: Duration = Duration::from_millis(10);
 
 pub(super) struct Parked {
-    instance: ModuleInstance,
+    pub(super) instance: ModuleInstance,
     programs: Arc<programs::InstancePrograms>,
     role: Role,
     since: Instant,
@@ -103,7 +103,7 @@ impl Pool {
         }
     }
 
-    fn instantiate(&self, role: Role) -> Result<Parked, String> {
+    pub(super) fn instantiate(&self, role: Role) -> Result<Parked, String> {
         let programs = Arc::new(programs::InstancePrograms::new(self.programs.clone()));
         let mut env = self.env.clone();
         env.push((ROLE_ENV.to_string(), role.as_str().to_string()));
