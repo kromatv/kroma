@@ -7,9 +7,10 @@ crates a module links, and the `kroma` CLI.
 bunx @kromatv/sdk create                 # a few questions, then a project ready to run
 cd tv.acme.notes
 bunx kroma dev                    # build, install, rebuild on every save
-bunx kroma test                   # its tests
+bunx kroma test                   # its tests, the page's included
 bunx kroma check                  # manifest, types, clippy
 bunx kroma audit                  # start it alone and list what it attempts
+bunx kroma upgrade                # move to the newest SDK and say what changed
 bunx kroma build                  # dist/modules/tv.acme.notes.kmod (+ .sha256)
 bunx kroma install --server http://kroma.local:4040
 bunx kroma publish                # release on GitHub, and make the repository a registry
@@ -76,6 +77,7 @@ that server's log it shows what is about the module, or all of it with
 | `check [dirs]` | Manifest valid, migrations locked, generated client current, frontend typed and its imports in bounds, clippy clean here and for `wasm32-wasip2`. `--fix` locks new migrations; `--no-rust`, `--no-ts`. |
 | `test [dirs] [names]` | Run the module's cargo tests, or the ones whose name holds a word. |
 | `audit [dirs]` | Start the module alone, let nothing out, and print what it attempted beside what it declares. `--json`. |
+| `upgrade` | Install the newest SDK, print what changed for a module since the one it had, refresh its pinned contracts and check it. `--to <version\|canary>`, `--notes <file>`. |
 | `i18n` | The module's translations: how far each language has come, `new`, `todo`, `fill`, `check`. |
 | `install [id]` | Upload a packed bundle to a server. `--file`, `--from`, `--server`, `--token`. |
 | `login [server]` | Sign in once with a code approved in a browser; the token is kept in `~/.config/kroma/cli.json`. `--email` and `--password` sign in with a password instead; `--no-browser`. |

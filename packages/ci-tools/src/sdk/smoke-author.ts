@@ -73,16 +73,13 @@ export async function createModule(
   return project;
 }
 
-/** Checks a project and runs its tests, all but the Rust half without a
+/** Checks a project and runs its tests, all but the Rust halves without a
  *  toolchain. */
 export async function checkModule({ dir, rust }: Author, project: string): Promise<void> {
   const env = { ...process.env, KMOD_TARGET_DIR: join(dir, 'target') };
-  if (!rust) {
-    await $`bun x kroma check --no-rust`.cwd(project).env(env);
-    return;
-  }
-  await $`bun x kroma check`.cwd(project).env(env);
-  await $`bun x kroma test`.cwd(project).env(env);
+  const halves = rust ? [] : ['--no-rust'];
+  await $`bun x kroma check ${halves}`.cwd(project).env(env);
+  await $`bun x kroma test ${halves}`.cwd(project).env(env);
 }
 
 /** Builds a project's bundle, as `kroma build` leaves it. */
