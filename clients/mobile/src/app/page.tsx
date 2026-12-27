@@ -14,16 +14,16 @@ const GROWN = { flexGrow: 1 };
 function useFill() {
   const { name = '' } = useLocalSearchParams<{ name?: string }>();
   const filled = useFilledPage();
-  const after = name.endsWith('apres');
-  return { kind: name.split('-')[0], after, filled: after ? filled : GROWN };
+  const after = !name.endsWith('avant');
+  return { kind: name.split('-')[0], still: name.endsWith('fixe'), filled: after ? filled : GROWN };
 }
 
 function Empty() {
-  const { after, filled } = useFill();
+  const { still, filled } = useFill();
   return (
     <ScrollView
       {...useUnderBar()}
-      {...(after ? { alwaysBounceVertical: false } : null)}
+      {...(still ? { alwaysBounceVertical: false, contentInsetAdjustmentBehavior: 'always' as const } : null)}
       contentContainerStyle={[filled, { paddingBottom: 32 }]}
     >
       <Box style={{ paddingHorizontal: 16 }}>

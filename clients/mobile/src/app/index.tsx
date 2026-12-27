@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
-const PAGES = ['vide-avant', 'vide-apres', 'grille-avant', 'grille-apres', 'longue-avant', 'longue-apres'];
+const PAGES = ['vide-avant', 'vide-rebond', 'vide-fixe', 'grille-apres'];
 
 export default function Index() {
   const router = useRouter();

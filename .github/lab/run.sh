@@ -25,7 +25,11 @@ xcrun simctl bootstatus "$DEVICE" -b
 xcrun simctl ui "$DEVICE" appearance dark
 xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100
 xcrun simctl install "$DEVICE" "$APP"
+mkdir -p "$OUT/film"
+( while :; do xcrun simctl io "$DEVICE" screenshot --type jpeg "$OUT/film/$(python3 -c 'import time; print(f"{time.time():.2f}")').jpg" >/dev/null 2>&1; done ) &
+FILM=$!
 xcodebuild test-without-building -project Lab.xcodeproj -scheme Lab -destination "id=$DEVICE" -derivedDataPath /tmp/lab-dd \
   > "$OUT/test.log" 2>&1
+kill $FILM
 grep -E "^LAB|Test Case|error:|\*\*" "$OUT/test.log" | head -80
 ls -la "$OUT"
