@@ -446,6 +446,11 @@ The two `.ipa` bundles are not on the channel: TestFlight is the only way onto
 an Apple device. The channel is not a gate either: a failed upload does not
 make a candidate unpromotable.
 
+Both ship without the names of their private functions and without the debug
+information of their JavaScript. Each run keeps them for 90 days, as
+`mobile-ios-symbols` and `appletv-symbols`: see
+[The names an Apple build leaves out](reference/apple-app-symbols.md).
+
 Both archives compile their pods' C, Objective-C and C++ through `ccache`:
 about 1,200 compile steps for Apple TV and 600 for the phone, and most of
 each archive. `bun install` writes every source with a fresh mtime, so Xcode
