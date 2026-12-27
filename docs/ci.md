@@ -584,6 +584,13 @@ run, which the installer replaces per TV. The LG job needs nothing from LG:
 `ccache` and the packages' downloads in one cache entry each, pruned to the
 newest.
 
+`tv-simulators.yml` compiles the same app for the
+[simulators](tv-simulators.md), for Linux on x86-64 and aarch64, and adds what
+is new to the `vendor-tv-simulators` prerelease. A runtime's file name is a hash
+of its native code, so a push that changes none builds nothing. The build jobs
+run the install scripts of dependencies and only read the repository; the
+`publish` job, which writes the release, runs none.
+
 The web apps are still built beside them. Samsung's ships as four files from
 one build (`clients/tizen/scripts/package-all.ts`): `KROMA-tizen-<v>.wgt` with
 every engine tier for the Store, and one package per Tizen version for
