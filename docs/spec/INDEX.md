@@ -194,6 +194,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-215** (SHIPPED) - Two suggestions to one person are at least a week apart. Each of the <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-216** (SHIPPED) - A person whose account a provider made is shown its picture and its <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-217** (SHIPPED) - An invited person makes their account in a browser or in the phone <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-218** (SHIPPED) - A person can take a server off the list their phone or their <sub>[README.md](accounts/README.md)</sub>
 
 ## ADMIN - [admin](admin/)
 

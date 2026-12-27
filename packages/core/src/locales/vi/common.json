@@ -15,6 +15,7 @@
   "common.detecting": "Đang kiểm tra…",
   "common.detection": "Kiểm tra bằng: {source}",
   "common.done": "Xong",
+  "common.edit": "Sửa",
   "common.hidePassword": "Ẩn mật khẩu",
   "common.increase": "Tăng",
   "common.language": "Ngôn ngữ",
@@ -27,6 +28,8 @@
   "common.loading": "Đang tải…",
   "common.manage": "Quản lý",
   "common.none": "Không có",
+  "common.remove": "Gỡ",
+  "common.resize": "Đổi kích thước",
   "common.save": "Lưu",
   "common.saved": "Đã lưu",
   "common.saving": "Đang lưu…",
@@ -35,6 +38,5 @@
   "common.showPassword": "Hiện mật khẩu",
   "common.showPrevious": "Xem phần trước",
   "common.space": "Dấu cách",
-  "common.unsaved": "Có thay đổi chưa lưu",
-  "common.resize": "Đổi kích thước"
+  "common.unsaved": "Có thay đổi chưa lưu"
 }

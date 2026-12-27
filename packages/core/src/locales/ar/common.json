@@ -15,6 +15,7 @@
   "common.detecting": "جارٍ الاكتشاف…",
   "common.detection": "طريقة الاكتشاف: {source}",
   "common.done": "تم",
+  "common.edit": "تعديل",
   "common.hidePassword": "إخفاء كلمة المرور",
   "common.increase": "زيادة",
   "common.language": "اللغة",
@@ -27,6 +28,8 @@
   "common.loading": "جارٍ التحميل…",
   "common.manage": "إدارة",
   "common.none": "بلا",
+  "common.remove": "إزالة",
+  "common.resize": "تغيير الحجم",
   "common.save": "حفظ",
   "common.saved": "تم الحفظ",
   "common.saving": "جارٍ الحفظ…",
@@ -35,6 +38,5 @@
   "common.showPassword": "إظهار كلمة المرور",
   "common.showPrevious": "عرض السابق",
   "common.space": "مسافة",
-  "common.unsaved": "تغييرات غير محفوظة",
-  "common.resize": "تغيير الحجم"
+  "common.unsaved": "تغييرات غير محفوظة"
 }

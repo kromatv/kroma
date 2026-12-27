@@ -3,6 +3,7 @@
   "connect.addServerTitle": "サーバーを追加",
   "connect.authorize": "許可",
   "connect.backToProfiles": "戻るボタンを押すとプロフィールに戻ります",
+  "connect.chooseServer": "このプロフィールがあるサーバーを選択してください。",
   "connect.codePrompt": "テレビに表示されている4桁のコードを入力して、アカウントに接続します。",
   "connect.codePromptForUser": "テレビに表示されている4桁のコードを入力して、{name}のアカウントに接続します。",
   "connect.connect": "接続",
@@ -22,6 +23,9 @@
   "connect.orInAppSuffix": "」で次のコードを入力：",
   "connect.quickConnect": "クイック接続",
   "connect.quickConnectUnavailable": "クイック接続は利用できません",
+  "connect.removeServer": "{name}を削除",
+  "connect.removeServerSub": "このデバイスでは、このサーバーのプロフィールからログアウトします。サーバー上のデータは削除されません。",
+  "connect.removeServerTitle": "{name}を削除しますか？",
   "connect.scanOrType": "テレビのQRコードをスキャンするか、その下のコードを入力してください。",
   "connect.scanQrConnected": "ログイン済みのデバイスでこのQRコードをスキャンしてください",
   "connect.scanTvQr": "タップしてスキャン",
@@ -30,6 +34,8 @@
   "connect.schemeSecure": "暗号化された接続（HTTPS）",
   "connect.schemeUnknown": "まだサーバーから応答がありません",
   "connect.searchingServer": "KROMAサーバーを検索中…",
+  "connect.serverAddress": "サーバーのアドレス",
+  "connect.serverAddressHint": "ブラウザーで開くときのアドレス、または192.168.1.50:4040のようなローカルアドレスです。",
   "connect.serverNotFound": "KROMAサーバーが見つかりません",
   "connect.serverPlaceholder": "example.kroma.net",
   "connect.serverUnownedCheck": "再確認",
@@ -40,5 +46,6 @@
   "connect.tooManyPending": "接続を待っているデバイスが多すぎます。しばらくしてからもう一度お試しください。",
   "connect.unreachable": "このアドレスで応答するサーバーがありません",
   "connect.waitingApproval": "別のデバイスでの承認を待っています…",
-  "connect.willConnectSoon": "まもなくテレビの準備が整います。"
+  "connect.willConnectSoon": "まもなくテレビの準備が整います。",
+  "connect.yourServers": "登録済みのサーバー"
 }

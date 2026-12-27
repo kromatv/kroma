@@ -1,5 +1,6 @@
 import { useServerProbes } from '#mobile/lib/use-server-probes.hook';
-import type { FoundServerRow, SavedServerRow } from './server-picker.component';
+import type { SavedServerRow } from './saved-servers.component';
+import type { FoundServerRow } from './server-picker.component';
 import type { Phase } from './sign-in-flow';
 import { useDiscoveryLoop } from './sign-in-hooks';
 import {

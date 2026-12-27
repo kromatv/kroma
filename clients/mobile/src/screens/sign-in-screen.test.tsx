@@ -10,9 +10,10 @@ import {
 } from '@kromatv/client/accounts';
 import { fakeClient } from '@kromatv/client/test';
 import { type DiscoveredServer, dropKidsProfileAsk, kidsProfileAsked } from '@kromatv/core';
-import { KitProvider } from '@kromatv/ui/kit';
+import { KitProvider, PRESS_GUARD_MS } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetKeychain } from '#mobile/lib/keychain.fixture';
 import type { AuthSession } from '#mobile/lib/session';
@@ -40,6 +41,10 @@ vi.mock(
   'expo-secure-store',
   async () => (await import('#mobile/lib/keychain.fixture')).secureStore,
 );
+vi.mock('expo-haptics', () => ({}));
+vi.mock('react-native-gesture-handler/ReanimatedSwipeable', () => ({
+  default: ({ children }: Readonly<{ children: ReactNode }>) => children,
+}));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: 'file:///docs/' }));
 vi.mock('expo-localization', () => ({ getLocales: () => [] }));
 vi.mock('expo-web-browser', () => ({ openAuthSessionAsync: vi.fn() }));
@@ -140,6 +145,7 @@ function world({ accounts = [], servers = [], serverUrl = ATTIC, online = {}, se
     enterOffline: vi.fn(() => Promise.resolve()),
     selectServer: vi.fn(),
     forgetAccount: vi.fn(),
+    forgetServer: vi.fn(),
     connect: vi.fn(() => Promise.resolve()),
     adopt: vi.fn(),
     ...session,
@@ -435,7 +441,32 @@ describe('the servers', () => {
 
     press('profiles.add');
 
-    expect(await screen.findByText('profiles.serverOffline')).toBeTruthy();
+    expect(await screen.findByText('profiles.serverOffline · attic.example')).toBeTruthy();
+  });
+
+  it('asks a saved server out of reach again when it is picked', async () => {
+    const session = world({ servers, online: { [ATTIC]: { down: true } } });
+    open();
+    press('profiles.add');
+    await screen.findByText('profiles.serverOffline · attic.example');
+
+    press('Attic');
+
+    expect(await screen.findByPlaceholderText('auth.emailOrUsername')).toBeTruthy();
+    expect(session.connect).toHaveBeenCalledWith(ATTIC);
+  });
+
+  it('takes a saved server off the phone once it is confirmed', () => {
+    const session = world({ servers });
+    open();
+    press('profiles.add');
+    press('common.edit');
+    press('Attic');
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + PRESS_GUARD_MS);
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.remove' }));
+
+    expect(session.forgetServer).toHaveBeenCalledExactlyOnceWith(ATTIC);
   });
 
   it('are the first step of a new phone, with nowhere to go back to', () => {

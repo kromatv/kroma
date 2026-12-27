@@ -173,4 +173,13 @@ describe('useServerStore', () => {
     act(() => result.current.rename('https://nope', 'X'));
     expect(saveServers).not.toHaveBeenCalled();
   });
+  it('forget drops one server and keeps the others', () => {
+    const { result } = renderHook(() => useServerStore());
+    act(() => result.current.hydrate([server('https://a'), server('https://b')]));
+
+    act(() => result.current.forget('https://a'));
+
+    expect(result.current.servers.map((s) => s.url)).toEqual(['https://b']);
+    expect(saveServers).toHaveBeenCalledExactlyOnceWith([server('https://b')]);
+  });
 });
