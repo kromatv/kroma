@@ -609,6 +609,7 @@ dependencies = [
  "kroma-module-runtime",
  "kroma-module-wire",
  "kroma-primitives",
+ "kroma-requests",
  "kroma-sqlite",
  "kroma-testing",
  "serde",
@@ -632,6 +633,22 @@ dependencies = [
  "hex",
  "sha2",
  "time",
+]
+
+[[package]]
+name = "kroma-requests"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "kroma-db",
+ "kroma-domain",
+ "kroma-http",
+ "kroma-module-host",
+ "kroma-primitives",
+ "serde",
+ "serde_json",
+ "time",
+ "tracing",
 ]
 
 [[package]]
