@@ -1,5 +1,6 @@
 import type { IconProps } from '#ui/components/atoms/icon';
 import { type StyleDecl, svFor } from '#ui/core';
+import { lineBox } from '#ui/core/type-scale';
 import { CONTROL, type ControlSize } from '#ui/lib/field/field-shell';
 
 type ListRowSize = ControlSize;
@@ -104,10 +105,16 @@ const listRowVariants = svFor<{
   },
 });
 
+/** The least height of a row with one line of words at a text `scale`. */
+function rowHeight(size: ListRowSize, scale: number): number {
+  const { py, line } = CONTROL[size];
+  return Math.max(ROW[size].height, py * 2 + lineBox(line, 1, scale));
+}
+
 /** How far a row that leads with a glyph or media keeps its content from its edges. */
 function leadInset(size: ListRowSize): number {
   return CONTROL[size].py;
 }
 
 export type { ListRowSize, RowGround, RowTone };
-export { leadInset, listRowVariants };
+export { leadInset, listRowVariants, rowHeight };
