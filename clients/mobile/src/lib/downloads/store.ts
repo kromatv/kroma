@@ -163,13 +163,17 @@ export async function sweepOrphans(
   }
 }
 
+/** What a download holds on the phone: its video, its subtitles, its previews. */
+export const filesOf = ({ fileUri, subs, storyboard }: DownloadEntry): string[] => [
+  fileUri,
+  ...(subs ?? []).map(({ path }) => path),
+  ...(storyboard ? [storyboard.spritePath] : []),
+];
+
 export async function deleteEntryFiles(entry: DownloadEntry): Promise<void> {
-  const paths = [
-    entry.fileUri,
-    ...(entry.subs ?? []).map((s) => s.path),
-    ...(entry.storyboard ? [entry.storyboard.spritePath] : []),
-  ];
   await Promise.all(
-    paths.map((p) => FileSystem.deleteAsync(p, { idempotent: true }).catch(() => undefined)),
+    filesOf(entry).map((uri) =>
+      FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined),
+    ),
   );
 }

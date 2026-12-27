@@ -43,6 +43,9 @@ export const downloader = {
 };
 vi.doMock('@kesha-antonov/react-native-background-downloader', () => downloader);
 
+export const backup = { leaveOutOfBackup: vi.fn((_uris: string[]) => Promise.resolve()) };
+vi.doMock('../../../modules/phone-backup', () => backup);
+
 export const network: { listener: ((state: { isConnected: boolean }) => void) | null } = {
   listener: null,
 };

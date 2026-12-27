@@ -1,7 +1,8 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { onceReadable } from '#mobile/lib/once-readable';
+import { leaveOutOfBackup } from '../../../modules/phone-backup';
 import { afterRemoval, claimUnowned, type DownloadAccount, isOwnedBy, withOwner } from './owners';
-import { type DownloadEntry, deleteEntryFiles, readIndex, writeIndex } from './store';
+import { type DownloadEntry, deleteEntryFiles, filesOf, readIndex, writeIndex } from './store';
 
 export interface EntryIndex {
   entries: DownloadEntry[];
@@ -95,10 +96,19 @@ function useDrop(allRef: RefObject<DownloadEntry[]>, commit: Commit) {
   );
 }
 
+function useLeftOutOfBackup(all: DownloadEntry[]) {
+  useEffect(() => {
+    if (all.length > 0) {
+      void leaveOutOfBackup(all.flatMap(filesOf));
+    }
+  }, [all]);
+}
+
 /** The downloads on the phone, `everyone`'s, of which `entries` are the
  *  signed-in account's, once the disk was read (`loaded`). `hasEntry` answers for
  *  every account: one file serves each owner. `drop` deletes downloads for all
- *  their owners. */
+ *  their owners. The phone's backup holds none of their files, which it would
+ *  only make larger: the server still has them. */
 export function useEntries(account: DownloadAccount | null): EntryIndex {
   const [all, setAll] = useState<DownloadEntry[]>([]);
   // A state updater runs twice under StrictMode, so what writes files reads this instead.
@@ -116,6 +126,7 @@ export function useEntries(account: DownloadAccount | null): EntryIndex {
 
   const loaded = useStoredIndex({ allRef, readRef, show: setAll, commit });
   useClaimUnowned(all, account, commit);
+  useLeftOutOfBackup(all);
   const { share, remove } = useOwnership(allRef, account, commit);
   const drop = useDrop(allRef, commit);
 

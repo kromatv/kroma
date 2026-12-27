@@ -119,6 +119,10 @@ If you delete one of these titles, KROMA does not download it again by itself.
 At the gate, open **Account** > **Downloads**: it shows the time left for each
 title and for all of them.
 
+The backup of an iPhone or iPad does not hold your downloads, so that films do
+not fill your iCloud storage. After you move to a new device, download them
+again.
+
 ## Open the pages your server's modules add
 
 A module on your server can add a page for every account, such as **Lights**.

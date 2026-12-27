@@ -247,6 +247,8 @@ reconciliation cost is not worth paying five times.
   the phone is locked waits to be able to read its accounts and downloads rather than take
   them for none, and a list or a setting being written when the app stops is either the old
   one or the new one, never half of it.
+- **SURF-78** (SHIPPED) - Downloads stay out of the iPhone's or iPad's backup, to iCloud or
+  to a computer: the server still has them, and films would fill it.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
   flush under the furthest-position rule once the server is reachable
   ([`playback/`](../playback/)).

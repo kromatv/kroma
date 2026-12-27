@@ -1108,3 +1108,4 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-72** (SHIPPED) - A viewer can give the phone some room to fill by itself with what
 - **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all
 - **SURF-74** (SHIPPED) - Nothing the phone keeps is lost to a bad moment. An app woken while
+- **SURF-78** (SHIPPED) - Downloads stay out of the iPhone's or iPad's backup, to iCloud or
