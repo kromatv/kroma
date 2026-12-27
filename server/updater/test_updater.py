@@ -133,7 +133,8 @@ class UpdaterTests(UpdaterCase):
         health = {'status': 'ok', 'instanceId': 'other-server', 'version': '0.1.42', 'build': 3600000}
         target = request()['target']
         with patch.object(updater, 'fetch_json', return_value=health), \
-                patch.object(updater.time, 'monotonic', side_effect=[0, 1, 301]), \
+                patch.object(updater.time, 'monotonic', side_effect=[0, 1, 1801]), \
+                patch.object(updater, 'keeps_ending', return_value=False), \
                 patch.object(updater.time, 'sleep'), \
                 self.assertRaisesRegex(RuntimeError, 'did not become healthy'):
             updater.wait_for_build(self.config, target, 'server-one')

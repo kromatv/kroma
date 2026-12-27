@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useResolvedStart } from '#tv/features/playback/player/use-resolved-start.hook';
 import { type PlayerRoom, PlayerRoomContext } from '#tv/features/playback/room/player-room';
+import { pendingAnswer } from '#tv/shared/pending-answer.fixture';
 import { movie } from '#tv/shared/playback/engine.fixture';
 
 const ITEM = movie('m1');
@@ -48,11 +49,13 @@ describe('useResolvedStart', () => {
 
   it('stops waiting for the server after four seconds', async () => {
     vi.useFakeTimers();
-    const { result } = start(signedIn(() => new Promise(() => undefined)));
+    const { answer, land } = pendingAnswer<typeof LEFT_AT>();
+    const { result } = start(signedIn(() => answer));
 
     await act(() => vi.advanceTimersByTimeAsync(3999));
     expect(result.current.startSec).toBeNull();
     await act(() => vi.advanceTimersByTimeAsync(1));
+    await act(async () => land(LEFT_AT));
 
     expect(result.current.startSec).toBe(0);
   });

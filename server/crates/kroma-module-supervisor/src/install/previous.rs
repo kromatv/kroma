@@ -14,7 +14,6 @@ const START_WAIT: Duration = Duration::from_secs(60);
 pub(super) struct Previous {
     dir: PathBuf,
     version: String,
-    #[cfg(unix)]
     schema: Option<u32>,
 }
 
@@ -35,8 +34,7 @@ impl Supervisor {
         Ok(Some(Previous {
             dir,
             version: manifest.version,
-            #[cfg(unix)]
-            schema: kroma_sqlite::version_of(&self.store_of(id)).ok().flatten(),
+            schema: self.data_version(id),
         }))
     }
 
@@ -67,33 +65,8 @@ impl Supervisor {
         remove_if_present(&installed)?;
         std::fs::rename(&previous.dir, &installed)?;
         self.installed_again(id);
-        #[cfg(unix)]
-        self.put_database_back(id, previous.schema)?;
+        self.put_data_back(id, previous.schema)?;
         self.start_after_install(id)
-    }
-
-    #[cfg(unix)]
-    fn put_database_back(&self, id: &str, held: Option<u32>) -> anyhow::Result<()> {
-        let store = self.store_of(id);
-        let (Some(held), Some(now)) = (held, kroma_sqlite::version_of(&store)?) else {
-            return Ok(());
-        };
-        if now <= held {
-            return Ok(());
-        }
-        let copied = kroma_sqlite::earlier_copy(&store, held).map(|copy| copy.version);
-        anyhow::ensure!(
-            copied == Some(held),
-            "its database moved from schema {held} to {now}, and no copy was kept"
-        );
-        kroma_sqlite::rewind(&store, held)?;
-        self.say(id, &format!("INFO its database went back from schema {now} to {held}"));
-        Ok(())
-    }
-
-    #[cfg(unix)]
-    fn store_of(&self, id: &str) -> PathBuf {
-        self.databases_dir(id).join(crate::MODULE_STORE)
     }
 
     #[cfg(unix)]

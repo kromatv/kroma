@@ -6,6 +6,7 @@
   "email.activate.preheader": "One click and {name} can email its members through the kroma.tv relay.",
   "email.activate.subject": "Allow {name} to send email through KROMA?",
   "email.activate.text": "You chose the kroma.tv relay for {name}. Once you allow it, this server can email its members through the relay: password resets, address confirmations.\n\nOpen this link to see the server's host and public IP address, and allow it:\n{url}\n\nNothing is sent to anyone until you allow it. If you did not set this up, ignore this email: nothing changes. This request expires in 7 days.",
+  "email.invite.addressNote": "If the link does not open, copy this address into your browser:",
   "email.invite.button": "Accept the invitation",
   "email.invite.footer": "The link works once, for a limited time. If you were not expecting it, ignore this email: nothing changes.",
   "email.invite.heading": "You are invited",

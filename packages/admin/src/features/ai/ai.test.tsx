@@ -154,22 +154,16 @@ describe('testing a provider', () => {
     expect(await screen.findByText('Error')).toBeTruthy();
   });
 
-  it('lists the models the provider offers', async () => {
-    ai({ answers: { 'POST /admin/llm/models': { models: ['llama3.2', 'qwen2.5:7b'] } } });
+  it.each([
+    ['2 models available', { models: ['llama3.2', 'qwen2.5:7b'] }],
+    ['Unauthorized', { models: [], error: 'Unauthorized' }],
+  ])('says "%s" once the provider answered for its models', async (said, models) => {
+    ai({ answers: { 'POST /admin/llm/models': models } });
     await open('Local Ollama');
 
     press('Load models');
 
-    expect(await screen.findByText('2 models available')).toBeTruthy();
-  });
-
-  it('says what the provider answered when it lists no model', async () => {
-    ai({ answers: { 'POST /admin/llm/models': { models: [], error: 'Unauthorized' } } });
-    await open('Local Ollama');
-
-    press('Load models');
-
-    expect(await screen.findByText('Unauthorized')).toBeTruthy();
+    expect(await screen.findByText(said)).toBeTruthy();
   });
 });
 
@@ -211,17 +205,18 @@ describe('saving the AI settings', () => {
     expect(heard.filter((said) => said === 'GET /admin/llm')).toHaveLength(2);
   });
 
-  it('points a provider switched to OpenRouter at OpenRouter', async () => {
+  it.each([
+    ['OpenRouter', { provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1' }],
+    ['Anthropic (Claude)', { provider: 'anthropic', baseUrl: '' }],
+  ])('points a provider switched to %s at its address, if it has one', async (label, pointed) => {
     const { sent } = saving();
     await open('Local Ollama');
 
-    choose(/^Provider/, 'OpenRouter');
+    choose(/^Provider/, label);
     press('Save');
 
     await savedInDialog();
-    expect(sent[0]).toMatchObject({
-      providers: [{ provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1' }, CLAUDE_SENT],
-    });
+    expect(sent[0]).toMatchObject({ providers: [pointed, CLAUDE_SENT] });
   });
 
   it('sends the spare model picked from the same list', async () => {

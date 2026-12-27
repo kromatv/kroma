@@ -86,8 +86,8 @@ export function shippedPackages(builds: readonly SurfaceLicenses[]): ShippedPack
       const seen = known.get(key);
       if (seen === undefined) {
         known.set(key, packageOf(entry, build, key));
-      } else if (!seen.surfaces.includes(build.surface)) {
-        seen.surfaces.push(build.surface);
+      } else {
+        seen.surfaces = [...new Set([...seen.surfaces, build.surface])];
       }
     }
   }

@@ -18,7 +18,7 @@ export const SHAFTS: readonly Shaft[] = WHEEL_COLORS.map((color, index) => {
 });
 
 const LIT = new Color();
-const COLORS = SHAFTS.map(({ color }) => new Color(color));
+const LAMPS = SHAFTS.map((shaft) => ({ shaft, color: new Color(shaft.color) }));
 
 /** How far to the right the light of a lamp is at this height. */
 export function acrossAt({ at, leans }: Shaft, high: number): number {
@@ -34,12 +34,9 @@ export function widthAt(high: number): number {
  *  is. */
 export function shoneOn({ x, y, z }: Vector3, into: Color): Color {
   const behind = 1 - MathUtils.smoothstep(z, HANGS.back / 2, -HANGS.back / 2);
-  SHAFTS.forEach((shaft, index) => {
+  for (const { shaft, color } of LAMPS) {
     const off = (x - acrossAt(shaft, y)) / widthAt(y);
-    const color = COLORS[index];
-    if (color) {
-      into.add(LIT.copy(color).multiplyScalar(behind * Math.exp(-off * off)));
-    }
-  });
+    into.add(LIT.copy(color).multiplyScalar(behind * Math.exp(-off * off)));
+  }
   return into;
 }

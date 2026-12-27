@@ -18,21 +18,13 @@ export interface ChannelBuild {
 const RUN_WINDOW_MS = 45 * 60 * 1000;
 
 // Bounded: an open `\d+` makes the search super-linear on a long run of digits.
-const VERSION = /\d{1,10}\.\d{1,10}\.\d{1,10}(?:[-.][0-9A-Za-z][0-9A-Za-z.]{0,63})?/;
+const VERSION =
+  /\d{1,10}\.\d{1,10}\.\d{1,10}(?:[-.][0-9A-Za-z]{1,64}(?:\.[0-9A-Za-z]{1,64}){0,4})?/;
 const EXTENSION = /\.[A-Za-z][A-Za-z0-9]*$/;
 
 /** The version a file name carries, or null for a name that carries none. */
 export function versionOf(assetName: string): string | null {
-  const found = VERSION.exec(assetName.replace(EXTENSION, ''))?.[0];
-  if (found === undefined) {
-    return null;
-  }
-  // Trimmed here: the pattern that does it backtracks.
-  let end = found.length;
-  while (end > 0 && found[end - 1] === '.') {
-    end--;
-  }
-  return found.slice(0, end);
+  return VERSION.exec(assetName.replace(EXTENSION, ''))?.[0] ?? null;
 }
 
 interface Bucket {

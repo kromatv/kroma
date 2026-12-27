@@ -60,7 +60,8 @@ vi.mock('@kromatv/client/events', () => ({
   },
 }));
 
-vi.mock('@kromatv/client', () => ({
+vi.mock('@kromatv/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kromatv/client')>()),
   createKromaClient: (opts: { baseUrl: string }) => {
     const client = {
       baseUrl: opts.baseUrl,

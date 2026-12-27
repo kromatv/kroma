@@ -1,6 +1,6 @@
 import { site } from '@kromatv/site-meta';
 import { type ChannelBuild, ROLLING_TAG } from '#site/lib/channels';
-import type { SiteDownload, SiteRelease } from '#site/lib/releases';
+import type { SiteRelease } from '#site/lib/releases';
 
 /** Which builds `/download` hands over: the newest release, or the newest of main. */
 export type DownloadChannel = 'stable' | 'canary';
@@ -21,26 +21,19 @@ export function canaryRelease(builds: readonly ChannelBuild[]): SiteRelease | nu
   if (!newest) {
     return null;
   }
-  const seen = new Set<SiteDownload['target']>();
-  const downloads: SiteDownload[] = [];
   const files = ordered
     .flatMap((build) =>
       build.downloads.map((file) => ({ file, at: Date.parse(file.builtAt ?? build.builtAt) })),
     )
     .sort((a, b) => b.at - a.at)
     .map(({ file }) => file);
-  for (const file of files) {
-    if (seen.has(file.target)) {
-      continue;
-    }
-    seen.add(file.target);
-    downloads.push(file);
-  }
   return {
     version: newest.version ?? 'canary',
     tag: ROLLING_TAG.canary,
     publishedAt: newest.builtAt,
     notesUrl: site.links.releases,
-    downloads,
+    downloads: files.filter(
+      ({ target }, at) => files.findIndex((file) => file.target === target) === at,
+    ),
   };
 }

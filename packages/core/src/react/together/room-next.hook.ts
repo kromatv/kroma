@@ -30,11 +30,7 @@ const phaseOf = (room: Room | null) =>
 
 function useFollow(room: Room | null, { itemId, follow }: RoomNextOptions): void {
   const movedTo = room && room.itemId !== itemId ? room.itemId : null;
-  const followRoom = useEffectEvent(() => {
-    if (room) {
-      follow(room);
-    }
-  });
+  const followRoom = useEffectEvent(() => room && follow(room));
   useEffect(() => {
     if (movedTo) {
       followRoom();

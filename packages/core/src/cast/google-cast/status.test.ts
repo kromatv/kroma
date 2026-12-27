@@ -67,6 +67,14 @@ describe('reportedPlayhead', () => {
     expect(playhead).toEqual({ positionMs: 600_000, playing: true, at: 7 });
   });
 
+  it('counts from where the note on the TV says it was loaded', () => {
+    const note = { itemId: 'it1', originSec: 1200, audioIndex: 1, rung: 0 };
+    const media = mediaStatus({ note, positionSec: 2.5 });
+
+    expect(reportedPlayhead(REMUX, media, 7).positionMs).toBe(1_202_500);
+    expect(afterReport({ casting: REMUX, was: null, media, now: 7 }).casting.originSec).toBe(1200);
+  });
+
   it('holds still while the TV buffers', () => {
     expect(reportedPlayhead(REMUX, mediaStatus({ state: 'buffering' }), 0).playing).toBe(false);
   });

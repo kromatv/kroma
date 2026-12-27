@@ -24,6 +24,10 @@ pub mod signature;
 mod test_support;
 pub mod uninstall;
 pub mod update;
+pub mod versions;
+mod wanted;
+
+pub use wanted::Wanted;
 
 // The first-party catalog (see apps/modules). `moduleRegistryUrl` overrides it.
 const DEFAULT_REGISTRY: &str = "https://modules.kroma.tv/registry.json";

@@ -19,6 +19,12 @@ describe('the server endpoints', () => {
       path: '/server/direct',
     },
     {
+      name: 'address',
+      call: (c) => c.server.address(),
+      method: 'GET',
+      path: '/server/address',
+    },
+    {
       name: 'time',
       call: (c) => c.server.time(),
       method: 'GET',

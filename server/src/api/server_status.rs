@@ -30,6 +30,7 @@ pub fn routes() -> Router<SharedState> {
     Router::new()
         .route("/logs", get(logs))
         .route("/scan", post(rescan))
+        .route("/server/address", get(address))
         .route("/server/time", get(time))
         .route(
             "/licenses",
@@ -72,6 +73,13 @@ pub async fn health(
         shows: counts.shows,
     })
     .into_response())
+}
+
+/// `GET /api/server/address` (Bearer) → `{ url }`: the address of this server
+/// that works away from home, for a link its reader opens on another device.
+/// `null` when the server knows none.
+async fn address(State(state): State<SharedState>) -> Json<serde_json::Value> {
+    Json(serde_json::json!({ "url": crate::api::admin::web_base(&state) }))
 }
 
 /// `GET /api/server/time`: the server's clock in Unix milliseconds, never

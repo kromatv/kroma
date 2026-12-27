@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blobName, expectedBlobs, newestAttempts, parseShard } from './shard';
+import { blobName, expectedBlobs, newestAttempts, parseShard, shardsFor } from './shard';
 
 describe('parseShard', () => {
   it('reads a one-based index over a total', () => {
@@ -11,6 +11,24 @@ describe('parseShard', () => {
     expect(() => parseShard('0/4')).toThrow(/out of range/);
     expect(() => parseShard('5/4')).toThrow(/out of range/);
     expect(() => parseShard('1/0')).toThrow(/out of range/);
+  });
+});
+
+describe('shardsFor', () => {
+  it.each([
+    [0, 1],
+    [600, 1],
+    [601, 2],
+    [1800, 3],
+    [9000, 4],
+  ])('shares %i test files over %i machine(s)', (count, machines) => {
+    const tests = Array.from({ length: count }, (_, index) => `${index}.test.ts`);
+
+    expect(shardsFor(tests)).toBe(machines);
+  });
+
+  it('shares the whole suite over four', () => {
+    expect(shardsFor('all')).toBe(4);
   });
 });
 

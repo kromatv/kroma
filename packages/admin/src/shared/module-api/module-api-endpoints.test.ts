@@ -6,12 +6,17 @@ import {
   stubFetch,
   unreadable,
 } from '#admin/shared/module-api/module-api.fixture';
-import { type AdminModule, UninstallConflictError } from '#admin/shared/module-api/module-api';
+import {
+  type AdminModule,
+  DataTooNewError,
+  UninstallConflictError,
+} from '#admin/shared/module-api/module-api';
 import { moduleApi } from '#admin/shared/module-api/module-api.fixture';
 
 const {
   fetchAdminModules,
   fetchInstallPlan,
+  fetchModuleVersions,
   fetchStoreCatalog,
   inspectBundle,
   installBundle,
@@ -19,6 +24,7 @@ const {
   previewRegistry,
   restartModule,
   setModuleEnabled,
+  setModuleHeld,
   uninstallModule,
   updateModules,
 } = moduleApi;
@@ -79,7 +85,7 @@ describe('the module endpoints', () => {
       totalSize: 0,
     };
     stubFetch(new Response(JSON.stringify(plan), { status: 200 }));
-    await expect(fetchInstallPlan('tv.kroma.torrents')).resolves.toEqual(plan);
+    await expect(fetchInstallPlan('tv.kroma.torrents')).resolves.toEqual({ ...plan, held: false });
     expect(bodyOf(calls[0]?.init)).toEqual({ id: 'tv.kroma.torrents', include: [] });
 
     calls.length = 0;
@@ -227,5 +233,51 @@ describe('restartModule', () => {
 
     stubFetch(new Response('', { status: 500 }));
     await expect(restartModule('tv.kroma.vpn')).rejects.toThrow('restart failed (500)');
+  });
+});
+
+async function refusedWith(copiedAt?: number): Promise<unknown> {
+  const body = { error: 'too new', kind: 'data', id: 'x', copiedAt };
+  stubFetch(new Response(JSON.stringify(body), { status: 409 }));
+  return installById('x').catch((e: unknown) => e);
+}
+
+describe('a chosen version', () => {
+  it('lists the versions of a module', async () => {
+    const versions = [{ version: '0.4.0', releasedAt: null, size: 3, compatible: true }];
+    stubFetch(new Response(JSON.stringify({ id: 'tv.kroma.vpn', versions }), { status: 200 }));
+
+    await expect(fetchModuleVersions('tv.kroma.vpn')).resolves.toEqual(versions);
+    expect(calls[0]?.url.endsWith('/api/admin/store/tv.kroma.vpn/versions')).toBe(true);
+  });
+
+  it('is sent with the plan and with the install', async () => {
+    const plan = { requested: 'x', modules: [], optional: [], missing: [], totalSize: 0 };
+    stubFetch(new Response(JSON.stringify(plan), { status: 200 }));
+    await fetchInstallPlan('x', [], { version: '0.3.0' });
+    stubFetch(new Response(JSON.stringify({ op: 'a', requested: 'x', installed: [] })));
+    await installById('x', ['y'], { version: '0.3.0', rewindsData: true });
+
+    expect(calls.map(({ init }) => bodyOf(init))).toEqual([
+      { id: 'x', include: [], version: '0.3.0' },
+      { id: 'x', include: ['y'], version: '0.3.0', rewindsData: true },
+    ]);
+  });
+
+  it('that cannot read the data is refused with the date of the copy, when there is one', async () => {
+    const dated = await refusedWith(1_790_000_000);
+    const undated = await refusedWith();
+
+    expect(dated).toBeInstanceOf(DataTooNewError);
+    expect(dated).toMatchObject({ message: 'too new', copiedAt: 1_790_000_000 });
+    expect(undated).toMatchObject({ copiedAt: null });
+  });
+
+  it('is kept or released under the id of the module', async () => {
+    stubFetch(new Response(JSON.stringify({ id: 'tv.kroma.vpn', held: true }), { status: 200 }));
+
+    await expect(setModuleHeld('tv.kroma.vpn', true)).resolves.toMatchObject({ held: true });
+    expect(calls[0]?.url.endsWith('/api/admin/modules/tv.kroma.vpn/held')).toBe(true);
+    expect(bodyOf(calls[0]?.init)).toEqual({ held: true });
   });
 });

@@ -14,6 +14,12 @@ function open(config: ComponentProps<typeof LoginGate>['config'], auth = { ready
   return showPage(<LoginGate config={config} />, { client: { accounts: { users } }, auth });
 }
 
+const IPHONE =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) Version/26.1 Mobile Safari/604.1';
+const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/143 Safari/537.36';
+
+const wayToTheApp = () => screen.queryByRole('link', { name: 'Open in the KROMA app' });
+
 describe('the sign-in screen', () => {
   it('stays blank until this device knows whether someone is signed in', async () => {
     await open({ publicUserList: true, hasAccounts: true }, { ready: false });
@@ -43,5 +49,27 @@ describe('the sign-in screen', () => {
       start: 'fresh',
       reached: 'language',
     });
+  });
+});
+
+describe('the way from the sign-in screen to the app', () => {
+  it('leads a phone to the page the person was on their way to', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
+    window.history.replaceState(null, '', '/login?redirect=%2Fmovies%2F42');
+
+    await open({ publicUserList: true, hasAccounts: true });
+
+    expect(wayToTheApp()).toHaveProperty(
+      'href',
+      `https://open.kroma.tv/#${window.location.origin}/movies/42`,
+    );
+  });
+
+  it('is not offered on a computer', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(MAC);
+
+    await open({ publicUserList: true, hasAccounts: true });
+
+    expect(wayToTheApp()).toBeNull();
   });
 });

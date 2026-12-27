@@ -1,27 +1,14 @@
 import { useBreakpoint } from '@kromatv/ui/kit';
 import { useRouterState } from '@tanstack/react-router';
 import { useState } from 'react';
+import { z } from 'zod';
+import { tryStorage } from '#web/shared/lib/device/try-storage';
 
 const KEY = 'kroma:sidebar';
 
-type Stance = 'open' | 'folded';
+const Stance = z.enum(['open', 'folded']);
 
-function stored(): Stance | null {
-  try {
-    const value = localStorage.getItem(KEY);
-    return value === 'open' || value === 'folded' ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function remember(stance: Stance): void {
-  try {
-    localStorage.setItem(KEY, stance);
-  } catch {
-    return;
-  }
-}
+const stored = () => tryStorage(() => Stance.parse(localStorage.getItem(KEY)));
 
 function useColumn() {
   const step = useBreakpoint();
@@ -29,7 +16,7 @@ function useColumn() {
   const onOpenChange = (next: boolean) => {
     const stance = next ? 'open' : 'folded';
     setChoice(stance);
-    remember(stance);
+    tryStorage(() => localStorage.setItem(KEY, stance));
   };
   const open = choice === null ? step === 'lg' || step === 'tv' : choice === 'open';
   return { open, onOpenChange };

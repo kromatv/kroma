@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { revealNativeSurface } from './native-surface';
 
 afterEach(() => {
@@ -49,5 +49,15 @@ describe('revealNativeSurface', () => {
 
     expect(document.body.style.background).toBe('transparent');
     expect(() => undo()).not.toThrow();
+  });
+
+  it('has nothing to clear or put back where there is no page', () => {
+    vi.stubGlobal('document', undefined);
+
+    const undo = revealNativeSurface();
+    vi.unstubAllGlobals();
+    undo();
+
+    expect(document.body.style.background).toBe('');
   });
 });

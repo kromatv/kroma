@@ -1,5 +1,5 @@
 use super::{
-    accepting, install_verified, may_reinstall, reinstall, run_unattended, Told, Unattended, KIB,
+    install_verified, may_reinstall, reinstall, run_unattended, Asked, Chosen, Terms, Told, KIB,
 };
 use crate::artifact::Verified;
 use crate::catalog::{CatalogModule, Declaration};
@@ -22,7 +22,7 @@ async fn verified_bytes_that_are_not_a_bundle_install_nothing() {
         signer: None,
     };
 
-    let installed = install_verified(&t.supervisor, verified, Unattended::Yes).await;
+    let installed = install_verified(&t.supervisor, verified, Terms::default()).await;
 
     assert!(installed.is_err());
 }
@@ -116,14 +116,14 @@ fn a_reinstall_of_the_same_version_from_its_own_catalog_goes_ahead() {
 
 #[test]
 fn an_install_someone_is_looking_at_takes_exactly_what_its_row_showed() {
-    let accepted = accepting(Declared::default(), Unattended::No);
+    let accepted = Terms::default().accept(Declared::default());
 
     assert!(matches!(accepted, Accept::Exactly(_)));
 }
 
 #[test]
 fn an_install_nobody_is_looking_at_takes_no_more_than_is_installed_and_its_row_showed() {
-    let accepted = accepting(Declared::default(), Unattended::Yes);
+    let accepted = Asked::ByNobody.terms("a").accept(Declared::default());
 
     assert!(matches!(accepted, Accept::NoWider(Some(_))));
 }
@@ -166,4 +166,23 @@ fn a_small_download_is_told_every_64_kib_and_one_of_unknown_size_every_512() {
 
     assert_eq!(told(Some(1024 * KIB), &counts), [64 * KIB, 512 * KIB - 1]);
     assert_eq!(told(None, &counts), [512 * KIB]);
+}
+
+#[test]
+fn only_the_module_that_was_asked_for_is_kept_and_may_put_its_data_back() {
+    let asked = Asked::For(Chosen {
+        id: "tv.kroma.torrents",
+        held: true,
+        rewinds_data: true,
+    });
+
+    assert_eq!(
+        asked.terms("tv.kroma.torrents"),
+        Terms {
+            unattended: false,
+            held: true,
+            rewinds_data: true
+        }
+    );
+    assert_eq!(asked.terms("tv.kroma.vpn"), Terms::default());
 }

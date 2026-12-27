@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::OnceLock;
 use std::time::Instant;
 
@@ -5,6 +6,8 @@ use anyhow::Context;
 use kroma_wasm_host::{Compilation, ModuleComponent, Readied, WasmHost};
 
 use super::{COMPILED_COPY, Supervisor};
+use crate::manifests::check_interface;
+use crate::origin::read_origin;
 
 #[derive(Default)]
 pub(crate) struct WasmHosts {
@@ -37,19 +40,22 @@ impl Supervisor {
         Ok(slot.get_or_init(|| host))
     }
 
-    pub(super) fn compiled(&self, id: &str, wasm: &[u8], key: &str) -> anyhow::Result<Compiled> {
-        let copy = self.installed_dir(id).join(COMPILED_COPY);
+    /// The component in `dir`, compiled, with the compiled copy kept beside it.
+    pub(super) fn component_in(&self, dir: &Path, id: &str) -> anyhow::Result<Compiled> {
+        let (wasm, key) = self.verified_component(dir, id)?;
+        check_interface(id, &wasm)?;
+        let copy = dir.join(COMPILED_COPY);
         let keep = |compilation| -> anyhow::Result<Compiled> {
             let (component, readied) = self
                 .wasm_host(compilation)?
-                .compile_keeping(wasm, &copy, key)?;
+                .compile_keeping(&wasm, &copy, &key)?;
             Ok(Compiled {
                 component,
                 readied,
                 compilation,
             })
         };
-        if self.origin(id).dev {
+        if read_origin(dir).is_some_and(|origin| origin.dev) {
             match keep(Compilation::Quick) {
                 Ok(compiled) => return Ok(compiled),
                 Err(error) => self.say(

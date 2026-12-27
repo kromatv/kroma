@@ -16,6 +16,7 @@ interface Seen {
   playOnTv: null | (() => Promise<void>);
   manage: Mock<(title: unknown) => null | { treatments: null; submenu: ReactNode }>;
   modules: Mock<(kind: string, localId: unknown) => ModuleEntry[]>;
+  sharePage: Mock<(path: string) => Promise<void>>;
 }
 
 const seen = vi.hoisted((): Seen => ({
@@ -24,6 +25,7 @@ const seen = vi.hoisted((): Seen => ({
   playOnTv: null,
   manage: vi.fn(() => null),
   modules: vi.fn(() => []),
+  sharePage: vi.fn(async () => undefined),
 }));
 
 vi.mock('#web/features/catalog/detail/use-trailer.hook', () => ({
@@ -31,6 +33,9 @@ vi.mock('#web/features/catalog/detail/use-trailer.hook', () => ({
 }));
 vi.mock('#web/features/catalog/detail/use-follow.hook', () => ({ useFollow: () => seen.follow }));
 vi.mock('#web/shared/ui/cast/play-on-tv.hook', () => ({ usePlayOnTv: () => seen.playOnTv }));
+vi.mock('#web/shared/lib/device/use-share-page.hook', () => ({
+  useSharePage: () => seen.sharePage,
+}));
 vi.mock('#web/features/catalog/detail/use-title-manage.hook', () => ({
   useTitleManage: seen.manage,
 }));
@@ -86,6 +91,7 @@ beforeEach(() => {
   seen.playOnTv = null;
   seen.manage.mockReset().mockReturnValue(null);
   seen.modules.mockReset().mockReturnValue([]);
+  seen.sharePage.mockClear();
 });
 
 function more(props: Partial<Parameters<typeof TitleMore>[0]> = {}) {
@@ -101,7 +107,7 @@ function more(props: Partial<Parameters<typeof TitleMore>[0]> = {}) {
 
 const entries = () => screen.queryAllByRole('menuitem').map((row) => row.textContent);
 
-it('holds the trailer, the television, watched, follow and report, in that order', () => {
+it('holds the trailer, the television, watched, follow, share and report, in that order', () => {
   seen.trailer = { label: 'Trailer', open: vi.fn() };
   seen.playOnTv = vi.fn(async () => undefined);
   seen.follow = { icon: 'radar', label: 'Follow', open: vi.fn() };
@@ -113,6 +119,7 @@ it('holds the trailer, the television, watched, follow and report, in that order
     'Play on TV',
     'Mark as watched',
     'Follow',
+    'Share',
     'Report a problem',
   ]);
 });
@@ -127,15 +134,23 @@ it('lays what the modules add after the report, before Manage', () => {
   const listed = entries();
   fireEvent.click(screen.getByRole('menuitem', { name: 'Pin' }));
 
-  expect(listed).toEqual(['Report a problem', 'Pin']);
+  expect(listed).toEqual(['Share', 'Report a problem', 'Pin']);
   expect(seen.modules).toHaveBeenCalledWith('show', 'sh1');
   expect(pin).toHaveBeenCalled();
 });
 
 it('leaves out what cannot do anything for this title', () => {
-  more({ watched: { on: true, toggle: vi.fn() } });
+  more({ localId: null, watched: { on: true, toggle: vi.fn() } });
 
   expect(entries()).toEqual(['Mark as unwatched']);
+});
+
+it('shares the page of the title on this server', () => {
+  more();
+
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Share' }));
+
+  expect(seen.sharePage).toHaveBeenCalledExactlyOnceWith('/shows/sh1');
 });
 
 it('runs the entry picked', () => {

@@ -6,6 +6,7 @@
   "email.activate.preheader": "只需一步，“{name}”即可通过 kroma.tv 中继向成员发送邮件。",
   "email.activate.subject": "要允许“{name}”通过 KROMA 发送电子邮件吗？",
   "email.activate.text": "你为“{name}”选择了 kroma.tv 中继。允许后，此服务器就能通过中继向成员发送邮件，例如密码重置和地址确认邮件。\n\n打开此链接，查看服务器的主机名和公网 IP 地址，然后允许它发送邮件：\n{url}\n\n在你允许之前，不会向任何人发送邮件。如果这不是你设置的，请忽略此邮件，一切照旧。此请求将在 7 天后过期。",
+  "email.invite.addressNote": "如果链接打不开，请将此地址复制到浏览器中：",
   "email.invite.button": "接受邀请",
   "email.invite.footer": "此链接只能使用一次，且有时间限制。如果你没有预料到这封邮件，请忽略它，一切照旧。",
   "email.invite.heading": "你收到了一份邀请",

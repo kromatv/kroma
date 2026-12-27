@@ -10,8 +10,8 @@ export const POSTER_LABEL_GROWTH = growth.standard;
 export function posterLabelHeight(scale: number): number {
   return (
     POSTER_LABEL_TOP +
-    lineBox(type.caption.lineHeight ?? 18, 2, scale) +
-    lineBox(type.small.lineHeight ?? 16, 1, scale)
+    lineBox(Number(type.caption.lineHeight), 2, scale) +
+    lineBox(Number(type.small.lineHeight), 1, scale)
   );
 }
 

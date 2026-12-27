@@ -1,23 +1,31 @@
 # Mobile offline downloads in the OS storage manager (Netflix-style)
 
-Status: DESIGN, NOT IMPLEMENTED. What shipped instead (2026-07): platform
-background transfers (`@kesha-antonov/react-native-background-downloader`) that
-survive backgrounding and app kills, with re-adoption and requeueing on launch
-(`clients/mobile/src/lib/downloads/`). This document records why the last step
-(per-title rows in iOS Settings ▸ General ▸ iPhone Storage, deletable by the OS
-like Netflix's) is an architecture change, and what it would take.
+Status: DESIGN, NOT IMPLEMENTED. What shipped instead:
+
+- 2026-07: platform background transfers
+  (`@kesha-antonov/react-native-background-downloader`) that survive
+  backgrounding and app kills, with re-adoption and requeueing on launch
+  (`clients/mobile/src/lib/downloads/`).
+- 2026-12: a plain row per title in iOS Settings ▸ General ▸ iPhone Storage ▸
+  KROMA, deletable there, because the finished videos are now the only thing in
+  the app's Documents folder. The facts are in
+  [`../reference/ios-storage-settings.md`](../reference/ios-storage-settings.md).
+
+This document records why the last step (rows with a poster, for assets the
+system manages and may delete by itself, like Netflix's) is an architecture
+change, and what it would take.
 
 ## 1. What Netflix actually uses
 
-The per-video list with swipe-to-delete under iPhone Storage is not a general
-facility. iOS only shows it for **system-managed assets** downloaded through
-`AVAssetDownloadURLSession` / `AVAssetDownloadTask`, and that API downloads
-**HLS streams exclusively** (an `AVURLAsset` pointing at a `.m3u8`), storing
-them as `.movpkg` bundles in a system-owned location
-(`Library/com.apple.UserManagedAssets.*`). Title and artwork of the Settings
-row come from `AVAssetDownloadConfiguration` (iOS 15+). There is no equivalent
-API for arbitrary files: our progressive MP4s in Documents can only ever appear
-as the app's aggregate "Documents & Data".
+iOS has two kinds of per-title rows. An app that shares its Documents folder
+gets one per file, with the file's name, date and size: that is what we ship.
+The rows with a title and artwork are for **system-managed assets** downloaded
+through `AVAssetDownloadURLSession` / `AVAssetDownloadTask`, and that API
+downloads **HLS streams exclusively** (an `AVURLAsset` pointing at a `.m3u8`),
+storing them as `.movpkg` bundles in a system-owned location
+(`Library/com.apple.UserManagedAssets.*`). Title and artwork of the row come
+from `AVAssetDownloadConfiguration` (iOS 15+). There is no equivalent API for
+our progressive MP4s.
 
 Android has no per-item OS storage UI at all ("Clear storage" nukes the app);
 the in-app Downloads screen is already the parity story there.
@@ -54,9 +62,9 @@ Mobile (iOS only):
   `AVAssetDownloadConfiguration` with title + artwork (that's the Settings row),
   progress via `AVAssetDownloadDelegate`, persistence of the `.movpkg` location,
   restore with `sessionWithIdentifier` on relaunch.
-- Reconcile OS-side deletes: the user can remove a title from Settings while
-  the app is dead, so every launch must diff the index against surviving
-  bookmarks (this is a hard requirement of the API, not a nicety).
+- Reconcile OS-side deletes against the surviving bookmarks. The files we list
+  today already go through this check, at launch and each time the app comes on
+  screen (`readIndex`, `deletedOutside`).
 - Playback from the `.movpkg` via AVPlayer: expo-video accepts a file URL, but
   offline `.movpkg` + subtitle sidecars + storyboard integration needs a real
   verification pass; offline subs likely have to move into the HLS master as
@@ -67,8 +75,8 @@ Mobile (iOS only):
 ## 4. Why it didn't ship with the background-transfer work
 
 Every piece above is load-bearing: without the finite VOD playlist there is
-nothing for `AVAssetDownloadTask` to download; without tokenized URLs it 401s;
-without delete-reconciliation the index lies. That is a server + native + player
+nothing for `AVAssetDownloadTask` to download; without tokenized URLs it 401s.
+That is a server + native + player
 project (roughly: prepare-job endpoint, auth tokens, native module, playback
 verification), not an increment on the current downloader, and the current
 downloader already delivers the other half of the Netflix behavior (transfers

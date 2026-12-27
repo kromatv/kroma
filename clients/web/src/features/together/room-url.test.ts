@@ -1,13 +1,14 @@
 import { KromaApiError } from '@kromatv/client';
 import { UserId } from '@kromatv/client/accounts';
 import { ItemId } from '@kromatv/client/media';
-import { Room, RoomId } from '@kromatv/client/together';
+import { Room, RoomId, RoomKey } from '@kromatv/client/together';
 import { isRedirect } from '@tanstack/react-router';
 import { describe, expect, it, vi } from 'vitest';
 import {
   openInvitation,
   playerKey,
   roomToWatch,
+  validateLinkSearch,
   validateRoomSearch,
 } from '#web/features/together/room-url';
 
@@ -62,6 +63,16 @@ describe('validateRoomSearch', () => {
   });
 });
 
+describe('validateLinkSearch', () => {
+  it('keeps the key the link carries', () => {
+    expect(validateLinkSearch({ key: 'k-1' })).toStrictEqual({ key: 'k-1' });
+  });
+
+  it('drops what is no key', () => {
+    expect(validateLinkSearch({ key: ['k-1'], room: 'room-1' })).toEqual({});
+  });
+});
+
 describe('playerKey', () => {
   it('draws a player alone under its title', () => {
     expect(playerKey(DUNE, null)).toBe('item-dune');
@@ -73,10 +84,20 @@ describe('playerKey', () => {
 });
 
 describe('openInvitation', () => {
+  it('opens the player for someone nobody invited, by the key of the link', async () => {
+    const together = server(gone);
+    const key = RoomKey.parse('k-1');
+
+    const sent = await redirectOf(() => openInvitation(together, { roomId: ROOM, key }, BEN));
+
+    expect(sent).toMatchObject({ to: '/watch/$id', search: { room: ROOM } });
+    expect(together.join).toHaveBeenCalledExactlyOnceWith(ROOM, key);
+  });
+
   it('opens the player in the room for someone already watching, in place of the link', async () => {
     const together = server();
 
-    const sent = await redirectOf(() => openInvitation(together, ROOM, ANA));
+    const sent = await redirectOf(() => openInvitation(together, { roomId: ROOM }, ANA));
 
     expect(sent).toMatchObject({
       to: '/watch/$id',
@@ -90,7 +111,7 @@ describe('openInvitation', () => {
   it('joins the room before opening the player for someone invited', async () => {
     const together = server();
 
-    const sent = await redirectOf(() => openInvitation(together, ROOM, BEN));
+    const sent = await redirectOf(() => openInvitation(together, { roomId: ROOM }, BEN));
 
     expect(sent).toMatchObject({ to: '/watch/$id', search: { room: ROOM } });
     expect(together.join).toHaveBeenCalledWith(ROOM);
@@ -99,7 +120,7 @@ describe('openInvitation', () => {
   it('stays on the link when the room is gone', async () => {
     const together = server(gone);
 
-    const sent = await redirectOf(() => openInvitation(together, ROOM, ANA));
+    const sent = await redirectOf(() => openInvitation(together, { roomId: ROOM }, ANA));
 
     expect(sent).toBeNull();
   });
@@ -107,7 +128,7 @@ describe('openInvitation', () => {
   it('stays on the link when the room has ended', async () => {
     const together = server(async () => held('ended'));
 
-    const sent = await redirectOf(() => openInvitation(together, ROOM, ANA));
+    const sent = await redirectOf(() => openInvitation(together, { roomId: ROOM }, ANA));
 
     expect(sent).toBeNull();
   });

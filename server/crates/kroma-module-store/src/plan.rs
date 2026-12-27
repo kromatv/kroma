@@ -12,7 +12,7 @@ use kroma_module_supervisor::Supervisor;
 use serde_json::{json, Value};
 
 use super::catalog::{self, CatalogModule};
-use super::registries;
+use super::wanted::Wanted;
 use kroma_engine::state::SharedState;
 
 mod options;
@@ -186,18 +186,17 @@ pub(super) fn first_new<'a>(plan: &[Planned<'a>]) -> Option<&'a str> {
         .map(|p| p.entry.id.as_str())
 }
 
-/// The dry-run behind the install dialog: what installing `root_id` (plus the
-/// opted-in `include` extras) would actually pull, and which optional
+/// The dry-run behind the install dialog: what installing the `wanted` module
+/// (plus the opted-in extras) would actually pull, and which optional
 /// dependencies could ride along. Nothing is downloaded.
 pub async fn plan_view(
     state: &SharedState,
     sup: &Arc<Supervisor>,
-    root_id: &str,
-    include: &[String],
+    wanted: &Wanted,
 ) -> Result<Value> {
-    let modules = registries::fetch_merged(state, sup).await?;
-    let mut planner = Planner::new(state, &modules);
-    planner.roots(&root_list(root_id, include))?;
+    let offered = wanted.offered(state, sup).await?;
+    let mut planner = Planner::new(state, &offered.modules);
+    planner.roots(&root_list(&wanted.id, &wanted.include))?;
     let total: u64 = planner
         .plan
         .iter()
@@ -206,7 +205,8 @@ pub async fn plan_view(
     let (optional, missing) = planner.optional();
     let row = |p: &Planned<'_>| rows::plan_row(p, &sup.origin(&p.entry.id));
     Ok(json!({
-        "requested": root_id,
+        "requested": wanted.id,
+        "held": offered.earlier,
         "modules": planner.plan.iter().map(row).collect::<Vec<_>>(),
         "optional": optional,
         "missing": missing,

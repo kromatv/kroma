@@ -71,6 +71,16 @@ describe('OwnDevice', () => {
     expect(own.state).toBe('off');
   });
 
+  it('stays off when it is refused after it was turned off', async () => {
+    const { own, states } = device('busy');
+
+    const opening = own.turnOn();
+    own.turnOff();
+    await opening;
+
+    expect(states).toEqual(['opening', 'off']);
+  });
+
   it('goes off once the system takes the device back', async () => {
     const { own, lost } = device(recording());
     await own.turnOn();

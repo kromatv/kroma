@@ -1,5 +1,5 @@
 import { signedInUser } from '@kromatv/client/test';
-import { StoreCatalog, StoreModule, type StoreRegistry } from '@kromatv/client/modules';
+import { StoreCatalog, StoreModule, StorePlan, type StoreRegistry } from '@kromatv/client/modules';
 import { type Mocked, vi } from 'vitest';
 import type { AdminModule, createAdminApi } from '#admin/shared/module-api/module-api';
 
@@ -67,6 +67,17 @@ export function catalogOf(modules: StoreModule[], error?: string): StoreCatalog 
   });
 }
 
+/** The plan of installing module `id`, called `name`, and nothing else. */
+export function planOf(id: string, name: string): StorePlan {
+  return StorePlan.parse({
+    requested: id,
+    modules: [{ id, name, version: '1.0.0', size: 4000, requested: true }],
+    optional: [],
+    missing: [],
+    totalSize: 4000,
+  });
+}
+
 /** The module API a page reaches, every call a mock to answer per test. */
 export function moduleApiMock(): Mocked<Omit<ModuleApi, 'adminApi'>> & Pick<ModuleApi, 'adminApi'> {
   return {
@@ -82,5 +93,7 @@ export function moduleApiMock(): Mocked<Omit<ModuleApi, 'adminApi'>> & Pick<Modu
     installBundle: vi.fn(),
     inspectBundle: vi.fn(),
     restartModule: vi.fn(),
+    fetchModuleVersions: vi.fn(() => Promise.resolve([])),
+    setModuleHeld: vi.fn(),
   };
 }

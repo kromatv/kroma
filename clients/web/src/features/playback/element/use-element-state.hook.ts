@@ -41,9 +41,7 @@ function useClock(knownDurationMs: number) {
   const [seenDurationMs, setSeenDurationMs] = useState(knownDurationMs);
   if (seenDurationMs !== knownDurationMs) {
     setSeenDurationMs(knownDurationMs);
-    if (knownDurationMs > 0) {
-      setDur(knownDurationMs / 1000);
-    }
+    setDur((last) => knownDurationMs / 1000 || last);
   }
   const setClock = { setCur, setDur, setBufEnd };
   return [{ cur, dur, bufEnd }, setClock] as const;

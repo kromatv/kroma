@@ -1,24 +1,7 @@
 use super::super::*;
+use super::{arrival, dune};
 use crate::ingest::test_support::*;
 use crate::{item_probed, set_file_probe, set_item_metadata, FileProbe};
-
-fn dune() -> MediaItem {
-    movie(
-        "m1",
-        "Dune",
-        "lib",
-        vec![file("f1", "/media/m1.mkv", false)],
-    )
-}
-
-fn arrival() -> MediaItem {
-    movie(
-        "m2",
-        "Arrival",
-        "lib",
-        vec![file("f2", "/media/m2.mkv", false)],
-    )
-}
 
 fn write_batch(p: &Pool, library: &Library, items: &[MediaItem]) -> Result<usize> {
     let items: Vec<&MediaItem> = items.iter().collect();
@@ -205,7 +188,8 @@ fn a_library_the_walk_did_not_read_whole_keeps_its_stored_kind() {
 }
 
 #[test]
-fn finishing_a_walk_removes_the_files_and_libraries_it_did_not_find_and_keeps_their_titles_absent() {
+fn finishing_a_walk_removes_the_files_and_libraries_it_did_not_find_and_keeps_their_titles_absent()
+{
     let p = pool();
     let stored = vec![dune(), arrival()];
     sync_all(

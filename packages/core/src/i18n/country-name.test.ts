@@ -41,6 +41,7 @@ describe('a country name', () => {
     expect(countryName('DE', 'fr-CH')).toBe('Allemagne');
     expect(countryName('JP', 'zh-Hant')).toBe('日本');
     expect(countryName('DE', 'it')).toBe('Germany');
+    expect(countryName('DE')).toBe('Germany');
   });
 
   it('names a subdivision the engine cannot', () => {

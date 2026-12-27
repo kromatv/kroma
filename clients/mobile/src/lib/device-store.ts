@@ -2,8 +2,9 @@
 // device.
 
 import type { SessionStorage } from '@kromatv/client';
-import { Directory, File, Paths } from 'expo-file-system';
+import { Directory, File } from 'expo-file-system';
 import { z } from 'zod';
+import { privateFolder } from '#mobile/lib/phone-folders';
 
 const FILE_NAME = 'kroma-prefs.json';
 const DRAFT_NAME = 'draft.kroma-prefs.json';
@@ -14,7 +15,7 @@ type Preferences = z.infer<typeof STORED>;
 
 function open(): Directory | null {
   try {
-    const dir = new Directory(Paths.document, 'kroma');
+    const dir = new Directory(privateFolder('kroma'));
     if (!dir.exists) {
       dir.create({ intermediates: true });
     }

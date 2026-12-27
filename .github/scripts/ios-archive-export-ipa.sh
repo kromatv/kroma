@@ -2,7 +2,7 @@
 # Archive a prebuilt Apple project and export an App Store .ipa into ./out. Runs
 # from the generated `ios/` folder. Env: APPLE_TEAM_ID, VERSION, the ASC key trio
 # (ASC_KEY_ID / ASC_ISSUER_ID / ASC_PRIVATE_KEY), and optionally SDK (`iphoneos`
-# or `appletvos`) + ARTIFACT.
+# or `appletvos`) + ARTIFACT. What reads a crash of the build goes to ./symbols.
 #
 # Both apps sign as tv.kroma.app: App Store Connect record 6811609753 carries
 # iOS and tvOS as two platforms of one listing, and Apple requires them to share a
@@ -65,14 +65,22 @@ if [[ "${MANUAL_SIGNING:-}" = "1" ]]; then
   export_signing="manual"
 fi
 
+# SOURCEMAP_FILE is what makes React Native's bundle phase keep the source map
+# beside the app and not the same information inside it.
+symbols="$GITHUB_WORKSPACE/symbols"
+mkdir -p "$symbols"
 xcodebuild -workspace KROMA.xcworkspace -scheme KROMA \
   -configuration Release -sdk "$sdk" \
   -archivePath "$RUNNER_TEMP/KROMA.xcarchive" \
   -derivedDataPath "$derived" \
   -skipPackagePluginValidation -skipMacroValidation \
   COMPILER_INDEX_STORE_ENABLE=NO \
+  SOURCEMAP_FILE="$symbols/main.jsbundle.map" \
   DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
   "${sign[@]}" archive
+
+bash "$GITHUB_WORKSPACE/.github/scripts/ios-strip-frameworks.sh" "$RUNNER_TEMP/KROMA.xcarchive"
+cp -R "$RUNNER_TEMP/KROMA.xcarchive/dSYMs" "$symbols/"
 
 profile_map=""
 if [[ "$export_signing" = "manual" ]]; then

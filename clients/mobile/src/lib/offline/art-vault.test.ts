@@ -16,6 +16,14 @@ async function drawn(vault: ArtVault, url: string): Promise<void> {
   await vault.settled();
 }
 
+async function posterDrawn(...kept: NonNullable<Parameters<typeof fakeDisk>[0]>) {
+  const world = fakeDisk(kept);
+  world.cache.set(POSTER, '/caches/sd/abc');
+  const vault = new ArtVault(world.disk);
+  await drawn(vault, POSTER);
+  return { ...world, vault };
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-18T12:00:00Z'));
@@ -32,11 +40,7 @@ describe('artFileName', () => {
 
 describe('ArtVault', () => {
   it('copies a drawn picture out of the image cache a moment later', async () => {
-    const { disk, cache, files } = fakeDisk();
-    cache.set(POSTER, '/caches/sd/abc');
-    const vault = new ArtVault(disk);
-
-    await drawn(vault, POSTER);
+    const { vault, files } = await posterDrawn();
 
     expect(vault.fileOf(POSTER)).toBe(`${FOLDER}${artFileName(POSTER)}`);
     expect([...files.keys()]).toEqual([`${FOLDER}${artFileName(POSTER)}`]);
@@ -50,23 +54,21 @@ describe('ArtVault', () => {
     expect(vault.fileOf(POSTER)).toBeNull();
   });
 
-  it('writes its index a moment after a copy', async () => {
-    const { disk, cache, index } = fakeDisk();
-    cache.set(POSTER, '/caches/sd/abc');
-    const vault = new ArtVault(disk);
+  it('takes no second copy of a picture its index names', async () => {
+    const { vault } = await posterDrawn(DUNE);
 
-    await drawn(vault, POSTER);
+    expect(vault.fileOf(POSTER)).toBe(`${FOLDER}${DUNE.file}`);
+  });
+
+  it('writes its index a moment after a copy', async () => {
+    const { index } = await posterDrawn();
     await vi.advanceTimersByTimeAsync(3000);
 
     expect(urlsIn(index.text)).toEqual([POSTER]);
   });
 
   it('adds a copy to its index without writing the others again', async () => {
-    const { disk, cache, index } = fakeDisk([{ ...DUNE, url: 'old', file: 'old' }]);
-    cache.set(POSTER, '/caches/sd/abc');
-    const vault = new ArtVault(disk);
-
-    await drawn(vault, POSTER);
+    const { index } = await posterDrawn({ ...DUNE, url: 'old', file: 'old' });
     await vi.advanceTimersByTimeAsync(3000);
 
     expect(index.added.map(urlsIn)).toEqual([[POSTER]]);
@@ -139,14 +141,10 @@ describe('ArtVault', () => {
   });
 
   it('lets the least recently drawn pictures go past 300 MB', async () => {
-    const { disk, cache, files } = fakeDisk([
+    const { vault, files } = await posterDrawn(
       { url: 'recent', file: 'recent', bytes: 100 * MB, at: 2 },
       { url: 'old', file: 'old', bytes: 200 * MB, at: 1 },
-    ]);
-    cache.set(POSTER, '/caches/sd/abc');
-    const vault = new ArtVault(disk);
-
-    await drawn(vault, POSTER);
+    );
 
     expect(vault.fileOf('old')).toBeNull();
     expect(vault.fileOf('recent')).not.toBeNull();
@@ -158,42 +156,25 @@ describe('ArtVault', () => {
     { oldest: 40_000, left: ['next'] },
     { oldest: 39_999, left: [] },
   ])('lets go of just enough when the oldest is $oldest bytes', async ({ oldest, left }) => {
-    const { disk, cache } = fakeDisk([
+    const { vault } = await posterDrawn(
       { url: 'oldest', file: 'oldest', bytes: oldest, at: 1 },
       { url: 'next', file: 'next', bytes: 100 * MB, at: 2 },
       { url: 'last', file: 'last', bytes: 200 * MB - oldest, at: 3 },
-    ]);
-    cache.set(POSTER, '/caches/sd/abc');
-    const vault = new ArtVault(disk);
-
-    await drawn(vault, POSTER);
+    );
 
     expect(['oldest', 'next'].filter((url) => vault.fileOf(url))).toEqual(left);
     expect(vault.fileOf('last')).not.toBeNull();
   });
 
-  it('lets one go a single byte past 300 MB', async () => {
-    const { disk, cache } = fakeDisk([
-      { url: 'old', file: 'old', bytes: 300 * MB - 39_999, at: 1 },
-    ]);
-    cache.set(POSTER, '/caches/sd/abc');
-    const vault = new ArtVault(disk);
+  it.each([
+    ['lets one go a single byte past 300 MB', 39_999, false],
+    ['lets nothing go at 300 MB', 40_000, true],
+  ])('%s', async (_, room, kept) => {
+    const old = { url: 'old', file: 'old', bytes: 300 * MB - room, at: 1 };
 
-    await drawn(vault, POSTER);
+    const { vault } = await posterDrawn(old);
 
-    expect(vault.fileOf('old')).toBeNull();
-  });
-
-  it('lets nothing go at 300 MB', async () => {
-    const { disk, cache } = fakeDisk([
-      { url: 'old', file: 'old', bytes: 300 * MB - 40_000, at: 1 },
-    ]);
-    cache.set(POSTER, '/caches/sd/abc');
-    const vault = new ArtVault(disk);
-
-    await drawn(vault, POSTER);
-
-    expect(vault.fileOf('old')).not.toBeNull();
+    expect(vault.fileOf('old') !== null).toBe(kept);
   });
 
   it('notes a kept picture drawn again once a day', async () => {
@@ -235,10 +216,7 @@ describe('ArtVault', () => {
   });
 
   it('deletes every copy and its index when cleared, and tells its subscribers', async () => {
-    const { disk, cache, files, index } = fakeDisk();
-    cache.set(POSTER, '/caches/sd/abc');
-    const vault = new ArtVault(disk);
-    await drawn(vault, POSTER);
+    const { vault, files, index } = await posterDrawn();
     const listener = vi.fn();
     vault.subscribe(listener);
 

@@ -43,6 +43,11 @@ export function useClientCache(): (url: string) => KromaClient {
   };
 }
 
+async function lanServers(): Promise<DiscoveredServer[]> {
+  const localIp = await getDeviceLocalIp();
+  return discoverServers({ localIp: localIp ?? undefined });
+}
+
 /** While `active`, sweeps the LAN for KROMA servers in a loop, so the local
  * servers list stays live without a manual rescan. */
 export function useDiscoveryLoop(active: boolean): DiscoveredServer[] {
@@ -54,19 +59,12 @@ export function useDiscoveryLoop(active: boolean): DiscoveredServer[] {
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const sweep = async () => {
-      try {
-        const localIp = await getDeviceLocalIp();
-        const hits = await discoverServers({ localIp: localIp ?? undefined });
-        if (!alive) {
-          return;
-        }
-        setFound(hits);
-      } catch {
-        // The next sweep retries.
+      const hits = await lanServers().catch(() => null);
+      if (!alive) {
+        return;
       }
-      if (alive) {
-        timer = setTimeout(() => void sweep(), 4000);
-      }
+      setFound((before) => hits ?? before);
+      timer = setTimeout(() => void sweep(), 4000);
     };
     void sweep();
     return () => {
@@ -138,7 +136,7 @@ export function useSplashCovers(
 
 function coverOf(entry: SplashEntry, t: Translate): SplashCover {
   return {
-    url: sizedImageUrl(entry.backdropUrl, 640) ?? entry.backdropUrl,
+    url: sizedImageUrl(entry.backdropUrl, 640),
     caption: [entry.title, entry.year].filter(Boolean).join(' · '),
     eyebrow: t(entry.kind === 'show' ? 'content.series' : 'content.film'),
   };

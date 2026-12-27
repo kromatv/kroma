@@ -261,6 +261,19 @@ describe('the gate', () => {
     expect(screen.getAllByText('Léo')).toHaveLength(1);
   });
 
+  it('keeps the profile whose password it asks once its server is forgotten', async () => {
+    const leo = { ...LEO, avatarUrl: '/api/avatars/leo.webp' };
+    world({ accounts: [account(ATTIC, ANA)], online: { [ATTIC]: { profiles: [leo] } } });
+    const { rerender } = open();
+    fireEvent.click(await screen.findByText('Léo'));
+
+    world({ serverUrl: null });
+    rerender(screenOf());
+
+    expect(screen.getByText('Léo')).toBeTruthy();
+    expect(screen.getByPlaceholderText('auth.password')).toBeTruthy();
+  });
+
   it('offers no invitation to a person it knows already', async () => {
     world({ accounts: [account(ATTIC, ANA)], online: { [ATTIC]: { profiles: [ANA, LEO] } } });
     open();
@@ -493,6 +506,8 @@ describe('the form', () => {
     const { rerender } = open();
 
     router.params = { phase: 'form' };
+    rerender(screenOf());
+    router.params = {};
     rerender(screenOf());
 
     expect(screen.getByPlaceholderText('auth.emailOrUsername')).toBeTruthy();

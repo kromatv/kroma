@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { ModuleId, StorePlan } from '@kromatv/client/modules';
+import { ModuleId } from '@kromatv/client/modules';
 import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,16 +17,25 @@ import {
   ModuleOpsProvider as RootModuleOpsProvider,
   useModuleOps,
 } from '#admin/features/modules/module-ops-provider.component';
-import { ConsoleStage } from '#admin/shared/platform/console.fixture';
+import { planOf } from '#admin/features/modules/module-store.fixture';
+import {
+  answeringClient,
+  ConsoleStage,
+  offlineClient,
+} from '#admin/shared/platform/console.fixture';
 
 type SocketEvent = { type: string } & Record<string, unknown>;
 
+interface Listening {
+  onEvent: (e: SocketEvent) => void;
+  token: () => string | undefined;
+  refresh: () => Promise<unknown>;
+}
+
 const H = vi.hoisted(() => ({
-  sockets: [] as Array<{
-    onEvent: (e: SocketEvent) => void;
-    connect: ReturnType<typeof vi.fn>;
-    close: ReturnType<typeof vi.fn>;
-  }>,
+  sockets: [] as Array<
+    Listening & { connect: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> }
+  >,
 }));
 
 vi.mock('@kromatv/client/events', async (importOriginal) => ({
@@ -34,8 +43,8 @@ vi.mock('@kromatv/client/events', async (importOriginal) => ({
   KromaEvents: class {
     connect = vi.fn();
     close = vi.fn();
-    constructor(_base: string, opts: { onEvent: (e: SocketEvent) => void }) {
-      H.sockets.push({ onEvent: opts.onEvent, connect: this.connect, close: this.close });
+    constructor(_base: string, opts: Listening) {
+      H.sockets.push({ ...opts, connect: this.connect, close: this.close });
     }
   },
 }));
@@ -215,28 +224,24 @@ describe('runningPct', () => {
 
 describe('runningRows', () => {
   it('lists the planned modules, then those the server added while installing', () => {
-    const plan = StorePlan.parse({
-      requested: 'tv.kroma.torrents',
-      modules: [
-        {
-          id: 'tv.kroma.torrents',
-          name: 'Torrents',
-          version: '0.1.5',
-          size: 4000,
-          requested: true,
-        },
-      ],
-      optional: [],
-      missing: [],
-      totalSize: 4000,
-    });
-    const running = op(foldOpEvent({}, started), 'op1');
+    const plan = planOf('tv.kroma.torrents', 'Torrents');
+    const keys = ModuleId.parse('tv.kroma.keys');
+    const running = op(
+      foldOpEvent(foldOpEvent({}, started), {
+        type: 'module.op.done',
+        op: 'op1',
+        id: keys,
+        version: '1.0.0',
+      }),
+      'op1',
+    );
 
     const rows = runningRows(plan, running);
 
     expect(rows).toEqual([
       { id: 'tv.kroma.torrents', name: 'Torrents' },
       { id: 'tv.kroma.indexer', name: 'Indexers' },
+      { id: 'tv.kroma.keys', name: 'tv.kroma.keys' },
     ]);
   });
 
@@ -247,7 +252,7 @@ describe('runningRows', () => {
 
 describe('app-owned module operations', () => {
   it('shares a lazy socket between subscriptions and closes it with the last one', () => {
-    const owner = createStoreOps('http://kroma.test');
+    const owner = createStoreOps('http://kroma.test', offlineClient());
     const page = owner.subscribe(vi.fn());
     const dialog = owner.subscribe(vi.fn());
     expect(H.sockets).toHaveLength(1);
@@ -259,6 +264,17 @@ describe('app-owned module operations', () => {
     expect(socket?.close).not.toHaveBeenCalled();
     dialog();
     expect(socket?.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('listens under the session of the client, renewed when it runs out', async () => {
+    const client = answeringClient({}, [], 't-1');
+    const refresh = vi.spyOn(client, 'refreshSession').mockResolvedValue(undefined);
+    createStoreOps('http://kroma.test', client).subscribe(vi.fn());
+
+    await H.sockets[0]?.refresh();
+
+    expect(H.sockets[0]?.token()).toBe('t-1');
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it('gives consumers within one root the same live history and active-module view', () => {

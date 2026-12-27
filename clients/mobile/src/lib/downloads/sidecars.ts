@@ -2,7 +2,8 @@ import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { isTextSubtitle } from '@kromatv/core';
 import * as FileSystem from 'expo-file-system/legacy';
-import { type DownloadEntry, mediaPath, type OfflineSub } from './store';
+import { mediaPath } from './paths';
+import type { DownloadEntry, OfflineSub } from './store';
 
 export interface Sidecars {
   subs: OfflineSub[];
@@ -38,7 +39,9 @@ async function fetchSubs(client: KromaClient, item: MediaItem): Promise<OfflineS
   return subs;
 }
 
-async function fetchStoryboard(
+/** The pictures of a title's scrub bar, saved on the phone. Undefined while the
+ *  server makes them, and when it cannot. */
+export async function fetchStoryboard(
   client: KromaClient,
   item: MediaItem,
 ): Promise<DownloadEntry['storyboard']> {

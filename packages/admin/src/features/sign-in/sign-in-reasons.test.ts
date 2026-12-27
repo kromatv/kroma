@@ -1,14 +1,22 @@
+import { createTranslator } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
-import { reasonKey } from '#admin/features/sign-in/sign-in-reasons';
+import { reasonText } from '#admin/features/sign-in/sign-in-reasons';
 
-describe('reasonKey', () => {
-  it('names the message of a failure the page has words for', () => {
-    expect(reasonKey('token.audience')).toBe('sso.reason.token.audience');
-    expect(reasonKey('discovery.algorithm')).toBe('sso.reason.discovery.algorithm');
-  });
+const t = createTranslator('en');
 
-  it('has no words for a code it does not know', () => {
-    expect(reasonKey('exchange.server_error')).toBeNull();
-    expect(reasonKey('')).toBeNull();
+describe('reasonText', () => {
+  it.each([
+    [
+      'the words the page has for a failure',
+      'token.audience',
+      'The ID token was issued for another client ID.',
+    ],
+    [
+      'the code of a failure it has no words for',
+      'exchange.server_error',
+      'The sign-in failed (exchange.server_error).',
+    ],
+  ])('says %s', (_name, reason, said) => {
+    expect(reasonText(reason, t)).toBe(said);
   });
 });

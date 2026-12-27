@@ -16,7 +16,7 @@ export function linkInUrl(url: string | null): LauncherLink | null {
   const type = kind.toLowerCase() === 'show' ? 'show' : 'movie';
   let id = raw;
   try {
-    id = decodeURIComponent(raw) || raw;
+    id = decodeURIComponent(raw);
   } catch {
     /* keep the raw id */
   }

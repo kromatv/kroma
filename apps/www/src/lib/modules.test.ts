@@ -110,10 +110,11 @@ describe('ordered', () => {
     const { modules } = toSiteCatalog(
       raw([
         { id: 'b.zz', name: 'Zeta' },
+        { id: 'c.aa', name: 'Alpha' },
         { id: 'a.aa', name: 'Alpha' },
       ]),
     );
-    expect(ordered(modules).map((x) => x.name)).toEqual(['Alpha', 'Zeta']);
+    expect(ordered(modules).map((x) => x.id)).toEqual(['a.aa', 'c.aa', 'b.zz']);
   });
 
   it('keeps a module the site has never heard of, since it knows no ids', () => {

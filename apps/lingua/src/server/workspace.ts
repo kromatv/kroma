@@ -54,6 +54,15 @@ async function workspaceOf(store: Store, project: Project, viewer: User | null) 
   return { workspace, error: null };
 }
 
+/** `project` as `viewer` sees it. */
+export async function openedAs(
+  store: Store,
+  project: Project,
+  viewer: User | null,
+): Promise<Opened> {
+  return { project, ...(await workspaceOf(store, project, viewer)) };
+}
+
 /** The project `id` as `viewer` sees it, or null when Lingua does not know it. */
 export async function openProject(
   store: Store,
@@ -61,7 +70,7 @@ export async function openProject(
   viewer: User | null,
 ): Promise<Opened | null> {
   const project = await store.project(id);
-  return project ? { project, ...(await workspaceOf(store, project, viewer)) } : null;
+  return project ? openedAs(store, project, viewer) : null;
 }
 
 /** What a page reads its messages from: the files of some languages, and the source with its digests. */

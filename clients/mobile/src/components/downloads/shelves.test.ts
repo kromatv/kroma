@@ -41,6 +41,22 @@ describe('what the phone holds', () => {
     expect(shown(entries)).toEqual([['office', ['office-1-2', 'office-1-9', 'office-2-1']]]);
   });
 
+  it('puts an episode nothing numbers before the others', () => {
+    const special = kept(
+      MediaItem.parse({
+        ...episodeOf('office'),
+        id: 'special',
+        showTitle: 'office',
+        season: null,
+        episode: null,
+      }),
+    );
+
+    expect(shown([episode('office', 1, 1), special])).toEqual([
+      ['office', ['special', 'office-1-1']],
+    ]);
+  });
+
   it('puts the films and the lone episodes together, the last downloaded first', () => {
     const entries = [film('dune'), episode('office', 1, 1), film('heat')];
 

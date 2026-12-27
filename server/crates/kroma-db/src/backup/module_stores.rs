@@ -10,24 +10,28 @@ use super::rows::{dump_query, is_ident, restore_rows};
 use super::{table_exists, BackupDoc};
 use crate::Statements;
 
-const MODULE_STORE: &str = "module.sqlite";
+pub(super) const MODULE_STORE: &str = "module.sqlite";
 
 /// Every installed module's own database, as `(module id, path)`. Empty when
 /// nothing is installed, which is the zero-module base build.
-pub(super) fn module_stores(data_dir: &std::path::Path) -> Vec<(String, std::path::PathBuf)> {
-    let Ok(entries) = std::fs::read_dir(data_dir.join(kroma_sqlite::MODULE_DATABASES_DIR)) else {
-        return Vec::new();
+pub(super) fn module_stores(
+    data_dir: &std::path::Path,
+) -> std::io::Result<Vec<(String, std::path::PathBuf)>> {
+    let entries = match std::fs::read_dir(data_dir.join(kroma_sqlite::MODULE_DATABASES_DIR)) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        entries => entries?,
     };
-    let mut out: Vec<(String, std::path::PathBuf)> = entries
-        .filter_map(Result::ok)
-        .filter_map(|e| {
-            let id = e.file_name().to_str()?.to_string();
-            let store = e.path().join(MODULE_STORE);
-            (is_module_id(&id) && is_regular(&store)).then_some((id, store))
-        })
-        .collect();
+    let mut out = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        let store = entry.path().join(MODULE_STORE);
+        let id = entry.file_name().into_string().unwrap_or_default();
+        if is_module_id(&id) && is_regular(&store) {
+            out.push((id, store));
+        }
+    }
     out.sort();
-    out
+    Ok(out)
 }
 
 fn is_regular(path: &std::path::Path) -> bool {
@@ -44,24 +48,32 @@ fn open_store(path: &std::path::Path) -> Result<Connection> {
     Ok(Connection::open(path)?)
 }
 
-// One unreadable module store must not cost the operator the rest of the backup;
-// it is reported and the export goes on.
-pub(super) fn dump_modules(
-    data_dir: &std::path::Path,
-) -> BTreeMap<String, BTreeMap<String, Vec<Map<String, Value>>>> {
-    let mut modules = BTreeMap::new();
-    for (id, path) in module_stores(data_dir) {
+pub(super) type ModuleRows = BTreeMap<String, BTreeMap<String, Vec<Map<String, Value>>>>;
+
+// One unreadable module store must not cost the operator the rest of the backup:
+// it is named in the second list and the export goes on.
+pub(super) fn dump_modules(data_dir: &std::path::Path) -> (ModuleRows, Vec<String>) {
+    let stores = match module_stores(data_dir) {
+        Ok(stores) => stores,
+        Err(error) => {
+            tracing::warn!(%error, "module databases not backed up");
+            return (ModuleRows::new(), vec!["every module".to_string()]);
+        }
+    };
+    let (mut modules, mut missing) = (ModuleRows::new(), Vec::new());
+    for (id, path) in stores {
         match dump_store(&path) {
             Ok(store) if store.is_empty() => {}
             Ok(store) => {
                 modules.insert(id, store);
             }
             Err(error) => {
-                tracing::warn!(module = %id, %error, "module database not backed up");
+                tracing::warn!(module = %id, %error, "a module database cannot be read: its rows are not in the backup");
+                missing.push(id);
             }
         }
     }
-    modules
+    (modules, missing)
 }
 
 const USER_TABLES: &str = "SELECT name FROM sqlite_master \

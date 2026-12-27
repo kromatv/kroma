@@ -117,6 +117,16 @@ describe('starting the modules', () => {
     expect(registry.start).toHaveBeenCalledOnce();
   });
 
+  it('starts nothing once the page is gone', async () => {
+    const { unmount } = renderHook(() => useModuleHost());
+
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(loadRuntimeRemotes).toHaveBeenCalled();
+    expect(registry.start).not.toHaveBeenCalled();
+  });
+
   it('does not set the host after the page is gone', async () => {
     type Started = Awaited<ReturnType<typeof registry.start>>;
     const finish: { fire: ((host: Started) => void) | null } = { fire: null };

@@ -74,7 +74,7 @@ export function titleServer(answers: Record<string, unknown> = {}): Asked[] {
     const call = `${request.method} ${new URL(request.url).pathname.replace('/api', '')}`;
     const sent = await request.text();
     asked.push({ call, body: sent ? JSON.parse(sent) : undefined });
-    return answerTo(known[call]);
+    return answerTo(await known[call]);
   });
   return asked;
 }

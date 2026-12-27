@@ -124,7 +124,9 @@ describe('creating an invitation', () => {
     await answered();
 
     expect(result.current.open).toEqual([made]);
-    expect(result.current.linkOf(made)).toBe(SERVER_LINK);
+    expect(result.current.linkOf(made)).toBe(
+      'https://open.kroma.tv/#kroma.test/join/made-by-the-server',
+    );
   });
 
   it('keeps the owner waiting until the server has answered', async () => {

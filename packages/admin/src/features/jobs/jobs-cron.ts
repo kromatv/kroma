@@ -23,7 +23,6 @@ interface Language {
   t: Translate;
 }
 
-const EVERY_MONTH = /^(\S+)\s+(\S+)\s+(\S+)\s+\*\s+(\S+)$/;
 const NUMBER = /^\d{1,2}$/;
 const STEP = /^\*\/(\d{1,2})$/;
 
@@ -42,11 +41,10 @@ const STYLES = {
 const FORMATS = new Map<string, Intl.DateTimeFormat>();
 
 function fieldsOf(expr: string): Fields | null {
-  const match = EVERY_MONTH.exec(expr.trim());
-  if (!match) {
+  const [minute, hour, day, month, weekday, ...more] = expr.trim().split(/\s+/);
+  if (!minute || !hour || !day || !weekday || month !== '*' || more.length > 0) {
     return null;
   }
-  const [, minute = '', hour = '', day = '', weekday = ''] = match;
   return { minute, hour, day, weekday };
 }
 

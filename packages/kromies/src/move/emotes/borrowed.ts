@@ -6,11 +6,10 @@ import made from './borrowed.json';
 type Dance = (typeof made)[keyof typeof made];
 
 function valueAt(waves: readonly number[], phase: number): number {
-  const [mean = 0, ...rest] = waves;
-  return rest.reduce((sum, share, index) => {
-    const angle = phase * (Math.floor(index / 2) + 1);
-    return sum + share * (index % 2 === 0 ? Math.sin(angle) : Math.cos(angle));
-  }, mean);
+  return waves.reduce((sum, share, index) => {
+    const angle = phase * Math.ceil(index / 2);
+    return sum + share * (index % 2 === 0 ? Math.cos(angle) : Math.sin(angle));
+  }, 0);
 }
 
 function stepOf(lift: number): Step {

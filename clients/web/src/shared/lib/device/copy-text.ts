@@ -1,5 +1,5 @@
 function copyThroughSelection(text: string): boolean {
-  const focused = document.activeElement;
+  const focused = document.querySelector<HTMLElement>(':focus');
   const area = document.createElement('textarea');
   area.value = text;
   area.setAttribute('readonly', '');
@@ -14,9 +14,7 @@ function copyThroughSelection(text: string): boolean {
     copied = false;
   }
   area.remove();
-  if (focused instanceof HTMLElement) {
-    focused.focus();
-  }
+  focused?.focus();
   return copied;
 }
 

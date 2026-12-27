@@ -4,6 +4,6 @@
     "modules": ["expo.modules.kromawidgets.KromaWidgetsModule"]
   },
   "apple": {
-    "modules": ["KromaWidgetsModule"]
+    "modules": ["KromaWidgetsModule", "KromaActivitiesModule"]
   }
 }

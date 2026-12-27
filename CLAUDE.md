@@ -62,6 +62,9 @@ for the structural north-star, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for setu
 - [`docs/kroma-plus.md`](docs/kroma-plus.md) for the KROMA+ licence: what the
   server, the licence service and the relay each hold, the pass between them,
   and what none of them may learn.
+- [`docs/tv-simulators.md`](docs/tv-simulators.md) for running the native TV app
+  on a simulated Samsung or LG television, on a Mac or on a Linux computer with
+  no display, with the remote, screenshots and real video.
 - [`docs/third-party-licenses.md`](docs/third-party-licenses.md) for how each
   build lists the third-party code it ships, what to do when a crate has no
   license text, and the `third-party.json` a vendored font or sound needs.
@@ -126,6 +129,8 @@ bun run dev:webonly      # server + web only
 bun run dev:web          # web alone (Vite proxies /api -> :4040)
 bun run dev:tizen        # :5174   Samsung   (arrow keys + Enter act as the remote)
 bun run dev:webos        # :5175   LG
+bun run simulate:tizen   # the native TV app on a simulated Samsung TV, signed in
+bun run simulate:webos   # the same on a simulated LG TV
 bun run dev:kit          # design-system workbench
 bun run server           # cargo run  (no feature flags: the ML backends are the
                          # whisper and vector modules' own build choice)
@@ -209,12 +214,12 @@ modules/lib/        shared Rust libraries, not modules: naming, weights (and sce
 
 A module links a strict subset: `kroma-module-{sdk,runtime,host,manifest,
 macros,wire}`, `kroma-sqlite`, `kroma-http`, `kroma-primitives`,
-`kroma-testing`. A first-party module may go further through the SDK's in-repo
-features: `core` and `domain` link `kroma-db` and `kroma-domain`, which build for
-wasm, and `requests` links `kroma-requests`. `engine` (all of `kroma-engine`)
-exists and no module enables it. The published SDK carries none of these, which
-is why the JSON both sides exchange lives in `kroma-module-wire` and the pool in
-`kroma-sqlite`, and the core crates re-export both.
+`kroma-testing`. A module that reads the core database may go further through
+three features of the SDK, off by default: `core` and `domain` link `kroma-db` and
+`kroma-domain`, which build for wasm, and `requests` links `kroma-requests`. The
+published SDK carries them, with no promise from one version to the next. What a
+module and the server agree on lives in `kroma-module-wire` (the JSON) and
+`kroma-sqlite` (the pool), and the core crates re-export both.
 
 `api/` translates HTTP↔services and holds no business logic; `main.rs` and the
 engine's `state.rs` are the only composition points. Integration tests live beside

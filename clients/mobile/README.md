@@ -66,6 +66,12 @@ commands the chrome issues (transport, track, filter, rate, shutdown):
   search, the viewer's list or the downloads. They follow the signed-in profile
   and go when it is left. The platform facts are in
   [docs/reference/app-icon-shortcuts.md](../../docs/reference/app-icon-shortcuts.md).
+- Links to any server open the app (`src/lib/links/`, `src/app/+native-intent.ts`):
+  a link on `open.kroma.tv`, or the button of the page there, leads to its film,
+  its invitation or any other page, on the server it names. One to a server the
+  phone has never been to opens `/open`, which names the server and calls it only
+  after a press. The platform facts are in
+  [docs/reference/app-links.md](../../docs/reference/app-links.md).
 - Offline downloads (`src/lib/downloads/` + `/downloads`): EVERY title is
   downloadable. When the device can play the original end to end (container,
   video and every audio track, per `canRawDownload`) it is fetched RAW, byte for
@@ -189,15 +195,14 @@ Downloads screen from storage settings. This needs a native activity and Expo
 config plugin; it is not configured yet. See [Android's storage management
 activity documentation](https://developer.android.com/training/data-storage/app-specific#create-storage-management-activity).
 
-iOS can expose Documents to Files using `UIFileSharingEnabled` and
-`LSSupportsOpeningDocumentsInPlace`. These flags expose the whole Documents
-directory, including the current download manifest, so enabling them alone is
-not a finished storage integration. External deletions also need reconciliation
-on foreground. Apple documents deletion of some apps' documents in iPhone
-Storage, but this does not establish a public API guaranteeing a Netflix-style
-per-title list for KROMA's ordinary file downloads. See [Apple's File Provider
-guidance](https://developer.apple.com/documentation/fileprovider) and
-[iPhone storage documentation](https://support.apple.com/en-la/108429).
+iOS lists each finished download by its title in iPhone Storage and in Files:
+`UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` share the whole
+Documents folder, so the videos are the only files in it. **Never write anything
+else to Documents**: `src/lib/phone-folders.ts` gives `privateFolder(name)` for
+what the app keeps for itself, and brings in what an earlier build left in
+Documents. `src/lib/downloads/film-shelf.ts` names and moves a finished video,
+and `useEntries` drops one the person deleted outside the app. The platform facts
+are in [docs/reference/ios-storage-settings.md](../../docs/reference/ios-storage-settings.md).
 
 ## Conventions
 

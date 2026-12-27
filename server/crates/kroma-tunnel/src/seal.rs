@@ -238,6 +238,16 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_offer_no_key_can_be_made_of_is_refused() {
+        let (mut server, mut relay) = duplex(8192);
+        server.write_all(&[0xff; OFFER_LEN]).await.unwrap();
+
+        let refused = Seal::answer(&mut relay, (NAME, &key())).await.err();
+
+        assert_eq!(refused.unwrap().kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[tokio::test]
     async fn how_long_a_message_is_shows_to_the_nearest_block_only() {
         let (mut server, mut relay) = agreed().await;
 

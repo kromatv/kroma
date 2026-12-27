@@ -24,6 +24,8 @@
   "service_push_about": "Lo que hace sonar el teléfono. Sin ellas, la aplicación funciona igual.",
   "service_mail_name": "Correos",
   "service_mail_about": "Contraseñas nuevas y comprobación de direcciones, para un servidor que los envía a través de KROMA.",
+  "service_links_name": "Enlaces a la app",
+  "service_links_about": "La dirección de los enlaces que se abren en la app. Un móvil que ya los abre no la necesita.",
   "service_packages_name": "Paquetes de Synology",
   "service_packages_about": "Donde un Synology encuentra KROMA y sus actualizaciones.",
   "service_tv_name": "demo.kroma.tv",

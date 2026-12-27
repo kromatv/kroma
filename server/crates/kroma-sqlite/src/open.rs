@@ -11,6 +11,8 @@ use rusqlite::Connection;
 
 use crate::{Change, Legacy, Migrated, Pool, PoolInner, Schema, SqlStep, Step};
 
+const STORE_BASELINE: u32 = 1;
+
 /// A pool over `path` with the pragmas applied and NO schema.
 ///
 /// For a database this crate does not own the shape of -- a module's own file,
@@ -91,11 +93,16 @@ pub fn migrate_store_sql(store: &Pool, name: &str, baseline: &str, steps: &[SqlS
     migrate_own(store, name, baseline, steps)
 }
 
+/// The schema version [`migrate_store`] brings a database to with `steps` steps.
+pub fn store_version(steps: usize) -> u32 {
+    STORE_BASELINE + steps as u32
+}
+
 fn migrate_own<C: Change>(store: &Pool, name: &str, baseline: &str, steps: &[C]) -> Result<Migrated> {
     let schema = Schema {
         name,
         baseline,
-        baseline_version: 1,
+        baseline_version: STORE_BASELINE,
         steps,
         legacy: Some(Legacy::Sql(baseline)),
         readable_from: None,

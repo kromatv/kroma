@@ -36,7 +36,7 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
-    readonly issues: z.infer<typeof IssueSchema>[] = [],
+    readonly issues: z.infer<typeof IssueSchema>[],
   ) {
     super(message);
   }
