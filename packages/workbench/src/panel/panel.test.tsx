@@ -1,6 +1,6 @@
 import { Resizable, sv, Text } from '@kromatv/ui/kit';
-import { onScreen } from '@kromatv/ui/testing';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { onScreen, press } from '@kromatv/ui/testing';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { layoutFor } from '../layout';
 import type { PlayRunner } from '../play/play';
@@ -65,10 +65,6 @@ function inspector(props: Partial<PanelProps>) {
       </Resizable.Panel>
     </Resizable.Root>,
   );
-}
-
-function press(name: string): void {
-  fireEvent.click(screen.getByRole('button', { name }));
 }
 
 const shown = (name: string) => screen.queryByRole('button', { name }) !== null;
