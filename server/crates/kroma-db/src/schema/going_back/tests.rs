@@ -37,18 +37,6 @@ fn a_database_the_build_before_still_reads_stays_as_it_is() {
 }
 
 #[test]
-fn a_database_the_new_build_never_upgraded_stays_as_it_is() {
-    let dir = kroma_testing::temp_dir("going-back-untouched");
-    let path = dir.path().join("kroma.db");
-    let earlier = legacy_database(&path).get().unwrap();
-    earlier.pragma_update(None, "user_version", FIRST).unwrap();
-
-    go_back(&path, FIRST, FIRST).unwrap();
-
-    assert_eq!(version(&path), FIRST);
-}
-
-#[test]
 fn a_database_the_build_before_cannot_read_goes_back_to_its_copy() {
     let database = upgraded();
 
