@@ -26,11 +26,18 @@ for f in "$out"/before/*.exports; do
 done
 paste "$out/before/sizes" "$out/after/sizes"
 echo "dSYMs after"; ls "$archive/dSYMs"; du -sh "$archive/dSYMs"
-for n in React hermesvm ExpoImage; do
-  d="$archive/dSYMs/$n.framework.dSYM/Contents/Resources/DWARF/$n"
-  echo "$n dSYM: $(nm "$d" 2>/dev/null | wc -l) names"; dwarfdump --uuid "$d"
-  xcrun symbols -arch arm64 "$d" 2>/dev/null | head -12 || true
-  nm "$d" 2>/dev/null | grep -i ' t ' | sed -n '2000,2003p' || true
+for d in "$archive"/dSYMs/*.framework.dSYM; do
+  n=$(basename "$d" .framework.dSYM)
+  dwarf="$d/Contents/Resources/DWARF/$n"
+  [ -f "$dwarf" ] || { echo "$n: no $dwarf"; ls -R "$d" | head; continue; }
+  nm "$dwarf" > /tmp/names 2>/dev/null || true
+  echo "$n dSYM: $(wc -l < /tmp/names) names, binary: $(nm "$app/Frameworks/$n.framework/$n" 2>/dev/null | wc -l)"
+  echo "  $(dwarfdump --uuid "$dwarf" | cut -d' ' -f1-3) / $(dwarfdump --uuid "$app/Frameworks/$n.framework/$n" | cut -d' ' -f1-3)"
+  address=$(awk '$2 == "t" { print $1 }' /tmp/names | sed -n '200p')
+  [ -z "$address" ] || {
+    echo "  0x$address dSYM:   $(atos -arch arm64 -o "$dwarf" "0x$address" 2>&1 | head -1)"
+    echo "  0x$address binary: $(atos -arch arm64 -o "$app/Frameworks/$n.framework/$n" "0x$address" 2>&1 | head -1)"
+  }
 done
 ls -la "$out/symbols"
 cd "$out" && (cd "$archive/Products/Applications" && mkdir -p "$out/p/Payload" && cp -R KROMA.app "$out/p/Payload/")

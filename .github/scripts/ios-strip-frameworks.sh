@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Take the symbol names out of the frameworks an archive embeds, and keep them in
 # its dSYMs. Xcode strips what it links, but copies a prebuilt framework as it
-# came: docs/reference/iphone-app-size.md has the sizes. Apple gets the dSYMs with
-# the .ipa, so a crash report still names the function.
+# came. Apple gets the dSYMs with the .ipa, so a crash report still names the
+# function: docs/reference/apple-app-symbols.md has the sizes and how to read one.
 #
 #   ios-strip-frameworks.sh KROMA.xcarchive
 set -euo pipefail
@@ -28,7 +28,8 @@ for framework in "$app"/Frameworks/*.framework; do
   name=$(basename "$framework" .framework)
   binary="$framework/$name"
   if [[ "$known" != *"$(uuid_of "$binary")"* ]]; then
-    dsymutil "$binary" -o "$symbols/$name.framework.dSYM"
+    # A warning for each object file its maker had, which nobody here does.
+    dsymutil "$binary" -o "$symbols/$name.framework.dSYM" 2>&1 | { grep -v '^warning:' || true; }
   fi
   strip -S -x "$binary"
   sign "$framework"
