@@ -21,7 +21,7 @@ const CATALOGS = new Map(
 /** The first language of `tags` the page is written in, and English where that has no translation. */
 export function languageFor(tags: readonly string[]): Language {
   const offered = [...CATALOGS.keys()];
-  const lang = tags.map((tag) => matchLocale(offered, tag)).find((match) => match) ?? 'en';
+  const lang = tags.map((tag) => matchLocale(offered, tag)).find(Boolean) ?? 'en';
   const words = { ...en, ...CATALOGS.get(lang) };
   return { lang, t: (key) => words[key] };
 }

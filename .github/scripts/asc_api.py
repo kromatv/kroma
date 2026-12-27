@@ -58,12 +58,16 @@ def _send(method: str, path: str, jwt: str, body: dict | None = None) -> dict:
         return json.loads(raw) if raw else {}
 
 
+def _refusal(method: str, path: str, exc: urllib.error.HTTPError) -> SystemExit:
+    detail = exc.read().decode()[:600]
+    return SystemExit(f"::error::{method} {path} -> HTTP {exc.code}\n{detail}")
+
+
 def _call(method: str, path: str, jwt: str, body: dict | None = None) -> dict:
     try:
         return _send(method, path, jwt, body)
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode()[:600]
-        raise SystemExit(f"::error::{method} {path} -> HTTP {exc.code}\n{detail}") from exc
+        raise _refusal(method, path, exc) from exc
 
 
 def get(path: str, jwt: str) -> dict:
@@ -72,6 +76,17 @@ def get(path: str, jwt: str) -> dict:
 
 def post(path: str, jwt: str, body: dict) -> dict:
     return _call("POST", path, jwt, body)
+
+
+def post_unless_there(path: str, jwt: str, body: dict) -> bool:
+    """True once Apple added it, False when the account already held it."""
+    try:
+        _send("POST", path, jwt, body)
+    except urllib.error.HTTPError as exc:
+        if exc.code != 409:
+            raise _refusal("POST", path, exc) from exc
+        return False
+    return True
 
 
 def delete(path: str, jwt: str) -> bool:

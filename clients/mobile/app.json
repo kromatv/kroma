@@ -11,6 +11,7 @@
     "ios": {
       "bundleIdentifier": "tv.kroma.app",
       "supportsTablet": true,
+      "associatedDomains": ["applinks:open.kroma.tv"],
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "UIViewControllerBasedStatusBarAppearance": false,
@@ -43,6 +44,14 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "open.kroma.tv", "path": "/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.RECORD_AUDIO",

@@ -41,7 +41,10 @@ class FakeAsc:
         self.bundles = account.get(
             "bundles", {APP: "B1", TOP_SHELF: "B2", WIDGETS: "B3", NOTIFICATIONS: "B4"}
         )
-        self.capabilities = account.get("capabilities", ["PUSH_NOTIFICATIONS"])
+        self.capabilities = account.get(
+            "capabilities", ["PUSH_NOTIFICATIONS", "ASSOCIATED_DOMAINS"]
+        )
+        self.enabled_meanwhile = account.get("enabled_meanwhile", set())
         self.certificates = account.get(
             "certificates", [certificate("C1", "DISTRIBUTION", "2027-01-01")]
         )
@@ -65,11 +68,14 @@ class FakeAsc:
         if path == "bundleIds":
             self.bundles[body["data"]["attributes"]["identifier"]] = "B9"
             return {"data": {"id": "B9"}}
-        if path != "profiles":
-            return {}
         name = body["data"]["attributes"]["name"]
         minted = {"profileContent": f"minted {name}", "profileState": "ACTIVE"}
         return {"data": {"attributes": minted}}
+
+    def post_unless_there(self, path: str, _jwt: str, body: dict) -> bool:
+        capability = body["data"]["attributes"]["capabilityType"]
+        self.calls.append(("POST", f"{path} {capability}"))
+        return capability not in self.enabled_meanwhile
 
     def delete(self, path: str, _jwt: str) -> bool:
         self.calls.append(("DELETE", path))
@@ -88,6 +94,7 @@ class MintProfilesTests(unittest.TestCase):
                 patch.object(asc_api, "token", return_value="jwt"), \
                 patch.object(asc_api, "get", fake.get), \
                 patch.object(asc_api, "post", fake.post), \
+                patch.object(asc_api, "post_unless_there", fake.post_unless_there), \
                 patch.object(asc_api, "delete", fake.delete), \
                 contextlib.redirect_stdout(printed), \
                 self.assertRaises(SystemExit) as stopped:
@@ -117,7 +124,7 @@ class MintProfilesTests(unittest.TestCase):
         })
         update = f"TVOS_TOPSHELF_PROVISIONING_PROFILE --env release < {self.out}/tvos-topshelf.b64"
         self.assertIn(f"gh secret set {update}", printed)
-        self.assertNotIn(("POST", "bundleIdCapabilities"), fake.calls)
+        self.assertFalse([path for _, path in fake.calls if "bundleIdCapabilities " in path])
         self.assertNotIn(("POST", "bundleIds"), fake.calls)
 
     def test_enables_a_missing_capability_before_minting_any_profile(self):
@@ -127,9 +134,25 @@ class MintProfilesTests(unittest.TestCase):
 
         self.assertEqual(code, 0)
         self.assertIn(f"enabled PUSH_NOTIFICATIONS on {APP}", printed)
+        self.assertIn(f"enabled ASSOCIATED_DOMAINS on {APP}", printed)
         posts = [path for verb, path in fake.calls if verb == "POST"]
-        self.assertEqual(posts, ["bundleIdCapabilities", "profiles"])
+        self.assertEqual(posts, [
+            "bundleIdCapabilities PUSH_NOTIFICATIONS",
+            "bundleIdCapabilities ASSOCIATED_DOMAINS",
+            "profiles",
+        ])
         self.assertEqual(list(self.written()), ["ios.b64"])
+
+    def test_goes_on_when_the_other_platform_enabled_the_capability_meanwhile(self):
+        fake = FakeAsc(
+            capabilities=["PUSH_NOTIFICATIONS"], enabled_meanwhile={"ASSOCIATED_DOMAINS"}
+        )
+
+        code, printed = self.run_mint(fake, "--only", "tvos")
+
+        self.assertEqual(code, 0)
+        self.assertNotIn("enabled ASSOCIATED_DOMAINS", printed)
+        self.assertEqual(list(self.written()), ["tvos.b64"])
 
     def test_reuses_the_active_profile_and_removes_every_other_of_that_name(self):
         name = profile_name(APP, "IOS_APP_STORE")
