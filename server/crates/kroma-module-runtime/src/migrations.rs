@@ -66,17 +66,16 @@ pub(crate) fn declared_migrations(modules: &[Module]) -> anyhow::Result<Option<M
 
 #[cfg(feature = "storage")]
 fn schema_owner(modules: &[Module]) -> anyhow::Result<Option<&Module>> {
-    let mut owners = modules
+    let owners: Vec<&Module> = modules
         .iter()
-        .filter(|module| !module.migrations().is_empty() || !module.steps().is_empty());
-    let owner = owners.next();
-    let others = owners.count();
+        .filter(|module| !module.migrations().is_empty() || !module.steps().is_empty())
+        .collect();
     anyhow::ensure!(
-        others == 0,
+        owners.len() < 2,
         "one module database holds one schema, and {} modules declare one",
-        others + 1
+        owners.len()
     );
-    Ok(owner)
+    Ok(owners.first().copied())
 }
 
 #[cfg(not(feature = "storage"))]

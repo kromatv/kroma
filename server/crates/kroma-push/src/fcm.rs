@@ -119,15 +119,10 @@ impl FcmKey {
         }
         let reply: TokenReply =
             serde_json::from_str(response_body).context("FCM token reply is not JSON")?;
-        // Treat a missing/odd expiry as one minute so a broken reply refreshes
-        // promptly rather than pinning a stale token.
-        let ttl = if reply.expires_in > 0 {
-            reply.expires_in
-        } else {
-            60
-        };
+        // A reply with no expiry falls inside the refresh margin: the next send asks for a new
+        // token rather than pinning a stale one.
         *self.cached.lock().unwrap_or_else(PoisonError::into_inner) =
-            Some((reply.access_token.clone(), now_secs + ttl));
+            Some((reply.access_token.clone(), now_secs + reply.expires_in));
         Ok(reply.access_token)
     }
 }
@@ -258,15 +253,14 @@ pub fn is_gone(status: u16, body: &str) -> bool {
     };
     let unregistered = value["error"]["details"]
         .as_array()
-        .map(|details| {
-            details.iter().any(|d| {
-                matches!(
-                    d.get("errorCode").and_then(|c| c.as_str()),
-                    Some("UNREGISTERED" | "INVALID_ARGUMENT")
-                )
-            })
-        })
-        .unwrap_or(false);
+        .into_iter()
+        .flatten()
+        .any(|detail| {
+            matches!(
+                detail["errorCode"].as_str(),
+                Some("UNREGISTERED" | "INVALID_ARGUMENT")
+            )
+        });
     unregistered
         && value["error"]["message"]
             .as_str()
@@ -323,7 +317,7 @@ mod tests {
     fn the_token_request_is_a_signed_jwt_bearer_grant() {
         let key = key();
         let req = key.token_request(1_700_000_000).unwrap();
-        assert_eq!(req.url, TOKEN_URL);
+        assert_eq!((req.url.as_str(), req.http2), (TOKEN_URL, false));
         let body = String::from_utf8(req.body).unwrap();
         assert!(body.starts_with("grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer"));
 
@@ -366,6 +360,7 @@ mod tests {
             req.url,
             "https://fcm.googleapis.com/v1/projects/kroma-test/messages:send"
         );
+        assert!(!req.http2);
         let auth = req
             .headers
             .iter()

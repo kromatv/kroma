@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use super::*;
 
 const LONG_ENOUGH: Duration = Duration::from_secs(20);
@@ -44,6 +46,19 @@ fn a_program_that_ended_gives_its_code_and_both_its_streams() {
             stdout: b"out".to_vec(),
             stderr: b"err".to_vec(),
         }
+    );
+}
+
+#[test]
+fn a_program_that_closed_its_streams_is_told_ended_at_once() {
+    let started = Instant::now();
+
+    finished("printf out");
+
+    assert!(
+        started.elapsed() < Duration::from_millis(400),
+        "{:?}",
+        started.elapsed()
     );
 }
 

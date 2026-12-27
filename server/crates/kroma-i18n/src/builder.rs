@@ -124,7 +124,7 @@ impl Builder {
         // `$t(key)` expands once, here, as `expandRefs` does in @kromatv/i18n. The default locale
         // leads, so the others borrow its entries.
         let fallback = std::mem::take(&mut locales[0].entries);
-        for locale in &mut locales[1..] {
+        for locale in &mut locales {
             let entries = std::mem::take(&mut locale.entries);
             locale.entries = crate::expand_refs(entries, &fallback);
         }
