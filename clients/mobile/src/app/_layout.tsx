@@ -35,6 +35,7 @@ import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
 import { useKeepAhead } from '#mobile/lib/downloads/ahead/keep-ahead.hook';
 import { I18nProvider, useI18n } from '#mobile/lib/i18n';
 import { SignedOutLinks } from '#mobile/lib/links/signed-out-links.component';
+import { LabDriver } from '#mobile/lab';
 import { useNotificationStream } from '#mobile/lib/notifications';
 import { usePushTaps } from '#mobile/lib/notifications/use-push-taps.hook';
 import { usePushLabels, usePushUpkeep } from '#mobile/lib/notifications/use-push.hook';
@@ -134,6 +135,7 @@ function Shell() {
               <DownloadsProvider client={client} account={downloadAccount}>
                 <PhoneCast>
                   <NotificationStream />
+                  <LabDriver />
                   <DirectRoute />
                   <WarmReads />
                   <TitlesAhead />

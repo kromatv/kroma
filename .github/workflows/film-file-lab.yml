@@ -1,0 +1,70 @@
+name: Film file lab
+on:
+  push:
+    branches: [ci/film-file-lab]
+concurrency:
+  group: film-file-lab
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+env:
+  APP_FROM: '52074438794'
+  SERVER_FROM: '52081664563'
+  OLD_FROM: '52057055649'
+  OLD_REV: c0f1f2cb2939f2162e246fd5d2c7a6a536148495
+  LISTED_REV: f9d56ebfbb6d021451e1323e75949bcdc8b2ed0b
+  LANG: en_US.UTF-8
+  HOMEBREW_NO_AUTO_UPDATE: '1'
+  HOMEBREW_NO_INSTALL_CLEANUP: '1'
+jobs:
+  try:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          git fetch -q --depth 1 origin "$OLD_REV" "$LISTED_REV"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Tools and films
+        run: |
+          set -euo pipefail
+          cp -R .github/lab /tmp/lab
+          brew install ffmpeg xcodegen > /tmp/brew.log 2>&1 || tail -20 /tmp/brew.log
+          bash /tmp/lab/media.sh /tmp/lab-media
+          swiftc -O -parse-as-library /tmp/lab/probe.swift -o /tmp/probe
+      - name: The three apps
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dl/old /tmp/dl/new /tmp/dl/server
+          gh run download "$OLD_FROM" -n backup-lab-app -D /tmp/dl/old
+          gh run download "${APP_FROM:-$GITHUB_RUN_ID}" -n film-lab-app -D /tmp/dl/new
+          gh run download "${SERVER_FROM:-$GITHUB_RUN_ID}" -n film-lab-server -D /tmp/dl/server
+          ditto -x -k /tmp/dl/old/KROMA.app.zip /tmp/dl/old
+          ditto -x -k /tmp/dl/new/KROMA.app.zip /tmp/dl/new
+          tar -xzf /tmp/dl/server/server.tgz -C /tmp/dl/server
+          bash /tmp/lab/bundle.sh "$OLD_REV" /tmp/dl/old/KROMA.app /tmp/apps/old
+          bash /tmp/lab/bundle.sh "$LISTED_REV" /tmp/dl/new/KROMA.app /tmp/apps/listed
+          bash /tmp/lab/bundle.sh "$GITHUB_SHA" /tmp/dl/new/KROMA.app /tmp/apps/new
+      - name: From the build testers have
+        run: bash /tmp/lab/run.sh old /tmp/apps/old/KROMA.app /tmp/apps/new/KROMA.app /tmp/dl/server/kroma-server
+      - name: From the build that lists films
+        if: always()
+        run: rm -rf /tmp/lab/files-tap; bash /tmp/lab/run.sh listed /tmp/apps/listed/KROMA.app /tmp/apps/new/KROMA.app /tmp/dl/server/kroma-server
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: film-lab
+          path: /tmp/lab-out
+          retention-days: 5
+          if-no-files-found: ignore

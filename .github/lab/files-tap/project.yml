@@ -1,0 +1,33 @@
+name: FilesTap
+options:
+  bundleIdPrefix: lab.kroma
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  Host:
+    type: application
+    platform: iOS
+    sources: [Host]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: lab.kroma.host
+  FilesTap:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [FilesTap]
+    dependencies:
+      - target: Host
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: lab.kroma.filestap
+      TEST_TARGET_NAME: Host
+schemes:
+  FilesTap:
+    build:
+      targets:
+        Host: all
+        FilesTap: [test]
+    test:
+      targets: [FilesTap]
+      environmentVariables:
+        LAB_OUT: "${LAB_OUT}"
