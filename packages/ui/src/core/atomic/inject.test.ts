@@ -2,7 +2,7 @@
 import { StyleSheet } from 'react-native';
 // @ts-expect-error react-native-web ships no types for its sheet factory
 import createOrderedCSSStyleSheet from 'react-native-web/dist/exports/StyleSheet/dom/createOrderedCSSStyleSheet';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { injectRules } from './inject';
 
 type Sheet = { getSheet(): { textContent: string } };
@@ -36,6 +36,16 @@ describe('injectRules', () => {
     const text = sheetText();
     expect(text).toContain('--kaaaaa2:auto;');
     expect(text.split('--kaaaaa1:44px;')).toHaveLength(2);
+  });
+
+  it('leaves out every rule where the renderer has no sheet to put it in', () => {
+    const insertStatic: unknown = Reflect.get(StyleSheet, 'insertStatic');
+    Reflect.set(StyleSheet, 'insertStatic', undefined);
+    onTestFinished(() => void Reflect.set(StyleSheet, 'insertStatic', insertStatic));
+
+    injectRules([[3, '.aaaaa5{top:0px;}']]);
+
+    expect(sheetText()).not.toContain('.aaaaa5{');
   });
 
   it('skips a rule the engine cannot parse and keeps going', () => {

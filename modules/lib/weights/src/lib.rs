@@ -169,16 +169,35 @@ mod tests {
     #[test]
     fn converts_a_tensor_of_another_type_to_the_one_asked_for() {
         let dir = temp_dir("weights");
-        let path = dir.path().join("model.safetensors");
         let ids = Tensor::new(&[1_i64, 2, 3], &Device::Cpu).unwrap();
-        saved(&[("ids", ids)], &path);
+        let types = [DType::U8, DType::U32, DType::I32, DType::I64, DType::BF16, DType::F16, DType::F64];
+
+        for held in types {
+            let path = dir.path().join(held.as_str());
+            saved(&[("ids", ids.to_dtype(held).unwrap())], &path);
+            let vb = var_builder(&path, DType::F32, &Device::Cpu).unwrap();
+
+            let read = [vb.get(3, "ids"), vb.get_unchecked("ids")];
+
+            assert_eq!(
+                read.map(|tensor| tensor.unwrap().to_vec1::<f32>().unwrap()),
+                [[1.0, 2.0, 3.0], [1.0, 2.0, 3.0]],
+                "{held:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn refuses_a_tensor_of_a_type_it_cannot_read() {
+        let dir = temp_dir("weights");
+        let path = dir.path().join("model.safetensors");
+        let ids = Tensor::new(&[1_i64], &Device::Cpu).unwrap();
+        saved(&[("ids", ids.to_dtype(DType::I16).unwrap())], &path);
 
         let vb = var_builder(&path, DType::F32, &Device::Cpu).unwrap();
 
-        assert_eq!(
-            vb.get(3, "ids").unwrap().to_vec1::<f32>().unwrap(),
-            [1.0, 2.0, 3.0]
-        );
+        let refused = vb.get(1, "ids").unwrap_err().to_string();
+        assert!(refused.contains("unknown type I16"), "{refused}");
     }
 
     #[test]
@@ -211,10 +230,13 @@ mod tests {
     fn refuses_a_file_that_is_not_safetensors() {
         let dir = temp_dir("weights");
         let path = dir.path().join("model.safetensors");
-        std::fs::write(&path, "nope").unwrap();
+        let shapeless = br#"{"a":{"dtype":"F32"}}"#;
+        let headed = [&(shapeless.len() as u64).to_le_bytes(), &shapeless[..]].concat();
 
-        let opened = var_builder(&path, DType::F32, &Device::Cpu);
+        for body in [b"nope".to_vec(), headed] {
+            std::fs::write(&path, body).unwrap();
 
-        assert!(opened.is_err());
+            assert!(var_builder(&path, DType::F32, &Device::Cpu).is_err());
+        }
     }
 }

@@ -1,24 +1,7 @@
 use super::super::*;
+use super::{arrival, dune};
 use crate::ingest::test_support::*;
 use crate::set_item_metadata;
-
-fn dune() -> MediaItem {
-    movie(
-        "m1",
-        "Dune",
-        "lib",
-        vec![file("f1", "/media/m1.mkv", false)],
-    )
-}
-
-fn arrival() -> MediaItem {
-    movie(
-        "m2",
-        "Arrival",
-        "lib",
-        vec![file("f2", "/media/m2.mkv", false)],
-    )
-}
 
 fn walked(p: &Pool, found: &[MediaItem]) {
     finish_sync(
@@ -31,6 +14,11 @@ fn walked(p: &Pool, found: &[MediaItem]) {
         },
     )
     .unwrap();
+}
+
+fn severance_synced(p: &Pool, episodes: &[MediaItem]) {
+    let mtimes = mtimes_of(episodes, 100);
+    sync_all(p, &[lib("lib")], &[show("sev", "lib")], episodes, &mtimes).unwrap();
 }
 
 fn both_resumed(p: &Pool) -> String {
@@ -115,14 +103,7 @@ fn a_title_whose_file_comes_back_is_listed_again_with_everything_it_had() {
 fn a_show_stays_listed_while_one_of_its_episodes_is_present() {
     let p = pool();
     let episodes = [episode("e1", "sev", 1), episode("e2", "sev", 2)];
-    sync_all(
-        &p,
-        &[lib("lib")],
-        &[show("sev", "lib")],
-        &episodes,
-        &mtimes_of(&episodes, 100),
-    )
-    .unwrap();
+    severance_synced(&p, &episodes);
 
     walked(&p, &episodes[..1]);
     let one_left = crate::list_shows(&p, None).unwrap();
@@ -166,14 +147,7 @@ fn the_next_episode_skips_an_episode_whose_file_is_gone() {
         episode("e2", "sev", 2),
         episode("e3", "sev", 3),
     ];
-    sync_all(
-        &p,
-        &[lib("lib")],
-        &[show("sev", "lib")],
-        &episodes,
-        &mtimes_of(&episodes, 100),
-    )
-    .unwrap();
+    severance_synced(&p, &episodes);
 
     walked(&p, &[episodes[0].clone(), episodes[2].clone()]);
 
@@ -188,14 +162,7 @@ fn the_next_episode_skips_an_episode_whose_file_is_gone() {
 fn an_episode_whose_file_is_gone_is_one_the_library_lacks_again() {
     let p = pool();
     let episodes = [episode("e1", "sev", 1), episode("e2", "sev", 2)];
-    sync_all(
-        &p,
-        &[lib("lib")],
-        &[show("sev", "lib")],
-        &episodes,
-        &mtimes_of(&episodes, 100),
-    )
-    .unwrap();
+    severance_synced(&p, &episodes);
 
     walked(&p, &episodes[..1]);
 

@@ -18,6 +18,11 @@ export const DirectProof = z.object({
 });
 export type DirectProof = z.infer<typeof DirectProof>;
 
+/** `GET /api/server/address`: the address of the server that works away from
+ * home, null when it knows none. */
+export const ServerAddress = z.object({ url: z.string().max(2048).nullable() });
+export type ServerAddress = z.infer<typeof ServerAddress>;
+
 /** `GET /api/server/time`: the server's clock, in Unix milliseconds. */
 export const ServerTime = z.object({ nowMs: z.number() });
 export type ServerTime = z.infer<typeof ServerTime>;

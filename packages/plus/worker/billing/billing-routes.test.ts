@@ -375,9 +375,19 @@ describe('an announcement', () => {
     stripe.subscriptions.set('sub_1', bought);
 
     const heard = await announce('customer.subscription.created', bought, `t=${NOW},v1=00`);
+    const bare = await plus.app.request('/v1/stripe', { method: 'POST', body: '{}' }, plus.env);
 
-    expect(heard.status).toBe(401);
+    expect([heard.status, bare.status]).toEqual([401, 401]);
     expect(stripe.asked).toEqual([]);
+    expect((await licenceOf(plus, server)).licence).toBeNull();
+  });
+
+  it('of a subscription nobody paid yet gives no licence', async () => {
+    const { plus, server, change } = await shop();
+
+    const heard = await change({ status: 'incomplete' });
+
+    expect(heard.status).toBe(200);
     expect((await licenceOf(plus, server)).licence).toBeNull();
   });
 

@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 
 use super::*;
 
-use crate::dialect::{Method, EMBY, JELLYFIN};
+use crate::dialect::{Method, JELLYFIN};
 use crate::test_support::{fixture, Recorded, ADDRESS, ANA, FILMS, SERVER};
 use crate::JellyfinImport;
 
@@ -106,6 +106,26 @@ impl Served {
             .as_str()
             .expect("a ready sign-in")
             .to_string()
+    }
+
+    async fn imports_whole(&self) -> (usize, Vec<String>) {
+        let sign_in = self.signed_in().await;
+        let on_server = json!({ "signIn": sign_in, "server": SERVER });
+        let in_library =
+            json!({ "signIn": sign_in, "server": SERVER, "library": FILMS, "user": ANA });
+        self.asked("survey", on_server.clone()).await;
+        self.asked("titles", in_library.clone()).await;
+        self.asked("states", in_library).await;
+        self.asked("plays", on_server).await;
+
+        let named = self.jellyfin.dialect().calls();
+        self.jellyfin.seen(|seen| {
+            assert!(seen.iter().all(|call| named
+                .iter()
+                .any(|known| known.method == call.method && call.path == known.path)));
+            let written = seen.iter().filter(|call| call.method != Method::Get);
+            (seen.len(), written.map(|call| call.path.clone()).collect())
+        })
     }
 }
 
@@ -321,61 +341,21 @@ async fn an_ask_past_the_size_a_form_may_have_is_refused_before_it_is_read() {
 #[kroma::test]
 async fn a_whole_import_reads_the_other_server_and_changes_nothing_on_it() {
     let served = served(household());
-    let sign_in = served.signed_in().await;
-    let on_server = json!({ "signIn": sign_in, "server": SERVER });
-    let in_library = json!({ "signIn": sign_in, "server": SERVER, "library": FILMS, "user": ANA });
 
-    served.asked("survey", on_server.clone()).await;
-    served.asked("titles", in_library.clone()).await;
-    served.asked("states", in_library).await;
-    served.asked("plays", on_server).await;
+    let (calls, written) = served.imports_whole().await;
 
-    let calls: Vec<(Method, String)> = served.jellyfin.seen(|seen| {
-        seen.iter()
-            .map(|call| (call.method, call.path.clone()))
-            .collect()
-    });
-    let table = JELLYFIN.calls();
-    let written: Vec<&str> = calls
-        .iter()
-        .filter(|(method, _)| *method != Method::Get)
-        .map(|(_, path)| path.as_str())
-        .collect();
-    assert!(calls.len() > 15);
-    assert!(calls.iter().all(|(method, path)| table
-        .iter()
-        .any(|call| call.method == *method && call.path == path)));
-    assert_eq!(written, vec!["/Users/AuthenticateByName"]);
+    assert!(calls > 15);
+    assert_eq!(written, ["/Users/AuthenticateByName"]);
 }
 
 #[kroma::test]
 async fn a_whole_emby_import_calls_only_what_its_table_names() {
     let served = served(Recorded::emby());
-    let sign_in = served.signed_in().await;
-    let on_server = json!({ "signIn": sign_in, "server": SERVER });
-    let in_library = json!({ "signIn": sign_in, "server": SERVER, "library": FILMS, "user": ANA });
 
-    served.asked("survey", on_server.clone()).await;
-    served.asked("titles", in_library.clone()).await;
-    served.asked("states", in_library).await;
-    served.asked("plays", on_server).await;
+    let (calls, written) = served.imports_whole().await;
 
-    let calls: Vec<(Method, String)> = served.jellyfin.seen(|seen| {
-        seen.iter()
-            .map(|call| (call.method, call.path.clone()))
-            .collect()
-    });
-    let table = EMBY.calls();
-    let written: Vec<&str> = calls
-        .iter()
-        .filter(|(method, _)| *method != Method::Get)
-        .map(|(_, path)| path.as_str())
-        .collect();
-    assert!(calls.len() > 10);
-    assert!(calls.iter().all(|(method, path)| table
-        .iter()
-        .any(|call| call.method == *method && call.path == path)));
-    assert_eq!(written, vec!["/emby/Users/AuthenticateByName"]);
+    assert!(calls > 10);
+    assert_eq!(written, ["/emby/Users/AuthenticateByName"]);
 }
 
 #[kroma::test]

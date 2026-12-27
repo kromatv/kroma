@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { sign, signingKey } from '../identity';
 import worker from '../plus-worker';
 import { DAY, haveRoom, NOW, RELAY, type Service, service, VECTORS } from '../test-support';
+import { machineStore } from './machine-store';
 import { relayStore } from './relay-store';
 import { hetznerAnswers } from './test-support';
 
@@ -31,6 +32,12 @@ async function rows({ db }: Service) {
 }
 
 const subjects = ({ letters }: Service) => letters.map(({ subject }) => subject);
+
+it('counts no traffic where no relay stands', async () => {
+  const { db } = await service();
+
+  expect(await machineStore(db).load(NOW)).toBe(0);
+});
 
 describe('a relay of its own machine', () => {
   it('is set up when a plan on sale no longer fits, and told about', async () => {

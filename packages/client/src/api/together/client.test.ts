@@ -3,7 +3,7 @@ import { UserId } from '../accounts';
 import { ItemId } from '../media';
 import { checkEndpoint, type Endpoint } from '../../endpoints.fixture';
 import { recordingClient } from '../../kroma-client.fixture';
-import { PeerId, RoomId } from './ids';
+import { PeerId, RoomId, RoomKey } from './ids';
 
 const room = RoomId.parse('r-1');
 const ana = UserId.parse('u-ana');
@@ -47,6 +47,19 @@ describe('the together endpoints', () => {
       call: (c) => c.together.join(room),
       method: 'POST',
       path: '/together/rooms/r-1/join',
+    },
+    {
+      name: 'join, holding the key of its link',
+      call: (c) => c.together.join(room, RoomKey.parse('k-1')),
+      method: 'POST',
+      path: '/together/rooms/r-1/join',
+      body: { key: 'k-1' },
+    },
+    {
+      name: 'link',
+      call: (c) => c.together.link(room),
+      method: 'POST',
+      path: '/together/rooms/r-1/link',
     },
     {
       name: 'leave',

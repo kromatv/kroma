@@ -9,17 +9,7 @@ fn a_push_a_reader_muted_is_written_down_against_the_device_it_would_have_woken(
     let host = recording_host();
     let ana = user(&host, "ana@t.dev", "Ana", &[]);
     register_device(&host, &ana);
-    db::notifications::set_prefs(
-        host.db(),
-        &ana,
-        &[kroma_domain::CategoryPref {
-            category: NotificationCategory::Requests,
-            in_app: true,
-            push: false,
-        }],
-        &[],
-    )
-    .unwrap();
+    mute_devices(&host, &ana, NotificationCategory::Requests);
 
     assert_eq!(emit(&host, &Audience::user(ana.clone()), &spec()), 1);
 
@@ -34,17 +24,7 @@ fn a_push_a_reader_muted_is_written_down_against_the_device_it_would_have_woken(
 fn a_reader_with_no_device_registered_leaves_no_record_of_a_push_that_was_never_due() {
     let host = recording_host();
     let ana = user(&host, "ana@t.dev", "Ana", &[]);
-    db::notifications::set_prefs(
-        host.db(),
-        &ana,
-        &[kroma_domain::CategoryPref {
-            category: NotificationCategory::Requests,
-            in_app: true,
-            push: false,
-        }],
-        &[],
-    )
-    .unwrap();
+    mute_devices(&host, &ana, NotificationCategory::Requests);
 
     assert_eq!(emit(&host, &Audience::user(ana.clone()), &spec()), 1);
 
@@ -54,6 +34,15 @@ fn a_reader_with_no_device_registered_leaves_no_record_of_a_push_that_was_never_
             .unwrap()
             .is_empty()
     );
+}
+
+fn mute_devices(host: &RecordingHost, user: &str, category: NotificationCategory) {
+    let quiet = kroma_domain::CategoryPref {
+        category,
+        in_app: true,
+        push: false,
+    };
+    db::notifications::set_prefs(host.db(), user, &[quiet], &[]).unwrap();
 }
 
 fn register_device(host: &RecordingHost, user_id: &str) {
@@ -192,17 +181,7 @@ fn a_muted_repeat_is_recorded_against_the_row_it_folded_into() {
     let host = recording_host();
     let ana = user(&host, "ana@t.dev", "Ana", &[]);
     register_device(&host, &ana);
-    db::notifications::set_prefs(
-        host.db(),
-        &ana,
-        &[kroma_domain::CategoryPref {
-            category: failing_job().category(),
-            in_app: true,
-            push: false,
-        }],
-        &[],
-    )
-    .unwrap();
+    mute_devices(&host, &ana, failing_job().category());
 
     emit(&host, &Audience::user(ana.clone()), &failing_job());
     emit(&host, &Audience::user(ana.clone()), &failing_job());

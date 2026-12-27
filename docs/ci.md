@@ -74,11 +74,12 @@ Rust coverage is merged by the scan that reads it.
 
 `lanes` lists the changed files through the GitHub API (pull request files, or
 the push's compare) and matches them against `packages/ci-tools/src/lanes/lanes.ts`.
-A change to `.github/workflows/ci.yml`, or to the tools of `packages/ci-tools`
-it runs, opens every lane; so does a push with no earlier green run, or a manual
-run. The folders only another workflow runs (`release`, `testflight`, `notes`
-and the others `ELSEWHERE` names in `lanes.ts`) open **code** and **js** alone.
-A GitHub that
+A change to `.github/workflows/ci.yml` opens every lane; so does a push with no
+earlier green run, or a manual run. A change to the tools of `packages/ci-tools`
+it runs opens them all but the app compiles (**android**, **ios**, **tvos**) and
+**wasmhost**, whose jobs call none of them. The folders only another workflow
+runs (`release`, `testflight`, `notes` and the others `ELSEWHERE` names in
+`lanes.ts`) open **code** and **js** alone. A GitHub that
 answers 5xx or 429 is asked again, four times in all, and a change that still
 cannot be listed opens every lane with a warning: one failed API call costs a
 longer run, not a red one. Another workflow, or a script only a release
@@ -146,7 +147,8 @@ blobs into one `coverage/lcov.info` and one summary. The shards are not required
 checks; the merge is, so a shard that never ran cannot pass as a green run.
 
 A push to main runs every test file, on four machines. A pull request runs the
-ones its change can affect, on one machine per 900 of them. Until 2026-12-27
+ones its change can affect, on one machine per 600 of them: a change to the kit
+picks the slowest ones, and 900 of those took 17 to 20 minutes. Until 2026-12-27
 every run took four machines for twelve minutes each, a third of the runner time
 of the whole repository, and most of it went to tests that load nothing the
 change touched. `packages/ci-tools/src/affected/` picks them:
@@ -622,6 +624,13 @@ run, which the installer replaces per TV. The LG job needs nothing from LG:
 `rn-webos` downloads its sysroot and writes the `.ipk` itself. Both keep
 `ccache` and the packages' downloads in one cache entry each, pruned to the
 newest.
+
+`tv-simulators.yml` compiles the same app for the
+[simulators](tv-simulators.md), for Linux on x86-64 and aarch64, and adds what
+is new to the `vendor-tv-simulators` prerelease. A runtime's file name is a hash
+of its native code, so a push that changes none builds nothing. The build jobs
+run the install scripts of dependencies and only read the repository; the
+`publish` job, which writes the release, runs none.
 
 The web apps are still built beside them. Samsung's ships as four files from
 one build (`clients/tizen/scripts/package-all.ts`): `KROMA-tizen-<v>.wgt` with

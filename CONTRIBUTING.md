@@ -144,6 +144,7 @@ cargo install dioxus-cli@0.7.10 --locked
 | `bun run dev:web` | the web app alone, against a server you already run |
 | `bun run server` | the server alone, without rebuild on save |
 | `bun run dev:webos` | the LG TV app in the browser, on `:5175` |
+| `bun run simulate:tizen`, `bun run simulate:webos` | the native TV app on a simulated Samsung or LG television, see [docs/tv-simulators.md](docs/tv-simulators.md) |
 | `bun run dev:kit` | the design system workbench |
 | `bun run dev:site` | the kroma.tv website |
 | `bun run dev:mobile` | the phone app, with Expo |

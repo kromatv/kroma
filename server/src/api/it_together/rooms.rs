@@ -15,6 +15,7 @@ fn every_room_route() -> Vec<(&'static str, String)> {
         ("GET", ROOM.to_string()),
         ("POST", at("/join")),
         ("POST", at("/invite")),
+        ("POST", at("/link")),
         ("POST", at("/leave")),
         ("POST", at("/decline")),
         ("POST", at("/commands")),
@@ -29,11 +30,12 @@ fn every_room_route() -> Vec<(&'static str, String)> {
     ]
 }
 
-fn bodies() -> [Value; 14] {
+fn bodies() -> [Value; 15] {
     [
         json!(null),
         json!(null),
         json!({ "userIds": [] }),
+        json!(null),
         json!(null),
         json!(null),
         json!({ "type": "play", "seq": 1 }),
@@ -77,7 +79,7 @@ async fn a_room_nobody_opened_is_not_found_on_every_route() {
         .collect();
     assert_eq!(
         errors,
-        vec![(StatusCode::NOT_FOUND, json!("room not found")); 14]
+        vec![(StatusCode::NOT_FOUND, json!("room not found")); 15]
     );
 }
 
@@ -138,6 +140,38 @@ async fn a_start_of_more_than_eight_people_is_refused() {
         .await;
 
     assert_eq!(status, StatusCode::FAILED_DEPENDENCY);
+}
+
+#[tokio::test]
+async fn someone_nobody_invited_joins_by_the_link_a_member_gave_them() {
+    let h = household();
+    let ana = h.member("ana");
+    let room = h.start(&demo_item_id("Islands"), &[]).await;
+    let (_, link) = h.on_room(&room, ("/link", &h.owner()), None).await;
+
+    let (refused, _) = h.on_room(&room, ("/join", &ana), None).await;
+    let (status, joined) = h.on_room(&room, ("/join", &ana), Some(link)).await;
+
+    assert_eq!(refused, StatusCode::NOT_FOUND);
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(joined["members"][1]["userId"], json!(ana.id));
+    assert_eq!(joined["key"], json!(null));
+}
+
+#[tokio::test]
+async fn a_link_shows_no_room_to_someone_who_may_not_see_its_title() {
+    let h = household();
+    let bob = h.film_watcher("bob");
+    let room = h.start(&demo_item_id("Islands"), &[]).await;
+    let (_, link) = h.on_room(&room, ("/link", &h.owner()), None).await;
+
+    let (status, _) = h.on_room(&room, ("/join", &bob), Some(link)).await;
+
+    let (_, now) = h.on_room(&room, ("/link", &h.owner()), None).await;
+    let (_, rooms) = h.t.signed_in(&bob.token).get("/api/together/rooms").await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert!(now["key"].is_string());
+    assert_eq!(rooms, json!([]));
 }
 
 #[tokio::test]
