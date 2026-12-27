@@ -9,7 +9,9 @@ async function phone() {
   const { redirectSystemPath } = await import('../../app/+native-intent');
   const { linkedPage } = await import('./arriving-link');
   const { useHeldLink } = await import('./held-link');
+  const { useHeldFilm } = await import('./held-film');
   const { result } = renderHook(useHeldLink);
+  const { result: film } = renderHook(useHeldFilm);
   const arrive = (arrival: { path: string; initial: boolean }) => {
     let route: string | null = null;
     act(() => {
@@ -17,7 +19,7 @@ async function phone() {
     });
     return route;
   };
-  return { linkedPage, arrive, held: () => result.current };
+  return { linkedPage, arrive, held: () => result.current, film: () => film.current };
 }
 
 let app: Awaited<ReturnType<typeof phone>>;
@@ -110,5 +112,30 @@ describe('a link the system opens the app for', () => {
     expect(app.arrive({ path, initial: true })).toBe('/');
     expect(app.arrive({ path, initial: false })).toBeNull();
     expect(app.held()).toBeNull();
+  });
+});
+
+describe('a download opened in Files', () => {
+  const HOME = 'file:///private/var/mobile/Containers/Data/Application/1/Documents/';
+
+  it('is held by its name, and starts the app on its first screen', () => {
+    const route = app.arrive({ path: `${HOME}Am%C3%A9lie%20(2001).kmov`, initial: true });
+
+    expect(route).toBe('/');
+    expect(app.film()).toBe('Amélie (2001).kmov');
+    expect(app.held()).toBeNull();
+  });
+
+  it('is the same film however its accents are written', () => {
+    app.arrive({ path: `${HOME}Ame%CC%81lie%20(2001).KMOV`, initial: false });
+
+    expect(app.film()).toBe('Amélie (2001).KMOV');
+  });
+
+  it('is not any other file', () => {
+    const route = app.arrive({ path: `${HOME}notes.txt`, initial: false });
+
+    expect(route).toBe(`${HOME}notes.txt`);
+    expect(app.film()).toBeNull();
   });
 });

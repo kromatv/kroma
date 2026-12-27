@@ -61,6 +61,48 @@ class FakeDirectory {
   }
 }
 
+const asBytes = (text: string) => Uint8Array.from(text, (char) => char.codePointAt(0) ?? 0);
+
+const asText = (bytes: Uint8Array) => Array.from(bytes, (b) => String.fromCodePoint(b)).join('');
+
+class FakeHandle {
+  offset = 0;
+  private open = true;
+
+  constructor(private readonly uri: string) {}
+
+  private get text() {
+    if (!this.open) {
+      throw new Error(`closed ${this.uri}`);
+    }
+    return disk.files.get(this.uri) ?? '';
+  }
+
+  get size() {
+    return this.text.length;
+  }
+
+  readBytes(length: number) {
+    const read = this.text.slice(this.offset, this.offset + length);
+    this.offset += read.length;
+    return Promise.resolve(asBytes(read));
+  }
+
+  writeBytes(bytes: Uint8Array) {
+    const written = asText(bytes).slice(0, disk.room);
+    disk.files.set(
+      this.uri,
+      this.text.slice(0, this.offset) + written + this.text.slice(this.offset + written.length),
+    );
+    this.offset += written.length;
+    return written.length < bytes.length ? Promise.reject(new Error('stopped')) : Promise.resolve();
+  }
+
+  close() {
+    this.open = false;
+  }
+}
+
 class FakeFile {
   readonly uri: string;
 
@@ -87,12 +129,27 @@ class FakeFile {
   move(to: FakeDirectory | FakeFile): Promise<void> {
     return Promise.resolve().then(() => this.moveSync(to));
   }
+
+  open() {
+    if (!this.exists) {
+      throw new Error(`missing ${this.uri}`);
+    }
+    return new FakeHandle(this.uri);
+  }
+
+  bytes() {
+    const text = disk.files.get(this.uri);
+    return text === undefined
+      ? Promise.reject(new Error(`missing ${this.uri}`))
+      : Promise.resolve(asBytes(text));
+  }
 }
 
 /** A stand-in for `expo-file-system` over the files of `disk`. */
 export const fakeFolders = {
   Directory: FakeDirectory,
   File: FakeFile,
+  FileMode: { ReadOnly: 'r', ReadWrite: 'rw' },
   Paths: {
     join: (folder: FakeDirectory, name: string) => `${folder.uri}${name}`,
     info: (uri: string) => ({ exists: disk.files.has(uri) || under(`${uri}/`).length > 0 }),

@@ -4,7 +4,16 @@ import { onlineManager } from '@tanstack/react-query';
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appIs } from '#mobile/lib/phone-screen.fixture';
-import { ADULT, flush, mounted, owned, resetDownloads, session, store } from './downloads.fixture';
+import {
+  ADULT,
+  filmFiles,
+  flush,
+  mounted,
+  owned,
+  resetDownloads,
+  session,
+  store,
+} from './downloads.fixture';
 
 const PREVIEWS: StoryboardManifest = {
   url: 'https://attic/sb.img',
@@ -24,6 +33,8 @@ const saved = (id: string) => ({
   spritePath: expect.stringMatching(new RegExp(`/${id}\\.sb\\.img$`)),
 });
 
+const heat = () => owned('a', 'u1');
+
 async function leavesAndComesBack() {
   act(() => appIs('hidden'));
   await flush();
@@ -35,7 +46,10 @@ beforeEach(() => {
   resetDownloads();
   asked.mockResolvedValue(PREVIEWS);
   session.client = fakeClient({
-    media: { storyboard: asked, artwork: { resolve: (url) => url ?? null } },
+    media: {
+      storyboard: asked,
+      artwork: { resolve: (url) => url ?? null, posterFor: ({ id }) => `/api/items/${id}/poster` },
+    },
   });
   store.readIndex.mockResolvedValue([owned('a', 'u1'), owned('b', 'u1')]);
 });
@@ -103,5 +117,39 @@ describe('the previews of a title downloaded before the server had made them', (
 
     expect(session.account).toBe(ADULT);
     expect(asked).not.toHaveBeenCalled();
+  });
+});
+
+describe('the poster of a title an earlier build downloaded', () => {
+  const poster = expect.stringMatching(/\/a\.poster\.img$/);
+
+  it('is taken for its .kmov, with the previews it came without', async () => {
+    filmFiles.played = true;
+    store.readIndex.mockResolvedValue([heat()]);
+
+    const view = await mounted();
+
+    const complete = { ...heat(), storyboard: saved('a'), posterPath: poster };
+    expect(view.result.current.entries).toEqual([complete]);
+    expect(filmFiles.packAll).toHaveBeenLastCalledWith([complete]);
+  });
+
+  it('is taken once the previews are there already', async () => {
+    filmFiles.played = true;
+    const storyboard = { manifest: PREVIEWS, spritePath: 'file:///docs/a.sb.img' };
+    store.readIndex.mockResolvedValue([{ ...heat(), storyboard }]);
+
+    const view = await mounted();
+
+    expect(asked).not.toHaveBeenCalled();
+    expect(view.result.current.entries).toEqual([{ ...heat(), storyboard, posterPath: poster }]);
+  });
+
+  it('is left where no .kmov is kept', async () => {
+    store.readIndex.mockResolvedValue([heat()]);
+
+    const view = await mounted();
+
+    expect(view.result.current.entries[0]?.posterPath).toBeUndefined();
   });
 });
