@@ -119,6 +119,7 @@
   "admin.registriesCheck": "확인",
   "admin.registriesCommunity": "커뮤니티",
   "admin.registriesHttps": "레지스트리 URL은 https://로 시작해야 합니다",
+  "admin.registriesListed": "이미 목록에 있는 레지스트리입니다",
   "admin.registriesModuleCount": "모듈 {count}개",
   "admin.registriesName": "이름",
   "admin.registriesOfficial": "공식",

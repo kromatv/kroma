@@ -119,6 +119,7 @@
   "admin.registriesCheck": "確認",
   "admin.registriesCommunity": "コミュニティ",
   "admin.registriesHttps": "レジストリのURLは、https://で始まる必要があります",
+  "admin.registriesListed": "このレジストリは、すでに一覧にあります",
   "admin.registriesModuleCount": "モジュール{count}個",
   "admin.registriesName": "名前",
   "admin.registriesOfficial": "公式",
