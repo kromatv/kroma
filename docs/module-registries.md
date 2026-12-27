@@ -394,9 +394,9 @@ NAS), then add the URL under Admin → Modules → Registries.
 
 `kroma publish` does all of it on GitHub in one command, from a module's own
 repository: it builds the bundle, creates the release `<id>@<version>` and
-uploads the `.kmod` to it, commits the documents to the `gh-pages` branch with
-every artifact URL pointing at its release, turns Pages on, and prints the
-registry URL. It reads what the branch already serves first, so a module's
+uploads the `.kmod` to it, commits the documents to the `kroma-registry` branch
+with every artifact URL pointing at its release, and prints the address to add,
+the repository's own. It reads what the branch already serves first, so a module's
 earlier versions stay in its `/m/{id}.json` and a module published from another
 folder stays in the index. A version already released with other content is
 refused. See [Publish a module](modules/publishing.md#publish-from-github).

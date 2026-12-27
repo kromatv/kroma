@@ -6,13 +6,12 @@ import type { Checked } from './release-check';
 export type Step =
   | { kind: 'release'; tag: string; name: string; body: string }
   | { kind: 'upload'; tag: string; name: string; path: string }
-  | { kind: 'commit'; change: Change }
-  | { kind: 'pages'; branch: string };
+  | { kind: 'commit'; change: Change };
 
 type Of<K extends Step['kind']> = Extract<Step, { kind: K }>;
 
 /** The release and the uploads one checked bundle still needs. */
-export function releaseSteps(checked: Checked, registry: string): Step[] {
+export function releaseSteps(checked: Checked, address: string): Step[] {
   if (!checked.upload) {
     return [];
   }
@@ -23,7 +22,7 @@ export function releaseSteps(checked: Checked, registry: string): Step[] {
       kind: 'release',
       tag: checked.tag,
       name: `${manifest.name} ${manifest.version}`,
-      body: `Add ${registry} under Admin > Modules > Registries to install it.`,
+      body: `Add ${address} under Admin > Modules > Registries to install it.`,
     });
   }
   steps.push({ kind: 'upload', tag: checked.tag, name: file, path });
@@ -45,8 +44,7 @@ function uploadLine(step: Of<'upload'>): string {
 const lines: { [K in Step['kind']]: (step: Of<K>, repo: string) => string } = {
   release: (step, repo) => `release  ${step.tag} on github.com/${repo}`,
   upload: uploadLine,
-  commit: (step) => `pages    ${step.change.files.size} files to ${step.change.branch}`,
-  pages: (step) => `pages    serve ${step.branch} on GitHub Pages`,
+  commit: (step) => `registry ${step.change.files.size} files to ${step.change.branch}`,
 };
 
 /** One line per step, as `--dry-run` prints them and a real run reports them. */
@@ -77,7 +75,6 @@ const actions: { [K in Step['kind']]: (step: Of<K>, run: Run) => Promise<unknown
       bytes: readFileSync(step.path),
     }),
   commit: (step, run) => run.gh.commit(step.change),
-  pages: (step, run) => run.gh.enablePages(step.branch),
 };
 
 function act<K extends Step['kind']>(step: Of<K>, run: Run): Promise<unknown> {
