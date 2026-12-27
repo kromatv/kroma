@@ -18,21 +18,12 @@ xcrun simctl boot "$DEVICE"
 xcrun simctl bootstatus "$DEVICE" -b > /dev/null
 sleep 8
 shot() { xcrun simctl io "$DEVICE" screenshot "$OUT/$1.png" > /dev/null 2>&1; }
-cat > /tmp/marks.swift <<'SWIFT'
-import Foundation
-let root = URL(fileURLWithPath: CommandLine.arguments[1]).standardizedFileURL
-for case let url as URL in FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)! {
-  let values = try url.resourceValues(forKeys: [.isExcludedFromBackupKey, .isDirectoryKey])
-  if values.isDirectory == true { continue }
-  print(values.isExcludedFromBackup == true ? "LEFT OUT " : "backed up", url.path.dropFirst(root.path.count + 1))
-}
-SWIFT
-xcrun swiftc -o /tmp/marks /tmp/marks.swift
 tree() {
   echo "=== $1"
   DATA=$(xcrun simctl get_app_container "$DEVICE" "$ID" data)
-  /tmp/marks "$DATA/Documents" | sort -k3
-  xattr "$DATA/Documents/kroma-downloads/i-heat.mp4"
+  (cd "$DATA/Documents" && find . -type f | sort | while read -r file; do
+    if xattr "$file" | grep -q com_apple_backup_excludeItem; then echo "LEFT OUT  $file"; else echo "backed up $file"; fi
+  done)
 }
 xcrun simctl install "$DEVICE" "$APP" || exit 1
 DATA=$(xcrun simctl get_app_container "$DEVICE" "$ID" data)
@@ -51,6 +42,7 @@ sleep 12; tree "12 s after the first launch"; shot launch
 sleep 25; tree "after a download"
 xcrun simctl terminate "$DEVICE" "$ID"
 xcrun simctl install "$DEVICE" "$APP"
+tree "installed again, not opened yet"
 xcrun simctl launch "$DEVICE" "$ID"; sleep 10
 tree "installed again and opened"
 echo "running: $(pgrep -f 'KROMA.app/KROMA' || echo GONE)"
