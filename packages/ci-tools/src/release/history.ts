@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { type Commit, parseCommit } from './commits';
-import { nextVersion } from './next-version';
+import { highest, nextVersion } from './next-version';
 import { root } from '../root';
 
 const FIELD = '\x1f';
@@ -101,6 +101,15 @@ export function commitsSince(since: string | null, to = 'HEAD'): Commit[] {
 export const filesSince = (since: string, to = 'HEAD'): string[] =>
   git('diff', '--name-only', '-z', since, to).split('\0').filter(Boolean);
 
+/** The version `server/Cargo.toml` names at `ref`. */
+export function manifestVersion(ref = 'HEAD'): string {
+  const version = /^version\s*=\s*"([^"]+)"/m.exec(git('show', `${ref}:server/Cargo.toml`))?.[1];
+  if (!version) {
+    throw new Error(`server/Cargo.toml carries no version at ${ref}`);
+  }
+  return version;
+}
+
 /** The range a release at `to` covers, and the version it makes. */
 export interface Heading {
   last: string | null;
@@ -110,12 +119,13 @@ export interface Heading {
 
 /**
  * Where `to` is heading: what its commits make, the last release when none is
- * releasable, or null with no release at all. One definition for the
- * candidate, the changelog and the notes.
+ * releasable, or null with no release at all. The version `server/Cargo.toml`
+ * names is a floor, which is how a number the commits would not make is
+ * chosen. One definition for the candidate, the changelog and the notes.
  */
 export function heading(to = 'HEAD', exclude?: string): Heading {
   const last = lastStable(to, exclude, prereleaseTags());
   const commits = commitsSince(last ? `v${last}` : null, to);
-  const version = last ? (nextVersion(last, commits) ?? last) : null;
+  const version = last ? highest(nextVersion(last, commits) ?? last, manifestVersion(to)) : null;
   return { last, commits, version };
 }

@@ -415,12 +415,14 @@ See [the relay](relay.md#run-one).
 
 Every push to `main` builds the whole fleet for the version its commits make, as
 a **candidate** that publishes no Release. A push to a release branch does the
-same for [a hotfix](#hotfixes). `ci version` takes the last `vX.Y.Z`
-tag whose GitHub Release is not a prerelease (a prerelease is a canary of the
-version it names, still to ship) and bumps it by the squash titles since: below
-1.0 a breaking change (`!` or a `BREAKING CHANGE:` footer) bumps the minor and a
-`feat`, `fix` or `perf` the patch; from 1.0 on it is semver. Maintenance alone
-builds the last release's version again, which deploy then refuses to promote.
+same for [a hotfix](#hotfixes). `ci version` takes the last `vX.Y.Z` tag whose
+GitHub Release is not a prerelease (a prerelease is a canary of the version it
+names, still to ship) and bumps it by the squash titles since, as
+[Version numbers](versioning.md) says: a `feat`, `fix`, `perf` or breaking change
+makes the next minor, and a hotfix alone takes the patch. The version in
+`server/Cargo.toml` is a floor: when it is above what the titles make, it is the
+one built, and that is how a major is chosen. Maintenance alone builds the last
+release's version again, which deploy then refuses to promote.
 
 A push never cancels the candidate that is building. GitHub keeps one run of
 the group in progress and at most one pending, and a newer push replaces the
@@ -453,15 +455,14 @@ CI stamps that version into the server binary as `KROMA_VERSION` through
 `KROMA_VERSION` and `KROMA_BUILD` for all its jobs, so the number an app shows
 and names itself by to the server is the one on its package. A local build
 cannot ask GitHub which tags are prereleases, so it reads `server/Cargo.toml`,
-which names the version main is heading for and moves by hand when a release
-ships. The candidate records the version it stamped as the `candidate-version`
-artifact, and `deploy.yml` promotes that version with the run's exact bytes,
-behind the `production` environment approval, and writes the Release body
-(`releases/<v>/en.md` unless it is still a draft, then `ci
+which may be a release behind. The candidate records the version it stamped as
+the `candidate-version` artifact, and `deploy.yml` promotes that version with
+the run's exact bytes, behind the `production` environment approval, and writes
+the Release body (`releases/<v>/en.md` unless it is still a draft, then `ci
 changelog`). A version whose tag already carries a prerelease on another commit
-is refused: release tags cannot move, so that prerelease and its tag are
-deleted first. The Release also carries `SHA256SUMS`, written from the bytes
-it attaches, so `sha256sum -c SHA256SUMS` checks a whole download folder.
+is refused: release tags cannot move, so that prerelease and its tag are deleted
+first. The Release also carries `SHA256SUMS`, written from the bytes it
+attaches, so `sha256sum -c SHA256SUMS` checks a whole download folder.
 `CHANGELOG.md` is written by hand after a release: `bun run ci changelog
 --version <v> --write`.
 

@@ -1,6 +1,6 @@
 import { matchesAny } from '../glob';
 import type { Commit } from './commits';
-import { nextVersion } from './next-version';
+import { nextPatch } from './next-version';
 
 const LINE = /^release\/(\d+\.\d+)$/;
 
@@ -38,5 +38,5 @@ export function hotfixVersion(line: string, { last, commits, files }: SinceRelea
   if (migration) {
     throw new Error(`a hotfix leaves the stored data as it is, and this one changes ${migration}`);
   }
-  return nextVersion(last, commits) ?? last;
+  return nextPatch(last, commits) ?? last;
 }

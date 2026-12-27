@@ -5,7 +5,11 @@ import { main } from './version';
 
 const { outputs } = vi.hoisted(() => ({ outputs: new Map<string, unknown>() }));
 
-vi.mock('./history', () => ({ heading: vi.fn(), filesSince: vi.fn(() => []) }));
+vi.mock('./history', () => ({
+  heading: vi.fn(),
+  filesSince: vi.fn(() => []),
+  manifestVersion: () => '0.1.0',
+}));
 
 vi.mock('../github/actions', () => ({
   setOutput: (key: string, value: unknown) => outputs.set(key, value),
@@ -59,6 +63,6 @@ describe('the version of a push', () => {
 
     main([]);
 
-    expect(outputs.get('version')).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(outputs.get('version')).toBe('0.1.0');
   });
 });

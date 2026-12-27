@@ -40,6 +40,8 @@ for the structural north-star, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for setu
 - [`docs/tv-pairing.md`](docs/tv-pairing.md) for the three roads a television
   takes to an account, what "the same network" means, and which shells can hear
   a television on the link rather than being told about it.
+- [`docs/versioning.md`](docs/versioning.md) for what a hotfix, a release and a
+  major are, what each may change in the stored data, and who picks the number.
 - [`docs/writing-docs.md`](docs/writing-docs.md) for how the setup guides in
   [`docs/setup/`](docs/setup/README.md) are written, and how the website renders
   the same files at kroma.tv/docs. A change to a screen, a setting or a default

@@ -1,10 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { setOutput } from '../github/actions';
-import { filesSince, heading } from './history';
+import { filesSince, heading, manifestVersion } from './history';
 import { hotfixVersion, lineOf } from './hotfix';
-import { root } from '../root';
 
 type Channel = 'stable' | 'candidate' | 'none';
 
@@ -75,15 +72,6 @@ export function resolveVersion(ctx: Context): Resolved {
   const triplet = version.split('-')[0] ?? version;
   const build = buildNumber(ctx.now);
   return { version, triplet, channel, build, canary: `${triplet}-canary.${build}` };
-}
-
-function manifestVersion(): string {
-  const toml = readFileSync(join(root, 'server/Cargo.toml'), 'utf8');
-  const version = /^version\s*=\s*"([^"]+)"/m.exec(toml)?.[1];
-  if (!version) {
-    throw new Error('server/Cargo.toml carries no version');
-  }
-  return version;
 }
 
 function headingOf(branch: string | undefined): string {

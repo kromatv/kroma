@@ -218,9 +218,9 @@ Then check the pull request itself:
   a screen, a setting or a default they describe changes. They follow
   [Writing documentation](docs/writing-docs.md).
 - Title the pull request as a conventional commit. The squash title sets the
-  next version: `feat` and `fix` bump it, `!` marks a breaking change, and
-  `chore`, `ci`, `docs`, `refactor` and `test` bump nothing. See
-  [docs/ci.md](docs/ci.md).
+  next version: `feat`, `fix` and `perf` make a release, `!` marks a breaking
+  change, and `chore`, `ci`, `docs`, `refactor` and `test` release nothing. See
+  [Version numbers](docs/versioning.md).
 
 The house lint rules live in [packages/lint-rules](packages/lint-rules/README.md).
 `bun run --cwd packages/lint-rules rules --json` prints what each rule wants,
