@@ -48,7 +48,7 @@ function PlannedRow({
   const t = useT();
   const hint = plannedHint(module, requested, t);
   return (
-    <ListRow.Root size="sm" chevron={false}>
+    <ListRow.Root chevron={false}>
       <ListRow.Leading>
         <IconWell name="puzzle" size="xs" src={icon} />
       </ListRow.Leading>
@@ -76,7 +76,7 @@ function OptionalRow({
 }>) {
   const t = useT();
   return (
-    <ListRow.Root size="sm" role="checkbox" checked={checked} chevron={false} onPress={onToggle}>
+    <ListRow.Root role="checkbox" checked={checked} chevron={false} onPress={onToggle}>
       <ListRow.Leading>
         <IconWell name="puzzle" size="xs" src={icon} />
       </ListRow.Leading>
@@ -116,7 +116,7 @@ export function InstallList({
   const toggle = (id: string) =>
     onIncludeChange(include.includes(id) ? include.filter((one) => one !== id) : [...include, id]);
   return (
-    <ListRow.Group size="sm">
+    <ListRow.Group>
       {ordered.map((module) => (
         <PlannedRow
           key={module.id}

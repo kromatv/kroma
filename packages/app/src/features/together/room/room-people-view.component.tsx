@@ -29,7 +29,7 @@ export function RoomPeopleView({
       <Box flex gap={16} p={16}>
         <RoomMembers members={room.members} />
         <RoomNoHost />
-        <ListRow.Group size="sm">
+        <ListRow.Group>
           <ListRow.Root icon="user-plus" chevron={false} onPress={onInvite}>
             <ListRow.Label>{t('together.invite')}</ListRow.Label>
           </ListRow.Root>

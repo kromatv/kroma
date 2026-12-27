@@ -64,7 +64,6 @@ function KeptList<T extends { id: string }>({
       </Text>
       <ChoiceList.Root
         mode="multiple"
-        size="md"
         label={title}
         value={keptIds(ids, session[field])}
         onValueChange={(kept) => update(skippedPatch(field, skippedIds(ids, kept)))}

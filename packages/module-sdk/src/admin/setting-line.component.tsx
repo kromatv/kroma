@@ -2,6 +2,7 @@ import {
   Box,
   Focusable,
   Icon,
+  ListRow,
   styles,
   Text,
   useBreakpoint,
@@ -11,6 +12,7 @@ import type { ReactNode } from 'react';
 
 const TRAILING_SHARE = '55%';
 const LABEL_ROOM = 120;
+const LABEL_LINES = 4;
 const WRAPPED_GAP = 8;
 const s = styles({ link: { ':hover': { bg: 'tint/6' }, ':press': { bg: 'tint/10' } } });
 
@@ -27,13 +29,13 @@ interface BelowProps {
 function Below({ hint, note }: Readonly<BelowProps>) {
   return (
     <>
-      {hint ? <SettingHint text={hint} /> : null}
+      {hint ? <ListRow.Hint>{hint}</ListRow.Hint> : null}
       {note}
     </>
   );
 }
 
-/** A setting's hint, in full at every width. */
+/** A setting's hint where no setting line draws it, in full at every width. */
 export function SettingHint({ text }: Readonly<{ text: string }>) {
   return (
     <Text variant="meta" color="textDim">
@@ -42,13 +44,8 @@ export function SettingHint({ text }: Readonly<{ text: string }>) {
   );
 }
 
-function Lead({ label, children }: Readonly<{ label: string; children?: ReactNode }>) {
-  return (
-    <Box grow={1} shrink={1} minW={0} gap={2}>
-      <Text variant="label">{label}</Text>
-      {children}
-    </Box>
-  );
+function Name({ children }: Readonly<{ children: string }>) {
+  return <ListRow.Label lines={LABEL_LINES}>{children}</ListRow.Label>;
 }
 
 interface LineProps {
@@ -58,31 +55,36 @@ interface LineProps {
 }
 
 function WideLine({ label, below, trailing }: Readonly<LineProps>) {
-  const metrics = useControlMetrics();
+  const { gap } = useControlMetrics();
   return (
-    <Box row align="center" gap={metrics.gap} px={metrics.px} py={metrics.py} minH={metrics.height}>
-      <Lead label={label}>{below}</Lead>
-      <Box shrink={0} maxW={TRAILING_SHARE}>
-        {trailing}
+    <ListRow.Line>
+      <Box row align="center" gap={gap}>
+        <Box grow={1} shrink={1} minW={0} gap={2}>
+          <Name>{label}</Name>
+          {below}
+        </Box>
+        <Box shrink={0} maxW={TRAILING_SHARE}>
+          {trailing}
+        </Box>
       </Box>
-    </Box>
+    </ListRow.Line>
   );
 }
 
 function CompactLine({ label, below, trailing }: Readonly<LineProps>) {
-  const metrics = useControlMetrics();
+  const { gap } = useControlMetrics();
   return (
-    <Box justify="center" gap={2} px={metrics.px} py={metrics.py} minH={metrics.height}>
-      <Box row wrap align="center" gapX={metrics.gap} gapY={WRAPPED_GAP}>
+    <ListRow.Line>
+      <Box row wrap align="center" gapX={gap} gapY={WRAPPED_GAP}>
         <Box grow={1} shrink={1} basis={0} minW={LABEL_ROOM}>
-          <Text variant="label">{label}</Text>
+          <Name>{label}</Name>
         </Box>
         <Box shrink={1} minW={0} maxW="100%">
           {trailing}
         </Box>
       </Box>
       {below}
-    </Box>
+    </ListRow.Line>
   );
 }
 

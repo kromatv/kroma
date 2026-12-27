@@ -5,7 +5,6 @@ import { CheckboxFace, type CheckboxSize } from '#ui/components/atoms/checkbox';
 import type { IconName } from '#ui/components/atoms/icon';
 import { IconWell } from '#ui/components/atoms/icon-well';
 import { RadioFace } from '#ui/components/atoms/radio';
-import { Text } from '#ui/components/atoms/text';
 import { ListRow, type RowGround } from '#ui/components/molecules/list-row';
 import { styles } from '#ui/core';
 import { type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
@@ -157,22 +156,14 @@ function Indicator() {
 
 /** The row's title, on two lines at most. */
 function Label({ children }: Readonly<{ children: ReactNode }>) {
-  const { size } = useChoice('Label');
-  return (
-    <Text variant={size === 'tv' ? 'title' : 'label'} lines={2}>
-      {children}
-    </Text>
-  );
+  useChoice('Label');
+  return <ListRow.Label>{children}</ListRow.Label>;
 }
 
 /** The quieter second line: the fact that settles the choice, in full. */
 function Hint({ children }: Readonly<{ children: ReactNode }>) {
-  const { size } = useChoice('Hint');
-  return (
-    <Text variant={size === 'tv' ? 'body' : 'meta'} color="textDim">
-      {children}
-    </Text>
-  );
+  useChoice('Hint');
+  return <ListRow.Hint>{children}</ListRow.Hint>;
 }
 
 interface ChoiceMediaProps {

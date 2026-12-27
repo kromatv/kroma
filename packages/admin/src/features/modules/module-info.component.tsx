@@ -58,7 +58,7 @@ function useInstalledOn({ installed }: KnownModule): string | null {
 
 function FactRow({ label, value }: Readonly<Fact>) {
   return (
-    <ListRow.Root size="sm">
+    <ListRow.Root>
       <ListRow.Label>
         <Text variant="meta" color="textMuted">
           {label}

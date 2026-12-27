@@ -45,7 +45,6 @@ export function OfferRow({ offer, state, onToggle }: Readonly<OfferRowProps>) {
   const facts = useOfferFacts(offer, state);
   return (
     <ListRow.Root
-      size="md"
       ground="surface"
       chevron={false}
       style={state === 'picked' ? s.picked : undefined}

@@ -21,7 +21,7 @@ function Screens({
   const t = useT();
   const { receivers, active } = useCast();
   return (
-    <ListRow.Group size="sm">
+    <ListRow.Group>
       {offerLocal ? (
         <DeviceRow
           icon="device-desktop"

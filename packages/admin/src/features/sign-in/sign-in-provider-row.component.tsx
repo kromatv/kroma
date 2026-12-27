@@ -6,10 +6,10 @@ import {
   Box,
   Focusable,
   Icon,
+  ListRow,
   ProviderMark,
   Row,
   styles,
-  Text,
   useBreakpoint,
   useControlMetrics,
 } from '@kromatv/ui/kit';
@@ -20,7 +20,8 @@ import { markOf } from '#admin/shared/sign-in/sign-in-presets';
 import { ProviderSwitch } from '#admin/features/sign-in/sign-in-provider-switch.component';
 
 const s = styles({
-  header: { row: true, align: 'center', gap: 12, py: 16 },
+  line: { px: 0, py: 0 },
+  header: { row: true, align: 'center', gap: 12 },
   row: { gap: 4, '@md': { gap: 12 } },
 });
 
@@ -53,13 +54,13 @@ function RowTitle({ provider: p, name }: Readonly<{ provider: ProviderForm; name
   return (
     <Box grow={1} shrink={1} minW={0}>
       <Row wrap gap={8}>
-        <Text variant="label">{name}</Text>
+        <ListRow.Label>{name}</ListRow.Label>
         <StatusBadge provider={p} />
         {p.fromEnv ? <Badge tone="neutral">{t('admin.signInFromEnv')}</Badge> : null}
       </Row>
-      <Text variant="meta" color="textDim" lines={2} mt={2}>
+      <ListRow.Hint lines={2}>
         {p.issuer ? hostOf(p.issuer) : t('admin.signInNoAddress')}
-      </Text>
+      </ListRow.Hint>
     </Box>
   );
 }
@@ -72,9 +73,10 @@ interface OpenerProps {
 }
 
 function RowOpener({ provider: p, name, mark, onOpen }: Readonly<OpenerProps>) {
-  const { px } = useControlMetrics();
+  const { px, py } = useControlMetrics();
+  const room = { paddingHorizontal: px, paddingVertical: py };
   return (
-    <Focusable style={[s.header, { paddingHorizontal: px }]} label={name} onPress={onOpen}>
+    <Focusable style={[s.header, room]} label={name} onPress={onOpen}>
       <Box center w={38} h={38} shrink={0}>
         <ProviderMark icon={p.icon} src={mark} size={30} />
       </Box>
@@ -94,12 +96,14 @@ export function ProviderRow({ provider: p, state, draft, place }: Readonly<RowPr
   const name = p.label || t('admin.signInUntitled');
   const mark = resolveImageUrl(apiBase, markOf(state.catalog, p.preset));
   return (
-    <Row pe={px} style={s.row}>
-      <Box grow={1} shrink={1} minW={0}>
-        <RowOpener provider={p} name={name} mark={mark} onOpen={() => draft.open(p.key)} />
-      </Box>
-      <MoveButtons name={name} {...place} />
-      {phone ? null : <ProviderSwitch provider={p} draft={draft} />}
-    </Row>
+    <ListRow.Line style={s.line}>
+      <Row pe={px} style={s.row}>
+        <Box grow={1} shrink={1} minW={0}>
+          <RowOpener provider={p} name={name} mark={mark} onOpen={() => draft.open(p.key)} />
+        </Box>
+        <MoveButtons name={name} {...place} />
+        {phone ? null : <ProviderSwitch provider={p} draft={draft} />}
+      </Row>
+    </ListRow.Line>
   );
 }
