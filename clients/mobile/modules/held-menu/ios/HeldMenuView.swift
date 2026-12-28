@@ -6,6 +6,7 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
   let onOpenChange = EventDispatcher()
   var fill = UIColor.clear
   var corner = 0.0
+  var look = UIUserInterfaceStyle.unspecified
   weak var items: HeldMenuItemsView? {
     didSet { answer() }
   }
@@ -15,6 +16,7 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
   private lazy var interaction = UIContextMenuInteraction(delegate: self)
   private lazy var impact = UIImpactFeedbackGenerator(style: .medium)
   private var waiting: (([UIMenuElement]) -> Void)?
+  private var beneath: [UIView] = []
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -33,6 +35,7 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
   ) -> UIContextMenuConfiguration? {
     onHold()
     impact.prepare()
+    beneath = window?.subviews ?? []
     return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
       self?.menu()
     }
@@ -41,8 +44,12 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
   func contextMenuInteraction(
     _: UIContextMenuInteraction,
     willDisplayMenuFor _: UIContextMenuConfiguration,
-    animator _: (any UIContextMenuInteractionAnimating)?
+    animator: (any UIContextMenuInteractionAnimating)?
   ) {
+    dress()
+    animator?.addAnimations { [weak self] in
+      self?.dress()
+    }
     impact.impactOccurred()
     onOpenChange(["open": true])
   }
@@ -52,6 +59,7 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     willEndFor _: UIContextMenuConfiguration,
     animator: (any UIContextMenuInteractionAnimating)?
   ) {
+    beneath = []
     guard let animator else {
       onOpenChange(["open": false])
       return
@@ -81,13 +89,19 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     guard window != nil else {
       return nil
     }
-    let look = UIPreviewParameters()
-    look.backgroundColor = fill
-    look.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: corner)
+    let shape = UIPreviewParameters()
+    shape.backgroundColor = fill
+    shape.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: corner)
     if fill.cgColor.alpha == 0 {
-      look.shadowPath = UIBezierPath()
+      shape.shadowPath = UIBezierPath()
     }
-    return UITargetedPreview(view: self, parameters: look)
+    return UITargetedPreview(view: self, parameters: shape)
+  }
+
+  private func dress() {
+    for view in window?.subviews ?? [] where !beneath.contains(view) {
+      view.overrideUserInterfaceStyle = look
+    }
   }
 
   private func menu() -> UIMenu {

@@ -17,7 +17,7 @@ public class HeldMenuModule: Module {
       }
 
       Prop("dark") { (view: HeldMenuView, dark: Bool) in
-        view.overrideUserInterfaceStyle = dark ? .dark : .light
+        view.look = dark ? .dark : .light
       }
     }
 
