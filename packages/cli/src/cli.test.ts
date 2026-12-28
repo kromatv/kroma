@@ -23,6 +23,7 @@ describe('cli', () => {
       'check',
       'audit',
       'i18n',
+      'icon',
       'point',
       'install',
       'login',

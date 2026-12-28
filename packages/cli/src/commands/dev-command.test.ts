@@ -2,6 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { openStudio } from '../icon/open-studio';
 import { put } from '../module-files.fixture';
 import { uploadBundle } from '../server';
 import { devCommand } from './dev';
@@ -11,6 +12,10 @@ const live = vi.hoisted((): { hot: unknown; web: string | null; pages: string[] 
   hot: null,
   web: 'http://nas.local:4040',
   pages: [],
+}));
+const studio = vi.hoisted(() => ({
+  url: 'http://localhost:4141',
+  close: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock('node:fs', async (actual) => ({
@@ -44,6 +49,7 @@ vi.mock('../bundle/pack', () => ({
 }));
 vi.mock('./i18n', () => ({ writeMessageTypes: () => undefined }));
 vi.mock('../until-signal', () => ({ untilSignal: () => Promise.resolve() }));
+vi.mock('../icon/open-studio', () => ({ openStudio: vi.fn(() => studio) }));
 vi.mock('./dev-hot', () => ({ HotUi: { start: () => Promise.resolve(live.hot) } }));
 
 const MANIFEST = { schemaVersion: 3, id: 'tv.kroma.notes', name: 'Notes', version: '1.2.0' };
@@ -78,6 +84,18 @@ describe('devCommand', () => {
     expect(uploadBundle).toHaveBeenCalledTimes(1);
     expect(hot.keep).toHaveBeenCalled();
     expect(hot.stop).toHaveBeenCalled();
+  });
+
+  it('opens the icon studio beside the module, and closes it on the way out', async () => {
+    await devCommand({ cwd: dir });
+
+    const said = vi.mocked(console.log).mock.calls.flat().join('\n');
+    expect(openStudio).toHaveBeenCalledWith(
+      expect.objectContaining({ dir }),
+      'http://nas.local:4040',
+    );
+    expect(said).toContain('http://localhost:4141');
+    expect(studio.close).toHaveBeenCalled();
   });
 
   it('leaves a save the live UI takes to the page', async () => {

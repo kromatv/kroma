@@ -38,6 +38,7 @@ async function smokeDefault(author: Author): Promise<void> {
   const project = await createModule(author, id, ['--description', 'SDK smoke test']);
   writeFileSync(join(project, 'ui', 'src', 'types-probe.ts'), TYPES_PROBE);
   writeFileSync(join(project, 'ui', 'src', 'messages-probe.ts'), MESSAGES_PROBE);
+  await $`bun x kroma icon --icon bell --ground iris`.cwd(project);
   await checkModule(author, project);
   await $`bun x kroma i18n sync`.cwd(project);
   await $`bun x kroma i18n check`.cwd(project);

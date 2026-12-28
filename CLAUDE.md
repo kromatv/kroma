@@ -305,6 +305,7 @@ bun run kroma check                   # manifests, frontend types, clippy
 bun run kroma audit                   # each module alone: what it attempts vs declares
 bun run kroma build                   # every .kmod into dist/modules
 bun run kroma dev modules/tv.kroma.notes  # install on a server, rebuild on save
+bun run kroma icon modules/tv.kroma.notes  # draw its icon in the browser
 bun run kroma stamp                   # every .kmod at the version its release takes
 bun run kroma release --dry-run --repo <owner/repo>   # CI's publish verdict
 ```

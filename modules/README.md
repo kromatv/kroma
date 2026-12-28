@@ -54,6 +54,8 @@ server built from source when none is running.
 
 - [Iterate on a server](../docs/modules/dev-loop.md): `kroma dev`, the
   throwaway server, `kroma login`, and the page served live.
+- [Draw the module's icon](../docs/modules/icon.md): the icon studio, `kroma
+  icon`, and what an icon may hold.
 - [Add routes and call them from the page](../docs/modules/routes.md): route
   attributes, permissions, errors, state, and the generated client.
 - [Build the page](../docs/modules/frontend.md): the navigation, what a page

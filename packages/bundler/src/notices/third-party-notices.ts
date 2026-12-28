@@ -81,7 +81,7 @@ function jsonFile({ crates, packages, assets }: Collected): string {
 /**
  * Write THIRD-PARTY-NOTICES.txt beside the client build: the hand-written
  * notices, the crates the Rust program links, every installed package the
- * bundle actually carries and every vendored file it emits or carries as a
+ * bundle actually carries, in a module or in a file, and every vendored file it emits or carries as a
  * module that a `third-party.json` names, each with its license text. The
  * same packages go to `third-party-licenses.json` for the licenses page.
  * Without cargo the Rust section is left out with a warning, except under CI,
@@ -98,10 +98,11 @@ export function thirdPartyNotices(options: ThirdPartyNoticesOptions): Plugin {
       root = config.root;
     },
     generateBundle(_, bundle) {
+      const files = bundledFiles(bundle);
       const collected: Collected = {
         crates: cargo ? linkedCrates(resolve(root, cargo.manifest), cargo.targets ?? []) : null,
-        packages: npmNotices(bundledModules(bundle)),
-        assets: assetNotices([...bundledFiles(bundle), ...ownModules(bundle)]),
+        packages: npmNotices([...bundledModules(bundle), ...files]),
+        assets: assetNotices([...files, ...ownModules(bundle)]),
       };
       const written = include.map((file) => readFileSync(resolve(root, file), 'utf8').trim());
       this.emitFile({ type: 'asset', fileName, source: textFile(title, written, collected) });

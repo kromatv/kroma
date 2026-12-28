@@ -180,7 +180,9 @@ describe('createCommand outside a checkout', () => {
     await create(cwd);
 
     const readme = readFileSync(join(cwd, 'tv.acme.notes', 'README.md'), 'utf8');
-    expect(printed()).toMatch(/cd tv\.acme\.notes\nbunx kroma dev .*\nbunx kroma test /);
+    expect(printed()).toMatch(
+      /cd tv\.acme\.notes\nbunx kroma dev .*\nbunx kroma icon .*\nbunx kroma test /,
+    );
     expect(readme).toContain('bunx kroma dev     #');
   });
 
@@ -318,7 +320,7 @@ describe('createCommand inside a checkout', () => {
 
     const readme = readFileSync(join(cwd, 'modules', 'tv.acme.notes', 'README.md'), 'utf8');
     expect(printed()).toMatch(
-      /cd \.\.\/\.\.\nbun run kroma dev modules\/tv\.acme\.notes .*\nbun run kroma test modules/,
+      /cd \.\.\/\.\.\nbun run kroma dev modules\/tv\.acme\.notes .*\nbun run kroma icon .*\nbun run kroma test modules/,
     );
     expect(readme).toContain('bun run kroma dev modules/tv.acme.notes');
     expect(printed()).not.toContain('bunx');

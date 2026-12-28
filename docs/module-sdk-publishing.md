@@ -12,6 +12,7 @@ it is too.
 | `types/react-native/` | the declaration files of the React Native fork the kit is typed against, so a module installs no React Native (it and its toolchain are most of a 250 MB `node_modules`; the runtime is the host's) |
 | `tsconfig.module.json` | `packages/cli/tsconfig.module.json` plus `paths` mapping every `@kromatv/*` specifier and `react-native` onto `types/` |
 | `testing/` | what a page test runs against: the packages of `SHARED_MODULES`, built once from source by `packages/module-sdk/vite.testing.config.ts`, and the Vitest preset that points a test at them |
+| `studio/` | the page `kroma icon` opens, built, with the Tabler icons and the third-party notices of both |
 | `rust/` | the thirteen crates a module links and the four `kroma audit` runs it on, out of `server/crates` (the SDK's own, not the server's) |
 | `templates/` | what `kroma create` renders |
 | `examples/` | the complete modules `kroma create --example` copies, out of `packages/cli/examples` |
