@@ -1,10 +1,11 @@
-import { ConfirmDialog, ListRow, Menu } from '@kromatv/ui/kit';
+import { ListRow, Menu } from '@kromatv/ui/kit';
 import { useDownloads } from '#mobile/lib/downloads/downloads';
 import { isOwnedBy } from '#mobile/lib/downloads/owners';
 import { useT } from '#mobile/lib/i18n';
 import { Avatar } from './avatar.component';
 import { ProfileTile } from './onboarding.component';
 import type { GateTile } from './profile-gate.component';
+import { RemoveDialog } from './remove-dialog.component';
 
 function Recalled({ tile }: Readonly<{ tile: GateTile }>) {
   return (
@@ -61,24 +62,20 @@ function useConsequence({ profile }: GateTile): string {
   return keepsDownloads ? `${effect} ${t('profiles.removeKeepsDownloads')}` : effect;
 }
 
+interface RemoveProfileDialogProps {
+  tile: GateTile;
+  onClose(): void;
+  onConfirm(): void;
+}
+
 /** Asks before a profile leaves the phone, and says what stays behind. */
-export function RemoveProfileDialog({
-  tile,
-  onClose,
-  onConfirm,
-}: Readonly<{ tile: GateTile; onClose(): void; onConfirm(): void }>) {
+export function RemoveProfileDialog({ tile, ...answers }: Readonly<RemoveProfileDialogProps>) {
   const t = useT();
   return (
-    <ConfirmDialog
-      open
-      width="sm"
-      destructive
+    <RemoveDialog
+      {...answers}
       title={t('profiles.removeTitle', { name: tile.name })}
       description={useConsequence(tile)}
-      confirmLabel={t('common.remove')}
-      cancelLabel={t('common.cancel')}
-      onClose={onClose}
-      onConfirm={onConfirm}
     />
   );
 }

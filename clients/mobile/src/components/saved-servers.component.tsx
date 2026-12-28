@@ -1,6 +1,7 @@
-import { Button, ConfirmDialog, IconWell, ListRow, Menu } from '@kromatv/ui/kit';
+import { Button, IconWell, ListRow, Menu } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useT } from '#mobile/lib/i18n';
+import { RemoveDialog } from './remove-dialog.component';
 import { ServerRow, ServerSection } from './server-rows.component';
 import { SwipedActions } from './swiped-actions.component';
 import { SwipeRow } from './swipe-row.component';
@@ -83,27 +84,6 @@ function RemovableServer({
   );
 }
 
-function RemoveDialog({
-  server,
-  onClose,
-  onConfirm,
-}: Readonly<{ server: SavedServerRow; onClose(): void; onConfirm(): void }>) {
-  const t = useT();
-  return (
-    <ConfirmDialog
-      open
-      width="sm"
-      destructive
-      title={t('connect.removeServerTitle', { name: server.name })}
-      description={t('connect.removeServerSub')}
-      confirmLabel={t('common.remove')}
-      cancelLabel={t('common.cancel')}
-      onClose={onClose}
-      onConfirm={onConfirm}
-    />
-  );
-}
-
 export interface SavedServersProps {
   saved: readonly SavedServerRow[];
   /** The address of the server being asked. */
@@ -150,6 +130,7 @@ function EditableServers({ saved, busy, onPick, onLeave }: Readonly<EditableServ
 /** The servers the phone remembers. One is removed from the list's own edit
  *  button, by a swipe or by a long press, and always asked about first. */
 export function SavedServers({ onRemove, ...list }: Readonly<SavedServersProps>) {
+  const t = useT();
   const [leaving, setLeaving] = useState<SavedServerRow | null>(null);
   const confirm = (url: string) => {
     setLeaving(null);
@@ -160,7 +141,8 @@ export function SavedServers({ onRemove, ...list }: Readonly<SavedServersProps>)
       <EditableServers {...list} onLeave={setLeaving} />
       {leaving ? (
         <RemoveDialog
-          server={leaving}
+          title={t('connect.removeServerTitle', { name: leaving.name })}
+          description={t('connect.removeServerSub')}
           onClose={() => setLeaving(null)}
           onConfirm={() => confirm(leaving.url)}
         />
