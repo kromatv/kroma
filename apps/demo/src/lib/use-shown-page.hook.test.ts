@@ -8,7 +8,9 @@ describe('useShownPage', () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => useShownPage({ current: null }, '/movies/7'));
 
-    act(() => vi.advanceTimersByTime(1000));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
 
     expect(result.current).toBe('/movies/7');
     expect(location.pathname).toBe('/movies/7');
