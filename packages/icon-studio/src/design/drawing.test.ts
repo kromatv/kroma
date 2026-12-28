@@ -38,6 +38,12 @@ it.each([
   expect(() => drawingOf(file, 'a.svg')).toThrow(reason);
 });
 
+it.each(['<!<!-- a -->-- b -->', '<!-- never closed'])('leaves nothing of %s behind', (unseen) => {
+  const drawing = drawingOf(`<svg><path d="M0 0"/>${unseen}</svg>`, 'a.svg');
+
+  expect(drawing.body).toBe('<path d="M0 0"/>');
+});
+
 it('takes a file as large as an icon may be', () => {
   const file = '<svg fill="none"><path d="M0 0"/></svg>'.padEnd(ICON_MAX_BYTES, ' ');
 

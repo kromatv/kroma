@@ -3,7 +3,7 @@ import { Drawing } from './icon-design';
 import { attributesIn, element } from './markup';
 
 const ROOT = /<svg\b([^>]*)>(.*)<\/svg>/is;
-const UNSEEN = /<!--.*?-->|<(title|desc|metadata)\b[^>]*(?:\/>|>.*?<\/\1>)/gis;
+const UNSEEN = /<!--.*?(?:-->|$)|<(title|desc|metadata)\b[^>]*(?:\/>|>.*?<\/\1>)/gis;
 const NUMBER = /-?\d*\.?\d+/g;
 const PLACE = new Set(['x', 'y', 'width', 'height', 'viewBox', 'id', 'class', 'version']);
 
@@ -24,6 +24,16 @@ const painting = (attributes: ReturnType<typeof attributesIn>) =>
     ),
   );
 
+function withoutUnseen(markup: string): string {
+  let seen = markup;
+  let before = '';
+  while (seen !== before) {
+    before = seen;
+    seen = seen.replaceAll(UNSEEN, '');
+  }
+  return seen.trim();
+}
+
 /** The drawing in an SVG file called `name`. Throws the reason in words when it
  *  cannot go in an icon. */
 export function drawingOf(svg: string, name: string): Drawing {
@@ -31,7 +41,7 @@ export function drawingOf(svg: string, name: string): Drawing {
     throw new Error(`${name} is over ${ICON_MAX_BYTES / 1024} KB: simplify the drawing first`);
   }
   const [, attributes = '', inside = ''] = ROOT.exec(svg) ?? [];
-  const seen = inside.replaceAll(UNSEEN, '').trim();
+  const seen = withoutUnseen(inside);
   if (seen === '') {
     throw new Error(`${name} is not an SVG drawing`);
   }
