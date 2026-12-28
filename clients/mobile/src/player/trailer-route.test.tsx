@@ -1,7 +1,9 @@
 import type { TrailerList } from '@kromatv/client/trailers';
+import { ThemeProvider, useTheme } from '@kromatv/ui/kit';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MOBILE, MOBILE_LIGHT } from '#mobile/lib/theme';
 
 interface List {
   data: TrailerList | undefined;
@@ -28,6 +30,7 @@ const phone = vi.hoisted(() => ({
   router: { canGoBack: () => true, back: vi.fn(), replace: vi.fn() },
 }));
 
+vi.mock('#ui/lib/platform', () => ({ WEB: false }));
 vi.mock('expo-router', () => ({
   useRouter: () => phone.router,
   useIsFocused: () => true,
@@ -49,7 +52,9 @@ vi.mock('#mobile/lib/session', () => ({
   useClient: () => ({ query: { trailers: { list: () => ({}) } } }),
 }));
 vi.mock('#mobile/player/trailer-player.component', () => ({
-  TrailerPlayer: ({ title }: { title: string }) => <p>{`playing ${title}`}</p>,
+  TrailerPlayer: ({ title }: { title: string }) => (
+    <p title={useTheme().colors.bg}>{`playing ${title}`}</p>
+  ),
 }));
 
 const { default: TrailerRoute, ErrorBoundary } =
@@ -86,6 +91,18 @@ describe('opening a trailer', () => {
 
     expect(waiting).toBeTruthy();
     expect(screen.getByText('playing Heat')).toBeTruthy();
+  });
+
+  it('plays on the dark ground when the rest of the app is light', () => {
+    phone.list = { ...reading(), data: TRAILERS, isPending: false, isSuccess: true };
+
+    render(
+      <ThemeProvider theme={MOBILE_LIGHT}>
+        <TrailerRoute />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByText('playing Heat').title).toBe(MOBILE.colors.bg);
   });
 
   it('says a server that failed could not give it, with a retry', () => {

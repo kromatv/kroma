@@ -9,7 +9,7 @@ struct KromaActivityWidget: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: KromaActivityAttributes.self) { context in
       let activity = ShownActivity(context)
-      card(activity)
+      ActivityCard(activity: activity)
         .activityBackgroundTint(activity.ground.opacity(0.9))
         .activitySystemActionForegroundColor(.white)
         .widgetURL(activity.destination)
@@ -18,26 +18,17 @@ struct KromaActivityWidget: Widget {
     }
   }
 
-  @ViewBuilder private func card(_ activity: ShownActivity) -> some View {
-    if activity.isRemote {
-      RemoteCard(activity: activity)
-    } else {
-      ActivityCard(activity: activity)
-    }
-  }
-
   private func island(_ activity: ShownActivity) -> DynamicIsland {
     DynamicIsland {
       DynamicIslandExpandedRegion(.leading) {
-        ActivityPictureView(activity: activity, height: 48).padding([.top, .leading], Self.fromCurve)
+        ActivityPictureView(activity: activity, height: activity.isRemote ? 48 : 64)
+          .padding([.top, .leading], Self.fromCurve)
       }
       DynamicIslandExpandedRegion(.center) {
         ActivityTitles(activity: activity).frame(maxWidth: .infinity, alignment: .leading)
       }
       DynamicIslandExpandedRegion(.trailing) {
-        if !activity.isRemote {
-          ActivityTurn(activity: activity).padding([.top, .trailing], Self.fromCurve)
-        }
+        ActivityCorner(activity: activity).padding([.top, .trailing], Self.fromCurve)
       }
       DynamicIslandExpandedRegion(.bottom) {
         if activity.isRemote {
@@ -55,22 +46,5 @@ struct KromaActivityWidget: Widget {
     }
     .widgetURL(activity.destination)
     .keylineTint(activity.accent)
-  }
-}
-
-struct ActivityCard: View {
-  let activity: ShownActivity
-
-  var body: some View {
-    VStack(spacing: 12) {
-      HStack(spacing: 12) {
-        ActivityPictureView(activity: activity, height: 60)
-        ActivityTitles(activity: activity)
-        Spacer(minLength: 0)
-        ActivityTurn(activity: activity)
-      }
-      ActivityProgress(activity: activity)
-    }
-    .padding(16)
   }
 }

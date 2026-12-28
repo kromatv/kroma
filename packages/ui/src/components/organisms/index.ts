@@ -109,6 +109,8 @@ export {
   URL_ROWS,
   UrlKeyboard,
 } from './keyboard';
+export type { GenrePickerProps } from './genre-picker';
+export { GenrePicker } from './genre-picker';
 export type {
   LanguagePickerDetails,
   LanguagePickerReason,
@@ -121,6 +123,7 @@ export type {
   MenuCheckboxGroupProps,
   MenuDismissReason,
   MenuGroupProps,
+  MenuHold,
   MenuItemProps,
   MenuOpenDetails,
   MenuOpenReason,

@@ -23,8 +23,9 @@ modules et leurs mises à jour. Vous n'hébergez rien.
 Le registre est une branche nommée `kroma-registry`, que la commande `kroma`
 écrit pour vous. Elle peut se trouver à deux endroits :
 
-- **Dans le dépôt du module.** À choisir pour un seul module, ou pour plusieurs
-  modules rangés dans le même dépôt. Ils vont tous dans le même registre.
+- **Dans le dépôt du module.** À choisir pour un seul module, ou pour
+  [plusieurs modules rangés dans le même dépôt](#facultatif--garder-plusieurs-modules-dans-un-seul-dépôt).
+  Ils vont tous dans le même registre.
 - **Dans un dépôt à part.** À choisir quand vos modules sont dans plusieurs
   dépôts et que vous voulez partager une seule adresse pour tous.
 
@@ -46,13 +47,13 @@ Le dépôt doit être public, car les serveurs le lisent sans compte.
 2. Regardez ce qui sera publié. Cette commande n'écrit rien :
 
    ```bash
-   bunx kroma publish --dry-run
+   bun run kroma publish --dry-run
    ```
 
 3. Publiez :
 
    ```bash
-   bunx kroma publish
+   bun run kroma publish
    ```
 
    KROMA compile le module, le signe, le dépose dans une release du dépôt et
@@ -74,6 +75,40 @@ Le dépôt doit être public, car les serveurs le lisent sans compte.
 > en votre nom, et un serveur qui a installé votre module n'accepte que les
 > mises à jour signées avec lui. Ne le mettez jamais dans un dépôt.
 
+### Facultatif : garder plusieurs modules dans un seul dépôt
+
+Un dépôt peut contenir autant de modules que vous voulez, chacun dans son
+dossier. Ils ont en commun un registre, une clé et une version du SDK, et
+d'autres personnes peuvent y ajouter les leurs par une pull request.
+
+1. Créez le dépôt, puis ajoutez-y un module, autant de fois que vous voulez :
+
+   ```bash
+   bunx @kromatv/sdk init kroma-modules
+   cd kroma-modules
+   bun run kroma create com.acme.notes
+   bun run kroma create com.acme.diary
+   ```
+
+   Remplacez ces noms par les vôtres. Chaque module a son propre dossier,
+   `modules/com.acme.notes`.
+
+2. Essayez-en un sur un serveur :
+
+   ```bash
+   bun run kroma dev modules/com.acme.notes
+   ```
+
+3. Publiez le dépôt en suivant les étapes ci-dessus, depuis son dossier
+   principal. `kroma publish` publie tous les modules, chacun dans sa propre
+   release.
+
+Ensuite, laissez GitHub publier. Le dépôt contient un workflow **Publish**, qui
+ne publie que les modules modifiés et écrit lui-même leur nouvelle version.
+Voir
+[Plusieurs modules dans un dépôt](../modules/publishing.md#several-modules-in-one-repository)
+(en anglais).
+
 ### Facultatif : réunir plusieurs dépôts dans un registre
 
 1. Créez le dépôt public qui contiendra le registre :
@@ -87,7 +122,7 @@ Le dépôt doit être public, car les serveurs le lisent sans compte.
 2. Dans le dossier de chaque module, publiez vers ce dépôt :
 
    ```bash
-   bunx kroma publish --repo acme/kroma-modules
+   bun run kroma publish --repo acme/kroma-modules
    ```
 
    Chaque lancement ajoute son module et garde ceux qui y sont déjà.
@@ -110,8 +145,8 @@ registre dans un dossier, puis envoyez ce dossier vous-même.
    adresse :
 
    ```bash
-   bunx kroma build
-   bunx kroma registry --sign --base https://gitlab.com/acme/kroma-notes/-/raw/kroma-registry
+   bun run kroma build
+   bun run kroma registry --sign --base https://gitlab.com/acme/kroma-notes/-/raw/kroma-registry
    ```
 
    Le premier lancement crée votre clé, `~/.config/kroma/signing-key.pem`.
@@ -172,9 +207,10 @@ Donnez-lui celle du fichier :
 1. Dans `module.json`, écrivez le numéro suivant à la ligne `version`.
 2. Publiez de nouveau, avec la même commande que la première fois.
 
-Les serveurs qui ont le module proposent alors la mise à jour. Une version déjà
-publiée ne change jamais : `kroma publish` la refuse et demande un nouveau
-numéro.
+Les serveurs qui ont le module proposent alors la mise à jour. GitHub peut
+encore donner l'ancienne liste pendant cinq minutes : laissez-lui ce temps. Une
+version déjà publiée ne change jamais : `kroma publish` la refuse et demande un
+nouveau numéro.
 
 ## Facultatif : publier depuis GitHub Actions
 

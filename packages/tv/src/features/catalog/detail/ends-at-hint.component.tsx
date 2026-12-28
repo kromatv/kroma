@@ -1,12 +1,12 @@
 import { type TitleLength, titleLengthMs } from '@kromatv/core';
-import { endsAtClock, useLocale, useT } from '@kromatv/ui';
+import { useT } from '@kromatv/ui';
 import { Box, Icon, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
+import { useEndsAt } from '#tv/shared/ui';
 
 /** "Se termine à 21h32 si vous lancez maintenant", only when the title's length is known. */
 export function EndsAtHint({ title }: Readonly<{ title?: TitleLength | null }>) {
   const t = useT();
-  const locale = useLocale();
-  const at = endsAtClock(title ? titleLengthMs(title) : 0, locale);
+  const at = useEndsAt(title ? titleLengthMs(title) : 0);
   if (!at) {
     return null;
   }

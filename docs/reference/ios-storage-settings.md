@@ -27,6 +27,7 @@ each of the app's folders is for. The phone app lists its downloads this way
 - The whole folder is shared, not a part of it: "the only things that should be
   going into the Documents directory are files that will make sense to people
   using your app". (TALK)
+- The videos listed are `.kmov` files: see [`kmov.md`](kmov.md).
 - Apple names no way to give a row a picture or a title of its own. A row is a
   file, so its name is the file's. The rows with a poster are another mechanism:
   see [`mobile-offline-system-storage.md`](../architecture/mobile-offline-system-storage.md).

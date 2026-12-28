@@ -207,7 +207,7 @@ export default function mediaApi(ctx: RequestContext) {
       }),
 
     /** `ask.day` is the caller's day since the epoch, so the picks turn at their midnight. */
-    bandCards: (browse: BandPage, ask: BandAsk = {}) =>
+    bandCards: (browse: BandPage, ask?: BandAsk) =>
       ctx.get('/home/bands', CardSection.array(), {
         query: { browse, view: 'card', ...ask, ...clock() },
       }),

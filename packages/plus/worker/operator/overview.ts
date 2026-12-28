@@ -32,8 +32,7 @@ export interface Overview {
   lines: Line[];
 }
 
-const drawnDays = (now: number) =>
-  Array.from({ length: DRAWN_DAYS }, (_, at) => dayOf(now - (DRAWN_DAYS - 1 - at) * DAY_SECS));
+const drawnDay = (now: number, at: number) => dayOf(now - (DRAWN_DAYS - 1 - at) * DAY_SECS);
 
 function bytesPerDay(days: readonly Day[]): Map<string, number> {
   const carried = new Map<string, number>();
@@ -46,11 +45,11 @@ function bytesPerDay(days: readonly Day[]): Map<string, number> {
 
 /** Reads every licence and what it used, as of `now`. */
 export async function overviewOf(ledger: Ledger, now: number): Promise<Overview> {
-  const drawn = drawnDays(now);
+  const drawn = Array.from({ length: DRAWN_DAYS }, (_, at) => drawnDay(now, at));
   const month = monthStart(now);
   const [metered, days, addresses] = await Promise.all([
     ledger.licences(month),
-    ledger.days(drawn[0] ?? month),
+    ledger.days(drawnDay(now, 0)),
     ledger.addresses(),
   ]);
   const carried = bytesPerDay(days);

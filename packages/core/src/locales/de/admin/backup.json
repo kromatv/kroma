@@ -17,6 +17,8 @@
   "admin.backupImporting": "Wird importiert…",
   "admin.backupInvalid": "Ungültige oder beschädigte Backup-Datei.",
   "admin.backupKeepRange": "Es lassen sich 1 bis 365 Backups behalten.",
+  "admin.backupLeftOut": "Module, deren Daten nicht wiederhergestellt wurden: {modules}",
+  "admin.backupLeftOutHint": "Installiere die Module, die auf diesem Server fehlen, und importiere das Backup dann erneut.",
   "admin.backupPassword": "Passwort für die Verschlüsselung",
   "admin.backupPasswordHint": "Optional. Leer lassen für eine unverschlüsselte ZIP-Datei; mit Passwort wird das Backup verschlüsselt (zum Wiederherstellen brauchst du es dann).",
   "admin.backupPasswordRequired": "Dieses Backup ist verschlüsselt. Gib sein Passwort ein.",

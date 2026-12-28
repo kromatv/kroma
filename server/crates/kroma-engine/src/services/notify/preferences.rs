@@ -54,12 +54,9 @@ pub fn save(
 ) -> anyhow::Result<NotificationPrefs> {
     let mut categories = stored::prefs(&*pool.get()?, user_id)?;
     for changed in &update.categories {
-        if let Some(pref) = categories
-            .iter_mut()
-            .find(|p| p.category == changed.category)
-        {
-            *pref = *changed;
-        }
+        let kept = categories.iter_mut().find(|p| p.category == changed.category);
+        let Some(kept) = kept else { continue };
+        *kept = *changed;
     }
     let listed = types.listed(&enabled);
     let choices: Vec<(String, TypeChoice)> = update

@@ -1,8 +1,9 @@
 import { Children, type ReactNode } from 'react';
 import { Box } from '#ui/components/atoms/box';
-import { Button } from '#ui/components/atoms/button';
+import { Button, type ButtonProps } from '#ui/components/atoms/button';
 import { ActionRow } from '#ui/components/molecules/action-row';
 import { styles } from '#ui/core';
+import { ClosesSurface } from '#ui/lib/surface/way-out';
 
 interface DialogActionsProps {
   /** Dismisses the panel. Drawn to the left of the confirm, and quiet. */
@@ -26,9 +27,21 @@ interface DialogActionsProps {
   children?: ReactNode;
 }
 
+type CancelProps = Pick<ButtonProps, 'label' | 'onPress' | 'disabled'>;
+
+/** The quiet button that leaves a panel, and the panel's way out. */
+export function Cancel(button: Readonly<CancelProps>) {
+  return (
+    <>
+      <ClosesSurface />
+      <Button variant="ghost" {...button} />
+    </>
+  );
+}
+
 function cancelOf({ onCancel, cancelLabel, busy }: Readonly<DialogActionsProps>) {
   return onCancel && cancelLabel !== undefined ? (
-    <Button key="cancel" variant="ghost" label={cancelLabel} onPress={onCancel} disabled={busy} />
+    <Cancel key="cancel" label={cancelLabel} onPress={onCancel} disabled={busy} />
   ) : null;
 }
 

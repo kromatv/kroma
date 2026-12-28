@@ -17,9 +17,9 @@ export function hasRungBelow({ item, rung }: Casting): boolean {
 export class PictureWatch {
   private cancel: () => void = () => undefined;
   private readonly now: () => number;
-  private readonly late: () => void;
+  private readonly late: (casting: Casting) => void;
 
-  constructor(now: () => number, late: () => void) {
+  constructor(now: () => number, late: (casting: Casting) => void) {
     this.now = now;
     this.late = late;
   }
@@ -28,7 +28,7 @@ export class PictureWatch {
   follow(casting: Casting | null): void {
     this.stop();
     if (casting?.playedAt === null) {
-      this.wait(hasRungBelow(casting) ? PATIENCE_MS : LAST_PATIENCE_MS);
+      this.wait(casting, hasRungBelow(casting) ? PATIENCE_MS : LAST_PATIENCE_MS);
     }
   }
 
@@ -37,14 +37,14 @@ export class PictureWatch {
   }
 
   // A phone's timers stand still while it sleeps, and the TV's reports with them.
-  private wait(ms: number): void {
+  private wait(casting: Casting, ms: number): void {
     const due = this.now() + ms;
     const timer = setTimeout(() => {
       if (this.now() - due > ASLEEP_MS) {
-        this.wait(ms);
+        this.wait(casting, ms);
         return;
       }
-      this.late();
+      this.late(casting);
     }, ms);
     this.cancel = () => clearTimeout(timer);
   }

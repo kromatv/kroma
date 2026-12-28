@@ -1,7 +1,6 @@
 import type { Volume } from '@kromatv/client/admin';
-import { SettingHint } from '@kromatv/module-sdk';
 import { useFormat, useT } from '@kromatv/ui';
-import { Box, ListRow, Progress, Row, Section, Text, useControlMetrics } from '@kromatv/ui/kit';
+import { Box, ListRow, Progress, Row, Section, Text } from '@kromatv/ui/kit';
 import { percentUsed } from '#admin/features/storage/storage-usage';
 import { EmptyNote } from '#admin/shared/page/empty-note.component';
 
@@ -12,8 +11,8 @@ type FillColor = 'danger' | 'accent';
 function VolumeName({ volume }: Readonly<{ volume: Volume }>) {
   return (
     <Box flex minW={0} gap={2}>
-      <Text variant="label">{volume.name || volume.mount}</Text>
-      <SettingHint text={`${volume.mount} · ${volume.fs}`} />
+      <ListRow.Label>{volume.name || volume.mount}</ListRow.Label>
+      <ListRow.Hint>{`${volume.mount} · ${volume.fs}`}</ListRow.Hint>
     </Box>
   );
 }
@@ -34,17 +33,18 @@ function VolumeFigures({ volume, color }: Readonly<{ volume: Volume; color: Fill
 }
 
 function VolumeLine({ volume }: Readonly<{ volume: Volume }>) {
-  const { px } = useControlMetrics();
   const pct = percentUsed(volume);
   const color = pct >= NEAR_FULL ? 'danger' : 'accent';
   return (
-    <Box px={px} py={16} gap={10}>
-      <Row between align="flex-start" gap={16}>
-        <VolumeName volume={volume} />
-        <VolumeFigures volume={volume} color={color} />
-      </Row>
-      <Progress value={pct / 100} color={color} thickness={9} rounded />
-    </Box>
+    <ListRow.Line>
+      <Box gap={10}>
+        <Row between align="flex-start" gap={16}>
+          <VolumeName volume={volume} />
+          <VolumeFigures volume={volume} color={color} />
+        </Row>
+        <Progress value={pct / 100} color={color} thickness={9} rounded />
+      </Box>
+    </ListRow.Line>
   );
 }
 

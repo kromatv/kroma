@@ -3,7 +3,7 @@ import { notice, setOutput, summary, warning } from '../github/actions';
 import { changedFiles } from '../github/changed-files';
 import { readRepo } from '../github/event';
 import { runVerb, type Verb } from '../verbs';
-import { ascClient } from './asc-client';
+import { type Asc, ascClient } from './asc-client';
 import { readAscKey } from './asc-token';
 import {
   APPS,
@@ -17,6 +17,7 @@ import { appId, type BetaGroup, type GroupWanted, resolveGroup } from './beta-gr
 import { type Delivery, feed, settled } from './distribute';
 import { lastUpload } from './last-upload';
 import { crashesReport, testerCrashes } from './tester-crashes';
+import { uploadFate } from './upload-fate';
 
 const PLATFORMS: readonly Platform[] = ['IOS', 'TV_OS'];
 const WAIT_MINUTES = 45;
@@ -89,6 +90,21 @@ function table(group: BetaGroup, deliveries: Delivery[]): string {
   return [...head, ...columns, ...deliveries.map(row), ''].join('\n');
 }
 
+function tell(text: string): void {
+  console.log(text);
+  summary(text);
+}
+
+async function failOnRefusal(asc: Asc, app: string): Promise<void> {
+  const fates = await Promise.all(PLATFORMS.map((platform) => uploadFate(asc, app, platform)));
+  const rows = fates.map((fate) => `| ${fate.platform} | ${fate.upload} |`);
+  tell(['| Platform | Newest upload |', '| --- | --- |', ...rows, ''].join('\n'));
+  const refusals = fates.flatMap((fate) => fate.refusal ?? []);
+  if (refusals.length > 0) {
+    throw new Error(refusals.join('\n'));
+  }
+}
+
 async function feedGroup(argv: string[]): Promise<void> {
   const { values } = parseArgs({
     args: argv,
@@ -116,7 +132,8 @@ async function feedGroup(argv: string[]): Promise<void> {
   const deliveries = await Promise.all(
     PLATFORMS.map((platform) => feed(asc, { app, group }, platform)),
   );
-  summary(table(group, deliveries));
+  tell(table(group, deliveries));
+  await failOnRefusal(asc, app);
 }
 
 async function crashes(argv: string[]): Promise<void> {
@@ -132,9 +149,7 @@ async function crashes(argv: string[]): Promise<void> {
   }
   const asc = ascClient(key);
   const found = await testerCrashes(asc, await appId(asc), Date.now() - days * DAY_MS);
-  const text = crashesReport(found, days);
-  console.log(text);
-  summary(text);
+  tell(crashesReport(found, days));
 }
 
 const VERBS = new Map<string, Verb>([

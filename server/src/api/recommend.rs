@@ -57,10 +57,7 @@ pub async fn for_you(
     let engine = state.clone();
     let uid = viewer.user.id.clone();
     let asked = Asked { viewer, locale, view: None };
-    row(&state, asked, move |_| {
-        recommend::for_you(&engine, recommend::Row { viewer: &uid, len: ROW_LEN })
-    })
-    .await
+    row(&state, asked, move |_| recommend::for_you(&engine, &uid)).await
 }
 
 #[derive(Deserialize)]

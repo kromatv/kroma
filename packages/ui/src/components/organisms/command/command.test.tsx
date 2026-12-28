@@ -335,11 +335,17 @@ describe('Command', () => {
 
   it('closes when the scrim is pressed', () => {
     const { onClose } = show();
-    fireEvent.click(screen.getByLabelText('Close search'));
+    fireEvent.click(screen.getByLabelText('Close'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('names the scrim in the language of the screen it is on', () => {
+  it('closes on the button beside its field', () => {
+    const { onClose } = show();
+    fireEvent.click(screen.getByRole('button', { name: 'Close search' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('names that button in the language of the screen it is on', () => {
     render(
       onScreen(
         <I18nProvider locale="fr">

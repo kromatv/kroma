@@ -1,9 +1,11 @@
 import { metadata } from '@kromatv/client/test';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { windowWidth } from '@kromatv/ui/testing';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SheetHandle } from '#mobile/components/ui';
-import { filmCard, seriesCard } from '#mobile/lib/offline/catalogue.fixture';
+import type { GenrePickerSheetProps } from './genre-picker-sheet.component';
+import { filmCard } from '#mobile/lib/offline/catalogue.fixture';
 
 vi.mock(
   'expo-router',
@@ -19,66 +21,84 @@ vi.mock(
 );
 
 const { GenrePickerSheet } = await import('./genre-picker-sheet.component');
-const { openPage, phone, resetPhone } = await import('#mobile/screens/title-screen.fixture');
+const { openPage, resetPhone } = await import('#mobile/screens/title-screen.fixture');
 
 const withGenres = <T extends object>(card: T, genres: string[]) => ({
   ...card,
   metadata: metadata({ genres }),
 });
 
-function sheet() {
+const FILMS = [
+  withGenres(filmCard('m1', 'Dune'), ['Drama', 'Science Fiction']),
+  withGenres(filmCard('m2', 'Heat'), ['Drama', 'Crime']),
+];
+
+function sheet(props: Partial<GenrePickerSheetProps> = {}) {
   const handle = createRef<SheetHandle>();
   const onPick = vi.fn();
-  openPage(<GenrePickerSheet ref={handle} onPick={onPick} />);
-  return { onPick, present: () => act(() => handle.current?.present()) };
+  openPage(<GenrePickerSheet ref={handle} titles={FILMS} onPick={onPick} {...props} />);
+  act(() => handle.current?.present());
+  return onPick;
 }
 
-afterEach(() => {
-  resetPhone();
-});
+const tiles = () => screen.queryAllByRole('button').map((tile) => tile.textContent);
+
+beforeEach(() => windowWidth(390));
+
+afterEach(resetPhone);
 
 describe('the genre picker', () => {
-  it('asks for nothing until it opens', () => {
+  it('counts each genre over the titles, in alphabetical order', () => {
     sheet();
 
-    expect(phone.asked).toEqual([]);
+    expect(tiles()).toEqual(['Crime1 title', 'Drama2 titles', 'Science Fiction1 title']);
   });
 
-  it('counts each genre over the films and the series', async () => {
-    phone.answers['/movies?view=card'] = [
-      withGenres(filmCard('m1', 'Dune'), ['Drama']),
-      withGenres(filmCard('m2', 'Heat'), ['Drama', 'Crime']),
-    ];
-    phone.answers['/shows?view=card'] = [withGenres(seriesCard('s1', 'Dark'), ['Drama'])];
-    const { present } = sheet();
+  it('hands back the genre pressed', () => {
+    const onPick = sheet();
 
-    present();
-
-    const list = within(await screen.findByRole('list'));
-    expect(list.getAllByRole('button').map((tile) => tile.textContent)).toEqual([
-      'genre.drama3',
-      'genre.crime1',
-    ]);
-  });
-
-  it('hands back the genre pressed', async () => {
-    phone.answers['/movies?view=card'] = [withGenres(filmCard('m1', 'Dune'), ['Science Fiction'])];
-    phone.answers['/shows?view=card'] = [];
-    const { onPick, present } = sheet();
-    present();
-
-    fireEvent.click(await screen.findByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Science Fiction' }));
 
     expect(onPick).toHaveBeenCalledExactlyOnceWith('science-fiction');
   });
 
-  it('says it is waiting, then that the server failed', async () => {
-    const { present } = sheet();
+  it('offers every title again where the pick narrows a page', () => {
+    const onClear = vi.fn();
+    const onPick = sheet({ genre: 'crime', onClear });
 
-    present();
-    const waiting = screen.queryByText('common.loading');
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
 
-    expect(waiting).toBeTruthy();
-    expect(await screen.findByText('error.serverBody')).toBeTruthy();
+    expect(tiles()[0]).toBe('All2 titles');
+    expect(onClear).toHaveBeenCalledOnce();
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the genre of the page', { genre: 'crime' }, ['Crime']],
+    ['all of them, on a page that is not narrowed', { onClear: () => undefined }, ['All']],
+    ['none, where no genre is open', {}, []],
+  ])('lights %s', (_what, props, lit) => {
+    sheet(props);
+
+    const pressed = screen.queryAllByRole('button', { pressed: true });
+
+    expect(pressed.map((tile) => tile.getAttribute('aria-label'))).toEqual(lit);
+  });
+
+  it('puts behind a genre the picture of one of its titles', () => {
+    const pictured = Object.assign(withGenres(filmCard('m3', 'Up'), ['Family']), {
+      metadata: metadata({ genres: ['Family'], backdropUrl: '/art/up.webp' }),
+    });
+
+    sheet({ titles: [...FILMS, pictured] });
+
+    expect(document.body.innerHTML).toContain('/art/up.webp');
+  });
+
+  it('draws what it is given while the titles are on their way', () => {
+    sheet({ titles: undefined, waiting: <p>one moment</p> });
+
+    expect(screen.getByText('one moment')).toBeTruthy();
+    expect(tiles()).toEqual([]);
   });
 });

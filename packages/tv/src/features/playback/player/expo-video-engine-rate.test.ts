@@ -109,6 +109,15 @@ describe('ExpoVideoEngine rate', () => {
     expect(players.map(({ volume }) => volume)).toEqual([0.4, 0.4]);
   });
 
+  it('leaves a player it let go of as loud as it was', () => {
+    const { engine, player } = engineOn();
+    engine.destroy();
+
+    engine.setGain(0.4);
+
+    expect(player.volume).toBe(1);
+  });
+
   it('leaves a Samsung player at its normal rate', () => {
     rn.os = 'tizen';
     const { engine, player } = engineOn();

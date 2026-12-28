@@ -10,6 +10,7 @@ import {
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Frost } from '#ui/components/atoms/frost';
+import { useBreakpoint } from '#ui/core';
 import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { MEMBER_INSET } from '#ui/lib/focus-ring/ring-scope';
 import { RingScope } from '#ui/lib/focus-ring/ring-scope.component';
@@ -29,6 +30,16 @@ const InMember = createContext<Lead | null>(null);
  * must not draw a surface of its own, and takes the group's size. */
 export function useListGroup(): ListGroupSlot | null {
   return useContext(InGroup);
+}
+
+/** The size a row or its group settles on: the one asked for, the group's, then
+ *  the app's. On a phone's width it is never under `md`, whoever asked. */
+export function useRowSize(asked?: ControlSize): ControlSize {
+  const group = useListGroup();
+  const defaults = useEntryDefaults();
+  const phone = useBreakpoint() === 'base';
+  const size = asked ?? group?.size ?? defaults.size;
+  return phone && size === 'sm' ? 'md' : size;
 }
 
 /** Tells the group how far a member keeps its content from its edges, so the
@@ -66,7 +77,8 @@ function Member({ ruled, inset, divider, children }: Readonly<MemberProps>) {
 interface ListGroupProps {
   children: ReactNode;
   /** The size members fall back to, defaulting to the app's
-   *  (`KitProvider`). A member's own `size` still wins. */
+   *  (`KitProvider`). A member's own `size` still wins. A phone's width draws
+   *  `sm` as `md`. */
   size?: ControlSize;
   /** Insets the hairlines from the card's edge, so they read as separators
    *  between rows rather than as full-width rules. Defaults to the members'
@@ -76,8 +88,7 @@ interface ListGroupProps {
 }
 
 function ListGroup({ children, size, divider, style }: Readonly<ListGroupProps>) {
-  const entryDefaults = useEntryDefaults();
-  const shell = size ?? entryDefaults.size;
+  const shell = useRowSize(size);
   const metrics = CONTROL[shell];
   const items = Children.toArray(children);
   const slot = useMemo(() => ({ size: shell }), [shell]);

@@ -1,4 +1,4 @@
-use crate::together::{MemberState, RoomPhase};
+use crate::together::{Call, MemberState, PeerId, RoomPhase};
 
 use super::*;
 use crate::together::kept_room::Member;
@@ -125,4 +125,18 @@ fn someone_who_just_joined_is_waited_for() {
     let member = Member::joining(leo(), T0);
 
     assert!(member.is_waited_for());
+}
+
+#[test]
+fn someone_who_left_the_room_takes_no_part_in_its_call() {
+    let mut room = opening(Vec::new()).unwrap();
+    let talking = Call {
+        peer: PeerId::try_from("tv".to_string()).unwrap(),
+        mic: true,
+        camera: false,
+    };
+
+    room.set_call("u-9", &talking);
+
+    assert!(room.members.iter().all(|member| member.call.is_none()));
 }

@@ -47,26 +47,15 @@ fn hang_up(to: &TcpStream) -> io::Result<()> {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "connects to a listener of its own"
-)]
 mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    use tokio::net::TcpListener;
     use tokio::time::sleep;
 
     use super::*;
+    use crate::test_support::two_ends;
 
     const GRACE: Duration = Duration::from_millis(100);
     const LONG: Duration = Duration::from_secs(30);
-
-    async fn two_ends() -> (TcpStream, TcpStream) {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let at = listener.local_addr().unwrap();
-        let caller = TcpStream::connect(at).await.unwrap();
-        (caller, listener.accept().await.unwrap().0)
-    }
 
     #[tokio::test]
     async fn a_visitor_that_says_nothing_is_let_go() {

@@ -260,9 +260,6 @@ async fn reset(
     State(state): State<SharedState>,
     Asked { user, target }: Asked,
 ) -> Result<Response, Response> {
-    if blocking(move || art_chosen::reset(&state, target.slot())).await? {
-        Ok(StatusCode::NO_CONTENT.into_response())
-    } else {
-        Err(not_found(&user))
-    }
+    let was_reset = blocking(move || art_chosen::reset(&state, target.slot())).await?;
+    was_reset.then(|| StatusCode::NO_CONTENT.into_response()).ok_or_else(|| not_found(&user))
 }

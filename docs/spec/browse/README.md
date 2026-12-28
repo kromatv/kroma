@@ -315,6 +315,20 @@ read its folder.
 **BROWSE-66** (SHIPPED) - With both filters set, a series passes only when one of its episodes
 has both, not when one episode has the audio and another the subtitles.
 
+## Picking a genre
+
+Status: **SHIPPED** on web, television and mobile
+
+**BROWSE-86** (SHIPPED) - The Films and Series pages offer every genre their titles carry in one
+list, in the alphabetical order of the viewer's language. Each genre shows its own colour, a
+picture of one of its titles and how many titles carry it.
+
+**BROWSE-87** (SHIPPED) - The list marks the genre that is set, and its first choice goes back to
+every title.
+
+**BROWSE-88** (SHIPPED) - On the web and on mobile, the page of a genre opens the same list, and
+a pick there changes the genre without leaving the page.
+
 ## Sections across the Films and Series grids
 
 Status: **SHIPPED** on web

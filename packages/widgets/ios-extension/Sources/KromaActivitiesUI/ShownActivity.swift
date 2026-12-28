@@ -25,14 +25,15 @@ struct ShownActivity {
   var isRemote: Bool { attributes.kind == "remote" }
   var isDone: Bool { state.isDone && !isRemote }
 
-  var symbol: String {
-    if isRemote {
-      return "tv.fill"
+  var glyph: String {
+    if state.resting {
+      return "pause.fill"
     }
-    if isDone {
-      return "checkmark.circle.fill"
-    }
-    return state.resting ? "pause.circle.fill" : "arrow.down.circle.fill"
+    return isRemote ? "tv.fill" : "arrow.down"
+  }
+
+  var locale: Locale {
+    attributes.language.map(Locale.init(identifier:)) ?? .current
   }
 
   var picture: UIImage? {

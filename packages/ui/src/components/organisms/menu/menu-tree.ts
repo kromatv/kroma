@@ -4,6 +4,8 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import type { IconName } from '#ui/components/atoms/icon';
+import { nameOf } from '#ui/lib/a11y/name-of';
 import { directChildren, partsOf } from '#ui/lib/parts/parts';
 import type { ChoiceSpec, MenuChoices, MenuGroupProps } from './menu-choice';
 import type { MenuDismissReason } from './menu-context';
@@ -14,16 +16,33 @@ import { type MenuSubmenuProps, Submenu } from './menu-submenu.component';
 /** One row the keys can land on, in the order the rows were written. `select`
  *  is absent on a row that delegates, whose link is what activation reaches. */
 interface MenuRowSpec {
+  id: string;
   label: string;
+  icon: IconName | undefined;
+  danger: boolean;
   disabled: boolean;
   select: (() => void) | undefined;
   submenu: MenuLevel | undefined;
   choice: { group: string; value: string } | undefined;
 }
 
+/** A row where it is written, with its place among the rows of its level. */
+interface RowEntry {
+  kind: 'row';
+  element: ReactElement;
+  row: number;
+  spec: MenuRowSpec;
+}
+
 type MenuEntry =
-  | { kind: 'row'; element: ReactElement; row: number }
-  | { kind: 'group'; key: string; labelled: boolean; entries: readonly MenuEntry[] }
+  | RowEntry
+  | {
+      kind: 'group';
+      key: string;
+      labelled: boolean;
+      name: string | undefined;
+      entries: readonly MenuEntry[];
+    }
   | { kind: 'face'; element: ReactElement };
 
 /** One menu's worth of entries, the Root's or a submenu's, and its rows. */
@@ -48,6 +67,16 @@ function isPart<P>(node: ReactElement, part: JSXElementConstructor<P>): node is 
   return node.type === part;
 }
 
+/** Whether an entry is the line between two blocks of rows. */
+function isRule(node: ReactElement): boolean {
+  return node.type === Separator;
+}
+
+/** Whether an entry says what the menu acts for. */
+function isHeader(node: ReactElement): node is ReactElement<{ children: ReactNode }> {
+  return node.type === Header;
+}
+
 /** Whether a Root's child belongs in its surface rather than in place. */
 function isEntry(node: ReactNode): node is ReactElement {
   return isValidElement(node) && ENTRIES.has(node.type);
@@ -55,13 +84,16 @@ function isEntry(node: ReactNode): node is ReactElement {
 
 function rowEntry(element: ReactElement, walk: Walk, spec: MenuRowSpec): MenuEntry {
   walk.rows.push(spec);
-  return { kind: 'row', element, row: walk.rows.length - 1 };
+  return { kind: 'row', element, row: walk.rows.length - 1, spec };
 }
 
-function itemRow(props: MenuItemProps, group: string | undefined): MenuRowSpec {
-  const { value } = props;
+function itemRow(props: MenuItemProps, group: string | undefined, id: string): MenuRowSpec {
+  const { value, icon, tone } = props;
   return {
+    id,
     label: labelOf(props),
+    icon,
+    danger: tone === 'danger',
     disabled: props.disabled === true,
     select: props.onSelect,
     submenu: undefined,
@@ -71,7 +103,10 @@ function itemRow(props: MenuItemProps, group: string | undefined): MenuRowSpec {
 
 function submenuRow(props: MenuSubmenuProps, walk: Walk, path: string): MenuRowSpec {
   return {
+    id: path,
     label: props.label,
+    icon: props.icon,
+    danger: false,
     disabled: props.disabled === true,
     select: undefined,
     submenu: levelOf(props.children, { label: props.label, path, choices: walk.choices }),
@@ -85,17 +120,19 @@ function groupEntry(props: MenuGroupProps, walk: Walk, path: string): MenuEntry 
     walk.choices.push({ id: path, props });
   }
   const inner: Walk = { ...walk, group: holds ? path : walk.group };
+  const heading = partsOf(props.children, GroupLabel);
   return {
     kind: 'group',
     key: path,
-    labelled: partsOf(props.children, GroupLabel).length > 0,
+    labelled: heading.length > 0,
+    name: nameOf(heading),
     entries: entriesOf(props.children, inner, path),
   };
 }
 
 function entryOf(child: ReactElement, walk: Walk, path: string): MenuEntry[] {
   if (isPart(child, Item)) {
-    return [rowEntry(child, walk, itemRow(child.props, walk.group))];
+    return [rowEntry(child, walk, itemRow(child.props, walk.group, path))];
   }
   if (isPart(child, Submenu)) {
     return [rowEntry(child, walk, submenuRow(child.props, walk, path))];
@@ -138,12 +175,35 @@ function firstEnabled(rows: readonly MenuRowSpec[]): number {
   );
 }
 
+/** The levels `rows` open one after the other from `root`, up to the first row
+ *  that opens none, and the last of them. */
+function levelsAlong(root: MenuLevel, rows: readonly number[]) {
+  const levels = [root];
+  let level = root;
+  for (const row of rows) {
+    const next = level.rows[row]?.submenu;
+    if (!next) {
+      break;
+    }
+    levels.push(next);
+    level = next;
+  }
+  return { levels, level };
+}
+
+const runNow = (select: () => void) => select();
+
 /** What picking a row that opens no submenu does: a radio closes the menu as
  *  any action does, a checkbox leaves it open, and the item's own `onSelect`
  *  runs last. */
 function pickRow(
   row: MenuRowSpec,
-  at: { choices: MenuChoices; dismiss: (reason: MenuDismissReason) => void },
+  at: {
+    choices: MenuChoices;
+    dismiss: (reason: MenuDismissReason) => unknown;
+    /** Runs the row's `onSelect`, at once where it is absent. */
+    after?: (select: () => void) => void;
+  },
 ): void {
   const choice = row.choice ? at.choices.get(row.choice.group) : undefined;
   if (!choice?.multiple) {
@@ -152,8 +212,10 @@ function pickRow(
   if (choice && row.choice) {
     choice.pick(row.choice.value);
   }
-  row.select?.();
+  if (row.select) {
+    (at.after ?? runNow)(row.select);
+  }
 }
 
-export type { MenuEntry, MenuLevel, MenuRowSpec };
-export { firstEnabled, isEntry, menuOf, pickRow };
+export type { MenuEntry, MenuLevel, MenuRowSpec, RowEntry };
+export { firstEnabled, isEntry, isHeader, isRule, levelsAlong, menuOf, pickRow };

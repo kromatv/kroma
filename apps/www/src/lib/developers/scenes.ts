@@ -34,7 +34,11 @@ const SOURCES: Record<View, (last?: Call) => Source[]> = {
     sourceOf('module.json', '"title.actions"'),
   ],
   page: (last) => [
-    sourceOf('ui/src/TonightPage.tsx', 'export default function', last && [PAGE_RUNS[last.method]]),
+    sourceOf(
+      'ui/src/tonight-page.tsx',
+      'export default function',
+      last && [PAGE_RUNS[last.method]],
+    ),
     sourceOf('server/src/kept.rs', 'pub async fn list'),
   ],
   row: () => [sourceOf('server/src/row.rs', undefined, ['shorter_than(&ctx', 'all(sql'])],

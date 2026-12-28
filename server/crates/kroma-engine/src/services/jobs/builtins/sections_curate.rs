@@ -258,6 +258,21 @@ mod tests {
     }
 
     #[test]
+    fn five_films_of_one_director_make_a_row_with_no_model_to_ask() {
+        let state = test_state();
+        FIVE.iter().for_each(|id| seed_movie(&state, id));
+        state.sql(
+            r#"UPDATE items SET metadata = '{"tmdbId":1,"tmdbUrl":"x","genres":[],"crew":[{"name":"Agnes Varda","job":"Director"}]}'"#,
+        );
+
+        run(&JobContext::for_test(state.clone())).unwrap();
+
+        let rows = crate::db::get_curated(&state.db).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!((rows[0].source.as_str(), rows[0].item_ids.len()), ("director", 5));
+    }
+
+    #[test]
     fn interleave_alternates_and_drains_the_longer_side() {
         assert_eq!(
             interleave([1, 2].into_iter(), [3, 4].into_iter()),

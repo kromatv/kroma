@@ -126,6 +126,28 @@ fn overlay_show_detail_covers_show_episodes_and_season_cast() {
     );
 }
 
+#[test]
+fn what_nobody_translated_keeps_the_words_it_was_stored_with() {
+    let p = pool();
+    put_french(&p, metadata_core::SHOW, "s1", &TransData::default());
+    let mut detail = two_seasons();
+    detail.seasons[0].cast = meta("Season").cast;
+    detail.seasons[0].missing = vec![ListedEpisode {
+        episode: 2,
+        title: Some("Listed".into()),
+        overview: None,
+        air_date: None,
+        still_url: None,
+    }];
+
+    overlay_show_detail(&p, &mut detail, "fr").unwrap();
+
+    let season = &detail.seasons[0];
+    assert_eq!(detail.show.title, "T");
+    assert_eq!(season.cast[0].character.as_deref(), Some("Orig Char"));
+    assert_eq!(season.missing[0].title.as_deref(), Some("Listed"));
+}
+
 fn two_seasons() -> ShowDetail {
     ShowDetail {
         show: show("s1"),

@@ -35,7 +35,7 @@ mod subtitle_track;
 
 pub(crate) use external_subtitles::convert_ahead;
 use download::{discard_download, download_item, give_up_small, prepare_download, small_offer};
-use hls::{hls_beginning, hls_file, hls_master, hls_media, hls_subtitles};
+use hls::{hls_beginning, hls_file, hls_get_ready, hls_master, hls_media, hls_subtitles};
 pub(crate) use media_file::file_of;
 pub(crate) use subtitle_track::extract_webvtt;
 use subtitle_track::{subtitles, vtt_response};
@@ -57,7 +57,7 @@ fn byte_sink(
 /// grant decides what it may read (ACCT-35).
 pub fn routes() -> Router<SharedState> {
     let hls = Router::new()
-        .route("/index.m3u8", get(hls_master))
+        .route("/index.m3u8", get(hls_master).post(hls_get_ready))
         .route("/parts.m3u8", get(hls_media))
         .route("/stocked.m3u8", get(hls_media))
         .route("/subtitles.m3u8", get(hls_subtitles))

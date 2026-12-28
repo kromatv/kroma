@@ -8,7 +8,7 @@ import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
 function Facts({ facts }: Readonly<{ facts: readonly Fact[] }>) {
   return (
-    <ListRow.Group size="sm">
+    <ListRow.Group>
       {facts.map((fact) => (
         <ListRow.Root key={fact.label}>
           <ListRow.Label>{fact.label}</ListRow.Label>

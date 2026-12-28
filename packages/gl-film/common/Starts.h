@@ -13,7 +13,7 @@ inline constexpr std::chrono::milliseconds kLivedOn{2000};
 
 /// On the disk once it returns: a driver can end the app, or the whole device, at any moment after.
 /// None is only kept after `lived`, when no other number came: an app that crashes is still told that it
-/// leaves the screen, and would take that for somebody who left.
+/// leaves the screen, and would take that for somebody who left. One thread at a time may call it.
 void setLostStarts(const std::string &file, int starts, std::chrono::milliseconds lived = kLivedOn);
 
 /// A file for them in `folder`, of its own for each time that the app's package was put at `package`.

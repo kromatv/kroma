@@ -14,8 +14,8 @@ function phone() {
       return { remove: () => hearers.delete(hear) };
     },
   };
-  const press = (action: string) =>
-    hearers.forEach((hear) => hear({ id: `press-${action}`, kind: 'downloads', action }));
+  const press = (action: string, kind: ActivityPress['kind'] = 'downloads') =>
+    hearers.forEach((hear) => hear({ id: `press-${action}`, kind, action }));
   return { native, press };
 }
 
@@ -94,11 +94,12 @@ describe('a button of a Live Activity', () => {
     expect(native.settle).toHaveBeenCalledWith('press-pause');
   });
 
-  it('is heard no more once nobody listens', () => {
+  it('is heard for its own activity alone, and no more once nobody listens', () => {
     const { native, press } = phone();
     const answer = vi.fn();
     const leave = activityStore(native).onPress('downloads', answer);
 
+    press('pause', 'remote');
     leave();
     press('pause');
 

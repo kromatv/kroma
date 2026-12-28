@@ -85,10 +85,8 @@ async fn deliver(settings: &Settings, msg: Message) -> Result<(), String> {
         None => {
             exchange.bytes_out = msg.formatted().len() as u64;
             let sent = send(settings, &exchange.host, port, msg).await;
-            exchange.status = match &sent {
-                Ok(response) => Some(response.code().into()),
-                Err(error) => error.status().map(u16::from),
-            };
+            let code = sent.as_ref().map_or_else(Error::status, |answer| Some(answer.code()));
+            exchange.status = code.map(u16::from);
             sent.map(|_| ()).map_err(|e| e.to_string())
         }
     };

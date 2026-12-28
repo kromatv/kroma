@@ -104,6 +104,7 @@ describe('restated', () => {
         },
         title: { fontFamily: 'var(--f)', fontWeight: '700', fontSize: 30, lineHeight: 36 },
         fluid: { fontFamily: 'var(--f)', fontWeight: '700', fontSize: 'var(--s)', lineHeight: 36 },
+        plain: { fontWeight: '400', fontSize: 12, lineHeight: 16 },
       },
     } as unknown as Theme;
 
@@ -116,5 +117,6 @@ describe('restated', () => {
     expect(out['--type-title-family']).toBe('var(--f)');
     expect(out['--type-title-spacing']).toBeUndefined();
     expect(out['--type-fluid-size']).toBeUndefined();
+    expect(out['--type-plain-family']).toBe('');
   });
 });

@@ -2,6 +2,9 @@
   "profiles.add": "追加",
   "profiles.addProfile": "プロフィールを追加",
   "profiles.deviceSettings": "設定",
+  "profiles.removeKeepsDownloads": "ダウンロードした作品はこのデバイスに残ります。設定から削除できます。",
+  "profiles.removeSub": "プロフィールが削除されるのはこのデバイスだけで、サーバー上のデータは削除されません。もう一度表示するには、「$t(profiles.add)」を選んでからサーバーを選んでください。",
+  "profiles.removeTitle": "{name}をこのデバイスから削除しますか？",
   "profiles.serverOffline": "オフライン",
   "profiles.subtitle": "プロフィールを選ぶか、クイック接続でデバイスを連携してください。"
 }

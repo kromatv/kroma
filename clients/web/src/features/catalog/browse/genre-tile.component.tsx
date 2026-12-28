@@ -1,5 +1,4 @@
 import {
-  findGenre,
   genreColors,
   genreLabel,
   genreSegment,
@@ -68,7 +67,7 @@ export function GenreTile({ genre, count, backdrop }: Readonly<GenreTileProps>) 
   const t = useT();
   const [from, to] = genreColors(genre.slug);
   const icon = genreIcon(genre.slug);
-  const label = genreLabel(t, findGenre(genre.slug) ?? genre.name);
+  const label = genreLabel(t, genre.name);
   return (
     <Focusable style={s.tile} label={label} asChild>
       <RouteLink to="/genres/$id" params={{ id: genreSegment(genre.slug) }}>

@@ -5,7 +5,7 @@ export default defineModule({
   pages: [
     {
       path: 'tonight',
-      component: lazy(() => import('./TonightPage')),
+      component: lazy(() => import('./tonight-page')),
       nav: {
         label: 'nav.tonight',
         icon: 'moon',

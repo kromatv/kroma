@@ -13,7 +13,7 @@ const Made = z.object({
 export type Made = z.infer<typeof Made>;
 
 const Named = z.array(z.object({ name: z.string() }));
-const Load = z.tuple([z.object({ bps: z.number().nullable() })]);
+const Load = z.tuple([z.object({ bps: z.number() })]);
 
 /** The statements over the relays this service sets up. */
 const books = (db: D1Database) => ({
@@ -61,10 +61,10 @@ const health = (db: D1Database) => ({
   /** The bits a second each relay that is there carried of late, on average. */
   async load(now: number): Promise<number> {
     const { results } = await db
-      .prepare(`WITH ${THERE} SELECT AVG(bps) AS bps FROM there`)
+      .prepare(`WITH ${THERE} SELECT COALESCE(AVG(bps), 0) AS bps FROM there`)
       .bind(now)
       .all();
-    return Load.parse(results)[0].bps ?? 0;
+    return Load.parse(results)[0].bps;
   },
 });
 

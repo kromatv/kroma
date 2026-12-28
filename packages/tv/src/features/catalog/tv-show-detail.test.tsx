@@ -1,4 +1,4 @@
-import type { ShowDetail, UpNext } from '@kromatv/client/media';
+import type { MediaItem, ShowDetail, UpNext } from '@kromatv/client/media';
 import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mediaItem, metadata, show } from '#tv/shared/media.fixtures';
@@ -12,6 +12,7 @@ import {
 } from '#tv/features/catalog/catalog-stage.fixture';
 import { cutText } from '#tv/features/catalog/long-text.fixture';
 import { pendingAnswer } from '#tv/shared/pending-answer.fixture';
+import { FilmAheadProvider } from '#tv/shared/playback/film-ahead.component';
 import { TvShowDetail } from '#tv/features/catalog/tv-show-detail.component';
 
 const marks = vi.hoisted(() => ({ watched: new Set<string>(), toggle: vi.fn() }));
@@ -126,7 +127,30 @@ describe('a series page under a remote', () => {
   });
 });
 
+const Ahead = ({ item }: Readonly<{ item: MediaItem }>) => (
+  <p>{`${item.episodeTitle} got ready`}</p>
+);
+
+const ReadyPage = () => (
+  <FilmAheadProvider value={{ Ahead }}>
+    <TvShowDetail />
+  </FilmAheadProvider>
+);
+
 describe('the play button of a series', () => {
+  it('has the episode it plays got ready while the page is read', async () => {
+    const client = catalogClient({
+      media: { show: async () => DETAIL },
+      playback: { upNext: async () => ({ item: ENGINEER, resume: false }) },
+    });
+
+    await openCatalog({ screens: { show: ReadyPage }, client }, (nav) =>
+      nav.go('show', { show: SILO }),
+    );
+
+    expect(screen.getByText('The Engineer got ready')).toBeTruthy();
+  });
+
   it('resumes the episode the server continues with', async () => {
     const { nav } = await open({ upNext: async () => ({ item: HOLSTON, resume: true }) });
 

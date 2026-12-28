@@ -22,6 +22,8 @@ const FILES = {
   ].join('\n'),
 };
 
+const ELSEWHERE = 'https://elsewhere.test/script.js';
+
 let root = '';
 
 beforeEach(() => {
@@ -73,7 +75,7 @@ async function build(started = pageOf, options?: BootPartsOptions) {
     root,
     plugins: [prerender(started), bootParts(options)],
     builder: { buildApp: buildClient },
-    build: { rolldownOptions: { input: join(root, 'src/main.js') } },
+    build: { rolldownOptions: { input: join(root, 'src/main.js'), external: [ELSEWHERE] } },
   });
   await builder.buildApp();
   return readFileSync(join(root, 'dist/_shell.html'), 'utf8');
@@ -82,15 +84,14 @@ async function build(started = pageOf, options?: BootPartsOptions) {
 const partsOf = (page: string): string[] =>
   JSON.parse(/for\(const part of (\[.*?\])\)/.exec(page)?.[1] ?? '[]');
 
+const namesOf = (parts: readonly string[]): string[] =>
+  parts.map((part) => part.replace(/-[\w-]{8}\.js$/, ''));
+
 describe('bootParts', () => {
   it('has the page import the packages, then the client, then what starts them', async () => {
     const parts = partsOf(await build());
 
-    expect(parts.map((part) => part.replace(/-[\w-]{8}\.js$/, ''))).toEqual([
-      '/assets/boot-0',
-      '/assets/boot-1',
-      '/assets/main',
-    ]);
+    expect(namesOf(parts)).toEqual(['/assets/boot-0', '/assets/boot-1', '/assets/main']);
     expect(parts.every((part) => existsSync(join(root, 'dist', part)))).toBe(true);
   });
 
@@ -116,6 +117,15 @@ describe('bootParts', () => {
       ahead: { scripts: [], words: {} },
     });
     expect(page).toContain('globalThis.opened=PAGE_FILES');
+  });
+
+  it('cuts a client that starts from a script of another site too', async () => {
+    writeFileSync(join(root, 'src/main.js'), `import '${ELSEWHERE}'; ${FILES['src/main.js']}`);
+
+    const parts = partsOf(await build());
+
+    const own = parts.filter((part) => !part.includes(ELSEWHERE));
+    expect(namesOf(own)).toEqual(['/assets/boot-0', '/assets/boot-1', '/assets/main']);
   });
 
   it('fails a build none of whose pages starts from its entry', async () => {

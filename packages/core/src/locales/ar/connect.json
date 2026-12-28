@@ -3,6 +3,7 @@
   "connect.addServerTitle": "إضافة خادم",
   "connect.authorize": "السماح",
   "connect.backToProfiles": "اضغط على «رجوع» للعودة إلى الملفات الشخصية",
+  "connect.chooseServer": "اختر الخادم الذي يوجد عليه هذا الملف الشخصي.",
   "connect.codePrompt": "أدخل الرمز المكون من 4 أرقام الظاهر على التلفزيون لربطه بالحساب.",
   "connect.codePromptForUser": "أدخل الرمز المكون من 4 أرقام الظاهر على التلفزيون لربطه بحساب {name}.",
   "connect.connect": "ربط",
@@ -22,6 +23,9 @@
   "connect.orInAppSuffix": ":",
   "connect.quickConnect": "الاتصال السريع",
   "connect.quickConnectUnavailable": "الاتصال السريع غير متاح",
+  "connect.removeServer": "إزالة {name}",
+  "connect.removeServerSub": "سيتم تسجيل خروج ملفاته الشخصية من هذا الجهاز. لن يُحذف أي شيء من الخادم.",
+  "connect.removeServerTitle": "إزالة {name}؟",
   "connect.scanOrType": "امسح رمز QR الظاهر على التلفزيون، أو اكتب الرمز الموجود تحته.",
   "connect.scanQrConnected": "امسح رمز QR هذا بجهاز سجّل الدخول بالفعل",
   "connect.scanTvQr": "اضغط للمسح",
@@ -30,6 +34,8 @@
   "connect.schemeSecure": "اتصال مشفّر (HTTPS)",
   "connect.schemeUnknown": "لم يستجب أي خادم بعد",
   "connect.searchingServer": "جارٍ البحث عن خادم KROMA…",
+  "connect.serverAddress": "عنوان الخادم",
+  "connect.serverAddressHint": "العنوان الذي تفتحه في المتصفح، أو عنوان محلي مثل 192.168.1.50:4040.",
   "connect.serverNotFound": "تعذّر العثور على خادم KROMA",
   "connect.serverPlaceholder": "example.kroma.net",
   "connect.serverUnownedCheck": "إعادة التحقق",
@@ -40,5 +46,6 @@
   "connect.tooManyPending": "عدد كبير من الأجهزة ينتظر الربط. أعد المحاولة بعد قليل.",
   "connect.unreachable": "لم يستجب أي خادم على هذا العنوان",
   "connect.waitingApproval": "في انتظار الموافقة على جهاز آخر…",
-  "connect.willConnectSoon": "سيكون التلفزيون جاهزًا بعد لحظات."
+  "connect.willConnectSoon": "سيكون التلفزيون جاهزًا بعد لحظات.",
+  "connect.yourServers": "خوادمك"
 }

@@ -38,13 +38,11 @@ interface MissingOrder {
 }
 
 async function search({ client, rights, group, items }: MissingOrder): Promise<boolean> {
-  if (rights.canMonitor) {
+  if (rights.canMonitor || group.requestId === null) {
     const answer = await client.monitoring.search(group.kind, group.tmdbId, episodeRefs(items));
     return answer.started;
   }
-  if (group.requestId !== null) {
-    await client.requests.autoSearch(group.requestId);
-  }
+  await client.requests.autoSearch(group.requestId);
   return true;
 }
 

@@ -1,6 +1,6 @@
 import type { BottomSheetFlatListMethods } from '@gorhom/bottom-sheet';
 import { LANG_OFF } from '@kromatv/core';
-import { Icon, lineBox, styles, Text, useTypeScale } from '@kromatv/ui/kit';
+import { Icon, styles, Text, useListRowHeight } from '@kromatv/ui/kit';
 import type { Ref } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,10 +8,6 @@ import { SheetFlatList } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
 import { isChosen, type LangChoice } from './lang-choices';
-
-const ROW_PADDING = 30;
-
-const useRowHeight = () => ROW_PADDING + lineBox(type.body.lineHeight ?? 22, 1, useTypeScale());
 
 interface LangListProps {
   ref: Ref<BottomSheetFlatListMethods>;
@@ -25,7 +21,7 @@ interface LangListProps {
 export function LangList({ ref, choices, stored, onPick }: Readonly<LangListProps>) {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const length = useRowHeight();
+  const length = useListRowHeight();
   return (
     <SheetFlatList
       ref={ref}
@@ -89,7 +85,7 @@ const s = styles({
   },
   ruled: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'border' },
   rowPressed: { bg: 'surface3' },
-  label: { ...type.body, shrink: 1, color: 'text', fontWeight: '500' },
+  label: { ...type.body, shrink: 1, color: 'text', fontWeight: '600' },
   labelActive: { color: 'accentText', fontWeight: '800' },
   code: { ...type.small, color: 'textDim', letterSpacing: 0.5 },
   empty: { ...type.caption, py: spacing.lg, textAlign: 'center' },

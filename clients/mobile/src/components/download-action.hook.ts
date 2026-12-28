@@ -4,18 +4,21 @@ import type { IconName } from '@kromatv/ui/kit';
 import { Alert, type AlertButton } from 'react-native';
 import { type DownloadState, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
+import { preparingWords } from './downloads/transfers';
 
 type Downloads = ReturnType<typeof useDownloads>;
 
 type Press = Readonly<{ item: MediaItem; downloads: Downloads; t: Translate }>;
 
-/** What a title's download control wears and what a press on it does. */
+/** What a title's download control wears and what a press on it does. `progress`
+ * runs from 0 to 1, is negative while it is not known and null while nothing of
+ * the title is under way. */
 export type DownloadAction = Readonly<{
   state: DownloadState;
   offered: boolean;
   icon: IconName;
   label: string;
-  progress: number;
+  progress: number | null;
   onPress(): void;
 }>;
 
@@ -26,7 +29,7 @@ function percentOf(progress: number): number {
 function runningLabel(progress: number, t: Translate): string {
   return progress >= 0
     ? t('offline.downloading', { percent: percentOf(progress) })
-    : t('offline.downloading', { percent: '' }).replace('%', '').trim();
+    : t('offline.inProgress');
 }
 
 function waitingLabel(progress: number | null, t: Translate): string {
@@ -42,6 +45,8 @@ function labelOf(state: DownloadState, t: Translate): string {
   switch (state.status) {
     case 'done':
       return t('offline.downloaded');
+    case 'preparing':
+      return preparingWords(t, state.progress);
     case 'downloading':
       return runningLabel(state.progress, t);
     case 'paused':
@@ -59,13 +64,22 @@ const ICONS: Readonly<Record<DownloadState['status'], IconName>> = {
   none: 'download',
   queued: 'download',
   waiting: 'clock',
+  preparing: 'clock',
   downloading: 'download',
   paused: 'player-pause-filled',
   done: 'check',
 };
 
-function progressOf(state: DownloadState): number {
-  return state.status === 'downloading' || state.status === 'paused' ? state.progress : 0;
+function progressOf(state: DownloadState): number | null {
+  switch (state.status) {
+    case 'preparing':
+    case 'downloading':
+      return state.progress;
+    case 'paused':
+      return Math.max(0, state.progress);
+    default:
+      return null;
+  }
 }
 
 function askWhileRunning({ item, downloads, t }: Press, first: AlertButton, message?: string) {
@@ -104,6 +118,7 @@ function press(state: DownloadState, on: Press): void {
         { text: t('offline.downloadNow'), onPress: () => downloads.start(item) },
         t('offline.smallerWaiting'),
       );
+    case 'preparing':
     case 'downloading':
       return askWhileRunning(on, {
         text: t('offline.pause'),

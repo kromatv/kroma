@@ -15,8 +15,8 @@ export function Closing() {
           },
           {
             href: site.demoUrl,
-            title: m.download_closing_tv_demo(),
-            description: m.download_closing_tv_demo_body(),
+            title: m.download_closing_demo(),
+            description: m.download_closing_demo_body(),
           },
           {
             href: '/support',

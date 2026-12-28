@@ -2,6 +2,9 @@
   "profiles.add": "添加",
   "profiles.addProfile": "添加个人资料",
   "profiles.deviceSettings": "设置",
+  "profiles.removeKeepsDownloads": "其下载内容会保留在此设备上，你可以在“设置”中删除。",
+  "profiles.removeSub": "只会从此设备上移除这个个人资料，服务器上的内容不会被删除。如需恢复，请选择“$t(profiles.add)”，再选择其服务器。",
+  "profiles.removeTitle": "要移除“{name}”吗？",
   "profiles.serverOffline": "离线",
   "profiles.subtitle": "选择个人资料，或通过快速连接关联设备。"
 }

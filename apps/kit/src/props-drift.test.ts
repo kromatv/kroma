@@ -75,7 +75,15 @@ const partsOf = (name: string) =>
 
 describe('a compound component, read off its namespace object', () => {
   it('documents every part, in the order the namespace declares them', () => {
-    expect(partsOf('Dialog')).toEqual(['Root', 'Header', 'Panel', 'Footer', 'Actions', 'Media']);
+    expect(partsOf('Dialog')).toEqual([
+      'Root',
+      'Header',
+      'Panel',
+      'Footer',
+      'Actions',
+      'Media',
+      'Close',
+    ]);
   });
 
   it('reads the Root the story renders, not the story’s own name', () => {

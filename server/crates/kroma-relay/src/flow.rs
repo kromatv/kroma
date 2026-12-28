@@ -102,25 +102,14 @@ impl<'a> Flow<'a> {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "connects to a listener of its own"
-)]
 mod tests {
     use tokio::io::AsyncWriteExt;
-    use tokio::net::TcpListener;
 
     use super::*;
+    use crate::test_support::two_ends;
 
     const AT_ONCE: Duration = Duration::from_millis(1);
     const A_WHILE: Duration = Duration::from_millis(100);
-
-    async fn sides() -> (TcpStream, TcpStream) {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let at = listener.local_addr().unwrap();
-        let sender = TcpStream::connect(at).await.unwrap();
-        (sender, listener.accept().await.unwrap().0)
-    }
 
     async fn sent(sender: &mut TcpStream, bytes: usize) {
         sender.write_all(&vec![7; bytes]).await.unwrap();
@@ -142,7 +131,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_stream_is_left_to_gather_and_a_question_is_not() {
         for (bytes, wakes) in [(A_STREAM - 1, true), (A_STREAM, false)] {
-            let (mut sender, from) = sides().await;
+            let (mut sender, from) = two_ends().await;
             let mut flow = Flow::of(&from);
             sent(&mut sender, bytes).await;
 
@@ -157,7 +146,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn it_gathers_until_a_rest_brings_little() {
         for (bytes, wakes) in [(A_LITTLE - 1, true), (A_LITTLE, false)] {
-            let (mut sender, from) = sides().await;
+            let (mut sender, from) = two_ends().await;
             let mut flow = Flow::of(&from);
             sent(&mut sender, A_STREAM).await;
             taken(&mut flow, AT_ONCE).await;
@@ -173,7 +162,7 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn a_lot_at_once_is_not_kept_waiting() {
-        let (mut sender, from) = sides().await;
+        let (mut sender, from) = two_ends().await;
         let mut flow = Flow::of(&from);
         sent(&mut sender, A_STREAM).await;
         taken(&mut flow, AT_ONCE).await;
@@ -185,7 +174,7 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn the_end_is_heard_in_the_middle_of_a_stream() {
-        let (mut sender, from) = sides().await;
+        let (mut sender, from) = two_ends().await;
         let mut flow = Flow::of(&from);
         sent(&mut sender, A_STREAM).await;
         taken(&mut flow, AT_ONCE).await;

@@ -127,6 +127,17 @@ pub struct BackupDoc {
     pub missing_modules: Vec<String>,
 }
 
+/// What a restore brought back.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Restored {
+    /// The rows written per table, in restore order. A module's tables are named
+    /// `<module>/<table>`.
+    pub counts: Vec<(String, usize)>,
+    /// The modules whose data stayed behind: the backup did not hold it, the module
+    /// is not installed here, or its database refused it.
+    pub left_out: Vec<String>,
+}
+
 // A key a backup never carries is one this machine owns, so a restore must not
 // take it away either: wiping `statsId` would leave the row already written at
 // the collector with nobody able to name it, which is the erasure right gone.
@@ -137,25 +148,12 @@ fn portable_rows(table: &str) -> String {
     }
 }
 
-// The portable tables this database has. A module present on one server and
-// absent on another leaves its tables out, and that is no error.
-fn present_tables(conn: &Connection) -> Result<Vec<&'static str>> {
-    let mut present = Vec::new();
-    for &table in TABLES {
-        if table_exists(conn, table)? {
-            present.push(table);
-        }
-    }
-    Ok(present)
-}
-
 /// Dump every portable table, plus every installed module's own database, to a
-/// [`BackupDoc`]. A table that is absent is skipped rather than erroring, which
-/// is the normal state of a database whose optional features were never used.
+/// [`BackupDoc`].
 pub fn export_portable(pool: &Pool, data_dir: &std::path::Path) -> Result<BackupDoc> {
     let conn = pool.get()?;
     let mut tables = BTreeMap::new();
-    for table in present_tables(&conn)? {
+    for table in TABLES {
         let rows = dump_query(&conn, &format!("SELECT * {}", portable_rows(table)))?;
         tables.insert(table.to_string(), rows);
     }
@@ -181,13 +179,12 @@ fn table_exists(conn: &Connection, name: &str) -> Result<bool> {
 /// Runs in one transaction with foreign keys disabled (see module docs). When
 /// `reset` is set, the portable tables are emptied first (a true A→B clone)
 /// still inside the same transaction, so a crash mid-restore rolls back wholesale.
-/// Returns `(table, rows_written)` pairs in restore order.
 pub fn import_portable(
     pool: &Pool,
     data_dir: &std::path::Path,
     doc: &BackupDoc,
     reset: bool,
-) -> Result<Vec<(String, usize)>> {
+) -> Result<Restored> {
     if doc.version > VERSION {
         anyhow::bail!(
             "backup version {} is newer than supported {VERSION}",
@@ -200,14 +197,15 @@ pub fn import_portable(
     conn.execute_batch("PRAGMA foreign_keys = OFF;")?;
     let result = restore_all(&mut conn, doc, reset);
     let _ = conn.execute_batch("PRAGMA foreign_keys = ON;");
-    let mut summary = result?;
+    let mut counts = result?;
     crate::schema::repair_restored(&conn);
-    summary.extend(restore_modules(data_dir, doc, reset));
-    Ok(summary)
+    let modules = restore_modules(data_dir, doc, reset);
+    counts.extend(modules.counts);
+    Ok(Restored { counts, ..modules })
 }
 
-fn clear(conn: &Connection, tables: &[&str]) -> Result<()> {
-    for table in tables {
+fn clear(conn: &Connection) -> Result<()> {
+    for table in TABLES {
         conn.execute(&format!("DELETE {}", portable_rows(table)), [])?;
     }
     Ok(())
@@ -221,12 +219,11 @@ fn restore_all(
     reset: bool,
 ) -> Result<Vec<(String, usize)>> {
     let tx = conn.transaction()?;
-    let present = present_tables(&tx)?;
     if reset {
-        clear(&tx, &present)?;
+        clear(&tx)?;
     }
     let mut summary = Vec::new();
-    for table in present {
+    for &table in TABLES {
         if let Some(rows) = doc.tables.get(table) {
             let restored =
                 restore_rows(&tx, table, rows).with_context(|| format!("restoring {table}"))?;
@@ -333,7 +330,7 @@ mod tests {
         );
 
         let summary = import_portable(&dst, &data_dir(&dst), &doc, true).unwrap();
-        assert_eq!(summary, vec![("users".to_string(), 1)]);
+        assert_eq!(summary.counts, [("users".to_string(), 1)]);
         assert_eq!(count(&dst, "users"), 1);
     }
 

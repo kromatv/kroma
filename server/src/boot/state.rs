@@ -46,9 +46,8 @@ impl Parts {
 /// calls under its network policy.
 pub fn build(parts: Parts) -> (SharedState, Arc<Supervisor>) {
     let (state, supervisor) = assembled(parts);
-    if let Err(error) = state.network.install() {
-        tracing::error!("the network policy could not be installed: {error:#}");
-    }
+    let installed = state.network.install();
+    let _ = installed.inspect_err(|e| tracing::error!("the network policy could not be installed: {e:#}"));
     (state, supervisor)
 }
 

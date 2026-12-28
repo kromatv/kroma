@@ -54,13 +54,6 @@ fn is_zero(v: &u32) -> bool {
 }
 
 impl TransData {
-    /// Whether the row would carry nothing at all. A revision on its own still
-    /// carries something: it records that the language was asked for and had
-    /// nothing, which is what stops it being asked again every pass.
-    pub fn is_empty(&self) -> bool {
-        self.rev == 0 && !self.has_text()
-    }
-
     /// Whether the row says anything a reader would see. A row carrying only a
     /// revision is a marker that the language was asked for and had nothing:
     /// enough to stop asking, never enough to serve.
@@ -299,20 +292,33 @@ mod tests {
     }
 
     #[test]
-    fn is_empty_reports_payload_presence() {
-        assert!(TransData::default().is_empty());
+    fn a_row_has_text_once_it_says_anything_a_reader_would_see() {
+        assert!(!TransData::default().has_text());
         assert_eq!(serde_json::to_string(&TransData::default()).unwrap(), "{}");
-        assert!(!td("x").is_empty());
-        assert!(!TransData {
+        assert!(td("x").has_text());
+        assert!(TransData {
             genres: vec!["Drama".into()],
             ..Default::default()
         }
-        .is_empty());
-        assert!(!TransData {
+        .has_text());
+        assert!(TransData {
             reason: Some("because".into()),
             ..Default::default()
         }
-        .is_empty());
+        .has_text());
+    }
+
+    #[test]
+    fn a_stored_translation_nobody_can_read_is_left_out() {
+        let p = pool();
+        put(&p, "show", "s1", "en", TMDB, &td("Severance")).unwrap();
+        put(&p, "show", "s1", "fr", TMDB, &td("Dissociation")).unwrap();
+        p.sql("UPDATE translations SET data = '7' WHERE lang = 'fr'");
+
+        let all = all_for_kind(&p, "show").unwrap();
+
+        let titles: Vec<_> = all["s1"].iter().map(|kept| kept.title.as_deref()).collect();
+        assert_eq!(titles, [Some("Severance")]);
     }
 
     #[test]

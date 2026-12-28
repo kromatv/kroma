@@ -16,12 +16,14 @@ describe('cli', () => {
     const main = runMain.mock.calls[0]?.[0];
     expect(Object.keys(main.subCommands)).toEqual([
       'create',
+      'init',
       'dev',
       'build',
       'test',
       'check',
       'audit',
       'i18n',
+      'icon',
       'point',
       'install',
       'login',

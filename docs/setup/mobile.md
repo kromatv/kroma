@@ -70,6 +70,15 @@ other.
    `http://192.168.1.50:4040`.
 2. Sign in with your account.
 
+To take a server out of the list, select **Edit** beside **Your servers**, then
+the server, and confirm with **Remove**. A swipe or a long press on the server
+offers it too. Its profiles are signed out of your phone, and nothing is deleted
+on the server. To see the list from the profiles, select **Add**.
+
+To take one profile off your phone, hold it on the **Who's watching?** screen,
+select **Remove**, and confirm. Nothing is deleted on the server. To bring it
+back, select **Add**, then its server.
+
 If the owner sent you an invitation link and you have no account yet, make it in
 the app:
 
@@ -137,7 +146,9 @@ download yourself always goes first, and KROMA never deletes it.
 If you delete one of these titles, KROMA does not download it again by itself.
 
 At the gate, open **Account** > **Downloads**: it shows the time left for each
-title and for all of them.
+title and for all of them. Stay on that page until they are done. The screen
+stays on, and the titles arrive faster than when the phone is locked or shows
+another app. If you do leave, they go on from where they were.
 
 The backup of an iPhone or iPad does not hold your downloads, so that films do
 not fill your iCloud storage. After you move to a new device, download them
@@ -155,8 +166,9 @@ They are gone from **Downloads** the next time you open KROMA. Films and episode
 downloaded with an earlier version appear there after you open KROMA once.
 
 The same files are in Apple's **Files** app, under **On My iPhone** > **KROMA**.
-Anyone who can unlock the phone sees them there, whichever KROMA profile
-downloaded them.
+Each one is a `.kmov` file, which holds the film with its subtitles and pictures,
+and Files shows it with its poster. Open one there and KROMA plays it. Anyone who
+can unlock the phone sees the files, whichever KROMA profile downloaded them.
 
 ## Open the pages your server's modules add
 

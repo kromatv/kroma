@@ -9,9 +9,9 @@ a call to another server, a point, and the page.
 In the module's folder, run them:
 
 ```bash
-bunx kroma test              # every test
-bunx kroma test a_note       # the ones whose name holds "a_note"
-bunx kroma test --no-rust    # the page's alone
+bun run kroma test              # every test
+bun run kroma test a_note       # the ones whose name holds "a_note"
+bun run kroma test --no-rust    # the page's alone
 ```
 
 It runs `cargo test` on the library and on the suites in `server/tests/`, and
@@ -288,7 +288,7 @@ its fast shared project.
 
 ## Run the tests as a component
 
-`bunx kroma test --component` runs the same cargo tests the way the module
+`bun run kroma test --component` runs the same cargo tests the way the module
 runs: each as a component on the server's own host, in an instance of its own,
 with one thread, no socket, a real database behind the `sql` import, and each
 folder at its own path, since WASI refuses an absolute symbolic link that a

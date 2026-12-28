@@ -3,17 +3,20 @@ import { mediaItem } from '@kromatv/client/test';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import type { DownloadState } from '#mobile/lib/downloads';
 
 interface Held {
   rating: { reaction: string | null; choose: Mock };
   trailer: { label: string; open: Mock } | null;
   modules: Mock;
+  download: DownloadState;
 }
 
 const held = vi.hoisted((): Held => ({
   rating: { reaction: null, choose: vi.fn() },
   trailer: null,
   modules: vi.fn(() => []),
+  download: { status: 'none' },
 }));
 const list = vi.hoisted(() => ({ inList: false, toggle: vi.fn() }));
 const router = vi.hoisted(() => ({ dismissTo: vi.fn() }));
@@ -53,7 +56,7 @@ vi.mock('#mobile/lib/module-entries.hook', () => ({ useModuleEntries: held.modul
 vi.mock('#mobile/lib/share-page.hook', () => ({ useSharePage: () => sharePage }));
 vi.mock('#mobile/lib/downloads', () => ({
   useDownloads: () => ({
-    stateFor: () => ({ status: 'none', progress: 0 }),
+    stateFor: () => held.download,
     canDownload: (item: MediaItem) => item.container !== '',
   }),
 }));
@@ -101,6 +104,7 @@ beforeEach(() => {
   held.rating = { reaction: null, choose: vi.fn() };
   held.trailer = null;
   held.modules.mockReset().mockReturnValue([]);
+  held.download = { status: 'none' };
   list.inList = false;
 });
 
@@ -170,7 +174,36 @@ describe('the rounds under a title', () => {
   });
 });
 
+function fills(): string[] {
+  return [...document.querySelectorAll<HTMLElement>('[style]')]
+    .map(({ style }) => style.width)
+    .filter((width) => width.endsWith('%'));
+}
+
 describe('the download button', () => {
+  it.each([
+    { status: 'preparing', progress: 0.4 } as const,
+    { status: 'downloading', progress: 0.4 } as const,
+  ])('fills as far as the download is ($status)', (state) => {
+    held.download = state;
+
+    actions(title('movie'), { on: false, toggle: vi.fn() });
+
+    expect(fills()).toEqual(['40%']);
+  });
+
+  it.each([
+    { status: 'none' } as const,
+    { status: 'preparing', progress: -1 } as const,
+    { status: 'downloading', progress: 0 } as const,
+  ])('is empty before anything is known to have moved ($status)', (state) => {
+    held.download = state;
+
+    actions(title('movie'), { on: false, toggle: vi.fn() });
+
+    expect(fills()).toEqual([]);
+  });
+
   it('is offered for a title with a file', () => {
     actions(title('movie'), { on: false, toggle: vi.fn() });
 

@@ -1,11 +1,12 @@
 import type { MediaItem, Show } from '@kromatv/client/media';
 import { Focusable } from '@kromatv/ui/kit';
 import { onScreen, wearsRing } from '@kromatv/ui/testing';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Hero } from '#tv/features/catalog/home/hero.component';
 import type { HeroSlide } from '#tv/features/catalog/home/hero-slides';
+import { useHeroKeys } from '#tv/features/catalog/home/use-hero-keys.hook';
 import { HERO_DWELL_MS } from '#tv/features/catalog/home/use-hero-pager.hook';
 import { mediaItem, metadata } from '#tv/shared/media.fixtures';
 
@@ -166,6 +167,21 @@ describe('paging the hero with the remote', () => {
     await press('ArrowRight');
 
     expect(wearsRing(screen.getByLabelText('More info'))).toBe(true);
+  });
+});
+
+describe('the button of the hero that has the focus', () => {
+  it('is the one it went to, even when the one it left says so after', () => {
+    const { result } = renderHook(() => useHeroKeys([film('Big Fish'), series('Silo')]));
+
+    act(() => result.current.holds('primary').onFocus());
+    act(() => result.current.holds('secondary').onFocus());
+    act(() => result.current.holds('primary').onBlur());
+    act(() => {
+      result.current.onKey('right');
+    });
+
+    expect(result.current.index).toBe(1);
   });
 });
 

@@ -1,31 +1,22 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { type Ref, useImperativeHandle, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { SheetHandle } from '#mobile/components/ui';
 import type { TitleFilter } from '#mobile/lib/home-filter';
 
 const push = vi.hoisted(() => vi.fn());
 
-function Picker({
-  ref,
+const GenreDoorChip = ({
+  kind,
   onPick,
-}: Readonly<{ ref: Ref<SheetHandle>; onPick: (slug: string) => void }>) {
-  const [open, setOpen] = useState(false);
-  useImperativeHandle(ref, () => ({
-    present: () => setOpen(true),
-    dismiss: () => setOpen(false),
-  }));
-  return open ? (
-    <button type="button" onClick={() => onPick('science-fiction')}>
-      genre tile
-    </button>
-  ) : null;
-}
+}: Readonly<{ kind: TitleFilter; onPick: (slug: string) => void }>) => (
+  <button type="button" data-kind={kind} onClick={() => onPick('science-fiction')}>
+    nav.genres
+  </button>
+);
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push }) }));
 vi.mock('expo-haptics', () => ({ selectionAsync: () => Promise.resolve() }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
-vi.mock('#mobile/components/genre-picker-sheet.component', () => ({ GenrePickerSheet: Picker }));
+vi.mock('#mobile/components/genre-chip.component', () => ({ GenreDoorChip }));
 
 const { HomeFilterChips } = await import('./home-filter-chips.component');
 
@@ -78,13 +69,21 @@ describe('the chips over the home page', () => {
     expect(onFilter).toHaveBeenCalledExactlyOnceWith(null);
   });
 
-  it('opens the genres, then the page of the one picked, the picker gone', () => {
-    chips(null);
+  it.each<[TitleFilter, object]>([
+    [null, { name: '878' }],
+    ['movie', { name: '878', kind: 'movie' }],
+    ['show', { name: '878', kind: 'show' }],
+  ])('leads to a genre and keeps the filter in force, %s', (filter, params) => {
+    chips(filter);
 
     fireEvent.click(screen.getByText('nav.genres'));
-    fireEvent.click(screen.getByText('genre tile'));
 
-    expect(push).toHaveBeenCalledExactlyOnceWith('/genre/878');
-    expect(screen.queryByText('genre tile')).toBeNull();
+    expect(push).toHaveBeenCalledExactlyOnceWith({ pathname: '/genre/[name]', params });
+  });
+
+  it.each<TitleFilter>([null, 'movie', 'show'])('counts the genres of %s alone', (filter) => {
+    chips(filter);
+
+    expect(screen.getByText('nav.genres').getAttribute('data-kind')).toBe(filter);
   });
 });

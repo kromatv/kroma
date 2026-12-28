@@ -24,17 +24,17 @@ function DetailActionButton({
   icon,
   label,
   onPress,
-  progress = 0,
+  progress = null,
 }: Readonly<{
   primary?: boolean;
   icon: IconName;
   label: string;
   onPress(): void;
-  progress?: number;
+  progress?: number | null;
 }>) {
   return (
     <Box style={[s.actionFrame, !primary && s.downloadFrame]}>
-      {progress > 0 ? (
+      {progress !== null && progress > 0 ? (
         <Box
           style={[s.downloadFill, { width: `${Math.min(100, Math.round(progress * 100))}%` }]}
           pointerEvents="none"

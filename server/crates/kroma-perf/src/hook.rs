@@ -49,10 +49,7 @@ pub fn install() {
     INSTALL.call_once(|| {
         // SAFETY: `on_open` has the signature SQLite expects of an automatic
         // extension and never opens a database itself.
-        let registered = unsafe { ffi::sqlite3_auto_extension(Some(on_open)) };
-        if registered != ffi::SQLITE_OK {
-            tracing::warn!(code = registered, "statement profiling did not install");
-        }
+        unsafe { ffi::sqlite3_auto_extension(Some(on_open)) };
     });
 }
 

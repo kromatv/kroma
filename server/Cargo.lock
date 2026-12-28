@@ -2867,6 +2867,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kroma-test-module"
+version = "0.1.0"
+dependencies = [
+ "kroma-macros",
+ "kroma-module-sdk",
+]
+
+[[package]]
 name = "kroma-testing"
 version = "0.1.0"
 dependencies = [

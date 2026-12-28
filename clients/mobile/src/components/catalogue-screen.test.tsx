@@ -125,6 +125,11 @@ const manyFilms = (letter: string, count: number, genres: string[] = []) =>
     film(`m${letter}${at}`, `${letter} ${at} film`, { genres }),
   );
 
+function narrowTo(genre: string) {
+  fireEvent.click(screen.getByText('nav.genres'));
+  fireEvent.click(screen.getByRole('button', { name: genre }));
+}
+
 const rail = () => screen.queryByRole('navigation');
 
 const posters = () => screen.getAllByText(/film$/).map((poster) => poster.textContent);
@@ -232,13 +237,26 @@ describe('narrowing a catalogue', () => {
     ]);
     const before = screen.queryByText('browse.library');
 
-    fireEvent.click(screen.getByText('genre.crime'));
+    narrowTo('Crime');
 
     expect(before).toBeTruthy();
     expect(screen.queryByText('browse.library')).toBeNull();
     expect(screen.getAllByText('genre.crime')).toHaveLength(2);
     expect(screen.getByText('browse.count.movies 1')).toBeTruthy();
     expect(posters()).toEqual(['Heat film']);
+  });
+
+  it('to a genre and back shows every film again', () => {
+    films([film('m1', 'Dune film', { genres: ['Drama'] }), film('m2', 'Heat film')]);
+    narrowTo('Drama');
+    const narrowed = posters();
+
+    fireEvent.click(screen.getByRole('button', { name: 'genre.drama' }));
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+
+    expect(narrowed).toEqual(['Dune film']);
+    expect(posters()).toHaveLength(2);
+    expect(screen.getByText('nav.genres')).toBeTruthy();
   });
 
   it('to a language keeps the films that speak it', async () => {
@@ -348,7 +366,7 @@ describe('the alphabet beside a catalogue', () => {
     fireEvent.click(within(screen.getByRole('navigation')).getByText('A'));
     await waitFor(() => expect(rail()?.getAttribute('data-range')).toBe('A-C'));
 
-    fireEvent.click(screen.getByText('genre.crime'));
+    narrowTo('Crime');
 
     await waitFor(() => expect(rail()?.getAttribute('data-range')).toBe('B-F'));
   });

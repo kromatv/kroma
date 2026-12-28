@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ServerRestartDialog } from '#admin/features/updates/server-restart-dialog.component';
 
@@ -77,6 +77,21 @@ it('does not hand over while the old process still answers', async () => {
   await screen.findByText('This page reloads as soon as the server answers.');
   await waitFor(() => expect(mocks.health).toHaveBeenCalledTimes(2));
   expect(mocks.onRestarted).not.toHaveBeenCalled();
+});
+
+it('lets the owner leave once the wait is longer than a restart takes', async () => {
+  vi.useFakeTimers();
+  mocks.health.mockResolvedValue({ bootId: 'before' });
+  show();
+  press('Restart server');
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  await act(() => vi.advanceTimersByTimeAsync(119_000));
+  expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  press('Close');
+
+  expect(mocks.onClose).toHaveBeenCalledOnce();
 });
 
 it('says why the server refused, and stays open', async () => {

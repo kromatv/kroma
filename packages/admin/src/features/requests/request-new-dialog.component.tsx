@@ -4,7 +4,6 @@ import { useAdminHost } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
 import {
   Box,
-  Button,
   Callout,
   Dialog,
   Field,
@@ -214,9 +213,7 @@ export function NewRequestDialog({ open, onClose, ...ends }: Readonly<DialogProp
         </Box>
       </Dialog.Panel>
       <Dialog.Footer>
-        <Dialog.Actions>
-          <Button variant="ghost" label={t('common.close')} onPress={onClose} />
-        </Dialog.Actions>
+        <Dialog.Actions onCancel={onClose} cancelLabel={t('common.close')} />
       </Dialog.Footer>
     </Dialog.Root>
   );

@@ -10,9 +10,14 @@ vi.mock('expo-blur', () => ({
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 10, right: 20, bottom: 30, left: 40 }),
 }));
-vi.mock('#mobile/components/ui', () => ({ useSheetMinHeight: () => 240 }));
+vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
+vi.mock('#mobile/components/ui', async () => ({
+  ...(await import('#mobile/components/ui/sheet-close.component')),
+  useSheetMinHeight: () => 240,
+}));
 
 const { PlayerPanel } = await import('./player-panel.component');
+const { SheetClose } = await import('#mobile/components/ui/sheet-close.component');
 
 const UPRIGHT = { width: 390, height: 844 };
 const ON_ITS_SIDE = { width: 844, height: 390 };
@@ -36,6 +41,7 @@ function openPanel(props: { visible?: boolean; onRequestClose?: () => void } = {
     onScreen(
       <PlayerPanel visible onClose={onClose} {...props}>
         <p>Speed</p>
+        <SheetClose />
       </PlayerPanel>,
     ),
   );

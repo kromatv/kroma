@@ -1,21 +1,7 @@
 import { useT } from '@kromatv/ui';
 import { Button, Text } from '@kromatv/ui/kit';
 import type { SsoEnding, SsoWords } from '#web/features/accounts/sso/sso-ending';
-import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
-
-function WayOut({ signedIn }: Readonly<{ signedIn: boolean }>) {
-  const t = useT();
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      label={signedIn ? t('sso.continue') : t('sso.backToSignIn')}
-      asChild
-    >
-      <RouteLink to={signedIn ? '/' : '/login'} replace />
-    </Button>
-  );
-}
+import { WayOut } from '#web/features/accounts/public-way-out.component';
 
 function Reference({ reason }: Readonly<{ reason: string }>) {
   const t = useT();

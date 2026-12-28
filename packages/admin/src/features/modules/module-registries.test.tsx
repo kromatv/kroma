@@ -272,6 +272,22 @@ describe('the registry dialog', () => {
     expect(screen.queryByText('HTTP 404')).toBeNull();
   });
 
+  it.each([
+    { typed: 'as it is listed', address: REPOSITORY.url },
+    { typed: 'the way its page writes it', address: 'https://github.com/acme/notes/tree/main' },
+  ])('does not add a second time one typed $typed', async ({ address }) => {
+    store.previewRegistry.mockResolvedValue({ ...SERVED, url: REPOSITORY.url, repository: true });
+    show([OFFICIAL, REPOSITORY]);
+    await openForm('Add a registry');
+
+    write('Address', address);
+    press('Verify');
+
+    expect(await screen.findByText('This registry is already in the list')).toBeTruthy();
+    expect(field('Name')).toBeNull();
+    expect(store.adminApi).not.toHaveBeenCalled();
+  });
+
   it('takes only an https address', async () => {
     show([OFFICIAL]);
     await openForm('Add a registry');

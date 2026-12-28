@@ -100,24 +100,13 @@ impl Line {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "connects to a listener of its own"
-)]
 mod tests {
-    use tokio::net::TcpListener;
     use tokio::time::advance;
 
     use super::*;
+    use crate::test_support::two_ends;
 
     const A_FILM: usize = 1 << 50;
-
-    async fn two_ends() -> (TcpStream, TcpStream) {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let at = listener.local_addr().unwrap();
-        let far = TcpStream::connect(at).await.unwrap();
-        (far, listener.accept().await.unwrap().0)
-    }
 
     fn room(stream: &TcpStream) -> usize {
         SockRef::from(stream).recv_buffer_size().unwrap()

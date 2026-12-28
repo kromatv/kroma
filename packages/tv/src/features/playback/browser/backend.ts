@@ -7,7 +7,8 @@ import {
 } from '@kromatv/core';
 import { webDocument } from '@kromatv/ui/kit';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
-import type { CreateEngineArgs } from '#tv/features/playback/player/playback-backend';
+import { avplayMasterUrl, pageMasterUrl } from '#tv/features/playback/player/master-url';
+import type { CreateEngineArgs, OpeningArgs } from '#tv/features/playback/player/playback-backend';
 import { AvplayEngine } from '#tv/features/playback/player/avplay-engine';
 import { type Surface, shakaAvailable, type TvEngine } from '#tv/shared/playback/engine';
 import {
@@ -128,4 +129,18 @@ export function createTvEngine({
     return null;
   }
   return new HtmlEngine({ ...planned, video, direct, masterAac, masterShaka, forceNativeHls });
+}
+
+/** The master the engine of `plan` opens a title at, or null where it opens the
+ * file. */
+export function masterUrl({
+  plan,
+  audioFilter,
+  ...opening
+}: OpeningArgs<EnginePlan>): string | null {
+  if (plan.useAvplay) {
+    const isFile = plan.avplayDirect && audioFilter === 'off';
+    return isFile ? null : avplayMasterUrl(opening, audioFilter);
+  }
+  return plan.useMpv || plan.direct ? null : pageMasterUrl({ ...opening, isAac: plan.masterAac });
 }

@@ -46,6 +46,19 @@ describe('bundleName', () => {
 });
 
 describe('packBundle', () => {
+  it('carries the contract the module defines, and no copy of another module', () => {
+    const input = fixture();
+    put(join(input.project.dir, 'points', 'tv.kroma.notes.json'), '{"definer":"tv.kroma.notes"}');
+    put(join(input.project.dir, 'points', 'tv.kroma.torrents.json'), '{}');
+
+    const tar = toTar(bytesOf(packBundle(input).path));
+
+    expect(tarNames(tar).filter((name) => name.startsWith('points/tv.'))).toEqual([
+      'points/tv.kroma.notes.json',
+    ]);
+    expect(textOf(tar, 'points/tv.kroma.notes.json')).toBe('{"definer":"tv.kroma.notes"}');
+  });
+
   it('records the interface the component imports in the manifest it carries', () => {
     const input = fixture();
     const authored = { ...input.project.manifest, engines: { server: '>=0.1.40' } };

@@ -65,7 +65,7 @@ function RowSection({ label, children }: Readonly<{ label: string; children: Rea
           </Text>
         </Box>
       </h3>
-      <ListRow.Group size="sm">{children}</ListRow.Group>
+      <ListRow.Group>{children}</ListRow.Group>
     </section>
   );
 }

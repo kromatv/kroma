@@ -21,7 +21,7 @@ function restoring({ encrypted }: { encrypted: boolean } = { encrypted: false })
 
 beforeEach(() => {
   mocks.preview.mockResolvedValue({ removedLibraries: [] });
-  mocks.restore.mockResolvedValue({ imported: { users: 2 }, rescanStarted: true });
+  mocks.restore.mockResolvedValue({ imported: { users: 2 }, leftOut: [], rescanStarted: true });
 });
 
 describe('a restore from the import dialog', () => {
@@ -32,7 +32,7 @@ describe('a restore from the import dialog', () => {
 
     expect(mocks.preview).not.toHaveBeenCalled();
     expect(mocks.restore).toHaveBeenCalledWith(file, { password: undefined, reset: false });
-    expect(onDone).toHaveBeenCalledWith('admin.backupImported');
+    expect(onDone).toHaveBeenCalledWith({ users: 2, leftOut: [] });
   });
 
   it('shows what a reset removes and restores only when asked a second time', async () => {

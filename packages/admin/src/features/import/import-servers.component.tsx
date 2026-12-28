@@ -22,12 +22,7 @@ function ServerList({ servers, found, picked, onPick }: Readonly<ListProps>) {
     return here ? t('setup.importFoundAt', { address: here }) : undefined;
   };
   return (
-    <ChoiceList.Root
-      size="md"
-      label={t('setup.importServersTitle')}
-      value={picked}
-      onValueChange={onPick}
-    >
+    <ChoiceList.Root label={t('setup.importServersTitle')} value={picked} onValueChange={onPick}>
       {servers.map((server) => (
         <ImportServerChoice key={server.id} server={server} hint={hintOf(server)} />
       ))}

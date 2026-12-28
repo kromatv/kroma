@@ -95,6 +95,18 @@ describe('googleCastRows', () => {
     });
   });
 
+  it('starts a title from the top until the TV says where it is', () => {
+    const [row] = googleCastRows({
+      snapshot: snapshot({ connected: SALON }),
+      shown: SHOWN,
+      playhead: null,
+      loading: false,
+      t: keyOnly,
+    });
+
+    expect(row?.nowPlaying?.positionMs).toBe(0);
+  });
+
   it('reads as buffering while the TV is idle with a title it was just sent', () => {
     const [row] = rows({ connected: SALON, media: mediaStatus({ state: 'idle' }) }, SHOWN);
 

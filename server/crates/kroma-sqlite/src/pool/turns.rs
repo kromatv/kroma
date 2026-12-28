@@ -40,14 +40,12 @@ pub(super) fn take_turns(conn: &Connection, pool: Weak<PoolInner>) -> Result<()>
 pub(crate) fn until_free(run: impl Fn() -> rusqlite::Result<()>) -> rusqlite::Result<()> {
     let began = Instant::now();
     loop {
-        let refused = match run() {
-            Err(error) if error.sqlite_error_code() == Some(ErrorCode::DatabaseBusy) => error,
-            done => return done,
-        };
-        let Some(wait) = next_wait(began.elapsed()) else {
-            return Err(refused);
-        };
-        thread::sleep(wait);
+        let done = run();
+        let busy = matches!(&done, Err(error) if error.sqlite_error_code() == Some(ErrorCode::DatabaseBusy));
+        match next_wait(began.elapsed()).filter(|_| busy) {
+            Some(wait) => thread::sleep(wait),
+            None => return done,
+        }
     }
 }
 

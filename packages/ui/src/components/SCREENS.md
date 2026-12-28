@@ -53,6 +53,30 @@ every other screen gets the fix too.
   nothing in the bar.
 - The title is short, 15 letters or so, and is the words that opened the page.
 
+## Everything can be left
+
+- Whatever opens shows how to leave it, in the same place each time. Escape and a press
+  outside are shortcuts nobody can see.
+
+| What opened | What closes it |
+| --- | --- |
+| A page | the back arrow of the bar, or the menu it stands in |
+| A question or a form in a dialog | Cancel, beside the action |
+| Any other dialog or drawer | the X in its corner |
+| A sheet of the phone | a finger that slides it down by its grabber, a press outside, or Back on Android |
+| A page reached by a link, signed out | a link to the sign-in page |
+| Anything on a television | Back on the remote, and no button |
+
+- Kit surfaces draw that X by themselves when nothing in them closes them.
+- A sheet that slides under a finger has no X: the system's own have none, and the grabber
+  says it. Its `SheetTitle` gives a screen reader Close as an action, and draws the X where
+  the same sheet cannot slide: as a dialog on a wide window, and in the player's panel.
+- Cancel says that nothing is kept, so it goes where something would be lost. An X is
+  for what is only looked at or picked from. Never both.
+- A dialog that cannot be closed for now, as it saves, takes no `onClose` and shows no X.
+  A wait that may never end becomes closable.
+- A small menu beside the button that opened it needs none: that button closes it.
+
 ## One edge
 
 The title, the sentence under it, section titles, notes, fields and cards all start on
@@ -78,6 +102,29 @@ the page's one edge. What is inside a card starts on the card's.
   starts under that first word. Take the radius from the theme, never a number: the
   phone's corners are rounder than the browser's.
 - A card is not a way to add space. A section title and 28 px do that.
+
+## Rows
+
+Every row of every list has one size on a device, and the kit holds it:
+
+| | One line | With a hint | Label | Hint |
+|---|---|---|---|---|
+| Phone, tablet, any window under 600 px | 58 px | 72 px | 16 px | 14 px |
+| Computer | 52 px | 60 px | 15 px | 13 px |
+| Television | 68 px | 96 px | 26 px | 23 px |
+
+- **A row says no `size`.** It takes the app's, so a new list looks like the others
+  without a word about it.
+- These are the least a row measures, never a fixed height: a long name in German, two
+  lines of hint or the reader's larger text make it taller.
+- A row of words alone is as tall as the one with an icon beside it. The icon is a 34 px
+  well, and a face or a logo at the head of a row is 34 px too.
+- A row that is pressed is a `<ListRow.Root>`. One that holds a switch, a menu or two
+  buttons is a `<ListRow.Line>`, and a setting is a `<SettingLine>`, which is one.
+- A list long enough to recycle its rows has to know their height first:
+  `useListRowHeight()` gives it, and follows the reader's text size.
+- A menu that opens over a button keeps its own tighter rows: it is not a list on a page.
+  In the dialog or the sheet a phone opens it in, its rows are as tall as a list's.
 
 ## Lists on a phone
 
@@ -202,7 +249,11 @@ in the last group of the page, with a hint that says what goes.
 - What is pressed without looking, Play or Save, is at the foot of a phone.
 - Anything a swipe or a long press does, a button does too. A row of a long list may
   keep its lesser actions off the screen: then the swipe, the long press and a screen
-  reader's own menu (`a11yActions`) each offer all of them.
+  reader's own menu each offer all of them. `<Menu.Region asChild>` around the row
+  gives the last two.
+- A menu opened by a long press says what was held: `<Menu.Header>` repeats its picture and
+  its name. The action that cannot be taken back comes last, after a `<Menu.Separator>`.
+  It may also lead to a page that is reached another way: a download's, or its show's.
 
 ## Everyone
 
@@ -213,6 +264,10 @@ in the last group of the page, with a hint that says what goes.
   on screen.
 - What changes without a press (saved, failed, three results) is announced.
 - The focus ring is never hidden, by a bar or by a card's edge.
+- One accent frame at a time. What is chosen has an accent edge, and the edge gives way
+  to the focus ring: `<ChosenFrame>` on a tile, `chosen` on a `<ListRow.Root>`, and
+  `':focus': { borderColor: 'transparent' }` in a recipe. A check or a tint says it is
+  chosen while the ring is there.
 - On a television, a press sinks the control a few pixels and changes no colour: the
   focus has already lit it, and a darker fill reads as a control that went out.
 - Motion follows the reader's setting.

@@ -3,6 +3,7 @@
   "connect.addServerTitle": "Thêm máy chủ",
   "connect.authorize": "Cho phép",
   "connect.backToProfiles": "Nhấn Quay lại để trở về danh sách hồ sơ",
+  "connect.chooseServer": "Chọn máy chủ có hồ sơ này.",
   "connect.codePrompt": "Nhập mã gồm 4 chữ số hiện trên TV để kết nối TV với tài khoản.",
   "connect.codePromptForUser": "Nhập mã gồm 4 chữ số hiện trên TV để kết nối TV với tài khoản của {name}.",
   "connect.connect": "Kết nối",
@@ -22,6 +23,9 @@
   "connect.orInAppSuffix": " rồi nhập:",
   "connect.quickConnect": "Kết nối nhanh",
   "connect.quickConnectUnavailable": "Kết nối nhanh không khả dụng",
+  "connect.removeServer": "Gỡ {name}",
+  "connect.removeServerSub": "Các hồ sơ của máy chủ này sẽ bị đăng xuất khỏi thiết bị. Không có gì bị xóa trên máy chủ.",
+  "connect.removeServerTitle": "Gỡ {name}?",
   "connect.scanOrType": "Quét mã QR trên TV hoặc nhập mã bên dưới.",
   "connect.scanQrConnected": "Quét mã QR này bằng một thiết bị đã đăng nhập",
   "connect.scanTvQr": "Nhấn để quét",
@@ -30,6 +34,8 @@
   "connect.schemeSecure": "Kết nối được mã hóa (HTTPS)",
   "connect.schemeUnknown": "Chưa có máy chủ nào phản hồi",
   "connect.searchingServer": "Đang tìm máy chủ KROMA…",
+  "connect.serverAddress": "Địa chỉ máy chủ",
+  "connect.serverAddressHint": "Địa chỉ bạn mở trong trình duyệt, hoặc một địa chỉ nội bộ như 192.168.1.50:4040.",
   "connect.serverNotFound": "Không tìm thấy máy chủ KROMA",
   "connect.serverPlaceholder": "example.kroma.net",
   "connect.serverUnownedCheck": "Kiểm tra lại",
@@ -40,5 +46,6 @@
   "connect.tooManyPending": "Có quá nhiều thiết bị đang chờ kết nối. Thử lại sau giây lát.",
   "connect.unreachable": "Không có máy chủ nào phản hồi tại địa chỉ này",
   "connect.waitingApproval": "Đang chờ duyệt trên một thiết bị khác…",
-  "connect.willConnectSoon": "TV sẽ sẵn sàng trong giây lát."
+  "connect.willConnectSoon": "TV sẽ sẵn sàng trong giây lát.",
+  "connect.yourServers": "Máy chủ của bạn"
 }

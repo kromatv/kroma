@@ -39,7 +39,8 @@ export interface Telling {
 
 type Standing = Pick<Transfer, 'mode' | 'progress'> & Pick<Arrival, 'seconds'>;
 
-function preparingWords({ t }: Telling, { progress }: Standing): string {
+/** That the server prepares the file, and how far it is once that is known. */
+export function preparingWords(t: Translate, progress: number): string {
   const label = t('offline.preparing');
   return progress < 0 ? label : `${label}${DOT}${Math.round(progress * 100)}%`;
 }
@@ -50,12 +51,16 @@ function queuedWords({ t }: Telling, { seconds }: Standing): string {
     : t('offline.readyIn', { time: timeLeft(t, seconds) });
 }
 
+/** What arrives in a second, or null while nothing does. */
+export function speedOf({ t, bytes, rate }: Telling): string | null {
+  return rate ? t('offline.speed', { size: bytes(rate) }) : null;
+}
+
 function movingWords(telling: Telling, { seconds }: Standing): string {
-  const { t, bytes, rate } = telling;
-  if (!rate) {
+  const speed = speedOf(telling);
+  if (!speed) {
     return remaining(telling, null);
   }
-  const speed = t('offline.speed', { size: bytes(rate) });
   return seconds === null ? speed : `${remaining(telling, seconds)}${DOT}${speed}`;
 }
 
@@ -74,7 +79,7 @@ export function standingOf(telling: Telling, standing: Standing): string {
     case 'paused':
       return telling.t('offline.paused');
     case 'preparing':
-      return preparingWords(telling, standing);
+      return preparingWords(telling.t, standing.progress);
     case 'queued':
       return queuedWords(telling, standing);
     default:

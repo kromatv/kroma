@@ -145,7 +145,7 @@ async fn icon(State(state): State<SharedState>, Path(id): Path<String>) -> impl 
         Some((content_type, bytes)) => (
             [
                 (header::CONTENT_TYPE, content_type),
-                (header::CACHE_CONTROL, "public, max-age=86400"),
+                (header::CACHE_CONTROL, "no-cache"),
             ],
             bytes,
         )

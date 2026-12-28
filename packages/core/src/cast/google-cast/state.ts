@@ -79,11 +79,9 @@ export class GoogleCastState {
     this.changed();
   }
 
-  patch(change: Partial<Casting>): void {
-    if (this.casting) {
-      this.casting = { ...this.casting, ...change };
-      this.changed();
-    }
+  patch(casting: Casting, change: Partial<Casting>): void {
+    this.casting = { ...casting, ...change };
+    this.changed();
   }
 
   private drawRows(): CastReceiver[] {

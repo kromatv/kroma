@@ -14,6 +14,7 @@ const Ended = z.object({
     run_number: z.number().int(),
     run_attempt: z.number().int(),
     workflow_id: z.number().int(),
+    event: z.string(),
     head_branch: z.string().nonempty(),
   }),
 });
@@ -54,6 +55,8 @@ async function unstarted(repo: Repo, run: EndedRun): Promise<string[]> {
   return cancelled.filter((_, index) => lost[index]).map((job) => job.name);
 }
 
+const PULL_REQUEST = 'pull_request';
+
 async function overtaken(repo: Repo, run: EndedRun): Promise<boolean> {
   const branch = encodeURIComponent(run.head_branch);
   const { workflow_runs } = Runs.parse(
@@ -65,7 +68,7 @@ async function overtaken(repo: Repo, run: EndedRun): Promise<boolean> {
   return workflow_runs.some(
     (other) =>
       other.run_number > run.run_number &&
-      other.event !== 'pull_request' &&
+      (run.event === PULL_REQUEST || other.event !== PULL_REQUEST) &&
       other.conclusion !== 'cancelled',
   );
 }

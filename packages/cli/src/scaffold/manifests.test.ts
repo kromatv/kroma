@@ -24,7 +24,7 @@ describe('manifestFor', () => {
 
 describe('packageJsonFor', () => {
   it('is nothing for a component of the repository, whose crates are beside it', () => {
-    expect(packageJsonFor(answers({ kind: 'server', inRepo: true }), V)).toBeNull();
+    expect(packageJsonFor(answers({ kind: 'server', home: 'kroma' }), V)).toBeNull();
   });
 
   it('is the SDK alone for a component of its own, which takes its crates and its CLI from it', () => {
@@ -37,7 +37,7 @@ describe('packageJsonFor', () => {
   });
 
   it('links the workspace and exports the page inside the repository', () => {
-    const pkg = packageJsonFor(answers({ inRepo: true }), V);
+    const pkg = packageJsonFor(answers({ home: 'kroma' }), V);
 
     expect(pkg).toMatchObject({
       name: '@kromatv/module-notes',
@@ -75,12 +75,12 @@ describe('tsconfigFor', () => {
   });
 
   it('reaches the repository’s base config by how deep the module sits', () => {
-    expect(tsconfigFor(answers({ inRepo: true }), 2)?.extends).toBe('../../tsconfig.base.json');
-    expect(tsconfigFor(answers({ inRepo: true }), 3)?.extends).toBe('../../../tsconfig.base.json');
+    expect(tsconfigFor(answers({ home: 'kroma' }), 2)?.extends).toBe('../../tsconfig.base.json');
+    expect(tsconfigFor(answers({ home: 'kroma' }), 3)?.extends).toBe('../../../tsconfig.base.json');
   });
 
   it('reads the domains of the client in the repository, where no import names them all', () => {
-    const include = tsconfigFor(answers({ inRepo: true }), 2)?.include;
+    const include = tsconfigFor(answers({ home: 'kroma' }), 2)?.include;
 
     expect(include).toContain('../../packages/client/src/api/*/client.ts');
   });

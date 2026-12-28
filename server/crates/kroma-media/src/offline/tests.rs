@@ -9,7 +9,7 @@ use crate::ffmpeg_gate::Footprint;
 use crate::hls::{Pipeline, NVENC};
 use crate::input;
 
-mod silence;
+mod line_starts;
 
 const HOUR: Duration = Duration::from_secs(3600);
 
@@ -255,6 +255,17 @@ fn no_two_passes_write_the_same_file() {
 }
 
 #[test]
+fn a_server_started_again_makes_nothing_under_an_earlier_pass_s_name() {
+    let dir = kroma_testing::temp_dir("offline-passes-again");
+    let before = Prepared::open(dir.path().to_owned()).0.begin_pass("abc");
+    std::thread::sleep(Duration::from_millis(2));
+
+    let after = Prepared::open(dir.path().to_owned()).0.begin_pass("abc");
+
+    assert_ne!(shelf::tag("abc", before), shelf::tag("abc", after));
+}
+
+#[test]
 fn the_last_hour_asked_for_counts_rather_than_the_age_of_the_file() {
     let dir = kroma_testing::temp_dir("offline-kept");
     std::fs::write(dir.path().join("abc.mp4"), b"12345").unwrap();
@@ -408,7 +419,7 @@ async fn a_download_is_made_once_then_served_from_its_file() {
     };
     assert_eq!(std::fs::metadata(&path).unwrap().len(), bytes);
     assert_eq!(&std::fs::read(&path).unwrap()[4..8], b"ftyp");
-    assert_eq!(prepared.ready(wanted).await, Some(path));
+    assert_eq!(prepared.ready(wanted).await.unwrap().path, path);
 }
 
 #[tokio::test]

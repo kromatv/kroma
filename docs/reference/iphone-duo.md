@@ -44,11 +44,11 @@ Documented, and read from the SDK headers.
 - The header: "If you call this method from layoutSubviews(), UIKit calls
   layoutSubviews() again when the reserved regions change."
 - Every one of these is `API_AVAILABLE(ios(27.1))`. `AvailabilityVersions.h`
-  in the 27.3 SDK defines `__IPHONE_27_1` as 270100. The pull request job
-  `Mobile iOS compile` runs on `macos-26`, whose newest Xcode is 26.6 (iOS 26.5
-  SDK), so `clients/mobile/modules/window-fold/ios/KMFoldRegions.m` compiles the
-  call only when the SDK defines `__IPHONE_27_1`, and the PR job never compiles
-  that branch.
+  in the 27.3 SDK defines `__IPHONE_27_1` as 270100.
+  `clients/mobile/modules/window-fold/ios/KMFoldRegions.m` compiles the call only
+  when the SDK defines `__IPHONE_27_1`, so an older Xcode still builds the app.
+  The pull request job `Mobile iOS compile` runs on `xcode-27`, as the archive
+  does, and compiles that branch.
 - The player is a `fullScreenModal`, and for `UIModalPresentationStyle.fullScreen`
   "the views belonging to the presenting view controller are removed after the
   presentation completes"

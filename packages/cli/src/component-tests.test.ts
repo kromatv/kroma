@@ -32,14 +32,14 @@ describe('componentTestArgs', () => {
       '--target',
       'wasm32-wasip2',
       '--config',
-      'target.wasm32-wasip2.runner=["/out/test-runner/wasm-test-runner/kroma-wasm-test-runner"]',
+      'target.wasm32-wasip2.runner=["/out/hosts/module-host/kroma-wasm-test-runner"]',
     ]);
     const [crate, build, dir] = vi.mocked(cargo).mock.calls[0] ?? [];
     expect(crate).toBe(join(repo, CRATE));
     expect(build?.join(' ')).toBe(
-      'build --profile wasm-test-runner --config profile.wasm-test-runner.inherits="release" --config profile.wasm-test-runner.lto=false --config profile.wasm-test-runner.codegen-units=16',
+      'build --profile module-host --config profile.module-host.inherits="release" --config profile.module-host.lto=false --config profile.module-host.codegen-units=16',
     );
-    expect(dir).toBe('/out/test-runner');
+    expect(dir).toBe('/out/hosts');
   });
 
   it('stops when the runner does not build', async () => {

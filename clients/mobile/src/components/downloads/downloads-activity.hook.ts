@@ -2,9 +2,10 @@ import type { MediaItem } from '@kromatv/client/media';
 import type { ActivityStore, LiveActivity } from '@kromatv/widgets/activities';
 import { type RefObject, useEffect, useRef } from 'react';
 import { useDownloads } from '#mobile/lib/downloads';
-import { useT } from '#mobile/lib/i18n';
+import { useI18n, useT } from '#mobile/lib/i18n';
 import { usePosterImage } from '#mobile/lib/poster-image.hook';
 import { doneMoment, downloadsMoment } from './downloads-moment';
+import type { Transfer } from './transfers';
 import { useUnderWay } from './under-way.hook';
 
 const SETTLED_MS = 5_000;
@@ -19,20 +20,23 @@ type LastToldRef = RefObject<LastTold | null>;
 
 const ignored = () => undefined;
 
-/** Shows the downloads under way in their Live Activity, at each change of them. */
-export function useDownloadsTold(store: ActivityStore, lastRef: LastToldRef): void {
-  const { pace } = useDownloads();
-  const { transfers, whole, telling } = useUnderWay();
-  const [current] = transfers;
-  const picture = usePosterImage(current?.item);
-  const run = new Set([...Object.keys(pace.read().carried), ...transfers.map((t) => t.item.id)]);
+/** Shows the downloads under way in their Live Activity, `current` first, at each
+ * change of them. */
+export function useDownloadsTold(
+  store: ActivityStore,
+  lastRef: LastToldRef,
+  current: Transfer,
+): void {
+  const { locale: language } = useI18n();
+  const { transfers, titles, whole, telling } = useUnderWay();
+  const picture = usePosterImage(current.item);
+  const left = transfers.length;
+  const [arrival = whole] = left > 1 ? [] : titles.values();
 
   useEffect(() => {
-    if (current) {
-      const activity = downloadsMoment({ current, whole, titles: run.size, telling });
-      lastRef.current = { item: current.item, activity };
-      void store.show({ activity, picture }).catch(ignored);
-    }
+    const activity = downloadsMoment({ current, whole: arrival, titles: left, telling, language });
+    lastRef.current = { item: current.item, activity };
+    void store.show({ activity, picture }).catch(ignored);
   });
 }
 

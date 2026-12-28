@@ -251,3 +251,43 @@ fn a_file_is_named_after_its_extension_whatever_its_case() {
         assert_eq!(content_type_for(Path::new(name)), content_type, "{name}");
     }
 }
+
+#[tokio::test]
+async fn a_file_sent_under_a_name_of_its_own_resumes_under_it() {
+    let file = scratch_file();
+    let asked = HeaderMap::from_iter([
+        (header::RANGE, HeaderValue::from_static("bytes=4-")),
+        (header::IF_RANGE, HeaderValue::from_static("\"film-1\"")),
+    ]);
+
+    let same = stream_tagged_file((file.path(), "film-1"), &asked, Unmetered).await;
+    let other = stream_tagged_file((file.path(), "film-2"), &asked, Unmetered).await;
+
+    assert_eq!(same.status(), StatusCode::PARTIAL_CONTENT);
+    assert_eq!(same.headers()[header::ETAG], "\"film-1\"");
+    assert_eq!(other.status(), StatusCode::OK);
+}
+
+#[test]
+fn a_transfer_goes_on_only_when_it_asks_for_a_range_of_what_it_was_sent() {
+    let range = (header::RANGE, HeaderValue::from_static("bytes=4-"));
+    let held = |tag| (header::IF_RANGE, HeaderValue::from_static(tag));
+
+    let same = HeaderMap::from_iter([range.clone(), held("\"film-1\"")]);
+    let other = HeaderMap::from_iter([range.clone(), held("\"film-2\"")]);
+    let unnamed = HeaderMap::from_iter([range]);
+    let whole = HeaderMap::from_iter([held("\"film-1\"")]);
+
+    let resumed = [same, other, unnamed, whole].map(|headers| resumes(&headers, "film-1"));
+    assert_eq!(resumed, [true, false, false, false]);
+}
+
+#[test]
+fn an_answer_named_before_its_length_is_known_says_it_can_be_resumed() {
+    let mut headers = HeaderMap::new();
+
+    stamp_resumable(&mut headers, "film-1");
+
+    assert_eq!(headers[header::ETAG], "\"film-1\"");
+    assert_eq!(headers[header::ACCEPT_RANGES], "bytes");
+}

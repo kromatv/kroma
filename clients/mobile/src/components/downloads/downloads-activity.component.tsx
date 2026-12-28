@@ -8,34 +8,40 @@ import {
   useDownloadsLeft,
   useDownloadsTold,
 } from './downloads-activity.hook';
+import { type Transfer, transfersOf } from './transfers';
 
 interface FollowedProps {
   store: ActivityStore;
 }
 
-interface ToldProps extends FollowedProps {
+interface DoneProps extends FollowedProps {
   lastRef: RefObject<LastTold | null>;
 }
 
-function Told({ store, lastRef }: Readonly<ToldProps>): null {
-  useDownloadsTold(store, lastRef);
+interface ToldProps extends DoneProps {
+  current: Transfer;
+}
+
+function Told({ store, lastRef, current }: Readonly<ToldProps>): null {
+  useDownloadsTold(store, lastRef, current);
   return null;
 }
 
-function Done({ store, lastRef }: Readonly<ToldProps>): null {
+function Done({ store, lastRef }: Readonly<DoneProps>): null {
   useDownloadsDone(store, lastRef);
   return null;
 }
 
 function Followed({ store }: Readonly<FollowedProps>) {
-  const { downloading, loaded, paused, queuedItems } = useDownloads();
+  const downloads = useDownloads();
+  const [current] = transfersOf(downloads);
   const lastRef = useRef<LastTold | null>(null);
   useDownloadsButton(store);
   useDownloadsLeft(store);
-  if (downloading.length + paused.length + queuedItems.length > 0) {
-    return <Told store={store} lastRef={lastRef} />;
+  if (current) {
+    return <Told store={store} lastRef={lastRef} current={current} />;
   }
-  return loaded ? <Done store={store} lastRef={lastRef} /> : null;
+  return downloads.loaded ? <Done store={store} lastRef={lastRef} /> : null;
 }
 
 /** Keeps the downloads in the Dynamic Island and on the Lock Screen of an iPhone

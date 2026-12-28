@@ -25,9 +25,8 @@ const REPORTED_EVERY: Duration = Duration::from_secs(60);
 pub fn start() -> Result<()> {
     let level = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
     tracing_subscriber::fmt().with_env_filter(level).init();
-    rustls::crypto::aws_lc_rs::default_provider()
-        .install_default()
-        .map_err(|_| anyhow!("another TLS provider was installed first"))?;
+    let installed = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    installed.map_err(|_| anyhow!("another TLS provider was installed first"))?;
     let config = Config::from_env()?;
     let key = own_key(&config.key_file)?;
     allow_every_socket();
@@ -66,9 +65,9 @@ fn listener(at: SocketAddr) -> Result<TcpListener> {
     socket
         .bind(&at.into())
         .with_context(|| format!("{at} cannot be listened on"))?;
-    if socket.set_tcp_congestion(FAR).is_err() {
+    let _ = socket.set_tcp_congestion(FAR).inspect_err(|_| {
         tracing::info!("visitors far away get what this machine sends with to everybody");
-    }
+    });
     socket.listen(BACKLOG)?;
     Ok(TcpListener::from_std(socket.into())?)
 }
@@ -105,9 +104,8 @@ fn allow_every_socket() {
         current: most,
         maximum: most,
     };
-    if let Err(why) = setrlimit(Resource::Nofile, raised) {
-        tracing::warn!("the limit on open files stays as it is: {why}");
-    }
+    let set = setrlimit(Resource::Nofile, raised);
+    set.unwrap_or_else(|why| tracing::warn!("the limit on open files stays as it is: {why}"));
 }
 
 #[cfg(test)]
@@ -145,5 +143,12 @@ mod tests {
         let new = listener(old.local_addr().unwrap()).unwrap();
 
         assert_eq!(new.local_addr().unwrap(), old.local_addr().unwrap());
+    }
+
+    #[tokio::test]
+    async fn an_address_that_is_not_this_machines_is_not_listened_on() {
+        let why = listener("192.0.2.1:443".parse().unwrap()).unwrap_err();
+
+        assert_eq!(why.to_string(), "192.0.2.1:443 cannot be listened on");
     }
 }

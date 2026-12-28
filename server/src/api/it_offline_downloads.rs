@@ -4,8 +4,8 @@ use axum::http::StatusCode;
 use serde_json::Value;
 
 use crate::api::test_support::{
-    alone, demo_item_id, demo_library_ids, grant_libraries, raw, seed_playable_item, test_app,
-    TestApp,
+    alone, demo_item_id, demo_library_ids, grant_libraries, opened, raw, seed_playable_item,
+    test_app, TestApp,
 };
 
 const SRT: &[u8] = b"1\n00:00:00,200 --> 00:00:01,500\nBonjour\n";
@@ -100,6 +100,65 @@ async fn a_prepared_download_is_served_with_a_length_and_resumes_from_its_etag()
         part["content-range"],
         format!("bytes 10-{}/{bytes}", bytes - 1).as_str()
     );
+}
+
+fn with_an_ffmpeg_that_waits(dir: &std::path::Path) -> std::ffi::OsString {
+    use std::os::unix::fs::PermissionsExt;
+    let program = dir.join("ffmpeg");
+    let script = "#!/bin/sh\nfor out; do :; done\n\
+        case $out in *.mp4) head -c 6000000 /dev/zero > \"$out\"\n\
+        until [ -e \"${0%/*}/end\" ]; do sleep 0.05; done;; esac\n";
+    std::fs::write(&program, script).unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::join_paths(std::iter::once(dir.to_owned()).chain(std::env::split_paths(&path)))
+        .unwrap()
+}
+
+async fn let_that_ffmpeg_end() {
+    let path = std::env::var_os("PATH").unwrap();
+    let dir = std::env::split_paths(&path).next().unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    tokio::fs::write(dir.join("end"), "").await.unwrap();
+}
+
+async fn followable(t: &TestApp, item: &str, choice: &str) {
+    let begin = format!("/api/items/{item}/download/prepare?{choice}");
+    while t.owner().post(&begin, None).await.1["follow"] != true {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
+#[tokio::test]
+async fn a_transfer_that_breaks_while_its_file_is_made_goes_on_in_the_finished_one() {
+    let test = "a_transfer_that_breaks_while_its_file_is_made_goes_on_in_the_finished_one";
+    if let Some(mut again) = alone(&format!("api::it_offline_downloads::{test}")) {
+        let dir = kroma_testing::temp_dir("offline-slow-ffmpeg");
+        let path = with_an_ffmpeg_that_waits(dir.path());
+        assert!(again.env("PATH", path).status().unwrap().success());
+        return;
+    }
+    let t = test_app();
+    let item = seed_playable_item(&t.state, "Heat", b"a film");
+    let uri = format!("/api/items/{item}/download?video=h264");
+    followable(&t, &item, "video=h264").await;
+
+    let first = opened(&t.app, &uri, Some(&t.token), &[]).await;
+    let sent = first.headers().clone();
+    drop(first);
+    let held = sent["etag"].to_str().unwrap();
+    let asked = [("range", "bytes=1000-"), ("if-range", held)];
+    let (resumed, ()) = tokio::join!(
+        opened(&t.app, &uri, Some(&t.token), &asked),
+        let_that_ffmpeg_end()
+    );
+
+    assert!(sent.get("content-length").is_none());
+    assert_eq!(sent["accept-ranges"], "bytes");
+    assert_eq!(resumed.status(), StatusCode::PARTIAL_CONTENT);
+    let range = "bytes 1000-5999999/6000000";
+    assert_eq!(resumed.headers()["content-range"], range);
+    assert_eq!(resumed.headers()["etag"], held);
 }
 
 #[tokio::test]

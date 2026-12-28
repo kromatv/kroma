@@ -17,6 +17,8 @@
   "admin.backupImporting": "Importando…",
   "admin.backupInvalid": "Arquivo de backup inválido ou corrompido.",
   "admin.backupKeepRange": "Mantenha entre 1 e 365 backups.",
+  "admin.backupLeftOut": "Módulos com dados não restaurados: {modules}",
+  "admin.backupLeftOutHint": "Instale os módulos que faltam neste servidor e importe o backup de novo.",
   "admin.backupPassword": "Senha de criptografia",
   "admin.backupPasswordHint": "Opcional. Deixe vazio para um ZIP sem criptografia; defina uma senha para criptografar o backup (você vai precisar dela para restaurar).",
   "admin.backupPasswordRequired": "Este backup é criptografado. Digite a senha.",

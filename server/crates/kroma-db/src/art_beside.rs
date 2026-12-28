@@ -176,7 +176,7 @@ pub(crate) struct Art(HashMap<String, Urls>);
 
 impl Art {
     pub(crate) fn load(conn: &Connection, kind: &str, ids: &[&str]) -> Result<Self> {
-        let rows = query_by_subject_ids(
+        query_by_subject_ids(
             conn,
             kind,
             ids,
@@ -187,13 +187,17 @@ impl Art {
                      WHERE subject_kind = ? AND subject_id IN ({ph}) ORDER BY precedence"
                 )
             },
-            |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get(2)?)),
-        )?;
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .map(Self::of)
+    }
+
+    fn of(kept: Vec<(String, String, String)>) -> Self {
         let mut art = Self::default();
-        for (id, role, url) in rows {
+        for (id, role, url) in kept {
             art.0.entry(id).or_default().set(&role, url);
         }
-        Ok(art)
+        art
     }
 
     pub(crate) fn paint(&self, id: &str, meta: Option<&mut Metadata>) {

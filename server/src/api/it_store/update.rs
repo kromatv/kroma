@@ -22,8 +22,12 @@ fn installed_from(t: &TestApp, kind: &str) {
 }
 
 async fn offer(t: &TestApp, version: &str) {
+    offer_needing(t, version, json!({})).await;
+}
+
+async fn offer_needing(t: &TestApp, version: &str, dependencies: Value) {
     let index = json!([{
-        "schemaVersion": 3, "id": VPN, "name": "VPN", "version": version,
+        "schemaVersion": 3, "id": VPN, "name": "VPN", "version": version, "dependencies": dependencies,
         "artifacts": [{ "target": null, "url": UNREACHABLE, "size": 3, "sha256": "aa" }],
     }]);
     point_store_at(t, &registry_serving(index, &[]).await);
@@ -78,6 +82,18 @@ async fn an_update_an_enabled_module_could_not_follow_is_not_made() {
 
     let error = body["failed"][0]["error"].as_str().unwrap_or_default();
     assert!(error.contains("update tv.kroma.app first"), "{body}");
+}
+
+#[tokio::test]
+async fn an_update_that_needs_a_module_no_catalog_has_is_not_made() {
+    let t = test_app();
+    installed_from(&t, "registry");
+    offer_needing(&t, "2.0.0", json!({ "tv.kroma.nowhere": "^1" })).await;
+
+    let body = update(&t, json!({})).await;
+
+    let error = body["failed"][0]["error"].as_str().unwrap_or_default();
+    assert!(error.contains("tv.kroma.nowhere"), "{body}");
 }
 
 #[tokio::test]

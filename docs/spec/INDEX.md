@@ -194,6 +194,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-215** (SHIPPED) - Two suggestions to one person are at least a week apart. Each of the <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-216** (SHIPPED) - A person whose account a provider made is shown its picture and its <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-217** (SHIPPED) - An invited person makes their account in a browser or in the phone <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-218** (SHIPPED) - A person can take a server off the list their phone or their <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-219** (SHIPPED) - A person can take any profile off the picker of their phone, once a <sub>[README.md](accounts/README.md)</sub>
 
 ## ADMIN - [admin](admin/)
 
@@ -483,6 +485,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the
 - **BROWSE-84** (SHIPPED) - Under the hero, the new episodes and "For you", the rows of a home
 - **BROWSE-85** (SHIPPED) - When the server has an AI model, a title's page also offers what the
+- **BROWSE-86** (SHIPPED) - The Films and Series pages offer every genre their titles carry in one
+- **BROWSE-87** (SHIPPED) - The list marks the genre that is set, and its first choice goes back to
+- **BROWSE-88** (SHIPPED) - On the web and on mobile, the page of a genre opens the same list, and
 
 ## DISC - [discovery](discovery/)
 
@@ -964,7 +969,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-95** (AGREED) - An invitation settles under ACCT-52 for everyone invited once everyone <sub>[together.md](playback/together.md)</sub>
 - **PLAY-96** (AGREED) - An invitation settles for one person once they join from any of their <sub>[together.md](playback/together.md)</sub>
 - **PLAY-97** (AGREED) - While the people who invited someone are still watching, a *Watching <sub>[together.md](playback/together.md)</sub>
-- **PLAY-98** (AGREED) - Who is watching what together is visible only to the people watching and <sub>[together.md](playback/together.md)</sub>
+- **PLAY-98** (AGREED) - Who is watching what together is visible only to the people watching, the <sub>[together.md](playback/together.md)</sub>
 - **PLAY-99** (AGREED) - Anyone watching can play, pause and seek, and it happens for everyone. <sub>[together.md](playback/together.md)</sub>
 - **PLAY-100** (AGREED) - Anyone watching can skip the intro or the credits, or go to the next <sub>[together.md](playback/together.md)</sub>
 - **PLAY-101** (AGREED) - The player shows who is watching, and from there a person can invite <sub>[together.md](playback/together.md)</sub>
@@ -1034,6 +1039,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **PLAY-167** (AGREED) - Beside a television that cannot play voices (PLAY-154), the phone that <sub>[together.md](playback/together.md)</sub>
 - **PLAY-168** (AGREED) - Where the picture is too narrow for its title and every button of the <sub>[together.md](playback/together.md)</sub>
 - **PLAY-169** (SHIPPED) - On a phone, a title opens on the audio track and the subtitle the person <sub>[README.md](playback/README.md)</sub>
+- **PLAY-170** (SHIPPED) - Someone watching can also share a link. Whoever opens it, with an account <sub>[together.md](playback/together.md)</sub>
 
 ## SURF - [surfaces](surfaces/)
 
@@ -1120,3 +1126,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-81** (SHIPPED) - KROMA never learns which server a link leads to, nor what the link
 - **SURF-82** (SHIPPED) - Anyone can write such a link, so the app names the server and waits
 - **SURF-83** (SHIPPED) - A link to a server the phone is not signed in to opens its page once
+- **SURF-84** (SHIPPED) - A phone paces what an app downloads in the background, so while the
+- **SURF-85** (SHIPPED) - A film's or a show's page offers *Share* on a phone and in the
+- **SURF-90** (SHIPPED) - On an iPhone or iPad, a download is one file: the film with its
+- **SURF-91** (SHIPPED) - Whatever opens shows how to leave it: a page has a way back or
+- **SURF-92** (SHIPPED) - A sheet that rises from the bottom of a phone has no close button.

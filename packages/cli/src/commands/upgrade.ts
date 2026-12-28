@@ -63,7 +63,7 @@ function tell(changes: string, { cwd, notes }: { cwd: string; notes: string | un
 async function contractsRefreshed(cwd: string): Promise<boolean> {
   const syncs = await Promise.all(
     findProjects([], cwd).map(({ dir }) =>
-      exec('bun', ['x', 'kroma', 'point', 'sync'], { cwd: dir }),
+      exec('bun', ['run', 'kroma', 'point', 'sync'], { cwd: dir }),
     ),
   );
   return syncs.every(({ exitCode }) => exitCode === 0);
@@ -73,7 +73,7 @@ export interface UpgradeOptions {
   /** A version of the SDK, or the npm tag that names one. */
   to: string;
   /** A file to write what changed to, such as the text of a pull request. */
-  notes?: string | undefined;
+  notes?: string;
   cwd?: string;
 }
 
@@ -100,6 +100,6 @@ export async function upgradeCommand(options: UpgradeOptions): Promise<number> {
   tell(changesHere(cwd, from), { cwd, notes });
 
   const refreshed = await contractsRefreshed(cwd);
-  const checked = await exec('bun', ['x', 'kroma', 'check'], { cwd });
+  const checked = await exec('bun', ['run', 'kroma', 'check'], { cwd });
   return refreshed ? checked.exitCode : 1;
 }

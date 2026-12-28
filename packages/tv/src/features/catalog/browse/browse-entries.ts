@@ -5,6 +5,7 @@ import {
   type LanguageFilter,
   matchesLanguages,
   type SortMode,
+  sortTitles,
 } from '@kromatv/core';
 
 export type BrowseKind = 'films' | 'series' | 'mylist';
@@ -33,18 +34,19 @@ export function libraryEntries({ movies, shows }: Library): LibraryEntry[] {
 
 /** What a browse section holds: every film, every series, or the titles of the
  * viewer's list. */
-export function sectionEntries(
+export function sectionLibrary(
   kind: BrowseKind,
-  library: Library,
+  { movies, shows }: Library,
   isListed: (id: SubjectId) => boolean,
-): LibraryEntry[] {
+): Library {
   if (kind === 'films') {
-    return libraryEntries({ ...library, shows: [] });
+    return { movies, shows: [] };
   }
   if (kind === 'series') {
-    return libraryEntries({ ...library, movies: [] });
+    return { movies: [], shows };
   }
-  return libraryEntries(library).filter(({ item }) => isListed(item.id));
+  const listed = ({ id }: MediaCard | ShowCard) => isListed(id);
+  return { movies: movies.filter(listed), shows: shows.filter(listed) };
 }
 
 /** `entries` in the order `sort` puts their titles in. */
@@ -53,18 +55,16 @@ export function sortEntries(entries: readonly LibraryEntry[], sort: SortMode): L
   return [...entries].sort((a, b) => compare(a.item, b.item));
 }
 
-/** The entries a section's filters keep, in the order picked, its films still
+/** The titles of a section its filters keep, in the order picked, its films
  * ahead of its series. */
 export function narrowEntries(
-  entries: readonly LibraryEntry[],
+  { movies, shows }: Library,
   { genre, languages, sort }: Narrowing,
 ): LibraryEntry[] {
-  const kept = entries.filter(
-    ({ item }) => (!genre || hasGenre(item, genre)) && matchesLanguages(item, languages),
-  );
-  const sorted = sortEntries(kept, sort);
-  return [
-    ...sorted.filter(({ kind }) => kind === 'movie'),
-    ...sorted.filter(({ kind }) => kind === 'show'),
-  ];
+  const keeps = (item: MediaCard | ShowCard) =>
+    (!genre || hasGenre(item, genre)) && matchesLanguages(item, languages);
+  return libraryEntries({
+    movies: sortTitles(movies.filter(keeps), sort),
+    shows: sortTitles(shows.filter(keeps), sort),
+  });
 }

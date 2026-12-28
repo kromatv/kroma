@@ -18,8 +18,8 @@ export interface SignInForm {
   setPin: (pin: string) => void;
   setBusy: (busy: string | null) => void;
   setError: (error: string | null) => void;
-  /** Leaves the step for the one before it; undefined on the first. */
-  back: (() => void) | undefined;
+  /** Leaves the step for the one before it; null on the first. */
+  back: (() => void) | null;
 }
 
 function useRoutedPhase() {
@@ -57,9 +57,9 @@ export function useSignInForm({ gated }: { gated: boolean }): SignInForm {
     leaveFor('gate')();
   };
   const back = {
-    gate: undefined,
+    gate: null,
     form: toServers,
-    server: gated ? toGate : undefined,
+    server: gated ? toGate : null,
     pin: toGate,
     password: toGate,
   };

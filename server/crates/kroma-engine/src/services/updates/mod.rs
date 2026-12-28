@@ -147,9 +147,7 @@ fn package_of(state: &SharedState, target: &Target) -> Result<feed::Package> {
         Channel::Stable => format!("tags/v{}", target.version),
         Channel::Canary => "tags/canary".to_owned(),
     };
-    let release = get(releases(state), &tag)?
-        .ensure_ok()?
-        .json::<feed::Release>()?;
+    let release: feed::Release = get(releases(state), &tag)?.ensure_ok()?.json()?;
     feed::package(&release, target, std::env::consts::ARCH)
         .context("This server build is not published for this machine.")
 }

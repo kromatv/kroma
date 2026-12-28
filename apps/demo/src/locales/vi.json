@@ -1,0 +1,23 @@
+{
+  "page_title": "Bản dùng thử KROMA",
+  "title": "Dùng thử KROMA",
+  "lead": "Bạn có một máy chủ KROMA riêng với vài bộ phim. Cứ thay đổi thoải mái: máy chủ sẽ bị xóa sau khi bạn rời đi.",
+  "tv": "TV",
+  "tv_hint": "Ứng dụng cho TV. Dùng các phím mũi tên thay điều khiển.",
+  "web": "Web",
+  "web_hint": "Ứng dụng trong trình duyệt, trên máy tính hoặc điện thoại.",
+  "admin": "Quản trị",
+  "admin_hint": "Những gì chủ sở hữu máy chủ xem và thiết lập.",
+  "clients": "Các phần của bản dùng thử",
+  "no_account": "Không cần tài khoản, không cần email.",
+  "starting": "Đang khởi động máy chủ…",
+  "start_again": "Bắt đầu lại",
+  "get_kroma": "Tải KROMA",
+  "over_title": "Bản dùng thử đã kết thúc",
+  "over_lead": "Máy chủ bị xóa khi không có ai dùng trong một thời gian, cùng với mọi thay đổi.",
+  "over_action": "Bắt đầu bản dùng thử mới",
+  "failed_title": "Không thể khởi động bản dùng thử",
+  "failed_lead": "Chờ một phút rồi thử lại.",
+  "failed_action": "Thử lại",
+  "watch_only": "Tất cả máy chủ dùng thử đều đang bận. Bạn có thể xem phim tại đây. Hãy quay lại sau để thử ứng dụng web và phần quản trị."
+}

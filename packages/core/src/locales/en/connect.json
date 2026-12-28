@@ -3,6 +3,7 @@
   "connect.addServerTitle": "Add a server",
   "connect.authorize": "Authorize",
   "connect.backToProfiles": "Press Back to return to profiles",
+  "connect.chooseServer": "Choose the server this profile is on.",
   "connect.codePrompt": "Enter the 4-digit code shown on your TV to connect it to the account.",
   "connect.codePromptForUser": "Enter the 4-digit code shown on your TV to connect it to {name}'s account.",
   "connect.connect": "Connect",
@@ -22,6 +23,9 @@
   "connect.orInAppSuffix": ", enter:",
   "connect.quickConnect": "Quick Connect",
   "connect.quickConnectUnavailable": "Quick Connect unavailable",
+  "connect.removeServer": "Remove {name}",
+  "connect.removeServerSub": "Its profiles will be signed out of this device. Nothing is deleted on the server.",
+  "connect.removeServerTitle": "Remove {name}?",
   "connect.scanOrType": "Scan the QR on your TV, or type the code under it.",
   "connect.scanQrConnected": "Scan this QR with a device that's already signed in",
   "connect.scanTvQr": "Tap to scan",
@@ -30,6 +34,8 @@
   "connect.schemeSecure": "Encrypted connection (HTTPS)",
   "connect.schemeUnknown": "No server answered yet",
   "connect.searchingServer": "Searching for the KROMA server…",
+  "connect.serverAddress": "Server address",
+  "connect.serverAddressHint": "The one you open in a browser, or a local address such as 192.168.1.50:4040.",
   "connect.serverNotFound": "KROMA server not found",
   "connect.serverPlaceholder": "example.kroma.net",
   "connect.serverUnownedCheck": "Check again",
@@ -40,5 +46,6 @@
   "connect.tooManyPending": "Too many devices are waiting to connect. Try again in a moment.",
   "connect.unreachable": "No server answered at this address",
   "connect.waitingApproval": "Waiting for approval on another device…",
-  "connect.willConnectSoon": "Your TV will be ready in a moment."
+  "connect.willConnectSoon": "Your TV will be ready in a moment.",
+  "connect.yourServers": "Your servers"
 }

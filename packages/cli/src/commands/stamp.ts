@@ -1,18 +1,22 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Entry } from '../bundle/catalog';
+import type { Catalog, Entry } from '../bundle/catalog';
 import { readBundles, toEntries } from '../bundle/read';
 import { findProjects, type Project, workingDir } from '../project';
 import { commitsSince } from '../stamp/commits';
 import { withVersion } from '../stamp/manifest-version';
 import { nextVersion, startingVersion } from '../stamp/next-version';
+import { ownCatalog } from '../publish/own-catalog';
 import { buildCommand } from './build';
 import { loadPublished } from './published';
+import { repoRoot } from '../scaffold/versions';
 import { resolveDir } from './registry';
 import { tagFor, verdictFor } from './release-decision';
 
 export interface StampOptions {
   dirs: readonly string[];
+  /** The catalog to start from: when left out, the official one for KROMA's own
+   *  modules, and for another repository the one it publishes. */
   published?: string;
   out?: string;
   cwd?: string;
@@ -82,8 +86,12 @@ function report(stamps: readonly Stamp[], total: number): void {
   console.log(`\n${stamps.length} of ${total} module(s) moved and take a new version`);
 }
 
-async function liveEntries(source: string | undefined): Promise<Map<string, Entry>> {
-  const catalog = await loadPublished(source);
+function liveCatalog({ published }: StampOptions, cwd: string): Promise<Catalog> {
+  return published || repoRoot(cwd) ? loadPublished(published) : ownCatalog(cwd);
+}
+
+async function liveEntries(options: StampOptions, cwd: string): Promise<Map<string, Entry>> {
+  const catalog = await liveCatalog(options, cwd);
   return new Map(catalog.modules.map((m) => [m.id, m]));
 }
 
@@ -100,7 +108,7 @@ export async function stampCommand(options: StampOptions): Promise<Stamp[]> {
   const out = resolveDir(options.out, 'dist/modules', cwd);
   const build = (built: readonly { dir: string }[]) =>
     buildCommand({ dirs: built.map(({ dir }) => dir), out, cwd });
-  const live = await liveEntries(options.published);
+  const live = await liveEntries(options, cwd);
   const manifests = new Manifests();
   try {
     for (const p of projects) {

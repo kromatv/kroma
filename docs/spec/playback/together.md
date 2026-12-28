@@ -54,8 +54,13 @@ devices.
 **PLAY-97** (AGREED) - While the people who invited someone are still watching, a *Watching
 together now* row at the top of that person's home shows it, so *Not now* is never final.
 
-**PLAY-98** (AGREED) - Who is watching what together is visible only to the people watching and
-the people they invited.
+**PLAY-98** (AGREED) - Who is watching what together is visible only to the people watching, the
+people they invited and whoever opens a link one of them shared (PLAY-170).
+
+**PLAY-170** (SHIPPED) - Someone watching can also share a link. Whoever opens it, with an account
+on that server that may see the title, joins without an invitation of their own. No link lets
+anyone in before someone watching shares it, and it stops working once everyone has stopped
+watching.
 
 ## While watching
 

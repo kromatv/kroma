@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DownloadingMode } from '#mobile/lib/downloads';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
 import type { Pace } from '#mobile/lib/downloads/pace/pace-meter';
+import { longPress } from '#mobile/lib/long-press.fixture';
 import {
   alertButton,
   holdAlerts,
@@ -26,6 +27,7 @@ const held = vi.hoisted(() => {
   const pace: Pace = { rate: null, carried: {} };
   return {
     pace,
+    keepAwake: vi.fn(),
     downloads: {
       downloading,
       paused,
@@ -50,6 +52,11 @@ vi.mock(
   '#mobile/lib/i18n',
   async () => (await import('#mobile/screens/signed-in-phone.fixture')).i18nStub,
 );
+vi.mock(
+  'expo-router',
+  async () => (await import('#mobile/screens/signed-in-phone.fixture')).routerStub,
+);
+vi.mock('expo-keep-awake', () => ({ useKeepAwake: held.keepAwake }));
 vi.mock('#mobile/lib/session', () => ({ useClient: () => signedInPhone.client }));
 vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => held.downloads }));
 
@@ -160,6 +167,40 @@ describe('a download on its way', () => {
     expect(alertButton('offline.pause')).toBeUndefined();
   });
 
+  it.each([
+    ['pauses', 'offline.pause', 'pause'],
+    ['cancels', 'offline.cancelDownload', 'cancel'],
+  ] as const)('%s from the menu of a long press, with no question', (_what, name, act) => {
+    held.downloads.downloading = [{ item: HEAT, progress: 0.4, mode: 'downloading' }];
+    openScreen(<UnderWay />);
+
+    longPress(screen.getByText('Heat'));
+    fireEvent.click(screen.getByRole('menuitem', { name }));
+
+    expect(held.downloads[act]).toHaveBeenCalledExactlyOnceWith('i1');
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it('offers no pause in the menu of one still waiting its turn', () => {
+    held.downloads.queuedItems = [HEAT];
+    openScreen(<UnderWay />);
+
+    longPress(screen.getByText('Heat'));
+
+    const entries = screen.getAllByRole('menuitem').map((entry) => entry.textContent);
+    expect(entries).toEqual(['content.seeDetails', 'offline.cancelDownload']);
+  });
+
+  it('leads from the menu of a long press to the show of an episode', () => {
+    held.downloads.queuedItems = [DUNDIES];
+    openScreen(<UnderWay />);
+
+    longPress(screen.getByText('The Office'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'content.openShow' }));
+
+    expect(signedInPhone.router.push).toHaveBeenCalledExactlyOnceWith('/show/office');
+  });
+
   it('only cancels one still waiting its turn', () => {
     held.downloads.queuedItems = [HEAT];
     openScreen(<UnderWay />);
@@ -233,6 +274,25 @@ describe('several downloads on their way', () => {
     openScreen(<UnderWay />);
 
     expect(document.querySelectorAll('[aria-busy="true"]')).toHaveLength(1);
+  });
+});
+
+describe('the screen', () => {
+  it('stays on while a download moves', () => {
+    held.downloads.downloading = [{ item: HEAT, progress: 0.5, mode: 'downloading' }];
+
+    openScreen(<UnderWay />);
+
+    expect(held.keepAwake).toHaveBeenCalled();
+  });
+
+  it('may go dark while all of them are paused or wait their turn', () => {
+    held.downloads.paused = [{ item: HEAT, progress: 0.5 }];
+    held.downloads.queuedItems = [DUNDIES];
+
+    openScreen(<UnderWay />);
+
+    expect(held.keepAwake).not.toHaveBeenCalled();
   });
 });
 

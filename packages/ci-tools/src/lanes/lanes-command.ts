@@ -29,8 +29,7 @@ export async function main(argv: string[]): Promise<void> {
 
   const event = readEvent();
   const files = await filesOf(event, values.base);
-  const matched = matchLanes(files);
-  const verdict = event.kind === 'push' ? forPush(matched) : matched;
+  const verdict = event.kind === 'push' ? forPush(files) : matchLanes(files);
 
   if (values.lane !== undefined) {
     answerLane(verdict, values.lane);

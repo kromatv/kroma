@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo } from 'react';
 import { Box } from '#ui/components/atoms/box';
-import { Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
+import { ChosenFrame, Focusable, type FocusableProps } from '#ui/components/atoms/focusable';
 import { Grid } from '#ui/components/atoms/grid';
 import { Icon } from '#ui/components/atoms/icon';
 import { Img, MovingArt } from '#ui/components/atoms/img';
@@ -47,7 +47,6 @@ const MEASURES: Record<ControlSize, Measures> = {
 const s = styles({
   tile: { radius: 'xl' },
   art: { radius: 'xl', overflow: 'hidden', bg: 'tint/6' },
-  chosen: { fill: true, radius: 'xl', borderWidth: 3, borderColor: 'accent' },
   check: { absolute: true, end: 6, bottom: 6, center: true, radius: 'circle', bg: 'accent' },
 });
 
@@ -144,7 +143,7 @@ function Indicator() {
   const side = MEASURES[size].check;
   return (
     <>
-      <Box style={s.chosen} />
+      <ChosenFrame radius="xl" />
       <Box w={side} h={side} style={s.check}>
         <Icon name="check" size={Math.round(side * 0.66)} thickness={3} color="accentInk" />
       </Box>

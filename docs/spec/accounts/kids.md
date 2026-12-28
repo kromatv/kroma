@@ -158,7 +158,8 @@ sign in to a waiting account (ACCT-95).
 
 **ACCT-126** (SHIPPED) - A device on which a member of this server is signed in lists the
 server's Kids profiles on its picker. Opening one gives that device a session of the Kids
-profile (ACCT-6), which its device list shows like any other.
+profile (ACCT-6), which its device list shows like any other. A phone leaves out the ones a
+person took off its picker (ACCT-219).
 
 **ACCT-127** (SHIPPED) - The owner's account can never be a Kids profile, and a Kids profile
 holds no right beyond watching: it can never be made admin, nor be let make requests.

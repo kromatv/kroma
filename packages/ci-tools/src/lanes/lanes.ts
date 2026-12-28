@@ -104,14 +104,11 @@ export const LANES = {
     ],
     except: [...PROSE, 'modules/*/ui/**'],
   },
-  wasmhost: {
-    paths: ['server/crates/kroma-wasm-host/**', 'server/Cargo.lock', 'rust-toolchain.toml'],
-    except: PROSE,
-  },
   sdk: {
     paths: [
       'packages/{cli,client,core,i18n,module-sdk,registry,spatial-nav,ui}/**',
       'packages/ci-tools/src/sdk/**',
+      'docs/modules/breaking-changes.md',
       'server/crates/{kroma-module-*,kroma-domain,kroma-http,kroma-i18n,kroma-db,kroma-primitives,kroma-testing}/**',
       'server/Cargo.toml',
       ...INSTALL,
@@ -170,7 +167,7 @@ const inLane = (file: string, lane: Lane) =>
   (!matchesAny(file, lane.except ?? []) || matchesAny(file, lane.keep ?? []));
 
 /** Lanes whose jobs call nothing of the pipeline's tools. */
-const PLAIN: ReadonlySet<LaneName> = new Set(['android', 'ios', 'tvos', 'wasmhost']);
+const PLAIN: ReadonlySet<LaneName> = new Set(['android', 'ios', 'tvos']);
 
 const opens = (file: string, name: LaneName) =>
   inLane(file, LANES[name]) || file === WORKFLOW || (isPipeline(file) && !PLAIN.has(name));
@@ -189,15 +186,25 @@ export function matchLanes(files: readonly string[] | 'all'): Verdict {
 
 const REBUILT_BY_RELEASE: readonly LaneName[] = ['fleet', 'sdk'];
 
+const ARCHIVED_BY_RELEASE: readonly LaneName[] = ['ios', 'tvos'];
+
+const COMPILER_CACHE_KEY = ['bun.lock', 'patches/**'];
+
 /**
  * The lanes a push to main runs. Build & Release builds the same commit's
  * clients and SDK package, and the pull request built them once already, so
- * those lanes are off.
+ * those lanes are off. It archives the Apple apps too: their compile runs only
+ * when the packages change, to save the compiler cache the pull requests read.
  */
-export function forPush(verdict: Verdict): Verdict {
-  const out = { ...verdict };
+export function forPush(files: readonly string[] | 'all'): Verdict {
+  const out = matchLanes(files);
+  const packagesChanged =
+    files === 'all' || files.some((file) => matchesAny(file, COMPILER_CACHE_KEY));
   for (const name of REBUILT_BY_RELEASE) {
     out[name] = false;
+  }
+  for (const name of ARCHIVED_BY_RELEASE) {
+    out[name] = packagesChanged;
   }
   return out;
 }

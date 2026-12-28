@@ -72,11 +72,6 @@ const GIB: f64 = 1_073_741_824.0;
 
 pub(crate) fn spec_holds(spec: &Spec, facts: &Facts) -> bool {
     match spec {
-        Spec::Source { .. }
-        | Spec::Resolution { .. }
-        | Spec::VideoCodec { .. }
-        | Spec::IndexerFlag { .. }
-        | Spec::ReleaseType { .. } => names_a_fact(spec, facts),
         Spec::Hdr { value } => holds_hdr(*value, &facts.hdr),
         Spec::Audio {
             codec,
@@ -89,11 +84,7 @@ pub(crate) fn spec_holds(spec: &Spec, facts: &Facts) -> bool {
             .size_bytes
             .is_some_and(|bytes| within(bytes as f64 / GIB, *min_gb, *max_gb)),
         Spec::Year { min, max } => facts.year.is_some_and(|year| within(year, *min, *max)),
-        Spec::ReleaseTitle { .. }
-        | Spec::ReleaseGroup { .. }
-        | Spec::Edition { .. }
-        | Spec::Language { .. }
-        | Spec::Subtitle { .. } => false,
+        named => names_a_fact(named, facts),
     }
 }
 

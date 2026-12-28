@@ -645,6 +645,17 @@ describe('ExpoVideoEngine player lifetime', () => {
     expect(listeners.onWaiting).not.toHaveBeenCalled();
   });
 
+  it('has no length to report once whoever hears its time has destroyed it', () => {
+    const { e, listeners } = make({ direct: true });
+    current(e).duration = 90;
+    vi.mocked(listeners.onTime).mockImplementation(() => e.destroy());
+
+    current(e).emit('timeUpdate', { currentTime: 4 });
+
+    expect(listeners.onDuration).not.toHaveBeenCalled();
+    expect(e.duration()).toBe(100);
+  });
+
   it('an in-flight event after destroy reaches nothing', () => {
     const { e, listeners } = make({ direct: true });
     const player = current(e);
@@ -737,9 +748,15 @@ describe('what the stats panel asks the engine', () => {
 
   it('survives a player that throws on every read, which is what a swap looks like', () => {
     const { e } = make({ direct: true });
-    current(e).throwOnRead = true;
-    expect(() => e.debugRows?.()).not.toThrow();
-    expect(rowsOf(e).Plane).toBeTruthy();
+    const get = vi.fn().mockThrow(new Error('native shared object released'));
+
+    Object.defineProperties(current(e), {
+      status: { get },
+      playbackRate: { get },
+      videoTrack: { get },
+    });
+
+    expect(rowsOf(e)).toEqual({ Plane: expect.any(String) });
   });
 });
 

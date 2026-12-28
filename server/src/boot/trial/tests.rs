@@ -67,6 +67,21 @@ async fn an_update_that_crashes_while_it_starts_counts_as_one_that_failed() {
     assert!(installed.trial().unwrap().gives_its_place_back());
 }
 
+#[tokio::test]
+async fn an_update_whose_trial_is_over_when_it_fails_stays_in_its_place() {
+    let installed = Installed::updated();
+    let note = installed.config.self_update_dir.as_deref().unwrap().join(".on-trial.json");
+    let once_kept = async move {
+        std::fs::remove_file(note).unwrap();
+        bail!("the disk is full")
+    };
+
+    let ended = watched(installed.trial(), once_kept).await;
+
+    assert_eq!(ended.unwrap_err().to_string(), "the disk is full");
+    assert!(!installed.went_back());
+}
+
 #[tokio::test(start_paused = true)]
 async fn an_update_that_takes_an_hour_to_start_is_kept() {
     let installed = Installed::updated();

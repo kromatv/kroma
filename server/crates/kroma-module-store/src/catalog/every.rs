@@ -3,6 +3,7 @@
 
 use std::cmp::Ordering;
 
+use anyhow::Context;
 use serde_json::Value;
 
 use super::parse::{signed, Index, Registries};
@@ -21,11 +22,9 @@ pub async fn every_version(
 ) -> anyhow::Result<Vec<CatalogModule>> {
     let signing = &registry.signing();
     let index = Index::read(registries, &registry.url).await?;
-    let entry = index
-        .entries()
-        .iter()
-        .find(|entry| entry.get("id").and_then(Value::as_str) == Some(id))
-        .ok_or_else(|| anyhow::anyhow!("'{id}' is not in the registry"))?;
+    let mut entries = index.entries().iter();
+    let listed = entries.find(|entry| entry.get("id").and_then(Value::as_str) == Some(id));
+    let entry = listed.with_context(|| format!("'{id}' is not in the registry"))?;
     let record = record_of(registries, &index.url, id).await;
     let described = record.as_deref().and_then(|record| {
         let versions = versions_in(entry, record)?;

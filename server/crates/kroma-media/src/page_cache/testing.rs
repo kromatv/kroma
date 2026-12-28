@@ -43,6 +43,8 @@ pub(crate) fn pages_held(path: &Path) -> usize {
 pub(crate) fn is_on_a_disk(dir: &Path) -> bool {
     let probe = dir.join("probe");
     film_in_memory(&probe);
-    let _ = super::release(&File::open(&probe).unwrap());
+    let file = File::open(&probe).unwrap();
+    // SAFETY: the descriptor belongs to `file`, and posix_fadvise reads no memory.
+    unsafe { libc::posix_fadvise(file.as_raw_fd(), 0, 0, libc::POSIX_FADV_DONTNEED) };
     pages_held(&probe) == 0
 }

@@ -415,6 +415,39 @@ async fn a_film_read_ahead_rests_when_whoever_asked_does_not_wait_for_it() {
 }
 
 #[tokio::test]
+async fn a_film_got_ready_rests_until_it_is_played_from_what_it_wrote() {
+    let dir = kroma_testing::temp_dir("hls-ready");
+    let input = kroma_testing::film(dir.path());
+    let engine = engine(dir.path());
+
+    engine.get_ready(asked(&input, 0)).await.expect("a film");
+
+    assert!(comes_to_rest(&engine).await);
+    let (listed, _) = engine.master(asked(&input, 0)).await.expect("a playlist");
+    assert!(listed.contains("seg_00000.m4s"), "{listed}");
+    assert!(!rests(&engine).await);
+    assert_eq!(session_dirs(dir.path()), 1);
+}
+
+#[tokio::test]
+async fn getting_a_film_ready_leaves_alone_one_that_runs_or_rests_already() {
+    let dir = kroma_testing::temp_dir("hls-ready-already");
+    let input = kroma_testing::film(dir.path());
+    let engine = engine(dir.path());
+    engine.get_ready(asked(&input, 0)).await.expect("a film");
+    assert!(comes_to_rest(&engine).await);
+
+    engine.get_ready(asked(&input, 0)).await.expect("a film");
+    let still_rests = rests(&engine).await;
+    engine.master(asked(&input, 0)).await.expect("a playlist");
+    engine.get_ready(asked(&input, 0)).await.expect("a film");
+
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(still_rests);
+    assert!(!rests(&engine).await);
+}
+
+#[tokio::test]
 async fn a_film_being_played_goes_on_when_it_is_read_ahead_as_well() {
     let dir = kroma_testing::temp_dir("hls-ahead-played");
     let input = kroma_testing::film(dir.path());
@@ -434,14 +467,16 @@ async fn a_film_is_not_read_ahead_where_that_takes_an_encoder_or_the_last_sessio
     let dir = kroma_testing::temp_dir("hls-ahead-refused");
     let input = kroma_testing::clip(dir.path());
     let engine = engine(dir.path());
-    let re_encoded = Asked {
+    let re_encoded = || Asked {
         mode: StreamMode::new(VideoMode::H264, AudioMode::Copy),
         ..asked(&input, 0)
     };
 
-    let costly = engine.ahead(re_encoded).await;
+    let costly = engine.ahead(re_encoded()).await;
+    let ready = engine.get_ready(re_encoded()).await;
 
     assert!(matches!(costly, Err(Refusal::Busy)));
+    assert!(matches!(ready, Err(Refusal::Busy)));
     assert_eq!(session_dirs(dir.path()), 0);
     remux(&engine, &input).await;
     let another = Asked {

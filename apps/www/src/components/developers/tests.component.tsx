@@ -16,28 +16,28 @@ const TESTS = {
     says: m.dev_test_route_body,
     source: () =>
       sourceOf('server/src/tests.rs', 'async fn a_kept_film_is_listed_with_who_kept_it'),
-    command: 'bunx kroma test',
+    command: 'bun run kroma test',
     prints: OUTPUTS.tests,
   },
   server: {
     label: m.dev_test_server,
     says: m.dev_test_server_body,
     source: () => sourceOf('server/src/tests.rs', 'async fn the_webhook_hears'),
-    command: 'bunx kroma test webhook',
+    command: 'bun run kroma test webhook',
     prints: OUTPUTS.allowed,
   },
   event: {
     label: m.dev_test_event,
     says: m.dev_test_event_body,
     source: () => sourceOf('server/src/tests.rs', 'async fn a_film_leaves_the_list'),
-    command: 'bunx kroma test watched',
+    command: 'bun run kroma test watched',
     prints: OUTPUTS.watched,
   },
   audit: {
     label: m.dev_test_audit,
     says: m.dev_test_audit_body,
     source: () => sourceOf('server/src/lib.rs', 'impl Module for Tonight'),
-    command: 'bunx kroma audit',
+    command: 'bun run kroma audit',
     prints: OUTPUTS.audit,
   },
 } as const;

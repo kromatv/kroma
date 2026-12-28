@@ -5,9 +5,10 @@ import { findProjects, workingDir } from '../project';
 import { publishedCatalog, registryFiles } from '../publish/documents';
 import { type GitHub, restGitHub } from '../publish/github';
 import { type Home, homeOf } from '../publish/home';
+import { keyChanges, registryKey } from '../publish/keys';
 import { resolveRepo, resolveToken } from '../publish/origin';
 import { type Checked, checkRelease } from '../publish/release-check';
-import { localSigner, type Signer, type SignerSource, signingKeyPath } from '../publish/signing';
+import { localSigner, type Signer, type SignerSource } from '../publish/signing';
 import { describeStep, releaseSteps, runSteps, type Step } from '../publish/steps';
 import { buildCommand } from './build';
 import { resolveDir } from './registry';
@@ -34,6 +35,12 @@ export interface PublishDeps {
   signer: SignerSource;
 }
 
+interface Target {
+  gh: GitHub;
+  home: Home;
+  published: Catalog;
+}
+
 async function buildHere(dirs: readonly string[], cwd: string): Promise<Bundle[]> {
   const ids = new Set(findProjects(dirs, cwd).map((p) => p.manifest.id));
   await buildCommand({ dirs, cwd });
@@ -48,19 +55,34 @@ const realDeps: PublishDeps = {
   signer: localSigner,
 };
 
-async function connect(options: PublishOptions, cwd: string, deps: PublishDeps) {
+async function targetOf(options: PublishOptions, cwd: string, deps: PublishDeps): Promise<Target> {
   const repo = await deps.repo(options.repo, cwd);
   const token = await deps.token(cwd);
   if (!token && !options.dryRun) {
     throw new Error('kroma publish needs a GitHub token: run `gh auth login`, or set GH_TOKEN');
   }
-  return deps.connect(repo, token);
+  const gh = deps.connect(repo, token);
+  const home = await homeOf(gh, options.branch);
+  return { gh, home, published: await publishedCatalog(gh, home.branch) };
 }
 
-function signerFor(options: PublishOptions, source: SignerSource): Signer | null {
+function signerFor(
+  options: PublishOptions,
+  source: SignerSource,
+  published: Catalog,
+): Signer | null {
   const loaded = source.load();
-  if (loaded || options.dryRun) {
+  if (loaded) {
     return loaded;
+  }
+  const key = registryKey(published);
+  if (key) {
+    throw new Error(
+      `what is published is signed by ${key}, and there is no signing key here: put the private key of that one in KROMA_SIGNING_KEY, or at ${source.path}`,
+    );
+  }
+  if (options.dryRun) {
+    return null;
   }
   const created = source.create();
   console.log(`\ncreated your signing key ${created.publicKey} at ${created.from}`);
@@ -81,32 +103,17 @@ function bundlesFor(options: PublishOptions, cwd: string, deps: PublishDeps) {
   return deps.build(options.dirs, cwd);
 }
 
-function keyChanges(checked: readonly Checked[], published: Catalog): string[] {
-  const keys = new Map(published.modules.map((m) => [m.id, m.artifacts[0]?.signature?.publicKey]));
-  return checked.flatMap(({ bundle }) => {
-    const before = keys.get(bundle.manifest.id);
-    const now = bundle.signature?.publicKey;
-    if (!before || !now || before === now) {
-      return [];
-    }
-    return [
-      `${bundle.manifest.id} is published signed by ${before}, and this run signs with ${now}: a server that installed it refuses a version signed by another key. Sign with the first key (KROMA_SIGNING_KEY or ${signingKeyPath()})`,
-    ];
-  });
-}
-
-async function refusals(checked: readonly Checked[], gh: GitHub, branch: string) {
-  const published = await publishedCatalog(gh, branch);
+function refusals(checked: readonly Checked[], { gh, published }: Target) {
   const bundles = checked.map((c) => c.bundle);
   const decided = decide(bundles, published, { repo: gh.repo, now: new Date().toISOString() });
   const conflicts = checked.flatMap((c) => (c.conflict ? [c.conflict] : []));
-  const refused = [...conflicts, ...keyChanges(checked, published), ...decided.stale];
+  const refused = [...conflicts, ...keyChanges(bundles, published), ...decided.stale];
   return { decided, refused: [...refused, ...decided.errors] };
 }
 
-async function plan(gh: GitHub, checked: readonly Checked[], home: Home) {
-  const { branch } = home;
-  const { decided, refused } = await refusals(checked, gh, branch);
+async function plan(checked: readonly Checked[], target: Target) {
+  const { gh, home } = target;
+  const { decided, refused } = refusals(checked, target);
   if (refused.length > 0) {
     return { refused, steps: [] };
   }
@@ -115,7 +122,7 @@ async function plan(gh: GitHub, checked: readonly Checked[], home: Home) {
   const message = tags.length > 0 ? `Publish ${tags.join(', ')}` : 'Refresh the registry';
   const steps: Step[] = [
     ...checked.flatMap((c) => releaseSteps(c, home.address)),
-    { kind: 'commit', change: { branch, files, message } },
+    { kind: 'commit', change: { branch: home.branch, files, message } },
   ];
   return { refused, steps };
 }
@@ -171,15 +178,15 @@ export async function publishCommand(
   deps: PublishDeps = realDeps,
 ): Promise<number> {
   const cwd = workingDir(options);
-  const gh = await connect(options, cwd, deps);
-  const home = await homeOf(gh, options.branch);
-  const signer = signerFor(options, deps.signer);
+  const target = await targetOf(options, cwd, deps);
+  const { gh, home } = target;
+  const signer = signerFor(options, deps.signer, target.published);
   const bundles = await bundlesFor(options, cwd, deps);
   if (bundles.length === 0) {
     throw new Error('no module to publish');
   }
   const checked = signedChecks(await Promise.all(bundles.map((b) => checkRelease(gh, b))), signer);
-  const { refused, steps } = await plan(gh, checked, home);
+  const { refused, steps } = await plan(checked, target);
   if (refused.length > 0) {
     return printRefused(refused);
   }

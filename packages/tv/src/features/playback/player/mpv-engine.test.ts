@@ -491,6 +491,14 @@ describe('MpvEngine property and event edge cases', () => {
     expect(e.duration()).toBe(100);
   });
 
+  it('ignores a report that does not say what it is about', () => {
+    const { t, listeners } = started();
+
+    t.emit('mpv://property', { data: 12 });
+
+    expect(listeners.onTime).not.toHaveBeenCalled();
+  });
+
   it('ignores a track-list that is not a list, or carries no audio', () => {
     const { t } = started({ direct: true });
     const before = t.cmds().length;

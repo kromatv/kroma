@@ -53,7 +53,6 @@ jobs:
       audit_only: ${{ steps.lanes.outputs.audit_only }}
       sdk: ${{ steps.lanes.outputs.sdk }}
       spec: ${{ steps.lanes.outputs.spec }}
-      wasmhost: ${{ steps.lanes.outputs.wasmhost }}
       sonar: ${{ steps.sonar.outputs.run }}
       sccache: ${{ steps.sccache.outputs.on }}
     steps:
@@ -133,6 +132,10 @@ jobs:
         run: bun fmt --check
       - run: bun run sonar:lint
       - run: bun run ci embeds
+      - name: Shell scripts
+        run: git ls-files -z '*.sh' ':!clients/synology/ffmpeg/check.sh' | xargs -0 shellcheck
+      - name: Workflows
+        uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 
   # A pull request runs the test files its change can reach, on as many
   # machines as they fill; a push to main runs all of them, so a test the
@@ -158,10 +161,10 @@ jobs:
           bun-version-file: .bun-version
           no-cache: true
       - run: bun install --frozen-lockfile
-      - run: bun run ci test --shard "$SHARD" $SINCE
+      - run: bun run ci test --shard "$SHARD" ${SINCE:+--since "$SINCE"}
         env:
           SHARD: ${{ matrix.shard }}/${{ needs.lanes.outputs.test_total }}
-          SINCE: ${{ github.event_name == 'pull_request' && '--since HEAD^1' || '' }}
+          SINCE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
       - name: Host updater tests
         if: matrix.shard == 1
         run: |
@@ -396,7 +399,7 @@ jobs:
     name: Mobile iOS compile
     needs: lanes
     if: needs.lanes.outputs.ios == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     permissions:
       contents: read
     timeout-minutes: 45
@@ -413,8 +416,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      # The release job's selection without its iOS 27 SDK floor, which is
-      # about App Store uploads. Expo's Swift packages need Swift tools 6.2.
+      # The release job's selection: Expo's Swift packages need Swift 6.2.
       - name: Select Xcode
         run: |
           set -euo pipefail
@@ -484,7 +486,7 @@ jobs:
     name: Apple TV compile
     needs: lanes
     if: needs.lanes.outputs.tvos == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     permissions:
       contents: read
     timeout-minutes: 60
@@ -501,8 +503,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      # The release job's selection without its iOS 27 SDK floor, which is
-      # about App Store uploads. Expo's Swift packages need Swift tools 6.2.
+      # The release job's selection: Expo's Swift packages need Swift 6.2.
       - name: Select Xcode
         run: |
           set -euo pipefail
@@ -594,6 +595,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
       - run: bun install --frozen-lockfile
       - run: bun run ci sdk stage --version 0.0.0-ci.${{ github.run_number }}
+      - run: bun run ci sdk breaks
       - run: bun run ci sdk smoke
       - run: bun run kit:stage --version 0.0.0-ci.${{ github.run_number }}
       - run: bun run kit:smoke
@@ -703,36 +705,6 @@ jobs:
           path: server/lcov.info
           retention-days: 1
           if-no-files-found: error
-
-  # The wasm host's suite on macOS and Windows, since its claim is that a
-  # component is isolated the same on each system; Linux runs it in the
-  # module host job above. Only a change to the host, the lockfile or the
-  # toolchain can move that. Not required, and no cache: two cold builds
-  # should not cost the 10 GB budget or block main.
-  wasm-host:
-    name: Wasm host (${{ matrix.os }})
-    needs: lanes
-    if: needs.lanes.outputs.wasmhost == 'true'
-    runs-on: ${{ matrix.os }}
-    permissions:
-      contents: read
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
-      - name: Install the pinned toolchain and the guest target
-        run: |
-          cargo --version
-          rustup target add wasm32-wasip2
-      - run: cargo test -p kroma-wasm-host
-        working-directory: server
 
   # The module tests a change can reach, run again as wasm32-wasip2: each test
   # binary is a component on the server's own host, with the folders, imports

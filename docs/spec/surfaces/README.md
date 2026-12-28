@@ -29,7 +29,7 @@ looking for the code and is not part of the requirement; the mapping lives in
 | Samsung TV | `clients/tizen` | 10-foot UI, remote-only input |
 | LG TV | `clients/webos` | 10-foot UI, remote-only input |
 | Other TV | `clients/tv-native` | Apple TV / Android TV native |
-| Public demo | `clients/tv-web` | The 10-foot UI at demo.kroma.tv, on one shared account; it reaches no other server |
+| Public demo | `apps/demo` | The TV app, the web app and the admin at demo.kroma.tv, each visitor on a server of their own; it reaches no other server |
 | Mobile | `clients/mobile` | Offline downloads |
 | Desktop | `clients/desktop` | 10-foot UI, gamepad or remote; auto-update |
 | NAS | `clients/synology` | Packaging, not a client |
@@ -167,6 +167,13 @@ experience the televisions render, on a fixed stage, and bridges a gamepad onto 
 events a remote raises. A window with a mouse attached does not make it a pointer app, and
 web is where the pointer model lives.
 
+- **SURF-91** (SHIPPED) - Whatever opens shows how to leave it: a page has a way back or
+  stands in a menu, a question has a cancel, and any other dialog or panel has a close
+  button. A key or a press outside is never the only way. A television is the exception:
+  its remote has Back.
+- **SURF-92** (SHIPPED) - A sheet that rises from the bottom of a phone has no close button.
+  It shows a grabber, and closes when it is slid down, on a press outside, on Android's Back,
+  and on Close among the actions a screen reader offers.
 - **SURF-23** (SHIPPED) - **Pointer**, on web, is the reference model: dense layouts, hover
   affordances, a visible cursor, right-click and keyboard shortcuts. Every other model is a
   deliberate departure from it. Web is the only pointer surface.
@@ -228,6 +235,9 @@ KROMA's own stands for all of them.
   opens an account on another.
 - **SURF-83** (SHIPPED) - A link to a server the phone is not signed in to opens its page once
   the person has signed in there.
+- **SURF-85** (SHIPPED) - A film's or a show's page offers *Share* on a phone and in the
+  browser, and hands over such a link to it. The link names the address of the server that works
+  away from home, when the server knows one.
 
 ## Offline
 
@@ -247,7 +257,7 @@ reconciliation cost is not worth paying five times.
   device direct-plays it, and otherwise one the server produces, re-encoding the picture only
   when the device cannot decode it ([`playback/`](../playback/)).
 - **SURF-63** (SHIPPED) - An interrupted download resumes where it stopped, a converted one
-  included: the server makes the file ahead, then the device downloads it like an original.
+  included, even one the server had not finished making when the connection broke.
 - **SURF-71** (SHIPPED) - A file the server made for a download leaves the server's disk once
   the device has it whole, and a day later when no device ever took it.
 - **SURF-64** (SHIPPED) - A download keeps every audio track unless the viewer asks, on that
@@ -268,11 +278,17 @@ reconciliation cost is not worth paying five times.
   of them will be on the device, at the speed of the last few seconds, and say so when
   nothing arrives. What the device holds is grouped by show, in the order it is watched.
 - **SURF-79** (SHIPPED) - On an iPhone, the downloads under way stay in the Dynamic Island and
-  on the lock screen until they are done: the title, how much of all of them is here, the time
-  left, and a button that pauses them. The time goes by with the app closed, and the last title
-  says so once it is on the device.
+  on the lock screen until they are done: how many titles are left, how much of all of them is
+  here, the time left, and a button that pauses them. The last one is told by itself, with its
+  name and its own size. The time goes by with the app closed, and the last title says so once
+  it is on the device.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
+- **SURF-84** (SHIPPED) - A phone paces what an app downloads in the background, so while the
+  app is open its downloads run as ordinary transfers. Leaving the app or coming back to it
+  loses nothing of what has arrived, and the page that lists them keeps the screen on while
+  one of them moves. Once the app is left, the phone is told that somebody waits for them, so
+  that a locked phone does not hold them back like upkeep.
 - **SURF-74** (SHIPPED) - Nothing the phone keeps is lost to a bad moment. An app woken while
   the phone is locked waits to be able to read its accounts and downloads rather than take
   them for none, and a list or a setting being written when the app stops is either the old
@@ -282,6 +298,11 @@ reconciliation cost is not worth paying five times.
   else the app keeps shows there, and a title deleted there leaves the app's downloads.
 - **SURF-78** (SHIPPED) - Downloads stay out of the iPhone's or iPad's backup, to iCloud or
   to a computer: the server still has them, and films would fill it.
+- **SURF-90** (SHIPPED) - On an iPhone or iPad, a download is one file: the film with its
+  subtitles, the pictures of its scrub bar, its poster and what the server says of the title.
+  Files shows it with that poster, and opened there, it plays in KROMA for the profile that
+  downloaded it. A download made by an earlier version becomes one without being downloaded
+  again, and an app stopped halfway loses nothing.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
   flush under the furthest-position rule once the server is reachable
   ([`playback/`](../playback/)).

@@ -45,9 +45,8 @@ fn staged_copy(file: &Path, out: &Path) -> Result<PathBuf, String> {
         std::fs::read(file).map_err(|e| format!("could not read {}: {e}", file.display()))?;
     let staged = staging_beside(out, file);
     make_its_folder(&staged)?;
-    std::fs::write(&staged, text_of(&bytes))
-        .map_err(|e| format!("could not stage {}: {e}", file.display()))?;
-    Ok(staged)
+    let written = std::fs::write(&staged, text_of(&bytes));
+    written.map_err(|e| format!("could not stage {}: {e}", file.display())).map(|()| staged)
 }
 
 fn format_of(file: &Path) -> Option<&'static str> {

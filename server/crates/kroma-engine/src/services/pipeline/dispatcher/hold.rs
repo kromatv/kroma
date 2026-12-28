@@ -23,9 +23,8 @@ pub(crate) fn wait_while_held(ctx: &JobContext, paused: &AtomicBool, pause_for_p
             }
             return;
         }
-        if !paused.swap(true, Ordering::Relaxed) {
-            ctx.info(hold_reason(admin_hold));
-        }
+        let held_already = paused.swap(true, Ordering::Relaxed);
+        let _ = (!held_already).then(|| ctx.info(hold_reason(admin_hold)));
         thread::sleep(Duration::from_secs(PAUSE_POLL_S));
     }
 }

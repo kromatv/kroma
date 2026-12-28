@@ -2,6 +2,9 @@
   "profiles.add": "Adicionar",
   "profiles.addProfile": "Adicionar perfil",
   "profiles.deviceSettings": "Configurações",
+  "profiles.removeKeepsDownloads": "Os downloads dele continuam neste dispositivo. Você pode excluí-los em Configurações.",
+  "profiles.removeSub": "O perfil é removido só deste dispositivo: nada é excluído no servidor. Para trazê-lo de volta, selecione “$t(profiles.add)” e depois o servidor dele.",
+  "profiles.removeTitle": "Remover {name}?",
   "profiles.serverOffline": "Off-line",
   "profiles.subtitle": "Escolha um perfil ou conecte um dispositivo com a Conexão rápida."
 }

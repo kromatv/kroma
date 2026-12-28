@@ -2,6 +2,9 @@
   "profiles.add": "Add",
   "profiles.addProfile": "Add profile",
   "profiles.deviceSettings": "Settings",
+  "profiles.removeKeepsDownloads": "Its downloads stay on this device. You can delete them in Settings.",
+  "profiles.removeSub": "It is only removed from this device: nothing is deleted on the server. To bring it back, select $t(profiles.add), then its server.",
+  "profiles.removeTitle": "Remove {name}?",
   "profiles.serverOffline": "Offline",
   "profiles.subtitle": "Pick a profile, or link a device with Quick Connect."
 }

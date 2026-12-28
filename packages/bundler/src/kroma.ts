@@ -115,7 +115,7 @@ export function kroma(options: KromaOptions = {}): PluginOption[] {
     depsWithoutMaps(),
     buildInfoPlugin(),
     kromaCatalogs({ boot: bootMessages }),
-    kromaUI(),
+    kromaUI({ repoRoot: REPO_ROOT }),
     kromaI18nDevtools(),
     mdx ? kromaMdx() : [],
     startOf(options),

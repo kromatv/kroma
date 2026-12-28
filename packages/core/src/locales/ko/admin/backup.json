@@ -17,6 +17,8 @@
   "admin.backupImporting": "가져오는 중…",
   "admin.backupInvalid": "백업 파일이 올바르지 않거나 손상되었습니다.",
   "admin.backupKeepRange": "백업은 1~365개 사이로 보관하세요.",
+  "admin.backupLeftOut": "데이터가 복원되지 않은 모듈: {modules}",
+  "admin.backupLeftOutHint": "이 서버에 없는 모듈을 설치한 후 백업을 다시 가져오세요.",
   "admin.backupPassword": "암호화 비밀번호",
   "admin.backupPasswordHint": "선택 사항입니다. 비워 두면 암호화되지 않은 ZIP을 만들고, 입력하면 백업을 암호화합니다(복원하려면 이 비밀번호가 필요합니다).",
   "admin.backupPasswordRequired": "이 백업은 암호화되어 있습니다. 비밀번호를 입력하세요.",

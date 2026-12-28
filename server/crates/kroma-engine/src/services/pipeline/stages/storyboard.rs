@@ -45,11 +45,8 @@ fn process(ctx: &JobContext, item_id: &str) -> Result<()> {
     let item = crate::db::get_item(&ctx.state.db, item_id)?
         .ok_or_else(|| anyhow!("item {item_id} no longer exists"))?;
     // The stage's cancellation kills the ffmpeg pass under way at its next poll.
-    let cancel = || ctx.cancelled();
-    ctx.state
-        .storyboard
-        .generate_blocking_cancellable(&item, &cancel)
-        .map_err(|e| anyhow!(e))
+    let storyboard = &ctx.state.storyboard;
+    storyboard.generate_blocking_cancellable(&item, &|| ctx.cancelled()).map_err(|e| anyhow!(e))
 }
 
 #[cfg(test)]

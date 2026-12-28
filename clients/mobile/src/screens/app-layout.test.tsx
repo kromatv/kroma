@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MOBILE } from '#mobile/lib/theme';
 
 interface ScreenProps {
   name: string;
@@ -48,6 +49,7 @@ vi.mock('#mobile/components/downloads/downloads-activity.component', () => ({
   DownloadsActivity: () => null,
 }));
 vi.mock('#mobile/components/offline-notice.component', () => ({ OfflineNotice: () => null }));
+vi.mock('#mobile/lib/links/follow-films.component', () => ({ FollowFilms: () => null }));
 vi.mock('#mobile/lib/links/follow-links.component', () => ({ FollowLinks: () => null }));
 vi.mock('#mobile/lib/intents/system-intents.component', () => ({ SystemIntents: () => null }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
@@ -62,6 +64,16 @@ vi.mock('#mobile/lib/session', () => ({ useSession: () => phone.session }));
 vi.mock('#mobile/lib/use-kids-routes.hook', () => ({ useKidsRoutes: () => undefined }));
 
 const { default: AppLayout } = await import('../app/(app)/_layout');
+
+function hidesItsBar(options: unknown): boolean {
+  const drawn: unknown = typeof options === 'function' ? options({ route: {} }) : options;
+  return (
+    typeof drawn === 'object' &&
+    drawn !== null &&
+    'headerShown' in drawn &&
+    drawn.headerShown === false
+  );
+}
 
 beforeEach(() => {
   phone.session = { status: 'signedIn', serverUrl: 'https://kroma.test' };
@@ -95,18 +107,28 @@ describe('the app behind its sign-in', () => {
     expect(screen.getByText(`sent to ${page}`)).toBeTruthy();
   });
 
-  it.each(['(tabs)', 'admin', 'cast', 'together/[roomId]', 'player/[id]'])(
-    'draws no bar over %s, which has its own',
-    (name) => {
-      render(<AppLayout />);
+  it('draws the bar and its way back over every page but the ones that draw their own', () => {
+    render(<AppLayout />);
 
-      const options = phone.screens.find((drawn) => drawn.name === name)?.options;
+    const barless = phone.screens.filter(({ options }) => hidesItsBar(options));
 
-      expect(typeof options === 'function' ? options({ route: {} }) : options).toMatchObject({
-        headerShown: false,
-      });
-    },
-  );
+    expect(barless.map(({ name }) => name)).toEqual([
+      '(tabs)',
+      'welcome',
+      'admin',
+      'cast',
+      'player/[id]',
+      'trailer/[kind]/[tmdbId]',
+    ]);
+  });
+
+  it.each(['player/[id]', 'trailer/[kind]/[tmdbId]'])('opens %s on a dark page', (name) => {
+    render(<AppLayout />);
+
+    const player = phone.screens.find((drawn) => drawn.name === name);
+
+    expect(player?.options).toMatchObject({ contentStyle: { backgroundColor: MOBILE.colors.bg } });
+  });
 
   it('names the tabs after the one shown, for whoever goes back to them', () => {
     render(<AppLayout />);

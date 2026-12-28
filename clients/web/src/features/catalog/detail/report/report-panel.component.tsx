@@ -31,7 +31,12 @@ const categoryRow = sv({
   },
   variants: {
     on: {
-      true: { border: 'accent/45', bg: 'accent/12', ':hover': { bg: 'accent/12' } },
+      true: {
+        border: 'accent/45',
+        bg: 'accent/12',
+        ':hover': { bg: 'accent/12' },
+        ':focus': { borderColor: 'transparent' },
+      },
       false: {},
     },
   },

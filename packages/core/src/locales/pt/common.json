@@ -15,6 +15,7 @@
   "common.detecting": "Detectando…",
   "common.detection": "Detecção: {source}",
   "common.done": "Concluído",
+  "common.edit": "Editar",
   "common.hidePassword": "Ocultar senha",
   "common.increase": "Aumentar",
   "common.language": "Idioma",
@@ -27,6 +28,8 @@
   "common.loading": "Carregando…",
   "common.manage": "Gerenciar",
   "common.none": "Nenhum",
+  "common.remove": "Remover",
+  "common.resize": "Redimensionar",
   "common.save": "Salvar",
   "common.saved": "Salvo",
   "common.saving": "Salvando…",
@@ -35,6 +38,5 @@
   "common.showPassword": "Mostrar senha",
   "common.showPrevious": "Ver os anteriores",
   "common.space": "Espaço",
-  "common.unsaved": "Alterações não salvas",
-  "common.resize": "Redimensionar"
+  "common.unsaved": "Alterações não salvas"
 }

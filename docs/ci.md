@@ -31,16 +31,15 @@ lanes ─┬─ checks (typecheck + lint, js; else format)    code
        ├─ test 1..n ──── test-report (merge → lcov)     code
        ├─ build (web, site, tizen, webos, tv-native)    fleet, off on a push to main
        ├─ android (Kotlin compile)                      android
-       ├─ ios (phone app, simulator build)              ios
+       ├─ ios (phone app, simulator build)              ios, off on most pushes to main
        ├─ desktop (cargo check, Linux mpv path)         desktop
        ├─ sdk (the npm package, staged and smoked)      sdk, off on a push to main
        ├─ rust (server, module host, server clippy)     rust
        ├─ rust (modules)                                rust
        ├─ rust (modules as components)                  components
        ├─ module audit                                  audit
-       ├─ wasm host {macos, windows}                    wasmhost
        ├─ sonar ◄── test-report + rust (one lcov)       SONAR_TOKEN present
-       └─ required ◄── lanes + every job above but wasm host and sonar,
+       └─ required ◄── lanes + every job above but sonar,
                        then the requirement index       spec
 ```
 
@@ -72,17 +71,31 @@ install`; every step runs when an earlier one fails, so the log names each
 target that broke. The requirement index is a step of `required`, and the
 Rust coverage is merged by the scan that reads it.
 
+`checks` also reads every shell script with shellcheck (`.shellcheckrc`) and
+every workflow, with the scripts inside it, with actionlint
+(`.github/actionlint.yaml`, which names what the release workflows are still
+excused). `clients/synology/ffmpeg/check.sh` is left out: a change to it builds
+ffmpeg again.
+
 `lanes` lists the changed files through the GitHub API (pull request files, or
 the push's compare) and matches them against `packages/ci-tools/src/lanes/lanes.ts`.
 A change to `.github/workflows/ci.yml` opens every lane; so does a push with no
 earlier green run, or a manual run. A change to the tools of `packages/ci-tools`
-it runs opens them all but the app compiles (**android**, **ios**, **tvos**) and
-**wasmhost**, whose jobs call none of them. The folders only another workflow
+it runs opens them all but the app compiles (**android**, **ios**, **tvos**),
+whose jobs call none of them. The folders only another workflow
 runs (`release`, `testflight`, `notes` and the others `ELSEWHERE` names in
-`lanes.ts`) open **code** and **js** alone. A GitHub that
-answers 5xx or 429 is asked again, four times in all, and a change that still
-cannot be listed opens every lane with a warning: one failed API call costs a
-longer run, not a red one. Another workflow, or a script only a release
+`lanes.ts`) open **code** and **js** alone.
+
+`bun.lock` counts as changed only when it installs something else than before.
+A workspace that starts to use another one, or a package that is installed
+already, writes a line under its own name in the lock and nothing else: the
+manifest beside it then says which jobs and which tests to run. That was 10 of
+the 16 changes to the lock in 300 pull requests of December, each of which ran
+every test and compiled every app.
+
+A GitHub that answers 5xx or 429 is asked again, four times in all, and a change
+that still cannot be listed opens every lane with a warning: one failed API call
+costs a longer run, not a red one. Another workflow, or a script only a release
 workflow calls, cannot change what CI checks: it is linted as code and builds
 nothing (`synology.yml` reaches the synology lane).
 
@@ -99,9 +112,17 @@ one that passed before it, so it still builds its own commit.
 A push to main turns **fleet** and **sdk** off (`forPush` in `lanes.ts`). The
 pull request built them already, and the same push builds them again from
 that commit elsewhere: Build & Release the TV clients and the SDK package,
-Synology the web SPA, `site.yml` the site. A break still turns a run red. **android**, **ios**, **tvos** and **desktop** stay on:
-their jobs write the Gradle, ccache and cargo caches the pull requests read, and only
-main writes a cache.
+Synology the web SPA, `site.yml` the site. A break still turns a run red.
+**android** and **desktop** stay on: their jobs write the Gradle, ccache and
+cargo caches the pull requests read, and only main writes a cache.
+
+**ios** and **tvos** run on main only when `bun.lock` or `patches/` change, which
+are what their ccache entries are named after. Build & Release archives both apps
+from the same commit, and there are too few Macs for both: on the afternoon of 27
+December 2026 a push to main asked for eight and GitHub gave one to four at a
+time, so the archives and the pull requests waited for compiles that proved
+nothing new. A new Xcode on the image starts an empty entry too: run `ci.yml` by
+hand on main to fill it, since a manual run opens every lane.
 
 Prose opens no lane, with three exceptions. `docs/spec/**` opens **spec**, which
 runs `bun run spec:check`. The requirement index is generated and committed, so
@@ -175,7 +196,16 @@ runs the same selection on a laptop.
 
 Each shard uploads its blob as `vitest-blob-<shard>-attempt-<n>`, and the
 merge keeps the newest attempt of each shard, so re-running the failed jobs
-merges the rerun's report rather than the one that failed.
+merges the rerun's report rather than the one that failed. The download gives
+each artifact a folder of its own, except when there is only one: the merge then
+finds the blob itself in `.vitest-attempts`.
+
+A worker that keeps its modules hands over, after each test file, the counters
+of every module it has loaded so far. Most were all zero and already handed
+over, and joining them kept each machine busy for three to six minutes after its
+last test. `patches/@vitest%2Fcoverage-istanbul@5.1.2.patch` leaves those out:
+on a quarter of the suite the join went from 329 s to 67 s, for the same report.
+An upgrade of vitest takes the patch along.
 
 Each module-resolution universe is four vitest projects: `web` for the
 `.test.ts` files, `web-page` for the `.test.tsx` ones, which have a page to draw
@@ -233,39 +263,40 @@ The dev profile builds Cranelift and the wasmtime runtime optimised
 to a minute to compile one component, and the supervisor's tests, the module
 audit and a dev server each compile dozens.
 
-`Wasm host` runs `cargo test -p kroma-wasm-host` on macOS and Windows, because
+`wasm-host.yml` runs `cargo test -p kroma-wasm-host` on macOS and Windows, because
 that crate's claim (RFC 480) is that a WebAssembly component is isolated the
 same way on each system; `Rust (module host)` runs the same suite on Linux.
 Its tests build a guest component for `wasm32-wasip2`, so the job and the
-server's two test jobs install that target. Only what can move that claim
-opens its lane, **wasmhost**: the crate itself, `server/Cargo.lock` (wasmtime),
-the toolchain and `ci.yml`. It keeps no cache, since two more entries would push the
-10 GB budget below over, and it is not part of `required`.
+server's two test jobs install that target. A pull request runs it for what can
+move that claim: the crate itself, `server/Cargo.lock` (wasmtime), the toolchain
+and the workflow. Main runs it once a night and not on a push, since a Mac it
+holds is one the archives wait for. It keeps no cache, since two more entries
+would push the 10 GB budget below over, and it is not part of `required`.
 Locally, run `rustup target add wasm32-wasip2` once before `cargo test
 --workspace` in `server/`.
 
 `Mobile iOS compile` builds the phone app for the iOS simulator, Debug and
-unsigned, on `macos-26`, which a public repository runs for free. Until it
-existed the app's Swift compiled only in the signed archive on main
-(`_release-mobile.yml`), so a Swift error or an App Intents metadata error
-first showed up as a failed TestFlight build. It prebuilds `ios/` under node
-and runs `pod install` as the release job does, then compiles one
-architecture, arm64. It keeps that job's Swift 6.2 floor and drops its iOS 27
-SDK floor, which is an App Store rule: the image's newest Xcode is 26, so code
-that calls an iOS 27 API fails here and not in the archive. The pods' C,
-Objective-C and C++ go through ccache as in the archives, in a
-`ccache-mobile-ios-sim-v1-*` entry written from main. Its lane, **ios**, is
-the app's Expo config (`app.json`, `app.config.ts`, `package.json`), the
-folders that become the project or its native code (`app-intents/`,
-`modules/`, `plugins/`, `assets/images/`), the two packages its config imports
-(`clients/android-build`, `clients/build-info`), the workspace packages it
-links (`lan-beacon`, `lan-reach`, `media3-ffmpeg`, `room-call`, `gl-film`) and
-the install. The app's TypeScript is left out: React Native's
-`react-native-xcode.sh` skips the Metro bundle in a Debug build for the
-simulator, so `src/` cannot change what this job compiles, and `src/` takes most of the app's commits (123 since September,
-against 25 for the config, plugins and modules). Each run holds one of the
-org's five macOS runners, so the lane stays that narrow. It is part of
-`required`.
+unsigned, on `xcode-27`, the image the archives build on, so both compile
+against the same SDK. It ran on `macos-26` until GitHub ran short of those: from
+10:10 to 13:30 UTC on 27 December 2026, 11 of the 27 jobs that asked for one got
+it, and 5 of the 6 that asked for `xcode-27`. Until the job existed the app's
+Swift compiled only in the signed archive on main (`_release-mobile.yml`), so a
+Swift error or an App Intents metadata error first showed up as a failed
+TestFlight build. It prebuilds `ios/` under node and runs `pod install` as the
+release job does, then compiles one architecture, arm64. It keeps that job's
+Swift 6.2 floor. The pods' C, Objective-C and C++ go through ccache as in the
+archives, in a `ccache-mobile-ios-sim-v1-*` entry written from main when the
+packages change. Its lane, **ios**, is the app's Expo config (`app.json`,
+`app.config.ts`, `package.json`), the folders that become the project or its
+native code (`app-intents/`, `modules/`, `plugins/`, `assets/images/`), the two
+packages its config imports (`clients/android-build`, `clients/build-info`), the
+workspace packages it links (`lan-beacon`, `lan-reach`, `media3-ffmpeg`,
+`room-call`, `gl-film`) and the install. The app's TypeScript is left out: React
+Native's `react-native-xcode.sh` skips the Metro bundle in a Debug build for the
+simulator, so `src/` cannot change what this job compiles, and `src/` takes most
+of the app's commits (123 since September, against 25 for the config, plugins
+and modules). Each run holds one of the org's five macOS runners, so the lane
+stays that narrow. It is part of `required`.
 
 `Apple TV compile` does the same for the Apple TV app: prebuild, `pod install`,
 then a Debug, unsigned compile of arm64 for tvOS, with `SKIP_BUNDLING` leaving
@@ -420,6 +451,13 @@ missing. When none does, `unstarted-jobs.yml` runs `ci unstarted`, which starts
 the run's lost jobs again, three times at most. It does the same for CI and
 Desktop auto-update on main: in the three days to 2026-12-23, 20 of the 26 red
 CI runs there and all 9 red desktop runs had lost a Mac job and nothing else.
+TV simulators and Wasm host are watched as well: the first run of each with a Mac
+lost it.
+
+It does so for a pull request too. Of its last 300 CI runs on 2026-12-27, 40
+attempts ended red, and 28 of those had lost a Mac job and nothing else: each
+waited until somebody looked and started it again. The run of a fork is left
+alone, and so is a run that a newer push has replaced.
 
 CI stamps that version into the server binary as `KROMA_VERSION` through
 `server/build.rs`, and into every app the same way: each `_release-*.yml` sets
@@ -568,6 +606,11 @@ that testers join by their public link, with no invitation:
   workflow run testflight.yml`). A group that already has the newest build
   is left alone, so a night after a day with no app change sends nothing.
 
+Apple can refuse an upload after `altool` has validated and sent it, and says so
+by mail alone. Both jobs therefore end by printing the newest upload App Store
+Connect holds of each platform with its state, and fail with Apple's reason when
+it refused one. They give out the builds they have first.
+
 A crash a tester shares from TestFlight is read with `gh workflow run
 testflight-crashes.yml -f days=3`, which runs `ci testflight crashes`: the
 date, build, device and system of each crash shared in that window, with what
@@ -624,11 +667,13 @@ run, which the installer replaces per TV. The LG job needs nothing from LG:
 newest.
 
 `tv-simulators.yml` compiles the same app for the
-[simulators](tv-simulators.md), for Linux on x86-64 and aarch64, and adds what
-is new to the `vendor-tv-simulators` prerelease. A runtime's file name is a hash
-of its native code, so a push that changes none builds nothing. The build jobs
-run the install scripts of dependencies and only read the repository; the
-`publish` job, which writes the release, runs none.
+[simulators](tv-simulators.md), for Apple silicon, for Linux on x86-64 and
+aarch64, and for Windows, which a Linux machine compiles. It adds what is new to
+the `vendor-tv-simulators` prerelease. A runtime's file name is a hash of its
+native code, so a push that changes none builds nothing. Each system is a run of
+`_tv-simulator.yml` and publishes its own as soon as they are built. The build
+jobs run the install scripts of dependencies and only read the repository; the
+`publish` jobs, which write the release, run none.
 
 The web apps are still built beside them. Samsung's ships as four files from
 one build (`clients/tizen/scripts/package-all.ts`): `KROMA-tizen-<v>.wgt` with
@@ -687,6 +732,14 @@ it on GitHub Pages, through the `github-pages` environment, and deploys the
 `kroma-status` Worker, the watcher that stands on Cloudflare. The second
 watcher and the Worker's migrations go out by hand: see
 [`packages/status-watch`](../packages/status-watch/README.md).
+
+### The public demo
+
+`demo.yml` deploys `apps/demo` (demo.kroma.tv). A push to `main` ships its page,
+its Worker and the TV app, and keeps the server visitors get a copy of. A run by
+hand with `server` ticked makes that server again from the last stable release,
+and `deploy.yml` asks for one after each release: see
+[`apps/demo`](../apps/demo/README.md).
 
 ### The app links
 
@@ -794,7 +847,7 @@ same checks and no rewrite, and only an administrator can cut one:
 | environment | holds | read by |
 |---|---|---|
 | `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `app-store.yml`, `public-stores.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
-| `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml`, `status.yml`, `open.yml` |
+| `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `demo.yml`, `repo-worker.yml`, `status.yml`, `open.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
 | `npm` | nothing: npm's trusted publisher names it | the `npm` job of `release.yml` |

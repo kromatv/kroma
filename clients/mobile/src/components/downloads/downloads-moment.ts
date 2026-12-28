@@ -3,17 +3,19 @@ import type { MediaItem } from '@kromatv/client/media';
 import type { LiveActivity } from '@kromatv/widgets/activities';
 import type { Arrival } from '#mobile/lib/downloads/pace/forecast';
 import { DOT } from './dot';
-import { remaining, standingOf, type Telling, type Transfer } from './transfers';
+import { remaining, speedOf, standingOf, type Telling, type Transfer } from './transfers';
 
 type Clock = Pick<LiveActivity, 'elapsed' | 'total' | 'runs'>;
 
-/** The downloads as their Live Activity tells them: the one under way, all of them
- * together, and how many titles this run of the queue has. */
+/** The downloads as their Live Activity tells them: the one under way, how many
+ * titles are left with it, and when they are here: all of them together, or the
+ * last one by itself. */
 export interface Run {
   current: Transfer;
   whole: Arrival;
   titles: number;
   telling: Telling;
+  language: string;
 }
 
 function clockOf({ current, whole }: Run): Clock {
@@ -30,11 +32,15 @@ function nameOf(item: MediaItem): string {
   return [title, detail].filter(Boolean).join(DOT);
 }
 
-function headline({ current, titles, telling }: Run): Pick<LiveActivity, 'title' | 'detail'> {
+function headline(run: Run): Pick<LiveActivity, 'title' | 'detail'> {
+  const { current, whole, titles, telling } = run;
+  if (titles > 1) {
+    const title = telling.t('content.titleCount', { count: titles });
+    return { title, detail: nameOf(current.item) };
+  }
   const { title, detail } = continueLabel(current.item);
-  return titles > 1
-    ? { title: telling.t('content.titleCount', { count: titles }), detail: nameOf(current.item) }
-    : { title, detail: detail ?? '' };
+  const size = whole.total ? telling.bytes(whole.total) : null;
+  return { title, detail: [detail, size].filter(Boolean).join(DOT) };
 }
 
 function detailOf({ current, whole, telling }: Run, detail: string): string {
@@ -57,6 +63,8 @@ export function downloadsMoment(run: Run): LiveActivity {
       timeLeft: t('offline.timeLeft', { time: '{time}' }),
       late: t('offline.measuring'),
     },
+    language: run.language,
+    pace: speedOf(run.telling),
     title,
     detail: detailOf(run, detail),
     ...clockOf(run),

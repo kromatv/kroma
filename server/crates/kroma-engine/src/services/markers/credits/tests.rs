@@ -85,6 +85,11 @@ fn detection_off_writes_nothing_and_an_unprobed_film_waits() {
         [("introDetection".to_string(), serde_json::json!("chapters"))].into(),
     );
     assert!(!detect_movie(&ctx, &item).unwrap());
+    let nowhere = MediaItem {
+        abs_path: None,
+        ..item
+    };
+    assert!(!detect_movie(&ctx, &nowhere).unwrap());
 }
 
 #[test]

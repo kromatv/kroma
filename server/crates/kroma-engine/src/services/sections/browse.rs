@@ -70,9 +70,7 @@ impl<'a> Board<'a> {
             .take(TITLE_BANDS * TITLE_DEPTH)
             .collect();
         let turning = picks.len().min(TURNING);
-        if let Some(head) = picks.get_mut(..turning) {
-            head.rotate_left(usize::try_from(day).unwrap_or_default() % turning.max(1));
-        }
+        picks[..turning].rotate_left(usize::try_from(day).unwrap_or_default() % turning.max(1));
         (0..TITLE_BANDS)
             .filter_map(|band| {
                 let members: Vec<&Title> = picks.iter().skip(band).step_by(TITLE_BANDS).copied().collect();

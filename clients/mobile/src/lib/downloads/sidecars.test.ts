@@ -1,19 +1,33 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem, StoryboardManifest } from '@kromatv/client/media';
 import { type DownloadedSub, SubtitleId } from '@kromatv/client/subtitles';
-import { fakeClient } from '@kromatv/client/test';
+import { fakeClient, metadata } from '@kromatv/client/test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const downloadAsync = vi.hoisted(() => vi.fn(async (_url: string, _path: string) => ({})));
+const takeSmallFile = vi.hoisted(() =>
+  vi.fn(
+    async (_url: string, _path: string): Promise<{ status: number; mimeType: string | null }> => ({
+      status: 200,
+      mimeType: 'image/webp',
+    }),
+  ),
+);
+const phone = vi.hoisted(() => ({ plays: false }));
+vi.mock('./small-file', () => ({ takeSmallFile }));
 // ./store reads `documentDirectory` as it loads.
 vi.mock('expo-file-system/legacy', () => ({
-  downloadAsync,
   documentDirectory: 'file:///data/',
   makeDirectoryAsync: vi.fn(async () => undefined),
   getInfoAsync: vi.fn(async () => ({ exists: false })),
   readAsStringAsync: vi.fn(async () => '[]'),
   writeAsStringAsync: vi.fn(async () => undefined),
   deleteAsync: vi.fn(async () => undefined),
+}));
+
+vi.mock('../../../modules/film-file', () => ({
+  get keepsFilmFiles() {
+    return phone.plays;
+  },
 }));
 
 import { fetchSidecars } from './sidecars';
@@ -23,6 +37,11 @@ const item = (codecs: string[]): MediaItem =>
     id: 'itm_1',
     subtitles: codecs.map((codec, i) => ({ codec, language: `l${i}` })),
   }) as MediaItem;
+
+const heat = (): MediaItem => ({
+  ...item([]),
+  metadata: metadata({ posterUrl: '/api/images/p.webp' }),
+});
 
 type Media = KromaClient['media'];
 
@@ -37,7 +56,10 @@ function client(over: ServerStub = {}): KromaClient {
     media: {
       subtitleUrl: (id, index) => `https://kroma.test/sub/${id}/${index}`,
       storyboard: over.storyboard ?? (async () => null),
-      artwork: { resolve: over.resolve ?? ((url) => url ?? null) },
+      artwork: {
+        resolve: over.resolve ?? ((url) => url ?? null),
+        posterFor: (title) => title.metadata?.posterUrl ?? `/api/items/${title.id}/poster`,
+      },
     },
     subtitles: { downloaded: over.downloaded ?? (async () => []) },
   });
@@ -65,7 +87,8 @@ const sheetManifest = (over: Partial<StoryboardManifest> = {}): StoryboardManife
 });
 
 beforeEach(() => {
-  downloadAsync.mockResolvedValue({});
+  takeSmallFile.mockResolvedValue({ status: 200, mimeType: 'image/webp' });
+  phone.plays = false;
 });
 
 describe('embedded subtitle tracks', () => {
@@ -79,7 +102,7 @@ describe('embedded subtitle tracks', () => {
   it('skips image subtitles, which cannot be converted at all', async () => {
     const { subs } = await fetchSidecars(client(), item(['hdmv_pgs_subtitle', 'dvd_subtitle']));
     expect(subs).toEqual([]);
-    expect(downloadAsync).not.toHaveBeenCalled();
+    expect(takeSmallFile).not.toHaveBeenCalled();
   });
 
   it('keeps the ORIGINAL index when an earlier track is skipped', async () => {
@@ -94,18 +117,18 @@ describe('embedded subtitle tracks', () => {
   });
 
   it('keeps the tracks it CAN fetch when one fails', async () => {
-    downloadAsync.mockImplementation(async (_url: string, path: string) => {
+    takeSmallFile.mockImplementation(async (_url: string, path: string) => {
       if (path.endsWith('e0.vtt')) {
         throw new Error('404');
       }
-      return {};
+      return { status: 200, mimeType: 'text/vtt' };
     });
     const { subs } = await fetchSidecars(client(), item(['subrip', 'subrip']));
     expect(subs.map((s) => s.index)).toEqual([1]);
   });
 
   it('survives every track failing', async () => {
-    downloadAsync.mockRejectedValue(new Error('offline'));
+    takeSmallFile.mockRejectedValue(new Error('offline'));
     const { subs } = await fetchSidecars(client(), item(['subrip', 'ass']));
     expect(subs).toEqual([]);
   });
@@ -145,7 +168,7 @@ describe('server-generated subtitles', () => {
       }),
       item([]),
     );
-    expect(downloadAsync).toHaveBeenCalledWith(
+    expect(takeSmallFile).toHaveBeenCalledWith(
       'https://kroma.test/gen/0.vtt',
       expect.stringContaining('itm_1'),
     );
@@ -159,7 +182,7 @@ describe('server-generated subtitles', () => {
       }),
       item([]),
     );
-    expect(downloadAsync).toHaveBeenCalledWith('https://cdn.test/g.vtt', expect.any(String));
+    expect(takeSmallFile).toHaveBeenCalledWith('https://cdn.test/g.vtt', expect.any(String));
   });
 
   it('keeps the embedded tracks when the generated list cannot be fetched', async () => {
@@ -189,7 +212,7 @@ describe('the storyboard', () => {
   it('takes nothing when the server has none', async () => {
     const { storyboard } = await fetchSidecars(client({ storyboard: async () => null }), item([]));
     expect(storyboard).toBeUndefined();
-    expect(downloadAsync).not.toHaveBeenCalled();
+    expect(takeSmallFile).not.toHaveBeenCalled();
   });
 
   it('takes nothing while the server is still building one', async () => {
@@ -198,7 +221,7 @@ describe('the storyboard', () => {
       item([]),
     );
     expect(storyboard).toBeUndefined();
-    expect(downloadAsync).not.toHaveBeenCalled();
+    expect(takeSmallFile).not.toHaveBeenCalled();
   });
 
   it('falls back to the raw sprite url when nothing resolves it', async () => {
@@ -209,11 +232,11 @@ describe('the storyboard', () => {
       }),
       item([]),
     );
-    expect(downloadAsync).toHaveBeenCalledWith('https://cdn.test/sb.jpg', expect.any(String));
+    expect(takeSmallFile).toHaveBeenCalledWith('https://cdn.test/sb.jpg', expect.any(String));
   });
 
   it('gives up quietly when the sprite cannot be fetched', async () => {
-    downloadAsync.mockRejectedValue(new Error('offline'));
+    takeSmallFile.mockRejectedValue(new Error('offline'));
     const { storyboard } = await fetchSidecars(
       client({ storyboard: async () => sheetManifest({ url: '/sb.jpg' }) }),
       item([]),
@@ -222,9 +245,71 @@ describe('the storyboard', () => {
   });
 });
 
-describe('the two together', () => {
+describe('the poster', () => {
+  it('is taken offline for the .kmov', async () => {
+    phone.plays = true;
+
+    const { posterPath } = await fetchSidecars(client(), heat());
+
+    expect(posterPath).toMatch(/itm_1\.poster\.img$/);
+    expect(takeSmallFile).toHaveBeenCalledExactlyOnceWith('/api/images/p.webp', posterPath);
+  });
+
+  it('is the picture beside the film for a title without metadata', async () => {
+    phone.plays = true;
+
+    const { posterPath } = await fetchSidecars(client(), item([]));
+
+    expect(posterPath).toMatch(/itm_1\.poster\.img$/);
+    expect(takeSmallFile).toHaveBeenCalledExactlyOnceWith('/api/items/itm_1/poster', posterPath);
+  });
+
+  it('is kept when the server does not say what kind of picture it is', async () => {
+    phone.plays = true;
+    takeSmallFile.mockResolvedValue({ status: 200, mimeType: null });
+
+    const { posterPath } = await fetchSidecars(client(), heat());
+
+    expect(posterPath).toMatch(/itm_1\.poster\.img$/);
+  });
+
+  it('is nothing for a title whose poster the server had to draw', async () => {
+    phone.plays = true;
+    takeSmallFile.mockResolvedValue({ status: 200, mimeType: 'image/svg+xml; charset=utf-8' });
+
+    const { posterPath } = await fetchSidecars(client(), item([]));
+
+    expect(posterPath).toBeUndefined();
+  });
+
+  it('is nothing when the server answers with an error', async () => {
+    phone.plays = true;
+    takeSmallFile.mockResolvedValue({ status: 404, mimeType: 'application/json' });
+
+    const { posterPath } = await fetchSidecars(client(), heat());
+
+    expect(posterPath).toBeUndefined();
+  });
+
+  it('is nothing out of the server’s reach', async () => {
+    phone.plays = true;
+    takeSmallFile.mockRejectedValue(new Error('offline'));
+
+    const { posterPath } = await fetchSidecars(client(), heat());
+
+    expect(posterPath).toBeUndefined();
+  });
+
+  it('is not asked for on a phone that keeps no .kmov', async () => {
+    await fetchSidecars(client(), heat());
+
+    expect(takeSmallFile).not.toHaveBeenCalled();
+  });
+});
+
+describe('the three together', () => {
   it('never throws, whatever the server does', async () => {
-    downloadAsync.mockRejectedValue(new Error('offline'));
+    takeSmallFile.mockRejectedValue(new Error('offline'));
     await expect(
       fetchSidecars(
         client({

@@ -50,6 +50,14 @@ describe('useFrameloop', () => {
     expect([away, loop.current]).toEqual(['never', 'always']);
   });
 
+  it('draws every frame of a stage that has no box to watch', () => {
+    const box = { current: null };
+
+    const { result } = renderHook(() => useFrameloop(box));
+
+    expect(result.current).toBe('always');
+  });
+
   it('draws nothing while the page holds it', () => {
     expect(onAStage({ paused: true }).current).toBe('never');
   });

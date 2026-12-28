@@ -103,3 +103,25 @@ impl Pipe {
 fn moving() -> SpliceFlags {
     SpliceFlags::MOVE | SpliceFlags::NONBLOCK
 }
+
+#[cfg(test)]
+mod tests {
+    use tokio::io::AsyncWriteExt;
+
+    use super::*;
+    use crate::test_support::two_ends;
+
+    #[tokio::test]
+    async fn a_pipe_that_still_holds_somebodys_bytes_is_not_handed_to_the_next() {
+        let (mut near, far) = two_ends().await;
+        near.write_all(b"theirs").await.unwrap();
+        far.readable().await.unwrap();
+        let mut pipe = Pipe::take().unwrap();
+        pipe.fill(&far).unwrap();
+        assert_eq!(pipe.holding(), 6);
+
+        pipe.give_back();
+
+        assert_eq!(Pipe::take().unwrap().holding(), 0);
+    }
+}

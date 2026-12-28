@@ -79,6 +79,21 @@ describe('the pace of the queue', () => {
     expect(read().carried).toEqual({});
   });
 
+  it('hears nothing more of a title once it was cancelled', async () => {
+    const { view, read } = await measured('a', 'b');
+    const { hooks } = running('a');
+    await failsWith('a', new Error(CANCELLED));
+
+    act(() => {
+      hooks.onBytes?.({ done: 60 * MB, total: 100 * MB });
+      hooks.onProgress(0.6);
+    });
+    await secondLater();
+
+    expect(read().carried).toEqual({});
+    expect(view.result.current.stateFor('a')).toEqual({ status: 'none' });
+  });
+
   it('measures again once the network was lost', async () => {
     const { read } = await measured('a', 'b');
 

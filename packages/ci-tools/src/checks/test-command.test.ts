@@ -68,6 +68,21 @@ describe('bun run ci test', () => {
     expect(shell.commands().at(-1)).toMatch(/--testTimeout=15000 home\.test\.ts$/);
   });
 
+  it('reads the lock before it counts as a change to every test', async () => {
+    const lock = '+++ b/bun.lock\n+        "@kromatv/ui": "workspace:*",\n';
+    shell.reply = ({ command }) => {
+      if (command.startsWith('git diff --unified')) {
+        return { stdout: lock };
+      }
+      return command.startsWith('git diff') ? { stdout: 'bun.lock\nhome.ts\n' } : {};
+    };
+
+    await main(['--since', 'HEAD^1']);
+
+    expect(shell.commands()).toContain('git diff --unified=0 --merge-base HEAD^1 -- bun.lock');
+    expect(shell.commands().at(-1)).toBe(`${VITEST} run home.test.ts`);
+  });
+
   it('runs them all when the change touches how they run', async () => {
     changing('bun.lock');
 
@@ -109,6 +124,15 @@ describe('bun run ci test --merge', () => {
     expect(logged()).toBe(
       '### Unit tests\n\n```\nStatements   : 91%\nBranches : 80%\nLines : 92%\n```\n\nlcov: 2 files',
     );
+  });
+
+  it('takes the report of a single machine, which is downloaded without its folder', async () => {
+    repo.write({ '.vitest-attempts/blob-1-1.json': 'only', 'coverage/lcov.info': 'SF:a\n' });
+
+    await main(['--merge', '--expect', '1']);
+
+    expect(repo.read('.vitest-reports/blob-1-1.json')).toBe('only');
+    expect(logged()).toContain('lcov: 1 files');
   });
 
   it('names every shard that left no report', async () => {

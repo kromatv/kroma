@@ -149,14 +149,18 @@ mod tests {
     }
 
     #[test]
-    fn an_untranslated_episode_falls_back_to_the_guide_and_a_show_off_disk_stays_unnamed() {
+    fn an_untranslated_episode_falls_back_to_the_guide_and_a_film_or_a_show_off_disk_stays_unnamed() {
         let p = pool();
         seed_guide(&p, "s1", 95396, "In Perpetuity");
 
-        let mut entries = vec![episode_entry(95396, 1, 3), episode_entry(1396, 1, 1)];
+        let film = CalendarEntry {
+            kind: RequestKind::Movie,
+            ..episode_entry(95396, 1, 3)
+        };
+        let mut entries = vec![episode_entry(95396, 1, 3), episode_entry(1396, 1, 1), film];
         fill_episode_titles(&p.get().unwrap(), &mut entries, "fr").unwrap();
 
-        assert_eq!(entries[0].episode_title.as_deref(), Some("In Perpetuity"));
-        assert_eq!(entries[1].episode_title, None);
+        let titles = entries.iter().map(|entry| entry.episode_title.as_deref());
+        assert_eq!(titles.collect::<Vec<_>>(), [Some("In Perpetuity"), None, None]);
     }
 }

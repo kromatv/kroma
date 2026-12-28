@@ -1,15 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readAscKey } from './asc-token';
+import { feed } from './distribute';
 import { testerCrashes } from './tester-crashes';
 import { main } from './testflight-command';
+import { uploadFate } from './upload-fate';
 
 vi.mock('../github/changed-files', () => ({ changedFiles: vi.fn() }));
 vi.mock('./asc-token', () => ({ readAscKey: vi.fn(() => null) }));
 vi.mock('./asc-client', () => ({ ascClient: vi.fn(() => ({ name: 'asc' })) }));
-vi.mock('./beta-groups', () => ({ appId: vi.fn(() => Promise.resolve('app-1')) }));
+vi.mock('./beta-groups', () => ({
+  appId: vi.fn(() => Promise.resolve('app-1')),
+  resolveGroup: vi.fn(() =>
+    Promise.resolve({ id: 'group-1', attributes: { name: 'Canary', isInternalGroup: false } }),
+  ),
+}));
+vi.mock('./distribute', () => ({ feed: vi.fn(), settled: vi.fn() }));
 vi.mock('./tester-crashes', () => ({
   testerCrashes: vi.fn(() => Promise.resolve([])),
   crashesReport: vi.fn((_found: unknown, days: number) => `report for ${days} days`),
+}));
+vi.mock('./upload-fate', () => ({
+  uploadFate: vi.fn((_asc: unknown, _app: string, platform: string) =>
+    Promise.resolve({ platform, upload: '3675702 COMPLETE', refusal: null }),
+  ),
 }));
 
 const KEY = { keyId: 'k', issuerId: 'i', privateKey: 'p' };
@@ -43,6 +56,61 @@ describe('testflight crashes', () => {
 
   it.each([['0'], ['1.5'], ['soon']])('refuses %s days', async (days) => {
     await expect(main(['crashes', '--days', days])).rejects.toThrow(/usage: bun run ci testflight/);
+  });
+});
+
+describe('testflight feed', () => {
+  it('prints which build each platform got', async () => {
+    vi.mocked(readAscKey).mockReturnValueOnce(KEY);
+    vi.stubEnv('GITHUB_STEP_SUMMARY', '');
+    const printed = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.mocked(feed)
+      .mockResolvedValueOnce({
+        platform: 'IOS',
+        build: '3675445',
+        added: true,
+        review: 'submitted',
+        state: 'IN_BETA_TESTING',
+      })
+      .mockResolvedValueOnce({
+        platform: 'TV_OS',
+        build: null,
+        added: false,
+        review: 'not needed',
+        state: null,
+      });
+
+    await main(['feed', '--group', 'Canary']);
+
+    const text = printed.mock.calls.flat().join('\n');
+    expect(text).toContain('| IOS | 3675445 | added | submitted, IN_BETA_TESTING |');
+    expect(text).toContain('| TV_OS | none | | |');
+  });
+
+  it('gives out what it has, then fails when Apple refused the newest upload', async () => {
+    vi.mocked(readAscKey).mockReturnValueOnce(KEY);
+    vi.stubEnv('GITHUB_STEP_SUMMARY', '');
+    const printed = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.mocked(feed).mockResolvedValue({
+      platform: 'TV_OS',
+      build: '3668499',
+      added: false,
+      review: 'not needed',
+      state: 'IN_BETA_TESTING',
+    });
+    vi.mocked(uploadFate).mockResolvedValueOnce({
+      platform: 'IOS',
+      upload: '3675702 FAILED',
+      refusal: 'Apple refused IOS build 3675702: 90683',
+    });
+
+    await expect(main(['feed', '--group', 'Canary'])).rejects.toThrow(
+      'Apple refused IOS build 3675702: 90683',
+    );
+
+    const text = printed.mock.calls.flat().join('\n');
+    expect(text).toContain('| TV_OS | 3668499 | already there |');
+    expect(text).toContain('| IOS | 3675702 FAILED |');
   });
 });
 

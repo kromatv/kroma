@@ -46,7 +46,7 @@ async function finalizeTransfer(client: KromaClient, meta: TransferMeta): Promis
   }
 
   discardMade(client, meta);
-  const { subs, storyboard } = await fetchSidecars(client, item);
+  const sidecars = await fetchSidecars(client, item);
   return {
     itemId: item.id,
     item,
@@ -55,8 +55,7 @@ async function finalizeTransfer(client: KromaClient, meta: TransferMeta): Promis
     backdropUrl: client.media.artwork.backdropFor(item),
     sizeBytes: size,
     downloadedAt: new Date().toISOString(),
-    subs,
-    storyboard,
+    ...sidecars,
   };
 }
 

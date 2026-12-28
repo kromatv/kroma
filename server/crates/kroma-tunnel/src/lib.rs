@@ -28,7 +28,6 @@ pub use visit::{Introduction, Visit};
 pub type Nonce = [u8; 32];
 
 fn nonce() -> std::io::Result<Nonce> {
-    rand::generate(&SystemRandom::new())
-        .map(|bytes| bytes.expose())
-        .map_err(|_| std::io::Error::other("no randomness from the system"))
+    let made = rand::generate(&SystemRandom::new()).map(rand::Random::expose);
+    made.map_err(|_| std::io::Error::other("no randomness from the system"))
 }

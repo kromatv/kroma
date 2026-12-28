@@ -4,7 +4,7 @@ import { createRef, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { spacing } from '#mobile/lib/theme';
-import { SheetBody } from './sheet';
+import { SheetBody, SheetTitle } from './sheet';
 import { SheetFlatList, SheetHeader, SheetModal, SheetTextInput } from './sheet-modal.component';
 import type { SheetHandle, SheetModalProps } from './sheet-props';
 
@@ -27,6 +27,7 @@ vi.mock('react-native', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   Platform: { OS: 'ios', select: (of: Record<string, unknown>) => of.ios ?? of.default },
 }));
+vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#ui/lib/platform', () => ({ WEB: false }));
 vi.mock('@kromatv/ui/expo-glass', () => ({
   get expoGlass() {
@@ -155,6 +156,19 @@ describe('a sheet on an iPhone', () => {
     expect(after).toHaveBeenCalledOnce();
     expect(onDismiss).toHaveBeenCalledOnce();
     expect(screen.queryByText('Pick a genre')).toBeNull();
+  });
+
+  it('draws no close button, since the phone slides it away', () => {
+    const handle = createRef<SheetHandle>();
+    render(
+      <SheetModal ref={handle} title="Genres">
+        <SheetTitle>Pick a genre</SheetTitle>
+      </SheetModal>,
+    );
+    act(() => handle.current?.present());
+
+    expect(screen.getByText('Pick a genre')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('has nothing to put away before it is presented', () => {

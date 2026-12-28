@@ -124,26 +124,23 @@ interface LineProps {
 
 function DeliveryLine({ name, hint, channels, onSwitch }: Readonly<LineProps>) {
   const t = useT();
-  const { px, py, height } = useControlMetrics();
   return (
-    <Row gap={8} px={px} py={py} minH={height}>
-      <Box flex minW={0} gap={2}>
-        <Text variant="label">{name}</Text>
-        {hint ? (
-          <Text variant="meta" color="textDim">
-            {hint}
-          </Text>
-        ) : null}
-      </Box>
-      <Cells>
-        {(channel) => (
-          <Switch
-            label={`${name}, ${t(CHANNEL_LABEL[channel])}`}
-            checked={channels[channel]}
-            onCheckedChange={(on) => onSwitch({ [channel]: on })}
-          />
-        )}
-      </Cells>
-    </Row>
+    <ListRow.Line>
+      <Row gap={8}>
+        <Box flex minW={0} gap={2}>
+          <ListRow.Label>{name}</ListRow.Label>
+          {hint ? <ListRow.Hint>{hint}</ListRow.Hint> : null}
+        </Box>
+        <Cells>
+          {(channel) => (
+            <Switch
+              label={`${name}, ${t(CHANNEL_LABEL[channel])}`}
+              checked={channels[channel]}
+              onCheckedChange={(on) => onSwitch({ [channel]: on })}
+            />
+          )}
+        </Cells>
+      </Row>
+    </ListRow.Line>
   );
 }

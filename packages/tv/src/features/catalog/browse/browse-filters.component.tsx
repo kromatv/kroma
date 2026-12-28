@@ -1,22 +1,21 @@
-import type { LanguageFilterControl } from '@kromatv/core';
+import { collectGenres, type LanguageFilterControl } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Chip, Divider, Rail } from '@kromatv/ui/kit';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import {
   type FilterChoice,
-  genreChoices,
-  type GenrePick,
   sortChoices,
   type SortPick,
 } from '#tv/features/catalog/browse/filter-chips';
+import { GenreChip, type GenreChipProps } from '#tv/features/catalog/browse/genre-chip.component';
 import { LanguageChip } from '#tv/features/catalog/browse/language-chip.component';
 
-export interface BrowseFiltersProps extends SortPick, GenrePick {
+export interface BrowseFiltersProps extends SortPick, Omit<GenreChipProps, 'genres'> {
   languages: readonly LanguageFilterControl[];
 }
 
 function FilterChip({ choice }: Readonly<{ choice: FilterChoice }>) {
-  const { icon, label, count, active, onPress } = choice;
+  const { icon, label, active, onPress } = choice;
   return (
     <Chip
       size="tv"
@@ -25,7 +24,6 @@ function FilterChip({ choice }: Readonly<{ choice: FilterChoice }>) {
       active={active}
       pressed={active}
       icon={icon}
-      count={count}
       label={label}
       onPress={onPress}
     />
@@ -40,29 +38,28 @@ function FilterDivider() {
   );
 }
 
-function BrowseFiltersImpl({ languages, ...picks }: Readonly<BrowseFiltersProps>) {
+function BrowseFiltersImpl(props: Readonly<BrowseFiltersProps>) {
+  const { languages, sort, onSort, ...picked } = props;
   const t = useT();
-  const genres = genreChoices(t, picks);
+  const genres = useMemo(() => collectGenres(picked.titles), [picked.titles]);
   return (
     <Box z={1}>
       <Rail.Root gap={8} inset={64} grow={false}>
-        {sortChoices(t, picks).map((choice) => (
+        {genres.length > 0 ? <GenreChip key="genres" {...picked} genres={genres} /> : null}
+        {genres.length > 0 ? <FilterDivider key="orders" /> : null}
+        {sortChoices(t, { sort, onSort }).map((choice) => (
           <FilterChip key={choice.id} choice={choice} />
         ))}
         {languages.length > 0 ? <FilterDivider key="languages" /> : null}
         {languages.map((chip) => (
           <LanguageChip key={chip.stream} {...chip} />
         ))}
-        {genres.length > 0 ? <FilterDivider key="genres" /> : null}
-        {genres.map((choice) => (
-          <FilterChip key={choice.id} choice={choice} />
-        ))}
       </Rail.Root>
     </Box>
   );
 }
 
-/** The strip over a browse grid: its orders, its languages, then its genres,
+/** The strip over a browse grid: its genres, its orders, then its languages,
  * each chip one stop of the remote. Memoised, because the screen draws again on
  * every move of the focus. */
 export const BrowseFilters = memo(BrowseFiltersImpl);

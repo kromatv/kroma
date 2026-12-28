@@ -50,6 +50,7 @@ export function useRegistries(registries: readonly StoreRegistry[], refresh: () 
   return {
     busy,
     error,
+    addresses: registries.map(({ url }) => url),
     add: (draft: RegistryDraft) => saveExtras([...extras, { ...draft, enabled: true }]),
     edit: (registry: StoreRegistry, draft: RegistryDraft) =>
       registry.official ? save({ moduleRegistryUrl: draft.url }) : change(registry, draft),

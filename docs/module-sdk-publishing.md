@@ -12,6 +12,7 @@ it is too.
 | `types/react-native/` | the declaration files of the React Native fork the kit is typed against, so a module installs no React Native (it and its toolchain are most of a 250 MB `node_modules`; the runtime is the host's) |
 | `tsconfig.module.json` | `packages/cli/tsconfig.module.json` plus `paths` mapping every `@kromatv/*` specifier and `react-native` onto `types/` |
 | `testing/` | what a page test runs against: the packages of `SHARED_MODULES`, built once from source by `packages/module-sdk/vite.testing.config.ts`, and the Vitest preset that points a test at them |
+| `studio/` | the page `kroma icon` opens, built, with the Tabler icons and the third-party notices of both |
 | `rust/` | the thirteen crates a module links and the four `kroma audit` runs it on, out of `server/crates` (the SDK's own, not the server's) |
 | `templates/` | what `kroma create` renders |
 | `examples/` | the complete modules `kroma create --example` copies, out of `packages/cli/examples` |
@@ -68,8 +69,10 @@ Four more ride along for `kroma audit`, which starts a module the way the
 server does: `kroma-module-audit`, `kroma-module-supervisor`, `kroma-wasm-host`
 and `kroma-egress`. No module links them. Cargo builds them on the author's
 machine the first time `kroma audit` runs, wasmtime included, into the module's
-own target directory. `kroma test --component` builds `kroma-wasm-test-runner`
-the same way, on the same host.
+own target directory, with optimisations: the host compiles each component it
+starts, and without them that takes many times longer. `kroma test --component`
+builds `kroma-wasm-test-runner` the same way, on the same host and in the same
+directory.
 
 The last three are the core's own: `kroma-domain` (its shapes), `kroma-db` (its
 schema and the queries over it) and `kroma-requests` (the request and monitoring
@@ -99,7 +102,8 @@ serde, tracing, time and walkdir. No `rusqlite`, so `cargo tree` on the SDK with
 ## The changelog is written from the titles
 
 `CHANGELOG.md` in the package lists what each release changed for a module, and
-`kroma upgrade` prints the part between two versions. Nobody writes it. The
+`kroma upgrade` prints the part between two versions. Only what breaks is
+written by hand, in the notes of the next section. For the rest, the
 stage step reads the titles of the commits between the release tags, and keeps
 a `feat`, a `fix` or a `perf` whose scope is `sdk`, `cli`, `kit` or `modules`.
 A `!` after the scope puts it under Breaking. What no release holds yet is
@@ -112,10 +116,48 @@ them.
 The step needs the history and the tags, and stops without them: a job that runs
 it checks out with `fetch-depth: 0`.
 
+## A break needs a note
+
+`bun run ci sdk breaks` compares the staged package with the last release on npm
+and stops on what a page would lose:
+
+- a name that is gone from any `@kromatv/*` entry a page may import;
+- a prop or an option that a part of `@kromatv/ui/kit` or `@kromatv/module-sdk`
+  no longer has;
+- a value one of them no longer takes.
+
+It installs both versions side by side and lets TypeScript compare them, one
+question a line. TypeScript gives one reason for each export and each question,
+so a second one can show once the first is gone.
+
+Then keep what the page used, or write in
+[`docs/modules/breaking-changes.md`](modules/breaking-changes.md) what breaks and
+what to write instead, under the version being prepared. Name each thing the
+check lists in backticks. The note goes in the changelog, so `kroma upgrade`
+prints it. A name that is gone from the kit or from `@kromatv/core` is gone for
+the modules already installed too, because a page draws with the packages of the
+app that opens it. Where you can, mark it `@deprecated` for a release first.
+
+A hotfix breaks nothing: on a pull request to a `release/X.Y` branch the check
+compares with the last `X.Y` release, and a note does not help.
+
+The check does not read the Rust crates. Building the modules is what tells
+whether those still hold.
+
+## A release is never removed
+
+A module pins the SDK it builds with, so a release must stay installable for as
+long as someone builds with it. Never run `npm unpublish` on `@kromatv/sdk`: npm
+does not give a version number back, and refuses to remove a package others
+depend on after 72 hours. For a release that should not be used, publish the
+fix, then `npm deprecate` the bad version: it stays installable, and the install
+prints why to move.
+
 ## The lane
 
 ```bash
 bun run ci sdk stage --version 0.1.40        # dist/sdk/kromatv-sdk-<version>.tgz
+bun run ci sdk breaks                        # what a page made for the last release would lose
 bun run ci sdk smoke                         # scaffold a module from it alone, install, check, build
 bun run ci npm publish dist/sdk/kromatv-sdk-<version>.tgz --tag canary --dry-run
 ```

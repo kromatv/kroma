@@ -7,11 +7,9 @@ import {
   closeNewestModal,
   configureKit,
   KitProvider,
-  onPaper,
   readMode,
   styles,
   useSystemGround,
-  useTheme,
   WindowZoom,
   zoomWindow,
 } from '@kromatv/ui/kit';
@@ -19,7 +17,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { BlurView } from 'expo-blur';
 import { useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BrandIntro } from '#mobile/components/brand-intro.component';
@@ -28,7 +25,11 @@ import { KitSafeInsets } from '#mobile/components/kit-safe-insets.component';
 import { RootStack } from '#mobile/components/root-stack.component';
 import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
+import { buzz } from '#mobile/lib/buzz';
+import { MenuSheet } from '#mobile/lib/menu-sheet.component';
+import { systemMenu } from '#mobile/lib/system-menu';
 import { BrandFilmProvider } from '#mobile/lib/brand-film';
+import { useAppTheme } from '#mobile/lib/app-theme.hook';
 import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
 import { createDeviceStore } from '#mobile/lib/device-store';
 import { DownloadsProvider, useDownloadAccount } from '#mobile/lib/downloads';
@@ -51,7 +52,6 @@ import { ProgressQueueProvider } from '#mobile/lib/progress';
 import { PHONE_NETWORK } from '#mobile/lib/network-change';
 import { SessionProvider, useSession } from '#mobile/lib/session';
 import { useSystemLook } from '#mobile/lib/system-look.hook';
-import { MOBILE, mobileTheme } from '#mobile/lib/theme';
 import { useUnsentLanguages } from '#mobile/lib/unsent-languages.hook';
 import { PlaybackOwnerProvider } from '#mobile/player/playback-owner';
 import { useKeyboardEscape } from '../../modules/escape-key';
@@ -69,6 +69,9 @@ const MOBILE_KIT = Object.freeze({
   image: vaultedImages(expoImageBackend, artVault),
   frost: BlurView,
   glass: expoGlass,
+  heldMenu: systemMenu,
+  sheet: MenuSheet,
+  buzz,
 });
 
 if (APP_ZOOM !== 1) {
@@ -112,15 +115,11 @@ function DirectRoute() {
 }
 
 function Shell() {
-  const { status, user, client } = useSession();
+  const { user, client } = useSession();
   const downloadAccount = useDownloadAccount();
-  // Decided here: a subtree that drives the theme store from an effect remounts itself.
   const segments: string[] = useSegments();
-  const inPlayer = segments.includes('player');
-  const upright = useUprightScene({ playerShown: inPlayer });
-  const overArtwork = status !== 'signedIn' || inPlayer;
-  const ground = useTheme();
-  const theme = overArtwork ? MOBILE : mobileTheme(ground, user);
+  const upright = useUprightScene({ playerShown: segments.includes('player') });
+  const theme = useAppTheme();
   const owner = useOfflineOwner(client, user);
   const { queryClient, ready } = useAccountQueries(owner);
   useKeepUser(owner, user);
@@ -177,14 +176,12 @@ function RootShell() {
   useSystemGround();
   useSystemLook();
   useKeyboardEscape(closeNewestModal);
-  const paper = onPaper(useTheme());
   return (
     <GestureHandlerRootView style={s.root}>
       <ZoomedSafeArea>
         <KitSafeInsets>
           <SessionProvider>
             <MobileAppPlatform>
-              <StatusBar style={paper ? 'dark' : 'light'} />
               <Shell />
             </MobileAppPlatform>
           </SessionProvider>

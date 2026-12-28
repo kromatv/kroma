@@ -34,9 +34,11 @@ describe('a title the server prepares first', () => {
 
     act(() => running('a').hooks.onPreparing?.(0.4));
     const whilePreparing = view.result.current.downloading;
+    const stateThen = view.result.current.stateFor('a');
     act(() => running('a').hooks.onProgress(0.1));
 
     expect(whilePreparing).toEqual([{ item: media('a'), progress: 0.4, mode: 'preparing' }]);
+    expect(stateThen).toEqual({ status: 'preparing', progress: 0.4 });
     expect(view.result.current.downloading).toEqual([
       { item: media('a'), progress: 0.1, mode: 'downloading' },
     ]);

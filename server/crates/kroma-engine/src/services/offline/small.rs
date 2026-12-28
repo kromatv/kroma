@@ -58,10 +58,8 @@ fn run(ctx: &JobContext) -> anyhow::Result<()> {
         if ctx.cancelled() {
             break;
         }
-        match db::get_item(&ctx.state.db, &item_id)? {
-            Some(item) => make(ctx, &item)?,
-            None => drop(small_downloads::settle(&ctx.state.db, &item_id)?),
-        }
+        let Some(item) = db::get_item(&ctx.state.db, &item_id)? else { continue };
+        make(ctx, &item)?;
     }
     Ok(())
 }
@@ -97,9 +95,8 @@ fn attempt(ctx: &JobContext, item: &MediaItem, source: &Source) -> Outcome {
             return false;
         }
         looked.set(Some(Instant::now()));
-        if let Standing::Unmade { progress } = small.standing(source) {
-            ctx.progress((progress.unwrap_or(0.0) * 1000.0) as usize, 1000);
-        }
+        let Standing::Unmade { progress } = small.standing(source) else { return true };
+        ctx.progress((progress.unwrap_or(0.0) * 1000.0) as usize, 1000);
         called_off(ctx, &item.id)
     })
 }

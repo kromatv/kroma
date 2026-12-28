@@ -19,7 +19,7 @@ const LAST: Scene = {
 
 /** The films the home page plays, in the order the reel holds them. All are open
  *  movies of the Blender Studio, under CC BY. */
-export const SCENES: readonly Scene[] = [
+export const SCENES: readonly [Scene, ...Scene[]] = [
   { id: 'spring', title: 'Spring', year: 2019, from: 0, span: 6.917, light: '#69a8ea' },
   {
     id: 'sprite-fright',
@@ -40,6 +40,12 @@ export const SCENES: readonly Scene[] = [
   { id: 'wing-it', title: 'WING IT!', year: 2023, from: 17.708, span: 4.459, light: '#a5c4ff' },
   LAST,
 ];
+
+/** One thing for each film of the reel, in the same order. */
+export function ofEachScene<Made>(make: (scene: Scene) => Made): readonly [Made, ...Made[]] {
+  const [first, ...others] = SCENES;
+  return [make(first), ...others.map((scene) => make(scene))];
+}
 
 export function sceneAt(seconds: number): Scene {
   return SCENES.find(({ from, span }) => seconds < from + span) ?? LAST;
