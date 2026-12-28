@@ -3,6 +3,7 @@
 
 use std::path::Path;
 use std::process::{Command, Output};
+use std::sync::{Arc, OnceLock};
 
 use tracing::debug;
 
@@ -15,11 +16,30 @@ use super::ProbeResult;
 
 const REASON_CHARS: usize = 200;
 
-pub fn ffprobe_available() -> bool {
-    Command::new("ffprobe")
-        .arg("-version")
-        .output()
-        .is_ok_and(|o| o.status.success())
+/// Whether this machine's ffprobe answers, asked once, by the first who needs to
+/// know. Every clone shares the answer.
+#[derive(Clone, Default)]
+pub struct Ffprobe(Arc<OnceLock<bool>>);
+
+impl Ffprobe {
+    /// One that is not there, with nothing asked.
+    pub fn absent() -> Self {
+        Self(Arc::new(OnceLock::from(false)))
+    }
+
+    /// Blocking the first time, while ffprobe answers.
+    pub fn is_available(&self) -> bool {
+        *self.0.get_or_init(|| {
+            let asked = Command::new("ffprobe").arg("-version").output();
+            asked.is_ok_and(|said| said.status.success())
+        })
+    }
+
+    /// Whether it was asked and did not answer. Never waits: one that nobody
+    /// has heard from yet is not missing.
+    pub fn is_missing(&self) -> bool {
+        self.0.get() == Some(&false)
+    }
 }
 
 pub(super) const DURATION_ARGS: [&str; 6] = [

@@ -18,7 +18,7 @@ pub fn spawn(state: &state::SharedState) {
     // Shells out to make each candidate device encode a test frame, so it must
     // not sit in the request that starts the first session - and the operator
     // gets the verdict in the log at boot rather than after a playback fails.
-    tokio::task::spawn_blocking(kroma_media::hls::prime_hwaccel);
+    tokio::task::spawn_blocking(kroma_media::hls::ask_ffmpeg);
     state
         .playback
         .spawn_reaper(state.db.clone(), state.events.clone());
