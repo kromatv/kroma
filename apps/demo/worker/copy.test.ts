@@ -42,7 +42,7 @@ function machine(answer: ContainerPort['fetch']) {
     })),
     interceptOutboundHttp: vi.fn<CopyContainer['interceptOutboundHttp']>(async () => {}),
     interceptOutboundHttps: vi.fn<CopyContainer['interceptOutboundHttps']>(async () => {}),
-    setInactivityTimeout: async () => {},
+    setInactivityTimeout: vi.fn<CopyContainer['setInactivityTimeout']>(async () => {}),
     destroy: vi.fn(async () => {
       container.running = false;
     }),
@@ -56,17 +56,20 @@ const server = vi.fn(async (request: Request | string) =>
 
 const LIMITS = { month: 1e6, day: 1e6, copies: 2, copiesEach: 2 };
 
+const blockConcurrencyWhile = (work: () => Promise<void>) => work();
+
 function demo(changes: Partial<typeof LIMITS> = {}) {
   const limits = { ...LIMITS, ...changes };
   const book = storage();
   const exports = { Catalogue: { fetch: async () => new Response('the modules') } };
-  const shelf: ObjectState = { id: { toString: () => 'demo' }, storage: book, exports };
+  const shared = { exports, blockConcurrencyWhile };
+  const shelf: ObjectState = { id: { toString: () => 'demo' }, storage: book, ...shared };
   const keeper = new Keeper(shelf, { LIMITS: limits });
   const place = storage();
   const container = machine(server);
-  const state: ObjectState = { id: { toString: () => 'a' }, storage: place, container, exports };
+  const state: ObjectState = { id: { toString: () => 'a' }, storage: place, container, ...shared };
   const env = { LEDGER: { getByName: () => keeper }, PUBLIC_URL: 'https://demo.example' };
-  return { copy: new Copy(state, env), container, place, book };
+  return { copy: new Copy(state, env), state, env, container, place, book };
 }
 
 const running = (book: ReturnType<typeof storage>) => book.kept.get('book');
@@ -104,6 +107,17 @@ describe('Copy', () => {
     expect(container.start).toHaveBeenCalledOnce();
   });
 
+  it('keeps the server running when Cloudflare loads its keeper again', async () => {
+    const { copy, state, env, container } = demo();
+    await copy.enter('home');
+    container.setInactivityTimeout.mockClear();
+
+    const again = new Copy(state, env);
+
+    expect(container.setInactivityTimeout).toHaveBeenCalledExactlyOnceWith(3 * MINUTE);
+    expect(await again.stay()).toBe(true);
+  });
+
   it('starts nothing when there is no room', async () => {
     const { copy, container } = demo({ copies: 0 });
 
@@ -116,7 +130,7 @@ describe('Copy', () => {
     server.mockRejectedValue(new Error('not yet'));
 
     const entering = copy.enter('home');
-    await vi.advanceTimersByTimeAsync(MINUTE);
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
 
     expect(await entering).toBeNull();
     expect(container.destroy).toHaveBeenCalledOnce();
@@ -176,6 +190,21 @@ describe('Copy', () => {
     expect(running(book)).toMatchObject({ spentToday: 66, running: {} });
   });
 
+  it('counts a minute once when its visitor leaves while it is counted', async () => {
+    const { copy, container, place, book } = demo();
+    await copy.enter('home');
+    container.exec.mockImplementationOnce(async () => {
+      await copy.end();
+      throw new Error('the machine is gone');
+    });
+
+    vi.setSystemTime(NOON + 30_000);
+    await copy.alarm();
+
+    expect(running(book)).toMatchObject({ spentToday: 66, running: {} });
+    expect(place.kept.size).toBe(0);
+  });
+
   it('counts a machine that says nothing as one that worked all the time', async () => {
     const { copy, container, book } = demo();
     await copy.enter('home');
@@ -223,6 +252,13 @@ describe('Copy', () => {
     await copy.alarm();
 
     expect(container.destroy).toHaveBeenCalledOnce();
+  });
+
+  it('does nothing without a machine', async () => {
+    const { copy, state } = demo();
+    Object.assign(state, { container: undefined });
+
+    await expect(copy.fetch(new Request('https://demo.example/'))).rejects.toThrow('no container');
   });
 
   it('tidies up after a server that stopped by itself', async () => {

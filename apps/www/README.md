@@ -361,7 +361,7 @@ the only way a link shared in French previews in French.
 
 The site is static assets plus a worker for `/api/*`
 ([`wrangler.jsonc`](./wrangler.jsonc)), served at `kroma.tv` + `www.kroma.tv` (the
-demo lives at `demo.kroma.tv`, see `clients/tv-web`). It requires the
+demo lives at `demo.kroma.tv`, see `apps/demo`). It requires the
 `kroma.tv` zone on the Cloudflare account, and `wrangler` provisions the custom
 domains on deploy.
 

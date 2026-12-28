@@ -16,7 +16,7 @@ your phone and every other screen. It is free, and it runs on a computer you alr
 
 <p>
 <a href="https://kroma.tv">Website</a> ·
-<a href="https://demo.kroma.tv">Try the television app</a> ·
+<a href="https://demo.kroma.tv">Try the demo</a> ·
 <a href="#get-started">Install</a> ·
 <a href="docs/setup/README.md">Setup guides</a> ·
 <a href="BETA.md">Join the beta</a> ·

@@ -47,13 +47,18 @@ serves. The TV app is `clients/tv-web`, built under `/tv/`.
 ## What it may cost
 
 `LIMITS` in `wrangler.jsonc` is in millionths of a dollar: 5 dollars a month, 1
-dollar a day, 20 servers at once and 4 for one address. Every server says each minute how long it
-ran, what its processor did and what it sent, and the Worker counts that at
-Cloudflare's prices without what the plan includes. Once a limit is reached the
-servers stop and visitors get the shared server at `WATCH_SERVER`, where films
-can be watched and nothing changed, until the next day or month. That server stands behind the Worker, at the same
-address: the Worker is on a route of demo.kroma.tv, whose DNS record leads to the
-shared server.
+dollar a day, 20 servers at once and 4 for one address. Every server says each
+minute how long it ran, what its processor did and what it sent, and the Worker
+counts that at Cloudflare's prices. Of what the plan includes it takes off only
+the first 250 GB sent in a month, half of the smallest amount, so the real bill
+is always the smaller one. Once a limit is reached the servers stop and visitors
+get the shared server at `WATCH_SERVER`, where films can be watched and nothing
+changed, until the next day or month.
+
+That server stands behind the Worker, at the same address: the Worker is on a
+route of demo.kroma.tv, whose DNS record leads to the shared server. An app that
+is given demo.kroma.tv as its server, such as `bun run simulate:tizen`, never
+came in through the page and talks to the shared server too.
 
 ## Working on it
 

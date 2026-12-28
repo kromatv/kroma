@@ -19,13 +19,15 @@ const toHex = (bytes: ArrayBuffer) =>
   [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
 const fromHex = (hex: string) =>
-  Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
+  Uint8Array.from({ length: hex.length / 2 }, (_, i) =>
+    Number.parseInt(hex.slice(2 * i, 2 * i + 2), 16),
+  );
 
 /** The `Set-Cookie` that takes a browser's place back. */
 export const NO_COOKIE = `${NAME}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`;
 
 function networkOf(address: string): string {
-  const [head = ''] = address.split('::');
+  const head = address.replace(/::.*/, '');
   return [...head.split(':'), '0', '0', '0'].slice(0, 4).join(':');
 }
 

@@ -3,7 +3,7 @@ import { type SignedIn, signIn } from './account';
 import { CATALOGUE_HOST } from './catalogue';
 import type { Env, VisitorCopy } from './env';
 import { beginLife, count, isOver, type Life, readLife } from './life';
-import type { CopyContainer, Fetcher } from './platform';
+import type { CopyContainer, Fetcher, ObjectState } from './platform';
 import { type Counters, readCounters, SIZE } from './spending';
 
 const PORT = 4040;
@@ -11,7 +11,7 @@ const PORT = 4040;
 const INSIDE = 'http://server';
 const HEALTH = `${INSIDE}/api/health`;
 const CATALOGUE_CERTIFICATE = '/etc/cloudflare/certs/cloudflare-containers-ca.crt';
-const START_TRIES = 150;
+const START_TRIES = 450;
 const BETWEEN_TRIES_MS = 200;
 const COUNT_EVERY_MS = 60_000;
 const SILENCE_MS = 3 * 60_000;
@@ -25,6 +25,14 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * once they are gone. */
 export class Copy extends DurableObject<Needs> implements VisitorCopy {
   private starting: Promise<boolean> | undefined;
+
+  constructor(ctx: ObjectState, env: Needs) {
+    super(ctx, env);
+    const { container } = ctx;
+    if (container?.running) {
+      void ctx.blockConcurrencyWhile(() => container.setInactivityTimeout(SILENCE_MS));
+    }
+  }
 
   /** Starts the copy if there is room for it and signs its visitor in. Null when there is none. */
   async enter(from: string): Promise<SignedIn | null> {
@@ -122,7 +130,7 @@ export class Copy extends DurableObject<Needs> implements VisitorCopy {
     await this.ctx.storage.setAlarm(Date.now() + COUNT_EVERY_MS);
     await this.openCatalogue(this.ctx.exports.Catalogue);
     this.machine.start({
-      image: this.machine.images.server ?? '',
+      image: this.machine.images.server,
       instance: SIZE,
       enableInternet: false,
       env: { KROMA_WEB_URL: this.env.PUBLIC_URL, SSL_CERT_FILE: CATALOGUE_CERTIFICATE },
@@ -164,7 +172,11 @@ export class Copy extends DurableObject<Needs> implements VisitorCopy {
 
   private async pay(life: Life): Promise<boolean> {
     const counted = count(life, await this.counters(), Date.now());
-    const { seenAt, isPageClosed } = (await this.life()) ?? life;
+    const latest = await this.life();
+    if (!latest) {
+      return false;
+    }
+    const { seenAt, isPageClosed } = latest;
     await this.remember({ ...counted.life, seenAt, isPageClosed });
     return this.env.LEDGER.getByName('demo').charge(this.name, counted.usage);
   }

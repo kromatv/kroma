@@ -112,19 +112,17 @@ async function answerPage(env: Env, request: Request, visitor: Visitor | null) {
 }
 
 async function answerServer(env: Env, request: Request, visitor: Visitor | null) {
-  if (!visitor) {
-    return refuse(401, 'Open the demo first.');
-  }
   const refusal = refusalOf(request);
   if (refusal) {
     return refuse(403, REFUSED[refusal]);
   }
-  if (visitor !== 'watcher') {
+  if (visitor && visitor !== 'watcher') {
     return env.COPIES.getByName(visitor.copy).fetch(request);
   }
-  return new URL(request.url).pathname.startsWith('/api/')
-    ? watch(env, request)
-    : refuse(404, 'Not found.');
+  if (new URL(request.url).pathname.startsWith('/api/')) {
+    return watch(env, request);
+  }
+  return visitor ? refuse(404, 'Not found.') : file(env, request, '/');
 }
 
 async function route(request: Request, env: Env): Promise<Response> {

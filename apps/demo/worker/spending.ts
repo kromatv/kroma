@@ -1,8 +1,7 @@
 /** What one copy of the server is given. */
 export const SIZE = { vcpu: 0.5, memoryMib: 512, diskMb: 4000 };
 
-// Cloudflare's prices for containers, in millionths of a dollar. What the plan includes is
-// not deducted, so the real bill is always the smaller one.
+// Cloudflare's prices for containers, in millionths of a dollar.
 const MEMORY_GIB_SECOND = 2.5;
 const DISK_GB_SECOND = 0.07;
 const CPU_SECOND = 20;

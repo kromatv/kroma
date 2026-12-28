@@ -9,7 +9,7 @@ const FROM_PAGE = { 'sec-fetch-site': 'same-origin', 'cf-connecting-ip': '192.0.
 const SESSION = { accessToken: 'token', user: { id: 'u' } };
 
 const copy = {
-  enter: vi.fn(async (): Promise<typeof SESSION | null> => SESSION),
+  enter: vi.fn<(from: string) => Promise<typeof SESSION | null>>(async () => SESSION),
   fetch: vi.fn<(request: Request) => Promise<Response>>(async () => new Response('from the copy')),
   stay: vi.fn(async () => true),
   closePage: vi.fn(async () => true),
@@ -105,6 +105,15 @@ describe('coming in', () => {
     expect(server.mock.calls[0]?.[0].url).toBe('https://watch.example/api/auth/login');
   });
 
+  it('takes visitors who do not say where they come from as one', async () => {
+    await ask('/_demo/enter', { method: 'POST', headers: { 'sec-fetch-site': 'same-origin' } });
+    await ask('/_demo/enter', { method: 'POST', headers: { 'sec-fetch-site': 'same-origin' } });
+
+    const [first, second] = copy.enter.mock.calls;
+    expect(second).toEqual(first);
+    expect(second).toEqual([expect.any(String)]);
+  });
+
   it('refuses a visitor who comes in too often', async () => {
     entrance.mockResolvedValueOnce({ success: false });
 
@@ -155,8 +164,21 @@ describe('staying and leaving', () => {
 });
 
 describe('the server', () => {
-  it('answers nobody without a place', async () => {
-    expect((await ask('/api/movies')).status).toBe(401);
+  it('is the shared one for an app that has no place, and closed to it in the same way', async () => {
+    const server = watchServer();
+
+    const answer = await ask('/api/movies');
+    const closed = await ask('/api/admin/store/install', { method: 'POST' });
+
+    expect(await answer.json()).toEqual(SESSION);
+    expect(server.mock.calls[0]?.[0].url).toBe('https://watch.example/api/movies');
+    expect(closed.status).toBe(403);
+    expect(server).toHaveBeenCalledOnce();
+  });
+
+  it('is not asked for a page by whoever has no place, who gets the bar', async () => {
+    expect(await (await ask('/movies/7')).text()).toBe('/');
+    expect(copies).not.toHaveBeenCalled();
   });
 
   it('is asked for the web app and for its answers', async () => {
@@ -164,6 +186,15 @@ describe('the server', () => {
 
     expect(await (await ask('/admin', { headers })).text()).toBe('from the copy');
     expect(await (await ask('/api/movies', { headers })).text()).toBe('from the copy');
+  });
+
+  it('keeps a socket open to the page', async () => {
+    const socket = Object.defineProperty(new Response(null), 'status', { value: 101 });
+    copy.fetch.mockResolvedValueOnce(socket);
+
+    const answer = await ask('/api/events', { headers: await placeOf({ copy: 'a' }) });
+
+    expect(answer).toBe(socket);
   });
 
   it('hears nothing of what is closed, nor of a file', async () => {

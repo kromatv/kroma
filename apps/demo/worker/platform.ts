@@ -9,7 +9,7 @@ interface ContainerProcess {
 
 export interface CopyContainer {
   readonly running: boolean;
-  readonly images: Record<string, string>;
+  readonly images: { server: string };
   start(options: {
     image: string;
     instance: { vcpu: number; memoryMib: number; diskMb: number };
@@ -36,6 +36,7 @@ export interface ObjectState {
   readonly storage: ObjectStorage;
   readonly container?: CopyContainer;
   readonly exports: { Catalogue: Fetcher };
+  blockConcurrencyWhile(work: () => Promise<void>): Promise<void>;
 }
 
 export interface ObjectNamespace<T> {
