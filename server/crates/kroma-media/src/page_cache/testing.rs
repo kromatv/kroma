@@ -43,6 +43,6 @@ pub(crate) fn pages_held(path: &Path) -> usize {
 pub(crate) fn is_on_a_disk(dir: &Path) -> bool {
     let probe = dir.join("probe");
     film_in_memory(&probe);
-    let _ = super::release(&File::open(&probe).unwrap());
+    super::release(&File::open(&probe).unwrap());
     pages_held(&probe) == 0
 }

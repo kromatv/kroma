@@ -76,23 +76,16 @@ async fn steps_to_run(
     .unwrap_or_default()
     .ok_or_else(|| gone(&call.user))?;
     let steps = wake::plan(&device);
-    if steps.is_empty() {
-        return Err(gone(&call.user));
-    }
-    Ok(steps)
+    (!steps.is_empty()).then_some(steps).ok_or_else(|| gone(&call.user))
 }
 
 fn hand_over(state: &SharedState, call: &ReceiverCall, play: Option<CastCommand>) {
-    let Some(command) = play else {
-        return;
+    let envelope = play.and_then(|play| state.cast.enqueue(&call.id, &call.user.id, play));
+    let to = Issued {
+        user_id: &call.user.id,
+        receiver_id: &call.id,
     };
-    if let Some(envelope) = state.cast.enqueue(&call.id, &call.user.id, command) {
-        let to = Issued {
-            user_id: &call.user.id,
-            receiver_id: &call.id,
-        };
-        publish_issued(state, to, envelope);
-    }
+    let _ = envelope.map(|envelope| publish_issued(state, to, envelope));
 }
 
 /// `DELETE /api/cast/receivers/:id/wake` (Bearer) → 204. Stop listing a

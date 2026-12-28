@@ -44,18 +44,19 @@ pub struct UpdateOutcome {
 
 impl UpdateOutcome {
     fn record(&mut self, update: Update<'_>, result: Result<()>) {
-        let id = update.entry.id.clone();
+        let (id, from, to) = (update.entry.id.clone(), update.from, &update.entry.version);
         match result {
-            Ok(()) => self.updated.push(UpdatedModule {
-                id,
-                from: update.from.to_string(),
-                to: update.entry.version.clone(),
-            }),
+            Ok(()) => {
+                tracing::info!("module {id} was updated from {from} to {to}");
+                let (from, to) = (from.to_string(), to.clone());
+                self.updated.push(UpdatedModule { id, from, to });
+            }
             Err(e) if e.downcast_ref::<AsksForMore>().is_some() => self.needs_consent.push(id),
-            Err(e) => self.failed.push(FailedUpdate {
-                id,
-                error: format!("{e:#}"),
-            }),
+            Err(e) => {
+                tracing::warn!("module {id} stays at {from}, its update to {to} failed: {e:#}");
+                let error = format!("{e:#}");
+                self.failed.push(FailedUpdate { id, error });
+            }
         }
     }
 
@@ -223,21 +224,11 @@ pub async fn update_all(
 /// server update alone keeps the modules current instead of leaving the admin
 /// to update each one by hand. Best-effort: failures are logged and skipped.
 pub async fn auto_update(state: &SharedState, sup: &Arc<Supervisor>) -> Vec<UpdatedModule> {
-    match update_all(state, sup, None).await {
-        Ok(outcome) => {
-            for f in &outcome.failed {
-                tracing::warn!(module = %f.id, error = %f.error, "module auto-update failed");
-            }
-            for u in &outcome.updated {
-                tracing::info!(module = %u.id, from = %u.from, to = %u.to, "auto-updated module");
-            }
-            outcome.updated
-        }
-        Err(e) => {
-            tracing::warn!(error = %format!("{e:#}"), "module auto-update: catalog fetch failed");
-            Vec::new()
-        }
-    }
+    let outcome = update_all(state, sup, None).await.unwrap_or_else(|e| {
+        tracing::warn!("no module was updated: {e:#}");
+        UpdateOutcome::default()
+    });
+    outcome.updated
 }
 
 #[cfg(test)]

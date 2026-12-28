@@ -185,6 +185,16 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_address_that_is_none_is_refused_though_the_relay_signed_it() {
+        let signature = relay().sign(Purpose::Visit, &[&NONCE, b"nowhere", b""]);
+        let said = [&b"nowhere"[..], signature.as_bytes(), b""].map(|part| sized(part).unwrap());
+
+        let read = Introduction::read(&mut &said.concat()[..], &relay().public(), &NONCE).await;
+
+        assert_eq!(read.unwrap_err().to_string(), "the visitor has no address");
+    }
+
+    #[tokio::test]
     async fn a_visit_starts_with_the_bytes_already_sent_then_reads_the_socket() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let mut relay = TcpStream::connect(listener.local_addr().unwrap())
@@ -209,5 +219,6 @@ mod tests {
         assert_eq!(read, "first then");
         assert_eq!(back, "back");
         assert_eq!(visit.from(), introduction().from);
+        assert!(visit.is_write_vectored());
     }
 }

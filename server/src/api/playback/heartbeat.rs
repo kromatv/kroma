@@ -136,9 +136,7 @@ async fn first_sight(
     // First beat of a session: pre-warm the text-subtitle cache so a mid-film
     // toggle is a disk read, not a whole-file demux. `extract_pending_locked`
     // dedupes against the pipeline stage and the on-demand endpoint.
-    if let Some(item) = item.as_ref() {
-        prewarm_subtitles(state, item);
-    }
+    let _ = item.as_ref().map(|item| prewarm_subtitles(state, item));
     let opening = item
         .as_ref()
         .map(|item| viewing::opening(body, item, watcher));

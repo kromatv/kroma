@@ -8,6 +8,7 @@ use anyhow::{ensure, Context, Result};
 use rusqlite::backup::{Backup, StepResult};
 use rusqlite::{Connection, OpenFlags};
 
+use crate::migrate::snapshots::beside;
 use crate::{open_owned, user_version};
 
 const COPY: &str = "pre-v";
@@ -118,21 +119,8 @@ fn restore(earlier: &Connection, current: &mut Connection) -> Result<()> {
 }
 
 fn numbered(path: &Path, marker: &str) -> Vec<(u32, PathBuf)> {
-    let prefix = format!(
-        "{}.{marker}",
-        path.file_name().unwrap_or_default().to_string_lossy()
-    );
-    let Some(Ok(entries)) = path.parent().map(std::fs::read_dir) else {
-        return Vec::new();
-    };
-    entries
-        .flatten()
-        .filter_map(|entry| {
-            let name = entry.file_name();
-            let version = name.to_str()?.strip_prefix(&prefix)?.parse().ok()?;
-            Some((version, entry.path()))
-        })
-        .collect()
+    let copies = beside(path, marker).into_iter();
+    copies.filter_map(|(version, file)| Some((version.parse().ok()?, file))).collect()
 }
 
 #[cfg(test)]

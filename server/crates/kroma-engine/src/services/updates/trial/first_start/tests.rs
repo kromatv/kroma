@@ -73,6 +73,19 @@ fn a_build_that_failed_once_gives_its_place_back_the_next_time_it_starts() {
 }
 
 #[test]
+fn a_build_gives_its_place_back_to_one_that_never_left_its_folder() {
+    let installed = replaced(current(), current());
+    let before = installed.releases.join(PREVIOUS.to_string());
+    std::fs::rename(installed.releases.join(KEPT), before).unwrap();
+    installed.starts().failed(&anyhow!("no disk"));
+
+    let gave_back = installed.starts().gives_its_place_back();
+
+    assert!(gave_back);
+    assert_eq!(installed.server_of("3600000").unwrap(), "before");
+}
+
+#[test]
 fn a_reason_of_many_words_is_cut_to_what_admin_can_show() {
     let installed = replaced(current(), current());
 

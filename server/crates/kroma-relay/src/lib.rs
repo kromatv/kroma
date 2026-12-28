@@ -24,6 +24,8 @@ mod report;
 mod reserve;
 mod roll;
 mod sni;
+#[cfg(test)]
+mod test_support;
 mod tunnel;
 mod visitor;
 

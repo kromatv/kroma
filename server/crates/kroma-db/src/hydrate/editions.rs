@@ -8,31 +8,20 @@ use kroma_domain::{by_preference, edition_cut, edition_id, Edition, MediaFile, M
 /// one file, so the title to edition to media file nesting is total.
 pub(super) fn apply_editions(item: &mut MediaItem, mut files: Vec<MediaFile>) -> Vec<MediaFile> {
     files.sort_by(by_preference);
-    for file in files.iter_mut() {
-        file.edition_id = Some(edition_id(&item.id, file.edition.as_deref()));
-    }
-    item.editions = editions_of(&files);
-    files
-}
-
-// First sighting wins, and the files arrive preferred-first, so the edition of the
-// preferred file leads and each edition's runtime is its own preferred file's.
-fn editions_of(files: &[MediaFile]) -> Vec<Edition> {
-    let mut editions: Vec<Edition> = Vec::new();
-    for file in files {
-        let Some(id) = file.edition_id.as_deref() else {
-            continue;
-        };
-        if editions.iter().any(|e| e.id == id) {
-            continue;
+    item.editions.clear();
+    for file in &mut files {
+        let id = edition_id(&item.id, file.edition.as_deref());
+        // The files are preferred-first: an edition's runtime is its preferred file's.
+        if item.editions.iter().all(|edition| edition.id != id) {
+            item.editions.push(Edition {
+                id: id.clone(),
+                name: edition_cut(file.edition.as_deref()).map(str::to_owned),
+                duration_ms: file.duration_ms,
+            });
         }
-        editions.push(Edition {
-            id: id.to_string(),
-            name: edition_cut(file.edition.as_deref()).map(str::to_owned),
-            duration_ms: file.duration_ms,
-        });
+        file.edition_id = Some(id);
     }
-    editions
+    files
 }
 
 #[cfg(test)]

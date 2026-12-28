@@ -89,9 +89,7 @@ impl Localized<'_> {
                 logo_url: differing_from(&m.logo_url, &core.logo_url),
                 rev: translations::REV,
             };
-            if !data.is_empty() {
-                self.write(conn, lang, &data)?;
-            }
+            self.write(conn, lang, &data)?;
         }
         Ok(())
     }
@@ -289,6 +287,23 @@ mod tests {
         let stale =
             crate::translations::stale_langs(&p, metadata_core::ITEM, "m1", &["fr", "en"]).unwrap();
         assert!(stale.is_empty(), "still stale: {stale:?}");
+    }
+
+    #[test]
+    fn a_stored_cast_nobody_can_read_leaves_its_season_out() {
+        let p = pool();
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t');
+             INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t')",
+        );
+        set_season_cast(&p, "s1", 1, &[cast_member("Scott")]).unwrap();
+        set_season_cast(&p, "s1", 2, &[]).unwrap();
+        p.sql("UPDATE season_meta SET casts = 'not a cast' WHERE season = 2");
+
+        let casts = season_casts(&p, "s1").unwrap();
+
+        assert_eq!(casts.len(), 1);
+        assert_eq!(casts[&1][0].name, "Scott");
     }
 
     #[test]

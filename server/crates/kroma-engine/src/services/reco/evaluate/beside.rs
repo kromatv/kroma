@@ -182,10 +182,8 @@ impl Replay<'_> {
         pair: &Pair,
         rails: impl Iterator<Item = &'f mut (Rail, Found)>,
     ) {
-        let (Some(title), Some(next)) = (catalog.get(&pair.before), catalog.get(&pair.next.title))
-        else {
-            return;
-        };
+        let both = catalog.get(&pair.before).zip(catalog.get(&pair.next.title));
+        let Some((title, next)) = both else { return };
         let vectors = self
             .vectors
             .nearest_to_any(std::slice::from_ref(&pair.before));
@@ -198,12 +196,8 @@ impl Replay<'_> {
         let read = seed.read(catalog, |title| pair.leaves_open(title));
         for (rail, found) in rails {
             let offered = seed.offer(&read, &rail.nearness);
-            if let Some(place) = offered
-                .iter()
-                .position(|title| copy_of(title) == copy_of(next))
-            {
-                found.record(place);
-            }
+            let place = offered.iter().position(|title| copy_of(title) == copy_of(next));
+            place.into_iter().for_each(|place| found.record(place));
         }
     }
 }

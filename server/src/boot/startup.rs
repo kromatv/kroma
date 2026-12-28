@@ -25,9 +25,7 @@ pub fn announce(config: &Config) -> bool {
     let db = config.db_path();
     info!(%host, port, media_dirs, db = %db.display(), "starting KROMA server");
     let ffprobe_available = found_ffprobe();
-    if config.tmdb_api_key.is_some() {
-        say_whether_tmdb_answers(&config.tmdb_language);
-    }
+    let _ = config.tmdb_api_key.as_ref().map(|_| say_whether_tmdb_answers(&config.tmdb_language));
     ffprobe_available
 }
 
@@ -69,10 +67,9 @@ pub fn open_db(config: &Config) -> anyhow::Result<db::Pool> {
 /// The command `go-back`: leave the database as this build can open it, after a
 /// later one that is given up.
 pub fn go_back(config: &Config) -> anyhow::Result<()> {
-    match db::come_back(&config.db_path()).context("the database stays as it is")? {
-        Some(version) => println!("the database is back at the copy of version {version}"),
-        None => println!("this build reads the database as it is"),
-    }
+    let version = db::come_back(&config.db_path()).context("the database stays as it is")?;
+    let copy = version.map(|version| format!("the database is back at the copy of version {version}"));
+    println!("{}", copy.as_deref().unwrap_or("this build reads the database as it is"));
     Ok(())
 }
 

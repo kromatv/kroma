@@ -34,20 +34,18 @@ pub fn release_while_writing(path: &Path) -> Releasing {
 /// start to end by a program that is not done with it. A file that cannot be
 /// opened is left as it is.
 pub fn release_read(path: &Path) {
-    if let Ok(file) = File::open(path) {
-        let _ = release(&file);
-    }
+    let _ = File::open(path).map(|file| release(&file));
 }
 
 fn release_every(path: &Path, every: Duration) -> Releasing {
     match File::open(path) {
-        Ok(file) => releasing(Target::Open(file), every),
+        Ok(file) => releasing(Target { path: path.to_path_buf(), file: Some(file) }, every),
         Err(_) => Releasing { stop: None, thread: None },
     }
 }
 
 fn release_written_every(path: &Path, every: Duration) -> Releasing {
-    releasing(Target::Awaited(path.to_path_buf()), every)
+    releasing(Target { path: path.to_path_buf(), file: None }, every)
 }
 
 fn releasing(mut target: Target, every: Duration) -> Releasing {
@@ -67,22 +65,15 @@ fn releasing(mut target: Target, every: Duration) -> Releasing {
     }
 }
 
-enum Target {
-    Open(File),
-    Awaited(PathBuf),
+struct Target {
+    path: PathBuf,
+    file: Option<File>,
 }
 
 impl Target {
     fn release_now(&mut self) {
-        if let Self::Awaited(path) = self {
-            let Ok(file) = File::open(&*path) else {
-                return;
-            };
-            *self = Self::Open(file);
-        }
-        if let Self::Open(file) = self {
-            let _ = release(file);
-        }
+        self.file = self.file.take().or_else(|| File::open(&self.path).ok());
+        self.file.iter().for_each(release);
     }
 }
 
@@ -96,21 +87,15 @@ impl Drop for Releasing {
 }
 
 #[cfg(target_os = "linux")]
-fn release(file: &File) -> std::io::Result<()> {
+fn release(file: &File) {
     use std::os::fd::AsRawFd;
     // SAFETY: the descriptor belongs to `file`, which outlives the call, and
     // posix_fadvise reads no memory of ours.
-    let failed = unsafe { libc::posix_fadvise(file.as_raw_fd(), 0, 0, libc::POSIX_FADV_DONTNEED) };
-    match failed {
-        0 => Ok(()),
-        code => Err(std::io::Error::from_raw_os_error(code)),
-    }
+    unsafe { libc::posix_fadvise(file.as_raw_fd(), 0, 0, libc::POSIX_FADV_DONTNEED) };
 }
 
 #[cfg(not(target_os = "linux"))]
-fn release(_file: &File) -> std::io::Result<()> {
-    Ok(())
-}
+fn release(_file: &File) {}
 
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) mod testing;

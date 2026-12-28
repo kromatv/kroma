@@ -45,9 +45,7 @@ pub(super) fn told(response: Response, asked: &HeaderMap) -> Response {
     let mut carried = DropGuard::new(Carried::by(&response, asked), Carried::tell);
     response.map(|body| {
         Body::new(body.map_frame(move |frame| {
-            if let Some(data) = frame.data_ref() {
-                carried.bytes += data.len() as u64;
-            }
+            carried.bytes += frame.data_ref().map_or(0, |data| data.len() as u64);
             frame
         }))
     })

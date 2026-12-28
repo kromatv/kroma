@@ -50,10 +50,8 @@ pub fn picked_folder(raw: &str) -> Result<PathBuf, FolderRefusal> {
     if !folder.is_dir() {
         return Err(FolderRefusal::Missing);
     }
-    if !within_roots(&folder, &volume_roots()) {
-        return Err(FolderRefusal::Outside);
-    }
-    Ok(folder)
+    let is_offered = within_roots(&folder, &volume_roots());
+    is_offered.then_some(folder).ok_or(FolderRefusal::Outside)
 }
 
 #[cfg(test)]

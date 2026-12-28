@@ -74,17 +74,12 @@ fn found_as(title: &Title, id: String) -> Found {
 
 fn on_disk(pool: &db::Pool, sources: &Sources, files: &[Placed]) -> Result<Option<Found>> {
     for file in files.iter().filter(|file| file.is_a_file()) {
-        let Some(listed) = sources.as_listed(file) else {
-            continue;
-        };
-        if listed.path != file.path {
-            let mut scanned = db::imports::items_by_file(pool, &[&listed.path])?;
-            if let Some(item) = scanned.remove(&listed.path) {
-                return Ok(Some(Found::Title(item)));
-            }
-        }
-        if listed.is_scanned() {
-            return Ok(Some(Found::Awaited(listed.path)));
+        let Some(listed) = sources.as_listed(file) else { continue };
+        let scanned = db::imports::items_by_file(pool, &[&listed.path])?.remove(&listed.path);
+        let awaited = || listed.is_scanned().then(|| Found::Awaited(listed.path.clone()));
+        let found = scanned.map(Found::Title).or_else(awaited);
+        if found.is_some() {
+            return Ok(found);
         }
     }
     Ok(None)

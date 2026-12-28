@@ -192,11 +192,8 @@ fn answer_to(
     mut request: kroma_push::PushRequest,
 ) -> anyhow::Result<kroma_http::Response> {
     let response = send_to(sub, &request)?;
-    if !transports::retry(sub, &mut request, response.status, &response.text()) {
-        return Ok(response);
-    }
-    tracing::debug!(endpoint = %sub.endpoint, "retrying push after an adjustable rejection");
-    send_to(sub, &request)
+    let is_adjusted = transports::retry(sub, &mut request, response.status, &response.text());
+    if is_adjusted { send_to(sub, &request) } else { Ok(response) }
 }
 
 fn settled(db: &Pool, sub: &PushSubscription, response: &kroma_http::Response) -> Attempt {

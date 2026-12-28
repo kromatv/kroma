@@ -121,9 +121,7 @@ fn track_clock(segment: &[u8], traf: &Child) -> Option<(u32, Child)> {
 }
 
 fn timescales(init: &[u8]) -> Vec<(u32, u32)> {
-    let Some(moov) = top(init, b"moov") else {
-        return Vec::new();
-    };
+    let Some(moov) = top(init, b"moov") else { return Vec::new() };
     children(init, moov.inner())
         .filter(|child| &child.kind == b"trak")
         .filter_map(|trak| track_timescale(init, &trak))

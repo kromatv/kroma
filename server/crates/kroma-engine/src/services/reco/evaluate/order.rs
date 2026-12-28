@@ -115,9 +115,7 @@ impl OrderContest {
     }
 
     fn judge(&mut self, salt: u64) {
-        let Some(found) = self.found.last() else {
-            return;
-        };
+        let Some(found) = self.found.last() else { return };
         let Some(place) = found.rows.iter().position(|(_, held)| *held) else {
             return;
         };
@@ -127,9 +125,8 @@ impl OrderContest {
             let laid = contender
                 .order
                 .arrange((&found.viewer, salt), rows, |row| &row.0);
-            if let Some(place) = laid.iter().position(|(_, held)| *held) {
-                contender.score.stood(place, HIGH);
-            }
+            let Some(place) = laid.iter().position(|(_, held)| *held) else { continue };
+            contender.score.stood(place, HIGH);
         }
     }
 

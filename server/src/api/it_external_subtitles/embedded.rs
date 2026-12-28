@@ -36,3 +36,20 @@ async fn a_track_inside_the_file_reads_the_same_the_second_time() {
     assert!(first.contains("Bonjour"), "{first}");
     assert_eq!((again_status, again), (StatusCode::OK, first));
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_track_a_file_is_known_to_hold_is_answered() {
+    let t = test_app();
+    let film = seed_playable_item(&t.state, "Heat", &clip_with(1, 2));
+    for table in ["items", "files"] {
+        let sql = format!("UPDATE {table} SET subtitles = ?1");
+        t.state.db.execute(&sql, [r#"[{"codec":"subrip"},{"codec":"subrip"}]"#]).unwrap();
+    }
+
+    for index in ["0", "1"] {
+        let (status, cues) = track(&t, &film, index).await;
+
+        assert_eq!(status, StatusCode::OK);
+        assert!(cues.contains("Bonjour"), "{cues}");
+    }
+}

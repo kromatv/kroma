@@ -94,9 +94,8 @@ pub fn run_capturing_cancellable(
 pub fn run_timed(mut cmd: Command, terms: &Terms) -> Result<Duration, Broken> {
     // One slot from the process-wide ffmpeg budget (see `crate::ffmpeg_gate`),
     // held until this pass exits.
-    let Some(_permit) = ffmpeg_gate::acquire_cancellable(terms.need, terms.stop) else {
-        return Err(Broken::Cancelled);
-    };
+    let permit = ffmpeg_gate::acquire_cancellable(terms.need, terms.stop);
+    let _permit = permit.ok_or(Broken::Cancelled)?;
     cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());

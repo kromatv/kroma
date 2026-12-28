@@ -5,7 +5,8 @@ use serde_json::json;
 use super::*;
 use crate::services::notify::push::credentials::{credentials, keys_for};
 use crate::services::notify::push::test_support::notification;
-use crate::services::notify::push::{is_subscribed, public_key, send_behind, VAPID_PRIVATE_KEY};
+use crate::services::notify::push::{is_subscribed, public_key, send_behind, APNS_KEY_ID, APNS_KEY_P8};
+use crate::services::notify::push::{APNS_TEAM_ID, VAPID_PRIVATE_KEY};
 
 use std::net::TcpStream;
 use std::sync::{mpsc, Arc, Mutex};
@@ -13,6 +14,7 @@ use std::time::Instant;
 
 use kroma_db::push_subs::{self, NewSubscription};
 use kroma_domain::{DeliveryStatus, NotificationDelivery, PushTransport};
+use kroma_http::{fake, Response};
 use kroma_requests::testing::{reply, serve};
 
 struct FakeService {
@@ -458,6 +460,39 @@ fn a_web_push_endpoint_that_never_answers_is_dropped_after_repeated_failures() {
     }
 
     assert_eq!(subscription_count(&state, &user), 0);
+}
+
+#[test]
+fn an_apple_device_apples_first_address_does_not_know_is_told_at_its_second() {
+    let (first, second) = ("https://api.push.apple.com", "https://api.sandbox.push.apple.com");
+    fake::serve(first, Arc::new(|_| Response::new(400, r#"{"reason":"BadDeviceToken"}"#)));
+    fake::serve(second, Arc::new(|_| Response::new(200, Vec::new())));
+    let (state, user) = state_with_endpoint("device-token", PushTransport::Apns, false);
+    state.set_settings(std::collections::BTreeMap::from([
+        (APNS_KEY_P8.to_string(), json!(crate::test_support::test_apns_key_p8())),
+        (APNS_KEY_ID.to_string(), json!("ABC1234567")),
+        (APNS_TEAM_ID.to_string(), json!("TEAM123456")),
+    ]));
+
+    let told_at_the_second = push(&state, &user);
+    fake::serve(second, Arc::new(|_| Response::new(400, r#"{"reason":"TopicDisallowed"}"#)));
+    let refused_by_both = push(&state, &user);
+    [first, second].iter().for_each(|address| fake::stop(address));
+
+    assert_eq!((told_at_the_second, refused_by_both), (1, 0));
+    assert_eq!(subscription_count(&state, &user), 1);
+}
+
+#[test]
+fn a_phone_is_kept_however_often_apple_does_not_answer() {
+    let (state, user) = state_with_endpoint("device-token", PushTransport::Apns, false);
+    let phone = &push_subs::subscriptions_for_user(&state.db.get().unwrap(), &user).unwrap()[0];
+
+    for _ in 0..push_subs::MAX_FAILURES {
+        unanswered(&state.db, phone, &anyhow::anyhow!("timed out"));
+    }
+
+    assert_eq!(subscription_count(&state, &user), 1);
 }
 
 #[test]

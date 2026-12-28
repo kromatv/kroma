@@ -103,17 +103,12 @@ impl Held {
         } else {
             self.by_size.insert((left, street));
         }
-        self.leave_house(seat.house);
-        Some(seat)
-    }
-
-    fn leave_house(&mut self, house: IpAddr) {
-        if let Some(here) = self.houses.get_mut(&house) {
-            *here -= 1;
-            if *here == 0 {
-                self.houses.remove(&house);
-            }
+        let here = self.houses.get_mut(&seat.house)?;
+        *here -= 1;
+        if *here == 0 {
+            self.houses.remove(&seat.house);
         }
+        Some(seat)
     }
 
     fn give_way_to(&mut self, street: IpAddr) -> Option<()> {

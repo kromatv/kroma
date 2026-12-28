@@ -25,7 +25,7 @@ path = "src/main.rs"
 # each one is its own workspace at <repo>/modules/<id>, built and packed on its
 # own (see modules/README.md), and reached at runtime over HTTP by the
 # supervisor. Nothing in this file names one.
-members = ["crates/*"]
+members = ["crates/*", "crates/kroma-module-macros/tests/module/server"]
 
 # Shared package metadata. Every member (and the root package above) inherits
 # these via `edition.workspace = true` etc. Versions stay per-crate: the libs

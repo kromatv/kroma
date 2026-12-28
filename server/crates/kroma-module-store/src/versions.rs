@@ -69,3 +69,28 @@ impl<'a> Here<'a> {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog;
+    use crate::test_support::test_app;
+
+    #[test]
+    fn a_version_another_key_signed_does_not_replace_the_installed_one() {
+        let t = test_app();
+        let here = Here {
+            state: &t.state,
+            installed: Vec::new(),
+            origin: Origin {
+                signer: Some("ed25519-key".into()),
+                ..Origin::default()
+            },
+        };
+
+        let refused = here.refuses(&catalog::test_module("com.acme.notes", "2.0.0"));
+
+        let problem = SignatureProblem::OtherThanInstalled;
+        assert_eq!(refused, Some(Refusal::Signature { problem }));
+    }
+}

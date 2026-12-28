@@ -24,17 +24,14 @@ pub(super) fn go_on_without_a_copy<C>(
     found: u32,
     error: Error,
 ) -> Result<()> {
+    let name = schema.name;
     if schema.readable_from.is_none_or(|oldest| oldest > found) {
         return Err(error.context(format!(
-            "{} was left at version {found}: this upgrade cannot be undone without a copy of it, \
+            "{name} was left at version {found}: this upgrade cannot be undone without a copy of it, \
              and none could be kept; free some space beside it and start KROMA again",
-            schema.name,
         )));
     }
-    tracing::warn!(
-        "{} is upgraded without a copy of it: {error:#}",
-        schema.name
-    );
+    tracing::warn!("{name} is upgraded without a copy of it: {error:#}");
     Ok(())
 }
 
@@ -43,18 +40,14 @@ pub(super) fn open_newer<C>(
     schema: &Schema<'_, C>,
     found: u32,
 ) -> Result<Migrated> {
-    let latest = schema.latest();
+    let (name, latest) = (schema.name, schema.latest());
     if noted(conn, found).is_none_or(|oldest| oldest > latest) {
         bail!(
-            "{} is at schema version {found}, written by a newer KROMA than this one \
+            "{name} is at schema version {found}, written by a newer KROMA than this one \
              (which knows up to {latest}); update KROMA, or restore a backup this version made",
-            schema.name,
         );
     }
-    tracing::warn!(
-        "{} is at schema version {found}, from a newer KROMA; this one knows up to {latest} and still reads it",
-        schema.name
-    );
+    tracing::warn!("{name} is at schema version {found}; this KROMA knows {latest} and still reads it");
     Ok(Migrated::Current)
 }
 

@@ -30,17 +30,17 @@ pub fn note_suggested(pool: &Pool, told: &Suggested) -> Result<()> {
 
 /// Every suggestion of the last year, the earliest first.
 pub fn titles_suggested(pool: &Pool) -> Result<Vec<Suggested>> {
-    let told: Vec<(String, String, i64)> = pool.query_map(
+    pool.query_map(
         "SELECT user_id, title_id, at FROM titles_suggested ORDER BY at, user_id, title_id",
         [],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-    )?;
-    let each = |(user_id, title_id, at)| Suggested {
-        user_id,
-        title_id,
-        at,
-    };
-    Ok(told.into_iter().map(each).collect())
+        |r| {
+            Ok(Suggested {
+                user_id: r.get(0)?,
+                title_id: r.get(1)?,
+                at: r.get(2)?,
+            })
+        },
+    )
 }
 
 /// When each viewer started what they stopped playing at `since` (Unix seconds)

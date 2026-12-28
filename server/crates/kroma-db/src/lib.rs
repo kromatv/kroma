@@ -72,6 +72,8 @@ mod scanned;
 mod schema;
 #[cfg(test)]
 mod failed_reads;
+#[cfg(test)]
+mod failed_writes;
 mod visibility;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;

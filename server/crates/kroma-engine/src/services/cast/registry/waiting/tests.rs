@@ -45,6 +45,17 @@ fn a_newer_order_replaces_the_one_that_was_waiting() {
 }
 
 #[test]
+fn an_order_past_the_most_that_can_wait_is_not_kept() {
+    let reg = Registry::new();
+    (0..MAX_RECEIVERS).for_each(|n| reg.hold(&format!("tv-{n}"), "u1", play("film-1")));
+    reg.hold("tv-salon-01", "u1", play("film-1"));
+
+    let commands = announce_ok(&reg, beat("tv-salon-01", 0, None), "u1", None);
+
+    assert!(commands.is_empty());
+}
+
+#[test]
 fn a_set_that_arrives_under_another_account_gets_nothing() {
     let reg = Registry::new();
     reg.hold("tv-salon-01", "u1", play("film-1"));

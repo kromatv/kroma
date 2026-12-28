@@ -107,15 +107,14 @@ pub fn outcome(status: u16, body: &str) -> Result<Value, RelayError> {
 }
 
 async fn post(url: String, body: Value) -> Result<Value, RelayError> {
-    let response = tokio::task::spawn_blocking(move || {
+    let posted = tokio::task::spawn_blocking(move || {
         kroma_http::Fetch::new()
             .purpose(PURPOSE)
             .max_time(MAX_TIME_SECS)
             .post_json(&url, &body)
-    })
-    .await
-    .map_err(|e| RelayError::Transient(e.to_string()))?
-    .map_err(|e| RelayError::Transient(e.to_string()))?;
+    });
+    let response = posted.await.unwrap_or_else(|stopped| Err(stopped.into()));
+    let response = response.map_err(|e| RelayError::Transient(e.to_string()))?;
     outcome(response.status, &response.text())
 }
 

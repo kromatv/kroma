@@ -148,10 +148,9 @@ impl Store {
     }
 
     fn discard(&self, recipe: &Recipe) {
-        if let Some(key) = shelf::key(recipe) {
-            shelf::remove(&shelf::finished(&self.root, &key));
-            lock(&self.used).remove(&key);
-        }
+        let Some(key) = shelf::key(recipe) else { return };
+        shelf::remove(&shelf::finished(&self.root, &key));
+        lock(&self.used).remove(&key);
     }
 
     fn clear_idle(&self) -> usize {
