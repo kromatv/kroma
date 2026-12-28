@@ -13,6 +13,7 @@ use super::listing::{GROUP_SECONDS, PIECE_SECONDS};
 use super::naming::INIT;
 use super::pace::Pace;
 use super::prelude;
+use super::process;
 use super::produced::PLAYLIST;
 use super::start::seeks;
 use super::{StreamMode, VideoMode};
@@ -68,7 +69,7 @@ impl Remux<'_> {
     pub async fn spawn_into(&self, dir: &Path) -> std::io::Result<Child> {
         tokio::fs::create_dir_all(dir.join(prelude::DIR)).await?;
         let log = tokio::fs::File::create(dir.join("ffmpeg.log")).await?.into_std().await;
-        self.command(dir)
+        process::apart(&mut self.command(dir))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(log)

@@ -14,7 +14,7 @@ mod tls;
 
 pub use cargo::cargo;
 pub use media::{clip, film};
-pub use process::is_paused;
+pub use process::{alone, is_alive, is_paused};
 pub use sources::{findings, rust_sources, Finding};
 pub use tempfile::TempDir;
 #[cfg(feature = "tls")]

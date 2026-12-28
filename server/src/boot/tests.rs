@@ -9,10 +9,10 @@ use kroma_engine::services::demo::media;
 use kroma_engine::services::server_key::RELAY_SETTING;
 use kroma_engine::services::settings::Settings;
 use kroma_pass::Identity;
+use kroma_testing::alone;
 use serde_json::json;
 
 use super::{startup, tracing};
-use crate::api::test_support::alone;
 
 fn free_port() -> String {
     let holding = TcpListener::bind("127.0.0.1:0").unwrap();
