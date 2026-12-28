@@ -9,7 +9,7 @@ interface ContainerProcess {
 
 export interface CopyContainer {
   readonly running: boolean;
-  readonly images: Record<string, string>;
+  readonly images: { server: string };
   start(options: {
     image: string;
     instance: { vcpu: number; memoryMib: number; diskMb: number };

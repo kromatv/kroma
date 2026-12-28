@@ -16,8 +16,8 @@ describe('readCounters', () => {
     expect(readCounters(FILES)).toEqual({ cpuSeconds: 15.1, sentBytes: 1_000_000 });
   });
 
-  it('counts nothing in what it cannot read', () => {
-    expect(readCounters('')).toEqual({ cpuSeconds: 0, sentBytes: 0 });
+  it.each(['', 'eth0: 5000 12'])('counts nothing in %j, which it cannot read', (text) => {
+    expect(readCounters(text)).toEqual({ cpuSeconds: 0, sentBytes: 0 });
   });
 });
 
