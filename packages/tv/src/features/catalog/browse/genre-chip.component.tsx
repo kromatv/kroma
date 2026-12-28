@@ -1,5 +1,5 @@
 import type { MediaCard, ShowCard } from '@kromatv/client/media';
-import { type GenreCount, genreLabel, genreShowcases } from '@kromatv/core';
+import { type GenreCount, genreLabel, genreShowcaseOf } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Chip, GenrePicker, genreIcon } from '@kromatv/ui/kit';
 import { useMemo } from 'react';
@@ -19,10 +19,10 @@ export interface GenreChipProps {
 export function GenreChip({ genres, titles, genre, onGenre }: Readonly<GenreChipProps>) {
   const t = useT();
   const { artwork } = useClient().media;
-  const showcases = useMemo(() => genreShowcases(titles), [titles]);
+  const showcaseOf = useMemo(() => genreShowcaseOf(titles), [titles]);
   const picked = genres.find(({ slug }) => slug === genre);
   const artOf = (slug: string) => {
-    const showcase = showcases.get(slug);
+    const showcase = showcaseOf(slug);
     return showcase ? artwork.backdropFor(showcase, ART_WIDTH) : null;
   };
   return (

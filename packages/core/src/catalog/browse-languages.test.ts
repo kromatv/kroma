@@ -25,6 +25,14 @@ describe('collectLanguages', () => {
     ]);
     expect(collectLanguages(items, 'subtitles')).toEqual([{ code: 'de', count: 1 }]);
   });
+
+  it('leaves out a track whose language is blank', () => {
+    const items = [{ audioLanguages: [' ', 'eng'] }, { audioLanguages: [' '] }];
+
+    const audio = collectLanguages(items, 'audio');
+
+    expect(audio).toEqual([{ code: 'en', count: 1 }]);
+  });
 });
 
 describe('languagesByStream', () => {

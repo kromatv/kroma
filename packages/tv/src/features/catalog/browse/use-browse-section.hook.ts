@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import {
   type BrowseKind,
   narrowEntries,
-  sectionEntries,
+  sectionLibrary,
 } from '#tv/features/catalog/browse/browse-entries';
 import type { BrowseFiltersProps } from '#tv/features/catalog/browse/browse-filters.component';
 import type { CatalogEntry } from '#tv/features/catalog/home/ambient-backdrop.component';
@@ -33,13 +33,13 @@ export function useBrowseSection(kind: BrowseKind): BrowseSection {
   const genre = picked?.kind === kind ? picked.genre : undefined;
   const onGenre = (next?: string) => setPicked({ kind, genre: next });
 
-  const section = sectionEntries(kind, { movies, shows }, has);
-  const titles = useMemo(() => section.map(({ item }) => item), [section]);
+  const section = sectionLibrary(kind, { movies, shows }, has);
+  const titles = useMemo(() => [...section.movies, ...section.shows], [section]);
   const { filter: languages, chips } = useLanguageFilters(titles, kind);
   const entries = narrowEntries(section, { genre, languages, sort });
 
   return {
-    hasItems: section.length > 0,
+    hasItems: titles.length > 0,
     entries,
     filters: { sort, onSort: setSort, titles, genre, onGenre, languages: chips },
   };

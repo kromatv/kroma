@@ -1,18 +1,18 @@
 import { compareTitles, type Sortable } from './browse';
 import { hueFromString } from '../format/format';
-import { genreSlug, genreSlugs } from './genre';
+import { eachGenre, genreSlug } from './genre';
 
 function byGenre<T extends Sortable>(items: readonly T[]): Map<string, [T, ...T[]]> {
   const lists = new Map<string, [T, ...T[]]>();
   for (const item of items) {
-    for (const slug of genreSlugs(item.metadata)) {
+    eachGenre(item.metadata, (slug) => {
       const list = lists.get(slug);
       if (list) {
         list.push(item);
       } else {
         lists.set(slug, [item]);
       }
-    }
+    });
   }
   return lists;
 }
@@ -39,6 +39,19 @@ export function genreShowcases<T extends Sortable>(items: readonly T[]): Map<str
     used.add(pick.metadata?.backdropUrl);
   }
   return picks;
+}
+
+/** The title that fronts each genre, as {@link genreShowcases} picks them. They
+ * are picked when the first one is asked for, so a page whose genres are behind
+ * a button does not wait for them. */
+export function genreShowcaseOf<T extends Sortable>(
+  items: readonly T[],
+): (slug: string) => T | undefined {
+  let picks: Map<string, T> | undefined;
+  return (slug) => {
+    picks ??= genreShowcases(items);
+    return picks.get(slug);
+  };
 }
 
 /** By slug, so a genre keeps its colour in every language. */
