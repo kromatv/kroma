@@ -12,7 +12,7 @@ fn probe(state: &SharedState, name: &str, answer: &str) {
     let film = dir.path().join(name);
     std::fs::write(&film, answer).unwrap();
     let probing = Probing {
-        ffprobe: true,
+        ffprobe: Default::default(),
         ..Probing::of(state)
     };
     probe_one(&probing, "m1-f", film.to_str().unwrap(), "m1").unwrap();

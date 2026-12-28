@@ -42,7 +42,7 @@ echo "$*" > "$out"
 "#;
 
 const FFPROBE: &str = r#"for a in "$@"; do src=$a; done
-case "$src" in *killed*) kill -9 $$;; esac
+case "$src" in -version) exit;; *killed*) kill -9 $$;; esac
 tail -n 1 "$src"
 "#;
 
