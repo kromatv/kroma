@@ -212,6 +212,21 @@ describe('the TV remote', () => {
     expect(nav1.moves).toEqual(['right', 'enter', 'release']);
   });
 
+  it('stops repeating once something full-screen takes the remote', async () => {
+    const { remote, gate } = await load();
+    const nav1 = navigator();
+    renderHook(() => remote.useRemoteBridge());
+    vi.useFakeTimers();
+
+    press('longDown', 0);
+    const release = gate.holdInput();
+    vi.advanceTimersByTime(150);
+    release();
+    vi.advanceTimersByTime(450);
+
+    expect(nav1.moves).toEqual(['down']);
+  });
+
   it('ignores a button the navigator has no direction for', async () => {
     const { remote } = await load();
     const nav1 = navigator();
