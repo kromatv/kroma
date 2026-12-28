@@ -15,6 +15,9 @@ interface PanelProps {
 export const trail: string[] = [];
 const panel: { leave: () => void } = { leave: () => undefined };
 
+/** The room the film plays in, if any. */
+export const room = { live: false };
+
 export const back = () => act(() => panel.leave());
 
 const note =
@@ -31,9 +34,7 @@ vi.doMock('#mobile/lib/i18n', () => ({ useT: () => translate }));
 vi.doMock('#mobile/lib/lang-prefs.hook', () => ({
   useLangPrefs: () => ({ setAudio: note('keep audio'), setSubtitle: note('keep subtitle') }),
 }));
-vi.doMock('#mobile/player/room/room-chrome.component', () => ({
-  OutsideRoom: ({ children }: { children: ReactNode }) => children,
-}));
+vi.doMock('#mobile/player/room/player-room', () => ({ useInRoom: () => room.live }));
 vi.doMock('#mobile/player/player-panel.component', () => ({
   PlayerPanel: (props: PanelProps) => {
     panel.leave = props.onRequestClose;
@@ -97,11 +98,14 @@ export function open(props: Partial<Sheet> = {}) {
 
 export const press = (text: string) => fireEvent.click(screen.getByText(text));
 
-const written = () => screen.queryAllByRole('button').filter((row) => row.textContent !== '');
+const written = () =>
+  [...document.querySelectorAll('button, [role="button"], [role="switch"]')].filter(
+    (row) => row.textContent !== '',
+  );
 
 export const rows = () => written().map((row) => row.textContent);
 
 export const chosen = () =>
   written()
-    .filter((row) => row.lastElementChild?.matches('svg'))
+    .filter((row) => row.getAttribute('aria-selected') === 'true')
     .map((row) => row.textContent);

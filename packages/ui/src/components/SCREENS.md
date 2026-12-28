@@ -119,6 +119,8 @@ Every row of every list has one size on a device, and the kit holds it:
   well, and a face or a logo at the head of a row is 34 px too.
 - A row that is pressed is a `<ListRow.Root>`. One that holds a switch, a menu or two
   buttons is a `<ListRow.Line>`, and a setting is a `<SettingLine>`, which is one.
+- A list long enough to recycle its rows has to know their height first:
+  `useListRowHeight()` gives it, and follows the reader's text size.
 - A menu that opens over a button keeps its own tighter rows: it is not a list on a page.
   In the dialog or the sheet a phone opens it in, its rows are as tall as a list's.
 

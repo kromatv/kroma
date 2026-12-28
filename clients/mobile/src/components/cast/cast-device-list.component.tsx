@@ -4,7 +4,7 @@ import type { CastReceiver } from '@kromatv/client/cast';
 import type { DiscoveredTv } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { castRowDetail, castRowState, useCast } from '@kromatv/ui';
-import { Badge } from '@kromatv/ui/kit';
+import { Badge, ListRow } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { DeviceRow } from '#mobile/components/cast/cast-device-row.component';
 import { receiverIcon, receiverOwner } from '#mobile/components/cast/receiver-face';
@@ -23,7 +23,7 @@ export interface CastDeviceListProps {
 
 /** Which screen should this play on. The cast sheet and the player's own panel
  *  both draw it. */
-export function CastDeviceList({ onPick, offerLocal = true, more }: Readonly<CastDeviceListProps>) {
+export function CastDeviceList(props: Readonly<CastDeviceListProps>) {
   const t = useT();
   const { receivers, pairable } = useCast();
   const signIn = useTvSignIn();
@@ -38,10 +38,25 @@ export function CastDeviceList({ onPick, offerLocal = true, more }: Readonly<Cas
     );
   }
 
-  const listed = receivers.length + pairable.length + (more ? 1 : 0);
+  const listed = receivers.length + pairable.length + (props.more ? 1 : 0);
   return (
     <>
       <SheetTitle>{t('cast.title')}</SheetTitle>
+      <DeviceRows {...props} signIn={signIn} />
+      <RosterEnd listed={listed} />
+    </>
+  );
+}
+
+type DeviceRowsProps = CastDeviceListProps & { signIn: ReturnType<typeof useTvSignIn> };
+
+function DeviceRows({ onPick, offerLocal = true, more, signIn }: Readonly<DeviceRowsProps>) {
+  const { receivers, pairable } = useCast();
+  if (!offerLocal && !more && receivers.length + pairable.length === 0) {
+    return null;
+  }
+  return (
+    <ListRow.Group>
       {offerLocal ? <ThisDeviceRow onPress={() => onPick(null)} /> : null}
       {receivers.map((receiver) => (
         <ReceiverRow key={receiver.id} receiver={receiver} onPress={() => onPick(receiver.id)} />
@@ -55,8 +70,7 @@ export function CastDeviceList({ onPick, offerLocal = true, more }: Readonly<Cas
         />
       ))}
       {more}
-      <RosterEnd listed={listed} />
-    </>
+    </ListRow.Group>
   );
 }
 

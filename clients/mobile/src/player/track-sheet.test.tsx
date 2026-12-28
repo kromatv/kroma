@@ -2,10 +2,22 @@ import { MediaItem } from '@kromatv/client/media';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dub, episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
-import { back, chosen, engine, FILM, open, press, rows, subs, trail } from './track-sheet.fixture';
+import {
+  back,
+  chosen,
+  engine,
+  FILM,
+  open,
+  press,
+  room,
+  rows,
+  subs,
+  trail,
+} from './track-sheet.fixture';
 
 beforeEach(() => {
   trail.length = 0;
+  room.live = false;
 });
 
 describe('every page of the sheet', () => {
@@ -59,6 +71,15 @@ describe('the menu of the sheet', () => {
     open({ engine: { ...engine, audioIndex: 9 } });
 
     expect(rows()).toContain('player.audioTracks');
+  });
+
+  it('leaves the speed to the room while people watch together', () => {
+    room.live = true;
+
+    open();
+
+    expect(rows()).toContain('player.stats');
+    expect(rows().some((row) => row?.startsWith('player.speed'))).toBe(false);
   });
 
   it('turns the figures on and stays open', () => {

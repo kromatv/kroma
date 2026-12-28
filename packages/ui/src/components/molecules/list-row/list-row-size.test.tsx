@@ -2,15 +2,22 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Box } from '#ui/components/atoms/box';
 import { SwitchFace } from '#ui/components/atoms/switch';
+import { Text } from '#ui/components/atoms/text';
 import { ChoiceList } from '#ui/components/molecules/choice-list';
 import { type KitConfig, KitProvider } from '#ui/configure';
 import { declared } from '#ui/testing';
+import { useListRowHeight } from './list-row-height.hook';
+import { rowHeight } from './list-row-variants';
 import { ListRow } from './list-row.component';
 
 const PHONE: KitConfig = { formFactor: 'phone', designWidth: 390 };
 const COMPUTER: KitConfig = { formFactor: 'browser', designWidth: 1440 };
 const NARROW_WINDOW: KitConfig = { formFactor: 'browser', designWidth: 390 };
 const TELEVISION: KitConfig = { formFactor: 'tv', designWidth: 1920 };
+
+function Height() {
+  return <Text>{useListRowHeight()}</Text>;
+}
 
 function settings(size?: 'sm' | 'md') {
   return (
@@ -90,6 +97,26 @@ describe('the size of a list row', () => {
 
     expect(heights(container)).toEqual(['58px']);
     expect([inkOf('Best'), inkOf('As it was made')]).toEqual(['16px', '14px']);
+  });
+});
+
+describe('useListRowHeight', () => {
+  it.each([
+    { on: 'a phone', config: PHONE, height: '58' },
+    { on: 'a computer', config: COMPUTER, height: '52' },
+    { on: 'a television', config: TELEVISION, height: '68' },
+  ])('is what a row measures on $on', ({ config, height }) => {
+    const { container } = render(
+      <KitProvider config={config}>
+        <Height />
+      </KitProvider>,
+    );
+
+    expect(container.textContent).toBe(height);
+  });
+
+  it('grows once the words of the reader no longer fit', () => {
+    expect([1, 1.15, 2].map((scale) => rowHeight('md', scale))).toEqual([58, 58, 72]);
   });
 });
 
