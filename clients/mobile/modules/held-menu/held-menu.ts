@@ -37,9 +37,9 @@ interface HeldMenuItemsProps {
   onPick: (event: NativeSyntheticEvent<{ id: string }>) => void;
 }
 
-/** A view iOS lifts into its context menu, with its haptic, on `fill` and cut to
- *  `corner`. `onHold` asks for the `HeldMenuItems` to draw inside it: until they
- *  are, the menu waits for them. */
+/** A view iOS lifts into its context menu, on `fill` and cut to `corner`. The
+ *  phone vibrates once as the menu opens. `onHold` asks for the `HeldMenuItems`
+ *  to draw inside it: until they are, the menu waits for them. */
 export const HeldMenu: ComponentType<HeldMenuProps> = requireNativeView('HeldMenu', 'HeldMenuView');
 
 /** What the menu of the `HeldMenu` around it lists. Draws nothing itself. */
