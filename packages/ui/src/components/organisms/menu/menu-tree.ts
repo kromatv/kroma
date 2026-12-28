@@ -175,6 +175,22 @@ function firstEnabled(rows: readonly MenuRowSpec[]): number {
   );
 }
 
+/** The levels `rows` open one after the other from `root`, up to the first row
+ *  that opens none, and the last of them. */
+function levelsAlong(root: MenuLevel, rows: readonly number[]) {
+  const levels = [root];
+  let level = root;
+  for (const row of rows) {
+    const next = level.rows[row]?.submenu;
+    if (!next) {
+      break;
+    }
+    levels.push(next);
+    level = next;
+  }
+  return { levels, level };
+}
+
 const runNow = (select: () => void) => select();
 
 /** What picking a row that opens no submenu does: a radio closes the menu as
@@ -202,4 +218,4 @@ function pickRow(
 }
 
 export type { MenuEntry, MenuLevel, MenuRowSpec, RowEntry };
-export { firstEnabled, isEntry, isHeader, isRule, menuOf, pickRow };
+export { firstEnabled, isEntry, isHeader, isRule, levelsAlong, menuOf, pickRow };

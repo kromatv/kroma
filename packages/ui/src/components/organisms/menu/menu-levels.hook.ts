@@ -2,11 +2,7 @@ import { useState } from 'react';
 import { type MenuChoices, useMenuChoices } from './menu-choice';
 import type { MenuDismissReason, MenuRowState } from './menu-context';
 import { choiceState, type MenuSurfaceProps } from './menu-entries.component';
-import { firstEnabled, type MenuLevel, pickRow, type RowEntry } from './menu-tree';
-
-function levelAt(root: MenuLevel, trail: readonly number[]): MenuLevel {
-  return trail.reduce((level, row) => level.rows[row]?.submenu ?? level, root);
-}
+import { firstEnabled, levelsAlong, type MenuLevel, pickRow, type RowEntry } from './menu-tree';
 
 interface Trail {
   rows: readonly number[];
@@ -16,7 +12,9 @@ interface Trail {
 
 const START: Trail = { rows: [], from: undefined, visit: 0 };
 
-function useTrail({ open }: Readonly<{ open: boolean }>) {
+type Shown = Pick<MenuSurfaceProps, 'open' | 'level'>;
+
+function useTrail({ open, level: root }: Shown) {
   const [trail, setTrail] = useState(START);
   const [shown, setShown] = useState(open);
   if (open !== shown) {
@@ -25,12 +23,15 @@ function useTrail({ open }: Readonly<{ open: boolean }>) {
       setTrail(START);
     }
   }
+  const { levels, level } = levelsAlong(root, trail.rows);
+  const rows = trail.rows.slice(0, levels.length - 1);
+  const visit = trail.visit + 1;
   return {
     trail,
-    push: (row: number) =>
-      setTrail({ rows: [...trail.rows, row], from: undefined, visit: trail.visit + 1 }),
-    pop: () =>
-      setTrail({ rows: trail.rows.slice(0, -1), from: trail.rows.at(-1), visit: trail.visit + 1 }),
+    level,
+    deep: rows.length > 0,
+    push: (row: number) => setTrail({ rows: [...rows, row], from: undefined, visit }),
+    pop: () => setTrail({ rows: rows.slice(0, -1), from: rows.at(-1), visit }),
   };
 }
 
@@ -70,18 +71,14 @@ function rowStateAt(at: Readonly<ShownLevel>, entry: RowEntry): MenuRowState {
 
 /** A menu shown one level at a time in one surface: the level that shows, the
  *  way back out of it, and what each of its rows does. */
-export function useMenuLevels(
-  { open, level: root }: Pick<MenuSurfaceProps, 'open' | 'level'>,
-  picking: Picking,
-) {
+export function useMenuLevels(surface: Shown, picking: Picking) {
   const choices = useMenuChoices();
-  const { trail, push, pop } = useTrail({ open });
-  const level = levelAt(root, trail.rows);
+  const { trail, level, deep, push, pop } = useTrail(surface);
   const entry = trail.from ?? firstEnabled(level.rows);
   const at: ShownLevel = { ...picking, level, choices, entry, push };
   return {
     level,
-    deep: trail.rows.length > 0,
+    deep,
     visit: trail.visit,
     pop,
     rowAt: (row: RowEntry) => rowStateAt(at, row),
