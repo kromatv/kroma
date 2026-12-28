@@ -1,7 +1,7 @@
 import type { Metadata } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { describe, expect, it } from 'vitest';
-import { directorsOf, jobLabel, personInvolvement, personSegment, roleLabels } from './people';
+import { directorsOf, personInvolvement, personSegment, roleLabels } from './people';
 
 const t = ((key: string) => key) as Translate;
 
@@ -134,19 +134,5 @@ describe('directorsOf', () => {
   it('answers empty for a title with no crew', () => {
     expect(directorsOf(null)).toEqual([]);
     expect(directorsOf(undefined)).toEqual([]);
-  });
-});
-
-describe('jobLabel', () => {
-  it('translates known TMDB jobs', () => {
-    expect(jobLabel(t, 'Director')).toBe('person.role.director');
-    expect(jobLabel(t, 'Writer')).toBe('person.role.writer');
-    expect(jobLabel(t, 'Creator')).toBe('person.role.creator');
-    expect(jobLabel(t, 'Screenplay')).toBe('person.role.writer');
-    expect(jobLabel(t, 'Producer')).toBe('person.role.producer');
-  });
-
-  it('returns an unknown job verbatim', () => {
-    expect(jobLabel(t, 'Best Boy')).toBe('Best Boy');
   });
 });

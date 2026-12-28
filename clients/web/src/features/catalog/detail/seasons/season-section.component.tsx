@@ -41,7 +41,7 @@ export function SeasonSection({
   request,
   onPlay,
 }: Props & Readonly<{ openOn: number | undefined }>) {
-  const { seasons, cast } = request.view;
+  const { seasons, cast, crew } = request.view;
   const { season, pick } = useShownSeason(request.view, {
     openOn,
     onLeave: request.clearSelection,
@@ -59,7 +59,7 @@ export function SeasonSection({
       ) : null}
       <SeasonAbout season={season} />
       <SeasonContent season={season} request={request} onPlay={onPlay} />
-      <CastRail cast={season.cast.length > 0 ? season.cast : cast} />
+      <CastRail cast={season.cast.length > 0 ? season.cast : cast} crew={crew} />
       <RequestBar request={request} />
     </section>
   );

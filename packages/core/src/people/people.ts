@@ -1,6 +1,7 @@
 import type { CrewMember, Metadata } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { slugify } from '../catalog/slug';
+import { jobLabel } from './crew-jobs';
 
 /** The crew credits that stand for a title's authorship: a film's directors, a
  * show's creators, in the order the provider listed them. */
@@ -85,29 +86,4 @@ export function roleLabels(t: Translate, inv: PersonInvolvement): string[] {
     roles.push(jobLabel(t, job));
   }
   return [...new Set(roles)];
-}
-
-/** The localized label for a crew job the catalogs name, or undefined for any
- * other job. */
-export function knownJobLabel(t: Translate, job: string | null | undefined): string | undefined {
-  switch (job) {
-    case 'Director':
-      return t('person.role.director');
-    case 'Writer':
-    case 'Screenplay':
-      return t('person.role.writer');
-    case 'Creator':
-      return t('person.role.creator');
-    case 'Original Music Composer':
-      return t('person.role.composer');
-    case 'Producer':
-      return t('person.role.producer');
-    default:
-      return undefined;
-  }
-}
-
-/** The localized label for a single crew job (verbatim when unknown). */
-export function jobLabel(t: Translate, job: string): string {
-  return knownJobLabel(t, job) ?? job;
 }

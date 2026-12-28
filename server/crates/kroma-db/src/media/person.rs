@@ -37,7 +37,18 @@ macro_rules! credits {
                LEFT JOIN title_shown e ON e.subject_kind = '", $kind, "' AND e.subject_id = t.id, \
                     json_each(t.metadata,'$.crew') c \
               WHERE ", $kept, " \
-                AND (e.directors IS NULL OR json_extract(c.value,'$.job') NOT IN ('Director','Creator')) \
+                AND CASE WHEN json_extract(c.value,'$.job') IN ('Director','Creator') \
+                         THEN e.directors IS NULL ELSE e.crew IS NULL END \
+             UNION ALL \
+             SELECT t.id, json_extract(m.value,'$.name'), \
+                    COALESCE((SELECT json_extract(p.value,'$.tmdbId') FROM json_each(t.metadata,'$.crew') p \
+                      WHERE lower(json_extract(p.value,'$.name')) = lower(json_extract(m.value,'$.name')) \
+                      LIMIT 1), \
+                     (SELECT f.tmdb_id FROM people_found f WHERE f.name = json_extract(m.value,'$.name'))) \
+               FROM ", $table, " t \
+               JOIN title_shown e ON e.subject_kind = '", $kind, "' AND e.subject_id = t.id, \
+                    json_each(e.crew) m \
+              WHERE ", $kept, " \
              UNION ALL \
              SELECT t.id, d.value, \
                     COALESCE((SELECT json_extract(p.value,'$.tmdbId') FROM json_each(t.metadata,'$.crew') p \

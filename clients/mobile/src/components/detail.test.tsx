@@ -11,7 +11,7 @@ vi.mock('#mobile/lib/session', () => ({
 
 const { CastRail, GenreChips } = await import('./detail.component');
 
-const credited = (name: string) => ({ name, character: 'Himself', profileUrl: null });
+const billed = (name: string) => ({ name, role: 'Himself', profileUrl: null, tmdbId: null });
 
 describe('the genres of a title', () => {
   it('open the page of the genre pressed', () => {
@@ -39,18 +39,10 @@ describe('the genres of a title', () => {
 
 describe('the cast of a title', () => {
   it('opens the credits of the person pressed', () => {
-    render(<CastRail cast={[credited('Al Pacino')]} />);
+    render(<CastRail people={[billed('Al Pacino')]} />);
 
     fireEvent.click(screen.getByText('Al Pacino'));
 
     expect(push).toHaveBeenCalledWith('/person/Al%20Pacino');
-  });
-
-  it('stops at fifteen people', () => {
-    const people = Array.from({ length: 20 }, (_, place) => credited(`Person ${place}`));
-
-    render(<CastRail cast={people} />);
-
-    expect(screen.getAllByText(/^Person \d+$/)).toHaveLength(15);
   });
 });

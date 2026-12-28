@@ -157,6 +157,7 @@ const FACTS: Omit<TitleView, 'kind'> = {
   backdrop: null,
   directors: [],
   cast: [],
+  crew: [],
   studios: [],
   countries: [],
   tags: [],

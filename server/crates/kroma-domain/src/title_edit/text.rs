@@ -32,7 +32,11 @@ pub(super) fn clip_list(
 
 pub(super) fn list_fits(names: &Option<Vec<String>>, count: usize, each: usize) -> bool {
     let names = names.as_deref().unwrap_or_default();
-    names.len() <= count && names.iter().all(|name| name.chars().count() <= each)
+    names.len() <= count && names.iter().all(|name| within(name, each))
+}
+
+pub(super) fn within(text: &str, max: usize) -> bool {
+    text.chars().count() <= max
 }
 
 pub(super) fn put(to: &mut Option<String>, written: &Option<String>) {
