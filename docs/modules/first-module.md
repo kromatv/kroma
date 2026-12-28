@@ -181,6 +181,7 @@ The `.kmod` file is the whole module. It installs from **Admin** >
 
 - [Iterate on a server](dev-loop.md): what `kroma dev` does on every save, and
   how to point it at another server.
+- [Draw the module's icon](icon.md): in the icon studio, while the module runs.
 - [Add routes and call them from the page](routes.md): parameters, bodies,
   permissions and errors.
 - A complete module to read or start from:

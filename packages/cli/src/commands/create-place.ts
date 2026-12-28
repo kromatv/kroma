@@ -30,6 +30,7 @@ export function nextSteps({ target, cwd, home, root }: Site): string {
   return [
     ...cdTo(cwd, root ?? target),
     `${kroma} dev${here}    # run it on a KROMA server, and rebuild it on every save`,
+    `${kroma} icon${here}   # draw its icon, in the browser`,
     ...(tested ? [`${kroma} test${here}   # run its tests`] : []),
   ].join('\n');
 }

@@ -93,7 +93,9 @@ or `KROMA_EMAIL` and `KROMA_PASSWORD`.
 ## What a save does
 
 `kroma dev` watches `server/src`, `server/Cargo.toml`, `migrations`, `ui/src`,
-`points`, `locales`, `module.json` and the icon. Each save uploads the half
+`points`, `locales`, `module.json` and the icon, which the
+[icon studio](icon.md#draw-it-while-the-module-runs) it runs beside the module
+draws. Each save uploads the half
 that changed, and the server replaces the running module and keeps its
 database.
 

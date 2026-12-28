@@ -15,6 +15,7 @@ import { release } from './subcommands/release';
 import { publish } from './subcommands/publish';
 import { stamp } from './subcommands/stamp';
 import { i18n } from './subcommands/i18n';
+import { icon } from './subcommands/icon';
 import { init } from './subcommands/init';
 import { point } from './subcommands/point';
 import { test } from './subcommands/test';
@@ -31,6 +32,7 @@ const main = defineCommand({
     check,
     audit,
     i18n,
+    icon,
     point,
     install,
     login,

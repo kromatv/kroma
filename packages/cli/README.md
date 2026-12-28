@@ -7,6 +7,7 @@ crates a module links, and the `kroma` CLI.
 bunx @kromatv/sdk create                 # a few questions, then a project ready to run
 cd tv.acme.notes
 bunx kroma dev                    # build, install, rebuild on every save
+bunx kroma icon                   # draw its icon, in the browser
 bunx kroma test                   # its tests, the page's included
 bunx kroma check                  # manifest, types, clippy
 bunx kroma audit                  # start it alone and list what it attempts
@@ -56,6 +57,10 @@ prints a code to approve in the browser. The build is cargo's `dev` profile at
 with Winch rather than optimising it, so a Rust change is running about two
 seconds after the save. The frontend is also served live from this machine, so a
 save under `ui/src` reaches your open page without an install.
+
+The icon studio runs beside it: a page on this machine that draws `icon.svg`,
+and each change installs. `kroma icon` opens it alone, or draws from its options
+([`docs/modules/icon.md`](../../docs/modules/icon.md)).
 
 With no server listening on `http://localhost:4040`, `kroma dev` runs a
 throwaway one from the published Docker image (`ghcr.io/kromatv/kroma:stable`,

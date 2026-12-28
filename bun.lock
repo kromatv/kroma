@@ -809,6 +809,7 @@
         "@clack/prompts": "1.8.1",
         "@kromatv/i18n": "workspace:*",
         "@kromatv/i18n-tools": "workspace:*",
+        "@kromatv/icon-studio": "workspace:*",
         "@kromatv/module-sdk": "workspace:*",
         "@kromatv/registry": "workspace:*",
         "@kromatv/ui": "workspace:*",
@@ -957,6 +958,28 @@
       "devDependencies": {
         "bun-types": "^1.5.0",
         "typescript": "^7.1.2",
+      },
+    },
+    "packages/icon-studio": {
+      "name": "@kromatv/icon-studio",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/core": "workspace:*",
+        "@kromatv/registry": "workspace:*",
+        "@kromatv/ui": "workspace:*",
+        "@tabler/icons": "^3.49.0",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@kromatv/bundler": "workspace:*",
+        "@types/node": "^22.20.8",
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "react-native-web": "^0.21.4",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.4",
       },
     },
     "packages/installer": {
@@ -2149,6 +2172,8 @@
     "@kromatv/i18n-devtools": ["@kromatv/i18n-devtools@workspace:packages/i18n-devtools"],
 
     "@kromatv/i18n-tools": ["@kromatv/i18n-tools@workspace:packages/i18n-tools"],
+
+    "@kromatv/icon-studio": ["@kromatv/icon-studio@workspace:packages/icon-studio"],
 
     "@kromatv/installer": ["@kromatv/installer@workspace:packages/installer"],
 

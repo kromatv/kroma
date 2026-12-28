@@ -95,7 +95,7 @@ describe('stage', () => {
     expect(existsSync(`${OUT}/stage`)).toBe(false);
   });
 
-  it('emits the declarations of every built-in package, then builds the CLI and the test host', async () => {
+  it('emits the declarations of every built-in package, then builds the CLI, the test host and the icon studio', async () => {
     await stage({ version: '1.2.3', out: OUT });
 
     const emitted = BUILT_IN.map(([dir]) => {
@@ -111,6 +111,10 @@ describe('stage', () => {
       [
         repo.at('packages/module-sdk'),
         `bun x vite build --config vite.testing.config.ts --outDir ${STAGED}/testing --emptyOutDir`,
+      ],
+      [
+        repo.at('packages/icon-studio'),
+        `bun x vite build --config vite.config.ts --outDir ${STAGED}/studio --emptyOutDir`,
       ],
       [STAGED, `bun pm pack --destination ${OUT} --quiet`],
     ]);
@@ -218,6 +222,15 @@ describe('stage', () => {
 
     await expect(stage({ version: '1.2.3', out: OUT })).rejects.toThrow(
       'packages/module-sdk: building the test host failed:\nmoved',
+    );
+  });
+
+  it('fails with what kept the icon studio from building', async () => {
+    shell.reply = (call) =>
+      call.cwd?.endsWith('icon-studio') ? { exitCode: 1, stderr: 'no page' } : packs(call);
+
+    await expect(stage({ version: '1.2.3', out: OUT })).rejects.toThrow(
+      'packages/icon-studio: building the icon studio failed:\nno page',
     );
   });
 

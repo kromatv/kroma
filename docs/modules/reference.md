@@ -30,7 +30,7 @@ tv.acme.notes/
   migrations/          the schema of the module's own database, if it has one
   points/              the contracts of the points it speaks
   audit.json           what kroma audit asks of it
-  icon.svg
+  icon.svg             drawn in the icon studio, or by any tool
   package.json         the page's dependencies: @kromatv/sdk
   README.md
 ```
@@ -107,6 +107,7 @@ another through a point name and the contract its definer publishes; see
 | `init [dir]` | Start a repository that holds [several modules](publishing.md#several-modules-in-one-repository). |
 | `login [server]` | Sign in once with a code approved in a browser. `--email` and `--password` sign in with a password; `--no-browser`. |
 | `dev [dir]` | Build, install, and install again on every save; see [Iterate on a server](dev-loop.md). `--server`, `--token`. |
+| `icon [dir]` | Open the icon studio on the module's `icon.svg`, or change it with options; see [Draw the module's icon](icon.md). `--search`, `--no-open`. |
 | `check [dirs]` | Validate the manifest, its `ui` and the migration lock, write the page's client and slot types, typecheck the page, and run clippy for the computer and for `wasm32-wasip2`. `--fix` locks new migrations; `--no-rust`, `--no-ts`. |
 | `build [dirs]` | Pack the `.kmod` into `dist/modules`. `--out`, `--debug`. |
 | `audit [dirs]` | Start the module alone and list what it attempted; see [Audit a module](audit.md). `--json`. |

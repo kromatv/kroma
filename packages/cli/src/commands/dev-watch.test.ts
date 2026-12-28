@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { writeIconFile } from '../icon/icon-file';
 import type { Project } from '../project';
 import { partOf, watchProject } from './dev-watch';
 
@@ -80,6 +81,19 @@ describe('watchProject', () => {
     const { dir, roots } = watched(() => undefined);
 
     expect(roots).toEqual([join(dir, 'ui', 'src')]);
+  });
+
+  it('hears an icon the module did not have, and each one that replaces it', async () => {
+    const onSave = vi.fn();
+    const { dir } = watched(onSave);
+    const file = join(dir, 'icon.svg');
+
+    writeIconFile(dir, '<svg></svg>');
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    writeIconFile(dir, '<svg> </svg>');
+
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    expect(onSave).toHaveBeenLastCalledWith('bundle', file);
   });
 
   it('hears a save in a folder below the ones it watches', async () => {
