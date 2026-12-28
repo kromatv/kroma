@@ -52,6 +52,7 @@ const section = (id: string, over: Partial<CardSection> = {}): CardSection => ({
   title: `Row ${id}`,
   layout: 'rail',
   notes: {},
+  arrivals: {},
   items: [{ type: 'movie', item: film(`${id}-1`, `Film ${id}`) }],
   ...over,
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CardSection } from './schemas';
+import { CardSection } from './sections';
 
 const section = (layout?: unknown) => ({ id: 'row', title: 'Row', layout, items: [] });
 

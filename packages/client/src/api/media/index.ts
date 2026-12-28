@@ -7,5 +7,6 @@ export * from './prepared-download';
 export * from './prose';
 export * from './schemas';
 export * from './search';
+export * from './sections';
 export * from './title-edit-suggestions';
 export * from './tracks';

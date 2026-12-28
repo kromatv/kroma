@@ -66,6 +66,7 @@ const section = (over: Partial<CardSection> & Pick<CardSection, 'items'>): CardS
   title: 'Section',
   layout: 'rail',
   notes: {},
+  arrivals: {},
   ...over,
 });
 
