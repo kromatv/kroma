@@ -7,7 +7,8 @@
 # It uses the emulated phone that android-opens.sh leaves running. The server is
 # the newest release: an app from a store often updates before its server does.
 # A film moves the screen, which can then not be read, so it is the server that
-# says whether the film plays. The pictures and the logs are left in $OUT.
+# says whether the film plays. The words to press come from the catalog the apps
+# are built with, so a change of wording needs none here. The pictures and the logs are left in $OUT.
 set -euo pipefail
 
 readonly APP=tv.kroma.app
@@ -17,6 +18,7 @@ readonly SERVER_FROM_THE_PHONE=10.0.2.2:4040
 readonly FILM_FILE='/media/Films/Test Film (2024)/Test Film (2024).mp4'
 OUT="${OUT:-out/android-plays}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+WORDS="$HERE/../../packages/core/src/locales/en"
 PASSWORD="$(openssl rand -hex 12)"
 TOKEN=''
 FILM=''
@@ -27,6 +29,10 @@ export PATH="$ANDROID_HOME/platform-tools:$PATH"
 
 screen() {
   python3 -I "$HERE/android_screen.py" "$@"
+}
+
+word() {
+  find "$WORDS" -name '*.json' -exec cat {} + | jq -rs --arg key "$1" 'add[$key]'
 }
 
 api() {
@@ -40,7 +46,7 @@ start_server() {
   chmod -R 777 "$media"
   docker pull -q "$IMAGE" || docker pull -q "$IMAGE"
   docker run --rm --entrypoint ffmpeg -v "$media:/media" "$IMAGE" -loglevel error \
-    -f lavfi -i testsrc2=size=1280x720:rate=24 -f lavfi -i sine=frequency=440 -t 600 \
+    -f lavfi -i testsrc2=size=640x360:rate=12 -f lavfi -i sine=frequency=440 -t 1800 \
     -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac "$FILM_FILE"
   docker run -d --name kroma -p 4040:4040 -v "$media:/media:ro" \
     -e KROMA_MEDIA_DIRS=/media -e KROMA_TMDB_ENRICH=0 -e KROMA_TMDB_API_KEY=none "$IMAGE"
@@ -84,8 +90,8 @@ plays_the_film() {
   local before now moved=0
   STEP='play the film'
   open_link "kroma://item/$FILM"
-  screen find Rate
-  screen tap 'Play|Resume.*'
+  screen find "$(word content.rate)"
+  screen tap "$(word content.play)"
   before="$(watched)"
   for _ in $(seq 24); do
     sleep 5
@@ -101,28 +107,28 @@ plays_the_film() {
 phone_signs_in() {
   STEP='open the link to the server'
   open_link "kroma://open?page=http%3A%2F%2F${SERVER_FROM_THE_PHONE/:/%3A}%2F"
-  screen tap Continue
+  screen tap "$(word flow.continue)"
   STEP='sign in with a password'
-  screen tap 'Email or username'
+  screen tap "$(word auth.emailOrUsername)"
   adb shell input text Max
-  screen tap Password
+  screen tap "$(word auth.password)"
   adb shell input text "$PASSWORD"
   adb shell input keyevent KEYCODE_ENTER
-  screen find Home
+  screen find "$(word nav.home)"
 }
 
 tv_signs_in() {
   local code
   STEP='add the server by its address'
   timeout 60 adb shell monkey -p "$APP" -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null
-  screen tap 'Add profile'
-  screen tap 'Add manually'
+  screen tap "$(word profiles.addProfile)"
+  screen tap "$(word addProfile.addManually)"
   screen type "$SERVER_FROM_THE_PHONE"
-  screen tap Connect
+  screen tap "$(word connect.connect)"
   STEP='sign in with a code'
-  code="$(screen find '[0-9]{4}')"
+  code="$(screen read '[0-9]{4}')"
   api /auth/quickconnect/authorize -X POST -d "{\"code\":\"$code\"}"
-  screen find Home
+  screen find "$(word nav.home)"
 }
 
 keep_what_it_shows() {

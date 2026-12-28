@@ -1,11 +1,11 @@
 """Reads what an Android device shows, and presses it by its words.
 
-Usage: android_screen.py find|tap PATTERN, android_screen.py type TEXT
+Usage: android_screen.py tap|find WORDS, type TEXT or read PATTERN
 
-`find` prints the words it found. `type` presses one key of an on-screen
-keyboard after the other. PATTERN is a regular expression for the whole of a
-text, a label or a hint, and is waited for. Nothing can be read while the
-screen moves, so the device's animations have to be off.
+`type` presses one key of an on-screen keyboard after the other. `read` prints
+what fits a regular expression. The words are the whole of a text, a label or a
+hint, and are waited for. Nothing can be read while the screen moves, so the
+device's animations have to be off.
 """
 
 import re
@@ -48,7 +48,7 @@ def find(pattern: str) -> tuple[str, str]:
             if re.fullmatch(pattern, said):
                 return said, bounds
         time.sleep(1)
-    sys.exit(f"Nothing on the screen says {pattern!r}. It says {[said for said, _ in screen]}.")
+    sys.exit(f"Nothing on the screen says {pattern}. It says {[said for said, _ in screen]}.")
 
 
 def tap(bounds: str) -> None:
@@ -59,12 +59,10 @@ def tap(bounds: str) -> None:
 def main() -> None:
     command, text = sys.argv[1:]
     if command == "type":
-        find(re.escape(text[0]))
-        keys = dict(reversed(shown()))
         for key in text:
-            tap(keys[key])
+            tap(find(re.escape(key))[1])
         return
-    said, bounds = find(text)
+    said, bounds = find(text if command == "read" else re.escape(text))
     if command == "tap":
         tap(bounds)
     print(said)
