@@ -17,8 +17,16 @@ const SIDES = {
 
 const unmeasured: BoxOf = () => undefined;
 
-const file = { boxOf: unmeasured };
-const watches = new Set<SizeWatch>();
+interface Sizes {
+  boxOf: BoxOf;
+  readonly watches: Set<SizeWatch>;
+}
+
+declare global {
+  var kromaTestSizes: Sizes | undefined;
+}
+
+const sizes: Sizes = (globalThis.kromaTestSizes ??= { boxOf: unmeasured, watches: new Set() });
 
 function entryOf(target: Element): ResizeObserverEntry {
   const contentRect = target.getBoundingClientRect();
@@ -35,7 +43,7 @@ class SizeWatch implements ResizeObserver {
   private readonly nodes = new Set<Element>();
 
   constructor(private readonly onResize: ResizeObserverCallback) {
-    watches.add(this);
+    sizes.watches.add(this);
   }
 
   observe(node: Element) {
@@ -52,7 +60,7 @@ class SizeWatch implements ResizeObserver {
   }
 
   report(nodes: Iterable<Element> = this.nodes) {
-    const sized = [...nodes].filter((node) => file.boxOf(node));
+    const sized = [...nodes].filter((node) => sizes.boxOf(node));
     if (sized.length > 0) {
       this.onResize(sized.map(entryOf), this);
     }
@@ -64,7 +72,7 @@ function fakeSide(side: keyof typeof SIDES): () => void {
   Object.defineProperty(HTMLElement.prototype, side, {
     configurable: true,
     get(this: HTMLElement) {
-      return file.boxOf(this)?.[SIDES[side]] ?? 0;
+      return sizes.boxOf(this)?.[SIDES[side]] ?? 0;
     },
   });
   return () => {
@@ -78,7 +86,7 @@ function fakeSide(side: keyof typeof SIDES): () => void {
  * ends it with the file: react-native-web keeps the first observer it builds, and
  * one that went on measuring would size the tests of the next file. */
 export function sizedBy(given: BoxOf): () => void {
-  file.boxOf = given;
+  sizes.boxOf = given;
   Object.assign(globalThis, { ResizeObserver: SizeWatch });
   const restore = [
     fakeSide('offsetWidth'),
@@ -87,7 +95,7 @@ export function sizedBy(given: BoxOf): () => void {
     fakeSide('offsetLeft'),
   ];
   return () => {
-    file.boxOf = unmeasured;
+    sizes.boxOf = unmeasured;
     Reflect.deleteProperty(globalThis, 'ResizeObserver');
     for (const undo of restore) {
       undo();
@@ -97,7 +105,7 @@ export function sizedBy(given: BoxOf): () => void {
 
 /** Reports every watched node again, once the boxes of a test are known. */
 export function reportSizes(): void {
-  for (const watch of watches) {
+  for (const watch of sizes.watches) {
     watch.report();
   }
 }
