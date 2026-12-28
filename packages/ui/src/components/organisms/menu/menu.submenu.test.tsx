@@ -181,6 +181,16 @@ describe('a <Menu.Submenu> under a D-pad', () => {
     expect(screen.getByRole('dialog', { name: 'Account' })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: 'Email' })).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'New Team' })).toBeTruthy();
+    expect(screen.queryByLabelText('Back')).toBeNull();
+  });
+
+  it('closes the menu on Back once its row has left it', () => {
+    const { rerender } = dpad();
+    rerender(<OnTv alone />);
+
+    press('Escape');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('takes the dialog over, titled with its label, on its first row', () => {
