@@ -13,6 +13,7 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
   private static let root = UIMenu.Identifier("held")
 
   private lazy var interaction = UIContextMenuInteraction(delegate: self)
+  private lazy var impact = UIImpactFeedbackGenerator(style: .medium)
   private var waiting: (([UIMenuElement]) -> Void)?
 
   required init(appContext: AppContext? = nil) {
@@ -31,6 +32,7 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     configurationForMenuAtLocation _: CGPoint
   ) -> UIContextMenuConfiguration? {
     onHold()
+    impact.prepare()
     return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
       self?.menu()
     }
@@ -41,6 +43,7 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     willDisplayMenuFor _: UIContextMenuConfiguration,
     animator _: (any UIContextMenuInteractionAnimating)?
   ) {
+    impact.impactOccurred()
     onOpenChange(["open": true])
   }
 
