@@ -1,0 +1,27 @@
+name: Try the Android walk
+on:
+  push:
+    branches: [ci/android-apps-play-a-film]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{kroma-mobile-apk,kroma-androidtv-apk}'
+          merge-multiple: true
+          path: apks
+          run-id: 52362388462
+          github-token: ${{ github.token }}
+      - run: ls -la apks; .github/scripts/android-plays.sh apks/KROMA-mobile-0.1.41.apk apks/KROMA-androidtv-0.1.41.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-plays
+          path: out/android-plays
+          retention-days: 3
