@@ -1,6 +1,7 @@
 import { FlowId, FlowResult, ProviderId } from '@kromatv/client/sso';
 import type { FlowStore } from '@kromatv/core';
 import { z } from 'zod';
+import { tryStorage } from '#web/shared/lib/device/try-storage';
 
 const PENDING_KEY = 'kroma.sso.flow';
 const OUTCOME_KEY = 'kroma.sso.outcome';
@@ -23,33 +24,15 @@ const FlowOutcome = z.object({
 });
 export type FlowOutcome = z.infer<typeof FlowOutcome>;
 
-function read<T>(key: string, schema: z.ZodType<T>): T | null {
-  try {
-    const stored = window.sessionStorage.getItem(key);
-    if (!stored) {
-      return null;
-    }
-    const parsed = schema.safeParse(JSON.parse(stored));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
+const read = <T>(key: string, schema: z.ZodType<T>): T | null =>
+  tryStorage(() => schema.parse(JSON.parse(String(window.sessionStorage.getItem(key)))));
 
 function write(key: string, value: unknown): void {
-  try {
-    window.sessionStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    return;
-  }
+  tryStorage(() => window.sessionStorage.setItem(key, JSON.stringify(value)));
 }
 
 function remove(key: string): void {
-  try {
-    window.sessionStorage.removeItem(key);
-  } catch {
-    return;
-  }
+  tryStorage(() => window.sessionStorage.removeItem(key));
 }
 
 /** Keeps a pending flow in this tab, which is the one that goes to the

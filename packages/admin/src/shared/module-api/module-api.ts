@@ -2,14 +2,18 @@ import { ApiErrorBody, KromaApiError, type KromaClient } from '@kromatv/client';
 import {
   StoreBundleInspection,
   ModuleEnabledResult,
+  ModuleHeldResult,
   ModuleRestartResult,
   StoreCatalog,
+  StoreDataConflict,
   StoreInstallReport,
   type StoreModule,
   StorePlan,
   StoreRegistryPreview,
   StoreUninstallConflict,
   StoreUpdateResult,
+  type StoreVersion,
+  StoreVersions,
 } from '@kromatv/client/modules';
 import type { ModuleManifest } from '@kromatv/module-sdk';
 
@@ -46,6 +50,8 @@ export interface ModuleOrigin {
   official: boolean;
   /** The `ed25519-` key that signed the installed version, when one did. */
   signer?: string;
+  /** Kept at this version: no update replaces it. */
+  held?: boolean;
 }
 
 export const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -66,6 +72,26 @@ export class UninstallConflictError extends Error {
     this.name = 'UninstallConflictError';
     this.dependents = dependents;
   }
+}
+
+/** An earlier version cannot read what a later one made of the module's data.
+ *  `copiedAt` dates the copy it would go back to, in Unix seconds, null when the
+ *  server kept none. */
+export class DataTooNewError extends Error {
+  readonly copiedAt: number | null;
+
+  constructor(conflict: StoreDataConflict) {
+    super(conflict.error);
+    this.name = 'DataTooNewError';
+    this.copiedAt = conflict.copiedAt ?? null;
+  }
+}
+
+/** The version of a module to install, the newest one this server runs when it
+ *  names none. `rewindsData` lets the module's data go back with it. */
+export interface ChosenVersion {
+  version?: string;
+  rewindsData?: boolean;
 }
 
 function adminFetch(client: KromaClient, path: string, init?: RequestInit): Promise<Response> {
@@ -142,10 +168,48 @@ async function uninstallModule(client: KromaClient, id: string, query: string): 
   }
 }
 
+async function installById(client: KromaClient, wanted: unknown): Promise<StoreInstallReport> {
+  const res = await adminFetch(client, '/store/install-id', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(wanted),
+  });
+  if (res.status === 409) {
+    throw new DataTooNewError(StoreDataConflict.parse(await res.json()));
+  }
+  if (!res.ok) {
+    throw await refusal(res, 'install');
+  }
+  return StoreInstallReport.parse(await res.json());
+}
+
+function installApi(client: KromaClient) {
+  return {
+    fetchInstallPlan: async (
+      id: string,
+      include: string[] = [],
+      chosen: ChosenVersion = {},
+    ): Promise<StorePlan> =>
+      StorePlan.parse(await postJson(client, '/store/plan', { id, include, ...chosen })),
+    installById: (id: string, include: string[] = [], chosen: ChosenVersion = {}) =>
+      installById(client, { id, include, ...chosen }),
+    fetchModuleVersions: async (id: string): Promise<StoreVersion[]> => {
+      const path = `/store/${encodeURIComponent(id)}/versions`;
+      return StoreVersions.parse(await adminApi<unknown>(client, path)).versions;
+    },
+    setModuleHeld: async (id: string, held: boolean): Promise<ModuleHeldResult> =>
+      ModuleHeldResult.parse(
+        await postJson(client, `/modules/${encodeURIComponent(id)}/held`, { held }),
+      ),
+  };
+}
+
 /** Bind admin operations to the router-owned authenticated client. A `.kmod`
  *  goes up as the raw file, without the JSON content type; an install streams
  *  its progress as `module.op.*` events while the call is in flight; an
- *  update with no `ids` takes every outdated module; and an uninstall throws
+ *  update with no `ids` takes every outdated module; an install throws
+ *  `DataTooNewError` while the chosen version cannot read the module's data,
+ *  unless it `rewindsData`; and an uninstall throws
  *  `UninstallConflictError` while enabled modules depend on the target, unless
  *  it is `force`d. */
 export function createAdminApi(client: KromaClient) {
@@ -158,10 +222,7 @@ export function createAdminApi(client: KromaClient) {
       ),
     fetchStoreCatalog: async (): Promise<StoreCatalog> =>
       StoreCatalog.parse(await adminApi<unknown>(client, '/store/catalog')),
-    fetchInstallPlan: async (id: string, include: string[] = []): Promise<StorePlan> =>
-      StorePlan.parse(await postJson(client, '/store/plan', { id, include })),
-    installById: async (id: string, include: string[] = []): Promise<StoreInstallReport> =>
-      StoreInstallReport.parse(await postJson(client, '/store/install-id', { id, include })),
+    ...installApi(client),
     updateModules: async (ids?: string[]): Promise<StoreUpdateResult> =>
       StoreUpdateResult.parse(await postJson(client, '/store/update', ids ? { ids } : {})),
     previewRegistry: async (url: string): Promise<StoreRegistryPreview> =>

@@ -1,14 +1,12 @@
 import type { Notification } from '@kromatv/client/notifications';
 import { type NotificationOffer, type NotifiedTitle, notificationOffer } from '@kromatv/core';
-import { Box, IconButton, ListRow, type ListRowRootProps, Row, styles } from '@kromatv/ui/kit';
+import { Box, IconButton, ListRow, type MenuHold, Row, styles } from '@kromatv/ui/kit';
 import type { ReactElement, ReactNode } from 'react';
 import { type LinkFor, NotificationButtons } from './notification-buttons.component';
 import { NotificationCard } from './notification-card.component';
 import { type Elapsed, useNotificationWords } from './notification-words.hook';
 
-type Hold = Pick<ListRowRootProps, 'onLongPress' | 'delayLongPress' | 'a11yActions'>;
-
-interface NotificationRowProps {
+interface NotificationRowProps extends MenuHold {
   row: Notification;
   src: string | null;
   elapsed: Elapsed;
@@ -18,7 +16,6 @@ interface NotificationRowProps {
   opener?: (card: ReactElement) => ReactElement;
   /** Draws a link button's anchor, as {@link NotificationButtons} takes it. */
   link?: LinkFor;
-  hold?: Hold;
   /** The one other thing to do with the row, laid at its end. */
   control?: ReactNode;
   onOpen: () => void;
@@ -30,17 +27,15 @@ const NOTHING: NotificationOffer = { plays: null, buttons: [] };
 
 type Words = ReturnType<typeof useNotificationWords>;
 
-interface OpenRowProps extends Pick<
-  NotificationRowProps,
-  'row' | 'src' | 'opener' | 'hold' | 'onOpen'
-> {
+interface OpenRowProps
+  extends MenuHold, Pick<NotificationRowProps, 'row' | 'src' | 'opener' | 'onOpen'> {
   words: Words;
   room: keyof typeof ROOM;
 }
 
-function OpenRow({ row, src, opener, hold, onOpen, words, room }: Readonly<OpenRowProps>) {
-  const { spoken, ...lines } = words;
-  const card = (
+function NewsCard({ row, src, words }: Readonly<Pick<OpenRowProps, 'row' | 'src' | 'words'>>) {
+  const { spoken: _spoken, ...lines } = words;
+  return (
     <NotificationCard
       event={row.event}
       src={src}
@@ -49,9 +44,13 @@ function OpenRow({ row, src, opener, hold, onOpen, words, room }: Readonly<OpenR
       {...lines}
     />
   );
+}
+
+function OpenRow({ row, src, opener, onOpen, words, room, ...hold }: Readonly<OpenRowProps>) {
+  const card = <NewsCard row={row} src={src} words={words} />;
   return (
     <ListRow.Root
-      label={spoken}
+      label={words.spoken}
       chevron={false}
       asChild={opener !== undefined}
       style={ROOM[room]}

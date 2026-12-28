@@ -15,6 +15,7 @@ set -euo pipefail
 readonly APP=tv.kroma.app
 readonly IMAGE='system-images;android-35;google_apis;x86_64'
 readonly OPEN_FOR_SECONDS=60
+readonly FEWEST_DRAWN=5
 OUT="${OUT:-out/android-opens}"
 
 export ANDROID_AVD_HOME="${RUNNER_TEMP:-/tmp}/avd"
@@ -33,11 +34,13 @@ start_phone() {
   sleep 15
 }
 
-shows_text() {
-  local screen="$1"
+# Counts the views that draw: R8 takes their names, and uiautomator reads no
+# screen on which something moves.
+draws_its_screen() {
+  local views="$1"
   for _ in 1 2 3; do
-    timeout 60 adb exec-out uiautomator dump /dev/tty >"$screen"
-    grep -qE "text=\"[^\"]+\"[^>]* package=\"$APP\"" "$screen" && return 0
+    timeout 60 adb shell dumpsys activity "$APP" | sed -n '/View Hierarchy:/,/Looper/p' >"$views"
+    (($(grep -cE '\{[0-9a-f]+ V..D' "$views") >= FEWEST_DRAWN)) && return 0
     sleep 10
   done
   return 1
@@ -57,8 +60,8 @@ stays_open() {
     head -60 "$OUT/$name.crash.log"
     return 1
   fi
-  if ! shows_text "$OUT/$name.xml"; then
-    echo "::error::The $name app is open and draws no text."
+  if ! draws_its_screen "$OUT/$name.views.txt"; then
+    echo "::error::The $name app is open and draws next to nothing."
     return 1
   fi
   timeout 60 adb uninstall "$APP"

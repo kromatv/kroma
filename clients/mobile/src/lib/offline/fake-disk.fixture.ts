@@ -1,7 +1,12 @@
 import { vi } from 'vitest';
 
-/** The files an in-memory phone holds, by path. */
-export const disk = { files: new Map<string, string>() };
+/** The files an in-memory phone holds, by path, a character for each byte. Nothing
+ *  moves on a locked one, and a write stops after `room` bytes. */
+export const disk = {
+  files: new Map<string, string>(),
+  locked: false,
+  room: Number.POSITIVE_INFINITY,
+};
 
 function held(path: string): string {
   const body = disk.files.get(path);
@@ -14,7 +19,7 @@ function held(path: string): string {
 function namesUnder(folder: string): string[] {
   const names = [...disk.files.keys()]
     .filter((path) => path.startsWith(folder))
-    .map((path) => path.slice(folder.length).split('/')[0] ?? '');
+    .map((path) => decodeURIComponent(path.slice(folder.length).split('/')[0] ?? ''));
   if (names.length === 0) {
     throw new Error(`missing ${folder}`);
   }

@@ -1,25 +1,5 @@
-#![allow(
-    clippy::disallowed_methods,
-    reason = "connects to a listener of its own"
-)]
-
-use tokio::net::TcpListener;
-
 use super::*;
-use crate::crowd::Crowd;
-
-async fn visitor() -> Box<Visitor> {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let at = listener.local_addr().unwrap();
-    let stream = TcpStream::connect(at).await.unwrap();
-    Box::new(Visitor {
-        stream,
-        from: at,
-        first: Bytes::from_static(b"hello"),
-        place: Crowd::new(1, 1).admit(at.ip()).unwrap(),
-        room: None,
-    })
-}
+use crate::test_support::visitor;
 
 #[tokio::test]
 async fn a_visitor_goes_to_the_connection_that_came_last_and_is_still_there() {

@@ -94,7 +94,7 @@ export function Updates({ updates, known, active, busy, error, ...on }: Readonly
           {error}
         </Text>
       ) : null}
-      <ListRow.Group size="md">
+      <ListRow.Group>
         {updates.map((m) => (
           <UpdateRow
             key={m.id}

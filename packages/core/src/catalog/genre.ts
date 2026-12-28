@@ -15,7 +15,7 @@ function labelKey(slug: GenreSlug): GenreCopyKey {
   return `genre.${slug}`;
 }
 
-const BY_TMDB: ReadonlyMap<number, GenreRow> = new Map(
+const BY_TMDB: ReadonlyMap<number | undefined, GenreRow> = new Map(
   GENRES.map((genre) => [genre.tmdb, genre] as const),
 );
 
@@ -68,20 +68,6 @@ export type TitleGenres = {
   readonly genres?: readonly string[] | null;
 };
 
-// Both come from one TMDB list, so they line up by index.
-function rowsOf(title: TitleGenres | null | undefined): { row?: GenreRow; name: string }[] {
-  const names = title?.genres ?? [];
-  const ids = title?.tmdbGenreIds ?? [];
-  const paired =
-    ids.length === 0
-      ? names.map((name) => ({ row: rowOf(name), name }))
-      : ids.map((id, index) => {
-          const name = names[index] ?? '';
-          return { row: BY_TMDB.get(id) ?? rowOf(name), name };
-        });
-  return paired.filter(({ row, name }) => row !== undefined || fold(name) !== '');
-}
-
 /** A genre's stable identity, from a display name in any language the app
  * ships copy for or from a slug. Falls back to the folded name for a genre no
  * provider list names, and is idempotent, so a slug resolves to itself. */
@@ -117,10 +103,34 @@ export function genreLabel(t: Translate, nameOrSlug: string): string {
   return slug ? t(labelKey(slug)) : nameOrSlug.trim();
 }
 
+type EachGenre = (slug: string, name: string) => void;
+
+function tell(each: EachGenre, name: string, id: number | undefined): void {
+  const slug = BY_TMDB.get(id)?.slug ?? genreSlug(name);
+  if (slug !== '') {
+    each(slug, name);
+  }
+}
+
+/** Calls `each` with every genre a title carries: the slug it resolves to, and
+ * the spelling it was stored with. Told one by one, so that counting a whole
+ * library makes nothing for each title. */
+export function eachGenre(title: TitleGenres | null | undefined, each: EachGenre): void {
+  const names = title?.genres ?? [];
+  const ids = title?.tmdbGenreIds ?? [];
+  const many = ids.length || names.length;
+  // Both come from one TMDB list, so they line up by index.
+  for (let at = 0; at < many; at += 1) {
+    tell(each, names[at] ?? '', ids[at]);
+  }
+}
+
 /** The identity of each genre a title carries, read off the provider ids where
  * enrichment stored them and off the display names otherwise. */
 export function genreSlugs(title: TitleGenres | null | undefined): string[] {
-  return genreEntries(title).map(({ slug }) => slug);
+  const slugs: string[] = [];
+  eachGenre(title, (slug) => slugs.push(slug));
+  return slugs;
 }
 
 /** Each genre a title carries, as the slug it resolves to paired with the
@@ -130,11 +140,16 @@ export function genreSlugs(title: TitleGenres | null | undefined): string[] {
 export function genreEntries(
   title: TitleGenres | null | undefined,
 ): { slug: string; name: string }[] {
-  return rowsOf(title).map(({ row, name }) => ({ slug: row?.slug ?? fold(name), name }));
+  const entries: { slug: string; name: string }[] = [];
+  eachGenre(title, (slug, name) => entries.push({ slug, name }));
+  return entries;
 }
 
 /** Each of a title's genres in the reader's language, falling back to the
  * spelling it was stored with for one the app has no copy for. */
 export function genreLabels(t: Translate, title: TitleGenres | null | undefined): string[] {
-  return rowsOf(title).map(({ row, name }) => (row ? t(labelKey(row.slug)) : name.trim()));
+  return genreEntries(title).map(({ slug, name }) => {
+    const row = genreRowOfSlug(slug);
+    return row ? t(labelKey(row.slug)) : name.trim();
+  });
 }

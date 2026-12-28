@@ -87,11 +87,6 @@ export function seasonsSummary(seasons: number[] | null | undefined): string | n
 
 /** A request's year and, for a show, the seasons it asks for. */
 export function requestFacts(t: Translate, req: MediaRequest): string {
-  const seasons = seasonsSummary(req.seasons);
-  return [
-    req.year ? String(req.year) : '',
-    req.kind === 'show' ? (seasons ?? t('requests.allSeasons')) : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const seasons = req.kind === 'show' && (seasonsSummary(req.seasons) ?? t('requests.allSeasons'));
+  return [req.year, seasons].filter(Boolean).join(' · ');
 }

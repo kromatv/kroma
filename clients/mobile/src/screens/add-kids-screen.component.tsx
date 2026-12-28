@@ -12,6 +12,7 @@ import {
   Text,
 } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
+import { usePreventRemove } from 'expo-router/react-navigation';
 import { type ReactNode, useState } from 'react';
 import { FormScroll } from '#mobile/components/form-scroll.component';
 import { PageHeader } from '#mobile/components/page-header.component';
@@ -42,6 +43,7 @@ function KidsFormScreen({ onCreated }: Readonly<{ onCreated: () => void }>) {
   const country = useKidsCountry(() => client.accounts.ratings.get());
   const [form, setForm] = useState<KidsForm>({ name: '', level: null });
   const [choosing, setChoosing] = useState(false);
+  usePreventRemove(choosing, () => setChoosing(false));
   if (choosing) {
     return <KidsCountryScreen country={country} onDone={() => setChoosing(false)} />;
   }

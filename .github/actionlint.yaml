@@ -1,0 +1,13 @@
+self-hosted-runner:
+  labels:
+    - xcode-27
+
+paths:
+  .github/workflows/**/*.yml:
+    ignore:
+      - 'SC2012:'
+      - 'SC2129:'
+      - 'SC2155:'
+  .github/workflows/relay.yml:
+    ignore:
+      - 'SC2337:'

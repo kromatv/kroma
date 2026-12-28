@@ -1,7 +1,8 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { privateFolder } from '#mobile/lib/phone-folders';
 import type { MobileAccount } from '#mobile/lib/storage';
 
-const ROOT = `${FileSystem.documentDirectory}kroma-offline/`;
+const ROOT = privateFolder('kroma-offline');
 
 /** The server and account a phone keeps reads for. */
 export interface OfflineOwner {

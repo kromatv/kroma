@@ -115,11 +115,9 @@ async fn listed_cut(session: &Session, anchor: f64) -> Option<Cut> {
 
 async fn whole_cut(session: &Session, anchor: f64) -> Option<(Cut, Shift)> {
     let cut = listed_cut(session, anchor).await?;
-    if session.window.is_pruned(cut.sequence) {
-        return None;
-    }
+    let is_kept = !session.window.is_pruned(cut.sequence);
     let shift = shift_of(&session.dir, &cut.first).await?;
-    Some((cut, shift))
+    is_kept.then_some((cut, shift))
 }
 
 #[cfg(test)]

@@ -18,23 +18,19 @@ import { poseBones } from './pose-bones';
 import { partOf, type Skeleton, skeletonOf } from './skeleton';
 import { Sway } from './sway';
 
-function dress(part: Object3D, material: Material): void {
-  if (part instanceof Mesh) {
-    part.material = material;
-    lighten(part);
-  }
+function dress(part: Mesh, material: Material): void {
+  part.material = material;
+  lighten(part);
 }
 
-function grow(skin: Object3D, fur: FurMaterial, count: number): void {
-  if (skin instanceof SkinnedMesh) {
-    const hairs = new SkinnedMesh(groomed(skin.geometry, count), fur);
-    hairs.name = 'hairs';
-    hairs.frustumCulled = false;
-    skin.frustumCulled = false;
-    skin.parent?.add(hairs);
-    hairs.bind(skin.skeleton, skin.bindMatrix);
-    thin(hairs, FULL);
-  }
+function grow(skin: SkinnedMesh, fur: FurMaterial, count: number): void {
+  const hairs = new SkinnedMesh(groomed(skin.geometry, count), fur);
+  hairs.name = 'hairs';
+  hairs.frustumCulled = false;
+  skin.frustumCulled = false;
+  skin.parent?.add(hairs);
+  hairs.bind(skin.skeleton, skin.bindMatrix);
+  thin(hairs, FULL);
 }
 
 /** One Kromie's own copy of the model: its bones, its plush, its face and its shadow. */
@@ -59,9 +55,10 @@ export class Body {
     this.#face = new FaceMaterial(who, look.lamps);
     this.#skeleton = skeletonOf(this.figure);
     this.head = this.#skeleton.head;
-    dress(partOf(this.figure, 'face'), this.#face);
-    dress(partOf(this.figure, 'fur'), this.#plush.skin);
-    grow(partOf(this.figure, 'fur'), this.#plush.fur, look.hairs);
+    const skin = partOf(this.figure, 'fur', SkinnedMesh);
+    dress(partOf(this.figure, 'face', Mesh), this.#face);
+    dress(skin, this.#plush.skin);
+    grow(skin, this.#plush.fur, look.hairs);
     this.figure.add(this.#shadows.ground);
     this.#sway = new Sway(this.#plush.fur.sway);
   }

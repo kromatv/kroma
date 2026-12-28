@@ -26,11 +26,12 @@ function stripPairs(text: string, open: string, close: string): string {
   for (const ch of text) {
     if (ch === open) {
       opened.push(kept.length);
+    }
+    const from = ch === close ? opened.pop() : undefined;
+    if (from === undefined) {
       kept.push(ch);
-    } else if (ch === close && opened.length > 0) {
-      kept.length = opened.pop() ?? kept.length;
     } else {
-      kept.push(ch);
+      kept.length = from;
     }
   }
   return kept.join('');
@@ -43,12 +44,13 @@ function parseTs(ts: string): number {
 
 const TIMING = '-->';
 
-const timeIn = (side: string): number => parseTs(side.trim().split(/\s+/)[0] ?? '');
+const timeIn = (side = ''): number => parseTs(side.trim().replace(/\s.*/, ''));
 
 function parseCue(block: string): Cue | null {
   const lines = block.split('\n');
   const at = lines.findIndex((line) => line.includes(TIMING));
-  const [start = 0, end = 0] = (lines[at] ?? '').split(TIMING).map(timeIn);
+  const [from, to] = (lines[at] ?? '').split(TIMING);
+  const [start, end] = [timeIn(from), timeIn(to)];
   if (end <= start) {
     return null;
   }

@@ -45,8 +45,22 @@ async fn main() -> anyhow::Result<()> {
     #[cfg(target_os = "linux")]
     boot::allocator::spawn_collector();
     let config = Config::from_env();
+    if std::env::args().nth(1).as_deref() == Some("go-back") {
+        return boot::startup::go_back(&config);
+    }
     // Held for the whole process so buffered log lines flush to disk.
     let log_guard = boot::tracing::init_tracing(&config.logs_dir());
+    boot::startup::name_this_build();
+    let trial = services::updates::OnTrial::of(&config);
+    let ended = boot::trial::watched(trial.clone(), serve(config, trial)).await?;
+    if ended == boot::trial::Ended::GoesBack || services::updates::restart_requested() {
+        drop(log_guard);
+        std::process::exit(services::updates::RESTART_EXIT_CODE);
+    }
+    Ok(())
+}
+
+async fn serve(config: Config, trial: Option<services::updates::OnTrial>) -> anyhow::Result<()> {
     let parts = boot::state::Parts::open(config)?;
 
     // The startup walk stats every file in every library, which on a network
@@ -62,14 +76,12 @@ async fn main() -> anyhow::Result<()> {
 
     boot::background::spawn(&state);
     plan.deferred(&state);
+    if let Some(trial) = trial {
+        tokio::spawn(trial.passes_by_serving());
+    }
 
     #[cfg(feature = "hotpatch")]
-    let served = boot::hot::run(state, supervisor, addr).await;
+    return boot::hot::run(state, supervisor, addr).await;
     #[cfg(not(feature = "hotpatch"))]
-    let served = boot::serve::run(state, supervisor, addr).await;
-    if served.is_ok() && services::updates::restart_requested() {
-        drop(log_guard);
-        std::process::exit(services::updates::RESTART_EXIT_CODE);
-    }
-    served
+    boot::serve::run(state, supervisor, addr).await
 }

@@ -25,7 +25,7 @@ function Files({ contribution }: Readonly<ContributionProps>) {
   }
   const params = paramsOf(contribution);
   return (
-    <ListRow.Group size="sm">
+    <ListRow.Group>
       {contribution.files.map(({ file, drafts }) => (
         <ListRow.Root key={file} icon="file-text" label={file} asChild>
           <RouteLink to="/$owner/$repo/$locale/$" params={{ ...params, _splat: file }}>

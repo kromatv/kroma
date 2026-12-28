@@ -243,9 +243,8 @@ fn mint_identities(settings: &Settings, db: &Pool) -> (String, String) {
     // Minted here rather than on the statistics job's first run: the settings
     // page shows it and an operator quotes it to have their row erased, so it
     // has to exist from the moment the feature is on rather than an hour later.
-    if settings.get_bool(crate::services::stats::ENABLED_KEY) {
-        crate::services::stats::ensure_identity(settings, db);
-    }
+    let counted = settings.get_bool(crate::services::stats::ENABLED_KEY);
+    let _ = counted.then(|| crate::services::stats::ensure_identity(settings, db));
     (instance_id, media_ticket_key)
 }
 

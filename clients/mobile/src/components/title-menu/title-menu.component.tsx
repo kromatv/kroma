@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { buzz } from '#mobile/components/hold-menu/buzz';
-import { useShownSheet } from '#mobile/components/hold-menu/shown-sheet.hook';
+import { buzz } from '#mobile/lib/buzz';
+import { useShownSheet } from './shown-sheet.hook';
 import { ActionSheet, type MoreEntry } from '#mobile/components/more-actions.component';
 import { RoundAction, RoundRow } from '#mobile/components/secondary-actions.component';
 import { type MenuTitle, type QuickAction, useQuickActions } from './quick-actions.hook';

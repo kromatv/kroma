@@ -114,6 +114,10 @@ fn no_downgrade() -> reqwest::redirect::Policy {
     })
 }
 
+fn over_https() -> reqwest::ClientBuilder {
+    reqwest::Client::builder().timeout(ARTIFACT_TIMEOUT).https_only(true)
+}
+
 impl Supervisor {
     /// Download a `.kmod` artifact, streaming byte progress to `on_progress`,
     /// and verify it against the published checksum before returning the bytes.
@@ -177,13 +181,16 @@ impl Supervisor {
     // https_only: the artifact is code this server runs, and a redirect from https
     // to http would otherwise undo the caller's scheme check.
     fn artifact_client(&self) -> &reqwest::Client {
-        self.registry_clients.artifact.get_or_init(|| {
-            reqwest::Client::builder()
-                .timeout(ARTIFACT_TIMEOUT)
-                .https_only(true)
-                .build()
-                .unwrap_or_default()
-        })
+        let artifact = &self.registry_clients.artifact;
+        artifact.get_or_init(|| over_https().build().unwrap_or_default())
+    }
+
+    /// Downloads artifacts from a test's own server, which shows `certificate`.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn trust(&self, certificate: &[u8]) {
+        let shown = reqwest::Certificate::from_der(certificate).unwrap();
+        let client = over_https().add_root_certificate(shown).build().unwrap();
+        self.registry_clients.artifact.set(client).unwrap();
     }
 }
 

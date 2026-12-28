@@ -1,6 +1,6 @@
 import { UserId } from '@kromatv/client/accounts';
 import { createQueryClient } from '@kromatv/client/query';
-import { RoomMember, Watcher } from '@kromatv/client/together';
+import { type RoomLink, RoomMember, Watcher } from '@kromatv/client/together';
 import { type DeviceStore, I18nProvider } from '@kromatv/ui';
 import { KitProvider, Text } from '@kromatv/ui/kit';
 import { createInputTestHost } from '@kromatv/ui/testing';
@@ -12,7 +12,11 @@ import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import { RoomPill } from '#app/features/together/room/room-pill.component';
 import { RoomStage } from '#app/features/together/room/room-stage.component';
-import { type AppPlatform, AppPlatformContext } from '#app/shared/platform/app-platform';
+import {
+  type AppPlatform,
+  AppPlatformContext,
+  type SharePressProps,
+} from '#app/shared/platform/app-platform';
 import { testPlatform } from '#app/shared/platform/app-platform.fixture';
 
 const inputHost = createInputTestHost();
@@ -47,31 +51,41 @@ interface Drawn {
   people?: readonly Watcher[];
   invite?: (roomId: string, userIds: readonly string[]) => Promise<void>;
   openSettings?: () => void;
+  link?: () => Promise<RoomLink>;
+  share?: (path: string) => void;
   FacePicture?: AppPlatform['FacePicture'];
   deviceStore?: DeviceStore;
 }
 
-/** Draws `ui` in English inside a shell's providers, as a browser: a server listing
- *  `people` as the ones who may watch, and `invite` answering the invite call,
- *  by default with nothing, on a device whose settings `openSettings` opens,
- *  whose faces `FacePicture` draws and whose choices `deviceStore` keeps.
- *  Answers the invite spy. */
-export function drawn(
-  ui: ReactNode,
-  { people = [], invite, openSettings, FacePicture, deviceStore }: Drawn = {},
-) {
+function listing({ people = [], invite, link }: Drawn) {
   const sent = vi.fn(invite ?? (() => Promise.resolve()));
   vi.stubGlobal(
     'fetch',
     vi.fn(() => Promise.resolve(Response.json(people))),
   );
-  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const client = createQueryClient({
     baseUrl: SERVER,
     fetch: (...args) => globalThis.fetch(...args),
   });
   vi.spyOn(client.together, 'invite').mockImplementation(sent);
-  const platform = testPlatform({ client, openSettings, FacePicture });
+  if (link) {
+    vi.spyOn(client.together, 'link').mockImplementation(link);
+  }
+  return { client, sent };
+}
+
+/** Draws `ui` in English inside a shell's providers, as a browser: a server listing
+ *  `people` as the ones who may watch, and `invite` answering the invite call,
+ *  by default with nothing, on a device whose settings `openSettings` opens,
+ *  whose shell hands a shared page to `share`, given the room's `link`,
+ *  whose faces `FacePicture` draws and whose choices `deviceStore` keeps.
+ *  Answers the invite spy. */
+export function drawn(ui: ReactNode, options: Drawn = {}) {
+  const { openSettings, share, FacePicture, deviceStore } = options;
+  const { client, sent } = listing(options);
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const SharePress = share && (({ children }: SharePressProps) => children(share));
+  const platform = testPlatform({ client, openSettings, FacePicture, SharePress });
   inputHost.render(
     <AppPlatformContext value={platform}>
       <QueryClientProvider client={cache}>

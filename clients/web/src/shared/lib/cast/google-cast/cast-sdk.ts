@@ -1,3 +1,4 @@
+import type { GoogleCastNote } from '@kromatv/core';
 import { z } from 'zod';
 
 type Ctor<A extends unknown[], T> = new (...args: A) => T;
@@ -21,7 +22,7 @@ export interface SdkMediaInfo {
   streamType?: string;
   duration?: number;
   metadata?: SdkMetadata;
-  customData?: Record<string, string>;
+  customData?: GoogleCastNote;
   hlsSegmentFormat?: string;
   hlsVideoSegmentFormat?: string;
 }
@@ -132,7 +133,7 @@ export const MediaData = z.object({
     .object({
       contentId: z.string().catch(''),
       duration: z.number().nullish().catch(null),
-      customData: z.object({ itemId: z.string() }).nullish().catch(null),
+      customData: z.unknown().optional(),
       tracks: z.array(TrackData).nullish().catch(null),
     })
     .nullish()

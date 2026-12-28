@@ -78,6 +78,7 @@ describe('the names the build gives the kit doors', () => {
       'Footer',
       'Actions',
       'Media',
+      'Close',
     ]);
   });
 

@@ -5,6 +5,7 @@ const DRAFT = '/documents/kroma/draft.kroma-prefs.json';
 
 const phone = {
   files: new Map<string, string>(),
+  folders: new Set<string>(),
   noDocuments: false,
   full: false,
   locked: false,
@@ -12,15 +13,20 @@ const phone = {
 
 class FakeDirectory {
   readonly path: string;
-  exists = false;
   constructor(...parts: string[]) {
     if (phone.noDocuments) {
       throw new Error('no document directory');
     }
     this.path = parts.join('/');
   }
+  get exists() {
+    return phone.folders.has(this.path);
+  }
   create() {
-    this.exists = true;
+    if (this.exists) {
+      throw new Error('already there');
+    }
+    phone.folders.add(this.path);
   }
 }
 
@@ -50,10 +56,9 @@ class FakeFile {
   }
 }
 
-vi.mock('expo-file-system', () => ({
-  Directory: FakeDirectory,
-  File: FakeFile,
-  Paths: { document: '/documents' },
+vi.mock('expo-file-system', () => ({ Directory: FakeDirectory, File: FakeFile }));
+vi.mock('#mobile/lib/phone-folders', () => ({
+  privateFolder: (name: string) => `/documents/${name}`,
 }));
 
 const { createDeviceStore } = await import('./device-store');
@@ -64,6 +69,7 @@ const kept = (): unknown => JSON.parse(phone.files.get(FILE) ?? 'null');
 
 beforeEach(() => {
   phone.files.clear();
+  phone.folders.clear();
   phone.noDocuments = false;
   phone.full = false;
   phone.locked = false;

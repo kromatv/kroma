@@ -7,18 +7,7 @@ import type {
 import type { RequestKind } from '@kromatv/client/requests';
 import { SettingLine } from '@kromatv/module-sdk';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Button,
-  Callout,
-  ListRow,
-  Row,
-  Switch,
-  Text,
-  useConfirm,
-  useControlMetrics,
-  styles,
-} from '@kromatv/ui/kit';
+import { Box, Button, Callout, ListRow, Row, Switch, useConfirm, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { isSpecials } from '#admin/features/monitoring/monitoring-model';
 import {
@@ -108,24 +97,25 @@ const s = styles({
 function PresetApply({ specials, busy, onMonitor }: Readonly<PresetProps>) {
   const t = useT();
   const { preset, setPreset, apply } = usePresetApply({ specials, onMonitor });
-  const metrics = useControlMetrics();
   return (
-    <Box px={metrics.px} py={metrics.py} style={s.preset}>
-      <Text variant="label">{t('monitoring.presetApply')}</Text>
-      <Row gap={8} align="center" justify="flex-end">
-        <Box flex minW={160} maxW={230}>
-          <PresetSelect value={preset} onChange={setPreset} disabled={busy} />
-        </Box>
-        <Button
-          variant="glass"
-          size="sm"
-          label={t('monitoring.apply')}
-          onPress={() => void apply()}
-          loading={busy}
-          disabled={preset === null}
-        />
-      </Row>
-    </Box>
+    <ListRow.Line>
+      <Box style={s.preset}>
+        <ListRow.Label>{t('monitoring.presetApply')}</ListRow.Label>
+        <Row gap={8} align="center" justify="flex-end">
+          <Box flex minW={160} maxW={230}>
+            <PresetSelect value={preset} onChange={setPreset} disabled={busy} />
+          </Box>
+          <Button
+            variant="glass"
+            size="sm"
+            label={t('monitoring.apply')}
+            onPress={() => void apply()}
+            loading={busy}
+            disabled={preset === null}
+          />
+        </Row>
+      </Box>
+    </ListRow.Line>
   );
 }
 

@@ -64,10 +64,10 @@ describe('createCommand outside a checkout', () => {
       'server/src/main.rs',
       'server/src/tests.rs',
       'tsconfig.json',
-      'ui/src/NotesPage.test.tsx',
-      'ui/src/NotesPage.tsx',
       'ui/src/api.gen.ts',
       'ui/src/module.tsx',
+      'ui/src/notes-page.test.tsx',
+      'ui/src/notes-page.tsx',
     ]);
   });
 
@@ -91,7 +91,7 @@ describe('createCommand outside a checkout', () => {
 
     const files = tree(join(cwd, 'tv.acme.notes'));
     expect(files.filter((f) => f.startsWith('server/'))).toEqual([]);
-    expect(files).toContain('ui/src/NotesPage.tsx');
+    expect(files).toContain('ui/src/notes-page.tsx');
     expect(files).not.toContain('ui/src/api.gen.ts');
     expect(files).not.toContain('.vscode/settings.json');
     expect(printed()).not.toContain('kroma test');
@@ -156,7 +156,22 @@ describe('createCommand outside a checkout', () => {
       dependencies: { '@kromatv/sdk': expect.any(String) },
       scripts: { dev: 'kroma dev', test: 'kroma test', build: 'kroma build' },
     });
-    expect(json(at, 'tsconfig.json')).toMatchObject({ extends: '@kromatv/sdk/tsconfig' });
+    expect(readFileSync(join(at, 'tsconfig.json'), 'utf8')).toBe(
+      '{\n  "extends": "@kromatv/sdk/tsconfig",\n  "include": ["ui/src"]\n}\n',
+    );
+  });
+
+  it('names the page after its slug and imports it by that name', async () => {
+    const cwd = plain();
+
+    await create(cwd, { id: 'tv.acme.my-notes', kind: 'ui' });
+
+    const src = join(cwd, 'tv.acme.my-notes', 'ui', 'src');
+    expect(tree(src)).toEqual(['module.tsx', 'my-notes-page.test.tsx', 'my-notes-page.tsx']);
+    expect(readFileSync(join(src, 'module.tsx'), 'utf8')).toContain("import('./my-notes-page')");
+    expect(readFileSync(join(src, 'my-notes-page.test.tsx'), 'utf8')).toContain(
+      "import MyNotesPage from './my-notes-page';",
+    );
   });
 
   it('tells to step into the project and run the CLI its package brings', async () => {
@@ -165,8 +180,10 @@ describe('createCommand outside a checkout', () => {
     await create(cwd);
 
     const readme = readFileSync(join(cwd, 'tv.acme.notes', 'README.md'), 'utf8');
-    expect(printed()).toMatch(/cd tv\.acme\.notes\nbunx kroma dev .*\nbunx kroma test /);
-    expect(readme).toContain('bunx kroma dev     #');
+    expect(printed()).toMatch(
+      /cd tv\.acme\.notes\nbun run kroma dev .*\nbun run kroma icon .*\nbun run kroma test /,
+    );
+    expect(readme).toContain('bun run kroma dev     #');
   });
 
   it('leaves no placeholder of its templates behind, whatever the kind', async () => {
@@ -295,7 +312,7 @@ describe('createCommand inside a checkout', () => {
     expect(tree(join(cwd, 'modules', 'tv.acme.notes'))).not.toContain('package.json');
   });
 
-  it('tells to run the CLI of the checkout from its root, since npm has no kroma to run', async () => {
+  it('tells to run the CLI of the checkout from its root', async () => {
     const cwd = repo();
     mkdirSync(join(cwd, 'modules', 'elsewhere'));
 
@@ -303,10 +320,8 @@ describe('createCommand inside a checkout', () => {
 
     const readme = readFileSync(join(cwd, 'modules', 'tv.acme.notes', 'README.md'), 'utf8');
     expect(printed()).toMatch(
-      /cd \.\.\/\.\.\nbun run kroma dev modules\/tv\.acme\.notes .*\nbun run kroma test modules/,
+      /cd \.\.\/\.\.\nbun run kroma dev modules\/tv\.acme\.notes .*\nbun run kroma icon .*\nbun run kroma test modules/,
     );
     expect(readme).toContain('bun run kroma dev modules/tv.acme.notes');
-    expect(printed()).not.toContain('bunx');
-    expect(readme).not.toContain('bunx');
   });
 });

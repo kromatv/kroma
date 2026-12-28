@@ -46,6 +46,14 @@ out there:
 
 `Apple TV compile` in [`docs/ci.md`](../ci.md) builds the app with all three.
 
+The engine names the camera's classes all the same, so Apple wants the app to
+say why (`NSCameraUsageDescription` in `clients/tv-native/app.json`), even
+though it never opens one
+(D [Apple](https://developer.apple.com/documentation/bundleresources/information-property-list/nscamerausagedescription)).
+Without it `altool` validates the app and uploads it, and Apple then refuses the
+build by mail alone: ITMS-90683, every Apple TV build from 22 to 27 December
+2026.
+
 LG's own documentation says nothing about it, and the forum does not say whether
 the interface is missing or present and closed. So no list of models decides:
 `browserCallMedia()` looks for the interface on the set itself.

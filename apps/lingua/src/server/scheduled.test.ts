@@ -4,7 +4,7 @@ import { memoryStore } from '#site/store/memory-store';
 import type { Store } from '#site/store/store';
 import { fakeD1 } from '#site/store/test-support';
 import type { Env } from './env';
-import { refreshAll, refreshStale } from './scheduled';
+import { refreshAll, refreshChained, refreshStale, type Run } from './scheduled';
 
 const H = vi.hoisted((): { store: Store | null } => ({ store: null }));
 
@@ -86,21 +86,35 @@ describe('refreshAll', () => {
   });
 });
 
-describe('refreshStale', () => {
-  it('passes over a listed project a page opened once its last pass is stale', async () => {
-    await H.store?.upsertProject({ id: 'o/r', branch: 'main', pinned: false });
+const ONE_PROJECT = {
+  'a page': (on: Env, run: Run) => refreshStale(on, 'o/r', run),
+  'a chained call': (on: Env, run: Run) => refreshChained(on, { id: 'o/r', hop: 2 }, run),
+};
+
+describe.each(Object.entries(ONE_PROJECT))('a run asked for by %s', (_asker, refresh) => {
+  beforeEach(() => H.store?.upsertProject({ id: 'o/r', branch: 'main', pinned: false }));
+
+  it('passes over the project', async () => {
     const fetchFn = gitHubFetch({ routes: emptyRepository('o/r', sha('a')) });
 
-    await refreshStale(env('o/r'), 'o/r', { now: 100, fetchFn });
+    await refresh(env('o/r'), { now: 100, fetchFn });
 
     expect((await H.store?.project('o/r'))?.headSha).toBe(sha('a'));
   });
 
+  it('logs a pass GitHub refused', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await refresh(env('o/r'), { now: 100, fetchFn: gitHubFetch({ routes: {} }) });
+
+    expect(logged).toHaveBeenCalledWith('lingua: o/r did not sync', expect.any(Error));
+  });
+
   it('does nothing without a database', async () => {
-    const fetchFn = gitHubFetch({ routes: {} });
+    const fetched = vi.spyOn(globalThis, 'fetch');
 
-    await refreshStale({}, 'o/r', { now: 100, fetchFn });
+    await refresh({}, { now: 100 });
 
-    expect(fetchFn.calls).toEqual([]);
+    expect(fetched).not.toHaveBeenCalled();
   });
 });

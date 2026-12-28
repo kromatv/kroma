@@ -1,7 +1,7 @@
 import type { DiscoverEntry } from '@kromatv/client/discovery';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { NewRequestDialog } from '#admin/features/requests/request-new-dialog.component';
@@ -20,14 +20,14 @@ const HELD = discoverEntry({ tmdbId: 438631, title: 'Dune', inLibrary: true, loc
 const SHOGUN = discoverEntry({ kind: 'show', tmdbId: 126308, title: 'Shogun', year: null });
 
 interface Asking {
-  found?: readonly DiscoverEntry[] | Response;
+  found?: readonly DiscoverEntry[] | Response | (() => Promise<unknown>);
   created?: unknown;
 }
 
 function asking({ found = [ARRIVAL], created = mediaRequest({ id: 'r-2' }) }: Asking = {}) {
   const opened: string[] = [];
   const made: string[] = [];
-  const answer = found instanceof Response ? found : discovered(found);
+  const answer = Array.isArray(found) ? discovered(found) : found;
   const client = answeringClient({ '/discover/search': answer, 'POST /requests': created });
   inputHost.render(
     <ConsoleStage client={client}>
@@ -118,6 +118,24 @@ describe('asking for a title', () => {
     await search('zz');
 
     expect(await screen.findByText('No title matches.')).toBeTruthy();
+  });
+
+  it('forgets what it found, and what is still on its way, once the search is cleared', async () => {
+    const answers: ((found: unknown) => void)[] = [];
+    const answer = (found: DiscoverEntry) => act(async () => answers.at(-1)?.(discovered([found])));
+    asking({ found: () => new Promise((answered) => void answers.push(answered)) });
+    await search('ar');
+    await waitFor(() => expect(answers).toHaveLength(1));
+    await answer(ARRIVAL);
+    expect(await screen.findByText('Arrival')).toBeTruthy();
+    await search('arr');
+    await waitFor(() => expect(answers).toHaveLength(2));
+
+    await search('');
+    await answer(SHOGUN);
+
+    expect(await screen.findByText('Find a title')).toBeTruthy();
+    expect(screen.queryByText('Shogun')).toBeNull();
   });
 
   it('says so when the search fails', async () => {

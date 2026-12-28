@@ -72,6 +72,8 @@ mod scanned;
 mod schema;
 #[cfg(test)]
 mod failed_reads;
+#[cfg(test)]
+mod failed_writes;
 mod visibility;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
@@ -116,6 +118,8 @@ pub use kroma_sqlite::journal_of;
 pub use reports::*;
 pub use requests::*;
 pub(crate) use rows::*;
+#[cfg(not(target_family = "wasm"))]
+pub use schema::{come_back, go_back};
 pub use schema::{init, schema_version, version_held};
 pub(crate) use schema::{FILE_COLS, ITEM_COLS};
 pub(crate) use kroma_sqlite::{placeholders, Statements, IN_CHUNK};

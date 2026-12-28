@@ -53,10 +53,15 @@ function useRestart() {
   return { busy, error, stopped, restart };
 }
 
-function Waiting({ slow }: Readonly<{ slow: boolean }>) {
+function Waiting({ slow, onClose }: Readonly<{ slow: boolean; onClose: () => void }>) {
   const t = useT();
   return (
-    <Dialog.Root open title={t('admin.serverRestartWaiting')} width="md">
+    <Dialog.Root
+      open
+      title={t('admin.serverRestartWaiting')}
+      width="md"
+      onClose={slow ? onClose : undefined}
+    >
       <Row gap={12} py={4}>
         <Spinner size={18} label={t('admin.serverRestartWaiting')} />
         <Text color="textDim">{t('admin.serverRestartWaitingHint')}</Text>
@@ -104,7 +109,8 @@ function Confirm({
 }
 
 /** Asks before restarting the server, then waits for it to answer as a new
- *  process and calls `onRestarted`. Nothing closes it while it waits. */
+ *  process and calls `onRestarted`. Nothing closes it while it waits, until
+ *  the wait is longer than a restart takes. */
 export function ServerRestartDialog({
   onClose,
   onRestarted,
@@ -112,7 +118,7 @@ export function ServerRestartDialog({
   const { busy, error, stopped, restart } = useRestart();
   const slow = useBackAgain(stopped, onRestarted);
   if (stopped) {
-    return <Waiting slow={slow} />;
+    return <Waiting slow={slow} onClose={onClose} />;
   }
   return <Confirm busy={busy} error={error} onClose={onClose} onConfirm={() => void restart()} />;
 }

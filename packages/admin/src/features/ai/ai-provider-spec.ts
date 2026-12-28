@@ -25,11 +25,9 @@ export const PROVIDER_KINDS: readonly { value: string; labelKey: MessageKey }[] 
   { value: 'anthropic', labelKey: 'admin.aiProviderAnthropic' },
 ];
 
-/** The base URL a kind starts with when it is picked. */
+/** The base URL a kind starts with when it is picked, where it has a fixed one. */
 export const PROVIDER_BASE: Record<string, string> = {
   openrouter: 'https://openrouter.ai/api/v1',
-  anthropic: '',
-  openai: '',
 };
 
 /** The hint under the base URL of a kind that has a default endpoint. */

@@ -1,10 +1,12 @@
 use serde::{Deserialize, Serialize};
 
-use super::{Call, MemberState, PeerId, Room, RoomAnchor, RoomId, RoomMember, RoomPhase, Watcher};
+use super::{
+    Call, MemberState, PeerId, Room, RoomAnchor, RoomId, RoomKey, RoomMember, RoomPhase, Watcher,
+};
 
 /// One room as the server keeps it, whole: what every member sees, plus who
-/// was invited, when each member was last heard from and how often they
-/// stalled. A command or a readiness based on a seq older than the last change
+/// was invited, the key of its link once somebody shared it, when each member
+/// was last heard from and how often they stalled. A command or a readiness based on a seq older than the last change
 /// to the title, the phase or the anchor is out of date.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,6 +20,8 @@ pub struct KeptRoom {
     pub(crate) phase_since_ms: i64,
     pub(crate) members: Vec<Member>,
     pub(crate) invited: Vec<Invitee>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) key: Option<RoomKey>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

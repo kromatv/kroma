@@ -2,7 +2,8 @@ import type { PublicUser } from '@kromatv/client/accounts';
 import type { DiscoveredServer } from '@kromatv/core';
 import type { MobileAccount, ServerEntry } from '#mobile/lib/storage';
 import type { ServerProbe } from '#mobile/lib/use-server-probes.hook';
-import type { FoundServerRow, SavedServerRow } from './server-picker.component';
+import type { SavedServerRow } from './saved-servers.component';
+import type { FoundServerRow } from './server-picker.component';
 import { hostOf } from './sign-in-hooks';
 
 export type Probes = Partial<Record<string, ServerProbe>>;

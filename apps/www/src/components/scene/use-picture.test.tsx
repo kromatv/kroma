@@ -12,7 +12,7 @@ vi.mock('@react-three/fiber', () => ({
   useThree: (select: (of: typeof state) => unknown) => select(state),
 }));
 
-const FILMS = ['/0', '/1', '/2', '/3', '/4'];
+const FILMS = ['/0', '/1', '/2', '/3', '/4'] as const;
 const FILES: PictureFile[] = ['/a', '/b'].map((address) => ({
   address,
   reading: { from: 'flipY', finish: () => undefined },

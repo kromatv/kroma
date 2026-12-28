@@ -9,7 +9,6 @@
     "clients/web/src/features/accounts/account/pin-row.component.tsx": 1,
     "clients/web/src/features/accounts/account/session-row.component.tsx": 1,
     "clients/web/src/features/accounts/profile-tile.component.tsx": 1,
-    "clients/web/src/features/catalog/browse/browse-bar.component.tsx": 1,
     "clients/web/src/features/catalog/browse/genre-tile.component.tsx": 1,
     "clients/web/src/features/catalog/commands/use-catalog-commands.hook.ts": 1,
     "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts": 1,
@@ -80,7 +79,6 @@
     "clients/web/src/shared/lib/commands/command-menu.test.tsx": 1,
     "clients/web/src/shared/lib/connection/direct-offer.ts": 1,
     "clients/web/src/shared/lib/device/push.test.ts": 1,
-    "clients/web/src/shared/lib/settings/blur-pref.ts": 1,
     "clients/web/src/shared/ui/posters/poster-tile.test.tsx": 1
   },
   "oxc/no-map-spread": {
@@ -121,7 +119,7 @@
     "clients/web/src/features/playback/engine/video-engine.test.ts": 5,
     "clients/web/src/features/playback/stats/engine-stats.test.ts": 10,
     "clients/web/src/features/playback/stats/web-stats.test.ts": 9,
-    "clients/web/src/features/playback/subtitles/use-web-subtitles.fixture.ts": 5,
+    "clients/web/src/features/playback/subtitles/use-web-subtitles.fixture.ts": 4,
     "clients/web/src/modules/host.fixture.ts": 5,
     "clients/web/src/modules/host.hook.ts": 1,
     "clients/web/src/modules/host.test.ts": 3,

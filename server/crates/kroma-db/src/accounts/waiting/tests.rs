@@ -207,6 +207,21 @@ fn an_invitation_is_spent_once_and_an_expired_one_never() {
 }
 
 #[test]
+fn an_account_that_waits_no_more_is_claimed_by_nobody_and_keeps_its_invitation() {
+    let p = pool();
+    let admin = mk_user(&p, "o@test.dev", "owner");
+    let ana = waiting(&p, "ana", None);
+    invited(&p, "inv", &ana, &admin);
+    p.execute("UPDATE users SET waiting = 0, email = 'ana@test.dev' WHERE id = ?1", [&ana.id])
+        .unwrap();
+
+    let claimed = claim_account(&p, "inv", &with_password("eve@test.dev", "eve")).unwrap();
+
+    assert!(claimed.is_none());
+    assert!(!get_invite(&p, "inv").unwrap().unwrap().used);
+}
+
+#[test]
 fn redeeming_through_a_provider_links_the_identity_and_keeps_the_name() {
     let p = pool();
     let admin = mk_user(&p, "o@test.dev", "owner");

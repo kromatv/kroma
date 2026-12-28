@@ -21,7 +21,5 @@ export function entryFacts(t: Translate, entry: HomeEntry): string[] {
       ? t('content.seasonCount', { count: entry.show.seasonCount })
       : titleRuntime(t, entry.item);
   const genres = genreLabels(t, entryMetadata(entry)).slice(0, 2);
-  return [year ? String(year) : null, span || null, ...genres].filter(
-    (fact): fact is string => fact !== null,
-  );
+  return [year, span, ...genres].filter(Boolean).map(String);
 }

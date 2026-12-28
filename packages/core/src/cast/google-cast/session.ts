@@ -3,39 +3,25 @@ import type { CastCommand, CastReceiver } from '@kromatv/client/cast';
 import type { ItemId } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { resolveMasterStart } from '../../playback/master-fetch';
+import { attempt } from './attempt';
 import type { GoogleCastBridge, GoogleCastMediaStatus } from './bridge';
 import type { Casting, GoogleCastFailure } from './casting';
 import { type GoogleCastControl, type GoogleCastReload, runGoogleCastCommand } from './commands';
 import type { GoogleCastLoadDeps } from './load';
 import { type LoadIntent, loadDown } from './loader';
+import { LostTitle } from './lost-title';
 import { fetchItem, openingChoice } from './opening';
 import { hasRungBelow, PictureWatch } from './picture-watch';
 import { ResumeSaver } from './resume';
 import { connectedRowId, deviceOfRow } from './rows';
 import { rungBelow } from './rungs';
+import type { GoogleCastSessionOptions } from './session-options';
 import { GoogleCastState } from './state';
 import { afterReport, hear, isOnItsWay } from './status';
-
-/** What a session is built on. `absolute` turns a URL the client built into
- *  one the TV can fetch (a browser's may be relative to the page); `onFailure`
- *  hears a title the TV gave up on by itself, after every rung was tried;
- *  `onRest` hears a title that pauses, or leaves the TV, once its position is
- *  with the server. */
-export interface GoogleCastSessionOptions {
-  bridge: GoogleCastBridge;
-  client: KromaClient;
-  t: Translate;
-  absolute?: (url: string) => string;
-  masterStart?: (url: string, requestedSec: number) => Promise<number>;
-  now?: () => number;
-  onFailure?: (failure: GoogleCastFailure) => void;
-  onRest?: () => void;
-}
 
 type Outcome = Promise<GoogleCastFailure | null>;
 
 const SETTLED_MS = 20_000;
-const NOTHING_CAST: Outcome = Promise.resolve('cast.failed');
 
 /**
  * Casting to Google Cast TVs through one platform's bridge: the rows a picker
@@ -51,19 +37,19 @@ export class GoogleCastSession {
   private readonly saver: ResumeSaver;
   private readonly state: GoogleCastState;
   private readonly picture: PictureWatch;
+  private readonly lost: LostTitle;
   private readonly rungs = new Map<string, number>();
   private readonly control: GoogleCastControl;
   private unsubscribe: (() => void) | null = null;
   private loads = 0;
 
   constructor(options: GoogleCastSessionOptions) {
-    const { bridge, client, t } = options;
+    const { bridge, client, t, mine = () => null, masterStart = resolveMasterStart } = options;
     this.bridge = bridge;
     this.client = client;
     this.now = options.now ?? Date.now;
     this.onFailure = options.onFailure ?? (() => undefined);
-    const absolute = options.absolute ?? ((url: string) => url);
-    const masterStart = options.masterStart ?? resolveMasterStart;
+    const absolute = options.absolute ?? String;
     this.deps = { client, t, absolute, masterStart };
     this.state = new GoogleCastState(bridge.snapshot(), t, this.now);
     this.saver = new ResumeSaver({
@@ -72,7 +58,8 @@ export class GoogleCastSession {
       playhead: () => this.state.playhead,
       onRest: options.onRest ?? (() => undefined),
     });
-    this.picture = new PictureWatch(this.now, () => this.onLate());
+    this.picture = new PictureWatch(this.now, (casting) => this.onLate(casting));
+    this.lost = new LostTitle({ client, mine, now: this.now });
     this.control = this.controlFor();
   }
 
@@ -142,14 +129,13 @@ export class GoogleCastSession {
   private wake(): void {
     this.unsubscribe = this.bridge.subscribe(() => this.onSnapshot());
     this.onSnapshot();
-    this.setCasting(this.state.casting);
+    this.follow();
   }
 
   private sleep(): void {
     this.unsubscribe?.();
     this.unsubscribe = null;
-    this.saver.stop();
-    this.picture.stop();
+    this.follow();
   }
 
   private controlFor(): GoogleCastControl {
@@ -162,9 +148,9 @@ export class GoogleCastSession {
       playing: () => state.playing(),
       now: () => this.now(),
       hold: (held) => state.hold(held),
-      patch: (change) => state.patch(change),
+      patch: (casting, change) => state.patch(casting, change),
       save: () => this.saveAt(state.position()),
-      reload: (change) => this.reload(change),
+      reload: (casting, change) => this.reload(casting, change),
       start: (itemId, positionMs) => this.start(itemId, positionMs),
       next: () => this.next(),
       stop: () => this.stop(),
@@ -184,6 +170,7 @@ export class GoogleCastSession {
   private hear(): void {
     const { casting, pending, snapshot } = this.state;
     if (!casting || pending) {
+      void this.takeBack(snapshot.media);
       return;
     }
     this.saver.look();
@@ -194,6 +181,15 @@ export class GoogleCastSession {
       this.onEnded(casting, heard.reason);
     } else if (heard.kind !== 'quiet') {
       this.finish(this.state.position());
+    }
+  }
+
+  private async takeBack(media: GoogleCastMediaStatus | null): Promise<void> {
+    const found = await this.lost.find(media);
+    if (found && !this.state.shown()) {
+      this.setCasting(found);
+      this.hear();
+      this.state.changed();
     }
   }
 
@@ -235,12 +231,9 @@ export class GoogleCastSession {
     );
   }
 
-  private onLate(): void {
-    const { casting } = this.state;
-    if (casting) {
-      this.onEnded(casting, 'error');
-      this.state.changed();
-    }
+  private onLate(followed: Casting): void {
+    this.onEnded({ ...followed, ...this.state.casting }, 'error');
+    this.state.changed();
   }
 
   private canStepDown(casting: Casting): boolean {
@@ -255,17 +248,21 @@ export class GoogleCastSession {
   }
 
   private setCasting(casting: Casting | null): void {
+    this.state.casting = casting;
+    this.follow();
+  }
+
+  private follow(): void {
     const { state } = this;
-    state.casting = casting;
+    const heard = state.listening() > 0 && !state.pending;
+    const casting = heard ? state.casting : null;
     this.picture.follow(casting);
     if (!casting) {
       this.saver.stop();
       return;
     }
-    this.saver.start(() => {
-      const on = state.pending ? null : state.casting;
-      return on && { item: on.item, positionMs: state.position(), playing: state.playing() };
-    });
+    const { item } = casting;
+    this.saver.start(() => ({ item, positionMs: state.position(), playing: state.playing() }));
   }
 
   private saveAt(positionMs: number): void {
@@ -278,8 +275,9 @@ export class GoogleCastSession {
   private async put(intent: LoadIntent): Outcome {
     this.loads += 1;
     const load = this.loads;
-    this.picture.stop();
+    this.lost.forget();
     this.state.pending = intent;
+    this.follow();
     this.state.hold({ positionMs: Math.round(intent.atSec * 1000), playing: false });
     await this.client.refreshSession().catch(() => undefined);
     const current = () => load === this.loads;
@@ -310,13 +308,10 @@ export class GoogleCastSession {
     return null;
   }
 
-  private reload({ atMs, choice, paused = !this.state.playing() }: GoogleCastReload): Outcome {
-    const from = this.state.pending ?? this.state.casting;
-    if (!from) {
-      return NOTHING_CAST;
-    }
-    const { item, rung } = from;
-    const chosen = { ...from.choice, ...choice };
+  private reload(casting: Casting, change: GoogleCastReload): Outcome {
+    const { atMs, paused = !this.state.playing() } = change;
+    const { item, rung, choice } = this.state.pending ?? casting;
+    const chosen = { ...choice, ...change.choice };
     return this.put({ item, rung, choice: chosen, atSec: atMs / 1000, paused });
   }
 
@@ -340,16 +335,11 @@ export class GoogleCastSession {
     return following ? this.start(following.id, 0) : 'cast.failed';
   }
 
-  private async stop(): Outcome {
+  private stop(): Outcome {
     this.loads += 1;
     this.state.pending = null;
     this.finish(this.state.position());
     this.state.changed();
-    try {
-      await this.bridge.end();
-      return null;
-    } catch {
-      return 'cast.failed';
-    }
+    return attempt(() => this.bridge.end());
   }
 }

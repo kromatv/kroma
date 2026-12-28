@@ -34,9 +34,8 @@ pub fn read_the_files_probed_before(pool: &Pool, ffprobe: bool) -> anyhow::Resul
             let _permit = ffmpeg_gate::acquire(Footprint::LIGHT);
             probe_file(Path::new(&path), ffprobe)
         };
-        if let Some(result) = probed {
-            store(pool, &file_id, &result.chapters)?;
-        }
+        let Some(result) = probed else { continue };
+        store(pool, &file_id, &result.chapters)?;
     }
     Ok(())
 }

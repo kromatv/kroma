@@ -31,9 +31,7 @@ fn settle_wanted<S: HostStorage>(state: &S, row: &DownloadRow) {
     let settled = until_it_lands(&BUSY_BACKOFF, "post-import ledger update", || {
         on_download_imported(state, &imported)
     });
-    if let Err(e) = settled {
-        tracing::warn!(download = %row.id, error = %format!("{e:#}"), "post-import ledger update failed");
-    }
+    settled.unwrap_or_else(|e| tracing::warn!("post-import ledger update of {} failed: {e:#}", row.id));
 }
 
 fn record_title<S: HostStorage>(state: &S, tmdb_id: u64, files: &[String]) {

@@ -1,17 +1,14 @@
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { SettingHint } from '@kromatv/module-sdk';
 import {
-  Box,
   IconButton,
   type IconName,
   IconWell,
+  ListRow,
   Menu,
   Row,
   Switch,
-  Text,
   useBreakpoint,
-  useControlMetrics,
 } from '@kromatv/ui/kit';
 import type { BuiltInForm } from '#admin/shared/sign-in/sign-in-form';
 
@@ -91,53 +88,49 @@ export function MoveButtons(props: Readonly<MoveProps>) {
   return useBreakpoint() === 'base' ? <MoveMenu {...props} /> : <MoveArrows {...props} />;
 }
 
-type Words = (typeof BUILT_IN)[BuiltInForm['kind']];
-
-function BuiltInText({ words, held }: Readonly<{ words: Words; held: boolean }>) {
-  const t = useT();
-  const compact = useBreakpoint() === 'base';
-  return (
-    <Row gap={12} flex minW={0}>
-      {compact ? null : <IconWell name={words.icon} size="sm" tone="accent" />}
-      <Box flex minW={0} gap={2}>
-        <Text variant="label">{t(words.label)}</Text>
-        <SettingHint text={t(held ? 'admin.signInPasswordLocked' : words.hint)} />
-      </Box>
-    </Row>
-  );
-}
-
 interface BuiltInRowProps extends Place {
   method: BuiltInForm;
   locked?: boolean;
   onEnabled: (enabled: boolean) => void;
 }
 
-/** A built-in method in the list: what it is, its place, and its switch.
- * `locked` holds the switch on and says why, for the password while turning
- * it off would be refused. */
-export function BuiltInRow({
-  method,
-  first,
-  last,
-  locked = false,
-  onMove,
-  onEnabled,
-}: Readonly<BuiltInRowProps>) {
-  const t = useT();
-  const { px } = useControlMetrics();
-  const words = BUILT_IN[method.kind];
-  const held = locked && method.enabled;
+function BuiltInControls({ method, locked, onEnabled, ...place }: Readonly<BuiltInRowProps>) {
+  const name = useT()(BUILT_IN[method.kind].label);
   return (
-    <Row between gap={12} px={px} py={16}>
-      <BuiltInText words={words} held={held} />
-      <MoveButtons name={t(words.label)} first={first} last={last} onMove={onMove} />
+    <>
+      <MoveButtons name={name} {...place} />
       <Switch
         checked={method.enabled}
         onCheckedChange={onEnabled}
-        label={t(words.label)}
-        disabled={held}
+        label={name}
+        disabled={locked && method.enabled}
       />
-    </Row>
+    </>
+  );
+}
+
+/** A built-in method in the list: what it is, its place, and its switch.
+ * `locked` holds the switch on and says why, for the password while turning
+ * it off would be refused. */
+export function BuiltInRow(props: Readonly<BuiltInRowProps>) {
+  const t = useT();
+  const phone = useBreakpoint() === 'base';
+  const { method, locked } = props;
+  const { icon, label, hint } = BUILT_IN[method.kind];
+  return (
+    <ListRow.Line>
+      {phone ? null : (
+        <ListRow.Leading>
+          <IconWell name={icon} size="sm" tone="accent" />
+        </ListRow.Leading>
+      )}
+      <ListRow.Label>{t(label)}</ListRow.Label>
+      <ListRow.Hint>
+        {t(locked && method.enabled ? 'admin.signInPasswordLocked' : hint)}
+      </ListRow.Hint>
+      <ListRow.Trailing>
+        <BuiltInControls {...props} />
+      </ListRow.Trailing>
+    </ListRow.Line>
   );
 }

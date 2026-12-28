@@ -66,11 +66,10 @@ export function synopsisLead(synopsis: string | null | undefined, budget: number
   if (widthOf(text) <= budget) {
     return text;
   }
-  const [first = '', ...more] = sentencesOf(text);
-  let lead = first;
-  for (const sentence of more) {
-    const joined = `${lead} ${sentence}`;
-    if (widthOf(joined) > budget) {
+  let lead = '';
+  for (const sentence of sentencesOf(text)) {
+    const joined = `${lead} ${sentence}`.trim();
+    if (lead && widthOf(joined) > budget) {
       break;
     }
     lead = joined;

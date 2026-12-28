@@ -11,7 +11,7 @@
   "modulePermissions.canDo_few": "ما ستتمكن هذه الوحدات من فعله",
   "modulePermissions.canDo_two": "ما ستتمكن هاتان الوحدتان من فعله",
   "modulePermissions.canDo_zero": "ما ستتمكن هذه الوحدات من فعله",
-  "modulePermissions.canDoAdded": "ما يضيفه هذا التحديث",
+  "modulePermissions.canDoAdded": "ما يضيفه هذا الإصدار",
   "modulePermissions.canDo_one": "ما ستتمكن هذه الوحدة من فعله",
   "modulePermissions.dataTitle": "قاعدة بيانات الخادم",
   "modulePermissions.dataUnnamed": "{count} جدول من قاعدة بيانات الخادم",

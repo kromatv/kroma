@@ -5,7 +5,13 @@ import { useT } from '@kromatv/ui';
 import { useState } from 'react';
 import { asksFirst, type RemovedLibraries, toShow } from '#admin/features/backup/backup-restore';
 
-type Restored = { users: number } | { removing: RemovedLibraries };
+/** What a restore brought back, and the ids of the modules whose data it did not. */
+export interface RestoredBackup {
+  users: number;
+  leftOut: readonly string[];
+}
+
+type Outcome = { restored: RestoredBackup } | { removing: RemovedLibraries };
 
 interface Restore {
   file: Blob;
@@ -13,7 +19,7 @@ interface Restore {
   removing: RemovedLibraries | null;
 }
 
-async function previewThenRestore(client: KromaClient, restore: Restore): Promise<Restored> {
+async function previewThenRestore(client: KromaClient, restore: Restore): Promise<Outcome> {
   const { file, options, removing } = restore;
   const shown = asksFirst(options, removing)
     ? toShow((await client.admin.backup.preview(file, options)).removedLibraries)
@@ -21,14 +27,14 @@ async function previewThenRestore(client: KromaClient, restore: Restore): Promis
   if (shown) {
     return { removing: shown };
   }
-  const res = await client.admin.backup.import(file, options);
-  return { users: res.imported.users ?? 0 };
+  const { imported, leftOut } = await client.admin.backup.import(file, options);
+  return { restored: { users: imported.users ?? 0, leftOut } };
 }
 
 interface RestoreProps {
   file: Blob;
   encrypted: boolean;
-  onDone: (message: string) => void;
+  onDone: (restored: RestoredBackup) => void;
 }
 
 /** The import dialog's state: the password and reset the owner chose, the
@@ -48,11 +54,11 @@ export function useBackupRestore({ file, encrypted, onDone }: RestoreProps) {
     setBusy(true);
     setError(null);
     try {
-      const restored = await previewThenRestore(client, { file, options, removing });
-      if ('users' in restored) {
-        onDone(t('admin.backupImported', { users: restored.users }));
+      const outcome = await previewThenRestore(client, { file, options, removing });
+      if ('restored' in outcome) {
+        onDone(outcome.restored);
       } else {
-        setRemoving(restored.removing);
+        setRemoving(outcome.removing);
       }
     } catch (e) {
       setError(apiErrorText(e, t('admin.backupImportFailed')));

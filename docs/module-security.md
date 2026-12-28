@@ -543,7 +543,7 @@ Two tools let a module be judged on its own:
   start and every file it asked of the host, each marked `ok` or `NOT DECLARED`.
   It exits non-zero on anything outside the declaration. The `Module audit` job
   runs it in CI on every first-party module a change can reach, and a
-  third-party author runs `bunx kroma audit` before publishing: the SDK carries
+  third-party author runs `bun run kroma audit` before publishing: the SDK carries
   the host.
 
 What an audit sees is what the module did while it was driven. A path the

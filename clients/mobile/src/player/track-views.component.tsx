@@ -1,11 +1,13 @@
 import type { MediaItem } from '@kromatv/client/media';
 import { LANG_OFF } from '@kromatv/core';
 import { AUDIO_FILTER_KEY, type SubtitleAppearance } from '@kromatv/ui';
-import { Box } from '@kromatv/ui/kit';
+import { Box, ListRow } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { PickRow } from '#mobile/components/pick-row.component';
 import { useT } from '#mobile/lib/i18n';
 import type { LangPrefs } from '#mobile/lib/lang-prefs.hook';
+import { useInRoom } from '#mobile/player/room/player-room';
 import type { Engine } from './engine';
 import { SheetMenu, type SheetView } from './sheet-menu.component';
 import { SubAppearanceView, sizeName } from './sub-appearance-view.component';
@@ -18,7 +20,7 @@ import {
   subtitleLabel,
   subtitleOptions,
 } from './track-options';
-import { Row, SubHeader } from './track-sheet-rows.component';
+import { SubHeader } from './track-sheet-rows.component';
 import type { SubView } from './subtitle-tracks';
 import type { Subtitles } from './use-subtitles.hook';
 
@@ -64,9 +66,9 @@ function Choice<Value>({
   onPick,
   ...row
 }: Readonly<
-  Omit<ComponentProps<typeof Row>, 'onPress'> & { value: Value; onPick(value: Value): void }
+  Omit<ComponentProps<typeof PickRow>, 'onPress'> & { value: Value; onPick(value: Value): void }
 >) {
-  return <Row {...row} onPress={() => onPick(value)} />;
+  return <PickRow {...row} onPress={() => onPick(value)} />;
 }
 
 function qualityLabel(t: Translate, item: MediaItem): string {
@@ -76,6 +78,7 @@ function qualityLabel(t: Translate, item: MediaItem): string {
 export function MenuView({ engine, subs, item, onClose, ...at }: ViewProps) {
   const t = useT();
   const router = useRouter();
+  const inRoom = useInRoom();
   const audio = audioOptions(engine, item, t);
   const report = () => {
     onClose();
@@ -90,7 +93,7 @@ export function MenuView({ engine, subs, item, onClose, ...at }: ViewProps) {
       filter={engine.offline ? null : t(AUDIO_FILTER_KEY[engine.filter])}
       subtitles={subtitleLabel(subs, t)}
       appearance={sizeName[at.appearance.size]}
-      speed={speedLabel(t, engine.rate)}
+      speed={inRoom ? null : speedLabel(t, engine.rate)}
       statsOn={at.statsOn}
       onToggleStats={at.onToggleStats}
       go={at.show}
@@ -104,7 +107,9 @@ export function QualityView({ item, onBack, onClose }: ViewProps) {
   return (
     <Box>
       <SubHeader title={t('player.quality')} onBack={onBack} />
-      <Row label={qualityLabel(t, item)} selected onPress={() => onClose()} />
+      <ListRow.Group>
+        <PickRow label={qualityLabel(t, item)} selected onPress={() => onClose()} />
+      </ListRow.Group>
     </Box>
   );
 }
@@ -121,15 +126,17 @@ export function AudioView({ engine, item, prefs, onBack, onClose }: ViewProps) {
   return (
     <Box>
       <SubHeader title={t('player.audioTracks')} onBack={onBack} />
-      {audioOptions(engine, item, t).map((track) => (
-        <Choice
-          key={track.index}
-          label={track.label}
-          selected={engine.audioIndex === track.index}
-          value={track}
-          onPick={pick}
-        />
-      ))}
+      <ListRow.Group>
+        {audioOptions(engine, item, t).map((track) => (
+          <Choice
+            key={track.index}
+            label={track.label}
+            selected={engine.audioIndex === track.index}
+            value={track}
+            onPick={pick}
+          />
+        ))}
+      </ListRow.Group>
     </Box>
   );
 }
@@ -143,15 +150,17 @@ export function FilterView({ engine, onBack, onClose }: ViewProps) {
   return (
     <Box>
       <SubHeader title={t('player.audioFilters')} onBack={onBack} />
-      {FILTERS.map((filter) => (
-        <Choice
-          key={filter}
-          label={t(AUDIO_FILTER_KEY[filter])}
-          selected={engine.filter === filter}
-          value={filter}
-          onPick={pick}
-        />
-      ))}
+      <ListRow.Group>
+        {FILTERS.map((filter) => (
+          <Choice
+            key={filter}
+            label={t(AUDIO_FILTER_KEY[filter])}
+            selected={engine.filter === filter}
+            value={filter}
+            onPick={pick}
+          />
+        ))}
+      </ListRow.Group>
     </Box>
   );
 }
@@ -172,23 +181,25 @@ export function SubtitleView(props: ViewProps) {
   return (
     <Box>
       <SubHeader title={t('player.subtitles')} onBack={onBack} />
-      <Choice
-        label={t('player.subtitlesOff')}
-        selected={subs.active === null}
-        value={null}
-        onPick={pick}
-      />
-      {subtitleOptions(t, subs.tracks).map((track) => (
+      <ListRow.Group>
         <Choice
-          key={track.index}
-          label={track.label}
-          selected={subs.active === track.index}
-          disabled={subs.failed.has(track.index)}
-          note={subNote(t, subs, track.index)}
-          value={track}
+          label={t('player.subtitlesOff')}
+          selected={subs.active === null}
+          value={null}
           onPick={pick}
         />
-      ))}
+        {subtitleOptions(t, subs.tracks).map((track) => (
+          <Choice
+            key={track.index}
+            label={track.label}
+            selected={subs.active === track.index}
+            disabled={subs.failed.has(track.index)}
+            note={subNote(t, subs, track.index)}
+            value={track}
+            onPick={pick}
+          />
+        ))}
+      </ListRow.Group>
     </Box>
   );
 }
@@ -209,15 +220,17 @@ export function SpeedView({ engine, onBack, onClose }: ViewProps) {
   return (
     <Box>
       <SubHeader title={t('player.speed')} onBack={onBack} />
-      {SPEEDS.map((rate) => (
-        <Choice
-          key={rate}
-          label={speedLabel(t, rate)}
-          selected={engine.rate === rate}
-          value={rate}
-          onPick={pick}
-        />
-      ))}
+      <ListRow.Group>
+        {SPEEDS.map((rate) => (
+          <Choice
+            key={rate}
+            label={speedLabel(t, rate)}
+            selected={engine.rate === rate}
+            value={rate}
+            onPick={pick}
+          />
+        ))}
+      </ListRow.Group>
     </Box>
   );
 }

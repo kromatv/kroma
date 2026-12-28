@@ -40,7 +40,6 @@ function inTheAir(stream: Stream): Cable[] {
 /** The cable to every screen, the way through the air to the phone, and what goes along them. */
 export class Cables extends Group {
   readonly #halos: Halos;
-  readonly #cables: readonly (readonly [Stream, Cable])[];
 
   constructor(
     private readonly streams: readonly Stream[],
@@ -48,20 +47,12 @@ export class Cables extends Group {
   ) {
     super();
     this.#halos = new Halos(streams, lantern);
-    this.#cables = streams.flatMap((stream) =>
-      [onTheWall(stream), ...inTheAir(stream)].map((cable) => [stream, cable] as const),
-    );
-    this.add(this.#halos, ...this.#cables.map(([, cable]) => cable));
+    const cables = streams.flatMap((stream) => [onTheWall(stream), ...inTheAir(stream)]);
+    this.add(this.#halos, ...cables);
   }
 
   /** Follows the streams, in a picture `tall` pixels high. */
   step(tall: number): void {
     this.#halos.step(this.streams, tall);
-    for (const [{ travelled }, { material }] of this.#cables) {
-      const { uTravelled } = material.uniforms;
-      if (uTravelled) {
-        uTravelled.value = travelled;
-      }
-    }
   }
 }

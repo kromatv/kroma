@@ -237,9 +237,7 @@ fn update_provider(settings: &Settings, pool: &Pool, id: &str, change: impl FnOn
         let mut config = serde_json::from_value::<SignIn>(stored)
             .unwrap_or_default()
             .normalised();
-        if let Some(provider) = config.providers_mut().find(|p| p.id == id) {
-            change(provider);
-        }
+        let _ = config.providers_mut().find(|p| p.id == id).map(change);
         json!(config)
     });
 }

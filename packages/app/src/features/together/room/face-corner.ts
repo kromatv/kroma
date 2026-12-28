@@ -21,13 +21,16 @@ export interface FaceClearance {
 /** The corner of the picture the faces stand in. */
 export type FaceCorner = 'topLeft' | 'topRight' | 'bottomRight' | 'bottomLeft';
 
-/** Every corner, clockwise. */
-export const FACE_CORNERS: readonly FaceCorner[] = [
-  'topLeft',
-  'topRight',
-  'bottomRight',
-  'bottomLeft',
-];
+/** The corner after each one, clockwise. */
+export const NEXT_CORNER: Readonly<Record<FaceCorner, FaceCorner>> = {
+  topLeft: 'topRight',
+  topRight: 'bottomRight',
+  bottomRight: 'bottomLeft',
+  bottomLeft: 'topLeft',
+};
+
+export const isFaceCorner = (kept: unknown): kept is FaceCorner =>
+  Object.hasOwn(NEXT_CORNER, String(kept));
 
 /** The space between two faces. */
 export const FACE_GAP = 10;
@@ -89,10 +92,4 @@ export function nearestCorner(at: PixelPoint, stage: PixelBox, row: PixelBox): F
     return left ? 'topLeft' : 'topRight';
   }
   return left ? 'bottomLeft' : 'bottomRight';
-}
-
-/** The corner after `corner`, clockwise. */
-export function nextCorner(corner: FaceCorner): FaceCorner {
-  const next = (FACE_CORNERS.indexOf(corner) + 1) % FACE_CORNERS.length;
-  return FACE_CORNERS[next] ?? corner;
 }

@@ -1,7 +1,7 @@
 import { KromaApiError } from '@kromatv/client';
 import { KitProvider } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,9 +12,16 @@ const app = vi.hoisted(() => ({
   replace: vi.fn(),
   switchProfile: vi.fn(),
   createKids: vi.fn(),
+  back: { held: false, press: () => {} },
 }));
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ replace: app.replace }) }));
+vi.mock('expo-router/react-navigation', async (original) => ({
+  ...(await original<object>()),
+  usePreventRemove: (...[held, press]: [boolean, () => void]) => {
+    app.back = { held, press };
+  },
+}));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/session', () => ({
   useSession: () => ({ user: app.user, switchProfile: app.switchProfile }),
@@ -92,6 +99,18 @@ describe('a Kids profile made from the phone', () => {
       username: 'Léo',
       ratingsCountry: 'DE',
     });
+  });
+
+  it('goes back from the ratings countries to the form, then lets the phone leave', async () => {
+    await open();
+    expect(app.back.held).toBe(false);
+    fireEvent.click(screen.getByText('Switzerland'));
+    expect(app.back.held).toBe(true);
+
+    act(() => app.back.press());
+
+    expect(screen.getByLabelText('admin.name')).toBeTruthy();
+    expect(app.back.held).toBe(false);
   });
 
   it('says why the server refused, and stays on the form', async () => {

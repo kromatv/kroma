@@ -24,6 +24,8 @@
   "service_push_about": "Thứ làm điện thoại đổ chuông. Không có thông báo, ứng dụng vẫn chạy bình thường.",
   "service_mail_name": "Email",
   "service_mail_about": "Mật khẩu mới và xác minh địa chỉ, dành cho máy chủ gửi email qua KROMA.",
+  "service_links_name": "Liên kết đến ứng dụng",
+  "service_links_about": "Địa chỉ của các đường liên kết mở trong ứng dụng. Điện thoại đã mở được chúng thì không cần đến dịch vụ này.",
   "service_packages_name": "Gói Synology",
   "service_packages_about": "Nơi thiết bị Synology tìm KROMA và các bản cập nhật.",
   "service_tv_name": "demo.kroma.tv",

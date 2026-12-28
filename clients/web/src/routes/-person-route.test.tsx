@@ -1,5 +1,5 @@
 import { windowWidth } from '@kromatv/ui/testing';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { titleServer } from '#web/features/catalog/detail/title-stage.fixture';
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
@@ -69,6 +69,15 @@ describe('the page of a person', () => {
     expect(await heading('Amy Lou Adams')).toBeTruthy();
   });
 
+  it('leads back out of it, home when it was opened directly', async () => {
+    await open({ 'GET /people': HELD, 'GET /people/details': { name: '', person: profileOf() } });
+    await heading('Amy Lou Adams');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    await waitFor(() => expect(screen.queryByText('Amy Lou Adams')).toBeNull());
+  });
+
   it('falls back on the name the catalogue credits', async () => {
     await open({ 'GET /people': HELD, 'GET /people/details': { name: '', person: null } });
 
@@ -82,8 +91,8 @@ describe('the page of a person', () => {
     expect(screen.queryByText('9273')).toBeNull();
   });
 
-  it('shows the films and the shows held, with no heading over them alone', async () => {
-    await open({ 'GET /people': HELD });
+  it('shows the films and the shows held alone until the provider answers', async () => {
+    await open({ 'GET /people': HELD, 'GET /people/details': new Promise(() => undefined) });
 
     expect((await screen.findByRole('link', { name: /Arrival/ })).getAttribute('href')).toBe(
       '/movies/it1',

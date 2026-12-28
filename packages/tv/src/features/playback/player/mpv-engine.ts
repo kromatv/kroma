@@ -1,16 +1,12 @@
 // `direct` lets mpv open the file; `master` is the remux for one it cannot. It draws on a plane
 // the shell cuts into the page.
 
-import {
-  AT_FILM_START_SEC,
-  decodableAudioCodecs,
-  decodableVideoCodecs,
-  MPV_CAPS,
-} from '@kromatv/core';
+import { AT_FILM_START_SEC, MPV_CAPS } from '@kromatv/core';
 import type { AudioFilterMode, PlaneRect } from '@kromatv/ui';
 import { BaseTvEngine, type EngineOptions } from '#tv/features/playback/player/base-engine';
 import { isAudioTrack, MPV_AF } from '#tv/features/playback/player/mpv-audio';
 import { planeMargins } from '#tv/features/playback/player/mpv-plane';
+import { playerMasterUrl } from '#tv/features/playback/player/master-url';
 import { MpvShell } from '#tv/features/playback/player/mpv-shell';
 import { getTauri, isLinuxDesktopShell } from '#tv/shared/playback/engine';
 
@@ -66,12 +62,8 @@ export class MpvEngine extends BaseTvEngine {
     this.wantsStart(opts.startSec);
   }
 
-  protected override declaredAudioCodecs(): string[] {
-    return decodableAudioCodecs(MPV_CAPS);
-  }
-
-  protected override declaredVideoCodecs(): string[] {
-    return decodableVideoCodecs(MPV_CAPS);
+  protected override masterUrl(): string {
+    return playerMasterUrl(this.opening(), MPV_CAPS);
   }
 
   start(): void {

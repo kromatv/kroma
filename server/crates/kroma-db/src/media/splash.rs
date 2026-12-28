@@ -193,8 +193,10 @@ mod tests {
             p.sql(
                 "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','movies','/x','t')",
             );
-            seed_movie(&conn, "m1", "dune.part.one", "lib");
-            seed_backdrop(&conn, metadata_core::ITEM, "m1", "/b/m1.jpg");
+            for id in ["m1", "m2"] {
+                seed_movie(&conn, id, "dune.part.one", "lib");
+                seed_backdrop(&conn, metadata_core::ITEM, id, &format!("/b/{id}.jpg"));
+            }
         }
         crate::translations::put(
             &p,
@@ -223,11 +225,14 @@ mod tests {
             &[
                 (metadata_core::ITEM, "m1", BACKDROP),
                 (metadata_core::ITEM, "m1", POSTER),
+                (metadata_core::ITEM, "m2", POSTER),
             ],
         );
 
-        let entries = splash_entries(&p, at_most(10), "fr").unwrap();
+        let mut entries = splash_entries(&p, at_most(10), "fr").unwrap();
 
+        entries.sort_by_key(|entry| entry.year.is_none());
+        assert_eq!(entries[1].backdrop_url, "/b/m2.jpg");
         assert_eq!(entries[0].title, "Dune, version longue");
         assert_eq!(entries[0].year, Some(2022));
         assert_eq!(

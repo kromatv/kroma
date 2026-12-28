@@ -136,10 +136,8 @@ async fn run(presser: &Presser, button: &ActionSpec) -> Result<(), Response> {
 fn inner_request(presser: &Presser, button: &ActionSpec) -> Option<Request> {
     let path = button.href.strip_prefix("/api/")?;
     let method = Method::from_bytes(button.method.as_deref().unwrap_or("POST").as_bytes()).ok()?;
-    let mut inner = Request::builder().method(method).uri(format!("/{path}"));
-    if let Some(bearer) = &presser.bearer {
-        inner = inner.header(AUTHORIZATION, bearer);
-    }
+    let inner = Request::builder().method(method).uri(format!("/{path}"));
+    let inner = presser.bearer.iter().fold(inner, |inner, bearer| inner.header(AUTHORIZATION, bearer));
     inner.body(Body::empty()).ok()
 }
 

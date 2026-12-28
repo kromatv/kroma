@@ -8,8 +8,10 @@ import { DismissBackdrop } from '#ui/lib/overlay/dismiss-backdrop.component';
 import { type FocusHold, HeldFocus } from '#ui/lib/overlay/held-focus.component';
 import { PlacedBands } from '#ui/lib/surface/surface-band.component';
 import { surfaceBands } from '#ui/lib/surface/surface-bands';
+import { SurfaceClose } from '#ui/lib/surface/surface-head.component';
+import { WayOutScope } from '#ui/lib/surface/way-out';
 import { edgeOf, type SheetAsk, useSheetFrame } from './drawer-frame';
-import { Close, Footer, Header, Panel, type Shell, ShellContext } from './drawer-parts.component';
+import { Footer, Header, Panel, type Shell, ShellContext } from './drawer-parts.component';
 import type { DrawerRootProps } from './drawer-props';
 import { FADE, SlidePanel } from './drawer-slide';
 
@@ -33,7 +35,7 @@ function TitleBand({ title }: Readonly<{ title: string }>) {
         <Text variant="h2" accessibilityRole="header">
           {title}
         </Text>
-        <Close />
+        <SurfaceClose />
       </Row>
     </Header>
   );
@@ -56,11 +58,13 @@ interface SheetProps extends SheetAsk, Shell, Pick<DrawerRootProps, 'title' | 'p
   children: ReactNode;
 }
 
+type DrawerSurfaceProps = SheetProps & FocusHold & Pick<DrawerRootProps, 'onClose'>;
+
 function Sheet({ title, panelStyle, shown, children, ...asked }: Readonly<SheetProps>) {
   const scope = useStyleScope();
-  const { side, pad, onClose, step } = asked;
+  const { side, pad, step } = asked;
   const { frame, inset, safe } = useSheetFrame(asked, scope);
-  const shell = useMemo<Shell>(() => ({ pad, onClose, step }), [pad, onClose, step]);
+  const shell = useMemo<Shell>(() => ({ pad, step }), [pad, step]);
   return (
     <SlidePanel shown={shown} side={side} distance={frame.distance} inset={inset}>
       <Box
@@ -87,14 +91,20 @@ function Sheet({ title, panelStyle, shown, children, ...asked }: Readonly<SheetP
 /** The sheet over its scrim. Apart from the Root so that `useFocusNav` mounts
  *  WITH it, arming the press guard and moving the focus in as a screen
  *  transition would. */
-export function DrawerSurface({ trapped, bridge, ...sheet }: Readonly<SheetProps & FocusHold>) {
-  const { shown, onClose } = sheet;
+export function DrawerSurface({
+  trapped,
+  bridge,
+  onClose,
+  ...sheet
+}: Readonly<DrawerSurfaceProps>) {
   useFocusNav({ onBack: onClose });
   return (
     <HeldFocus trapped={trapped} bridge={bridge}>
       <Box flex style={s.fill}>
-        <Scrim shown={shown} onClose={onClose} />
-        <Sheet {...sheet} />
+        <Scrim shown={sheet.shown} onClose={onClose} />
+        <WayOutScope onClose={onClose}>
+          <Sheet {...sheet} />
+        </WayOutScope>
       </Box>
     </HeldFocus>
   );

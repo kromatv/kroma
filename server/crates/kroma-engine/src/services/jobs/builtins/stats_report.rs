@@ -20,9 +20,7 @@ pub(super) const SPEC: Builtin = Builtin {
 };
 
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
-    if let Some(line) = stats::run(&ctx.state)?.line() {
-        ctx.info(line);
-    }
+    stats::run(&ctx.state)?.line().into_iter().for_each(|line| ctx.info(line));
     Ok(())
 }
 

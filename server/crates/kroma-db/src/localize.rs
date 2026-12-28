@@ -101,9 +101,7 @@ fn apply(meta: Option<&mut Metadata>, tr: &TransData) {
 // A show's metadata overlay (same fields; shows carry no per-title cast here).
 fn apply_show(show: &mut Show, tr: &TransData) {
     apply(show.metadata.as_mut(), tr);
-    if let Some(title) = &tr.title {
-        show.title.clone_from(title);
-    }
+    tr.title.iter().for_each(|title| show.title.clone_from(title));
 }
 
 // Overlay localized character names onto a cast list, aligned by index (the

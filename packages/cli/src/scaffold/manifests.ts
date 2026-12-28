@@ -3,17 +3,19 @@ import { MODULE_SCHEMA_VERSION } from '@kromatv/registry';
 import { type Answers, slugOf } from './plan';
 import { sdkSpec, serverRange, type Versions } from './versions';
 
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 
-const REACT = '^19.3.0';
+export const REACT = '^19.3.0';
 const ZOD = '^4.6.7';
-const TESTS = {
+/** What a page is tested with. */
+export const TESTS = {
   '@testing-library/react': '^16.3.3',
   jsdom: '^30.1.3',
   'react-dom': REACT,
   vitest: '^5.1.2',
 };
-const TYPES = { '@types/react': '^19.3.0', typescript: '^7.1.2' };
+/** What a page is typed with. */
+export const TYPES = { '@types/react': '^19.3.0', typescript: '^7.1.2' };
 
 /** The manifest, built as data rather than rendered, so it is valid JSON by
  *  construction and carries only the keys the answers call for. */
@@ -37,13 +39,27 @@ export function manifestFor(a: Answers, v: Versions): Json {
 }
 
 /** The module's `package.json`: the SDK, whose package also carries the CLI and
- *  the Rust crates, and what a page is typed and tested with. Inside this
- *  repository only a page needs one, and every KROMA package is `workspace:*`. */
+ *  the Rust crates, and what a page is typed and tested with. In a repository
+ *  that gives all of it, only a page needs one, for what it imports besides. */
 export function packageJsonFor(a: Answers, v: Versions): Json | null {
-  if (a.inRepo) {
-    return a.kind === 'server' ? null : repoPackage(a);
+  if (a.home === 'own') {
+    return standalonePackage(a, sdkSpec(v));
   }
-  return standalonePackage(a, sdkSpec(v));
+  if (a.kind === 'server') {
+    return null;
+  }
+  return a.home === 'kroma' ? repoPackage(a) : sharedPackage(a);
+}
+
+function sharedPackage({ id, description }: Answers): Json {
+  return {
+    name: id,
+    version: '0.0.0',
+    private: true,
+    type: 'module',
+    description,
+    dependencies: { zod: ZOD },
+  };
 }
 
 function repoPackage(a: Answers): Json {
@@ -87,12 +103,12 @@ function standalonePackage(a: Answers, sdk: string): Json {
 }
 
 /** The page's `tsconfig.json`, `depth` folders below the repository's root when
- *  it lives there; `null` for a module with no page. */
+ *  it lives in KROMA's; `null` for a module with no page. */
 export function tsconfigFor(a: Answers, depth: number): Json | null {
   if (a.kind === 'server') {
     return null;
   }
-  if (!a.inRepo) {
+  if (a.home !== 'kroma') {
     return { extends: `${PUBLIC_NAME}/tsconfig`, include: ['ui/src'] };
   }
   const root = '../'.repeat(depth);

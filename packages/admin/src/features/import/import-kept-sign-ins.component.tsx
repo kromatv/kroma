@@ -21,7 +21,7 @@ function KeptRowView({ row, onForget }: Readonly<{ row: KeptRow; onForget: () =>
   const importers = useImporters();
   const importer = importers.data?.importers.find((one) => one.id === row.importer);
   return (
-    <ListRow.Root size="md">
+    <ListRow.Root>
       <ListRow.Label>{row.server}</ListRow.Label>
       {importer ? <ListRow.Hint>{importer.label ?? importer.name}</ListRow.Hint> : null}
       <ListRow.Trailing>

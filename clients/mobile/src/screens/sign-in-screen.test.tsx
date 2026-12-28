@@ -8,11 +8,13 @@ import {
   type SignInMethods,
   UserId,
 } from '@kromatv/client/accounts';
-import { fakeClient } from '@kromatv/client/test';
+import { FlowStarted } from '@kromatv/client/sso';
+import { fakeClient, type PartialClient } from '@kromatv/client/test';
 import { type DiscoveredServer, dropKidsProfileAsk, kidsProfileAsked } from '@kromatv/core';
-import { KitProvider } from '@kromatv/ui/kit';
+import { KitProvider, PRESS_GUARD_MS } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetKeychain } from '#mobile/lib/keychain.fixture';
 import type { AuthSession } from '#mobile/lib/session';
@@ -30,6 +32,7 @@ interface Phone {
 }
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), params: {} }));
+const browser = vi.hoisted(() => ({ openAuthSessionAsync: vi.fn() }));
 const phone = vi.hoisted((): Phone => ({ session: null, clientOf: () => null, onLan: [] }));
 
 vi.mock('expo-router', () => ({
@@ -40,9 +43,13 @@ vi.mock(
   'expo-secure-store',
   async () => (await import('#mobile/lib/keychain.fixture')).secureStore,
 );
+vi.mock('expo-haptics', () => ({}));
+vi.mock('react-native-gesture-handler/ReanimatedSwipeable', () => ({
+  default: ({ children }: Readonly<{ children: ReactNode }>) => children,
+}));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: 'file:///docs/' }));
 vi.mock('expo-localization', () => ({ getLocales: () => [] }));
-vi.mock('expo-web-browser', () => ({ openAuthSessionAsync: vi.fn() }));
+vi.mock('expo-web-browser', () => browser);
 vi.mock('@kromatv/core', async (original) => ({
   ...(await original<typeof import('@kromatv/core')>()),
   discoverServers: () => Promise.resolve(phone.onLan),
@@ -50,6 +57,7 @@ vi.mock('@kromatv/core', async (original) => ({
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/local-ip', () => ({ getDeviceLocalIp: () => Promise.resolve(null) }));
 vi.mock('#mobile/lib/device', () => ({ makeClient: (url: string) => phone.clientOf(url) }));
+vi.mock('#mobile/lib/downloads/downloads', () => ({ useDownloads: () => ({ everyone: [] }) }));
 vi.mock('#mobile/lib/session', () => ({ useSession: () => phone.session }));
 vi.mock('#mobile/components/gate-settings.component', () => ({ GateSettings: () => null }));
 vi.mock('#mobile/components/ui', () => import('#mobile/components/ui/states.component'));
@@ -63,6 +71,7 @@ interface FakeServer {
   login?: (who: string, password: string) => Promise<AuthResult>;
   signIn?: SignInMethods;
   openKids?: () => Promise<AuthResult>;
+  sso?: PartialClient['sso'];
 }
 
 const person = (id: string, username: string): PublicUser => ({
@@ -94,10 +103,16 @@ const HEALTH = {
   items: 0,
   shows: 0,
 };
+const STARTED = FlowStarted.parse({
+  flowId: 'f1',
+  secret: 's',
+  authorizeUrl: 'https://id.test/a',
+  expiresInSec: 600,
+});
 const down = () => Promise.reject(new TypeError('Network request failed'));
 
 function clientFor({ name, down: silent = false, profiles = [], ...server }: FakeServer) {
-  const { login = down, signIn, openKids } = server;
+  const { login = down, signIn, openKids, sso = { start: down } } = server;
   return fakeClient({
     accounts: {
       config: () => Promise.resolve({ publicUserList: true, hasAccounts: true, signIn }),
@@ -105,7 +120,7 @@ function clientFor({ name, down: silent = false, profiles = [], ...server }: Fak
       kids: { list: () => Promise.resolve(openKids ? [MIA] : []), open: openKids },
       login,
     },
-    sso: { start: down },
+    sso,
     media: {
       health: () => (silent ? down() : Promise.resolve({ ...HEALTH, name })),
       splash: () => Promise.resolve([]),
@@ -131,6 +146,7 @@ function world({ accounts = [], servers = [], serverUrl = ATTIC, online = {}, se
   };
   const held = {
     accounts,
+    removed: [],
     servers,
     serverUrl,
     requestLocale: () => 'en',
@@ -140,6 +156,9 @@ function world({ accounts = [], servers = [], serverUrl = ATTIC, online = {}, se
     enterOffline: vi.fn(() => Promise.resolve()),
     selectServer: vi.fn(),
     forgetAccount: vi.fn(),
+    forgetServer: vi.fn(),
+    removeProfile: vi.fn(),
+    restoreProfiles: vi.fn(),
     connect: vi.fn(() => Promise.resolve()),
     adopt: vi.fn(),
     ...session,
@@ -261,6 +280,19 @@ describe('the gate', () => {
     expect(screen.getAllByText('Léo')).toHaveLength(1);
   });
 
+  it('keeps the profile whose password it asks once its server is forgotten', async () => {
+    const leo = { ...LEO, avatarUrl: '/api/avatars/leo.webp' };
+    world({ accounts: [account(ATTIC, ANA)], online: { [ATTIC]: { profiles: [leo] } } });
+    const { rerender } = open();
+    fireEvent.click(await screen.findByText('Léo'));
+
+    world({ serverUrl: null });
+    rerender(screenOf());
+
+    expect(screen.getByText('Léo')).toBeTruthy();
+    expect(screen.getByPlaceholderText('auth.password')).toBeTruthy();
+  });
+
   it('offers no invitation to a person it knows already', async () => {
     world({ accounts: [account(ATTIC, ANA)], online: { [ATTIC]: { profiles: [ANA, LEO] } } });
     open();
@@ -269,6 +301,34 @@ describe('the gate', () => {
 
     expect(screen.getByPlaceholderText('auth.password')).toBeTruthy();
     expect(screen.queryByText('auth.haveInvite')).toBeNull();
+  });
+
+  it('takes a held profile off the phone once it is confirmed, and does not open it', () => {
+    const session = world({ accounts: [account(ATTIC, ANA)] });
+    open();
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: /Ana/ }));
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + PRESS_GUARD_MS);
+    fireEvent.click(screen.getByText('common.remove'));
+    now.mockReturnValue(Date.now() + PRESS_GUARD_MS);
+    fireEvent.click(screen.getByRole('button', { name: 'common.remove' }));
+
+    expect(session.removeProfile).toHaveBeenCalledExactlyOnceWith({
+      serverUrl: ATTIC,
+      userId: 'u1',
+    });
+    expect(session.switchAccount).not.toHaveBeenCalled();
+  });
+
+  it('shows no Kids profile taken off the phone', async () => {
+    const online = { [ATTIC]: { openKids: vi.fn(), profiles: [LEO] } };
+    const removed = [{ serverUrl: ATTIC, userId: MIA.id }];
+    world({ accounts: [account(ATTIC, ANA)], online, session: { removed } });
+
+    open();
+
+    expect(await screen.findByText('Léo')).toBeTruthy();
+    expect(screen.queryByText('Mia')).toBeNull();
   });
 
   it('enters the admin to add a Kids profile', async () => {
@@ -422,7 +482,32 @@ describe('the servers', () => {
 
     press('profiles.add');
 
-    expect(await screen.findByText('profiles.serverOffline')).toBeTruthy();
+    expect(await screen.findByText('profiles.serverOffline · attic.example')).toBeTruthy();
+  });
+
+  it('asks a saved server out of reach again when it is picked', async () => {
+    const session = world({ servers, online: { [ATTIC]: { down: true } } });
+    open();
+    press('profiles.add');
+    await screen.findByText('profiles.serverOffline · attic.example');
+
+    press('Attic');
+
+    expect(await screen.findByPlaceholderText('auth.emailOrUsername')).toBeTruthy();
+    expect(session.connect).toHaveBeenCalledWith(ATTIC);
+  });
+
+  it('takes a saved server off the phone once it is confirmed', () => {
+    const session = world({ servers });
+    open();
+    press('profiles.add');
+    press('common.edit');
+    press('Attic');
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + PRESS_GUARD_MS);
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.remove' }));
+
+    expect(session.forgetServer).toHaveBeenCalledExactlyOnceWith(ATTIC);
   });
 
   it('are the first step of a new phone, with nowhere to go back to', () => {
@@ -494,6 +579,8 @@ describe('the form', () => {
 
     router.params = { phase: 'form' };
     rerender(screenOf());
+    router.params = {};
+    rerender(screenOf());
 
     expect(screen.getByPlaceholderText('auth.emailOrUsername')).toBeTruthy();
   });
@@ -526,6 +613,21 @@ describe('the form', () => {
     fireEvent.click(await screen.findByText('Continue with Home'));
 
     expect(await screen.findByText('auth.providerFailed')).toBeTruthy();
+  });
+
+  it('opens the welcome of a person a provider brings in for the first time', async () => {
+    const returned = { type: 'success', url: 'kroma://sso?flow=f1&code=c' };
+    const newcomer = { ...SIGNED_IN, status: 'signedIn' as const, isNew: true };
+    const sso = { start: async () => STARTED, finish: async () => newcomer };
+    router.params = { phase: 'form' };
+    world({ serverUrl: CABIN, online: { [CABIN]: { signIn: { methods: [HOME] }, sso } } });
+    browser.openAuthSessionAsync.mockResolvedValue(returned);
+    open();
+
+    fireEvent.click(await screen.findByText('Continue with Home'));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/(app)/welcome'));
+    expect(router.replace).not.toHaveBeenCalledWith(APP);
   });
 
   it('signs in with a name typed with spaces around it', async () => {

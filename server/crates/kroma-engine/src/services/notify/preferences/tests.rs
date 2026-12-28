@@ -65,15 +65,35 @@ fn save_as(state: &SharedState, user: &str, update: &PrefsUpdate) -> Notificatio
     .unwrap()
 }
 
+fn save_type(state: &SharedState, user: &str, chosen: TypeSwitches) {
+    let update = PrefsUpdate {
+        types: vec![chosen],
+        ..PrefsUpdate::default()
+    };
+    save_as(state, user, &update);
+}
+
+fn system(in_app: bool, push: bool) -> CategoryPref {
+    CategoryPref {
+        category: NotificationCategory::System,
+        in_app,
+        push,
+    }
+}
+
+fn save_category(state: &SharedState, user: &str, chosen: CategoryPref) -> NotificationPrefs {
+    let update = PrefsUpdate {
+        categories: vec![chosen],
+        ..PrefsUpdate::default()
+    };
+    save_as(state, user, &update)
+}
+
 #[test]
 fn a_reader_who_mutes_failed_jobs_still_hears_that_the_disk_is_low() {
     let state = test_support::test_state();
     let ana = admin(&state);
-    let update = PrefsUpdate {
-        types: vec![switches("system.job.failed", false, false)],
-        ..PrefsUpdate::default()
-    };
-    save_as(&state, &ana, &update);
+    save_type(&state, &ana, switches("system.job.failed", false, false));
 
     let failed = emit(&state, &Audience::user(ana.clone()), &job_failed());
     let low = emit(&state, &Audience::user(ana), &disk_low());
@@ -110,16 +130,8 @@ fn every_kind_is_listed_under_its_category_and_labelled_in_the_readers_language(
 fn a_kind_nobody_chose_for_moves_with_its_category() {
     let state = test_support::test_state();
     let ana = admin(&state);
-    let update = PrefsUpdate {
-        categories: vec![CategoryPref {
-            category: NotificationCategory::System,
-            in_app: true,
-            push: false,
-        }],
-        ..PrefsUpdate::default()
-    };
 
-    let prefs = save_as(&state, &ana, &update);
+    let prefs = save_category(&state, &ana, system(true, false));
 
     assert!(!row(&prefs, "system.disk.low").push);
     assert!(row(&prefs, "system.disk.low").in_app);
@@ -129,14 +141,7 @@ fn a_kind_nobody_chose_for_moves_with_its_category() {
 fn a_client_that_sends_categories_alone_leaves_the_readers_types_as_they_were() {
     let state = test_support::test_state();
     let ana = admin(&state);
-    save_as(
-        &state,
-        &ana,
-        &PrefsUpdate {
-            types: vec![switches("system.job.failed", true, false)],
-            ..PrefsUpdate::default()
-        },
-    );
+    save_type(&state, &ana, switches("system.job.failed", true, false));
     let older: PrefsUpdate = serde_json::from_value(serde_json::json!({
         "categories": [{ "category": "media", "inApp": false, "push": false }]
     }))
@@ -152,27 +157,9 @@ fn a_client_that_sends_categories_alone_leaves_the_readers_types_as_they_were() 
 fn a_type_switched_away_from_its_category_keeps_its_own_switch_when_the_category_moves() {
     let state = test_support::test_state();
     let ana = admin(&state);
-    save_as(
-        &state,
-        &ana,
-        &PrefsUpdate {
-            types: vec![switches("system.job.failed", true, false)],
-            ..PrefsUpdate::default()
-        },
-    );
+    save_type(&state, &ana, switches("system.job.failed", true, false));
 
-    let prefs = save_as(
-        &state,
-        &ana,
-        &PrefsUpdate {
-            categories: vec![CategoryPref {
-                category: NotificationCategory::System,
-                in_app: false,
-                push: true,
-            }],
-            ..PrefsUpdate::default()
-        },
-    );
+    let prefs = save_category(&state, &ana, system(false, true));
 
     let job = row(&prefs, "system.job.failed");
     assert!(
@@ -186,23 +173,30 @@ fn a_type_switched_away_from_its_category_keeps_its_own_switch_when_the_category
 fn a_type_set_back_to_its_category_follows_the_category_again() {
     let state = test_support::test_state();
     let ana = admin(&state);
-    save_as(
-        &state,
-        &ana,
-        &PrefsUpdate {
-            types: vec![switches("system.job.failed", true, false)],
-            ..PrefsUpdate::default()
-        },
-    );
+    save_type(&state, &ana, switches("system.job.failed", true, false));
 
-    save_as(
-        &state,
-        &ana,
-        &PrefsUpdate {
-            types: vec![switches("system.job.failed", true, true)],
-            ..PrefsUpdate::default()
-        },
-    );
+    save_type(&state, &ana, switches("system.job.failed", true, true));
+
+    let conn = state.db().get().unwrap();
+    assert!(kroma_db::notifications::type_choices(&conn, &ana)
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
+fn a_type_sent_with_its_category_is_weighed_against_what_the_category_becomes() {
+    let state = test_support::test_state();
+    let ana = admin(&state);
+    let requests = CategoryPref {
+        category: NotificationCategory::Requests,
+        ..system(false, false)
+    };
+    let update = PrefsUpdate {
+        categories: vec![requests],
+        types: vec![switches("request.approved", false, false)],
+    };
+
+    save_as(&state, &ana, &update);
 
     let conn = state.db().get().unwrap();
     assert!(kroma_db::notifications::type_choices(&conn, &ana)
@@ -215,14 +209,7 @@ fn a_type_nothing_lists_any_more_is_passed_over() {
     let state = test_support::test_state();
     let ana = admin(&state);
 
-    save_as(
-        &state,
-        &ana,
-        &PrefsUpdate {
-            types: vec![switches(COMPLETED, false, false)],
-            ..PrefsUpdate::default()
-        },
-    );
+    save_type(&state, &ana, switches(COMPLETED, false, false));
 
     let conn = state.db().get().unwrap();
     assert!(kroma_db::notifications::type_choices(&conn, &ana)

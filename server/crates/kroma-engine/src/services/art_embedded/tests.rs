@@ -241,6 +241,18 @@ fn a_file_found_with_no_picture_loses_what_an_earlier_probe_kept() {
 }
 
 #[test]
+fn a_picture_already_cached_is_not_read_from_the_video_again() {
+    let dir = kroma_testing::temp_dir("cached-cover");
+    let cached = dir.path().join("cover.webp");
+    std::fs::write(&cached, b"POSTER").unwrap();
+    let attached = Attached { video: Path::new("/media/gone.mkv"), stream: 2 };
+
+    assert!(extract(attached, &cached, "poster"));
+
+    assert_eq!(std::fs::read(&cached).unwrap(), b"POSTER");
+}
+
+#[test]
 fn a_picture_that_cannot_be_cached_is_left_out() {
     let state = test_state();
     seed_movie(&state, "m");

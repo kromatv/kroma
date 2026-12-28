@@ -44,6 +44,7 @@ pub async fn command(
     if !valid_receiver_id(&id) {
         return Err(bad_id(&user));
     }
+    let gone = || lerr(i18n::user_locale(&user), StatusCode::NOT_FOUND, "error.castReceiverGone");
     // `None` covers absent, dead and foreign alike; answering all three with the
     // same 404 keeps the roster unprobable. Only a kick, which already implies
     // the set is the caller's own, is a refusal.
@@ -56,24 +57,11 @@ pub async fn command(
                 "error.forbidden",
             ))
         }
-        None => {
-            return Err(lerr(
-                i18n::user_locale(&user),
-                StatusCode::NOT_FOUND,
-                "error.castReceiverGone",
-            ))
-        }
+        None => return Err(gone()),
     }
     known_title(&state, &user, &body.command).await?;
 
-    let Some(envelope) = state.cast.enqueue(&id, &user.id, body.command) else {
-        return Err(lerr(
-            i18n::user_locale(&user),
-            StatusCode::NOT_FOUND,
-            "error.castReceiverGone",
-        ));
-    };
-
+    let envelope = state.cast.enqueue(&id, &user.id, body.command).ok_or_else(gone)?;
     let seq = envelope.seq;
     let to = Issued {
         user_id: &user.id,

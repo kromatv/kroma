@@ -83,6 +83,13 @@ describe('metaLine', () => {
 
     expect(metaLine(fr, unprobed)).toBe('1982 · 1h57 · H.265 · 4K · HDR');
   });
+
+  it('gives a plain picture no badge', () => {
+    const plain = { codec: '', width: 1920, height: 1080, hdr: false, bitDepth: 8 };
+
+    expect(metaLine(fr, { ...MOVIE, video: plain })).toBe('1982 · 2h07');
+    expect(metaLine(fr, { ...MOVIE, video: { ...plain, width: null } })).toBe('1982 · 2h07');
+  });
 });
 
 describe('playerSubtitle', () => {
@@ -113,6 +120,14 @@ describe('sizedImageUrl', () => {
 
   it('sizes an avatar of the server like the rest of its pictures', () => {
     expect(sizedImageUrl('/api/avatars/wave.webp', 72)).toBe('/api/avatars/wave.webp?w=160');
+  });
+
+  it.each([undefined, null])('has no picture for %s', (url) => {
+    expect(sizedImageUrl(url, 200)).toBeNull();
+  });
+
+  it('leaves the empty address of a picture the server lacks', () => {
+    expect(sizedImageUrl('', 200)).toBe('');
   });
 
   it('asks for 2x on a retina screen', () => {

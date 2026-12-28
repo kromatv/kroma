@@ -106,6 +106,16 @@ mod tests {
     }
 
     #[test]
+    fn no_title_is_featured_when_the_one_picked_cannot_be_read() {
+        let state = test_support::test_state();
+        seed_movie(&state.db, "hero", &meta(Some(7.0), true, true));
+        pick(&state, &state.db, "en", "u1").expect("a hero");
+        state.sql("ALTER TABLE items RENAME TO moved");
+
+        assert!(pick(&state, &state.db, "en", "u1").is_none());
+    }
+
+    #[test]
     fn pick_prefers_presentable_and_novel_titles() {
         let state = test_support::test_state();
         seed_movie(&state.db, "plain", &meta(Some(9.9), false, false));

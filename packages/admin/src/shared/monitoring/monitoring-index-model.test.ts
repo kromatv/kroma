@@ -34,20 +34,25 @@ function title(over: Partial<LibraryTitle> = {}): LibraryTitle {
 }
 
 describe('the library index filter', () => {
-  it('keeps the titles nothing monitors when asked for them', () => {
-    const rows = [title(), title({ title: 'Dune', monitored: false, missing: 0 })];
+  it.each<[string, Partial<LibraryFilter>, string]>([
+    ['the titles it follows', { state: 'monitored' }, 'Severance'],
+    ['the titles nothing follows', { state: 'unmonitored' }, 'Dune'],
+    ['the titles that miss a file', { state: 'missing' }, 'Severance'],
+    ['the shows still airing', { state: 'continuing' }, 'Severance'],
+    ['the films', { kind: 'movie' }, 'Dune'],
+    ['what a search names, however it is cased', { needle: 'SEVER' }, 'Severance'],
+  ])('keeps %s', (_name, filter, kept) => {
+    const dune = {
+      kind: 'movie',
+      title: 'Dune',
+      monitored: false,
+      missing: 0,
+      airStatus: null,
+    } as const;
 
-    const kept = filterLibrary(rows, { ...EVERY, state: 'unmonitored' });
+    const rows = filterLibrary([title(), title(dune)], { ...EVERY, ...filter });
 
-    expect(kept.map((row) => row.title)).toEqual(['Dune']);
-  });
-
-  it('counts a show still airing as continuing', () => {
-    const rows = [title(), title({ title: 'The Wire', airStatus: 'Ended' })];
-
-    const kept = filterLibrary(rows, { ...EVERY, state: 'continuing' });
-
-    expect(kept.map((row) => row.title)).toEqual(['Severance']);
+    expect(rows.map((row) => row.title)).toEqual([kept]);
   });
 
   it('orders by the column asked for and falls back to the title', () => {
@@ -60,14 +65,6 @@ describe('the library index filter', () => {
     const kept = filterLibrary(rows, { ...EVERY, sort: 'missing', descending: true });
 
     expect(kept.map((row) => row.title)).toEqual(['C', 'A', 'B']);
-  });
-
-  it('matches a search however it is cased', () => {
-    const rows = [title(), title({ title: 'Dune' })];
-
-    const kept = filterLibrary(rows, { ...EVERY, needle: 'SEVER' });
-
-    expect(kept.map((row) => row.title)).toEqual(['Severance']);
   });
 });
 
@@ -86,13 +83,14 @@ describe('ordering the library index', () => {
     title({ title: 'A', year: 2020, sizeBytes: 30, addedAt: '2026-03-01' }),
     title({ title: 'B', year: 2010, sizeBytes: 10, addedAt: '2026-01-01' }),
     title({ title: 'C', year: null, sizeBytes: 20, addedAt: null }),
+    title({ title: 'D', year: null, sizeBytes: 40, addedAt: null }),
   ];
 
   it.each([
-    ['year', ['C', 'B', 'A']],
-    ['size', ['B', 'C', 'A']],
-    ['added', ['C', 'B', 'A']],
-    ['title', ['A', 'B', 'C']],
+    ['year', ['C', 'D', 'B', 'A']],
+    ['size', ['B', 'C', 'A', 'D']],
+    ['added', ['C', 'D', 'B', 'A']],
+    ['title', ['A', 'B', 'C', 'D']],
   ] as const)('orders by %s, ascending', (sort, expected) => {
     const kept = filterLibrary(rows, { ...EVERY, sort });
 

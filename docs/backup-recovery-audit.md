@@ -6,7 +6,10 @@ Reviewed 2026-10-29, alongside the server updater implementation.
 
 The portable backup covers important irreplaceable application data, but it is
 **not a complete installation snapshot or a guaranteed rollback point**. The
-updater does **not automatically roll back the application and databases**.
+Synology package and the host updater for Docker go back by themselves to the build
+before when a new one does not start, with the core database that build can open.
+The other adapters of the host updater do **not automatically roll back the
+application and databases**.
 A failing versioned SQLite migration leaves the database as it was before the
 update, so the previous application still opens it. After an update that
 succeeded, an older application opens the database when the newer one noted that
@@ -44,22 +47,28 @@ they still matter to full disaster recovery and require a separate host backup.
 
 ## Findings and follow-up tasks
 
-- **P1: A backup can succeed while module data was omitted.**
-  `export_portable` logs unreadable module databases and continues.
-  `module_stores` also treats directory-read errors as an empty inventory.
-  Add an explicit manifest of expected stores/files and a strict pre-update
-  export mode that refuses installation when required data cannot be read.
-- **P1: Restore can report success after a partial restore.**
-  `restore_modules` skips absent module databases and logs restore failures.
-  Asset restore ignores mkdir/write errors. Core rows commit before module
-  restoration, and files are written before the core transaction. Return a
-  structured restore report, fail on required missing assets/stores, and stage
-  a complete restore before replacing the live state.
+- **Done in 0.1.41: A backup could succeed while module data was omitted.**
+  A backup names the modules whose rows it could not read in `missing_modules`,
+  and holds their database as it is under `damaged/`, for someone to repair. A
+  restore leaves it there. An update is refused only when a database cannot be
+  read as a file either.
+- **P1: A restore is not all or nothing.**
+  Since 0.1.41 a restore names the modules whose data did not come over
+  (`leftOut` in the answer, a red notice in **Backup**): the backup did not hold
+  it, the module is not installed, or its database took none of it. The rest is
+  open. Asset restore ignores mkdir/write errors. Core rows commit before module
+  restoration, and files are written before the core transaction. Fail on
+  required missing assets, and stage a complete restore before replacing the live
+  state.
 - **P1: No coordinated rollback exists for an entire upgrade.**
   A database's own upgrade is all or nothing since 0.1.41, and the regression test
-  `a_failing_step_undoes_the_steps_before_it` proves it. The updater only verifies
-  health and reports failure; it neither restores snapshots nor reinstalls the old
-  image/SPK.
+  `a_failing_step_undoes_the_steps_before_it` proves it. A Synology package also
+  keeps the build it replaces until the new one has served for a minute, and goes
+  back to it otherwise
+  ([how](../server/updater/README.md#synology-dsm-7)), and the host updater does the
+  same with the image it replaces
+  ([how](../server/updater/README.md#docker-compose-linux-macos-windows-docker-hosts)).
+  Module databases and files outside the core database are not part of it.
   Add a host-managed recovery bundle with the previous distribution identity,
   coordinated database/file snapshots, and an offline restore procedure tested
   with injected failures.
@@ -79,11 +88,13 @@ they still matter to full disaster recovery and require a separate host backup.
   Run a full backup → update → injected migration failure → recovery drill on
   Docker amd64/arm64 and DSM, including module data, credentials, user assets
   and watch history. Exercise disk-full, unreadable stores and failed downloads.
-  Add retention/free-space checks and an off-host backup policy.
+  Add free-space checks and an off-host backup policy. The last five backups made
+  before an update are kept.
 
 These are follow-up implementation tasks, not claims of completed recovery work.
 The current automation must be described as backup-before-update with failure
-reporting and manual recovery, not automatic rollback or a full-machine backup.
+reporting and manual recovery, not a full-machine backup. Only an update of the
+Synology package or of the Docker image that does not start is undone by itself.
 
 ## Validation performed
 

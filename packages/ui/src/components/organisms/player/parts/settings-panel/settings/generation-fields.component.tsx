@@ -1,4 +1,4 @@
-import type { GEN_LANGS, GenQuality } from '@kromatv/client/subtitles';
+import type { GenLanguage, GenQuality } from '@kromatv/client/subtitles';
 import { langKey } from '@kromatv/core';
 import type { MessageKey, Translate } from '@kromatv/i18n';
 import { Text } from '#ui/components/atoms/text';
@@ -8,8 +8,6 @@ import { CycleField } from './cycle-field.component';
 import type { Cycle } from './generation-form.hook';
 import { usePanelText } from './panel-text.hook';
 
-type SpokenLang = (typeof GEN_LANGS)[number];
-
 const QUALITY_LABEL: Record<GenQuality, MessageKey> = {
   fast: 'player.subQualityFast',
   balanced: 'player.subQualityBalanced',
@@ -17,7 +15,7 @@ const QUALITY_LABEL: Record<GenQuality, MessageKey> = {
 };
 
 // `label` is not for reading: the server resolves it back to a language.
-function spoken(t: Translate, lang: SpokenLang): string {
+function spoken(t: Translate, lang: GenLanguage): string {
   const key = langKey(lang.code);
   return key ? t(key) : lang.label;
 }
@@ -29,7 +27,7 @@ function sourceLabel(t: Translate, { label, language, index }: PlayerSub): strin
 export function TranscribeFields({
   lang,
   quality,
-}: Readonly<{ lang: Cycle<SpokenLang>; quality: Cycle<GenQuality> }>) {
+}: Readonly<{ lang: Cycle<GenLanguage>; quality: Cycle<GenQuality> }>) {
   const t = useT();
 
   return (

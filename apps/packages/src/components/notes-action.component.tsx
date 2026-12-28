@@ -16,8 +16,7 @@ export function NotesAction({ release }: Readonly<{ release: Release }>) {
         <Dialog.Root open onClose={close} title={release.version} width="lg">
           <NotesBody notes={release.notes} />
           <Dialog.Footer>
-            <Row gap={10} justify="flex-end">
-              <Button variant="ghost" size="sm" label="Close" onPress={close} />
+            <Row justify="flex-end">
               <Button
                 variant="primary"
                 size="sm"

@@ -8,6 +8,7 @@ import {
   nativeEntryUrl,
   settleModules,
 } from '@kromatv/module-sdk';
+import { messageOf } from '#mobile/lib/message-of';
 import { evaluateNative } from './evaluate-native';
 
 /** Where a native module host reads from: the server's module list, each
@@ -37,10 +38,6 @@ export function nativeEntries(listed: readonly ModuleInfo[], baseUrl: string): N
       ? [{ id, url: nativeEntryUrl(baseUrl, id, frontend.revision) }]
       : [],
   );
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 async function evaluateEntry(entry: NativeEntry, source: NativeSource): Promise<KromaModule> {

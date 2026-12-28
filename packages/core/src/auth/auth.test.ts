@@ -85,7 +85,10 @@ describe('signing in through a provider from an app', () => {
     expect(calls.map((call) => call.path)).toEqual(['/auth/sso/start']);
   });
 
-  it('brings a test sign-in back to the app as well', async () => {
+  it.each([
+    ['test', '/admin/sign-in/test'],
+    ['link', '/auth/me/identities'],
+  ] as const)('brings a %s back to the app as well', async (purpose, path) => {
     const { client, calls } = server({ status: 'failed', reason: 'token.nonce' });
     const auth = createAuth({
       client,
@@ -93,15 +96,15 @@ describe('signing in through a provider from an app', () => {
       store: memoryFlowStore(),
     });
 
-    const end = await auth.test(provider);
+    const end = await auth[purpose](provider);
 
-    expect(calls[0]?.path).toBe('/admin/sign-in/test');
+    expect(calls[0]?.path).toBe(path);
     expect(calls[0]?.body).toEqual({
       provider: 'p0',
       returnTo: 'app',
       origin: 'https://kroma.example',
     });
-    expect(end?.purpose).toBe('test');
+    expect(end?.purpose).toBe(purpose);
   });
 
   it('carries the invitation the person arrived on', async () => {
@@ -216,6 +219,16 @@ describe('the other ways in', () => {
       'password',
       'passkey',
     ]);
+  });
+
+  it('signs in with a name and a password', async () => {
+    const { client, calls } = recordingClient(() => ({ json: signedIn }));
+    const auth = createAuth({ client, browser: appBrowser(null), store: memoryFlowStore() });
+
+    const result = await auth.signIn.password('lea', 'pw');
+
+    expect(result.user.username).toBe('lea');
+    expect(calls[0]?.body).toEqual({ email: 'lea', password: 'pw' });
   });
 
   it('signs in with a passkey through the prompt the shell gave', async () => {

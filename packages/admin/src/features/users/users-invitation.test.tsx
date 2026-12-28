@@ -23,6 +23,7 @@ vi.mock('@kromatv/ui/kit', async (importOriginal) => ({
 }));
 
 const LINK = 'https://kroma.example/join?invite=t1';
+const IN_THE_APP = 'https://open.kroma.tv/#kroma.example/join?invite=t1';
 
 const inputHost = createInputTestHost();
 
@@ -62,7 +63,7 @@ describe('the invitation of an account that waits', () => {
 
     mint();
 
-    await waitFor(() => expect(screen.getByDisplayValue(LINK)).toBeTruthy());
+    await waitFor(() => expect(screen.getByDisplayValue(IN_THE_APP)).toBeTruthy());
     expect(api.inviteUser).toHaveBeenCalledWith('u1');
     expect(api.confirm).not.toHaveBeenCalled();
     expect(api.onMinted).toHaveBeenCalled();

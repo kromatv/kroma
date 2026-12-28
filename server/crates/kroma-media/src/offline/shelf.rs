@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use kroma_primitives::{file_stamp, short_hash};
+use kroma_primitives::{changed_ms, file_stamp, short_hash};
 
 use super::recipe::Recipe;
 
@@ -89,6 +90,26 @@ pub(super) fn touch(path: &Path) -> bool {
 
 pub(super) fn written(root: &Path, key: &str, pass: u64) -> PathBuf {
     work(root, key).join(format!("{pass}.{FINISHED}"))
+}
+
+/// What the file `pass` makes for `key` is known by, from its first byte on.
+pub(super) fn tag(key: &str, pass: u64) -> String {
+    format!("{key}-{pass:x}")
+}
+
+/// Puts what `pass` made on the shelf, where its date keeps the pass.
+pub(super) fn keep(out: &Path, finished: &Path, pass: u64) -> io::Result<()> {
+    let begun = UNIX_EPOCH + Duration::from_millis(pass);
+    fs::File::options()
+        .append(true)
+        .open(out)?
+        .set_modified(begun)?;
+    fs::rename(out, finished)
+}
+
+/// The pass that made the file at `path`.
+pub(super) fn pass_of(path: &Path) -> Option<u64> {
+    u64::try_from(changed_ms(&fs::metadata(path).ok()?)).ok()
 }
 
 pub(super) fn kept(root: &Path, used: &HashMap<String, Instant>) -> Vec<Kept> {

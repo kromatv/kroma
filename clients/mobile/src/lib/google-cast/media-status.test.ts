@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sdkDevice, sdkStatus } from './fake-sdk.fixture';
+import { CAST_NOTE, sdkDevice, sdkStatus } from './fake-sdk.fixture';
 import { parseDevice, parseDevices, parseMediaStatus } from './media-status';
 
 describe('parseDevices', () => {
@@ -13,6 +13,10 @@ describe('parseDevices', () => {
     const report = [sdkDevice('tv', 'Living room'), sdkDevice('speaker', 'Kitchen', ['AudioOut'])];
 
     expect(parseDevices(report).map((device) => device.id)).toEqual(['tv']);
+  });
+
+  it('leaves out a device that does not say what it can do', () => {
+    expect(parseDevices([{ deviceId: 'old', friendlyName: 'Attic' }])).toEqual([]);
   });
 
   it('drops an entry without an id and keeps the rest', () => {
@@ -33,6 +37,10 @@ describe('parseDevice', () => {
     });
   });
 
+  it('names a device that gives neither a name nor a model by its id', () => {
+    expect(parseDevice({ deviceId: 'abc' })).toEqual({ id: 'abc', name: 'abc', model: null });
+  });
+
   it('reads no device from a null session', () => {
     expect(parseDevice(null)).toBeNull();
   });
@@ -44,6 +52,7 @@ describe('parseMediaStatus', () => {
 
     expect(parseMediaStatus(status)).toEqual({
       itemId: 'item-1',
+      note: null,
       state: 'playing',
       idleReason: null,
       positionSec: 612.5,
@@ -92,6 +101,12 @@ describe('parseMediaStatus', () => {
     const status = sdkStatus('playing', 1, { mediaInfo: { customData: { contentId: 'x' } } });
 
     expect(parseMediaStatus(status)?.itemId).toBeNull();
+  });
+
+  it('reads the note its load left', () => {
+    const status = sdkStatus('playing', 1, { mediaInfo: { customData: CAST_NOTE } });
+
+    expect(parseMediaStatus(status)).toMatchObject({ itemId: 'item-1', note: CAST_NOTE });
   });
 
   it('has no duration for a stream whose length the TV does not know', () => {

@@ -31,18 +31,19 @@ pub(super) fn snapshot_path(path: &Path, version: u32) -> PathBuf {
 }
 
 pub(crate) fn snapshots_of(path: &Path) -> Vec<PathBuf> {
-    let prefix = format!(
-        "{}.pre-v",
-        path.file_name().unwrap_or_default().to_string_lossy()
-    );
-    let Some(Ok(entries)) = path.parent().map(std::fs::read_dir) else {
-        return Vec::new();
+    beside(path, "pre-v").into_iter().map(|(_, copy)| copy).collect()
+}
+
+pub(crate) fn beside(path: &Path, marker: &str) -> Vec<(String, PathBuf)> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let prefix = format!("{name}.{marker}");
+    let marked = |entry: std::fs::DirEntry| {
+        let name = entry.file_name();
+        let version = name.to_string_lossy().strip_prefix(&prefix)?.to_owned();
+        Some((version, entry.path()))
     };
-    entries
-        .flatten()
-        .filter(|e| e.file_name().to_string_lossy().starts_with(&prefix))
-        .map(|e| e.path())
-        .collect()
+    let folder = path.parent().into_iter().flat_map(std::fs::read_dir);
+    folder.flatten().flatten().filter_map(marked).collect()
 }
 
 fn prune_snapshots(path: &Path) {

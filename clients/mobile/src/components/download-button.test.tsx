@@ -52,6 +52,12 @@ describe('the download button of a title', () => {
     expect(faces.size).toBe(6);
   });
 
+  it('fills a ring while the server prepares the file, as while it downloads', () => {
+    drawn({ status: 'preparing', progress: 0.4 });
+
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('40');
+  });
+
   it('answers a press', () => {
     drawn({ status: 'waiting', progress: null });
 

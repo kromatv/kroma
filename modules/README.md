@@ -28,7 +28,7 @@ and Docker. Create a module and start the dev loop:
 ```bash
 bunx @kromatv/sdk create tv.acme.notes
 cd tv.acme.notes
-bunx kroma dev
+bun run kroma dev
 ```
 
 Replace `tv.acme.notes` with an id of your own. With no server on
@@ -36,7 +36,7 @@ Replace `tv.acme.notes` with an id of your own. With no server on
 Docker image, and prints its address and the password of its owner, `dev`. It
 installs the module, and installs it again on every save. Its page is under
 **Admin** > **System**. To use a server you keep instead, sign in to it once
-with `bunx kroma login` and its address.
+with `bun run kroma login` and its address.
 
 [Write your first module](../docs/modules/first-module.md) walks through it
 step by step: the page, the component, the generated client, the tests, and
@@ -54,6 +54,8 @@ server built from source when none is running.
 
 - [Iterate on a server](../docs/modules/dev-loop.md): `kroma dev`, the
   throwaway server, `kroma login`, and the page served live.
+- [Draw the module's icon](../docs/modules/icon.md): the icon studio, `kroma
+  icon`, and what an icon may hold.
 - [Add routes and call them from the page](../docs/modules/routes.md): route
   attributes, permissions, errors, state, and the generated client.
 - [Build the page](../docs/modules/frontend.md): the navigation, what a page
@@ -81,6 +83,8 @@ server built from source when none is running.
   the list on modules.kroma.tv, and the release of this repository's modules.
 - [Move a module to a new SDK](../docs/modules/upgrading.md): `kroma upgrade`,
   and what changed since the version it had.
+- [What a new SDK breaks](../docs/modules/breaking-changes.md): what is gone in
+  each release, and what to write instead.
 
 ## Reference
 

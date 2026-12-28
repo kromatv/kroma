@@ -1,12 +1,7 @@
 // `direct` opens the original file; `master` is the server's HLS remux from `baseSec`. AVPlay
 // draws on a plane behind the page.
 
-import {
-  audioTracksOf,
-  AVPLAY_HLS_CAPS,
-  decodableAudioCodecs,
-  decodableVideoCodecs,
-} from '@kromatv/core';
+import { audioTracksOf } from '@kromatv/core';
 import type { AudioFilterMode, PlaneRect } from '@kromatv/ui';
 import {
   bestEffort,
@@ -18,11 +13,8 @@ import { AvplayDirectSource } from '#tv/features/playback/player/avplay-direct';
 import { AvplayLanding, seekToAnchor } from '#tv/features/playback/player/avplay-landing';
 import { AvplayPlane } from '#tv/features/playback/player/avplay-plane';
 import { AvplaySeeks } from '#tv/features/playback/player/avplay-seeks';
-import {
-  BaseTvEngine,
-  type EngineOptions,
-  serverAudioFilter,
-} from '#tv/features/playback/player/base-engine';
+import { BaseTvEngine, type EngineOptions } from '#tv/features/playback/player/base-engine';
+import { avplayMasterUrl } from '#tv/features/playback/player/master-url';
 import { type AvplayApi, getAvplay } from '#tv/shared/playback/engine';
 
 export class AvplayEngine extends BaseTvEngine {
@@ -63,25 +55,8 @@ export class AvplayEngine extends BaseTvEngine {
     this.open();
   }
 
-  /** A filtered master carries the loudness filter in its mode segment: AVPlay
-   * has no client-side audio DSP, so the server's remux applies it instead. */
-  protected sourceUrl(): string {
-    if (this.mode === 'master' && this.filter !== 'off') {
-      return this.client.media.hlsMasterUrl(this.item.id, false, this.baseSec, this.rendition, {
-        filter: serverAudioFilter(this.filter),
-        copyCodecs: this.declaredAudioCodecs(),
-        videoCodecs: this.declaredVideoCodecs(),
-      });
-    }
-    return super.sourceUrl();
-  }
-
-  protected override declaredAudioCodecs(): string[] {
-    return decodableAudioCodecs(AVPLAY_HLS_CAPS);
-  }
-
-  protected override declaredVideoCodecs(): string[] {
-    return decodableVideoCodecs(AVPLAY_HLS_CAPS);
+  protected override masterUrl(): string {
+    return avplayMasterUrl(this.opening(), this.filter);
   }
 
   /** Reloads the source at the current position with the new filter mode; a
@@ -172,9 +147,6 @@ export class AvplayEngine extends BaseTvEngine {
   }
 
   private handleVisibility(): void {
-    if (this.destroyed) {
-      return;
-    }
     if (document.visibilityState === 'hidden') {
       bestEffort(() => this.api.suspend());
       return;

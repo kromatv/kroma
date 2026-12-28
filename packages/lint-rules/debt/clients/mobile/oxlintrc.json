@@ -13,12 +13,10 @@
     {
       "files": [
         "clients/mobile/src/app/\\(app\\)/connect-device.tsx",
-        "clients/mobile/src/app/\\(app\\)/genre/\\[name\\].tsx",
         "clients/mobile/src/app/\\(app\\)/player/\\[id\\].tsx",
         "clients/mobile/src/app/\\(app\\)/trailer/\\[kind\\]/\\[tmdbId\\].tsx",
         "clients/mobile/src/app/_layout.tsx",
         "clients/mobile/src/components/auth-phases.component.tsx",
-        "clients/mobile/src/components/cast/cast-device-list.component.tsx",
         "clients/mobile/src/components/cast/cast-mini-bar.component.tsx",
         "clients/mobile/src/components/cast/track-picker-sheet.component.tsx",
         "clients/mobile/src/components/detail-actions.component.tsx",
@@ -46,7 +44,6 @@
         "clients/mobile/src/player/scrub-bar.component.tsx",
         "clients/mobile/src/player/sheet-menu.component.tsx",
         "clients/mobile/src/player/sub-appearance-view.component.tsx",
-        "clients/mobile/src/player/track-sheet-rows.component.tsx",
         "clients/mobile/src/player/trailer-player.component.tsx",
         "clients/mobile/src/player/use-chrome-reveal.hook.ts",
         "clients/mobile/src/player/video-surface.component.tsx",
@@ -79,12 +76,6 @@
       ],
       "rules": {
         "eslint/no-console": "off"
-      }
-    },
-    {
-      "files": ["clients/mobile/src/lib/local-ip.test.ts"],
-      "rules": {
-        "eslint/no-underscore-dangle": "off"
       }
     },
     {
@@ -133,7 +124,6 @@
         "clients/mobile/src/lib/downloads/store.ts",
         "clients/mobile/src/lib/home-filter.test.ts",
         "clients/mobile/src/lib/lang-prefs.test.ts",
-        "clients/mobile/src/lib/local-ip.test.ts",
         "clients/mobile/src/lib/notifications/push.test.ts",
         "clients/mobile/src/lib/notifications/relay.test.ts",
         "clients/mobile/src/lib/notifications/taps.test.ts",
@@ -197,7 +187,6 @@
         "clients/mobile/src/lib/downloads/store.ts",
         "clients/mobile/src/lib/home-filter.test.ts",
         "clients/mobile/src/lib/lang-prefs.test.ts",
-        "clients/mobile/src/lib/local-ip.test.ts",
         "clients/mobile/src/lib/notifications/push.test.ts",
         "clients/mobile/src/lib/notifications/relay.test.ts",
         "clients/mobile/src/lib/notifications/taps.test.ts",

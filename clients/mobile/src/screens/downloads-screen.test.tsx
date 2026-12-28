@@ -3,10 +3,10 @@ import { onlineManager } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HoldMenuProps } from '#mobile/components/hold-menu/hold-menu-props';
 import type { DownloadingMode } from '#mobile/lib/downloads';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
 import type { DownloadEntry } from '#mobile/lib/downloads/store';
+import { longPress } from '#mobile/lib/long-press.fixture';
 import {
   holdAlerts,
   openScreen,
@@ -60,6 +60,7 @@ vi.mock('#mobile/components/kromie/page-kromie.component', () => ({
   PageKromie: ({ scene }: { scene: string }) => <p>{`a kromie, ${scene}`}</p>,
 }));
 vi.mock('expo-router', async () => (await import('./signed-in-phone.fixture')).routerStub);
+vi.mock('expo-keep-awake', () => ({ useKeepAwake: () => undefined }));
 vi.mock('expo-file-system/legacy', () => ({
   getFreeDiskStorageAsync: async () => held.disk.free,
   getTotalDiskCapacityAsync: held.capacity,
@@ -78,18 +79,6 @@ vi.mock('react-native-gesture-handler/ReanimatedSwipeable', async () => {
   return { default: Swipeable };
 });
 vi.mock('@gorhom/bottom-sheet', () => ({}));
-vi.mock('#mobile/components/hold-menu/hold-menu.component', () => ({
-  HoldMenu: ({ entries, children }: HoldMenuProps) => (
-    <>
-      {children({ onLongPress: () => undefined })}
-      {entries.map((entry) => (
-        <button key={entry.key} type="button" onClick={() => entry.onSelect()}>
-          {`held: ${entry.label}`}
-        </button>
-      ))}
-    </>
-  ),
-}));
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', () => ({ useClient: () => signedInPhone.client }));
 vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => held.downloads }));
@@ -227,13 +216,47 @@ describe('the downloads on this phone', () => {
     expect(signedInPhone.router.push).toHaveBeenCalledWith('/player/i1');
   });
 
-  it('deletes a title from its long press too', () => {
+  it('deletes a title from its long press too, without playing it', () => {
     held.downloads.entries = [kept(HEAT)];
     openScreen(<Downloads />);
 
-    fireEvent.click(screen.getByText('held: offline.remove'));
+    longPress(screen.getByText('Heat'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'offline.remove' }));
 
     expect(held.downloads.remove).toHaveBeenCalledExactlyOnceWith('i1');
+    expect(signedInPhone.router.push).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { title: 'Heat', item: HEAT, entry: 'player.play', opened: '/player/i1' },
+    { title: 'Heat', item: HEAT, entry: 'content.seeDetails', opened: '/item/i1' },
+    { title: 'The Office', item: DUNDIES, entry: 'content.openShow', opened: '/show/office' },
+  ])('leads from a long press on $title to $opened', ({ title, item, entry, opened }) => {
+    held.downloads.entries = [kept(item)];
+    openScreen(<Downloads />);
+
+    longPress(screen.getByText(title));
+    fireEvent.click(screen.getByRole('menuitem', { name: entry }));
+
+    expect(signedInPhone.router.push).toHaveBeenCalledExactlyOnceWith(opened);
+  });
+
+  it('says in the menu where a title started picks up', () => {
+    held.downloads.entries = [kept(HEAT)];
+    held.leftAt = {
+      i1: {
+        itemId: HEAT.id,
+        positionMs: 2_520_000,
+        durationMs: 9_300_000,
+        updatedAt: '',
+        resumable: true,
+      },
+    };
+    openScreen(<Downloads />);
+
+    longPress(screen.getByText('Heat'));
+
+    expect(screen.getByRole('menuitem', { name: 'player.resumeAt 42:00' })).toBeTruthy();
   });
 
   it('closes the swiped row and deletes its download', () => {

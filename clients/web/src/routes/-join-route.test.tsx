@@ -180,15 +180,13 @@ describe('the join route', () => {
 
 describe('the way from the web to the app', () => {
   it('opens the same invitation in the app from a phone', async () => {
-    const assign = vi.fn();
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ANDROID);
-    vi.stubGlobal('location', { origin: 'http://localhost', assign });
+
     await join();
 
-    await press('Open in the KROMA app');
-
-    expect(assign).toHaveBeenCalledExactlyOnceWith(
-      'kroma://join?server=http%3A%2F%2Flocalhost&invite=i1',
+    expect(screen.getByRole('link', { name: 'Open in the KROMA app' })).toHaveProperty(
+      'href',
+      `https://open.kroma.tv/#${window.location.origin}/join?invite=i1`,
     );
   });
 
@@ -197,7 +195,7 @@ describe('the way from the web to the app', () => {
 
     await join();
 
-    expect(screen.queryByRole('button', { name: 'Open in the KROMA app' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open in the KROMA app' })).toBeNull();
   });
 });
 

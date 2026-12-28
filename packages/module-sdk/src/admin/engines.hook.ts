@@ -13,7 +13,7 @@ import { useAdminHost } from './context';
 export type EngineChoice = EngineContribution & { id: string };
 
 function hasAddFlow(c: EngineContribution): c is EngineChoice {
-  return c.id != null && (c.flow != null || (c.fields?.length ?? 0) > 0);
+  return c.id != null && (c.flow != null || Boolean(c.fields?.length));
 }
 
 /** The modules installed on the server. Keyed on `['modules']`, the module

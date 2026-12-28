@@ -33,7 +33,7 @@ const viewerCard = sv({
     bg: 'surface1',
     overflow: 'hidden',
     ':hover': { border: 'accent/40', bg: 'accentSoft' },
-    ':focus': { border: 'accent/40', bg: 'accentSoft' },
+    ':focus': { borderColor: 'transparent', bg: 'accentSoft' },
   },
 });
 

@@ -1,5 +1,7 @@
-import { Icon, type IconName, Select, useBreakpoint } from '@kromatv/ui/kit';
+import { Icon, type IconName, Select, styles, useBreakpoint } from '@kromatv/ui/kit';
 import type { StyleProp, ViewStyle } from 'react-native';
+
+const s = styles({ folded: { px: 10, gap: 4 } });
 
 export interface CompactTriggerProps {
   icon: IconName;
@@ -14,7 +16,7 @@ export interface CompactTriggerProps {
 export function CompactTrigger({ icon, active = false, style }: Readonly<CompactTriggerProps>) {
   const phone = useBreakpoint() === 'base';
   return (
-    <Select.Trigger size="sm" style={phone ? undefined : style}>
+    <Select.Trigger size="sm" style={phone ? s.folded : style}>
       {phone ? (
         <Icon name={icon} size={18} color={active ? 'accent' : 'textMuted'} />
       ) : (

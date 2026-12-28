@@ -41,13 +41,13 @@ describe('the grip on a task', () => {
     expect(settled.how).toBe('running');
   });
 
-  it('gives up on a resume that moves no byte in twenty seconds', async () => {
+  it('gives up on a resume that moves no byte in five minutes', async () => {
     const fake = fakeTask();
     const { settled, handle } = drive(fake);
     handle.pause();
     handle.resume();
 
-    await vi.advanceTimersByTimeAsync(19_999);
+    await vi.advanceTimersByTimeAsync(299_999);
     const before = settled.how;
     await vi.advanceTimersByTimeAsync(1);
 
@@ -71,7 +71,7 @@ describe('the grip on a task', () => {
     act(fake, handle);
     const before = [...fake.calls];
 
-    await vi.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(300_000);
 
     expect(fake.calls).toEqual(before);
   });
@@ -80,10 +80,10 @@ describe('the grip on a task', () => {
     const fake = fakeTask();
     const { settled, handle } = drive(fake);
     handle.resume();
-    await vi.advanceTimersByTimeAsync(15_000);
+    await vi.advanceTimersByTimeAsync(200_000);
     handle.resume();
 
-    await vi.advanceTimersByTimeAsync(15_000);
+    await vi.advanceTimersByTimeAsync(200_000);
 
     expect(settled.how).toBe('running');
   });

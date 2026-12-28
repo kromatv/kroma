@@ -27,9 +27,12 @@ fn a_modules_own_database_travels_with_the_backup() {
 
     let summary = import_portable(&dst, &dst_dir, &doc, false).unwrap();
     assert!(
-        summary.contains(&("tv.kroma.indexer/indexers".to_string(), 1)),
+        summary
+            .counts
+            .contains(&("tv.kroma.indexer/indexers".to_string(), 1)),
         "{summary:?}"
     );
+    assert_eq!(summary.left_out, ["tv.kroma.broken"]);
     import_portable(&dst, &dst_dir, &doc, true).unwrap();
     assert_eq!(store_count(&dst_store, "indexers"), 1);
     let key: String = Connection::open(&dst_store)
@@ -42,23 +45,40 @@ fn a_modules_own_database_travels_with_the_backup() {
 }
 
 #[test]
-fn rows_for_a_module_this_server_does_not_have_are_left_in_the_document() {
+fn rows_for_a_module_this_server_does_not_have_stay_in_the_backup_and_the_module_is_named() {
     let dst = fresh_pool("mod-absent");
     let dir = data_dir(&dst);
     let mut doc = empty_doc();
+    doc.modules
+        .insert("tv.kroma.indexer".into(), indexer_rows());
     doc.modules.insert(
-        "tv.kroma.indexer".into(),
-        BTreeMap::from([(
-            "indexers".to_string(),
-            vec![Map::from_iter([("id".to_string(), Value::from("ix1"))])],
-        )]),
+        "tv.kroma.empty".into(),
+        BTreeMap::from([("notes".to_string(), Vec::new())]),
     );
 
-    assert!(import_portable(&dst, &dir, &doc, false).unwrap().is_empty());
+    let summary = import_portable(&dst, &dir, &doc, false).unwrap();
+
+    assert!(summary.counts.is_empty(), "{summary:?}");
+    assert_eq!(summary.left_out, ["tv.kroma.indexer"]);
     assert!(
         !dir.join("databases/tv.kroma.indexer/module.sqlite")
             .exists()
     );
+}
+
+#[test]
+fn a_module_whose_database_has_no_place_for_any_of_the_rows_is_named() {
+    let dst = fresh_pool("mod-other-tables");
+    let dir = data_dir(&dst);
+    seed_indexer_store(&dir, "DROP TABLE indexers;");
+    let mut doc = empty_doc();
+    doc.modules
+        .insert("tv.kroma.indexer".into(), indexer_rows());
+
+    let restored = import_portable(&dst, &dir, &doc, false).unwrap();
+
+    assert_eq!(restored.counts, []);
+    assert_eq!(restored.left_out, ["tv.kroma.indexer"]);
 }
 
 #[test]
@@ -70,22 +90,15 @@ fn a_module_id_that_is_a_path_never_becomes_one() {
     let mut doc = empty_doc();
     doc.modules.insert(
         "../outside/databases/tv.kroma.indexer".into(),
-        BTreeMap::from([(
-            "indexers".to_string(),
-            vec![Map::from_iter([
-                ("id".to_string(), Value::from("ix1")),
-                ("name".to_string(), Value::from("J")),
-                ("api_key".to_string(), Value::from("k")),
-                ("created_at".to_string(), Value::from(1)),
-            ])],
-        )]),
+        indexer_rows(),
     );
 
-    assert!(import_portable(&dst, &dir, &doc, false).unwrap().is_empty());
+    let summary = import_portable(&dst, &dir, &doc, false).unwrap();
+
+    assert_eq!(summary, Restored::default());
     assert_eq!(store_count(&store, "indexers"), 0);
 }
 
-#[cfg(unix)]
 fn indexer_rows() -> BTreeMap<String, Vec<Map<String, Value>>> {
     BTreeMap::from([(
         "indexers".to_string(),
@@ -127,7 +140,8 @@ fn a_restore_never_writes_through_a_link() {
 
     let summary = import_portable(&dst, &dir, &doc, true).unwrap();
 
-    assert!(summary.is_empty(), "{summary:?}");
+    assert!(summary.counts.is_empty(), "{summary:?}");
+    assert_eq!(summary.left_out, ["tv.kroma.indexer"]);
     assert_eq!(store_count(&outside, "indexers"), 0);
 }
 
@@ -146,7 +160,8 @@ fn a_restore_never_writes_through_a_journal_that_is_a_link() {
 
     let summary = import_portable(&dst, &dir, &doc, false).unwrap();
 
-    assert!(summary.is_empty(), "{summary:?}");
+    assert!(summary.counts.is_empty(), "{summary:?}");
+    assert_eq!(summary.left_out, ["tv.kroma.indexer"]);
     assert_eq!(std::fs::read_to_string(&elsewhere).unwrap(), "untouched");
 }
 
@@ -184,9 +199,37 @@ fn only_a_folder_named_like_a_module_that_holds_a_database_is_exported() {
     std::fs::copy(&store, stores.join("not a module").join(MODULE_STORE)).unwrap();
     std::fs::create_dir_all(stores.join("tv.kroma.empty")).unwrap();
 
-    let found = module_stores(&dir);
+    let found = module_stores(&dir).unwrap();
 
     assert_eq!(found, [("tv.kroma.indexer".to_string(), store)]);
+}
+
+#[test]
+fn a_database_that_cannot_be_read_is_named_and_the_others_are_exported() {
+    let src = fresh_pool("mod-unread");
+    let dir = data_dir(&src);
+    seed_indexer_store(&dir, "");
+    let broken = dir
+        .join(kroma_sqlite::MODULE_DATABASES_DIR)
+        .join("tv.kroma.broken");
+    std::fs::create_dir_all(&broken).unwrap();
+    std::fs::write(broken.join(MODULE_STORE), "not a database".repeat(100)).unwrap();
+
+    let doc = export_portable(&src, &dir).unwrap();
+
+    assert_eq!(doc.missing_modules, ["tv.kroma.broken"]);
+    assert!(doc.modules.contains_key("tv.kroma.indexer"));
+}
+
+#[test]
+fn a_folder_of_databases_that_cannot_be_listed_is_not_an_empty_one() {
+    let src = fresh_pool("mod-unlisted");
+    let dir = data_dir(&src);
+    std::fs::write(dir.join(kroma_sqlite::MODULE_DATABASES_DIR), "a file").unwrap();
+
+    let doc = export_portable(&src, &dir).unwrap();
+
+    assert_eq!(doc.missing_modules, ["every module"]);
 }
 
 #[test]

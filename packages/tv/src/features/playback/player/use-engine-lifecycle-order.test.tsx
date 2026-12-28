@@ -41,6 +41,7 @@ function fakeBackend(journal: string[], surface: Surface) {
       built.push({ engine, on: listeners });
       return recordedInto(journal, engine);
     },
+    masterUrl: () => null,
     Surface: () => null,
     pictureInPicture: () => false,
   };

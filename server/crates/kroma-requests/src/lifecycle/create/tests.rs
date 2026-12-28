@@ -3,9 +3,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use super::*;
-use crate::lifecycle::test_fixtures::{body, breaking_bad, ep, movie_detail, show_body, user};
+use crate::lifecycle::test_fixtures::{body, ep, movie_detail, show_body, user};
 use crate::lifecycle::test_support::{
-    host_without_tmdb, seed_movie_item, seed_show, seed_user, test_host, wanted_pairs, TestHost,
+    breaking_bad, host_without_tmdb, seed_movie_item, seed_show, seed_user, test_host, wanted_pairs, TestHost,
 };
 use crate::model::Audience;
 use crate::testing::FakeTmdb;

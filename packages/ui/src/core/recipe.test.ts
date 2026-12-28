@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type StyleDecl, sv, svFor } from '#ui/core';
+import { bindRecipe } from '#ui/core/recipe';
+import { DEFAULT_STYLE_SCOPE } from '#ui/core/style-scope';
 
 describe('sv', () => {
   const card = sv({
@@ -50,6 +52,15 @@ describe('sv', () => {
       defaults: { big: 'false' },
     });
     expect(one({ big: 'true' }).root).toEqual({ padding: 20 });
+  });
+
+  it('takes an option that says nothing of a slot', () => {
+    const one = sv({
+      slots: { root: { padding: 4 } },
+      variants: { big: { true: { root: undefined } } },
+    });
+    expect(one({ big: true }).root).toEqual({ padding: 4 });
+    expect(bindRecipe(one, DEFAULT_STYLE_SCOPE)({ big: true }).root).toEqual({ padding: 4 });
   });
 
   it('works with no variants at all', () => {

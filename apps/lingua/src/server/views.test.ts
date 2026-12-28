@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { Store } from '#site/store/store';
+import { saveConfirms } from './confirms';
 import { startLanguage } from './locales';
 import { ada, confirmTitle, draftPlay, pageContext, seededStore } from './test-support';
 import { languageOf } from '#site/lib/language';
 import { homeView, localeView, namespaceView, projectView, siteView } from './views';
+
+const UNREAD = {
+  headSha: 'h',
+  treeSha: 't',
+  config: null,
+  configError: 'lingua.json is missing',
+  at: 1,
+};
 
 async function storeWithWork(): Promise<Store> {
   const store = await seededStore();
@@ -71,13 +80,7 @@ describe('projectView', () => {
 
   it('lists no language for a project whose lingua.json does not read', async () => {
     const store = await seededStore();
-    await store.setSynced('o/r', {
-      headSha: 'h',
-      treeSha: 't',
-      config: null,
-      configError: 'lingua.json is missing',
-      at: 1,
-    });
+    await store.setSynced('o/r', UNREAD);
 
     const view = await projectView(pageContext(store, null), 'o/r');
 
@@ -133,30 +136,17 @@ describe('homeView', () => {
 
   it('says why a project cannot be translated', async () => {
     const store = await seededStore();
-    await store.upsertProject({ id: 'o/broken', branch: 'main', pinned: false });
-    await store.setSynced('o/broken', {
-      headSha: 'h',
-      treeSha: 't',
-      config: '{}',
-      configError: null,
-      at: 1,
-    });
-    await store.upsertProject({ id: 'o/missing', branch: 'main', pinned: false });
-    await store.setSynced('o/missing', {
-      headSha: 'h',
-      treeSha: 't',
-      config: null,
-      configError: 'lingua.json is missing',
-      at: 1,
-    });
-    await store.upsertProject({ id: 'o/unlisted', branch: 'main', pinned: false });
-    await store.setSynced('o/unlisted', {
-      headSha: 'h',
-      treeSha: 't',
-      config: JSON.stringify({ projects: [{ path: 'loc' }] }),
-      configError: null,
-      at: 1,
-    });
+    const configs = {
+      'o/broken': { config: '{}', configError: null },
+      'o/missing': {},
+      'o/unlisted': { config: JSON.stringify({ projects: [{ path: 'loc' }] }), configError: null },
+    };
+    await Promise.all(
+      Object.entries(configs).map(async ([id, read]) => {
+        await store.upsertProject({ id, branch: 'main', pinned: false });
+        await store.setSynced(id, { ...UNREAD, ...read });
+      }),
+    );
 
     const view = await homeView(pageContext(store, null));
 
@@ -238,6 +228,51 @@ describe('namespaceView for a contributor', () => {
       draft: null,
       confirmed: true,
     });
+  });
+
+  it('reads the forms of a plural that has no base key as the one message they are', async () => {
+    const store = await seededStore();
+    const body = JSON.stringify({
+      'c.calls_one': '{count} call',
+      'c.calls_other': '{count} calls',
+    });
+    const file = { kind: 'catalog', locale: 'en', file: 'c', path: 'loc/en/c.json' } as const;
+    await store.replaceFiles('o/r', [{ ...file, blobSha: 'x', body }], []);
+
+    await saveConfirms(
+      store,
+      { user: ada, now: 1 },
+      { project: 'o/r', locale: 'fr', keys: ['c.calls_one'] },
+    );
+    const view = await namespaceView(pageContext(store, ada), 'o/r', { locale: 'fr', file: 'c' });
+
+    expect(view?.rows.map((row) => [row.key, row.confirmed])).toEqual([
+      ['c.calls_one', true],
+      ['c.calls_other', true],
+    ]);
+  });
+
+  it('keeps a row of its own for a form the source has no message for', async () => {
+    const store = await seededStore();
+    const source = { 'c.seats': 'Seats', 'c.seats_row_one': 'A row', 'c.seats_row_one_two': 'Two' };
+    const written = { en: source, fr: { 'c.seats_row_one_one': 'Une rangée' } };
+    const files = Object.entries(written).map(([locale, catalog]) => ({
+      kind: 'catalog' as const,
+      locale,
+      file: 'c',
+      path: `loc/${locale}/c.json`,
+      blobSha: 'x',
+      body: JSON.stringify(catalog),
+    }));
+    await store.replaceFiles('o/r', files, []);
+
+    const view = await namespaceView(pageContext(store, null), 'o/r', { locale: 'fr', file: 'c' });
+
+    expect(view?.rows.map((row) => [row.key, row.state])).toEqual([
+      ['c.seats', 'missing'],
+      ['c.seats_row_one', 'missing'],
+      ['c.seats_row_one_one', 'translated'],
+    ]);
   });
 
   it('has no page for a file the source does not have, or a language the project does not offer', async () => {

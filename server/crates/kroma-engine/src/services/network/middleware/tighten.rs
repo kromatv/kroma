@@ -1,5 +1,6 @@
 use kroma_http::address::WebTarget;
 use kroma_module_wire::{PolicyAsk, PolicyDecision, PolicyVerdict};
+use serde_json::json;
 
 use super::super::rules::Action;
 use super::super::Network;
@@ -109,9 +110,5 @@ fn rule_of(module: &str) -> String {
 }
 
 fn spelled(action: &Action) -> String {
-    match action {
-        Action::Direct => "direct".to_string(),
-        Action::Block => "block".to_string(),
-        Action::Network(name) => name.clone(),
-    }
+    json!(action).as_str().unwrap_or_default().to_owned()
 }

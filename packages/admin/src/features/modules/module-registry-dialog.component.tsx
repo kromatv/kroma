@@ -22,7 +22,7 @@ function AddressField({ form, hint }: Readonly<FormProps & { hint: MessageKey }>
   return (
     <Field.Root
       label={t('admin.moduleStore.registryAddress')}
-      error={form.refused ? t('admin.registriesHttps') : undefined}
+      error={form.problem ? t(form.problem) : undefined}
     >
       <Field.Input
         type="url"
@@ -128,7 +128,7 @@ const closingWith = (onClose: () => void) => async (taken: Promise<boolean>) => 
  *  what it serves is shown first, or why it cannot be read. */
 export function AddRegistryDialog({ registries, onClose }: Readonly<RegistryDialogProps>) {
   const t = useT();
-  const form = useRegistryForm(null);
+  const form = useRegistryForm(null, registries);
   const settle = closingWith(onClose);
   return (
     <Dialog.Root open width="md" title={t('admin.registriesAdd')} onClose={onClose}>
@@ -164,7 +164,7 @@ export function EditRegistryDialog({
   registries,
   onClose,
 }: Readonly<EditRegistryDialogProps>) {
-  const form = useRegistryForm(registry);
+  const form = useRegistryForm(registry, registries);
   const settle = closingWith(onClose);
   const remove = () => void settle(registries.remove(registry));
   return (

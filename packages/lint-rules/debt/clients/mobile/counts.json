@@ -6,12 +6,10 @@
   },
   "eslint/max-lines-per-function": {
     "clients/mobile/src/app/(app)/connect-device.tsx": 1,
-    "clients/mobile/src/app/(app)/genre/[name].tsx": 1,
     "clients/mobile/src/app/(app)/player/[id].tsx": 1,
     "clients/mobile/src/app/(app)/trailer/[kind]/[tmdbId].tsx": 1,
     "clients/mobile/src/app/_layout.tsx": 1,
     "clients/mobile/src/components/auth-phases.component.tsx": 1,
-    "clients/mobile/src/components/cast/cast-device-list.component.tsx": 1,
     "clients/mobile/src/components/cast/cast-mini-bar.component.tsx": 1,
     "clients/mobile/src/components/cast/track-picker-sheet.component.tsx": 1,
     "clients/mobile/src/components/detail-actions.component.tsx": 2,
@@ -39,7 +37,6 @@
     "clients/mobile/src/player/scrub-bar.component.tsx": 1,
     "clients/mobile/src/player/sheet-menu.component.tsx": 1,
     "clients/mobile/src/player/sub-appearance-view.component.tsx": 1,
-    "clients/mobile/src/player/track-sheet-rows.component.tsx": 2,
     "clients/mobile/src/player/trailer-player.component.tsx": 1,
     "clients/mobile/src/player/use-chrome-reveal.hook.ts": 1,
     "clients/mobile/src/player/video-surface.component.tsx": 1,
@@ -56,9 +53,6 @@
   "eslint/no-console": {
     "clients/mobile/src/lib/device-store.ts": 1,
     "clients/mobile/src/lib/notifications/use-download-prompt.hook.ts": 1
-  },
-  "eslint/no-underscore-dangle": {
-    "clients/mobile/src/lib/local-ip.test.ts": 3
   },
   "kroma/no-boolean-flag-param": {
     "clients/mobile/src/components/sign-in-hooks.ts": 1,
@@ -90,7 +84,6 @@
     "clients/mobile/src/lib/downloads/store.ts": 1,
     "clients/mobile/src/lib/home-filter.test.ts": 4,
     "clients/mobile/src/lib/lang-prefs.test.ts": 4,
-    "clients/mobile/src/lib/local-ip.test.ts": 2,
     "clients/mobile/src/lib/notifications/push.test.ts": 5,
     "clients/mobile/src/lib/notifications/relay.test.ts": 8,
     "clients/mobile/src/lib/notifications/taps.test.ts": 4,
@@ -139,7 +132,6 @@
     "clients/mobile/src/lib/downloads/store.ts": 1,
     "clients/mobile/src/lib/home-filter.test.ts": 4,
     "clients/mobile/src/lib/lang-prefs.test.ts": 1,
-    "clients/mobile/src/lib/local-ip.test.ts": 1,
     "clients/mobile/src/lib/notifications/push.test.ts": 1,
     "clients/mobile/src/lib/notifications/relay.test.ts": 4,
     "clients/mobile/src/lib/notifications/taps.test.ts": 2,

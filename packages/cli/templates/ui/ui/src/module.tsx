@@ -5,7 +5,7 @@ export default defineModule({
   pages: [
     {
       path: '__SLUG__',
-      component: lazy(() => import('./__PAGE__')),
+      component: lazy(() => import('./__SLUG__-page')),
       nav: {
         label: 'nav.__SLUG__',
         icon: 'puzzle',

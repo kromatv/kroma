@@ -127,6 +127,7 @@
   "admin.registriesCheck": "التحقق",
   "admin.registriesCommunity": "المجتمع",
   "admin.registriesHttps": "يجب أن يبدأ عنوان URL للسجل بالبادئة https://",
+  "admin.registriesListed": "هذا السجل موجود في القائمة بالفعل",
   "admin.registriesModuleCount": "{count} وحدة",
   "admin.registriesModuleCount_few": "{count} وحدات",
   "admin.registriesModuleCount_many": "{count} وحدة",

@@ -22,7 +22,10 @@ export const DOC_SECTIONS = [
 export type DocSectionId = (typeof DOC_SECTIONS)[number]['id'];
 export type DocSlug = (typeof DOC_SECTIONS)[number]['slugs'][number];
 
-const ORDER: readonly DocSlug[] = DOC_SECTIONS.flatMap((s) => s.slugs);
+const GUIDES = DOC_SECTIONS.flatMap(({ id, slugs }) =>
+  slugs.map((slug: DocSlug) => ({ slug, section: id })),
+);
+const ORDER = GUIDES.map(({ slug }) => slug);
 
 export const isDocSlug = (slug: string): slug is DocSlug =>
   (ORDER as readonly string[]).includes(slug);
@@ -75,9 +78,6 @@ interface Version {
   source: string;
 }
 
-const sectionOf = (slug: DocSlug): DocSectionId =>
-  DOC_SECTIONS.find((s) => (s.slugs as readonly string[]).includes(slug))?.id ?? 'start';
-
 /** The guides over any map of compiled Markdown modules keyed by glob path:
  *  the English files of docs/setup and their translations in content/docs. */
 export function createDocs(modules: Record<string, DocModule>, base: string) {
@@ -93,10 +93,12 @@ export function createDocs(modules: Record<string, DocModule>, base: string) {
     versions.set(slug, byLang);
   }
 
-  function getDoc(slug: string, lang: Lang): Doc | undefined {
-    if (!isDocSlug(slug)) {
+  function getDoc(asked: string, lang: Lang): Doc | undefined {
+    const guide = GUIDES.find(({ slug }) => slug === asked);
+    if (!guide) {
       return undefined;
     }
+    const { slug, section } = guide;
     const byLang = versions.get(slug);
     const version = byLang?.[lang] ?? byLang?.[CONTENT_FALLBACK_LANG];
     if (!version) {
@@ -104,7 +106,7 @@ export function createDocs(modules: Record<string, DocModule>, base: string) {
     }
     return {
       slug,
-      section: sectionOf(slug),
+      section,
       lang,
       translated: Boolean(byLang?.[lang]),
       title: version.mod.title || slug,

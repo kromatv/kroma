@@ -87,6 +87,21 @@ fn a_room_changed_on_every_turn_is_stored_as_it_stands() {
 }
 
 #[test]
+fn a_turn_that_cannot_be_kept_is_an_error_and_changes_no_room() {
+    let pool = pool_with_rooms(&["r-7"]);
+    pool.sql(
+        "CREATE TRIGGER full BEFORE INSERT ON together_rooms \
+         BEGIN SELECT RAISE(ABORT, 'full'); END",
+    );
+
+    let turned = on_every_room(&pool, |room| room.item_id = "d4e5f6".into());
+
+    assert!(turned.is_err());
+    let playing = on_every_room(&pool, |room| room.item_id.clone()).unwrap();
+    assert_eq!(playing, ["a1b2c3"]);
+}
+
+#[test]
 fn a_turn_that_changes_no_room_waits_for_no_write() {
     let pool = pool_with_rooms(&["r-7"]);
     let writer = pool.get().unwrap();

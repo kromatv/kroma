@@ -4,7 +4,7 @@ import { Badge } from '#ui/components/atoms/badge';
 import { Box } from '#ui/components/atoms/box';
 import { Icon } from '#ui/components/atoms/icon';
 import { StatusDot } from '#ui/components/atoms/status-dot';
-import { SwitchFace } from '#ui/components/atoms/switch';
+import { Switch, SwitchFace } from '#ui/components/atoms/switch';
 import { Text } from '#ui/components/atoms/text';
 import { AvatarGroup } from '#ui/components/molecules/avatar-group';
 import { ListRow, listRowVariants } from './list-row.component';
@@ -79,7 +79,7 @@ A row that offers an action is that action: its press runs it, and `<ListRow.Tra
 </Scene>
 
 <Scene name="Size">
-  `size` is a step of the control shell, so a row and the field beside it share a height, a padding and a corner.
+  A row takes the app's size: 58 px on a phone, 52 px in a browser, 68 px on a television, with or without a glyph. They are least heights, so a long label and the reader's larger text still make a row taller. In a window as narrow as a phone, `sm` is drawn as `md`.
 
   <Box minW={320} gap={24}>
     <ListRow.Root icon="inbox">
@@ -254,10 +254,10 @@ A row that offers an action is that action: its press runs it, and `<ListRow.Tra
 </Scene>
 
 <Scene name="A group">
-  One card for the whole list: the group carries the surface and declares the size its members take.
+  One card for the whole list: the group carries the surface.
 
   <Box minW={320}>
-    <ListRow.Group size="sm">
+    <ListRow.Group>
       <ListRow.Root icon="language" onPress={() => {}}>
         <ListRow.Label>Language</ListRow.Label>
         <ListRow.Hint>English</ListRow.Hint>
@@ -272,10 +272,29 @@ A row that offers an action is that action: its press runs it, and `<ListRow.Tra
   </Box>
 </Scene>
 
+<Scene name="A line of controls">
+  `<ListRow.Line>` is the row that is no control and holds its own: the switch or the buttons are the stops, and the words are the same as on the rows around it.
+
+  <Box minW={320}>
+    <ListRow.Group>
+      <ListRow.Line>
+        <ListRow.Label>New episodes</ListRow.Label>
+        <ListRow.Hint>When one of your series has a new one.</ListRow.Hint>
+        <ListRow.Trailing>
+          <Switch label="New episodes" checked onCheckedChange={noop} />
+        </ListRow.Trailing>
+      </ListRow.Line>
+      <ListRow.Root icon="device-tv" onPress={noop}>
+        <ListRow.Label>Devices</ListRow.Label>
+      </ListRow.Root>
+    </ListRow.Group>
+  </Box>
+</Scene>
+
 <Do>
 - Write the title first: the first plain text in the middle column names the row.
 - Keep a glyph on `icon`, and put media in `<ListRow.Leading>`: an avatar, a poster thumb, a status dot.
-- Let `size` come from the app (`setEntryDefaults`) or from the group, and state it only where one row differs.
+- Leave `size` out: it comes from the app, and every list then has the same rows.
 </Do>
 
 <Dont>

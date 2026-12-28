@@ -67,6 +67,20 @@ fn a_second_visit_on_the_same_day_is_served_the_same_sections() {
 }
 
 #[test]
+fn a_visit_whose_state_cannot_be_read_is_built_and_not_kept() {
+    let state = test_state();
+    catalogue(&state);
+    let ann = viewer(&state, "ann");
+    let ask = films(&ann, BrowseSort::Added, today());
+    state.sql("DROP TABLE watched");
+
+    let served = bands(&state, &state.db, ask);
+
+    assert!(!served.is_empty());
+    assert_eq!(held_day(&state, ask), None);
+}
+
+#[test]
 fn the_sections_of_the_day_before_are_served_while_the_new_day_s_build_behind() {
     let state = test_state();
     catalogue(&state);

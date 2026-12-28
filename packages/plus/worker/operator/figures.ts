@@ -24,7 +24,7 @@ export function moneyText({ amount, currency }: Money): string {
     currency,
     currencyDisplay: 'code',
   });
-  const { maximumFractionDigits: digits = 0 } = written.resolvedOptions();
+  const digits = Number(written.resolvedOptions().maximumFractionDigits);
   return written.format(amount / 10 ** digits).replace('\u00a0', ' ');
 }
 

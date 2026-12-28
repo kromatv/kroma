@@ -6,6 +6,7 @@ import {
 import { englishT } from '#admin/shared/module-permissions/module-permissions.fixture';
 
 const t = englishT();
+const VARIABLE = { text: 'KROMA_EMBED_MODEL_DIR', hint: 'Server environment variable' };
 
 function only(source: Omit<PermissionSource, 'permissions'> & Partial<PermissionSource>) {
   const [group, ...rest] = permissionGroups({ permissions: {}, ...source }, t);
@@ -71,28 +72,41 @@ describe('server settings', () => {
   it('names the topics an operator knows, never a raw key in the summary', () => {
     const settings = only({
       settings: {
-        read: ['namingCase', 'namingMovieFile', 'rqbitPort', 'vpnWgConfig', 'somethingNew'],
+        read: [
+          'namingCase',
+          'namingMovieFile',
+          'rqbitPort',
+          'vpnWgConfig',
+          'acqMinSeeders',
+          'somethingNew',
+        ],
         write: ['namingCase'],
       },
     });
 
-    expect(settings.summary).toBe('File naming, download engine and 2 others');
+    expect(settings.summary).toBe('File naming, download engine and 3 others');
     expect(settings.summary).not.toContain('somethingNew');
     expect(settings.details).toEqual([
       { text: 'File naming', hint: 'Read and change' },
       {
-        text: 'Download engine, WireGuard configuration (with its private key) and somethingNew',
+        text: 'Download engine, WireGuard configuration (with its private key), acquisition preferences and somethingNew',
         hint: 'Read only',
       },
     ]);
   });
 
   it('lists the environment variables it is handed beside the settings', () => {
-    const settings = only({ permissions: { env: ['KROMA_EMBED_MODEL_DIR'] } });
+    const settings = only({ permissions: { env: [VARIABLE.text] } });
 
     expect(settings.summary).toBe("Reads one of the server's environment variables");
-    expect(settings.details).toEqual([
-      { text: 'KROMA_EMBED_MODEL_DIR', hint: 'Server environment variable' },
-    ]);
+    expect(settings.details).toEqual([VARIABLE]);
+
+    const both = only({
+      settings: { read: ['namingCase'] },
+      permissions: { env: [VARIABLE.text] },
+    });
+
+    expect(both.summary).toBe('File naming');
+    expect(both.details).toEqual([{ text: 'File naming', hint: 'Read only' }, VARIABLE]);
   });
 });

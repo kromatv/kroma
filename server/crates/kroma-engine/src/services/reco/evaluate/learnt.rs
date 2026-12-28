@@ -83,11 +83,10 @@ impl Replay<'_> {
                 judge.score.record(&ranked, &target.title);
             }
         }
-        if let Some(taken) = pool.iter().position(|title| title.facts.id == target.title) {
-            let turn = contest.choices.len();
-            let choice = Choice::new(&target.user_id, (&readings, taken), turn);
-            contest.choices.push(choice);
-        }
+        let taken = pool.iter().position(|title| title.facts.id == target.title);
+        let Some(taken) = taken else { return };
+        let turn = contest.choices.len();
+        contest.choices.push(Choice::new(&target.user_id, (&readings, taken), turn));
     }
 
     fn readings(

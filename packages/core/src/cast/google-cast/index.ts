@@ -8,5 +8,7 @@ export type {
 } from './bridge';
 export type { GoogleCastFailure } from './casting';
 export { Listeners } from './listeners';
+export { GoogleCastNote, readNote } from './note';
 export { isGoogleCastReceiver, isGoogleCastRowId } from './rows';
-export { GoogleCastSession, type GoogleCastSessionOptions } from './session';
+export { GoogleCastSession } from './session';
+export type { GoogleCastSessionOptions } from './session-options';

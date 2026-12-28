@@ -1,6 +1,12 @@
 import { color } from '@kromatv/ui/kit';
 import { describe, expect, it } from 'vitest';
-import { REQUEST_STATUS_META, requestStatusMeta, seasonsSummary } from './request-status';
+import { mediaRequest } from '#admin/shared/titles/requests.fixture';
+import {
+  REQUEST_STATUS_META,
+  requestFacts,
+  requestStatusMeta,
+  seasonsSummary,
+} from './request-status';
 
 describe('requestStatusMeta', () => {
   it('returns the matching meta for every known status', () => {
@@ -40,5 +46,16 @@ describe('seasonsSummary', () => {
     expect(seasonsSummary(null)).toBeNull();
     expect(seasonsSummary(undefined)).toBeNull();
     expect(seasonsSummary([])).toBeNull();
+  });
+});
+
+describe('requestFacts', () => {
+  it.each([
+    ['the year of a film', { year: 2024 }, '2024'],
+    ['nothing of a film with no year', { year: null }, ''],
+    ['the seasons asked of a show', { kind: 'show', year: 2022, seasons: [1, 3] }, '2022 · S1, S3'],
+    ['every season of a show asked for whole', { kind: 'show', year: null }, 'Every season'],
+  ])('says %s', (_name, fields, facts) => {
+    expect(requestFacts(() => 'Every season', mediaRequest(fields))).toBe(facts);
   });
 });

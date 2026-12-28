@@ -8,8 +8,8 @@ use axum::body::Body;
 use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
-use kroma_media::offline::Recipe;
-use kroma_media::stream::{stream_file, CountingReader};
+use kroma_media::offline::{Follow, Recipe};
+use kroma_media::stream::{resumes, stamp_resumable, CountingReader};
 use serde::Deserialize;
 use tokio_util::io::ReaderStream;
 
@@ -23,11 +23,13 @@ mod prepare;
 mod recipe;
 mod small;
 mod streamed;
+mod told;
 
 use super::byte_sink;
 pub use prepare::{discard_download, prepare_download};
 use recipe::{downloadable, recipe_of};
 pub use small::{give_up_small, small_offer};
+use told::told;
 
 /// `?copy=` and `?video=` name codecs the client decodes natively. Absent means
 /// the default (`copy` → `aac,ac3,eac3`; `video` → stream-copy the source);
@@ -54,8 +56,9 @@ pub enum Size {
 /// → the whole title as one fragmented MP4 that phones play locally. Once
 /// [`prepare_download`] has made it, the file is served with a length, an
 /// `ETag` and ranges, so an interrupted transfer resumes. While it is being
-/// made, the file is sent as it is written; where nothing is making it, it is
-/// remuxed as it streams. Both are chunked with no `Content-Length`; the remux
+/// made, the file is sent as it is written under the same `ETag`, and a transfer
+/// that broke then goes on once the file is made; where nothing is making it, it
+/// is remuxed as it streams. Both are chunked with no `Content-Length`; the remux
 /// road is capped by `state.downloads.streamed`, and a full gate answers `503`.
 /// A smaller download answers `404` until its picture is made.
 pub async fn download_item(
@@ -71,7 +74,7 @@ pub async fn download_item(
     let sink = byte_sink(&state, &headers, &addr);
     let item = source.item;
     let sent = sent(&state, (&item.id, recipe), (&headers, sink)).await?;
-    Ok(named(sent, &item.title))
+    Ok(told(named(sent, &item.title), &headers))
 }
 
 async fn sent(
@@ -80,15 +83,25 @@ async fn sent(
     (headers, sink): (&HeaderMap, ByteSink),
 ) -> Result<Response, Response> {
     let prepared = &state.downloads.prepared;
-    if let Some(path) = prepared.ready(recipe.clone()).await {
-        return Ok(stream_file(&path, headers, sink).await);
-    }
     if let Some(follow) = prepared.follow(recipe.clone()).await {
-        return chunked(follow.into_body(sink));
+        if !resumes(headers, &follow.tag()) {
+            return followed(follow, sink);
+        }
+        follow.ended().await;
+    }
+    if let Some(made) = prepared.ready(recipe.clone()).await {
+        return Ok(made.stream(headers, sink).await);
     }
     let remux = streamed::remux(state, item_id, recipe).await?;
     let counted = CountingReader::new(remux, sink);
     chunked(Body::from_stream(ReaderStream::new(counted)))
+}
+
+fn followed(follow: Follow, sink: ByteSink) -> Result<Response, Response> {
+    let tag = follow.tag();
+    let mut response = chunked(follow.into_body(sink))?;
+    stamp_resumable(response.headers_mut(), &tag);
+    Ok(response)
 }
 
 fn named(mut response: Response, title: &str) -> Response {

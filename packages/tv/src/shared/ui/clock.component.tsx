@@ -1,5 +1,5 @@
 import { Box, Text } from '@kromatv/ui/kit';
-import { useClock } from '#tv/shared/ui/brand';
+import { useClock } from '#tv/shared/ui/use-clock.hook';
 
 const HEADER_CENTRE = 70;
 

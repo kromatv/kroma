@@ -1,11 +1,12 @@
 import type { GoogleCastLoad } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
 import { readCastSdk } from './cast-sdk';
-import { FakeMedia, fakeCastSdk, Named } from './cast-sdk.fixture';
+import { FakeMedia, FakeMediaInfo, fakeCastSdk, Named } from './cast-sdk.fixture';
 import { createWebGoogleCast } from './web-google-cast';
 
 const REMUX: GoogleCastLoad = {
   itemId: 'it1',
+  note: { itemId: 'it1', originSec: 117.5, audioIndex: 1, rung: 0 },
   url: 'https://kroma.example/api/items/it1/hls/aac/120/1/index.m3u8?t=T',
   contentType: 'application/x-mpegURL',
   startSec: 2.5,
@@ -49,6 +50,7 @@ describe('what the TV reports', () => {
 
     expect(bridge.snapshot().media).toEqual({
       itemId: 'it1',
+      note: REMUX.note,
       state: 'playing',
       idleReason: null,
       positionSec: 12.4,
@@ -69,19 +71,40 @@ describe('what the TV reports', () => {
 
   it('names the title of a URL it loaded when the TV does not echo the load', async () => {
     const { bridge, media } = await playing();
-    media.media.customData = undefined;
+    Reflect.deleteProperty(media.media, 'customData');
 
     media.report({ playerState: 'PLAYING' });
 
-    expect(bridge.snapshot().media?.itemId).toBe('it1');
+    expect(bridge.snapshot().media).toMatchObject({ itemId: 'it1', durationSec: 7080 });
   });
 
   it('names no title for media another sender loaded', async () => {
     const { bridge, session } = await playing();
+    const theirs = new FakeMediaInfo('https://elsewhere.test/film.mp4', 'video/mp4');
+    Object.assign(theirs, { customData: null, duration: 90 });
 
-    session.start(new FakeMedia());
+    session.start(new FakeMedia(theirs));
 
-    expect(bridge.snapshot().media).toMatchObject({ itemId: null, state: 'buffering' });
+    expect(bridge.snapshot().media).toMatchObject({
+      itemId: null,
+      state: 'buffering',
+      durationSec: 90,
+    });
+  });
+
+  it('names no title for a player that holds no media', async () => {
+    const { bridge, media } = await playing();
+    Object.assign(media, { media: null });
+
+    media.report({ playerState: 'BUFFERING' });
+
+    expect(bridge.snapshot().media).toMatchObject({
+      itemId: null,
+      note: null,
+      state: 'buffering',
+      durationSec: null,
+      tracks: [],
+    });
   });
 
   it('ignores a media event that is not shaped as documented', async () => {
@@ -93,6 +116,15 @@ describe('what the TV reports', () => {
     }
 
     expect(bridge.snapshot()).toBe(before);
+  });
+
+  it('says nothing plays when what the TV holds is not shaped as documented', async () => {
+    const { bridge, media } = await playing();
+    Object.assign(media, { playerState: 3 });
+
+    media.report({});
+
+    expect(bridge.snapshot().media).toBeNull();
   });
 
   it('reads the tracks the TV holds and the ones it shows', async () => {
@@ -120,6 +152,7 @@ describe('what the TV reports', () => {
     ['CANCELLED', 'cancelled'],
     ['INTERRUPTED', 'interrupted'],
     ['SOMETHING_NEW', null],
+    [null, null],
   ])('says the player went idle as %s', async (sdkReason, reason) => {
     const { bridge, media } = await playing();
 

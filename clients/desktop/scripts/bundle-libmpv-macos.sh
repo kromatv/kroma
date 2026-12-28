@@ -70,7 +70,7 @@ done
 
 echo "bundle-libmpv-macos: done"
 # Fail loudly if any absolute Homebrew path survived (would break on a clean Mac).
-if otool -L "$EXE" | grep -qE '/opt/homebrew|/usr/local/(opt|Cellar)'; then
+if otool -L "$EXE" | grep -E '/opt/homebrew|/usr/local/(opt|Cellar)' >/dev/null; then
   echo "bundle-libmpv-macos: WARNING - a Homebrew path is still referenced:" >&2
   otool -L "$EXE" | grep -E '/opt/homebrew|/usr/local/(opt|Cellar)' >&2
   exit 1

@@ -33,6 +33,7 @@ interface RouteInput {
   active: CastReceiver | null;
 }
 
+type Joined = Pick<GoogleCast, 'connected' | 'title'>;
 type GoogleCalls = Pick<GoogleCast, 'position' | 'connect' | 'playOn' | 'send'>;
 
 interface Route {
@@ -50,11 +51,11 @@ function drive({ pick }: Route, receiverId: DeviceId): void {
 }
 
 function playOnEither(route: Route, kroma: PlayOn): PlayOn {
-  return async (receiverId, itemId, from = {}) => {
+  return async (receiverId, itemId, from) => {
     if (!isGoogleCastRowId(receiverId)) {
       return kroma(receiverId, itemId, from);
     }
-    const failure = await route.google.playOn(receiverId, itemId, from.positionMs ?? 0);
+    const failure = await route.google.playOn(receiverId, itemId, from?.positionMs ?? 0);
     route.pick.setError(shownError(failure));
     if (!failure) {
       drive(route, receiverId);
@@ -97,18 +98,21 @@ function positionEither(
   return active && isGoogleCastRowId(active.id) ? route.google.position : kroma;
 }
 
-function useForgetClosed(connected: DeviceId | null, pick: CastPick): void {
-  const [was, setWas] = useState(connected);
-  if (was !== connected) {
-    setWas(connected);
-    if (was && pick.activeId === was) {
-      pick.setActiveId(null);
-    }
+function useFollowSession({ connected, title }: Joined, pick: CastPick): void {
+  const [was, setWas] = useState<Joined>({ connected, title });
+  if (was.connected === connected && was.title === title) {
+    return;
+  }
+  setWas({ connected, title });
+  const driven = was.connected !== null && pick.activeId === was.connected;
+  const takenBack = title !== null && was.title === null && pick.activeId === null;
+  if (driven || takenBack) {
+    pick.setActiveId(connected);
   }
 }
 
 function useRoute(google: GoogleCast, pick: CastPick): Route {
-  useForgetClosed(google.connected, pick);
+  useFollowSession(google, pick);
   const { position, connect, playOn, send } = google;
   const { setActiveId, setError, release } = pick;
   return {

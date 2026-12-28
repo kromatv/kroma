@@ -17,6 +17,11 @@ const boxOf = (text: string) => {
   return node;
 };
 
+const bandOver = (box: Element): Element => {
+  const over = box.parentElement;
+  return pad(box, 'Bottom') > 0 || !over ? box : bandOver(over);
+};
+
 describe("the panel's room for a focus ring", () => {
   it('keeps RING_ROOM against a pinned band, and the band gives back exactly that much', () => {
     render(
@@ -27,7 +32,7 @@ describe("the panel's room for a focus ring", () => {
         </Dialog.Footer>
       </Dialog.Root>,
     );
-    const header = boxOf('Modifier');
+    const header = bandOver(boxOf('Modifier'));
     const content = boxOf('Corps');
     const footer = boxOf('Pied');
 

@@ -52,7 +52,7 @@ pub(crate) fn shown(
     kind: &str,
     ids: &[&str],
 ) -> Result<HashMap<String, TitleEdit>> {
-    let rows = query_by_subject_ids(
+    query_by_subject_ids(
         conn,
         kind,
         ids,
@@ -64,8 +64,8 @@ pub(crate) fn shown(
             )
         },
         |r| Ok((r.get(0)?, r.get(1)?)),
-    )?;
-    Ok(folded(rows))
+    )
+    .map(folded)
 }
 
 pub(crate) fn lay_over(
@@ -90,13 +90,13 @@ fn onto_each<T: Editable>(
     }
 }
 
-fn every(conn: &Connection, kind: &str) -> Result<HashMap<String, TitleEdit>> {
-    let rows = conn.query_map(
+fn every(conn: &Connection, kind: &str) -> rusqlite::Result<HashMap<String, TitleEdit>> {
+    conn.query_map(
         "SELECT subject_id, edit FROM title_texts WHERE subject_kind = ?1 ORDER BY precedence",
         [kind],
         |r| Ok((r.get(0)?, r.get(1)?)),
-    )?;
-    Ok(folded(rows))
+    )
+    .map(folded)
 }
 
 fn folded(rows: Vec<(String, String)>) -> HashMap<String, TitleEdit> {

@@ -1,9 +1,12 @@
+import { RoomLink } from '@kromatv/client/together';
 import type { RoomSession } from '@kromatv/core';
 import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { press, stagedRoom, watcher } from '#app/features/together/room/room-chrome.fixture';
 
 const OTHERS = [watcher('u-ana', 'Ana'), watcher('u-eve', 'Eve'), watcher('u-fay', 'Fay')];
+
+const linked = async () => RoomLink.parse({ key: 'k-1' });
 
 const running: RoomSession[] = [];
 
@@ -171,5 +174,32 @@ describe('inviting from the room panel', () => {
     tap('Back');
 
     expect([screen.getByText('Loading'), sent.mock.calls]).toEqual([expect.anything(), []]);
+  });
+});
+
+describe('sharing a link to the room', () => {
+  it('hands over the link that lets its holder in', async () => {
+    const share = vi.fn();
+    await inviting({ people: OTHERS, link: linked, share });
+
+    tap('Share a link');
+
+    await waitFor(() => expect(share).toHaveBeenCalledExactlyOnceWith('/together/room-1?key=k-1'));
+  });
+
+  it('says so when the server makes no link', async () => {
+    const share = vi.fn();
+    await inviting({ people: OTHERS, link: () => Promise.reject(new Error('older')), share });
+
+    tap('Share a link');
+
+    expect(await screen.findByText("Couldn't make the link. Try again.")).toBeTruthy();
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it('is not offered where nothing can be shared', async () => {
+    await inviting();
+
+    expect(screen.queryByRole('button', { name: 'Share a link' })).toBeNull();
   });
 });

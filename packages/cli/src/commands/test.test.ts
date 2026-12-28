@@ -8,9 +8,11 @@ vi.mock('../cargo', async (importActual) => ({
   cargo: vi.fn(),
 }));
 vi.mock('../page-tests', () => ({ pageTestsPass: vi.fn() }));
+vi.mock('../component-tests', () => ({ componentTestArgs: vi.fn() }));
 
 import { manifestOf, put } from '../module-files.fixture';
 import { cargo } from '../cargo';
+import { componentTestArgs } from '../component-tests';
 import { pageTestsPass } from '../page-tests';
 import { testCommand } from './test';
 
@@ -31,6 +33,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-test-cmd-'));
   vi.mocked(cargo).mockReset().mockResolvedValue(0);
   vi.mocked(pageTestsPass).mockReset().mockResolvedValue(true);
+  vi.mocked(componentTestArgs).mockReset().mockResolvedValue(['--target', 'wasm']);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -114,5 +117,25 @@ describe('testCommand', () => {
     expect(code).toBe(1);
     expect(cargo).not.toHaveBeenCalled();
     expect(console.error).toHaveBeenCalledWith('tests failed: the page tests');
+  });
+
+  it('runs the cargo tests alone, as components, when asked to', async () => {
+    moduleAt('notes', 'tv.acme.notes');
+    const cwd = join(dir, 'notes');
+
+    const code = await testCommand({ args: ['a_note'], component: true, cwd });
+
+    expect(code).toBe(0);
+    expect(ran()).toEqual([['notes/server', 'test --lib --target wasm -- a_note']]);
+    expect(componentTestArgs).toHaveBeenCalledWith(cwd, join(cwd, 'server/target'));
+    expect(pageTestsPass).not.toHaveBeenCalled();
+  });
+
+  it('builds no runner for the tests of this machine', async () => {
+    moduleAt('notes', 'tv.acme.notes');
+
+    await testCommand({ args: [], cwd: join(dir, 'notes') });
+
+    expect(componentTestArgs).not.toHaveBeenCalled();
   });
 });

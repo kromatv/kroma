@@ -1,14 +1,22 @@
-import type { StoreOptionalModule, StorePlan } from '@kromatv/client/modules';
+import type { StoreInstallReport, StoreOptionalModule, StorePlan } from '@kromatv/client/modules';
 import { useT } from '@kromatv/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { message } from '#admin/shared/module-api/module-api';
+import { type ChosenVersion, DataTooNewError, message } from '#admin/shared/module-api/module-api';
 import type { StoreOp } from '#admin/features/modules/module-ops';
 import { useModuleOps } from '#admin/features/modules/module-ops-provider.component';
 import { useModuleApi } from '#admin/shared/module-api/use-module-api.hook';
 
-/** Where an install dialog is: showing the plan, installing, or ended. */
-export type InstallStage = 'plan' | 'running' | 'done' | 'error';
+/** Where an install dialog is: showing the plan, installing, asking whether the
+ *  module's data may go back too, or ended. */
+export type InstallStage = 'plan' | 'running' | 'data' | 'done' | 'error';
+
+/** The module to install, at the newest version this server runs unless
+ *  `version` names another. */
+export interface InstallTarget {
+  id: string;
+  version?: string;
+}
 
 interface Offered {
   plan: StorePlan | undefined;
@@ -39,15 +47,15 @@ function useOffered(
   return offered.optional;
 }
 
-/** The plan of installing module `id` with the add-ons in `include`, asked again
+/** The plan of installing `target` with the add-ons in `include`, asked again
  *  whenever they change while the dialog shows it. An add-on once offered
  *  stays in `optional`, and the first plan's suggestions start checked. */
-export function useInstallPlan(id: string, stage: InstallStage) {
+export function useInstallPlan({ id, version }: InstallTarget, stage: InstallStage) {
   const moduleApi = useModuleApi();
   const [include, setInclude] = useState<string[]>([]);
   const asked = useQuery({
-    queryKey: ['admin', 'store', 'plan', id, include],
-    queryFn: () => moduleApi.fetchInstallPlan(id, [...include]),
+    queryKey: ['admin', 'store', 'plan', id, version, include],
+    queryFn: () => moduleApi.fetchInstallPlan(id, [...include], { version }),
     placeholderData: keepPreviousData,
     enabled: stage === 'plan',
     retry: false,
@@ -67,30 +75,49 @@ function installOf(ops: Record<string, StoreOp>, id: string): StoreOp | undefine
   return Object.values(ops).find((op) => op.kind === 'install' && op.requested === id);
 }
 
-/** Installs module `id`, called what `nameOf` says: the stage it is at, the
+interface InstallState {
+  stage: InstallStage;
+  result: string | null;
+  copiedAt: number | null;
+}
+
+const PLANNED: InstallState = { stage: 'plan', result: null, copiedAt: null };
+
+function refusedAs(e: unknown): InstallState {
+  return e instanceof DataTooNewError
+    ? { stage: 'data', result: null, copiedAt: e.copiedAt }
+    : { stage: 'error', result: message(e), copiedAt: null };
+}
+
+/** Installs `target`, called what `nameOf` says: the stage it is at, the
  *  operation the server streams for it once started, and the words it ended
- *  with. */
-export function useInstallRun(id: string, nameOf: (id: string, name: string) => string) {
+ *  with. A version that cannot read the module's data stops at the `data`
+ *  stage, where `copiedAt` dates the data it would go back to, and `agree`
+ *  installs it all the same. */
+export function useInstallRun(
+  { id, version }: InstallTarget,
+  nameOf: (id: string, name: string) => string,
+) {
   const t = useT();
   const moduleApi = useModuleApi();
   const { ops } = useModuleOps();
-  const [stage, setStage] = useState<InstallStage>('plan');
-  const [result, setResult] = useState<string | null>(null);
-  const end = (next: InstallStage, words: string) => {
-    setResult(words);
-    setStage(next);
+  const [state, setState] = useState(PLANNED);
+  const [sent, setSent] = useState<readonly string[]>([]);
+  const installed = ({ requested, installed: all }: StoreInstallReport) => {
+    const name = nameOf(requested, all.find((m) => m.id === requested)?.name ?? requested);
+    setState({ ...PLANNED, stage: 'done', result: t('admin.modulesInstallSuccess', { name }) });
   };
-  const run = (include: readonly string[]) => {
-    setStage('running');
-    void moduleApi.installById(id, [...include]).then(
-      (report) => {
-        const requested = report.installed.find((m) => m.id === report.requested);
-        const name = nameOf(report.requested, requested?.name ?? report.requested);
-        end('done', t('admin.modulesInstallSuccess', { name }));
-      },
-      (e: unknown) => end('error', message(e)),
-    );
+  const send = (include: readonly string[], chosen: ChosenVersion) => {
+    setSent(include);
+    setState({ ...PLANNED, stage: 'running' });
+    void moduleApi
+      .installById(id, [...include], chosen)
+      .then(installed, (e: unknown) => setState(refusedAs(e)));
   };
-  const op = stage === 'plan' ? undefined : installOf(ops, id);
-  return { stage, result, op, run };
+  return {
+    ...state,
+    op: state.stage === 'plan' ? undefined : installOf(ops, id),
+    run: (include: readonly string[]) => send(include, { version }),
+    agree: () => send(sent, { version, rewindsData: true }),
+  };
 }

@@ -91,12 +91,21 @@ describe('adding a server by its address', () => {
     open();
     type('nowhere');
     enter();
-    await screen.findByText('connect.serverNotFound');
+    await screen.findByText('connect.unreachable');
 
     type('nowhere.local');
 
-    expect(screen.queryByText('connect.serverNotFound')).toBeNull();
+    expect(screen.queryByText('connect.unreachable')).toBeNull();
     expect(screen.getByText('connect.connect')).toBeTruthy();
+  });
+
+  it('says which address it asks for, by the name of the field and a line under it', () => {
+    open();
+
+    expect(screen.getByLabelText('connect.serverAddress')).toBe(
+      screen.getByPlaceholderText(ADDRESS),
+    );
+    expect(screen.getByText('connect.serverAddressHint')).toBeTruthy();
   });
 });
 
@@ -109,11 +118,23 @@ describe('the way back', () => {
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 
-  it('is absent on a phone that starts here', () => {
+  it('leads to the profiles when nothing opened this screen', () => {
     router.canGoBack.mockReturnValue(false);
-
     open();
 
-    expect(screen.queryByRole('button', { name: 'common.back' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'common.back' }));
+
+    expect(router.back).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledExactlyOnceWith('/');
+  });
+
+  it('is read as it is pressed, not as the screen opened', () => {
+    router.canGoBack.mockReturnValue(false);
+    open();
+    router.canGoBack.mockReturnValue(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.back' }));
+
+    expect(router.back).toHaveBeenCalledTimes(1);
   });
 });

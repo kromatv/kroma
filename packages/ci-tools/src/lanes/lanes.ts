@@ -11,6 +11,10 @@ const PROSE = ['**/*.md', 'docs/**', '.claude/**', 'LICENSE'];
 
 const TESTS = ['**/*.test.{ts,tsx}', 'packages/{ci-tools,cli}/**/*.fixture.ts'];
 
+const TOOLS = 'packages/ci-tools/**';
+
+const WORKFLOW = '.github/workflows/ci.yml';
+
 const INSTALL = ['bun.lock', 'package.json', 'patches/**', '.bun-version'];
 
 const GUIDES = ['docs/setup/**', 'apps/www/content/docs/**'];
@@ -27,6 +31,11 @@ const GUIDES = ['docs/setup/**', 'apps/www/content/docs/**'];
  */
 export const LANES = {
   code: { paths: ['**'], except: PROSE, tests: true },
+  js: {
+    paths: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,css}', ...INSTALL],
+    except: PROSE,
+    tests: true,
+  },
   fleet: {
     paths: [
       'apps/**',
@@ -39,7 +48,7 @@ export const LANES = {
       'rust-toolchain.toml',
       ...INSTALL,
     ],
-    except: PROSE,
+    except: [...PROSE, TOOLS],
   },
   android: {
     paths: [
@@ -95,14 +104,11 @@ export const LANES = {
     ],
     except: [...PROSE, 'modules/*/ui/**'],
   },
-  wasmhost: {
-    paths: ['server/crates/kroma-wasm-host/**', 'server/Cargo.lock', 'rust-toolchain.toml'],
-    except: PROSE,
-  },
   sdk: {
     paths: [
       'packages/{cli,client,core,i18n,module-sdk,registry,spatial-nav,ui}/**',
       'packages/ci-tools/src/sdk/**',
+      'docs/modules/breaking-changes.md',
       'server/crates/{kroma-module-*,kroma-domain,kroma-http,kroma-i18n,kroma-db,kroma-primitives,kroma-testing}/**',
       'server/Cargo.toml',
       ...INSTALL,
@@ -121,7 +127,7 @@ export const LANES = {
       'rust-toolchain.toml',
       ...INSTALL,
     ],
-    except: PROSE,
+    except: [...PROSE, TOOLS],
     keep: ['releases/**'],
   },
   site: {
@@ -141,43 +147,64 @@ export type LaneName = keyof typeof LANES;
 
 export const LANE_NAMES = Object.keys(LANES) as LaneName[];
 
-/** A change here rewires this pipeline, so every lane runs. */
-const PIPELINE = ['.github/workflows/ci.yml', 'packages/ci-tools/**'];
+/** The tools the other workflows run, and the SDK's, which has a lane of its own. */
+const ELSEWHERE = [
+  'packages/ci-tools/src/{app-store,audit,channels,notes,npm,play-store,release,schema,sdk,testflight}/**',
+];
 
 type Verdict = Record<LaneName, boolean>;
 
 /** Whether a file is a unit test, or what only the tests of the tools read: nothing is built from it. */
 export const isTest = (file: string) => matchesAny(file, TESTS);
 
+/** Whether a change to a file rewires this pipeline, so every lane runs. */
+export const isPipeline = (file: string) =>
+  file === WORKFLOW || (matchesAny(file, [TOOLS]) && !matchesAny(file, ELSEWHERE) && !isTest(file));
+
 const inLane = (file: string, lane: Lane) =>
   matchesAny(file, lane.paths) &&
   (lane.tests || !isTest(file)) &&
   (!matchesAny(file, lane.except ?? []) || matchesAny(file, lane.keep ?? []));
+
+/** Lanes whose jobs call nothing of the pipeline's tools. */
+const PLAIN: ReadonlySet<LaneName> = new Set(['android', 'ios', 'tvos']);
+
+const opens = (file: string, name: LaneName) =>
+  inLane(file, LANES[name]) || file === WORKFLOW || (isPipeline(file) && !PLAIN.has(name));
 
 /**
  * Which lanes a set of changed files lands in. `'all'` is a change whose
  * files cannot be listed (a first push, a manual run): every lane.
  */
 export function matchLanes(files: readonly string[] | 'all'): Verdict {
-  const all = files === 'all' || files.some((file) => matchesAny(file, PIPELINE) && !isTest(file));
   const verdict = {} as Verdict;
   for (const name of LANE_NAMES) {
-    verdict[name] = all || files.some((file) => inLane(file, LANES[name]));
+    verdict[name] = files === 'all' || files.some((file) => opens(file, name));
   }
   return verdict;
 }
 
 const REBUILT_BY_RELEASE: readonly LaneName[] = ['fleet', 'sdk'];
 
+const ARCHIVED_BY_RELEASE: readonly LaneName[] = ['ios', 'tvos'];
+
+const COMPILER_CACHE_KEY = ['bun.lock', 'patches/**'];
+
 /**
  * The lanes a push to main runs. Build & Release builds the same commit's
  * clients and SDK package, and the pull request built them once already, so
- * those lanes are off.
+ * those lanes are off. It archives the Apple apps too: their compile runs only
+ * when the packages change, to save the compiler cache the pull requests read.
  */
-export function forPush(verdict: Verdict): Verdict {
-  const out = { ...verdict };
+export function forPush(files: readonly string[] | 'all'): Verdict {
+  const out = matchLanes(files);
+  const packagesChanged =
+    files === 'all' || files.some((file) => matchesAny(file, COMPILER_CACHE_KEY));
   for (const name of REBUILT_BY_RELEASE) {
     out[name] = false;
+  }
+  for (const name of ARCHIVED_BY_RELEASE) {
+    out[name] = packagesChanged;
   }
   return out;
 }

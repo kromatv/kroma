@@ -263,6 +263,7 @@ fn a_restored_backup_whose_list_does_not_parse_keeps_the_library() {
         )]),
         assets: BTreeMap::new(),
         modules: BTreeMap::new(),
+        missing_modules: Vec::new(),
     };
     db::import_portable(&state.db, &state.config.data_dir, &doc, false).unwrap();
     state.settings.reload(&state.db);

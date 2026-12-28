@@ -12,6 +12,7 @@ pub use install::{install, install_automatically, recover, Installer, Operation,
 pub use restart::{
     restart, restart_requested, restartable, wait_for_restart, Refusal, RESTART_EXIT_CODE,
 };
+pub use trial::OnTrial;
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -146,9 +147,7 @@ fn package_of(state: &SharedState, target: &Target) -> Result<feed::Package> {
         Channel::Stable => format!("tags/v{}", target.version),
         Channel::Canary => "tags/canary".to_owned(),
     };
-    let release = get(releases(state), &tag)?
-        .ensure_ok()?
-        .json::<feed::Release>()?;
+    let release: feed::Release = get(releases(state), &tag)?.ensure_ok()?.json()?;
     feed::package(&release, target, std::env::consts::ARCH)
         .context("This server build is not published for this machine.")
 }

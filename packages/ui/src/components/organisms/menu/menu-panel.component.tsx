@@ -19,7 +19,7 @@ import { useMenuChoices } from './menu-choice';
 import type { MenuRowState } from './menu-context';
 import { MenuEntries, type MenuSurfaceProps } from './menu-entries.component';
 import { type Firing, keyRow, rowsOf, useHosts } from './menu-panel-rows';
-import type { MenuLevel } from './menu-tree';
+import type { MenuLevel, RowEntry } from './menu-tree';
 import { usePanelKeys } from './use-panel-keys.hook';
 import { type PanelLevels, usePanelLevels } from './use-panel-levels.hook';
 
@@ -31,7 +31,7 @@ const BESIDE = { width: MIN_WIDTH, maxHeight: MAX_HEIGHT, align: 'start', gap: 0
 interface LevelProps {
   level: MenuLevel;
   listId: string;
-  rowAt: (index: number) => MenuRowState;
+  rowAt: (entry: RowEntry) => MenuRowState;
 }
 
 function LevelPopup({
@@ -120,7 +120,7 @@ function Levels({
   hostAt,
 }: Readonly<{
   panel: PanelLevels;
-  rowAt: (level: MenuLevel, depth: number) => (index: number) => MenuRowState;
+  rowAt: (level: MenuLevel, depth: number) => (entry: RowEntry) => MenuRowState;
   listId: (depth: number) => string;
   at: AnchorPlacement;
   onDismiss: () => void;

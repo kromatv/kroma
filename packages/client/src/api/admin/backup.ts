@@ -1,8 +1,12 @@
 import { z } from 'zod';
 import type { RequestContext } from '../../core/http';
 
+/** What a restore wrote, in rows per table, and the ids of the modules whose
+ * data did not come over: the backup did not hold it, the module is not
+ * installed here, or its database refused it. */
 export const BackupImportResult = z.object({
   imported: z.record(z.string(), z.number()),
+  leftOut: z.array(z.string()).default([]),
   rescanStarted: z.boolean(),
 });
 export type BackupImportResult = z.infer<typeof BackupImportResult>;

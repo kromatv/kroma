@@ -1,6 +1,16 @@
 import type { JobInfo } from '@kromatv/client/jobs';
 import { useLocale, useT } from '@kromatv/ui';
-import { Box, Chip, Icon, IconButton, Row, Switch, Text, useControlMetrics } from '@kromatv/ui/kit';
+import {
+  Box,
+  Chip,
+  Icon,
+  IconButton,
+  ListRow,
+  Row,
+  Switch,
+  Text,
+  useControlMetrics,
+} from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { type JobActions, useJobsActions } from '#admin/features/jobs/jobs-actions.hook';
 import { JobDetailPanel } from '#admin/features/jobs/jobs-detail.component';
@@ -15,11 +25,11 @@ import {
 } from '#admin/features/jobs/jobs-state';
 import { JobStatus } from '#admin/features/jobs/jobs-status.component';
 
-const LINE_PY = 16;
+const LINE_PY = 12;
 
-function ScheduleChip({ job, onEdit }: Readonly<{ job: JobInfo; onEdit?: () => void }>) {
+function ScheduleChip({ job, onEdit }: Readonly<{ job: JobInfo; onEdit: () => void }>) {
   return (
-    <Chip variant="surface" icon="calendar-clock" onPress={onEdit} disabled={!onEdit}>
+    <Chip variant="surface" icon="calendar-clock" onPress={onEdit}>
       <Text variant="meta" color="textMuted">
         {useScheduleWords(job)}
       </Text>
@@ -67,16 +77,14 @@ interface HeadProps {
 function JobSummary({ job, actions }: Readonly<HeadProps>) {
   const { name, description } = useJobWords(job.key);
   return (
-    <Box grow={1} shrink={1} minW={0} gap={3}>
+    <Box grow={1} shrink={1} minW={0} gap={2}>
       <Row gap={10} shrink={1} minW={0}>
-        <Text variant="label" shrink={1} accessibilityRole="header">
-          {name}
-        </Text>
+        <Box shrink={1} role="heading" aria-level={3}>
+          <ListRow.Label>{name}</ListRow.Label>
+        </Box>
         <JobStatus job={job} />
       </Row>
-      <Text variant="meta" color="textDim">
-        {description}
-      </Text>
+      <ListRow.Hint>{description}</ListRow.Hint>
       <Row wrap gap={8} mt={8}>
         <ScheduleChip job={job} onEdit={actions.editSchedule} />
         <NextRun job={job} />
@@ -141,19 +149,20 @@ export interface JobProps {
  *  live progress, and the controls an account that manages settings has over
  *  it. */
 export function JobLine({ job, live, reload }: Readonly<JobProps>) {
-  const metrics = useControlMetrics();
   const actions = useJobsActions(job, reload);
   const [open, setOpen] = useState(false);
   return (
     <Box>
-      <Row between gap={16} px={metrics.px} py={LINE_PY}>
-        <JobSummary job={job} actions={actions} />
-        <Row shrink={0} gap={12}>
-          <JobSwitch job={job} actions={actions} />
-          <JobRunButton size="sm" job={job} actions={actions} />
-          <HistoryToggle open={open} onPress={() => setOpen((was) => !was)} />
+      <ListRow.Line>
+        <Row between gap={16}>
+          <JobSummary job={job} actions={actions} />
+          <Row shrink={0} gap={12}>
+            <JobSwitch job={job} actions={actions} />
+            <JobRunButton size="sm" job={job} actions={actions} />
+            <HistoryToggle open={open} onPress={() => setOpen((was) => !was)} />
+          </Row>
         </Row>
-      </Row>
+      </ListRow.Line>
       <JobState count={progressOf(job, live)} error={actions.error} />
       {open ? <JobDetailPanel jobKey={job.key} /> : null}
     </Box>

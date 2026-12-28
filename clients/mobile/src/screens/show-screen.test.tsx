@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { episode, seriesCard } from '#mobile/lib/offline/catalogue.fixture';
 import { openPage, phone, resetPhone } from './title-screen.fixture';
 
+const sharePage = vi.hoisted(() => vi.fn<(path: string) => void>());
+
 vi.mock('expo-router', async () => (await import('./title-screen.fixture')).routerStub);
 vi.mock('#mobile/lib/i18n', async () => (await import('./title-screen.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', async () => (await import('./title-screen.fixture')).sessionStub);
@@ -16,9 +18,12 @@ vi.mock('#mobile/lib/offline/offline', () => ({
   useServerReachable: () => true,
   useRecheckServer: () => vi.fn(),
 }));
-vi.mock('#mobile/lib/play.hook', () => ({
-  usePlay: () => ({ play: phone.play, device: phone.cast.device }),
-}));
+vi.mock('#mobile/lib/share-page.hook', () => ({ useSharePage: () => sharePage }));
+vi.mock('#mobile/lib/play.hook', async () => (await import('./title-screen.fixture')).playStub);
+vi.mock(
+  '#mobile/player/ahead/ready-to-play.component',
+  async () => (await import('./title-screen.fixture')).readyToPlayStub,
+);
 vi.mock('#mobile/components/online-only.component', () => ({ OnlineOnly: () => null }));
 vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
   TitleMenu: ({ children }: { children: (hold: undefined) => ReactNode }) => children(undefined),
@@ -145,6 +150,20 @@ describe('what a series page says of the series', () => {
 });
 
 describe('what a series plays', () => {
+  it('is got ready while its page is read', async () => {
+    continues(next());
+
+    await opened();
+
+    expect(await screen.findByText('s1-s2e1 got ready')).toBeTruthy();
+  });
+
+  it('gets nothing ready before the server says what comes next', async () => {
+    await opened();
+
+    expect(screen.queryByText(/got ready/)).toBeNull();
+  });
+
   it('starts the episode the server says comes next', async () => {
     continues(next());
     await opened();
@@ -287,6 +306,15 @@ describe('the other actions on a series', () => {
     fireEvent.click(screen.getByText('report.action'));
 
     expect(phone.router.push).toHaveBeenCalledWith('/report/s1?kind=show&title=Severance');
+  });
+
+  it('shares its page on the server', async () => {
+    await opened();
+
+    fireEvent.click(screen.getByRole('button', { name: 'content.more' }));
+    fireEvent.click(screen.getByText('common.share'));
+
+    expect(sharePage).toHaveBeenCalledExactlyOnceWith('/shows/s1');
   });
 
   it('adds what the modules offer on it', async () => {

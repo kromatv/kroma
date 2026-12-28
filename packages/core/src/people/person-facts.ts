@@ -29,24 +29,23 @@ function parseDay(day: string | null | undefined): Date | null {
     return null;
   }
   const [, y, mo, d] = m;
-  const date = new Date(Number(y), Number(mo) - 1, Number(d));
-  return Number.isNaN(date.getTime()) ? null : date;
+  return new Date(Number(y), Number(mo) - 1, Number(d));
 }
 
 /** Falls back to the raw string when the runtime has no Intl data. */
 export function formatDay(day: string | null | undefined, locale?: string): string | null {
   const date = parseDay(day);
-  if (!date) {
+  if (!day || !date) {
     return null;
   }
   try {
-    return date.toLocaleDateString(locale === undefined ? undefined : intlLocale(locale), {
+    return date.toLocaleDateString(locale && intlLocale(locale), {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
     });
   } catch {
-    return day ?? null;
+    return day;
   }
 }
 

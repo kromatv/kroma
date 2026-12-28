@@ -1,4 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
+import { messageOf } from '#mobile/lib/message-of';
 import type { QueueBoard } from './queue-board';
 import type { DownloadEntry } from './store';
 import { CANCELLED, type TransferHooks, TransferInterrupted } from './transfer-hooks';
@@ -40,7 +41,7 @@ function outcomeOf(error: unknown): Outcome {
 function hooksFor({ board, wake, ...rig }: QueueRig, id: string): TransferHooks {
   return {
     onTask: (handle) => board.accept(id, handle),
-    onBytes: (carried) => board.pace.note(id, carried),
+    onBytes: (carried) => board.carry(id, carried),
     onProgress: (progress) => {
       if (progress > 0) {
         board.attempts.delete(id);
@@ -65,9 +66,9 @@ function trace(message: string): void {
 
 function report({ board, failed }: QueueRig, item: MediaItem, error: unknown): Outcome {
   const outcome = outcomeOf(error);
-  const reason = error instanceof Error ? error.message : String(error);
+  const reason = messageOf(error);
   if (outcome === 'interrupted') {
-    board.attempts.set(item.id, (board.attempts.get(item.id) ?? 0) + 1);
+    board.attempts.set(item.id, board.interruptions(item.id) + 1);
     trace(`interrupted ${item.id}: ${reason}`);
   } else if (outcome === 'failed') {
     trace(`FAILED ${item.id}: ${reason}`);
@@ -98,7 +99,7 @@ function giveSlotBack({ board, ...rig }: QueueRig, id: string, outcome: Outcome)
   board.keepWanted();
   board.untrack(id);
   if (interrupted) {
-    rig.retry(board.attempts.get(id) ?? 1);
+    rig.retry(board.interruptions(id));
   } else {
     rig.next();
   }

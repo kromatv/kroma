@@ -31,8 +31,8 @@ pub fn decode(
         let mut pass = Command::new("ffmpeg");
         pass.args(kroma_primitives::pcm::decode_args(input, track, pcm, tmp));
         run_capturing_cancellable(pass, budget, Footprint::LIGHT, cancel)?;
-        let written = std::fs::metadata(tmp)
-            .map_err(|error| format!("the decoded track is missing: {error}"))?;
+        let written = std::fs::metadata(tmp);
+        let written = written.map_err(|error| format!("the decoded track is missing: {error}"))?;
         std::fs::rename(tmp, out)
             .map_err(|_| format!("the decoded track could not be moved to {}", out.display()))?;
         Ok(written.len())

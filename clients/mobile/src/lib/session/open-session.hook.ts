@@ -6,12 +6,13 @@ import type { AuthSession } from './auth-session';
 import { armRefresh } from './refresh';
 import type { RequestClient } from './request-client.hook';
 import type { SessionEntry } from './session-entry';
-import { type AccountStore, type ServerStore, sameAccount } from './stores';
+import { type AccountStore, type RemovedStore, type ServerStore, sameAccount } from './stores';
 
 /** What the phone remembers between sessions. */
 export interface Remembered {
   accounts: AccountStore;
   servers: ServerStore;
+  removed: RemovedStore;
 }
 
 export type OpenSession = ReturnType<typeof useOpenSession>;

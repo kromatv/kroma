@@ -28,4 +28,5 @@ tracing = { workspace = true }
 [dev-dependencies]
 kroma-config = { workspace = true }
 kroma-http = { workspace = true, features = ["testing"] }
-kroma-testing = { workspace = true }
+kroma-module-supervisor = { workspace = true, features = ["testing"] }
+kroma-testing = { workspace = true, features = ["tls"] }

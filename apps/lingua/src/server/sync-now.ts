@@ -25,7 +25,7 @@ export async function syncNow(env: Env, input: SyncInput, run: Run): Promise<Syn
   if (!listed) {
     return { status: 404, error: 'Lingua does not translate this repository' };
   }
-  const syncing = await syncingFor(env, run.fetchFn ?? fetch);
+  const syncing = await syncingFor(env, run.fetchFn);
   if (!syncing) {
     return { status: 503, error: 'This deployment has no database' };
   }
@@ -36,6 +36,6 @@ export async function syncNow(env: Env, input: SyncInput, run: Run): Promise<Syn
   }
   return {
     status: 200,
-    repository: statusOf(listed, (await syncing.store.project(listed.id)) ?? undefined),
+    repository: statusOf(listed, await syncing.store.project(listed.id)),
   };
 }

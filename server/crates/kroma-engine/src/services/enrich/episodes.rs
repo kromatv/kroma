@@ -62,10 +62,7 @@ pub(super) fn store_episode_guide(known: &Known<'_>, season: u32, data: &SeasonD
             title: art.name.clone(),
             overview: art.overview.clone(),
             air_date: art.air_date.clone(),
-            still_url: art
-                .still_url
-                .as_deref()
-                .and_then(|url| image::cache_remote(&eng.data_dir, url)),
+            still_url: art.still_url.as_deref().and_then(|url| image::cache_remote(&eng.data_dir, url)),
         })
         .collect();
     let stored = db::replace_episode_guide(&eng.pool, show, season, &listed);
@@ -78,9 +75,9 @@ pub(super) fn store_episode_stills(eng: &Engine, missing: &[&MediaItem], data: &
     let by_number = by_number(data);
     for episode in missing {
         let art = episode.episode.and_then(|number| by_number.get(&number));
-        if let Some(art) = art.filter(|art| art.still_url.is_some() || art.overview.is_some()) {
-            store_still(eng, episode, art);
-        }
+        let told = art.filter(|art| art.still_url.is_some() || art.overview.is_some());
+        let Some(art) = told else { continue };
+        store_still(eng, episode, art);
     }
 }
 
@@ -88,9 +85,8 @@ fn store_still(eng: &Engine, episode: &MediaItem, art: &EpisodeArt) {
     let id = &episode.id;
     let meta = image::localize(&eng.data_dir, episode_metadata(art));
     let stored = db::set_item_metadata(&eng.pool, id, &meta);
-    if stored.or_warn(format_args!("{id}: failed to store episode metadata")).is_some() {
-        eng.bus.publish(ServerEvent::ItemUpdated { id: id.clone() });
-    }
+    let Some(()) = stored.or_warn(format_args!("{id}: failed to store episode metadata")) else { return };
+    eng.bus.publish(ServerEvent::ItemUpdated { id: id.clone() });
 }
 
 pub(super) fn store_episode_translations(

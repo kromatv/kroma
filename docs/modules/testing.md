@@ -9,9 +9,9 @@ a call to another server, a point, and the page.
 In the module's folder, run them:
 
 ```bash
-bunx kroma test              # every test
-bunx kroma test a_note       # the ones whose name holds "a_note"
-bunx kroma test --no-rust    # the page's alone
+bun run kroma test              # every test
+bun run kroma test a_note       # the ones whose name holds "a_note"
+bun run kroma test --no-rust    # the page's alone
 ```
 
 It runs `cargo test` on the library and on the suites in `server/tests/`, and
@@ -288,21 +288,18 @@ its fast shared project.
 
 ## Run the tests as a component
 
-Inside the KROMA repository, these run every module:
+`bun run kroma test --component` runs the same cargo tests the way the module
+runs: each as a component on the server's own host, in an instance of its own,
+with one thread, no socket, a real database behind the `sql` import, and each
+folder at its own path, since WASI refuses an absolute symbolic link that a
+native build follows. Run it before you publish: a module can pass every test
+as a program of your machine and still fail on a server.
 
-```bash
-bun run modules:test       # cargo test in every module
-bun run modules:test:wasm  # the same tests, each built as a component
-bun run modules:clippy     # cargo clippy --all-targets in every module
-bun run modules:check      # kroma check over every module
-```
+The host comes with the SDK. Cargo builds it the first time, which takes a few
+minutes, and keeps it in the module's target directory.
 
-`modules:test:wasm` runs each test the way the module runs: as a component on
-the server's own host, in an instance of its own, with one thread, no socket,
-a real database behind the `sql` import, and each folder at its own path, since
-WASI refuses an absolute symbolic link that a native build follows. `TestApp`,
-`FakeUpstream`, `kroma::testing::serve` and a served `Fake` answer inside the
-process there, so their tests run too. A test that cannot run
+`TestApp`, `FakeUpstream`, `kroma::testing::serve` and a served `Fake` answer
+inside the process there, so their tests run too. A test that cannot run
 in a component says why, and the reason shows in the report:
 
 ```rust
@@ -316,6 +313,15 @@ When none of a file's tests can, its module says so once:
 ```rust
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests;
+```
+
+Inside the KROMA repository, these run every module:
+
+```bash
+bun run modules:test       # cargo test in every module
+bun run modules:test:wasm  # the same tests, each built as a component
+bun run modules:clippy     # cargo clippy --all-targets in every module
+bun run modules:check      # kroma check over every module
 ```
 
 ## Next steps

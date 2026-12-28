@@ -1,4 +1,4 @@
-import { type GenreCount, SORT_MODES, type SortMode } from '@kromatv/core';
+import { SORT_MODES, type SortMode } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import {
   Box,
@@ -12,10 +12,8 @@ import {
   useStyleScope,
   useThemeVersion,
 } from '@kromatv/ui/kit';
-import { type ReactNode, type RefObject, useRef } from 'react';
+import { type PropsWithChildren, type ReactNode, type RefObject, useRef } from 'react';
 
-import { GenreSelect } from '#web/features/catalog/browse/genre-select.component';
-import { GenreStrip } from '#web/features/catalog/browse/genre-strip.component';
 import { useStuck } from '#web/features/catalog/browse/use-stuck.hook';
 import { PAGE_GUTTER } from '#web/shared/ui/page/page';
 import { SortSelect } from '#web/shared/ui/select/sort-select.component';
@@ -74,11 +72,7 @@ const barGeometry = ({ gutter, reserve, top }: BarBox, scope: StyleScope) =>
 export interface BrowseBarProps {
   sort: SortMode;
   onSort: (mode: SortMode) => void;
-  genres: GenreCount[];
-  genre?: string;
-  onGenre: (genre: string | undefined) => void;
-  /** More filter selects. On a phone they share the Genres select's line,
-   *  under the chips; wider, they sit before the sort. */
+  chips?: ReactNode;
   filters?: ReactNode;
   /** The bar's root element, for callers that need its docked height (the
    *  letter-jump scroll offset). A wrapper div would break `position: sticky`. */
@@ -87,43 +81,46 @@ export interface BrowseBarProps {
   reserve?: number;
 }
 
-/** The controls above a catalogue grid: a line of quick genre chips, a Genres
- * select carrying the full list, and a sort select, pinned as a glass toolbar
- * once the page scrolls. Purely presentational: the parent owns the state (URL
+/** The controls above a catalogue grid: quick chips, the filter selects and a
+ * sort select, pinned as a glass toolbar once the page scrolls. Purely presentational: the parent owns the state (URL
  * search params), so it stays shareable and survives a refresh. */
-export function BrowseBar({
-  sort,
-  onSort,
-  genres,
-  genre,
-  onGenre,
-  filters,
-  innerRef,
-  reserve = 0,
-}: Readonly<BrowseBarProps>) {
+export function BrowseBar(props: Readonly<BrowseBarProps>) {
+  const { sort, onSort, chips, filters, innerRef, reserve = 0 } = props;
   const fallbackRef = useRef<HTMLDivElement>(null);
   const bar = innerRef ?? fallbackRef;
-  const picks = { genres, genre, onGenre };
-  const hasGenres = genres.length > 0;
 
   return (
     <div ref={bar} className={useBarLook(bar, reserve)}>
-      <BarRows
-        phone={useBreakpoint() === 'base'}
-        strip={hasGenres ? <GenreStrip {...picks} /> : <Box flex />}
-        genreSelect={hasGenres ? <GenreSelect {...picks} /> : null}
-        filters={filters}
-        sorter={
-          <SortSelect
-            modes={SORT_MODES}
-            sort={sort}
-            onSort={onSort}
-            labels={SORT_LABEL_KEY}
-            icons={SORT_ICON}
-          />
-        }
-      />
+      <BarRow chips={chips}>
+        {filters}
+        <SortSelect
+          modes={SORT_MODES}
+          sort={sort}
+          onSort={onSort}
+          labels={SORT_LABEL_KEY}
+          icons={SORT_ICON}
+        />
+      </BarRow>
     </div>
+  );
+}
+
+function BarRow({ chips, children }: Readonly<Pick<BrowseBarProps, 'chips'> & PropsWithChildren>) {
+  const phone = useBreakpoint() === 'base';
+  if (phone) {
+    return (
+      <Row gap={8} justify="flex-end">
+        {children}
+      </Row>
+    );
+  }
+  return (
+    <Row gap={12} wrap>
+      {chips ?? <Box flex />}
+      <Row gap={12} wrap>
+        {children}
+      </Row>
+    </Row>
   );
 }
 
@@ -137,42 +134,5 @@ function useBarLook(bar: RefObject<HTMLDivElement | null>, reserve: number): str
     barStyle.root,
     stuck ? barStyle.stuck : null,
     barGeometry({ gutter: PAGE_GUTTER[step], reserve, top: wide ? 0 : DOCK_TOP }, scope),
-  );
-}
-
-interface BarRowsProps {
-  phone: boolean;
-  strip: ReactNode;
-  genreSelect: ReactNode;
-  filters: ReactNode;
-  sorter: ReactNode;
-}
-
-function BarRows({ phone, strip, genreSelect, filters, sorter }: Readonly<BarRowsProps>) {
-  if (!phone) {
-    return (
-      <Row gap={12} wrap>
-        {strip}
-        <Row gap={12} wrap>
-          {genreSelect}
-          {filters}
-          {sorter}
-        </Row>
-      </Row>
-    );
-  }
-  return (
-    <>
-      <Row gap={12} align="center">
-        {strip}
-        {sorter}
-      </Row>
-      {genreSelect || filters ? (
-        <Row gap={12} mt={10}>
-          {genreSelect}
-          {filters}
-        </Row>
-      ) : null}
-    </>
   );
 }

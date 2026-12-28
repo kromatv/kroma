@@ -1,7 +1,7 @@
 import { issuesUrl, licenseUrl } from '@kromatv/core';
 import { useFormat, useT } from '@kromatv/ui';
 import { ListRow, Section, Text } from '@kromatv/ui/kit';
-import type { ModuleAbout } from '@kromatv/client/modules';
+import type { ModuleAbout, StoreCatalog } from '@kromatv/client/modules';
 import type { Translate } from '@kromatv/i18n';
 import { sourceName } from '#admin/features/modules/module-identity';
 import { readableRange } from '#admin/features/modules/module-refusal';
@@ -12,6 +12,7 @@ import { useAdminPlatform } from '#admin/shared/platform/admin-platform';
 interface InfoProps {
   module: KnownModule;
   about: ModuleAbout;
+  catalog: StoreCatalog | null;
 }
 
 interface Fact {
@@ -23,8 +24,10 @@ function versionOf({ installed, entry }: KnownModule): string | undefined {
   return installed?.version ?? entry?.version;
 }
 
-function signerOf({ installed, entry }: KnownModule): string | null | undefined {
-  return installed?.origin?.signer ?? entry?.signer;
+function signerOf({ module, catalog }: InfoProps): string | null | undefined {
+  const { installed, entry } = module;
+  const key = installed?.origin?.signer ?? entry?.signer;
+  return key && catalog?.kromaKeys.includes(key) ? `KROMA · ${key}` : key;
 }
 
 function serverRange({ installed, entry }: KnownModule): string | null {
@@ -32,7 +35,8 @@ function serverRange({ installed, entry }: KnownModule): string | null {
   return range ? `KROMA ${readableRange(range)}` : null;
 }
 
-function factsOf({ module, about }: InfoProps, t: Translate): Fact[] {
+function factsOf(props: InfoProps, t: Translate): Fact[] {
+  const { module, about } = props;
   const { id, entry } = module;
   return [
     { label: t('admin.moduleStore.developer'), value: about.author },
@@ -42,7 +46,7 @@ function factsOf({ module, about }: InfoProps, t: Translate): Fact[] {
     { label: t('admin.modulesMinServer'), value: serverRange(module) },
     { label: t('admin.moduleStore.license'), value: about.license },
     { label: t('admin.moduleStore.identifier'), value: id },
-    { label: t('admin.moduleStore.signature'), value: signerOf(module) },
+    { label: t('admin.moduleStore.signature'), value: signerOf(props) },
   ];
 }
 
@@ -54,7 +58,7 @@ function useInstalledOn({ installed }: KnownModule): string | null {
 
 function FactRow({ label, value }: Readonly<Fact>) {
   return (
-    <ListRow.Root size="sm">
+    <ListRow.Root>
       <ListRow.Label>
         <Text variant="meta" color="textMuted">
           {label}

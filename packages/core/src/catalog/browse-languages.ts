@@ -1,6 +1,6 @@
 import type { MessageKey, Translate } from '@kromatv/i18n';
 import { langBase } from '../i18n/lang';
-import { langName } from '../i18n/lang-labels';
+import { langName, langNameOf } from '../i18n/lang-labels';
 
 /** Which of a title's streams a language filter reads. */
 export type LanguageStream = 'audio' | 'subtitles';
@@ -39,7 +39,7 @@ export function languageFilterLabel(
   t: Translate,
   { stream, value }: Pick<LanguageFilterControl, 'stream' | 'value'>,
 ): string {
-  return value ? (langName(t, value) ?? value) : t(LANGUAGE_FILTER_LABEL[stream]);
+  return langName(t, value) ?? t(LANGUAGE_FILTER_LABEL[stream]);
 }
 
 /** One language a filter offers, named in the reader's language, with how many
@@ -57,16 +57,22 @@ export interface LanguageFilter {
   subtitles?: string;
 }
 
-function languagesOf(item: Spoken, stream: LanguageStream): string[] {
-  const listed = stream === 'audio' ? item.audioLanguages : item.subtitleLanguages;
-  const codes: string[] = [];
-  for (const code of listed ?? []) {
-    const base = langBase(code);
-    if (base && !codes.includes(base)) {
-      codes.push(base);
-    }
+function listedOn(item: Spoken, stream: LanguageStream): readonly string[] {
+  return (stream === 'audio' ? item.audioLanguages : item.subtitleLanguages) ?? [];
+}
+
+interface Tally extends LanguageCount {
+  last?: Spoken;
+}
+
+function tallyOf(tallies: Map<string, Tally>, spelling: string): Tally | null {
+  const code = langBase(spelling);
+  if (!code) {
+    return null;
   }
-  return codes;
+  const tally = tallies.get(code) ?? { code, count: 0 };
+  tallies.set(code, tally).set(spelling, tally);
+  return tally;
 }
 
 /** One row per language, however the files spelled it (`fre`, `fra` and `fr`
@@ -76,14 +82,18 @@ export function collectLanguages(
   items: readonly Spoken[],
   stream: LanguageStream,
 ): LanguageCount[] {
-  const counts = new Map<string, number>();
+  const tallies = new Map<string, Tally>();
   for (const item of items) {
-    for (const code of languagesOf(item, stream)) {
-      counts.set(code, (counts.get(code) ?? 0) + 1);
+    for (const spelling of listedOn(item, stream)) {
+      const tally = tallies.get(spelling) ?? tallyOf(tallies, spelling);
+      if (tally && tally.last !== item) {
+        tally.last = item;
+        tally.count += 1;
+      }
     }
   }
-  return [...counts]
-    .map(([code, count]) => ({ code, count }))
+  return [...new Set(tallies.values())]
+    .map(({ code, count }) => ({ code, count }))
     .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
 }
 
@@ -114,7 +124,7 @@ export function languagesByStream(items: readonly Spoken[]): StreamLanguages[] {
  * spelling of it. */
 export function hasLanguage(item: Spoken, stream: LanguageStream, code: string): boolean {
   const want = langBase(code);
-  return want !== null && languagesOf(item, stream).includes(want);
+  return want !== null && listedOn(item, stream).some((listed) => langBase(listed) === want);
 }
 
 function hasEvery(item: Spoken, filter: LanguageFilter): boolean {
@@ -138,7 +148,7 @@ export function languageChoices(
 ): LanguageChoice[] {
   return languages.map(({ code, count }) => ({
     value: code,
-    label: langName(t, code) ?? code,
+    label: langNameOf(t, code),
     note: String(count),
   }));
 }

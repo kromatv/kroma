@@ -10,6 +10,7 @@ use crate::refusal::Refusal;
 pub(super) struct Installed<'a> {
     pub manifest: &'a ModuleManifest,
     pub update_waits: bool,
+    pub held: bool,
 }
 
 /// One row of the store catalog: what the module says it is, what this server
@@ -72,18 +73,18 @@ fn verdict(
     installed: Option<Installed<'_>>,
 ) -> [(String, Value); 10] {
     let waits = installed.as_ref().is_some_and(|i| i.update_waits);
-    let installed = installed.map(|i| i.manifest);
+    let held = installed.as_ref().is_some_and(|i| i.held);
+    let current = installed.map(|i| &i.manifest.version);
     let refusal = compat_verdict(m).err();
-    let newer = installed.is_some_and(|i| kroma_module_manifest::is_newer(&m.version, &i.version));
+    let runs = refusal.is_none();
+    let newer = current.is_some_and(|v| kroma_module_manifest::is_newer(&m.version, v));
+    let offered = newer && !held;
     let reason = refusal.as_ref().map(Refusal::reason);
     [
-        (
-            "installedVersion".into(),
-            json!(installed.map(|i| &i.version)),
-        ),
-        ("updateAvailable".into(), json!(newer && refusal.is_none())),
-        ("updateBlocked".into(), json!(newer && refusal.is_some())),
-        ("compatible".into(), json!(refusal.is_none())),
+        ("installedVersion".into(), json!(current)),
+        ("updateAvailable".into(), json!(offered && runs)),
+        ("updateBlocked".into(), json!(offered && !runs)),
+        ("compatible".into(), json!(runs)),
         ("reason".into(), json!(reason)),
         ("source".into(), json!(source)),
         ("widensPermissions".into(), json!(waits)),

@@ -34,8 +34,7 @@ async fn downloaded(state: &SharedState, item_id: &str, sub_id: &str) -> Result<
 }
 
 async fn embedded(abs: &str, track: usize) -> Result<String, String> {
-    let bytes = extract_webvtt(abs, track)
-        .await
-        .ok_or("could not read the source subtitle track")?;
-    Ok(to_vtt(&String::from_utf8_lossy(&bytes)))
+    let track = extract_webvtt(abs, track).await;
+    let cues = track.map(|bytes| to_vtt(&String::from_utf8_lossy(&bytes)));
+    cues.ok_or_else(|| "could not read the source subtitle track".to_owned())
 }

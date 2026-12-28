@@ -12,7 +12,7 @@ const MIC = 18;
  *  whoever has theirs on. */
 export function RoomMembers({ members }: Readonly<{ members: readonly RoomMember[] }>) {
   return (
-    <ListRow.Group size="sm">
+    <ListRow.Group>
       {members.map((member) => (
         <Member key={member.userId} member={member} />
       ))}

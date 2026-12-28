@@ -10,8 +10,10 @@ import {
 import { useT } from '#mobile/lib/i18n';
 
 function DownloadRound({ item }: Readonly<{ item: MediaItem }>) {
-  const { offered, icon, label, onPress } = useDownloadAction(item);
-  return offered ? <RoundAction icon={icon} label={label} onPress={onPress} /> : null;
+  const { offered, icon, label, progress, onPress } = useDownloadAction(item);
+  return offered ? (
+    <RoundAction icon={icon} label={label} progress={progress} onPress={onPress} />
+  ) : null;
 }
 
 /** The rounds under the title of the portrait player, as on the title's page:

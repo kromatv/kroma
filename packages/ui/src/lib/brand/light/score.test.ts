@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { LENGTH, OPENS, RESTS, sceneAt } from './score';
+import { LENGTH, OPENS, RESTS, type Scene, sceneAt } from './score';
 
 /** When the sound plays the note of each letter, in seconds. */
 const HEARD = { k: 2.77, r: 3.17, m: 3.57, a: 3.97 };
 
-const numberAt = (name: string, place: number) => (t: number) =>
-  sceneAt(t).numbers[name]?.[place] ?? Number.NaN;
+const numberAt = (name: keyof Scene['numbers'], place: number) => (t: number) =>
+  sceneAt(t).numbers[name][place] ?? Number.NaN;
 
 const sinceFirst = numberAt('ink', 0);
 const wheelTurn = numberAt('wheel', 3);

@@ -14,3 +14,8 @@ export const Sources = z.object({ packages: z.array(z.object({ link: z.url() }))
 
 /** The file the desktop app reads to know whether it is up to date. */
 export const Release = z.object({ version: z.string().nonempty() });
+
+/** The file an iPhone reads to know which app opens the links of a site. */
+export const AppClaims = z.object({
+  applinks: z.object({ details: z.array(z.object({ appIDs: z.array(z.string()).min(1) })).min(1) }),
+});

@@ -70,9 +70,8 @@ impl Live {
 
     fn forget(&mut self, prefix: &str) {
         self.values.retain(|key, _| !key.starts_with(prefix));
-        if let Unread::Rows(unread) = &mut self.unread {
-            unread.retain(|key| !key.starts_with(prefix));
-        }
+        let Unread::Rows(unread) = &mut self.unread else { return };
+        unread.retain(|key| !key.starts_with(prefix));
     }
 
     fn stored(&self, key: &str) -> Option<Value> {
@@ -115,9 +114,7 @@ impl Settings {
         }
         drop(live);
         let mut faulted = self.inner.write().unwrap();
-        if matches!(faulted.unread, Unread::Table) {
-            faulted.read_again();
-        }
+        let _ = matches!(faulted.unread, Unread::Table).then(|| faulted.read_again());
         drop(faulted);
         self.inner.read().unwrap()
     }

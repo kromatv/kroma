@@ -3,15 +3,15 @@ import { REGION_CODES, REGION_NAMES } from '../region-names/region-names.gen';
 
 const TABLE_LANGUAGES = Object.keys(REGION_NAMES);
 const TABLE_FALLBACK = 'en';
-const TABLES = new Map<string, ReadonlyMap<string, string>>();
+const TABLES = new Map<string, ReadonlyMap<string, string | undefined>>();
 
-function table(language: string): ReadonlyMap<string, string> {
+function table(language: string): ReadonlyMap<string, string | undefined> {
   const known = TABLES.get(language);
   if (known) {
     return known;
   }
-  const names = (REGION_NAMES[language] ?? '').split('|');
-  const built = new Map(REGION_CODES.split(' ').map((code, index) => [code, names[index] ?? code]));
+  const names = REGION_NAMES[language]?.split('|');
+  const built = new Map(REGION_CODES.split(' ').map((code, index) => [code, names?.[index]]));
   TABLES.set(language, built);
   return built;
 }
@@ -23,7 +23,7 @@ function tableName(code: string, locale: string | undefined): string | undefined
 
 function engineName(code: string, locale: string | undefined): string | undefined {
   try {
-    const names = new Intl.DisplayNames(locale ? [locale] : [], {
+    const names = new Intl.DisplayNames(locale, {
       type: 'region',
       fallback: 'none',
     });

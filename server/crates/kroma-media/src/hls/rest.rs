@@ -124,10 +124,9 @@ impl Drop for Unplayed {
 impl Sessions {
     pub(super) async fn rest_until_played(&self, key: &str) {
         let session = self.inner.lock().await.get(key).cloned();
-        if let Some(session) = session {
-            session.opening().await;
-            session.rest_until_played().await;
-        }
+        let Some(session) = session else { return };
+        session.opening().await;
+        session.rest_until_played().await;
     }
 
     pub(super) async fn rest_item(&self, item_id: &str) {
@@ -140,9 +139,7 @@ impl Sessions {
     }
 
     pub(super) async fn rest_unread(&self) {
-        let Some(moment) = Instant::now().checked_sub(UNREAD) else {
-            return;
-        };
+        let Some(moment) = Instant::now().checked_sub(UNREAD) else { return };
         for (_, session) in self.all().await {
             session.rest_unless_read_since(moment).await;
         }

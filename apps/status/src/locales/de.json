@@ -24,6 +24,8 @@
   "service_push_about": "Sie lassen das Handy klingeln. Die App läuft auch ohne sie.",
   "service_mail_name": "E-Mails",
   "service_mail_about": "Neue Passwörter und Adressbestätigungen, wenn ein Server sie über KROMA verschickt.",
+  "service_links_name": "Links zur App",
+  "service_links_about": "Die Adresse der Links, die sich in der App öffnen. Ein Handy, das sie schon öffnet, braucht sie nicht.",
   "service_packages_name": "Synology-Pakete",
   "service_packages_about": "Hier findet eine Synology KROMA und seine Updates.",
   "service_tv_name": "demo.kroma.tv",

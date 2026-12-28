@@ -9,7 +9,7 @@ does matches what an operator approves when they install it.
 In the module's folder, run it:
 
 ```bash
-bunx kroma audit
+bun run kroma audit
 ```
 
 It builds the component and starts it with no server beside it: the same

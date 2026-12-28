@@ -119,6 +119,7 @@
   "admin.registriesCheck": "Kiểm tra",
   "admin.registriesCommunity": "Cộng đồng",
   "admin.registriesHttps": "URL của kho mô-đun phải bắt đầu bằng https://",
+  "admin.registriesListed": "Kho mô-đun này đã có trong danh sách",
   "admin.registriesModuleCount": "{count} mô-đun",
   "admin.registriesName": "Tên",
   "admin.registriesOfficial": "Kho chính thức",

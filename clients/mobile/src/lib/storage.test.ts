@@ -36,6 +36,7 @@ import {
   isBiometricUnlockEnabled,
   loadAccounts,
   loadActive,
+  loadRemoved,
   loadPref,
   loadServers,
   type MobileAccount,
@@ -43,6 +44,7 @@ import {
   readPinBehindBiometrics,
   saveAccounts,
   saveActive,
+  saveRemoved,
   savePinBehindBiometrics,
   savePref,
   saveServers,
@@ -184,6 +186,15 @@ describe('servers and the active pointer', () => {
     await expect(loadActive()).resolves.toEqual({ serverUrl: 'https://a', userId: 'u1' });
     await saveActive(null);
     await expect(loadActive()).resolves.toBeNull();
+  });
+
+  it('keeps the profiles taken off the picker, and starts with none', async () => {
+    const kid = { serverUrl: 'https://a', userId: 'kid' };
+    await expect(loadRemoved()).resolves.toEqual([]);
+
+    await saveRemoved([kid]);
+
+    await expect(loadRemoved()).resolves.toEqual([kid]);
   });
 });
 

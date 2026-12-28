@@ -10,7 +10,7 @@ export function PrivacyCard() {
   const t = useT();
   return (
     <SettingsSection title={t('about.privacyTitle')} hint={t('about.privacyBody')}>
-      <ListRow.Group size="sm">
+      <ListRow.Group>
         <ListRow.Root asChild chevron="external-link">
           <OutsideLink to={POLICY}>
             <ListRow.Label>{t('about.privacyRead')}</ListRow.Label>

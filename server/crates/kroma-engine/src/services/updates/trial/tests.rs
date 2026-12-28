@@ -103,17 +103,6 @@ fn a_note_that_cannot_be_written_keeps_nothing_and_stops_nothing() {
 }
 
 #[test]
-fn a_build_that_started_removes_what_was_kept_for_it() {
-    let (state, releases) = package();
-    hand_over(&state, &releases, &next());
-    payload(&releases.join(KEPT), "older");
-
-    recover(&state).unwrap();
-
-    assert!(names_in(&releases).is_empty());
-}
-
-#[test]
 fn the_owner_is_told_once_why_the_new_build_gave_its_place_back() {
     let (state, releases) = package();
     let word = json!({ "build": NEXT, "reason": "step 71 (0071_more) failed" });

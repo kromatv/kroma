@@ -6,10 +6,12 @@
 //! One file is made at a time, as a background pass: it waits for the media
 //! budget, gives way while someone watches, and reads the disk last. A
 //! download need not wait for the pass to end: it can follow the file as it is
-//! written.
+//! written, under the same `ETag` the finished file has, so that one that breaks
+//! before the end goes on from the finished file.
 
 mod follow;
 mod job;
+mod made;
 mod recipe;
 mod shelf;
 pub mod small;
@@ -20,9 +22,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use kroma_primitives::now_ms;
 use tracing::{info, warn};
 
 pub use follow::Follow;
+pub use made::Made;
 pub use recipe::{Recipe, Subtitle, Video};
 
 const RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
@@ -72,7 +76,7 @@ impl Prepared {
             jobs: Mutex::default(),
             used: Mutex::default(),
             turn: Mutex::new(()),
-            passes: AtomicU64::new(0),
+            passes: AtomicU64::new(now_ms().unsigned_abs()),
         }))
     }
 
@@ -83,7 +87,7 @@ impl Prepared {
 
     /// The finished file for `recipe`, or None while it is not made.
     #[tracing::instrument(level = "trace", skip_all)]
-    pub async fn ready(&self, recipe: Recipe) -> Option<PathBuf> {
+    pub async fn ready(&self, recipe: Recipe) -> Option<Made> {
         self.off_the_reactor(move |store| store.ready(&recipe))
             .await
             .flatten()
@@ -135,20 +139,18 @@ impl Prepared {
 }
 
 impl Store {
-    fn ready(&self, recipe: &Recipe) -> Option<PathBuf> {
+    fn ready(&self, recipe: &Recipe) -> Option<Made> {
         let key = shelf::key(recipe)?;
         let path = shelf::finished(&self.root, &key);
-        path.is_file().then(|| {
-            self.mark_used(&key);
-            path
-        })
+        let tag = shelf::tag(&key, shelf::pass_of(&path)?);
+        self.mark_used(&key);
+        Some(Made { path, tag })
     }
 
     fn discard(&self, recipe: &Recipe) {
-        if let Some(key) = shelf::key(recipe) {
-            shelf::remove(&shelf::finished(&self.root, &key));
-            lock(&self.used).remove(&key);
-        }
+        let Some(key) = shelf::key(recipe) else { return };
+        shelf::remove(&shelf::finished(&self.root, &key));
+        lock(&self.used).remove(&key);
     }
 
     fn clear_idle(&self) -> usize {

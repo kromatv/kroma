@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { castLoad } from './fake-sdk.fixture';
 import { loadRequestFor } from './load-request';
-import { nativeGoogleCastSdk } from './sdk';
+import { type GoogleCastSdk, nativeGoogleCastSdk } from './sdk';
 
 type Handler = (...args: unknown[]) => void;
 
@@ -24,7 +24,7 @@ const native = vi.hoisted((): NativeSide => ({
 function record(method: string) {
   return (...args: unknown[]) => {
     native.calls.push({ method, args });
-    return Promise.resolve(true);
+    return Promise.resolve(`${method} answered`);
   };
 }
 
@@ -45,8 +45,14 @@ vi.mock('react-native', () => ({
 
 vi.mock('react-native-google-cast', () => ({
   CastContext: {
-    getDiscoveryManager: () => ({ startDiscovery: record('startDiscovery') }),
+    getDiscoveryManager: () => ({
+      startDiscovery: record('startDiscovery'),
+      stopDiscovery: record('stopDiscovery'),
+      getDevices: record('getDevices'),
+      onDevicesUpdated: listen('devices'),
+    }),
     getSessionManager: () => ({
+      startSession: record('startSession'),
       endCurrentSession: record('endCurrentSession'),
       getCurrentCastSession: () => Promise.resolve(native.session),
       onSessionStarted: listen('started'),
@@ -59,6 +65,12 @@ vi.mock('react-native-google-cast', () => ({
   },
   RemoteMediaClient: class {
     loadMedia = record('loadMedia');
+    getMediaStatus = record('getMediaStatus');
+    getStreamPosition = record('getStreamPosition');
+    onMediaStatusUpdated = listen('media');
+    play = record('play');
+    pause = record('pause');
+    setActiveTrackIds = record('setActiveTrackIds');
   },
   MediaHlsSegmentFormat: { FMP4: 'FMP4' },
   MediaHlsVideoSegmentFormat: { FMP4: 'FMP4' },
@@ -90,6 +102,38 @@ describe('nativeGoogleCastSdk', () => {
     native.present = false;
 
     expect(nativeGoogleCastSdk()).toBeNull();
+  });
+
+  it.each<[string, (cast: GoogleCastSdk) => Promise<unknown>, unknown[]]>([
+    ['startDiscovery', (cast) => cast.startDiscovery(), []],
+    ['stopDiscovery', (cast) => cast.stopDiscovery(), []],
+    ['getDevices', (cast) => cast.devices(), []],
+    ['startSession', (cast) => cast.startSession('tv'), ['tv']],
+    ['showCastDialog', (cast) => cast.showChooser(), []],
+    ['getMediaStatus', (cast) => cast.mediaStatus(), []],
+    ['getStreamPosition', (cast) => cast.streamPosition(), []],
+    ['play', (cast) => cast.play(), []],
+    ['pause', (cast) => cast.pause(), []],
+    ['setActiveTrackIds', (cast) => cast.setActiveTracks([2, 4]), [[2, 4]]],
+  ])('asks the native side for %s, and hands its answer back', async (method, ask, args) => {
+    const answer = await ask(sdk());
+
+    expect(native.calls).toEqual([{ method, args }]);
+    expect(answer).toBe(`${method} answered`);
+  });
+
+  it.each<[string, GoogleCastSdk['onDevices']]>([
+    ['devices', (listener) => sdk().onDevices(listener)],
+    ['media', (listener) => sdk().onMediaStatus(listener)],
+  ])('hands on what the native side reports of its %s until told to stop', (event, listenTo) => {
+    const heard = vi.fn();
+    const subscription = listenTo(heard);
+
+    native.handlers.get(event)?.('as reported');
+    subscription.remove();
+
+    expect(heard).toHaveBeenCalledExactlyOnceWith('as reported');
+    expect(native.removed).toEqual([event]);
   });
 
   it('tells the TV its stream is fMP4 in both its audio and video segments', async () => {

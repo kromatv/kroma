@@ -17,10 +17,13 @@ export function usePictures(files: readonly PictureFile[]): Texture[] {
 
 /** Pictures of which one is on at a time. Only it, the one before and the next are held. It gives
  *  the one that is on, or nothing while that is on its way. */
-export function useSlides(addresses: readonly string[], on: number): () => Texture | undefined {
+export function useSlides(
+  addresses: readonly [string, ...string[]],
+  on: number,
+): () => Texture | undefined {
   const pictures = picturesOf(useThree(({ gl }) => gl));
-  const addressOf = (index: number) => addresses[(index + addresses.length) % addresses.length];
-  const [before = '', shown = '', next = ''] = [on - 1, on, on + 1].map(addressOf);
+  const addressOf = (index: number) => addresses.at(index) ?? addresses[0];
+  const [before, shown, next] = [addressOf(on - 1), addressOf(on), addressOf(on + 1)];
   const [first] = useState(() => pictures.ask(shown));
   use(first);
   useEffect(() => {

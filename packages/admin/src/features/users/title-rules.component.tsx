@@ -44,7 +44,7 @@ export function TitleRules({
 function RuledRow({ title, onRule }: Readonly<{ title: RuledTitle; onRule: OnRule | undefined }>) {
   const t = useT();
   return (
-    <ListRow.Root size="md">
+    <ListRow.Root>
       <ListRow.Label>{title.name}</ListRow.Label>
       <ListRow.Hint>
         {title.rule === 'block' ? t('admin.titleBlocked') : t('admin.titleAllowed')}
@@ -105,7 +105,7 @@ function wholeTitle(hit: SearchHit): FoundTitle[] {
 function FoundRow({ title, onRule }: Readonly<{ title: FoundTitle; onRule: OnRule }>) {
   const t = useT();
   return (
-    <ListRow.Root size="md">
+    <ListRow.Root>
       <ListRow.Label>{title.name}</ListRow.Label>
       {title.year ? <ListRow.Hint>{String(title.year)}</ListRow.Hint> : null}
       <ListRow.Trailing>

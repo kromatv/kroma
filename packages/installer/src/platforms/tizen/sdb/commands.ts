@@ -4,6 +4,9 @@ export const PACKAGE_TEMP_DIR_QUERY = "/usr/bin/pkgcmd -a | head -1 | awk '{prin
 const UNSAFE = /[^A-Za-z0-9._-]/g;
 const SAFE_PATH = /^\/[A-Za-z0-9._/-]*$/;
 
+/** The shapes one order may take on a set, the first to try first. */
+export type Shapes = readonly [string, ...string[]];
+
 /** A basename the device's shell takes verbatim: everything else becomes `_`. */
 export function remoteName(fileName: string): string {
   const cleaned = fileName.replace(UNSAFE, '_').replace(/^[._]+/, '');
@@ -25,7 +28,7 @@ export function remotePath(directory: string, fileName: string): string {
  * it advertises the secure protocol, and `pkgcmd` is what stock sdb falls back
  * to for a `.wgt`.
  */
-export function installCommands(packageId: string, path: string, type = 'wgt'): string[] {
+export function installCommands(packageId: string, path: string, type = 'wgt'): Shapes {
   return [
     `0 vd_appinstall ${packageId} ${path}`,
     `0 appinstall ${type} ${path}`,
@@ -33,7 +36,7 @@ export function installCommands(packageId: string, path: string, type = 'wgt'): 
   ];
 }
 
-export function uninstallCommands(packageId: string): string[] {
+export function uninstallCommands(packageId: string): Shapes {
   return [
     `0 vd_appuninstall ${packageId}`,
     `0 appuninstall ${packageId}`,
@@ -41,7 +44,7 @@ export function uninstallCommands(packageId: string): string[] {
   ];
 }
 
-export function launchCommands(appId: string): string[] {
+export function launchCommands(appId: string): Shapes {
   return [`0 was_execute ${appId}`, `0 execute ${appId}`, `/usr/bin/app_launcher -s ${appId}`];
 }
 

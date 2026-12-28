@@ -47,11 +47,11 @@ pub use media::{
 };
 pub use modules::{
     installed_module, point_store_at, read_setting, registry_offering, registry_serving,
-    store_settings, write_settings,
+    store_row, store_settings, write_settings,
 };
 pub use passkey::{SoftPasskey, PASSKEY_ORIGIN};
 pub use point_module::{module_answering, HeardCalls};
-pub use requests::{fetch, get, get_from, raw, raw_from, send, send_from, text, upload};
+pub use requests::{fetch, get, get_from, opened, raw, raw_from, send, send_from, text, upload};
 pub use socket::{serve, EventSocket};
 pub use sso::{at_provider, ProviderRound, Returned, ORIGIN};
 pub use waiting::{join, mint_invitation, put_to_wait, seed_waiting};

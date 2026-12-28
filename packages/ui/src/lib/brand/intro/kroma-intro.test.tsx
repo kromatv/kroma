@@ -1,13 +1,25 @@
 import type { GlFilmViewProps } from '@kromatv/gl-film';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { AccessibilityInfo } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LENGTH, OPENS } from '#ui/lib/brand/light/score';
+import { layout } from '#ui/testing';
 import { fakeTimers, pass } from '#ui/timers.fixture';
+import { usePageShown } from './page-shown.hook';
 
 const film = vi.hoisted((): { props: GlFilmViewProps | null } => ({ props: null }));
 
+const phone = vi.hoisted(() => ({
+  hasLaunchScreen: (): void => undefined,
+  takeLaunchScreen: () =>
+    new Promise<void>((resolve) => {
+      phone.hasLaunchScreen = resolve;
+    }),
+}));
+
 vi.mock('@kromatv/gl-film', () => ({
+  takeLaunchScreen: phone.takeLaunchScreen,
   GlFilmView: (props: GlFilmViewProps) => {
     film.props = props;
     return null;
@@ -38,7 +50,7 @@ beforeEach(() => {
 });
 
 function open() {
-  const told = { onBegin: vi.fn(), onDone: vi.fn() };
+  const told = { onDone: vi.fn() };
   const { rerender } = render(<KromaIntro isAppReady={false} {...told} />);
   return { ...told, appIsReady: () => rerender(<KromaIntro isAppReady {...told} />) };
 }
@@ -62,9 +74,16 @@ function begin() {
 
 const press = (key: string) => {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-  act(() => void document.body.dispatchEvent(event));
+  act(() => {
+    document.body.dispatchEvent(event);
+  });
   return event;
 };
+
+const turn = () =>
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
 
 const stageOf = () => screen.getByRole('img', { name: 'KROMA' });
 
@@ -78,7 +97,7 @@ function touch(): void {
 
 describe('the brand film over the app', () => {
   it('begins with its sound, from the second that is heard', () => {
-    const { onBegin } = open();
+    open();
     const before = play.mock.calls.length;
 
     loaded();
@@ -90,7 +109,66 @@ describe('the brand film over the app', () => {
     expect(before).toBe(0);
     expect(waiting).toBeNull();
     expect(film.props?.begun).toBe(Date.now() - 50);
-    expect(onBegin).toHaveBeenCalledOnce();
+  });
+
+  it('lets a splash go once it covers the app, and has its film made ready after that', async () => {
+    film.props = null;
+    const onShown = vi.fn();
+    render(<KromaIntro isAppReady={false} onShown={onShown} onDone={vi.fn()} />);
+
+    layout(stageOf(), { width: 400, height: 800 });
+    const underTheSplash = film.props;
+    await act(async () => phone.hasLaunchScreen());
+
+    expect(onShown).toHaveBeenCalledOnce();
+    expect(underTheSplash).toBeNull();
+    expect(film.props).toMatchObject({ begun: null });
+  });
+
+  it('lets a splash go once, however often the screen turns', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const onShown = vi.fn();
+    render(<KromaIntro isAppReady={false} onShown={onShown} onDone={vi.fn()} />);
+    layout(stageOf(), { width: 400, height: 800 });
+    await act(async () => phone.hasLaunchScreen());
+
+    layout(stageOf(), { width: 800, height: 400 });
+
+    expect(onShown).toHaveBeenCalledOnce();
+  });
+
+  it('gives its film all of its time after the splash', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const onDone = vi.fn();
+    render(<KromaIntro isAppReady={false} onShown={vi.fn()} onDone={onDone} />);
+    layout(stageOf(), { width: 400, height: 800 });
+
+    pass(3000);
+    await act(async () => phone.hasLaunchScreen());
+    pass(3900);
+    const inTime = onDone.mock.calls.length;
+    pass(200);
+
+    expect(inTime).toBe(0);
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it('opens the app when the splash does not go', () => {
+    const onDone = vi.fn();
+    render(<KromaIntro isAppReady={false} onShown={vi.fn()} onDone={onDone} />);
+    layout(stageOf(), { width: 400, height: 800 });
+
+    pass(4000);
+
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it('has nothing to wait for without a splash', () => {
+    film.props = null;
+
+    render(<KromaIntro isAppReady={false} onDone={vi.fn()} />);
+
+    expect(film.props).not.toBeNull();
   });
 
   it('hides the app under it until the film is on screen', () => {
@@ -207,14 +285,22 @@ describe('a device that cannot show the brand film', () => {
     const waiting = play.mock.calls.length;
 
     hidden.mockReturnValue(false);
-    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    turn();
     const shown = play.mock.calls.length;
     hidden.mockReturnValue(true);
-    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    turn();
     pass(16_000);
 
     expect([waiting, shown]).toEqual([0, 1]);
     expect(onDone).toHaveBeenCalledOnce();
+  });
+});
+
+const Page = () => (usePageShown() ? 'shown' : 'hidden');
+
+describe('a page that a server draws', () => {
+  it('counts as hidden, since nobody sees it yet', () => {
+    expect(renderToString(<Page />)).toBe('hidden');
   });
 });
 
@@ -270,6 +356,22 @@ describe('skipping the brand film', () => {
 
     touch();
 
+    expect(film.props?.begun).toBe(NOW + 1000 - OPENS * 1000);
+  });
+
+  it.each([
+    ['its file does not load', new DOMException('no file', 'NotSupportedError')],
+    ['the browser gives no reason', new Error('no sound')],
+  ])('is what a touch does without a sound, when %s', async (_, error) => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    play.mockRejectedValueOnce(error);
+    begin();
+    await act(async () => undefined);
+    pass(1000);
+
+    touch();
+
+    expect(play).toHaveBeenCalledOnce();
     expect(film.props?.begun).toBe(NOW + 1000 - OPENS * 1000);
   });
 

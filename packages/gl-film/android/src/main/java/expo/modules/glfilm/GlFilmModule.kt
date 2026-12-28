@@ -1,5 +1,7 @@
 package expo.modules.glfilm
 
+import expo.modules.kotlin.functions.Coroutine
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
@@ -22,6 +24,10 @@ class GlFilmModule : Module() {
     Function("lostStarts") { Reels.lostStarts(starts) }
 
     Function("setLostStarts") { lost: Int -> Reels.setLostStarts(starts, lost) }
+
+    AsyncFunction("takeLaunchScreen").Coroutine { ->
+      appContext.currentActivity?.takesLaunchScreen()
+    }.runOnQueue(Queues.MAIN)
 
     View(GlFilmView::class) {
       Events("onReady", "onEnd", "onFail")

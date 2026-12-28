@@ -232,3 +232,12 @@ fn a_year_condition_travels_as_its_bounds() {
     assert_eq!(json, r#"{"type":"year","min":1990,"max":null}"#);
     assert_eq!(serde_json::from_str::<Spec>(&json).unwrap(), condition);
 }
+
+#[test]
+fn a_condition_on_the_words_of_a_name_is_not_a_fact() {
+    let words = Spec::ReleaseTitle {
+        pattern: ".*".into(),
+    };
+
+    assert!(!crate::condition::spec_holds(&words, &Facts::default()));
+}

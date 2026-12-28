@@ -5,7 +5,8 @@ export type TestPart = 'core' | 'host';
 
 const PARTS: readonly TestPart[] = ['core', 'host'];
 
-const HOST_CRATES = [
+/** The server's crates that build and run WebAssembly components. */
+export const HOST_CRATES = [
   'kroma-module-supervisor',
   'kroma-wasm-host',
   'kroma-module-audit',

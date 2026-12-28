@@ -86,6 +86,13 @@ impl CatchUp for Arc<Vec<Section>> {
     }
 }
 
+impl CatchUp for Arc<Vec<String>> {
+    fn caught_up(&self, watched: &WatchedOn) -> Option<Self> {
+        let left = self.iter().filter(|id| !watched.finished.contains_key(*id));
+        Some(Arc::new(left.cloned().collect()))
+    }
+}
+
 impl CatchUp for SectionItem {
     fn caught_up(&self, watched: &WatchedOn) -> Option<Self> {
         (!watched.finished.contains_key(self.id())).then(|| self.clone())

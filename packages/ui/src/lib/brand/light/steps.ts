@@ -1,6 +1,6 @@
 import type { FilmBlend, FilmBody, FilmStep } from '@kromatv/gl-film';
 import { streaks } from './beams';
-import type { Columns } from './film';
+import type { Moment } from './film';
 import { letters } from './lettering';
 import { ring } from './lights';
 import { FLAT } from './mesh';
@@ -50,9 +50,9 @@ interface Cue {
   program: keyof typeof PROGRAMS;
   body: keyof typeof BODIES;
   /** The list of numbers that says how strong it is, and which of them. */
-  power: readonly [name: string, place: number];
+  power: readonly [name: keyof Moment, place: number];
   /** What the program calls each list of numbers. */
-  tells: Readonly<Record<string, string>>;
+  tells: Readonly<Record<string, keyof Moment>>;
   reads?: Readonly<Record<string, number>>;
   blend?: FilmBlend;
 }
@@ -81,7 +81,7 @@ const BEAMS: readonly Cue[] = [
 ];
 
 /** The logo, as it is on the screen or as it glows. */
-const logo = (letters_: string, much: string): readonly Cue[] => [
+const logo = (letters_: keyof Moment, much: keyof Moment): readonly Cue[] => [
   {
     program: 'letter',
     body: 'letters',
@@ -173,7 +173,7 @@ function spread(times: number): Cue {
 }
 
 /** Drags the light of the letters out of the middle: a bit, and then those bits far. */
-const drag = (times: number): Cue => ({
+const drag = (times: 1 | 2 | 3): Cue => ({
   program: 'ray',
   body: 'flat',
   power: ['dust', 0],
@@ -184,8 +184,9 @@ const drag = (times: number): Cue => ({
 
 const placeOf = (all: object, name: string) => Object.keys(all).indexOf(name);
 
-function stepper(columns: Columns) {
-  const place = (name: string) => columns.get(name) ?? [0, 0];
+function stepper(moment: Moment) {
+  const lists = Object.values(moment);
+  const place = (list: keyof Moment) => lists.slice(0, placeOf(moment, list)).flat().length;
   return (into: number, cues: readonly Cue[]): FilmStep[] =>
     cues.map(({ program, body, power, tells, reads = {}, blend = 'over' }, i) => ({
       program: placeOf(PROGRAMS, program),
@@ -194,25 +195,25 @@ function stepper(columns: Columns) {
       isFirst: i === 0,
       blend,
       reads: Object.entries(reads),
-      power: place(power[0])[0] + power[1],
-      numbers: Object.entries(tells).map(([name, column]) => {
-        const [from, long] = place(column);
+      power: place(power[0]) + power[1],
+      numbers: Object.entries(tells).map(([name, list]) => {
+        const long = moment[list].length;
         const size = Math.min(long, 4);
-        return { name, size, count: long / size, from };
+        return { name, size, count: long / size, from: place(list) };
       }),
     }));
 }
 
 /** What each frame draws: the film small, its glow, and the film again on top of that. */
-export function steps(columns: Columns): FilmStep[] {
-  const step = stepper(columns);
+export function steps(moment: Moment): FilmStep[] {
+  const step = stepper(moment);
   return [
     ...step(SMALL, [...BEAMS, ...logo('glow', 'much')]),
     ...TIMES.flatMap((times) => step(SMALL + times, [shrink(times)])),
     ...[5, 4, 3, 2].flatMap((times) => step(SPREAD + times - 1, [spread(times)])),
     ...step(SPREAD, [spread(1)]),
     ...step(LAMP, LAMPS),
-    ...[1, 2, 3].flatMap((times) => step(LAMP + times, [drag(times)])),
+    ...([1, 2, 3] as const).flatMap((times) => step(LAMP + times, [drag(times)])),
     ...step(ROOM, [ROOM_CUE]),
     ...step(SCREEN, [...BEAMS, AIR_CUE, ...logo('ink', 'full')]),
   ];

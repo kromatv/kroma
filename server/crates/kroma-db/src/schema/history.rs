@@ -5,16 +5,16 @@ use rusqlite::Connection;
 use super::shape::{describe, Table};
 use super::{legacy, CORE};
 
-const RELEASES: &[(&str, &str)] = &[
+pub(super) const RELEASES: &[(&str, &str)] = &[
     ("v0.1.30", include_str!("fixtures/v0.1.30.sql")),
     ("v0.1.38", include_str!("fixtures/v0.1.38.sql")),
+    ("v0.1.40", include_str!("fixtures/v0.1.40.sql")),
 ];
 
 pub(super) fn blessed(file: &str, derived: &str) -> String {
     let path = format!("{}/src/schema/{file}", env!("CARGO_MANIFEST_DIR"));
-    if std::env::var_os("KROMA_BLESS_SCHEMA").is_some() {
-        std::fs::write(&path, derived).unwrap();
-    }
+    let blessing = std::env::var_os("KROMA_BLESS_SCHEMA");
+    blessing.into_iter().for_each(|_| std::fs::write(&path, derived).unwrap());
     std::fs::read_to_string(path).unwrap()
 }
 
@@ -37,12 +37,9 @@ fn dump(conn: &Connection) -> String {
 
 fn mismatches(expected: &BTreeMap<String, Table>, found: &BTreeMap<String, Table>) -> Vec<String> {
     let names: BTreeSet<&String> = expected.keys().chain(found.keys()).collect();
-    names
-        .into_iter()
-        .map(|name| (name, expected.get(name), found.get(name)))
-        .filter(|(_, wanted, got)| wanted != got)
-        .map(|differing| format!("{differing:#?}"))
-        .collect()
+    let both = names.into_iter().map(|name| (name, expected.get(name), found.get(name)));
+    let differing = both.filter(|(_, wanted, got)| wanted != got);
+    differing.map(|table| format!("{table:#?}")).collect()
 }
 
 #[test]

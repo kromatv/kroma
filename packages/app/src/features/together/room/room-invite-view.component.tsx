@@ -2,11 +2,13 @@ import type { Room } from '@kromatv/client/together';
 import { useT } from '@kromatv/ui';
 import { Box, Button, ScrollArea, Text } from '@kromatv/ui/kit';
 import { RoomPanelSubHeader } from '#app/features/together/room/room-panel-header.component';
+import { ShareRoomButton } from '#app/features/together/room/share-room-button.component';
 import { useRoomInvite } from '#app/features/together/room/use-room-invite.hook';
 import { PeopleList } from '#app/features/together/people-list.component';
 
 /** The people who may still join `room`, in a room's panel, and Invite, which
- *  sends them their invitation and goes back to who is here. */
+ *  sends them their invitation and goes back to who is here, or a link to it,
+ *  for someone the app cannot tell. */
 export function RoomInviteView({ room, onBack }: Readonly<{ room: Room; onBack: () => void }>) {
   const t = useT();
   const invite = useRoomInvite({ room, listed: true, onSent: onBack });
@@ -28,7 +30,10 @@ export function RoomInviteView({ room, onBack }: Readonly<{ room: Room; onBack: 
           ) : null}
         </Box>
       </ScrollArea>
-      <InviteButton invite={invite} />
+      <Box p={16} gap={8}>
+        <InviteButton invite={invite} />
+        <ShareRoomButton roomId={room.id} />
+      </Box>
     </>
   );
 }
@@ -36,15 +41,13 @@ export function RoomInviteView({ room, onBack }: Readonly<{ room: Room; onBack: 
 function InviteButton({ invite }: Readonly<{ invite: ReturnType<typeof useRoomInvite> }>) {
   const t = useT();
   return (
-    <Box p={16}>
-      <Button
-        variant="primary"
-        icon="user-plus"
-        label={t('together.invite')}
-        loading={invite.busy}
-        disabled={invite.picks.length === 0}
-        onPress={invite.send}
-      />
-    </Box>
+    <Button
+      variant="primary"
+      icon="user-plus"
+      label={t('together.invite')}
+      loading={invite.busy}
+      disabled={invite.picks.length === 0}
+      onPress={invite.send}
+    />
   );
 }

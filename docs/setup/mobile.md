@@ -70,18 +70,47 @@ other.
    `http://192.168.1.50:4040`.
 2. Sign in with your account.
 
+To take a server out of the list, select **Edit** beside **Your servers**, then
+the server, and confirm with **Remove**. A swipe or a long press on the server
+offers it too. Its profiles are signed out of your phone, and nothing is deleted
+on the server. To see the list from the profiles, select **Add**.
+
+To take one profile off your phone, hold it on the **Who's watching?** screen,
+select **Remove**, and confirm. Nothing is deleted on the server. To bring it
+back, select **Add**, then its server.
+
 If the owner sent you an invitation link and you have no account yet, make it in
 the app:
 
-1. Open the link on your phone, then select **Open in the KROMA app**. You can
-   also copy the link, select **I have an invitation** in the app's list of
-   servers, and paste it there.
-2. Enter your email, a name and a password, or select a provider such as Google
+1. Open the link on your phone. KROMA opens and shows the address of the server.
+   If your browser opens instead, select **Open in the app**.
+2. If you know this server, select **Continue**.
+3. Enter your email, a name and a password, or select a provider such as Google
    if the server offers one.
-3. Choose your picture, then select **Continue**.
+4. Choose your picture, then select **Continue**.
+
+You can also copy the link, select **I have an invitation** in the app's list of
+servers, and paste it there.
 
 Away from home, the app reaches the server only if the server is reachable from
 the internet. See [HTTPS, reverse proxies and remote access](network.md).
+
+## Send a film or a show to someone
+
+1. Open the film or the show, then select **More** > **Share**.
+2. Pick how to send the link, for example by message or by email.
+
+On a phone with KROMA, the link opens the title in the app. The first time,
+KROMA shows the server's address and waits for you to select **Continue**. On a
+computer, the link opens a page that leads to the server. The person needs an
+account on your server.
+
+The server's web page has the same **Share** in its menu. On a computer, it
+copies the link.
+
+The link works away from home only if the server is reachable from the internet
+and knows its public address. See
+[HTTPS, reverse proxies and remote access](network.md).
 
 ## Change the language
 
@@ -117,7 +146,29 @@ download yourself always goes first, and KROMA never deletes it.
 If you delete one of these titles, KROMA does not download it again by itself.
 
 At the gate, open **Account** > **Downloads**: it shows the time left for each
-title and for all of them.
+title and for all of them. Stay on that page until they are done. The screen
+stays on, and the titles arrive faster than when the phone is locked or shows
+another app. If you do leave, they go on from where they were.
+
+The backup of an iPhone or iPad does not hold your downloads, so that films do
+not fill your iCloud storage. After you move to a new device, download them
+again.
+
+## Delete downloads in the iPhone's settings
+
+When the iPhone or iPad is full, you can delete films without opening KROMA:
+
+1. Open **Settings** > **General** > **iPhone Storage** > **KROMA**. Under
+   **Documents**, iOS lists each film and episode you downloaded, with its size.
+2. Select **Edit**, then delete the ones you no longer want.
+
+They are gone from **Downloads** the next time you open KROMA. Films and episodes
+downloaded with an earlier version appear there after you open KROMA once.
+
+The same files are in Apple's **Files** app, under **On My iPhone** > **KROMA**.
+Each one is a `.kmov` file, which holds the film with its subtitles and pictures,
+and Files shows it with its poster. Open one there and KROMA plays it. Anyone who
+can unlock the phone sees the files, whichever KROMA profile downloaded them.
 
 ## Open the pages your server's modules add
 
@@ -244,7 +295,8 @@ every page of the server console your account may open, grouped as on the web.
   from, by the address of a Git repository or of a registry. The button at the
   top imports a **.kmod** file from your phone and shows what is in it before it
   installs. Tap a module to open its page: what it does, who made it, its
-  license and its source code, what it may do and the modules it works with.
+  license and its source code, what it may do, the modules it works with and its
+  versions, to [go back to an earlier one](updates.md#go-back-to-an-earlier-version-of-a-module).
   **Manage**, on the page of an installed one, holds its state, its settings,
   with the panels the module draws itself, its connections and its latest log
   lines, with buttons to update, restart or uninstall it.

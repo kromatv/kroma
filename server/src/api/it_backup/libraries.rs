@@ -50,7 +50,7 @@ fn series_with_a_resume_position(target: &TestApp, series: &std::path::Path) -> 
 
 const RESET: &[(&str, &str)] = &[("x-backup-reset", "1")];
 
-async fn restore(
+pub(super) async fn restore(
     target: &TestApp,
     uri: &str,
     backup: Vec<u8>,

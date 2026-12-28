@@ -3,7 +3,7 @@ import { type GitHub, GitHubError } from '#site/github/client';
 import { ada, type HeldWork, projectOnDisk, rowsOf, storeHolding } from '#site/github/fixture';
 import { type Reader, reader } from '#site/github/reader';
 import { fakeGitHub, forkRoutes, gitHubFetch, sha } from '#site/github/test-support';
-import type { Store } from '#site/store/store';
+import type { Store, User } from '#site/store/store';
 import { type ProposalInput, sendProposal } from './proposals';
 
 const NOW = 1_800_000_000;
@@ -45,15 +45,16 @@ const holding = (work: HeldWork = { edits: { 'nav.count': '{count} movies' } }) 
 interface Sent {
   input?: Partial<ProposalInput>;
   as?: GitHub;
+  user?: User;
   read?: Reader;
 }
 
-const sending = (store: Store, { input, as, read }: Sent = {}) =>
+const sending = (store: Store, { input, as, read, user = ada }: Sent = {}) =>
   sendProposal(
     store,
     {
       reader: read ?? branchAt(sha('a')),
-      user: ada,
+      user,
       input: { project: 'o/r', locale: 'en', ...input },
       origin: 'https://lingua.test',
       as: as ?? contributor(),
@@ -151,11 +152,38 @@ describe('sendProposal', () => {
     });
   });
 
-  it('answers any other failure as failed, and logs it', async () => {
-    const as = contributor({ 'POST /repos/Ada/r/git/trees': fails(500) });
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  it('answers that GitHub is still making the fork after ten looks at it', async () => {
+    vi.useFakeTimers();
+    const as = contributor({ 'GET /repos/Ada/r': fails(404) });
 
-    expect(await sending(await holding(), { as })).toMatchObject({ status: 502, reason: 'failed' });
-    expect(logged).toHaveBeenCalledWith('lingua: proposal failed', expect.any(GitHubError));
+    const sent = sending(await holding(), { as });
+    await vi.runAllTimersAsync();
+
+    expect(await sent).toMatchObject({ status: 503, reason: 'forking' });
+    expect(as.calls.filter((c) => c.path === '/repos/Ada/r')).toHaveLength(11);
   });
+
+  it('credits the commit to the login of a contributor who gave no name', async () => {
+    const as = contributor();
+
+    await sending(await holding(), { as, user: { ...ada, name: null } });
+
+    expect(as.calls.find((c) => c.path === '/repos/Ada/r/git/commits')?.body).toMatchObject({
+      author: { name: 'Ada' },
+    });
+  });
+
+  it.each(['git/trees', 'merge-upstream'])(
+    'answers a failed %s as failed, and logs it',
+    async (path) => {
+      const as = contributor({ [`POST /repos/Ada/r/${path}`]: fails(500) });
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      expect(await sending(await holding(), { as })).toMatchObject({
+        status: 502,
+        reason: 'failed',
+      });
+      expect(logged).toHaveBeenCalledWith('lingua: proposal failed', expect.any(GitHubError));
+    },
+  );
 });

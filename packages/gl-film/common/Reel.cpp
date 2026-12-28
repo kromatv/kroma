@@ -7,6 +7,7 @@
 #include <bit>
 #include <chrono>
 #include <cmath>
+#include <ranges>
 #include <utility>
 
 namespace kroma::film {
@@ -197,10 +198,12 @@ std::optional<Size> Reel::fit(Size screen) {
     glDeleteTextures(1, &texture);
     return took;
   };
+  const auto hasEnough = [dots, most](double by) {
+    return by >= kSmall || dots * most * most * by * by >= kFewDots;
+  };
   double took = 0;
   Size size{};
-  for (const auto by : kSizes) {
-    if (by < kSmall && dots * most * most * by * by < kFewDots) break;
+  for (const auto by : kSizes | std::views::filter(hasEnough)) {
     size = scaled(screen, most * by);
     took = tryOut(size);
     if (took < kFast) break;

@@ -186,20 +186,9 @@ pub async fn announce(
 
     let commands = match outcome {
         Announced::Ok { commands, changed } => {
-            if changed {
-                if let Some(row) = state.cast.row(&body.receiver_id) {
-                    let (user_id, peer, hint) = (&user.id, &ip, body.wake);
-                    arrived(
-                        &state,
-                        Heard {
-                            user_id,
-                            peer,
-                            row,
-                            hint,
-                        },
-                    );
-                }
-            }
+            let row = changed.then(|| state.cast.row(&body.receiver_id)).flatten();
+            let (user_id, peer, hint) = (&user.id, &ip, body.wake);
+            let _ = row.map(|row| arrived(&state, Heard { user_id, peer, row, hint }));
             if let Some(beat) = position.filter(|_| !changed) {
                 state.events.publish_to(&user.id, beat);
             }

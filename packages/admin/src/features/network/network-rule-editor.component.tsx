@@ -13,7 +13,7 @@ import { useCallerName } from '#admin/shared/network/network-callers.hook';
 import { DefaultActionCard } from '#admin/features/network/network-default-action-card.component';
 import { ReadFailed } from '#admin/shared/page/read-failed.component';
 import { PresetMenu } from '#admin/features/network/network-preset-menu.component';
-import type { RulePreset } from '#admin/features/network/network-presets';
+import type { PresetWords } from '#admin/features/network/network-presets';
 import { RuleDialog } from '#admin/features/network/network-rule-dialog.component';
 import { RuleTable } from '#admin/features/network/network-rule-table.component';
 import {
@@ -36,7 +36,7 @@ interface Editing {
 }
 
 interface RulesHeaderProps {
-  onPreset: (preset: RulePreset) => void;
+  onPreset: (preset: PresetWords) => void;
   onAdd: () => void;
 }
 

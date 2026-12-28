@@ -1,5 +1,6 @@
 import { WHEEL_COLORS } from '@kromatv/ui/tokens';
 import { describe, expect, it } from 'vitest';
+import { COLOR_OF } from '../kromie-parts.ts';
 import { lightOf, wheelLedBy } from './light.ts';
 
 describe('lightOf', () => {
@@ -26,5 +27,12 @@ describe('wheelLedBy', () => {
     const [coral, amber, , , , violet] = WHEEL_COLORS;
 
     expect(wheelLedBy(0)).toEqual([coral, coral, amber, coral, violet, coral]);
+  });
+
+  it('is led by another colour on the page of each Kromie', () => {
+    const leads = Object.values(COLOR_OF).map((color) => wheelLedBy(color)[0]);
+
+    expect(new Set([...WHEEL_COLORS, ...leads]).size).toBe(WHEEL_COLORS.length);
+    expect(new Set(leads).size).toBe(leads.length);
   });
 });

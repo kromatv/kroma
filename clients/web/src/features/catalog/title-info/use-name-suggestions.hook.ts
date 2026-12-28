@@ -1,5 +1,5 @@
 import type { TmdbPerson, TmdbStudio } from '@kromatv/client/media';
-import { collectGenres } from '@kromatv/core';
+import { eachGenre } from '@kromatv/core';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '#web/shared/lib/providers/auth';
 import { useDebouncedValue } from '@kromatv/core/react';
@@ -62,25 +62,35 @@ const tagsOf = (title: Carried): readonly string[] => title.metadata?.tags ?? []
 
 const byUse = (a: Counted, b: Counted) => b.count - a.count || a.name.localeCompare(b.name);
 
-function tagsByUse(titles: readonly Carried[]): string[] {
+type Tell = (key: string, name: string) => void;
+
+function namesByUse(tellEach: (tell: Tell) => void): string[] {
   const counts = new Map<string, Counted>();
-  for (const name of titles.flatMap(tagsOf)) {
-    const key = name.toLowerCase();
+  tellEach((key, name) => {
     const seen = counts.get(key) ?? { name, count: 0 };
     counts.set(key, { name: seen.name, count: seen.count + 1 });
-  }
-  return [...counts.values()].sort(byUse).map((tag) => tag.name);
+  });
+  return [...counts.values()].sort(byUse).map(({ name }) => name);
 }
 
-/** Every genre the library's films and series carry, the most used first. */
+/** Every genre the library's films and series carry, the most used first, as
+ * the library spells it: that is what a title is written with. */
 export function useLibraryGenres(): readonly string[] {
   const titles = useLibraryTitles();
-  return collectGenres(titles).map((genre) => genre.name);
+  return namesByUse((tell) => {
+    for (const { metadata } of titles) {
+      eachGenre(metadata, (slug, name) => tell(slug, name.trim() || slug));
+    }
+  });
 }
 
 /** Every tag the library's films and series carry, the most used first, each
  * once whatever its case. */
 export function useLibraryTags(): readonly string[] {
   const titles = useLibraryTitles();
-  return tagsByUse(titles);
+  return namesByUse((tell) => {
+    for (const name of titles.flatMap(tagsOf)) {
+      tell(name.toLowerCase(), name);
+    }
+  });
 }

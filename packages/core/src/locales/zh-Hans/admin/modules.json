@@ -119,6 +119,7 @@
   "admin.registriesCheck": "验证",
   "admin.registriesCommunity": "社区",
   "admin.registriesHttps": "模块源 URL 必须以 https:// 开头",
+  "admin.registriesListed": "此模块源已在列表中",
   "admin.registriesModuleCount": "{count} 个模块",
   "admin.registriesName": "名称",
   "admin.registriesOfficial": "官方",

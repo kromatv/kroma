@@ -70,7 +70,7 @@ The module now has two databases, and they are not interchangeable:
 3. Lock the file:
 
    ```bash
-   bunx kroma check --fix
+   bun run kroma check --fix
    ```
 
    It writes `migrations/migrations.lock`, with the sha256 of every file.
@@ -115,7 +115,7 @@ after the step.
 not locked. A locked file that changed fails the compile too, with the name of
 the file to add instead. A file that never left your branch can still be
 rewritten: delete its line from `migrations.lock`, then run
-`bunx kroma check --fix` again. Lock a new file before you build: cargo does
+`bun run kroma check --fix` again. Lock a new file before you build: cargo does
 not notice a new file in a folder, and the lock that `--fix` rewrites makes it
 look again.
 

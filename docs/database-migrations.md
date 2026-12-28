@@ -54,9 +54,18 @@ rebuilt.
 An upgrade is every pending step in one transaction, with the version it reaches
 in the same commit. A step that fails, or a power cut, leaves the database
 exactly as the build before left it, at the version it had. The server then does
-not start and names the step, and the build before still opens the database.
+not start and names the step, and the build before still opens the database. On a
+Synology that build is started again by itself.
 
 A step that has shipped is never edited. A fix is a new step.
+`schema/shipped_steps.json` holds the hash of every SQL step, and a test fails when
+one changes. Add the line of a new step with
+`KROMA_BLESS_SCHEMA=1 cargo test -p kroma-db every_step_is_locked`.
+
+Another test fills every table of the databases that past releases left
+(`schema/fixtures/`), upgrades them, and fails on any row or value that is gone.
+A step that drops something on purpose names it there. At each release, add its
+schema to the fixtures.
 
 ### Prefer a step older builds still read
 

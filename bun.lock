@@ -38,6 +38,31 @@
         "zod": "^4.6.7",
       },
     },
+    "apps/demo": {
+      "name": "@kromatv/demo",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/client": "workspace:*",
+        "@kromatv/i18n": "workspace:*",
+        "@kromatv/site-meta": "workspace:*",
+        "@kromatv/ui": "workspace:*",
+        "@tabler/icons-react": "^3.49.0",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/node": "^22.20.8",
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "tailwindcss": "^4.3.5",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.4",
+        "wrangler": "^4.175.0",
+      },
+    },
     "apps/kit": {
       "name": "@kromatv/kit",
       "version": "0.0.0",
@@ -128,6 +153,28 @@
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react": "^6.3.1",
         "react-native-web": "^0.21.4",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.4",
+        "wrangler": "^4.175.0",
+      },
+    },
+    "apps/open": {
+      "name": "@kromatv/open",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/i18n": "workspace:*",
+        "@kromatv/site-meta": "workspace:*",
+        "@kromatv/ui": "workspace:*",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/node": "^22.20.8",
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "tailwindcss": "^4.3.5",
         "typescript": "^7.1.2",
         "vite": "^8.4.4",
         "wrangler": "^4.175.0",
@@ -316,9 +363,9 @@
         "@kromatv/module-sdk": "workspace:*",
         "@kromatv/room-call": "workspace:*",
         "@kromatv/seal": "workspace:*",
+        "@kromatv/site-meta": "workspace:*",
         "@kromatv/ui": "workspace:*",
         "@kromatv/widgets": "workspace:*",
-        "@kromatv/workbench": "workspace:*",
         "@livekit/react-native-webrtc": "150.1.0",
         "@react-native-masked-view/masked-view": "0.3.2",
         "@shopify/flash-list": "^2.3.3",
@@ -458,7 +505,6 @@
         "lightningcss": "^1.33.0",
         "typescript": "^7.1.2",
         "vite": "^8.4.4",
-        "wrangler": "^4.175.0",
       },
     },
     "clients/web": {
@@ -473,6 +519,7 @@
         "@kromatv/module-sdk": "workspace:*",
         "@kromatv/room-call": "workspace:*",
         "@kromatv/seal": "workspace:*",
+        "@kromatv/site-meta": "workspace:*",
         "@kromatv/ui": "workspace:*",
         "@tanstack/react-query": "^5.108.9",
         "@tanstack/react-router": "^1.171.0",
@@ -680,6 +727,7 @@
         "@kromatv/core": "workspace:*",
         "@kromatv/i18n": "workspace:*",
         "@kromatv/module-sdk": "workspace:*",
+        "@kromatv/site-meta": "workspace:*",
         "@kromatv/ui": "workspace:*",
         "@tanstack/react-query": "^5.108.9",
         "react-call": "^2.0.2",
@@ -703,6 +751,7 @@
         "@kromatv/core": "workspace:*",
         "@kromatv/i18n": "workspace:*",
         "@kromatv/room-call": "workspace:*",
+        "@kromatv/site-meta": "workspace:*",
         "@kromatv/ui": "workspace:*",
         "@kromatv/widgets": "workspace:*",
         "@tanstack/react-query": "^5.108.9",
@@ -784,6 +833,7 @@
         "@clack/prompts": "1.8.1",
         "@kromatv/i18n": "workspace:*",
         "@kromatv/i18n-tools": "workspace:*",
+        "@kromatv/icon-studio": "workspace:*",
         "@kromatv/module-sdk": "workspace:*",
         "@kromatv/registry": "workspace:*",
         "@kromatv/ui": "workspace:*",
@@ -934,6 +984,28 @@
         "typescript": "^7.1.2",
       },
     },
+    "packages/icon-studio": {
+      "name": "@kromatv/icon-studio",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/core": "workspace:*",
+        "@kromatv/registry": "workspace:*",
+        "@kromatv/ui": "workspace:*",
+        "@tabler/icons": "^3.49.0",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@kromatv/bundler": "workspace:*",
+        "@types/node": "^22.20.8",
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "react-native-web": "^0.21.4",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.4",
+      },
+    },
     "packages/installer": {
       "name": "@kromatv/installer",
       "version": "0.0.0",
@@ -1028,6 +1100,7 @@
       "dependencies": {
         "@hono/zod-validator": "^0.9.1",
         "@kromatv/relay-grant": "workspace:*",
+        "@kromatv/site-meta": "workspace:*",
         "hono": "^4.13.27",
         "zod": "^4.6.7",
       },
@@ -1496,6 +1569,7 @@
     "react-native-web@0.21.4": "patches/react-native-web@0.21.4.patch",
     "@kesha-antonov/react-native-background-downloader@4.6.4": "patches/@kesha-antonov%2Freact-native-background-downloader@4.6.4.patch",
     "@expo/cli@58.1.26": "patches/@expo%2Fcli@58.1.26.patch",
+    "@vitest/coverage-istanbul@5.1.2": "patches/@vitest%2Fcoverage-istanbul@5.1.2.patch",
   },
   "overrides": {
     "@types/react": "19.3.4",
@@ -1977,11 +2051,11 @@
 
     "@formatjs/intl-localematcher": ["@formatjs/intl-localematcher@0.10.4", "", { "dependencies": { "@formatjs/fast-memoize": "3.1.8" } }, "sha512-G8uaHxciSKWiKRuBsB/kXd1401ZFXn9OB6N6wXH831b5ffJAnTUOH0dNOvPbMojAntwzvIohGoB8Av+D/yiB+A=="],
 
-    "@formatjs/intl-numberformat": ["@formatjs/intl-numberformat@10.2.1", "", { "dependencies": { "@formatjs/bigdecimal": "0.2.12", "@formatjs/intl-localematcher": "0.10.4" } }, "sha512-DX6GtFdhBIkV+7oOIAmBzpIPlGVG6q/pPzZpFn1XTFR982fhUTrQl4ijTNQnlySjzW008p96p2KIcYgl8jYf1g=="],
+    "@formatjs/intl-numberformat": ["@formatjs/intl-numberformat@11.0.0", "", { "dependencies": { "@formatjs/bigdecimal": "0.2.12", "@formatjs/intl-localematcher": "0.10.4" } }, "sha512-UP6X1Vjfb5XFLxzFr3pFxb6P2X3y2gVM8U0FRuqMZduRQpPKGGFmxPOWJGxH3PChzYbn6wTwkvVKma8KCkNshQ=="],
 
-    "@formatjs/intl-pluralrules": ["@formatjs/intl-pluralrules@7.2.1", "", { "dependencies": { "@formatjs/bigdecimal": "0.2.12", "@formatjs/intl-localematcher": "0.10.4" } }, "sha512-/SXm39m5lNf72aAOvvLVI47jqYIOGbLFIWRsferH+9gdM3DUPvrGAoHioPNmIcMNNmOIq9VhTAWMYukwMJvdGw=="],
+    "@formatjs/intl-pluralrules": ["@formatjs/intl-pluralrules@8.0.0", "", { "dependencies": { "@formatjs/bigdecimal": "0.2.12", "@formatjs/intl-localematcher": "0.10.4" } }, "sha512-RlFkoGCjgD3QNb9KaTAH2hkmUYBTUUBnqG3bgFrJwqocS4Pcu9RQoeQ+Yho2ZLIJZ+VI2YHz+GCalO9VYUZuYw=="],
 
-    "@formatjs/intl-relativetimeformat": ["@formatjs/intl-relativetimeformat@13.0.6", "", { "dependencies": { "@formatjs/intl-localematcher": "0.10.4" } }, "sha512-42rGg681ELsDZVVPDK4p96wy4mjalD7B75RR15tGkhHtFepcHocg2RR7Sh9r3AP4QOcIWMJELcXva9HrgtLOhA=="],
+    "@formatjs/intl-relativetimeformat": ["@formatjs/intl-relativetimeformat@13.0.7", "", { "dependencies": { "@formatjs/intl-localematcher": "0.10.4" } }, "sha512-swWfUhZ+uTyqJ7I1B6bk/hQek98Ty3uxMabMDOW7wfL/SpCePj4a6XNsPJmVobzXXzX7vUy0GjmOojThVhy3/g=="],
 
     "@gorhom/bottom-sheet": ["@gorhom/bottom-sheet@5.2.14", "", { "dependencies": { "@gorhom/portal": "1.0.14", "invariant": "^2.2.4" }, "peerDependencies": { "@types/react": "*", "@types/react-native": "*", "react": "*", "react-native": "*", "react-native-gesture-handler": ">=2.16.1", "react-native-reanimated": ">=3.16.0 || >=4.0.0-" }, "optionalPeers": ["@types/react", "@types/react-native"] }, "sha512-uLQFlDjp9z+jrOFcMSEldPqL5JdaXL3vXOh+juhwoNvXgTsEorJLjHTugXu+YccAG/0KJnShzKCrb71MHBsvJg=="],
 
@@ -2113,6 +2187,8 @@
 
     "@kromatv/core": ["@kromatv/core@workspace:packages/core"],
 
+    "@kromatv/demo": ["@kromatv/demo@workspace:apps/demo"],
+
     "@kromatv/desktop": ["@kromatv/desktop@workspace:clients/desktop"],
 
     "@kromatv/gl-film": ["@kromatv/gl-film@workspace:packages/gl-film"],
@@ -2122,6 +2198,8 @@
     "@kromatv/i18n-devtools": ["@kromatv/i18n-devtools@workspace:packages/i18n-devtools"],
 
     "@kromatv/i18n-tools": ["@kromatv/i18n-tools@workspace:packages/i18n-tools"],
+
+    "@kromatv/icon-studio": ["@kromatv/icon-studio@workspace:packages/icon-studio"],
 
     "@kromatv/installer": ["@kromatv/installer@workspace:packages/installer"],
 
@@ -2165,6 +2243,8 @@
 
     "@kromatv/modules-site": ["@kromatv/modules-site@workspace:apps/modules"],
 
+    "@kromatv/open": ["@kromatv/open@workspace:apps/open"],
+
     "@kromatv/package-source": ["@kromatv/package-source@workspace:apps/packages"],
 
     "@kromatv/plus": ["@kromatv/plus@workspace:packages/plus"],
@@ -2175,11 +2255,11 @@
 
     "@kromatv/react-audit": ["@kromatv/react-audit@workspace:packages/react-audit"],
 
-    "@kromatv/react-native-tizen": ["@kromatv/react-native-tizen@0.0.0-canary.68.g617e712", "", { "dependencies": { "@formatjs/intl-numberformat": "10.2.1", "@formatjs/intl-pluralrules": "7.2.1", "@formatjs/intl-relativetimeformat": "13.0.6", "ws": "8.23.2", "zod": "^4.6.7" }, "peerDependencies": { "react-native": ">=0.88.0-0" }, "bin": { "rn-tizen": "dist/cli/main.js" } }, "sha512-snlpmRfEVDuuZIp0L2OEUxCx0s6QHI/Ku2cz2rIOoSDll0nsTe0x20yfUA0Pr5rIRFbrmxhwBZDzcYgdkHCJjg=="],
+    "@kromatv/react-native-tizen": ["@kromatv/react-native-tizen@0.0.0-canary.118.g791a888", "", { "dependencies": { "@formatjs/intl-numberformat": "11.0.0", "@formatjs/intl-pluralrules": "8.0.0", "@formatjs/intl-relativetimeformat": "13.0.7", "ws": "8.23.4", "zod": "^4.6.7" }, "peerDependencies": { "react-native": ">=0.88.0-0" }, "bin": { "rn-tizen": "dist/cli/main.js" } }, "sha512-yRYoTM96JAEYQ225toN2E/Ee1c+66VMqPC7QpgqEsgkunQFYtjEMcqFhLC9nFp7xU0Ek8O3Sh0HUnQf3/hfn4g=="],
 
-    "@kromatv/react-native-tv": ["@kromatv/react-native-tv@0.0.0-canary.68.g617e712", "", { "dependencies": { "@kromatv/react-native-tizen": "0.0.0-canary.68.g617e712", "@kromatv/react-native-webos": "0.0.0-canary.68.g617e712", "@react-native-tvos/config-tv": "^0.1.7", "zod": "^4.6.7" }, "bin": { "rn-tv": "dist/cli/main.js" } }, "sha512-PxUyq9ZQzyj/QpV/vv8zZuSgoSwhOlwLx22tcpHlauzHH231KgsV00ka6oNDtmp/g9yHWt/xuqTHKIgdbLnxLQ=="],
+    "@kromatv/react-native-tv": ["@kromatv/react-native-tv@0.0.0-canary.118.g791a888", "", { "dependencies": { "@kromatv/react-native-tizen": "0.0.0-canary.118.g791a888", "@kromatv/react-native-webos": "0.0.0-canary.118.g791a888", "@react-native-tvos/config-tv": "^0.1.7", "zod": "^4.6.7" }, "bin": { "rn-tv": "dist/cli/main.js" } }, "sha512-YSFkqcrWCFKAhraJfZvC2Rk5oZmR1Al5ZGB+BezF6E/uUSo7zr80F4USzzNoYo/edd8Qowm5uStUfNAbrpoc/A=="],
 
-    "@kromatv/react-native-webos": ["@kromatv/react-native-webos@0.0.0-canary.68.g617e712", "", { "dependencies": { "@formatjs/intl-numberformat": "10.2.1", "@formatjs/intl-pluralrules": "7.2.1", "@formatjs/intl-relativetimeformat": "13.0.6", "ssh2": "1.17.0", "ws": "8.23.2", "zod": "^4.6.7" }, "peerDependencies": { "react-native": ">=0.88.0-0" }, "bin": { "rn-webos": "dist/cli/main.js" } }, "sha512-sbkmbpaT7+JYUIa18h84VcAgX2OuxNv0xhJRGw72tz56yuPzETkPCVcxyRz86UWn++bq+ZzUC4f6GpvlzV4drg=="],
+    "@kromatv/react-native-webos": ["@kromatv/react-native-webos@0.0.0-canary.118.g791a888", "", { "dependencies": { "@formatjs/intl-numberformat": "11.0.0", "@formatjs/intl-pluralrules": "8.0.0", "@formatjs/intl-relativetimeformat": "13.0.7", "ssh2": "2.0.0", "ws": "8.23.4", "zod": "^4.6.7" }, "peerDependencies": { "react-native": ">=0.88.0-0" }, "bin": { "rn-webos": "dist/cli/main.js" } }, "sha512-9bG5MfcvIfE/zt2XIgjRNMM54dXplVoNeCvbwYfl1vkRC87XU8F9lotF6C9pcWdZFiVspjbuH9fogqxCpheJIw=="],
 
     "@kromatv/registry": ["@kromatv/registry@workspace:packages/registry"],
 
@@ -4575,9 +4655,11 @@
 
     "@jest/types/chalk": ["chalk@4.1.2", "", { "dependencies": { "ansi-styles": "^4.1.0", "supports-color": "^7.1.0" } }, "sha512-oKnbhFyRIXpUuez8iBMmyEa4nbj4IOQyuhc/wy9kY7/WVPcwIO9VA668Pu8RkO7+0G76SLROeyw9CpQ061i4mA=="],
 
-    "@kromatv/react-native-tizen/ws": ["ws@8.23.2", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g=="],
+    "@kromatv/react-native-tizen/ws": ["ws@8.23.4", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw=="],
 
-    "@kromatv/react-native-webos/ws": ["ws@8.23.2", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g=="],
+    "@kromatv/react-native-webos/ssh2": ["ssh2@2.0.0", "", { "dependencies": { "asn1": "^0.2.6", "bcrypt-pbkdf": "^1.0.2" }, "optionalDependencies": { "cpu-features": "~0.0.10", "nan": "^2.30.0" }, "hasInstallScript": true }, "sha512-Ha+KaFFB3eUkue711s80yOd+7dBmnQQQnkXIpoStT/Fa74IfQlhUV4HLT8Xf8wXVhjYnzGDSLSzpjlIpLlVRiQ=="],
+
+    "@kromatv/react-native-webos/ws": ["ws@8.23.4", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw=="],
 
     "@kromatv/shots/playwright": ["playwright@1.62.1", "", { "dependencies": { "playwright-core": "1.62.1" }, "optionalDependencies": { "fsevents": "2.3.2" }, "bin": { "playwright": "cli.js" } }, "sha512-0M+L3LAD8/nm554LOla9Ayx0j0tmFZ0FBcoQ7F1VuVHpM/XpiC8RcDzBQB8W5+hA8L22THxELzeF+2WcUzvcLg=="],
 

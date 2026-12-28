@@ -70,6 +70,24 @@ async fn a_port_nobody_holds_is_an_error_to_whoever_waits_for_its_answer() {
     ));
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test's own socket, on loopback"
+)]
+#[tokio::test]
+async fn a_call_takes_what_has_arrived_and_waits_for_no_more() {
+    let socket = socket().await;
+    let incoming = Incoming::new(Arc::clone(&socket), None, held());
+    let own = socket.local_addr().unwrap();
+    socket.send_to(b"to itself", own).await.unwrap();
+    socket.readable().await.unwrap();
+
+    let received = incoming.receive(2).unwrap();
+
+    assert_eq!(received.len(), 1);
+    assert_eq!(received[0].data, b"to itself");
+}
+
 #[tokio::test]
 async fn a_datagram_the_system_refuses_to_send_is_an_error() {
     let outgoing = Outgoing::new(socket().await, None, held());

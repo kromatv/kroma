@@ -19,6 +19,8 @@ const ANSWER: &[u8] = b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: clos
 pub struct TlsDevice {
     /// `https://127.0.0.1:<port>/api`.
     pub url: String,
+    /// Its certificate, in DER, for a client that is told to trust it.
+    pub certificate: Vec<u8>,
     /// What its certificate's key hashes to, as curl pins it: `sha256//<base64>`.
     pub key: String,
     served: JoinHandle<Vec<Vec<u8>>>,
@@ -28,7 +30,7 @@ impl TlsDevice {
     /// Take `connections` connections, then stop.
     pub fn serving(connections: usize) -> Self {
         let pair = rcgen::KeyPair::generate().expect("a key pair");
-        let cert = rcgen::CertificateParams::new(vec!["001788fffe123456".to_string()])
+        let cert = rcgen::CertificateParams::new(["001788fffe123456", "127.0.0.1"].map(String::from))
             .and_then(|params| params.self_signed(&pair))
             .expect("a self-signed certificate");
         let key = format!(
@@ -36,7 +38,8 @@ impl TlsDevice {
             base64::engine::general_purpose::STANDARD
                 .encode(Sha256::digest(pair.subject_public_key_info()))
         );
-        let config = Arc::new(server_config(cert.der().to_vec(), pair.serialize_der()));
+        let certificate = cert.der().to_vec();
+        let config = Arc::new(server_config(certificate.clone(), pair.serialize_der()));
         let listener = TcpListener::bind("127.0.0.1:0").expect("a loopback port");
         let url = format!(
             "https://{}/api",
@@ -50,7 +53,7 @@ impl TlsDevice {
                 .map(|stream| answer(&config, stream))
                 .collect()
         });
-        Self { url, key, served }
+        Self { url, certificate, key, served }
     }
 
     /// What each connection sent before the device answered, in order: empty

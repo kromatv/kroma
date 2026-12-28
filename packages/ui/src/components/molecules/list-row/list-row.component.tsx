@@ -11,6 +11,7 @@ import { nameOf } from '#ui/lib/a11y/name-of';
 import type { ControlSize } from '#ui/lib/field/field-shell';
 import { OnFrost } from '#ui/lib/surface/frost-ground.component';
 import { ListGroup } from './list-group.component';
+import { ListLine } from './list-line.component';
 import { ListRowContext } from './list-row-context';
 import { Hint, Label, Leading, Middle, Trailing } from './list-row-parts.component';
 import { listRowVariants, type RowGround, type RowTone } from './list-row-variants';
@@ -27,7 +28,7 @@ interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | '
    *  and so has none for the row to read. */
   label?: string;
   /** The control shell's size, defaulting to the group's, then to the app's
-   *  (`KitProvider`). */
+   *  (`KitProvider`). A phone's width draws `sm` as `md`. */
   size?: ControlSize;
   /** What the row is drawn on: `artwork` (a browse screen, a sign-in splash),
    *  where it blurs and lifts off the picture behind it, or `surface` (a
@@ -38,6 +39,9 @@ interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | '
   /** `danger` for a row whose press leads to losing something: its label and its
    *  `icon` in red. Defaults to `neutral`. */
   tone?: RowTone;
+  /** The accent on the edge of a row that is a card of its own, once it is the
+   *  choice made. Nothing in a <ListRow.Group>, whose rows have no edge. */
+  chosen?: boolean;
   /** Whether the row draws the disclosure chevron. Defaults to true for a
    *  pressable row with no <ListRow.Trailing>. Set false for a row that acts in
    *  place: a choice, a toggle, anything that goes nowhere; set true to keep it
@@ -86,6 +90,7 @@ function Root({
   size: askedSize,
   ground: askedGround,
   tone = 'neutral',
+  chosen,
   chevron,
   children,
   style,
@@ -97,7 +102,7 @@ function Root({
   const { size, metrics, standalone, ground, member, frost } = shell;
   const { leading, content, trailing } = useRowContent(delegate.content, { icon, tone }, size);
   const lead = leading !== null;
-  const vars = { size, standalone, ground, pressable, selected: lit, lead, tone };
+  const vars = { size, standalone, ground, pressable, selected: lit, chosen, lead, tone };
   const slots = listRowVariants(vars);
   const ctx = useMemo(() => ({ size, metrics, slots }), [size, metrics, slots]);
   const end = endOf(chevron ?? (pressable && trailing.length === 0));
@@ -133,8 +138,9 @@ function Root({
   );
 }
 
-const ListRow = { Root, Leading, Label, Hint, Trailing, Group: ListGroup };
+const ListRow = { Root, Line: ListLine, Leading, Label, Hint, Trailing, Group: ListGroup };
 
 export type { ListRowSize, RowGround, RowTone } from './list-row-variants';
+export type { ListLineProps } from './list-line.component';
 export type { ListRowRootProps };
 export { ListRow, listRowVariants };

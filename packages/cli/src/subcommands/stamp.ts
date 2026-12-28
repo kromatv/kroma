@@ -13,7 +13,7 @@ export const stamp = defineCommand({
     published: {
       type: 'string',
       valueHint: 'url|file',
-      description: 'The live catalog to start from (default: https://modules.kroma.tv)',
+      description: 'The catalog to start from (default: the one this repository publishes)',
     },
     out: bundlesOutArg,
   },

@@ -36,7 +36,7 @@ function RunRow({
   const t = useT();
   const locale = useLocale();
   return (
-    <ListRow.Root size="sm" selected={active} chevron={false} onPress={onPress}>
+    <ListRow.Root selected={active} chevron={false} onPress={onPress}>
       <ListRow.Leading>
         <Box w={8} h={8} shrink={0} radius="circle" bg={STATUS_COLOR[run.status] ?? 'glyph'} />
       </ListRow.Leading>
@@ -79,7 +79,7 @@ function Runs({
     );
   }
   return (
-    <ListRow.Group size="sm">
+    <ListRow.Group>
       {runs.map((run) => (
         <RunRow key={run.id} run={run} active={run.id === runId} onPress={() => select(run.id)} />
       ))}

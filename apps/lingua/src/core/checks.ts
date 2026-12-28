@@ -59,7 +59,7 @@ function tokenIssues(value: string, against: Against): Issue[] {
 
 function refIssues(value: string, keys: ReadonlySet<string>): Issue[] {
   return [...value.matchAll(REF)]
-    .flatMap(([, key]) => (key ? [key] : []))
+    .flatMap(([, ...named]) => named)
     .filter((key) => !keys.has(key))
     .map((detail): Issue => ({ level: 'error', code: 'unknown-ref', detail }));
 }

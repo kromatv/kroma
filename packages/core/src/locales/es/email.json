@@ -6,6 +6,7 @@
   "email.activate.preheader": "Con un clic, {name} podrá escribir a sus miembros a través del servicio de envío de kroma.tv.",
   "email.activate.subject": "¿Autorizar a {name} a enviar correos a través de KROMA?",
   "email.activate.text": "Has elegido el servicio de envío de kroma.tv para {name}. En cuanto lo autorices, este servidor podrá escribir a sus miembros a través de él: para restablecer contraseñas y confirmar direcciones.\n\nAbre este enlace para ver el host y la dirección IP pública del servidor, y autorizarlo:\n{url}\n\nNo se envía nada a nadie hasta que lo autorices. Si no has sido tú, ignora este correo: no cambia nada. Esta solicitud caduca en 7 días.",
+  "email.invite.addressNote": "Si el enlace no se abre, copia esta dirección en tu navegador:",
   "email.invite.button": "Aceptar la invitación",
   "email.invite.footer": "El enlace solo funciona una vez y durante un tiempo limitado. Si no lo esperabas, ignora este correo: no cambia nada.",
   "email.invite.heading": "Tienes una invitación",

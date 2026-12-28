@@ -1,16 +1,23 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { InvitedAccount } from '#mobile/components/join/invited-account.component';
 import { JoinLink } from '#mobile/components/join/join-link.component';
-import { useInvitation } from '#mobile/components/join/use-invitation.hook';
+import {
+  type ArrivingInvitation,
+  useInvitation,
+} from '#mobile/components/join/use-invitation.hook';
 import { OnboardingScreen } from '#mobile/components/onboarding-screen.component';
 import { invitationLink } from '#mobile/lib/invitation';
+import { hasAgreedTo } from '#mobile/lib/links/agreed-servers';
+import { goBack } from '#mobile/lib/nav';
+import { useSession } from '#mobile/lib/session';
 
-function Join({ link }: Readonly<{ link: string }>) {
+const NO_LINK: ArrivingInvitation = { link: '', agreed: false };
+
+function Join({ arriving }: Readonly<{ arriving: ArrivingInvitation }>) {
   const router = useRouter();
-  const invitation = useInvitation(link);
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const invitation = useInvitation(arriving);
   return (
-    <OnboardingScreen onBack={leave}>
+    <OnboardingScreen onBack={() => goBack(router)}>
       {invitation.opened ? (
         <InvitedAccount invitation={invitation.opened} />
       ) : (
@@ -21,9 +28,14 @@ function Join({ link }: Readonly<{ link: string }>) {
 }
 
 /** Where an invited person makes their account, from the link they paste or
- *  the one the web page handed to the app. */
+ *  the one that opened the app. */
 export default function JoinScreen() {
   const { server, invite } = useLocalSearchParams<{ server?: string; invite?: string }>();
-  const link = server && invite ? invitationLink(server, invite) : '';
-  return <Join key={link} link={link} />;
+  const { servers } = useSession();
+  if (!server || !invite) {
+    return <Join arriving={NO_LINK} />;
+  }
+  const link = invitationLink(server, invite);
+  const agreed = hasAgreedTo(server) || servers.some(({ url }) => url === server);
+  return <Join key={link} arriving={{ link, agreed }} />;
 }

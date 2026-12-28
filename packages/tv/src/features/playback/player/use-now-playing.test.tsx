@@ -1,6 +1,7 @@
 import { fakeClient } from '@kromatv/client/test';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { metadata } from '#tv/shared/media.fixtures';
 import { movie } from '#tv/shared/playback/engine.fixture';
 import { type NowPlayingInput, useNowPlaying } from './use-now-playing.hook';
 
@@ -165,6 +166,16 @@ describe('what the system widget is told', () => {
     await settled();
 
     expect(fullItem).toHaveBeenCalledWith('film');
+  });
+
+  it('sends the poster a film came with, asking for nothing else', async () => {
+    const item = { ...FILM, metadata: metadata({ posterUrl: '/film.jpg' }) };
+
+    watch({ item });
+    await settled();
+
+    expect(posterBlob).toHaveBeenLastCalledWith(item);
+    expect(fullItem).not.toHaveBeenCalled();
   });
 
   it.each([

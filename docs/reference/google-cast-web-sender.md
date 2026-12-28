@@ -109,6 +109,9 @@ Source: [chrome.cast.media.Media](https://developers.google.com/cast/docs/refere
   still alive.
 - `currentTime` "is only updated sporadically"; `getEstimatedTime()` estimates
   the position from the last report.
+- `customData` is optional in the media of a status
+  ([Media playback messages](https://developers.google.com/cast/docs/media/messages),
+  read on 2026-12-28), so the key itself may be missing.
 - `playerState` is `IDLE`, `PLAYING`, `PAUSED` or `BUFFERING`; `idleReason` is
   `CANCELLED`, `INTERRUPTED`, `FINISHED` or `ERROR`.
 - `play`, `pause`, `seek` and `editTracksInfo` take a request and two
@@ -124,6 +127,18 @@ against a real server.
 - It answers a LOAD at once with an `IDLE` status that names no reason, then
   says `BUFFERING` when the first segment is in. An idle status with no reason is
   a title on its way, never one that ended.
+- It hands the load's `customData` back in every status that names the media, to
+  any sender that joins the session (read on 2026-12-26). The senders leave the
+  title there, where in it the TV's clock starts and how it was sent, so the one
+  that was closed can take the title back.
+- It seeks a stream that is still being written, in all three of its players
+  (Shaka 4.15, Shaka 4.3 and Google's own, read on 2026-12-26): at once, both ways,
+  playing or paused, and its answer says where it landed. A second past the end of
+  what is listed becomes that end, with no failure.
+- It takes a LOAD made of the `media` it reports with another address in it, which
+  is how a sender that kept nothing plays the same title from another second. It
+  switches no subtitle on for a sender that left it out of the load, but keeps the
+  track numbers.
 - An MP4 loaded as a plain file is read by the browser itself, ever further
   ahead: 125 seconds of film were in at a picture of 82 seconds. So the ranges it
   asks for do not say where the title is, and the senders always cast the remux.

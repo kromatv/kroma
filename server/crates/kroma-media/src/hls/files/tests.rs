@@ -65,3 +65,17 @@ async fn a_file_that_is_no_segment_or_was_never_written_starts_nowhere() {
         None
     );
 }
+
+#[tokio::test]
+async fn a_part_ffmpeg_wrote_whole_and_a_file_that_is_no_segment_are_sent_as_written() {
+    let (sessions, _dir) = written("sent-as-written").await;
+    let at = sessions.root.join(session_dir(FROM_THE_START));
+    std::fs::write(at.join("seg_00001.m4s"), b"film").expect("write the segment");
+    std::fs::write(at.join("fonts.bin"), b"fonts").expect("write the file");
+
+    let part = sessions.file(FROM_THE_START, "seg_00001.0of4.m4s").await;
+    let other = sessions.file(FROM_THE_START, "fonts.bin").await;
+
+    assert_eq!(part.map(|(bytes, _)| bytes), Some(b"film".to_vec()));
+    assert_eq!(other.map(|(bytes, _)| bytes), Some(b"fonts".to_vec()));
+}

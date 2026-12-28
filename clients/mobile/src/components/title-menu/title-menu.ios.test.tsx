@@ -9,6 +9,7 @@ import type { QuickAction, QuickActions } from './quick-actions.hook';
 interface HeldMenuProps {
   fill: string;
   corner: number;
+  dark: boolean;
   onHold: () => void;
   children: ReactNode;
 }
@@ -22,8 +23,8 @@ const ran = vi.hoisted(() => vi.fn());
 const asked = vi.hoisted(() => vi.fn());
 const system = vi.hoisted(() => ({ pick: (_id: string) => {} }));
 const views = vi.hoisted(() => ({
-  HeldMenuView: ({ children, fill, corner, onHold }: Readonly<HeldMenuProps>) => (
-    <div data-part="menu" data-fill={fill} data-corner={corner}>
+  HeldMenuView: ({ children, fill, corner, dark, onHold }: Readonly<HeldMenuProps>) => (
+    <div data-part="menu" data-fill={fill} data-corner={corner} data-dark={dark}>
       <button type="button" onClick={onHold}>
         the system lifts
       </button>
@@ -47,7 +48,10 @@ const views = vi.hoisted(() => ({
 vi.mock('expo', () => ({
   requireNativeView: (_module: string, view: keyof typeof views) => views[view],
 }));
-vi.mock('@kromatv/ui/kit', () => ({ useTheme: () => ({ colors: { bg: '#0A0A0C' } }) }));
+vi.mock('@kromatv/ui/kit', () => ({
+  useTheme: () => ({ colors: { bg: '#0A0A0C' } }),
+  useGround: () => 'dark',
+}));
 vi.mock('#mobile/lib/theme', () => ({ radius: { sm: 6 } }));
 
 const action = (id: string): QuickAction => ({
@@ -119,6 +123,7 @@ describe('a tile on iOS', () => {
 
     const menu = container.querySelector('[data-part="menu"]');
     expect(menu?.getAttribute('data-fill')).toBe('#0A0A0C');
+    expect(menu?.getAttribute('data-dark')).toBe('true');
     expect(menu?.getAttribute('data-corner')).toBe('6');
   });
 

@@ -22,6 +22,7 @@ interface Mocks {
   blur: boolean;
   setBlur: Mock;
   blocker: string | null;
+  subscribed: boolean;
   setSubscribed: Mock;
   ratings: RatingsCountry | undefined;
   choose: Mock;
@@ -33,6 +34,7 @@ const mocks: Mocks = vi.hoisted(() => ({
   blur: true,
   setBlur: vi.fn(),
   blocker: null,
+  subscribed: false,
   setSubscribed: vi.fn(),
   ratings: undefined,
   choose: vi.fn(),
@@ -61,7 +63,7 @@ vi.mock('#web/features/accounts/account/use-ratings-country.hook', async (origin
 vi.mock('#web/features/accounts/account/use-device-push.hook', () => ({
   useDevicePush: () => ({
     blocker: mocks.blocker,
-    subscribed: false,
+    subscribed: mocks.subscribed,
     setSubscribed: mocks.setSubscribed,
   }),
 }));
@@ -85,6 +87,7 @@ const listOf = (label: string) => (row(label)?.items ?? []).flatMap((one) => (on
 beforeEach(() => {
   mocks.kids = false;
   mocks.blocker = null;
+  mocks.subscribed = false;
   mocks.ratings = { country: null, household: 'CH', countries: ['DE'] };
   mocks.asked = [];
 });
@@ -149,12 +152,17 @@ describe('the preferences in the command menu', () => {
     expect(mocks.setBlur).toHaveBeenCalledWith(false);
   });
 
-  it('turn push on for this device', () => {
+  it.each([
+    { subscribed: false, icon: 'bell-off' },
+    { subscribed: true, icon: 'bell-ringing' },
+  ])('show push with $icon and turn it to what it is not', ({ subscribed, icon }) => {
+    mocks.subscribed = subscribed;
     renderHook(() => usePreferenceCommands());
 
     void row('push.title')?.run?.();
 
-    expect(mocks.setSubscribed).toHaveBeenCalledWith(true);
+    expect(row('push.title')?.icon).toBe(icon);
+    expect(mocks.setSubscribed).toHaveBeenCalledWith(!subscribed);
   });
 
   it('leave the age ratings out until the server has said whose they are', () => {

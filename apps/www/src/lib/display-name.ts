@@ -8,7 +8,7 @@
  * `Accept-Language: aa-bb-cc-dd` would otherwise take the whole page down.
  */
 export function displayName(kind: 'region' | 'language', locale: string) {
-  const names = new Intl.DisplayNames([locale], { type: kind });
+  const names = new Intl.DisplayNames([locale], { type: kind, fallback: 'none' });
   return (code: string): string => {
     try {
       return names.of(code) ?? code;

@@ -3,14 +3,14 @@
 
 use std::collections::{HashMap, HashSet};
 
-use anyhow::Result;
+use anyhow::{Context as _, Result};
 use kroma_primitives::now_secs;
 
 use crate::db::{self, Pool, TitleFacts};
 use crate::model::MediaItem;
 use crate::services::embeddings;
-use crate::services::reco::rank::spread;
 use crate::services::reco::{Nearness, Seed, Title, Viewer};
+use crate::services::sections;
 use crate::services::settings::played_percent;
 use crate::state::SharedState;
 
@@ -63,18 +63,10 @@ fn vectors_beside(state: &SharedState, title: &Title) -> Result<HashMap<String, 
     Ok(state.vectors.nearest_to_any(std::slice::from_ref(&title.facts.id)))
 }
 
-/// "For You" with films alone: the ones the viewer has not touched, ranked as
-/// their home ranks them.
-pub fn for_you(state: &SharedState, row: Row<'_>) -> Result<Vec<MediaItem>> {
-    state.vectors.refresh_if_stale(&state.db)?;
-    let catalog = state.home.catalog.get(state, &state.db);
-    let viewer = Viewer::read(state, &state.db, &catalog, row.viewer, now_secs());
-    let films = catalog.titles.iter().filter(|title| !title.facts.show);
-    let mut ranked = viewer.rank(films.filter(|title| !viewer.taste.seen.contains(&title.facts.id)));
-    let mut offered: HashSet<u64> = HashSet::new();
-    ranked.retain(|film| film.title.facts.tmdb_id.is_none_or(|id| offered.insert(id)));
-    let ids: Vec<&str> = spread(&ranked, row.len).iter().map(|title| title.facts.id.as_str()).collect();
-    db::items_by_ids(&state.db, &ids)
+/// "For You" with films alone, as [`sections::for_you`] ranks them for `viewer`.
+pub fn for_you(state: &SharedState, viewer: &str) -> Result<Vec<MediaItem>> {
+    let films = sections::for_you(state, &state.db, viewer).context("the films for a viewer could not be ranked")?;
+    db::items_by_ids(&state.db, &films.iter().map(String::as_str).collect::<Vec<_>>())
 }
 
 /// The one of `titles` that suits `viewer` most, as their home would rank them.
@@ -157,8 +149,7 @@ mod tests {
     fn pointing_at_a() -> Point {
         Point::stub("embedder", |method, _| match method {
             "meta" => Some(serde_json::json!({ "dim": 2, "relevance_floor": 0.5 })),
-            "embed" => Some(serde_json::json!([1.0, 0.0])),
-            _ => None,
+            _ => Some(serde_json::json!([1.0, 0.0])),
         })
     }
 
@@ -280,9 +271,9 @@ mod tests {
         seed_catalog(&state);
         seed_play(&state, "u1", "a", now_secs());
 
-        let shelf = ids(for_you(&state, row(3)).unwrap());
+        let shelf = ids(for_you(&state, "u1").unwrap());
 
-        assert_eq!((shelf[0].as_str(), shelf.len()), ("b", 3));
+        assert_eq!((shelf[0].as_str(), shelf.len()), ("b", 4));
         assert!(!shelf.contains(&"a".to_string()));
     }
 
@@ -293,7 +284,7 @@ mod tests {
         let user = turned_down_by(&state, "nope", "b");
         seed_play(&state, &user, "a", now_secs());
 
-        let mut shelf = ids(for_you(&state, Row { viewer: &user, len: 9 }).unwrap());
+        let mut shelf = ids(for_you(&state, &user).unwrap());
 
         shelf.sort();
         assert_eq!(shelf, ["c", "d", "e"]);
@@ -307,7 +298,7 @@ mod tests {
         db::react(&state.db, &user, ("c", crate::model::Reaction::Love)).unwrap();
         seed_play(&state, &user, "a", now_secs());
 
-        let mut shelf = ids(for_you(&state, Row { viewer: &user, len: 9 }).unwrap());
+        let mut shelf = ids(for_you(&state, &user).unwrap());
 
         shelf.sort();
         assert_eq!(shelf, ["b", "d", "e"]);
@@ -323,7 +314,7 @@ mod tests {
             ));
         }
 
-        let mut shelf = ids(for_you(&state, row(5)).unwrap());
+        let mut shelf = ids(for_you(&state, "u1").unwrap());
 
         shelf.sort();
         assert_eq!(shelf, ["a", "b", "c", "d", "e"]);
@@ -335,7 +326,7 @@ mod tests {
         seed_catalog(&state);
         state.sql("UPDATE items SET metadata = json_set(metadata, '$.tmdbId', 1) WHERE id = 'c'");
 
-        let shelf = ids(for_you(&state, row(9)).unwrap());
+        let shelf = ids(for_you(&state, "u1").unwrap());
 
         assert_eq!(shelf.len(), 4);
         assert!(shelf.contains(&"b".to_string()) != shelf.contains(&"c".to_string()));

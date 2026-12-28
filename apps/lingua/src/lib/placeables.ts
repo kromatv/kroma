@@ -29,9 +29,9 @@ function placeholdersIn(text: string): Found[] {
 }
 
 function refsIn(text: string): Found[] {
-  return [...text.matchAll(REF)].map((match) => ({
-    at: match.index,
-    part: { kind: 'ref', value: match[0], name: match[1] ?? '', at: match.index },
+  return [...text.matchAll(REF)].map(({ index: at, 0: value }) => ({
+    at,
+    part: { kind: 'ref', value, name: value.replaceAll(REF, '$1'), at },
   }));
 }
 

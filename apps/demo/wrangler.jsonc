@@ -1,0 +1,50 @@
+// The public demo of KROMA at demo.kroma.tv: every visitor gets a KROMA server of their own,
+// started for them and destroyed after them. How it works and how to deploy it: README.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kroma-demo",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-17",
+  // Only what the Worker prints: Cloudflare's own line per request would keep every
+  // visitor's address.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "workers_dev": true,
+  // A route and not a custom domain: the address keeps its own server, the shared one,
+  // behind this Worker.
+  "routes": [{ "pattern": "demo.kroma.tv/*", "zone_name": "kroma.tv" }],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "none",
+  },
+  "vars": {
+    "PUBLIC_URL": "https://demo.kroma.tv",
+    // Where a visitor goes when there is no room or no money left: films to watch, no admin.
+    // The name is our own on purpose: a Worker on a route asks the server behind it.
+    "WATCH_SERVER": "https://demo.kroma.tv",
+    // In millionths of a dollar: 5 dollars a month, and a day may not use more than one.
+    // 20 servers at once, 4 of them for one address.
+    "LIMITS": { "month": 5000000, "day": 1000000, "copies": 20, "copiesEach": 4 },
+  },
+  "containers": [
+    {
+      "class_name": "Copy",
+      "scheduling_policy": "durable_object",
+      "images": { "server": { "dockerfile": "./server/Dockerfile" } },
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "COPIES", "class_name": "Copy" },
+      { "name": "LEDGER", "class_name": "Keeper" },
+    ],
+  },
+  "exports": {
+    "Copy": { "type": "durable-object", "storage": "sqlite" },
+    "Keeper": { "type": "durable-object", "storage": "sqlite" },
+  },
+  "ratelimits": [
+    { "name": "ENTRANCE", "namespace_id": "4101", "simple": { "limit": 6, "period": 60 } },
+  ],
+}

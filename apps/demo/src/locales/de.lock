@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "messages": {
+    "admin": "2e4cb3fb 51440883",
+    "admin_hint": "2ed9bb13 2930fd60",
+    "clients": "0ce8e003 3cb20b23",
+    "failed_action": "513baf18 13bd7f2d",
+    "failed_lead": "27fdff2e 7a29270b",
+    "failed_title": "f1f9263f 27a04183",
+    "get_kroma": "28512e44 4cc81c09",
+    "lead": "af7c3214 75d77699",
+    "no_account": "7948930d 602513b3",
+    "over_action": "4739183a 2847afcb",
+    "over_lead": "5274ba17 78b18e49",
+    "over_title": "ac6a7b4e 79cdb86d",
+    "page_title": "082d71e3 dd629253",
+    "start_again": "9f6c4d75 51f23391",
+    "starting": "dffbbf3c af495d68",
+    "title": "77b5240f d71524b7",
+    "tv": "9c681bd3 9c681bd3",
+    "tv_hint": "ee02c78c 60680933",
+    "watch_only": "f1f88358 164be168",
+    "web": "feba075a feba075a",
+    "web_hint": "69cdb3fa ba67946c"
+  }
+}

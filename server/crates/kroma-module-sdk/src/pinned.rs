@@ -28,13 +28,14 @@ pub fn ensure(dir: &Path, file: &PinnedFile<'_>, url: &str, fetch: &dyn Fn(&str,
         return true;
     }
     let Some(_lock) = Lock::take(&dir.join(format!("{}.lock", file.name))) else { return false };
-    if holds(dir, file) {
-        return true;
-    }
+    holds(dir, file) || download_over(dir, file, &|part| fetch(url, part))
+}
+
+fn download_over(dir: &Path, file: &PinnedFile<'_>, fetch: &dyn Fn(&Path) -> bool) -> bool {
     let dest = dir.join(file.name);
     let _ = std::fs::remove_file(&dest);
     let part = dir.join(format!("{}.part", file.name));
-    if !fetch(url, &part) || !hashes_to(&part, file.sha256) {
+    if !fetch(&part) || !hashes_to(&part, file.sha256) {
         let _ = std::fs::remove_file(&part);
         return false;
     }

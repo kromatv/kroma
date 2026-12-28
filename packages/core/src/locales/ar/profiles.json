@@ -2,6 +2,9 @@
   "profiles.add": "إضافة",
   "profiles.addProfile": "إضافة ملف شخصي",
   "profiles.deviceSettings": "الإعدادات",
+  "profiles.removeKeepsDownloads": "تبقى تنزيلاته على هذا الجهاز، ويمكنك حذفها من «الإعدادات».",
+  "profiles.removeSub": "يُزال الملف الشخصي من هذا الجهاز فقط، ولا يُحذف أي شيء من الخادم. لاستعادته، اختر «$t(profiles.add)» ثم الخادم.",
+  "profiles.removeTitle": "إزالة {name}؟",
   "profiles.serverOffline": "غير متصل",
   "profiles.subtitle": "اختر ملفًا شخصيًا، أو اربط جهازًا عبر الاتصال السريع."
 }

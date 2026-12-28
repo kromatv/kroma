@@ -1,0 +1,34 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { FilterChip } from './genre-picker.fixtures';
+
+export const story = defineStory({
+  group: 'Input',
+  pad: 120,
+  args: { presentation: 'dialog' },
+  controls: { presentation: ['panel', 'dialog', 'auto'] },
+  render: ({ presentation }) => <FilterChip presentation={presentation} />,
+});
+
+Every genre behind one control, which a press opens as `<GenreChoice>` tiles. It is what narrows a page of films or series, in place of a long row of genre chips that hides most of them past its end.
+
+The tiles appear where there is room: in a panel beside the control under a pointer, over the screen on a phone and on a television, where the genre in force takes the ring first. A pick closes them.
+
+```tsx
+<GenrePicker genres={genres} artOf={pictureOf} value={genre} all={titles.length} onPick={setGenre}>
+  <Chip icon="category" label={genre ? nameOf(genre) : 'Genres'} active={genre !== null} />
+</GenrePicker>
+```
+
+<Scene name="A filter">
+  The control takes the name of the genre in force, so the page says what it is narrowed to.
+</Scene>
+
+<Do>
+- Name the control after the genre picked, and "Genres" while there is none.
+- Put it first among the filters of a page.
+</Do>
+
+<Dont>
+- Give the control an `onPress` of its own: the picker owns it.
+- Use it in the phone app, whose genres open in a sheet.
+</Dont>

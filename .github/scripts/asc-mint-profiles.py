@@ -30,6 +30,7 @@ WANTED = [
     (BUNDLE, "IOS_APP_STORE", "ios"),
     (f"{BUNDLE}.Widgets", "IOS_APP_STORE", "ios-widgets"),
     (f"{BUNDLE}.NotificationService", "IOS_APP_STORE", "ios-notifications"),
+    (f"{BUNDLE}.FilmPosters", "IOS_APP_STORE", "ios-posters"),
     (BUNDLE, "TVOS_APP_STORE", "tvos"),
     (f"{BUNDLE}.TopShelf", "TVOS_APP_STORE", "tvos-topshelf"),
 ]
@@ -38,6 +39,7 @@ SECRET_OF = {
     "ios": "MOBILE_IOS_PROVISIONING_PROFILE",
     "ios-widgets": "MOBILE_IOS_WIDGETS_PROVISIONING_PROFILE",
     "ios-notifications": "MOBILE_IOS_NOTIFICATIONS_PROVISIONING_PROFILE",
+    "ios-posters": "MOBILE_IOS_POSTERS_PROVISIONING_PROFILE",
     "tvos": "TVOS_PROVISIONING_PROFILE",
     "tvos-topshelf": "TVOS_TOPSHELF_PROVISIONING_PROFILE",
 }
@@ -49,16 +51,18 @@ SECRET_OF = {
 # Apple ACCOUNT and should be a deliberate line in a diff. APP_GROUPS is absent
 # on purpose: it has to be pointed at a specific group, so it stays manual.
 REQUIRED_CAPABILITIES = {
-    BUNDLE: ["PUSH_NOTIFICATIONS"],
+    BUNDLE: ["PUSH_NOTIFICATIONS", "ASSOCIATED_DOMAINS"],
 }
 
 # App IDs this script registers itself when the account lacks one: those whose
 # capabilities need nothing set by hand. The widget extension shares the app's
 # keychain group, which every profile of the team already allows; the
-# notification service only downloads a picture and needs no capability.
+# notification service only downloads a picture and needs no capability, and the
+# one that draws the posters only reads the file it is given.
 REGISTERED_HERE = {
     f"{BUNDLE}.Widgets": ("KROMA Widgets", "IOS"),
     f"{BUNDLE}.NotificationService": ("KROMA Notification Service", "IOS"),
+    f"{BUNDLE}.FilmPosters": ("KROMA Film Posters", "IOS"),
 }
 
 
@@ -78,7 +82,10 @@ def ensure_capabilities(bundle: str, bundle_id: str, jwt: str) -> bool:
     for capability in wanted:
         if capability in have:
             continue
-        asc.post(
+        # The iPhone and Apple TV jobs mint side by side for this one App ID.
+        # The second to ask is told the capability is there (409), and changes
+        # nothing, so the profile the first one minted meanwhile stays valid.
+        added = asc.post_unless_there(
             "bundleIdCapabilities",
             jwt,
             {
@@ -91,8 +98,9 @@ def ensure_capabilities(bundle: str, bundle_id: str, jwt: str) -> bool:
                 }
             },
         )
-        print(f"  enabled {capability} on {bundle}")
-        changed = True
+        if added:
+            print(f"  enabled {capability} on {bundle}")
+        changed = changed or added
     return changed
 
 
@@ -102,7 +110,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument(
         "--only",
         default="",
-        help="comma-separated output basenames to mint (ios, ios-widgets, ios-notifications, tvos, tvos-topshelf); all when empty",
+        help="comma-separated output basenames to mint (ios, ios-widgets, ios-notifications, ios-posters, tvos, tvos-topshelf); all when empty",
     )
     return ap.parse_args()
 

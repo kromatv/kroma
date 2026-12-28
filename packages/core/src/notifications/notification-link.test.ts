@@ -81,6 +81,7 @@ describe('notificationLink', () => {
     expect(same('/watch/abc')).toBe('/watch/abc');
     expect(same('/requests')).toBe('/requests');
     expect(same('/admin/jobs')).toBe('/admin/jobs');
+    expect(same('mailto:films')).toBe('mailto:films');
   });
 
   it('reads a push, which carries a subject and a link but no event', () => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { act, createElement, type ReactNode } from 'react';
 import { WebGLRenderTarget } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,6 +40,8 @@ const VIEW = new Proxy(ANSWERS, {
     return Reflect.get(answers, name) ?? (isConstant ? name : () => null);
   },
 });
+
+const VIEW_CONTEXT: unknown = VIEW;
 
 function open(): ReturnType<typeof openRoot> {
   return Reflect.apply(openRoot, undefined, [VIEW]);
@@ -82,6 +84,22 @@ describe('openRoot', () => {
 
     await vi.waitFor(() => expect(endFrameEXP).toHaveBeenCalled());
     expect(shape).toHaveBeenCalledWith({ width: 480, height: 320, top: 0, left: 0, dpr: 1 });
+    root.close();
+  });
+
+  it('gives the context of the view to a part that asks the canvas for one', async () => {
+    const root = open();
+    const asked = vi.fn();
+
+    await set(
+      root,
+      createElement(() => {
+        asked(useThree(({ gl }) => gl.domElement).getContext('webgl2') === VIEW_CONTEXT);
+        return null;
+      }),
+    );
+
+    expect(asked).toHaveBeenLastCalledWith(true);
     root.close();
   });
 

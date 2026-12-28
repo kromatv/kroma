@@ -255,7 +255,7 @@ A module's messages are in `modules/<id>/locales/<code>.json`. `todo` and `fill`
 cover them under the module's id, next to `core`. Leave `version` in its
 `module.json` alone: the release moves it.
 
-A module outside this repository uses the same commands as `bunx kroma i18n`.
+A module outside this repository uses the same commands as `bun run kroma i18n`.
 Set a new `version` there before you publish it.
 
 ## When the source changes

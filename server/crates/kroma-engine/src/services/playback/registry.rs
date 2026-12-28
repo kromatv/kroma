@@ -15,6 +15,7 @@ use crate::model::MediaItem;
 use super::snapshot::{Snapshot, snapshot};
 
 mod history;
+mod left_open;
 
 pub use history::record;
 

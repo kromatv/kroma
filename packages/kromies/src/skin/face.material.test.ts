@@ -1,3 +1,4 @@
+import { MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { MOODS, type Mood } from '../feeling/moods';
 import { FaceMaterial } from './face.material';
@@ -37,6 +38,15 @@ describe('FaceMaterial', () => {
     for (const [name, value] of Object.entries(expected)) {
       expect(uniforms).toHaveProperty(name, { value });
     }
+  });
+
+  it('is one program for every face, and none that another material may use', () => {
+    const [coco, azu] = [new FaceMaterial('coco', 1), new FaceMaterial('azu', 1)];
+
+    expect(azu.customProgramCacheKey()).toBe(coco.customProgramCacheKey());
+    expect(coco.customProgramCacheKey()).not.toBe(
+      new MeshStandardMaterial().customProgramCacheKey(),
+    );
   });
 
   it('lets tears run on as time goes', () => {

@@ -6,19 +6,21 @@ import { passBootBiometricGate } from '#mobile/lib/biometric-gate';
 import { sweepAccountFolders } from '#mobile/lib/offline/account-folder';
 import { onceReadable } from '#mobile/lib/once-readable';
 import {
-  type ActivePointer,
   loadAccounts,
   loadActive,
+  loadRemoved,
   loadServers,
   type MobileAccount,
+  type ProfilePointer,
   type ServerEntry,
 } from '#mobile/lib/storage';
 import { entryOf, type SessionEntry } from './session-entry';
-import { type AccountStore, type ServerStore, sameAccount } from './stores';
+import { type AccountStore, type RemovedStore, type ServerStore, sameAccount } from './stores';
 
 interface BootDeps {
   accounts: AccountStore;
   servers: ServerStore;
+  removed: RemovedStore;
   makeClient(serverUrl: string): KromaClient;
   enterSession(entry: SessionEntry): void;
   enterOffline(account: MobileAccount): Promise<void>;
@@ -36,10 +38,9 @@ function isPinGated(err: unknown): boolean {
 }
 
 function isRevoked(err: unknown): boolean {
-  if (!(err instanceof KromaApiError) || isPinGated(err)) {
-    return false;
-  }
-  return err.status === 401 || apiErrorBody(err).tokenInvalid === true;
+  return (
+    err instanceof KromaApiError && (err.status === 401 || apiErrorBody(err).tokenInvalid === true)
+  );
 }
 
 function isUnreachable(err: unknown): boolean {
@@ -73,8 +74,9 @@ async function devAutoLogin(deps: BootDeps, cancelled: Cancelled): Promise<boole
   }
   try {
     const url = normalizeServerUrl(server);
-    const [identifier, password] = devLogin.split(':');
-    const result = await deps.makeClient(url).accounts.login(identifier ?? '', password ?? '');
+    const identifier = devLogin.replace(/:.*/s, '');
+    const [password = ''] = devLogin.split(':').slice(1);
+    const result = await deps.makeClient(url).accounts.login(identifier, password);
     if (cancelled()) {
       return true;
     }
@@ -156,21 +158,27 @@ async function reopenAccount(
 interface Remembered {
   servers: ServerEntry[];
   accounts: MobileAccount[];
-  active: ActivePointer | null;
+  removed: ProfilePointer[];
+  active: ProfilePointer | null;
 }
 
 async function remembered(): Promise<Remembered> {
   const accounts = await loadAccounts();
-  const [servers, active] = await Promise.all([loadServers(), loadActive()]);
-  return { servers, accounts, active };
+  const [servers, removed, active] = await Promise.all([
+    loadServers(),
+    loadRemoved(),
+    loadActive(),
+  ]);
+  return { servers, accounts, removed, active };
 }
 
-const NOTHING: Remembered = { servers: [], accounts: [], active: null };
+const NOTHING: Remembered = { servers: [], accounts: [], removed: [], active: null };
 
 function hydrate(deps: BootDeps, kept: Remembered | null): Remembered {
   const held = kept ?? NOTHING;
   deps.servers.hydrate(held.servers);
   deps.accounts.hydrate(held.accounts);
+  deps.removed.hydrate(held.removed);
   if (kept) {
     void sweepAccountFolders(kept.accounts);
   }

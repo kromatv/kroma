@@ -22,7 +22,7 @@ describe('matchLanes', () => {
       only('code', 'rust', 'synology'),
     );
     expect(matchLanes(['modules/tv.kroma.vpn/ui/src/module.ts'])).toEqual(
-      only('code', 'fleet', 'synology'),
+      only('code', 'js', 'fleet', 'synology'),
     );
   });
 
@@ -35,12 +35,12 @@ describe('matchLanes', () => {
     'packages/ci-tools/src/lanes/lanes.test.ts',
     'packages/ci-tools/src/shell.fixture.ts',
   ])('builds nothing for %s, which only the tests read', (file) => {
-    expect(matchLanes([file])).toEqual(only('code'));
+    expect(matchLanes([file])).toEqual(only('code', 'js'));
   });
 
   it('keeps the Android compile for the native TV project alone', () => {
     expect(matchLanes(['packages/tv/src/features/home.tsx'])).toEqual(
-      only('code', 'fleet', 'desktop', 'synology'),
+      only('code', 'js', 'fleet', 'desktop', 'synology'),
     );
     expect(matchLanes(['clients/tv-native/modules/launcher/android/Row.kt'])).toEqual(
       only('code', 'fleet', 'android'),
@@ -59,7 +59,7 @@ describe('matchLanes', () => {
   });
 
   it('compiles the phone app for iOS when its native config or a module it links changes', () => {
-    expect(matchLanes(['clients/mobile/app.json'])).toEqual(only('code', 'fleet', 'ios'));
+    expect(matchLanes(['clients/mobile/app.json'])).toEqual(only('code', 'js', 'fleet', 'ios'));
     expect(matchLanes(['clients/mobile/app-intents/OpenTitleIntent.swift']).ios).toBe(true);
     expect(
       matchLanes(['clients/mobile/modules/app-language/ios/AppLanguageModule.swift']).ios,
@@ -70,14 +70,14 @@ describe('matchLanes', () => {
   });
 
   it('leaves the iOS compile out of a change to the phone app the simulator build never bundles', () => {
-    expect(matchLanes(['clients/mobile/src/app/index.tsx'])).toEqual(only('code', 'fleet'));
-    expect(matchLanes(['clients/mobile/metro.config.ts'])).toEqual(only('code', 'fleet'));
+    expect(matchLanes(['clients/mobile/src/app/index.tsx'])).toEqual(only('code', 'js', 'fleet'));
+    expect(matchLanes(['clients/mobile/metro.config.ts'])).toEqual(only('code', 'js', 'fleet'));
     expect(matchLanes(['clients/mobile/README.md'])).toEqual(only());
   });
 
   it('compiles the Apple TV app when its native config or a module it links changes', () => {
     expect(matchLanes(['clients/tv-native/app.json'])).toEqual(
-      only('code', 'fleet', 'android', 'tvos'),
+      only('code', 'js', 'fleet', 'android', 'tvos'),
     );
     expect(matchLanes(['clients/tv-native/modules/vlc-player/ios/VlcPlayerView.swift']).tvos).toBe(
       true,
@@ -93,23 +93,15 @@ describe('matchLanes', () => {
     );
   });
 
-  it('runs the wasm host on every system only when the host or what it is built with changes', () => {
-    expect(matchLanes(['server/crates/kroma-wasm-host/src/lib.rs'])).toEqual(
-      only('code', 'rust', 'synology', 'wasmhost'),
-    );
-    expect(matchLanes(['server/Cargo.lock'])).toEqual(only('code', 'rust', 'synology', 'wasmhost'));
-    expect(matchLanes(['server/crates/kroma-engine/src/lib.rs']).wasmhost).toBe(false);
-  });
-
   it('opens every lane for a lockfile change', () => {
     expect(matchLanes(['bun.lock'])).toEqual(
-      only('code', 'fleet', 'android', 'ios', 'tvos', 'desktop', 'synology', 'site', 'sdk'),
+      only('code', 'js', 'fleet', 'android', 'ios', 'tvos', 'desktop', 'synology', 'site', 'sdk'),
     );
   });
 
   it('puts the published SDK packages and the crates they vendor in the sdk lane', () => {
     expect(matchLanes(['packages/cli/src/cli.ts'])).toEqual(
-      only('code', 'fleet', 'rust', 'synology', 'sdk'),
+      only('code', 'js', 'fleet', 'rust', 'synology', 'sdk'),
     );
     expect(matchLanes(['server/crates/kroma-module-host/src/lib.rs'])).toEqual(
       only('code', 'rust', 'synology', 'sdk'),
@@ -123,8 +115,33 @@ describe('matchLanes', () => {
     const all = only(...LANE_NAMES);
 
     expect(matchLanes(['.github/workflows/ci.yml'])).toEqual(all);
-    expect(matchLanes(['packages/ci-tools/src/lanes/lanes.ts'])).toEqual(all);
     expect(matchLanes('all')).toEqual(all);
+  });
+
+  it('leaves the app compiles, which call none of them, out of a change to a tool of the pipeline', () => {
+    const lanes = matchLanes(['packages/ci-tools/src/lanes/lanes.ts']);
+
+    expect(lanes).toEqual(
+      only('code', 'js', 'fleet', 'desktop', 'rust', 'sdk', 'synology', 'site', 'spec'),
+    );
+  });
+
+  it.each([
+    ['a tool of the releases', 'packages/ci-tools/src/release/plan.ts', only('code', 'js')],
+    ['a tool of the stores', 'packages/ci-tools/src/testflight/feed.ts', only('code', 'js')],
+    ['the tools of the SDK', 'packages/ci-tools/src/sdk/stage.ts', only('code', 'js', 'sdk')],
+  ])('leaves the builds alone for %s, which other workflows run', (_case, file, lanes) => {
+    expect(matchLanes([file])).toEqual(lanes);
+  });
+
+  it('checks TypeScript for a source or its data, and for nothing else', () => {
+    const js = ['a.tsx', 'a.mjs', 'a.json', 'a.css'].map((file) => matchLanes([file]).js);
+    const others = ['server/a.rs', '.github/a.yml', 'a.sh', 'docs/a.json'].map(
+      (file) => matchLanes([file]).js,
+    );
+
+    expect(js).toEqual([true, true, true, true]);
+    expect(others).toEqual([false, false, false, false]);
   });
 
   it('checks a release workflow or its scripts as code, and builds nothing for it', () => {
@@ -135,7 +152,9 @@ describe('matchLanes', () => {
   });
 
   it('puts the site in its own lane', () => {
-    expect(matchLanes(['apps/www/src/routes/download.tsx'])).toEqual(only('code', 'fleet', 'site'));
+    expect(matchLanes(['apps/www/src/routes/download.tsx'])).toEqual(
+      only('code', 'js', 'fleet', 'site'),
+    );
   });
 
   it('builds the site for a setup guide, the one prose it renders', () => {
@@ -159,12 +178,26 @@ describe('matchLanes', () => {
 
 describe('forPush', () => {
   it('leaves the client builds and the SDK package to Build & Release', () => {
-    expect(forPush(matchLanes(['bun.lock']))).toEqual(
-      only('code', 'android', 'ios', 'tvos', 'desktop', 'synology', 'site'),
+    expect(forPush(['bun.lock'])).toEqual(
+      only('code', 'js', 'android', 'ios', 'tvos', 'desktop', 'synology', 'site'),
     );
   });
 
   it('keeps every other lane a change opens', () => {
-    expect(forPush(matchLanes(['server/src/main.rs']))).toEqual(only('code', 'rust', 'synology'));
+    expect(forPush(['server/src/main.rs'])).toEqual(only('code', 'rust', 'synology'));
+  });
+
+  it('leaves the Apple apps to their archives when the packages stay as they were', () => {
+    expect(forPush(['clients/mobile/app.json', 'clients/tv-native/app.json'])).toEqual(
+      only('code', 'js', 'android'),
+    );
+    expect(forPush(['.github/workflows/ci.yml'])).toMatchObject({ ios: false, tvos: false });
+  });
+
+  it.each([
+    ['a patch', ['patches/expo-video@1.0.0.patch']],
+    ['a change nobody can list', 'all'],
+  ] as const)('compiles the Apple apps for %s, to save the compiler cache', (_case, files) => {
+    expect(forPush(files)).toMatchObject({ ios: true, tvos: true });
   });
 });

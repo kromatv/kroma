@@ -27,7 +27,7 @@ pub fn gather(doc: &mut BackupDoc, data_dir: &Path) -> Assets {
 /// Put each file back in its folder, never over one already there.
 pub fn write(data_dir: &Path, files: &Assets) {
     for file in files.iter().filter(|f| is_safe_name(&f.name)) {
-        let dir = folder_dir(data_dir, file.folder);
+        let Some(dir) = folder_dir(data_dir, file.folder) else { continue };
         std::fs::create_dir_all(&dir).ok();
         let path = dir.join(&file.name);
         if !path.exists() {
@@ -79,9 +79,7 @@ fn subtitles(doc: &mut BackupDoc, data_dir: &Path) -> Assets {
     let dir = downloaded_dir(data_dir);
     let mut out = Assets::new();
     let mut packed: HashSet<String> = HashSet::new();
-    let Some(rows) = doc.tables.get_mut(SUBTITLES) else {
-        return out;
-    };
+    let Some(rows) = doc.tables.get_mut(SUBTITLES) else { return out };
     rows.retain(|row| {
         let Some(name) = file_name(row) else {
             return false;
@@ -110,10 +108,11 @@ fn file_name(row: &Map<String, Value>) -> Option<&str> {
         .filter(|name| is_safe_name(name))
 }
 
-fn folder_dir(data_dir: &Path, folder: Folder) -> PathBuf {
+fn folder_dir(data_dir: &Path, folder: Folder) -> Option<PathBuf> {
     match folder {
-        Folder::Images => images_dir(data_dir),
-        Folder::Subtitles => downloaded_dir(data_dir),
+        Folder::Images => Some(images_dir(data_dir)),
+        Folder::Subtitles => Some(downloaded_dir(data_dir)),
+        Folder::Damaged => None,
     }
 }
 
@@ -150,6 +149,7 @@ mod tests {
             tables: BTreeMap::from([(SUBTITLES.to_string(), rows)]),
             assets: BTreeMap::new(),
             modules: BTreeMap::new(),
+            missing_modules: Vec::new(),
         }
     }
 
@@ -239,6 +239,21 @@ mod tests {
             .unwrap()
             .join("escape.webp")
             .exists());
+    }
+
+    #[test]
+    fn a_database_kept_for_someone_to_repair_is_put_back_nowhere() {
+        let (_pool, dir) = fresh("damaged");
+        let database = Asset {
+            folder: Folder::Damaged,
+            name: "notes.db".into(),
+            bytes: b"SQLite".to_vec(),
+        };
+        let before = std::fs::read_dir(dir.path()).unwrap().count();
+
+        write(dir.path(), &[database].into());
+
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), before);
     }
 
     #[test]

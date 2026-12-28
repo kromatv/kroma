@@ -14,6 +14,7 @@ const H = vi.hoisted(() => {
     movieCards: vi.fn(),
     showCards: vi.fn(),
     status: vi.fn(),
+    refreshSession: vi.fn(),
     health: vi.fn(),
     itemProgress: vi.fn(),
     discoverServer: vi.fn(),
@@ -32,6 +33,7 @@ const H = vi.hoisted(() => {
 });
 
 interface StreamHooks {
+  refresh: () => Promise<unknown>;
   onOpen: () => void;
   onClose: () => void;
   onEvent: (e: Record<string, unknown>) => void;
@@ -55,16 +57,18 @@ vi.mock('@kromatv/client/events', () => ({
     constructor(url: string, opts: unknown) {
       H.streams.push({ url, opts: opts as StreamHooks });
     }
-    connect() {}
-    close() {}
+    connect = vi.fn();
+    close = vi.fn();
   },
 }));
 
-vi.mock('@kromatv/client', () => ({
+vi.mock('@kromatv/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@kromatv/client')>()),
   createKromaClient: (opts: { baseUrl: string }) => {
     const client = {
       baseUrl: opts.baseUrl,
       hasAuth: false,
+      refreshSession: H.refreshSession,
       admin: { status: H.status },
       media: { movieCards: H.movieCards, showCards: H.showCards, health: H.health },
       playback: { itemProgress: H.itemProgress },
@@ -494,6 +498,16 @@ describe('useCatalogue live event stream', () => {
     act(() => stream().opts.onOpen());
     await tick();
     expect(result.current.connection.activity).toMatchObject({ libraries: 3 });
+  });
+
+  it('renews the session of the television for a stream the server turned away', async () => {
+    H.refreshSession.mockResolvedValue('fresh');
+    signedIn();
+    await tick();
+
+    const token = await stream().opts.refresh();
+
+    expect(token).toBe('fresh');
   });
 
   it('rechecks reachability the moment the stream drops', async () => {

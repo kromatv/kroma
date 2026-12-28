@@ -15,6 +15,7 @@ import { TrailerButton } from '#mobile/components/trailer-button.component';
 import { useDownloadAction } from '#mobile/components/download-action.hook';
 import { useT } from '#mobile/lib/i18n';
 import { useModuleEntries } from '#mobile/lib/module-entries.hook';
+import { useSharePage } from '#mobile/lib/share-page.hook';
 import { radius, spacing } from '#mobile/lib/theme';
 import type { SheetHandle } from '#mobile/components/ui';
 
@@ -23,17 +24,17 @@ function DetailActionButton({
   icon,
   label,
   onPress,
-  progress = 0,
+  progress = null,
 }: Readonly<{
   primary?: boolean;
   icon: IconName;
   label: string;
   onPress(): void;
-  progress?: number;
+  progress?: number | null;
 }>) {
   return (
     <Box style={[s.actionFrame, !primary && s.downloadFrame]}>
-      {progress > 0 ? (
+      {progress !== null && progress > 0 ? (
         <Box
           style={[s.downloadFill, { width: `${Math.min(100, Math.round(progress * 100))}%` }]}
           pointerEvents="none"
@@ -61,7 +62,7 @@ type TitleMarks = Readonly<{
 }>;
 
 function moreEntries(
-  { watched, onToggleWatched, onReport, onCast }: TitleMarks,
+  { watched, onToggleWatched, onReport, onCast, onShare }: TitleMarks & { onShare: () => void },
   t: ReturnType<typeof useT>,
 ): (MoreEntry | null)[] {
   return [
@@ -74,6 +75,7 @@ function moreEntries(
         }
       : null,
     { key: 'cast', icon: 'cast', label: t('cast.title'), onSelect: onCast },
+    { key: 'share', icon: 'share', label: t('common.share'), onSelect: onShare },
     onReport
       ? { key: 'report', icon: 'flag', label: t('report.action'), onSelect: onReport }
       : null,
@@ -87,7 +89,9 @@ function DetailMore({
 }: Readonly<TitleMarks & { title: string; item: MediaItem }>) {
   const t = useT();
   const modules = useModuleEntries(item.kind === 'episode' ? 'episode' : 'movie', item.id);
-  return <MoreActions title={title} entries={[...moreEntries(marks, t), ...modules]} />;
+  const share = useSharePage();
+  const own = moreEntries({ ...marks, onShare: () => share(`/movies/${item.id}`) }, t);
+  return <MoreActions title={title} entries={[...own, ...modules]} />;
 }
 
 function DownloadButton({ item }: Readonly<{ item: MediaItem }>) {

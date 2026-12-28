@@ -15,7 +15,6 @@ export function PermPicker({
   return (
     <ChoiceList.Root
       mode="multiple"
-      size="sm"
       label={t('admin.permissions')}
       value={[...selected]}
       onValueChange={(next) => {

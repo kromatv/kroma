@@ -17,9 +17,7 @@ pub fn spawn_collector() {
             // live allocation lies in.
             unsafe { libmimalloc_sys::mi_collect(true) };
         });
-    if let Err(error) = spawned {
-        tracing::warn!(%error, "the allocator's collector did not start");
-    }
+    let _ = spawned.inspect_err(|error| tracing::warn!("the allocator's collector did not start: {error}"));
 }
 
 /// What mimalloc holds committed from the system, now and at its peak, in bytes.
