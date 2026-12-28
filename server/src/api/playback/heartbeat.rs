@@ -98,7 +98,7 @@ pub async fn beat(
         return Ok(StatusCode::NO_CONTENT);
     }
 
-    mark_seen(state, &viewer.user.id).await;
+    mark_seen(state, &viewer.user.id);
     viewing::follow(state, headers, opening).await;
     state.viewings.beat(&session_id, playhead);
     announce(state, beat);
@@ -178,16 +178,12 @@ fn prewarm_subtitles(state: &SharedState, item: &MediaItem) {
     });
 }
 
-async fn mark_seen(state: &SharedState, user_id: &str) {
+fn mark_seen(state: &SharedState, user_id: &str) {
     if !state.last_seen.due(user_id) {
         return;
     }
-    let uid = user_id.to_string();
-    let _ = query(&state.db, move |pool| {
-        let _ = db::touch_last_seen(&pool, &uid);
-        Ok(())
-    })
-    .await;
+    let (pool, uid) = (state.db.clone(), user_id.to_string());
+    tokio::task::spawn_blocking(move || db::touch_last_seen(&pool, &uid));
 }
 
 #[derive(Debug, Deserialize)]

@@ -3,35 +3,31 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::Result;
-use rusqlite::Row;
+use rusqlite::{Connection, Row};
+use serde::de::DeserializeOwned;
+use serde::Deserialize;
 
 use kroma_domain::{ShowLanguages, TrackLanguages};
 
 use crate::Pool;
 
-const LANGUAGES: &str = "\
-SELECT i.show_id, i.id, 'audio', json_extract(t.value, '$.language') \
-  FROM items i JOIN files f ON f.item_id = i.id, json_each(f.audio_tracks) t \
- WHERE i.show_id IS NOT NULL AND i.absent_since IS NULL \
-UNION SELECT i.show_id, i.id, 'audio', f.a_language \
+const IN_FILES: &str = "\
+SELECT i.show_id, i.id, f.a_language, f.audio_tracks, f.subtitles, f.external_subtitle_languages \
   FROM items i JOIN files f ON f.item_id = i.id \
- WHERE i.show_id IS NOT NULL AND i.absent_since IS NULL \
-UNION SELECT i.show_id, i.id, 'subtitles', json_extract(t.value, '$.language') \
-  FROM items i JOIN files f ON f.item_id = i.id, json_each(f.subtitles) t \
- WHERE i.show_id IS NOT NULL AND i.absent_since IS NULL \
-UNION SELECT i.show_id, i.id, 'subtitles', d.language \
-  FROM items i JOIN downloaded_subtitles d ON d.item_id = i.id \
- WHERE i.show_id IS NOT NULL AND i.absent_since IS NULL \
-UNION SELECT i.show_id, i.id, 'subtitles', l.value \
-  FROM items i JOIN files f ON f.item_id = i.id, json_each(f.external_subtitle_languages) l \
+ WHERE i.show_id IS NOT NULL AND i.absent_since IS NULL";
+
+const DOWNLOADED: &str = "\
+SELECT i.show_id, i.id, d.language \
+  FROM downloaded_subtitles d JOIN items i ON i.id = d.item_id \
  WHERE i.show_id IS NOT NULL AND i.absent_since IS NULL";
 
 type Episodes = BTreeMap<String, TrackLanguages>;
 
-struct LanguageRow {
-    show: String,
-    episode: String,
-    stream: String,
+#[derive(Default)]
+struct Shows(HashMap<String, Episodes>);
+
+#[derive(Deserialize)]
+struct Track {
     language: Option<String>,
 }
 
@@ -43,33 +39,58 @@ pub const SHOW_LANGUAGES_FROM: &[&str] = &["items", "files", "downloaded_subtitl
 /// has. A show with no file is absent.
 pub fn show_languages(pool: &Pool) -> Result<HashMap<String, ShowLanguages>> {
     let conn = pool.get()?;
-    let mut stmt = conn.prepare(LANGUAGES)?;
-    let mut shows: HashMap<String, Episodes> = HashMap::new();
-    for row in stmt.query_map([], language_row)? {
-        let row = row?;
-        let episode = shows.entry(row.show).or_default().entry(row.episode);
-        add(episode.or_default(), &row.stream, row.language.as_deref());
-    }
-    Ok(shows
-        .into_iter()
-        .map(|(show, episodes)| (show, ShowLanguages::of_episodes(episodes.into_values())))
-        .collect())
+    let mut shows = Shows::default();
+    shows.read(&conn, IN_FILES, in_a_file)?;
+    shows.read(&conn, DOWNLOADED, downloaded)?;
+    Ok(shows.named())
 }
 
-fn language_row(r: &Row<'_>) -> rusqlite::Result<LanguageRow> {
-    Ok(LanguageRow {
-        show: r.get(0)?,
-        episode: r.get(1)?,
-        stream: r.get(2)?,
-        language: r.get(3)?,
-    })
+impl Shows {
+    fn read(
+        &mut self,
+        conn: &Connection,
+        sql: &str,
+        add: fn(&mut TrackLanguages, &Row<'_>) -> rusqlite::Result<()>,
+    ) -> rusqlite::Result<()> {
+        let mut stmt = conn.prepare(sql)?;
+        let mut rows = stmt.query([])?;
+        while let Some(row) = rows.next()? {
+            let episodes = self.0.entry(row.get(0)?).or_default();
+            add(episodes.entry(row.get(1)?).or_default(), row)?;
+        }
+        Ok(())
+    }
+
+    fn named(self) -> HashMap<String, ShowLanguages> {
+        let of_a_show = |(show, episodes): (String, Episodes)| {
+            (show, ShowLanguages::of_episodes(episodes.into_values()))
+        };
+        self.0.into_iter().map(of_a_show).collect()
+    }
 }
 
-fn add(languages: &mut TrackLanguages, stream: &str, language: Option<&str>) {
-    match stream {
-        "audio" => languages.hear(language),
-        _ => languages.read(language),
+fn in_a_file(episode: &mut TrackLanguages, row: &Row<'_>) -> rusqlite::Result<()> {
+    episode.hear(row.get::<_, Option<String>>(2)?.as_deref());
+    for track in listed::<Track>(row, 3)? {
+        episode.hear(track.language.as_deref());
     }
+    for track in listed::<Track>(row, 4)? {
+        episode.read(track.language.as_deref());
+    }
+    for language in listed::<String>(row, 5)? {
+        episode.read(Some(&language));
+    }
+    Ok(())
+}
+
+fn downloaded(episode: &mut TrackLanguages, row: &Row<'_>) -> rusqlite::Result<()> {
+    episode.read(row.get::<_, Option<String>>(2)?.as_deref());
+    Ok(())
+}
+
+fn listed<T: DeserializeOwned>(row: &Row<'_>, column: usize) -> rusqlite::Result<Vec<T>> {
+    let json: String = row.get(column)?;
+    Ok(serde_json::from_str(&json).unwrap_or_default())
 }
 
 #[cfg(test)]
@@ -214,6 +235,24 @@ mod tests {
 
         assert_eq!(languages["s1"].all.subtitles, ["en", "pt"]);
         assert_eq!(languages["s1"].episodes.len(), 1);
+    }
+
+    #[test]
+    fn a_file_whose_tracks_do_not_read_is_heard_in_the_language_of_its_first_one() {
+        let p = pool();
+        let conn = p.get().unwrap();
+        p.sql(
+            "INSERT INTO libraries (id,name,kind,path,added_at) VALUES ('lib','L','shows','/x','t'); \
+             INSERT INTO shows (id,library,title,added_at) VALUES ('s1','lib','Show','t');",
+        );
+        seed_episode(&conn, "e1", "[", r#"[{"codec":"subrip","language":"fre"}]"#);
+        p.sql("UPDATE files SET a_language = 'ita'");
+        drop(conn);
+
+        let languages = show_languages(&p).unwrap();
+
+        assert_eq!(languages["s1"].all.audio, ["ita"]);
+        assert_eq!(languages["s1"].all.subtitles, ["fre"]);
     }
 
     #[test]
