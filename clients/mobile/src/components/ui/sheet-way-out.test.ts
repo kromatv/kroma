@@ -20,7 +20,7 @@ function screens(): string[] {
 }
 
 describe('the sheets of the phone', () => {
-  it('each show a title with its close button', () => {
+  it('each have a title, which closes them where they do not slide', () => {
     const framed = screens().filter((file) => FRAME.test(read(file)));
 
     const shut = framed.filter((file) => !WAY_OUT.test(read(file)));
