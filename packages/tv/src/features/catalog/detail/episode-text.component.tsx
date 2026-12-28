@@ -1,5 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { endsAtClock, useLocale, useT } from '@kromatv/ui';
+import { useT } from '@kromatv/ui';
 import {
   Badge,
   Box,
@@ -15,6 +15,7 @@ import {
   percentUnderWay,
   remainingMs,
 } from '#tv/features/catalog/detail/episode-facts';
+import { useEndsAt } from '#tv/shared/ui';
 
 interface EpisodeTextProps {
   episode: MediaItem;
@@ -67,7 +68,7 @@ function SeenBadge({ seen }: Readonly<{ seen: EpisodeSeen }>) {
 
 function EndsAt({ remaining }: Readonly<{ remaining: number }>) {
   const t = useT();
-  const time = endsAtClock(remaining, useLocale());
+  const time = useEndsAt(remaining);
   if (!time) {
     return null;
   }

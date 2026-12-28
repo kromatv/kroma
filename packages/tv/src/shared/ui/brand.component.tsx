@@ -1,6 +1,4 @@
-import { formatClock } from '@kromatv/ui/intl';
 import { Logo } from '@kromatv/ui/kit';
-import { useEffect, useState } from 'react';
 
 /** The KROMA brand lockup: the wordmark with the chromatic-wheel O, or the
  * KROMA Kids lockup with `kids`. `size` keeps its historical meaning (rough
@@ -20,13 +18,3 @@ export function KromaMark({
  * place. The browse chrome keeps its own smaller mark - there it sits in a
  * navigation bar, not alone on a title card. */
 export const GATE_MARK = 56;
-
-/** Live wall clock ("20:15"): 24-hour, updated each minute. */
-export function useClock(): string {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(id);
-  }, []);
-  return formatClock(now);
-}
