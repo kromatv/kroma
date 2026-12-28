@@ -341,6 +341,8 @@ packages/  libraries, consumed by name and never by path
 clients/   the product's shells, thin: web · tizen · webos · tv-web · tv-native ·
            mobile · desktop (Tauri+mpv) · synology · tv-build + expo-build (pipelines)
 apps/      the web properties, deployed to Cloudflare unless their line says otherwise
+  demo/     @kromatv/demo: demo.kroma.tv, the TV app, the web app and the admin, each
+            visitor on a throwaway copy of the released server (Cloudflare Containers)
   www/      @kromatv/site: kroma.tv, prerendered marketing + blog
   kit/      @kromatv/kit: the workbench, as a site and as a phone/TV app
   modules/  @kromatv/modules-site: the official .kmod catalog

@@ -1,0 +1,56 @@
+/** Who is asking: the copy of the server their browser was given, or the shared one that
+ * can only be watched. */
+export type Visitor = { copy: string } | 'watcher';
+
+const NAME = '__Host-kroma-demo';
+const WATCHER = 'watch';
+
+const encoder = new TextEncoder();
+
+async function keyOf(secret: string): Promise<CryptoKey> {
+  const algorithm = { name: 'HMAC', hash: 'SHA-256' };
+  return crypto.subtle.importKey('raw', encoder.encode(secret), algorithm, false, [
+    'sign',
+    'verify',
+  ]);
+}
+
+const toHex = (bytes: ArrayBuffer) =>
+  [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+
+const fromHex = (hex: string) =>
+  Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
+
+/** The `Set-Cookie` that takes a browser's place back. */
+export const NO_COOKIE = `${NAME}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`;
+
+/** A name for a copy that nobody can guess. */
+export function newCopyName(): string {
+  return toHex(crypto.getRandomValues(new Uint8Array(16)).buffer);
+}
+
+/** The `Set-Cookie` that gives a browser its place in the demo. */
+export async function cookieOf(visitor: Visitor, secret: string): Promise<string> {
+  const value = visitor === 'watcher' ? WATCHER : visitor.copy;
+  const mark = toHex(await crypto.subtle.sign('HMAC', await keyOf(secret), encoder.encode(value)));
+  return `${NAME}=${value}.${mark}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=86400`;
+}
+
+/** The visitor a request comes from, or null for one the demo gave no place. */
+export async function visitorOf(request: Request, secret: string): Promise<Visitor | null> {
+  const cookies = request.headers.get('cookie') ?? '';
+  const [, value, mark] = new RegExp(`(?:^|; )${NAME}=(\\w+)\\.([0-9a-f]{64})`).exec(cookies) ?? [];
+  if (!value || !mark) {
+    return null;
+  }
+  const isOurs = await crypto.subtle.verify(
+    'HMAC',
+    await keyOf(secret),
+    fromHex(mark),
+    encoder.encode(value),
+  );
+  if (!isOurs) {
+    return null;
+  }
+  return value === WATCHER ? 'watcher' : { copy: value };
+}

@@ -733,6 +733,14 @@ it on GitHub Pages, through the `github-pages` environment, and deploys the
 watcher and the Worker's migrations go out by hand: see
 [`packages/status-watch`](../packages/status-watch/README.md).
 
+### The public demo
+
+`demo.yml` deploys `apps/demo` (demo.kroma.tv). A push to `main` ships its page,
+its Worker and the TV app, and keeps the server visitors get a copy of. A run by
+hand with `server` ticked makes that server again from the last stable release,
+and `deploy.yml` asks for one after each release: see
+[`apps/demo`](../apps/demo/README.md).
+
 ### The app links
 
 `open.yml` deploys `apps/open` (open.kroma.tv), the address of the links that
@@ -839,7 +847,7 @@ same checks and no rewrite, and only an administrator can cut one:
 | environment | holds | read by |
 |---|---|---|
 | `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `app-store.yml`, `public-stores.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
-| `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml`, `status.yml`, `open.yml` |
+| `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `demo.yml`, `repo-worker.yml`, `status.yml`, `open.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
 | `npm` | nothing: npm's trusted publisher names it | the `npm` job of `release.yml` |

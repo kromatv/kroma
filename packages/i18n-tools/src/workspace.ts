@@ -78,6 +78,7 @@ const BESIDE_THE_SITE = {
   plus: 'packages/plus/worker/mail/locales',
   status: 'apps/status/src/locales',
   open: 'apps/open/src/locales',
+  demo: 'apps/demo/src/locales',
 } as const;
 
 function siteSets(root: string, site: CatalogSet): CatalogSet[] {
