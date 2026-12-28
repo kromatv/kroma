@@ -1,5 +1,4 @@
-import type { CastMember } from '@kromatv/client/media';
-import { personSegment, sizedImageUrl } from '@kromatv/core';
+import { type BilledPerson, personSegment, sizedImageUrl } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Focusable, FocusRing, styles, Text } from '@kromatv/ui/kit';
 import { CastInitials } from '#web/features/catalog/detail/rails/cast-initials.component';
@@ -15,7 +14,7 @@ const s = styles({
   avatar: { w: '100%', aspectRatio: 1, radius: 'circle', mb: 11 },
 });
 
-type Person = Readonly<{ person: CastMember }>;
+type Person = Readonly<{ person: BilledPerson }>;
 
 function Portrait({ person }: Person) {
   const face = <CastInitials name={person.name} />;
@@ -38,16 +37,16 @@ function CastWords({ person }: Person) {
       <Text variant="label" textAlign="center" lines={2} style={s.name}>
         {person.name}
       </Text>
-      {person.character ? (
+      {person.role ? (
         <Text variant="meta" color="white/45" textAlign="center" lines={1}>
-          {person.character}
+          {person.role}
         </Text>
       ) : null}
     </>
   );
 }
 
-/** One person of the cast: their portrait, their name and who they play. */
+/** One person a title names: their portrait, their name and what they did on it. */
 export function CastTile({ person }: Person) {
   const t = useT();
   return (

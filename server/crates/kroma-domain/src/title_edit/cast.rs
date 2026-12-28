@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::text::{cut, kept};
+use super::text::{cut, kept, within};
 use super::{CAST_MAX, PERSON_MAX, ROLE_MAX};
 use crate::metadata::CastMember;
 
@@ -33,9 +33,8 @@ pub(super) fn clipped(cast: Option<Vec<Actor>>) -> Option<Vec<Actor>> {
 }
 
 pub(super) fn fits(cast: Option<&[Actor]>) -> bool {
-    let short = |text: &str, max: usize| text.chars().count() <= max;
     let fits = |actor: &Actor| {
-        short(&actor.name, PERSON_MAX) && actor.role.as_deref().is_none_or(|r| short(r, ROLE_MAX))
+        within(&actor.name, PERSON_MAX) && actor.role.as_deref().is_none_or(|r| within(r, ROLE_MAX))
     };
     let cast = cast.unwrap_or_default();
     cast.len() <= CAST_MAX && cast.iter().all(fits)

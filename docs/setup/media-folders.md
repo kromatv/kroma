@@ -198,8 +198,8 @@ Series/
   `<title>`, its `<plot>` and its `<aired>`, the day it was first shown. A file
   that describes several episodes gives the first.
 - KROMA reads `<title>`, `<originaltitle>`, `<sorttitle>`, `<tagline>`,
-  `<plot>`, `<premiered>` or `<year>`, each `<genre>`, each `<director>`,
-  each `<studio>`, each `<country>`, `<originallanguage>`, `<runtime>` in
+  `<plot>`, `<premiered>` or `<year>`, each `<genre>`, each `<director>`, each
+  writer in `<credits>` or `<writer>`, each `<studio>`, each `<country>`, `<originallanguage>`, `<runtime>` in
   minutes, `<mpaa>`, the age rating, each `<tag>`, and each `<actor>` with its
   `<name>`, `<role>` and `<order>`. The file must be UTF-8, as these programs
   write it.
@@ -207,8 +207,8 @@ Series/
   `<runtime>` is the length of one episode.
 - Each `<tag>` is a word of your own the title is filed under, such as
   `Christmas`. The title's page lists them under **Tags**.
-- An actor or a director TMDB did not give for the title gets the photo and the
-  page TMDB has under that exact name, after the scan.
+- An actor, a director or a writer TMDB did not give for the title gets the
+  photo and the page TMDB has under that exact name, after the scan.
 - An age rating such as `PG-13`, `Rated R` or `FR-12` replaces the one from
   the internet, and profiles with an age limit go by it. KROMA leaves out a
   rating it does not know.

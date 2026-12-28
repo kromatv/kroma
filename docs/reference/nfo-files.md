@@ -50,6 +50,7 @@ An XML document saved as UTF-8 (K, P). Its root is `<movie>` for a film and
 | `<originaltitle>` | The title in its own language | K, J, P | read; shown under the title when the two differ |
 | `<tagline>` | The tagline | K, J, P | read; shown above the summary |
 | `<director>` | One director a tag, repeated for each | K, J | read; replaces the provider's directors, and a show's creators; a name the provider did not give leads to the page of the best known person TMDB has under it (LIB-99) |
+| `<credits>`, `<writer>` | One writer a tag, repeated for each. K keeps its writers in `<credits>` (`VideoInfoTag.cpp`). J reads both and splits a tag at `/` (`BaseNfoParser.cs`) | K, J | read, both, each tag split at `/`, a name in both once; replaces the provider's writers and the rest of its crew but the directors; a name the provider did not give leads to the page of the best known person TMDB has under it (LIB-127). None of the three keeps a producer or a composer |
 | `<studio>` | One studio a tag, repeated for each: a film's production company, a show's network | K, J | read; replaces the provider's studios (LIB-100) |
 | `<country>` | One country a tag, repeated for each, that made the title. J also splits a tag at `/` | K, J | read, each tag split at `/`; a country's name or its ISO 3166 code; replaces the provider's countries (LIB-102) |
 | `<originallanguage>` | The language the title was made in, as a language tag such as `ja` | K | read; replaces the provider's original language (LIB-102). A tag KROMA does not know is not read |

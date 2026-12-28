@@ -88,6 +88,11 @@ export const Actor = z.object({
 });
 export type Actor = z.infer<typeof Actor>;
 
+/** One person who made a title without directing it as they are written: their
+ * name and their job, under TMDB's name for it (`Writer`) when it has one. */
+export const CrewCredit = z.object({ name: z.string(), job: z.string().default('') });
+export type CrewCredit = z.infer<typeof CrewCredit>;
+
 /** `GET` and `PUT /api/edits/{kind}/{id}`: what was written by hand about a
  * film or a show. Each field comes before the provider's in every language,
  * and a null one follows the provider. */
@@ -103,6 +108,7 @@ export const TitleEdit = z.object({
   directors: z.array(z.string()).nullable().default(null),
   contentRating: z.string().nullable().default(null),
   cast: z.array(Actor).nullable().default(null),
+  crew: z.array(CrewCredit).nullable().default(null),
   studios: z.array(z.string()).nullable().default(null),
   countries: z.array(z.string()).nullable().default(null),
   originalLanguage: z.string().nullable().default(null),
@@ -112,9 +118,9 @@ export const TitleEdit = z.object({
 export type TitleEdit = z.infer<typeof TitleEdit>;
 
 /** What a {@link TitleEdit} can hold, as the server checks it: characters in a
- * name, a tagline, a summary, one genre, one person's name and one part, one
- * studio, one country, one tag, how many genres, directors, actors, studios,
- * countries and tags, the years and the minutes of a runtime. An age rating is
+ * name, a tagline, a summary, one genre, one person's name and one part or
+ * job, one studio, one country, one tag, how many genres, directors, actors,
+ * people of the crew, studios, countries and tags, the years and the minutes of a runtime. An age rating is
  * held to the labels the server knows, and `contentRating` only bounds what a
  * field takes. */
 export const TITLE_EDIT_LIMITS = {
@@ -126,6 +132,7 @@ export const TITLE_EDIT_LIMITS = {
   person: 100,
   directors: 20,
   cast: 50,
+  crew: 50,
   role: 100,
   studio: 100,
   studios: 10,
