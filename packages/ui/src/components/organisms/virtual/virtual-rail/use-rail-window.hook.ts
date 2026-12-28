@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { LayoutChangeEvent, ScrollView } from 'react-native';
+import { Dimensions, type LayoutChangeEvent, type ScrollView } from 'react-native';
 import { OVERSCAN } from '#ui/components/organisms/virtual/clip';
 import { type StyleScope, useStyleScope } from '#ui/core';
 import { useDirection } from '#ui/lib/language/direction';
@@ -20,6 +20,9 @@ const lastRow = new WeakMap<StyleScope, number>();
 const widthBefore = ({ scoped, inset }: Readonly<RailBox>, scope: StyleScope) =>
   scoped ? Math.max(0, (lastRow.get(scope) ?? 0) - inset) : 0;
 
+const widthGuessed = ({ inset }: Readonly<RailBox>, scope: StyleScope) =>
+  Math.max(0, (lastRow.get(scope) ?? Dimensions.get('window').width) - inset);
+
 const tilesIn = (width: number, itemWidth: number) => Math.ceil(width / itemWidth) + OVERSCAN;
 
 /** Where a row sits, how wide it is, and how many of its tiles are mounted. */
@@ -33,7 +36,7 @@ export function useRailWindow(box: Readonly<RailBox>) {
   const [offset, setOffset] = useState(0);
   const [width, setWidth] = useState(() => widthBefore(box, scope));
   const measured = useRef(width);
-  const [reach, setReach] = useState(() => tilesIn(width, itemWidth));
+  const [reach, setReach] = useState(() => tilesIn(widthGuessed(box, scope), itemWidth));
   // Derived, not state: a pitch kept from layout goes stale when `itemWidth` changes without a
   // resize.
   const pitch = scoped && width > 0 ? fitPitch(itemWidth, width) : itemWidth;

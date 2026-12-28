@@ -4,7 +4,7 @@ import { Text } from '#ui/components/atoms/text';
 import { FOCUS_BLEED } from '#ui/components/organisms/virtual/clip';
 import { RING_ROOM } from '#ui/core/tokens';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
-import { declared, layout, measuring } from '#ui/testing';
+import { declared, layout, measuring, windowWidth } from '#ui/testing';
 import { VirtualRail } from './virtual-rail.component';
 
 beforeEach(() => {
@@ -74,6 +74,17 @@ describe('a rail under a remote', () => {
 
     expect(container.textContent).toContain('More 5');
     expect(container.textContent).not.toContain('More 8');
+  });
+});
+
+describe('the first draw of a rail', () => {
+  it('holds the tiles of a row as wide as the window, before anything is measured', () => {
+    windowWidth(1000);
+
+    const container = mount();
+
+    expect(container.textContent).toContain('Tile 4');
+    expect(container.textContent).not.toContain('Tile 9');
   });
 });
 
