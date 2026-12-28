@@ -6,8 +6,8 @@ import { useLocaleDefault, useTDefault } from '#ui/services/i18n';
 import { AllTile, GenreTile, type GenreTileSize } from './genre-choice-tile.component';
 
 const CELL: Record<GenreTileSize, { min: number; gap: number }> = {
-  sm: { min: 150, gap: 8 },
-  tv: { min: 340, gap: 16 },
+  sm: { min: 136, gap: 8 },
+  tv: { min: 260, gap: 16 },
 };
 
 export interface GenreChoiceProps {
@@ -42,7 +42,7 @@ function useTileSize(asked: GenreTileSize | undefined): GenreTileSize {
   return asked ?? (entry.size === 'tv' ? 'tv' : 'sm');
 }
 
-/** A genre picked from all of them at a glance: short tiles in each genre's own
+/** A genre picked from all of them at a glance: tiles near a square, in each genre's own
  *  colour, over a picture of one of its titles, in alphabetical order. */
 export function GenreChoice(props: Readonly<GenreChoiceProps>) {
   const { genres, artOf, value, onPick, all, width } = props;

@@ -10,10 +10,16 @@ import {
   genreScrim,
   genreShowcases,
   genreTint,
+  genreWash,
 } from './genre-art';
 
 const WHITE = [255, 255, 255];
 const HUES = Array.from({ length: 360 }, (_, hue) => hue);
+
+function hueBetween(a: string, b: string): number {
+  const apart = Math.abs(genreHue(a) - genreHue(b));
+  return Math.min(apart, 360 - apart);
+}
 
 function channelsOfHsl(hue: number, saturation: number, lightness: number): number[] {
   const chroma = saturation * Math.min(lightness, 1 - lightness);
@@ -102,6 +108,27 @@ describe('genreShowcases', () => {
     expect([...genreShowcases([ungenred, drama]).keys()]).toEqual(['drama']);
   });
 
+  it('counts two entries of one title as the same picture', () => {
+    const entry = (rating: number) =>
+      title({
+        title: 'Rick and Morty',
+        rating,
+        genres: ['Animation', 'Comedy'],
+        backdropUrl: '/api/images/rick.webp',
+      });
+    const other = title({
+      title: 'Airplane!',
+      rating: 7,
+      genres: ['Comedy'],
+      backdropUrl: '/api/images/airplane.webp',
+    });
+
+    const picks = genreShowcases([entry(9), entry(8.9), other]);
+
+    expect(picks.get('animation')?.title).toBe('Rick and Morty');
+    expect(picks.get('comedy')?.title).toBe('Airplane!');
+  });
+
   it('reuses a title rather than leaving a genre bare', () => {
     const only = title({
       title: 'only',
@@ -160,26 +187,38 @@ describe('genreHue / genreColors', () => {
     expect(genreTint('Drame')).toContain('linear-gradient(to top');
   });
 
-  it('scrims a tile in its own dark colour, thinnest past the end of its words', () => {
+  it('tells apart the film genre and the series genre whose names start alike', () => {
+    const turns = [hueBetween('action', 'action-adventure'), hueBetween('war', 'war-politics')];
+
+    expect(Math.min(...turns)).toBeGreaterThanOrEqual(90);
+  });
+
+  it('grounds the words in the dark colour of the genre, gone at the top of their box', () => {
     const scrim = genreScrim('Drame');
 
-    const stops = [...scrim.matchAll(/hsla\((\d+), 48%, 17%, ([\d.]+)\)/g)];
+    const stops = [...scrim.matchAll(/hsla\((\d+), 58%, 20%, ([\d.]+)\)/g)];
 
+    expect(scrim).toContain('to top');
     expect(new Set(stops.map(([, hue]) => Number(hue)))).toEqual(new Set([genreHue('drama')]));
-    expect(stops.map(([, , alpha]) => Number(alpha))).toEqual([0.95, 0.84, 0.72, 0.3]);
+    expect(stops.map(([, , alpha]) => Number(alpha))).toEqual([0.96, 0.88, 0.74, 0]);
+  });
+
+  it('washes the whole picture in the colour the words stand on', () => {
+    expect(genreWash('Drame')).toBe(`hsla(${genreHue('drama')}, 58%, 20%, 0.3)`);
   });
 
   it.each([
-    ['name, at the end of its line', 2, 1],
-    ['count, up to 60% of the line', 1, 0.86],
+    ['name, up to 72% of its box', 2, 1],
+    ['count, up to 40% of its box', 1, 0.86],
   ])('reads over a white picture whatever the hue: the %s', (_words, stop, ink) => {
-    const alphas = [...genreScrim('Drame').matchAll(/, 17%, ([\d.]+)\)/g)].map(([, a]) =>
+    const alphas = [...genreScrim('Drame').matchAll(/, 20%, ([\d.]+)\)/g)].map(([, a]) =>
       Number(a),
     );
 
-    const contrasts = HUES.map((hue) =>
-      whiteInkOn(over(channelsOfHsl(hue, 0.48, 0.17), alphas[stop] ?? 0, WHITE), ink),
-    );
+    const contrasts = HUES.map((hue) => {
+      const deep = channelsOfHsl(hue, 0.58, 0.2);
+      return whiteInkOn(over(deep, alphas[stop] ?? 0, over(deep, 0.3, WHITE)), ink);
+    });
 
     expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(4.5);
   });
