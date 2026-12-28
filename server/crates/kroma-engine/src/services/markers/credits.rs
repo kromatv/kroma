@@ -31,7 +31,7 @@ pub fn detect_movie(ctx: &JobContext, item: &MediaItem) -> Result<bool> {
         return Ok(false);
     }
     let Some(path) = item.abs_path.as_deref() else { return Ok(false) };
-    let probe = probe_file(Path::new(path), ctx.state.ffprobe_available).unwrap_or_default();
+    let probe = probe_file(Path::new(path), ctx.state.ffprobe.is_available()).unwrap_or_default();
     let mut durations = [probe.duration_ms, item.duration_ms].into_iter().flatten();
     let Some(duration_ms) = durations.find(|ms| *ms > 0) else {
         return Ok(false);

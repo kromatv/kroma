@@ -123,7 +123,6 @@ pub struct Sessions {
     pub(super) transcode_cap: usize,
     // On-disk byte budget for the whole cache; 0 = unlimited.
     pub(super) budget: AtomicU64,
-    pace: Pace,
     pub(super) inner: Mutex<HashMap<String, Arc<Session>>>,
     pub(super) serving: Serving,
 }
@@ -138,7 +137,6 @@ impl Sessions {
             cap,
             transcode_cap: max_live_transcodes().min(cap),
             budget: AtomicU64::new(budget),
-            pace: Pace::of_this_ffmpeg(),
             inner: Mutex::new(HashMap::new()),
             serving: Serving::default(),
         }
@@ -217,7 +215,7 @@ impl Sessions {
             audio: asked.audio,
             mode,
             start_secs,
-            pace: self.pace,
+            pace: Pace::off_the_reactor().await,
             pipeline: Pipeline::choose_off_the_reactor(asked.source, mode.video.box_size()).await,
             prelude: false,
         }

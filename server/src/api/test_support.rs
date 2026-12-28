@@ -24,6 +24,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
 use axum::Router;
+use kroma_engine::infra::probe::Ffprobe;
 use kroma_engine::point::Point;
 use tempfile::TempDir;
 
@@ -304,7 +305,7 @@ fn build_app_answering(
     let supervisor = test_supervisor(&data_dir);
     let parts = Parts {
         config,
-        ffprobe_available: false,
+        ffprobe: Ffprobe::absent(),
         db: db.clone(),
         settings,
     };
@@ -316,7 +317,7 @@ fn build_app_answering(
     ));
     let state = AppState::new(
         parts.config,
-        parts.ffprobe_available,
+        parts.ffprobe,
         parts.db,
         parts.settings,
         answering.embedder,
