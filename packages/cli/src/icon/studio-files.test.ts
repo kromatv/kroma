@@ -83,6 +83,17 @@ describe('the studio inside the repository', () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it('asks nobody but Vite, whatever the path', async () => {
+    const fetched = vi.fn(async (_url: URL) => new Response('from vite'));
+    vi.stubGlobal('fetch', fetched);
+
+    await studioFiles(join(root, 'cli')).page(at('//elsewhere.test/page?a=1'));
+
+    expect(fetched.mock.calls.map(([url]) => url.href)).toEqual([
+      'http://127.0.0.1:4142//elsewhere.test/page?a=1',
+    ]);
+  });
+
   it('leaves the socket of a hot reload to Vite', async () => {
     const answer = await studioFiles(join(root, 'cli')).page(at('/', { upgrade: 'websocket' }));
 
