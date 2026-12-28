@@ -6,7 +6,7 @@ use axum::http::{header, HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Redirect, Response};
 
 use kroma_media::hls::{HlsEngine, Refusal, Variant};
-use kroma_media::program::{self, Opening, Session};
+use kroma_media::program::{self, Opening, Session, Wanted};
 use tracing::info;
 
 use crate::api::error::json_error;
@@ -56,6 +56,26 @@ pub async fn hls_master(
         subtitles: subtitles_of(&wanted, playlist.headers()),
     };
     Ok(master.around(playlist))
+}
+
+/// `POST /api/items/:id/hls/:mode/:anchor/:audio/index.m3u8` → a 202 at once,
+/// and the film [`hls_master`] would play is made ready behind it, before anyone
+/// pressed Play. Nothing is made ready where that would cost the server more than
+/// reading the file.
+pub async fn hls_get_ready(
+    State(state): State<SharedState>,
+    wanted: HlsWanted,
+) -> Result<StatusCode, Response> {
+    let file = mounted_file(&wanted.item).await?.to_owned();
+    tokio::spawn(async move {
+        let program = wanted.program();
+        let unopened = Wanted {
+            opener: None,
+            ..wanted.over(&file)
+        };
+        let _ = state.hls.get_ready(program.asked(&unopened)).await;
+    });
+    Ok(StatusCode::ACCEPTED)
 }
 
 async fn named_for_a_tv(

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use axum::body::Bytes;
 use axum::http::{HeaderMap, StatusCode};
 use serde_json::json;
@@ -189,6 +191,66 @@ async fn a_beginning_asked_for_ahead_of_play_never_costs_a_re_encode() {
     assert_eq!(re_encoded, StatusCode::SERVICE_UNAVAILABLE);
 }
 
+async fn got_ready(t: &TestApp, uri: &str, films: usize) -> bool {
+    let (status, _, body) = raw(&t.app, "POST", uri, None, None, &[("user-agent", TV)]).await;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    assert!(body.is_null());
+    for _ in 0..100 {
+        if t.state.hls.live().await.len() == films {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    false
+}
+
+fn ticketed(t: &TestApp, uri: &str) -> String {
+    let separator = if uri.contains('?') { '&' } else { '?' };
+    format!("{uri}{separator}t={}", media_ticket_for(&t.state, &t.token))
+}
+
+#[tokio::test]
+async fn a_film_got_ready_before_play_is_the_one_that_is_played() {
+    let t = test_app();
+    let id = film(&t);
+    let playlist = ticketed(&t, &child(&id, "copy", "index.m3u8"));
+
+    let ready = got_ready(&t, &playlist, 1).await;
+    let (status, _, played) = asked(&t, &playlist).await;
+
+    assert!(ready);
+    assert_eq!(status, StatusCode::OK);
+    assert!(String::from_utf8_lossy(&played).contains("seg_00000.m4s"));
+    assert_eq!(t.state.hls.live().await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_film_is_got_ready_in_the_mode_its_player_is_sent_to() {
+    let t = test_app();
+    let id = film(&t);
+    let silent = format!("{}?copy=none", child(&id, "copy", "index.m3u8"));
+
+    let ready = got_ready(&t, &ticketed(&t, &silent), 1).await;
+    let (_, sent_to) = location(&t, &silent).await;
+    let (status, ..) = asked(&t, &sent_to).await;
+
+    assert!(ready);
+    assert!(sent_to.contains("/aac/"), "{sent_to}");
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(t.state.hls.live().await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_title_without_a_file_has_nothing_to_get_ready() {
+    let t = test_app();
+    let playlist = child(&demo_item_id("Sintel"), "copy", "index.m3u8");
+
+    let (status, ..) = raw(&t.app, "POST", &playlist, Some(&t.token), None, &[]).await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert!(t.state.hls.live().await.is_empty());
+}
+
 const PHONE: &str = "AppleCoreMedia/1.0.0.22A3354 (iPhone; U; CPU OS 18_0 like Mac OS X)";
 const TV: &str = "Mozilla/5.0 (X11; Linux armv7l) Chrome/125.0 Safari/537.36 CrKey/1.56.500000";
 
@@ -199,10 +261,8 @@ fn film(t: &TestApp) -> String {
 }
 
 async fn opened_on(t: &TestApp, player: &str, uri: &str) -> String {
-    let separator = if uri.contains('?') { '&' } else { '?' };
-    let ticket = media_ticket_for(&t.state, &t.token);
-    let uri = format!("{uri}{separator}t={ticket}");
-    let (status, _, playlist) = fetch(&t.app, &uri, None, &[("user-agent", player)]).await;
+    let on_it = [("user-agent", player)];
+    let (status, _, playlist) = fetch(&t.app, &ticketed(t, uri), None, &on_it).await;
     assert_eq!(status, StatusCode::OK);
     String::from_utf8(playlist.to_vec()).expect("a playlist")
 }
@@ -249,6 +309,17 @@ async fn a_player_that_opens_the_film_again_leaves_nothing_of_it_running() {
     opened_on(&t, TV, &child(&id, "aac", "index.m3u8")).await;
 
     assert_eq!(t.state.hls.live().await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_film_got_ready_again_leaves_what_its_player_still_plays() {
+    let t = test_app();
+    let id = film(&t);
+    opened_on(&t, TV, &child(&id, "copy", "index.m3u8")).await;
+
+    let ready = got_ready(&t, &ticketed(&t, &child(&id, "aac", "index.m3u8")), 2).await;
+
+    assert!(ready);
 }
 
 fn first_entry_seconds(playlist: &str) -> f64 {

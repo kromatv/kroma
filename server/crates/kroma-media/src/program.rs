@@ -179,7 +179,8 @@ impl Program<'_> {
         timed(answer, start, self.length(engine, wanted.input).await)
     }
 
-    fn asked<'a>(&'a self, wanted: &Wanted<'a>) -> Asked<'a> {
+    /// `wanted` as the engine takes it.
+    pub fn asked<'a>(&'a self, wanted: &Wanted<'a>) -> Asked<'a> {
         let Session {
             mode,
             anchor,

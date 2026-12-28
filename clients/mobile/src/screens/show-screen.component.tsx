@@ -16,6 +16,7 @@ import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
 import { spacing } from '#mobile/lib/theme';
 import { titleLogo } from '#mobile/lib/title-logo';
+import { ReadyToPlay } from '#mobile/player/ahead/ready-to-play.component';
 
 type ShowPageProps = Readonly<{
   show: Show;
@@ -81,5 +82,10 @@ export function ShowScreen({ id }: Readonly<{ id: ShowId }>) {
   if (detail === undefined) {
     return <UnansweredPage lookup={lookup} />;
   }
-  return <ShowPage {...page} show={detail.show} />;
+  return (
+    <>
+      {page.upNext ? <ReadyToPlay id={page.upNext.item.id} /> : null}
+      <ShowPage {...page} show={detail.show} />
+    </>
+  );
 }
