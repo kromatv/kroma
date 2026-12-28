@@ -31,7 +31,7 @@ export function partOf<T extends Object3D>(
 ): T {
   const part = model.getObjectByName(name);
   if (!(part instanceof kind)) {
-    throw new Error(`The body has no ${name}.`);
+    throw new TypeError(`The body has no ${name}.`);
   }
   return part;
 }
