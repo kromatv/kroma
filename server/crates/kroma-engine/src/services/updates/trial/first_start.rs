@@ -8,6 +8,7 @@ use anyhow::{Context, Error, Result};
 
 use super::{forget, read, write, Trial, Word, KEPT, NOTE, WORD};
 use crate::config::Config;
+use crate::infra::or_warn::OrWarn;
 use crate::services::settings::build_info;
 
 const REFUSED: &str = ".refused";
@@ -50,22 +51,13 @@ impl OnTrial {
             self.note(None);
             return false;
         }
-        match self.give_back() {
-            Ok(()) => {
-                tracing::warn!(
-                    previous = self.trial.previous,
-                    "this build could not start: going back"
-                );
-                true
-            }
-            Err(error) => {
-                tracing::error!(
-                    "this build could not start, and there is no going back: {error:#}"
-                );
-                forget(&self.dir);
-                false
-            }
+        let gave_back = self.give_back().or_warn("this build could not start, and there is no going back");
+        if gave_back.is_none() {
+            forget(&self.dir);
+            return false;
         }
+        tracing::warn!("this build could not start: going back to build {}", self.trial.previous);
+        true
     }
 
     /// Notes why this build could not serve, and answers whether starting it
@@ -98,9 +90,7 @@ impl OnTrial {
             reason,
             ..self.trial.clone()
         };
-        if let Err(error) = write(&self.dir.join(NOTE), &trial) {
-            tracing::warn!("the first start of this build was not noted: {error:#}");
-        }
+        write(&self.dir.join(NOTE), &trial).or_warn("the first start of this build was not noted");
     }
 
     fn give_back(&self) -> Result<()> {

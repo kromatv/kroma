@@ -9,7 +9,7 @@ import { notificationPath, useRefreshNotifications } from '#mobile/lib/notificat
 import { usePlay } from '#mobile/lib/play.hook';
 import { usePlayShow } from '#mobile/lib/play-show.hook';
 import { useClient } from '#mobile/lib/session';
-import type { HoldEntry } from './hold-menu/hold-menu-props';
+import type { MoreEntry } from './more-actions.component';
 
 interface NotificationTarget {
   row: Notification;
@@ -19,12 +19,12 @@ interface NotificationTarget {
 }
 
 const CHOICES = {
-  read: { icon: 'mail-opened', symbol: 'envelope.open', label: 'notifications.markRead' },
-  unread: { icon: 'mail', symbol: 'envelope.badge', label: 'notifications.markUnread' },
-  archive: { icon: 'archive', symbol: 'archivebox', label: 'notifications.archive' },
-  restore: { icon: 'restore', symbol: 'tray.and.arrow.down', label: 'notifications.unarchive' },
-  delete: { icon: 'trash', symbol: 'trash', label: 'common.delete' },
-} as const satisfies Record<string, { icon: IconName; symbol: string; label: MessageKey }>;
+  read: { icon: 'mail-opened', label: 'notifications.markRead' },
+  unread: { icon: 'mail', label: 'notifications.markUnread' },
+  archive: { icon: 'archive', label: 'notifications.archive' },
+  restore: { icon: 'restore', label: 'notifications.unarchive' },
+  delete: { icon: 'trash', label: 'common.delete' },
+} as const satisfies Record<string, { icon: IconName; label: MessageKey }>;
 
 type Choice = keyof typeof CHOICES;
 
@@ -50,7 +50,7 @@ function useAsk(onError: NotificationTarget['onError']): Ask {
   };
 }
 
-function useEntries(target: NotificationTarget, ask: Ask): HoldEntry[] {
+function useEntries(target: NotificationTarget, ask: Ask): MoreEntry[] {
   const t = useT();
   const { notifications } = useClient();
   const { id } = target.row;
@@ -62,8 +62,8 @@ function useEntries(target: NotificationTarget, ask: Ask): HoldEntry[] {
     delete: () => notifications.delete(id),
   };
   return choicesFor(target).map((key) => {
-    const { icon, symbol, label } = CHOICES[key];
-    return { key, icon, symbol, label: t(label), onSelect: () => void ask(requests[key]) };
+    const { icon, label } = CHOICES[key];
+    return { key, icon, label: t(label), onSelect: () => void ask(requests[key]) };
   });
 }
 

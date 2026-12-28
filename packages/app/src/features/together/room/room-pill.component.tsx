@@ -64,6 +64,7 @@ const pill = sv({
         bg: 'accentSoft',
         border: 'accentWash/45',
         ':hover': { bg: 'accentSoftHover' },
+        ':focus': { borderColor: 'transparent' },
         ':press': { bg: 'accentSoftHover' },
       },
     },

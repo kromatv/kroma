@@ -1,18 +1,25 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { fadeVolume } from '#ui/services/volume-fade';
 import { FADE_MS, type Heard, type IntroSound } from './intro-sound';
 
 const SOUND = new URL('../../../assets/kroma-intro.mp3', import.meta.url).href;
 
-function open(isHeard: Heard): HTMLAudioElement {
+function open(): HTMLAudioElement {
   const audio = new Audio(SOUND);
   audio.preload = 'auto';
-  audio.addEventListener('playing', () =>
+  return audio;
+}
+
+function listen(audio: HTMLAudioElement, isHeard: Heard): () => void {
+  const onPlaying = () =>
     isHeard(audio.currentTime, (seconds) => {
       audio.currentTime = seconds;
-    }),
-  );
-  return audio;
+    });
+  audio.addEventListener('playing', onPlaying);
+  return () => {
+    audio.removeEventListener('playing', onPlaying);
+    audio.pause();
+  };
 }
 
 /** An old engine's `play()` returns nothing. */
@@ -34,27 +41,18 @@ function fade(audio: HTMLAudioElement): void {
 
 /** The sound of the intro. */
 export function useIntroSound(heard: Heard): IntroSound {
-  const sound = useRef<HTMLAudioElement>(null);
+  const [audio] = useState(open);
   const [isRefused, setIsRefused] = useState(false);
   const isHeard = useEffectEvent<Heard>((seconds, seek) => {
     setIsRefused(false);
     heard(seconds, seek);
   });
 
-  useEffect(() => {
-    const audio = open(isHeard);
-    sound.current = audio;
-    return () => audio.pause();
-  }, []);
+  useEffect(() => listen(audio, isHeard), [audio]);
 
-  const withSound = (run: (audio: HTMLAudioElement) => void) => {
-    if (sound.current) {
-      run(sound.current);
-    }
-  };
   return {
-    play: () => withSound((audio) => play(audio, () => setIsRefused(true))),
-    fade: () => withSound(fade),
+    play: () => play(audio, () => setIsRefused(true)),
+    fade: () => fade(audio),
     isRefused,
   };
 }

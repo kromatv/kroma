@@ -16,7 +16,7 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - run: bun install --frozen-lockfile
-      - run: bunx kroma stamp
+      - run: bun run kroma stamp
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -38,7 +38,7 @@ jobs:
         with:
           name: modules
           path: dist/modules
-      - run: bunx kroma publish --from dist/modules
+      - run: bun run kroma publish --from dist/modules
         env:
           GH_TOKEN: ${{ github.token }}
           KROMA_SIGNING_KEY: ${{ secrets.KROMA_SIGNING_KEY }}

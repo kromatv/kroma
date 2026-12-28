@@ -47,14 +47,19 @@ impl Lan for Udp {
                 break;
             }
             socket.set_read_timeout(Some(left))?;
-            match socket.recv_from(&mut buffer) {
-                Ok((read, from)) => heard.push((from, buffer[..read].to_vec())),
-                Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => break,
-                Err(error) => return Err(error),
+            let received = socket.recv_from(&mut buffer);
+            if received.as_ref().is_err_and(ran_out) {
+                break;
             }
+            let (read, from) = received?;
+            heard.push((from, buffer[..read].to_vec()));
         }
         Ok(heard)
     }
+}
+
+fn ran_out(error: &io::Error) -> bool {
+    matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut)
 }
 
 #[cfg(test)]
@@ -66,10 +71,9 @@ mod tests {
         let address = peer.local_addr().unwrap();
         std::thread::spawn(move || {
             let mut question = [0u8; 64];
-            if let Ok((_, from)) = peer.recv_from(&mut question) {
-                for answer in 0..answers {
-                    let _ = peer.send_to(format!("answer {answer}").as_bytes(), from);
-                }
+            let (_, from) = peer.recv_from(&mut question).unwrap();
+            for answer in 0..answers {
+                let _ = peer.send_to(format!("answer {answer}").as_bytes(), from);
             }
         });
         address

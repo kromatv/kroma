@@ -57,6 +57,14 @@ describe('a <Menu.Group> whose items carry a value', () => {
     expect(screen.getByRole('group', { name: 'Panel Position' })).toBeTruthy();
   });
 
+  it('refers to no label where none is written', () => {
+    render(<Appearance />);
+
+    fireEvent.click(screen.getByLabelText('View'));
+
+    expect(screen.getByRole('group').getAttribute('aria-labelledby')).toBeNull();
+  });
+
   it('picks the row a press lands on, reports it and closes the menu', () => {
     const onValueChange = vi.fn();
     render(<Position onValueChange={onValueChange} />);

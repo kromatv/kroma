@@ -45,13 +45,10 @@ export interface GlRoot {
   close: () => void;
 }
 
-function isCanvas(thing: object): thing is HTMLCanvasElement {
-  return 'getContext' in thing;
-}
-
 /** What three.js asks of the canvas of a page, for a view that has none. */
-function canvasOf(gl: ExpoWebGLRenderingContext): HTMLCanvasElement {
-  const canvas = {
+function canvasOf(gl: ExpoWebGLRenderingContext): HTMLCanvasElement;
+function canvasOf(gl: ExpoWebGLRenderingContext): object {
+  return {
     width: gl.drawingBufferWidth,
     height: gl.drawingBufferHeight,
     style: {},
@@ -59,10 +56,6 @@ function canvasOf(gl: ExpoWebGLRenderingContext): HTMLCanvasElement {
     addEventListener: NOTHING,
     removeEventListener: NOTHING,
   };
-  if (!isCanvas(canvas)) {
-    throw new TypeError('the view cannot stand in for a canvas');
-  }
-  return canvas;
 }
 
 /** Hands each frame to the screen, which the view of an app does not do on its own. What is drawn

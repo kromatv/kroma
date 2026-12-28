@@ -143,6 +143,7 @@ fn read_beside(pool: &TempPool, files: Vec<(&'static str, &str, TitleEdit)>) {
                 modified: None,
             },
             edit,
+            seasons: Default::default(),
             tmdb: None,
             elsewhere: Default::default(),
         })

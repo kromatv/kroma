@@ -61,6 +61,21 @@ describe('what a Kromie holds', () => {
     expect(nearest).toBeLessThan(1e-5);
   });
 
+  it('stays where it is written when nobody is there to hold it', async () => {
+    const { state, show } = await perform(
+      <Kromie.Set>
+        <Kromie.Mug />
+      </Kromie.Set>,
+    );
+
+    const nameOfMug = '/packages/kromies/src/assets/mug.glb';
+    const place = state.scene.getObjectByName(nameOfMug)?.getWorldPosition(new Vector3());
+    await show(<Kromie.Set>{null}</Kromie.Set>);
+
+    expect(place).toEqual(new Vector3(0, 0.02, 0.02));
+    expect(state.scene.getObjectByName(nameOfMug)).toBeUndefined();
+  });
+
   it('keeps the arms of a move that has a place for it', async () => {
     const { hand, right } = await holding(Kromie.Microphone, 'microphone', 'sing');
 

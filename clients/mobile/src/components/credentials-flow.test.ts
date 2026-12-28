@@ -26,7 +26,11 @@ function gate(over: Partial<Pick<CredentialsDeps, 'login'>> & { password?: strin
       setError: (error: string | null) => Object.assign(shown, { error }),
       setPhase: (phase: Phase) => Object.assign(shown, { phase }),
     },
-    session: { connect: vi.fn(() => Promise.resolve()), selectServer: vi.fn() },
+    session: {
+      connect: vi.fn(() => Promise.resolve()),
+      selectServer: vi.fn(),
+      restoreProfiles: vi.fn(),
+    },
     login: vi.fn(over.login ?? (() => Promise.resolve())),
     enterApp: vi.fn(),
   };
@@ -83,12 +87,20 @@ describe('opening the form of a server', () => {
     expect(shown).toEqual({ busy: null, error: null, phase: { kind: 'form' } });
   });
 
+  it('puts back the profiles taken off the picker of the server picked', () => {
+    const { deps } = gate();
+
+    openSavedServer(deps, URL);
+
+    expect(deps.session.restoreProfiles).toHaveBeenCalledExactlyOnceWith(URL);
+  });
+
   it('connects to a server found nearby first', async () => {
     const { shown, deps } = gate();
 
     const opening = openFoundServer(deps, URL);
 
-    expect(shown).toEqual({ busy: 'connect', error: null, phase: { kind: 'server' } });
+    expect(shown).toEqual({ busy: URL, error: null, phase: { kind: 'server' } });
     await opening;
     expect(deps.session.connect).toHaveBeenCalledWith(URL);
     expect(shown).toEqual({ busy: null, error: null, phase: { kind: 'form' } });

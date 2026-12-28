@@ -12,7 +12,7 @@ export interface InitOptions {
 
 function nextSteps(where: string): string {
   const step = where ? [`cd ${where}`] : [];
-  return [...step, 'bunx kroma create    # add a module, as many times as you want'].join('\n');
+  return [...step, 'bun run kroma create    # add a module, as many times as you want'].join('\n');
 }
 
 /** `kroma init [dir]`: a repository that holds several modules. They share one

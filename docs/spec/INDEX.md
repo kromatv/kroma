@@ -194,6 +194,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-215** (SHIPPED) - Two suggestions to one person are at least a week apart. Each of the <sub>[notifications.md](accounts/notifications.md)</sub>
 - **ACCT-216** (SHIPPED) - A person whose account a provider made is shown its picture and its <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-217** (SHIPPED) - An invited person makes their account in a browser or in the phone <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-218** (SHIPPED) - A person can take a server off the list their phone or their <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-219** (SHIPPED) - A person can take any profile off the picker of their phone, once a <sub>[README.md](accounts/README.md)</sub>
 
 ## ADMIN - [admin](admin/)
 
@@ -483,6 +485,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the
 - **BROWSE-84** (SHIPPED) - Under the hero, the new episodes and "For you", the rows of a home
 - **BROWSE-85** (SHIPPED) - When the server has an AI model, a title's page also offers what the
+- **BROWSE-86** (SHIPPED) - The Films and Series pages offer every genre their titles carry in one
+- **BROWSE-87** (SHIPPED) - The list marks the genre that is set, and its first choice goes back to
+- **BROWSE-88** (SHIPPED) - On the web and on mobile, the page of a genre opens the same list, and
 
 ## DISC - [discovery](discovery/)
 
@@ -648,6 +653,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-123** (AGREED) - A monitored title reads as complete only when the library holds something <sub>[monitoring.md](library/monitoring.md)</sub>
 - **LIB-124** (AGREED) - An episode an open request has already received is switched like any other, <sub>[monitoring.md](library/monitoring.md)</sub>
 - **LIB-125** (AGREED) - Asking for more of a show whose request is still open leaves an episode a <sub>[monitoring.md](library/monitoring.md)</sub>
+- **LIB-126** (SHIPPED) - A show's `tvshow.nfo` file (LIB-84) names its seasons in <sub>[README.md](library/README.md)</sub>
 
 ## MEDIA - [media](media/)
 
@@ -1124,3 +1130,5 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **SURF-84** (SHIPPED) - A phone paces what an app downloads in the background, so while the
 - **SURF-85** (SHIPPED) - A film's or a show's page offers *Share* on a phone and in the
 - **SURF-90** (SHIPPED) - On an iPhone or iPad, a download is one file: the film with its
+- **SURF-91** (SHIPPED) - Whatever opens shows how to leave it: a page has a way back or
+- **SURF-92** (SHIPPED) - A sheet that rises from the bottom of a phone has no close button.

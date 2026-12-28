@@ -185,6 +185,20 @@ the list.
 cannot override. Off, no scope opens, a statement costs one atomic load, and
 no `Server-Timing` is sent.
 
+## A download that crawled
+
+A phone far away takes a film over a long time, on a line nobody watches. Each
+answer to a download says in the server's log what it carried, once it ends or
+the phone leaves it:
+
+```bash
+grep "download answered" kroma.log.*
+```
+
+`app` is the app and its build, `range` the part asked for, `bytes` and
+`seconds` its speed. An iPhone asks again each time its app is opened or left,
+so the time it spent locked is an answer of its own.
+
 ## What it does not see yet
 
 - The session lookup inside `kroma-module-host`'s `AuthUser` runs on a thread

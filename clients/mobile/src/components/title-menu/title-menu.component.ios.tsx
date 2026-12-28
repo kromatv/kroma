@@ -1,4 +1,4 @@
-import { useTheme } from '@kromatv/ui/kit';
+import { useGround, useTheme } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { radius } from '#mobile/lib/theme';
 import { type HeldGroup, HeldMenu, HeldMenuItems } from '../../../modules/held-menu';
@@ -41,7 +41,7 @@ export function TitleMenu({
   const [held, setHeld] = useState(false);
   const hold = () => setHeld(true);
   return (
-    <HeldMenu fill={theme.colors.bg} corner={corner} onHold={hold}>
+    <HeldMenu fill={theme.colors.bg} corner={corner} dark={useGround() === 'dark'} onHold={hold}>
       {children({ onLongPress: hold, delayLongPress: LIFT_STARTS_MS })}
       {held ? <TitleItems title={title} /> : null}
     </HeldMenu>

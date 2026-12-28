@@ -1,5 +1,6 @@
+import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -29,7 +30,7 @@ vi.mock('#web/shared/lib/providers/auth', () => ({
 function Providers({ children }: Readonly<{ children?: ReactNode }>) {
   return (
     <KitProvider config={{ entry: { physicalKeyboard: true } }}>
-      {onScreen(<>{children}</>)}
+      <I18nProvider locale="en">{children}</I18nProvider>
     </KitProvider>
   );
 }
@@ -207,19 +208,15 @@ describe('the steps of a PIN', () => {
     await waitFor(() => expect(step("PINs don't match")).toBeNull());
   });
 
-  it('closes on a cancel, but not while the PIN is being saved', async () => {
+  it('closes on its close button, but not while the PIN is being saved', async () => {
     auth.clearPin.mockReturnValue(new Promise(() => {}));
     open('remove');
-    press('Cancel');
+    press('Close');
     expect(onClose).toHaveBeenCalledOnce();
 
     enter('1111');
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Cancel' }).getAttribute('aria-disabled')).toBe(
-        'true',
-      ),
-    );
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Close' })).toBeNull());
     expect(
       screen.getByRole('button', { name: 'Forgot your PIN?' }).getAttribute('aria-disabled'),
     ).toBe('true');

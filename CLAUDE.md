@@ -305,6 +305,7 @@ bun run kroma check                   # manifests, frontend types, clippy
 bun run kroma audit                   # each module alone: what it attempts vs declares
 bun run kroma build                   # every .kmod into dist/modules
 bun run kroma dev modules/tv.kroma.notes  # install on a server, rebuild on save
+bun run kroma icon modules/tv.kroma.notes  # draw its icon in the browser
 bun run kroma stamp                   # every .kmod at the version its release takes
 bun run kroma release --dry-run --repo <owner/repo>   # CI's publish verdict
 ```
@@ -340,6 +341,8 @@ packages/  libraries, consumed by name and never by path
 clients/   the product's shells, thin: web · tizen · webos · tv-web · tv-native ·
            mobile · desktop (Tauri+mpv) · synology · tv-build + expo-build (pipelines)
 apps/      the web properties, deployed to Cloudflare unless their line says otherwise
+  demo/     @kromatv/demo: demo.kroma.tv, the TV app, the web app and the admin, each
+            visitor on a throwaway copy of the released server (Cloudflare Containers)
   www/      @kromatv/site: kroma.tv, prerendered marketing + blog
   kit/      @kromatv/kit: the workbench, as a site and as a phone/TV app
   modules/  @kromatv/modules-site: the official .kmod catalog

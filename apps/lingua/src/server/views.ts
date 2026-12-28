@@ -137,14 +137,14 @@ interface Around {
 
 function aroundOf(
   reading: Reading,
-  file: string,
+  file: Messages,
   rest: Pick<Around, 'work' | 'workspace'> & { references: readonly string[] },
 ): Around {
   const referenced = rest.references.map((tag) => ({
     language: languageOf(tag),
     messages: merged(localeFiles(reading.shelf, tag)),
   }));
-  const keys = new Set(Object.keys(reading.source.files.get(file) ?? {}));
+  const keys = new Set(Object.keys(file));
   return { keys, referenced, work: rest.work, workspace: rest.workspace };
 }
 
@@ -195,11 +195,12 @@ export async function namespaceView(
   const reading = await readLocales(store, { id, workspace }, [at.locale, ...references]);
   const byFile = await rowsByFile(reading, at.locale);
   const rows = byFile.get(at.file);
-  if (!rows) {
+  const messages = reading.source.files.get(at.file);
+  if (!rows || !messages) {
     return null;
   }
   const work = await viewerWork(store, viewer, { project: id, locale: at.locale });
-  const around = aroundOf(reading, at.file, { references, work, workspace });
+  const around = aroundOf(reading, messages, { references, work, workspace });
   return {
     viewer: asViewer(viewer),
     project: summaryOf(opened),

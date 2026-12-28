@@ -26,6 +26,7 @@ export function fakeTvBackend(call?: RoomCallParts) {
       built.push({ engine, on: listeners });
       return engine;
     },
+    masterUrl: () => null,
     Surface: ({ title }) => <div>{`picture of ${title}`}</div>,
     pictureInPicture: () => false,
     call,

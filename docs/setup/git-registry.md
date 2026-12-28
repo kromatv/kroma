@@ -44,13 +44,13 @@ The repository must be public, because servers read it without an account.
 2. See what will be published. This command writes nothing:
 
    ```bash
-   bunx kroma publish --dry-run
+   bun run kroma publish --dry-run
    ```
 
 3. Publish:
 
    ```bash
-   bunx kroma publish
+   bun run kroma publish
    ```
 
    KROMA builds the module, signs it, puts it in a release of the repository,
@@ -83,8 +83,8 @@ can add theirs with a pull request.
    ```bash
    bunx @kromatv/sdk init kroma-modules
    cd kroma-modules
-   bunx kroma create com.acme.notes
-   bunx kroma create com.acme.diary
+   bun run kroma create com.acme.notes
+   bun run kroma create com.acme.diary
    ```
 
    Replace the names with yours. Each module is in its own folder,
@@ -93,7 +93,7 @@ can add theirs with a pull request.
 2. Try one of them on a server:
 
    ```bash
-   bunx kroma dev modules/com.acme.notes
+   bun run kroma dev modules/com.acme.notes
    ```
 
 3. Publish the repository with the steps above, from its main folder.
@@ -117,7 +117,7 @@ itself. See
 2. In the folder of each module, publish to that repository:
 
    ```bash
-   bunx kroma publish --repo acme/kroma-modules
+   bun run kroma publish --repo acme/kroma-modules
    ```
 
    Each run adds its module and keeps the ones already there.
@@ -140,8 +140,8 @@ a folder and push that folder yourself.
    address:
 
    ```bash
-   bunx kroma build
-   bunx kroma registry --sign --base https://gitlab.com/acme/kroma-notes/-/raw/kroma-registry
+   bun run kroma build
+   bun run kroma registry --sign --base https://gitlab.com/acme/kroma-notes/-/raw/kroma-registry
    ```
 
    The first run creates your key, `~/.config/kroma/signing-key.pem`. Keep a

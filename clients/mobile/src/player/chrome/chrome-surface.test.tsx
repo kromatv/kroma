@@ -58,7 +58,7 @@ function surface(props: Partial<ComponentProps<typeof ChromeSurface>> = {}) {
     }
     return last;
   };
-  return { frame, measure, skip, onZoom };
+  return { frame, measure, skip, onZoom, drawn: () => frames.length };
 }
 
 describe('where the controls stand', () => {
@@ -106,6 +106,26 @@ describe('where the controls stand', () => {
 
     expect(unmeasured).toBe(390);
     expect(frame()).toMatchObject({ width: 600, height: 300 });
+  });
+
+  it('follows a picture that only grows taller', () => {
+    const { frame, measure } = surface();
+    measure(600, 300);
+
+    measure(600, 400);
+
+    expect(frame()).toMatchObject({ width: 600, height: 400 });
+  });
+
+  it('draws nothing again for a picture that keeps its size', () => {
+    const { measure, drawn } = surface();
+    measure(600, 300);
+    measure(600, 300);
+    const before = drawn();
+
+    measure(600, 300);
+
+    expect(drawn()).toBe(before);
   });
 });
 

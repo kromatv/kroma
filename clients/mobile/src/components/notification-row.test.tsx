@@ -4,6 +4,7 @@ import { I18nProvider } from '@kromatv/ui';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { longPress } from '#mobile/lib/long-press.fixture';
 
 const server = vi.hoisted(() => ({
   markRead: vi.fn(async () => undefined),
@@ -40,22 +41,6 @@ vi.mock('react-native-gesture-handler/ReanimatedSwipeable', async () => {
   }
   return { default: Swipeable };
 });
-vi.mock('./hold-menu/hold-menu.component', () => ({
-  HoldMenu: ({
-    name,
-    entries,
-    children,
-  }: {
-    name: string;
-    entries: readonly { label: string }[];
-    children: (hold: object) => ReactNode;
-  }) => (
-    <>
-      {children({})}
-      <p>{`Held ${name}: ${entries.map(({ label }) => label).join(', ')}`}</p>
-    </>
-  ),
-}));
 vi.mock('#mobile/lib/i18n', () => ({
   useT: () => (key: string, params?: object) =>
     params ? `${key} ${Object.values(params).join(' ')}` : key,
@@ -115,6 +100,9 @@ function showRow(fields: object = {}, shelf: Shelf = {}) {
 const openRow = () => fireEvent.click(screen.getByRole('button', { name: /^Heat/ }));
 
 const swiped = () => within(screen.getByRole('region', { name: 'swiped' }));
+
+const inkOf = (entry: string) =>
+  getComputedStyle(within(screen.getByRole('menuitem', { name: entry })).getByText(entry)).color;
 
 const watch = (href: string) => ({
   actions: [{ id: 'watch', label: 'Watch', kind: 'link', href, verb: 'watch' }],
@@ -266,11 +254,50 @@ describe('what else can be done with it', () => {
     await waitFor(() => expect(phone.refresh).toHaveBeenCalledOnce());
   });
 
-  it('is reachable without a swipe, from its menu', () => {
-    showRow();
+  it('is reachable without a swipe, from the menu of a long press', async () => {
+    showRow({ link: '/item/heat' });
 
-    expect(
-      screen.getByText('Held Heat: notifications.markRead, notifications.archive'),
-    ).toBeTruthy();
+    longPress(screen.getByRole('button', { name: /^Heat/ }));
+    const entries = screen.getAllByRole('menuitem').map((entry) => entry.textContent);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'notifications.archive' }));
+
+    expect(entries).toEqual(['notifications.markRead', 'notifications.archive']);
+    expect(server.archive).toHaveBeenCalledExactlyOnceWith(['n1']);
+    expect(phone.follow).not.toHaveBeenCalled();
+    await waitFor(() => expect(phone.refresh).toHaveBeenCalledOnce());
+  });
+
+  it.each([
+    [
+      'what explains the news',
+      { event: 'system.test', title: 'Heat', body: 'All good' },
+      'All good',
+    ],
+    ['what kind of news it is', {}, 'New in the library'],
+  ])('comes with %s in the menu', (_what, fields, said) => {
+    showRow(fields);
+
+    longPress(screen.getByRole('button', { name: /^Heat/ }));
+
+    const menu = within(screen.getByRole('menu', { name: 'Heat' }));
+    expect([menu.getByText('Heat'), menu.getByText(said)]).toHaveLength(2);
+  });
+
+  it('says the news alone where there is nothing more to it', () => {
+    showRow({ title: 'Heat', body: '' });
+
+    longPress(screen.getByRole('button', { name: /^Heat/ }));
+
+    const menu = within(screen.getByRole('menu', { name: 'Heat' }));
+    expect(menu.getByText('Heat').parentElement?.childElementCount).toBe(1);
+  });
+
+  it('stands out in the menu when it cannot be taken back', () => {
+    showRow({}, { canArchive: false });
+
+    longPress(screen.getByRole('button', { name: /^Heat/ }));
+
+    expect(inkOf('common.delete')).toBe('var(--kroma-danger)');
+    expect(inkOf('notifications.markRead')).toBe('var(--kroma-text-80)');
   });
 });

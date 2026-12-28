@@ -24,11 +24,8 @@ pub(super) struct Sets {
 
 impl Sets {
     pub(super) fn carry(&mut self, access: &Access) {
-        for nal in &access.sets {
-            if let Some(key) = key_of(nal) {
-                self.units.insert(key, trimmed(nal));
-            }
-        }
+        let keyed = access.sets.iter().filter_map(|nal| Some((key_of(nal)?, trimmed(nal))));
+        self.units.extend(keyed);
     }
 
     fn read(&mut self, record: &[u8], (mut at, count): (usize, u8)) -> Option<usize> {
@@ -187,9 +184,7 @@ fn stamped(nal: &[u8], stamp: Option<u8>) -> Vec<u8> {
 
 fn bare(nal: &[u8]) -> Vec<u8> {
     let mut nal = trimmed(nal);
-    if let Some(header) = nal.first_mut() {
-        *header &= !REF_IDC;
-    }
+    nal.iter_mut().take(1).for_each(|header| *header &= !REF_IDC);
     nal
 }
 

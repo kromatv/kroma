@@ -12,6 +12,7 @@ import { Box, EmptyState, genreIcon, PageHeader } from '@kromatv/ui/kit';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { BrowseBar } from '#web/features/catalog/browse/browse-bar.component';
+import { GenreSelect } from '#web/features/catalog/browse/genre-select.component';
 import { type CatalogEntry, CatalogGrid } from '#web/features/catalog/catalog-grid.component';
 import { loadLibrary, useLibrary } from '#web/features/catalog/library';
 import { PageFrame, SkeletonRow } from '#web/shared/ui';
@@ -68,10 +69,12 @@ const entryTitle = (entry: CatalogEntry) => (entry.kind === 'movie' ? entry.movi
 
 function GenrePage() {
   const t = useT();
-  const genre = genreOfSegment(Route.useParams().id);
+  const { id } = Route.useParams();
+  const genre = genreOfSegment(id);
   const { sort = 'added' } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { movies, shows } = useLibrary();
+  const library = [...movies, ...shows];
 
   const entries = useMemo<CatalogEntry[]>(() => {
     const compare = compareTitles(sort);
@@ -95,8 +98,13 @@ function GenrePage() {
           <BrowseBar
             sort={sort}
             onSort={(mode) => navigate({ search: (p) => ({ ...p, sort: mode }) })}
-            genres={[]}
-            onGenre={() => {}}
+            filters={
+              <GenreSelect
+                titles={library}
+                genre={id}
+                onGenre={(next) => navigate({ params: { id: next }, search: (p) => p })}
+              />
+            }
           />
           <CatalogGrid entries={entries} />
         </>

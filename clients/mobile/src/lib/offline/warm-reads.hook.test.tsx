@@ -1,4 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
+import { mediaItem } from '@kromatv/client/test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -47,8 +48,8 @@ beforeEach(() => {
 });
 
 describe('useWarmReads', () => {
-  it('warms the reads once the server answers and the kept ones are back', async () => {
-    phone.entries = [{ item: episode('s4', 1, 1) }];
+  it('warms the reads, around the shows downloaded, once the server answers and the kept ones are back', async () => {
+    phone.entries = [{ item: episode('s4', 1, 1) }, { item: mediaItem('heat') }];
 
     renderHook(() => useWarmReads(client), { wrapper });
 

@@ -5,6 +5,7 @@ import { ScrollView, useWindowDimensions } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
+import { IconButton } from '#ui/components/atoms/icon-button';
 import { Text } from '#ui/components/atoms/text';
 import { Field } from '#ui/components/molecules/field';
 import { styles } from '#ui/core';
@@ -32,12 +33,12 @@ function useListHeight(): number {
   return Math.min(METRICS.maxHeight, Math.max(METRICS.tallRow * 2, height - AROUND_LIST));
 }
 
-/** The one thing a palette can be typed into, after the way back out of a row's own
- *  list while one is shown. */
+/** The one thing a palette can be typed into, between the way back out of a row's own
+ *  list while one is shown and the button that closes the palette. */
 function Input({ placeholder, listPlaceholder, label = 'Search' }: Readonly<CommandInputProps>) {
-  const { query, setQuery, sections, choose, page } = useCommand('Input');
+  const { query, setQuery, sections, choose, page, close, closeLabel } = useCommand('Input');
   return (
-    <Box row align="center" gap={10} px={GUTTER} style={s.rule}>
+    <Box row align="center" gap={10} ps={GUTTER} pe={8} style={s.rule}>
       {page ? <Back page={page} /> : null}
       <Box flex>
         <Field.Root label={label} hideLabel>
@@ -59,6 +60,7 @@ function Input({ placeholder, listPlaceholder, label = 'Search' }: Readonly<Comm
           />
         </Field.Root>
       </Box>
+      <IconButton icon="x" variant="ghost" diameter={32} label={closeLabel} onPress={close} />
     </Box>
   );
 }

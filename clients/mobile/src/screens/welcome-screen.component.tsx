@@ -10,7 +10,7 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const { user, setUser } = useSession();
   return (
-    <OnboardingScreen settings={false}>
+    <OnboardingScreen onBack={null} settings={false}>
       <OnboardingBox>
         {user ? (
           <Welcome

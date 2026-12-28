@@ -59,6 +59,19 @@ nothing draws no shelf, and an actions row draws each of `onCancel` and
 writes `<Dialog.Actions onCancel={close} cancelLabel="Fermer" />` and grows no
 "Save" it never had anything to save.
 
+## It always shows a way out
+
+A panel that can be closed and draws nothing that closes it gets a close button
+in its corner, in every presentation but a remote's, where Back is the way out. An `onCancel` in `Dialog.Actions` counts as one, and so do
+`Dialog.Close` and an `x` `<IconButton>` named Close, so nobody writes the
+condition and no panel shows two. A hidden title comes into view beside the
+button.
+
+Leave `onClose` out while the panel cannot be closed, rather than passing one
+that does nothing: the button goes with it. Place `Dialog.Close` yourself only
+in a header that holds other controls, last in a row that starts at the top: it
+stands in the same corner.
+
 ## How wide it is, in words
 
 `width` is a step on the kit's one overlay ladder, never a number. The step is

@@ -811,4 +811,14 @@ describe('AvplayEngine rate and seek landing', () => {
 
     expect(listeners.onTime).not.toHaveBeenCalled();
   });
+
+  it('reports nothing for a seek asked once the engine is gone', () => {
+    const { e, a, listeners } = make({ direct: true });
+    e.destroy();
+
+    e.seekTo(50);
+    a.seekLanded();
+
+    expect(listeners.onTime).not.toHaveBeenCalled();
+  });
 });

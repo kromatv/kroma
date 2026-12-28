@@ -153,12 +153,10 @@ pub fn delete_user(pool: &Pool, id: &str) -> Result<()> {
 
 /// Whether nobody has signed in to the account yet.
 pub fn never_came_in(pool: &Pool, id: &str) -> Result<bool> {
-    let seen = pool.query_optional(
-        "SELECT 1 FROM users WHERE id = ?1 AND last_seen IS NOT NULL",
+    pool.value(
+        "SELECT NOT EXISTS (SELECT 1 FROM users WHERE id = ?1 AND last_seen IS NOT NULL)",
         params![id],
-        |_| Ok(()),
-    )?;
-    Ok(seen.is_none())
+    )
 }
 
 pub fn touch_last_seen(pool: &Pool, id: &str) -> Result<()> {

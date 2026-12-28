@@ -33,7 +33,7 @@ pub struct Entry<'a> {
 /// What the record holds for `ids`, by id. An id it does not hold is absent.
 pub fn brought(pool: &Pool, ledger: &Ledger<'_>, ids: &[&str]) -> Result<HashMap<String, Brought>> {
     let conn = pool.get()?;
-    let rows = query_by_subject_ids(
+    query_by_subject_ids(
         &conn,
         ledger.server_id,
         ids,
@@ -49,10 +49,10 @@ pub fn brought(pool: &Pool, ledger: &Ledger<'_>, ids: &[&str]) -> Result<HashMap
                 fingerprint: r.get(1)?,
                 target: r.get(2)?,
             };
-            Ok((r.get::<_, String>(0)?, brought))
+            Ok((r.get(0)?, brought))
         },
-    )?;
-    Ok(rows.into_iter().collect())
+    )
+    .map(HashMap::from_iter)
 }
 
 /// What every row of one kind became here, by the other server's id for it.

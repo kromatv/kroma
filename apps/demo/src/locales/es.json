@@ -1,0 +1,23 @@
+{
+  "page_title": "Demo de KROMA",
+  "title": "Prueba KROMA",
+  "lead": "Recibes un servidor KROMA solo para ti, con algunas películas. Cambia lo que quieras: se elimina cuando te vas.",
+  "tv": "TV",
+  "tv_hint": "La app para televisores. Las flechas del teclado son tu mando.",
+  "web": "Web",
+  "web_hint": "La app en un navegador, en el ordenador o en el móvil.",
+  "admin": "Administración",
+  "admin_hint": "Lo que ve y ajusta el propietario de un servidor.",
+  "clients": "Partes de la demo",
+  "no_account": "Sin cuenta ni correo electrónico.",
+  "starting": "Iniciando tu servidor…",
+  "start_again": "Empezar de nuevo",
+  "get_kroma": "Obtener KROMA",
+  "over_title": "Esta demo ha terminado",
+  "over_lead": "El servidor se elimina cuando nadie lo usa durante un rato, con todo lo que hayas cambiado.",
+  "over_action": "Iniciar otra demo",
+  "failed_title": "No se ha podido iniciar la demo",
+  "failed_lead": "Espera un minuto y vuelve a intentarlo.",
+  "failed_action": "Reintentar",
+  "watch_only": "Todos los servidores de la demo están ocupados. Aquí puedes ver las películas. Vuelve más tarde para probar la app web y la administración."
+}

@@ -66,4 +66,18 @@ describe('the sizes of a test file', () => {
     expect(node.offsetWidth).toBe(0);
     expect('ResizeObserver' in window).toBe(false);
   });
+
+  it('reach an observer built before the modules were loaded again', async () => {
+    const end = measuring();
+    const { node, watch, resized } = watched();
+    end();
+    boxes.set(node, { width: 200 });
+
+    vi.resetModules();
+    const again = await import('./testing-sizes');
+    running.push(again.sizedBy((asked) => boxes.get(asked)));
+    watch.observe(node);
+
+    expect(resized.mock.calls).toEqual([[[node]]]);
+  });
 });

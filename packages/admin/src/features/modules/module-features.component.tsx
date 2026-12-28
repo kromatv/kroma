@@ -71,7 +71,7 @@ function Bringer({ module, op, onOpen, onInstall }: Readonly<BringerProps>) {
 function FeatureCard({ feature, active, ...on }: Readonly<Handlers & { feature: Feature }>) {
   const t = useT();
   return (
-    <ListRow.Group size="md">
+    <ListRow.Group>
       <ListRow.Root icon={feature.icon}>
         <ListRow.Label>{t(feature.title)}</ListRow.Label>
         <ListRow.Hint>{t(feature.hint)}</ListRow.Hint>
@@ -132,7 +132,7 @@ function Teams({
   const t = useT();
   return teams.length > 0 ? (
     <Shelf title={t('admin.moduleStore.teams')}>
-      <ListRow.Group size="md">
+      <ListRow.Group>
         {teams.map((team) => (
           <TeamRow key={team.module.id} team={team} onOpen={onOpen} />
         ))}

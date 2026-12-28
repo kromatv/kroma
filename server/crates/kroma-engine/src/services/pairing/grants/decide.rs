@@ -39,9 +39,7 @@ impl<M> Grants<M> {
             }
             Verdict::Refuse(reason) => Decided::Refused(reason),
             Verdict::Burn(reason) => {
-                if let Some(burnt) = map.remove(handle) {
-                    self.abandon(burnt);
-                }
+                map.remove(handle).into_iter().for_each(|burnt| self.abandon(burnt));
                 Decided::Refused(reason)
             }
         }

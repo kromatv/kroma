@@ -242,9 +242,7 @@ impl GenRegistry {
     }
 
     fn mutate(&self, id: &str, f: impl FnOnce(&mut Entry)) {
-        if let Some(e) = self.inner.lock().unwrap().get_mut(id) {
-            f(e);
-        }
+        let _ = self.inner.lock().unwrap().get_mut(id).map(f);
     }
 }
 
@@ -463,10 +461,8 @@ mod tests {
     }
 
     fn started(admission: Admission) -> Handle {
-        match admission {
-            Admission::Started(handle) => handle,
-            _ => panic!("the generation was not started"),
-        }
+        let Admission::Started(handle) = admission else { panic!("the generation was not started") };
+        handle
     }
 
     #[test]

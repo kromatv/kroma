@@ -1,10 +1,8 @@
-import { Icon, type IconName, styles, Text } from '@kromatv/ui/kit';
+import { type IconName, ListRow } from '@kromatv/ui/kit';
 import { type ReactNode, type RefObject, useRef } from 'react';
-import { Pressable } from 'react-native';
 import { RoundAction } from '#mobile/components/secondary-actions.component';
 import { SheetBody, type SheetHandle, SheetModal, SheetTitle } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
-import { radius, spacing, type } from '#mobile/lib/theme';
 
 /** One line of a title's More sheet. */
 export interface MoreEntry {
@@ -20,16 +18,9 @@ function applies(entry: MoreEntry | null): entry is MoreEntry {
 
 function EntryRow({ entry, onPress }: Readonly<{ entry: MoreEntry; onPress(): void }>) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [s.row, pressed && s.pressed]}
-    >
-      <Icon name={entry.icon} size={22} thickness={1.8} />
-      <Text lines={1} style={s.rowLabel}>
-        {entry.label}
-      </Text>
-    </Pressable>
+    <ListRow.Root icon={entry.icon} chevron={false} onPress={onPress}>
+      <ListRow.Label>{entry.label}</ListRow.Label>
+    </ListRow.Root>
   );
 }
 
@@ -49,13 +40,15 @@ export function ActionSheet({ ref, title, entries, top, onDismiss }: Readonly<Ac
       <SheetBody>
         <SheetTitle>{title}</SheetTitle>
         {top}
-        {entries.map((entry) => (
-          <EntryRow
-            key={entry.key}
-            entry={entry}
-            onPress={() => ref.current?.dismiss(() => entry.onSelect())}
-          />
-        ))}
+        <ListRow.Group>
+          {entries.map((entry) => (
+            <EntryRow
+              key={entry.key}
+              entry={entry}
+              onPress={() => ref.current?.dismiss(() => entry.onSelect())}
+            />
+          ))}
+        </ListRow.Group>
       </SheetBody>
     </SheetModal>
   );
@@ -76,9 +69,3 @@ export function MoreActions({
     </>
   );
 }
-
-const s = styles({
-  row: { row: true, align: 'center', gap: spacing.md, minH: 52, px: spacing.sm, radius: radius.md },
-  pressed: { bg: 'surface3' },
-  rowLabel: { ...type.body, flex: true },
-});

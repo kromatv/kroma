@@ -28,11 +28,8 @@ pub(super) fn build_backends(settings: &Settings) -> Vec<Backend> {
                 temperature: TRANSLATE_TEMP,
                 ..p.clone()
             })?;
-            let name = if p.name.trim().is_empty() {
-                p.provider.clone()
-            } else {
-                p.name.clone()
-            };
+            let named = Some(p.name.trim()).filter(|name| !name.is_empty());
+            let name = named.unwrap_or(&p.provider);
             Some(Backend {
                 label: format!("{name} ({})", p.model),
                 client,
@@ -143,6 +140,23 @@ mod tests {
         let backends = build_backends(&settings);
 
         assert!(backends.is_empty());
+    }
+
+    #[test]
+    fn a_provider_is_called_by_its_name_or_else_by_its_kind() {
+        let (pool, settings) = settings_pool();
+        configure(&settings, &pool, "http://127.0.0.1:9", 256);
+        let mut home = settings::llm_providers(&settings).remove(0);
+        home.name = " Home ".into();
+        let nameless = LlmProvider {
+            name: " ".into(),
+            ..home.clone()
+        };
+        settings.update_json(&pool, "llmProviders", |_| serde_json::json!([home, nameless]));
+
+        let labels = build_backends(&settings).into_iter().map(|backend| backend.label);
+
+        assert!(labels.eq(["Home (test-model)", "openai (test-model)"]));
     }
 
     #[test]

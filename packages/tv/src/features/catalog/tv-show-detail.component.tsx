@@ -10,6 +10,7 @@ import { titleStory } from '#tv/features/catalog/detail/title-story';
 import { usePopupBack } from '#tv/features/catalog/detail/use-popup-back.hook';
 import { useShowDetail } from '#tv/features/catalog/detail/use-show-detail.hook';
 import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
+import { FilmAhead } from '#tv/shared/playback/film-ahead.component';
 import { STAGE_W } from '#tv/shared/stage';
 
 export function TvShowDetail() {
@@ -36,6 +37,7 @@ export function TvShowDetail() {
         <ShowActions show={show} season={page.season} next={next} onPopupChange={onPopupChange} />
       }
     >
+      <FilmAhead item={next?.item} />
       <EndsAtHint title={next?.item} />
       <ShowSeasons show={show} page={page} backdrop={backdrop} />
     </TvDetailScaffold>

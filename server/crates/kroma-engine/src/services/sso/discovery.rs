@@ -229,9 +229,7 @@ impl Directory {
             return None;
         }
         known.keys_read_at = now;
-        if let Ok(keys) = fetch_keys(&known.metadata) {
-            known.keys = keys;
-        }
+        known.keys = fetch_keys(&known.metadata).unwrap_or(known.keys);
         self.remember(issuer, known.clone());
         Some(known.keys)
     }

@@ -179,7 +179,7 @@ describe('the sheet that starts watching together', () => {
     const onClose = vi.fn();
     onTitlePage(<StartSheet item={DUNE} title="Dune" onClose={onClose} />);
 
-    press(await screen.findByLabelText('Close'));
+    press(await screen.findByRole('button', { name: 'Close' }));
 
     expect(onClose).toHaveBeenCalled();
   });

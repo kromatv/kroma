@@ -50,7 +50,7 @@ export function sizedImageUrl(url: string | null | undefined, displayWidth: numb
 export function hashString(s: string): number {
   let h = 0;
   for (let i = 0; i < s.length; i++) {
-    h = (h * 31 + (s.codePointAt(i) ?? 0)) >>> 0;
+    h = (h * 31 + Number(s.codePointAt(i))) >>> 0;
   }
   return h;
 }

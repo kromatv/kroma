@@ -19,9 +19,11 @@ vi.mock('#mobile/lib/offline/offline', () => ({
   useRecheckServer: () => vi.fn(),
 }));
 vi.mock('#mobile/lib/share-page.hook', () => ({ useSharePage: () => sharePage }));
-vi.mock('#mobile/lib/play.hook', () => ({
-  usePlay: () => ({ play: phone.play, device: phone.cast.device }),
-}));
+vi.mock('#mobile/lib/play.hook', async () => (await import('./title-screen.fixture')).playStub);
+vi.mock(
+  '#mobile/player/ahead/ready-to-play.component',
+  async () => (await import('./title-screen.fixture')).readyToPlayStub,
+);
 vi.mock('#mobile/components/online-only.component', () => ({ OnlineOnly: () => null }));
 vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
   TitleMenu: ({ children }: { children: (hold: undefined) => ReactNode }) => children(undefined),
@@ -148,6 +150,20 @@ describe('what a series page says of the series', () => {
 });
 
 describe('what a series plays', () => {
+  it('is got ready while its page is read', async () => {
+    continues(next());
+
+    await opened();
+
+    expect(await screen.findByText('s1-s2e1 got ready')).toBeTruthy();
+  });
+
+  it('gets nothing ready before the server says what comes next', async () => {
+    await opened();
+
+    expect(screen.queryByText(/got ready/)).toBeNull();
+  });
+
   it('starts the episode the server says comes next', async () => {
     continues(next());
     await opened();

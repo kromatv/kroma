@@ -1,6 +1,7 @@
 import type { Metadata } from '@kromatv/client/media';
 
-import { genreEntries, genreSlug, genreSlugs } from './genre';
+import { eachGenre, genreSlug, genreSlugs } from './genre';
+import { genreRowOfSlug } from './genre-glyph';
 
 /** The minimal shape every browse helper reads; `MediaItem`, `Show` and the web
  * view-models all satisfy it. */
@@ -29,58 +30,101 @@ export function isSortMode(v: unknown): v is SortMode {
   return typeof v === 'string' && (SORT_MODES as readonly string[]).includes(v);
 }
 
-function cmp(a: string, b: string): number {
-  if (a < b) {
-    return -1;
-  }
-  if (a > b) {
-    return 1;
-  }
-  return 0;
+/** Where a title stands in an order: the highest first. */
+type Rank = (item: Sortable) => number;
+
+const LAST = Number.NEGATIVE_INFINITY;
+
+function timeOf(date: string | null | undefined): number | null {
+  const time = Date.parse(date ?? '');
+  return Number.isNaN(time) ? null : time;
 }
 
-function releaseValue(item: Sortable): number | null {
-  const released = Date.parse(item.metadata?.releaseDate ?? '');
-  if (!Number.isNaN(released)) {
-    return released;
-  }
-  return item.year == null ? null : Date.UTC(item.year, 0, 1);
+function firstDayOf(year: number | null): number {
+  return year === null ? LAST : Date.UTC(year, 0, 1);
 }
 
-function highestFirst(a: number | null | undefined, b: number | null | undefined): number {
-  if (a == null && b == null) {
-    return 0;
-  }
-  if (a == null) {
-    return 1;
-  }
-  return b == null ? -1 : b - a;
-}
+const added: Rank = ({ addedAt }) => timeOf(addedAt) ?? LAST;
+const released: Rank = ({ metadata, year }) => timeOf(metadata?.releaseDate) ?? firstDayOf(year);
+const rated: Rank = ({ metadata }) => metadata?.rating ?? LAST;
+const dated: Rank = ({ year }) => year ?? LAST;
+
+/** What each order goes by, the next one between titles the first leaves level. */
+const RANKS: Record<SortMode, readonly Rank[]> = {
+  added: [added],
+  release: [released],
+  title: [],
+  rating: [rated, dated],
+};
 
 type Compare = (a: Sortable, b: Sortable) => number;
 
-const latestAdded: Compare = (a, b) => cmp(b.addedAt, a.addedAt);
+function highest(rank: Rank): Compare {
+  return (a, b) => {
+    const first = rank(a);
+    const second = rank(b);
+    return Number(first < second) - Number(first > second);
+  };
+}
 
-const beforeTheName: Record<SortMode, Compare> = {
-  added: latestAdded,
-  release: (a, b) => highestFirst(releaseValue(a), releaseValue(b)),
-  title: () => 0,
-  rating: (a, b) =>
-    highestFirst(a.metadata?.rating, b.metadata?.rating) || highestFirst(a.year ?? 0, b.year ?? 0),
-};
+// The last tiebreak is fixed, as Chromium 53 has no stable sort.
+function compareNames(): Compare {
+  const names = new Intl.Collator();
+  const latest = highest(added);
+  return (a, b) => names.compare(sortName(a), sortName(b)) || latest(a, b);
+}
 
 /** Compares two titles in the order of `mode`. Made once for a sort and not for
  *  each pair: it holds the collator their names are compared with. */
 export function compareTitles(mode: SortMode): Compare {
-  const names = new Intl.Collator();
-  const first = beforeTheName[mode];
-  // The last tiebreak is fixed, as Chromium 53 has no stable sort. Missing values sort last.
-  return (a, b) => first(a, b) || names.compare(sortName(a), sortName(b)) || latestAdded(a, b);
+  return RANKS[mode].reduceRight<Compare>((next, rank) => {
+    const first = highest(rank);
+    return (a, b) => first(a, b) || next(a, b);
+  }, compareNames());
 }
 
-/** Returns a new array; never mutates the input. */
+/** Returns a new array; never mutates the input. A title's ranks are read once
+ * and sorted on their own, which an engine does without calling back for each
+ * pair: on a television those calls are most of the time a sort takes. */
 export function sortTitles<T extends Sortable>(items: readonly T[], mode: SortMode): T[] {
-  return [...items].sort(compareTitles(mode));
+  return [...inOrder(items, RANKS[mode], compareNames())];
+}
+
+function inOrder<T extends Sortable>(
+  items: readonly T[],
+  [rank, ...next]: readonly Rank[],
+  byName: Compare,
+): readonly T[] {
+  if (items.length < 2) {
+    return items;
+  }
+  if (!rank) {
+    return [...items].sort(byName);
+  }
+  const level = groupedBy(items, rank);
+  return highestFirst(level.keys()).flatMap((at) => inOrder(groupAt(level, at), next, byName));
+}
+
+function groupedBy<T extends Sortable>(items: readonly T[], rank: Rank): Map<number, T[]> {
+  const groups = new Map<number, T[]>();
+  for (const item of items) {
+    groupAt(groups, rank(item)).push(item);
+  }
+  return groups;
+}
+
+function groupAt<T>(groups: Map<number, T[]>, at: number): T[] {
+  const held = groups.get(at);
+  if (held) {
+    return held;
+  }
+  const group: T[] = [];
+  groups.set(at, group);
+  return group;
+}
+
+function highestFirst(ranks: Iterable<number>): number[] {
+  return [...Float64Array.from(ranks).sort().reverse()];
 }
 
 export interface GenreCount {
@@ -90,20 +134,22 @@ export interface GenreCount {
 }
 
 /** One row per genre, not per spelling: a library holding both `Family` and
- * `Familial` counts them once. `name` is the first spelling seen, which only a
- * genre with no copy of its own ever shows. Most common first, ties broken
- * alphabetically. */
+ * `Familial` counts them once. `name` is what `genreLabel` reads: the slug of a
+ * genre the app has copy for, since a spelling of a language not loaded says
+ * nothing, and the first spelling seen of any other. Most common first, ties
+ * broken alphabetically. */
 export function collectGenres(items: readonly Sortable[]): GenreCount[] {
   const counts = new Map<string, GenreCount>();
-  for (const it of items) {
-    for (const { slug, name } of genreEntries(it.metadata)) {
-      const seen = counts.get(slug);
-      if (seen) {
-        seen.count += 1;
-      } else {
-        counts.set(slug, { slug, name: name.trim() || slug, count: 1 });
-      }
+  const count = (slug: string, spelled: string) => {
+    const seen = counts.get(slug);
+    if (seen) {
+      seen.count += 1;
+    } else {
+      counts.set(slug, { slug, name: genreRowOfSlug(slug)?.slug ?? spelled.trim(), count: 1 });
     }
+  };
+  for (const { metadata } of items) {
+    eachGenre(metadata, count);
   }
   return [...counts.values()].sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug));
 }

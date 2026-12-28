@@ -3,6 +3,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Icon } from '#ui/components/atoms/icon';
 import { Surface } from '#ui/components/atoms/surface';
 import { Text } from '#ui/components/atoms/text';
+import { ChosenFrame } from './chosen-frame.component';
 import { FocusRing } from './focus-ring.component';
 import { Focusable } from './focusable.component';
 import { s } from './focusable.fixtures';
@@ -98,6 +99,22 @@ One ring, everywhere: the theme's accent, four pixels wide. A control never pick
       <Focusable key={title} label={title} style={s.tile} onPress={() => {}}>
         <FocusRing style={s.art}>
           <Box flex bg="surface3" />
+        </FocusRing>
+        <Text variant="label">{title}</Text>
+      </Focusable>
+    ))}
+  </Box>
+</Scene>
+
+<Scene name="On the one chosen">
+  `<ChosenFrame>` is the accent frame of the tile that is the one chosen. The ring is the same accent, so the frame gives way to it: a tile wears one frame at a time. Put a mark beside it, such as a check, which says that the tile is chosen while the ring is on it.
+
+  <Box row gap={28} p={16}>
+    {['Alien', 'Dune'].map((title) => (
+      <Focusable key={title} label={title} style={s.tile} onPress={() => {}}>
+        <FocusRing style={s.art}>
+          <Box flex bg="surface3" />
+          {title === 'Alien' ? <ChosenFrame radius="xl" /> : null}
         </FocusRing>
         <Text variant="label">{title}</Text>
       </Focusable>

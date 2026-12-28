@@ -80,6 +80,30 @@ describe('media', () => {
     expect(bridge.snapshot().media?.positionSec).toBe(15);
   });
 
+  it('leaves the playhead where it was when the SDK cannot tell where it is', async () => {
+    fakeTimers();
+    const { fake, bridge } = await connected();
+    fake.emitMediaStatus(sdkStatus('playing', 10));
+
+    vi.advanceTimersByTime(POSITION_POLL_MS);
+    await settled();
+
+    expect(bridge.snapshot().media?.positionSec).toBe(10);
+  });
+
+  it('brings no title back when the session ended while its playhead was read', async () => {
+    fakeTimers();
+    const { fake, bridge } = await connected();
+    fake.emitMediaStatus(sdkStatus('playing', 10));
+    fake.replies.streamPosition = 15;
+
+    vi.advanceTimersByTime(POSITION_POLL_MS);
+    fake.emitSession('ended');
+    await settled();
+
+    expect(bridge.snapshot()).toMatchObject({ connected: null, media: null });
+  });
+
   it('leaves the playhead of a paused title where the TV put it', async () => {
     fakeTimers();
     const { fake, bridge } = await connected();

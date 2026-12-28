@@ -1,9 +1,11 @@
 import { PersonProfile } from '@kromatv/app';
-import { PageHeader } from '@kromatv/ui/kit';
+import { useT } from '@kromatv/ui';
+import { BackButton, Box, PageHeader } from '@kromatv/ui/kit';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { PersonTitles } from '#web/features/catalog/person/person-titles.component';
 import { usePerson } from '#web/features/catalog/person/use-person.hook';
 import { isAuthed } from '#web/shared/lib/connection/api';
+import { useBack } from '#web/shared/lib/navigation/use-back.hook';
 import { PageFrame, PageSkeleton } from '#web/shared/ui';
 
 export const Route = createFileRoute('/_app/people/$person')({
@@ -21,9 +23,14 @@ export const Route = createFileRoute('/_app/people/$person')({
 });
 
 function PersonPage() {
+  const t = useT();
+  const back = useBack('/');
   const { held, elsewhere, ...who } = usePerson(Route.useParams().person);
   return (
     <PageFrame>
+      <Box mb={16}>
+        <BackButton diameter={36} label={t('common.back')} onPress={back} />
+      </Box>
       <PersonProfile
         {...who}
         titleCount={held.length}

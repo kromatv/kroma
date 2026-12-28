@@ -134,10 +134,9 @@ impl List {
 
     fn settle(&self, read: anyhow::Result<Held>, now_ms: i64) {
         let mut held = lock(&self.held);
-        if let Ok(read) = read {
-            *held = Some(read);
-        } else if let Some(stale) = held.as_mut() {
-            stale.until_ms = now_ms + read::RETRY_AFTER_MS;
+        match read {
+            Ok(read) => *held = Some(read),
+            Err(_) => held.iter_mut().for_each(|stale| stale.until_ms = now_ms + read::RETRY_AFTER_MS),
         }
     }
 }

@@ -17,7 +17,7 @@ const TRAILER: [&str; 7] = [
     "mp4",
 ];
 
-const MILLISECONDS: &str = "1:1000";
+const SUBTITLE_CLOCK: &str = "1:240000";
 
 /// What happens to the picture.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -149,7 +149,7 @@ impl Recipe {
             }
         }
         args.extend(["-c:s", "mov_text", "-disposition:s", "0"].map(str::to_owned));
-        args.extend(["-time_base:s", MILLISECONDS].map(str::to_owned));
+        args.extend(["-time_base:s", SUBTITLE_CLOCK].map(str::to_owned));
         args
     }
 

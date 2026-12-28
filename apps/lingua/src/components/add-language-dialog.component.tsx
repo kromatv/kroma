@@ -21,7 +21,7 @@ function Choices({
   onPick,
 }: Readonly<{ choices: readonly Language[]; starting: Starting; onPick: (tag: string) => void }>) {
   return (
-    <ListRow.Group size="sm">
+    <ListRow.Group>
       {choices.map((language) => (
         <ListRow.Root
           key={language.tag}

@@ -7,6 +7,8 @@ export interface ControlPart {
   /** Its focus is showing. */
   visible: boolean;
   hovered: boolean;
+  /** The focus ring is drawn right now, on the control or on a part of it. */
+  ringed: boolean;
   pressed: boolean;
   token: RingToken | null;
   claim: () => () => void;

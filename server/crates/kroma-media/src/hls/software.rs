@@ -37,15 +37,15 @@ impl Effort {
     /// A source nobody probed reads as `Realtime`: it may well be the 4K the
     /// re-encode exists for, and guessing low here is the guess that stalls.
     pub fn choose(source: Option<(u32, u32)>, target: Option<(u32, u32)>) -> Self {
-        match std::env::var("KROMA_ENCODE_EFFORT").ok().as_deref() {
-            Some("quality") => return Self::Quality,
-            Some("realtime") => return Self::Realtime,
-            _ => {}
-        }
-        let Some(source) = source else {
-            return Self::Realtime;
-        };
-        Self::for_load(load(source, target.unwrap_or(source), cores()))
+        let asked = std::env::var("KROMA_ENCODE_EFFORT").unwrap_or_default();
+        let fits = |source| Self::for_load(load(source, target.unwrap_or(source), cores()));
+        Self::pinned(&asked).or_else(|| source.map(fits)).unwrap_or(Self::Realtime)
+    }
+
+    fn pinned(asked: &str) -> Option<Self> {
+        [("quality", Self::Quality), ("realtime", Self::Realtime)]
+            .into_iter()
+            .find_map(|(name, effort)| (name == asked).then_some(effort))
     }
 
     /// The decoder flags this tier asks for, which precede `-i`.
@@ -118,6 +118,13 @@ mod tests {
     #[test]
     fn a_four_core_nas_downscaling_4k_cannot_afford_the_quality_tier() {
         assert_eq!(Effort::for_load(load(UHD, HD, 4)), Effort::Realtime);
+    }
+
+    #[test]
+    fn an_operator_names_the_tier_and_any_other_word_names_none() {
+        let named = ["quality", "realtime", "fast", ""].map(Effort::pinned);
+
+        assert_eq!(named, [Some(Effort::Quality), Some(Effort::Realtime), None, None]);
     }
 
     #[test]

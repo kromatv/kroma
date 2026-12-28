@@ -49,7 +49,7 @@ export function useServerAddress(): ServerAddress {
     try {
       router.replace(await wayIn(typed, connect));
     } catch {
-      setError(t('connect.serverNotFound'));
+      setError(t('connect.unreachable'));
       setBusy(false);
     }
   };

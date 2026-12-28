@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::db::testing::TempPool;
-use crate::model::Category;
+use crate::model::{Category, JobInfo};
 use crate::state::SharedState;
 
 use super::{Builtin, JobContext, JobKey, JobManager, RemoteRun, Trigger};
@@ -73,24 +73,34 @@ fn poll_until(ready: impl Fn() -> bool) {
     }
 }
 
-pub(super) async fn wait_idle(mgr: &Arc<JobManager>) {
+async fn looked_for<T>(look: impl Fn() -> Option<T>) -> Option<T> {
     for _ in 0..300 {
-        if mgr.running_count() == 0 {
-            return;
+        if let Some(found) = look() {
+            return Some(found);
         }
-        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        tokio::time::sleep(Duration::from_millis(10)).await;
     }
-    panic!("job run did not finish within the timeout");
+    None
+}
+
+pub(super) async fn wait_idle(mgr: &Arc<JobManager>) {
+    looked_for(|| (mgr.running_count() == 0).then_some(()))
+        .await
+        .expect("job run did not finish within the timeout");
+}
+
+pub(super) async fn listed_once(
+    state: &SharedState,
+    ready: impl Fn(&JobInfo) -> bool,
+) -> Option<JobInfo> {
+    looked_for(|| state.jobs.list(state).into_iter().find(&ready)).await
 }
 
 pub(super) async fn finished_runs(state: &SharedState, key: &str, wanted: usize) -> usize {
-    for _ in 0..300 {
+    let enough = || {
         let runs = crate::db::list_job_runs(&state.db, key, 10).unwrap();
         let finished = runs.iter().filter(|run| run.finished_at.is_some()).count();
-        if finished >= wanted {
-            return finished;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
-    }
-    0
+        (finished >= wanted).then_some(finished)
+    };
+    looked_for(enough).await.unwrap_or(0)
 }

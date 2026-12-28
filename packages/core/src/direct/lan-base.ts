@@ -15,12 +15,8 @@ const isPrivateV4 = (octets: readonly number[]): boolean =>
 /** Whether `route` is a plain `http://<private IPv4>:<port>`, the shape a
  * direct route takes inside the house. */
 export function isLanRoute(route: string): boolean {
-  const match = IPV4_ROUTE.exec(route);
-  if (!match) {
-    return false;
-  }
-  const numbers = match.slice(1).map(Number);
-  const port = numbers.pop() ?? 0;
+  const numbers = (IPV4_ROUTE.exec(route) ?? []).slice(1).map(Number);
+  const port = Number(numbers.pop());
   return port > 0 && port < 65536 && isPrivateV4(numbers);
 }
 

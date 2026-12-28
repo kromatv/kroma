@@ -88,6 +88,7 @@ describe('metaLine', () => {
     const plain = { codec: '', width: 1920, height: 1080, hdr: false, bitDepth: 8 };
 
     expect(metaLine(fr, { ...MOVIE, video: plain })).toBe('1982 · 2h07');
+    expect(metaLine(fr, { ...MOVIE, video: { ...plain, width: null } })).toBe('1982 · 2h07');
   });
 });
 

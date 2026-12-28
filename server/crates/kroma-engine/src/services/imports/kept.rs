@@ -76,14 +76,11 @@ impl Passage<'_> {
                 source: known.get(&library.id).map(String::as_str),
             })
             .collect();
-        let keys = kept
-            .iter()
-            .map(|(library, _)| Key::of(&library.id, library))
-            .collect::<Result<Vec<_>>>()?;
+        let keys: Result<Vec<_>> = kept.iter().map(|(library, _)| Key::of(&library.id, library)).collect();
         let outcomes = self.stages.libraries(&self.importing(), &rows)?;
         self.report.libraries.read += rows.len() as u64;
         self.report.refused_libraries.extend(refused(&rows, &outcomes));
-        self.conclude(Shelf::of(Kind::Library), &keys, &outcomes)?;
+        self.conclude(Shelf::of(Kind::Library), &keys?, &outcomes)?;
         Ok(self.targets(Kind::Library)?)
     }
 
@@ -101,17 +98,14 @@ impl Passage<'_> {
                 account: known.get(&user.id).map(String::as_str),
             })
             .collect();
-        let keys = kept
-            .iter()
-            .map(|(user, _)| Key::of(&user.id, user))
-            .collect::<Result<Vec<_>>>()?;
+        let keys: Result<Vec<_>> = kept.iter().map(|(user, _)| Key::of(&user.id, user)).collect();
         let users = UserRows {
             rows: &rows,
             sources,
         };
         let outcomes = self.stages.users(&self.importing(), &users)?;
         self.report.users.read += rows.len() as u64;
-        self.conclude(Shelf::of(Kind::User), &keys, &outcomes)?;
+        self.conclude(Shelf::of(Kind::User), &keys?, &outcomes)?;
         Ok(self.targets(Kind::User)?)
     }
 }

@@ -83,13 +83,14 @@ describe('ordering the library index', () => {
     title({ title: 'A', year: 2020, sizeBytes: 30, addedAt: '2026-03-01' }),
     title({ title: 'B', year: 2010, sizeBytes: 10, addedAt: '2026-01-01' }),
     title({ title: 'C', year: null, sizeBytes: 20, addedAt: null }),
+    title({ title: 'D', year: null, sizeBytes: 40, addedAt: null }),
   ];
 
   it.each([
-    ['year', ['C', 'B', 'A']],
-    ['size', ['B', 'C', 'A']],
-    ['added', ['C', 'B', 'A']],
-    ['title', ['A', 'B', 'C']],
+    ['year', ['C', 'D', 'B', 'A']],
+    ['size', ['B', 'C', 'A', 'D']],
+    ['added', ['C', 'D', 'B', 'A']],
+    ['title', ['A', 'B', 'C', 'D']],
   ] as const)('orders by %s, ascending', (sort, expected) => {
     const kept = filterLibrary(rows, { ...EVERY, sort });
 

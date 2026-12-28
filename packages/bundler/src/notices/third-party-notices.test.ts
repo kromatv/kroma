@@ -98,6 +98,21 @@ describe('thirdPartyNotices', () => {
     expect(file?.source).toContain('Files\n=====\n\n  Hanken Grotesk 3.013  OFL-1.1');
   });
 
+  it('lists the package a file of the build was made from', () => {
+    const { root, module } = project();
+    const hooks = hooksOf({ title: 'T' });
+    const emitted: Emitted[] = [];
+    hooks.configResolved({ root });
+
+    hooks.generateBundle.call(
+      { emitFile: (file) => emitted.push(file) },
+      {},
+      { 'react.json': { type: 'asset', originalFileNames: [module] } },
+    );
+
+    expect(emitted[0]?.source).toContain('  react 19.3.0  MIT');
+  });
+
   it('lists a vendored table the bundle carries as a module', () => {
     const { root, module } = project();
     mkdirSync(join(root, 'src'));

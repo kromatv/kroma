@@ -5,7 +5,7 @@ use std::time::{Duration, UNIX_EPOCH};
 use super::walk;
 use crate::db::imports::{Elsewhere, Lead};
 use crate::db::metadata_core::ITEM;
-use crate::model::{Kind, MediaItem};
+use crate::model::{Kind, MediaItem, Season};
 use crate::state::SharedState;
 use crate::test_support::test_state;
 
@@ -157,33 +157,84 @@ fn an_episode_shows_the_text_of_the_nfo_named_after_its_video() {
     assert_eq!(meta.release_date.as_deref(), Some("2022-09-21"));
 }
 
+type Named = (Option<String>, Option<String>);
+
+fn seasons_shown(state: &SharedState) -> Vec<Named> {
+    let show = shown(state, Kind::Episode).show_id.unwrap();
+    let mut detail = crate::db::get_show(&state.db, &show).unwrap().unwrap();
+    crate::db::localize::overlay_show_detail(&state.db, &mut detail, "en").unwrap();
+    let named = |season: Season| (season.name, season.overview);
+    detail.seasons.into_iter().map(named).collect()
+}
+
+fn named(name: &str, overview: &str) -> Named {
+    (Some(name.to_string()), Some(overview.to_string()))
+}
+
+fn two_seasons(root: &Path) {
+    for episode in ["Season 01/Avatar S01E01.mkv", "Season 02/Avatar S02E01.mkv"] {
+        keep(root, &format!("Avatar/{episode}"), "x", 1_000);
+    }
+}
+
 #[test]
 fn a_season_shows_the_name_and_summary_of_the_season_nfo_in_its_folder() {
     let state = test_state();
     let root = kroma_testing::temp_dir("live-text-beside-season");
-    for episode in ["Season 01/Avatar S01E01.mkv", "Season 02/Avatar S02E01.mkv"] {
-        keep(root.path(), &format!("Avatar/{episode}"), "x", 1_000);
-    }
+    two_seasons(root.path());
     let water = "<season><title>Book One: Water</title><plot>A boy in the ice.</plot></season>";
     keep(root.path(), "Avatar/Season 01/season.nfo", water, 1_000);
     let numbered = "<season><title>Season 2</title></season>";
     keep(root.path(), "Avatar/Season 02/season.nfo", numbered, 1_000);
 
     walk(&state, root.path());
-    let show = shown(&state, Kind::Episode).show_id.unwrap();
-    let mut detail = crate::db::get_show(&state.db, &show).unwrap().unwrap();
-    crate::db::localize::overlay_show_detail(&state.db, &mut detail, "en").unwrap();
 
-    let named: Vec<_> = detail
-        .seasons
-        .iter()
-        .map(|season| (season.name.as_deref(), season.overview.as_deref()))
-        .collect();
     assert_eq!(
-        named,
+        seasons_shown(&state),
+        [named("Book One: Water", "A boy in the ice."), (None, None)]
+    );
+}
+
+const BOOKS: &str = r#"<tvshow><title>Avatar</title>
+    <namedseason number="1">Water</namedseason>
+    <seasonplot number="1">A boy in the ice.</seasonplot>
+    <namedseason number="2">Book Two: Earth</namedseason>
+    <seasonplot number="2">Aang looks for a teacher.</seasonplot></tvshow>"#;
+
+#[test]
+fn a_season_takes_from_the_show_s_nfo_what_its_own_does_not_give() {
+    let state = test_state();
+    let root = kroma_testing::temp_dir("live-text-beside-named-season");
+    two_seasons(root.path());
+    keep(root.path(), "Avatar/tvshow.nfo", BOOKS, 1_000);
+    let water = "<season><title>Book One: Water</title></season>";
+    keep(root.path(), "Avatar/Season 01/season.nfo", water, 1_000);
+
+    walk(&state, root.path());
+
+    assert_eq!(
+        seasons_shown(&state),
         [
-            (Some("Book One: Water"), Some("A boy in the ice.")),
-            (None, None)
+            named("Book One: Water", "A boy in the ice."),
+            named("Book Two: Earth", "Aang looks for a teacher.")
         ]
     );
+}
+
+#[test]
+fn a_season_keeps_what_the_show_s_nfo_gives_until_the_file_changes() {
+    let state = test_state();
+    let root = kroma_testing::temp_dir("live-text-beside-named-again");
+    two_seasons(root.path());
+    keep(root.path(), "Avatar/tvshow.nfo", BOOKS, 1_000);
+    walk(&state, root.path());
+
+    walk(&state, root.path());
+    let unchanged = seasons_shown(&state);
+    let bare = "<tvshow><title>Avatar</title></tvshow>";
+    keep(root.path(), "Avatar/tvshow.nfo", bare, 2_000);
+    walk(&state, root.path());
+
+    assert_eq!(unchanged[1].0.as_deref(), Some("Book Two: Earth"));
+    assert_eq!(seasons_shown(&state), [(None, None), (None, None)]);
 }

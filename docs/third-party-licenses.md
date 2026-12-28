@@ -13,6 +13,7 @@ up, or goes away, on the next one.
 | --- | --- | --- | --- |
 | Server | `server/build.rs`, with the `kroma-notices` crate | `OUT_DIR/third-party-licenses.json`, compiled into the binary | `GET /api/licenses` (signed in) |
 | Web client, desktop | the `thirdPartyNotices` Vite plugin in `@kromatv/bundler` | `third-party-licenses.json` and `THIRD-PARTY-NOTICES.txt` beside the bundle's entry | `/third-party-licenses.json` on the same origin |
+| Icon studio | the same plugin | the same two files, in the SDK's `studio/` | the files themselves |
 
 Both files have one shape, the zod schema in `@kromatv/client/licenses`: every
 distinct text once, and every package pointing at the texts it ships.
@@ -47,7 +48,9 @@ shipping.
 ## The app's packages
 
 The plugin lists the installed packages whose modules end up in the bundle,
-not everything in `package.json`, with the license files each one carries.
+not everything in `package.json`, with the license files each one carries. A
+file the build makes from a package counts too, when it names the one it came
+from (`originalFileName`), as the icon studio's `tabler.json` does.
 It runs for the `client` environment only, so a server render never writes one.
 
 A file this repository vendors (a font, a sound) is listed when the bundle

@@ -14,15 +14,17 @@ vi.mock('expo-device', () => ({
   osName: 'iOS',
   osVersion: '26.0',
 }));
-vi.mock('#mobile/lib/build-info', () => ({ buildInfo: { version: '0.1.3' } }));
+const build = vi.hoisted(() => ({ version: '0.1.3' }));
+vi.mock('#mobile/lib/build-info', () => ({ buildInfo: build }));
 
 import { Platform } from 'react-native';
 import { deviceInfo } from '@kromatv/core';
-import { deviceLabel, makeClient, userAgent } from './device';
+import { deviceLabel, makeClient, requestHeaders, userAgent } from './device';
 
 beforeEach(() => {
   hardware.deviceName = 'iPhone';
   hardware.modelName = 'iPhone 17 Pro';
+  build.version = '0.1.3';
 });
 
 describe('this device, as a server sees it', () => {
@@ -49,6 +51,23 @@ describe('this device, as a server sees it', () => {
   it('falls back to the platform when the model is unknown', () => {
     hardware.modelName = null;
     expect(deviceLabel()).toBe(`iPhone (${Platform.OS})`);
+  });
+
+  it('names itself, its version and the language on a request made without a client', () => {
+    expect(requestHeaders('fr')).toEqual({
+      'User-Agent': userAgent(),
+      'Accept-Language': 'fr',
+      'X-Kroma-Client': `${Platform.OS}/0.1.3`,
+    });
+  });
+
+  it('leaves its version off that request when the build has none', async () => {
+    vi.resetModules();
+    build.version = '';
+
+    const unversioned = await import('./device');
+
+    expect(unversioned.requestHeaders('fr')).not.toHaveProperty('X-Kroma-Client');
   });
 
   it('sends the name on every request a client makes', async () => {

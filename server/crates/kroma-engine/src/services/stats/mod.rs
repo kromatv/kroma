@@ -83,11 +83,8 @@ enum Outcome {
 /// Send this install's heartbeat, or do nothing at all if the operator has
 /// switched it off.
 pub fn run(state: &SharedState) -> Result<Report> {
-    let configured = std::env::var("KROMA_STATS_URL").ok();
-    let Some(url) = endpoint(cfg!(debug_assertions), configured) else {
-        return Ok(Report::DevBuild);
-    };
-    report(state, |payload| post(&url, payload))
+    let url = endpoint(cfg!(debug_assertions), std::env::var("KROMA_STATS_URL").ok());
+    url.map_or(Ok(Report::DevBuild), |url| report(state, |payload| post(&url, payload)))
 }
 
 fn report(

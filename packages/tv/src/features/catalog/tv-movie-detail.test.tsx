@@ -12,6 +12,7 @@ import {
 } from '#tv/features/catalog/catalog-stage.fixture';
 import { cutText, seenText } from '#tv/features/catalog/long-text.fixture';
 import { pendingAnswer } from '#tv/shared/pending-answer.fixture';
+import { FilmAheadProvider } from '#tv/shared/playback/film-ahead.component';
 import { TvMovieDetail } from '#tv/features/catalog/tv-movie-detail.component';
 
 vi.mock('#tv/shared/providers/watched.component', () => ({
@@ -57,6 +58,32 @@ function open(item = async () => FULL) {
     nav.go('movie', { item: DUNE }),
   );
 }
+
+const Ahead = ({ item }: Readonly<{ item: MediaItem }>) => <p>{`${item.title} got ready`}</p>;
+
+const ReadyPage = () => (
+  <FilmAheadProvider value={{ Ahead }}>
+    <TvMovieDetail />
+  </FilmAheadProvider>
+);
+
+describe('a film page while it is read', () => {
+  it('has the film got ready to play once its file is known', async () => {
+    const { answer, land } = pendingAnswer<MediaItem>();
+    const client = catalogClient({
+      media: { item: () => answer, aiSuggest: async () => SUGGESTED },
+    });
+    const { go } = await openCatalog({ screens: { movie: ReadyPage }, client }, (nav) =>
+      nav.go('movie', { item: DUNE }),
+    );
+    const before = screen.queryByText('Dune got ready');
+
+    await go(() => land(FULL));
+
+    expect(before).toBeNull();
+    expect(screen.getByText('Dune got ready')).toBeTruthy();
+  });
+});
 
 describe('a film page under a remote', () => {
   it('starts on the play button', async () => {

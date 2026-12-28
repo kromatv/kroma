@@ -237,6 +237,15 @@ the server simply stops honouring its token.
 
 **ACCT-14** (SHIPPED) - A revoked device that returns must pair or sign in afresh.
 
+**ACCT-218** (SHIPPED) - A person can take a server off the list their phone or their
+television keeps. Its profiles are signed out of that device, and nothing changes on the server
+beyond that.
+
+**ACCT-219** (SHIPPED) - A person can take any profile off the picker of their phone, once a
+question that names it is answered. The profile is signed out of that phone and nothing is
+deleted on the server. A profile the server would offer there again, a Kids profile for
+example, stays off the picker until the person picks its server again.
+
 ### A forgotten profile PIN
 
 Status: **SHIPPED**

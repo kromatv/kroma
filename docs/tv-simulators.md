@@ -1,16 +1,20 @@
 # The Samsung and LG simulators
 
 The native TV app (`clients/tv-native`) runs on a simulated Samsung or LG
-television, on a Linux computer or a Mac, with its real C++ runtime, the
-remote's keys and real video. On Linux nothing sits in between: no VM, no
-display and no GPU, so it runs in a container too. A Mac runs it in a Linux VM
-([Lima](https://lima-vm.io), `brew install lima`).
+television, on a Mac, Linux or Windows computer, with its real C++ runtime, the
+remote's keys and real video. The runtime is a program of the computer: no VM,
+no emulator, and no display or GPU needed, so it runs in a container too.
 
 ```bash
-clients/tv-native/scripts/simulator/install-packages.sh   # once, on Debian or Ubuntu
 bun run simulate:tizen --no-logs                          # Samsung
 bun run simulate:webos --no-logs                          # LG
 ```
+
+It needs macOS 14 or later, Windows 10 version 1809 or later, or Linux. On
+Debian and Ubuntu, `clients/tv-native/scripts/simulator/install-packages.sh`
+installs the few packages it runs with. To play films it needs libmpv, which is
+`brew install mpv` on a Mac and `libmpv-2.dll` in a directory of the `PATH` on
+Windows.
 
 Each command signs the TV in to the public demo, bundles the app and starts it:
 about half a minute, nearly all of it the bundle. Without `--no-logs` it goes
@@ -22,6 +26,7 @@ on printing the app's logs until Ctrl+C.
 | `--keep-session` | Leaves the TV signed in, or signed out, as it is. |
 | `--tv <year>` | Behaves as a TV of that model year, 2018 to 2026: a TV's speed, its system version and the codecs it refuses. |
 | `--bundle <file>` | Starts a bundle made before, in two seconds: `webos/build/bundle/index.webos.hbc` or `tizen/build/bundle/index.tizen.hbc`, as a path from `clients/tv-native`. |
+| `--gui` | Also shows the TV in a window, where the keyboard is the remote. |
 | `--dev-server <url>` | Loads the JavaScript from `bunx expo start`, with Fast Refresh. |
 | `--instance <name>` | A second TV beside the first, with its own screen and data. |
 
@@ -55,14 +60,21 @@ the focus is.
 ## Where its runtime comes from
 
 The C++ runtime takes about twenty minutes to compile. `tv-simulators.yml`
-compiles it on every push to `main` that changes the app's native code, and
+compiles it on every push to `main` that changes the app's native code, for
+Apple silicon, for Linux on x86-64 and aarch64, and for Windows on x86-64, and
 publishes it on the `vendor-tv-simulators` release, which `simulatorRuntimes`
 in `clients/tv-native/app.json` names. The simulator downloads the one for the
-native code of its checkout, 6 MB for Samsung and 10 MB for LG.
+native code of its checkout, about 15 MB.
 
 A branch that changes native code, or that upgrades a native dependency, has
 none published. The simulator then compiles it, which takes the compilers:
-`install-packages.sh all`.
+`install-packages.sh all` on Debian or Ubuntu, Xcode's command line tools, CMake
+and Ninja on a Mac. Windows compiles none: pack one on Linux or in WSL, from
+`clients/tv-native`, and start it with `--runtime <archive>`.
+
+```bash
+bunx rn-tv tizen simulator pack --for windows-x64 --out .
+```
 
 ## What it does not show
 

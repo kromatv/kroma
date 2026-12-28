@@ -4,10 +4,10 @@ use serde_json::json;
 
 use super::*;
 use crate::lifecycle::test_fixtures::{
-    breaking_bad, detail, movie_detail, raw_detail, req, show_detail, wanted,
+    detail, movie_detail, raw_detail, req, show_detail, wanted,
 };
 use crate::lifecycle::test_support::{
-    film_req, host_without_tmdb, insert_req, show_req, test_host, wanted_pairs, TestHost,
+    breaking_bad, film_req, host_without_tmdb, insert_req, show_req, test_host, wanted_pairs, TestHost,
 };
 use crate::testing::FakeTmdb;
 

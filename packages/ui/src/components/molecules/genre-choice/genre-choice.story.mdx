@@ -1,0 +1,48 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Box } from '#ui/components/atoms/box';
+import { artOf, Leading, Narrowing } from './genre-choice.fixtures';
+
+export const story = defineStory({
+  group: 'Input',
+  args: { size: 'sm', artwork: true },
+  controls: { size: ['sm', 'tv'] },
+  render: ({ size, artwork }) => (
+    <Box w={size === 'tv' ? 1120 : 620}>
+      <Narrowing size={size} artOf={artwork ? artOf : undefined} />
+    </Box>
+  ),
+});
+
+One genre picked from all of them at a glance. Each is a tile near a square: a picture of one of its titles, and at its foot the name on the genre's own colour, with how many titles it holds. They stand in alphabetical order in the reader's language, since a reader looks for a name, not for a rank.
+
+It is what a sheet, a panel or a dialog holds. `<GenrePicker>` puts it behind a control. A page of genres, where the tiles are large, is a grid of `<CategoryTile>`.
+
+```tsx
+<GenreChoice genres={genres} artOf={pictureOf} value={genre} all={titles.length} onPick={setGenre} />
+```
+
+<Scene name="Narrowing a list">
+  `all` puts every genre first, for a list that can go back to the whole. The one in force wears a ring and a check.
+</Scene>
+
+<Scene name="Leading to a page">
+  Without `value`, a press opens the genre rather than keeping it, so no tile claims to be on.
+
+  <Box w={620}>
+    <Leading artOf={artOf} />
+  </Box>
+</Scene>
+
+<Scene name="No artwork" args={{ artwork: false }}>
+  The colour alone carries the tile, for a library with no pictures yet.
+</Scene>
+
+<Do>
+- Give `artOf` a small picture: a tile is under 420 px wide.
+- Pass `width` where the room is known, so the tiles are there on the first frame.
+</Do>
+
+<Dont>
+- Sort the genres yourself. The order follows the reader's language.
+- Use it for a few choices with no picture. That is a `<Select>`.
+</Dont>

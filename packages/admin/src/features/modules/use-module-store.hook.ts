@@ -1,11 +1,11 @@
 import type { StoreModule, StoreUpdateResult } from '@kromatv/client/modules';
-import { moduleWords } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
 import { useAsyncAction } from '@kromatv/module-sdk';
 import { useLocale, useT } from '@kromatv/ui';
-import { message } from '#admin/shared/module-api/module-api';
 import { InstallModal } from '#admin/features/modules/module-install.component';
+import { message } from '#admin/shared/module-api/module-api';
 import { useModuleApi } from '#admin/shared/module-api/use-module-api.hook';
+import { nameAmong } from '#admin/shared/module-permissions/module-places';
 
 type RefreshAll = () => Promise<void>;
 
@@ -31,11 +31,8 @@ function updateFailure(result: StoreUpdateResult, nameOf: NameOf, t: Translate):
 }
 
 function useNameOf(modules: readonly StoreModule[]): NameOf {
-  const locale = useLocale();
-  return (id) => {
-    const module = modules.find((m) => m.id === id);
-    return module ? moduleWords(module, locale).name : id;
-  };
+  const nameOf = nameAmong(modules, useLocale());
+  return (id) => nameOf(id) ?? id;
 }
 
 /** Updates the modules the catalog has newer versions of: all at once, or one,

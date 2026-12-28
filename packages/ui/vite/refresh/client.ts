@@ -15,13 +15,17 @@ interface Hot {
 
 type Exports = Readonly<Record<string, unknown>>;
 
+const NOTHING = () => undefined;
+
+const callable = (made: object) => (typeof made === 'function' ? made : NOTHING);
+
 /** `first`, read through an object that can become another definition under the
  *  components that hold it. */
 function holding(first: object): Held {
   let current = first;
-  const shown = new Proxy(typeof first === 'function' ? () => undefined : {}, {
-    apply: (_, self, args) =>
-      typeof current === 'function' ? Reflect.apply(current, self, args) : undefined,
+  let called = callable(first);
+  const shown = new Proxy(typeof first === 'function' ? NOTHING : {}, {
+    apply: (_, self, args) => Reflect.apply(called, self, args),
     get: (_, key) => Reflect.get(current, key),
     has: (_, key) => Reflect.has(current, key),
     ownKeys: () => Reflect.ownKeys(current),
@@ -32,6 +36,7 @@ function holding(first: object): Held {
   });
   const become = (next: object) => {
     current = next;
+    called = callable(next);
   };
   return { shown, become };
 }

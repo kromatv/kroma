@@ -51,8 +51,9 @@ function logTail() {
   let shows = NO_LINE;
   return {
     keep: (chunk: Buffer | string) => {
-      const said = `${partial}${String(chunk)}`.split('\n');
-      partial = said.pop() ?? '';
+      const text = `${partial}${String(chunk)}`;
+      const said = text.split('\n').slice(0, -1);
+      partial = text.slice(text.lastIndexOf('\n') + 1);
       lines.push(...said.filter(Boolean));
       lines.splice(0, Math.max(0, lines.length - TAIL_LINES));
       for (const line of said.filter(shows)) {

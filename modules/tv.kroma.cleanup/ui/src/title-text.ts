@@ -29,11 +29,13 @@ export function amountOf(t: ModuleTranslate, rows: readonly Titled[]): string {
     : some;
 }
 
-function seasonsOf(t: ModuleTranslate, rows: readonly Titled[]): string {
-  const [first = 0, ...others] = new Set(rows.map(({ title }) => title.season ?? 0));
-  return others.length > 0
-    ? t('content.seasonCount', { count: others.length + 1 })
-    : t('content.season', { number: first });
+const seasonOf = ({ title }: Titled) => title.season ?? 0;
+
+function seasonsOf(t: ModuleTranslate, first: Titled, rows: readonly Titled[]): string {
+  const { size } = new Set(rows.map(seasonOf));
+  return size > 1
+    ? t('content.seasonCount', { count: size })
+    : t('content.season', { number: seasonOf(first) });
 }
 
 function nameOf(title: Title): string {
@@ -48,7 +50,7 @@ export function whichOf(t: ModuleTranslate, rows: readonly Titled[]): string {
     return '';
   }
   if (second) {
-    return `${amountOf(t, rows)} · ${seasonsOf(t, rows)}`;
+    return `${amountOf(t, rows)} · ${seasonsOf(t, first, rows)}`;
   }
   return nameOf(first.title);
 }

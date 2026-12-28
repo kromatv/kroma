@@ -6,7 +6,7 @@ import android.os.HandlerThread
 import android.os.Process
 import android.view.Choreographer
 import android.view.Surface
-import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 
 /** For how long the thread of the app waits for a picture that is being drawn, when its window goes. */
@@ -57,13 +57,10 @@ internal class Projector(
   fun hide() {
     wanted = null
     val isDrawnOn = isShown
-    val left = CountDownLatch(1)
-    hand.post {
-      runCatching(::leave)
-      left.countDown()
-    }
+    val left = FutureTask(::leave)
+    hand.post(left)
     if (isDrawnOn) {
-      left.await(LEAVE_MS, TimeUnit.MILLISECONDS)
+      runCatching { left.get(LEAVE_MS, TimeUnit.MILLISECONDS) }
     }
   }
 

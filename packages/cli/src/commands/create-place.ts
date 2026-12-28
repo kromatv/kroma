@@ -23,13 +23,13 @@ function cdTo(cwd: string, dir: string): string[] {
 }
 
 /** What to type next, one command a line. */
-export function nextSteps({ target, cwd, home, root }: Site): string {
-  const kroma = home === 'kroma' ? 'bun run kroma' : 'bunx kroma';
+export function nextSteps({ target, cwd, root }: Site): string {
   const here = root ? ` ${relative(root, target)}` : '';
   const tested = existsSync(join(target, 'server'));
   return [
     ...cdTo(cwd, root ?? target),
-    `${kroma} dev${here}    # run it on a KROMA server, and rebuild it on every save`,
-    ...(tested ? [`${kroma} test${here}   # run its tests`] : []),
+    `bun run kroma dev${here}    # run it on a KROMA server, and rebuild it on every save`,
+    `bun run kroma icon${here}   # draw its icon, in the browser`,
+    ...(tested ? [`bun run kroma test${here}   # run its tests`] : []),
   ].join('\n');
 }

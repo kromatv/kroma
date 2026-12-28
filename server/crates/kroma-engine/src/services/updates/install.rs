@@ -201,11 +201,8 @@ pub fn install_automatically(state: &SharedState) -> Result<Option<Status>> {
     };
     let _guard = exclusive();
     refuse_unless_free(state)?;
-    if !unattended_now(state) {
-        return Ok(Some(super::status(state)));
-    }
     let status = verified(state)?;
-    if !still_offered(&status, &target) {
+    if !unattended_now(state) || !still_offered(&status, &target) {
         return Ok(Some(status));
     }
     let op = Operation {

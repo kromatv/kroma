@@ -43,12 +43,7 @@ function FoundList({ servers, address, onPick }: Readonly<ListProps>) {
   return (
     <Box gap={8}>
       <Text color="textMuted">{t('setup.importOnThisNetwork')}</Text>
-      <ChoiceList.Root
-        size="md"
-        label={t('setup.importOnThisNetwork')}
-        value={picked}
-        onValueChange={pick}
-      >
+      <ChoiceList.Root label={t('setup.importOnThisNetwork')} value={picked} onValueChange={pick}>
         {servers.map((server) => (
           <ImportServerChoice key={server.id} server={server} />
         ))}

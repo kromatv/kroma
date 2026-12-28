@@ -8,6 +8,7 @@ import {
 import { OnboardingScreen } from '#mobile/components/onboarding-screen.component';
 import { invitationLink } from '#mobile/lib/invitation';
 import { hasAgreedTo } from '#mobile/lib/links/agreed-servers';
+import { goBack } from '#mobile/lib/nav';
 import { useSession } from '#mobile/lib/session';
 
 const NO_LINK: ArrivingInvitation = { link: '', agreed: false };
@@ -15,9 +16,8 @@ const NO_LINK: ArrivingInvitation = { link: '', agreed: false };
 function Join({ arriving }: Readonly<{ arriving: ArrivingInvitation }>) {
   const router = useRouter();
   const invitation = useInvitation(arriving);
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
-    <OnboardingScreen onBack={leave}>
+    <OnboardingScreen onBack={() => goBack(router)}>
       {invitation.opened ? (
         <InvitedAccount invitation={invitation.opened} />
       ) : (

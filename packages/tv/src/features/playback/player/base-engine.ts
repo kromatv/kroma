@@ -5,14 +5,12 @@ import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import {
   AT_FILM_START_SEC,
-  decodableAudioCodecs,
-  decodableVideoCodecs,
-  decoderMaxFrame,
   type PlaybackCapabilities,
   resolveMasterStart,
   STALL_NUDGE_SEC,
 } from '@kromatv/core';
 import type { AudioFilterMode } from '@kromatv/ui';
+import { type MasterOpening, playerMasterUrl } from '#tv/features/playback/player/master-url';
 import type { EngineListeners, TvEngine } from '#tv/shared/playback/engine';
 
 export interface EngineOptions {
@@ -30,15 +28,6 @@ export interface EngineOptions {
 /** Seconds: a master-mode seek further ahead than this re-anchors, since it is
  * past the anchored remux's production edge. Direct mode always seeks natively. */
 export const NATIVE_SEEK_AHEAD = 60;
-
-/**
- * The filter the SERVER can apply, which is not every mode the app offers:
- * `boost` is plain gain and belongs to whichever engine is decoding, so asking
- * the server for it would spend a re-encode on a filter it does not have.
- */
-export function serverAudioFilter(mode: AudioFilterMode): 'standard' | 'night' | undefined {
-  return mode === 'standard' || mode === 'night' ? mode : undefined;
-}
 
 export abstract class BaseTvEngine implements TvEngine {
   abstract readonly kind: TvEngine['kind'];
@@ -80,23 +69,17 @@ export abstract class BaseTvEngine implements TvEngine {
   }
 
   protected sourceUrl(): string {
-    return this.mode === 'direct'
-      ? this.client.media.streamUrl(this.item.id)
-      : this.client.media.hlsMasterUrl(this.item.id, false, this.baseSec, this.rendition, {
-          // Always declared: a server that is told nothing copies a codec this device may play as
-          // silence.
-          copyCodecs: this.declaredAudioCodecs(),
-          videoCodecs: this.declaredVideoCodecs(),
-          maxFrame: decoderMaxFrame(this.item, this.capabilities),
-        });
+    return this.mode === 'direct' ? this.client.media.streamUrl(this.item.id) : this.masterUrl();
   }
 
-  protected declaredVideoCodecs(): string[] {
-    return decodableVideoCodecs(this.capabilities);
+  protected masterUrl(): string {
+    return playerMasterUrl(this.opening());
   }
 
-  protected declaredAudioCodecs(): string[] {
-    return decodableAudioCodecs(this.capabilities);
+  /** The title as it opens over the server where the clock stands. */
+  protected opening(): MasterOpening {
+    const { client, item, rendition, capabilities, baseSec: startSec } = this;
+    return { client, item, startSec, rendition, capabilities };
   }
 
   /** Moves the anchor of a master opened at `url` to the keyframe its remux really

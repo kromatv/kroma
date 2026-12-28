@@ -64,3 +64,15 @@ pub const VARIANTS: [Variant; 19] = [
 const fn variant(name: &'static str, weights: Weights, traits: Traits) -> Variant {
     Variant { name, weights, traits }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_first_one_is_the_home_as_everybody_sees_it() {
+        let home = variant("home", Weights::HOME, Traits::HOME);
+
+        assert_eq!(format!("{:?}", VARIANTS[0]), format!("{home:?}"));
+    }
+}

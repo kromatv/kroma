@@ -50,7 +50,7 @@ function Held({ shown, flagged, catalog, onOpen, onChanged }: Readonly<HeldProps
       <Section.Header>
         <Section.Title size="shelf">{t('admin.modulesTabInstalled')}</Section.Title>
       </Section.Header>
-      <ListRow.Group size="md">
+      <ListRow.Group>
         {sorted.map((m) => (
           <InstalledModuleRow
             key={m.id}

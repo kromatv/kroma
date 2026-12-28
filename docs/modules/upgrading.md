@@ -10,7 +10,7 @@ what it brings.
 In the folder whose `package.json` depends on `@kromatv/sdk`, run:
 
 ```bash
-bunx kroma upgrade
+bun run kroma upgrade
 ```
 
 It does four things:
@@ -35,7 +35,7 @@ under `modules/`, the command runs over all of them.
 Then run the tests, and commit `package.json` with both lock files:
 
 ```bash
-bunx kroma test
+bun run kroma test
 ```
 
 ## Choose the version
@@ -43,7 +43,7 @@ bunx kroma test
 `--to` takes a version, and goes back as well as forward:
 
 ```bash
-bunx kroma upgrade --to 0.1.41
+bun run kroma upgrade --to 0.1.41
 ```
 
 Every release since the first, 0.1.39, stays on npm: none is ever removed, so a
@@ -59,7 +59,7 @@ too, and move to the release when it comes out.
 pull request:
 
 ```bash
-bunx kroma upgrade --notes upgrade.md
+bun run kroma upgrade --notes upgrade.md
 ```
 
 The file is left alone when the SDK is already the newest one.

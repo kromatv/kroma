@@ -207,6 +207,34 @@ fn a_database_that_never_went_back_has_nothing_to_bring_back() {
 }
 
 #[test]
+fn a_kept_copy_cut_in_pages_of_another_size_is_named_and_not_brought_back() {
+    let notes = Notes::new("rewind-other-pages");
+    notes.upgraded_to(2);
+    notes.write("kept");
+    let conn = Connection::open(notes.beside("module.sqlite.at-v3")).unwrap();
+    conn.execute_batch("PRAGMA page_size = 8192; PRAGMA user_version = 3;").unwrap();
+
+    let refused = bring_back(&notes.path, 3).unwrap_err().to_string();
+
+    assert!(refused.ends_with("module.sqlite.at-v3"), "{refused}");
+    assert_eq!(bodies(&notes.path), ["kept"]);
+}
+
+#[test]
+fn a_database_that_cannot_be_kept_first_does_not_go_back() {
+    let notes = Notes::new("rewind-unkept");
+    notes.upgraded_to(1);
+    notes.upgraded_to(2);
+    notes.write("kept");
+    std::fs::create_dir(notes.beside("module.sqlite.at-v2")).unwrap();
+
+    let refused = rewind(&notes.path, 1).unwrap_err().to_string();
+
+    assert!(refused.starts_with("keep ") && refused.ends_with("module.sqlite.at-v2"), "{refused}");
+    assert_eq!(bodies(&notes.path), ["kept"]);
+}
+
+#[test]
 fn a_database_that_is_not_there_has_no_version_and_is_not_created() {
     let notes = Notes::new("rewind-absent");
 

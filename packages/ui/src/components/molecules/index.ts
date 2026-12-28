@@ -76,6 +76,8 @@ export type { FactStripRootProps, FactStripValueProps } from './fact-strip';
 export { FactStrip } from './fact-strip';
 export type { FieldInputProps, FieldRootProps, FieldTextareaProps } from './field';
 export { Field } from './field';
+export type { GenreChoiceProps } from './genre-choice';
+export { GenreChoice } from './genre-choice';
 export type { HintKey, HintProps } from './hint';
 export { HINT_KEYS, Hint } from './hint';
 export type {
@@ -103,7 +105,7 @@ export { Legend } from './legend';
 export type { ListItemProps, ListRootProps } from './list';
 export { List } from './list';
 export type { ListGroupProps, ListRowRootProps, ListRowSize } from './list-row';
-export { ListRow, listRowVariants } from './list-row';
+export { ListRow, listRowVariants, useListRowHeight } from './list-row';
 export type { MarkerMediaProps, MarkerOrientation, MarkerRootProps, MarkerVariant } from './marker';
 export { Marker } from './marker';
 export type { MediaCardProps } from './media-card';

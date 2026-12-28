@@ -58,3 +58,48 @@ fn a_season_s_file_on_disk_is_read_for_its_root() {
 
     assert_eq!(contents.edit.title.as_deref(), Some("Book One: Water"));
 }
+
+fn named(text: &str) -> Vec<(u32, Option<String>, Option<String>)> {
+    parsed(text, TVSHOW)
+        .seasons
+        .into_iter()
+        .map(|(number, edit)| (number, edit.title, edit.overview))
+        .collect()
+}
+
+#[test]
+fn a_show_s_file_names_and_describes_its_seasons() {
+    let seasons = named(
+        r#"<tvshow><title>Avatar</title>
+             <namedseason number="2"> Book Two: Earth </namedseason>
+             <namedseason number="0">Shorts</namedseason>
+             <seasonplot number="2">Aang looks for a teacher.</seasonplot>
+             <seasonplot number="3">The Fire Nation wakes.</seasonplot></tvshow>"#,
+    );
+
+    let text = |text: &str| Some(text.to_string());
+    assert_eq!(
+        seasons,
+        [
+            (0, text("Shorts"), None),
+            (
+                2,
+                text("Book Two: Earth"),
+                text("Aang looks for a teacher.")
+            ),
+            (3, None, text("The Fire Nation wakes.")),
+        ]
+    );
+}
+
+#[test]
+fn a_show_s_file_that_only_numbers_a_season_or_gives_no_number_names_none() {
+    let seasons = named(
+        r#"<tvshow><namedseason number="1">Season 1</namedseason>
+             <namedseason number="two">Earth</namedseason>
+             <namedseason>Fire</namedseason>
+             <seasonplot number="4"> </seasonplot></tvshow>"#,
+    );
+
+    assert_eq!(seasons, []);
+}

@@ -43,6 +43,23 @@ fn a_series_a_person_marked_as_a_favourite_there_is_on_their_list_here() {
 }
 
 #[test]
+fn each_series_of_a_page_is_found_by_its_name_and_one_with_no_name_is_not() {
+    let there = vec![
+        series("s1", json!({ "title": "Dark" })),
+        series("s2", json!({ "title": "Lost" })),
+        series("s3", json!({})),
+    ];
+    let said = ["s1", "s2", "s3"].map(favourite).to_vec();
+    let world = a_household_that_holds(there, ana_said(said));
+    world.has_scanned(&[DARK, "shows/Lost/Season 01/Lost S01E01.mkv"]);
+
+    let ran = world.imports();
+
+    assert_eq!(ran.import.report.states, states(3, 2, 1));
+    assert_eq!(saved_by_ana(&world).len(), 2);
+}
+
+#[test]
 fn a_series_is_found_by_the_id_another_catalogue_gives_it_before_its_name() {
     let dunkel = series(
         "s1",

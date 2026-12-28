@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The public demo of KROMA (demo.kroma.tv): the 10-foot TV experience in a browser, a thin shell over @kromatv/tv.",
+  "description": "The TV app of the public demo (demo.kroma.tv): the 10-foot TV experience in a browser, a thin shell over @kromatv/tv.",
   "author": "KROMA",
   "license": "AGPL-3.0-or-later",
   "repository": {
@@ -15,8 +15,6 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "preview:edge": "wrangler dev",
-    "deploy": "bun run build && wrangler deploy",
     "typecheck": "bun check"
   },
   "dependencies": {
@@ -35,7 +33,6 @@
     "@vitejs/plugin-react": "^6.3.1",
     "lightningcss": "^1.33.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
-    "wrangler": "^4.175.0"
+    "vite": "^8.4.4"
   }
 }

@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { onScreen } from '#ui/testing';
 import { Command } from './command.component';
 import type { CommandItem } from './command-list';
+import { useCommandPages } from './use-command-pages.hook';
 
 const action = (id: string, label: string) => ({ id: `${id}#${label}`, label });
 
@@ -211,6 +212,16 @@ describe('going back out of a list', () => {
     key('Escape');
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes nowhere from the top, and keeps what was typed', () => {
+    const setQuery = vi.fn();
+    const { result } = renderHook(() => useCommandPages({ items: ITEMS, query: 'ho', setQuery }));
+
+    act(() => result.current.back());
+
+    expect(result.current).toMatchObject({ depth: 0, listed: ITEMS });
+    expect(setQuery).not.toHaveBeenCalled();
   });
 
   it('leaves Backspace to the field at the top', () => {

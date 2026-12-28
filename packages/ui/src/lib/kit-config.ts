@@ -3,6 +3,8 @@ import type { FrostBackdropProps, GlassBackdropProps } from '#ui/components/atom
 import type { StyleRuntimeOptions } from '#ui/core/style-runtime';
 import type { ImageBackend } from './image/image-backend.hook';
 import type { CopyText, KitSettings } from './kit-settings';
+import type { HeldMenuBackend } from './surface/held-menu';
+import type { SlidingSheetProps } from './surface/sliding-sheet';
 import type { SurfacePresentation } from './surface/surface-presentation.hook';
 
 /**
@@ -66,6 +68,14 @@ export interface KitConfig<
   /** Copies a text and says whether it did. Absent, the page's Clipboard API,
    *  which a page served over plain http does not have. */
   copyText?: CopyText;
+  /** The system's own menu for a <Menu.Region> a finger holds, on a device that
+   *  has one. Absent or null, the kit draws the menu. */
+  heldMenu?: HeldMenuBackend | null;
+  /** The app's own sheet for a menu on a phone, which a finger slides away.
+   *  Absent or null, the kit draws one. */
+  sheet?: ComponentType<SlidingSheetProps> | null;
+  /** The touch that answers a held <Menu.Region> whose menu the kit draws. */
+  buzz?: () => void;
 }
 
 type Stated = Readonly<Omit<KitConfig, 'frost'>>;
@@ -86,6 +96,9 @@ function backendsOf(config: Stated, parent: KitSettings) {
     image: config.image ?? parent.image,
     glass: config.glass ?? parent.glass,
     copyText: config.copyText ?? parent.copyText,
+    heldMenu: config.heldMenu ?? parent.heldMenu,
+    sheet: config.sheet ?? parent.sheet,
+    buzz: config.buzz ?? parent.buzz,
   };
 }
 

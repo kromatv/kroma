@@ -159,3 +159,14 @@ fn shows_a_finished_walk_settled_can_be_left_unsettled_again() {
     assert!(settled.is_empty());
     assert_eq!(unsettled(&p), ["s1", "s2"]);
 }
+
+#[test]
+fn a_show_that_cannot_be_noted_is_an_error() {
+    let p = pool();
+    p.sql("CREATE TRIGGER full BEFORE INSERT ON settings BEGIN SELECT RAISE(ABORT, 'full'); END");
+    let mut conn = p.get().unwrap();
+
+    let noted = note_unsettled(&conn.transaction().unwrap(), &BTreeSet::from(["s1"]));
+
+    assert!(noted.is_err());
+}

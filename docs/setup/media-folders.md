@@ -191,6 +191,9 @@ Series/
   `<title>`, the season's own name, such as `Book One: Water`, and its `<plot>`.
   A name that only numbers the season, such as `Season 1`, is left out: the
   season keeps its number in your language.
+- `tvshow.nfo` can name and describe the seasons too, the way Kodi writes them:
+  `<namedseason number="1">Book One: Water</namedseason>` and
+  `<seasonplot number="1">`. A season's own `season.nfo` comes first.
 - For an episode, name the file after the episode's video file. KROMA reads its
   `<title>`, its `<plot>` and its `<aired>`, the day it was first shown. A file
   that describes several episodes gives the first.

@@ -1,14 +1,9 @@
 import { type StyleScope, sharedStyle, useStyleScope } from '#ui/core';
 import type { Radius } from '#ui/core/tokens/layout';
 import { useFrostCoat } from '#ui/components/atoms/frost';
-import {
-  CONTROL,
-  type ControlSize,
-  controlRadius,
-  useEntryDefaults,
-} from '#ui/lib/field/field-shell';
+import { CONTROL, type ControlSize, controlRadius } from '#ui/lib/field/field-shell';
 import { useRingScope } from '#ui/lib/focus-ring/ring-scope';
-import { useListGroup } from './list-group.component';
+import { useListGroup, useRowSize } from './list-group.component';
 import type { RowGround } from './list-row-variants';
 
 const memberShape = (radius: Radius, scope: StyleScope) =>
@@ -28,12 +23,11 @@ interface Asked {
  *  and the corner its group hands it. A row in a group draws no surface. */
 export function useRowShell({ size: asked, ground: over = 'artwork' }: Readonly<Asked>) {
   const scope = useStyleScope();
-  const defaults = useEntryDefaults();
   const group = useListGroup();
   const standalone = group === null;
   const member = useMemberShape(group, scope);
   const ground: RowGround = standalone ? over : 'surface';
-  const size = asked ?? group?.size ?? defaults.size;
+  const size = useRowSize(asked);
   const metrics = CONTROL[size];
   const frost = useFrostCoat(
     { borderRadius: controlRadius(metrics, scope) },

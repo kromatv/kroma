@@ -1,11 +1,13 @@
-use kroma_domain::WatchThresholds;
+use kroma_domain::{NotificationEvent, NotificationSpec, WatchThresholds};
 
+use crate::notifications::{StoredNotification, TypeDefault};
 use crate::testing::{temp_pool, TempPool};
 use crate::{
     add_to_list, consume_invite, continue_watching, continue_watching_ids, file_chapters,
-    get_shows_by_ids, get_suggestion, hydratable_ids, imports, is_kids_profile, item_libraries,
-    items_by_ids, mark_finished, markers_for_item, notifications, people_found, phrase_vector,
-    pipeline, previous_run_failed, profile_maturity, prune_wanted, reactions, session_device_id,
+    following_episodes, get_shows_by_ids, get_suggestion, history_since, hydratable_ids, imports,
+    is_kids_profile, item_libraries, items_by_ids, mark_finished, markers_for_item,
+    notifications, people_found, phrase_vector, pipeline, previous_run_failed,
+    profile_maturity, prune_wanted, reactions, session_device_id,
     show_ids_for, show_progress, show_progress_one, sign_in_means, title_edits, title_rules,
     translations, up_next_episode, upsert_progress, user_pin_hash, vector_dim, Phrase, Pool,
     Result,
@@ -166,13 +168,37 @@ const READS: &[(&str, &str, Read)] = &[
     ("the languages held", "translations", |p| {
         translations::stale_langs(p, "item", "e1", &["fr"]).map(drop)
     }),
+    ("the episodes after one", "items", |p| {
+        following_episodes(p, "e1", 1).map(drop)
+    }),
+    ("the switches of a type", "notification_type_prefs", |p| {
+        let kind = TypeDefault {
+            name: "new_episode",
+            pushes: true,
+        };
+        Ok(notifications::allows(&*p.get()?, "u1", news().category, Some(kind)).map(drop)?)
+    }),
+    ("the news to fold into", "notifications", |p| {
+        notifications::insert_notification(&*p.get()?, "u1", &news()).map(drop)
+    }),
+    ("the plays of a period", "play_history", |p| {
+        history_since(p, 0, None, None).map(drop)
+    }),
 ];
 
 fn whole() -> WatchThresholds {
     WatchThresholds::default()
 }
 
-fn library_with_a_started_episode() -> TempPool {
+fn news() -> StoredNotification {
+    let spec = NotificationSpec::new(NotificationEvent::RequestApproved, "title", "body");
+    StoredNotification {
+        group_key: Some("g1".into()),
+        ..StoredNotification::from_spec("n1", &spec, 1)
+    }
+}
+
+pub(super) fn library_with_a_started_episode() -> TempPool {
     let pool = temp_pool("failed-reads");
     pool.get()
         .unwrap()

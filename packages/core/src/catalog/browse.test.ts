@@ -6,10 +6,13 @@ import {
   hasGenre,
   isSortMode,
   letterMarks,
+  SORT_MODES,
   type Sortable,
   sortTitles,
   titleLetter,
 } from './browse';
+import { genreLabel } from './genre';
+import { createTranslator } from '../i18n/i18n';
 
 function title(p: {
   title: string;
@@ -77,6 +80,36 @@ describe('sortTitles', () => {
     expect(localeCompare).not.toHaveBeenCalled();
   });
 
+  it('reads the date of each title once', () => {
+    const read = vi.fn();
+    const items = Array.from({ length: 50 }, (_, at) => ({
+      ...title({ title: `${at}` }),
+      get addedAt() {
+        read();
+        return `2020-01-01T00:00:${String((at * 7) % 50).padStart(2, '0')}Z`;
+      },
+    }));
+
+    sortTitles(items, 'added');
+
+    expect(read).toHaveBeenCalledTimes(50);
+  });
+
+  it.each(SORT_MODES)('puts titles in the order compareTitles gives them by %s', (mode) => {
+    const items = [
+      title({ title: 'Dune', year: 1984, rating: 6.4, addedAt: '2024-02-01T00:00:00Z' }),
+      title({ title: 'Dune', year: 2021, rating: 8, addedAt: '2023-02-01T00:00:00Z' }),
+      title({ title: 'Alien', releaseDate: '1979-05-25', addedAt: '2024-02-01T00:00:00Z' }),
+      title({ title: 'Brazil', year: 1985, rating: 8, addedAt: 'unknown' }),
+      title({ title: 'Heat', releaseDate: '1979-05-25', rating: 8 }),
+      title({ title: 'Up' }),
+    ];
+
+    const sorted = sortTitles(items, mode);
+
+    expect(sorted).toEqual([...items].sort(compareTitles(mode)));
+  });
+
   it('files a title under its sort title and keeps the name shown', () => {
     const lotr: Sortable = {
       title: 'The Lord of the Rings',
@@ -125,6 +158,22 @@ describe('sortTitles', () => {
       title({ title: 'undated' }),
     ];
     expect(sortTitles(items, 'release').map((t) => t.title)).toEqual(['dated', 'undated']);
+  });
+
+  it('puts a title of the lowest rank ahead of one with none', () => {
+    const epoch = '1970-01-01T00:00:00Z';
+    const none = title({ title: 'A', addedAt: 'unknown' });
+    const lowest = title({ title: 'B', rating: 0, releaseDate: epoch, addedAt: epoch });
+
+    const orders = (['added', 'release', 'rating'] as const).map((mode) =>
+      sortTitles([none, lowest], mode),
+    );
+
+    expect(orders).toEqual([
+      [lowest, none],
+      [lowest, none],
+      [lowest, none],
+    ]);
   });
 
   it('exposes a reusable comparator via compareTitles', () => {
@@ -237,8 +286,8 @@ describe('collectGenres', () => {
       title({ title: 'c', genres: ['Action'] }),
     ];
     expect(collectGenres(items)).toEqual([
-      { slug: 'action', name: 'Action', count: 3 },
-      { slug: 'drama', name: 'Drama', count: 1 },
+      { slug: 'action', name: 'action', count: 3 },
+      { slug: 'drama', name: 'drama', count: 1 },
       { slug: 'sci-fi', name: 'Sci-Fi', count: 1 },
     ]);
   });
@@ -248,17 +297,21 @@ describe('collectGenres', () => {
       title({ title: 'a', genres: ['Family'] }),
       title({ title: 'b', genres: ['Familial'] }),
     ];
-    expect(collectGenres(items)).toEqual([{ slug: 'family', name: 'Family', count: 2 }]);
+    expect(collectGenres(items)).toEqual([{ slug: 'family', name: 'family', count: 2 }]);
   });
 
   it('names each genre from its own spelling, not the one at its old index', () => {
     const blank = collectGenres([title({ title: 'a', genres: ['  ', 'Horror'] })]);
-    expect(blank).toEqual([{ slug: 'horror', name: 'Horror', count: 1 }]);
+    expect(blank).toEqual([{ slug: 'horror', name: 'horror', count: 1 }]);
 
-    const unknown = collectGenres([
-      title({ title: 'b', tmdbGenreIds: [10751, 4242, 27], genres: ['Family', '!!!', 'Horror'] }),
+    const unlisted = collectGenres([
+      title({
+        title: 'b',
+        tmdbGenreIds: [10751, 9999, 4242],
+        genres: ['Family', '!!!', 'K-Drama'],
+      }),
     ]);
-    expect(unknown.find((g) => g.slug === 'horror')?.name).toBe('Horror');
+    expect(unlisted.find((g) => g.slug === 'k-drama')?.name).toBe('K-Drama');
   });
 
   it('names a genre its title gave the id of alone by its slug', () => {
@@ -273,12 +326,26 @@ describe('collectGenres', () => {
       title({ title: 'b', tmdbGenreIds: [10751], genres: ['Familial'] }),
     ];
 
-    expect(collectGenres(items)).toEqual([{ slug: 'family', name: 'Family', count: 2 }]);
+    expect(collectGenres(items)).toEqual([{ slug: 'family', name: 'family', count: 2 }]);
+  });
+
+  it('names a genre in the language of the reader, whatever the library was enriched in', () => {
+    const [comedy] = collectGenres([
+      title({ title: 'a', tmdbGenreIds: [35], genres: ['Commedia'] }),
+    ]);
+
+    expect(genreLabel(createTranslator('en'), comedy?.name ?? '')).toBe('Comedy');
+  });
+
+  it('keeps the spelling of a genre no provider lists', () => {
+    const items = [title({ title: 'a', genres: ['K-Drama '] })];
+
+    expect(collectGenres(items)).toEqual([{ slug: 'k-drama', name: 'K-Drama', count: 1 }]);
   });
 
   it('ignores blank/whitespace genres and titles without metadata', () => {
     const items = [title({ title: 'a', genres: ['Action', '  '] }), title({ title: 'b' })];
-    expect(collectGenres(items)).toEqual([{ slug: 'action', name: 'Action', count: 1 }]);
+    expect(collectGenres(items)).toEqual([{ slug: 'action', name: 'action', count: 1 }]);
   });
 });
 

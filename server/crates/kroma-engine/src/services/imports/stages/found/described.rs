@@ -78,8 +78,7 @@ impl<'a> Described<'a> {
         match title.kind {
             TitleKind::Movie => self.film(title),
             TitleKind::Episode => self.episode(title),
-            TitleKind::Series => self.series(title),
-            TitleKind::Other => Ok(None),
+            TitleKind::Series | TitleKind::Other => self.series(title),
         }
     }
 
@@ -132,9 +131,7 @@ impl<'a> Described<'a> {
         if let Some(show) = db::imports::show_by_ids(self.pool, &ids)? {
             return Ok(vec![show]);
         }
-        let Some(named) = name(series.title.as_deref()) else {
-            return Ok(Vec::new());
-        };
+        let Some(named) = name(series.title.as_deref()) else { return Ok(Vec::new()) };
         let shows = match &mut self.shows {
             Some(read) => read,
             unread => unread.insert(db::imports::shows_by_name(self.pool)?),

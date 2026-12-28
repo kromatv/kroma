@@ -11,7 +11,7 @@ describe('<Dialog> under Metro resolution', () => {
     const onClose = vi.fn();
     render(<Dialog.Root open onClose={onClose} title="Rate" titleHidden />);
 
-    fireEvent.click(screen.getByLabelText('Close'));
+    fireEvent.click(screen.getByLabelText('Close', { selector: ':not(button)' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });

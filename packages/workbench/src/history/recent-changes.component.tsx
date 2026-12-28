@@ -33,7 +33,7 @@ function RecentChanges() {
                 {rows.length}
               </Text>
             </Box>
-            <ListRow.Group size="sm">
+            <ListRow.Group>
               {rows.map((row) => (
                 <Row key={`${row.page ? 'page' : 'story'}:${row.id}`} row={row} onOpen={kit.open} />
               ))}

@@ -46,9 +46,7 @@ pub fn with_tmp<T>(out: &Path, work: impl FnOnce(&Path) -> T) -> T {
 /// written. Its folder is made first. Whether it landed: a `write` that answers
 /// false, or writes nothing, leaves `out` as it was.
 pub fn publish(out: &Path, write: impl FnOnce(&Path) -> bool) -> bool {
-    if let Some(dir) = out.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
+    let _ = out.parent().map(std::fs::create_dir_all);
     with_tmp(out, |tmp| write(tmp) && std::fs::rename(tmp, out).is_ok())
 }
 

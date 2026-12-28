@@ -17,14 +17,14 @@ use crate::services::art_embedded::{self, Video};
 use crate::services::chapters;
 use crate::state::SharedState;
 
-use super::{probe_file, ProbeResult};
+use super::{probe_file, Ffprobe, ProbeResult};
 
 /// What probing a file writes to: the catalog, the events clients hear, and
 /// the folder the pictures found inside the file are cached in.
 #[derive(Clone)]
 pub struct Probing {
     pub pool: Pool,
-    pub ffprobe: bool,
+    pub ffprobe: Ffprobe,
     pub bus: Bus,
     pub images: PathBuf,
 }
@@ -33,7 +33,7 @@ impl Probing {
     pub fn of(state: &SharedState) -> Self {
         Self {
             pool: state.db.clone(),
-            ffprobe: state.ffprobe_available,
+            ffprobe: state.ffprobe.clone(),
             bus: state.events.clone(),
             images: images_dir(&state.config.data_dir),
         }
@@ -109,7 +109,7 @@ pub fn probe_one(
     let first_for_item = db::item_has_probed_file(pool, item_id)
         .map(|has| !has)
         .unwrap_or(true);
-    let Some(result) = probe_file(Path::new(abs_path), probing.ffprobe) else {
+    let Some(result) = probe_file(Path::new(abs_path), probing.ffprobe.is_available()) else {
         warn!(file = %file_id, "ffprobe was killed before it answered; leaving the file unprobed");
         return Ok(());
     };
@@ -164,7 +164,7 @@ mod tests {
         }
         let files = db::unprobed_files(&state.db).unwrap();
         let probing = Probing {
-            ffprobe: false,
+            ffprobe: Ffprobe::absent(),
             ..Probing::of(&state)
         };
         let mut rx = state.events.subscribe();

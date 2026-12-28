@@ -23,11 +23,12 @@ async function rowPage(
   const files = await store.files(`${link.owner}/${link.repo}`, [sourceLocale]);
   const source = sourceOf(sourceLocale, localeFiles(shelfOf(workspace.root, files), sourceLocale));
   const base = baseOf(source, link.key);
-  if (base === null) {
+  const file = folderFileOf(source, link.key);
+  const messages = source.files.get(file);
+  if (base === null || !messages) {
     return null;
   }
-  const file = folderFileOf(source, link.key);
-  const rows = rowsFor(source.files.get(file) ?? {}, link.locale);
+  const rows = rowsFor(messages, link.locale);
   const row = rows.some((r) => r.key === link.key) ? link.key : base;
   return `${segments(file)}#${encodeURIComponent(row)}`;
 }

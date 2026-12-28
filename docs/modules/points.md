@@ -204,7 +204,7 @@ The VPN module reads the download engine's kill switch through the `vpn`
 point, which the downloads module defines.
 
 1. Pin the definer's contract in the module's `points/` folder with
-   `bunx kroma point add tv.kroma.torrents`: here
+   `bun run kroma point add tv.kroma.torrents`: here
    `points/tv.kroma.torrents.json`. See
    [Keep a copy of another module's contract](#keep-a-copy-of-another-modules-contract).
 2. Add the call to `module.json`:
@@ -273,7 +273,7 @@ copy changes only when its author refreshes it.
 1. Pin the definer's file:
 
    ```bash
-   bunx kroma point add tv.kroma.torrents
+   bun run kroma point add tv.kroma.torrents
    ```
 
    It copies the file from the definer when it is in the same repository, or
@@ -286,7 +286,7 @@ copy changes only when its author refreshes it.
 2. Later, refresh every pin:
 
    ```bash
-   bunx kroma point sync
+   bun run kroma point sync
    ```
 
    A refresh that would break this module, a new `version` of a point it

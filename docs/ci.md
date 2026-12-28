@@ -71,6 +71,12 @@ install`; every step runs when an earlier one fails, so the log names each
 target that broke. The requirement index is a step of `required`, and the
 Rust coverage is merged by the scan that reads it.
 
+`checks` also reads every shell script with shellcheck (`.shellcheckrc`) and
+every workflow, with the scripts inside it, with actionlint
+(`.github/actionlint.yaml`, which names what the release workflows are still
+excused). `clients/synology/ffmpeg/check.sh` is left out: a change to it builds
+ffmpeg again.
+
 `lanes` lists the changed files through the GitHub API (pull request files, or
 the push's compare) and matches them against `packages/ci-tools/src/lanes/lanes.ts`.
 A change to `.github/workflows/ci.yml` opens every lane; so does a push with no
@@ -445,6 +451,8 @@ missing. When none does, `unstarted-jobs.yml` runs `ci unstarted`, which starts
 the run's lost jobs again, three times at most. It does the same for CI and
 Desktop auto-update on main: in the three days to 2026-12-23, 20 of the 26 red
 CI runs there and all 9 red desktop runs had lost a Mac job and nothing else.
+TV simulators and Wasm host are watched as well: the first run of each with a Mac
+lost it.
 
 It does so for a pull request too. Of its last 300 CI runs on 2026-12-27, 40
 attempts ended red, and 28 of those had lost a Mac job and nothing else: each
@@ -659,11 +667,13 @@ run, which the installer replaces per TV. The LG job needs nothing from LG:
 newest.
 
 `tv-simulators.yml` compiles the same app for the
-[simulators](tv-simulators.md), for Linux on x86-64 and aarch64, and adds what
-is new to the `vendor-tv-simulators` prerelease. A runtime's file name is a hash
-of its native code, so a push that changes none builds nothing. The build jobs
-run the install scripts of dependencies and only read the repository; the
-`publish` job, which writes the release, runs none.
+[simulators](tv-simulators.md), for Apple silicon, for Linux on x86-64 and
+aarch64, and for Windows, which a Linux machine compiles. It adds what is new to
+the `vendor-tv-simulators` prerelease. A runtime's file name is a hash of its
+native code, so a push that changes none builds nothing. Each system is a run of
+`_tv-simulator.yml` and publishes its own as soon as they are built. The build
+jobs run the install scripts of dependencies and only read the repository; the
+`publish` jobs, which write the release, run none.
 
 The web apps are still built beside them. Samsung's ships as four files from
 one build (`clients/tizen/scripts/package-all.ts`): `KROMA-tizen-<v>.wgt` with
@@ -722,6 +732,14 @@ it on GitHub Pages, through the `github-pages` environment, and deploys the
 `kroma-status` Worker, the watcher that stands on Cloudflare. The second
 watcher and the Worker's migrations go out by hand: see
 [`packages/status-watch`](../packages/status-watch/README.md).
+
+### The public demo
+
+`demo.yml` deploys `apps/demo` (demo.kroma.tv). A push to `main` ships its page,
+its Worker and the TV app, and keeps the server visitors get a copy of. A run by
+hand with `server` ticked makes that server again from the last stable release,
+and `deploy.yml` asks for one after each release: see
+[`apps/demo`](../apps/demo/README.md).
 
 ### The app links
 
@@ -829,7 +847,7 @@ same checks and no rewrite, and only an administrator can cut one:
 | environment | holds | read by |
 |---|---|---|
 | `release` | the Apple certificates, profiles and App Store Connect key, the Android keystore, the desktop update key, the Play service account | the build and TestFlight jobs of `release.yml` and `deploy.yml`, `testflight.yml`, `testflight-crashes.yml`, `app-store.yml`, `public-stores.yml`, `desktop-autoupdate.yml`, `apple-signing-doctor.yml` |
-| `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `tv-web.yml`, `repo-worker.yml`, `status.yml`, `open.yml` |
+| `sites` | `CLOUDFLARE_API_TOKEN` | `kit.yml`, `site.yml`, `demo.yml`, `repo-worker.yml`, `status.yml`, `open.yml` |
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
 | `npm` | nothing: npm's trusted publisher names it | the `npm` job of `release.yml` |

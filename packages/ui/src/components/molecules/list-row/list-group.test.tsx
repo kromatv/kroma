@@ -127,15 +127,15 @@ describe('ListRow.Group', () => {
         <ListRow.Root>
           <ListRow.Label>Suit</ListRow.Label>
         </ListRow.Root>
-        <ListRow.Root size="sm">
+        <ListRow.Root size="md">
           <ListRow.Label>Décide</ListRow.Label>
         </ListRow.Root>
       </ListRow.Group>,
     );
     const heightOf = (name: string) =>
       declared(container.querySelector(`[aria-label="${name}"]`) as HTMLElement, 'minHeight');
-    expect(heightOf('Suit')).toBe(`${CONTROL.tv.height}px`);
-    expect(heightOf('Décide')).toBe(`${CONTROL.sm.height}px`);
+    expect(heightOf('Suit')).toBe('68px');
+    expect(heightOf('Décide')).toBe('58px');
   });
 
   it('lines the hairline above a member up with the edges of what it holds', () => {

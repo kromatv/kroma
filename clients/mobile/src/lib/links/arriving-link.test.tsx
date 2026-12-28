@@ -43,6 +43,11 @@ describe('the page a link leads to', () => {
       'kroma://join?server=https%3A%2F%2Fhome.test&invite=i1',
       'https://home.test/join?invite=i1',
     ],
+    [
+      'an invitation that lost its token',
+      'kroma://join?server=https%3A%2F%2Fhome.test',
+      'https://home.test/join?invite=',
+    ],
   ])('is read from %s', (_, link, page) => {
     expect(app.linkedPage(link)?.href).toBe(page);
   });
@@ -51,6 +56,7 @@ describe('the page a link leads to', () => {
     ['a page of the app', 'kroma://item/m1'],
     ['an invitation with no server', 'kroma://join?invite=i1'],
     ['no page', 'kroma://open?page='],
+    ['a link cut short', 'kroma://open?'],
     [
       'a host behind a name',
       `kroma://open?page=${encodeURIComponent('https://home.test@other.test/')}`,

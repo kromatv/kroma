@@ -77,6 +77,17 @@ mod tests {
     }
 
     #[test]
+    fn a_catalog_too_large_to_be_one_and_a_file_that_is_none_are_left_out() {
+        let too_large = format!(r#"{{ "config.limit": "{}" }}"#, "x".repeat(256 * 1024));
+        let dir = shipping(&[("en", r#"{ "config.limit": "Limit" }"#), ("fr", &too_large)]);
+        std::fs::write(dir.path().join("README.md"), "How to translate").unwrap();
+
+        let words = ModuleWords::read(dir.path());
+
+        assert_eq!(words.t("fr", "config.limit"), "Limit");
+    }
+
+    #[test]
     fn a_module_that_ships_no_catalog_reads_every_key_as_itself() {
         let dir = kroma_testing::temp_dir("module-words-none");
 

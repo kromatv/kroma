@@ -180,8 +180,10 @@ describe('createCommand outside a checkout', () => {
     await create(cwd);
 
     const readme = readFileSync(join(cwd, 'tv.acme.notes', 'README.md'), 'utf8');
-    expect(printed()).toMatch(/cd tv\.acme\.notes\nbunx kroma dev .*\nbunx kroma test /);
-    expect(readme).toContain('bunx kroma dev     #');
+    expect(printed()).toMatch(
+      /cd tv\.acme\.notes\nbun run kroma dev .*\nbun run kroma icon .*\nbun run kroma test /,
+    );
+    expect(readme).toContain('bun run kroma dev     #');
   });
 
   it('leaves no placeholder of its templates behind, whatever the kind', async () => {
@@ -310,7 +312,7 @@ describe('createCommand inside a checkout', () => {
     expect(tree(join(cwd, 'modules', 'tv.acme.notes'))).not.toContain('package.json');
   });
 
-  it('tells to run the CLI of the checkout from its root, since npm has no kroma to run', async () => {
+  it('tells to run the CLI of the checkout from its root', async () => {
     const cwd = repo();
     mkdirSync(join(cwd, 'modules', 'elsewhere'));
 
@@ -318,10 +320,8 @@ describe('createCommand inside a checkout', () => {
 
     const readme = readFileSync(join(cwd, 'modules', 'tv.acme.notes', 'README.md'), 'utf8');
     expect(printed()).toMatch(
-      /cd \.\.\/\.\.\nbun run kroma dev modules\/tv\.acme\.notes .*\nbun run kroma test modules/,
+      /cd \.\.\/\.\.\nbun run kroma dev modules\/tv\.acme\.notes .*\nbun run kroma icon .*\nbun run kroma test modules/,
     );
     expect(readme).toContain('bun run kroma dev modules/tv.acme.notes');
-    expect(printed()).not.toContain('bunx');
-    expect(readme).not.toContain('bunx');
   });
 });

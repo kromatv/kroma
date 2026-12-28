@@ -3,6 +3,7 @@
   "connect.addServerTitle": "Ajouter un serveur",
   "connect.authorize": "Autoriser",
   "connect.backToProfiles": "Appuyez sur Retour pour revenir aux profils",
+  "connect.chooseServer": "Choisissez le serveur où se trouve ce profil.",
   "connect.codePrompt": "Saisissez le code à 4 chiffres affiché sur votre téléviseur pour le connecter au compte.",
   "connect.codePromptForUser": "Saisissez le code à 4 chiffres affiché sur votre téléviseur pour le connecter au compte de {name}.",
   "connect.connect": "Connecter",
@@ -22,6 +23,9 @@
   "connect.orInAppSuffix": ", saisissez :",
   "connect.quickConnect": "Connexion rapide",
   "connect.quickConnectUnavailable": "Connexion rapide indisponible",
+  "connect.removeServer": "Retirer {name}",
+  "connect.removeServerSub": "Ses profils seront déconnectés de cet appareil. Rien n'est supprimé sur le serveur.",
+  "connect.removeServerTitle": "Retirer {name} ?",
   "connect.scanOrType": "Scannez le QR code affiché sur votre téléviseur, ou saisissez le code inscrit en dessous.",
   "connect.scanQrConnected": "Scannez ce QR code avec un appareil déjà connecté",
   "connect.scanTvQr": "Touchez pour scanner",
@@ -30,6 +34,8 @@
   "connect.schemeSecure": "Connexion chiffrée (HTTPS)",
   "connect.schemeUnknown": "Aucun serveur n'a encore répondu",
   "connect.searchingServer": "Recherche du serveur KROMA…",
+  "connect.serverAddress": "Adresse du serveur",
+  "connect.serverAddressHint": "Celle que vous ouvrez dans un navigateur, ou une adresse locale comme 192.168.1.50:4040.",
   "connect.serverNotFound": "Serveur KROMA introuvable",
   "connect.serverPlaceholder": "exemple.kroma.net",
   "connect.serverUnownedCheck": "Vérifier à nouveau",
@@ -40,5 +46,6 @@
   "connect.tooManyPending": "Trop d'appareils attendent de se connecter. Réessayez dans un instant.",
   "connect.unreachable": "Aucun serveur ne répond à cette adresse",
   "connect.waitingApproval": "En attente d'approbation sur un autre appareil…",
-  "connect.willConnectSoon": "Votre téléviseur sera prêt dans un instant."
+  "connect.willConnectSoon": "Votre téléviseur sera prêt dans un instant.",
+  "connect.yourServers": "Vos serveurs"
 }

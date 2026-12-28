@@ -42,7 +42,10 @@ export const episodeRowStyles = styles({
 export const episodeRow = sv({
   base: { ...ROW, bg: 'white/2.5', ':hover': { bg: 'white/6' } },
   variants: {
-    watched: { true: { border: 'accent/30' }, false: {} },
+    watched: {
+      true: { border: 'accent/30', ':focus': { borderColor: 'transparent' } },
+      false: {},
+    },
   },
   defaults: { watched: false },
 });
@@ -51,7 +54,10 @@ export const episodeRow = sv({
 export const missingRow = sv({
   base: { ...ROW, bg: 'white/1.5', ':hover': { bg: 'white/5' } },
   variants: {
-    selected: { true: { border: 'accent/45', bg: 'accentWash/8' }, false: {} },
+    selected: {
+      true: { border: 'accent/45', bg: 'accentWash/8', ':focus': { borderColor: 'transparent' } },
+      false: {},
+    },
   },
   defaults: { selected: false },
 });

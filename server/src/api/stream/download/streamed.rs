@@ -119,9 +119,8 @@ fn reap(exit: Exit, permit: OwnedSemaphorePermit, item_id: String) {
     tokio::spawn(async move {
         let detail = all_of(&mut stderr).await;
         let ended = child.wait().await.ok();
-        if let Some(status) = ended.filter(|status| !status.success()) {
-            tracing::warn!(item = %item_id, %status, error = detail.trim(), "download remux exited non-zero");
-        }
+        let failed = ended.filter(|status| !status.success());
+        let _ = failed.map(|status| tracing::warn!("the download of {item_id} ended by {status}: {}", detail.trim()));
         drop(permit);
     });
 }

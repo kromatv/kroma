@@ -32,6 +32,7 @@ const seasonCard = sv({
         border: 'accent/30',
         bg: 'accent/6',
         ':hover': { border: 'accent/60', bg: 'accent/10' },
+        ':focus': { borderColor: 'transparent' },
       },
       locked: { border: 'white/5', bg: 'white/2', ':hover': { border: 'white/5', bg: 'white/2' } },
     },

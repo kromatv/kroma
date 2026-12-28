@@ -120,9 +120,8 @@ impl Seal {
     fn seal(&mut self, said: &[u8]) -> io::Result<Vec<u8>> {
         let mut text = said.to_vec();
         text.resize(said.len().next_multiple_of(BLOCK), 0);
-        self.says
-            .seal_in_place_append_tag(Aad::empty(), &mut text)
-            .map_err(|_| io::Error::other("sealing failed"))?;
+        let sealed = self.says.seal_in_place_append_tag(Aad::empty(), &mut text);
+        sealed.map_err(|_| io::Error::other("sealing failed"))?;
         sized(&text)
     }
 
@@ -145,10 +144,10 @@ impl Keys {
         let from = Salt::new(HKDF_SHA256, SALT).extract(secret);
         let key = |of: &[u8]| {
             let mut key = <[u8; KEY_LEN]>::default();
-            from.expand(&[of, all.as_ref()], HKDF_SHA256)
-                .and_then(|bytes| bytes.fill(&mut key))
-                .map(|()| key)
-                .map_err(|_| io::Error::other("deriving the keys failed"))
+            let named = [of, all.as_ref()];
+            let filled = from.expand(&named, HKDF_SHA256).and_then(|bytes| bytes.fill(&mut key));
+            let filled = filled.map_err(|_| io::Error::other("deriving the keys failed"));
+            filled.map(|()| key)
         };
         Ok(Self {
             server: key(b"server")?,

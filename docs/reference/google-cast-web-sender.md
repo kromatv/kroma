@@ -109,6 +109,9 @@ Source: [chrome.cast.media.Media](https://developers.google.com/cast/docs/refere
   still alive.
 - `currentTime` "is only updated sporadically"; `getEstimatedTime()` estimates
   the position from the last report.
+- `customData` is optional in the media of a status
+  ([Media playback messages](https://developers.google.com/cast/docs/media/messages),
+  read on 2026-12-28), so the key itself may be missing.
 - `playerState` is `IDLE`, `PLAYING`, `PAUSED` or `BUFFERING`; `idleReason` is
   `CANCELLED`, `INTERRUPTED`, `FINISHED` or `ERROR`.
 - `play`, `pause`, `seek` and `editTracksInfo` take a request and two

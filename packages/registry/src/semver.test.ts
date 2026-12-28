@@ -46,6 +46,7 @@ describe('compareRaw', () => {
 
   it('ranks a numeric identifier below an alphanumeric one', () => {
     expect(compareRaw('1.0.0-1', '1.0.0-alpha')).toBeLessThan(0);
+    expect(compareRaw('1.0.0-alpha', '1.0.0-1')).toBeGreaterThan(0);
   });
 
   it('treats a longer prerelease chain as the higher one', () => {

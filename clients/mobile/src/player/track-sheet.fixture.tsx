@@ -5,8 +5,18 @@ import type { ComponentProps, ReactNode } from 'react';
 import { vi } from 'vitest';
 import { dub, movie } from '#mobile/lib/downloads/media-item.fixture';
 
+interface PanelProps {
+  visible: boolean;
+  onClose: () => void;
+  onRequestClose: () => void;
+  children: ReactNode;
+}
+
 export const trail: string[] = [];
 const panel: { leave: () => void } = { leave: () => undefined };
+
+/** The room the film plays in, if any. */
+export const room = { live: false };
 
 export const back = () => act(() => panel.leave());
 
@@ -24,16 +34,15 @@ vi.doMock('#mobile/lib/i18n', () => ({ useT: () => translate }));
 vi.doMock('#mobile/lib/lang-prefs.hook', () => ({
   useLangPrefs: () => ({ setAudio: note('keep audio'), setSubtitle: note('keep subtitle') }),
 }));
-vi.doMock('#mobile/player/room/room-chrome.component', () => ({
-  OutsideRoom: ({ children }: { children: ReactNode }) => children,
-}));
+vi.doMock('#mobile/player/room/player-room', () => ({ useInRoom: () => room.live }));
 vi.doMock('#mobile/player/player-panel.component', () => ({
-  PlayerPanel: (props: { visible: boolean; onRequestClose: () => void; children: ReactNode }) => {
+  PlayerPanel: (props: PanelProps) => {
     panel.leave = props.onRequestClose;
-    return props.visible ? props.children : null;
+    return props.visible ? <SheetWayOut close={props.onClose}>{props.children}</SheetWayOut> : null;
   },
 }));
 
+const { SheetWayOut } = await import('#mobile/components/ui');
 const { TrackSheet } = await import('./track-sheet.component');
 
 type Sheet = ComponentProps<typeof TrackSheet>;
@@ -67,7 +76,7 @@ function sheetOf(props: Partial<Sheet>) {
   return (
     <TrackSheet
       visible
-      onClose={note('close')}
+      onClose={() => note('close')()}
       engine={engine}
       subs={subs}
       item={FILM}
@@ -87,10 +96,14 @@ export function open(props: Partial<Sheet> = {}) {
 
 export const press = (text: string) => fireEvent.click(screen.getByText(text));
 
-export const rows = () => screen.queryAllByRole('button').map((row) => row.textContent);
+const written = () =>
+  [...document.querySelectorAll('button, [role="button"], [role="switch"]')].filter(
+    (row) => row.textContent !== '',
+  );
+
+export const rows = () => written().map((row) => row.textContent);
 
 export const chosen = () =>
-  screen
-    .queryAllByRole('button')
-    .filter((row) => row.querySelector('svg'))
+  written()
+    .filter((row) => row.getAttribute('aria-selected') === 'true')
     .map((row) => row.textContent);

@@ -225,6 +225,33 @@ mod tests {
     }
 
     #[test]
+    fn a_file_with_no_path_on_the_disk_is_not_written() {
+        let p = pool();
+        let nowhere = MediaFile {
+            abs_path: None,
+            ..file("f1", "/media/m1.mkv", false)
+        };
+        let items = vec![movie("m1", "Dune", "lib", vec![nowhere])];
+
+        sync_all(&p, &[lib("lib")], &[], &items, &HashMap::new()).unwrap();
+
+        assert!(unprobed_files(&p).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_scan_that_cannot_read_what_it_stored_before_fails() {
+        let p = pool();
+        let items = vec![movie("m1", "Dune", "lib", vec![file("f1", "/media/m1.mkv", false)])];
+        sync_all(&p, &[lib("lib")], &[], &items, &HashMap::new()).unwrap();
+        p.sql(
+            "PRAGMA foreign_keys = OFF; UPDATE files SET item_id = x'00'; \
+             PRAGMA foreign_keys = ON;",
+        );
+
+        assert!(sync_all(&p, &[lib("lib")], &[], &items, &HashMap::new()).is_err());
+    }
+
+    #[test]
     fn a_scan_that_cannot_write_a_file_fails_on_both_the_probed_and_unprobed_paths() {
         let p = pool();
         p.sql(

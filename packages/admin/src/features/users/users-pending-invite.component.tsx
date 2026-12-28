@@ -85,7 +85,7 @@ export function PendingInvite({ inv, onChange }: Readonly<{ inv: Invite; onChang
     t(p.labelKey),
   );
   return (
-    <ListRow.Root size="md">
+    <ListRow.Root>
       <ListRow.Label>{rights.join(', ') || t('permissions.playback')}</ListRow.Label>
       <ListRow.Hint>
         {t('admin.expiresOn', {

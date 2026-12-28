@@ -33,6 +33,7 @@ fn a_film_s_file_gives_its_names_tagline_summary_date_genres_people_rating_studi
         edit,
         tmdb,
         elsewhere,
+        ..
     } = parsed(HEAT, MOVIE);
 
     assert_eq!(edit.title.as_deref(), Some("Heat"));
@@ -269,6 +270,7 @@ fn an_episode_s_file_gives_its_first_episode_s_name_summary_and_air_date() {
         edit,
         tmdb,
         elsewhere,
+        ..
     } = parsed(PILOT, EPISODE);
 
     assert_eq!(edit.title.as_deref(), Some("Pilot"));

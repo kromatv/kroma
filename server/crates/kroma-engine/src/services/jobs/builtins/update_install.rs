@@ -10,13 +10,12 @@ pub(super) const SPEC: Builtin = Builtin {
 };
 
 pub(super) fn run(ctx: &JobContext) -> Result<()> {
-    match updates::install_automatically(&ctx.state)?.and_then(|status| status.operation) {
-        Some(op) => ctx.info(prepared(&op)),
-        None if ctx.state.playback.watched() => {
-            ctx.info("nothing is installed while somebody watches");
-        }
-        None => ctx.info("no automatic update is ready"),
-    }
+    let started = updates::install_automatically(&ctx.state)?.and_then(|status| status.operation);
+    let idle = match ctx.state.playback.watched() {
+        true => "nothing is installed while somebody watches",
+        false => "no automatic update is ready",
+    };
+    ctx.info(started.map_or_else(|| idle.to_owned(), |op| prepared(&op)));
     Ok(())
 }
 

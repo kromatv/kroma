@@ -29,7 +29,7 @@ looking for the code and is not part of the requirement; the mapping lives in
 | Samsung TV | `clients/tizen` | 10-foot UI, remote-only input |
 | LG TV | `clients/webos` | 10-foot UI, remote-only input |
 | Other TV | `clients/tv-native` | Apple TV / Android TV native |
-| Public demo | `clients/tv-web` | The 10-foot UI at demo.kroma.tv, on one shared account; it reaches no other server |
+| Public demo | `apps/demo` | The TV app, the web app and the admin at demo.kroma.tv, each visitor on a server of their own; it reaches no other server |
 | Mobile | `clients/mobile` | Offline downloads |
 | Desktop | `clients/desktop` | 10-foot UI, gamepad or remote; auto-update |
 | NAS | `clients/synology` | Packaging, not a client |
@@ -167,6 +167,13 @@ experience the televisions render, on a fixed stage, and bridges a gamepad onto 
 events a remote raises. A window with a mouse attached does not make it a pointer app, and
 web is where the pointer model lives.
 
+- **SURF-91** (SHIPPED) - Whatever opens shows how to leave it: a page has a way back or
+  stands in a menu, a question has a cancel, and any other dialog or panel has a close
+  button. A key or a press outside is never the only way. A television is the exception:
+  its remote has Back.
+- **SURF-92** (SHIPPED) - A sheet that rises from the bottom of a phone has no close button.
+  It shows a grabber, and closes when it is slid down, on a press outside, on Android's Back,
+  and on Close among the actions a screen reader offers.
 - **SURF-23** (SHIPPED) - **Pointer**, on web, is the reference model: dense layouts, hover
   affordances, a visible cursor, right-click and keyboard shortcuts. Every other model is a
   deliberate departure from it. Web is the only pointer surface.

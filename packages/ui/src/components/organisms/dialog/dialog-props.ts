@@ -22,6 +22,7 @@ export interface DialogRootProps {
    *  even though nothing visible renders it. */
   pad?: number;
   /** Keep `title` as the accessible name only; the visible header is the
-   *  content's own. */
+   *  content's own. A panel nothing else closes shows it beside its close
+   *  button. */
   titleHidden?: boolean;
 }

@@ -57,6 +57,18 @@ describe('settleModules', () => {
     expect(dropped).toHaveBeenCalledWith('a', expect.stringMatching(/^dependency cycle/));
   });
 
+  it('drops the batch when a module fails, in its own words, as its dependencies are read', () => {
+    const registry = new ModuleRegistry();
+    const dropped = vi.fn();
+    const get = vi.fn().mockThrow('not today');
+    const broken = Object.defineProperty(mod('broken'), 'optionalDependencies', { get });
+
+    const kept = settleModules(registry, [mod('ok'), broken], dropped);
+
+    expect(kept).toEqual([]);
+    expect(dropped).toHaveBeenCalledWith('ok', 'dependency cycle (not today)');
+  });
+
   it('leaves a module the registry already holds alone', () => {
     const registry = new ModuleRegistry().register(mod('a'));
 

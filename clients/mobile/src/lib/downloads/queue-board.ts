@@ -51,15 +51,20 @@ export class QueueBoard {
     this.draw.items(new Map(this.items));
   }
 
+  /** How many times in a row a title was interrupted. */
+  interruptions(id: string): number {
+    return this.attempts.get(id) ?? 0;
+  }
+
   lineUp(queue: string[]): void {
     this.queue = queue;
     this.draw.queued(queue);
   }
 
   takeNext(): MediaItem | undefined {
-    const [id = '', ...rest] = this.queue;
-    this.lineUp(rest);
-    return this.items.get(id);
+    const [next] = this.queue.map((id) => this.items.get(id));
+    this.lineUp(this.queue.slice(1));
+    return next;
   }
 
   park(id: string): void {

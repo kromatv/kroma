@@ -6,6 +6,7 @@ use std::sync::Arc;
 use kroma_config::Config;
 use kroma_db::Pool;
 use kroma_engine::infra::logbuf::LOG_BUFFER;
+use kroma_engine::infra::probe::Ffprobe;
 use kroma_engine::point::Point;
 use kroma_engine::services::settings::Settings;
 use kroma_engine::state::{AppState, SharedState};
@@ -20,7 +21,7 @@ const HOST_TOKEN_CHARS: usize = 32;
 /// What the boot has read, opened and found by the time the state is built.
 pub struct Parts {
     pub config: Config,
-    pub ffprobe_available: bool,
+    pub ffprobe: Ffprobe,
     pub db: Pool,
     pub settings: Settings,
 }
@@ -29,13 +30,16 @@ impl Parts {
     /// Say what this server is, then open its database and read its settings.
     /// Profiling goes in first, so it sees the first statement.
     pub fn open(config: Config) -> anyhow::Result<Self> {
-        let ffprobe_available = startup::announce(&config);
+        startup::announce(&config);
+        let ffprobe = Ffprobe::default();
+        let (asked, searched) = (ffprobe.clone(), config.clone());
+        std::thread::spawn(move || startup::look_for_programs(&searched, &asked));
         profiling::install();
         let db = startup::open_db(&config)?;
         let settings = Settings::load(&db);
         Ok(Self {
             config,
-            ffprobe_available,
+            ffprobe,
             db,
             settings,
         })
@@ -46,9 +50,8 @@ impl Parts {
 /// calls under its network policy.
 pub fn build(parts: Parts) -> (SharedState, Arc<Supervisor>) {
     let (state, supervisor) = assembled(parts);
-    if let Err(error) = state.network.install() {
-        tracing::error!("the network policy could not be installed: {error:#}");
-    }
+    let installed = state.network.install();
+    let _ = installed.inspect_err(|e| tracing::error!("the network policy could not be installed: {e:#}"));
     (state, supervisor)
 }
 
@@ -58,7 +61,7 @@ fn assembled(parts: Parts) -> (SharedState, Arc<Supervisor>) {
     let embedder = Point::new("embedder", wiring.contributions.clone());
     let state = AppState::new(
         parts.config,
-        parts.ffprobe_available,
+        parts.ffprobe,
         parts.db,
         parts.settings,
         embedder,
@@ -109,7 +112,7 @@ mod tests {
         let settings = Settings::load(&db);
         let (state, supervisor) = assembled(Parts {
             config,
-            ffprobe_available: false,
+            ffprobe: Ffprobe::absent(),
             db,
             settings,
         });

@@ -23,11 +23,13 @@ mod prepare;
 mod recipe;
 mod small;
 mod streamed;
+mod told;
 
 use super::byte_sink;
 pub use prepare::{discard_download, prepare_download};
 use recipe::{downloadable, recipe_of};
 pub use small::{give_up_small, small_offer};
+use told::told;
 
 /// `?copy=` and `?video=` name codecs the client decodes natively. Absent means
 /// the default (`copy` → `aac,ac3,eac3`; `video` → stream-copy the source);
@@ -72,7 +74,7 @@ pub async fn download_item(
     let sink = byte_sink(&state, &headers, &addr);
     let item = source.item;
     let sent = sent(&state, (&item.id, recipe), (&headers, sink)).await?;
-    Ok(named(sent, &item.title))
+    Ok(told(named(sent, &item.title), &headers))
 }
 
 async fn sent(

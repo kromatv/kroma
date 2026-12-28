@@ -81,11 +81,7 @@ pub fn plan(device: &CastDevice) -> Vec<CastWakeStep> {
 
 /// A kept television as a roster row, for the account `username` that keeps it.
 pub fn asleep_row(device: &CastDevice, username: &str) -> CastReceiver {
-    let network = if device.beside_server {
-        BESIDE_SERVER
-    } else {
-        "WAN"
-    };
+    let network = if device.beside_server { BESIDE_SERVER } else { "WAN" };
     CastReceiver {
         id: device.receiver_id.clone(),
         name: device.name.clone(),

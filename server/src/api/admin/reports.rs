@@ -161,7 +161,7 @@ async fn notify_reporter(state: &SharedState, report: &Report) {
     let Some(reporter) = report.reported_by.clone() else {
         return;
     };
-    let mut spec = NotificationSpec::new(
+    let spec = NotificationSpec::new(
         event,
         &format!("notifications.report.{key}.title"),
         &format!("notifications.report.{key}.body"),
@@ -170,9 +170,7 @@ async fn notify_reporter(state: &SharedState, report: &Report) {
     .subject(media_subject(report))
     .data(&event_data(report))
     .link(format!("/{}/{}", subject_route(report), report.subject_id));
-    if let Some(moderator) = report.resolved_by.as_deref() {
-        spec = spec.actor(moderator);
-    }
+    let spec = report.resolved_by.iter().fold(spec, NotificationSpec::actor);
     tell(state, Audience::user(&reporter), spec).await;
 }
 

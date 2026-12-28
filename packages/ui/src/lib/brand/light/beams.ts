@@ -1,10 +1,10 @@
-import { type Band, bandsOf } from './mesh';
+import { type Band, bandsOf, evenly } from './mesh';
 import { chance, mix } from './numbers';
-import { deepTone, GOLD, lightTone, type Tone, WHEEL } from './palette';
+import { deepTone, lightTone, type Tone, TOP, WHEEL } from './palette';
 
 interface Flight {
   count: number;
-  steps: number;
+  steps: readonly number[];
   /** How far the film has run when the first and the last of them come in. */
   from: number;
   to: number;
@@ -18,14 +18,15 @@ interface Flight {
   satin: number;
   /** How strong the weakest and the strongest are. */
   strong: readonly [number, number];
-  tones: readonly Tone[];
+  /** A colour of the wheel as their light has it. */
+  lit: (tone: Tone) => Tone;
 }
 
 /** The threads that come out of the black first, and the wide beams, with their fibres. */
 const FLIGHTS: readonly Flight[] = [
   {
     count: 18,
-    steps: 28,
+    steps: evenly(28),
     from: 0,
     to: 3,
     goes: [7, 9.4],
@@ -33,11 +34,11 @@ const FLIGHTS: readonly Flight[] = [
     aside: [0.5, 1.7],
     satin: 0.7,
     strong: [0.75, 1],
-    tones: WHEEL.map((_, i) => lightTone(i)),
+    lit: lightTone,
   },
   {
     count: 30,
-    steps: 28,
+    steps: evenly(28),
     from: 1.6,
     to: 5.6,
     goes: [8.4, 10],
@@ -45,11 +46,11 @@ const FLIGHTS: readonly Flight[] = [
     aside: [0.75, 1.6],
     satin: 1,
     strong: [0.2, 0.55],
-    tones: WHEEL.map((_, i) => deepTone(i)),
+    lit: deepTone,
   },
   {
     count: 48,
-    steps: 28,
+    steps: evenly(28),
     from: 1.6,
     to: 5.6,
     goes: [8.4, 10],
@@ -57,7 +58,7 @@ const FLIGHTS: readonly Flight[] = [
     aside: [0.7, 1.7],
     satin: 0,
     strong: [0.25, 0.75],
-    tones: WHEEL.map((_, i) => lightTone(i)),
+    lit: lightTone,
   },
 ];
 
@@ -68,7 +69,7 @@ const MEETS = 2.2;
 const facing = (i: number, count: number) => ((i % 2) * 3 + (Math.floor(i / 2) * 6) / count) % 6;
 
 function needle(i: number, flight: Flight): Band {
-  const { count, steps, from, to, goes, wide, aside, satin, strong, tones } = flight;
+  const { count, steps, from, to, goes, wide, aside, satin, strong, lit } = flight;
   const own = (n: number) => chance((i + count) * 7.31 + n);
   const near = (own(1) + own(9) + own(11)) / 1.5 - 1;
   const place = from === 0 ? facing(i, count) : i % 6;
@@ -76,10 +77,10 @@ function needle(i: number, flight: Flight): Band {
   const born = mix(from, to, (i + own(2)) / count);
   const way = [turn * 2 * Math.PI, mix(...aside, own(3)), born, mix(...goes, own(4))];
   const kind = [mix(...wide, own(5) ** 1.8), satin, mix(...strong, own(7) ** 1.5)];
-  const tone = tones[Math.round(place) % tones.length] ?? GOLD;
+  const tone = lit(WHEEL[Math.round(place)] ?? TOP);
   return {
     steps,
-    at: (step, side) => [step / steps, side],
+    at: (step, side) => [step, side],
     own: [...way, ...kind, ...tone],
   };
 }

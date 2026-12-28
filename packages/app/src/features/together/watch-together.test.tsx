@@ -89,7 +89,7 @@ describe('the Watch together button', () => {
     open();
     press(await screen.findByRole('button', { name: 'Watch together' }));
 
-    press(await screen.findByLabelText('Close'));
+    press(await screen.findByRole('button', { name: 'Close' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
