@@ -170,20 +170,17 @@ describe('genreHue / genreColors', () => {
   });
 
   it.each([
-    ['name', 'at the end of its line', 2, 1],
-    ['count', 'up to 60% of the line', 1, 0.86],
-  ])(
-    'keeps the %s of a tile readable %s over a white picture, whatever the hue',
-    (_words, _where, stop, ink) => {
-      const alphas = [...genreScrim('Drame').matchAll(/, 17%, ([\d.]+)\)/g)].map(([, a]) =>
-        Number(a),
-      );
+    ['name, at the end of its line', 2, 1],
+    ['count, up to 60% of the line', 1, 0.86],
+  ])('reads over a white picture whatever the hue: the %s', (_words, stop, ink) => {
+    const alphas = [...genreScrim('Drame').matchAll(/, 17%, ([\d.]+)\)/g)].map(([, a]) =>
+      Number(a),
+    );
 
-      const contrasts = HUES.map((hue) =>
-        whiteInkOn(over(channelsOfHsl(hue, 0.48, 0.17), alphas[stop] ?? 0, WHITE), ink),
-      );
+    const contrasts = HUES.map((hue) =>
+      whiteInkOn(over(channelsOfHsl(hue, 0.48, 0.17), alphas[stop] ?? 0, WHITE), ink),
+    );
 
-      expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(4.5);
-    },
-  );
+    expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(4.5);
+  });
 });
