@@ -34,7 +34,9 @@ vi.mock('@kromatv/ui', async () => {
   return {
     useCast: () => {
       const [, redraw] = useReducer((n: number) => n + 1, 0);
-      useEffect(() => void held.redraws.add(redraw), []);
+      useEffect(() => {
+        held.redraws.add(redraw);
+      }, []);
       return { active: held.active.current, position: () => 60_000 };
     },
   };
@@ -162,9 +164,12 @@ describe('the remote of a TV on the Lock Screen', () => {
     );
   });
 
-  it('drives nothing when no address or no account is known', async () => {
+  it.each([
+    ['the session is gone', () => Promise.reject(new Error('no session'))],
+    ['the device gives none', () => Promise.resolve({ deviceId: 'tv' })],
+  ])('drives nothing when no account is known, nor an address since %s', async (_why, answer) => {
     lockScreen();
-    held.device.mockRejectedValueOnce(new Error('no session'));
+    held.device.mockImplementationOnce(answer);
     held.user.current = null;
     held.active.current = CHROMECAST;
 

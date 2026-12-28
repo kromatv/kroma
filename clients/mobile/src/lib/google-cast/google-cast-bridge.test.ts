@@ -3,6 +3,8 @@ import { connected, fakeTimers, settled, subscribed } from './bridge-rig.fixture
 import { fakeCastSdk, sdkDevice } from './fake-sdk.fixture';
 import { createGoogleCastBridge, SESSION_WAIT_MS } from './google-cast-bridge';
 
+const refuse = () => Promise.reject(new Error('PLAY_SERVICES_MISSING'));
+
 describe('discovery', () => {
   it('reads as no screen in reach before anything subscribes', () => {
     const bridge = createGoogleCastBridge(fakeCastSdk().sdk);
@@ -58,6 +60,30 @@ describe('discovery', () => {
 
     expect(fake.sent.discovery).toEqual(['start', 'stop']);
     expect(fake.listening()).toBe(0);
+  });
+
+  it('goes on for the others when one leaves twice', async () => {
+    const fake = fakeCastSdk();
+    const bridge = createGoogleCastBridge(fake.sdk);
+    const first = bridge.subscribe(() => undefined);
+    bridge.subscribe(() => undefined);
+
+    first();
+    first();
+    await settled();
+
+    expect(fake.sent.discovery).toEqual(['start']);
+    expect(fake.listening()).toBe(3);
+  });
+
+  it('still lists the screens it hears when the SDK refuses its first reads', async () => {
+    const fake = fakeCastSdk();
+    Object.assign(fake.sdk, { startDiscovery: refuse, devices: refuse, sessionDevice: refuse });
+    const { bridge } = await subscribed(fake);
+
+    fake.emitDevices([sdkDevice('tv', 'Living room')]);
+
+    expect(bridge.snapshot().devices.map((device) => device.id)).toEqual(['tv']);
   });
 });
 

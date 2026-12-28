@@ -96,6 +96,16 @@ describe('pinFindings', () => {
     ]);
   });
 
+  it('takes an entry that names no major for the first one', () => {
+    const file = contract();
+    point(file, 'files').version = 2;
+    const speaks = manifest({ contributes: [{ point: 'tv.acme.engines/files' }] });
+
+    expect(texts(pinFindings(speaks, new Map([['tv.acme.engines', file]])))).toEqual([
+      'error contributes tv.acme.engines/files 1: the pinned contract is major 2',
+    ]);
+  });
+
   it('warns about a module point with no pin and refuses one the pin lacks', () => {
     const speaks = manifest({
       consumes: [

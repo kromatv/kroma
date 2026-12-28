@@ -1,10 +1,12 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { press } from '#ui/remote-keys.fixture';
 import { createInputTestHost } from '#ui/testing-input';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { wearsRing } from '#ui/testing';
 import { Menu } from './menu.component';
+import { menuOf } from './menu-tree';
+import { usePanelLevels } from './use-panel-levels.hook';
 
 const { render } = createInputTestHost();
 
@@ -147,17 +149,40 @@ describe('a <Menu.Submenu> under a pointer', () => {
   });
 });
 
+describe('the levels of a menu under a pointer', () => {
+  it('have a row the keys are on where they are open, and none where they are not', () => {
+    const { level } = menuOf(<Menu.Item onSelect={noop}>Team</Menu.Item>, 'Account');
+
+    const { result } = renderHook(() => usePanelLevels(level));
+
+    expect([0, 1].map(result.current.activeAt)).toEqual([0, -1]);
+  });
+});
+
+const OnTv = (team: Readonly<{ alone?: boolean }>) => (
+  <FocusScope>
+    <Team open {...team} />
+  </FocusScope>
+);
+
 function dpad() {
-  render(
-    <FocusScope>
-      <Team open />
-    </FocusScope>,
-  );
+  const view = render(<OnTv />);
   press('ArrowDown');
   press('Enter');
+  return view;
 }
 
 describe('a <Menu.Submenu> under a D-pad', () => {
+  it('gives the dialog back to the menu when its row leaves it', () => {
+    const { rerender } = dpad();
+
+    rerender(<OnTv alone />);
+
+    expect(screen.getByRole('dialog', { name: 'Account' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Email' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'New Team' })).toBeTruthy();
+  });
+
   it('takes the dialog over, titled with its label, on its first row', () => {
     dpad();
 

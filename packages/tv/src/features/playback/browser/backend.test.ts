@@ -4,7 +4,7 @@ import type { KromaClient } from '@kromatv/client';
 import { type AudioTrack, ItemId, type MediaItem } from '@kromatv/client/media';
 import { NATIVE_TV_CAPS, type PlayEnv } from '@kromatv/core';
 import type { AudioFilterMode } from '@kromatv/ui';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const E = vi.hoisted(() => ({ mpv: vi.fn(), start: vi.fn(), avplay: vi.fn(), html: vi.fn() }));
 
@@ -318,6 +318,33 @@ describe('createTvEngine', () => {
         forceNativeHls: true,
       }),
     );
+  });
+});
+
+describe('the call of a browser shell', () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  it('has the voices and the faces of the others where the browser can take them', async () => {
+    const Peer = vi.fn();
+    Peer.prototype.connectionState = 'new';
+    vi.stubGlobal('RTCPeerConnection', Peer);
+
+    const { BROWSER_BACKEND } = await import('./browser-backend');
+
+    expect(BROWSER_BACKEND.call).toEqual({
+      media: expect.objectContaining({ microphone: expect.any(Function) }),
+      Face: expect.any(Function),
+    });
+  });
+
+  it('is not offered in a browser that cannot', async () => {
+    vi.stubGlobal('RTCPeerConnection', undefined);
+
+    const { BROWSER_BACKEND } = await import('./browser-backend');
+
+    expect(BROWSER_BACKEND.call).toBeUndefined();
   });
 });
 

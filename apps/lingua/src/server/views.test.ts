@@ -252,6 +252,29 @@ describe('namespaceView for a contributor', () => {
     ]);
   });
 
+  it('keeps a row of its own for a form the source has no message for', async () => {
+    const store = await seededStore();
+    const source = { 'c.seats': 'Seats', 'c.seats_row_one': 'A row', 'c.seats_row_one_two': 'Two' };
+    const written = { en: source, fr: { 'c.seats_row_one_one': 'Une rangée' } };
+    const files = Object.entries(written).map(([locale, catalog]) => ({
+      kind: 'catalog' as const,
+      locale,
+      file: 'c',
+      path: `loc/${locale}/c.json`,
+      blobSha: 'x',
+      body: JSON.stringify(catalog),
+    }));
+    await store.replaceFiles('o/r', files, []);
+
+    const view = await namespaceView(pageContext(store, null), 'o/r', { locale: 'fr', file: 'c' });
+
+    expect(view?.rows.map((row) => [row.key, row.state])).toEqual([
+      ['c.seats', 'missing'],
+      ['c.seats_row_one', 'missing'],
+      ['c.seats_row_one_one', 'translated'],
+    ]);
+  });
+
   it('has no page for a file the source does not have, or a language the project does not offer', async () => {
     const store = await seededStore();
 

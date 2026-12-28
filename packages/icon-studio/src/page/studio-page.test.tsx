@@ -7,9 +7,9 @@ import { measured, openPage, openStudio, pause, press } from './studio-page.fixt
 
 beforeAll(measured);
 
-const paste = (text: string, onto: Element | Document = document) => {
+const paste = (text: string | null, onto: Element | Document = document) => {
   const event = new Event('paste', { bubbles: true });
-  Object.assign(event, { clipboardData: { getData: () => text } });
+  Object.assign(event, { clipboardData: text === null ? null : { getData: () => text } });
   act(() => {
     onto.dispatchEvent(event);
   });
@@ -179,6 +179,7 @@ describe('the whole icon', () => {
   it('takes an SVG pasted on the page, and leaves any other paste alone', async () => {
     const { design, saved } = await openStudio();
 
+    paste(null);
     paste('a note');
     paste('<svg broken');
     paste('<svg><path d="M7 7"/></svg>', screen.getByRole('searchbox'));

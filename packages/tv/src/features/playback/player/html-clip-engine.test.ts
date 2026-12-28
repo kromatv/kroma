@@ -70,6 +70,41 @@ describe('a clip on the page video', () => {
     expect(fv.get('playbackRate')).toBe(1.5);
   });
 
+  it('plays and pauses the element', () => {
+    const engine = new HtmlClipEngine(fakeVideo().el, TRAILER, fakeListeners());
+
+    engine.play();
+    const playing = !engine.isPaused();
+    engine.pause();
+
+    expect(playing).toBe(true);
+    expect(engine.isPaused()).toBe(true);
+  });
+
+  it.each([
+    ['the browser refuses to play', () => Promise.reject(new DOMException('', 'NotAllowedError'))],
+    ['an old television answers nothing', () => undefined],
+  ])('stays paused where %s', async (_, play) => {
+    const engine = new HtmlClipEngine(fakeVideo({ play }).el, TRAILER, fakeListeners());
+
+    engine.play();
+    await Promise.resolve();
+
+    expect(engine.isPaused()).toBe(true);
+  });
+
+  it('counts as buffered what the playhead reaches without a gap', () => {
+    const fv = fakeVideo({ currentTime: 12 });
+    const engine = new HtmlClipEngine(fv.el, TRAILER, fakeListeners());
+
+    fv.setBuffered([
+      [0, 30],
+      [60, 90],
+    ]);
+
+    expect(engine.bufferedEnd()).toBe(30);
+  });
+
   it('lets go of the file when it is destroyed', () => {
     const fv = fakeVideo();
     const engine = new HtmlClipEngine(fv.el, TRAILER, fakeListeners());

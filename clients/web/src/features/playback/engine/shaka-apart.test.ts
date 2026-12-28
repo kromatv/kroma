@@ -145,6 +145,15 @@ it('asks for a piece the list names ahead, and tells Shaka of it once it asks', 
   expect(progressed.mock.calls.map(([, bytes]) => bytes)).toContain('film'.length);
 });
 
+it('leaves a list that does not come to Shaka, and asks for no piece of it', async () => {
+  asked.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+  const list = downloaded(HOME + LIST, { type: MANIFEST });
+
+  await expect(list).rejects.toMatchObject({ code: 1002 });
+  expect(whatWasAsked()).toEqual([HOME + LIST]);
+});
+
 it.each([
   ['a server not known to answer apart', ELSEWHERE + PART, {}],
   ['anything but a download', HOME + PART, { method: 'HEAD' }],

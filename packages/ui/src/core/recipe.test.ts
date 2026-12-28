@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type StyleDecl, sv, svFor } from '#ui/core';
+import { bindRecipe } from '#ui/core/recipe';
+import { DEFAULT_STYLE_SCOPE } from '#ui/core/style-scope';
 
 describe('sv', () => {
   const card = sv({
@@ -58,6 +60,7 @@ describe('sv', () => {
       variants: { big: { true: { root: undefined } } },
     });
     expect(one({ big: true }).root).toEqual({ padding: 4 });
+    expect(bindRecipe(one, DEFAULT_STYLE_SCOPE)({ big: true }).root).toEqual({ padding: 4 });
   });
 
   it('works with no variants at all', () => {

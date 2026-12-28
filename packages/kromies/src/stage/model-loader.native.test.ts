@@ -6,13 +6,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModelLoader } from './model-loader';
 
 const files = vi.hoisted(() => ({
+  keep: vi.fn((model: string): string | null => `file:///app/${model}`),
   read: vi.fn((_uri: string) => Promise.resolve(new ArrayBuffer(0))),
 }));
 
 vi.mock('expo-asset', () => ({
   Asset: {
     fromModule: (model: string) => ({
-      downloadAsync: () => Promise.resolve({ localUri: `file:///app/${model}`, uri: model }),
+      downloadAsync: () => Promise.resolve({ localUri: files.keep(model), uri: model }),
     }),
   },
 }));
@@ -61,6 +62,7 @@ function shapesOf(model: Object3D): Record<string, number[]>[] {
 }
 
 beforeEach(() => {
+  files.read.mockClear();
   files.read.mockImplementation((uri) => bytesOf(uri.replace('file:///app/', '')));
 });
 
@@ -81,6 +83,15 @@ describe('ModelLoader in an app', () => {
       expect(shapes).toEqual(shapesOf(there.scene));
     },
   );
+
+  it('reads a model the app keeps no copy of from where it comes', async () => {
+    files.keep.mockReturnValueOnce(null);
+
+    const { scene } = await load('popcorn.glb');
+
+    expect(shapesOf(scene)).not.toEqual([]);
+    expect(files.read).toHaveBeenCalledExactlyOnceWith('popcorn.glb');
+  });
 
   it('says when the file is not there', async () => {
     files.read.mockRejectedValue(new Error('no such file'));

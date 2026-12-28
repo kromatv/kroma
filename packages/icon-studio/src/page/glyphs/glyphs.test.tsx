@@ -1,7 +1,9 @@
 import { act, fireEvent, screen } from '@testing-library/react';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { BELL, designOf } from '../../design/icon-design.fixture';
 import { measured, openStudio, pause, press } from '../studio-page.fixture';
+
+let answerLate: (answer: Response) => void = () => undefined;
 
 beforeAll(measured);
 
@@ -112,6 +114,30 @@ describe('the icons of Iconify', () => {
 
     expect(said).toBeTruthy();
     expect(screen.queryByText('mdi:lost has no drawing')).toBeNull();
+  });
+
+  it('are those of the source chosen last, whichever answers first', async () => {
+    const late = new Promise<Response>((answer) => {
+      answerLate = answer;
+    });
+    await openStudio({ answers: (url) => (url.includes('/collection') ? late : iconify(url)) });
+
+    await choose('Brands');
+    await choose('All sets');
+    await search('home');
+    answerLate(manyBrands());
+    await pause();
+
+    expect(found()).toEqual(['mdi:home', 'mdi:lost']);
+  });
+
+  it('say that the search failed when nothing says why', async () => {
+    const wordless = Object.assign(new Response(), { json: vi.fn().mockRejectedValue(null) });
+    await openStudio({ answers: () => wordless });
+
+    await choose('Brands');
+
+    expect(screen.getByText('the search failed')).toBeTruthy();
   });
 
   it('say that Iconify cannot be reached', async () => {

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { git } from '../git.fixture';
 import { put } from '../module-files.fixture';
+import { byCodeUnit } from '../sort';
 import { type CreateOptions, createCommand } from './create';
 import { initCommand } from './init';
 
@@ -24,7 +25,7 @@ function tree(at: string): string[] {
     .filter((e) => e.isFile())
     .map((e) => join(e.parentPath, e.name).slice(at.length + 1))
     .filter((path) => !path.startsWith('.git/'))
-    .sort();
+    .sort(byCodeUnit);
 }
 
 beforeEach(() => {
@@ -54,6 +55,13 @@ describe('initCommand', () => {
     });
     expect(existsSync(join(root(), '.git', 'HEAD'))).toBe(true);
     expect(printed()).toContain('cd Acme Modules\nbun run kroma create');
+  });
+
+  it('names it for what it holds when its folder has no letter to name it by', async () => {
+    await initCommand({ dir: '___', install: false, cwd });
+
+    const { name } = JSON.parse(readFileSync(join(cwd, '___', 'package.json'), 'utf8'));
+    expect(name).toBe('kroma-modules');
   });
 
   it('leaves no placeholder of its templates behind', async () => {
@@ -95,7 +103,10 @@ describe('createCommand in a repository of modules', () => {
     await create();
     await create({ id: 'tv.acme.clock', kind: 'server' });
 
-    expect(readdirSync(join(root(), 'modules')).sort()).toEqual(['tv.acme.clock', 'tv.acme.notes']);
+    expect(readdirSync(join(root(), 'modules')).sort(byCodeUnit)).toEqual([
+      'tv.acme.clock',
+      'tv.acme.notes',
+    ]);
     expect(tree(join(root(), 'modules', 'tv.acme.clock'))).toEqual([
       'README.md',
       'icon.svg',

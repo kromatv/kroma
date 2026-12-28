@@ -46,6 +46,21 @@ describe('audioChoices', () => {
       { index: 2, label: 'VFF · 5.1 · AC3' },
     ]);
   });
+
+  it('numbers a track the file says nothing of by its place in the list', () => {
+    const unnamed = { codec: '', channels: null, language: null, default: false };
+    const item = castItem({
+      audioTracks: [
+        { ...unnamed, index: 4 },
+        { ...unnamed, index: 7 },
+      ],
+    });
+
+    expect(audioChoices(item, keyOnly)).toEqual([
+      { index: 4, label: '#1' },
+      { index: 7, label: '#2' },
+    ]);
+  });
 });
 
 describe('subtitleChoices', () => {

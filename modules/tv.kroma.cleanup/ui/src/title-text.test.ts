@@ -13,6 +13,10 @@ describe('tagOf', () => {
   it('names a file that holds several episodes by its range', () => {
     expect(tagOf({ season: 1, episode: 2, episodeEnd: 3 })).toBe('S01E02-E03');
   });
+
+  it('is empty for a file that has no number', () => {
+    expect(tagOf({})).toBe('');
+  });
 });
 
 describe('episodeName', () => {

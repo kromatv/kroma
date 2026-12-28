@@ -21,6 +21,10 @@ describe('groundAs', () => {
     expect(groundAs('plain', LINEAR)).toEqual({ kind: 'plain', ink: '#000000' });
   });
 
+  it('makes a gradient that has lost its colours black', () => {
+    expect(groundAs('plain', { ...LINEAR, stops: [] })).toEqual({ kind: 'plain', ink: '#000000' });
+  });
+
   it('spreads the same colours from the middle to the corners', () => {
     expect(groundAs('radial', LINEAR)).toEqual({
       kind: 'radial',
