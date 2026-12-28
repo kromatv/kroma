@@ -17,6 +17,7 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
   private lazy var impact = UIImpactFeedbackGenerator(style: .medium)
   private var waiting: (([UIMenuElement]) -> Void)?
   private var beneath: [UIView] = []
+  private var arrivals: NSKeyValueObservation?
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -46,10 +47,7 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     willDisplayMenuFor _: UIContextMenuConfiguration,
     animator: (any UIContextMenuInteractionAnimating)?
   ) {
-    dress()
-    animator?.addAnimations { [weak self] in
-      self?.dress()
-    }
+    dressArrivals(until: animator)
     impact.impactOccurred()
     onOpenChange(["open": true])
   }
@@ -59,6 +57,7 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     willEndFor _: UIContextMenuConfiguration,
     animator: (any UIContextMenuInteractionAnimating)?
   ) {
+    arrivals = nil
     beneath = []
     guard let animator else {
       onOpenChange(["open": false])
@@ -96,6 +95,19 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
       shape.shadowPath = UIBezierPath()
     }
     return UITargetedPreview(view: self, parameters: shape)
+  }
+
+  private func dressArrivals(until animator: (any UIContextMenuInteractionAnimating)?) {
+    guard let window, window.traitCollection.userInterfaceStyle != look else {
+      return
+    }
+    arrivals = window.layer.observe(\.sublayers) { [weak self] _, _ in
+      self?.dress()
+    }
+    animator?.addAnimations { [weak self] in
+      self?.dress()
+      self?.arrivals = nil
+    }
   }
 
   private func dress() {
