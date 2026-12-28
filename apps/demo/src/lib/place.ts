@@ -14,13 +14,14 @@ export function clientOf(path: string): Client {
   return isUnder(path, '/admin') ? 'admin' : 'web';
 }
 
-/** The page of the server an address of the demo shows. */
+/** The page of the server an address of the demo shows. It is always one of the demo's own. */
 export function pageOf(address: string): string {
   const { pathname, search } = new URL(address, 'https://demo');
-  if (clientOf(pathname) === 'tv') {
+  const path = pathname.replace(/^\/+/, '/');
+  if (clientOf(path) === 'tv') {
     return TV_PAGE;
   }
-  return pathname === '/web' ? '/' : `${pathname}${search}`;
+  return path === '/web' ? '/' : `${path}${search}`;
 }
 
 /** The address of the demo that shows a page of the server. */

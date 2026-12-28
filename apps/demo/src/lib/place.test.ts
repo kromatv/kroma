@@ -26,6 +26,14 @@ describe('pageOf', () => {
   ])('shows %s as the page %s', (address, page) => {
     expect(pageOf(address)).toBe(page);
   });
+
+  it.each([
+    ['https://demo//elsewhere.test/page?a=1', '/elsewhere.test/page?a=1'],
+    ['https://demo/.//elsewhere.test', '/elsewhere.test'],
+    ['https://demo//tv', HOME.tv],
+  ])('keeps %s on the demo, as the page %s', (address, page) => {
+    expect(pageOf(address)).toBe(page);
+  });
 });
 
 describe('addressOf', () => {
