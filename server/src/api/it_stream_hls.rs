@@ -6,7 +6,7 @@ use axum::http::{HeaderMap, StatusCode};
 use serde_json::json;
 
 use crate::api::test_support::{
-    demo_item_id, fetch, media_ticket_for, seed_playable_item, test_app, TestApp,
+    demo_item_id, fetch, media_ticket_for, raw, seed_playable_item, test_app, TestApp,
 };
 
 // A Chromecast HD declares one limit for both axes.
@@ -236,7 +236,7 @@ async fn a_title_without_a_file_has_nothing_to_get_ready() {
     let t = test_app();
     let playlist = child(&demo_item_id("Sintel"), "copy", "index.m3u8");
 
-    let (status, ..) = raw(&t.app, "POST", &playlist, Some(&t.token), None, &[]).await;
+    let (status, _) = t.owner().post(&playlist, None).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(t.state.hls.live().await.is_empty());
