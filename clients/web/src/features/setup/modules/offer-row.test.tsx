@@ -1,4 +1,5 @@
 import { StoreModule } from '@kromatv/client/modules';
+import { declared } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import type { Offer, OfferState } from '../module-offers';
@@ -12,6 +13,9 @@ const OFFER: Offer = {
   installed: false,
 };
 
+const PLAIN = 'var(--kroma-border)';
+const ACCENT = 'var(--kroma-accent)';
+
 const STATES: OfferState[] = ['open', 'picked', 'installed'];
 
 it('edges the module picked apart from one that is open or already there', async () => {
@@ -21,10 +25,7 @@ it('edges the module picked apart from one that is open or already there', async
     )),
   );
 
-  const [open, picked, installed] = screen
-    .getAllByRole('checkbox')
-    .map((row) => getComputedStyle(row).borderTopColor);
+  const edges = screen.getAllByRole('checkbox').map((row) => declared(row, 'borderTopColor'));
 
-  expect(installed).toBe(open);
-  expect(picked).not.toBe(open);
+  expect(edges).toEqual([PLAIN, ACCENT, PLAIN]);
 });
