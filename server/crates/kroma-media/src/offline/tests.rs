@@ -9,7 +9,7 @@ use crate::ffmpeg_gate::Footprint;
 use crate::hls::{Pipeline, NVENC};
 use crate::input;
 
-mod silence;
+mod line_starts;
 
 const HOUR: Duration = Duration::from_secs(3600);
 
