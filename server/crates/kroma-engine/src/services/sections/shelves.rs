@@ -4,12 +4,13 @@
 use std::collections::HashMap;
 
 use crate::db;
-use crate::model::Layout;
+use crate::model::{Arrival, Layout};
 use crate::services::reco::rank::quality;
 use crate::services::reco::{taste, Title};
 
 use super::board::{Board, Draft, FETCH, MIN_ITEMS};
 use super::world;
+use kroma_primitives::iso8601_of_secs;
 
 const DAY: i64 = 86_400;
 const NEW_EPISODES_FOR_DAYS: i64 = 21;
@@ -53,6 +54,15 @@ pub(super) fn newest(id: &str) -> Option<bool> {
     }
 }
 
+fn arrival(show: &db::FreshShow) -> Arrival {
+    Arrival {
+        season: show.season,
+        episode: show.episode,
+        count: show.fresh,
+        at: iso8601_of_secs(show.last_at),
+    }
+}
+
 impl<'a> Board<'a> {
     /// The newest films, or shows, of the library at the moment the board
     /// stands at, the latest first.
@@ -69,7 +79,7 @@ impl<'a> Board<'a> {
 
     pub(super) fn recent_movies(&self) -> Option<Draft> {
         let ids = db::recently_added_ids(self.pool, FETCH).unwrap_or_default();
-        Some(Draft::rail(RECENT_MOVIES, self.t("content.recentMovies", &[]), ids))
+        Some(Draft::rail(RECENT_MOVIES, self.t("content.recentMovies", &[]), ids).drawn(Layout::Dense))
     }
 
     pub(super) fn recent_shows(&self) -> Option<Draft> {
@@ -99,12 +109,15 @@ impl<'a> Board<'a> {
             .iter()
             .map(|show| (show.show_id.clone(), self.what_is_new(show)))
             .collect();
+        let arrivals = fed.iter().map(|show| (show.show_id.clone(), arrival(show))).collect();
         let ids = fed.into_iter().map(|show| show.show_id).collect();
-        let mut draft = Draft::rail(NEW_EPISODES, self.t("content.newEpisodes", &[]), ids)
-            .drawn(Layout::Wide)
-            .at_least(1);
-        draft.notes = notes;
-        Some(draft)
+        Some(Draft {
+            notes,
+            arrivals,
+            ..Draft::rail(NEW_EPISODES, self.t("content.newEpisodes", &[]), ids)
+                .drawn(Layout::Episodes)
+                .at_least(1)
+        })
     }
 
     fn what_is_new(&self, show: &db::FreshShow) -> String {
@@ -148,7 +161,11 @@ impl<'a> Board<'a> {
             .collect();
         waiting.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
         let ids = waiting.into_iter().map(|(id, _)| id.clone()).collect();
-        Some(Draft::rail(MY_LIST, self.t("nav.myList", &[]), ids).at_least(MIN_SAVED))
+        Some(
+            Draft::rail(MY_LIST, self.t("nav.myList", &[]), ids)
+                .drawn(Layout::Shelf)
+                .at_least(MIN_SAVED),
+        )
     }
 
     /// What the viewer loved long enough ago to want again.

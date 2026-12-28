@@ -5,13 +5,23 @@ use std::collections::{HashMap, HashSet};
 
 use crate::db::Pool;
 use crate::i18n;
-use crate::model::Layout;
+use crate::model::{Arrival, Layout, LeadPerson};
 use crate::services::reco::rank::is_acclaimed;
 use crate::services::reco::{Appeal, Catalog, Scored, Title, Viewer};
 use crate::state::SharedState;
 
 use super::context::Context;
 use super::shelves::lists_facts;
+
+/// What a row starts from, before it is read.
+#[derive(Debug, Clone, Default)]
+pub(super) enum Starts {
+    #[default]
+    Nowhere,
+    /// The title of this id.
+    Title(String),
+    Person(LeadPerson),
+}
 
 /// A row before it is checked against the rest of the page and hydrated.
 #[derive(Debug, Clone)]
@@ -23,6 +33,8 @@ pub(super) struct Draft {
     /// More than the row shows, so it still fills once other rows took theirs.
     pub ids: Vec<String>,
     pub notes: HashMap<String, String>,
+    pub arrivals: HashMap<String, Arrival>,
+    pub starts: Starts,
     /// Set on a row that claims something of every member ("with this actor",
     /// "like that film"): the lower, the scarcer its members tend to be, and
     /// the earlier it is promised its minimum. `None` for a row any good title
@@ -51,6 +63,8 @@ impl Draft {
             layout: Layout::Rail,
             ids,
             notes: HashMap::new(),
+            arrivals: HashMap::new(),
+            starts: Starts::Nowhere,
             claim: None,
             min: MIN_ITEMS,
             cap: ROW_CAP,
@@ -75,6 +89,11 @@ impl Draft {
 
     pub(super) fn drawn(mut self, layout: Layout) -> Self {
         self.layout = layout;
+        self
+    }
+
+    pub(super) fn starting(mut self, starts: Starts) -> Self {
+        self.starts = starts;
         self
     }
 

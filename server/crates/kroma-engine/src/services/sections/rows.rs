@@ -4,11 +4,11 @@
 use std::collections::HashSet;
 
 use crate::db;
-use crate::model::Layout;
+use crate::model::{Layout, LeadPerson};
 use crate::services::reco::rank::{is_acclaimed, spread};
 use crate::services::reco::{genre, spelled, Feature, Scored, Title};
 
-use super::board::{Board, Draft, CLAIM_GENRE, CLAIM_PERSON, CLAIM_SEED, FETCH, MIN_ITEMS};
+use super::board::{Board, Draft, Starts, CLAIM_GENRE, CLAIM_PERSON, CLAIM_SEED, FETCH, MIN_ITEMS};
 
 const HERO_PICKS: usize = 3;
 const HERO_CAP: usize = 5;
@@ -128,7 +128,9 @@ impl<'a> Board<'a> {
 
     pub(super) fn top_picks(&self) -> Option<Draft> {
         let picks = spread(&self.ranked, FETCH);
-        Some(Draft::rail("for-you", self.t("content.forYou", &[]), Self::ids(picks, FETCH)))
+        let ids = Self::ids(picks.iter().copied(), FETCH);
+        let draft = Draft::rail("for-you", self.t("content.forYou", &[]), ids).drawn(Layout::Stage);
+        Some(self.noted(draft, &picks))
     }
 
     /// "Because you watched X", for the latest titles the viewer clearly
@@ -161,7 +163,12 @@ impl<'a> Board<'a> {
                 kin.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.facts.id.cmp(&b.0.facts.id)));
                 let ids = Self::ids(kin.into_iter().map(|(title, _)| title), FETCH);
                 let heading = self.t("content.becauseYouWatched", &[("title", &name)]);
-                Some(Draft::rail(format!("because:{}", seed.facts.id), heading, ids).claiming(CLAIM_SEED))
+                Some(
+                    Draft::rail(format!("because:{}", seed.facts.id), heading, ids)
+                        .drawn(Layout::Because)
+                        .starting(Starts::Title(seed.facts.id.clone()))
+                        .claiming(CLAIM_SEED),
+                )
             })
             .collect()
     }
@@ -181,7 +188,7 @@ impl<'a> Board<'a> {
                     self.t("content.genreForYou", &[("genre", &name)]),
                     Self::ids(members, FETCH),
                 );
-                Some(draft.at_least(MIN_GENRE_ITEMS).claiming(CLAIM_GENRE))
+                Some(draft.drawn(Layout::Mosaic).at_least(MIN_GENRE_ITEMS).claiming(CLAIM_GENRE))
             })
             .take(GENRE_ROWS)
             .collect()
@@ -209,16 +216,35 @@ impl<'a> Board<'a> {
                     self.t(heading, &[("name", name)]),
                     Self::ids(members.iter().copied(), FETCH),
                 );
-                Some(draft.at_least(MIN_PERSON_ITEMS).claiming(CLAIM_PERSON))
+                Some(
+                    draft
+                        .drawn(Layout::Person)
+                        .starting(Starts::Person(self.somebody(&feature, name)))
+                        .at_least(MIN_PERSON_ITEMS)
+                        .claiming(CLAIM_PERSON),
+                )
             })
             .take(PEOPLE_ROWS)
             .collect()
+    }
+
+    fn somebody(&self, feature: &Feature, name: &str) -> LeadPerson {
+        let theirs = || self.catalog.titles.iter().filter(|title| title.weight_of(feature) > 0.0);
+        LeadPerson {
+            name: name.to_string(),
+            tmdb_id: None,
+            photo: None,
+            directs: matches!(feature, Feature::Director(_)),
+            held: theirs().count(),
+            seen: theirs().filter(|title| self.viewer.taste.seen.contains(&title.facts.id)).count(),
+        }
     }
 
     pub(super) fn acclaimed(&self) -> Option<Draft> {
         let members = self.ranked.iter().map(|s| s.title).filter(|title| is_acclaimed(title));
         Some(
             Draft::rail("acclaimed", self.t("content.acclaimed", &[]), Self::ids(members, FETCH))
+                .drawn(Layout::Lines)
                 .at_least(MIN_ITEMS + 1),
         )
     }
@@ -237,6 +263,7 @@ impl<'a> Board<'a> {
         });
         Some(
             Draft::rail("quick", self.t("content.quickWatch", &[]), Self::ids(members, FETCH))
+                .drawn(Layout::Ends)
                 .at_least(MIN_ITEMS + 1),
         )
     }

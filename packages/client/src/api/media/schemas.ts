@@ -298,7 +298,23 @@ export type SectionItem = z.infer<typeof SectionItem>;
  * reads as a rail, which is how the server serves it to a client that did not
  * ask for it. */
 export const SectionLayout = z
-  .enum(['rail', 'wide', 'ranked', 'spotlight', 'collection', 'hero'])
+  .enum([
+    'rail',
+    'wide',
+    'ranked',
+    'spotlight',
+    'collection',
+    'hero',
+    'episodes',
+    'stage',
+    'because',
+    'person',
+    'mosaic',
+    'dense',
+    'lines',
+    'ends',
+    'shelf',
+  ])
   .default('rail')
   .catch('rail');
 export type SectionLayout = z.infer<typeof SectionLayout>;
@@ -307,12 +323,34 @@ export type SectionLayout = z.infer<typeof SectionLayout>;
  * client draws. */
 export type SectionLayoutRequest = Exclude<SectionLayout, 'rail'>;
 
+/** The episodes a show gained: the latest of them, how many, and when. */
+export const SectionArrival = z.object({
+  season: z.number(),
+  episode: z.number(),
+  count: z.number(),
+  at: z.string(),
+});
+export type SectionArrival = z.infer<typeof SectionArrival>;
+
+const LeadPerson = z.object({
+  type: z.literal('person'),
+  name: z.string(),
+  tmdbId: z.number().nullish(),
+  photo: z.string().nullish(),
+  /** Whether they made these titles rather than played in them. */
+  directs: z.boolean(),
+  /** How many of their titles the library holds, seen or not. */
+  held: z.number(),
+  seen: z.number(),
+});
+
 const SectionRail = z.object({
   id: z.string(),
   title: z.string(),
   reason: z.string().nullish(),
   layout: SectionLayout,
   notes: z.record(z.string(), z.string()).default({}),
+  arrivals: z.record(z.string(), SectionArrival).default({}),
 });
 
 export const Section = SectionRail.extend({ items: z.array(SectionItem) });
@@ -323,9 +361,19 @@ const SectionCard = z.discriminatedUnion('type', [
   ShowHit,
 ]);
 
+/** What a section starts from: a title the viewer watched, or somebody. */
+export const SectionLead = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('title'), entry: SectionCard }),
+  LeadPerson,
+]);
+export type SectionLead = z.infer<typeof SectionLead>;
+
 /** A home rail as a poster grid draws it (`GET /api/home?view=card`): a movie
  * is its `MediaCard`, a show keeps its shape without cast or crew. */
-export const CardSection = SectionRail.extend({ items: z.array(SectionCard) });
+export const CardSection = SectionRail.extend({
+  lead: SectionLead.nullish().catch(null),
+  items: z.array(SectionCard),
+});
 export type CardSection = z.infer<typeof CardSection>;
 
 /** `GET /api/health`. */

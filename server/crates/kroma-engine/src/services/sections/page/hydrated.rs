@@ -5,13 +5,14 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::db;
+use crate::domain::metadata::Metadata;
 use crate::i18n;
 use crate::infra::or_warn::OrWarn as _;
-use crate::model::{Section, SectionItem};
+use crate::model::{Lead, LeadPerson, Section, SectionItem};
 use crate::services::reco::order::{kind_of, LEADS};
 use crate::services::settings;
 
-use super::super::board::{Board, Draft};
+use super::super::board::{Board, Draft, Starts};
 use super::super::shown::HEAD;
 
 pub(super) struct Row<'d> {
@@ -36,19 +37,67 @@ impl Row<'_> {
             .filter_map(|id| read.get(id).map(|item| (*item).clone()))
             .collect();
         let enough = items.len() >= self.draft.min;
-        let notes = items
-            .iter()
-            .filter_map(|item| Some((item.id().to_string(), self.draft.notes.get(item.id())?.clone())))
-            .collect();
         enough.then(|| Section {
             id: self.draft.id.clone(),
             title: self.draft.title.clone(),
             reason: self.draft.reason.clone(),
             layout: self.draft.layout,
-            notes,
+            lead: lead(&self.draft.starts, read, &items),
+            notes: said_of(&items, &self.draft.notes),
+            arrivals: said_of(&items, &self.draft.arrivals),
             items,
         })
     }
+
+    fn reads(&self) -> impl Iterator<Item = &str> {
+        let start = match &self.draft.starts {
+            Starts::Title(id) => Some(id.as_str()),
+            _ => None,
+        };
+        self.kept.iter().copied().chain(start)
+    }
+}
+
+fn said_of<T: Clone>(items: &[SectionItem], said: &HashMap<String, T>) -> HashMap<String, T> {
+    items
+        .iter()
+        .filter_map(|item| Some((item.id().to_string(), said.get(item.id())?.clone())))
+        .collect()
+}
+
+fn lead(starts: &Starts, read: &HashMap<&str, &SectionItem>, items: &[SectionItem]) -> Option<Lead> {
+    match starts {
+        Starts::Nowhere => None,
+        Starts::Title(id) => read.get(id.as_str()).map(|entry| Lead::Title {
+            entry: (*entry).clone(),
+        }),
+        Starts::Person(person) => Some(Lead::Person(pictured(person, items))),
+    }
+}
+
+fn pictured(person: &LeadPerson, items: &[SectionItem]) -> LeadPerson {
+    let credits: Vec<(Option<u64>, Option<String>)> =
+        items.iter().filter_map(metadata_of).filter_map(|meta| credit(meta, &person.name)).collect();
+    LeadPerson {
+        tmdb_id: credits.iter().find_map(|(id, _)| *id),
+        photo: credits.into_iter().find_map(|(_, photo)| photo),
+        ..person.clone()
+    }
+}
+
+fn metadata_of(item: &SectionItem) -> Option<&Metadata> {
+    match item {
+        SectionItem::Movie { item } => item.metadata.as_ref(),
+        SectionItem::Show { show } => show.metadata.as_ref(),
+    }
+}
+
+fn credit(meta: &Metadata, name: &str) -> Option<(Option<u64>, Option<String>)> {
+    let cast = meta.cast.iter().map(|member| (&member.name, member.tmdb_id, &member.profile_url));
+    let crew = meta.crew.iter().map(|member| (&member.name, member.tmdb_id, &member.profile_url));
+    cast.chain(crew)
+        .find(|(credited, ..)| credited.as_str() == name)
+        .map(|(_, id, photo)| (id, photo.clone()))
 }
 
 fn distinct<'d>(ids: impl Iterator<Item = &'d str>) -> Vec<&'d str> {
@@ -69,7 +118,7 @@ pub(super) fn on_disk(board: &Board, mut drafts: Vec<Draft>) -> Vec<Draft> {
 
 #[tracing::instrument(level = "trace", skip_all)]
 pub(super) fn hydrated(board: &Board, rows: Vec<Row>) -> Vec<Section> {
-    let ids = distinct(rows.iter().flat_map(|row| row.kept.iter().copied()));
+    let ids = distinct(rows.iter().flat_map(Row::reads));
     let mut items = db::entities_by_ids(board.pool, &ids)
         .or_warn("the page's rows did not hydrate")
         .unwrap_or_default();

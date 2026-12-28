@@ -47,7 +47,7 @@ fn metadata(film: &Film) -> serde_json::Value {
     let crew = if film.director.is_empty() {
         serde_json::json!([])
     } else {
-        serde_json::json!([{ "name": film.director, "job": "Director" }])
+        serde_json::json!([{ "name": film.director, "job": "Director", "tmdbId": 7, "profileUrl": "/p.webp" }])
     };
     serde_json::json!({
         "tmdbId": film.tmdb.unwrap_or_else(|| TMDB.fetch_add(1, Ordering::Relaxed)),

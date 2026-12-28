@@ -157,6 +157,8 @@ mod contributed_tests;
 #[cfg(test)]
 mod fixtures;
 #[cfg(test)]
+mod leads_tests;
+#[cfg(test)]
 mod order_tests;
 #[cfg(test)]
 mod rows_tests;

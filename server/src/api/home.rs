@@ -30,7 +30,8 @@ pub fn routes() -> Router<SharedState> {
 #[derive(Debug, Deserialize)]
 pub struct HomeQuery {
     pub view: Option<ListView>,
-    /// The layouts the client draws beyond a rail, comma-separated:
+    /// The layouts the client draws beyond a rail, comma-separated, by the
+    /// names of [`Layout`](crate::model::Layout):
     /// `hero,spotlight,ranked,wide`.
     pub layouts: Option<String>,
     /// How many minutes the caller's clock is ahead of UTC.
@@ -64,7 +65,7 @@ pub async fn home(
     .await?;
     let list = visibility::keep_sections(&viewer, list);
     sections::note_shown(&state, (&viewer.user.id, None), &list);
-    let list = sections::adapt(&list, sections::Accepts::parse(q.layouts.as_deref()));
+    let list = sections::adapt(&list, &sections::Accepts::parse(q.layouts.as_deref()));
     Ok(match q.view {
         Some(ListView::Card) => Json(cards(&list)).into_response(),
         None => Json(list).into_response(),
