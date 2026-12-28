@@ -5497,7 +5497,7 @@
     "status": "SHIPPED",
     "text": "A newly matched item fetches its metadata once.",
     "file": "docs/spec/library/README.md",
-    "line": 396
+    "line": 402
   },
   {
     "id": "LIB-42",
@@ -5507,7 +5507,7 @@
     "status": "AGREED",
     "text": "Running series are re-checked on a slow cadence, so a new episode's air",
     "file": "docs/spec/library/README.md",
-    "line": 398
+    "line": 404
   },
   {
     "id": "LIB-43",
@@ -5517,7 +5517,7 @@
     "status": "AGREED",
     "text": "A \"Refresh metadata\" action on any title, season or whole source",
     "file": "docs/spec/library/README.md",
-    "line": 402
+    "line": 408
   },
   {
     "id": "LIB-44",
@@ -5527,7 +5527,7 @@
     "status": "AGREED",
     "text": "A forced refresh **never** discards a manual match or user-chosen",
     "file": "docs/spec/library/README.md",
-    "line": 406
+    "line": 412
   },
   {
     "id": "LIB-45",
@@ -5537,7 +5537,7 @@
     "status": "SHIPPED",
     "text": "When a file disappears from a source, its title is **marked absent**:",
     "file": "docs/spec/library/README.md",
-    "line": 428
+    "line": 434
   },
   {
     "id": "LIB-46",
@@ -5547,7 +5547,7 @@
     "status": "SHIPPED",
     "text": "Content that reappears, because a NAS remounts or a file is moved back",
     "file": "docs/spec/library/README.md",
-    "line": 433
+    "line": 439
   },
   {
     "id": "LIB-47",
@@ -5557,7 +5557,7 @@
     "status": "SHIPPED",
     "text": "A **move** is therefore not a special case. It is an absent path plus a",
     "file": "docs/spec/library/README.md",
-    "line": 437
+    "line": 443
   },
   {
     "id": "LIB-48",
@@ -5567,7 +5567,7 @@
     "status": "SHIPPED",
     "text": "A rescan **only ever marks absent**. It never deletes user data.",
     "file": "docs/spec/library/README.md",
-    "line": 446
+    "line": 452
   },
   {
     "id": "LIB-49",
@@ -5577,7 +5577,7 @@
     "status": "AGREED",
     "text": "Permanently deleting a title's history is an explicit, person-initiated",
     "file": "docs/spec/library/README.md",
-    "line": 452
+    "line": 458
   },
   {
     "id": "LIB-50",
@@ -5587,7 +5587,7 @@
     "status": "SHIPPED",
     "text": "Refreshing metadata and re-running identification are two actions, and",
     "file": "docs/spec/library/README.md",
-    "line": 410
+    "line": 416
   },
   {
     "id": "LIB-51",
@@ -6297,7 +6297,7 @@
     "status": "SHIPPED",
     "text": "When a new version of KROMA reads another title in the name of a file",
     "file": "docs/spec/library/README.md",
-    "line": 441
+    "line": 447
   },
   {
     "id": "LIB-122",
@@ -6338,6 +6338,16 @@
     "text": "Asking for more of a show whose request is still open leaves an episode a",
     "file": "docs/spec/library/monitoring.md",
     "line": 62
+  },
+  {
+    "id": "LIB-126",
+    "domain": "LIB",
+    "space": "library",
+    "number": 126,
+    "status": "SHIPPED",
+    "text": "A show's `tvshow.nfo` file (LIB-84) names its seasons in",
+    "file": "docs/spec/library/README.md",
+    "line": 389
   },
   {
     "id": "MEDIA-1",
