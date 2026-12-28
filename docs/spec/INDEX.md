@@ -653,6 +653,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-123** (AGREED) - A monitored title reads as complete only when the library holds something <sub>[monitoring.md](library/monitoring.md)</sub>
 - **LIB-124** (AGREED) - An episode an open request has already received is switched like any other, <sub>[monitoring.md](library/monitoring.md)</sub>
 - **LIB-125** (AGREED) - Asking for more of a show whose request is still open leaves an episode a <sub>[monitoring.md](library/monitoring.md)</sub>
+- **LIB-126** (SHIPPED) - A show's `tvshow.nfo` file (LIB-84) names its seasons in <sub>[README.md](library/README.md)</sub>
 
 ## MEDIA - [media](media/)
 
