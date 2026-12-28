@@ -14,9 +14,9 @@ const listed = vi.fn<(groups: readonly HeldGroup[]) => void>();
 
 const groupsNow = () => listed.mock.lastCall?.[0] ?? [];
 
-function Area({ onOpenChange, children }: Readonly<HeldAreaProps>) {
+function Area({ lift, onOpenChange, children }: Readonly<HeldAreaProps>) {
   return (
-    <section aria-label="lifted">
+    <section aria-label="lifted" data-lift={lift}>
       {children}
       <button type="button" onClick={() => onOpenChange(true)}>
         system opens
@@ -110,6 +110,22 @@ describe('a region whose menu the system draws', () => {
     expect(screen.getByRole('region', { name: 'lifted' })).toBeTruthy();
     expect(listed).not.toHaveBeenCalled();
     expect(spies.open).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['on a card', undefined, 'card'],
+    ['as it stands when it is a shape of its own', 'bare', 'bare'],
+  ] as const)('is lifted %s', (_how, lift, told) => {
+    render(
+      <KitProvider config={{ heldMenu: { Area, Lines, delay: 150 } }}>
+        <Menu.Root label="Heat">
+          <Menu.Region lift={lift}>Heat</Menu.Region>
+          <Menu.Item onSelect={spies.play}>Play</Menu.Item>
+        </Menu.Root>
+      </KitProvider>,
+    );
+
+    expect(screen.getByRole('region', { name: 'lifted' }).dataset.lift).toBe(told);
   });
 
   it('gives its lines once held past the delay of the system, which is no tap', () => {

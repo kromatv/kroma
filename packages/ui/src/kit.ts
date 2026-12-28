@@ -205,6 +205,7 @@ export { useStableCallback } from './lib/parts/stable-callback.hook';
 export type {
   HeldAreaProps,
   HeldGroup,
+  HeldLift,
   HeldLine,
   HeldLinesProps,
   HeldMenuBackend,

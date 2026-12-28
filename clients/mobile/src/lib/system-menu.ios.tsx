@@ -4,6 +4,7 @@ import {
   type HeldLine,
   type HeldLinesProps,
   type HeldMenuBackend,
+  useGround,
   useTheme,
 } from '@kromatv/ui/kit';
 import { radius } from '#mobile/lib/theme';
@@ -28,12 +29,13 @@ const sectionOf = ({ label = '', lines }: HeldGroup): Section => ({
   actions: lines.map(actionOf),
 });
 
-function Area({ onHold, onOpenChange, children }: Readonly<HeldAreaProps>) {
-  const theme = useTheme();
+function Area({ lift, onHold, onOpenChange, children }: Readonly<HeldAreaProps>) {
+  const { colors } = useTheme();
+  const card = lift === 'card' ? { fill: colors.surface1, corner: radius.md } : { corner: 0 };
   return (
     <HeldMenu
-      fill={theme.colors.surface1}
-      corner={radius.md}
+      {...card}
+      dark={useGround() === 'dark'}
       onHold={onHold}
       onOpenChange={({ nativeEvent }) => onOpenChange(nativeEvent.open)}
     >

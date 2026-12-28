@@ -25,8 +25,9 @@ export interface HeldGroup {
 }
 
 interface HeldMenuProps {
-  fill: ColorValue;
+  fill?: ColorValue;
   corner: number;
+  dark: boolean;
   onHold: () => void;
   onOpenChange?: (event: NativeSyntheticEvent<{ open: boolean }>) => void;
   children: ReactNode;
@@ -37,9 +38,11 @@ interface HeldMenuItemsProps {
   onPick: (event: NativeSyntheticEvent<{ id: string }>) => void;
 }
 
-/** A view iOS lifts into its context menu, on `fill` and cut to `corner`. The
- *  phone vibrates once as the menu opens. `onHold` asks for the `HeldMenuItems`
- *  to draw inside it: until they are, the menu waits for them. */
+/** A view iOS lifts into its context menu, on `fill` and cut to `corner`; with
+ *  no `fill` it is lifted as it stands, without a shadow. The menu is `dark` or
+ *  light whatever the phone wears, and the phone vibrates once as it opens.
+ *  `onHold` asks for the `HeldMenuItems` to draw inside it: until they are, the
+ *  menu waits for them. */
 export const HeldMenu: ComponentType<HeldMenuProps> = requireNativeView('HeldMenu', 'HeldMenuView');
 
 /** What the menu of the `HeldMenu` around it lists. Draws nothing itself. */

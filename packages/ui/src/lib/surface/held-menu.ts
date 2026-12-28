@@ -22,7 +22,12 @@ export interface HeldGroup {
   lines: readonly HeldLine[];
 }
 
+/** What the system lifts a region on: a `card` of the list it stands in, or
+ *  nothing, for one that is `bare`. */
+export type HeldLift = 'card' | 'bare';
+
 export interface HeldAreaProps {
+  lift: HeldLift;
   /** The region is being held: the menu waits for its `Lines`. */
   onHold: () => void;
   onOpenChange: (open: boolean) => void;
