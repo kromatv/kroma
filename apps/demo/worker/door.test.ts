@@ -164,8 +164,21 @@ describe('staying and leaving', () => {
 });
 
 describe('the server', () => {
-  it('answers nobody without a place', async () => {
-    expect((await ask('/api/movies')).status).toBe(401);
+  it('is the shared one for an app that has no place, and closed to it in the same way', async () => {
+    const server = watchServer();
+
+    const answer = await ask('/api/movies');
+    const closed = await ask('/api/admin/store/install', { method: 'POST' });
+
+    expect(await answer.json()).toEqual(SESSION);
+    expect(server.mock.calls[0]?.[0].url).toBe('https://watch.example/api/movies');
+    expect(closed.status).toBe(403);
+    expect(server).toHaveBeenCalledOnce();
+  });
+
+  it('is not asked for a page by whoever has no place, who gets the bar', async () => {
+    expect(await (await ask('/movies/7')).text()).toBe('/');
+    expect(copies).not.toHaveBeenCalled();
   });
 
   it('is asked for the web app and for its answers', async () => {
