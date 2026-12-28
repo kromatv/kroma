@@ -264,6 +264,10 @@ in the last group of the page, with a hint that says what goes.
   on screen.
 - What changes without a press (saved, failed, three results) is announced.
 - The focus ring is never hidden, by a bar or by a card's edge.
+- One accent frame at a time. What is chosen has an accent edge, and the edge gives way
+  to the focus ring: `<ChosenFrame>` on a tile, `chosen` on a `<ListRow.Root>`, and
+  `':focus': { borderColor: 'transparent' }` in a recipe. A check or a tint says it is
+  chosen while the ring is there.
 - On a television, a press sinks the control a few pixels and changes no colour: the
   focus has already lit it, and a darker fill reads as a control that went out.
 - Motion follows the reader's setting.

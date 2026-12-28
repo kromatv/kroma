@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { genreColors, genreScrim, genreWash } from '@kromatv/core';
 import { Box } from '#ui/components/atoms/box';
-import { Focusable } from '#ui/components/atoms/focusable';
+import { ChosenFrame, Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
@@ -32,7 +32,6 @@ const tile = sv({
     name: { font: 'ui', fontWeight: '700', color: 'white' },
     line: { row: true, align: 'center', gap: 6 },
     count: { font: 'ui', fontWeight: '500', color: 'white/86', tabular: true },
-    ring: { fill: true, radius: 'lg', borderWidth: 2, border: 'accent', pointerEvents: 'none' },
     mark: { absolute: true, center: true, radius: 'circle', bg: 'accent' },
     wash: { fill: true, pointerEvents: 'none' },
   },
@@ -129,7 +128,7 @@ function Mark({ size }: Readonly<{ size: GenreTileSize }>) {
   const s = tile({ size });
   return (
     <>
-      <Box style={s.ring} />
+      <ChosenFrame radius="lg" />
       <Box style={s.mark}>
         <Icon name="check" size={CHECK[size]} thickness={3} color="accentInk" />
       </Box>

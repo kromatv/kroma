@@ -6,7 +6,6 @@ import { Kbd } from '#ui/components/atoms/kbd';
 import { RadioFace } from '#ui/components/atoms/radio';
 import { TextField } from '#ui/components/atoms/text-field';
 import { ListRow } from '#ui/components/molecules/list-row';
-import { styles } from '#ui/core';
 import type { ControlSize } from '#ui/lib/field/field-shell';
 import { partsOf } from '#ui/lib/parts/parts';
 import {
@@ -103,11 +102,11 @@ function Choice({ value, disabled, children }: Readonly<QuestionnaireChoiceProps
       ground="surface"
       role={multiple ? 'checkbox' : 'radio'}
       checked={on}
+      chosen={on}
       chevron={false}
       disabled={disabled}
       focusHandle={handle}
       onPress={() => (multiple ? toggle(name, value) : answer(name, value))}
-      style={on ? s.chosen : undefined}
     >
       <ListRow.Leading>
         <Face checked={on} size={FACE[size]} />
@@ -154,10 +153,6 @@ function Input({ label, placeholder }: Readonly<QuestionnaireInputProps>) {
     />
   );
 }
-
-const s = styles({
-  chosen: { bg: 'accentSoft', border: 'accent' },
-});
 
 export type { QuestionnaireChoiceProps, QuestionnaireChoicesProps, QuestionnaireInputProps };
 export { Choice, Choices, Hint, Input, Label };

@@ -6,7 +6,7 @@ import { Text } from '#ui/components/atoms/text';
 import { CONTROL } from '#ui/lib/field/field-shell';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { declared, onScreen, wearsRing } from '#ui/testing';
-import { ListRow } from './list-row.component';
+import { ListRow, type ListRowRootProps } from './list-row.component';
 
 function Anchor({ to, ...host }: Readonly<Record<string, unknown>>) {
   return <View {...host} {...({ href: to } as object)} />;
@@ -399,6 +399,42 @@ describe('ListRow', () => {
     expect(
       Number((declared(rowOf(container, 'Sur la carte'), 'outlineOffset') ?? '').replace('px', '')),
     ).toBeGreaterThan(0);
+  });
+});
+
+const edgeOf = (row: Partial<ListRowRootProps>) => {
+  const { container, unmount } = render(
+    onScreen(
+      <ListRow.Root ground="surface" onPress={vi.fn()} {...row}>
+        <ListRow.Label>Everything</ListRow.Label>
+      </ListRow.Root>,
+    ),
+  );
+  const edge = declared(rowOf(container, 'Everything'), 'borderTopColor');
+  unmount();
+  return edge;
+};
+
+describe('a ListRow that is the choice made', () => {
+  it('has an edge of its own, which gives way to the focus ring', () => {
+    const plain = edgeOf({});
+    const chosen = edgeOf({ chosen: true });
+    const focused = edgeOf({ chosen: true, autoFocus: true });
+
+    expect(chosen).not.toBe(plain);
+    expect(focused).toMatch(/^(transparent|rgba\(0, 0, 0, 0(\.0+)?\))$/);
+  });
+
+  it('has none in a group, whose rows have no edge', () => {
+    const { container } = render(
+      <ListRow.Group>
+        <ListRow.Root chosen onPress={vi.fn()}>
+          <ListRow.Label>Everything</ListRow.Label>
+        </ListRow.Root>
+      </ListRow.Group>,
+    );
+
+    expect(declared(rowOf(container, 'Everything'), 'borderTopWidth')).not.toBe('1px');
   });
 });
 

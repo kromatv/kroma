@@ -125,6 +125,6 @@ const s = styles({
     borderColor: 'transparent',
     ':hover': { borderColor: 'tint/24' },
   },
-  chosen: { borderColor: 'accent' },
+  chosen: { borderColor: 'accent', ':focus': { borderColor: 'transparent' } },
   swatch: { flex: true, radius: 'sm' },
 });

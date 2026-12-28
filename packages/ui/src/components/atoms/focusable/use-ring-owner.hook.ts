@@ -26,12 +26,19 @@ const cornerOf = (placement: RingPlacement, corner: Radius | undefined, scope: S
 
 const nobody = () => false;
 
-/** Whether a <FocusRing> inside has taken the ring, asked only while the ring
- *  is `lit`: a part that mounts in the dark draws the control no second time. */
-function useRingParts({ lit }: Readonly<{ lit: boolean }>) {
+interface RingLight {
+  visible: boolean;
+  lit: boolean;
+}
+
+/** Whether a <FocusRing> inside has taken the ring, asked only while there is
+ *  one to draw: a part that mounts in the dark draws the control no second
+ *  time. The pointer alone draws a ring only on such a part. */
+function useRingParts({ visible, lit }: Readonly<RingLight>) {
   const [parts] = useState(createRingParts);
-  const taken = useSyncExternalStore(parts.subscribe, lit ? parts.taken : nobody, nobody);
-  return { claim: parts.claim, taken };
+  const held = visible || lit ? parts.taken : nobody;
+  const taken = useSyncExternalStore(parts.subscribe, held, nobody);
+  return { claim: parts.claim, taken, drawn: visible || taken };
 }
 
 interface RingOwnerInput {
@@ -60,18 +67,15 @@ export function useRingOwner({
   const lit = hovered && !inert;
   const ringToken = ringOf(placement);
   const corner = cornerOf(placement, scoped?.corner, style);
-  const { claim, taken } = useRingParts({ lit: visible || lit });
+  const { claim, taken, drawn } = useRingParts({ visible, lit });
+  const asked = ring !== false;
+  const ringed = asked && drawn;
+  const token = asked ? ringToken : null;
   const part = useMemo<ControlPart>(
-    () => ({
-      visible,
-      hovered: lit,
-      pressed: false,
-      token: ring === false ? null : ringToken,
-      claim,
-    }),
-    [visible, lit, ring, ringToken, claim],
+    () => ({ visible, hovered: lit, ringed, pressed: false, token, claim }),
+    [visible, lit, ringed, token, claim],
   );
-  const showRing = ring !== false && !taken;
+  const showRing = asked && !taken;
   useRingShapeCheck({ box, label, showRing, visible, hovered: lit });
   return { ringToken, showRing, part, corner };
 }

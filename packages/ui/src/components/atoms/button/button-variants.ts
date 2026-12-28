@@ -111,6 +111,7 @@ const buttonVariants = svFor<{
           bg: 'accentSoft',
           borderColor: 'accentWash/45',
           ':hover': { bg: 'accentSoftHover', borderColor: 'accentWash/60' },
+          ':focus': { borderColor: 'transparent' },
           ':press': { bg: 'accentSoftHover', borderColor: 'accentWash/75' },
         },
         label: { color: 'accentText' },

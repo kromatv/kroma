@@ -21,6 +21,7 @@ const candidateCard = sv({
         border: 'accent/50',
         bg: 'accent/8',
         ':hover': { border: 'accent/50', bg: 'accent/8' },
+        ':focus': { borderColor: 'transparent' },
       },
       false: {},
     },
