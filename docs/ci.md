@@ -71,6 +71,12 @@ install`; every step runs when an earlier one fails, so the log names each
 target that broke. The requirement index is a step of `required`, and the
 Rust coverage is merged by the scan that reads it.
 
+`checks` also reads every shell script with shellcheck (`.shellcheckrc`) and
+every workflow, with the scripts inside it, with actionlint
+(`.github/actionlint.yaml`, which names what the release workflows are still
+excused). `clients/synology/ffmpeg/check.sh` is left out: a change to it builds
+ffmpeg again.
+
 `lanes` lists the changed files through the GitHub API (pull request files, or
 the push's compare) and matches them against `packages/ci-tools/src/lanes/lanes.ts`.
 A change to `.github/workflows/ci.yml` opens every lane; so does a push with no
