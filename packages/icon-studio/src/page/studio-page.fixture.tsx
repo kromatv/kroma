@@ -51,9 +51,8 @@ export const { render } = createInputTestHost({
 });
 
 export async function openPage(desk: Desk | null) {
-  await act(async () =>
-    render(<StudioPage desk={Promise.resolve(desk)} icons={Promise.resolve(ICONS)} />),
-  );
+  const page = <StudioPage desk={Promise.resolve(desk)} icons={Promise.resolve(ICONS)} />;
+  await act(() => Promise.resolve(render(page)));
 }
 
 /** The studio on a module, with a clock of its own. `saved` holds each icon the
@@ -89,14 +88,16 @@ export async function openStudio(opened: Opened = {}) {
 export const pause = () => act(() => vi.advanceTimersByTimeAsync(400));
 
 export const press = async (name: string) => {
-  await act(async () => fireEvent.click(screen.getByRole('button', { name })));
+  await act(() => Promise.resolve(fireEvent.click(screen.getByRole('button', { name }))));
 };
 
 export function slide(name: string, key: string) {
   fireEvent.keyDown(screen.getByRole('slider', { name }), { key });
 }
 
-export function drag(node: Element, [x, y]: readonly [number, number], from = { x: 0, y: 0 }) {
+const CORNER = { x: 0, y: 0 };
+
+export function drag(node: Element, [x, y]: readonly [number, number], from = CORNER) {
   fireEvent.mouseDown(node, { clientX: from.x, clientY: from.y, buttons: 1 });
   fireEvent.mouseMove(document.body, { clientX: from.x + x, clientY: from.y + y, buttons: 1 });
   fireEvent.mouseUp(document.body, { clientX: from.x + x, clientY: from.y + y });

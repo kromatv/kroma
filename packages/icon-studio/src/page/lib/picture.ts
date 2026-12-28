@@ -3,7 +3,7 @@ import type { Ground } from '../../design/icon-design';
 
 /** An SVG as an address a picture can take, whatever letters it holds. */
 export function pictureUrl(svg: string): string {
-  const bytes = Array.from(new TextEncoder().encode(svg), (byte) => String.fromCharCode(byte));
+  const bytes = Array.from(new TextEncoder().encode(svg), (byte) => String.fromCodePoint(byte));
   return `data:image/svg+xml;base64,${btoa(bytes.join(''))}`;
 }
 

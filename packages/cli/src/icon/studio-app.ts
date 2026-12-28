@@ -1,5 +1,5 @@
 import { type Desk, SavedIcon } from '@kromatv/icon-studio';
-import { Hono } from 'hono';
+import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { messageOf } from '../message-of';
 import type { Project } from '../project';
@@ -22,16 +22,20 @@ function deskOf({ project, server }: StudioParts): Desk {
   return { id, name, tagline: description ?? '', svg: readIconFile(project.dir), server };
 }
 
+const localhostOnly: MiddlewareHandler = async (c, next) => {
+  if (!LOOPBACK.has(new URL(c.req.url).hostname)) {
+    return c.json({ error: 'the icon studio answers on localhost only' }, 403);
+  }
+  await next();
+  return undefined;
+};
+
 /** The studio's HTTP side. It writes a file on this machine, so it answers only
  *  pages of its own: a page of another site can neither name this host nor send
  *  it JSON. */
 export function studioApp(parts: StudioParts): Hono {
   const app = new Hono();
-  app.use(async (c, next) =>
-    LOOPBACK.has(new URL(c.req.url).hostname)
-      ? next()
-      : c.json({ error: 'the icon studio answers on localhost only' }, 403),
-  );
+  app.use(localhostOnly);
   app.get('/api/desk', (c) => c.json(deskOf(parts)));
   app.get('/tabler.json', async (c) =>
     c.body(await parts.tabler(), 200, { 'content-type': 'application/json' }),
