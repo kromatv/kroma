@@ -495,14 +495,17 @@ describe('the other tabs', () => {
     show();
     api.updateModules.mockResolvedValue({
       updated: [],
-      failed: [{ id: 'tv.kroma.vpn', error: 'bad checksum' }],
+      failed: [
+        { id: 'tv.kroma.vpn', error: 'bad checksum' },
+        { id: 'tv.gone', error: 'not found' },
+      ],
       needsConsent: [],
     });
     await tab(/^Installed/);
 
     press(await screen.findByRole('button', { name: 'Update all' }));
 
-    expect(await screen.findByText('VPN: bad checksum')).toBeTruthy();
+    expect(await screen.findByText('VPN: bad checksum · tv.gone: not found')).toBeTruthy();
   });
 
   it('shows the plan of an update that asks for more access', async () => {

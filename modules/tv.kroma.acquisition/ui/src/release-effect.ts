@@ -49,7 +49,7 @@ export function autoPickOf<Row extends Pick<ScoredReleaseView, 'score' | 'verdic
     return null;
   }
   return first.rows.reduce<Row | null>(
-    (best, row) => (best == null || (row.score ?? 0) > (best.score ?? 0) ? row : best),
+    (best, row) => (best == null || Number(row.score) > Number(best.score) ? row : best),
     null,
   );
 }

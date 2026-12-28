@@ -43,6 +43,7 @@ def outlines(weight: int) -> dict[str, list]:
 
 table = {str(weight): outlines(weight) for weight in WEIGHTS}
 capital = TTFont(FACE)["OS/2"].sCapHeight
+keys = " | ".join(f"'{weight}'" for weight in WEIGHTS)
 
 OUT.write_text(
     "\n".join(
@@ -52,7 +53,7 @@ OUT.write_text(
             "",
             f"export const CAPITAL = {capital};",
             "",
-            "export const OUTLINES: Record<string, Record<string, readonly [number, string]>> =",
+            f"export const OUTLINES: Record<{keys}, Record<string, readonly [number, string]>> =",
             f"  {json.dumps(table, separators=(',', ':'))};",
             "",
         ]

@@ -9,6 +9,7 @@ import {
   packageIdOf,
   remotePath,
   removeCommands,
+  type Shapes,
   uninstallCommands,
 } from './commands';
 import { type ConnectionOptions, SDB_PORT, SdbConnection } from './connection';
@@ -20,11 +21,6 @@ import { type PushOptions, pushFile } from './sync';
 const ABSOLUTE_PATH = /^\/[A-Za-z0-9._/-]+$/;
 const UNSUPPORTED =
   /(command not found|unknown command|not supported|invalid command|usage:|the device refused)/i;
-const NOTHING_RAN: SdbResult = {
-  verdict: 'failure',
-  code: null,
-  output: 'no command was accepted',
-};
 
 export interface InstallOptions {
   appId: string;
@@ -90,20 +86,27 @@ export async function connect(
 
 async function attempt(
   connection: SdbConnection,
-  commands: readonly string[],
+  [command, ...others]: Shapes,
   log?: LogLine,
 ): Promise<SdbResult> {
-  let first: SdbResult | null = null;
-  for (const command of commands) {
-    log?.(`> ${command}`);
-    const result = await shell(connection, command).then(parseResult, refusedAs);
-    log?.(describeResult(command, result));
+  const first = await run(connection, command, log);
+  if (settles(first)) {
+    return first;
+  }
+  for (const other of others) {
+    const result = await run(connection, other, log);
     if (settles(result)) {
       return result;
     }
-    first ??= result;
   }
-  return first ?? NOTHING_RAN;
+  return first;
+}
+
+async function run(connection: SdbConnection, command: string, log?: LogLine): Promise<SdbResult> {
+  log?.(`> ${command}`);
+  const result = await shell(connection, command).then(parseResult, refusedAs);
+  log?.(describeResult(command, result));
+  return result;
 }
 
 function settles({ verdict, output }: SdbResult): boolean {

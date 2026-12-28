@@ -147,9 +147,6 @@ export class AvplayEngine extends BaseTvEngine {
   }
 
   private handleVisibility(): void {
-    if (this.destroyed) {
-      return;
-    }
     if (document.visibilityState === 'hidden') {
       bestEffort(() => this.api.suspend());
       return;

@@ -17,8 +17,7 @@ export interface LangOption {
 /** {@link PREF_LANGS} as picker rows, labelled for `locale` and sorted by label
  * with that locale's collator. Built fresh per call. */
 export function langOptions(t: Translate, locale?: string): LangOption[] {
-  const options = PREF_LANGS.map((code) => ({ code, label: t(`lang.${code}`) }));
-  return options.sort(byLabel(locale));
+  return PREF_LANGS.map((code) => ({ code, label: t(`lang.${code}`) })).sort(byLabel(locale));
 }
 
 function byLabel(locale?: string): (a: LangOption, b: LangOption) => number {
@@ -36,14 +35,15 @@ function byLabel(locale?: string): (a: LangOption, b: LangOption) => number {
 }
 
 /** Localized language name for an ISO code (any spelling `langBase` knows, so
- * "fre"/"fra"/"fr-FR" all read "Français"), the upper-cased code if unknown, or
- * null when there is no code at all. */
-export function langName(t: Translate, code: string | null | undefined): string | null {
-  if (!code) {
-    return null;
-  }
+ * "fre"/"fra"/"fr-FR" all read "Français"), or the upper-cased code if unknown. */
+export function langNameOf(t: Translate, code: string): string {
   const key = langKey(code);
   return key ? t(key) : code.toUpperCase();
+}
+
+/** {@link langNameOf}, or null when there is no code at all. */
+export function langName(t: Translate, code: string | null | undefined): string | null {
+  return code ? langNameOf(t, code) : null;
 }
 
 /** What a listener tells an audio track by, its codec left out: "Français ·

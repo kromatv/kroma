@@ -1,3 +1,5 @@
+import { channelAt } from '../../design/channel-at';
+
 /** A colour as a picker moves through it: `hue` in degrees, the rest from 0 to 1. */
 export interface Shade {
   hue: number;
@@ -5,10 +7,9 @@ export interface Shade {
   light: number;
 }
 
-const channels = (ink: string) =>
-  [1, 3, 5].map((at) => Number.parseInt(ink.slice(at, at + 2), 16) / 255);
+type Channels = readonly [red: number, green: number, blue: number];
 
-function hueOf([r = 0, g = 0, b = 0]: readonly number[], most: number, spread: number): number {
+function hueOf([r, g, b]: Channels, most: number, spread: number): number {
   if (spread === 0) {
     return 0;
   }
@@ -19,7 +20,7 @@ function hueOf([r = 0, g = 0, b = 0]: readonly number[], most: number, spread: n
 }
 
 export function shadeOf(ink: string): Shade {
-  const rgb = channels(ink);
+  const rgb: Channels = [channelAt(ink, 1), channelAt(ink, 3), channelAt(ink, 5)];
   const most = Math.max(...rgb);
   const spread = most - Math.min(...rgb);
   return { hue: hueOf(rgb, most, spread), depth: most === 0 ? 0 : spread / most, light: most };

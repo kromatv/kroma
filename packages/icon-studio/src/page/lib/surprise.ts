@@ -8,13 +8,13 @@ import { type TablerIcons, tablerDrawing } from '../../library/tabler';
 /** A number from 0 up to 1, as `Math.random` gives. */
 export type Chance = () => number;
 
-const oneOf = <T>(all: readonly T[], chance: Chance): T | undefined =>
-  all[Math.floor(chance() * all.length)];
+const oneOf = <T>([first, ...others]: readonly [T, ...T[]], chance: Chance): T =>
+  others[Math.floor(chance() * (others.length + 1)) - 1] ?? first;
 
 /** Another ground, another icon and another finish, in the same place. */
 export function surprise(design: IconDesign, icons: TablerIcons, chance: Chance): IconDesign {
-  const ground = oneOf(GROUNDS, chance)?.ground ?? design.ground;
-  const drawing = tablerDrawing(icons, oneOf(STARTERS, chance) ?? '');
+  const { ground } = oneOf(GROUNDS, chance);
+  const drawing = tablerDrawing(icons, oneOf(STARTERS, chance));
   const drawn = drawing ? withGlyph(design, drawing) : design;
   return {
     ...drawn,

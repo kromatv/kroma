@@ -3,7 +3,7 @@ import { formatDay } from '@kromatv/core';
 import { useFormat, useLocale, useT } from '@kromatv/ui';
 import { Box, Button, ListRow, Section, Skeleton, Switch, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
-import { versionRefusalText } from '#admin/features/modules/module-refusal';
+import { refusalText } from '#admin/features/modules/module-refusal';
 import type { KnownModule } from '#admin/features/modules/module-relations';
 import { useModuleKeep, useModuleVersions } from '#admin/features/modules/use-module-versions.hook';
 import type { AdminModule } from '#admin/shared/module-api/module-api';
@@ -23,7 +23,7 @@ function useVersionHint(version: StoreVersion): string {
   const t = useT();
   const locale = useLocale();
   const day = formatDay(version.releasedAt?.slice(0, 10), locale);
-  return [day, versionRefusalText(version, t)].filter(Boolean).join(' · ');
+  return [day, refusalText(version, t)].filter(Boolean).join(' · ');
 }
 
 function VersionRow({ version, current, onInstall }: Readonly<VersionRowProps>) {

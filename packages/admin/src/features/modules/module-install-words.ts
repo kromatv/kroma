@@ -1,6 +1,5 @@
 import type { StorePlan, StorePlanModule } from '@kromatv/client/modules';
-import { formatDay } from '@kromatv/core';
-import type { Translate } from '@kromatv/i18n';
+import { intlLocale, type Translate } from '@kromatv/i18n';
 import type {
   InstallStage,
   InstallTarget,
@@ -62,6 +61,8 @@ export function runLabel({ goesBack, chosen, updating }: Requested, t: Translate
   return t(updating && !chosen ? 'admin.modulesUpdate' : 'admin.modulesInstall');
 }
 
+const UTC_DAY = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } as const;
+
 /** What becomes of a module's data when the version picked cannot read it. */
 export function dataText(
   { name }: Requested,
@@ -71,6 +72,6 @@ export function dataText(
   if (copiedAt === null) {
     return t('admin.moduleStore.dataNoCopy', { name });
   }
-  const day = new Date(copiedAt * 1000).toISOString().slice(0, 10);
-  return t('admin.moduleStore.dataCopy', { name, date: formatDay(day, locale) ?? day });
+  const date = new Date(copiedAt * 1000).toLocaleDateString(intlLocale(locale), UTC_DAY);
+  return t('admin.moduleStore.dataCopy', { name, date });
 }

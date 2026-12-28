@@ -20,7 +20,10 @@ type Node = z.infer<typeof Nodes>[string];
 function drawn(node: Node): string {
   const plain = node.every(([, attributes]) => Object.keys(attributes).join() === 'd');
   return plain
-    ? node.map(([, { d = '' }]) => d.replace(/^m/, 'M')).join('')
+    ? node
+        .flatMap(([, attributes]) => Object.values(attributes))
+        .map((d) => d.replace(/^m/, 'M'))
+        .join('')
     : node.map(([tag, attributes]) => element(tag, attributes)).join('');
 }
 

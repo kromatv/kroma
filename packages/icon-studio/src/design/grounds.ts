@@ -22,7 +22,7 @@ const radial = (id: string, ...inks: string[]): NamedGround => ({
 const plain = (id: string, ink: string): NamedGround => ({ id, ground: { kind: 'plain', ink } });
 
 /** The grounds to pick from, by the name the page and the command both use. */
-export const GROUNDS: readonly NamedGround[] = [
+export const GROUNDS: readonly [NamedGround, ...NamedGround[]] = [
   linear('kroma', 45, '#B4380A', '#F59E0B'),
   linear('iris', 45, '#3F5EFB', '#FC466B'),
   linear('berry', 45, '#4A00E0', '#8E2DE2'),

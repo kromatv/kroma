@@ -4,9 +4,7 @@ import { ListRow } from '#ui/components/molecules/list-row';
 import type { MenuRowState } from './menu-context';
 import { RowSlot } from './menu-entries.component';
 import { GroupFrame } from './menu-group.component';
-import { isHeader, isRule, type MenuEntry } from './menu-tree';
-
-type RowEntry = Extract<MenuEntry, { kind: 'row' }>;
+import { isHeader, isRule, type MenuEntry, type RowEntry } from './menu-tree';
 
 type Block = { kind: 'card'; rows: RowEntry[] } | Exclude<MenuEntry, RowEntry>;
 
@@ -32,7 +30,7 @@ const leftOut = ({ element }: Extract<MenuEntry, { kind: 'face' }>) =>
 
 interface MenuCardsProps {
   entries: readonly MenuEntry[];
-  rowAt: (row: number) => MenuRowState;
+  rowAt: (entry: RowEntry) => MenuRowState;
 }
 
 /** A level's entries as the lists of a phone's page: the rows between two
@@ -51,8 +49,8 @@ export function MenuCards({ entries, rowAt }: Readonly<MenuCardsProps>) {
     }
     return (
       <ListRow.Group key={`card-${block.rows[0]?.row}`}>
-        {block.rows.map(({ element, row }) => (
-          <RowSlot key={element.key} element={element} row={row} rowAt={rowAt} />
+        {block.rows.map((entry) => (
+          <RowSlot key={entry.element.key} entry={entry} rowAt={rowAt} />
         ))}
       </ListRow.Group>
     );

@@ -51,11 +51,11 @@ function drive({ pick }: Route, receiverId: DeviceId): void {
 }
 
 function playOnEither(route: Route, kroma: PlayOn): PlayOn {
-  return async (receiverId, itemId, from = {}) => {
+  return async (receiverId, itemId, from) => {
     if (!isGoogleCastRowId(receiverId)) {
       return kroma(receiverId, itemId, from);
     }
-    const failure = await route.google.playOn(receiverId, itemId, from.positionMs ?? 0);
+    const failure = await route.google.playOn(receiverId, itemId, from?.positionMs ?? 0);
     route.pick.setError(shownError(failure));
     if (!failure) {
       drive(route, receiverId);

@@ -6,6 +6,7 @@ vi.mock(
   async () => (await import('#mobile/lib/offline/fake-disk.fixture')).fakeFileSystem,
 );
 
+const { disk } = await import('#mobile/lib/offline/fake-disk.fixture');
 const { pendingProgressStore } = await import('./store');
 
 const HEAT = {
@@ -26,4 +27,13 @@ it('holds nothing on a new phone, then the positions it was given', async () => 
   await store.write([HEAT]);
 
   expect([before, await store.read()]).toEqual([[], [HEAT]]);
+});
+
+it('starts again from nothing when what the phone kept does not read', async () => {
+  const store = pendingProgressStore();
+  await store.write([HEAT]);
+
+  disk.files.forEach((kept, path) => disk.files.set(path, kept.slice(1)));
+
+  await expect(store.read()).resolves.toEqual([]);
 });

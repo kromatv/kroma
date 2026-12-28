@@ -24,13 +24,14 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+const [FIRST, ...OTHERS] = SCENES;
 const SECONDS = 6;
 const PACE = 5;
 
 /** The television of the living room, on which one film follows the other. */
 export class Films extends ShaderMaterial {
   /** The colour of the light of the film that is on. */
-  readonly light = new Color(SCENES[0]?.light);
+  readonly light = new Color(FIRST.light);
   #seconds = 0;
   readonly #next = new Color();
   readonly #shown = {
@@ -55,6 +56,7 @@ export class Films extends ShaderMaterial {
       uNew.value = 0;
     }
     uNew.value = MathUtils.damp(uNew.value, 1, PACE, seconds);
-    this.light.lerp(this.#next.set(SCENES[film]?.light ?? '#fff'), 1 - Math.exp(-PACE * seconds));
+    const { light } = OTHERS[film - 1] ?? FIRST;
+    this.light.lerp(this.#next.set(light), 1 - Math.exp(-PACE * seconds));
   }
 }

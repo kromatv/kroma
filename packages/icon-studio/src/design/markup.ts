@@ -1,19 +1,16 @@
-const ESCAPED: Readonly<Record<string, string>> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-};
-
-const CHARACTERS: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(ESCAPED).map(([character, escaped]) => [escaped, character]),
-);
-
 export const escaped = (text: string): string =>
-  text.replaceAll(/[&<>"]/g, (character) => ESCAPED[character] ?? character);
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 
 export const unescaped = (text: string): string =>
-  text.replaceAll(/&(?:amp|lt|gt|quot);/g, (entity) => CHARACTERS[entity] ?? entity);
+  text
+    .replaceAll('&quot;', '"')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&amp;', '&');
 
 /** A number as SVG takes it, to a thousandth. */
 export const short = (value: number): string => String(Number(value.toFixed(3)));
@@ -29,14 +26,15 @@ export function element(tag: string, attributes: Attributes, inside = ''): strin
   return inside === '' ? `${open}/>` : `${open}>${inside}</${tag}>`;
 }
 
-const ATTRIBUTE = /(?<![\w:.-])([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+const ATTRIBUTE = /(?<![\w:.-])[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*')/g;
 
 /** The attributes written in an opening tag. */
 export function attributesIn(tag: string): Partial<Record<string, string>> {
   return Object.fromEntries(
-    [...tag.matchAll(ATTRIBUTE)].map(([, name = '', double, single]) => [
-      name,
-      unescaped(double ?? single ?? ''),
-    ]),
+    [...tag.matchAll(ATTRIBUTE)].map(([attribute]) => {
+      const equals = attribute.indexOf('=');
+      const quoted = attribute.slice(equals + 1).trim();
+      return [attribute.slice(0, equals).trim(), unescaped(quoted.slice(1, -1))];
+    }),
   );
 }

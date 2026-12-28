@@ -5,6 +5,7 @@ import { useDownloads } from '#mobile/lib/downloads';
 import { useI18n, useT } from '#mobile/lib/i18n';
 import { usePosterImage } from '#mobile/lib/poster-image.hook';
 import { doneMoment, downloadsMoment } from './downloads-moment';
+import type { Transfer } from './transfers';
 import { useUnderWay } from './under-way.hook';
 
 const SETTLED_MS = 5_000;
@@ -19,27 +20,23 @@ type LastToldRef = RefObject<LastTold | null>;
 
 const ignored = () => undefined;
 
-/** Shows the downloads under way in their Live Activity, at each change of them. */
-export function useDownloadsTold(store: ActivityStore, lastRef: LastToldRef): void {
+/** Shows the downloads under way in their Live Activity, `current` first, at each
+ * change of them. */
+export function useDownloadsTold(
+  store: ActivityStore,
+  lastRef: LastToldRef,
+  current: Transfer,
+): void {
   const { locale: language } = useI18n();
   const { transfers, titles, whole, telling } = useUnderWay();
-  const [current] = transfers;
-  const picture = usePosterImage(current?.item);
+  const picture = usePosterImage(current.item);
   const left = transfers.length;
-  const [alone = whole] = titles.values();
+  const [arrival = whole] = left > 1 ? [] : titles.values();
 
   useEffect(() => {
-    if (current) {
-      const activity = downloadsMoment({
-        current,
-        whole: left > 1 ? whole : alone,
-        titles: left,
-        telling,
-        language,
-      });
-      lastRef.current = { item: current.item, activity };
-      void store.show({ activity, picture }).catch(ignored);
-    }
+    const activity = downloadsMoment({ current, whole: arrival, titles: left, telling, language });
+    lastRef.current = { item: current.item, activity };
+    void store.show({ activity, picture }).catch(ignored);
   });
 }
 

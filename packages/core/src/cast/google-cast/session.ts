@@ -22,7 +22,6 @@ import { afterReport, hear, isOnItsWay } from './status';
 type Outcome = Promise<GoogleCastFailure | null>;
 
 const SETTLED_MS = 20_000;
-const NOTHING_CAST: Outcome = Promise.resolve('cast.failed');
 
 /**
  * Casting to Google Cast TVs through one platform's bridge: the rows a picker
@@ -59,7 +58,7 @@ export class GoogleCastSession {
       playhead: () => this.state.playhead,
       onRest: options.onRest ?? (() => undefined),
     });
-    this.picture = new PictureWatch(this.now, () => this.onLate());
+    this.picture = new PictureWatch(this.now, (casting) => this.onLate(casting));
     this.lost = new LostTitle({ client, mine, now: this.now });
     this.control = this.controlFor();
   }
@@ -149,9 +148,9 @@ export class GoogleCastSession {
       playing: () => state.playing(),
       now: () => this.now(),
       hold: (held) => state.hold(held),
-      patch: (change) => state.patch(change),
+      patch: (casting, change) => state.patch(casting, change),
       save: () => this.saveAt(state.position()),
-      reload: (change) => this.reload(change),
+      reload: (casting, change) => this.reload(casting, change),
       start: (itemId, positionMs) => this.start(itemId, positionMs),
       next: () => this.next(),
       stop: () => this.stop(),
@@ -232,12 +231,9 @@ export class GoogleCastSession {
     );
   }
 
-  private onLate(): void {
-    const { casting } = this.state;
-    if (casting) {
-      this.onEnded(casting, 'error');
-      this.state.changed();
-    }
+  private onLate(followed: Casting): void {
+    this.onEnded({ ...followed, ...this.state.casting }, 'error');
+    this.state.changed();
   }
 
   private canStepDown(casting: Casting): boolean {
@@ -312,13 +308,10 @@ export class GoogleCastSession {
     return null;
   }
 
-  private reload({ atMs, choice, paused = !this.state.playing() }: GoogleCastReload): Outcome {
-    const from = this.state.pending ?? this.state.casting;
-    if (!from) {
-      return NOTHING_CAST;
-    }
-    const { item, rung } = from;
-    const chosen = { ...from.choice, ...choice };
+  private reload(casting: Casting, change: GoogleCastReload): Outcome {
+    const { atMs, paused = !this.state.playing() } = change;
+    const { item, rung, choice } = this.state.pending ?? casting;
+    const chosen = { ...choice, ...change.choice };
     return this.put({ item, rung, choice: chosen, atSec: atMs / 1000, paused });
   }
 
@@ -342,7 +335,7 @@ export class GoogleCastSession {
     return following ? this.start(following.id, 0) : 'cast.failed';
   }
 
-  private async stop(): Outcome {
+  private stop(): Outcome {
     this.loads += 1;
     this.state.pending = null;
     this.finish(this.state.position());

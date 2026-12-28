@@ -4,7 +4,7 @@ import { designOf } from '../../design/icon-design.fixture';
 import { STARTERS } from '../../library/starters';
 import { surprise } from './surprise';
 
-const [first = ''] = STARTERS;
+const [first] = STARTERS;
 const icons = { outline: { [first]: 'M1 1' }, filled: {}, words: {} };
 
 it('draws another icon on another ground, in the same place', () => {

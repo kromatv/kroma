@@ -1,7 +1,7 @@
 import { COMES, OUTLINES } from './lettering';
 import { type Band, bandsOf } from './mesh';
 import { chance, mix, within } from './numbers';
-import type { Point } from './outline';
+import { type Bow, bowAt, type Point, triosOf } from './outline';
 import { deepLetterTone, type Letter, letterTone } from './palette';
 import { NOTES } from './tune';
 
@@ -60,8 +60,6 @@ const PEN_ONLY = -1;
 const toneOf = (letter: Letter, satin: number) =>
   satin > 0 ? deepLetterTone(letter) : letterTone(letter);
 
-const NOWHERE: Point = [0, 0];
-
 const away = (p: Point, q: Point) => Math.hypot(q[0] - p[0], q[1] - p[1]);
 const moved = (p: Point, way: Point, far: number): Point => [
   p[0] + way[0] * far,
@@ -69,14 +67,13 @@ const moved = (p: Point, way: Point, far: number): Point => [
 ];
 
 function toward(p: Point, q: Point): Point {
-  const long = away(p, q) || 1;
+  const long = away(p, q);
   return [(q[0] - p[0]) / long, (q[1] - p[1]) / long];
 }
 
 /** The same line, with a point at every few units of it. */
 function spaced(line: readonly Point[]): Point[] {
-  return line.flatMap((p, i) => {
-    const q = line[(i + 1) % line.length] ?? p;
+  return triosOf(line).flatMap(([, p, q]) => {
     const parts = Math.max(1, Math.round(away(p, q) / EVERY));
     return Array.from({ length: parts }, (_, j): Point => {
       return [mix(p[0], q[0], j / parts), mix(p[1], q[1], j / parts)];
@@ -92,25 +89,34 @@ const middleOf = (line: readonly Point[]): Point => [
 /** How many points further than once around a light goes, so that it closes its line where it began. */
 const CLOSES = 10;
 
+/** Where a light meets a line, and which way it runs along it from there. */
+interface Meeting {
+  line: readonly Point[];
+  at: Point;
+  on: Point;
+}
+
 /** Once around a line, from where a light that comes from there meets it: near, and already on its way along it. */
-function around(line: readonly Point[], from: Point): Point[] {
+function around(line: readonly Point[], from: Point): Meeting {
   const middle = middleOf(line);
   const way = toward(from, middle);
   const near = Math.min(...line.map((p) => away(p, from)));
   const size = Math.max(...line.map((p) => away(p, middle)));
   const runs = [line, [...line].reverse()].flatMap((run) =>
-    run.map((p, i) => {
-      const on = toward(p, run[(i + 1) % run.length] ?? p);
-      const fits = on[0] * way[0] + on[1] * way[1] - (1.1 * (away(p, from) - near)) / size;
-      return { run, i, fits };
+    triosOf(run).map(([, at, next], i) => {
+      const on = toward(at, next);
+      const fits = on[0] * way[0] + on[1] * way[1] - (1.1 * (away(at, from) - near)) / size;
+      return { run, i, at, on, fits };
     }),
   );
-  const { run, i } = runs.reduce((best, one) => (one.fits > best.fits ? one : best), {
+  const { run, i, at, on } = runs.reduce((best, one) => (one.fits > best.fits ? one : best), {
     run: line,
     i: 0,
+    at: from,
+    on: way,
     fits: Number.NEGATIVE_INFINITY,
   });
-  return [...run.slice(i), ...run, ...run].slice(0, run.length + CLOSES);
+  return { line: [...run.slice(i), ...run, ...run].slice(0, run.length + CLOSES), at, on };
 }
 
 const onRim = (degrees: number): Point => {
@@ -119,24 +125,16 @@ const onRim = (degrees: number): Point => {
 };
 
 /** Along the rim of the wheel with the clock, off it the way it was going, and in a bow to the letter. */
-function wayTo([first = NOWHERE, second = NOWHERE]: readonly Point[], { rim }: Written): Point[] {
-  const [from, to] = rim;
+function wayTo({ at, on }: Meeting, [from, to]: Written['rim']): Point[] {
   const start = onRim(to);
-  const far = away(start, first);
-  const b = moved(start, [start[1] / RIM, -start[0] / RIM], far * 0.55);
-  const c = moved(first, toward(first, second), -far * 0.5);
-  const bow = Array.from({ length: WAY_STEPS - RIM_STEPS }, (_, i): Point => {
-    const k = i / (WAY_STEPS - RIM_STEPS);
-    const [p, q, r, s] = [(1 - k) ** 3, 3 * k * (1 - k) ** 2, 3 * k * k * (1 - k), k ** 3];
-    return [
-      p * start[0] + q * b[0] + r * c[0] + s * first[0],
-      p * start[1] + q * b[1] + r * c[1] + s * first[1],
-    ];
-  });
-  return [
-    ...Array.from({ length: RIM_STEPS }, (_, i) => onRim(mix(from, to, i / RIM_STEPS))),
-    ...bow,
-  ];
+  const far = away(start, at);
+  const off = moved(start, [start[1] / RIM, -start[0] / RIM], far * 0.55);
+  const bow: Bow = [start, off, moved(at, on, -far * 0.5), at];
+  return Array.from({ length: WAY_STEPS }, (_, i) =>
+    i < RIM_STEPS
+      ? onRim(mix(from, to, i / RIM_STEPS))
+      : bowAt(bow, (i - RIM_STEPS) / (WAY_STEPS - RIM_STEPS)),
+  );
 }
 
 /** How much of its width fits in the bend at a point of a way. */
@@ -153,76 +151,70 @@ function bendAt(path: readonly Point[], i: number): number {
 /** How far to each side of a step its bends count. */
 const REACH = 4;
 
-/** How much of its width a light may have at each step of its way: less where it bends, or it would fold over. */
-function roomsOn(path: readonly Point[]): number[] {
-  const bends = Array.from({ length: WAY_STEPS + REACH * 2 + 1 }, (_, i) =>
-    bendAt(path, i - REACH),
-  );
-  return path.map((_, i) => {
-    const near = i <= WAY_STEPS ? bends.slice(i, i + REACH * 2 + 1) : [1];
-    return near.reduce((sum, room) => sum + room, 0) / near.length;
-  });
+const bendsOn = (path: readonly Point[]): number[] =>
+  Array.from({ length: WAY_STEPS + REACH * 2 + 1 }, (_, i) => bendAt(path, i - REACH));
+
+/** How much of its width a light may have at a step of its way: less where it bends, or it would fold over. */
+function roomAt(bends: readonly number[], i: number): number {
+  const near = i <= WAY_STEPS ? bends.slice(i, i + REACH * 2 + 1) : [1];
+  return near.reduce((sum, room) => sum + room, 0) / near.length;
 }
 
-/** What a light runs along: its points, how far each is from the first, and what is beside it. */
+/** A step of what a light runs along: how far it is from the first, and what is beside it. */
+interface Step {
+  at: Point;
+  gone: number;
+  out: Point;
+  room: number;
+  /** How much of the way to the letter is behind it, from 0 to 1. */
+  flown: number;
+}
+
 interface Way {
-  path: readonly Point[];
-  gones: readonly number[];
-  outs: readonly Point[];
-  rooms: readonly number[];
+  steps: readonly Step[];
+  /** How far from the first step the letter is, and the last. */
+  far: readonly [letter: number, last: number];
 }
 
-function gonesOn(path: readonly Point[]): number[] {
-  let gone = 0;
-  return path.map((p, i) => {
-    gone += away(path[i - 1] ?? p, p);
-    return gone;
+function wayOf({ line, comes, rim }: Written): Way {
+  const meeting = around(spaced(line), comes);
+  const path = [...wayTo(meeting, rim), ...meeting.line];
+  const bends = bendsOn(path);
+  let [letter, gone] = [0, 0];
+  const steps = path.map((at, i): Step => {
+    const [before, after] = [path[i - 1] ?? at, path[i + 1] ?? at];
+    const on = toward(before, after);
+    const flown = within((i - RIM_STEPS) / (WAY_STEPS - RIM_STEPS));
+    gone += away(before, at);
+    letter = i <= WAY_STEPS ? gone : letter;
+    return { at, gone, out: [-on[1], on[0]], room: roomAt(bends, i), flown };
   });
+  return { steps, far: [letter, gone] };
 }
 
-const outsOf = (path: readonly Point[]): Point[] =>
-  path.map((p, i) => {
-    const on = toward(path[i - 1] ?? p, path[i + 1] ?? p);
-    return [-on[1], on[0]];
-  });
-
-function wayOf(written: Written): Way {
-  const line = around(spaced(written.line), written.comes);
-  const path = [...wayTo(line, written), ...line];
-  return {
-    path,
-    gones: gonesOn(path),
-    outs: outsOf(path),
-    rooms: roomsOn(path),
-  };
-}
-
-const flownAt = (i: number) => within((i - RIM_STEPS) / (WAY_STEPS - RIM_STEPS));
-
-const spreadAt = (k: number, room: number) =>
-  Math.sin(Math.PI * (0.1 + 0.9 * k)) ** 0.9 * (1.25 - 0.75 * k) * room;
+const spreadAt = ({ flown, room }: Step) =>
+  Math.sin(Math.PI * (0.1 + 0.9 * flown)) ** 0.9 * (1.25 - 0.75 * flown) * room;
 
 /** Where one strand of a light is, at each step of its way. */
-function strandOn(way: Way, { wide, off, wanders, satin }: Strand): Band['at'] {
-  return (i, side) => {
-    const out = way.outs[i] ?? NOWHERE;
-    const k = flownAt(i);
-    const spread = spreadAt(k, way.rooms[i] ?? 1);
-    const [x, y] = moved(way.path[i] ?? NOWHERE, out, (off + wanders * k) * spread);
+function strandOn({ wide, off, wanders, satin }: Strand): Band<Step>['at'] {
+  return (step, side) => {
+    const { at, gone, out, flown } = step;
+    const spread = spreadAt(step);
+    const [x, y] = moved(at, out, (off + wanders * flown) * spread);
     const broad = satin === PEN_ONLY ? wide : wide * spread;
-    return [x, y, way.gones[i] ?? 0, out[0] * broad, out[1] * broad, side];
+    return [x, y, gone, out[0] * broad, out[1] * broad, side];
   };
 }
 
-function strandsOf(written: Written, n: number): Band[] {
+function strandsOf(written: Written, n: number): Band<Step>[] {
   const { letter, late } = written;
-  const way = wayOf(written);
-  const timed = [way.gones[WAY_STEPS] ?? 0, way.gones.at(-1) ?? 0, NOTES[letter] + late];
+  const { steps, far } = wayOf(written);
+  const timed = [...far, NOTES[letter] + late];
   const strands = [...STRANDS, { wide: PEN, off: 0, wanders: 0, satin: PEN_ONLY }];
   return strands.map((strand, i) => ({
-    steps: strand.satin === PEN_ONLY ? way.path.length - 1 : WAY_STEPS,
+    steps: strand.satin === PEN_ONLY ? steps : steps.slice(0, WAY_STEPS + 1),
     own: [...timed, strand.satin, chance(n * 7 + i), ...toneOf(letter, strand.satin)],
-    at: strandOn(way, strand),
+    at: strandOn(strand),
   }));
 }
 

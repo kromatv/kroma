@@ -21,7 +21,9 @@ const stopsIn = (markup: string): Stop[] =>
   });
 
 function gradientIn(svg: string, id: string): unknown {
-  const found = [...svg.matchAll(GRADIENT)].find(([, , tag = '']) => attributesIn(tag).id === id);
+  const found = [...svg.matchAll(GRADIENT)].find(
+    ([gradient]) => attributesIn(gradient.slice(0, gradient.indexOf('>'))).id === id,
+  );
   const [, kind, tag = '', inside = ''] = found ?? [];
   const { x1, y1, x2, y2, cx, cy, r } = attributesIn(tag);
   const stops = stopsIn(inside);

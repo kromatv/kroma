@@ -1,6 +1,6 @@
-import { KROMA_KR_PATH, KROMA_LOCKUP, KROMA_MA_PATH } from '#ui/lib/brand/lockup-paths';
+import { KROMA_LETTERS, KROMA_LOCKUP } from '#ui/lib/brand/lockup-paths';
 import type { FilmBody } from '@kromatv/gl-film';
-import { outlinesOf, type Point } from './outline';
+import { outlineOf, type Point, triosOf } from './outline';
 import { type Letter, letterTone } from './palette';
 import { leftward, rightward, trianglesOf } from './triangulate';
 import { NOTES } from './tune';
@@ -19,19 +19,23 @@ const { krWidth, maX, maWidth, height, gapLeft } = KROMA_LOCKUP;
 export const HUB: Point = [krWidth + gapLeft + height / 2, height / 2];
 export const LOGO_WIDTH = maX + maWidth;
 
-function linesOf(path: string): Point[][] {
-  return outlinesOf(path).map((line) => line.map(([x, y]): Point => [x - HUB[0], HUB[1] - y]));
-}
-
-const [k = [], r = [], rHole = []] = linesOf(KROMA_KR_PATH);
-const [m = [], a = [], aHole = []] = linesOf(KROMA_MA_PATH);
+const lineOf = (path: string) => outlineOf(path).map(([x, y]): Point => [x - HUB[0], HUB[1] - y]);
 
 /** The edges of the letters, around the middle of the wheel and with up above. */
-export const OUTLINES = { k, r, rHole, m, a, aHole } as const;
+export const OUTLINES = {
+  k: lineOf(KROMA_LETTERS.k),
+  r: lineOf(KROMA_LETTERS.r),
+  rHole: lineOf(KROMA_LETTERS.rHole),
+  m: lineOf(KROMA_LETTERS.m),
+  a: lineOf(KROMA_LETTERS.a),
+  aHole: lineOf(KROMA_LETTERS.aHole),
+} as const;
+
+const { k, r, rHole, m, a, aHole } = OUTLINES;
 
 interface Shape {
   letter: Letter;
-  lines: readonly Point[][];
+  lines: readonly [Point[], ...Point[][]];
 }
 
 const SHAPES: readonly Shape[] = [
@@ -46,14 +50,12 @@ const SIZE = 10;
 const away = (p: Point, q: Point) => Math.hypot(q[0] - p[0], q[1] - p[1]);
 
 function normal(p: Point, q: Point): Point {
-  const long = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+  const long = away(p, q);
   return [(q[1] - p[1]) / long, (p[0] - q[0]) / long];
 }
 
-function outward(line: readonly Point[], i: number): Point {
-  const at = line[i] ?? HUB;
-  const one = normal(line[(i + line.length - 1) % line.length] ?? at, at);
-  const two = normal(at, line[(i + 1) % line.length] ?? at);
+function outward(before: Point, at: Point, after: Point): Point {
+  const [one, two] = [normal(before, at), normal(at, after)];
   const [x, y] = [one[0] + two[0], one[1] + two[1]];
   const much = 2 / Math.max(0.35, x * x + y * y);
   return [x * much, y * much];
@@ -62,13 +64,13 @@ function outward(line: readonly Point[], i: number): Point {
 function pointsOf({ letter, lines }: Shape): number[] {
   const tone = [...letterTone(letter), NOTES[letter]];
   const near = Math.min(...lines.flat().map((p) => away(p, COMES[letter])));
-  return lines.flatMap((line) =>
-    line.flatMap((p, i) => {
-      const out = outward(line, i);
-      const own = [...tone, (away(p, COMES[letter]) - near) / 100];
-      return [...p, ...out, 1, ...own, ...p, ...out, 0, ...own];
-    }),
-  );
+  const points: number[] = [];
+  for (const [before, p, after] of lines.flatMap(triosOf)) {
+    const out = outward(before, p, after);
+    const own = [...tone, (away(p, COMES[letter]) - near) / 100];
+    points.push(...p, ...out, 1, ...own, ...p, ...out, 0, ...own);
+  }
+  return points;
 }
 
 function edgesOf(lines: readonly Point[][]): number[] {

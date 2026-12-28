@@ -20,12 +20,12 @@ function networking() {
     registerResponseFilter: (filter) => responses.add(filter),
   };
   const ask = async (type: number, uri: string) => {
-    const request = { uris: [uri] };
+    const request: { uris: [string, ...string[]] } = { uris: [uri] };
     await [...requests].reduce(
       (before, filter) => before.then(() => filter(type, request)),
       Promise.resolve(),
     );
-    const [asked = ''] = request.uris;
+    const [asked] = request.uris;
     const text = asked.startsWith('blob:') ? await (await fetch(asked)).text() : null;
     const response = { uri: asked };
     await [...responses].reduce(

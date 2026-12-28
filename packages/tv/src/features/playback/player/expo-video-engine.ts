@@ -104,7 +104,8 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
     if (status === 'loading') {
       this.listeners.onWaiting();
     }
-    if (status === 'readyToPlay' && this.applyPending()) {
+    const player = this.videoPlayer;
+    if (status === 'readyToPlay' && player && this.applyPending(player)) {
       this.listeners.onPlaying();
       this.listeners.onReady();
     }
@@ -131,11 +132,7 @@ export class ExpoVideoEngine extends BaseTvEngine implements TvEngine {
     }
   }
 
-  private applyPending(): boolean {
-    const player = this.videoPlayer;
-    if (!player) {
-      return false;
-    }
+  private applyPending(player: VideoPlayer): boolean {
     if (!this.audio.ready(player, this.rendition)) {
       this.playTrackFromServer();
       return false;
