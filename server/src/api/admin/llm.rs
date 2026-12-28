@@ -183,12 +183,10 @@ pub async fn llm_models(
     Json(body): Json<ProbeBody>,
 ) -> Result<Response, Response> {
     let (provider, base_url, _, api_key) = resolved(&state.settings, body);
-    let result = tokio::task::spawn_blocking(move || {
+    let listed = tokio::task::spawn_blocking(move || {
         crate::infra::llm::list_models(&provider, &base_url, &api_key)
-    })
-    .await
-    .unwrap_or_else(|_| Err(anyhow::anyhow!("probe task failed")));
-    match result {
+    });
+    match listed.await.unwrap_or_else(|stopped| Err(stopped.into())) {
         Ok(models) => Ok(Json(json!({ "models": models })).into_response()),
         Err(e) => Ok(Json(json!({ "models": [], "error": format!("{e:#}") })).into_response()),
     }

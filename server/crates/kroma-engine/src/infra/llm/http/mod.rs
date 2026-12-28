@@ -134,10 +134,6 @@ fn setting_may_be_why(e: &anyhow::Error) -> bool {
 }
 
 impl LlmClient for HttpLlm {
-    fn available(&self) -> bool {
-        true
-    }
-
     fn complete(&self, system: &str, user: &str, max_tokens: u32) -> Result<String> {
         self.with_reasoning_retry(|reasoning| self.run(system, user, max_tokens, reasoning))
     }

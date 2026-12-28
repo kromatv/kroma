@@ -225,10 +225,8 @@ fn rng((a, b): (u64, u64)) -> String {
 }
 
 fn ep_label(e: &MediaItem) -> String {
-    match (e.season, e.episode) {
-        (Some(s), Some(ep)) => format!("S{s}E{ep}"),
-        _ => e.title.clone(),
-    }
+    let code = e.season.zip(e.episode).map(|(s, ep)| format!("S{s}E{ep}"));
+    code.unwrap_or_else(|| e.title.clone())
 }
 
 #[cfg(test)]

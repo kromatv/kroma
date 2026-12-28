@@ -220,7 +220,11 @@ fn a_reply_is_quoted_on_one_line_and_cut_after_five_hundred_letters() {
 
 #[test]
 fn a_server_with_the_assistant_off_answers_nothing_and_says_why() {
-    let settings = Settings::load(&kroma_db::testing::temp_pool("assistant-off"));
+    let pool = kroma_db::testing::temp_pool("assistant-off");
+    let settings = Settings::load(&pool);
+    FakeLlm::always("never asked").configure_settings(&settings, &pool);
+    settings.set_patch(&pool, [("llmEnabled".to_string(), json!(false))].into());
+
     let client = from_settings(&settings);
 
     assert!(!client.available());

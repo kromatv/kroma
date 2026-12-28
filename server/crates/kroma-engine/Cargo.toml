@@ -100,15 +100,14 @@ roxmltree = { version = "0.21", default-features = false, features = ["std"] }
 kroma-module-host = { workspace = true, features = ["testing"] }
 # `db::testing::temp_pool`, the throwaway database the service tests run against.
 kroma-db = { workspace = true, features = ["testing"] }
-# `fake::serve`, which answers in the place of Apple's push addresses.
+# `fake::serve`, which answers in the place of Apple's push addresses and of the
+# archive of theme songs.
 kroma-http = { workspace = true, features = ["testing"] }
 # `testing::{Client, open}`, a device that reads what a push was sealed with.
 kroma-seal = { workspace = true, features = ["testing"] }
 # `testing::FakeTmdb`, and the base override it needs.
 kroma-requests = { workspace = true, features = ["testing"] }
 kroma-testing = { workspace = true }
-# `fake::serve`: the archive of theme songs, on nobody's network.
-kroma-http = { workspace = true, features = ["testing"] }
 getrandom = { version = "0.4", features = ["sys_rng"] }
 # `test-util` gives the runtime a clock a test can advance, so the loops that
 # sleep between sweeps are reachable without waiting out their interval.

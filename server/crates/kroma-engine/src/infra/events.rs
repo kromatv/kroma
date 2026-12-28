@@ -108,13 +108,7 @@ pub struct Bus {
 
 impl Bus {
     pub fn new() -> Self {
-        // Capacity bounds how far a slow client can lag before it drops events.
-        let (tx, _rx) = broadcast::channel(512);
-        Self {
-            tx,
-            catalog: Arc::default(),
-            catalog_at_ms: Arc::new(AtomicI64::new(i64::MIN)),
-        }
+        Self::default()
     }
 
     /// Fan an event out to the subscribers its [`ServerEvent::audience`] admits.
@@ -177,12 +171,8 @@ impl Bus {
         if self.tx.receiver_count() == 0 {
             return;
         }
-        if let Ok(json) = serde_json::to_string(payload) {
-            let _ = self.tx.send(Envelope {
-                audience,
-                json: json.into(),
-            });
-        }
+        let json = serde_json::to_string(payload).map(Arc::from);
+        let _ = json.map(|json| self.tx.send(Envelope { audience, json }));
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<Envelope> {
@@ -192,7 +182,13 @@ impl Bus {
 
 impl Default for Bus {
     fn default() -> Self {
-        Self::new()
+        // Capacity bounds how far a slow client can lag before it drops events.
+        let (tx, _rx) = broadcast::channel(512);
+        Self {
+            tx,
+            catalog: Arc::default(),
+            catalog_at_ms: Arc::new(AtomicI64::new(i64::MIN)),
+        }
     }
 }
 

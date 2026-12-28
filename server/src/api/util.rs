@@ -53,20 +53,13 @@ where
     F: FnOnce() -> anyhow::Result<T> + Send + 'static,
     T: Send + 'static,
 {
-    match tokio::task::spawn_blocking(kroma_perf::carry(f)).await {
-        Ok(Ok(v)) => Ok(v),
-        Ok(Err(e)) => {
-            // The top-level message is the caller's to act on; the chain below
-            // it can name internal context (SQL, paths), so it goes to the log,
-            // not the response body.
-            tracing::debug!(error = %format!("{e:#}"), "service call failed");
-            Err(json_error(StatusCode::BAD_REQUEST, &format!("{e}")))
-        }
-        Err(_) => Err(json_error(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "internal error",
-        )),
-    }
+    blocking(move || Ok(f())).await?.map_err(|e| {
+        // The top-level message is the caller's to act on; the chain below
+        // it can name internal context (SQL, paths), so it goes to the log,
+        // not the response body.
+        tracing::debug!(error = %format!("{e:#}"), "service call failed");
+        json_error(StatusCode::BAD_REQUEST, &format!("{e}"))
+    })
 }
 
 /// Sends `spec` to everyone `audience` names, off the async runtime: it writes a

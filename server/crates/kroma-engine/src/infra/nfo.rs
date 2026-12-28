@@ -92,9 +92,6 @@ fn parsed(text: &str, root: &str) -> Contents {
 fn described(document: &str, root: &str) -> Option<Contents> {
     let doc = Document::parse(document.trim_start_matches('\u{feff}')).ok()?;
     let el = doc.root_element();
-    if !el.has_tag_name(root) {
-        return None;
-    }
     let edit = match root {
         EPISODE => episode_edit(el),
         SEASON => seasons::own_edit(el),

@@ -28,10 +28,7 @@ pub fn held_files(data_dir: &Path, name: &str) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = WIDTHS
         .iter()
         .filter_map(|width| held_sized_rendition(data_dir, name, *width))
-        .map(|sized| match sized {
-            SizedRendition::Made(path, _) => path,
-            _ => master.clone(),
-        })
+        .map(|sized| sized.file().unwrap_or(&master).clone())
         .collect();
     files.dedup();
     if files.is_empty() {
@@ -45,11 +42,8 @@ pub fn cut_files(data_dir: &Path) -> Vec<PathBuf> {
     let images = images_dir(data_dir);
     let held = locked(&HELD);
     let here = held.iter().filter(|((src, _), _)| src.starts_with(&images));
-    here.filter_map(|(_, sized)| match sized {
-        SizedRendition::Made(path, _) => Some(path.clone()),
-        _ => None,
-    })
-    .collect()
+    here.filter_map(|(_, sized)| sized.file().cloned())
+        .collect()
 }
 
 pub(super) fn every_one(images: &Path) -> bool {
@@ -73,9 +67,8 @@ pub fn hold_cut_renditions(data_dir: PathBuf) -> JoinHandle<()> {
 
 pub(super) fn hold(key: Key, sized: SizedRendition) {
     let mut held = locked(&HELD);
-    if held.len() < HELD_MAX || held.contains_key(&key) {
-        held.insert(key, sized);
-    }
+    let fits = held.len() < HELD_MAX || held.contains_key(&key);
+    fits.then(|| held.insert(key, sized));
 }
 
 pub(super) fn forget(key: &Key) {
@@ -83,16 +76,13 @@ pub(super) fn forget(key: &Key) {
 }
 
 fn hold_kept(data_dir: &Path) {
-    let made = listed::read(data_dir)
+    let mut made = listed::read(data_dir)
         .or_else(|| on_disk(data_dir).map(|made| listed::write(data_dir, made)))
         .unwrap_or_default();
     let mut held = locked(&HELD);
-    for (key, sized) in made {
-        if held.len() >= HELD_MAX {
-            break;
-        }
-        held.entry(key).or_insert(sized);
-    }
+    made.retain(|key, _| !held.contains_key(key));
+    let room = HELD_MAX.saturating_sub(held.len());
+    held.extend(made.into_iter().take(room));
     drop(held);
     locked(&ALL_HELD).insert(images_dir(data_dir));
 }

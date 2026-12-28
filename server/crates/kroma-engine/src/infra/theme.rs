@@ -29,11 +29,7 @@ pub fn localize(data_dir: &Path, mut meta: Metadata) -> Metadata {
     if meta.theme_url.is_some() {
         return meta;
     }
-    if let Some(tvdb_id) = meta.tvdb_id {
-        if let Some(local) = cache(data_dir, tvdb_id) {
-            meta.theme_url = Some(local);
-        }
-    }
+    meta.theme_url = meta.tvdb_id.and_then(|tvdb_id| cache(data_dir, tvdb_id));
     meta
 }
 

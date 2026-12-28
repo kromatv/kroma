@@ -110,17 +110,15 @@ where
 }
 
 fn kept_at<V: Serialize>(pool: &Pool, at: &At<'_>, value: &V) {
-    let Ok(body) = serde_json::to_string(value) else {
-        return;
+    let keep = || {
+        let answer = TmdbAnswer {
+            key: at.key.to_owned(),
+            read_at_ms: at.now_ms,
+            body: serde_json::to_string(value)?,
+        };
+        keep_tmdb_answer(pool, &answer, at.now_ms - KEPT_FOR_MS)
     };
-    let answer = TmdbAnswer {
-        key: at.key.to_owned(),
-        read_at_ms: at.now_ms,
-        body,
-    };
-    if let Err(error) = keep_tmdb_answer(pool, &answer, at.now_ms - KEPT_FOR_MS) {
-        tracing::debug!(%error, "a TMDB answer was not kept");
-    }
+    let _ = keep().inspect_err(|error| tracing::debug!(%error, "a TMDB answer was not kept"));
 }
 
 fn reading() -> MutexGuard<'static, HashSet<String>> {

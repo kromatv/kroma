@@ -52,6 +52,33 @@ fn a_reply_that_reasoned_past_its_budget_is_retried_with_reasoning_off() {
 }
 
 #[test]
+fn a_provider_with_its_own_way_to_think_is_retried_without_it() {
+    let llm = FakeLlm::routed(|body| match body.get("thinking") {
+        Some(_) => (200, json!({ "stop_reason": "max_tokens", "content": [] })),
+        None => (200, json!({ "content": [{ "type": "text", "text": "groups" }] })),
+    });
+    let llm_client = client("claude", &llm, true);
+
+    let reply = llm_client.complete("SYS", "groups", 900);
+
+    assert_eq!(reply.unwrap(), "groups");
+    assert_eq!(llm.requests().len(), 2);
+    assert!(llm_client.describe().starts_with("anthropic m @ "));
+}
+
+#[test]
+fn the_models_of_an_address_are_listed_once_each_in_order() {
+    let ids = json!([{ "id": "b" }, { "id": "a" }, { "name": "no id" }, { "id": "b" }]);
+    let llm = FakeLlm::routed(move |_| (200, json!({ "data": ids })));
+
+    let listed = list_models("openai", llm.base(), "k");
+    let nowhere = list_models("openai", " ", "k");
+
+    assert_eq!(listed.unwrap(), ["a", "b"]);
+    assert!(nowhere.unwrap_err().to_string().contains("a base URL"));
+}
+
+#[test]
 fn a_reply_cut_short_both_ways_reports_the_second_attempt() {
     let llm = FakeLlm::routed(|_| (200, spent_reasoning()));
 

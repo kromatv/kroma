@@ -2,9 +2,10 @@ use std::path::Path;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::Duration;
 
+use notify::{ErrorKind, WatcherKind};
 use serde_json::json;
 
-use super::watched::Watched;
+use super::watched::{unless_full, Watched};
 use super::{is_taken, signature, trigger_if_changed, watch_interval, woken};
 use crate::services::jobs::TriggerError;
 use crate::services::scan::scan_all;
@@ -170,15 +171,25 @@ fn a_file_the_nas_writes_in_its_eadir_folder_does_not_wake_the_watcher() {
 
 #[test]
 fn a_file_added_to_a_folder_made_after_the_watcher_started_wakes_it() {
-    let root = kroma_testing::temp_dir("watch-new-folder");
-    let mut watched = watching(root.path());
-    std::fs::create_dir_all(root.path().join("New Show/Season 1")).unwrap();
-    while !stays_asleep(&watched) {}
+    for system in [WatcherKind::Inotify, WatcherKind::Fsevent] {
+        let root = kroma_testing::temp_dir("watch-new-folder");
+        let mut watched = Watched::start_on(system, vec![root.path().to_path_buf()]);
+        std::fs::create_dir_all(root.path().join("New Show/Season 1")).unwrap();
+        while !stays_asleep(&watched) {}
 
-    watched.refresh();
-    put(root.path(), "New Show/Season 1/New Show S01E01.mkv", b"one");
+        watched.refresh();
+        put(root.path(), "New Show/Season 1/New Show S01E01.mkv", b"one");
 
-    assert!(wakes(&watched));
+        assert!(wakes(&watched), "{system:?}");
+    }
+}
+
+#[test]
+fn only_a_system_out_of_watches_leaves_the_folders_that_follow_unwatched() {
+    let refused = |kind| unless_full(Err(notify::Error::new(kind)));
+
+    assert!(refused(ErrorKind::MaxFilesWatch).is_err());
+    assert!(refused(ErrorKind::PathNotFound).is_ok());
 }
 
 #[tokio::test]
@@ -199,6 +210,38 @@ async fn a_change_of_the_files_is_taken_once_and_only_while_the_watch_is_on() {
     set(true);
     trigger_if_changed(&state, &mut last);
     assert_ne!(last, 0);
+}
+
+#[tokio::test]
+async fn a_library_list_that_cannot_be_read_is_no_change_of_the_files() {
+    let state = test_state();
+    let unreadable = json!([{ "name": "Films" }]);
+    crate::db::settings_set(&state.db, "libraries", &unreadable).unwrap();
+    state.settings.reload(&state.db);
+    let mut last = 1;
+
+    trigger_if_changed(&state, &mut last);
+
+    assert_eq!(last, 1);
+}
+
+#[tokio::test]
+async fn a_change_made_while_the_library_is_being_scanned_is_not_taken() {
+    let root = kroma_testing::temp_dir("watch-busy");
+    put(root.path(), "Film (2020).mkv", b"film");
+    let state = test_state_reading(root.path());
+    let holds_the_scan_up = state.db.get().unwrap();
+    holds_the_scan_up.execute_batch("BEGIN IMMEDIATE").unwrap();
+    let mut last = 0;
+    trigger_if_changed(&state, &mut last);
+    let taken = last;
+
+    put(root.path(), "Film (2021).mkv", b"film");
+    trigger_if_changed(&state, &mut last);
+
+    holds_the_scan_up.execute_batch("ROLLBACK").unwrap();
+    assert_ne!(taken, 0);
+    assert_eq!(last, taken);
 }
 
 #[test]

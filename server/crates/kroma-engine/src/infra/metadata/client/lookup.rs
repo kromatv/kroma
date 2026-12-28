@@ -35,20 +35,11 @@ pub fn lookup(
     if let Some(cached) = cache.get(&key) {
         return cached;
     }
-    match fetch(api_key, language, target, title, year) {
-        Ok(Some(meta)) => {
-            cache.put(key, Some(meta.clone()));
-            Some(meta)
-        }
-        // Genuine no-match: cache it so we don't retry every request.
-        Ok(None) => {
-            cache.put(key, None);
-            None
-        }
-        // A request failure (bad key, rate-limit, timeout, network) is never
-        // cached: caching `None` here would poison the title on a transient blip.
-        Err(()) => None,
-    }
+    // A request failure (bad key, rate-limit, timeout, network) is never
+    // cached: caching `None` here would poison the title on a transient blip.
+    let found = fetch(api_key, language, target, title, year).ok()?;
+    cache.put(key, found.clone());
+    found
 }
 
 /// The same title resolved in several languages, one [`Metadata`] per language
@@ -129,24 +120,32 @@ fn details_by_lang(
     let mut by_lang = std::collections::HashMap::new();
     let mut unreachable = std::collections::HashSet::new();
     for &lang in langs {
-        let key = key_for(lang);
-        let meta = match cache.get(&key) {
-            Some(Some(m)) => m,
-            Some(None) => continue,
-            None => match fetch_details(api_key, &tmdb_language(lang), household, target, id) {
-                Ok(m) => {
-                    cache.put(key, Some(m.clone()));
-                    m
-                }
-                Err(()) => {
-                    unreachable.insert(lang.to_string());
-                    continue;
-                }
-            },
-        };
-        by_lang.insert(lang.to_string(), meta);
+        let details = cached_or(cache, key_for(lang), || {
+            fetch_details(api_key, &tmdb_language(lang), household, target, id)
+        });
+        match details {
+            Ok(meta) => {
+                by_lang.insert(lang.to_string(), meta);
+            }
+            Err(()) => {
+                unreachable.insert(lang.to_string());
+            }
+        }
     }
     (by_lang, unreachable)
+}
+
+fn cached_or(
+    cache: &Cache,
+    key: String,
+    fetch: impl FnOnce() -> Result<Metadata, ()>,
+) -> Result<Metadata, ()> {
+    if let Some(held) = cache.get(&key).flatten() {
+        return Ok(held);
+    }
+    let meta = fetch()?;
+    cache.put(key, Some(meta.clone()));
+    Ok(meta)
 }
 
 // `Ok(Some)` = resolved, `Ok(None)` = no match (cacheable), `Err(())` =
@@ -158,10 +157,7 @@ fn fetch(
     title: &str,
     year: Option<u32>,
 ) -> Result<Option<Metadata>, ()> {
-    match search::best_id(api_key, language, target, title, year)? {
-        Some(id) => Ok(Some(fetch_details(
-            api_key, language, language, target, id,
-        )?)),
-        None => Ok(None),
-    }
+    let id = search::best_id(api_key, language, target, title, year)?;
+    id.map(|id| fetch_details(api_key, language, language, target, id))
+        .transpose()
 }
