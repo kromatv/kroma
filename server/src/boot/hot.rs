@@ -38,7 +38,7 @@ pub async fn run(
     socket.set_nonblocking(true)?;
 
     let seam = Arc::new(super::seam::SeamSocket::bind(&supervisor));
-    supervisor.spawn_enabled(&*state);
+    supervisor.spawn_enabled(&|id| kroma_engine::modules::module_enabled(&state.settings, id));
     supervisor.spawn_watchdog();
     supervisor.spawn_hot_reload();
 

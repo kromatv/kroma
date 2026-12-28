@@ -20,6 +20,7 @@ use crate::state::SharedState;
 
 use super::{featured, BandAsk, Browse, BrowseSort};
 
+mod aged;
 mod ahead;
 mod behind;
 mod candidates;

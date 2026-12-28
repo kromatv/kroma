@@ -393,12 +393,14 @@ it declares `storage` or `fs.write: module`. An install or an update replaces th
 first and leaves the second and the module's databases as they are; an uninstall
 deletes all three.
 
-The host records the component's `sha256` in `origin.json` when it installs it,
-and hashes the component against it before every start: one that does not match
-does not start, and the module's log says to install it again. The compiled copy
-is kept with the `sha256` of its own bytes beside it, and a copy that does not
-match is not loaded: the component is compiled again, and the module's log says
-so. With `KROMA_MODULE_HOT_RELOAD=1`, a dev setting, a component dropped into
+The host records the component's `sha256`, size and date in `origin.json` when it
+installs it, and hashes the component against it before it is compiled: one that
+does not match does not start, and the module's log says to install it again. The
+compiled copy is kept with the `sha256` of the component it came from and of its
+own bytes beside it, and is hashed before every start: a copy that does not match
+is not loaded, the component is compiled again, and the module's log says so. A
+start from the copy runs those bytes and nothing else, so it reads the component
+again only when its size or its date is no longer the recorded one. With `KROMA_MODULE_HOT_RELOAD=1`, a dev setting, a component dropped into
 the folder is recorded as a local build before it starts.
 
 A server laid out before this kept everything in `<data>/modules/<id>/`. The
@@ -615,7 +617,7 @@ module that is not installed.
 | Filesystem and `run` held by the component host; programs for first-party modules only | on `main` (#488) |
 | A downloads module holds its download folders, not `/`; a helper is hashed against its pin before every start | on `main` (#569) |
 | A module reads and writes only the settings it declares; an update that writes a new one waits for the operator | on `main` (#574) |
-| What the host reads to decide what a module may do is kept where no module reaches; the component is hashed against its install record before every start; a helper's name is never one of the host's files | on `main` (#576) |
+| What the host reads to decide what a module may do is kept where no module reaches; the component is hashed against its install record before it is compiled, and the compiled copy before every start; a helper's name is never one of the host's files | on `main` (#576) |
 | A module's databases are kept where no module reaches and opened following no link; the folders the host creates for a module are open to the server's user alone | on `main` (#577) |
 | Storage grants enforced in the host; the component holds no database file | on `main` (#555) |
 | Acquisition and torrents link no core engine | on `main` (#551) |

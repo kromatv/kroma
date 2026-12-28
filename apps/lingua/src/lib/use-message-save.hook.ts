@@ -35,8 +35,10 @@ function refusal(before: Saving, error: unknown): Saving {
   return { ...before, issues, status: { kind: 'failed', message: failureOf(error) } };
 }
 
+const textOf = (draft: string | null, { current }: RowView): string => draft ?? current ?? '';
+
 function useFieldText(row: RowView) {
-  const [value, setValue] = useState(row.draft ?? row.current ?? '');
+  const [value, setValue] = useState(textOf(row.draft, row));
   const [saving, setSaving] = useState<Saving>({
     kept: value,
     issues: row.issues,
@@ -46,7 +48,7 @@ function useFieldText(row: RowView) {
   if (row.draft !== draft) {
     setDraft(row.draft);
     if (row.draft === null && value === saving.kept) {
-      const text = row.current ?? '';
+      const text = textOf(null, row);
       setValue(text);
       setSaving({ kept: text, issues: row.issues, status: { kind: 'idle' } });
     }
@@ -72,7 +74,7 @@ export function useMessageSave(row: RowView, target: MessageTarget) {
     setSaving({ ...before, kept: sent, status: { kind: 'saved' } });
     try {
       const saved = await saveEdit({ ...target, key: row.key, value: sent });
-      const shown = saved.draft ?? row.current ?? '';
+      const shown = textOf(saved.draft, row);
       setSaving({ kept: shown, issues: saved.issues, status: { kind: 'saved' } });
       setValue((typing) => (typing === sent ? shown : typing));
       await router.invalidate();

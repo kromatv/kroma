@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 use crate::config::Config;
 use crate::db;
+use crate::infra::probe::Ffprobe;
 use crate::point::Point;
 use crate::services::settings::Settings;
 use crate::state::{AppState, SharedState};
@@ -81,7 +82,7 @@ fn build_state_serving(
         network_providers: Arc::new(Vec::new),
         network_listeners: Arc::new(Vec::new),
     };
-    let state = AppState::new(config, false, db, settings, embedder, wiring);
+    let state = AppState::new(config, Ffprobe::absent(), db, settings, embedder, wiring);
     state.own_scratch_dir(scratch);
     state
 }
@@ -166,7 +167,7 @@ fn stamped(dim: usize, calls: &std::sync::atomic::AtomicUsize) -> Vec<f32> {
 
 /// Build a minimal, real [`SharedState`]: fresh temp DB, loaded settings, an
 /// unanswered `embedder` point, empty module services, no module jobs, and
-/// `ffprobe_available = false`.
+/// no ffprobe.
 /// The state owns the scratch `data_dir`, which goes when its last clone does.
 pub(crate) fn test_state() -> SharedState {
     build_state(Point::absent("embedder"), None)

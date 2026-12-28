@@ -11,7 +11,7 @@ use crate::services::settle::{self, Follow};
 use crate::services::watched::warn_unread;
 use crate::state::SharedState;
 
-const QUIET: Duration = Duration::from_secs(60);
+const QUIET: Duration = Duration::from_secs(5);
 
 /// Read every credit in the background once `before` is done (job
 /// `people.warm_up`), so the first person page after a start finds them held.
@@ -24,8 +24,8 @@ pub fn warm_credits_after(state: SharedState, before: JoinHandle<()>) -> JoinHan
 }
 
 /// Watch the tables the credits are read from for as long as the server runs
-/// and, once they have not moved for a minute after a write, read the credits
-/// again if they were read since the start (job `people.ahead`).
+/// and, once they have not moved for five seconds after a write, read the
+/// credits again if they were read since the start (job `people.ahead`).
 pub fn keep_credits_ahead(state: SharedState) -> JoinHandle<()> {
     settle::after_settling(state, QUIET, FOLLOW)
 }

@@ -62,6 +62,21 @@ describe('writing a message', () => {
     expect(screen.getByText('Saved')).toBeDefined();
   });
 
+  it('keeps what is typed while the text before it is being saved', async () => {
+    const answers: ((response: Response) => void)[] = [];
+    apiAnswering({ 'PUT /api/edits': () => new Promise((resolve) => answers.push(resolve)) });
+    await openRows([hello()]);
+    const loads = getNamespace.mock.calls.length;
+    type(FIELD, 'Bonjour {name}');
+    await leave(FIELD);
+
+    type(FIELD, 'Bonjour {name} !');
+    answers[0]?.(Response.json({ draft: 'Bonjour {name}', issues: [] }));
+
+    await waitFor(() => expect(getNamespace).toHaveBeenCalledTimes(loads + 1));
+    expect(field().value).toBe('Bonjour {name} !');
+  });
+
   it('sends nothing when the field is left as it was', async () => {
     const asked = apiAnswering({});
     await openRows([hello({ current: 'Bonjour {name}' })]);

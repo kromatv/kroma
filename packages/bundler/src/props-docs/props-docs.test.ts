@@ -25,9 +25,9 @@ function chip(docs: string): string {
   return `export interface ChipProps {\n  /** ${docs} */\n  label: string;\n}\nexport const Chip = (props: ChipProps) => props.label;\n`;
 }
 
-function open({ lockfile = true } = {}): string {
-  project = mkdtempSync(join(tmpdir(), 'kroma-props-docs-'));
-  mkdirSync(join(project, 'src'));
+function open({ lockfile = true, folder = '' } = {}): string {
+  project = join(mkdtempSync(join(tmpdir(), 'kroma-props-docs-')), folder);
+  mkdirSync(join(project, 'src'), { recursive: true });
   writeFileSync(join(project, 'tsconfig.json'), TSCONFIG);
   if (lockfile) {
     writeFileSync(join(project, 'bun.lock'), '{}\n');
@@ -58,6 +58,16 @@ describe('propDocs', () => {
 
   it('scans the kit and nothing else by default', async () => {
     expect(await plugin(open()).load(RESOLVED)).toBe('export const PROPS = {};');
+  });
+
+  it('leaves the tests of the kit out by default', async () => {
+    const tsconfig = open({ folder: 'packages/ui' });
+    writeFileSync(join(project, 'src', 'badge.test.tsx'), BADGE.replaceAll('Badge', 'Probe'));
+
+    const code = await plugin(tsconfig).load(RESOLVED);
+
+    expect(code).toContain('"The words on the chip."');
+    expect(code).not.toContain('Probe');
   });
 
   it('serves a project with no lockfile above it at all', async () => {
