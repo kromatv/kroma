@@ -31,12 +31,15 @@ screen() {
 }
 
 word() {
-  find "$WORDS" -name '*.json' -exec cat {} + | jq -rs --arg key "$1" 'add[$key]'
+  local key="$1"
+  find "$WORDS" -name '*.json' -exec cat {} + | jq -rs --arg key "$key" 'add[$key]'
 }
 
 api() {
+  local path="$1"
+  shift
   curl -sS --fail-with-body --max-time 20 -H "authorization: Bearer $TOKEN" \
-    -H 'content-type: application/json' "$SERVER/api$1" "${@:2}"
+    -H 'content-type: application/json' "$SERVER/api$path" "$@"
 }
 
 start_server() {
@@ -76,7 +79,8 @@ stop_animations() {
 }
 
 open_link() {
-  timeout 60 adb shell am start -W -a android.intent.action.VIEW -d "'$1'" "$APP"
+  local link="$1"
+  timeout 60 adb shell am start -W -a android.intent.action.VIEW -d "'$link'" "$APP"
 }
 
 milliseconds_watched() {
@@ -147,10 +151,11 @@ at_the_end() {
 }
 
 signs_in_and_plays() {
+  local apk="$2"
   NAME="$1"
   STEP='install'
   adb logcat -b all -c
-  timeout 240 adb install -g "$2"
+  timeout 240 adb install -g "$apk"
   "${NAME}_signs_in"
   plays_the_film
   keep_what_it_shows
