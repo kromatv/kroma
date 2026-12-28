@@ -3,7 +3,7 @@ import {
   genreLabel,
   genreOfSegment,
   genreSegment,
-  genreShowcases,
+  genreShowcaseOf,
   type Sortable,
   sizedImageUrl,
 } from '@kromatv/core';
@@ -39,9 +39,9 @@ export interface GenreSelectProps {
 }
 
 function artAmong(titles: readonly GenreTitle[]) {
-  const showcases = genreShowcases(titles);
+  const showcaseOf = genreShowcaseOf(titles);
   return (slug: string) => {
-    const backdrop = showcases.get(slug)?.backdrop;
+    const backdrop = showcaseOf(slug)?.backdrop;
     return backdrop ? sizedImageUrl(backdrop, ART_WIDTH) : null;
   };
 }

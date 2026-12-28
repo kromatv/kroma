@@ -1,5 +1,5 @@
 import type { Metadata } from '@kromatv/client/media';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Sortable } from './browse';
 import { over, whiteInkOn } from '../format/contrast.fixture';
 import { hueFromString } from '../format/format';
@@ -8,6 +8,7 @@ import {
   genreColors,
   genreHue,
   genreScrim,
+  genreShowcaseOf,
   genreShowcases,
   genreTint,
   genreWash,
@@ -43,6 +44,29 @@ function title(p: {
     metadata: { rating, genres, backdropUrl },
   };
 }
+
+describe('genreShowcaseOf', () => {
+  it('reads the titles when a genre is first asked for, and once', () => {
+    const film = title({ title: 'Dune', genres: ['Drame', 'Crime'], backdropUrl: '/a.webp' });
+    const read = vi.fn(() => film.metadata);
+    const item: Sortable = {
+      ...film,
+      get metadata() {
+        return read();
+      },
+    };
+    const showcaseOf = genreShowcaseOf([item]);
+    expect(read).not.toHaveBeenCalled();
+
+    const drama = showcaseOf('drama');
+    const reads = read.mock.calls.length;
+
+    expect(drama).toBe(item);
+    expect(showcaseOf('crime')).toBe(item);
+    expect(showcaseOf('western')).toBeUndefined();
+    expect(read).toHaveBeenCalledTimes(reads);
+  });
+});
 
 describe('genreShowcases', () => {
   it('picks the best-rated backdropped title per genre (trim-tolerant)', () => {

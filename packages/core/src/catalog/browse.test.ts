@@ -6,6 +6,7 @@ import {
   hasGenre,
   isSortMode,
   letterMarks,
+  SORT_MODES,
   type Sortable,
   sortTitles,
   titleLetter,
@@ -77,6 +78,36 @@ describe('sortTitles', () => {
     expect(localeCompare).not.toHaveBeenCalled();
   });
 
+  it('reads the date of each title once', () => {
+    const read = vi.fn();
+    const items = Array.from({ length: 50 }, (_, at) => ({
+      ...title({ title: `${at}` }),
+      get addedAt() {
+        read();
+        return `2020-01-01T00:00:${String((at * 7) % 50).padStart(2, '0')}Z`;
+      },
+    }));
+
+    sortTitles(items, 'added');
+
+    expect(read).toHaveBeenCalledTimes(50);
+  });
+
+  it.each(SORT_MODES)('puts titles in the order compareTitles gives them by %s', (mode) => {
+    const items = [
+      title({ title: 'Dune', year: 1984, rating: 6.4, addedAt: '2024-02-01T00:00:00Z' }),
+      title({ title: 'Dune', year: 2021, rating: 8, addedAt: '2023-02-01T00:00:00Z' }),
+      title({ title: 'Alien', releaseDate: '1979-05-25', addedAt: '2024-02-01T00:00:00Z' }),
+      title({ title: 'Brazil', year: 1985, rating: 8, addedAt: 'unknown' }),
+      title({ title: 'Heat', releaseDate: '1979-05-25', rating: 8 }),
+      title({ title: 'Up' }),
+    ];
+
+    const sorted = sortTitles(items, mode);
+
+    expect(sorted).toEqual([...items].sort(compareTitles(mode)));
+  });
+
   it('files a title under its sort title and keeps the name shown', () => {
     const lotr: Sortable = {
       title: 'The Lord of the Rings',
@@ -125,6 +156,22 @@ describe('sortTitles', () => {
       title({ title: 'undated' }),
     ];
     expect(sortTitles(items, 'release').map((t) => t.title)).toEqual(['dated', 'undated']);
+  });
+
+  it('puts a title of the lowest rank ahead of one with none', () => {
+    const epoch = '1970-01-01T00:00:00Z';
+    const none = title({ title: 'A', addedAt: 'unknown' });
+    const lowest = title({ title: 'B', rating: 0, releaseDate: epoch, addedAt: epoch });
+
+    const orders = (['added', 'release', 'rating'] as const).map((mode) =>
+      sortTitles([none, lowest], mode),
+    );
+
+    expect(orders).toEqual([
+      [lowest, none],
+      [lowest, none],
+      [lowest, none],
+    ]);
   });
 
   it('exposes a reusable comparator via compareTitles', () => {

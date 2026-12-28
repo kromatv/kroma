@@ -82,6 +82,7 @@ describe('a browse section', () => {
     await open('series');
 
     expect(tiles()).toEqual(['Silo']);
+    expect(screen.getByText('Series').textContent).toBe('Series · 1');
   });
 
   it('holds the films, then the series, of the viewer’s list', async () => {
