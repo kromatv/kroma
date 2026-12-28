@@ -1,9 +1,9 @@
+import { I18nProvider } from '@kromatv/ui';
 import { PRESS_GUARD_MS } from '@kromatv/ui/kit';
-import { onScreen } from '@kromatv/ui/testing';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { HoldMenuProps } from './hold-menu/hold-menu-props';
+import { longPress } from '#mobile/lib/long-press.fixture';
 import type { SavedServersProps } from './saved-servers.component';
 
 interface SwipeableProps {
@@ -16,18 +16,6 @@ vi.mock('react-native-gesture-handler/ReanimatedSwipeable', () => ({
     <>
       {children}
       <section aria-label="swiped">{renderRightActions({ value: 1 })}</section>
-    </>
-  ),
-}));
-vi.mock('./hold-menu/hold-menu.component', () => ({
-  HoldMenu: ({ name, entries, children }: Readonly<HoldMenuProps>) => (
-    <>
-      {children({ onLongPress: () => undefined })}
-      {entries.map((entry) => (
-        <button key={entry.key} type="button" onClick={() => entry.onSelect()}>
-          {`Held ${name}: ${entry.label}`}
-        </button>
-      ))}
     </>
   ),
 }));
@@ -49,9 +37,9 @@ function show(over: Partial<SavedServersProps> = {}) {
     { ...CABIN, offline: true },
   ];
   render(
-    onScreen(
-      <SavedServers saved={saved} busy={null} onPick={onPick} onRemove={onRemove} {...over} />,
-    ),
+    <I18nProvider locale="en">
+      <SavedServers saved={saved} busy={null} onPick={onPick} onRemove={onRemove} {...over} />
+    </I18nProvider>,
   );
   return { onPick, onRemove };
 }
@@ -134,15 +122,32 @@ describe('removing a server', () => {
     expect(onPick).toHaveBeenCalledExactlyOnceWith({ ...ATTIC, offline: false });
   });
 
-  it('is asked about by a swipe and by a long press too', () => {
+  it('is asked about by a swipe', () => {
     show();
-    const swiped = screen.getAllByRole('region', { name: 'swiped' });
+    const [attic] = screen.getAllByRole('region', { name: 'swiped' });
 
-    fireEvent.click(within(swiped[0]).getByRole('button', { name: 'common.remove' }));
+    fireEvent.click(within(attic).getByRole('button', { name: 'common.remove' }));
+
     expect(screen.getByText('connect.removeServerTitle Attic')).toBeTruthy();
-    answer('common.cancel');
-    press('Held cabin.example: common.remove');
+  });
+
+  it('is offered by a menu that recalls which server it is about', () => {
+    show();
+
+    longPress(screen.getByRole('button', { name: /^Attic/ }));
+
+    const menu = within(screen.getByRole('menu', { name: 'Attic' }));
+    expect(menu.getByText('attic.example')).toBeTruthy();
+  });
+
+  it('is asked about by a long press, which does not pick the server', () => {
+    const { onPick } = show();
+
+    longPress(screen.getByRole('button', { name: /^cabin\.example/ }));
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + PRESS_GUARD_MS);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'common.remove' }));
 
     expect(screen.getByText('connect.removeServerTitle cabin.example')).toBeTruthy();
+    expect(onPick).not.toHaveBeenCalled();
   });
 });

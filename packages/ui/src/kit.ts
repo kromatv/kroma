@@ -202,6 +202,14 @@ export type { SlotProps } from './lib/parts/slot.component';
 export { Slot } from './lib/parts/slot.component';
 export { SORT_ICON } from './lib/icons/sort-icon';
 export { useStableCallback } from './lib/parts/stable-callback.hook';
+export type {
+  HeldAreaProps,
+  HeldGroup,
+  HeldLine,
+  HeldLinesProps,
+  HeldMenuBackend,
+} from './lib/surface/held-menu';
+export type { SlidingSheetProps } from './lib/surface/sliding-sheet';
 export type { SurfacePresentation } from './lib/surface/surface-presentation.hook';
 export type { SurfaceWidth } from './lib/surface/surface-shell';
 export { DIALOG_PAD, SURFACE_WIDTH } from './lib/surface/surface-shell';

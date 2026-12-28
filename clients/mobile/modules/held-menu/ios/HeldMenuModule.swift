@@ -6,7 +6,7 @@ public class HeldMenuModule: Module {
     Name("HeldMenu")
 
     View(HeldMenuView.self) {
-      Events("onHold")
+      Events("onHold", "onOpenChange")
 
       Prop("fill") { (view: HeldMenuView, fill: UIColor?) in
         view.fill = fill ?? .clear

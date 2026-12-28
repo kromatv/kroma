@@ -1,30 +1,23 @@
 import { continueLabel } from '@kromatv/core';
 import { Box, radius as cornerRadius, Icon, IconButton, styles } from '@kromatv/ui/kit';
 import { ProgressRing } from '#mobile/components/progress-ring.component';
-import { useDownloads } from '#mobile/lib/downloads';
-import { useT } from '#mobile/lib/i18n';
 import type { Transfer } from './transfers';
+import { useTurn } from './turn.hook';
 
 const DIAMETER = 36;
 const THICKNESS = 2.5;
 
-function TurnButton({ transfer }: Readonly<{ transfer: Transfer }>) {
-  const t = useT();
-  const { pause, resume } = useDownloads();
-  const { item, mode } = transfer;
-  const turn =
-    mode === 'paused'
-      ? ({ icon: 'player-play-filled', label: t('offline.resume'), run: resume } as const)
-      : ({ icon: 'player-pause-filled', label: t('offline.pause'), run: pause } as const);
+type Turn = NonNullable<ReturnType<typeof useTurn>>;
 
+function TurnButton({ turn, title }: Readonly<{ turn: Turn; title: string }>) {
   return (
     <IconButton
       variant="ghost"
       icon={turn.icon}
-      label={`${turn.label} · ${continueLabel(item).title}`}
+      label={`${turn.label} · ${title}`}
       diameter={44}
       glyph={14}
-      onPress={() => turn.run(item.id)}
+      onPress={turn.run}
     />
   );
 }
@@ -32,8 +25,9 @@ function TurnButton({ transfer }: Readonly<{ transfer: Transfer }>) {
 /** The share of a transfer that is done, around the button that pauses it or
  *  takes it up again. One that waits its turn wears a clock. */
 export function TransferRing({ transfer }: Readonly<{ transfer: Transfer }>) {
-  const { mode, progress } = transfer;
-  if (mode === 'queued') {
+  const { item, mode, progress } = transfer;
+  const turn = useTurn(transfer);
+  if (!turn) {
     return (
       <Box style={s.ring}>
         <Box style={s.waiting}>
@@ -51,7 +45,7 @@ export function TransferRing({ transfer }: Readonly<{ transfer: Transfer }>) {
           thickness={THICKNESS}
         />
       </Box>
-      <TurnButton transfer={transfer} />
+      <TurnButton turn={turn} title={continueLabel(item).title} />
     </Box>
   );
 }

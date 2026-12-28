@@ -123,6 +123,7 @@ export type {
   MenuCheckboxGroupProps,
   MenuDismissReason,
   MenuGroupProps,
+  MenuHold,
   MenuItemProps,
   MenuOpenDetails,
   MenuOpenReason,

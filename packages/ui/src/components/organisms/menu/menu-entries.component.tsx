@@ -14,10 +14,12 @@ import type { MenuEntry, MenuLevel, MenuRowSpec } from './menu-tree';
 /** What both presentations of a menu are handed by its Root. */
 interface MenuSurfaceProps {
   open: boolean;
+  /** Opened from the region it belongs to rather than from a trigger. */
+  held: boolean;
   presentation: SurfacePresentation;
   level: MenuLevel;
   align: 'start' | 'end';
-  onDismiss: (reason: MenuDismissReason) => void;
+  onDismiss: (reason: MenuDismissReason) => boolean;
   anchor: RefObject<View | null>;
   point: MenuPoint | null;
 }
@@ -67,4 +69,4 @@ function MenuEntries({
 }
 
 export type { MenuSurfaceProps };
-export { choiceState, MenuEntries };
+export { choiceState, MenuEntries, RowSlot };
