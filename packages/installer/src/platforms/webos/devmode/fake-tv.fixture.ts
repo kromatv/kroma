@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import {
   type AuthContext,
   type Connection,
+  type KexAlgorithm,
   type ServerChannel,
   type Session,
   Server as SshServer,
@@ -18,6 +19,7 @@ export type Reply = Readonly<Record<string, unknown>>;
 export interface FakeTvOptions {
   keyServer?: 'on' | 'off' | 'refusing' | 'garbage';
   sftp?: boolean;
+  keyExchanges?: KexAlgorithm[];
   acceptKey?: boolean;
   installReplies?: readonly Reply[];
   installExits?: boolean;
@@ -35,6 +37,7 @@ export interface FakeTv {
   readonly received: Map<string, Buffer>;
   readonly commands: string[];
   readonly users: string[];
+  readonly agreedExchanges: string[];
   close(): Promise<void>;
 }
 
@@ -87,14 +90,11 @@ const DEFAULT_INSTALL: readonly Reply[] = [
 
 /** A webOS set in Dev Mode on localhost, answering what the ares sources show it answers. */
 export async function startFakeTv(options: FakeTvOptions = {}): Promise<FakeTv> {
-  const device: Device = {
-    options,
-    files: new Map(),
-    received: new Map(),
-    commands: [],
-    users: [],
-  };
-  const ssh = new SshServer({ hostKeys: [HOST_KEY] }, (client) => serveClient(client, device));
+  const device = freshDevice(options);
+  const ssh = new SshServer(
+    { hostKeys: [HOST_KEY], algorithms: { kex: options.keyExchanges } },
+    (client) => serveClient(client, device),
+  );
   const sshPort = await listen(ssh);
   const http = keyServer(options.keyServer ?? 'on');
   const keyServerPort = await listen(http);
@@ -110,6 +110,7 @@ export async function startFakeTv(options: FakeTvOptions = {}): Promise<FakeTv> 
     received: device.received,
     commands: device.commands,
     users: device.users,
+    agreedExchanges: device.agreedExchanges,
     close: async () => {
       await Promise.all([shut(ssh), options.keyServer === 'off' ? undefined : shut(http)]);
     },
@@ -118,6 +119,7 @@ export async function startFakeTv(options: FakeTvOptions = {}): Promise<FakeTv> 
 
 function serveClient(client: Connection, device: Device): void {
   client.on('error', () => undefined);
+  client.on('handshake', ({ kex }) => device.agreedExchanges.push(kex));
   client.on('authentication', (context) => authenticate(context, device));
   client.on('ready', () => client.on('session', (accept) => serveSession(accept(), device)));
 }
@@ -178,6 +180,18 @@ interface Device {
   received: Map<string, Buffer>;
   commands: string[];
   users: string[];
+  agreedExchanges: string[];
+}
+
+function freshDevice(options: FakeTvOptions): Device {
+  return {
+    options,
+    files: new Map(),
+    received: new Map(),
+    commands: [],
+    users: [],
+    agreedExchanges: [],
+  };
 }
 
 function answer(command: string, channel: ServerChannel, device: Device): void {
