@@ -11,6 +11,7 @@ import { nameOf } from '#ui/lib/a11y/name-of';
 import type { ControlSize } from '#ui/lib/field/field-shell';
 import { OnFrost } from '#ui/lib/surface/frost-ground.component';
 import { ListGroup } from './list-group.component';
+import { ListLine } from './list-line.component';
 import { ListRowContext } from './list-row-context';
 import { Hint, Label, Leading, Middle, Trailing } from './list-row-parts.component';
 import { listRowVariants, type RowGround, type RowTone } from './list-row-variants';
@@ -27,7 +28,7 @@ interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | '
    *  and so has none for the row to read. */
   label?: string;
   /** The control shell's size, defaulting to the group's, then to the app's
-   *  (`KitProvider`). */
+   *  (`KitProvider`). A phone's width draws `sm` as `md`. */
   size?: ControlSize;
   /** What the row is drawn on: `artwork` (a browse screen, a sign-in splash),
    *  where it blurs and lifts off the picture behind it, or `surface` (a
@@ -133,8 +134,9 @@ function Root({
   );
 }
 
-const ListRow = { Root, Leading, Label, Hint, Trailing, Group: ListGroup };
+const ListRow = { Root, Line: ListLine, Leading, Label, Hint, Trailing, Group: ListGroup };
 
 export type { ListRowSize, RowGround, RowTone } from './list-row-variants';
+export type { ListLineProps } from './list-line.component';
 export type { ListRowRootProps };
 export { ListRow, listRowVariants };

@@ -10,22 +10,12 @@ import {
   typeSwitched,
 } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  CONTROL,
-  Focusable,
-  Icon,
-  type IconName,
-  IconWell,
-  styles,
-  Text,
-} from '@kromatv/ui/kit';
+import { Box, Focusable, Icon, type IconName, IconWell, ListRow, styles } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { CHANNELS, ChannelToggles } from '#web/features/accounts/account/channel-toggles.component';
 
-const ROW = CONTROL.md;
-const KIND_INDENT = 48;
-const KIND_OUTDENT = 32;
+const WELL = 34;
+const MARK = 18;
 
 const CATEGORY_ICON: Record<CategoryId, IconName> = {
   requests: 'inbox',
@@ -45,11 +35,8 @@ const s = styles({
     ':hover': { bg: 'surface3' },
     ':focus': { bg: 'accentSoft' },
   },
-
   line: { rowGap: 10, columnGap: 14 },
-  words: { minWidth: 150, flexGrow: 1, flexBasis: 150 },
-  name: { fontSize: ROW.fontSize, lineHeight: ROW.line, fontWeight: '700' },
-  kinds: { rowGap: 12 },
+  words: { minWidth: 150, flexGrow: 1, flexBasis: 150, gap: 2 },
 });
 
 export interface CategoryProps {
@@ -76,12 +63,8 @@ function CategoryWords({ section, name }: Readonly<{ section: PrefsSection; name
   const kinds = setIndividually(section) ? 'notifications.kindsMixed' : 'notifications.kinds';
   return (
     <Box pointerEvents="none" style={s.words}>
-      <Text style={s.name}>{name}</Text>
-      {count > 0 ? (
-        <Text variant="meta" color="textDim">
-          {t(kinds, { count })}
-        </Text>
-      ) : null}
+      <ListRow.Label>{name}</ListRow.Label>
+      {count > 0 ? <ListRow.Hint>{t(kinds, { count })}</ListRow.Hint> : null}
     </Box>
   );
 }
@@ -101,62 +84,77 @@ function OpenerCover({ opener, name }: Readonly<{ opener: Opener; name: string }
 function OpenerMark({ open }: Readonly<Pick<Opener, 'open'>>) {
   return (
     <Box pointerEvents="none">
-      <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color="textMuted" />
+      <Icon name={open ? 'chevron-up' : 'chevron-down'} size={MARK} color="textMuted" />
+    </Box>
+  );
+}
+
+function CategoryChannels({
+  category: { section, saving, save },
+  name,
+}: Readonly<{ category: CategoryProps; name: string }>) {
+  const { category } = section.category;
+  return (
+    <Box row wrap align="center" pointerEvents="box-none" style={s.line}>
+      <CategoryWords section={section} name={name} />
+      <ChannelToggles
+        name={name}
+        reach={(channel) => channelReach(section, channel)}
+        disabled={saving === category}
+        onSwitch={(channel, on) => save(category, sectionSwitched(section, channel, on))}
+      />
     </Box>
   );
 }
 
 function CategoryRow({
-  category: { section, saving, save },
+  category,
   opener,
 }: Readonly<{ category: CategoryProps; opener: Opener | null }>) {
-  const t = useT();
-  const { category } = section.category;
-  const name = t(NOTIFICATION_CATEGORY_LABEL[category]);
+  const id = category.section.category.category;
+  const name = useT()(NOTIFICATION_CATEGORY_LABEL[id]);
   return (
-    <Box row align="center" px={ROW.px} py={ROW.py} gap={ROW.gap} minH={ROW.height}>
+    <Box>
       {opener ? <OpenerCover opener={opener} name={name} /> : null}
-      <Box pointerEvents="none">
-        <IconWell name={CATEGORY_ICON[category]} size="sm" />
-      </Box>
-      <Box row wrap flex minW={0} align="center" pointerEvents="box-none" style={s.line}>
-        <CategoryWords section={section} name={name} />
-        <ChannelToggles
-          name={name}
-          reach={(channel) => channelReach(section, channel)}
-          disabled={saving === category}
-          onSwitch={(channel, on) => save(category, sectionSwitched(section, channel, on))}
-        />
-      </Box>
-      {opener ? <OpenerMark open={opener.open} /> : null}
+      <ListRow.Line>
+        <ListRow.Leading>
+          <Box pointerEvents="none">
+            <IconWell name={CATEGORY_ICON[id]} size="sm" />
+          </Box>
+        </ListRow.Leading>
+        <CategoryChannels category={category} name={name} />
+        {opener ? (
+          <ListRow.Trailing>
+            <OpenerMark open={opener.open} />
+          </ListRow.Trailing>
+        ) : null}
+      </ListRow.Line>
     </Box>
   );
 }
 
 function CategoryKinds({ section, saving, save }: Readonly<CategoryProps>) {
-  return (
-    <Box
-      px={ROW.px}
-      pb={ROW.py + 4}
-      ps={ROW.px + KIND_INDENT}
-      pe={ROW.px + KIND_OUTDENT}
-      style={s.kinds}
-    >
-      {section.types.map((kind) => (
-        <Box key={kind.type} row wrap align="center" style={s.line}>
-          <Text variant="meta" color="textMuted" style={s.words}>
-            {kind.label}
-          </Text>
-          <ChannelToggles
-            name={kind.label}
-            reach={(channel) => ({ on: kind[channel] ? 1 : 0, of: 1 })}
-            disabled={saving === kind.type || saving === section.category.category}
-            onSwitch={(channel, on) => save(kind.type, typeSwitched(kind, { [channel]: on }))}
-          />
+  return section.types.map((kind) => (
+    <ListRow.Line key={kind.type}>
+      <ListRow.Leading>
+        <Box w={WELL} />
+      </ListRow.Leading>
+      <Box row wrap align="center" style={s.line}>
+        <Box style={s.words}>
+          <ListRow.Hint>{kind.label}</ListRow.Hint>
         </Box>
-      ))}
-    </Box>
-  );
+        <ChannelToggles
+          name={kind.label}
+          reach={(channel) => ({ on: kind[channel] ? 1 : 0, of: 1 })}
+          disabled={saving === kind.type || saving === section.category.category}
+          onSwitch={(channel, on) => save(kind.type, typeSwitched(kind, { [channel]: on }))}
+        />
+      </Box>
+      <ListRow.Trailing>
+        <Box w={MARK} />
+      </ListRow.Trailing>
+    </ListRow.Line>
+  ));
 }
 
 /** One category of notifications: a row that says for each channel how many of

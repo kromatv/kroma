@@ -32,7 +32,7 @@ function VersionRow({ version, current, onInstall }: Readonly<VersionRowProps>) 
   const hint = useVersionHint(version);
   const offered = version.compatible && !current;
   return (
-    <ListRow.Root size="sm" chevron={offered} onPress={offered ? onInstall : undefined}>
+    <ListRow.Root chevron={offered} onPress={offered ? onInstall : undefined}>
       <ListRow.Label>
         <Text variant="label" color={version.compatible ? 'text' : 'textDim'}>
           {`v${version.version}`}
@@ -66,7 +66,7 @@ function VersionList({ versions, installed, onInstall }: Readonly<VersionListPro
   const [shown, setShown] = useState(SHOWN);
   return (
     <Box gap={12}>
-      <ListRow.Group size="sm">
+      <ListRow.Group>
         {versions.slice(0, shown).map((version) => (
           <VersionRow
             key={version.version}
@@ -93,8 +93,8 @@ function KeepRow({ module, onKept }: Readonly<{ module: AdminModule; onKept: () 
   const { held, busy, error, toggle } = useModuleKeep(module, onKept);
   const label = t('admin.moduleStore.versionKeep', { version: module.version });
   return (
-    <ListRow.Group size="sm">
-      <ListRow.Root size="sm">
+    <ListRow.Group>
+      <ListRow.Root>
         <ListRow.Label>{label}</ListRow.Label>
         <ListRow.Hint>{error ?? t('admin.moduleStore.versionKeepHint')}</ListRow.Hint>
         <ListRow.Trailing>

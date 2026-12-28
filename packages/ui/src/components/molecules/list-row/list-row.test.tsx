@@ -33,6 +33,7 @@ describe('ListRow', () => {
       'Hint',
       'Label',
       'Leading',
+      'Line',
       'Root',
       'Trailing',
     ]);
@@ -136,25 +137,6 @@ describe('ListRow', () => {
     );
     expect(container.textContent).toBe('AudioFrançais');
     expect(container.querySelector('svg')).toBeNull();
-  });
-
-  it('takes its shape from the control shell', () => {
-    const { container } = render(
-      <>
-        <ListRow.Root size="sm">
-          <ListRow.Label>Petite</ListRow.Label>
-        </ListRow.Root>
-        <ListRow.Root size="md">
-          <ListRow.Label>Moyenne</ListRow.Label>
-        </ListRow.Root>
-        <ListRow.Root size="tv">
-          <ListRow.Label>Télé</ListRow.Label>
-        </ListRow.Root>
-      </>,
-    );
-    expect(declared(rowOf(container, 'Petite'), 'minHeight')).toBe(`${CONTROL.sm.height}px`);
-    expect(declared(rowOf(container, 'Moyenne'), 'minHeight')).toBe(`${CONTROL.md.height}px`);
-    expect(declared(rowOf(container, 'Télé'), 'minHeight')).toBe(`${CONTROL.tv.height}px`);
   });
 
   it('keeps a row that leads with a glyph or media at the inset a field keeps before its icon', () => {

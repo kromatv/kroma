@@ -50,7 +50,7 @@ interface AddressRowProps {
 function AddressRow({ user, busy, onSend }: Readonly<AddressRowProps>) {
   const t = useT();
   return (
-    <ListRow.Root size="md">
+    <ListRow.Root>
       <ListRow.Leading>
         <Icon name="mail" size={18} thickness={1.8} color="textDim" />
       </ListRow.Leading>

@@ -44,7 +44,7 @@ function WaitingRow(props: Readonly<RowProps>) {
   const { request } = props;
   const answer = useJoinAnswer(props);
   return (
-    <ListRow.Root size="md">
+    <ListRow.Root>
       <ListRow.Label>{who(request)}</ListRow.Label>
       <ListRow.Hint>
         {t('admin.joinRequestedVia', {
@@ -76,7 +76,7 @@ function DeclinedRow({
   const t = useT();
   const { client } = useAdminHost();
   return (
-    <ListRow.Root size="md">
+    <ListRow.Root>
       <ListRow.Label>{who(request)}</ListRow.Label>
       <ListRow.Hint>{request.provider}</ListRow.Hint>
       <ListRow.Leading>

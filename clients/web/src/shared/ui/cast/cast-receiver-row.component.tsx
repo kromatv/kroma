@@ -17,7 +17,6 @@ export function DeviceRow(props: Readonly<DeviceRowProps>) {
   const { icon, name, detail, selected, state = 'idle', onPick } = props;
   return (
     <ListRow.Root
-      size="sm"
       role="option"
       aria-selected={selected}
       selected={selected}

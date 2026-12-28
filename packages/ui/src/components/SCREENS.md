@@ -101,6 +101,26 @@ the page's one edge. What is inside a card starts on the card's.
   phone's corners are rounder than the browser's.
 - A card is not a way to add space. A section title and 28 px do that.
 
+## Rows
+
+Every row of every list has one size on a device, and the kit holds it:
+
+| | One line | With a hint | Label | Hint |
+|---|---|---|---|---|
+| Phone, tablet, any window under 600 px | 58 px | 72 px | 16 px | 14 px |
+| Computer | 52 px | 60 px | 15 px | 13 px |
+| Television | 68 px | 96 px | 26 px | 23 px |
+
+- **A row says no `size`.** It takes the app's, so a new list looks like the others
+  without a word about it.
+- These are the least a row measures, never a fixed height: a long name in German, two
+  lines of hint or the reader's larger text make it taller.
+- A row of words alone is as tall as the one with an icon beside it. The icon is a 34 px
+  well, and a face or a logo at the head of a row is 34 px too.
+- A row that is pressed is a `<ListRow.Root>`. One that holds a switch, a menu or two
+  buttons is a `<ListRow.Line>`, and a setting is a `<SettingLine>`, which is one.
+- A menu that opens over a button keeps its own tighter rows: it is not a list on a page.
+
 ## Lists on a phone
 
 - A table becomes a `<ListRow.Group>`: the name and two or three facts on the row, the

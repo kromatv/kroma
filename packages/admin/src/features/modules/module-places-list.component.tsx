@@ -12,7 +12,7 @@ import { MoveButtons } from '#admin/shared/sign-in/sign-in-methods.component';
 import type { ModulePlaces, PlaceArrangement } from '@kromatv/client/modules';
 import { readsKey } from '@kromatv/client/query';
 import { useLocale, useT } from '@kromatv/ui';
-import { Box, ListRow, Row, Section, Switch, Text, useControlMetrics } from '@kromatv/ui/kit';
+import { Box, ListRow, Section, styles, Switch, Text } from '@kromatv/ui/kit';
 import { useAdminHost, useAsyncAction } from '@kromatv/module-sdk';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -41,6 +41,9 @@ interface Move {
 
 const PLACES_KEY = ['admin', 'modules', 'places'];
 const UNRANKED = Number.MAX_SAFE_INTEGER;
+const ICON_SIZE = 34;
+
+const s = styles({ hidden: { opacity: 0.5 } });
 
 function rankIn(arrangement: PlaceArrangement | undefined, id: string): number {
   const at = arrangement?.order.indexOf(id) ?? -1;
@@ -212,22 +215,23 @@ type PlacedRowProps = Readonly<{
 
 function PlacedRow({ module, first, last, busy, onMove, onShow }: PlacedRowProps) {
   const t = useT();
-  const metrics = useControlMetrics();
   return (
-    <Row between gap={12} px={metrics.px} py={metrics.py} minH={metrics.height}>
-      <ModuleIcon src={useInstalledIcon(module.id)} size={32} />
-      <Box flex minW={0}>
-        <Text lines={1} color={module.shown ? 'text' : 'textDim'}>
-          {module.name}
-        </Text>
+    <ListRow.Line>
+      <ListRow.Leading>
+        <ModuleIcon src={useInstalledIcon(module.id)} size={ICON_SIZE} />
+      </ListRow.Leading>
+      <Box style={module.shown ? null : s.hidden}>
+        <ListRow.Label lines={1}>{module.name}</ListRow.Label>
       </Box>
-      <MoveButtons name={module.name} first={first} last={last} onMove={onMove} />
-      <Switch
-        checked={module.shown}
-        disabled={busy}
-        label={t('admin.modulePlaces.show', { name: module.name })}
-        onCheckedChange={onShow}
-      />
-    </Row>
+      <ListRow.Trailing>
+        <MoveButtons name={module.name} first={first} last={last} onMove={onMove} />
+        <Switch
+          checked={module.shown}
+          disabled={busy}
+          label={t('admin.modulePlaces.show', { name: module.name })}
+          onCheckedChange={onShow}
+        />
+      </ListRow.Trailing>
+    </ListRow.Line>
   );
 }

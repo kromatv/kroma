@@ -19,7 +19,7 @@ interface RowsProps {
 function Rows({ catalog, settings, onEdit }: Readonly<RowsProps>) {
   const ranked = [...catalog.registries].sort((a, b) => faceOf(a).rank - faceOf(b).rank);
   return (
-    <ListRow.Group size="md">
+    <ListRow.Group>
       {ranked.map((registry) => (
         <RegistryRow
           key={registry.url}
