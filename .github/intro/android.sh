@@ -91,7 +91,7 @@ walk() {
 
   begin 09-left-half-way none server still
   wait_for 'IntroLab begun' 60; sleep 1
-  adb shell input keyevent 3; sleep 3; finish
+  adb shell input keyevent 3; sleep 6; finish
 
   begin 10-back-half-way none server film
   wait_for 'IntroLab begun' 60; sleep 1

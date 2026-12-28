@@ -108,6 +108,21 @@ jobs:
           sudo xcode-select -s "$newest"
           xcodebuild -version
           xcrun simctl list runtimes
+      - name: Ask the compiler for the thread class
+        run: |
+          cd packages/gl-film/common
+          clang++ --version
+          try() {
+            if xcrun --sdk "$1" clang++ -target "$2" -std=c++20 -O2 -Wall -Wextra "${@:3}" -c Starts.cpp -o /tmp/starts.o 2> /tmp/log; then echo "PROBE $1 ${*:3}: compiles, $(grep -c warning: /tmp/log) warnings"; else echo "PROBE $1 ${*:3}: fails"; grep error: /tmp/log | head -4; return 1; fi
+          }
+          for with in -Wall -fexperimental-library; do
+            try iphoneos arm64-apple-ios16.4 "$with" || true
+            try appletvos arm64-apple-tvos16.4 "$with" || true
+          done
+          if ! try iphonesimulator arm64-apple-ios16.4-simulator -Wall; then
+            sed -i '' "s/'CLANG_CXX_LANGUAGE_STANDARD' => 'c++20',/& 'OTHER_CPLUSPLUSFLAGS' => '\$(inherited) -fexperimental-library',/" ../GlFilm.podspec
+            cat ../GlFilm.podspec
+          fi
       - run: bun install --frozen-lockfile
       - name: Build the app
         working-directory: clients/${{ matrix.app }}
