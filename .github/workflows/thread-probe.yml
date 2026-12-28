@@ -1,0 +1,33 @@
+name: Thread probe
+on:
+  push:
+    branches: [ci/thread-probe]
+permissions:
+  contents: read
+jobs:
+  apple:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: packages/gl-film
+      - run: |
+          newest=$(find /Applications -maxdepth 1 -name 'Xcode*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+          ls -d /Applications/Xcode*.app
+          clang++ --version
+          cd packages/gl-film/common
+          try() {
+            if xcrun --sdk "$1" clang++ -target "$2" -std=c++20 -O2 -Wall -Wextra "${@:3}" -c Starts.cpp -o /tmp/starts.o 2> /tmp/log; then echo "$1 $2 ${*:3}: compiles, $(grep -c warning: /tmp/log) warnings"; else echo "$1 $2 ${*:3}: fails"; grep error: /tmp/log | head -5; fi
+          }
+          for with in -Wall -fexperimental-library; do
+            try iphoneos arm64-apple-ios16.4 "$with"
+            try iphonesimulator arm64-apple-ios16.4-simulator "$with"
+            try appletvos arm64-apple-tvos16.4 "$with"
+            try appletvsimulator arm64-apple-tvos16.4-simulator "$with"
+          done
+          for with in -Wall -fexperimental-library; do
+            if clang++ -std=c++20 "$with" -O2 Starts.cpp test/StartsTest.cpp -o /tmp/starts; then /tmp/starts "/tmp/k$with" 1 0 2 + 0 1 0 + 0 0 0 + | tr '\n' ' '; echo; fi
+          done
