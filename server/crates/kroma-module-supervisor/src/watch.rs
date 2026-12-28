@@ -8,8 +8,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use kroma_module_host::HostCtx;
-
 use super::{Supervisor, MODULE_COMPONENT};
 
 // Fast enough that a rebuild feels immediate, slow enough to be free when idle.
@@ -145,22 +143,6 @@ impl Supervisor {
             self.stop(&id);
             if let Err(e) = self.start_installed(&id) {
                 self.say(&id, &format!("ERROR restart failed: {e:#}"));
-            }
-        }
-    }
-
-    pub fn spawn_enabled(&self, host: &dyn HostCtx) {
-        for manifest in self.installed_manifests() {
-            let id = manifest.id.as_str();
-            if !host.module_enabled(id) {
-                continue;
-            }
-            if let Err(e) = self.start_installed(id) {
-                tracing::error!(module = %id, error = %format!("{e:#}"), "module not started");
-                // Also on the module's own channel: a module that never came up
-                // is the first thing looked for in Admin > Journaux, and the core
-                // log is not where it is looked for.
-                self.say(id, &format!("ERROR module did not start: {e:#}"));
             }
         }
     }

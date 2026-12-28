@@ -192,7 +192,7 @@ pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
     hex::encode(sha2::Sha256::digest(bytes))
 }
 
-fn stamp_of(path: &Path) -> Option<BinStamp> {
+pub(crate) fn stamp_of(path: &Path) -> Option<BinStamp> {
     let meta = std::fs::metadata(path).ok()?;
     Some(BinStamp {
         size: meta.len(),
@@ -242,7 +242,7 @@ impl Supervisor {
 
     /// Keeps `id` at the version it is at, or lets updates replace it again.
     pub fn hold(&self, id: &str, held: bool) -> std::io::Result<()> {
-        let _alone = self.replacing.lock().unwrap_or_else(PoisonError::into_inner);
+        let _alone = self.replacing.write().unwrap_or_else(PoisonError::into_inner);
         let dir = self.installed_dir(id);
         let mut origin = read_origin(&dir).unwrap_or_else(Origin::unknown);
         origin.held = held;

@@ -1,4 +1,3 @@
-use std::path::Path;
 use std::sync::Arc;
 
 use kroma_wasm_host::ModuleComponent;
@@ -17,8 +16,8 @@ impl Start<'_> {
         let runtime = &self.wiring.runtime;
         let _entered = runtime.enter();
         let (gateway, gateway_task) = self.gateway()?;
-        let endpoint = self.supervisor.assign_endpoint(self.id)?;
-        let listener = listen_on(&endpoint.socket)?;
+        let (endpoint, listener) = self.supervisor.socket_for(self.id)?;
+        let listener = UnixListener::from_std(listener)?;
         self.adopt_tables();
         let folders = self.folders()?;
         let pool = Arc::new(self.pool(component, gateway, folders.roots));
@@ -51,12 +50,6 @@ impl Start<'_> {
         let pool = self.pool(component, gateway, folders.roots);
         pool.store_version().map_err(anyhow::Error::msg)
     }
-}
-
-fn listen_on(socket: &Path) -> std::io::Result<UnixListener> {
-    let listener = std::os::unix::net::UnixListener::bind(socket)?;
-    listener.set_nonblocking(true)?;
-    UnixListener::from_std(listener)
 }
 
 fn answer_on(runtime: &Handle, listener: UnixListener, pool: Arc<Pool>) -> AbortHandle {
