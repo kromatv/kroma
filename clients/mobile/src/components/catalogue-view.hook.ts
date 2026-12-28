@@ -15,8 +15,6 @@ export type CatalogueTitle = MediaCard | ShowCard;
 
 export type CatalogueView = ReturnType<typeof useCatalogueView>;
 
-const MAX_GENRES = 14;
-
 /** A catalogue tab as it is asked for: how it is sorted, the genre and the
  *  languages it is narrowed to, and the titles that leaves, `kept` as the server
  *  lists them and `titles` in order. They sort and file under the name on their
@@ -34,9 +32,9 @@ export function useCatalogueView(entries: readonly CatalogueTitle[]) {
   return {
     sort,
     setSort,
-    genre,
+    genre: collectGenres(titled).find(({ slug }) => slug === genre) ?? null,
     setGenre,
-    genres: collectGenres(titled).slice(0, MAX_GENRES),
+    titled,
     spoken,
     setSpoken,
     streams: languagesByStream(titled),

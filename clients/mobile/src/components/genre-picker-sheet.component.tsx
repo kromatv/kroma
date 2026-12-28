@@ -1,109 +1,72 @@
-import { collectGenres, type GenreCount, genreLabel } from '@kromatv/core';
-import { Box, radius as cornerRadius, genreIcon, Icon, styles, Text } from '@kromatv/ui/kit';
-import { type Ref, useState } from 'react';
-import { Pressable } from 'react-native';
+import type { MediaCard, ShowCard } from '@kromatv/client/media';
+import { collectGenres, genreShowcases } from '@kromatv/core';
+import { GenreChoice, styles } from '@kromatv/ui/kit';
+import type { ReactNode, Ref } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NoAnswer } from '#mobile/components/no-answer.component';
 import {
-  SheetFlatList,
   type SheetHandle,
   SheetHeader,
   SheetModal,
+  SheetScroll,
   SheetTitle,
 } from '#mobile/components/ui';
-import { useGenreCatalogue } from '#mobile/lib/genre-catalogue.hook';
 import { useT } from '#mobile/lib/i18n';
-import { radius, spacing, type } from '#mobile/lib/theme';
+import { useClient } from '#mobile/lib/session';
+import { spacing } from '#mobile/lib/theme';
 
-interface GenrePickerSheetProps {
+const ART_WIDTH = 420;
+const DIALOG_ROOM = 560;
+
+type Titles = readonly (MediaCard | ShowCard)[];
+
+export interface GenrePickerSheetProps {
+  titles: Titles | undefined;
+  waiting?: ReactNode;
+  genre?: string;
   onPick: (slug: string) => void;
+  onClear?: () => void;
+  onPresent?: () => void;
   ref?: Ref<SheetHandle>;
 }
 
-/** Every genre of the library with its count, asked for once the sheet opens. */
-export function GenrePickerSheet({ onPick, ref }: Readonly<GenrePickerSheetProps>) {
+/** Every genre of the titles, each a tile in its own colour. */
+export function GenrePickerSheet(props: Readonly<GenrePickerSheetProps>) {
+  const { titles, waiting, onPresent, ref } = props;
   const t = useT();
-  const [asked, setAsked] = useState(false);
-  const catalogue = useGenreCatalogue({ enabled: asked });
 
   return (
-    <SheetModal
-      ref={ref}
-      title={t('nav.genres')}
-      share="70%"
-      width="md"
-      onPresent={() => setAsked(true)}
-    >
+    <SheetModal ref={ref} title={t('nav.genres')} share="85%" width="md" onPresent={onPresent}>
       <SheetHeader style={s.header}>
         <SheetTitle>{t('nav.genres')}</SheetTitle>
       </SheetHeader>
-      {catalogue.data === undefined ? (
-        <NoAnswer lookups={[catalogue]} />
-      ) : (
-        <GenreList genres={collectGenres(catalogue.data)} onPick={onPick} />
-      )}
+      {titles === undefined ? waiting : <Genres {...props} titles={titles} />}
     </SheetModal>
   );
 }
 
-interface GenreListProps {
-  genres: readonly GenreCount[];
-  onPick: (slug: string) => void;
-}
-
-function GenreList({ genres, onPick }: Readonly<GenreListProps>) {
-  const insets = useSafeAreaInsets();
+function Genres(props: Readonly<GenrePickerSheetProps & { titles: Titles }>) {
+  const { titles, genre, onPick, onClear } = props;
+  const { artwork } = useClient().media;
+  const { bottom } = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const showcases = genreShowcases(titles);
+  const artOf = (slug: string) => {
+    const showcase = showcases.get(slug);
+    return showcase ? artwork.backdropFor(showcase, ART_WIDTH) : null;
+  };
   return (
-    <SheetFlatList
-      data={genres}
-      keyExtractor={(genre) => genre.slug}
-      numColumns={2}
-      columnWrapperStyle={s.row}
-      contentContainerStyle={[s.list, { paddingBottom: insets.bottom + spacing.lg }]}
-      renderItem={({ item }) => <GenreChoice genre={item} onPress={() => onPick(item.slug)} />}
-    />
+    <SheetScroll style={{ paddingHorizontal: spacing.md, paddingBottom: bottom + spacing.lg }}>
+      <GenreChoice
+        width={Math.min(width - 2 * spacing.md, DIALOG_ROOM)}
+        genres={collectGenres(titles)}
+        artOf={artOf}
+        value={genre ?? (onClear ? null : undefined)}
+        all={onClear ? titles.length : undefined}
+        onPick={(slug) => (slug === null ? onClear?.() : onPick(slug))}
+      />
+    </SheetScroll>
   );
 }
 
-function GenreChoice({ genre, onPress }: Readonly<{ genre: GenreCount; onPress: () => void }>) {
-  const t = useT();
-  const icon = genreIcon(genre.slug) ?? 'category';
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [s.tile, pressed && s.tilePressed]}
-      accessibilityRole="button"
-    >
-      <Box style={s.well}>
-        <Icon name={icon} size={18} thickness={1.9} color="accentText" />
-      </Box>
-      <Box style={s.names}>
-        <Text lines={1} style={s.label}>
-          {genreLabel(t, genre.name)}
-        </Text>
-        <Text style={s.count}>{genre.count}</Text>
-      </Box>
-    </Pressable>
-  );
-}
-
-const s = styles({
-  header: { px: spacing.md, pt: spacing.sm },
-  list: { px: spacing.md, gap: 10 },
-  row: { gap: 10 },
-  tile: {
-    row: true,
-    align: 'center',
-    flex: true,
-    gap: 10,
-    minH: 56,
-    px: 10,
-    bg: 'surface3',
-    radius: radius.md,
-  },
-  tilePressed: { bg: 'surface1' },
-  well: { center: true, w: 34, h: 34, bg: 'accentSoft', radius: cornerRadius.md },
-  names: { shrink: 1 },
-  label: { ...type.body, fontWeight: '600' },
-  count: { ...type.small },
-});
+const s = styles({ header: { px: spacing.md, pt: spacing.sm } });

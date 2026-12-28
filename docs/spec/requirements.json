@@ -4347,7 +4347,7 @@
     "status": "SHIPPED",
     "text": "A person's page lists the titles of the library that credit them,",
     "file": "docs/spec/browse/README.md",
-    "line": 368
+    "line": 382
   },
   {
     "id": "BROWSE-50",
@@ -4357,7 +4357,7 @@
     "status": "AGREED",
     "text": "Under them it lists the rest of the person's filmography, the titles",
     "file": "docs/spec/browse/README.md",
-    "line": 371
+    "line": 385
   },
   {
     "id": "BROWSE-51",
@@ -4367,7 +4367,7 @@
     "status": "SHIPPED",
     "text": "A guest spot as oneself on a talk show is not part of a filmography.",
     "file": "docs/spec/browse/README.md",
-    "line": 378
+    "line": 392
   },
   {
     "id": "BROWSE-52",
@@ -4397,7 +4397,7 @@
     "status": "DESIGN, NOT IMPLEMENTED",
     "text": "Themes read from the provider's keywords. The",
     "file": "docs/spec/browse/README.md",
-    "line": 384
+    "line": 398
   },
   {
     "id": "BROWSE-55",
@@ -4427,7 +4427,7 @@
     "status": "SHIPPED",
     "text": "Nothing the home or the search recognises in text depends on one",
     "file": "docs/spec/browse/README.md",
-    "line": 347
+    "line": 361
   },
   {
     "id": "BROWSE-58",
@@ -4437,7 +4437,7 @@
     "status": "SHIPPED",
     "text": "Adding a language is adding its copy. Its words join the vocabulary",
     "file": "docs/spec/browse/README.md",
-    "line": 353
+    "line": 367
   },
   {
     "id": "BROWSE-59",
@@ -4447,7 +4447,7 @@
     "status": "SHIPPED",
     "text": "A synopsis shown on the home is cut by sentence, never by the box:",
     "file": "docs/spec/browse/README.md",
-    "line": 356
+    "line": 370
   },
   {
     "id": "BROWSE-60",
@@ -4457,7 +4457,7 @@
     "status": "SHIPPED",
     "text": "A rank is drawn as a shape in the display face, the same on a",
     "file": "docs/spec/browse/README.md",
-    "line": 360
+    "line": 374
   },
   {
     "id": "BROWSE-61",
@@ -4487,7 +4487,7 @@
     "status": "SHIPPED",
     "text": "Under a maturity ceiling, a person's page lists only the titles the",
     "file": "docs/spec/browse/README.md",
-    "line": 375
+    "line": 389
   },
   {
     "id": "BROWSE-64",
@@ -4547,7 +4547,7 @@
     "status": "SHIPPED",
     "text": "The Films page and the Series page lay sections across their grid,",
     "file": "docs/spec/browse/README.md",
-    "line": 322
+    "line": 336
   },
   {
     "id": "BROWSE-70",
@@ -4557,7 +4557,7 @@
     "status": "SHIPPED",
     "text": "A section is a title of that kind picked for the viewer, a collection",
     "file": "docs/spec/browse/README.md",
-    "line": 328
+    "line": 342
   },
   {
     "id": "BROWSE-71",
@@ -4567,7 +4567,7 @@
     "status": "SHIPPED",
     "text": "A section shows only titles the grid holds as filtered, none another",
     "file": "docs/spec/browse/README.md",
-    "line": 335
+    "line": 349
   },
   {
     "id": "BROWSE-72",
@@ -4577,7 +4577,7 @@
     "status": "SHIPPED",
     "text": "What the sections pick turns once a day, at the viewer's midnight, and",
     "file": "docs/spec/browse/README.md",
-    "line": 339
+    "line": 353
   },
   {
     "id": "BROWSE-73",
@@ -4708,6 +4708,36 @@
     "text": "When the server has an AI model, a title's page also offers what the",
     "file": "docs/spec/browse/README.md",
     "line": 202
+  },
+  {
+    "id": "BROWSE-86",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 86,
+    "status": "SHIPPED",
+    "text": "The Films and Series pages offer every genre their titles carry in one",
+    "file": "docs/spec/browse/README.md",
+    "line": 322
+  },
+  {
+    "id": "BROWSE-87",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 87,
+    "status": "SHIPPED",
+    "text": "The list marks the genre that is set, and its first choice goes back to",
+    "file": "docs/spec/browse/README.md",
+    "line": 326
+  },
+  {
+    "id": "BROWSE-88",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 88,
+    "status": "SHIPPED",
+    "text": "On the web and on mobile, the page of a genre opens the same list, and",
+    "file": "docs/spec/browse/README.md",
+    "line": 329
   },
   {
     "id": "DISC-1",

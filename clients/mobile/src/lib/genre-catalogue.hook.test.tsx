@@ -19,7 +19,7 @@ const dark = seriesCard('s1', 'Dark');
 
 const noRetry = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-function catalogue(queries = noRetry(), options?: { enabled: boolean }) {
+function catalogue(queries = noRetry(), options?: Parameters<typeof useGenreCatalogue>[0]) {
   const wrapper = ({ children }: Readonly<{ children: ReactNode }>) => (
     <QueryClientProvider client={queries}>{children}</QueryClientProvider>
   );
@@ -37,6 +37,18 @@ describe('useGenreCatalogue', () => {
 
     await waitFor(() => expect(result.current.data).toEqual([dune, dark]));
     expect(phone.asked).toEqual([FILMS, SHOWS]);
+  });
+
+  it.each([
+    ['movie', dune],
+    ['show', dark],
+  ] as const)('keeps one kind of title, %s', async (kind, kept) => {
+    phone.answers[FILMS] = [dune];
+    phone.answers[SHOWS] = [dark];
+
+    const { result } = catalogue(noRetry(), { kind });
+
+    await waitFor(() => expect(result.current.data).toEqual([kept]));
   });
 
   it('reads nothing the tabs have read already', () => {

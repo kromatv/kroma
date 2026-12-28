@@ -1,4 +1,4 @@
-import { collectGenres, type SortMode } from '@kromatv/core';
+import type { SortMode } from '@kromatv/core';
 import { useMemo, useState } from 'react';
 import {
   type BrowseKind,
@@ -35,13 +35,12 @@ export function useBrowseSection(kind: BrowseKind): BrowseSection {
 
   const section = sectionEntries(kind, { movies, shows }, has);
   const titles = useMemo(() => section.map(({ item }) => item), [section]);
-  const genres = collectGenres(titles);
   const { filter: languages, chips } = useLanguageFilters(titles, kind);
   const entries = narrowEntries(section, { genre, languages, sort });
 
   return {
     hasItems: section.length > 0,
     entries,
-    filters: { sort, onSort: setSort, genres, genre, onGenre, languages: chips },
+    filters: { sort, onSort: setSort, titles, genre, onGenre, languages: chips },
   };
 }

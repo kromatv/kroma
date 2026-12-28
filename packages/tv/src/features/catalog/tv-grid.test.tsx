@@ -1,5 +1,6 @@
+import { windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mediaCard, metadata, show } from '#tv/shared/media.fixtures';
 import {
   focused,
@@ -62,6 +63,8 @@ const tiles = () =>
     .map((button) => button.getAttribute('aria-label') ?? '')
     .filter((name) => TITLES.some((title) => name.startsWith(title)));
 
+beforeEach(() => windowWidth(1920));
+
 afterEach(() => {
   marks.listed.clear();
   marks.watched.clear();
@@ -107,14 +110,16 @@ describe('a browse section', () => {
   it('keeps the titles of the genre picked', async () => {
     await open('films');
 
-    await pick(/Horror/);
+    await pick('Genres');
+    await pick('Horror');
 
     expect(tiles()).toEqual(['Alien']);
   });
 
   it('shows every genre again in the next section', async () => {
     const { go, nav } = await open('films');
-    await pick(/Horror/);
+    await pick('Genres');
+    await pick('Horror');
 
     await go(() => nav().swap('grid', { kind: 'series' }));
 

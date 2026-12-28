@@ -13,7 +13,6 @@
     {
       "files": [
         "clients/mobile/src/app/\\(app\\)/connect-device.tsx",
-        "clients/mobile/src/app/\\(app\\)/genre/\\[name\\].tsx",
         "clients/mobile/src/app/\\(app\\)/player/\\[id\\].tsx",
         "clients/mobile/src/app/\\(app\\)/trailer/\\[kind\\]/\\[tmdbId\\].tsx",
         "clients/mobile/src/app/_layout.tsx",

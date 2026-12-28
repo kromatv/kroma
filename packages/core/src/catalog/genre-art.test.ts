@@ -1,8 +1,27 @@
 import type { Metadata } from '@kromatv/client/media';
 import { describe, expect, it } from 'vitest';
 import type { Sortable } from './browse';
+import { over, whiteInkOn } from '../format/contrast.fixture';
 import { hueFromString } from '../format/format';
-import { genreAccent, genreColors, genreHue, genreShowcases, genreTint } from './genre-art';
+import {
+  genreAccent,
+  genreColors,
+  genreHue,
+  genreScrim,
+  genreShowcases,
+  genreTint,
+} from './genre-art';
+
+const WHITE = [255, 255, 255];
+const HUES = Array.from({ length: 360 }, (_, hue) => hue);
+
+function channelsOfHsl(hue: number, saturation: number, lightness: number): number[] {
+  const chroma = saturation * Math.min(lightness, 1 - lightness);
+  return [0, 8, 4].map((n) => {
+    const k = (n + hue / 30) % 12;
+    return 255 * (lightness - chroma * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
+  });
+}
 
 function title(p: {
   title: string;
@@ -139,5 +158,29 @@ describe('genreHue / genreColors', () => {
     expect(genreAccent('Drame')).toBe(`hsl(${genreHue('Drame')}, 82%, 62%)`);
     expect(genreTint('Drame')).toContain(`hsla(${genreHue('Drame')}, `);
     expect(genreTint('Drame')).toContain('linear-gradient(to top');
+  });
+
+  it('scrims a tile in its own dark colour, thinnest past the end of its words', () => {
+    const scrim = genreScrim('Drame');
+
+    const stops = [...scrim.matchAll(/hsla\((\d+), 48%, 17%, ([\d.]+)\)/g)];
+
+    expect(new Set(stops.map(([, hue]) => Number(hue)))).toEqual(new Set([genreHue('drama')]));
+    expect(stops.map(([, , alpha]) => Number(alpha))).toEqual([0.95, 0.84, 0.72, 0.3]);
+  });
+
+  it.each([
+    ['name, at the end of its line', 2, 1],
+    ['count, up to 60% of the line', 1, 0.86],
+  ])('reads over a white picture whatever the hue: the %s', (_words, stop, ink) => {
+    const alphas = [...genreScrim('Drame').matchAll(/, 17%, ([\d.]+)\)/g)].map(([, a]) =>
+      Number(a),
+    );
+
+    const contrasts = HUES.map((hue) =>
+      whiteInkOn(over(channelsOfHsl(hue, 0.48, 0.17), alphas[stop] ?? 0, WHITE), ink),
+    );
+
+    expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(4.5);
   });
 });

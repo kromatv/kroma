@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { whiteInkOn } from '../format/contrast.fixture';
 import { type ModuleTint, moduleTint, tintRamp } from './module-tint';
 
 const NEUTRAL = { from: '#2A2A33', to: '#1C1C22' };
@@ -12,19 +13,7 @@ const painted = (...inks: string[]) =>
 const channelsOf = (hex: string) =>
   [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
 
-function luminance(channels: readonly number[]): number {
-  const [r = 0, g = 0, b = 0] = channels.map((channel) => {
-    const c = channel / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrastOn(ground: string): number {
-  const under = channelsOf(ground);
-  const ink = under.map((c) => c * (1 - FAINTEST_INK) + 255 * FAINTEST_INK);
-  return (luminance(ink) + 0.05) / (luminance(under) + 0.05);
-}
+const contrastOn = (ground: string) => whiteInkOn(channelsOf(ground), FAINTEST_INK);
 
 const faintest = ({ from, to }: ModuleTint) => Math.min(contrastOn(from), contrastOn(to));
 
