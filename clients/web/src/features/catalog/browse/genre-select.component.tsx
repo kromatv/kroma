@@ -7,6 +7,7 @@ import {
   type Sortable,
   sizedImageUrl,
 } from '@kromatv/core';
+import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import {
   Box,
@@ -45,13 +46,21 @@ function artAmong(titles: readonly GenreTitle[]) {
   };
 }
 
+function wordsOf(t: Translate, slug: string | undefined) {
+  const label = t('browse.genres');
+  if (!slug) {
+    return { label, text: label };
+  }
+  const text = genreLabel(t, slug);
+  return { label: `${label}: ${text}`, text, slug };
+}
+
 /** Every genre of the titles, each a tile under the picture of one of them.
  * Named Genres until one is picked. */
 export function GenreSelect({ titles, genre, onGenre, onClear }: Readonly<GenreSelectProps>) {
   const t = useT();
   const active = genre ? genreOfSegment(genre) : undefined;
-  const label = t('browse.genres');
-  const picked = onClear && active ? genreLabel(t, active) : undefined;
+  const { label, text, slug: picked } = wordsOf(t, onClear && active);
   return (
     <GenrePicker
       genres={collectGenres(titles)}
@@ -61,12 +70,12 @@ export function GenreSelect({ titles, genre, onGenre, onClear }: Readonly<GenreS
       onPick={(slug) => (slug === null ? onClear?.() : onGenre(genreSegment(slug)))}
     >
       <Focusable
-        label={picked ? `${label}: ${picked}` : label}
+        label={label}
         sv={selectTriggerVariants}
         vars={{ size: 'sm', filled: true }}
         style={s.trigger}
       >
-        {({ slots }) => <Face ink={slots.ink} text={picked ?? label} slug={picked && active} />}
+        {({ slots }) => <Face ink={slots.ink} text={text} slug={picked} />}
       </Focusable>
     </GenrePicker>
   );

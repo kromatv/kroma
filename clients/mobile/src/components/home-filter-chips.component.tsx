@@ -2,6 +2,7 @@ import { genreSegment } from '@kromatv/core';
 import { IconButton, styles } from '@kromatv/ui/kit';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import { GenreDoorChip } from '#mobile/components/genre-chip.component';
 import { KindChips } from '#mobile/components/kind-chips.component';
@@ -15,33 +16,13 @@ interface HomeFilterChipsProps {
   onFilter: (next: TitleFilter) => void;
 }
 
-function ShowAll({ onPress }: Readonly<{ onPress: () => void }>) {
-  const t = useT();
-  return (
-    <IconButton
-      variant="glass"
-      diameter={36}
-      glyph={16}
-      icon="x"
-      label={t('content.clearFilter')}
-      onPress={onPress}
-    />
-  );
-}
+const genrePage = (slug: string, kind: TitleFilter) => ({
+  pathname: '/genre/[name]' as const,
+  params: { name: genreSegment(slug), ...(kind && { kind }) },
+});
 
-/** What the home page can be narrowed to: films, series, or a genre's own page. */
-export function HomeFilterChips({ filter, onFilter }: Readonly<HomeFilterChipsProps>) {
+function Strip({ children }: Readonly<{ children: ReactNode }>) {
   const gutters = useGutters();
-  const router = useRouter();
-  const openGenre = (slug: string) =>
-    router.push({
-      pathname: '/genre/[name]',
-      params: { name: genreSegment(slug), ...(filter && { kind: filter }) },
-    });
-  const choose = (next: TitleFilter) => {
-    void Haptics.selectionAsync();
-    onFilter(next);
-  };
   return (
     <ScrollView
       horizontal
@@ -49,15 +30,39 @@ export function HomeFilterChips({ filter, onFilter }: Readonly<HomeFilterChipsPr
       style={s.strip}
       contentContainerStyle={[s.row, gutters.style]}
     >
-      {filter ? <ShowAll onPress={() => choose(null)} /> : null}
-      <KindChips
-        variant="outline"
-        kinds={filter ? [filter] : undefined}
-        kind={filter}
-        onKind={choose}
-      />
-      <GenreDoorChip variant="outline" kind={filter} onPick={openGenre} />
+      {children}
     </ScrollView>
+  );
+}
+
+/** What the home page can be narrowed to: films, series, or a genre's own page. */
+export function HomeFilterChips({ filter, onFilter }: Readonly<HomeFilterChipsProps>) {
+  const t = useT();
+  const router = useRouter();
+  const choose = (next: TitleFilter) => {
+    void Haptics.selectionAsync();
+    onFilter(next);
+  };
+  const kinds = filter ? [filter] : undefined;
+  return (
+    <Strip>
+      {filter ? (
+        <IconButton
+          variant="glass"
+          diameter={36}
+          glyph={16}
+          icon="x"
+          label={t('content.clearFilter')}
+          onPress={() => choose(null)}
+        />
+      ) : null}
+      <KindChips variant="outline" kinds={kinds} kind={filter} onKind={choose} />
+      <GenreDoorChip
+        variant="outline"
+        kind={filter}
+        onPick={(slug) => router.push(genrePage(slug, filter))}
+      />
+    </Strip>
   );
 }
 
