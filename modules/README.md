@@ -28,7 +28,7 @@ and Docker. Create a module and start the dev loop:
 ```bash
 bunx @kromatv/sdk create tv.acme.notes
 cd tv.acme.notes
-bunx kroma dev
+bun run kroma dev
 ```
 
 Replace `tv.acme.notes` with an id of your own. With no server on
@@ -36,7 +36,7 @@ Replace `tv.acme.notes` with an id of your own. With no server on
 Docker image, and prints its address and the password of its owner, `dev`. It
 installs the module, and installs it again on every save. Its page is under
 **Admin** > **System**. To use a server you keep instead, sign in to it once
-with `bunx kroma login` and its address.
+with `bun run kroma login` and its address.
 
 [Write your first module](../docs/modules/first-module.md) walks through it
 step by step: the page, the component, the generated client, the tests, and

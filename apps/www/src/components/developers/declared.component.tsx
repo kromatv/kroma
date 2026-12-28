@@ -61,7 +61,7 @@ export function Declared() {
         <div className="min-w-0">
           <Printout
             title={m.dev_start_window()}
-            command="bunx kroma test webhook"
+            command="bun run kroma test webhook"
             lines={isDeclared ? OUTPUTS.allowed : OUTPUTS.refused}
           />
           <ModuleReach isOnline={isDeclared} />

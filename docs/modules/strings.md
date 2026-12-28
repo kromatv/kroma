@@ -14,7 +14,7 @@ message, which then reads in English.
 Add a message in English and in French:
 
 ```bash
-bunx kroma i18n new page.empty "Nothing yet" fr="Rien pour l'instant"
+bun run kroma i18n new page.empty "Nothing yet" fr="Rien pour l'instant"
 ```
 
 `kroma i18n` is the tool the app uses for its own catalogs, run over this

@@ -63,9 +63,9 @@ async function installOnTarball(project: string, tarball: string): Promise<void>
  *  `id` that `kroma create` adds to it. */
 export async function createRepository({ dir, tarball }: Author, id: string): Promise<string> {
   const repository = join(dir, 'several-modules');
-  await $`bun x kroma init ${repository} --no-install`.cwd(join(dir, 'runner'));
+  await $`bun run kroma init ${repository} --no-install`.cwd(join(dir, 'runner'));
   await installOnTarball(repository, tarball);
-  await $`bun x kroma create ${id} --yes`.cwd(repository);
+  await $`bun run kroma create ${id} --yes`.cwd(repository);
   return repository;
 }
 
@@ -77,7 +77,7 @@ export async function createModule(
   flags: readonly string[],
 ): Promise<string> {
   const project = join(dir, id);
-  await $`bun x kroma create ${project} --id ${id} --yes --no-install ${flags}`.cwd(
+  await $`bun run kroma create ${project} --id ${id} --yes --no-install ${flags}`.cwd(
     join(dir, 'runner'),
   );
   await installOnTarball(project, tarball);
@@ -92,13 +92,13 @@ export async function createModule(
 export async function checkModule({ dir, rust }: Author, project: string): Promise<void> {
   const env = { ...process.env, KMOD_TARGET_DIR: join(dir, 'target') };
   const halves = rust ? [] : ['--no-rust'];
-  await $`bun x kroma check ${halves}`.cwd(project).env(env);
-  await $`bun x kroma test ${halves}`.cwd(project).env(env);
+  await $`bun run kroma check ${halves}`.cwd(project).env(env);
+  await $`bun run kroma test ${halves}`.cwd(project).env(env);
 }
 
 /** Builds a project's bundle, as `kroma build` leaves it. */
 export async function buildModule(project: string, id: string): Promise<void> {
-  await $`bun x kroma build`.cwd(project);
+  await $`bun run kroma build`.cwd(project);
   const bundle = join(project, 'dist', 'modules', `${id}.kmod`);
   if (!existsSync(bundle)) {
     throw new Error(`sdk smoke: kroma build left no bundle at ${bundle}`);
