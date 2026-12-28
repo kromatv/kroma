@@ -95,12 +95,14 @@ fn a_router_is_described_by_the_address_it_announced() {
 }
 
 #[test]
-fn a_router_that_has_no_description_there_is_out_of_reach() {
+fn a_router_that_is_gone_or_has_no_description_there_is_out_of_reach() {
     let gateway = FakeUpstream::local();
 
-    let described = Router::described_at(&format!("{}/desc.xml", gateway.url()));
+    for origin in [gateway.url(), "http://127.0.0.1:1".into()] {
+        let described = Router::described_at(&format!("{origin}/desc.xml"));
 
-    assert!(matches!(described, Err(Failure::Unreachable(_))));
+        assert!(matches!(described, Err(Failure::Unreachable(_))), "{origin}");
+    }
 }
 
 fn router_at(gateway: &FakeUpstream) -> Router {

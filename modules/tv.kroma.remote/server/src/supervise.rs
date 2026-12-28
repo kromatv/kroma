@@ -50,34 +50,30 @@ impl RemoteAccess {
         }
     }
 
-    // Non-blocking; guarded by the `starting` flag so only one launch runs at
-    // a time.
-    pub(crate) fn launch(self: Arc<Self>, token: String) {
-        tokio::spawn(async move {
-            {
-                let mut g = self.inner.lock().await;
-                if g.starting {
-                    return;
-                }
-                g.starting = true;
-                g.last_error = None;
+    pub(crate) async fn launch(self: Arc<Self>, token: String) {
+        {
+            let mut g = self.inner.lock().await;
+            if g.starting || g.child.is_some() {
+                return;
             }
-            let result = self.spawn_child(token.clone()).await;
-            {
-                let mut g = self.inner.lock().await;
-                g.starting = false;
-                match result {
-                    Ok(child) => g.started(child, token),
-                    Err(e) => g.failed(e),
-                }
+            g.starting = true;
+            g.last_error = None;
+        }
+        let result = self.spawn_child(token.clone()).await;
+        {
+            let mut g = self.inner.lock().await;
+            g.starting = false;
+            match result {
+                Ok(child) => g.started(child, token),
+                Err(e) => g.failed(e),
             }
-            // A shutdown that landed mid-launch found no child to kill (this one
-            // did not exist yet), so honour it now rather than leaving a
-            // connector running with nothing left to supervise it.
-            if self.stopping.load(Ordering::SeqCst) {
-                self.kill_child().await;
-            }
-        });
+        }
+        // A shutdown that landed mid-launch found no child to kill (this one
+        // did not exist yet), so honour it now rather than leaving a
+        // connector running with nothing left to supervise it.
+        if self.stopping.load(Ordering::SeqCst) {
+            self.kill_child().await;
+        }
     }
 
     pub(crate) async fn spawn_child(self: &Arc<Self>, token: String) -> Result<Child, String> {
@@ -107,10 +103,7 @@ impl RemoteAccess {
         let Some(token) = wanted else {
             return;
         };
-        let starting = self.inner.lock().await.starting;
-        if !starting && !self.alive().await {
-            self.clone().launch(token);
-        }
+        tokio::spawn(self.clone().launch(token));
     }
 
     fn tell_the_core(&self, host: &dyn HostCtx) {
@@ -192,7 +185,7 @@ mod tests {
     use crate::direct::{Direct, Pace};
     use crate::test_support::{
         enabled, eventually, host, install_inert_file, install_script, remote_for, EXITING,
-        REFUSED, REGISTERED, RUNNING,
+        REFUSED, REGISTERED, RUNNING, TOKEN,
     };
 
     use super::*;
@@ -314,6 +307,36 @@ mod tests {
             .await;
         assert!(remote.status().await.running);
         remote.shutdown(&host).await;
+    }
+
+    #[tokio::test]
+    async fn a_connector_that_starts_or_runs_is_not_launched_again() {
+        let host = host();
+        let remote = remote_for(&host);
+        install_script(host.data_dir(), RUNNING);
+
+        remote.inner.lock().await.starting = true;
+        remote.clone().launch("while starting".into()).await;
+        remote.inner.lock().await.starting = false;
+        remote.clone().launch("first".into()).await;
+        remote.clone().launch("while running".into()).await;
+        let token = remote.inner.lock().await.token.clone();
+        remote.shutdown(&host).await;
+
+        assert_eq!(token.as_deref(), Some("first"));
+    }
+
+    #[tokio::test]
+    async fn a_shutdown_that_lands_during_a_launch_stops_what_it_started() {
+        let host = host();
+        let remote = remote_for(&host);
+        install_script(host.data_dir(), RUNNING);
+        remote.stopping.store(true, Ordering::SeqCst);
+
+        remote.clone().launch(TOKEN.into()).await;
+
+        let status = remote.status().await;
+        assert!(status.since.is_some() && !status.running);
     }
 
     #[tokio::test]
