@@ -37,7 +37,9 @@ class Socket {
       error_ = lastError();
       return;
     }
+#ifdef FD_CLOEXEC
     ::fcntl(fd_, F_SETFD, FD_CLOEXEC);
+#endif
     const int ttl = kMulticastTtl;
     ::setsockopt(fd_, IPPROTO_IP, IP_MULTICAST_TTL, &ttl, sizeof ttl);
     sockaddr_in any{};
