@@ -46,15 +46,9 @@ export function rememberAudioFilter(mode: AudioFilterMode, store: DeviceStore | 
 
 const DEBUG_HANDLE = '__kromaAudioFilter';
 
-// Only in development: the handle holds on to the <video> through `graph.source`, and to its
-// decoder buffers.
-function publishDebugHandle(handle: Pick<Tone, 'mode'> & { ctx: object; graph: Graph }): void {
-  // No `vite/client` types: the kit is also used outside a Vite build, where `import.meta.env` is
-  // undefined.
-  if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
-    Reflect.set(globalThis, DEBUG_HANDLE, handle);
-  }
-}
+// No `vite/client` types: the kit is also used outside a Vite build, where `import.meta.env` is
+// undefined.
+const inDevelopment = () => Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV);
 
 function dropDebugHandle(ctx: object | null): void {
   const handle: unknown = Reflect.get(globalThis, DEBUG_HANDLE);
@@ -82,7 +76,7 @@ function createHold(onLetGo: () => void): () => () => void {
 }
 
 /** Audio graph lifetime matches the player controller that owns its video ref. */
-export function createAudioFilterOwner() {
+export function createAudioFilterOwner(isDev = inDevelopment) {
   const output = createAudioOutput();
   const graphs = new WeakMap<HTMLMediaElement, Graph>();
 
@@ -98,7 +92,11 @@ export function createAudioFilterOwner() {
     const graph = graphs.get(el) ?? buildGraph(ctx, ctx.createMediaElementSource(el));
     graphs.set(el, graph);
     routeGraph(graph, tone, ctx.destination);
-    publishDebugHandle({ ctx, graph, mode: tone.mode });
+    // Only in development: the handle holds on to the <video> through `graph.source`, and to its
+    // decoder buffers.
+    if (isDev()) {
+      Reflect.set(globalThis, DEBUG_HANDLE, { ctx, graph, mode: tone.mode });
+    }
   }
 
   return { wire, retain: createHold(() => dropDebugHandle(output.close())) };

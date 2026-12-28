@@ -12,7 +12,12 @@ const THEMES: readonly [ThemeMode, string, IconName][] = [
   ['dark', 'Theme: dark', 'moon'],
 ];
 
-type AccountActions = { contributions: Run; profile: Run; signOut: Run; signIn: Run };
+type AccountActions = {
+  contributions: Run;
+  profile: (login: string) => void;
+  signOut: Run;
+  signIn: Run;
+};
 
 function contributorCommands(login: string, act: AccountActions): LinguaCommand[] {
   const group = GROUPS.actions;
@@ -31,7 +36,7 @@ function contributorCommands(login: string, act: AccountActions): LinguaCommand[
       group,
       icon: 'brand-github',
       keywords: login,
-      run: act.profile,
+      run: () => act.profile(login),
     },
     {
       id: 'sign-out',

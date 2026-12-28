@@ -273,6 +273,10 @@
       "broke": 1,
       "changed": 1
     },
+    "seasons_beside": {
+      "broke": 71,
+      "changed": 71
+    },
     "sessions": {
       "broke": 13,
       "changed": 13
@@ -295,7 +299,7 @@
     },
     "text_beside": {
       "broke": 61,
-      "changed": 61
+      "changed": 71
     },
     "title_edits": {
       "broke": 36,
@@ -350,5 +354,5 @@
       "changed": 1
     }
   },
-  "version": 70
+  "version": 71
 }
