@@ -2,13 +2,18 @@ use std::path::Path;
 
 use rusqlite::Connection;
 
-use super::copy_database;
+use super::{copy_database, reads_back};
 use crate::migrate::user_version;
 use crate::Statements;
 
 const NOTES: &str = "CREATE TABLE notes (id TEXT PRIMARY KEY);
                      INSERT INTO notes VALUES ('kept');
                      PRAGMA user_version = 4;";
+
+const WRONG_ROW: &str = "CREATE TABLE sizes (bytes INTEGER CHECK (bytes > 0));
+                         PRAGMA ignore_check_constraints = ON;
+                         INSERT INTO sizes VALUES (-1);
+                         PRAGMA ignore_check_constraints = OFF;";
 
 fn database(path: &Path) -> Connection {
     let conn = Connection::open(path).unwrap();
@@ -75,15 +80,21 @@ fn a_row_the_database_already_held_wrong_does_not_stop_the_copy() {
         dir.path().join("notes.db.pre-v4"),
     );
     let conn = database(&source);
-    conn.execute_batch(
-        "CREATE TABLE sizes (bytes INTEGER CHECK (bytes > 0));
-         PRAGMA ignore_check_constraints = ON;
-         INSERT INTO sizes VALUES (-1);
-         PRAGMA ignore_check_constraints = OFF;",
-    )
-    .unwrap();
+    conn.execute_batch(WRONG_ROW).unwrap();
 
     copy_database(&conn, &source, &copy).unwrap();
 
     assert!(copy.is_file());
+}
+
+#[test]
+fn a_copy_with_a_wrong_row_its_database_does_not_have_is_refused() {
+    let dir = kroma_testing::temp_dir("copy-wrong");
+    let conn = database(&dir.path().join("notes.db"));
+    let draft = dir.path().join("notes.db.copying");
+    database(&draft).execute_batch(WRONG_ROW).unwrap();
+
+    let err = reads_back(&conn, &draft).unwrap_err();
+
+    assert!(err.to_string().contains("does not read back whole"), "{err:#}");
 }
