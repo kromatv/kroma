@@ -14,16 +14,17 @@ picture() { step=$((step + 1)); adb exec-out screencap -p >"$OUT/$(printf %02d $
 api() { curl -sS --max-time 20 -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' "http://localhost:4040/api$1" "${@:2}"; }
 
 start_server() {
-  mkdir -p media/Films/"Walk (2024)"
-  ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=24 -f lavfi -i sine=frequency=440 -t 600 \
-    -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac "media/Films/Walk (2024)/Walk (2024).mp4"
+  mkdir -p media/Films/"Zqxj Test Film (2024)"
+  chmod 777 media/Films/*
+  docker run --rm --entrypoint ffmpeg -v "$PWD/media:/media" ghcr.io/kromatv/kroma:latest -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=24 -f lavfi -i sine=frequency=440 -t 600 \
+    -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac "/media/Films/Zqxj Test Film (2024)/Zqxj Test Film (2024).mp4"
   ls -la media/Films/*
   docker run -d --name kroma -p 4040:4040 -v "$PWD/media:/media:ro" -e KROMA_MEDIA_DIRS=/media ghcr.io/kromatv/kroma:latest
   for _ in $(seq 60); do curl -sf http://localhost:4040/api/health && break; sleep 1; done; echo
   TOKEN=$(curl -sS -X POST -H 'content-type: application/json' http://localhost:4040/api/auth/register \
     -d '{"email":"owner@kroma.test","username":"Max","password":"kroma-owner-pass"}' | jq -r .token)
   api /admin/setup/end -X POST -d '{}'; echo
-  for _ in $(seq 30); do FILM=$(api '/movies' | jq -r '[.. | objects | select(.title? == "Walk") | .id] | first // empty'); [[ -n "$FILM" ]] && break; sleep 2; done
+  for _ in $(seq 30); do FILM=$(api /movies | jq -r '[.. | objects | select(.title? != null and .id? != null) | .id] | first // empty'); [[ -n "$FILM" ]] && break; sleep 2; done; api /movies | head -c 900; echo
   echo "film: $FILM"
 }
 
@@ -47,7 +48,7 @@ phone() {
   screen tap Continue; sleep 6; picture phone-signin
   screen tap 'Email or username'; adb shell input text Max; screen tap Password; adb shell input text kroma-owner-pass; picture phone-typed
   adb shell input keyevent 66; sleep 10; picture phone-home
-  adb shell am start -W -a android.intent.action.VIEW -d "kroma://item/$FILM" "$APP"; sleep 8; picture phone-title
+  adb shell am start -W -a android.intent.action.VIEW -d "kroma://item/$FILM" "$APP"; sleep 8; picture phone-title; screen dump | head -60
   screen tap 'Play|Resume|Watch' 10; sleep 15; picture phone-player; playing; sleep 10; playing
   adb logcat -d >"$OUT/phone.log"; adb logcat -b crash -d >"$OUT/phone.crash.log"; adb uninstall "$APP"
 }
@@ -57,7 +58,9 @@ tv() {
   adb install -g "$1"
   adb shell monkey -p "$APP" -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null
   sleep 30; picture tv-first
-  adb shell input text '10.0.2.2:4040'; sleep 3; picture tv-typed; adb shell input keyevent 66; sleep 8; picture tv-entered
+  screen tap 'Add profile'; sleep 4; picture tv-add
+  screen tap 'Add manually|Enter an address.*|Add a server.*' 20; sleep 4; picture tv-address
+  for key in 1 0 . 0 . 2 . 2 : 4 0 4 0; do screen tap "$(sed 's/[.]/[.]/' <<<"$key")" 10; done; sleep 3; picture tv-typed
   screen tap Connect 10; sleep 10; picture tv-code
   code=$(screen wait '\d ?\d ?\d ?\d' 10 | tr -cd 0-9); echo "code $code"
   api /auth/quickconnect/authorize -X POST -d "{\"code\":\"$code\"}"; echo; sleep 12; picture tv-home
