@@ -11,7 +11,8 @@ export interface AudioPick {
   pick: (index: number) => void;
 }
 
-function openingAudioIndex(item: MediaItem, audioLanguage?: string | null): number {
+/** The track a title opens on for a viewer who hears `audioLanguage`. */
+export function openingAudioIndex(item: MediaItem, audioLanguage?: string | null): number {
   const tracks = audioTracksOf(item);
   const preferred = preferredAudioIndex(tracks, audioLanguage);
   if (preferred != null) {

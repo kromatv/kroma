@@ -12,6 +12,7 @@ import { TvAiSuggestRow } from '#tv/features/catalog/detail/tv-ai-suggest-row.co
 import { usePopupBack } from '#tv/features/catalog/detail/use-popup-back.hook';
 import { useFullItem, usePlayTitle } from '#tv/features/catalog/full-item';
 import { useClient, useNav, useParams } from '#tv/shared/navigation/router';
+import { FilmAhead } from '#tv/shared/playback/film-ahead.component';
 import { STAGE_W } from '#tv/shared/stage';
 
 interface FilmActionsProps {
@@ -65,6 +66,7 @@ export function TvMovieDetail() {
       {...titleStory(item.metadata)}
       actions={<FilmActions item={item} full={full} onPopupChange={onPopupChange} />}
     >
+      <FilmAhead item={full} />
       <EndsAtHint title={item} />
       <FocusSlot>
         <CastRow cast={full?.metadata?.cast} crew={full?.metadata?.crew} />
