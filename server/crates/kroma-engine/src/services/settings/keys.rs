@@ -99,7 +99,6 @@ fn pipeline_keys(m: &mut Declared) {
     // Concurrent CPU-heavy background ffmpeg passes; "0" = auto (cores - 1).
     m.module_declared("mediaConcurrency", json!("0"));
     m.module_declared("pipelinePaused", json!(false));
-    m.core_only("previewClips", json!(false));
 }
 
 fn declared() -> Declared {
