@@ -1,5 +1,5 @@
-import type { StoreModule, StoreRefusal, StoreVersion } from '@kromatv/client/modules';
-import type { MessageKey } from '@kromatv/i18n';
+import type { StoreModule, StoreRefusal } from '@kromatv/client/modules';
+import type { MessageKey, TVars } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 
 type Translate = ReturnType<typeof useT>;
@@ -20,33 +20,16 @@ export function refusedAsInstalled(m: StoreModule): boolean {
   return !m.compatible && m.installedVersion === m.version;
 }
 
-const installedAhead = (m: StoreModule) =>
+const installedAhead = (m: Judged) =>
   !!m.installedVersion && !m.updateBlocked && m.installedVersion !== m.version;
 
-function engineText(refusal: Extract<StoreRefusal, { kind: 'engine' }>, t: Translate) {
-  const range = readableRange(refusal.range);
-  return refusal.engine === 'server'
-    ? t('admin.modulesRefusalEngine', { range, serverVersion: refusal.serverVersion })
-    : t('admin.modulesRefusalEngineOther', { engine: refusal.engine, range });
-}
+type Kind = StoreRefusal['kind'];
+type Refusal<K extends Kind> = Extract<StoreRefusal, { kind: K }>;
 
-function updateEngineText(
-  refusal: Extract<StoreRefusal, { kind: 'engine' }>,
-  version: string,
-  t: Translate,
-) {
-  const range = readableRange(refusal.range);
-  return refusal.engine === 'server'
-    ? t('admin.modulesRefusalUpdate', { range, serverVersion: refusal.serverVersion, version })
-    : t('admin.modulesRefusalUpdateEngineOther', { engine: refusal.engine, range, version });
-}
+/** What says a refusal: alone, and of the update it stops. */
+type Said = readonly [alone: MessageKey, ofUpdate: MessageKey];
 
-type SchemaRefusal = Extract<StoreRefusal, { kind: 'schema' }>;
-type CoreRefusal = Extract<StoreRefusal, { kind: 'coreSchema' | 'coreTable' }>;
-type SignatureRefusal = Extract<StoreRefusal, { kind: 'signature' }>;
-type BundleRefusal = SignatureRefusal | Extract<StoreRefusal, { kind: 'native' }>;
-
-const SIGNATURE: Record<SignatureRefusal['problem'], MessageKey> = {
+const SIGNATURE: Record<Refusal<'signature'>['problem'], MessageKey> = {
   unsigned: 'admin.modulesRefusalUnsigned',
   unreadable: 'admin.modulesRefusalSignature',
   mismatched: 'admin.modulesRefusalSignature',
@@ -54,118 +37,60 @@ const SIGNATURE: Record<SignatureRefusal['problem'], MessageKey> = {
   otherThanInstalled: 'admin.moduleStore.refusalOtherThanInstalled',
 };
 
-function schemaText(refusal: SchemaRefusal, t: Translate) {
-  return refusal.built > refusal.speaks
-    ? t('admin.modulesRefusalSchemaNewer')
-    : t('admin.modulesRefusalSchema');
-}
+const SAID: Record<Exclude<Kind, 'engine' | 'schema' | 'signature'>, Said> = {
+  unknownEngine: ['admin.modulesRefusalUnknownEngine', 'admin.modulesRefusalUpdateUnknownEngine'],
+  interface: ['admin.modulesRefusalInterface', 'admin.modulesRefusalUpdateInterface'],
+  coreSchema: ['admin.modulesRefusalCoreSchema', 'admin.modulesRefusalUpdateCoreSchema'],
+  coreTable: ['admin.modulesRefusalCoreTable', 'admin.modulesRefusalUpdateCoreTable'],
+  native: ['admin.modulesRefusalNative', 'admin.modulesRefusalUpdateNative'],
+  needed: ['admin.moduleStore.refusalNeeded', 'admin.moduleStore.refusalNeeded'],
+};
 
-function updateSchemaText(refusal: SchemaRefusal, version: string, t: Translate) {
-  return refusal.built > refusal.speaks
-    ? t('admin.modulesRefusalUpdateSchemaNewer', { version })
-    : t('admin.modulesRefusalUpdateSchema', { version });
-}
-
-function coreText(refusal: CoreRefusal, t: Translate) {
-  return refusal.kind === 'coreSchema'
-    ? t('admin.modulesRefusalCoreSchema', { needs: refusal.needs, has: refusal.has })
-    : t('admin.modulesRefusalCoreTable', { table: refusal.table, changed: refusal.changed });
-}
-
-function updateCoreText(refusal: CoreRefusal, version: string, t: Translate) {
-  return refusal.kind === 'coreSchema'
-    ? t('admin.modulesRefusalUpdateCoreSchema', { needs: refusal.needs, has: refusal.has, version })
-    : t('admin.modulesRefusalUpdateCoreTable', {
-        table: refusal.table,
-        changed: refusal.changed,
-        version,
-      });
-}
-
-function bundleText(refusal: BundleRefusal, t: Translate) {
-  return t(refusal.kind === 'native' ? 'admin.modulesRefusalNative' : SIGNATURE[refusal.problem]);
-}
-
-function updateBundleText({ kind }: BundleRefusal, version: string, t: Translate) {
-  return kind === 'native'
-    ? t('admin.modulesRefusalUpdateNative', { version })
-    : t('admin.modulesRefusalUpdateSignature', { version });
-}
-
-function neededText({ by }: Extract<StoreRefusal, { kind: 'needed' }>, t: Translate) {
-  return t('admin.moduleStore.refusalNeeded', { list: by.join(', ') });
-}
-
-function entryText(refusal: StoreRefusal, t: Translate): string {
+function saidOf(refusal: StoreRefusal): Said {
   switch (refusal.kind) {
     case 'engine':
-      return engineText(refusal, t);
-    case 'unknownEngine':
-      return t('admin.modulesRefusalUnknownEngine', { engine: refusal.engine });
+      return refusal.engine === 'server'
+        ? ['admin.modulesRefusalEngine', 'admin.modulesRefusalUpdate']
+        : ['admin.modulesRefusalEngineOther', 'admin.modulesRefusalUpdateEngineOther'];
     case 'schema':
-      return schemaText(refusal, t);
-    case 'interface':
-      return t('admin.modulesRefusalInterface', {
-        built: refusal.built,
-        implements: refusal.implements,
-      });
-    case 'native':
+      return refusal.built > refusal.speaks
+        ? ['admin.modulesRefusalSchemaNewer', 'admin.modulesRefusalUpdateSchemaNewer']
+        : ['admin.modulesRefusalSchema', 'admin.modulesRefusalUpdateSchema'];
     case 'signature':
-      return bundleText(refusal, t);
-    case 'needed':
-      return neededText(refusal, t);
+      return [SIGNATURE[refusal.problem], 'admin.modulesRefusalUpdateSignature'];
     default:
-      return coreText(refusal, t);
+      return SAID[refusal.kind];
   }
 }
 
-function updateText(refusal: StoreRefusal, version: string, t: Translate): string {
-  switch (refusal.kind) {
-    case 'engine':
-      return updateEngineText(refusal, version, t);
-    case 'unknownEngine':
-      return t('admin.modulesRefusalUpdateUnknownEngine', { engine: refusal.engine, version });
-    case 'schema':
-      return updateSchemaText(refusal, version, t);
-    case 'interface':
-      return t('admin.modulesRefusalUpdateInterface', {
-        built: refusal.built,
-        implements: refusal.implements,
-        version,
-      });
-    case 'native':
-    case 'signature':
-      return updateBundleText(refusal, version, t);
-    case 'needed':
-      return neededText(refusal, t);
-    default:
-      return updateCoreText(refusal, version, t);
+function valuesOf(refusal: StoreRefusal | null | undefined): TVars {
+  if (refusal?.kind === 'needed') {
+    return { list: refusal.by.join(', ') };
   }
+  return refusal?.kind === 'engine'
+    ? { ...refusal, range: readableRange(refusal.range) }
+    : { ...refusal };
 }
+
+type Judged = Pick<StoreModule, 'version' | 'compatible' | 'reason' | 'refusal'> &
+  Partial<Pick<StoreModule, 'installedVersion' | 'updateBlocked'>>;
 
 /**
- * What stands between a catalog entry and this server, worded in the reader's
- * language: the refusal of the entry itself, or of its update when an older
- * version is already installed and running. Null when nothing does, and when
- * the installed version is ahead of the catalog's.
+ * What stands between a catalog entry, or one version of a module, and this
+ * server, worded in the reader's language: the refusal of the entry itself, or
+ * of its update when an older version is already installed and running. Null
+ * when nothing does, and when the installed version is ahead of the catalog's.
  */
-export function refusalText(m: StoreModule | undefined, t: Translate): string | null {
+export function refusalText(m: Judged | undefined, t: Translate): string | null {
   if (!m || m.compatible || installedAhead(m)) {
     return null;
   }
-  if (!m.refusal) {
-    return m.reason ?? null;
+  const { refusal, version, reason = null } = m;
+  if (!refusal) {
+    return reason;
   }
-  return m.updateBlocked ? updateText(m.refusal, m.version, t) : entryText(m.refusal, t);
-}
-
-/** What stands between one version of a module and this server, null when
- *  nothing does. */
-export function versionRefusalText(version: StoreVersion, t: Translate): string | null {
-  if (version.compatible) {
-    return null;
-  }
-  return version.refusal ? entryText(version.refusal, t) : (version.reason ?? null);
+  const [alone, ofUpdate] = saidOf(refusal);
+  return t(m.updateBlocked ? ofUpdate : alone, { ...valuesOf(refusal), version });
 }
 
 /** {@link refusalText} in the reader's language. */
@@ -179,32 +104,20 @@ export function useRefusalText(m: StoreModule | undefined): string | null {
  * it needs, in the reader's language. Null when the entry is the newest.
  */
 export function newestText(m: StoreModule | undefined, t: Translate): string | null {
-  const newest = m?.newest;
-  if (!m || !newest) {
+  if (!m?.newest) {
     return null;
   }
-  return newestRefusalText(newest.refusal, { newest: newest.version, version: m.version }, t);
+  const { refusal, version: newest } = m.newest;
+  return t(saidOfNewest(refusal), { ...valuesOf(refusal), newest, version: m.version });
 }
 
-function newestRefusalText(
-  refusal: StoreRefusal | null | undefined,
-  { newest, version }: { newest: string; version: string },
-  t: Translate,
-): string {
+function saidOfNewest(refusal: StoreRefusal | null | undefined): MessageKey {
   if (refusal?.kind === 'engine' && refusal.engine === 'server') {
-    const range = readableRange(refusal.range);
-    return t('admin.modulesNewestNeedsServer', {
-      newest,
-      range,
-      serverVersion: refusal.serverVersion,
-      version,
-    });
+    return 'admin.modulesNewestNeedsServer';
   }
-  if (refusal?.kind === 'coreSchema') {
-    const { needs, has } = refusal;
-    return t('admin.modulesNewestNeedsCore', { newest, needs, has, version });
-  }
-  return t('admin.modulesNewestRefused', { newest, version });
+  return refusal?.kind === 'coreSchema'
+    ? 'admin.modulesNewestNeedsCore'
+    : 'admin.modulesNewestRefused';
 }
 
 /** {@link newestText} in the reader's language. */

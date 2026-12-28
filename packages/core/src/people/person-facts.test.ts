@@ -52,6 +52,10 @@ describe('formatDay', () => {
     expect(formatDay('unknown')).toBeNull();
   });
 
+  it('writes it in the language of the device when no reader is named', () => {
+    expect(formatDay('1988-04-30')).toContain('1988');
+  });
+
   it('falls back to the raw string when the runtime rejects the locale', () => {
     expect(formatDay('1988-04-30', 'not a language tag')).toBe('1988-04-30');
   });

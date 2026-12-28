@@ -33,10 +33,20 @@ async function rows({ db }: Service) {
 
 const subjects = ({ letters }: Service) => letters.map(({ subject }) => subject);
 
-it('counts no traffic where no relay stands', async () => {
+it('counts what the relays carry on average, and nothing where no relay stands', async () => {
   const { db } = await service();
+  const loadAfter = async (change: string) => {
+    await db.prepare(change).run();
+    return machineStore(db).load(NOW);
+  };
 
-  expect(await machineStore(db).load(NOW)).toBe(0);
+  const oneOfTwo = await loadAfter(
+    `INSERT INTO relays (name, address, ip, key, room_tb, opened_at, heard_at, bps)
+      SELECT 'eu2', 'eu2:443', 'eu2', 'eu2', room_tb, opened_at, heard_at, 300 FROM relays`,
+  );
+
+  expect(oneOfTwo).toBe(150);
+  expect(await loadAfter('DELETE FROM relays')).toBe(0);
 });
 
 describe('a relay of its own machine', () => {
