@@ -86,6 +86,14 @@ describe('a film whose page is read', () => {
     expect(askedFor()).toEqual(['/api/items/i1/hls/copy/1800/1/index.m3u8']);
   });
 
+  it('is got ready in its first language when it has none of theirs', async () => {
+    languages.audio = 'de';
+
+    await read();
+
+    expect(askedFor()).toEqual(['/api/items/i1/hls/copy/0/0/index.m3u8']);
+  });
+
   it('waits until it is known where the viewer left it', async () => {
     phone.answers['/progress/i1'] = new Promise((resolve) => {
       setTimeout(resolve, 3000, leftAt(600_000));
