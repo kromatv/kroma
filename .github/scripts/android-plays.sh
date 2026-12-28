@@ -1,78 +1,164 @@
 #!/usr/bin/env bash
-# First try, on a runner: signs each app in on a server of this machine and plays a film.
-set -uo pipefail
-readonly APP=tv.kroma.app
-readonly IMAGE='system-images;android-35;google_apis;x86_64'
-OUT="${OUT:-out/android-plays}"; HERE="$(cd "$(dirname "$0")" && pwd)"
-export ANDROID_AVD_HOME="${RUNNER_TEMP:-/tmp}/avd"
-export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-mkdir -p "$OUT"
-screen() { python3 -I "$HERE/android_screen.py" "$@"; }
-step=0
-picture() { step=$((step + 1)); adb exec-out screencap -p >"$OUT/$(printf %02d $step)-$1.png"; { echo "== $1"; screen dump; } >"$OUT/$(printf %02d $step)-$1.txt" 2>&1; }
+# Signs the release builds of the two Android apps in on a KROMA server, plays
+# a film in each, and fails when one of them does not get there.
+#
+# Usage: android-plays.sh PHONE_APK TV_APK
+#
+# It uses the emulated phone that android-opens.sh leaves running. The server is
+# the newest release: an app from a store often updates before its server does.
+# A film moves the screen, which can then not be read, so it is the server that
+# says whether the film plays. The pictures and the logs are left in $OUT.
+set -euo pipefail
 
-api() { curl -sS --max-time 20 -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' "http://localhost:4040/api$1" "${@:2}"; }
+readonly APP=tv.kroma.app
+readonly IMAGE=ghcr.io/kromatv/kroma:latest
+readonly SERVER=http://localhost:4040
+readonly SERVER_FROM_THE_PHONE=10.0.2.2:4040
+readonly FILM_FILE='/media/Films/Test Film (2024)/Test Film (2024).mp4'
+OUT="${OUT:-out/android-plays}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PASSWORD="$(openssl rand -hex 12)"
+TOKEN=''
+FILM=''
+NAME=''
+STEP=''
+
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+
+screen() {
+  python3 -I "$HERE/android_screen.py" "$@"
+}
+
+api() {
+  curl -sS --fail-with-body --max-time 20 -H "authorization: Bearer $TOKEN" \
+    -H 'content-type: application/json' "$SERVER/api$1" "${@:2}"
+}
 
 start_server() {
-  mkdir -p media/Films/"Zqxj Test Film (2024)"
-  chmod 777 media/Films/*
-  docker run --rm --entrypoint ffmpeg -v "$PWD/media:/media" ghcr.io/kromatv/kroma:latest -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=24 -f lavfi -i sine=frequency=440 -t 600 \
-    -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac "/media/Films/Zqxj Test Film (2024)/Zqxj Test Film (2024).mp4"
-  ls -la media/Films/*
-  docker run -d --name kroma -p 4040:4040 -v "$PWD/media:/media:ro" -e KROMA_MEDIA_DIRS=/media -e KROMA_TMDB_ENRICH=0 -e KROMA_TMDB_API_KEY=none ghcr.io/kromatv/kroma:latest
-  for _ in $(seq 60); do curl -sf http://localhost:4040/api/health && break; sleep 1; done; echo
-  TOKEN=$(curl -sS -X POST -H 'content-type: application/json' http://localhost:4040/api/auth/register \
-    -d '{"email":"owner@kroma.test","username":"Max","password":"kroma-owner-pass"}' | jq -r .token)
-  api /admin/setup/end -X POST -d '{}'; echo
-  for _ in $(seq 30); do FILM=$(api /movies | jq -r '[.. | objects | select(.title? != null and .id? != null) | .id] | first // empty'); [[ -n "$FILM" ]] && break; sleep 2; done; api /movies | head -c 900; echo
-  echo "film: $FILM"
+  local media="$RUNNER_TEMP/media"
+  mkdir -p "$media/Films/Test Film (2024)"
+  chmod -R 777 "$media"
+  docker pull -q "$IMAGE" || docker pull -q "$IMAGE"
+  docker run --rm --entrypoint ffmpeg -v "$media:/media" "$IMAGE" -loglevel error \
+    -f lavfi -i testsrc2=size=1280x720:rate=24 -f lavfi -i sine=frequency=440 -t 600 \
+    -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac "$FILM_FILE"
+  docker run -d --name kroma -p 4040:4040 -v "$media:/media:ro" \
+    -e KROMA_MEDIA_DIRS=/media -e KROMA_TMDB_ENRICH=0 -e KROMA_TMDB_API_KEY=none "$IMAGE"
+  curl -sSf --retry 60 --retry-delay 1 --retry-all-errors "$SERVER/api/health"
 }
 
-start_phone() {
-  sudo chmod 666 /dev/kvm
-  (yes || true) | sdkmanager emulator platform-tools "$IMAGE" >"$OUT/sdk.log" 2>&1
-  mkdir -p "$ANDROID_AVD_HOME"
-  echo no | avdmanager create avd --name phone --package "$IMAGE" --device pixel_7
-  emulator -avd phone -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 >"$OUT/emulator.log" 2>&1 &
-  timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 1; done'
-  sleep 15
-  for scale in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $scale 0; done
+create_owner() {
+  TOKEN="$(api /auth/register -X POST \
+    -d "{\"email\":\"owner@kroma.test\",\"username\":\"Max\",\"password\":\"$PASSWORD\"}" | jq -r .token)"
+  api /admin/setup/end -X POST -d '{}'
 }
 
-playing() { api /admin/sessions | jq -c '[.sessions[]? | {itemId, positionMs, state, device: (.device // .deviceName // .client)}]'; }
-
-phone() {
-  adb install -g "$1"
-  adb shell am start -W -a android.intent.action.VIEW -d "'kroma://open?page=http%3A%2F%2F10.0.2.2%3A4040%2F'" "$APP"
-  sleep 20; picture phone-link
-  screen tap Continue; sleep 6; picture phone-signin
-  screen tap 'Email or username'; adb shell input text Max; screen tap Password; adb shell input text kroma-owner-pass; picture phone-typed
-  adb shell input keyevent 66; sleep 10; picture phone-home
-  adb shell am start -W -a android.intent.action.VIEW -d "kroma://item/$FILM" "$APP"; sleep 8; picture phone-title; screen dump | head -60
-  screen tap 'Play|Resume|Watch' 10; sleep 15; picture phone-player; playing; sleep 10; playing
-  adb logcat -d >"$OUT/phone.log"; adb logcat -b crash -d >"$OUT/phone.crash.log"; adb uninstall "$APP"
+find_film() {
+  for _ in $(seq 30); do
+    FILM="$(api /movies | jq -r '[.. | objects | select(.title? == "Test Film") | .id] | first // empty')"
+    [[ -n "$FILM" ]] && return 0
+    sleep 2
+  done
+  echo "::error::The server did not find its film."
+  return 1
 }
 
-tv() {
+stop_animations() {
+  local scale
+  for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+    adb shell settings put global "$scale" 0
+  done
+}
+
+open_link() {
+  timeout 60 adb shell am start -W -a android.intent.action.VIEW -d "'$1'" "$APP"
+}
+
+# The sum over every viewer only grows while one of them watches.
+watched() {
+  api /admin/sessions |
+    jq --arg film "$FILM" '[.sessions[] | select(.itemId == $film and .state == "playing") | .positionMs] | add // 0'
+}
+
+plays_the_film() {
+  local before now moved=0
+  STEP='play the film'
+  open_link "kroma://item/$FILM"
+  screen find Rate
+  screen tap 'Play|Resume.*'
+  before="$(watched)"
+  for _ in $(seq 24); do
+    sleep 5
+    now="$(watched)"
+    echo "$NAME: $now ms"
+    ((now > before)) && moved=$((moved + 1))
+    ((moved == 3)) && return 0
+    before="$now"
+  done
+  return 1
+}
+
+phone_signs_in() {
+  STEP='open the link to the server'
+  open_link "kroma://open?page=http%3A%2F%2F${SERVER_FROM_THE_PHONE/:/%3A}%2F"
+  screen tap Continue
+  STEP='sign in with a password'
+  screen tap 'Email or username'
+  adb shell input text Max
+  screen tap Password
+  adb shell input text "$PASSWORD"
+  adb shell input keyevent KEYCODE_ENTER
+  screen find Home
+}
+
+tv_signs_in() {
+  local code
+  STEP='add the server by its address'
+  timeout 60 adb shell monkey -p "$APP" -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null
+  screen tap 'Add profile'
+  screen tap 'Add manually'
+  screen type "$SERVER_FROM_THE_PHONE"
+  screen tap Connect
+  STEP='sign in with a code'
+  code="$(screen find '[0-9]{4}')"
+  api /auth/quickconnect/authorize -X POST -d "{\"code\":\"$code\"}"
+  screen find Home
+}
+
+keep_what_it_shows() {
+  timeout 60 adb exec-out screencap -p >"$OUT/$NAME.png"
+  timeout 60 adb logcat -d >"$OUT/$NAME.log"
+  timeout 60 adb logcat -b crash -d >"$OUT/$NAME.crash.log"
+}
+
+at_the_end() {
+  local result=$?
+  docker logs kroma >"$OUT/server.log" 2>&1
+  if ((result != 0)) && [[ -n "$NAME" ]]; then
+    keep_what_it_shows
+    echo "::error::The $NAME app did not get to: $STEP."
+  fi
+  docker rm -f kroma >/dev/null
+  exit "$result"
+}
+
+signs_in_and_plays() {
+  NAME="$1"
+  STEP='install'
   adb logcat -b all -c
-  adb install -g "$1"
-  adb shell monkey -p "$APP" -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null
-  sleep 30; picture tv-first
-  screen tap 'Add profile'; sleep 4; picture tv-add
-  screen tap 'Add manually|Enter an address.*|Add a server.*' 20; sleep 4; picture tv-address
-  for key in 1 0 . 0 . 2 . 2 : 4 0 4 0; do screen tap "$(sed 's/[.]/[.]/' <<<"$key")" 10; done; sleep 3; picture tv-typed
-  screen tap Connect 10; sleep 10; picture tv-code
-  code=$(screen wait '\d ?\d ?\d ?\d' 10 | tr -cd 0-9); echo "code $code"
-  api /auth/quickconnect/authorize -X POST -d "{\"code\":\"$code\"}"; echo; sleep 12; picture tv-home; screen dump | head -40
-  adb shell am start -W -a android.intent.action.VIEW -d "kroma://item/$FILM" "$APP"; sleep 10; picture tv-title
-  adb shell input keyevent 23; sleep 15; picture tv-player; playing; sleep 10; playing
-  adb logcat -d >"$OUT/tv.log"; adb logcat -b crash -d >"$OUT/tv.crash.log"; adb uninstall "$APP"
+  timeout 240 adb install -g "$2"
+  "${NAME}_signs_in"
+  plays_the_film
+  keep_what_it_shows
+  timeout 60 adb uninstall "$APP"
+  echo "The $NAME app signs in and plays a film."
 }
 
-start_server 2>&1 | tee "$OUT/server.txt"
-TOKEN=$(curl -sS -X POST -H 'content-type: application/json' http://localhost:4040/api/auth/login -d '{"email":"owner@kroma.test","password":"kroma-owner-pass"}' | jq -r .token)
-FILM=$(sed -n 's/^film: //p' "$OUT/server.txt")
-start_phone
-tv "$2"
-phone "$1"
-docker logs kroma >"$OUT/server.log" 2>&1
+mkdir -p "$OUT"
+trap at_the_end EXIT
+start_server
+create_owner
+find_film
+stop_animations
+signs_in_and_plays phone "$1"
+signs_in_and_plays tv "$2"

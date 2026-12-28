@@ -1,6 +1,11 @@
 """Reads what an Android device shows, and presses it by its words.
 
-Usage: android_screen.py tap TEXT [SECONDS] | wait PATTERN [SECONDS] | dump
+Usage: android_screen.py find|tap PATTERN, android_screen.py type TEXT
+
+`find` prints the words it found. `type` presses one key of an on-screen
+keyboard after the other. PATTERN is a regular expression for the whole of a
+text, a label or a hint, and is waited for. Nothing can be read while the
+screen moves, so the device's animations have to be off.
 """
 
 import re
@@ -10,58 +15,60 @@ import time
 import xml.etree.ElementTree as ET
 
 REMOTE = "/sdcard/screen.xml"
+TRIES = 20
 
 
 def adb(*args: str) -> str:
-    done = subprocess.run(["adb", *args], capture_output=True, text=True, timeout=90)
-    return done.stdout
+    return subprocess.run(
+        ["adb", *args], capture_output=True, text=True, timeout=90, check=False
+    ).stdout
 
 
-def nodes() -> list[ET.Element]:
+def shown() -> list[tuple[str, str]]:
+    """Every text on the screen with its bounds, what is in front first."""
     adb("shell", "rm", "-f", REMOTE)
     adb("shell", "uiautomator", "dump", REMOTE)
     xml = adb("shell", "cat", REMOTE)
     if "<hierarchy" not in xml:
         return []
-    return list(ET.fromstring(xml[xml.index("<") :]).iter("node"))
+    nodes = reversed(list(ET.fromstring(xml[xml.index("<") :]).iter("node")))
+    return [
+        (said, node.get("bounds", ""))
+        for node in nodes
+        for name in ("text", "content-desc", "hint")
+        if (said := node.get(name))
+    ]
 
 
-def words(node: ET.Element) -> list[str]:
-    return [said for name in ("text", "content-desc", "hint") if (said := node.get(name))]
-
-
-def middle(node: ET.Element) -> tuple[int, int]:
-    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
-    return (left + right) // 2, (top + bottom) // 2
-
-
-def find(pattern: str, seconds: int) -> tuple[ET.Element, str]:
-    until = time.monotonic() + seconds
-    wanted = re.compile(pattern)
-    seen: list[str] = []
-    while time.monotonic() < until:
-        shown = nodes()
-        for node in reversed(shown):
-            for said in words(node):
-                if wanted.fullmatch(said):
-                    return node, said
-        seen = [said for node in shown for said in words(node)]
+def find(pattern: str) -> tuple[str, str]:
+    screen: list[tuple[str, str]] = []
+    for _ in range(TRIES):
+        screen = shown()
+        for said, bounds in screen:
+            if re.fullmatch(pattern, said):
+                return said, bounds
         time.sleep(1)
-    sys.exit(f"nothing says {pattern!r} after {seconds} s, the screen says {seen}")
+    sys.exit(f"Nothing on the screen says {pattern!r}. It says {[said for said, _ in screen]}.")
+
+
+def tap(bounds: str) -> None:
+    left, top, right, bottom = map(int, re.findall(r"\d+", bounds))
+    adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
 
 def main() -> None:
-    command, *rest = sys.argv[1:]
-    if command == "dump":
-        for node in nodes():
-            print(node.get("bounds"), node.get("class"), words(node), "focused" if node.get("focused") == "true" else "")
+    command, text = sys.argv[1:]
+    if command == "type":
+        find(re.escape(text[0]))
+        keys = dict(reversed(shown()))
+        for key in text:
+            tap(keys[key])
         return
-    seconds = int(rest[1]) if len(rest) > 1 else 40
-    node, said = find(rest[0], seconds)
+    said, bounds = find(text)
     if command == "tap":
-        x, y = middle(node)
-        adb("shell", "input", "tap", str(x), str(y))
+        tap(bounds)
     print(said)
 
 
-main()
+if __name__ == "__main__":
+    main()
