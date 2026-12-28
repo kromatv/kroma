@@ -30,7 +30,7 @@ constexpr double kFewDots = 0;
 constexpr double kFast = 60000;
 
 /// With the smallest picture: fifteen frames in a second still are a film.
-constexpr double kSlowest = 66;
+constexpr double kSlowest = 60000;
 
 void blendAs(Blend blend) {
   using enum Blend;
