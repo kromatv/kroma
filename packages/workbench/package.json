@@ -32,7 +32,7 @@
     "@kromatv/bundler": "workspace:*",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.0",
-    "react": "19.3.0",
+    "react": "19.3.1",
     "react-native": "npm:react-native-tvos@0.88.2-0",
     "react-native-web": "^0.21.4",
     "typescript": "^7.1.2",

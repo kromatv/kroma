@@ -46,7 +46,7 @@
     "typecheck": "bun check"
   },
   "dependencies": {
-    "@babel/core": "^7.29.20",
+    "@babel/core": "^7.29.21",
     "@babel/plugin-transform-arrow-functions": "^7.29.17",
     "@babel/plugin-transform-classes": "^7.29.20",
     "@babel/preset-env": "^7.29.20",
@@ -79,7 +79,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
