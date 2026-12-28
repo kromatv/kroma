@@ -143,6 +143,23 @@ mod tests {
     }
 
     #[test]
+    fn a_provider_is_called_by_its_name_or_else_by_its_kind() {
+        let (pool, settings) = settings_pool();
+        configure(&settings, &pool, "http://127.0.0.1:9", 256);
+        let mut home = settings::llm_providers(&settings).remove(0);
+        home.name = " Home ".into();
+        let nameless = LlmProvider {
+            name: " ".into(),
+            ..home.clone()
+        };
+        settings.update_json(&pool, "llmProviders", |_| serde_json::json!([home, nameless]));
+
+        let labels = build_backends(&settings).into_iter().map(|backend| backend.label);
+
+        assert!(labels.eq(["Home (test-model)", "openai (test-model)"]));
+    }
+
+    #[test]
     fn build_backends_is_empty_without_any_provider() {
         let pool = test_pool();
         let s = Settings::load(&pool); // default settings carry no configured provider

@@ -184,6 +184,27 @@ fn a_type_set_back_to_its_category_follows_the_category_again() {
 }
 
 #[test]
+fn a_type_sent_with_its_category_is_weighed_against_what_the_category_becomes() {
+    let state = test_support::test_state();
+    let ana = admin(&state);
+    let requests = CategoryPref {
+        category: NotificationCategory::Requests,
+        ..system(false, false)
+    };
+    let update = PrefsUpdate {
+        categories: vec![requests],
+        types: vec![switches("request.approved", false, false)],
+    };
+
+    save_as(&state, &ana, &update);
+
+    let conn = state.db().get().unwrap();
+    assert!(kroma_db::notifications::type_choices(&conn, &ana)
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
 fn a_type_nothing_lists_any_more_is_passed_over() {
     let state = test_support::test_state();
     let ana = admin(&state);
