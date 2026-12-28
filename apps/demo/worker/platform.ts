@@ -36,6 +36,7 @@ export interface ObjectState {
   readonly storage: ObjectStorage;
   readonly container?: CopyContainer;
   readonly exports: { Catalogue: Fetcher };
+  blockConcurrencyWhile(work: () => Promise<void>): Promise<void>;
 }
 
 export interface ObjectNamespace<T> {
