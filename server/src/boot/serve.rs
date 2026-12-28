@@ -1,6 +1,7 @@
 //! Serving: the HTTP listener, the optional HTTPS one, the socket modules call
 //! back on, and the modules themselves, from the moment the port opens to the
-//! one the process is asked to stop.
+//! one the process is asked to stop. Requests are answered before the modules
+//! are up.
 
 use std::future::Future;
 use std::net::SocketAddr;
@@ -145,22 +146,37 @@ fn open_seam(
     (socket, served)
 }
 
+// A plain thread: the runtime waits for its own blocking tasks when it ends, and
+// one that compiles a module would keep a server from stopping.
 fn start_modules(state: &SharedState, supervisor: &Arc<Supervisor>) {
-    supervisor.spawn_enabled(&**state);
+    learn_public_address(state.clone());
+    keep_lists_ahead(state);
+    let enabled = enabled_in(&state.settings);
+    supervisor.expect_enabled(&*enabled);
+    let runtime = tokio::runtime::Handle::current();
+    let (state, supervisor) = (state.clone(), supervisor.clone());
+    std::thread::spawn(move || {
+        supervisor.spawn_enabled(&*enabled);
+        if !supervisor.is_closing() {
+            let _entered = runtime.enter();
+            once_modules_are_up(&state, &supervisor);
+        }
+    });
+}
+
+fn once_modules_are_up(state: &SharedState, supervisor: &Arc<Supervisor>) {
     supervisor.spawn_watchdog();
     supervisor.spawn_hot_reload();
     spawn_module_auto_update(state, supervisor);
-    learn_public_address(state.clone());
-    keep_ahead(state);
+    sections::warm_up(state.clone());
+    sections::keep_homes_ahead(state.clone());
 }
 
 fn learn_public_address(state: SharedState) {
     tokio::spawn(async move { state.direct.learn_public_address(&state.settings).await });
 }
 
-fn keep_ahead(state: &SharedState) {
-    sections::warm_up(state.clone());
-    sections::keep_homes_ahead(state.clone());
+fn keep_lists_ahead(state: &SharedState) {
     let listed = listings::warm_listings(state.clone());
     people::warm_credits_after(state.clone(), listed);
     listings::keep_listings_ahead(state.clone());

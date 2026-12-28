@@ -1,7 +1,23 @@
 //! A module's lifecycle: starting its component, stopping it, and refusing a
 //! native build left from before every module was a component.
 
+use std::collections::HashMap;
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex, PoisonError};
+
 use super::{check_manifest_schema, Endpoint, Supervisor, MODULE_COMPONENT, NATIVE_BINARY};
+
+/// One lock per module, held while it starts or stops, so the two never overlap
+/// and a module is never started twice.
+#[derive(Default)]
+pub(crate) struct Turns(Mutex<HashMap<String, Arc<Mutex<()>>>>);
+
+impl Turns {
+    fn of(&self, id: &str) -> Arc<Mutex<()>> {
+        let mut turns = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        turns.entry(id.to_string()).or_default().clone()
+    }
+}
 
 pub(crate) struct Proc {
     pub(crate) endpoint: Endpoint,
@@ -30,6 +46,8 @@ impl Supervisor {
     /// Start a module's component on its socket under the run directory. A no-op
     /// if it already runs, an error if the module ships no component.
     pub fn spawn(&self, id: &str) -> anyhow::Result<Endpoint> {
+        let turn = self.turns.of(id);
+        let _turn = turn.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(p) = self.procs.read().unwrap().get(id) {
             return Ok(p.endpoint.clone());
         }
@@ -55,8 +73,11 @@ impl Supervisor {
     }
 
     /// Stop a module, letting its component run its own shutdown first. A no-op
-    /// if it is not running. Blocking: call it off the async runtime.
+    /// if it is not running; one still starting is stopped once it is up.
+    /// Blocking: call it off the async runtime.
     pub fn stop(&self, id: &str) {
+        let turn = self.turns.of(id);
+        let _turn = turn.lock().unwrap_or_else(PoisonError::into_inner);
         let Some(p) = self.procs.write().unwrap().remove(id) else {
             return;
         };
@@ -68,15 +89,40 @@ impl Supervisor {
         tracing::info!(module = %id, "stopped module");
     }
 
-    /// Stop every running module. Blocking: call it off the async runtime.
+    /// Stop every running module, side by side, and start none from now on.
+    /// Blocking: call it off the async runtime.
     pub fn stop_all(&self) {
+        self.closing.store(true, Ordering::Release);
         let procs: Vec<(String, Proc)> = self.procs.write().unwrap().drain().collect();
-        for (id, p) in procs {
-            #[cfg(unix)]
-            p.component.shut_down();
-            drop(p);
-            tracing::info!(module = %id, "stopped module");
+        std::thread::scope(|threads| {
+            for (id, p) in procs {
+                threads.spawn(move || {
+                    #[cfg(unix)]
+                    p.component.shut_down();
+                    drop(p);
+                    tracing::info!(module = %id, "stopped module");
+                });
+            }
+        });
+    }
+
+    /// Whether [`Self::stop_all`] was called, after which no module starts.
+    pub fn is_closing(&self) -> bool {
+        self.closing.load(Ordering::Acquire)
+    }
+
+    // `closing` is read under the lock `stop_all` empties the map with, so a module that comes up
+    // meanwhile is either in the map it empties or stopped here.
+    #[cfg(unix)]
+    pub(crate) fn keep_running(&self, id: &str, started: Proc) -> anyhow::Result<()> {
+        let mut procs = self.procs.write().unwrap();
+        if self.is_closing() {
+            drop(procs);
+            started.component.shut_down();
+            anyhow::bail!("the server is stopping");
         }
+        procs.insert(id.to_string(), started);
+        Ok(())
     }
 
     /// Start one installed module, applying the same gates as boot: a stray

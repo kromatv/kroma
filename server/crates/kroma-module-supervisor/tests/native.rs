@@ -1,6 +1,5 @@
 use std::sync::{Arc, Mutex};
 
-use kroma_module_host::testing::StubHost;
 use kroma_module_supervisor::{Source, Supervisor, SupervisorConfig, INSTALLED_DIR};
 
 const ID: &str = "tv.example.native";
@@ -70,9 +69,7 @@ fn an_installed_native_build_is_not_started_and_says_why_on_its_log() {
     let server = Server::new("native-installed");
     server.installed_natively();
 
-    server
-        .supervisor
-        .spawn_enabled(&StubHost::new().with_module_enabled(true));
+    server.supervisor.spawn_enabled(&|_| true);
 
     assert!(server.supervisor.is_native_build(ID));
     assert!(!server.supervisor.is_running(ID));
