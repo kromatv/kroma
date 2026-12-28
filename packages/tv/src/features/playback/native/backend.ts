@@ -7,7 +7,8 @@ import {
 } from '@kromatv/core';
 import { nativePlayerDevice, nativePlayerOs } from '@kromatv/ui/native-player';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
-import type { CreateEngineArgs } from '#tv/features/playback/player/playback-backend';
+import { playerMasterUrl } from '#tv/features/playback/player/master-url';
+import type { CreateEngineArgs, OpeningArgs } from '#tv/features/playback/player/playback-backend';
 import type { Surface, TvEngine } from '#tv/shared/playback/engine';
 import { ExpoVideoEngine } from '#tv/features/playback/player/expo-video-engine';
 import { VlcEngine } from '#tv/features/playback/player/vlc-engine';
@@ -86,4 +87,10 @@ export function createTvEngine({
     return new VlcEngine({ ...args, initialRendition, direct: true });
   }
   return new ExpoVideoEngine({ ...args, initialRendition, direct: eng === 'expo-direct' });
+}
+
+/** The master the engine of `plan` opens a title at, or null where it opens the
+ * file. */
+export function masterUrl({ plan, ...opening }: OpeningArgs<EnginePlan>): string | null {
+  return plan.eng === 'expo-remux' ? playerMasterUrl(opening) : null;
 }

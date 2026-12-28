@@ -6,8 +6,6 @@ import type { MediaItem } from '@kromatv/client/media';
 import {
   AT_FILM_START_SEC,
   attachDirectPlay,
-  decodableAudioCodecs,
-  decodableVideoCodecs,
   isPlayableAt,
   itemBufferPlan,
   reachableBufferEnd,
@@ -20,6 +18,7 @@ import { engineRescue } from '#tv/features/playback/player/engine-rescue';
 import { bindMediaEvents } from '#tv/features/playback/player/html-events';
 import { htmlChangesRate } from '#tv/features/playback/player/html-rate';
 import { HtmlStream } from '#tv/features/playback/player/html-stream';
+import { pageMasterUrl } from '#tv/features/playback/player/master-url';
 
 export interface HtmlOptions {
   video: HTMLVideoElement;
@@ -118,13 +117,9 @@ export class HtmlEngine implements TvEngine {
 
   private attachMaster(): void {
     // Without the anchor in the URL the server starts at 0 and the picture ignores every seek.
-    const url = this.opts.client.media.hlsMasterUrl(
-      this.opts.item.id,
-      this.opts.masterAac,
-      this.baseSec,
-      this.rendition,
-      { copyCodecs: decodableAudioCodecs(), videoCodecs: decodableVideoCodecs() },
-    );
+    const { baseSec: startSec, rendition } = this;
+    const { client, item, masterAac: isAac } = this.opts;
+    const url = pageMasterUrl({ client, item, startSec, rendition, isAac });
     // The stream starts at the keyframe before the anchor: X-Hls-Start keeps the clock and the
     // subtitles from drifting.
     this.stream.openMaster(url, this.baseSec, (realSec) => {

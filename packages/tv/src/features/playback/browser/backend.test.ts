@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
 import type { KromaClient } from '@kromatv/client';
-import type { AudioTrack, MediaItem } from '@kromatv/client/media';
+import { type AudioTrack, ItemId, type MediaItem } from '@kromatv/client/media';
 import { NATIVE_TV_CAPS, type PlayEnv } from '@kromatv/core';
+import type { AudioFilterMode } from '@kromatv/ui';
 import { describe, expect, it, vi } from 'vitest';
 
 const E = vi.hoisted(() => ({ mpv: vi.fn(), start: vi.fn(), avplay: vi.fn(), html: vi.fn() }));
@@ -32,7 +33,8 @@ vi.mock('#tv/features/playback/player/html-engine', () => ({
   },
 }));
 
-import { createTvEngine, type EnginePlan, planEngine } from './backend';
+import { echoClient } from '#tv/features/playback/player/engine-options.fixture';
+import { createTvEngine, type EnginePlan, masterUrl, planEngine } from './backend';
 
 function track(p: Partial<AudioTrack> & { index: number }): AudioTrack {
   return {
@@ -315,6 +317,36 @@ describe('createTvEngine', () => {
         masterShaka: true,
         forceNativeHls: true,
       }),
+    );
+  });
+});
+
+const opensAt = (over: Partial<EnginePlan>, audioFilter: AudioFilterMode = 'off') =>
+  masterUrl({
+    plan: enginePlan({ direct: false, ...over }),
+    client: echoClient(),
+    item: { ...PLAIN_MP4, id: ItemId.parse('film') },
+    rendition: 2,
+    startSec: 5,
+    audioFilter,
+  });
+
+describe('masterUrl', () => {
+  it('is null for every engine that opens the file', () => {
+    expect(opensAt({ direct: true })).toBeNull();
+    expect(opensAt({ useMpv: true })).toBeNull();
+    expect(opensAt({ useAvplay: true, avplayDirect: true })).toBeNull();
+  });
+
+  it('asks for what the page can decode', () => {
+    expect(opensAt({})).toBe('master:film:false:5:2');
+    expect(opensAt({ masterAac: true })).toBe('master:film:true:5:2');
+  });
+
+  it('is the one AVPlay opens for a file it cannot, or a sound the server filters', () => {
+    expect(opensAt({ useAvplay: true })).toBe('master:film:false:5:2');
+    expect(opensAt({ useAvplay: true, avplayDirect: true }, 'night')).toBe(
+      'master:film:false:5:2:night',
     );
   });
 });
