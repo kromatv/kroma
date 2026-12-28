@@ -13,15 +13,20 @@ const { render } = createInputTestHost();
 
 const spies = { play: vi.fn(), move: vi.fn(), remove: vi.fn(), sort: vi.fn() };
 
-function AppSheet({ open, title, header, onClose, onGone, children }: Readonly<SlidingSheetProps>) {
+function AppSheet({ open, title, header, onBack, ...sheet }: Readonly<SlidingSheetProps>) {
   return (
     <section aria-label={open ? `sheet: ${title}` : 'leaving'}>
       <header>{header}</header>
-      {children}
-      <button type="button" onClick={onClose}>
+      {sheet.children}
+      {onBack ? (
+        <button type="button" onClick={onBack}>
+          back
+        </button>
+      ) : null}
+      <button type="button" onClick={sheet.onClose}>
         slide away
       </button>
-      <button type="button" onClick={onGone}>
+      <button type="button" onClick={sheet.onGone}>
         is gone
       </button>
     </section>
@@ -56,9 +61,10 @@ function Film(root: Readonly<Partial<MenuRootProps>>) {
   );
 }
 
-function Shown() {
+function Shown(root: Readonly<Partial<MenuRootProps>>) {
   return (
-    <Menu.Root label="Shown" defaultOpen>
+    <Menu.Root label="Shown" defaultOpen {...root}>
+      <Menu.Trigger />
       <Menu.Group defaultValue="new">
         <Menu.GroupLabel>Order</Menu.GroupLabel>
         <Menu.Item value="new" onSelect={spies.sort}>
@@ -83,6 +89,10 @@ const click = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 const pick = (name: string) => fireEvent.click(screen.getByRole('menuitem', { name }));
 
 const sheet = (title: string) => screen.queryByRole('region', { name: `sheet: ${title}` });
+
+const linesNow = () => screen.getAllByRole('menuitem').map((entry) => entry.textContent);
+
+const endOf = (line: HTMLElement) => line.lastElementChild?.lastElementChild;
 
 const cardOf = (name: string) => screen.getByRole('menuitem', { name }).parentElement;
 
@@ -118,11 +128,69 @@ describe('a menu on a phone whose app has a sheet', () => {
     expect(screen.getByRole('banner').childElementCount).toBe(0);
   });
 
-  it('starts another card after a separator', () => {
+  it('starts another card after a separator, with no line between them', () => {
+    show();
+    const card = cardOf('Play');
+
+    expect(cardOf('Move to')).toBe(card);
+    expect(cardOf('Remove')).not.toBe(card);
+    expect(card?.parentElement?.childElementCount).toBe(2);
+  });
+
+  it('draws its lines as the rows of a list: a glyph, a chevron to a submenu, red to remove', () => {
     show();
 
-    expect(cardOf('Move to')).toBe(cardOf('Play'));
-    expect(cardOf('Remove')).not.toBe(cardOf('Play'));
+    const glyphs = ['Play', 'Move to', 'Remove'].map(
+      (name) => screen.getByRole('menuitem', { name }).querySelectorAll('svg').length,
+    );
+    const ink = getComputedStyle(screen.getByText('Remove')).color;
+
+    expect(glyphs).toEqual([1, 1, 1]);
+    expect([ink, getComputedStyle(screen.getByText('Play')).color]).toEqual([
+      'var(--kroma-danger)',
+      'var(--kroma-text)',
+    ]);
+  });
+
+  it('shows an empty box where several can be chosen, and nothing where one can', () => {
+    show(<Shown />);
+
+    const several = endOf(screen.getByRole('menuitemcheckbox', { name: 'Seen' }));
+    const one = endOf(screen.getByRole('menuitemradio', { name: 'Oldest' }));
+
+    expect([several?.childElementCount, one?.childElementCount]).toEqual([1, 0]);
+  });
+
+  it('draws a line the app composed as it is, under the name it was given', () => {
+    show(
+      <Menu.Root label="Films" defaultOpen>
+        <Menu.Group defaultValue="heat">
+          <Menu.Item value="heat" label="Heat, 1995">
+            <Text>Heat</Text>
+          </Menu.Item>
+        </Menu.Group>
+      </Menu.Root>,
+    );
+
+    const line = screen.getByRole('menuitemradio', { name: 'Heat, 1995' });
+
+    expect(line.textContent).toBe('Heat');
+    expect(line.querySelector('svg')).toBeNull();
+  });
+
+  it('takes no press on a line that is disabled', () => {
+    show(
+      <Menu.Root label="Films" defaultOpen>
+        <Menu.Item disabled onSelect={spies.play}>
+          Play
+        </Menu.Item>
+      </Menu.Root>,
+    );
+
+    pick('Play');
+
+    expect(screen.getByRole('menuitem', { name: 'Play' }).ariaDisabled).toBe('true');
+    expect(sheet('Films')).toBeTruthy();
   });
 
   it('names a group over its card and marks what is chosen in it', () => {
@@ -159,6 +227,20 @@ describe('a menu on a phone whose app has a sheet', () => {
 
     expect(sheet('Heat')).toBeNull();
     expect(screen.getByRole('dialog', { name: 'Heat' })).toBeTruthy();
+  });
+
+  it('closes at once from a submenu of that dialog under a pointer', () => {
+    const changed = vi.fn();
+    show(<Film defaultOpen onOpenChange={changed} />, { ...PHONE, sheet: undefined });
+    pick('Move to');
+
+    fireEvent.pointerDown(document.body);
+    click('Close');
+
+    expect(changed).toHaveBeenCalledExactlyOnceWith(
+      false,
+      expect.objectContaining({ reason: 'outside' }),
+    );
   });
 
   it('stays a dialog on a wide window', () => {
@@ -204,11 +286,23 @@ describe('picking a line of the sheet', () => {
   it('acts at once and stays for a choice of several', () => {
     show(<Shown />);
 
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Seen' }));
+    const seen = screen.getByRole('menuitemcheckbox', { name: 'Seen' });
+    fireEvent.click(seen);
 
     expect(sheet('Shown')).toBeTruthy();
     expect(spies.sort).toHaveBeenCalledOnce();
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Seen' }).ariaChecked).toBe('true');
+    expect(seen.ariaChecked).toBe('true');
+  });
+
+  it('acts at once again when the menu it left is opened a second time', () => {
+    show(<Shown />);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Oldest' }));
+    click('is gone');
+    click('Shown');
+
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Seen' }));
+
+    expect(spies.sort).toHaveBeenCalledOnce();
   });
 
   it('does nothing when the sheet is slid away', () => {
@@ -218,7 +312,10 @@ describe('picking a line of the sheet', () => {
     click('slide away');
     click('is gone');
 
-    expect(changed).toHaveBeenCalledExactlyOnceWith(false, expect.anything());
+    expect(changed).toHaveBeenCalledExactlyOnceWith(
+      false,
+      expect.objectContaining({ reason: 'outside' }),
+    );
     expect([spies.play, spies.remove].flatMap((spy) => spy.mock.calls)).toEqual([]);
   });
 });
@@ -226,14 +323,15 @@ describe('picking a line of the sheet', () => {
 describe('a submenu in the sheet', () => {
   it('takes its place under its own name, with a way back', () => {
     show();
+    const start = screen.queryByRole('button', { name: 'back' });
 
     pick('Move to');
-    const inside = screen.getAllByRole('menuitem').map((entry) => entry.textContent);
-    const head = within(screen.getByRole('banner')).getByRole('heading').textContent;
-    click('Back');
+    const inside = [sheet('Move to') !== null, linesNow()];
+    click('back');
 
-    expect([head, inside]).toEqual(['Move to', ['Classics']]);
-    expect(screen.getByRole('menuitem', { name: 'Remove' })).toBeTruthy();
+    expect(start).toBeNull();
+    expect(inside).toEqual([true, ['Classics']]);
+    expect([sheet('Heat') !== null, linesNow()]).toEqual([true, ['Play', 'Move to', 'Remove']]);
   });
 
   it('is slid away with the whole menu, which opens at its start the next time', () => {
@@ -241,7 +339,7 @@ describe('a submenu in the sheet', () => {
     pick('Move to');
 
     click('slide away');
-    const leaving = screen.getAllByRole('menuitem').map((entry) => entry.textContent);
+    const leaving = linesNow();
     click('Heat');
 
     expect(leaving).toEqual(['Classics']);

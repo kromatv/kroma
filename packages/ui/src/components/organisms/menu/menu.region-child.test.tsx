@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { act, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Focusable } from '#ui/components/atoms/focusable';
+import { Text } from '#ui/components/atoms/text';
 import { ListRow } from '#ui/components/molecules/list-row';
 import { type KitConfig, KitProvider } from '#ui/configure';
 import { SURFACE_WIDTH } from '#ui/lib/surface/surface-shell';
@@ -54,6 +55,12 @@ function press(ms: number) {
   });
   fireEvent.mouseUp(target, { button: 0 });
   fireEvent.click(target);
+}
+
+function slideOut() {
+  act(() => {
+    vi.runAllTimers();
+  });
 }
 
 const frame = () => {
@@ -189,6 +196,41 @@ describe('a region held on a phone', () => {
 
     expect(inside).toEqual(['Cabin']);
     expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeTruthy();
+  });
+
+  it('runs the line that was picked, and closes', () => {
+    show(PHONE);
+    press(600);
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    slideOut();
+
+    expect(spies.remove).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('menuitem', { name: 'Remove' })).toBeNull();
+  });
+
+  it('is headed by what was held, beside a button that closes it', () => {
+    render(
+      <KitProvider config={PHONE}>
+        <Menu.Root label="Attic server">
+          <Menu.Region asChild>
+            <Focusable label="Attic" />
+          </Menu.Region>
+          <Menu.Header>
+            <Text>attic.example</Text>
+          </Menu.Header>
+          <Menu.Item onSelect={spies.rename}>Rename</Menu.Item>
+        </Menu.Root>
+      </KitProvider>,
+    );
+    press(600);
+    const headed = screen.getByText('attic.example');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    slideOut();
+
+    expect(headed).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Rename' })).toBeNull();
   });
 
   it('leaves the menu of a trigger in its dialog', () => {

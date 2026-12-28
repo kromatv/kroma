@@ -47,6 +47,9 @@ function show(header?: ReactNode) {
           <Menu.Trigger />
           {header ? <Menu.Header>{header}</Menu.Header> : null}
           <Menu.Item onSelect={spies.remove}>Remove</Menu.Item>
+          <Menu.Submenu label="Move to">
+            <Menu.Item onSelect={() => undefined}>Cabin</Menu.Item>
+          </Menu.Submenu>
         </Menu.Root>
       </KitProvider>
     </I18nProvider>,
@@ -103,5 +106,18 @@ describe('a menu of the kit in the sheet of the phone', () => {
     expect(drawer()).toBeNull();
     expect(spies.changed.mock.calls).toEqual([[true], [false]]);
     expect(spies.remove).toHaveBeenCalledOnce();
+  });
+
+  it('goes back from a submenu by the button ahead of its name', () => {
+    show();
+    press('Attic');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to' }));
+    const inside = [screen.queryByText('Move to') !== null, screen.queryByText('Remove')];
+
+    press('common.back');
+
+    expect(inside).toEqual([true, null]);
+    expect(screen.getByRole('menuitem', { name: 'Remove' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'common.back' })).toBeNull();
   });
 });
