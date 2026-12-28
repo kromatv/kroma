@@ -102,10 +102,35 @@ function airAt(t: number) {
   };
 }
 
+/** How strongly it breathes while it waits for the app. */
+const breathAt = (t: number) => between(t, RESTS, OPENS) * (1 - eased(t, OPENS, OPENS + 0.6));
+
+function logoAt(t: number) {
+  const melted = 1 - eased(t, CLOSED, CLOSED + 0.9);
+  const there = eased(t, CLOSED - 0.06, CLOSED + 0.2);
+  const turn = (turnAt(t) * 6) / (2 * Math.PI);
+  const cold = 3.2 * between(t, STANDS + 0.3, STANDS + 0.85);
+  const lit = Math.max(0, t - SOUNDS);
+  const door = eased(t, OPENS, OPENS + 0.5);
+  const cooled = 1 - 0.68 * eased(t, STANDS + 0.25, RESTS);
+  const glow = 0.95 * cooled * (1 - 0.5 * door) + 0.22 * breathAt(t);
+  return {
+    ink: [lit, cold, 1],
+    glow: [lit, 0, glow],
+    wheel: [along(FILLS, t), 1 - eased(t, OPENS, OPENS + 0.8), Math.max(melted, door), turn],
+    door: [along(FILLS, t), eased(t, OPENS, OPENS + 0.35)],
+    lit: [there],
+    full: [1, 0.7 * (1 - door), there],
+    much: [glow, 0.7 * (1 - door), there],
+  };
+}
+
+const numbersAt = (t: number) => ({ on: [1], ...lightsAt(t), ...airAt(t), ...logoAt(t) });
+
 /** A second of the film. */
 export interface Scene {
   /** The numbers that are the same on every screen. */
-  numbers: Readonly<Record<string, readonly number[]>>;
+  numbers: ReturnType<typeof numbersAt>;
   /** How far the logo is turned to one side. */
   swing: number;
   /** How strong the light behind the logo is. */
@@ -117,32 +142,10 @@ export interface Scene {
 }
 
 /** Everything that changes, in a second of the film. */
-export function sceneAt(t: number): Scene {
-  const melted = 1 - eased(t, CLOSED, CLOSED + 0.9);
-  const there = eased(t, CLOSED - 0.06, CLOSED + 0.2);
-  const turn = (turnAt(t) * 6) / (2 * Math.PI);
-  const cold = 3.2 * between(t, STANDS + 0.3, STANDS + 0.85);
-  const lit = Math.max(0, t - SOUNDS);
-  const door = eased(t, OPENS, OPENS + 0.5);
-  const breath = between(t, RESTS, OPENS) * (1 - eased(t, OPENS, OPENS + 0.6));
-  const glow =
-    0.95 * (1 - 0.68 * eased(t, STANDS + 0.25, RESTS)) * (1 - 0.5 * door) + 0.22 * breath;
-  return {
-    numbers: {
-      on: [1],
-      ...lightsAt(t),
-      ...airAt(t),
-      ink: [lit, cold, 1],
-      glow: [lit, 0, glow],
-      wheel: [along(FILLS, t), 1 - eased(t, OPENS, OPENS + 0.8), Math.max(melted, door), turn],
-      door: [along(FILLS, t), eased(t, OPENS, OPENS + 0.35)],
-      lit: [there],
-      full: [1, 0.7 * (1 - door), there],
-      much: [glow, 0.7 * (1 - door), there],
-    },
-    swing: along(SWING, t),
-    behind: 0.34 * burst(t, 0.5, 0.4) * (1 - eased(t, STANDS + 0.4, RESTS)) + 0.12 * breath,
-    aside: eased(t, 1.75, 2.7) * (1 - eased(t, OPENS, OPENS + 0.9)),
-    opens: between(t, OPENS, LENGTH) ** 1.3,
-  };
-}
+export const sceneAt = (t: number): Scene => ({
+  numbers: numbersAt(t),
+  swing: along(SWING, t),
+  behind: 0.34 * burst(t, 0.5, 0.4) * (1 - eased(t, STANDS + 0.4, RESTS)) + 0.12 * breathAt(t),
+  aside: eased(t, 1.75, 2.7) * (1 - eased(t, OPENS, OPENS + 0.9)),
+  opens: between(t, OPENS, LENGTH) ** 1.3,
+});

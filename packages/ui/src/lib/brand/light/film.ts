@@ -1,5 +1,5 @@
 import type { FilmPicture, GlFilm } from '@kromatv/gl-film';
-import { LENGTH, OPENS, RESTS, sceneAt } from './score';
+import { LENGTH, OPENS, RESTS, type Scene, sceneAt } from './score';
 import { seenOn, stageOf } from './stage';
 import { satin } from './satin';
 import { BODIES, HALVES, PICTURES, PROGRAMS, steps } from './steps';
@@ -17,27 +17,15 @@ const BREATH = 3.4;
 /** The shorter side of the picture that the glow is made from. */
 const SMALL = 216;
 
-type Row = Readonly<Record<string, readonly number[]>>;
+/** The lists of numbers of a moment, in their order. */
+export type Moment = Scene['numbers'] & ReturnType<typeof seenOn>;
 
-/** Where each list of numbers begins in a moment, and how long it is. */
-export type Columns = ReadonlyMap<string, readonly [from: number, long: number]>;
-
-function rowsOf(wide: number, high: number): Row[] {
+function momentsOf(wide: number, high: number): (t: number) => Moment {
   const stage = stageOf(wide, high);
-  return Array.from({ length: Math.ceil(LENGTH * RATE) + 1 }, (_, i) => {
-    const scene = sceneAt(i / RATE);
+  return (t) => {
+    const scene = sceneAt(t);
     return { ...scene.numbers, ...seenOn(stage, scene) };
-  });
-}
-
-function columnsOf(row: Row): Columns {
-  let from = 0;
-  return new Map(
-    Object.entries(row).map(([name, { length }]) => {
-      from += length;
-      return [name, [from - length, length] as const];
-    }),
-  );
+  };
 }
 
 function grain(side: number): Uint8Array {
@@ -63,19 +51,21 @@ function picturesOf(wide: number, high: number): FilmPicture[] {
 
 /** KROMA's brand film for a screen of this shape. */
 export function lightFilm(wide: number, high: number): GlFilm {
-  const rows = rowsOf(wide, high);
-  const columns = columnsOf(rows[0] ?? {});
-  const numbers = rows.flatMap((row) => Object.values(row).flat());
+  const momentAt = momentsOf(wide, high);
+  const count = Math.ceil(LENGTH * RATE) + 1;
+  const numbers = Array.from({ length: count }, (_, i) =>
+    Object.values(momentAt(i / RATE)).flat(),
+  ).flat();
   return {
     seconds: LENGTH,
     rest: { from: RESTS, to: OPENS, swing: BREATH },
     rate: RATE,
-    stride: numbers.length / rows.length,
+    stride: numbers.length / count,
     moments: Float32Array.from(numbers),
     hardest: HARDEST,
     programs: Object.values(PROGRAMS),
     bodies: Object.values(BODIES).map((make) => make()),
     pictures: picturesOf(wide, high),
-    steps: steps(columns),
+    steps: steps(momentAt(0)),
   };
 }

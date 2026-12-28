@@ -70,7 +70,7 @@ export function useGridInserts(inserts: readonly GridInsert[], pitch: number): L
     <InsertSlot
       key={insert.key}
       id={insert.key}
-      top={breakTop(index, pitch, breaks)}
+      top={breakTop(insert.row, pitch, breaks.slice(0, index))}
       onHeight={onHeight}
     >
       {insert.node}

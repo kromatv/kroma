@@ -28,7 +28,8 @@ async function read<T>(fetcher: Fetcher, path: string, shape: z.ZodType<T>): Pro
 
 /** The drawing called `mdi:home`, or `null` when its set has no such icon. */
 export async function iconifyDrawing(name: string, fetcher: Fetcher): Promise<Drawing | null> {
-  const [prefix = '', icon = ''] = name.split(':');
+  const prefix = name.replace(/:.*/s, '');
+  const [, icon = ''] = name.split(':');
   const query = new URLSearchParams({ icons: icon });
   const set = await read(fetcher, `/${encodeURIComponent(prefix)}.json?${query}`, Icons);
   const found = set.icons[icon];
@@ -58,6 +59,6 @@ export async function iconsOfSet(prefix: string, fetcher: Fetcher): Promise<stri
 
 /** Where Iconify serves an icon as a picture, in `ink`. */
 export function iconifyPicture(name: string, ink: string): string {
-  const [prefix = '', icon = ''] = name.split(':').map(encodeURIComponent);
-  return `${HOST}/${prefix}/${icon}.svg?${new URLSearchParams({ color: ink })}`;
+  const path = name.split(':').map(encodeURIComponent).join('/');
+  return `${HOST}/${path}.svg?${new URLSearchParams({ color: ink })}`;
 }

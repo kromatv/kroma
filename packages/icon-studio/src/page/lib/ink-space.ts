@@ -5,10 +5,14 @@ export interface Shade {
   light: number;
 }
 
-const channels = (ink: string) =>
-  [1, 3, 5].map((at) => Number.parseInt(ink.slice(at, at + 2), 16) / 255);
+type Channels = readonly [red: number, green: number, blue: number];
 
-function hueOf([r = 0, g = 0, b = 0]: readonly number[], most: number, spread: number): number {
+function channelsOf(ink: string): Channels {
+  const channel = (at: number) => Number.parseInt(ink.slice(at, at + 2), 16) / 255;
+  return [channel(1), channel(3), channel(5)];
+}
+
+function hueOf([r, g, b]: Channels, most: number, spread: number): number {
   if (spread === 0) {
     return 0;
   }
@@ -19,7 +23,7 @@ function hueOf([r = 0, g = 0, b = 0]: readonly number[], most: number, spread: n
 }
 
 export function shadeOf(ink: string): Shade {
-  const rgb = channels(ink);
+  const rgb = channelsOf(ink);
   const most = Math.max(...rgb);
   const spread = most - Math.min(...rgb);
   return { hue: hueOf(rgb, most, spread), depth: most === 0 ? 0 : spread / most, light: most };

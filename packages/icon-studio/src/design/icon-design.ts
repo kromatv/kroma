@@ -30,7 +30,7 @@ export const Ground = z.discriminatedUnion('kind', [
 ]);
 export type Ground = z.infer<typeof Ground>;
 
-const FACE = Object.keys(OUTLINES['700'] ?? {}).join('');
+const FACE = Object.keys(OUTLINES['700']).join('');
 
 export const LetterWeight = z.enum(['500', '700', '900']);
 export type LetterWeight = z.infer<typeof LetterWeight>;

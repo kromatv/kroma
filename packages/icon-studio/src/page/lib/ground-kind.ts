@@ -32,8 +32,8 @@ export function groundAs(kind: Ground['kind'], ground: Ground): Ground {
 const halfway = (a: string, b: string) =>
   `#${[1, 3, 5]
     .map((at) => {
-      const [from, to] = [a, b].map((ink) => Number.parseInt(ink.slice(at, at + 2), 16));
-      return Math.round(((from ?? 0) + (to ?? 0)) / 2)
+      const channelOf = (ink: string) => Number.parseInt(ink.slice(at, at + 2), 16);
+      return Math.round((channelOf(a) + channelOf(b)) / 2)
         .toString(16)
         .padStart(2, '0');
     })
@@ -45,7 +45,9 @@ export function withOneMore(stops: readonly Stop[]): Stop[] {
   if (ordered.length >= MAX_STOPS) {
     return ordered;
   }
-  const pairs = ordered.slice(1).map((stop, place) => [ordered[place] ?? stop, stop] as const);
+  const pairs = ordered.flatMap((from, place) =>
+    ordered.slice(place + 1, place + 2).map((to) => [from, to] as const),
+  );
   const [widest] = pairs.toSorted(([a, b], [c, d]) => d.at - c.at - (b.at - a.at));
   if (!widest) {
     return ordered;

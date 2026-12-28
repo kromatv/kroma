@@ -1,4 +1,4 @@
-import { type ReactElement, type RefObject, useMemo } from 'react';
+import { type RefObject, useMemo } from 'react';
 import type { View } from 'react-native';
 import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import type { MenuChoices } from './menu-choice';
@@ -9,7 +9,7 @@ import {
   type MenuRowState,
 } from './menu-context';
 import { GroupFrame } from './menu-group.component';
-import type { MenuEntry, MenuLevel, MenuRowSpec } from './menu-tree';
+import type { MenuEntry, MenuLevel, MenuRowSpec, RowEntry } from './menu-tree';
 
 /** What both presentations of a menu are handed by its Root. */
 interface MenuSurfaceProps {
@@ -25,8 +25,7 @@ interface MenuSurfaceProps {
 }
 
 /** The face a row's choice wears now, or none for a row that holds none. */
-function choiceState(row: MenuRowSpec | undefined, choices: MenuChoices): MenuRowState['choice'] {
-  const choice = row?.choice;
+function choiceState({ choice }: MenuRowSpec, choices: MenuChoices): MenuRowState['choice'] {
   const group = choice ? choices.get(choice.group) : undefined;
   if (!choice || !group) {
     return undefined;
@@ -35,14 +34,13 @@ function choiceState(row: MenuRowSpec | undefined, choices: MenuChoices): MenuRo
 }
 
 interface RowSlotProps {
-  element: ReactElement;
-  row: number;
-  rowAt: (row: number) => MenuRowState;
+  entry: RowEntry;
+  rowAt: (entry: RowEntry) => MenuRowState;
 }
 
-function RowSlot({ element, row, rowAt }: Readonly<RowSlotProps>) {
-  const state = useMemo(() => rowAt(row), [rowAt, row]);
-  return <MenuRowContext value={state}>{element}</MenuRowContext>;
+function RowSlot({ entry, rowAt }: Readonly<RowSlotProps>) {
+  const state = useMemo(() => rowAt(entry), [rowAt, entry]);
+  return <MenuRowContext value={state}>{entry.element}</MenuRowContext>;
 }
 
 /** A level's entries as they were written: each row in the state its surface
@@ -50,12 +48,10 @@ function RowSlot({ element, row, rowAt }: Readonly<RowSlotProps>) {
 function MenuEntries({
   entries,
   rowAt,
-}: Readonly<{ entries: readonly MenuEntry[]; rowAt: (row: number) => MenuRowState }>) {
+}: Readonly<{ entries: readonly MenuEntry[]; rowAt: (entry: RowEntry) => MenuRowState }>) {
   return entries.map((entry) => {
     if (entry.kind === 'row') {
-      return (
-        <RowSlot key={entry.element.key} element={entry.element} row={entry.row} rowAt={rowAt} />
-      );
+      return <RowSlot key={entry.element.key} entry={entry} rowAt={rowAt} />;
     }
     if (entry.kind === 'group') {
       return (

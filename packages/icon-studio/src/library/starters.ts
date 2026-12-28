@@ -1,5 +1,5 @@
 /** Icons that suit a module, which the picker shows first. */
-export const STARTERS = [
+export const STARTERS: readonly [string, ...string[]] = [
   'movie',
   'device-tv',
   'headphones',

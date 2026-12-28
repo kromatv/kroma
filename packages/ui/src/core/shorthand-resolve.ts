@@ -178,7 +178,7 @@ export interface TextStyleProps {
  */
 export function textStyle(
   decl: Record<string, unknown>,
-  theme: Theme = KROMA,
+  theme: Theme,
 ): Record<string, unknown> | undefined {
   const role = decl.text;
   const family = decl.font;

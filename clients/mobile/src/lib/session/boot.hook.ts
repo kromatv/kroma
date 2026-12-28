@@ -74,7 +74,8 @@ async function devAutoLogin(deps: BootDeps, cancelled: Cancelled): Promise<boole
   }
   try {
     const url = normalizeServerUrl(server);
-    const [identifier = '', password = ''] = devLogin.split(':');
+    const identifier = devLogin.replace(/:.*/s, '');
+    const [password = ''] = devLogin.split(':').slice(1);
     const result = await deps.makeClient(url).accounts.login(identifier, password);
     if (cancelled()) {
       return true;

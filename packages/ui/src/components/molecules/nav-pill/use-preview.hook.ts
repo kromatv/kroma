@@ -18,7 +18,8 @@ export function usePreview(onPreview: ((label: string | null) => void) | undefin
   });
   const preview = useStableCallback((id: string | null) => {
     show(id);
-    onPreview?.(id === null ? null : (targets.current.get(id)?.label ?? null));
+    const target = id === null ? undefined : targets.current.get(id);
+    onPreview?.(target?.label ?? null);
   });
   const enrol = (id: string, target: SlideTarget) => {
     targets.current.set(id, target);

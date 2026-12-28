@@ -7,7 +7,7 @@ const SIDE = 1000;
 /** Letters as a drawing: outlines, so they look the same where the face is not
  *  installed. A monogram sits in a square, as tall as its capitals. */
 export function monogram(text: string, weight: LetterWeight): Omit<Drawing, 'kind' | 'name'> {
-  const face = OUTLINES[weight] ?? {};
+  const face = OUTLINES[weight];
   let along = 0;
   const outlines = Array.from(text, (character) => {
     const [width, d] = face[character] ?? [0, ''];

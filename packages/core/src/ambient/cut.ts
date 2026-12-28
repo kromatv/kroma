@@ -15,9 +15,7 @@ function colorGap(a: LinearRgb, b: LinearRgb): number {
  * easing toward them.
  */
 export function isCut(before: readonly LinearRgb[] | null, after: readonly LinearRgb[]): boolean {
-  if (before?.length !== after.length || after.length === 0) {
-    return false;
-  }
-  const moved = after.reduce((sum, color, i) => sum + colorGap(before[i] ?? color, color), 0);
+  const last = before?.length === after.length ? before : [];
+  const moved = after.reduce((sum, color, i) => sum + colorGap(last[i] ?? color, color), 0);
   return moved / after.length >= CUT_GAP;
 }
