@@ -103,19 +103,18 @@ export function genreLabel(t: Translate, nameOrSlug: string): string {
   return slug ? t(labelKey(slug)) : nameOrSlug.trim();
 }
 
-type EachGenre = (slug: string, name: string, row: GenreRow | undefined) => void;
+type EachGenre = (slug: string, name: string) => void;
 
 function tell(each: EachGenre, name: string, id: number | undefined): void {
-  const row = BY_TMDB.get(id) ?? rowOf(name);
-  const slug = row?.slug ?? fold(name);
+  const slug = BY_TMDB.get(id)?.slug ?? genreSlug(name);
   if (slug !== '') {
-    each(slug, name, row);
+    each(slug, name);
   }
 }
 
-/** Calls `each` with every genre a title carries: the slug it resolves to, the
- * spelling it was stored with, and its row where a provider lists it. Told one
- * by one, so that counting a whole library makes nothing for each title. */
+/** Calls `each` with every genre a title carries: the slug it resolves to, and
+ * the spelling it was stored with. Told one by one, so that counting a whole
+ * library makes nothing for each title. */
 export function eachGenre(title: TitleGenres | null | undefined, each: EachGenre): void {
   const names = title?.genres ?? [];
   const ids = title?.tmdbGenreIds ?? [];
@@ -134,10 +133,23 @@ export function genreSlugs(title: TitleGenres | null | undefined): string[] {
   return slugs;
 }
 
+/** Each genre a title carries, as the slug it resolves to paired with the
+ * spelling it was stored with. Paired rather than two lists: a genre with
+ * neither a row nor a foldable name is dropped, so a caller indexing the raw
+ * `genres` array by position reads a neighbour's name. */
+export function genreEntries(
+  title: TitleGenres | null | undefined,
+): { slug: string; name: string }[] {
+  const entries: { slug: string; name: string }[] = [];
+  eachGenre(title, (slug, name) => entries.push({ slug, name }));
+  return entries;
+}
+
 /** Each of a title's genres in the reader's language, falling back to the
  * spelling it was stored with for one the app has no copy for. */
 export function genreLabels(t: Translate, title: TitleGenres | null | undefined): string[] {
-  const labels: string[] = [];
-  eachGenre(title, (_, name, row) => labels.push(row ? t(labelKey(row.slug)) : name.trim()));
-  return labels;
+  return genreEntries(title).map(({ slug, name }) => {
+    const row = genreRowOfSlug(slug);
+    return row ? t(labelKey(row.slug)) : name.trim();
+  });
 }
