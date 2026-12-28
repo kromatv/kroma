@@ -79,6 +79,7 @@ describe('buildTitleView: show source', () => {
         ownName: 'Book One: Water',
         overview: 'A boy in the ice.',
         poster: 'art:/api/images/beside-s1.webp',
+        bannerUrl: null,
         episodeCount: 1,
         episodesAvailable: 1,
         available: true,

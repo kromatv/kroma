@@ -1,4 +1,5 @@
 import type { ArtRole } from '@kromatv/client/media';
+import { BANNER_ASPECT } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Cropper, type CropOutput, Dialog, styles, Text, useCropper } from '@kromatv/ui/kit';
 import { useState } from 'react';
@@ -19,6 +20,7 @@ const SHAPES: Readonly<Partial<Record<ArtRole, FrameShape>>> = {
   poster: { aspect: 2 / 3, output: { width: 780, type: 'image/jpeg', quality: 0.95 } },
   backdrop: { aspect: 16 / 9, output: { width: 1920, type: 'image/jpeg', quality: 0.95 } },
   still: { aspect: 16 / 9, output: { width: 780, type: 'image/jpeg', quality: 0.95 } },
+  banner: { aspect: BANNER_ASPECT, output: { width: 1920, type: 'image/jpeg', quality: 0.95 } },
 };
 
 /** The frame a slot's picture is cropped to before it is sent: its width over
