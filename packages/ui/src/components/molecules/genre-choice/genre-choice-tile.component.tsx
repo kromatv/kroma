@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { genreColors, genreScrim } from '@kromatv/core';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { genreColors, genreScrim, genreWash } from '@kromatv/core';
 import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon, type IconName } from '#ui/components/atoms/icon';
@@ -9,7 +10,6 @@ import { tintGradient } from '#ui/components/molecules/media-card';
 import { type StyleScope, sharedStyle, sv, useStyleScope } from '#ui/core';
 import { fontSizes, growth, typeSpec } from '#ui/core/tokens';
 import { genreIcon } from '#ui/lib/icons/genre-icon';
-import { useLineGradient } from '#ui/lib/language/direction';
 import { gradient } from '#ui/lib/style/css';
 import { useTDefault } from '#ui/services/i18n';
 
@@ -21,27 +21,31 @@ const CHECK: Record<GenreTileSize, number> = { sm: 13, tv: 22 };
 const tile = sv({
   slots: {
     root: { grow: 1, radius: 'lg' },
-    frame: { grow: 1, justify: 'center', overflow: 'hidden', radius: 'lg', bg: 'surface3' },
+    frame: {
+      aspect: 4 / 3,
+      justify: 'flex-end',
+      overflow: 'hidden',
+      radius: 'lg',
+      bg: 'surface3',
+    },
     words: { gap: 3 },
     name: { font: 'ui', fontWeight: '700', color: 'white' },
     line: { row: true, align: 'center', gap: 6 },
     count: { font: 'ui', fontWeight: '500', color: 'white/86', tabular: true },
     ring: { fill: true, radius: 'lg', borderWidth: 2, border: 'accent', pointerEvents: 'none' },
     mark: { absolute: true, center: true, radius: 'circle', bg: 'accent' },
-    scrim: { fill: true, pointerEvents: 'none' },
+    wash: { fill: true, pointerEvents: 'none' },
   },
   variants: {
     size: {
       sm: {
-        frame: { minH: 64 },
-        words: { ps: 12, pe: 30, py: 8 },
+        words: { px: 12, pt: 28, pb: 10 },
         name: { fontSize: typeSpec.label.size, lineHeight: 19 },
         count: { fontSize: fontSizes.captionRaised, lineHeight: 16 },
         mark: { w: 20, h: 20, top: 8, end: 8 },
       },
       tv: {
-        frame: { minH: 116 },
-        words: { ps: 24, pe: 60, py: 16 },
+        words: { px: 20, pt: 44, pb: 16 },
         name: { fontSize: typeSpec.bodyTv.size, lineHeight: 36 },
         count: { fontSize: typeSpec.metaTv.size, lineHeight: 32 },
         mark: { w: 36, h: 36, top: 14, end: 14 },
@@ -54,8 +58,11 @@ const tile = sv({
   defaults: { size: 'sm' },
 });
 
-const scrimOf = (css: string, scope: StyleScope) =>
-  sharedStyle(`genre:scrim:${css}`, gradient(css), scope);
+const washOf = (slug: string, scope: StyleScope) =>
+  sharedStyle(`genre:wash:${slug}`, { backgroundColor: genreWash(slug) }, scope);
+
+const scrimOf = (slug: string, scope: StyleScope) =>
+  sharedStyle(`genre:scrim:${slug}`, gradient(genreScrim(slug)), scope);
 
 interface PressedTile {
   size: GenreTileSize;
@@ -69,9 +76,11 @@ interface FaceProps extends PressedTile {
   label: string;
   icon: IconName | undefined;
   picture?: ReactNode;
+  ground?: StyleProp<ViewStyle>;
 }
 
-function Face({ size, count, picked, onPress, label, icon, picture }: Readonly<FaceProps>) {
+function Face({ picture, ground, ...face }: Readonly<FaceProps>) {
+  const { size, count, picked, onPress, label, icon } = face;
   const plain = picture === undefined;
   const s = tile({ size, plain });
   return (
@@ -85,7 +94,7 @@ function Face({ size, count, picked, onPress, label, icon, picture }: Readonly<F
     >
       <Box style={s.frame}>
         {picture}
-        <Box style={s.words}>
+        <Box style={[s.words, ground]}>
           <Text style={s.name} lines={2} maxFontSizeMultiplier={growth.standard}>
             {label}
           </Text>
@@ -143,12 +152,13 @@ interface GenreTileProps extends PressedTile {
 /** One genre: its name over a picture washed in its own colour. */
 export function GenreTile({ slug, art, ...pressed }: Readonly<GenreTileProps>) {
   const scope = useStyleScope();
-  const scrim = useLineGradient(genreScrim(slug));
   const picture = (
     <>
       <Img src={art ?? null} background={tintGradient(genreColors(slug))} position="50% 25%" fill />
-      <Box style={[tile().scrim, scrimOf(scrim, scope)]} />
+      <Box style={[tile().wash, washOf(slug, scope)]} />
     </>
   );
-  return <Face {...pressed} icon={genreIcon(slug)} picture={picture} />;
+  return (
+    <Face {...pressed} icon={genreIcon(slug)} picture={picture} ground={scrimOf(slug, scope)} />
+  );
 }

@@ -13,9 +13,9 @@ export const story = defineStory({
   ),
 });
 
-One genre picked from all of them at a glance. Each is a short tile in the genre's own colour, over a picture of one of its titles, with how many titles it holds. They stand in alphabetical order in the reader's language, since a reader looks for a name, not for a rank.
+One genre picked from all of them at a glance. Each is a tile near a square: a picture of one of its titles, and at its foot the name on the genre's own colour, with how many titles it holds. They stand in alphabetical order in the reader's language, since a reader looks for a name, not for a rank.
 
-It is what a sheet, a panel or a dialog holds. `<GenrePicker>` puts it behind a control. A page of genres, where the pictures come first, is a grid of `<CategoryTile>`.
+It is what a sheet, a panel or a dialog holds. `<GenrePicker>` puts it behind a control. A page of genres, where the tiles are large, is a grid of `<CategoryTile>`.
 
 ```tsx
 <GenreChoice genres={genres} artOf={pictureOf} value={genre} all={titles.length} onPick={setGenre} />

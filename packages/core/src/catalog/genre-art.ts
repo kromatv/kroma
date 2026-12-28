@@ -19,8 +19,8 @@ function byGenre<T extends Sortable>(items: readonly T[]): Map<string, [T, ...T[
 
 /** Per-genre showcase pick, keyed by genre slug: a highly-rated title with
  * real backdrop art to front each genre card. Scarcest genres are assigned
- * first and every genre takes its best not-yet-used title, so two cards only
- * ever share art when a genre has no unused candidate left. Deterministic
+ * first and every genre takes its best title whose picture is not yet used, so
+ * two cards only ever share art when a genre has no other picture left. Deterministic
  * across renders. Genres whose titles have no backdrop at all are simply
  * absent from the map. */
 export function genreShowcases<T extends Sortable>(items: readonly T[]): Map<string, T> {
@@ -29,13 +29,14 @@ export function genreShowcases<T extends Sortable>(items: readonly T[]): Map<str
     ([aSlug, a], [bSlug, b]) => a.length - b.length || aSlug.localeCompare(bSlug),
   );
   const byRating = compareTitles('rating');
-  const used = new Set<T>();
-  const compare = (a: T, b: T) => Number(used.has(a)) - Number(used.has(b)) || byRating(a, b);
+  const used = new Set<string | null | undefined>();
+  const seen = (item: T) => Number(used.has(item.metadata?.backdropUrl));
+  const compare = (a: T, b: T) => seen(a) - seen(b) || byRating(a, b);
   const picks = new Map<string, T>();
   for (const [slug, list] of scarcestFirst) {
     const pick = list.reduce((best, it) => (compare(it, best) < 0 ? it : best), list[0]);
     picks.set(slug, pick);
-    used.add(pick);
+    used.add(pick.metadata?.backdropUrl);
   }
   return picks;
 }
@@ -43,13 +44,13 @@ export function genreShowcases<T extends Sortable>(items: readonly T[]): Map<str
 /** By slug, so a genre keeps its colour in every language. */
 const GENRE_HUES: Readonly<Record<string, number>> = {
   action: 12,
-  'action-adventure': 20,
+  'action-adventure': 225,
   western: 28,
   history: 36,
   comedy: 46,
   reality: 60,
   war: 75,
-  'war-politics': 75,
+  'war-politics': 185,
   family: 90,
   kids: 105,
   documentary: 125,
@@ -100,11 +101,15 @@ export function genreTint(name: string): string {
   );
 }
 
-/** The scrim over the picture of a short genre tile, whose words run from its
- *  start: the genre's own dark colour, thinning past the words, which end at 86% of the
- *  line, so white reads over any picture.
- *  Written left to right. Legacy-safe syntax. */
+/** The genre's own dark colour, thin enough to leave the picture under it readable. */
+export function genreWash(name: string): string {
+  return `hsla(${genreHue(name)}, 58%, 20%, 0.3)`;
+}
+
+/** The ground of the words at the foot of a genre tile, laid over `genreWash`: the
+ *  genre's own dark colour, gone at the top of its box, so white reads over any
+ *  picture. The words end at 72% of the box. Legacy-safe syntax. */
 export function genreScrim(name: string): string {
-  const deep = `${genreHue(name)}, 48%, 17%`;
-  return `linear-gradient(to right, hsla(${deep}, 0.95), hsla(${deep}, 0.84) 60%, hsla(${deep}, 0.72) 86%, hsla(${deep}, 0.3))`;
+  const deep = `${genreHue(name)}, 58%, 20%`;
+  return `linear-gradient(to top, hsla(${deep}, 0.96), hsla(${deep}, 0.88) 40%, hsla(${deep}, 0.74) 72%, hsla(${deep}, 0))`;
 }

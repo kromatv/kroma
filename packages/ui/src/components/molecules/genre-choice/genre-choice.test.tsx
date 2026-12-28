@@ -36,6 +36,17 @@ describe('<GenreChoice>', () => {
     expect(names()).toEqual(order);
   });
 
+  it.each([
+    ['the narrowest phone', 288, 140],
+    ['the widest phone', 408, 200],
+  ])('stands two tiles in a row on %s', (_phone, width, half) => {
+    choice({ width });
+
+    const cell = tile('Action').parentElement;
+
+    expect(cell && getComputedStyle(cell).width).toBe(`${half}px`);
+  });
+
   it('says how many titles each genre holds', () => {
     choice();
 
