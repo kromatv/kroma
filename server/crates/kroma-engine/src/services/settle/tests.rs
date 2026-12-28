@@ -39,6 +39,15 @@ fn what_is_followed_is_settled_after_a_change_it_saw_twice_in_a_row() {
     assert_eq!(ticks, [false, false, false, true, false, false, true]);
 }
 
+#[test]
+fn a_long_pass_is_followed_by_a_rest_nine_times_as_long() {
+    let every = Duration::from_secs(5);
+
+    let rests = [100, 2_000].map(|pass| rest_after(Duration::from_millis(pass), every));
+
+    assert_eq!(rests, [every, Duration::from_secs(18)]);
+}
+
 #[tokio::test]
 async fn a_burst_of_changes_runs_the_pass_once_it_settles_and_not_again_until_the_next() {
     let state = test_state();

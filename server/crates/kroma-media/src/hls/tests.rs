@@ -121,7 +121,7 @@ async fn a_running_remux_says_what_it_is_producing_and_on_what_silicon() {
 
 #[test]
 fn the_pipeline_this_host_settled_on_comes_with_the_reason_for_it() {
-    prime_hwaccel();
+    ask_ffmpeg();
 
     let hardware = HlsEngine::hardware();
 

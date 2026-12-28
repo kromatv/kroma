@@ -67,7 +67,7 @@ pub async fn health(
         version: crate::VERSION,
         min_client: crate::model::MIN_CLIENT,
         update_channel: is_lan.then(|| crate::services::updates::channel(&state.settings)),
-        ffprobe: state.ffprobe_available,
+        ffprobe: !state.ffprobe.is_missing(),
         libraries: counts.libraries,
         items: counts.items,
         shows: counts.shows,

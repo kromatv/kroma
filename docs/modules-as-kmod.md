@@ -85,8 +85,12 @@ processes, declared in the manifest. See
   settings key: its own is read back as the caller's default and refused on
   write, a key no declaration hands out likewise, and a credential whose consumer
   is a module goes to the module whose `settings` block named it and no other.
-- **Core integration**: `main.rs` builds the supervisor and `spawn_enabled`s
-  installed modules at boot; `api/mod.rs` mounts the `/api/module/<id>/*`
+- **Core integration**: `main.rs` builds the supervisor, and `boot/serve.rs`
+  answers requests before the installed modules are up. `expect_enabled` opens
+  the socket of each module that has its compiled copy, so a call made meanwhile
+  waits there for its module, and `spawn_enabled` then starts them, four at a
+  time. A module that has to be compiled first reads as not running until it is
+  up. `api/mod.rs` mounts the `/api/module/<id>/*`
   reverse proxy clients reach, and `boot/serve.rs` serves `api/seam.rs` on
   `<data>/run/host.sock`: the host callbacks and that proxy, and nothing else.
   That socket is where a component's `host-api` calls go.
@@ -228,7 +232,7 @@ source in the repository, names it `withdrawn` in the plan and writes a catalog
 without it, so no server offers it any more. Its releases and its lines in
 `history.json` stay: a server that holds the module keeps it until someone
 uninstalls it. A module whose source is there but that a run did not build is
-`carried`, as it was.
+`carried`, as it was, at the address it was published at.
 
 ### The version gate
 

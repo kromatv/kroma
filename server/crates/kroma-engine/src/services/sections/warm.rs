@@ -28,6 +28,7 @@ pub fn warm_up(state: SharedState) -> JoinHandle<()> {
 }
 
 fn warm(state: &SharedState) {
+    state.home.build_all_again_behind();
     let viewers = recent_viewers(state);
     if viewers.is_empty() {
         return;

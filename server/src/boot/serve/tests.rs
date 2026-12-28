@@ -1,5 +1,8 @@
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
+use kroma_engine::point::Point;
 use kroma_engine::services::direct::FROM_OUTSIDE_KEY;
 use kroma_media::hls::{Asked, AudioMode, StreamMode, VideoMode};
 use kroma_testing::TempDir;
@@ -10,6 +13,7 @@ use tower::ServiceExt;
 use super::*;
 use crate::api::test_support::{
     TestApp, echo_answering, point_store_at, store_settings, test_app, test_app_served_at,
+    test_app_with_embedder,
 };
 
 fn quiet_app() -> TestApp {
@@ -164,6 +168,28 @@ async fn a_server_that_starts_learns_its_public_address_before_anyone_asks() {
     .await;
 
     assert!(learned.is_ok());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_homes_are_built_ahead_once_the_modules_are_up() {
+    let asked = Arc::new(AtomicUsize::new(0));
+    let counted = asked.clone();
+    let t = test_app_with_embedder(Point::stub("embedder", move |method, _| {
+        counted.fetch_add(1, Ordering::SeqCst);
+        Some(if method == "meta" { json!({ "dim": 1 }) } else { json!([1.0]) })
+    }));
+    store_settings(&t, &[("moduleAutoUpdate", json!(false))]);
+    crate::db::touch_last_seen(&t.state.db, &t.user_id).unwrap();
+
+    start_modules(&t.state, &t.supervisor);
+    let built = tokio::time::timeout(Duration::from_secs(30), async {
+        while asked.load(Ordering::SeqCst) == 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await;
+
+    assert!(built.is_ok());
 }
 
 #[tokio::test]

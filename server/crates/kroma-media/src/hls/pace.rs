@@ -35,6 +35,13 @@ impl Pace {
         })
     }
 
+    /// [`Self::of_this_ffmpeg`] off the reactor: the first call runs ffmpeg
+    /// twice, and a session starts inside a request.
+    pub async fn off_the_reactor() -> Self {
+        let asked = tokio::task::spawn_blocking(Self::of_this_ffmpeg).await;
+        asked.unwrap_or_else(|_| Self::of_this_ffmpeg())
+    }
+
     fn of(options: &[u8], version: &[u8]) -> Self {
         if !contains(options, b"readrate_initial_burst") {
             Self::Steady

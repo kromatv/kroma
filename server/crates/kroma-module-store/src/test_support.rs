@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::Arc;
 
+use kroma_engine::infra::probe::Ffprobe;
 use kroma_engine::point::Point;
 use kroma_engine::services::settings::Settings;
 use kroma_engine::state::{AppState, ModuleWiring, SharedState};
@@ -103,5 +104,5 @@ fn test_state(data_dir: &Path, supervisor: &Arc<Supervisor>) -> SharedState {
         network_listeners: Arc::new(Vec::new),
     };
     let embedder = Point::absent("embedder");
-    AppState::new(config, false, db, settings, embedder, wiring)
+    AppState::new(config, Ffprobe::absent(), db, settings, embedder, wiring)
 }
