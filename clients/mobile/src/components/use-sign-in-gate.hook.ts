@@ -11,7 +11,7 @@ import type { SignInForm } from './use-sign-in-form.hook';
 import type { SignInServers } from './use-sign-in-servers.hook';
 
 export interface SignInGateDeps {
-  session: Pick<AuthSession, 'accounts' | 'serverUrl'>;
+  session: Pick<AuthSession, 'accounts' | 'removed' | 'removeProfile' | 'serverUrl'>;
   form: Pick<SignInForm, 'busy' | 'setError' | 'setPhase'>;
   servers: Pick<SignInServers, 'online' | 'captionOf'>;
   clientFor: (url: string) => KromaClient;
@@ -24,17 +24,19 @@ export interface SignInGateDeps {
 export interface SignInGate {
   tiles: GateTile[];
   addKids: (() => void) | undefined;
+  removeProfile: AuthSession['removeProfile'];
 }
 
 export function useSignInGate(deps: SignInGateDeps): SignInGate {
   const t = useT();
   const { session, form, servers, clientFor, enter, enterApp } = deps;
-  const { accounts, serverUrl } = session;
+  const { accounts, removed, removeProfile, serverUrl } = session;
   const lockedKeys = useBiometricLockedKeys(accounts);
   const roster = useServerRoster(serverUrl);
   const tiles = useGateTiles({
     accounts,
     roster: strangersIn(roster, session),
+    removed,
     serverUrl,
     online: servers.online,
     label: servers.captionOf,
@@ -47,7 +49,7 @@ export function useSignInGate(deps: SignInGateDeps): SignInGate {
     onKidsOpened: enterApp,
     onKidsFailed: () => form.setError(t('auth.loginFailed')),
   });
-  return { tiles, addKids: addKidsThrough(kidsDoor(accounts), enter) };
+  return { tiles, addKids: addKidsThrough(kidsDoor(accounts), enter), removeProfile };
 }
 
 function addKidsThrough(door: MobileAccount | null, enter: SignInGateDeps['enter']) {

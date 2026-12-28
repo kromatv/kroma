@@ -6,19 +6,21 @@ import { passBootBiometricGate } from '#mobile/lib/biometric-gate';
 import { sweepAccountFolders } from '#mobile/lib/offline/account-folder';
 import { onceReadable } from '#mobile/lib/once-readable';
 import {
-  type ActivePointer,
   loadAccounts,
   loadActive,
+  loadRemoved,
   loadServers,
   type MobileAccount,
+  type ProfilePointer,
   type ServerEntry,
 } from '#mobile/lib/storage';
 import { entryOf, type SessionEntry } from './session-entry';
-import { type AccountStore, type ServerStore, sameAccount } from './stores';
+import { type AccountStore, type RemovedStore, type ServerStore, sameAccount } from './stores';
 
 interface BootDeps {
   accounts: AccountStore;
   servers: ServerStore;
+  removed: RemovedStore;
   makeClient(serverUrl: string): KromaClient;
   enterSession(entry: SessionEntry): void;
   enterOffline(account: MobileAccount): Promise<void>;
@@ -155,21 +157,27 @@ async function reopenAccount(
 interface Remembered {
   servers: ServerEntry[];
   accounts: MobileAccount[];
-  active: ActivePointer | null;
+  removed: ProfilePointer[];
+  active: ProfilePointer | null;
 }
 
 async function remembered(): Promise<Remembered> {
   const accounts = await loadAccounts();
-  const [servers, active] = await Promise.all([loadServers(), loadActive()]);
-  return { servers, accounts, active };
+  const [servers, removed, active] = await Promise.all([
+    loadServers(),
+    loadRemoved(),
+    loadActive(),
+  ]);
+  return { servers, accounts, removed, active };
 }
 
-const NOTHING: Remembered = { servers: [], accounts: [], active: null };
+const NOTHING: Remembered = { servers: [], accounts: [], removed: [], active: null };
 
 function hydrate(deps: BootDeps, kept: Remembered | null): Remembered {
   const held = kept ?? NOTHING;
   deps.servers.hydrate(held.servers);
   deps.accounts.hydrate(held.accounts);
+  deps.removed.hydrate(held.removed);
   if (kept) {
     void sweepAccountFolders(kept.accounts);
   }
