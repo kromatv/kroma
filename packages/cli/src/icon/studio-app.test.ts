@@ -14,9 +14,9 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kroma-studio-app-'));
 });
 
-const ask = (path: string, init?: RequestInit) =>
+const ask = (path: string, init?: RequestInit, description: string | null = 'Beside each film') =>
   studioApp({
-    project: { dir, manifest: manifestOf({ description: 'Beside each film' }) },
+    project: { dir, manifest: manifestOf({ description }) },
     server: 'http://nas.local:4040',
     tabler: async () => '{"outline":{}}',
     page: async (request) => new Response(new URL(request.url).pathname),
@@ -42,6 +42,12 @@ it('hands the page the module and the icon it has', async () => {
     server: 'http://nas.local:4040',
   });
   expect(after).toMatchObject({ svg: '<svg></svg>' });
+});
+
+it('leaves the line under the name empty for a module that does not describe itself', async () => {
+  const answer = await ask('/api/desk', {}, null);
+
+  expect(await answer.json()).toMatchObject({ name: 'Notes', tagline: '' });
 });
 
 it('writes the icon the page sends', async () => {

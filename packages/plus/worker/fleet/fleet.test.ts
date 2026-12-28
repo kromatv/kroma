@@ -202,6 +202,28 @@ describe('a machine that cannot be had', () => {
     expect(hetzner.machines.map(({ name }) => name)).toEqual(['eu2']);
   });
 
+  it.each([
+    [
+      'a proxy answers for Hetzner',
+      async () => new Response('Bad gateway', { status: 502 }),
+      'Hetzner said: status 502',
+    ],
+    ['the call breaks off without a reason', vi.fn().mockRejectedValue(null), ''],
+  ])('is told about when %s', async (_, making, reason) => {
+    const { plus, later } = await rented();
+    const answers = fetch;
+    vi.stubGlobal('fetch', async (address: string, init: RequestInit) =>
+      init.method === 'POST' ? making() : answers(address, init),
+    );
+    vi.spyOn(console, 'error').mockReturnValue();
+
+    await later(0);
+
+    const [letter] = plus.letters;
+    expect(letter?.subject).toBe('No server for the relay: eu1');
+    expect(/Hetzner said.*/.exec(letter?.text ?? '')?.[0] ?? '').toBe(reason);
+  });
+
   it('is not made when it costs more than was agreed', async () => {
     const { plus, hetzner, later } = await rented();
     hetzner.price = '6.5100000000';

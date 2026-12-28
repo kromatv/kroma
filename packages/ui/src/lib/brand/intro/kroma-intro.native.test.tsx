@@ -71,6 +71,16 @@ describe('the brand film on a device', () => {
     expect(film.props?.begun).toBe(NOW);
   });
 
+  it('moves a sound that comes late to where the film is', () => {
+    render(<KromaIntro isAppReady={false} onDone={vi.fn()} />);
+    act(() => film.props?.onReady?.());
+    pass(1400);
+
+    act(() => sound.playing({ isPlaying: true }));
+
+    expect(sound.currentTime).toBeCloseTo(1);
+  });
+
   it('stays where it is when the sound stops', () => {
     begin();
     pass(3000);

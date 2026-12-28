@@ -1,7 +1,7 @@
 import type { GoogleCastLoad } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
 import { readCastSdk } from './cast-sdk';
-import { FakeMedia, fakeCastSdk, Named } from './cast-sdk.fixture';
+import { FakeMedia, FakeMediaInfo, fakeCastSdk, Named } from './cast-sdk.fixture';
 import { createWebGoogleCast } from './web-google-cast';
 
 const REMUX: GoogleCastLoad = {
@@ -80,10 +80,16 @@ describe('what the TV reports', () => {
 
   it('names no title for media another sender loaded', async () => {
     const { bridge, session } = await playing();
+    const theirs = new FakeMediaInfo('https://elsewhere.test/film.mp4', 'video/mp4');
+    Object.assign(theirs, { customData: null, duration: 90 });
 
-    session.start(new FakeMedia());
+    session.start(new FakeMedia(theirs));
 
-    expect(bridge.snapshot().media).toMatchObject({ itemId: null, state: 'buffering' });
+    expect(bridge.snapshot().media).toMatchObject({
+      itemId: null,
+      state: 'buffering',
+      durationSec: 90,
+    });
   });
 
   it('ignores a media event that is not shaped as documented', async () => {
@@ -95,6 +101,15 @@ describe('what the TV reports', () => {
     }
 
     expect(bridge.snapshot()).toBe(before);
+  });
+
+  it('says nothing plays when what the TV holds is not shaped as documented', async () => {
+    const { bridge, media } = await playing();
+    Object.assign(media, { playerState: 3 });
+
+    media.report({});
+
+    expect(bridge.snapshot().media).toBeNull();
   });
 
   it('reads the tracks the TV holds and the ones it shows', async () => {
@@ -122,6 +137,7 @@ describe('what the TV reports', () => {
     ['CANCELLED', 'cancelled'],
     ['INTERRUPTED', 'interrupted'],
     ['SOMETHING_NEW', null],
+    [null, null],
   ])('says the player went idle as %s', async (sdkReason, reason) => {
     const { bridge, media } = await playing();
 

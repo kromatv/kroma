@@ -32,9 +32,15 @@ it('takes sixteen for the side a set leaves out, as Iconify does', async () => {
   expect(drawing?.box).toEqual([0, 0, 16, 16]);
 });
 
-it('draws nothing for a name its set does not have', async () => {
-  expect(await iconifyDrawing('mdi:nothing', answering({ icons: {} }))).toBeNull();
-});
+it.each(['mdi:nothing', 'mdi'])(
+  'draws nothing for %s, which names no icon of its set',
+  async (name) => {
+    const fetcher = answering({ icons: { home: { body: '<g/>' } } });
+
+    expect(await iconifyDrawing(name, fetcher)).toBeNull();
+    expect(fetcher).toHaveBeenCalledWith(expect.stringContaining('/mdi.json?'));
+  },
+);
 
 it('searches every set', async () => {
   const fetcher = answering({ icons: ['mdi:home', 'ph:house'], total: 2 });

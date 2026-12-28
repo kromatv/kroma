@@ -45,6 +45,15 @@ describe('the studio of the published SDK', () => {
     await expect(stop()).resolves.toBeUndefined();
   });
 
+  it('serves a file it does not know the kind of as plain bytes', async () => {
+    put(join(root, 'studio', 'LICENSE'), 'as it is');
+
+    const license = await studioFiles(root).page(at('/LICENSE'));
+
+    expect(license.headers.get('content-type')).toBe('application/octet-stream');
+    expect(await license.text()).toBe('as it is');
+  });
+
   it.each(['/nothing.js', '/assets', '/..%2fsecret.txt', '/%2e%2e/secret.txt'])(
     'finds nothing at %s',
     async (path) => {
@@ -81,7 +90,7 @@ describe('the studio inside the repository', () => {
   });
 
   it('reads the Tabler icons from their package, and stops with nothing started', async () => {
-    const { tabler, close: stop } = studioFiles(join(root, 'cli'));
+    const { tabler, close: stop } = studioFiles();
 
     expect(JSON.parse(await tabler())).toHaveProperty('outline.bell');
     await expect(stop()).resolves.toBeUndefined();

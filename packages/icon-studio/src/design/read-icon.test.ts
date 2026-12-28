@@ -78,6 +78,15 @@ it('keeps how an earlier glyph was painted, in the ink of the design', () => {
   });
 });
 
+it('draws an earlier glyph in white when no colour of its own can be read', () => {
+  const svg = earlier(`<g transform="translate(0 0) scale(10)" fill='tomato'><path d="M4 5"/></g>`);
+
+  expect(readIcon(svg)).toMatchObject({
+    ink: '#FFFFFF',
+    glyph: { body: '<g fill="tomato"><path d="M4 5"/></g>' },
+  });
+});
+
 it('keeps the one paint an earlier glyph had, on a ground without a gloss', () => {
   const svg = earlier('<g transform="translate(0 0) scale(10)" fill="#FFE4D6"><path d="M4 5"/></g>')
     .replace(GLARE, '')
@@ -108,6 +117,21 @@ it('keeps an earlier glyph drawn straight on the canvas in place', () => {
       box: [0, 0, 512, 512],
     },
   });
+});
+
+it('takes the picture whole when its glyph is larger than an icon can hold', () => {
+  const svg = earlier(
+    '<g transform="translate(0 0) scale(40)" fill="#FFE4D6"><path d="M4 5"/></g>',
+  );
+
+  expect(readIcon(svg)).toMatchObject({ size: 1, gloss: 0, ground: FIRST_DESIGN.ground });
+});
+
+it('takes the picture whole when what it says of itself is not of the studio', () => {
+  const svg =
+    '<svg viewBox="0 0 100 50"><metadata>{"title":"Bell"}</metadata><circle r="4"/></svg>';
+
+  expect(readIcon(svg)).toMatchObject({ size: 1, glyph: { box: [0, 0, 100, 50] } });
 });
 
 it('reads an earlier radial ground', () => {

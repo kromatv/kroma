@@ -48,4 +48,12 @@ describe('the numbers of a moment', () => {
     expect(numbersAt(-1)).toEqual([1, 0, 0]);
     expect(numbersAt(9)).toEqual([0, 40, 8]);
   });
+
+  it('are all zero in a film that has no moment', () => {
+    const now = Float32Array.of(7, 7, 7);
+
+    readMoment({ ...FILM, moments: new Float32Array() }, 1, now);
+
+    expect([...now]).toEqual([0, 0, 0]);
+  });
 });

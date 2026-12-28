@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryStorage } from '#ui/map-store.fixture';
 import { CastProvider, useCast } from './cast';
+import { useGoogleCast } from './cast-google.hook';
 
 const events = vi.hoisted(() => {
   const opened: { onOpen?: () => void } = {};
@@ -185,6 +186,19 @@ describe('choosing a Google Cast device', () => {
     expect(bridge.load).not.toHaveBeenCalled();
   });
 
+  it('selects nothing when the chooser closes with nothing picked', async () => {
+    const { bridge } = fakeBridge();
+    bridge.connect.mockResolvedValue(false);
+    const { result } = mount(castClient([kromaTv]), bridge);
+    await waitFor(() => expect(result.current.receivers).toHaveLength(2));
+    act(() => result.current.select(SALON_TV));
+
+    await act(async () => result.current.select(CHOOSER));
+
+    expect(bridge.connect).toHaveBeenCalledOnce();
+    expect(result.current.active?.id).toBe(SALON_TV);
+  });
+
   it('lets a KROMA television go when it moves to a Google Cast device', async () => {
     const { bridge } = fakeBridge();
     const { result } = mount(castClient([kromaTv]), bridge);
@@ -230,6 +244,20 @@ describe('casting to a Google Cast device', () => {
     expect(result.current.position()).toBe(30_000);
   });
 
+  it('hands the address on as it is, on a device that has no page', async () => {
+    const { bridge } = fakeBridge();
+    const { result } = mount(castClient(), bridge);
+    await waitFor(() => expect(result.current.available).toBe(true));
+
+    vi.stubGlobal('addEventListener', undefined);
+
+    await act(async () => {
+      await result.current.playOn(CHOOSER, FILM);
+    });
+
+    expect(bridge.load.mock.lastCall?.[0].url).toMatch(/^\/api\/items\/it1\/hls\/copy/);
+  });
+
   it('sends the remote to the device rather than to the server', async () => {
     const { bridge } = fakeBridge();
     const client = castClient();
@@ -256,6 +284,31 @@ describe('casting to a Google Cast device', () => {
     act(() => events.opened.onOpen?.());
 
     expect(events.send).not.toHaveBeenCalled();
+  });
+});
+
+describe('a device with no Google Cast sender', () => {
+  it('fails every order for a Google Cast device, and stands at the start', async () => {
+    const { result } = renderHook(() =>
+      useGoogleCast({
+        bridge: undefined,
+        client: castClient(),
+        enabled: true,
+        onFailure: vi.fn(),
+        onRest: vi.fn(),
+        mine: () => null,
+      }),
+    );
+    const { position, connect, playOn, send } = result.current;
+
+    const answers = await Promise.all([
+      connect(CHOOSER),
+      playOn(CHOOSER, FILM, 0),
+      send({ type: 'pause' }),
+    ]);
+
+    expect(answers).toEqual([false, 'cast.failed', 'cast.failed']);
+    expect(position()).toBe(0);
   });
 });
 

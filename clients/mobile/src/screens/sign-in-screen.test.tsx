@@ -8,7 +8,8 @@ import {
   type SignInMethods,
   UserId,
 } from '@kromatv/client/accounts';
-import { fakeClient } from '@kromatv/client/test';
+import { FlowStarted } from '@kromatv/client/sso';
+import { fakeClient, type PartialClient } from '@kromatv/client/test';
 import { type DiscoveredServer, dropKidsProfileAsk, kidsProfileAsked } from '@kromatv/core';
 import { KitProvider, PRESS_GUARD_MS } from '@kromatv/ui/kit';
 import { onScreen } from '@kromatv/ui/testing';
@@ -31,6 +32,7 @@ interface Phone {
 }
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), params: {} }));
+const browser = vi.hoisted(() => ({ openAuthSessionAsync: vi.fn() }));
 const phone = vi.hoisted((): Phone => ({ session: null, clientOf: () => null, onLan: [] }));
 
 vi.mock('expo-router', () => ({
@@ -47,7 +49,7 @@ vi.mock('react-native-gesture-handler/ReanimatedSwipeable', () => ({
 }));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: 'file:///docs/' }));
 vi.mock('expo-localization', () => ({ getLocales: () => [] }));
-vi.mock('expo-web-browser', () => ({ openAuthSessionAsync: vi.fn() }));
+vi.mock('expo-web-browser', () => browser);
 vi.mock('@kromatv/core', async (original) => ({
   ...(await original<typeof import('@kromatv/core')>()),
   discoverServers: () => Promise.resolve(phone.onLan),
@@ -69,6 +71,7 @@ interface FakeServer {
   login?: (who: string, password: string) => Promise<AuthResult>;
   signIn?: SignInMethods;
   openKids?: () => Promise<AuthResult>;
+  sso?: PartialClient['sso'];
 }
 
 const person = (id: string, username: string): PublicUser => ({
@@ -100,10 +103,16 @@ const HEALTH = {
   items: 0,
   shows: 0,
 };
+const STARTED = FlowStarted.parse({
+  flowId: 'f1',
+  secret: 's',
+  authorizeUrl: 'https://id.test/a',
+  expiresInSec: 600,
+});
 const down = () => Promise.reject(new TypeError('Network request failed'));
 
 function clientFor({ name, down: silent = false, profiles = [], ...server }: FakeServer) {
-  const { login = down, signIn, openKids } = server;
+  const { login = down, signIn, openKids, sso = { start: down } } = server;
   return fakeClient({
     accounts: {
       config: () => Promise.resolve({ publicUserList: true, hasAccounts: true, signIn }),
@@ -111,7 +120,7 @@ function clientFor({ name, down: silent = false, profiles = [], ...server }: Fak
       kids: { list: () => Promise.resolve(openKids ? [MIA] : []), open: openKids },
       login,
     },
-    sso: { start: down },
+    sso,
     media: {
       health: () => (silent ? down() : Promise.resolve({ ...HEALTH, name })),
       splash: () => Promise.resolve([]),
@@ -604,6 +613,21 @@ describe('the form', () => {
     fireEvent.click(await screen.findByText('Continue with Home'));
 
     expect(await screen.findByText('auth.providerFailed')).toBeTruthy();
+  });
+
+  it('opens the welcome of a person a provider brings in for the first time', async () => {
+    const returned = { type: 'success', url: 'kroma://sso?flow=f1&code=c' };
+    const newcomer = { ...SIGNED_IN, status: 'signedIn' as const, isNew: true };
+    const sso = { start: async () => STARTED, finish: async () => newcomer };
+    router.params = { phase: 'form' };
+    world({ serverUrl: CABIN, online: { [CABIN]: { signIn: { methods: [HOME] }, sso } } });
+    browser.openAuthSessionAsync.mockResolvedValue(returned);
+    open();
+
+    fireEvent.click(await screen.findByText('Continue with Home'));
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/(app)/welcome'));
+    expect(router.replace).not.toHaveBeenCalledWith(APP);
   });
 
   it('signs in with a name typed with spaces around it', async () => {

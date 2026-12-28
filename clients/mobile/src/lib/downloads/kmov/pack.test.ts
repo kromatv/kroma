@@ -89,6 +89,12 @@ describe('the file a downloaded film is kept in', () => {
     ]);
   });
 
+  it('holds the title alone when the phone kept nothing else of it', async () => {
+    await packAll([entry({ posterPath: undefined, subs: undefined })]);
+
+    expect(names()).toEqual(['title']);
+  });
+
   it('is given what came later, after what it holds', async () => {
     await packAll([entry()]);
     const before = disk.files.get(HEAT) ?? '';

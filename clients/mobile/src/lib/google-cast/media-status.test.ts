@@ -15,6 +15,10 @@ describe('parseDevices', () => {
     expect(parseDevices(report).map((device) => device.id)).toEqual(['tv']);
   });
 
+  it('leaves out a device that does not say what it can do', () => {
+    expect(parseDevices([{ deviceId: 'old', friendlyName: 'Attic' }])).toEqual([]);
+  });
+
   it('drops an entry without an id and keeps the rest', () => {
     expect(parseDevices([{ friendlyName: 'Ghost' }, sdkDevice('tv', 'Den')])).toHaveLength(1);
   });
@@ -31,6 +35,10 @@ describe('parseDevice', () => {
       name: 'Google TV',
       model: 'Google TV',
     });
+  });
+
+  it('names a device that gives neither a name nor a model by its id', () => {
+    expect(parseDevice({ deviceId: 'abc' })).toEqual({ id: 'abc', name: 'abc', model: null });
   });
 
   it('reads no device from a null session', () => {

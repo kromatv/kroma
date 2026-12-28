@@ -94,6 +94,14 @@ describe('foldHistory', () => {
     ]);
   });
 
+  it('orders two builds of one version by their text, so a history always reads the same', () => {
+    const builds = ['1.0.0+b', '1.0.0+a'].map((v) => entry('tv.acme.notes', v));
+
+    const history = foldHistory(null, builds, NOW);
+
+    expect(Object.keys(history.modules['tv.acme.notes'] ?? {})).toEqual(['1.0.0+a', '1.0.0+b']);
+  });
+
   it('writes a document its own schema reads back', () => {
     const history = foldHistory(null, [entry('tv.acme.notes', '0.1.0')], NOW);
 

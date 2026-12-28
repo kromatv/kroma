@@ -52,9 +52,16 @@ function addModule(dir: string) {
 }
 
 function npmServes(version: string, exitCodes: Record<string, number> = {}) {
+  npmServesWith({ version, changelog: CHANGELOG }, exitCodes);
+}
+
+function npmServesWith(
+  { version, changelog }: { version: string; changelog?: string },
+  exitCodes: Record<string, number> = {},
+) {
   ran.exec.mockImplementation(async (_, args) => {
     if (args[0] === 'add') {
-      install(version, CHANGELOG);
+      install(version, changelog);
     }
     return { exitCode: exitCodes[args.join(' ')] ?? 0, stdout: '', stderr: '' };
   });
@@ -70,7 +77,9 @@ beforeEach(() => {
   cwd = mkdtempSync(join(tmpdir(), 'kroma-upgrade-'));
   printed = [];
   ran.exec.mockReset();
-  vi.spyOn(console, 'log').mockImplementation((line: string) => void printed.push(line));
+  vi.spyOn(console, 'log').mockImplementation((line: string) => {
+    printed.push(line);
+  });
 });
 
 describe('changesSince', () => {
@@ -164,6 +173,19 @@ describe('upgradeCommand', () => {
     await upgradeCommand({ to: '0.1.42', cwd });
 
     expect(printed).toEqual(['\nupgraded @kromatv/sdk 0.1.43 -> 0.1.42']);
+  });
+
+  it('says nothing of the changes when the SDK comes without its changelog', async () => {
+    depends('^0.1.41');
+    install('0.1.41');
+    addModule('');
+    npmServesWith({ version: '0.1.42' });
+
+    const code = await upgradeCommand({ to: 'latest', notes: 'pr.md', cwd });
+
+    expect(code).toBe(0);
+    expect(printed).toEqual(['\nupgraded @kromatv/sdk 0.1.41 -> 0.1.42']);
+    expect(readFileSync(join(cwd, 'pr.md'), 'utf8')).toBe('\n');
   });
 
   it('stops at a version bun cannot install', async () => {

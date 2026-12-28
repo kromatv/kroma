@@ -11,6 +11,7 @@ const FILM = ItemId.parse('it1');
 const CHOOSER = 'googlecast.browser';
 const SALON = { id: 'chromecast-1', name: 'Salon', model: null };
 const REMUX = castItem({ container: 'mkv', durationMs: 7_200_000 });
+const ENDLESS = castItem({ durationMs: null });
 
 interface Setup {
   items?: MediaItem[];
@@ -221,6 +222,26 @@ describe('starting a title', () => {
     expect(session.receivers()[0]?.nowPlaying?.item.id).toBe('it1');
   });
 
+  it('sends the URL as it is when the client builds whole ones', async () => {
+    const { session, bridge } = setup({ options: { absolute: undefined } });
+
+    await session.play(CHOOSER, FILM, 0);
+
+    expect(lastLoad(bridge).url).toMatch(/^\/api\/items\/it1\/hls\//);
+  });
+
+  it('sends the TV nothing for a title given up while its stream was looked up', async () => {
+    const { session, bridge, masterStart } = setup();
+    masterStart.mockImplementationOnce(async (_url, at) => {
+      await session.send({ type: 'stop' });
+      return at;
+    });
+
+    expect(await session.play(CHOOSER, FILM, 0)).toBeNull();
+    expect(bridge.load).not.toHaveBeenCalled();
+    expect(session.title()).toBeNull();
+  });
+
   it('waits at the start asked for, playing, while the title is on its way', async () => {
     const { session, bridge } = setup();
     bridge.load.mockReturnValue(new Promise(() => undefined));
@@ -289,6 +310,18 @@ describe('stepping down', () => {
     expect(bridge.load).toHaveBeenCalledTimes(2);
     expect(lastLoad(bridge).url).toMatch(/copy\/60\/1\/.*video=hevc,h264,vp9&maxw=1920/);
     expect(bridge.pause).not.toHaveBeenCalled();
+  });
+
+  it('says so when the TV errors on a title, then refuses every rung below', async () => {
+    const { session, bridge, set, onFailure } = setup({ items: [UHD] });
+    await session.play(CHOOSER, FILM, 0);
+    bridge.load.mockRejectedValue(new Error('LOAD_FAILED'));
+
+    set({ media: mediaStatus({ state: 'idle', idleReason: 'error' }) });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(bridge.load).toHaveBeenCalledTimes(3);
+    expect(onFailure).toHaveBeenCalledExactlyOnceWith('cast.failed');
   });
 
   it('has no rung left when the TV errors on the last one', async () => {
@@ -570,6 +603,16 @@ describe('transport orders', () => {
     expect(ctx.session.position()).toBe(1_200_000);
   });
 
+  it('seeks a title of unknown length as far as it is asked to', async () => {
+    const ctx = await casting([ENDLESS]);
+
+    await send(ctx, { type: 'seek', positionMs: 1_200_000 });
+
+    expect(lastLoad(ctx.bridge)).toMatchObject({ durationSec: null });
+    expect(lastLoad(ctx.bridge).url).toContain('/hls/copy/1200/1/');
+    expect(ctx.session.receivers()[0]?.nowPlaying?.durationMs).toBeNull();
+  });
+
   it('pauses again after a seek made while paused', async () => {
     const ctx = await casting([REMUX], 600_000);
     ctx.set({ media: mediaStatus({ positionSec: 2.5, state: 'paused' }) });
@@ -614,6 +657,22 @@ describe('transport orders', () => {
 
     expect(lastLoad(ctx.bridge)).toMatchObject({ itemId: 'it2', startSec: 2.5 });
     expect(lastLoad(ctx.bridge).url).toContain('/hls/copy/5/1/');
+  });
+
+  it('plays a title from the top when the order names no position', async () => {
+    const ctx = await casting([castItem(), castItem({ id: 'it2' })], 60_000);
+
+    await send(ctx, { type: 'play', itemId: ItemId.parse('it2') });
+
+    expect(lastLoad(ctx.bridge).url).toContain('/items/it2/hls/copy/0/1/');
+  });
+
+  it('fails to play a title while no device is connected to take it', async () => {
+    const ctx = setup();
+    ctx.bridge.load.mockRejectedValue(new Error('NO_SESSION'));
+
+    expect(await send(ctx, { type: 'play', itemId: FILM, positionMs: 0 })).toBe('cast.failed');
+    expect(ctx.session.title()).toBeNull();
   });
 
   it('stops the TV, saves the spot and ends the session', async () => {
@@ -705,6 +764,22 @@ describe('track orders', () => {
     expect(ctx.bridge.load).toHaveBeenCalledTimes(2);
   });
 
+  it('shows a subtitle hidden and asked for again once the TV lists its track', async () => {
+    const ctx = await casting([DUBBED], 600_000);
+    await send(ctx, { type: 'setSubtitle', index: 1 });
+    await send(ctx, { type: 'setSubtitle', index: null });
+    ctx.bridge.setActiveTracks.mockClear();
+
+    const asked = await send(ctx, { type: 'setSubtitle', index: 1 });
+    const early = [...ctx.bridge.setActiveTracks.mock.calls];
+    const text = { id: 4, kind: 'text' as const, name: null, language: 'fr' };
+    ctx.set({ media: mediaStatus({ positionSec: 2.5, tracks: [text] }) });
+
+    expect(asked).toBeNull();
+    expect(early).toEqual([]);
+    expect(ctx.bridge.setActiveTracks).toHaveBeenCalledExactlyOnceWith([4]);
+  });
+
   it('refuses a picture subtitle, which a TV cannot be sent', async () => {
     const ctx = await casting([DUBBED]);
 
@@ -722,6 +797,17 @@ describe('the resume point', () => {
     expect(ctx.client.playback.save).toHaveBeenCalledWith('it1', 10_000, 100_000);
   });
 
+  it('is left alone while the title is on its way to another spot', async () => {
+    const ctx = await casting();
+    ctx.bridge.load.mockReturnValue(new Promise(() => undefined));
+    void send(ctx, { type: 'seek', positionMs: 50_000 });
+    vi.mocked(ctx.client.playback.save).mockClear();
+
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(ctx.client.playback.save).not.toHaveBeenCalled();
+  });
+
   it('is saved when the TV pauses by itself', async () => {
     const ctx = await casting();
 
@@ -737,6 +823,26 @@ describe('the resume point', () => {
 
     expect(ctx.client.playback.save).toHaveBeenLastCalledWith('it1', 100_000, 100_000);
     expect(ctx.session.receivers()[0]?.nowPlaying).toBeUndefined();
+  });
+
+  it('is saved where the TV was once a title of unknown length finished', async () => {
+    const ctx = await casting([ENDLESS]);
+    ctx.set({ media: mediaStatus({ positionSec: 44 }) });
+
+    ctx.set({ media: mediaStatus({ state: 'idle', idleReason: 'finished' }) });
+
+    expect(ctx.client.playback.save).toHaveBeenLastCalledWith('it1', 44_000, null);
+  });
+
+  it('is saved where it was when another remote stops the title, which is no failure', async () => {
+    const ctx = await casting();
+    ctx.set({ media: mediaStatus({ positionSec: 33 }) });
+
+    ctx.set({ media: mediaStatus({ state: 'idle', idleReason: 'cancelled' }) });
+
+    expect(ctx.client.playback.save).toHaveBeenLastCalledWith('it1', 33_000, 100_000);
+    expect(ctx.session.title()).toBeNull();
+    expect(ctx.onFailure).not.toHaveBeenCalled();
   });
 
   it('is saved where it was when the session ends', async () => {

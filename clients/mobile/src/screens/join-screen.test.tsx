@@ -112,6 +112,11 @@ function fill() {
   type('Password', 'a secret');
 }
 
+const enter = () => fireEvent.keyDown(screen.getByPlaceholderText('Password'), { key: 'Enter' });
+
+const registrations = (calls: ReturnType<typeof answering>) =>
+  calls.filter(({ url }) => url.endsWith('/auth/register'));
+
 const field = (name: string) => screen.getByPlaceholderText<HTMLInputElement>(name).value;
 
 beforeEach(() => {
@@ -223,6 +228,28 @@ describe('the account of an invited person', () => {
       HOME,
       expect.objectContaining({ token: 't' }),
     );
+  });
+
+  it('is made once when Enter is pressed again meanwhile', async () => {
+    const calls = answering();
+    await open();
+    fill();
+
+    enter();
+    enter();
+
+    await vi.waitFor(() => expect(router.startOver).toHaveBeenCalledExactlyOnceWith(WELCOME));
+    expect(registrations(calls)).toHaveLength(1);
+  });
+
+  it('is not made from fields left empty', async () => {
+    const calls = answering();
+    await open();
+    type('Password', 'a secret');
+
+    await act(async () => enter());
+
+    expect(registrations(calls)).toEqual([]);
   });
 
   it('starts from the name and the address an admin prepared', async () => {
