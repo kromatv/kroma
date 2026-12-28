@@ -75,6 +75,10 @@ the server, and confirm with **Remove**. A swipe or a long press on the server
 offers it too. Its profiles are signed out of your phone, and nothing is deleted
 on the server. To see the list from the profiles, select **Add**.
 
+To take one profile off your phone, hold it on the **Who's watching?** screen,
+select **Remove**, and confirm. Nothing is deleted on the server. To bring it
+back, select **Add**, then its server.
+
 If the owner sent you an invitation link and you have no account yet, make it in
 the app:
 

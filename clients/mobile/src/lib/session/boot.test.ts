@@ -11,7 +11,8 @@ const loadAccounts = vi.hoisted(() => vi.fn(async () => [] as Account[]));
 const loadActive = vi.hoisted(() =>
   vi.fn(async () => null as { serverUrl: string; userId: string } | null),
 );
-vi.mock('#mobile/lib/storage', () => ({ loadServers, loadAccounts, loadActive }));
+const loadRemoved = vi.hoisted(() => vi.fn(async () => new Array<Profile>()));
+vi.mock('#mobile/lib/storage', () => ({ loadServers, loadAccounts, loadActive, loadRemoved }));
 
 const passBootBiometricGate = vi.hoisted(() => vi.fn(async () => true));
 vi.mock('#mobile/lib/biometric-gate', () => ({ passBootBiometricGate }));
@@ -20,6 +21,11 @@ const sweepAccountFolders = vi.hoisted(() => vi.fn(async (_kept: Account[]) => u
 vi.mock('#mobile/lib/offline/account-folder', () => ({ sweepAccountFolders }));
 
 import { useBootRestore } from './boot.hook';
+
+interface Profile {
+  serverUrl: string;
+  userId: string;
+}
 
 interface Account {
   serverUrl: string;
@@ -43,6 +49,7 @@ function deps(over: Record<string, unknown> = {}) {
     accounts: [] as Account[],
     hydratedServers: null as Array<{ url: string }> | null,
     hydratedAccounts: null as Account[] | null,
+    hydratedRemoved: new Array<Profile>(),
     entered: null as {
       url: string;
       accessToken: string;
@@ -78,6 +85,11 @@ function deps(over: Record<string, unknown> = {}) {
         state.hydratedServers = s;
       },
       persist: vi.fn(),
+    },
+    removed: {
+      hydrate: (removed: Profile[]) => {
+        state.hydratedRemoved = removed;
+      },
     },
     makeClient: vi.fn(
       withAccounts({
@@ -124,6 +136,7 @@ beforeEach(() => {
   loadServers.mockResolvedValue([]);
   loadAccounts.mockResolvedValue([]);
   loadActive.mockResolvedValue(null);
+  loadRemoved.mockResolvedValue([]);
   passBootBiometricGate.mockResolvedValue(true);
   vi.stubGlobal('__DEV__', false);
   vi.stubEnv('EXPO_PUBLIC_KROMA_SERVER', '');
@@ -137,6 +150,15 @@ describe('restoring what was saved', () => {
     const { state } = await boot();
     expect(state.hydratedServers).toEqual([{ url: 'https://attic' }]);
     expect(state.hydratedAccounts).toHaveLength(1);
+  });
+
+  it('hydrates the profiles taken off the picker', async () => {
+    const kid = { serverUrl: 'https://attic', userId: 'kid' };
+    loadRemoved.mockResolvedValue([kid]);
+
+    const { state } = await boot();
+
+    expect(state.hydratedRemoved).toEqual([kid]);
   });
 
   it('reads all three in parallel', async () => {

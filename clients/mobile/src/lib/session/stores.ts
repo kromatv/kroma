@@ -2,10 +2,13 @@
 // would write the keychain twice.
 
 import { useCallback, useRef, useState } from 'react';
+import { sameProfile } from '#mobile/lib/same-profile';
 import {
   type MobileAccount,
+  type ProfilePointer,
   type ServerEntry,
   saveAccounts,
+  saveRemoved,
   saveServers,
 } from '#mobile/lib/storage';
 
@@ -101,4 +104,43 @@ export function useServerStore(): ServerStore {
   };
 
   return { servers, ref, persist, hydrate, touch, rename, forget };
+}
+
+/** The profiles taken off this phone's picker. Their server may still offer
+ *  them there: a Kids profile, or one of the profiles it lists. */
+export interface RemovedStore {
+  removed: ProfilePointer[];
+  hydrate: (stored: ProfilePointer[]) => void;
+  add: (profile: ProfilePointer) => void;
+  /** Puts the ones of a server back. */
+  restore: (serverUrl: string) => void;
+}
+
+export function useRemovedStore(): RemovedStore {
+  const [removed, setRemoved] = useState<ProfilePointer[]>([]);
+  const ref = useRef<ProfilePointer[]>([]);
+
+  const hydrate = (stored: ProfilePointer[]) => {
+    ref.current = stored;
+    setRemoved(stored);
+  };
+
+  const persist = (next: ProfilePointer[]) => {
+    hydrate(next);
+    void saveRemoved(next);
+  };
+
+  const add = (profile: ProfilePointer) => {
+    const others = ref.current.filter((p) => !sameProfile(p, profile));
+    persist([...others, profile]);
+  };
+
+  const restore = (serverUrl: string) => {
+    const others = ref.current.filter((p) => p.serverUrl !== serverUrl);
+    if (others.length < ref.current.length) {
+      persist(others);
+    }
+  };
+
+  return { removed, hydrate, add, restore };
 }

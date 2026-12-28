@@ -147,7 +147,7 @@
     "status": "SHIPPED",
     "text": "A television session is long-lived and revocable, and is **never",
     "file": "docs/spec/accounts/README.md",
-    "line": 256
+    "line": 261
   },
   {
     "id": "ACCT-16",
@@ -157,7 +157,7 @@
     "status": "AGREED",
     "text": "The device list is the control that replaces expiry: security comes",
     "file": "docs/spec/accounts/README.md",
-    "line": 259
+    "line": 264
   },
   {
     "id": "ACCT-17",
@@ -167,7 +167,7 @@
     "status": "SHIPPED",
     "text": "An **owner or admin** runs the server: users, settings, jobs and",
     "file": "docs/spec/accounts/README.md",
-    "line": 272
+    "line": 277
   },
   {
     "id": "ACCT-18",
@@ -177,7 +177,7 @@
     "status": "AGREED",
     "text": "The owner is the founding admin, the owner may grant admin to another",
     "file": "docs/spec/accounts/README.md",
-    "line": 275
+    "line": 280
   },
   {
     "id": "ACCT-19",
@@ -187,7 +187,7 @@
     "status": "SHIPPED",
     "text": "A **user** uses the server: browses and plays what they are permitted",
     "file": "docs/spec/accounts/README.md",
-    "line": 278
+    "line": 283
   },
   {
     "id": "ACCT-20",
@@ -197,7 +197,7 @@
     "status": "SHIPPED",
     "text": "**Library visibility is per user.** An admin decides which libraries a",
     "file": "docs/spec/accounts/README.md",
-    "line": 281
+    "line": 286
   },
   {
     "id": "ACCT-21",
@@ -207,7 +207,7 @@
     "status": "SHIPPED",
     "text": "Visibility gates browsing, search and playback alike. A title a user",
     "file": "docs/spec/accounts/README.md",
-    "line": 289
+    "line": 294
   },
   {
     "id": "ACCT-22",
@@ -217,7 +217,7 @@
     "status": "SHIPPED",
     "text": "Installing a module is an **admin** right, because it runs new",
     "file": "docs/spec/accounts/README.md",
-    "line": 330
+    "line": 335
   },
   {
     "id": "ACCT-23",
@@ -227,7 +227,7 @@
     "status": "AGREED",
     "text": "The matrix below is the whole of what each role may do. A user's power",
     "file": "docs/spec/accounts/README.md",
-    "line": 339
+    "line": 344
   },
   {
     "id": "ACCT-24",
@@ -237,7 +237,7 @@
     "status": "SHIPPED",
     "text": "**Per-user**: watch state, meaning resume points, watched flags and",
     "file": "docs/spec/accounts/README.md",
-    "line": 372
+    "line": 377
   },
   {
     "id": "ACCT-25",
@@ -247,7 +247,7 @@
     "status": "SHIPPED",
     "text": "**Per-server**: the libraries and their contents, metadata and",
     "file": "docs/spec/accounts/README.md",
-    "line": 377
+    "line": 382
   },
   {
     "id": "ACCT-26",
@@ -257,7 +257,7 @@
     "status": "SHIPPED",
     "text": "Watch state is per user and never per device: resume a film on the",
     "file": "docs/spec/accounts/README.md",
-    "line": 381
+    "line": 386
   },
   {
     "id": "ACCT-27",
@@ -267,7 +267,7 @@
     "status": "SHIPPED",
     "text": "Deletion destroys the account's credentials, all of its sessions and",
     "file": "docs/spec/accounts/README.md",
-    "line": 391
+    "line": 396
   },
   {
     "id": "ACCT-28",
@@ -277,7 +277,7 @@
     "status": "SHIPPED",
     "text": "Everything per-server survives. Libraries, media, metadata and",
     "file": "docs/spec/accounts/README.md",
-    "line": 395
+    "line": 400
   },
   {
     "id": "ACCT-29",
@@ -287,7 +287,7 @@
     "status": "SHIPPED",
     "text": "The owner account cannot be deleted while it is the only admin.",
     "file": "docs/spec/accounts/README.md",
-    "line": 399
+    "line": 404
   },
   {
     "id": "ACCT-30",
@@ -297,7 +297,7 @@
     "status": "SHIPPED",
     "text": "A person deletes their own account from its settings, on the phone and",
     "file": "docs/spec/accounts/README.md",
-    "line": 403
+    "line": 408
   },
   {
     "id": "ACCT-31",
@@ -307,7 +307,7 @@
     "status": "SHIPPED",
     "text": "Revocation stops a session doing anything new. It cannot fetch, refresh",
     "file": "docs/spec/accounts/README.md",
-    "line": 420
+    "line": 425
   },
   {
     "id": "ACCT-32",
@@ -317,7 +317,7 @@
     "status": "AGREED",
     "text": "Bytes already downloaded for offline viewing sit in local storage the",
     "file": "docs/spec/accounts/README.md",
-    "line": 423
+    "line": 428
   },
   {
     "id": "ACCT-33",
@@ -327,7 +327,7 @@
     "status": "AGREED",
     "text": "The guarantee is that a revoked device gains nothing new and loses its",
     "file": "docs/spec/accounts/README.md",
-    "line": 427
+    "line": 432
   },
   {
     "id": "ACCT-34",
@@ -337,7 +337,7 @@
     "status": "SHIPPED",
     "text": "A title outside a person's grant is absent from browse, search, every",
     "file": "docs/spec/accounts/README.md",
-    "line": 295
+    "line": 300
   },
   {
     "id": "ACCT-35",
@@ -347,7 +347,7 @@
     "status": "SHIPPED",
     "text": "Every request for media bytes carries a credential the grant can be",
     "file": "docs/spec/accounts/README.md",
-    "line": 300
+    "line": 305
   },
   {
     "id": "ACCT-36",
@@ -927,7 +927,7 @@
     "status": "SHIPPED",
     "text": "An account holder who no longer knows their profile PIN turns the lock",
     "file": "docs/spec/accounts/README.md",
-    "line": 248
+    "line": 253
   },
   {
     "id": "ACCT-94",
@@ -1267,7 +1267,7 @@
     "status": "SHIPPED",
     "text": "The owner's account can never be a Kids profile, and a Kids profile",
     "file": "docs/spec/accounts/kids.md",
-    "line": 163
+    "line": 164
   },
   {
     "id": "ACCT-128",
@@ -1277,7 +1277,7 @@
     "status": "SHIPPED",
     "text": "An existing account cannot become a Kids profile. It has a",
     "file": "docs/spec/accounts/kids.md",
-    "line": 166
+    "line": 167
   },
   {
     "id": "ACCT-129",
@@ -1287,7 +1287,7 @@
     "status": "AGREED",
     "text": "A Kids profile carries the KROMA Kids logo on its avatar, on the",
     "file": "docs/spec/accounts/kids.md",
-    "line": 169
+    "line": 170
   },
   {
     "id": "ACCT-130",
@@ -1297,7 +1297,7 @@
     "status": "SHIPPED",
     "text": "A Kids profile whose ceiling an admin raises above 10+ loses the",
     "file": "docs/spec/accounts/kids.md",
-    "line": 172
+    "line": 173
   },
   {
     "id": "ACCT-131",
@@ -1307,7 +1307,7 @@
     "status": "SHIPPED",
     "text": "Leaving a Kids profile goes to the picker. There is no exit lock of",
     "file": "docs/spec/accounts/kids.md",
-    "line": 181
+    "line": 182
   },
   {
     "id": "ACCT-132",
@@ -1317,7 +1317,7 @@
     "status": "SHIPPED",
     "text": "The picker draws a lock on every profile that asks for a PIN, on",
     "file": "docs/spec/accounts/kids.md",
-    "line": 184
+    "line": 185
   },
   {
     "id": "ACCT-133",
@@ -1327,7 +1327,7 @@
     "status": "SHIPPED",
     "text": "Creating a Kids profile offers the admin, in the same flow, to set a",
     "file": "docs/spec/accounts/kids.md",
-    "line": 187
+    "line": 188
   },
   {
     "id": "ACCT-134",
@@ -1337,7 +1337,7 @@
     "status": "SHIPPED",
     "text": "Every other adult on the server whose profile has no PIN is told in",
     "file": "docs/spec/accounts/kids.md",
-    "line": 190
+    "line": 191
   },
   {
     "id": "ACCT-135",
@@ -1347,7 +1347,7 @@
     "status": "SHIPPED",
     "text": "A device's picker adds a Kids profile only while an admin is signed",
     "file": "docs/spec/accounts/kids.md",
-    "line": 194
+    "line": 195
   },
   {
     "id": "ACCT-136",
@@ -1357,7 +1357,7 @@
     "status": "SHIPPED",
     "text": "A Kids session wears the KROMA Kids look: the KROMA Kids logo in",
     "file": "docs/spec/accounts/kids.md",
-    "line": 205
+    "line": 206
   },
   {
     "id": "ACCT-137",
@@ -1367,7 +1367,7 @@
     "status": "SHIPPED",
     "text": "A Kids session has no admin, no Store, no requests, no account",
     "file": "docs/spec/accounts/kids.md",
-    "line": 208
+    "line": 209
   },
   {
     "id": "ACCT-138",
@@ -1377,7 +1377,7 @@
     "status": "SHIPPED",
     "text": "A Kids session never shows a title the server does not hold.",
     "file": "docs/spec/accounts/kids.md",
-    "line": 212
+    "line": 213
   },
   {
     "id": "ACCT-139",
@@ -1387,7 +1387,7 @@
     "status": "SHIPPED",
     "text": "A Kids session shows no module page, and the server refuses module",
     "file": "docs/spec/accounts/kids.md",
-    "line": 214
+    "line": 215
   },
   {
     "id": "ACCT-140",
@@ -1397,7 +1397,7 @@
     "status": "SHIPPED",
     "text": "Search stays on in a Kids session and finds only what the profile",
     "file": "docs/spec/accounts/kids.md",
-    "line": 218
+    "line": 219
   },
   {
     "id": "ACCT-141",
@@ -1497,7 +1497,7 @@
     "status": "SHIPPED",
     "text": "A profile at a kids level (All, 7+ or 10+) sees only titles made for",
     "file": "docs/spec/accounts/kids.md",
-    "line": 232
+    "line": 233
   },
   {
     "id": "ACCT-181",
@@ -1507,7 +1507,7 @@
     "status": "SHIPPED",
     "text": "A title among whose genres are Horror, Thriller, Crime or War, or for",
     "file": "docs/spec/accounts/kids.md",
-    "line": 236
+    "line": 237
   },
   {
     "id": "ACCT-182",
@@ -1517,7 +1517,7 @@
     "status": "SHIPPED",
     "text": "Genres are read by the metadata provider's own identifiers, never by",
     "file": "docs/spec/accounts/kids.md",
-    "line": 240
+    "line": 241
   },
   {
     "id": "ACCT-183",
@@ -1527,7 +1527,7 @@
     "status": "SHIPPED",
     "text": "A title enriched before its genre identifiers were kept counts as not",
     "file": "docs/spec/accounts/kids.md",
-    "line": 243
+    "line": 244
   },
   {
     "id": "ACCT-184",
@@ -1537,7 +1537,7 @@
     "status": "SHIPPED",
     "text": "A title an admin allowed for the profile passes a kids level whatever",
     "file": "docs/spec/accounts/kids.md",
-    "line": 247
+    "line": 248
   },
   {
     "id": "ACCT-185",
@@ -1547,7 +1547,7 @@
     "status": "SHIPPED",
     "text": "13+, 16+ and 18+ weigh a title's rating alone.",
     "file": "docs/spec/accounts/kids.md",
-    "line": 250
+    "line": 251
   },
   {
     "id": "ACCT-186",
@@ -1797,7 +1797,7 @@
     "status": "SHIPPED",
     "text": "A person who deletes their own account takes their plays out of the",
     "file": "docs/spec/accounts/README.md",
-    "line": 407
+    "line": 412
   },
   {
     "id": "ACCT-211",
@@ -1807,7 +1807,7 @@
     "status": "SHIPPED",
     "text": "The phone an account is deleted from also loses what that account",
     "file": "docs/spec/accounts/README.md",
-    "line": 411
+    "line": 416
   },
   {
     "id": "ACCT-212",
@@ -1878,6 +1878,16 @@
     "text": "A person can take a server off the list their phone or their",
     "file": "docs/spec/accounts/README.md",
     "line": 240
+  },
+  {
+    "id": "ACCT-219",
+    "domain": "ACCT",
+    "space": "accounts",
+    "number": 219,
+    "status": "SHIPPED",
+    "text": "A person can take any profile off the picker of their phone, once a",
+    "file": "docs/spec/accounts/README.md",
+    "line": 244
   },
   {
     "id": "ADMIN-1",

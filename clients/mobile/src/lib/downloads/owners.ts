@@ -1,3 +1,4 @@
+import { sameProfile } from '#mobile/lib/same-profile';
 import type { DownloadEntry, DownloadOwner } from './store';
 
 /** The signed-in account the downloads screen and the player answer for. A
@@ -6,27 +7,27 @@ export interface DownloadAccount extends DownloadOwner {
   kids: boolean;
 }
 
-function sameOwner(a: DownloadOwner, b: DownloadOwner): boolean {
-  return a.serverUrl === b.serverUrl && a.userId === b.userId;
-}
-
 function ownerOf({ serverUrl, userId }: DownloadAccount): DownloadOwner {
   return { serverUrl, userId };
 }
 
-export function isOwnedBy(entry: DownloadEntry, account: DownloadAccount): boolean {
-  return (entry.owners ?? []).some((owner) => sameOwner(owner, account));
+function ownersOf({ owners = [] }: DownloadEntry): DownloadOwner[] {
+  return owners;
+}
+
+export function isOwnedBy(entry: DownloadEntry, account: DownloadOwner): boolean {
+  return ownersOf(entry).some((owner) => sameProfile(owner, account));
 }
 
 export function withOwner(entry: DownloadEntry, account: DownloadAccount): DownloadEntry {
   if (isOwnedBy(entry, account)) {
     return entry;
   }
-  return { ...entry, owners: [...(entry.owners ?? []), ownerOf(account)] };
+  return { ...entry, owners: [...ownersOf(entry), ownerOf(account)] };
 }
 
 function withoutOwner(entry: DownloadEntry, account: DownloadAccount): DownloadEntry {
-  return { ...entry, owners: (entry.owners ?? []).filter((owner) => !sameOwner(owner, account)) };
+  return { ...entry, owners: ownersOf(entry).filter((owner) => !sameProfile(owner, account)) };
 }
 
 export interface Removal {
@@ -60,7 +61,7 @@ export function leftBehind(
   return entries.filter(
     (entry) =>
       entry.owners !== undefined &&
-      !entry.owners.some((owner) => remembered.some((kept) => sameOwner(owner, kept))),
+      !entry.owners.some((owner) => remembered.some((kept) => sameProfile(owner, kept))),
   );
 }
 

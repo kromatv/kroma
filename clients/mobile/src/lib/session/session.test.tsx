@@ -486,6 +486,64 @@ describe('taking something off the phone', () => {
     await waitFor(async () => expect(await knowsOfflinePin(owner)).toBe(false));
   });
 
+  it('takes a profile off the picker, signed out of the phone and of no other', async () => {
+    const owner = { serverUrl: ATTIC, userId: 'mia' };
+    await keepOfflinePin(owner, '1234');
+    await saveAccounts([account(mia), account(mia, CABIN), account(leo)]);
+    const session = await phone();
+
+    act(() => session.current.removeProfile(owner));
+
+    expect(session.current.accounts).toMatchObject([
+      { serverUrl: CABIN, user: { id: 'mia' } },
+      { serverUrl: ATTIC, user: { id: 'leo' } },
+    ]);
+    expect(session.current.removed).toEqual([owner]);
+    expect(sentTo(`POST ${ATTIC}/auth/logout`)).toEqual([{ accessToken: 'mia-access' }]);
+    expect(sentTo(`POST ${CABIN}/auth/logout`)).toEqual([]);
+    await waitFor(async () => expect(await knowsOfflinePin(owner)).toBe(false));
+  });
+
+  it('takes off a profile that never signed in here, and signs nobody out', async () => {
+    await saveAccounts([account(mia)]);
+    const session = await phone();
+
+    act(() => session.current.removeProfile({ serverUrl: ATTIC, userId: 'kid' }));
+
+    expect(names(session.current.accounts)).toEqual(['mia']);
+    expect(sentTo(`POST ${ATTIC}/auth/logout`)).toEqual([]);
+  });
+
+  it('still knows what was taken off when the app starts again', async () => {
+    const kid = { serverUrl: ATTIC, userId: 'kid' };
+    const before = await phone();
+    act(() => before.current.removeProfile(kid));
+
+    const session = await phone();
+
+    expect(session.current.removed).toEqual([kid]);
+  });
+
+  it('puts back what was taken off a server, and nothing of another', async () => {
+    const session = await phone();
+    act(() => session.current.removeProfile({ serverUrl: ATTIC, userId: 'kid' }));
+    act(() => session.current.removeProfile({ serverUrl: CABIN, userId: 'kid' }));
+
+    act(() => session.current.restoreProfiles(ATTIC));
+
+    expect(session.current.removed).toEqual([{ serverUrl: CABIN, userId: 'kid' }]);
+  });
+
+  it('puts back what was taken off a server when the phone connects to it', async () => {
+    serve(`GET ${ATTIC}/health`, { json: HEALTH });
+    const session = await phone();
+    act(() => session.current.removeProfile({ serverUrl: ATTIC, userId: 'kid' }));
+
+    await act(() => session.current.connect(ATTIC));
+
+    expect(session.current.removed).toEqual([]);
+  });
+
   it('forgets a server, signing out every profile kept for it and no other', async () => {
     const owner = { serverUrl: ATTIC, userId: 'mia' };
     await keepOfflinePin(owner, '1234');

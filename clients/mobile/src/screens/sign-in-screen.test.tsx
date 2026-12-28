@@ -55,6 +55,7 @@ vi.mock('@kromatv/core', async (original) => ({
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('#mobile/lib/local-ip', () => ({ getDeviceLocalIp: () => Promise.resolve(null) }));
 vi.mock('#mobile/lib/device', () => ({ makeClient: (url: string) => phone.clientOf(url) }));
+vi.mock('#mobile/lib/downloads/downloads', () => ({ useDownloads: () => ({ everyone: [] }) }));
 vi.mock('#mobile/lib/session', () => ({ useSession: () => phone.session }));
 vi.mock('#mobile/components/gate-settings.component', () => ({ GateSettings: () => null }));
 vi.mock('#mobile/components/ui', () => import('#mobile/components/ui/states.component'));
@@ -136,6 +137,7 @@ function world({ accounts = [], servers = [], serverUrl = ATTIC, online = {}, se
   };
   const held = {
     accounts,
+    removed: [],
     servers,
     serverUrl,
     requestLocale: () => 'en',
@@ -146,6 +148,8 @@ function world({ accounts = [], servers = [], serverUrl = ATTIC, online = {}, se
     selectServer: vi.fn(),
     forgetAccount: vi.fn(),
     forgetServer: vi.fn(),
+    removeProfile: vi.fn(),
+    restoreProfiles: vi.fn(),
     connect: vi.fn(() => Promise.resolve()),
     adopt: vi.fn(),
     ...session,
@@ -288,6 +292,34 @@ describe('the gate', () => {
 
     expect(screen.getByPlaceholderText('auth.password')).toBeTruthy();
     expect(screen.queryByText('auth.haveInvite')).toBeNull();
+  });
+
+  it('takes a held profile off the phone once it is confirmed, and does not open it', () => {
+    const session = world({ accounts: [account(ATTIC, ANA)] });
+    open();
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: /Ana/ }));
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + PRESS_GUARD_MS);
+    fireEvent.click(screen.getByText('common.remove'));
+    now.mockReturnValue(Date.now() + PRESS_GUARD_MS);
+    fireEvent.click(screen.getByRole('button', { name: 'common.remove' }));
+
+    expect(session.removeProfile).toHaveBeenCalledExactlyOnceWith({
+      serverUrl: ATTIC,
+      userId: 'u1',
+    });
+    expect(session.switchAccount).not.toHaveBeenCalled();
+  });
+
+  it('shows no Kids profile taken off the phone', async () => {
+    const online = { [ATTIC]: { openKids: vi.fn(), profiles: [LEO] } };
+    const removed = [{ serverUrl: ATTIC, userId: MIA.id }];
+    world({ accounts: [account(ATTIC, ANA)], online, session: { removed } });
+
+    open();
+
+    expect(await screen.findByText('Léo')).toBeTruthy();
+    expect(screen.queryByText('Mia')).toBeNull();
   });
 
   it('enters the admin to add a Kids profile', async () => {

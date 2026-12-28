@@ -16,6 +16,7 @@ function GateStep({ signIn: { form, gate } }: StepProps) {
       error={form.error}
       onAdd={() => form.setPhase({ kind: 'server' })}
       onAddKids={gate.addKids}
+      onRemove={gate.removeProfile}
     />
   );
 }

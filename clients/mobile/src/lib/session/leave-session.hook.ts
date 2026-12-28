@@ -2,6 +2,7 @@ import { forgetOfflinePin } from '#mobile/lib/offline/offline-pin';
 import {
   deletePinBehindBiometrics,
   type MobileAccount,
+  type ProfilePointer,
   setBiometricLockEnabled,
 } from '#mobile/lib/storage';
 import type { AuthSession } from './auth-session';
@@ -9,7 +10,10 @@ import type { OpenSession, Remembered } from './open-session.hook';
 import type { RequestClient } from './request-client.hook';
 import { type AccountStore, sameAccount } from './stores';
 
-type WaysOut = Pick<AuthSession, 'switchProfile' | 'signOut' | 'forgetAccount' | 'forgetServer'>;
+type WaysOut = Pick<
+  AuthSession,
+  'switchProfile' | 'signOut' | 'forgetAccount' | 'removeProfile' | 'forgetServer'
+>;
 
 const ignoreFailure = () => undefined;
 
@@ -26,11 +30,26 @@ interface Leaving {
   requestClient: RequestClient;
 }
 
-function forgetServer({ remembered, open, requestClient }: Leaving, url: string): void {
-  const { accounts, servers } = remembered;
+function signOutOf({ remembered, requestClient }: Leaving, account: MobileAccount): void {
+  forgetAccount(remembered.accounts, account);
+  requestClient(account.serverUrl).accounts.logout(account.accessToken).catch(ignoreFailure);
+}
+
+function removeProfile(leaving: Leaving, profile: ProfilePointer): void {
+  const { accounts, removed } = leaving.remembered;
+  const { serverUrl, userId } = profile;
+  const account = accounts.ref.current.find((a) => sameAccount(a, serverUrl, userId));
+  if (account) {
+    signOutOf(leaving, account);
+  }
+  removed.add(profile);
+}
+
+function forgetServer(leaving: Leaving, url: string): void {
+  const { open } = leaving;
+  const { accounts, servers } = leaving.remembered;
   for (const account of accounts.ref.current.filter((a) => a.serverUrl === url)) {
-    forgetAccount(accounts, account);
-    requestClient(url).accounts.logout(account.accessToken).catch(ignoreFailure);
+    signOutOf(leaving, account);
   }
   servers.forget(url);
   if (open.state.serverUrl === url) {
@@ -65,6 +84,7 @@ export function useLeaveSession(leaving: Leaving): WaysOut {
       }
     },
     forgetAccount: (account) => forgetAccount(accounts, account),
+    removeProfile: (profile) => removeProfile(leaving, profile),
     forgetServer: (url) => forgetServer(leaving, url),
   };
 }

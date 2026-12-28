@@ -195,6 +195,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ACCT-216** (SHIPPED) - A person whose account a provider made is shown its picture and its <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-217** (SHIPPED) - An invited person makes their account in a browser or in the phone <sub>[README.md](accounts/README.md)</sub>
 - **ACCT-218** (SHIPPED) - A person can take a server off the list their phone or their <sub>[README.md](accounts/README.md)</sub>
+- **ACCT-219** (SHIPPED) - A person can take any profile off the picker of their phone, once a <sub>[README.md](accounts/README.md)</sub>
 
 ## ADMIN - [admin](admin/)
 

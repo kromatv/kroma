@@ -7,7 +7,7 @@ import type { SignInForm } from './use-sign-in-form.hook';
 export interface CredentialsDeps {
   t: Translate;
   form: Pick<SignInForm, 'password' | 'setBusy' | 'setError' | 'setPhase'>;
-  session: Pick<AuthSession, 'connect' | 'selectServer'>;
+  session: Pick<AuthSession, 'connect' | 'selectServer' | 'restoreProfiles'>;
   login: (who: string, password: string) => Promise<void>;
   enterApp: () => void;
 }
@@ -35,6 +35,7 @@ export async function signInWithPassword(deps: CredentialsDeps, who: string): Pr
 /** Opens the form of a server the phone already knows. */
 export function openSavedServer({ form, session }: CredentialsDeps, url: string): void {
   session.selectServer(url);
+  session.restoreProfiles(url);
   form.setError(null);
   form.setPhase({ kind: 'form' });
 }
