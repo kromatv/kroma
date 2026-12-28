@@ -118,6 +118,14 @@ fn several_edition_words_are_joined() {
 }
 
 #[test]
+fn a_cut_or_a_dub_said_twice_is_listed_once() {
+    let r = p("Movie.2010.IMAX.VFF.TRUEFRENCH.1080p.IMAX.WEB");
+
+    assert_eq!(r.edition.as_deref(), Some("IMAX"));
+    assert_eq!(r.languages, [fr(Some("FR"))]);
+}
+
+#[test]
 fn a_cut_named_in_the_title_is_not_an_edition() {
     let r = p("The.Final.Cut.2004.1080p.BluRay");
 

@@ -46,16 +46,14 @@ fn movie_shape(parsed: &ParsedRelease, year: Option<u32>) -> Result<(), Reject> 
             ],
         ));
     }
-    if let (Some(want), Some(got)) = (year, parsed.year) {
-        if got.abs_diff(want) > 1 {
-            return Err(reject(
-                "wrong-year",
-                format!("{got} vs {want}"),
-                [("year", json!(got)), ("wantedYear", json!(want))],
-            ));
-        }
+    match year.zip(parsed.year) {
+        Some((want, got)) if got.abs_diff(want) > 1 => Err(reject(
+            "wrong-year",
+            format!("{got} vs {want}"),
+            [("year", json!(got)), ("wantedYear", json!(want))],
+        )),
+        _ => Ok(()),
     }
-    Ok(())
 }
 
 fn episode_shape(parsed: &ParsedRelease, season: u32, episode: u32) -> Result<(), Reject> {

@@ -40,10 +40,10 @@ fn a_movie_from_the_wrong_year_is_refused() {
 }
 
 #[test]
-fn a_movie_a_year_off_is_accepted() {
-    let parsed = p("Movie.2021.1080p.WEB-DL.x264");
-
-    assert!(check_shape(&parsed, &movie()).is_ok());
+fn a_movie_a_year_off_or_with_no_year_is_accepted() {
+    for name in ["Movie.2021.1080p.WEB-DL.x264", "Movie.1080p.WEB-DL.x264"] {
+        assert!(check_shape(&p(name), &movie()).is_ok(), "{name}");
+    }
 }
 
 #[test]
