@@ -83,12 +83,11 @@ describe('templateVars', () => {
     expect(templateVars(answers(), V).DEV_PROFILE).toBe('');
   });
 
-  it('runs the CLI from the repository root inside a checkout and from the package outside it', () => {
+  it('names the folder of the module when the CLI runs from the root of a repository', () => {
     expect(templateVars(answers({ home: 'kroma' }), V)).toMatchObject({
-      KROMA: 'bun run kroma',
       HERE: ' modules/tv.acme.notes',
     });
-    expect(templateVars(answers(), V)).toMatchObject({ KROMA: 'bunx kroma', HERE: '' });
+    expect(templateVars(answers(), V)).toMatchObject({ HERE: '' });
   });
 
   it('asks for storage only for a module that keeps a database', () => {
@@ -105,10 +104,10 @@ describe('templateVars', () => {
 
     expect(page.LAYOUT).toContain('`ui/`');
     expect(page.LAYOUT).not.toContain('`server/`');
-    expect(page.TESTS).toContain('bunx kroma test');
+    expect(page.TESTS).toContain('bun run kroma test');
     expect(component.LAYOUT).toContain('`migrations/`');
     expect(component.LAYOUT).not.toContain('`ui/`');
-    expect(component.TESTS).toContain('bunx kroma test');
+    expect(component.TESTS).toContain('bun run kroma test');
     expect(inRepo.TESTS).toBe('');
   });
 });

@@ -26,7 +26,7 @@ describe('initCommand, the install', () => {
     expect(code).toBe(0);
     expect(exec).toHaveBeenCalledWith('bun', ['install'], { cwd, quiet: true });
     expect(printed()).toMatch(
-      /^started a repository of modules in \. \(7 files\)\nbunx kroma create /,
+      /^started a repository of modules in \. \(7 files\)\nbun run kroma create /,
     );
   });
 
@@ -37,7 +37,7 @@ describe('initCommand, the install', () => {
 
     expect(code).toBe(1);
     expect(console.error).toHaveBeenCalledWith('no network');
-    expect(printed()).not.toContain('bunx kroma create');
+    expect(printed()).not.toContain('bun run kroma create');
   });
 
   it('installs nothing when it was told not to', async () => {

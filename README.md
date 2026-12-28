@@ -178,9 +178,9 @@ requirements.
 ```bash
 bunx @kromatv/sdk create            # a few questions, then a project ready to run
 cd tv.acme.notes
-bunx kroma dev                      # build, install on a server, rebuild on every save
-bunx kroma check                    # manifest, types, clippy
-bunx kroma build                    # dist/modules/tv.acme.notes.kmod
+bun run kroma dev                      # build, install on a server, rebuild on every save
+bun run kroma check                    # manifest, types, clippy
+bun run kroma build                    # dist/modules/tv.acme.notes.kmod
 ```
 
 `module.json` is the manifest, `ui/src/module.tsx` the page the KROMA app

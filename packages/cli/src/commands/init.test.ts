@@ -53,7 +53,7 @@ describe('initCommand', () => {
       dependencies: { '@kromatv/sdk': expect.any(String) },
     });
     expect(existsSync(join(root(), '.git', 'HEAD'))).toBe(true);
-    expect(printed()).toContain('cd Acme Modules\nbunx kroma create');
+    expect(printed()).toContain('cd Acme Modules\nbun run kroma create');
   });
 
   it('leaves no placeholder of its templates behind', async () => {
@@ -67,7 +67,7 @@ describe('initCommand', () => {
 
     const publish = read('.github', 'workflows', 'publish.yml');
     expect(publish).toContain('fetch-depth: 0');
-    expect(publish).toContain('bunx kroma stamp');
+    expect(publish).toContain('bun run kroma stamp');
     expect(publish).not.toContain('kroma build');
   });
 
@@ -125,9 +125,9 @@ describe('createCommand in a repository of modules', () => {
     await create();
 
     const readme = read('modules', 'tv.acme.notes', 'README.md');
-    expect(printed()).toContain('\nbunx kroma dev modules/tv.acme.notes ');
-    expect(readme).toContain('bunx kroma dev modules/tv.acme.notes ');
-    expect(readme).toContain('bunx kroma test modules/tv.acme.notes ');
+    expect(printed()).toContain('\nbun run kroma dev modules/tv.acme.notes ');
+    expect(readme).toContain('bun run kroma dev modules/tv.acme.notes ');
+    expect(readme).toContain('bun run kroma test modules/tv.acme.notes ');
   });
 
   it('puts an example on the SDK of the repository', async () => {

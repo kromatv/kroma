@@ -6,15 +6,15 @@ crates a module links, and the `kroma` CLI.
 ```bash
 bunx @kromatv/sdk create                 # a few questions, then a project ready to run
 cd tv.acme.notes
-bunx kroma dev                    # build, install, rebuild on every save
-bunx kroma icon                   # draw its icon, in the browser
-bunx kroma test                   # its tests, the page's included
-bunx kroma check                  # manifest, types, clippy
-bunx kroma audit                  # start it alone and list what it attempts
-bunx kroma upgrade                # move to the newest SDK and say what changed
-bunx kroma build                  # dist/modules/tv.acme.notes.kmod (+ .sha256)
-bunx kroma install --server http://kroma.local:4040
-bunx kroma publish                # release on GitHub, and make the repository a registry
+bun run kroma dev                    # build, install, rebuild on every save
+bun run kroma icon                   # draw its icon, in the browser
+bun run kroma test                   # its tests, the page's included
+bun run kroma check                  # manifest, types, clippy
+bun run kroma audit                  # start it alone and list what it attempts
+bun run kroma upgrade                # move to the newest SDK and say what changed
+bun run kroma build                  # dist/modules/tv.acme.notes.kmod (+ .sha256)
+bun run kroma install --server http://kroma.local:4040
+bun run kroma publish                # release on GitHub, and make the repository a registry
 ```
 
 Bun 1.4 or newer, and a Rust toolchain with the `wasm32-wasip2` target for a

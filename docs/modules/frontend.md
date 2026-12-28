@@ -152,7 +152,7 @@ module's component. [Open a slot](points.md#open-a-slot) has the rules.
    entry:
 
    ```bash
-   bunx kroma point add tv.kroma.torrents
+   bun run kroma point add tv.kroma.torrents
    ```
 
 3. List the slot under `ui`, as a slot of the app:

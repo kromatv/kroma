@@ -47,13 +47,13 @@ Le dépôt doit être public, car les serveurs le lisent sans compte.
 2. Regardez ce qui sera publié. Cette commande n'écrit rien :
 
    ```bash
-   bunx kroma publish --dry-run
+   bun run kroma publish --dry-run
    ```
 
 3. Publiez :
 
    ```bash
-   bunx kroma publish
+   bun run kroma publish
    ```
 
    KROMA compile le module, le signe, le dépose dans une release du dépôt et
@@ -86,8 +86,8 @@ d'autres personnes peuvent y ajouter les leurs par une pull request.
    ```bash
    bunx @kromatv/sdk init kroma-modules
    cd kroma-modules
-   bunx kroma create com.acme.notes
-   bunx kroma create com.acme.diary
+   bun run kroma create com.acme.notes
+   bun run kroma create com.acme.diary
    ```
 
    Remplacez ces noms par les vôtres. Chaque module a son propre dossier,
@@ -96,7 +96,7 @@ d'autres personnes peuvent y ajouter les leurs par une pull request.
 2. Essayez-en un sur un serveur :
 
    ```bash
-   bunx kroma dev modules/com.acme.notes
+   bun run kroma dev modules/com.acme.notes
    ```
 
 3. Publiez le dépôt en suivant les étapes ci-dessus, depuis son dossier
@@ -122,7 +122,7 @@ Voir
 2. Dans le dossier de chaque module, publiez vers ce dépôt :
 
    ```bash
-   bunx kroma publish --repo acme/kroma-modules
+   bun run kroma publish --repo acme/kroma-modules
    ```
 
    Chaque lancement ajoute son module et garde ceux qui y sont déjà.
@@ -145,8 +145,8 @@ registre dans un dossier, puis envoyez ce dossier vous-même.
    adresse :
 
    ```bash
-   bunx kroma build
-   bunx kroma registry --sign --base https://gitlab.com/acme/kroma-notes/-/raw/kroma-registry
+   bun run kroma build
+   bun run kroma registry --sign --base https://gitlab.com/acme/kroma-notes/-/raw/kroma-registry
    ```
 
    Le premier lancement crée votre clé, `~/.config/kroma/signing-key.pem`.

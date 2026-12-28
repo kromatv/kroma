@@ -9,7 +9,7 @@ without a page.
 
 - A module project, such as the one [Write your first module](first-module.md)
   creates.
-- Inside the KROMA repository, `bunx kroma icon` is `bun run kroma icon`, run
+- Inside the KROMA repository, `bun run kroma icon` is `bun run kroma icon`, run
   from the repository root with the module's folder:
   `bun run kroma icon modules/tv.acme.notes`.
 
@@ -18,7 +18,7 @@ without a page.
 In the module's folder, open the studio:
 
 ```bash
-bunx kroma icon
+bun run kroma icon
 ```
 
 Your browser opens on `http://localhost:4141`, with the icon the module has.
@@ -52,7 +52,7 @@ second. Reload a KROMA page that is already open to see the new icon there.
 With an option that says what to draw, the command changes the icon and exits:
 
 ```bash
-bunx kroma icon --icon bell --ground iris
+bun run kroma icon --icon bell --ground iris
 ```
 
 It changes only what you name, and keeps the rest of the icon as it was.
@@ -79,7 +79,7 @@ The named grounds are `kroma`, `iris`, `berry`, `sunset`, `cherry`, `candy`,
 To find the name of an icon, search by what it shows:
 
 ```bash
-bunx kroma icon --search "film"
+bun run kroma icon --search "film"
 ```
 
 ## Draw it with another tool

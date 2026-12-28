@@ -59,7 +59,7 @@ Go into the project and start the dev loop:
 
 ```bash
 cd tv.acme.notes
-bunx kroma dev
+bun run kroma dev
 ```
 
 With no server running on this computer, `kroma dev` pulls the published
@@ -138,7 +138,7 @@ the module, and you reload the page to see the change.
 In another terminal, run the module's tests:
 
 ```bash
-bunx kroma test
+bun run kroma test
 ```
 
 They fail: `hello_greets_the_person_who_is_signed_in` still expects "hello,
@@ -160,7 +160,7 @@ with no server running, so they take a second or two.
 2. Check the project:
 
    ```bash
-   bunx kroma check
+   bun run kroma check
    ```
 
    It validates `module.json`, typechecks the page and runs clippy on the
@@ -169,7 +169,7 @@ with no server running, so they take a second or two.
 3. Build the bundle:
 
    ```bash
-   bunx kroma build
+   bun run kroma build
    ```
 
    It writes `dist/modules/tv.acme.notes.kmod` and its `.sha256`.

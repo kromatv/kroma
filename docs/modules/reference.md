@@ -14,7 +14,7 @@ references instead of copying them.
 | `module.json` | its JSON Schema, named in its `$schema`, which an editor uses to complete and check the fields |
 | A point contract, and the slots its definer opens | `points/<definer>.json`, with its own `$schema` |
 | The core's points | [`server/crates/kroma/points/core.json`](../../server/crates/kroma/points/core.json), and `kroma::points` in the crate's documentation |
-| The CLI | `bunx kroma --help`, and `bunx kroma <command> --help` for each command |
+| The CLI | `bun run kroma --help`, and `bun run kroma <command> --help` for each command |
 
 ## The project
 

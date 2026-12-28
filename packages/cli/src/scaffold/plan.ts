@@ -64,14 +64,13 @@ export function treesFor(a: Shape): string[] {
   return trees;
 }
 
-const PUBLISHED = { SDK: PUBLIC_NAME, KROMA: 'bunx kroma', DEV_PROFILE: '' };
+const PUBLISHED = { SDK: PUBLIC_NAME, DEV_PROFILE: '' };
 const CRATES = `node_modules/${PUBLIC_NAME}/rust`;
 
 const HOMES: Record<Home, Vars> = {
   kroma: {
     SDK: '@kromatv/module-sdk',
     SDK_CRATES: '../../../server/crates',
-    KROMA: 'bun run kroma',
     DEV_PROFILE: '\n\n[profile.dev]\ndebug = false',
   },
   shared: { ...PUBLISHED, SDK_CRATES: `../../../${CRATES}` },
@@ -100,13 +99,12 @@ export function templateVars(a: Answers, v: Versions): Vars {
   const slug = slugOf(a.id);
   const crate = `kroma-module-${slug}`;
   const HERE = a.home === 'own' ? '' : ` modules/${a.id}`;
-  const project = HOMES[a.home];
   return {
     ID: a.id,
-    ...project,
+    ...HOMES[a.home],
     HERE,
     TESTS:
-      a.kind === 'ui' && a.home === 'kroma' ? '' : `\n${project.KROMA} test${HERE}    # its tests`,
+      a.kind === 'ui' && a.home === 'kroma' ? '' : `\nbun run kroma test${HERE}    # its tests`,
     SDK_FEATURES: a.storage ? ', features = ["storage"]' : '',
     LAYOUT: layoutOf(a),
     SLUG: slug,

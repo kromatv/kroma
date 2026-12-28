@@ -105,8 +105,8 @@ describe('upgradeCommand', () => {
     expect(code).toBe(0);
     expect(commands()).toEqual([
       ['bun add @kromatv/sdk@latest', ''],
-      ['bun x kroma point sync', ''],
-      ['bun x kroma check', ''],
+      ['bun run kroma point sync', ''],
+      ['bun run kroma check', ''],
     ]);
     expect(printed).toEqual([
       '\nupgraded @kromatv/sdk 0.1.41 -> 0.1.42',
@@ -125,9 +125,9 @@ describe('upgradeCommand', () => {
 
     expect(commands()).toEqual([
       ['bun add --exact @kromatv/sdk@0.1.42', ''],
-      ['bun x kroma point sync', '/modules/tv.acme.map'],
-      ['bun x kroma point sync', '/modules/tv.acme.notes'],
-      ['bun x kroma check', ''],
+      ['bun run kroma point sync', '/modules/tv.acme.map'],
+      ['bun run kroma point sync', '/modules/tv.acme.notes'],
+      ['bun run kroma check', ''],
     ]);
   });
 
@@ -181,19 +181,19 @@ describe('upgradeCommand', () => {
     depends('^0.1.41');
     install('0.1.41');
     addModule('');
-    npmServes('0.1.42', { 'x kroma point sync': 1 });
+    npmServes('0.1.42', { 'run kroma point sync': 1 });
 
     const code = await upgradeCommand({ to: 'latest', cwd });
 
     expect(code).toBe(1);
-    expect(commands().at(-1)).toEqual(['bun x kroma check', '']);
+    expect(commands().at(-1)).toEqual(['bun run kroma check', '']);
   });
 
   it('fails as the check does', async () => {
     depends('^0.1.41');
     install('0.1.41');
     addModule('');
-    npmServes('0.1.42', { 'x kroma check': 2 });
+    npmServes('0.1.42', { 'run kroma check': 2 });
 
     expect(await upgradeCommand({ to: 'latest', cwd })).toBe(2);
   });

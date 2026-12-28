@@ -12,7 +12,7 @@ server you keep, and what each save does.
 - Docker, for the throwaway server outside the KROMA repository. Or a KROMA
   server on this computer or on your network, and an account on it with the
   `settings.manage` permission.
-- Inside the KROMA repository, every `bunx kroma` in this guide is
+- Inside the KROMA repository, every `bun run kroma` in this guide is
   `bun run kroma`, run from the repository root with the module's folder:
   `bun run kroma dev modules/tv.acme.notes`.
 
@@ -21,7 +21,7 @@ server you keep, and what each save does.
 In the module's folder, start it:
 
 ```bash
-bunx kroma dev
+bun run kroma dev
 ```
 
 It installs on the first of these it finds: the server `--server` names, the
@@ -75,7 +75,7 @@ With none of them, it stops and lists them.
 1. Sign in to the server:
 
    ```bash
-   bunx kroma login http://kroma.local:4040
+   bun run kroma login http://kroma.local:4040
    ```
 
    Replace `http://kroma.local:4040` with the address of your server. The
@@ -85,7 +85,7 @@ With none of them, it stops and lists them.
 2. On that page, approve the code while signed in as an account with the
    `settings.manage` permission. The CLI keeps the session token in
    `~/.config/kroma/cli.json`, and makes that server the default, so a later
-   `bunx kroma dev` installs on it.
+   `bun run kroma dev` installs on it.
 
 A script or CI signs in with a password instead: `--email` and `--password`,
 or `KROMA_EMAIL` and `KROMA_PASSWORD`.
@@ -103,7 +103,7 @@ database.
   again, the page's client for its routes (see
   [Add routes and call them from the page](routes.md)). When that client
   changed, the page is built again in the same install.
-- A save in `migrations/` does the same, once `bunx kroma check --fix` has
+- A save in `migrations/` does the same, once `bun run kroma check --fix` has
   locked the file: until then `kroma dev` says so and installs nothing, so a
   half-written step never reaches a database. See
   [Change the schema](storage.md#change-the-schema).
@@ -159,7 +159,7 @@ then save again.
 
 ### no token for http://kroma.local:4040
 
-`kroma dev` has no token for the server it chose. Run `bunx kroma login` with
+`kroma dev` has no token for the server it chose. Run `bun run kroma login` with
 that address, or pass the address of the server you signed in to with
 `--server`.
 
