@@ -4,11 +4,10 @@
 #
 # Usage: android-plays.sh PHONE_APK TV_APK
 #
-# It uses the emulated phone that android-opens.sh leaves running. The server is
-# the newest release: an app from a store often updates before its server does.
-# A film moves the screen, which can then not be read, so it is the server that
-# says whether the film plays. The words to press come from the catalog the apps
-# are built with, so a change of wording needs none here. The pictures and the logs are left in $OUT.
+# It uses the emulated phone that android-opens.sh leaves running, and the newest
+# released server: an app from a store often updates before its server does. A
+# film moves the screen, which can then not be read, so the server says whether
+# it plays. The pictures and the logs are left in $OUT.
 set -euo pipefail
 
 readonly APP=tv.kroma.app
@@ -32,12 +31,15 @@ screen() {
 }
 
 word() {
-  find "$WORDS" -name '*.json' -exec cat {} + | jq -rs --arg key "$1" 'add[$key]'
+  local key="$1"
+  find "$WORDS" -name '*.json' -exec cat {} + | jq -rs --arg key "$key" 'add[$key]'
 }
 
 api() {
+  local path="$1"
+  shift
   curl -sS --fail-with-body --max-time 20 -H "authorization: Bearer $TOKEN" \
-    -H 'content-type: application/json' "$SERVER/api$1" "${@:2}"
+    -H 'content-type: application/json' "$SERVER/api$path" "$@"
 }
 
 start_server() {
@@ -77,11 +79,11 @@ stop_animations() {
 }
 
 open_link() {
-  timeout 60 adb shell am start -W -a android.intent.action.VIEW -d "'$1'" "$APP"
+  local link="$1"
+  timeout 60 adb shell am start -W -a android.intent.action.VIEW -d "'$link'" "$APP"
 }
 
-# The sum over every viewer only grows while one of them watches.
-watched() {
+milliseconds_watched() {
   api /admin/sessions |
     jq --arg film "$FILM" '[.sessions[] | select(.itemId == $film and .state == "playing") | .positionMs] | add // 0'
 }
@@ -92,10 +94,10 @@ plays_the_film() {
   open_link "kroma://item/$FILM"
   screen find "$(word content.rate)"
   screen tap "$(word content.play)"
-  before="$(watched)"
+  before="$(milliseconds_watched)"
   for _ in $(seq 24); do
     sleep 5
-    now="$(watched)"
+    now="$(milliseconds_watched)"
     echo "$NAME: $now ms"
     ((now > before)) && moved=$((moved + 1))
     ((moved == 3)) && return 0
@@ -149,10 +151,11 @@ at_the_end() {
 }
 
 signs_in_and_plays() {
+  local apk="$2"
   NAME="$1"
   STEP='install'
   adb logcat -b all -c
-  timeout 240 adb install -g "$2"
+  timeout 240 adb install -g "$apk"
   "${NAME}_signs_in"
   plays_the_film
   keep_what_it_shows
