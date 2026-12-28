@@ -178,6 +178,17 @@ describe('a group laid in a row, in the sheet of a phone', () => {
     expect(spies.rated).toHaveBeenCalledExactlyOnceWith('love');
   });
 
+  it('fills the one that is held with the accent, and none of the others', () => {
+    show(PHONE);
+
+    press('Heat');
+    const fills = ['Like', 'Love', 'No idea'].map(
+      (name) => getComputedStyle(tile(name)).backgroundColor,
+    );
+
+    expect(fills.map((fill) => fill.includes('accent'))).toEqual([true, false, false]);
+  });
+
   it('takes no press of one that is disabled', () => {
     show(PHONE);
     press('Heat');
