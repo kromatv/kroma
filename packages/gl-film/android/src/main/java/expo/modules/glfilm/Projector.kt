@@ -4,6 +4,7 @@ import android.opengl.GLES20
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
+import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
 import java.util.concurrent.FutureTask
@@ -58,10 +59,14 @@ internal class Projector(
     wanted = null
     val isDrawnOn = isShown
     val left = FutureTask(::leave)
+    val before = System.nanoTime()
     hand.post(left)
-    if (isDrawnOn) {
+    val waited = if (isDrawnOn) {
       runCatching { left.get(LEAVE_MS, TimeUnit.MILLISECONDS) }
+    } else {
+      null
     }
+    Log.i("IntroLab", "hide waited ${(System.nanoTime() - before) / 1000000} ms drawn=$isDrawnOn left=${left.isDone} said=$waited")
   }
 
   fun play() {
@@ -82,7 +87,8 @@ internal class Projector(
     }
     try {
       work()
-    } catch (_: RuntimeException) {
+    } catch (cause: RuntimeException) {
+      Log.i("IntroLab", "lost: $cause")
       isLost = true
       hall.isLost()
     }
@@ -104,10 +110,17 @@ internal class Projector(
   }
 
   private fun open(asked: IntArray) {
+    val lab = labAsks()
+    Log.i("IntroLab", "opens asked=$lab")
+    if (lab == "abort") Process.sendSignal(Process.myPid(), 6)
+    if (lab == "sleep") Thread.sleep(8000)
+    check(lab != "throw") { "the lab" }
     reel = Reels.open(film)
     check(reel != 0L) { "The chip refused the film" }
     fitted = asked.clone()
+    val before = System.nanoTime()
     check(isClosed || Reels.fit(reel, fitted)) { "The chip is too slow" }
+    Log.i("IntroLab", "fit ${asked[0]} x ${asked[1]} to ${fitted[0]} x ${fitted[1]} in ${(System.nanoTime() - before) / 1000000} ms closed=$isClosed")
   }
 
   private fun ask() {
@@ -138,10 +151,12 @@ internal class Projector(
   private fun tell(wasLast: Boolean) {
     if (!isReady) {
       isReady = true
+      Log.i("IntroLab", "first frame")
       hall.isReady()
     }
     if (wasLast && !isOver) {
       isOver = true
+      Log.i("IntroLab", "over")
       hall.isOver()
     }
   }
@@ -160,3 +175,6 @@ internal class Projector(
     stage?.close()
   }
 }
+
+internal fun labAsks(): String =
+  Runtime.getRuntime().exec(arrayOf("getprop", "debug.kroma.film")).inputStream.bufferedReader().readText().trim()

@@ -6,7 +6,7 @@ import { useIntroSound } from './intro-sound.hook';
 import { usePageShown } from './page-shown.hook';
 
 /** How long a splash may take to go, then the film to be there, and a page to be seen. */
-const GIVE_UP_MS = 4000;
+const GIVE_UP_MS = 30_000;
 const HIDDEN_MS = 16_000;
 
 /** How long the film waits for its sound before it begins without. */
@@ -85,11 +85,15 @@ export function useIntroRun({ isAppReady, isAlone, onDone }: IntroRunParams): In
   const [mayEnd, setMayEnd] = useState(false);
   const isShown = usePageShown();
   const { begun, setBegun, sound } = useBeginning({ isLoaded: isThere && isShown });
-  const done = useOnce(onDone);
+  const done = useOnce(() => {
+    console.error('IntroLab done');
+    onDone();
+  });
   const letEnd = () => setMayEnd(true);
   const hasBegun = begun !== null;
 
   useAfter({ ms: 0, while: useReducedMotion() }, done);
+  useAfter({ ms: 0, while: hasBegun }, () => console.error('IntroLab begun'));
   useAfter({ ms: SEEN_MS, while: hasBegun }, () => setIsSeen(true));
   useAfter({ ms: GIVE_UP_MS, while: !isAlone }, done);
   useAfter({ ms: GIVE_UP_MS, while: isAlone && !isThere }, done);
@@ -100,8 +104,10 @@ export function useIntroRun({ isAppReady, isAlone, onDone }: IntroRunParams): In
 
   const skip = () => {
     if (begun === null) {
+      console.error('IntroLab left');
       done();
     } else if (secondsSince(begun) < RESTS) {
+      console.error('IntroLab skipped');
       sound.fade();
       setBegun(Date.now() - OPENS * 1000);
     }

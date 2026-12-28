@@ -21,9 +21,15 @@ class GlFilmModule : Module() {
 
     Function("drop") { film: Int -> Reels.drop(film) }
 
-    Function("lostStarts") { Reels.lostStarts(starts) }
+    Function("lostStarts") {
+      Reels.lostStarts(starts).also { android.util.Log.i("IntroLab", "lost starts $it") }
+    }
 
-    Function("setLostStarts") { lost: Int -> Reels.setLostStarts(starts, lost) }
+    Function("setLostStarts") { lost: Int ->
+      val before = System.nanoTime()
+      Reels.setLostStarts(starts, lost)
+      android.util.Log.i("IntroLab", "set lost starts $lost in ${(System.nanoTime() - before) / 1000} us")
+    }
 
     AsyncFunction("takeLaunchScreen").Coroutine { ->
       appContext.currentActivity?.takesLaunchScreen()
