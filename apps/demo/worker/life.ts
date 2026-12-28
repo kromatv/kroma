@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Counters, Usage } from './spending';
+import { type Counters, SIZE, type Usage } from './spending';
 
 const LEFT_ALONE_MS = 15 * 60_000;
 const PAGE_CLOSED_MS = 2 * 60_000;
@@ -35,12 +35,20 @@ export function isOver(life: Life, now: number): boolean {
   return now - life.seenAt >= patience || now - life.startedAt >= LONGEST_MS;
 }
 
-/** What was used since the last count, and the life that remembers this one. */
-export function count(life: Life, counters: Counters, now: number): { life: Life; usage: Usage } {
-  const usage: Usage = {
-    seconds: (now - life.countedAt) / 1000,
-    cpuSeconds: Math.max(0, counters.cpuSeconds - life.counters.cpuSeconds),
-    sentBytes: Math.max(0, counters.sentBytes - life.counters.sentBytes),
-  };
-  return { life: { ...life, countedAt: now, counters }, usage };
+/** What was used since the last count, and the life that remembers this one. A machine that
+ * no longer says what it used is taken to have worked all the time. */
+export function count(
+  life: Life,
+  counters: Counters | null,
+  now: number,
+): { life: Life; usage: Usage } {
+  const seconds = (now - life.countedAt) / 1000;
+  const usage = counters
+    ? {
+        cpuSeconds: Math.max(0, counters.cpuSeconds - life.counters.cpuSeconds),
+        sentBytes: Math.max(0, counters.sentBytes - life.counters.sentBytes),
+      }
+    : { cpuSeconds: seconds * SIZE.vcpu, sentBytes: 0 };
+  const counted = { ...life, countedAt: now, counters: counters ?? life.counters };
+  return { life: counted, usage: { seconds, ...usage } };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cookieOf, newCopyName, type Visitor, visitorOf } from './visitor';
+import { cookieOf, nameOfAddress, newCopyName, type Visitor, visitorOf } from './visitor';
 
 const KEY = 'a key of the tests';
 
@@ -37,6 +37,21 @@ describe('cookieOf', () => {
 
     expect(cookie).toMatch(/^__Host-/);
     expect(cookie).toContain('Path=/; Secure; HttpOnly; SameSite=Lax');
+  });
+});
+
+describe('nameOfAddress', () => {
+  it.each([
+    ['203.0.113.7', '203.0.113.7', '203.0.113.8'],
+    ['2001:db8:1:2:a:b:c:d', '2001:db8:1:2::9', '2001:db8:1:3::9'],
+    ['2001:db8::1', '2001:db8::2:3', '2001:db9::1'],
+  ])('names the network of %s and tells nothing of it', async (address, same, other) => {
+    const name = await nameOfAddress(address, KEY);
+
+    expect(name).toMatch(/^[0-9a-f]{16}$/);
+    expect(await nameOfAddress(same, KEY)).toBe(name);
+    expect(await nameOfAddress(other, KEY)).not.toBe(name);
+    expect(await nameOfAddress(address, 'another key')).not.toBe(name);
   });
 });
 

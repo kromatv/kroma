@@ -24,6 +24,19 @@ const fromHex = (hex: string) =>
 /** The `Set-Cookie` that takes a browser's place back. */
 export const NO_COOKIE = `${NAME}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`;
 
+function networkOf(address: string): string {
+  const [head = ''] = address.split('::');
+  return [...head.split(':'), '0', '0', '0'].slice(0, 4).join(':');
+}
+
+/** A name for whoever comes from `address`, which does not tell it. A home has one IPv6 network
+ * and as many addresses as it likes, so only the network counts. */
+export async function nameOfAddress(address: string, secret: string): Promise<string> {
+  const network = address.includes(':') ? networkOf(address) : address;
+  const mark = await crypto.subtle.sign('HMAC', await keyOf(secret), encoder.encode(network));
+  return toHex(mark).slice(0, 16);
+}
+
 /** A name for a copy that nobody can guess. */
 export function newCopyName(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(16)).buffer);

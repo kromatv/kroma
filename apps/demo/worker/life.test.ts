@@ -24,6 +24,14 @@ describe('count', () => {
     expect(second.usage).toEqual({ seconds: 120, cpuSeconds: 1, sentBytes: 50 });
   });
 
+  it('takes a machine that says nothing for one that worked all the time', () => {
+    const { life } = count(begun, { cpuSeconds: 3, sentBytes: 100 }, MINUTE);
+    const silent = count(life, null, 2 * MINUTE);
+
+    expect(silent.usage).toEqual({ seconds: 60, cpuSeconds: 30, sentBytes: 0 });
+    expect(silent.life.counters).toEqual({ cpuSeconds: 3, sentBytes: 100 });
+  });
+
   it('never gives money back when a counter began again', () => {
     const { life } = count(begun, { cpuSeconds: 3, sentBytes: 100 }, MINUTE);
 

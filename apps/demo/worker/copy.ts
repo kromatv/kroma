@@ -4,7 +4,7 @@ import { CATALOGUE_HOST } from './catalogue';
 import type { Env, VisitorCopy } from './env';
 import { beginLife, count, isOver, type Life, readLife } from './life';
 import type { CopyContainer, Fetcher } from './platform';
-import { readCounters, SIZE } from './spending';
+import { type Counters, readCounters, SIZE } from './spending';
 
 const PORT = 4040;
 const HEALTH = 'http://server/api/health';
@@ -25,8 +25,8 @@ export class Copy extends DurableObject<Needs> implements VisitorCopy {
   private starting: Promise<boolean> | undefined;
 
   /** Starts the copy if there is room for it and signs its visitor in. Null when there is none. */
-  async enter(): Promise<SignedIn | null> {
-    this.starting ??= this.start().finally(() => {
+  async enter(from: string): Promise<SignedIn | null> {
+    this.starting ??= this.start(from).finally(() => {
       this.starting = undefined;
     });
     if (!(await this.starting)) {
@@ -57,6 +57,10 @@ export class Copy extends DurableObject<Needs> implements VisitorCopy {
 
   /** Destroys the copy and all that was changed in it. */
   async end(): Promise<void> {
+    const life = await this.life();
+    if (life) {
+      await this.pay(life);
+    }
     if (this.machine.running) {
       await this.machine.destroy();
     }
@@ -66,11 +70,7 @@ export class Copy extends DurableObject<Needs> implements VisitorCopy {
 
   override async alarm(): Promise<void> {
     const life = await this.life();
-    if (!life || !this.machine.running) {
-      return this.end();
-    }
-    const mayGoOn = await this.pay(life);
-    if (!mayGoOn || isOver(life, Date.now())) {
+    if (!life || !this.machine.running || isOver(life, Date.now()) || !(await this.pay(life))) {
       return this.end();
     }
     await this.ctx.storage.setAlarm(Date.now() + COUNT_EVERY_MS);
@@ -108,11 +108,11 @@ export class Copy extends DurableObject<Needs> implements VisitorCopy {
     return this.machine.getTcpPort(PORT).fetch(request);
   }
 
-  private async start(): Promise<boolean> {
+  private async start(from: string): Promise<boolean> {
     if (this.machine.running) {
       return true;
     }
-    if (!(await this.env.LEDGER.getByName('demo').admit(this.name))) {
+    if (!(await this.env.LEDGER.getByName('demo').admit(this.name, from))) {
       return false;
     }
     await this.remember(beginLife(Date.now()));
@@ -150,13 +150,19 @@ export class Copy extends DurableObject<Needs> implements VisitorCopy {
     return this.answers(tries - 1);
   }
 
+  private async counters(): Promise<Counters | null> {
+    try {
+      const process = await this.machine.exec(['cat', '/proc/stat', '/proc/net/dev']);
+      return readCounters(new TextDecoder().decode((await process.output()).stdout));
+    } catch {
+      return null;
+    }
+  }
+
   private async pay(life: Life): Promise<boolean> {
-    const files = ['cat', '/proc/stat', '/proc/net/dev'];
-    const { stdout } = await (await this.machine.exec(files)).output();
-    const now = Date.now();
-    const counted = count(life, readCounters(new TextDecoder().decode(stdout)), now);
-    const seen = (await this.life()) ?? life;
-    await this.remember({ ...counted.life, seenAt: seen.seenAt, isPageClosed: seen.isPageClosed });
+    const counted = count(life, await this.counters(), Date.now());
+    const { seenAt, isPageClosed } = (await this.life()) ?? life;
+    await this.remember({ ...counted.life, seenAt, isPageClosed });
     return this.env.LEDGER.getByName('demo').charge(this.name, counted.usage);
   }
 }

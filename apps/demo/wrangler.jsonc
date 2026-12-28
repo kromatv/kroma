@@ -20,7 +20,8 @@
     // Where a visitor goes when there is no room or no money left: films to watch, no admin.
     "WATCH_SERVER": "https://demo.kroma.tv",
     // In millionths of a dollar: 5 dollars a month, and a day may not use more than one.
-    "LIMITS": { "month": 5000000, "day": 1000000, "copies": 20 },
+    // 20 servers at once, 4 of them for one address.
+    "LIMITS": { "month": 5000000, "day": 1000000, "copies": 20, "copiesEach": 4 },
   },
   "containers": [
     {

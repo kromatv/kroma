@@ -1,17 +1,19 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { Env, Ledger } from './env';
 import { type Book, charge, hasRoom, openBook, strike } from './ledger';
+import { log } from './log';
 import type { Usage } from './spending';
 
 /** The one that knows what every copy has cost, and refuses the next one past the limits. */
 export class Keeper extends DurableObject<Pick<Env, 'LIMITS'>> implements Ledger {
   /** Counts `copy` in, unless there is no room or no money left for it. */
-  async admit(copy: string): Promise<boolean> {
+  async admit(copy: string, from: string): Promise<boolean> {
     const book = await this.open();
-    if (!hasRoom(book, this.env.LIMITS)) {
+    if (!hasRoom(book, this.env.LIMITS, from)) {
       return false;
     }
-    await this.write({ ...book, running: { ...book.running, [copy]: Date.now() } });
+    const running = { ...book.running, [copy]: { from, heardAt: Date.now() } };
+    await this.write({ ...book, running });
     return true;
   }
 
@@ -20,6 +22,8 @@ export class Keeper extends DurableObject<Pick<Env, 'LIMITS'>> implements Ledger
     const entry = { copy, usage, now: Date.now() };
     const { book, mayGoOn } = charge(await this.open(), entry, this.env.LIMITS);
     await this.write(book);
+    const { spentToday, spentThisMonth, running } = book;
+    log({ spentToday, spentThisMonth, copies: Object.keys(running).length });
     return mayGoOn;
   }
 

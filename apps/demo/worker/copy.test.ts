@@ -37,9 +37,9 @@ function machine(answer: ContainerPort['fetch']) {
       container.running = true;
     }),
     getTcpPort: () => ({ fetch: answer }),
-    exec: async () => ({
+    exec: vi.fn<CopyContainer['exec']>(async () => ({
       output: async () => ({ stdout: new TextEncoder().encode(COUNTERS).buffer, exitCode: 0 }),
-    }),
+    })),
     interceptOutboundHttp: vi.fn<CopyContainer['interceptOutboundHttp']>(async () => {}),
     interceptOutboundHttps: vi.fn<CopyContainer['interceptOutboundHttps']>(async () => {}),
     setInactivityTimeout: async () => {},
@@ -54,7 +54,10 @@ const server = vi.fn(async (request: Request | string) =>
   new Request(request).url.endsWith('/login') ? Response.json(SESSION) : new Response('the server'),
 );
 
-function demo(limits = { month: 1e6, day: 1e6, copies: 2 }) {
+const LIMITS = { month: 1e6, day: 1e6, copies: 2, copiesEach: 2 };
+
+function demo(changes: Partial<typeof LIMITS> = {}) {
+  const limits = { ...LIMITS, ...changes };
   const book = storage();
   const exports = { Catalogue: { fetch: async () => new Response('the modules') } };
   const shelf: ObjectState = { id: { toString: () => 'demo' }, storage: book, exports };
@@ -77,7 +80,7 @@ describe('Copy', () => {
   it('starts the server with no way out but the list of modules, and signs its visitor in', async () => {
     const { copy, container, place } = demo();
 
-    expect(await copy.enter()).toEqual(SESSION);
+    expect(await copy.enter('home')).toEqual(SESSION);
     expect(container.start.mock.calls[0]?.[0]).toMatchObject({
       image: 'image',
       enableInternet: false,
@@ -95,16 +98,16 @@ describe('Copy', () => {
   it('starts it once for a visitor who comes in twice at a time', async () => {
     const { copy, container } = demo();
 
-    await Promise.all([copy.enter(), copy.enter()]);
-    await copy.enter();
+    await Promise.all([copy.enter('home'), copy.enter('home')]);
+    await copy.enter('home');
 
     expect(container.start).toHaveBeenCalledOnce();
   });
 
   it('starts nothing when there is no room', async () => {
-    const { copy, container } = demo({ month: 1e6, day: 1e6, copies: 0 });
+    const { copy, container } = demo({ copies: 0 });
 
-    expect(await copy.enter()).toBeNull();
+    expect(await copy.enter('home')).toBeNull();
     expect(container.start).not.toHaveBeenCalled();
   });
 
@@ -112,7 +115,7 @@ describe('Copy', () => {
     const { copy, container } = demo();
     server.mockRejectedValue(new Error('not yet'));
 
-    const entering = copy.enter();
+    const entering = copy.enter('home');
     await vi.advanceTimersByTimeAsync(MINUTE);
 
     expect(await entering).toBeNull();
@@ -123,7 +126,7 @@ describe('Copy', () => {
 
   it('hands the server a request as it came, and nothing once the demo is over', async () => {
     const { copy } = demo();
-    await copy.enter();
+    await copy.enter('home');
 
     await copy.fetch(new Request('https://demo.example/api/movies?page=2'));
     await copy.end();
@@ -136,18 +139,21 @@ describe('Copy', () => {
 
   it('counts what was used each minute, and stays while its visitor does', async () => {
     const { copy, container, book } = demo();
-    await copy.enter();
+    await copy.enter('home');
 
-    vi.setSystemTime(NOON + 14 * MINUTE);
+    vi.setSystemTime(NOON + 4 * MINUTE);
     await copy.alarm();
 
     expect(container.destroy).not.toHaveBeenCalled();
-    expect(running(book)).toMatchObject({ spentToday: 1306, running: { a: NOON + 14 * MINUTE } });
+    expect(running(book)).toMatchObject({
+      spentToday: 388,
+      running: { a: { from: 'home', heardAt: NOON + 4 * MINUTE } },
+    });
   });
 
   it('is destroyed with all it holds after 15 minutes alone', async () => {
     const { copy, container, place, book } = demo();
-    await copy.enter();
+    await copy.enter('home');
 
     vi.setSystemTime(NOON + 15 * MINUTE);
     await copy.alarm();
@@ -158,9 +164,31 @@ describe('Copy', () => {
     expect(await copy.stay()).toBe(false);
   });
 
+  it('counts the minute that a visitor cut short', async () => {
+    const { copy, book } = demo();
+    await copy.enter('home');
+
+    vi.setSystemTime(NOON + 30_000);
+    await copy.end();
+
+    expect(running(book)).toMatchObject({ spentToday: 66, running: {} });
+  });
+
+  it('counts a machine that says nothing as one that worked all the time', async () => {
+    const { copy, container, book } = demo();
+    await copy.enter('home');
+    container.exec.mockRejectedValue(new Error('no answer'));
+
+    vi.setSystemTime(NOON + MINUTE);
+    await copy.alarm();
+
+    expect(container.destroy).not.toHaveBeenCalled();
+    expect(running(book)).toMatchObject({ spentToday: 692 });
+  });
+
   it('waits for a visitor who is still there', async () => {
     const { copy, container } = demo();
-    await copy.enter();
+    await copy.enter('home');
 
     vi.setSystemTime(NOON + 14 * MINUTE);
     const isOpen = await copy.stay();
@@ -173,7 +201,7 @@ describe('Copy', () => {
 
   it('waits two minutes, no more, once the page is closed', async () => {
     const { copy, container } = demo();
-    await copy.enter();
+    await copy.enter('home');
     await copy.closePage();
 
     vi.setSystemTime(NOON + 2 * MINUTE - 1);
@@ -186,8 +214,8 @@ describe('Copy', () => {
   });
 
   it('is destroyed when the money is gone', async () => {
-    const { copy, container } = demo({ month: 50, day: 1e6, copies: 2 });
-    await copy.enter();
+    const { copy, container } = demo({ month: 50 });
+    await copy.enter('home');
 
     vi.setSystemTime(NOON + MINUTE);
     await copy.alarm();
@@ -197,7 +225,7 @@ describe('Copy', () => {
 
   it('tidies up after a server that stopped by itself', async () => {
     const { copy, container, place } = demo();
-    await copy.enter();
+    await copy.enter('home');
     container.running = false;
 
     await copy.alarm();

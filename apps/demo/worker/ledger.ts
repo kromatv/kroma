@@ -1,18 +1,22 @@
 import { z } from 'zod';
 import { costOf, type Usage } from './spending';
 
-/** How much the copies may cost, in millionths of a dollar, and how many run at once. */
+/** How much the copies may cost, in millionths of a dollar, and how many run at once: in all,
+ * and for one address. */
 export interface Limits {
   month: number;
   day: number;
   copies: number;
+  copiesEach: number;
 }
+
+const Running = z.object({ heardAt: z.number(), from: z.string() });
 
 const Book = z.object({
   day: z.string(),
   spentToday: z.number(),
   spentThisMonth: z.number(),
-  running: z.record(z.string(), z.number()),
+  running: z.record(z.string(), Running),
 });
 export type Book = z.infer<typeof Book>;
 
@@ -31,7 +35,7 @@ export function openBook(stored: unknown, now: number): Book {
   const book = Book.safeParse(stored).data ?? newBook(now);
   const day = dayOf(now);
   const running = Object.fromEntries(
-    Object.entries(book.running).filter(([, heard]) => now - heard < SILENT_AFTER_MS),
+    Object.entries(book.running).filter(([, { heardAt }]) => now - heardAt < SILENT_AFTER_MS),
   );
   return {
     day,
@@ -45,9 +49,13 @@ function hasMoney(book: Book, limits: Limits): boolean {
   return book.spentThisMonth < limits.month && book.spentToday < limits.day;
 }
 
-/** Whether one more copy may start. */
-export function hasRoom(book: Book, limits: Limits): boolean {
-  return hasMoney(book, limits) && Object.keys(book.running).length < limits.copies;
+/** Whether one more copy may start for a visitor who comes from `from`. */
+export function hasRoom(book: Book, limits: Limits, from: string): boolean {
+  const running = Object.values(book.running);
+  const theirs = running.filter((copy) => copy.from === from);
+  return (
+    hasMoney(book, limits) && running.length < limits.copies && theirs.length < limits.copiesEach
+  );
 }
 
 /** The book with what `copy` used, and whether it may go on. */
@@ -61,7 +69,7 @@ export function charge(
     ...book,
     spentToday: book.spentToday + cost,
     spentThisMonth: book.spentThisMonth + cost,
-    running: { ...book.running, [copy]: now },
+    running: { ...book.running, [copy]: { from: '', ...book.running[copy], heardAt: now } },
   };
   return { book: charged, mayGoOn: hasMoney(charged, limits) };
 }

@@ -26,7 +26,7 @@ const env: Env = {
   ENTRANCE: { limit: entrance },
   PUBLIC_URL: 'https://demo.example',
   WATCH_SERVER: 'https://watch.example',
-  LIMITS: { month: 1, day: 1, copies: 1 },
+  LIMITS: { month: 1, day: 1, copies: 1, copiesEach: 1 },
   VISITOR_KEY: KEY,
 };
 

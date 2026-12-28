@@ -1,7 +1,14 @@
 import { type SignedIn, signIn } from './account';
 import type { Env } from './env';
 import { refusalOf } from './gate';
-import { cookieOf, NO_COOKIE, newCopyName, type Visitor, visitorOf } from './visitor';
+import {
+  cookieOf,
+  NO_COOKIE,
+  nameOfAddress,
+  newCopyName,
+  type Visitor,
+  visitorOf,
+} from './visitor';
 
 const OWN = '/_demo/';
 const TV = '/tv/';
@@ -38,10 +45,10 @@ interface Entrance {
   session: SignedIn;
 }
 
-async function admit(env: Env, visitor: Visitor | null): Promise<Entrance> {
+async function admit(env: Env, visitor: Visitor | null, from: string): Promise<Entrance> {
   const place = visitor && visitor !== 'watcher' ? visitor : { copy: newCopyName() };
   const session = await env.COPIES.getByName(place.copy)
-    .enter()
+    .enter(from)
     .catch(() => null);
   if (session) {
     return { visitor: place, session };
@@ -50,11 +57,12 @@ async function admit(env: Env, visitor: Visitor | null): Promise<Entrance> {
 }
 
 async function enter(env: Env, request: Request, visitor: Visitor | null): Promise<Response> {
-  const from = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  const address = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  const from = await nameOfAddress(address, env.VISITOR_KEY);
   if (!(await env.ENTRANCE.limit({ key: from })).success) {
     return refuse(429, 'Too many visits at once. Try again in a minute.');
   }
-  const entrance = await admit(env, visitor);
+  const entrance = await admit(env, visitor, from);
   return Response.json(
     { isWatchOnly: entrance.visitor === 'watcher', session: entrance.session },
     { headers: { 'set-cookie': await cookieOf(entrance.visitor, env.VISITOR_KEY) } },

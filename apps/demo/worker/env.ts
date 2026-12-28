@@ -5,7 +5,7 @@ import type { Usage } from './spending';
 
 /** One visitor's server, as the door asks it. */
 export interface VisitorCopy {
-  enter(): Promise<SignedIn | null>;
+  enter(from: string): Promise<SignedIn | null>;
   fetch(request: Request): Promise<Response>;
   stay(): Promise<boolean>;
   closePage(): Promise<boolean>;
@@ -14,7 +14,7 @@ export interface VisitorCopy {
 
 /** What the copies cost together, as each of them asks it. */
 export interface Ledger {
-  admit(copy: string): Promise<boolean>;
+  admit(copy: string, from: string): Promise<boolean>;
   charge(copy: string, usage: Usage): Promise<boolean>;
   strike(copy: string): Promise<void>;
 }

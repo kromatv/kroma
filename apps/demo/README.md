@@ -47,7 +47,7 @@ serves. The TV app is `clients/tv-web`, built under `/tv/`.
 ## What it may cost
 
 `LIMITS` in `wrangler.jsonc` is in millionths of a dollar: 5 dollars a month, 1
-dollar a day, and 20 servers at once. Every server says each minute how long it
+dollar a day, 20 servers at once and 4 for one address. Every server says each minute how long it
 ran, what its processor did and what it sent, and the Worker counts that at
 Cloudflare's prices without what the plan includes. Once a limit is reached the
 servers stop and visitors get the shared server at `WATCH_SERVER`, where films
