@@ -1,7 +1,7 @@
 //! The text of the `.nfo` files a scan found beside each title's files
-//! (LIB-84) and in each season's folder (LIB-103), the TMDB id each names
-//! (LIB-85) and its IMDb and TheTVDB ids (LIB-92), read again only once a file
-//! changes.
+//! (LIB-84) and in each season's folder (LIB-103), the one a show's file gives
+//! its seasons (LIB-126), the TMDB id each names (LIB-85) and its IMDb and
+//! TheTVDB ids (LIB-92), read again only once a file changes.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -23,12 +23,14 @@ pub fn keep(pool: &Pool, found: &[Nfo], kept: &HashSet<String>) -> anyhow::Resul
         .map(|nfo| {
             let Contents {
                 edit,
+                seasons,
                 tmdb,
                 elsewhere,
             } = contents_of(nfo, &before);
             Text {
                 nfo: nfo.clone(),
                 edit,
+                seasons,
                 tmdb,
                 elsewhere,
             }
@@ -41,6 +43,7 @@ fn contents_of(found: &Nfo, before: &HashMap<String, Read>) -> Contents {
     match before.get(&found.path) {
         Some(read) if found.modified.is_some() && read.modified == found.modified => Contents {
             edit: read.edit.clone(),
+            seasons: read.seasons.clone(),
             tmdb: read.tmdb,
             elsewhere: read.elsewhere.clone(),
         },

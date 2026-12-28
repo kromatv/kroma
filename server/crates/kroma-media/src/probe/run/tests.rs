@@ -115,13 +115,26 @@ fn a_film_on_disk_is_described_by_what_it_holds() {
     let dir = kroma_testing::temp_dir("probe-run");
     let clip = kroma_testing::clip(dir.path());
 
-    let probed = probe_file(&clip, ffprobe_available()).expect("a description");
+    let probed = probe_file(&clip, Ffprobe::default().is_available()).expect("a description");
 
     let video = probed.video.expect("a picture");
     assert_eq!(video.codec, "h264");
     assert_eq!((video.width, video.height), (Some(320), Some(180)));
     assert_eq!(probed.audio_tracks[0].codec, "aac");
     assert!(probed.unreadable.is_none());
+}
+
+#[test]
+fn a_machine_with_no_ffprobe_is_told_from_one_that_has_it() {
+    let both = [Ffprobe::default(), Ffprobe::absent()];
+
+    let missing_before = both.each_ref().map(Ffprobe::is_missing);
+    let found = both.each_ref().map(Ffprobe::is_available);
+    let missing_after = both.each_ref().map(Ffprobe::is_missing);
+
+    assert_eq!(missing_before, [false, true]);
+    assert_eq!(found, [true, false]);
+    assert_eq!(missing_after, [false, true]);
 }
 
 #[test]

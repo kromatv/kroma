@@ -20,7 +20,7 @@ export function openingCore(opening: Opening): EngineCore {
   return {
     active: true,
     terminal: false,
-    sourceUri: null,
+    sourceUri: '',
     mode: opensDirect(opening) ? 'direct' : 'master',
     baseSec: 0,
     elSec: 0,

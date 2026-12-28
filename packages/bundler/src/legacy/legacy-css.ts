@@ -3,36 +3,17 @@
 // (88) becomes a strut. A <button> pinned by opposite zero insets gets a size of 100%, as before
 // 88 its auto width fits its content.
 
-import { type Declaration, type Plugin, type Root, type Rule, rule as cssRule } from 'postcss';
+import {
+  type Declaration,
+  list,
+  type Plugin,
+  type Root,
+  type Rule,
+  rule as cssRule,
+} from 'postcss';
 import { GAP_MARKER } from '../gaps/gap-marker.ts';
 
 const RATIO = /(?=(\d+(?:\.\d+)?))\1\s*\/\s*(\d+(?:\.\d+)?)/;
-
-function splitSpace(value: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let cur = '';
-  for (const ch of value.trim()) {
-    if (ch === '(') {
-      depth += 1;
-    }
-    if (ch === ')') {
-      depth -= 1;
-    }
-    if (/\s/.test(ch) && depth === 0) {
-      if (cur) {
-        parts.push(cur);
-      }
-      cur = '';
-    } else {
-      cur += ch;
-    }
-  }
-  if (cur) {
-    parts.push(cur);
-  }
-  return parts;
-}
 
 function half(value: string, sign: '' | '-'): string {
   const inner = value.startsWith('calc(') && value.endsWith(')') ? value.slice(5, -1) : value;
@@ -94,12 +75,14 @@ function shimAspect(root: Root, ratios: ReadonlyMap<string, string>): void {
 
 const ONE_CLASS = /^\.[\w-]+$/;
 
-type Gaps = readonly [row: string | null, column: string | null];
+type Gaps = readonly [row: string | undefined, column: string | undefined];
 
 function gapsOf({ prop, value }: Declaration): Gaps {
-  const [first = value, second = first] = splitSpace(value);
-  const column = prop === 'gap' ? second : first;
-  return [prop === 'column-gap' ? null : first, prop === 'row-gap' ? null : column];
+  const sizes = list.space(value);
+  return [
+    prop === 'column-gap' ? undefined : sizes.at(0),
+    prop === 'row-gap' ? undefined : sizes.at(-1),
+  ];
 }
 
 // Matches nothing; its one declaration keeps a minifier from dropping it.
@@ -114,7 +97,7 @@ function markGap(rule: Rule, [row, column]: Gaps): void {
 function marginsFor([row, column]: Gaps, sign: '' | '-'): Array<{ prop: string; value: string }> {
   const sides = { top: row, bottom: row, left: column, right: column };
   return Object.entries(sides).flatMap(([side, gap]) =>
-    gap === null ? [] : [{ prop: `margin-${side}`, value: half(gap, sign) }],
+    gap === undefined ? [] : [{ prop: `margin-${side}`, value: half(gap, sign) }],
   );
 }
 

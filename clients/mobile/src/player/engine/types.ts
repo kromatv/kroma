@@ -58,7 +58,7 @@ export type Transport = Pick<
 export interface EngineCore {
   active: boolean;
   terminal: boolean;
-  sourceUri: string | null;
+  sourceUri: string;
   mode: 'direct' | 'master';
   baseSec: number;
   elSec: number;

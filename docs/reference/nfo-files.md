@@ -3,8 +3,9 @@
 The file names and the tags other media servers read from an `.nfo` file, which
 KROMA follows so a library moved from one of them keeps its text and its
 matches ([`docs/spec/library/README.md`](../spec/library/README.md), LIB-84,
-LIB-85, LIB-89, LIB-92, LIB-102, LIB-103 and LIB-104).
-Read 2026-11-24, a season's file 2026-12-15, `<tag>` 2026-12-18.
+LIB-85, LIB-89, LIB-92, LIB-102 to LIB-104 and LIB-126).
+Read 2026-11-24, a season's file 2026-12-15, `<tag>` 2026-12-18,
+`<namedseason>` and `<seasonplot>` 2026-12-28.
 
 ## Sources
 
@@ -14,7 +15,8 @@ Read 2026-11-24, a season's file 2026-12-15, `<tag>` 2026-12-18.
   [NFO files/Combination](https://kodi.wiki/view/NFO_files/Combination), and
   for `<tag>` its source,
   [`VideoInfoTag.cpp`](https://github.com/xbmc/xbmc/blob/master/xbmc/video/VideoInfoTag.cpp),
-  which splits each list tag at the item separator of `AdvancedSettings.cpp`.
+  which splits each list tag at the item separator of `AdvancedSettings.cpp`,
+  and reads and writes `<namedseason>` and `<seasonplot>`.
 - **J**: Jellyfin, [Local .nfo metadata](https://jellyfin.org/docs/general/server/metadata/nfo).
   Local metadata always comes before a remote provider such as TMDb.
 - **P**: Plex, [Using NFO metadata files with Plex](https://support.plex.tv/articles/using-nfo-metadata-files-with-plex/).
@@ -107,8 +109,15 @@ Its root is `<season>` (J). KROMA reads two tags:
 | `<plot>` | The season's summary | J | read |
 | `<seasonnumber>` | The season's number | J | not read: the season is the one its folder and its episodes name |
 
-A show's own file may name its seasons instead, with `<namedseason number="1">`
-and `<seasonplot number="1">` (K). KROMA does not read those.
+A show's own file, `tvshow.nfo`, may name its seasons instead, one tag for each
+season, whose `number` attribute says which, 0 for the specials:
+
+| Tag | What | Source | KROMA |
+| --- | --- | --- | --- |
+| `<namedseason number="1">` | The season's name | K, J | read where `season.nfo` gives no name, unless it only numbers the season |
+| `<seasonplot number="1">` | The season's summary. K added it in v22 | K | read where `season.nfo` gives no `<plot>` |
+
+A tag with no `number`, or one that is not a number, is passed over.
 
 The text comes before the provider's in every language, and a name the provider
 gives that only numbers the season is not shown either. What a person writes

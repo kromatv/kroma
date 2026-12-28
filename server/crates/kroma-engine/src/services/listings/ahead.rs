@@ -16,7 +16,7 @@ use crate::services::viewer::Viewer;
 use crate::services::watched::warn_unread;
 use crate::state::SharedState;
 
-const QUIET: Duration = Duration::from_secs(60);
+const QUIET: Duration = Duration::from_secs(5);
 
 /// Read every listing in each language the viewers seen in the last two days
 /// read content in, and the film list each of them is sent, in the background
@@ -27,8 +27,8 @@ pub fn warm_listings(state: SharedState) -> JoinHandle<()> {
 }
 
 /// Watch the tables the listings are read from for as long as the server runs
-/// and, once they have not moved for a minute after a write, read again every
-/// listing asked for since the start (job `listings.ahead`).
+/// and, once they have not moved for five seconds after a write, read again
+/// every listing asked for since the start (job `listings.ahead`).
 pub fn keep_listings_ahead(state: SharedState) -> JoinHandle<()> {
     settle::after_settling(state, QUIET, FOLLOW)
 }

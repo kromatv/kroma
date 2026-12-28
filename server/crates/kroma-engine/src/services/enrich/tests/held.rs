@@ -104,6 +104,7 @@ pub(super) fn files_beside_name(state: &SharedState, files: &[(&'static str, &st
                 modified: None,
             },
             edit: Default::default(),
+            seasons: Default::default(),
             tmdb: Some(tmdb),
             elsewhere: Elsewhere::default(),
         })
@@ -123,6 +124,7 @@ pub(super) fn files_beside_on(state: &SharedState, files: &[(&'static str, &str,
                 modified: None,
             },
             edit: Default::default(),
+            seasons: Default::default(),
             tmdb: ids.tmdb,
             elsewhere: ids.elsewhere.clone(),
         })

@@ -386,6 +386,12 @@ the provider gives none. The title's page shows them, and the form offers the ta
 titles already carry, the most used first. A title keeps each tag once, whatever its case, and
 holds up to 50 tags of up to 60 characters.
 
+**LIB-126** (SHIPPED) - A show's `tvshow.nfo` file (LIB-84) names its seasons in
+`<namedseason>` and describes them in `<seasonplot>`, each with the season's `number`, as Kodi
+keeps them. A season shows them where its own `season.nfo` (LIB-103) gives no name or no
+summary, and what a person writes comes before both. Season 0 is the specials. A name that only
+numbers the season is passed over here too.
+
 The specific providers, and whether more than one is consulted, are configuration and
 architecture rather than product rules, and are not fixed here.
 
