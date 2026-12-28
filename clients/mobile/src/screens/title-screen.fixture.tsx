@@ -69,8 +69,8 @@ export const playStub = {
 };
 
 /** What gets the title ready, by its id. */
-export const filmAheadStub = {
-  FilmAhead: ({ id }: Readonly<{ id: string }>) => <p>{`${id} got ready`}</p>,
+export const readyToPlayStub = {
+  ReadyToPlay: ({ id }: Readonly<{ id: string }>) => <p>{`${id} got ready`}</p>,
 };
 
 /** The session of `phone.session`, on the phone's server. */

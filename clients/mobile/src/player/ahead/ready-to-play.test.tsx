@@ -25,7 +25,7 @@ vi.mock(
 vi.mock('#mobile/lib/lang-prefs.hook', () => ({ useLangPrefs: () => languages }));
 vi.mock('../../../modules/video-decoders', () => ({ decodesAv1: () => false }));
 
-const { FilmAhead } = await import('./film-ahead.component');
+const { ReadyToPlay } = await import('./ready-to-play.component');
 
 const HEAT = ItemId.parse('i1');
 const TWO_HOURS = 7_200_000;
@@ -52,7 +52,7 @@ const asked = vi.fn((_url: string, _how?: RequestInit) =>
 const stay = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 async function read(ms = 1000) {
-  const page = openPage(<FilmAhead id={HEAT} />);
+  const page = openPage(<ReadyToPlay id={HEAT} />);
   await stay(ms);
   return page;
 }

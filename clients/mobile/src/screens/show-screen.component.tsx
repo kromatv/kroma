@@ -16,7 +16,7 @@ import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
 import { spacing } from '#mobile/lib/theme';
 import { titleLogo } from '#mobile/lib/title-logo';
-import { FilmAhead } from '#mobile/player/ahead/film-ahead.component';
+import { ReadyToPlay } from '#mobile/player/ahead/ready-to-play.component';
 
 type ShowPageProps = Readonly<{
   show: Show;
@@ -84,7 +84,7 @@ export function ShowScreen({ id }: Readonly<{ id: ShowId }>) {
   }
   return (
     <>
-      {page.upNext ? <FilmAhead id={page.upNext.item.id} /> : null}
+      {page.upNext ? <ReadyToPlay id={page.upNext.item.id} /> : null}
       <ShowPage {...page} show={detail.show} />
     </>
   );

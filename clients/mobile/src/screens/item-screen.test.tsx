@@ -18,8 +18,8 @@ vi.mock('#mobile/lib/offline/offline', () => ({
 }));
 vi.mock('#mobile/lib/play.hook', async () => (await import('./title-screen.fixture')).playStub);
 vi.mock(
-  '#mobile/player/ahead/film-ahead.component',
-  async () => (await import('./title-screen.fixture')).filmAheadStub,
+  '#mobile/player/ahead/ready-to-play.component',
+  async () => (await import('./title-screen.fixture')).readyToPlayStub,
 );
 vi.mock('#mobile/components/online-only.component', () => ({ OnlineOnly: () => null }));
 vi.mock('#mobile/components/title-menu/title-menu.component', () => ({

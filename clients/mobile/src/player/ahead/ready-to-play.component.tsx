@@ -47,7 +47,7 @@ function BeginningAhead({ item }: Readonly<{ item: MediaItem }>) {
 /** Has the server write the first seconds of the title `id` while the page that
  * offers it is read, so that Play finds them there. Asks nothing for a download,
  * for a television, or while another screen covers the page. Draws nothing. */
-export function FilmAhead({ id }: Readonly<{ id: ItemId }>) {
+export function ReadyToPlay({ id }: Readonly<{ id: ItemId }>) {
   const { media } = useClient().query;
   const { data: item } = useQuery({ ...media.item(id), staleTime: Infinity });
   const isOnScreen = useIsFocused();

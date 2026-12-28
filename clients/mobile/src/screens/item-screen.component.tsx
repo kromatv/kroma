@@ -22,7 +22,7 @@ import { reportRoute } from '#mobile/lib/report-route';
 import { useClient } from '#mobile/lib/session';
 import { spacing } from '#mobile/lib/theme';
 import { titleLogo } from '#mobile/lib/title-logo';
-import { FilmAhead } from '#mobile/player/ahead/film-ahead.component';
+import { ReadyToPlay } from '#mobile/player/ahead/ready-to-play.component';
 
 type ItemPageProps = Readonly<
   Omit<ReturnType<typeof useItemPage>, 'lookup' | 'media'> & { media: MediaItem }
@@ -114,7 +114,7 @@ export function ItemScreen({ id }: Readonly<{ id: ItemId }>) {
   }
   return (
     <>
-      <FilmAhead id={id} />
+      <ReadyToPlay id={id} />
       <ItemPage {...page} media={media} />
     </>
   );
