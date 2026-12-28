@@ -19,7 +19,7 @@ interface MenuSurfaceProps {
   presentation: SurfacePresentation;
   level: MenuLevel;
   align: 'start' | 'end';
-  onDismiss: (reason: MenuDismissReason) => void;
+  onDismiss: (reason: MenuDismissReason) => boolean;
   anchor: RefObject<View | null>;
   point: MenuPoint | null;
 }
@@ -69,4 +69,4 @@ function MenuEntries({
 }
 
 export type { MenuSurfaceProps };
-export { choiceState, MenuEntries };
+export { choiceState, MenuEntries, RowSlot };

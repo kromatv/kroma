@@ -131,6 +131,15 @@ describe('removing a server', () => {
     expect(screen.getByText('connect.removeServerTitle Attic')).toBeTruthy();
   });
 
+  it('is offered by a menu that recalls which server it is about', () => {
+    show();
+
+    longPress(screen.getByRole('button', { name: /^Attic/ }));
+
+    const menu = within(screen.getByRole('menu', { name: 'Attic' }));
+    expect(menu.getByText('attic.example')).toBeTruthy();
+  });
+
   it('is asked about by a long press, which does not pick the server', () => {
     const { onPick } = show();
 

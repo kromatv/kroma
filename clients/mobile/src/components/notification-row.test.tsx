@@ -267,6 +267,31 @@ describe('what else can be done with it', () => {
     await waitFor(() => expect(phone.refresh).toHaveBeenCalledOnce());
   });
 
+  it.each([
+    [
+      'what explains the news',
+      { event: 'system.test', title: 'Heat', body: 'All good' },
+      'All good',
+    ],
+    ['what kind of news it is', {}, 'New in the library'],
+  ])('comes with %s in the menu', (_what, fields, said) => {
+    showRow(fields);
+
+    longPress(screen.getByRole('button', { name: /^Heat/ }));
+
+    const menu = within(screen.getByRole('menu', { name: 'Heat' }));
+    expect([menu.getByText('Heat'), menu.getByText(said)]).toHaveLength(2);
+  });
+
+  it('says the news alone where there is nothing more to it', () => {
+    showRow({ title: 'Heat', body: '' });
+
+    longPress(screen.getByRole('button', { name: /^Heat/ }));
+
+    const menu = within(screen.getByRole('menu', { name: 'Heat' }));
+    expect(menu.getByText('Heat').parentElement?.childElementCount).toBe(1);
+  });
+
   it('stands out in the menu when it cannot be taken back', () => {
     showRow({}, { canArchive: false });
 

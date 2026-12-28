@@ -9,7 +9,7 @@ import { MenuContext, type MenuOpenDetails, MenuTreeContext, useMenu } from './m
 import { Group, GroupLabel, Header, Separator } from './menu-group.component';
 import { Item, Trailing } from './menu-item';
 import { Region } from './menu-region.component';
-import { Indicator } from './menu-row.component';
+import { Indicator } from './menu-row-parts';
 import { Submenu } from './menu-submenu.component';
 import { MenuSurface } from './menu-surface.component';
 import { isEntry, menuOf } from './menu-tree';

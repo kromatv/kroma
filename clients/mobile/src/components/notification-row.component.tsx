@@ -1,7 +1,7 @@
 import { NotificationRow as Line } from '@kromatv/admin';
 import type { Notification } from '@kromatv/client/notifications';
-import { notificationWords } from '@kromatv/core';
-import { Menu } from '@kromatv/ui/kit';
+import { type NotificationWords, notificationWords } from '@kromatv/core';
+import { ListRow, Menu } from '@kromatv/ui/kit';
 import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
 import type { MoreEntry } from './more-actions.component';
@@ -17,16 +17,30 @@ interface NotificationRowProps {
   onError: (message: string | null) => void;
 }
 
-const itemOf = (entry: MoreEntry) => (
-  <Menu.Item
-    key={entry.key}
-    icon={entry.icon}
-    tone={entry.key === 'delete' ? 'danger' : 'default'}
-    onSelect={() => entry.onSelect()}
-  >
-    {entry.label}
-  </Menu.Item>
-);
+function itemsOf(entry: MoreEntry) {
+  const deletes = entry.key === 'delete';
+  return [
+    deletes ? <Menu.Separator key="apart" /> : null,
+    <Menu.Item
+      key={entry.key}
+      icon={entry.icon}
+      tone={deletes ? 'danger' : 'default'}
+      onSelect={() => entry.onSelect()}
+    >
+      {entry.label}
+    </Menu.Item>,
+  ];
+}
+
+function Recalled({ news, kind, detail }: Readonly<NotificationWords>) {
+  const more = detail ?? kind;
+  return (
+    <ListRow.Line>
+      <ListRow.Label lines={3}>{news}</ListRow.Label>
+      {more ? <ListRow.Hint lines={2}>{more}</ListRow.Hint> : null}
+    </ListRow.Line>
+  );
+}
 
 /** One notification of the inbox or of its archive. A press opens it; a long
  *  press lists what else can be done with it, and a swipe is the short way to
@@ -36,9 +50,10 @@ export function NotificationRow(props: Readonly<NotificationRowProps>) {
   const t = useT();
   const { artwork } = useClient().media;
   const { entries, open, play, answer } = useNotificationActions(props);
+  const words = notificationWords(row);
   return (
     <SwipeRow renderActions={(close) => <SwipedActions entries={entries} close={close} />}>
-      <Menu.Root label={notificationWords(row).news}>
+      <Menu.Root label={words.news}>
         <Menu.Region asChild>
           <Line
             row={row}
@@ -50,7 +65,10 @@ export function NotificationRow(props: Readonly<NotificationRowProps>) {
             onAnswer={answer}
           />
         </Menu.Region>
-        {entries.map(itemOf)}
+        <Menu.Header>
+          <Recalled {...words} />
+        </Menu.Header>
+        {entries.flatMap(itemsOf)}
       </Menu.Root>
     </SwipeRow>
   );

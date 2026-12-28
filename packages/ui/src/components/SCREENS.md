@@ -249,6 +249,8 @@ in the last group of the page, with a hint that says what goes.
   keep its lesser actions off the screen: then the swipe, the long press and a screen
   reader's own menu each offer all of them. `<Menu.Region asChild>` around the row
   gives the last two.
+- A menu opened by a long press says what was held: `<Menu.Header>` repeats its picture and
+  its name. The action that cannot be taken back comes last, after a `<Menu.Separator>`.
 
 ## Everyone
 

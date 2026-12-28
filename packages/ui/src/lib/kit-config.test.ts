@@ -28,6 +28,7 @@ const outer: KitSettings = {
   glass: null,
   frostHost: null,
   heldMenu: null,
+  sheet: null,
 };
 
 describe('settingsOf', () => {

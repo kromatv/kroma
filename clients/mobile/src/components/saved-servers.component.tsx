@@ -15,6 +15,21 @@ function useNote({ name, host, offline }: SavedServerRow): string {
   return [state, address].filter(Boolean).join(' · ');
 }
 
+const glyphOf = ({ offline }: SavedServerRow) => (offline ? 'server-off' : 'server-2');
+
+function Recalled({ server }: Readonly<{ server: SavedServerRow }>) {
+  const note = useNote(server);
+  return (
+    <ListRow.Line>
+      <ListRow.Leading>
+        <IconWell name={glyphOf(server)} size="sm" />
+      </ListRow.Leading>
+      <ListRow.Label>{server.name}</ListRow.Label>
+      {note ? <ListRow.Hint>{note}</ListRow.Hint> : null}
+    </ListRow.Line>
+  );
+}
+
 interface SavedServerProps {
   server: SavedServerRow;
   busy: string | null;
@@ -32,7 +47,7 @@ function SavedServer({ server, busy, onPress, onRemove }: Readonly<SavedServerPr
       <Menu.Root label={server.name}>
         <Menu.Region asChild>
           <ServerRow
-            icon={server.offline ? 'server-off' : 'server-2'}
+            icon={glyphOf(server)}
             name={server.name}
             note={note}
             disabled={busy !== null}
@@ -40,6 +55,9 @@ function SavedServer({ server, busy, onPress, onRemove }: Readonly<SavedServerPr
             onPress={onPress}
           />
         </Menu.Region>
+        <Menu.Header>
+          <Recalled server={server} />
+        </Menu.Header>
         <Menu.Item icon="trash" tone="danger" onSelect={onRemove}>
           {remove}
         </Menu.Item>

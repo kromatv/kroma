@@ -26,6 +26,7 @@ import { RootStack } from '#mobile/components/root-stack.component';
 import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { buzz } from '#mobile/lib/buzz';
+import { MenuSheet } from '#mobile/lib/menu-sheet.component';
 import { systemMenu } from '#mobile/lib/system-menu';
 import { BrandFilmProvider } from '#mobile/lib/brand-film';
 import { useAppTheme } from '#mobile/lib/app-theme.hook';
@@ -69,6 +70,7 @@ const MOBILE_KIT = Object.freeze({
   frost: BlurView,
   glass: expoGlass,
   heldMenu: systemMenu,
+  sheet: MenuSheet,
   buzz,
 });
 

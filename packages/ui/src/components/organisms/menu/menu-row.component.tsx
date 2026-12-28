@@ -1,20 +1,19 @@
 import { styles, sv } from '#ui/core';
 import { typeSpec as textRoles } from '#ui/core/tokens';
 
-import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type TextStyle } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
-import { CheckboxFace } from '#ui/components/atoms/checkbox';
 import type { Delegate } from '#ui/components/atoms/focusable';
 import { Focusable } from '#ui/components/atoms/focusable';
-import { Icon, type IconName } from '#ui/components/atoms/icon';
-import { RadioFace } from '#ui/components/atoms/radio';
+import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { a11yState } from '#ui/lib/a11y/a11y';
 import { platformRole } from '#ui/lib/a11y/control-role';
 import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { cloneHost } from '#ui/lib/parts/slot.component';
-import { type MenuRowState, useOptionalMenuRow } from './menu-context';
+import type { MenuRowState } from './menu-context';
+import { Lead, type RowFaceSpec, roleOf } from './menu-row-parts';
+import { SheetRow } from './menu-sheet-row.component';
 
 const menuItemVariants = sv({
   slots: {
@@ -49,50 +48,10 @@ function useDialogRowSize(): ControlSize {
   return useEntryDefaults().size;
 }
 
-const INDICATOR = 20;
-
-/** What a row draws, read off its part's props. `composed` is the row the caller
- *  wrote, in place of the icon and the label. */
-interface RowFaceSpec {
-  label: string;
-  icon: IconName | undefined;
-  danger: boolean;
-  disabled: boolean;
-  composed: ReactNode;
-  trailing: ReactNode;
-  submenu: boolean;
-}
-
 interface RowProps {
   row: MenuRowState;
   face: RowFaceSpec;
   delegate: Delegate;
-}
-
-/** The checked face of a row that holds a choice: a checkbox in a `multiple`
- *  group, a radio otherwise. <Menu.Item> draws it at the row's start; write it
- *  yourself only in a row you compose. Nothing on a row that holds no choice. */
-function Indicator() {
-  const row = useOptionalMenuRow();
-  if (!row?.choice) {
-    return null;
-  }
-  const { checked, multiple } = row.choice;
-  return multiple ? <CheckboxFace checked={checked} /> : <RadioFace checked={checked} />;
-}
-
-function Lead({ row }: Readonly<{ row: MenuRowState }>) {
-  if (row.choice) {
-    return <Indicator />;
-  }
-  return row.inset ? <Box w={INDICATOR} /> : null;
-}
-
-function roleOf(row: MenuRowState): 'menuitem' | 'menuitemcheckbox' | 'menuitemradio' {
-  if (!row.choice) {
-    return 'menuitem';
-  }
-  return row.choice.multiple ? 'menuitemcheckbox' : 'menuitemradio';
 }
 
 function RowFace({
@@ -210,7 +169,7 @@ function MenuRow(props: Readonly<RowProps>) {
   if (props.row.presentation === 'panel') {
     return <PanelRow {...props} />;
   }
-  return <DialogRow {...props} />;
+  return props.row.presentation === 'sheet' ? <SheetRow {...props} /> : <DialogRow {...props} />;
 }
 
 const s = styles({
@@ -222,5 +181,4 @@ const s = styles({
   label: { fontSize: textRoles.meta.size, fontWeight: '600' },
 });
 
-export type { RowFaceSpec };
-export { Indicator, MenuRow, menuItemVariants, ROW_GLYPH, useDialogRowSize };
+export { MenuRow, menuItemVariants, ROW_GLYPH, useDialogRowSize };

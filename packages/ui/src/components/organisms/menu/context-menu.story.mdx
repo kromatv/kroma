@@ -69,6 +69,8 @@ The region is one focus stop for everything it wraps, so nothing inside it is pr
 
 A phone whose system has a context menu draws this one with it, once the app gives `configureKit` a `heldMenu`: iOS lifts the region, plays its haptic and lists the rows. Anywhere else a long press on a phone gives the app's `buzz` and opens the rows in a sheet at the foot of the screen.
 
+That sheet is the app's own once it gives `configureKit` a `sheet`, and every menu of the app opens in it on a phone, one behind a button too. A `<Menu.Header>` stands at its top in place of the name: write there what the row showed, its picture and its words, so the reader sees what they are acting on. Each `<Menu.Separator>` starts a new card, so put one before the action that cannot be taken back. What a row does runs once the sheet is gone, so a dialog may open from it.
+
 While the menu is open under a pointer the region keeps the focus and the menu keys work from it: arrows, type-ahead, Enter, Esc.
 
 ```tsx

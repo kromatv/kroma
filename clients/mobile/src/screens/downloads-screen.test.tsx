@@ -227,6 +227,38 @@ describe('the downloads on this phone', () => {
     expect(signedInPhone.router.push).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { title: 'Heat', item: HEAT, entry: 'player.play', opened: '/player/i1' },
+    { title: 'Heat', item: HEAT, entry: 'content.seeDetails', opened: '/item/i1' },
+    { title: 'The Office', item: DUNDIES, entry: 'content.openShow', opened: '/show/office' },
+  ])('leads from a long press on $title to $opened', ({ title, item, entry, opened }) => {
+    held.downloads.entries = [kept(item)];
+    openScreen(<Downloads />);
+
+    longPress(screen.getByText(title));
+    fireEvent.click(screen.getByRole('menuitem', { name: entry }));
+
+    expect(signedInPhone.router.push).toHaveBeenCalledExactlyOnceWith(opened);
+  });
+
+  it('says in the menu where a title started picks up', () => {
+    held.downloads.entries = [kept(HEAT)];
+    held.leftAt = {
+      i1: {
+        itemId: HEAT.id,
+        positionMs: 2_520_000,
+        durationMs: 9_300_000,
+        updatedAt: '',
+        resumable: true,
+      },
+    };
+    openScreen(<Downloads />);
+
+    longPress(screen.getByText('Heat'));
+
+    expect(screen.getByRole('menuitem', { name: 'player.resumeAt 42:00' })).toBeTruthy();
+  });
+
   it('closes the swiped row and deletes its download', () => {
     held.downloads.entries = [kept(HEAT)];
     openScreen(<Downloads />);

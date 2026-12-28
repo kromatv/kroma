@@ -47,7 +47,7 @@ interface MenuTree {
 const [MenuTreeContext, useMenuTree] = partContext<MenuTree>('Menu.Root');
 
 interface MenuRowState {
-  presentation: 'panel' | 'dialog';
+  presentation: 'panel' | 'dialog' | 'sheet';
   nativeID?: string;
   active: boolean;
   entry?: boolean;

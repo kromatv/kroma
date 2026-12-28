@@ -64,6 +64,11 @@ function isRule(node: ReactElement): boolean {
   return node.type === Separator;
 }
 
+/** Whether an entry says what the menu acts for. */
+function isHeader(node: ReactElement): node is ReactElement<{ children: ReactNode }> {
+  return node.type === Header;
+}
+
 /** Whether a Root's child belongs in its surface rather than in place. */
 function isEntry(node: ReactNode): node is ReactElement {
   return isValidElement(node) && ENTRIES.has(node.type);
@@ -162,12 +167,19 @@ function firstEnabled(rows: readonly MenuRowSpec[]): number {
   );
 }
 
+const runNow = (select: () => void) => select();
+
 /** What picking a row that opens no submenu does: a radio closes the menu as
  *  any action does, a checkbox leaves it open, and the item's own `onSelect`
  *  runs last. */
 function pickRow(
   row: MenuRowSpec,
-  at: { choices: MenuChoices; dismiss: (reason: MenuDismissReason) => void },
+  at: {
+    choices: MenuChoices;
+    dismiss: (reason: MenuDismissReason) => unknown;
+    /** Runs the row's `onSelect`, at once where it is absent. */
+    after?: (select: () => void) => void;
+  },
 ): void {
   const choice = row.choice ? at.choices.get(row.choice.group) : undefined;
   if (!choice?.multiple) {
@@ -176,8 +188,10 @@ function pickRow(
   if (choice && row.choice) {
     choice.pick(row.choice.value);
   }
-  row.select?.();
+  if (row.select) {
+    (at.after ?? runNow)(row.select);
+  }
 }
 
 export type { MenuEntry, MenuLevel, MenuRowSpec };
-export { firstEnabled, isEntry, isRule, menuOf, pickRow };
+export { firstEnabled, isEntry, isHeader, isRule, menuOf, pickRow };
