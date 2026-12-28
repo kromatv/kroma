@@ -102,21 +102,25 @@ function inOrder<T extends Sortable>(
     return [...items].sort(byName);
   }
   const level = groupedBy(items, rank);
-  return highestFirst(level.keys()).flatMap((at) => inOrder(level.get(at) ?? [], next, byName));
+  return highestFirst(level.keys()).flatMap((at) => inOrder(groupAt(level, at), next, byName));
 }
 
 function groupedBy<T extends Sortable>(items: readonly T[], rank: Rank): Map<number, T[]> {
   const groups = new Map<number, T[]>();
   for (const item of items) {
-    const at = rank(item);
-    const group = groups.get(at);
-    if (group) {
-      group.push(item);
-    } else {
-      groups.set(at, [item]);
-    }
+    groupAt(groups, rank(item)).push(item);
   }
   return groups;
+}
+
+function groupAt<T>(groups: Map<number, T[]>, at: number): T[] {
+  const held = groups.get(at);
+  if (held) {
+    return held;
+  }
+  const group: T[] = [];
+  groups.set(at, group);
+  return group;
 }
 
 function highestFirst(ranks: Iterable<number>): number[] {
