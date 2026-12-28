@@ -34,6 +34,8 @@ function inkFrom(option: string, typed: string): string {
   return typed.toUpperCase();
 }
 
+const groundInk = (typed: string) => inkFrom('ground', typed.trim());
+
 function groundFrom(typed: string): Ground {
   const named = groundCalled(typed);
   if (named) {
@@ -43,11 +45,11 @@ function groundFrom(typed: string): Ground {
     const names = GROUNDS.map(({ id }) => id).join(', ');
     throw new Error(`--ground takes colours like #3F5EFB,#FC466B or one of ${names}`);
   }
-  const [first = '', ...others] = typed.split(',').map((ink) => inkFrom('ground', ink.trim()));
-  if (others.length === 0) {
-    return { kind: 'plain', ink: first };
+  if (!typed.includes(',')) {
+    return { kind: 'plain', ink: groundInk(typed) };
   }
-  const stops = [first, ...others].map((ink, place) => ({ ink, at: place / others.length }));
+  const inks = typed.split(',').map(groundInk);
+  const stops = inks.map((ink, place) => ({ ink, at: place / (inks.length - 1) }));
   return { kind: 'linear', stops, angle: USUAL_ANGLE };
 }
 
@@ -74,7 +76,7 @@ function lettersFrom(typed: string): Glyph {
 
 async function glyphFrom(request: IconRequest, sources: GlyphSources): Promise<Glyph | null> {
   if (request.icon !== undefined) {
-    return iconCalled(request.icon, sources);
+    return await iconCalled(request.icon, sources);
   }
   if (request.letters !== undefined) {
     return lettersFrom(request.letters);

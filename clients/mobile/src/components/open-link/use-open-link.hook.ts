@@ -35,14 +35,11 @@ function useSignInFor(page: URL): () => Promise<void> {
   };
 }
 
-function useJoinFrom(invitation: Invitation | null): () => void {
+function useJoin(): (invitation: Invitation) => void {
   const router = useRouter();
-  return () => {
-    if (invitation) {
-      const { serverUrl: server, token: invite } = invitation;
-      agreeTo(server);
-      router.replace({ pathname: '/join', params: { server, invite } });
-    }
+  return ({ serverUrl: server, token: invite }) => {
+    agreeTo(server);
+    router.replace({ pathname: '/join', params: { server, invite } });
   };
 }
 
@@ -53,14 +50,14 @@ export function useOpenLink(page: URL): OpenLink {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const invitation = invitationAt(page);
-  const join = useJoinFrom(invitation);
+  const join = useJoin();
   const signIn = useSignInFor(page);
 
   const proceed = async () => {
     setBusy(true);
     setError(null);
     try {
-      await (invitation ? join() : signIn());
+      await (invitation ? join(invitation) : signIn());
     } catch {
       setError(t('connect.serverNotFound'));
       setBusy(false);

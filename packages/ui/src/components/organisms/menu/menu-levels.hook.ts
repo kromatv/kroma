@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { type MenuChoices, useMenuChoices } from './menu-choice';
 import type { MenuDismissReason, MenuRowState } from './menu-context';
 import { choiceState, type MenuSurfaceProps } from './menu-entries.component';
-import { firstEnabled, type MenuLevel, type MenuRowSpec, pickRow } from './menu-tree';
+import { firstEnabled, type MenuLevel, pickRow, type RowEntry } from './menu-tree';
 
 function levelAt(root: MenuLevel, trail: readonly number[]): MenuLevel {
   return trail.reduce((level, row) => level.rows[row]?.submenu ?? level, root);
@@ -48,34 +48,23 @@ interface ShownLevel extends Picking {
   push: (row: number) => void;
 }
 
-function fireRow(
-  { choices, push, dismiss, after }: Readonly<ShownLevel>,
-  row: MenuRowSpec,
-  index: number,
-) {
-  if (row.disabled) {
-    return;
-  }
-  if (row.submenu) {
-    push(index);
+function fireRow({ choices, push, dismiss, after }: Readonly<ShownLevel>, { row, spec }: RowEntry) {
+  if (spec.submenu) {
+    push(row);
   } else {
-    pickRow(row, { choices, dismiss, after });
+    pickRow(spec, { choices, dismiss, after });
   }
 }
 
-function rowStateAt(at: Readonly<ShownLevel>, index: number): MenuRowState {
-  const row = at.level.rows[index];
+function rowStateAt(at: Readonly<ShownLevel>, entry: RowEntry): MenuRowState {
+  const { row, spec } = entry;
   return {
     presentation: at.presentation,
     active: false,
-    entry: index === at.entry && row?.disabled !== true,
+    entry: row === at.entry && !spec.disabled,
     inset: at.level.inset,
-    choice: choiceState(row, at.choices),
-    fire: () => {
-      if (row) {
-        fireRow(at, row, index);
-      }
-    },
+    choice: choiceState(spec, at.choices),
+    fire: () => fireRow(at, entry),
   };
 }
 
@@ -95,6 +84,6 @@ export function useMenuLevels(
     deep: trail.rows.length > 0,
     visit: trail.visit,
     pop,
-    rowAt: (index: number) => rowStateAt(at, index),
+    rowAt: (row: RowEntry) => rowStateAt(at, row),
   };
 }

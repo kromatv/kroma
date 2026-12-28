@@ -178,19 +178,28 @@ describe('a menu on a phone whose app has a sheet', () => {
     expect(line.querySelector('svg')).toBeNull();
   });
 
-  it('takes no press on a line that is disabled', () => {
+  it.each([
+    ['the sheet', AppSheet],
+    ['the dialog', undefined],
+  ])('takes no press on a line of %s that is disabled', (_, surface) => {
     show(
       <Menu.Root label="Films" defaultOpen>
         <Menu.Item disabled onSelect={spies.play}>
           Play
         </Menu.Item>
+        <Menu.Submenu label="Move to" disabled>
+          <Menu.Item onSelect={spies.move}>Classics</Menu.Item>
+        </Menu.Submenu>
       </Menu.Root>,
+      { ...PHONE, sheet: surface },
     );
 
     pick('Play');
+    pick('Move to');
 
     expect(screen.getByRole('menuitem', { name: 'Play' }).ariaDisabled).toBe('true');
-    expect(sheet('Films')).toBeTruthy();
+    expect(linesNow()).toEqual(['Play', 'Move to']);
+    expect(spies.play).not.toHaveBeenCalled();
   });
 
   it('names a group over its card and marks what is chosen in it', () => {

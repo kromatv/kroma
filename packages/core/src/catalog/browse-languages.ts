@@ -1,6 +1,6 @@
 import type { MessageKey, Translate } from '@kromatv/i18n';
 import { langBase } from '../i18n/lang';
-import { langName } from '../i18n/lang-labels';
+import { langName, langNameOf } from '../i18n/lang-labels';
 
 /** Which of a title's streams a language filter reads. */
 export type LanguageStream = 'audio' | 'subtitles';
@@ -138,7 +138,7 @@ export function languageChoices(
 ): LanguageChoice[] {
   return languages.map(({ code, count }) => ({
     value: code,
-    label: langName(t, code) ?? code,
+    label: langNameOf(t, code),
     note: String(count),
   }));
 }

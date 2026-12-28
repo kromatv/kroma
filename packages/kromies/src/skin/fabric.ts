@@ -29,8 +29,7 @@ function fluffOf(color: Color, lamps: number) {
 }
 
 function hairsOn({ geometry }: Mesh): number {
-  geometry.computeBoundingBox();
-  const { min, max } = geometry.boundingBox ?? new Box3();
+  const { min, max } = new Box3().setFromObject(new Mesh(geometry));
   return max.x - min.x > WIDE ? ON_A_CUFF : ON_A_POMPOM;
 }
 

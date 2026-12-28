@@ -45,10 +45,8 @@ export function transferMetaOf(task: Pick<DownloadTask, 'metadata'>): TransferMe
   return meta.success ? { ...meta.data, fileUri: currentPath(meta.data.fileUri) } : null;
 }
 
-const takesRaw = ({ item, audio, size }: TransferOrder) =>
-  audio === null && size === undefined && canRawDownload(item);
-
-const extensionOf = (item: MediaItem) => (item.container || 'mp4').toLowerCase();
+const rawContainer = ({ item, audio, size }: TransferOrder) =>
+  audio === null && size === undefined && canRawDownload(item) ? item.container : null;
 
 const choiceOf = (order: TransferOrder) => ({
   copy: downloadCopyCodecs(),
@@ -58,7 +56,8 @@ const choiceOf = (order: TransferOrder) => ({
 });
 
 function buildMeta(order: TransferOrder): TransferMeta {
-  const raw = takesRaw(order);
+  const container = rawContainer(order);
+  const raw = container !== null;
   const small = order.size === 'small';
   const item = small ? withSmallPicture(order.item) : order.item;
   return {
@@ -68,7 +67,7 @@ function buildMeta(order: TransferOrder): TransferMeta {
     // The remux is chunked, with no Content-Length; the video is copied, so the source's size is
     // close.
     estimatedTotal: small ? null : sourceBytes(item),
-    fileUri: mediaPath(item.id, raw ? extensionOf(item) : 'mp4'),
+    fileUri: mediaPath(item.id, container?.toLowerCase() ?? 'mp4'),
   };
 }
 
@@ -87,7 +86,7 @@ export const askToPrepare = (client: KromaClient, order: TransferOrder) =>
 /** Asks the server to start making a queued title now, so its file is made, or
  * being written, when its turn comes, even with the app in the background. */
 export function prepareAhead(client: KromaClient, order: TransferOrder): void {
-  if (takesRaw(order)) {
+  if (rawContainer(order) !== null) {
     return;
   }
   void askToPrepare(client, order).catch(() => undefined);

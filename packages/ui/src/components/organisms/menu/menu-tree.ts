@@ -26,8 +26,16 @@ interface MenuRowSpec {
   choice: { group: string; value: string } | undefined;
 }
 
+/** A row where it is written, with its place among the rows of its level. */
+interface RowEntry {
+  kind: 'row';
+  element: ReactElement;
+  row: number;
+  spec: MenuRowSpec;
+}
+
 type MenuEntry =
-  | { kind: 'row'; element: ReactElement; row: number }
+  | RowEntry
   | {
       kind: 'group';
       key: string;
@@ -76,7 +84,7 @@ function isEntry(node: ReactNode): node is ReactElement {
 
 function rowEntry(element: ReactElement, walk: Walk, spec: MenuRowSpec): MenuEntry {
   walk.rows.push(spec);
-  return { kind: 'row', element, row: walk.rows.length - 1 };
+  return { kind: 'row', element, row: walk.rows.length - 1, spec };
 }
 
 function itemRow(props: MenuItemProps, group: string | undefined, id: string): MenuRowSpec {
@@ -193,5 +201,5 @@ function pickRow(
   }
 }
 
-export type { MenuEntry, MenuLevel, MenuRowSpec };
+export type { MenuEntry, MenuLevel, MenuRowSpec, RowEntry };
 export { firstEnabled, isEntry, isHeader, isRule, menuOf, pickRow };
