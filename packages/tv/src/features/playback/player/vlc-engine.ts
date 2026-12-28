@@ -57,7 +57,7 @@ export class VlcEngine extends BaseTvEngine implements TvEngine {
   override restart(absSec: number): void {
     const next = this.sourceAt(absSec);
     if (next.uri === this.source.uri) {
-      this.seekTo(absSec);
+      this.reanchor(absSec);
       return;
     }
     this.source = next;
