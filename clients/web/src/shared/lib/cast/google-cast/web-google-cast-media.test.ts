@@ -71,11 +71,11 @@ describe('what the TV reports', () => {
 
   it('names the title of a URL it loaded when the TV does not echo the load', async () => {
     const { bridge, media } = await playing();
-    media.media.customData = undefined;
+    Reflect.deleteProperty(media.media, 'customData');
 
     media.report({ playerState: 'PLAYING' });
 
-    expect(bridge.snapshot().media?.itemId).toBe('it1');
+    expect(bridge.snapshot().media).toMatchObject({ itemId: 'it1', durationSec: 7080 });
   });
 
   it('names no title for media another sender loaded', async () => {
