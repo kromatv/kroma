@@ -39,8 +39,7 @@ name: Build & Release
 #     release on each testing track the Play variables name), the .ipa to
 #     TestFlight.
 #
-# Module .kmod bundles are NOT in that set: they release independently from
-# .github/workflows/modules.yml.
+# Module .kmod bundles are NOT in that set: they release from kromatv/modules.
 #
 # All bundles are PRODUCTION builds: `vite build`, console/debugger stripped by
 # the shared TV shell factory, no KROMA_TV_DEVICE dev mode.
@@ -179,11 +178,10 @@ jobs:
           retention-days: 90
 
   # NB: the Synology .spk + its GitHub Pages "package source" (stable + canary)
-  # live in their own workflow, .github/workflows/synology.yml. So do the module
-  # .kmod bundles and the store catalog: modules release on their own
-  # `<module-id>@<version>` tags from .github/workflows/modules.yml, on their own
-  # cadence, so a module fix no longer waits for a server version to ship. A
-  # server release therefore neither builds nor gates on them.
+  # live in their own workflow, .github/workflows/synology.yml. The module .kmod
+  # bundles and the store catalog are released from kromatv/modules, on their own
+  # `<module-id>@<version>` tags, so a server release neither builds nor gates on
+  # them.
 
   # ----------------------------------------------------------------- TOOLS ---
 

@@ -270,7 +270,7 @@ the slice enforced per connection by SQLite's authorizer. See
 [`modules/README.md`](modules/README.md#storage).
 
 Modules release **independently of the server**, each on its own tag
-`<module-id>@<version>`, from `.github/workflows/modules.yml`. **The release
+`<module-id>@<version>`, from kromatv/modules and its `release.yml`. **The release
 stamps the version, so a change to a module bumps nothing by hand**: `kroma
 stamp` builds each module at its published version, and one whose bundle bytes
 moved takes the next version from the squash titles that touched it since its

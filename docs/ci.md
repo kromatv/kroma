@@ -792,48 +792,17 @@ runs the pull request's own scripts and the signing secrets are out of its
 reach (see [Secrets](#secrets-only-protected-branches-can-read-them)); a fork's run also
 gets no comment. It reads the release build's Rust cache and never writes one.
 
-## modules.yml: the module train
+## The modules release from their own repository
 
-Every module is a WebAssembly component, so one job on `ubuntu-latest` builds
-all of them: it adds the `wasm32-wasip2` target to the pinned toolchain, runs
-`bun run kroma stamp`, and uploads `dist/modules`, one `<id>.kmod` and its
-`.sha256` per module. The bundle is the same on every platform a server runs
-on, so nothing is built twice. `kroma stamp` builds each module at its
-published version; a bundle whose bytes moved takes the next version, from the
-squash titles that touched the module since its `<id>@<version>` tag, and is
-built again, so nobody bumps `module.json` by hand. It needs the whole history
-and the tags, so this checkout is blobless with `fetch-depth: 0`.
+The official modules are built, signed and published by
+[kromatv/modules](https://github.com/kromatv/modules), from its `release.yml`.
+Its `modules` release holds the catalog that `modules.kroma.tv` serves: the
+worker in `apps/modules` reads it from there (`GITHUB_REPO` in
+`wrangler.jsonc`). Nothing in this repository publishes a module.
 
-Beside it, `test` runs every module's tests as the component it ships as
-(`bun run ci rust wasm-test`). A push to `main` is not held by the CI run
-beside it, and the catalog is what every server reads its updates from, so the
-tests that decide a publish run in this workflow and `publish` waits for both
-jobs.
-
-`publish` then runs `kroma release` against the live catalog, read like
-`kroma stamp` reads it from the `modules` release asset rather than the
-five-minute edge copy at `modules.kroma.tv`. A module whose version moved
-publishes on its own `<id>@<version>` prerelease; one whose bytes are identical
-is left as it is; one whose bytes moved under the same version, which `kroma
-stamp` no longer leaves, is named in the run and left out, while the others
-still ship. A module the catalog lists but `modules/` no longer holds leaves the
-catalog. `publish-modules.sh` cuts the releases, then
-refreshes the rolling `modules` prerelease that holds `modules.json`. A manual
-run with `dry_run` prints the plan and publishes nothing.
-
-`publish` is also where a module is signed, with KROMA's own key
-([Official modules](module-registries.md#the-key-of-the-official-modules)). The
-key is in the `modules` environment and named on the one step that runs
-`kroma release --sign`. The jobs that build the bundles and run their tests
-never see it, and `publish` installs the workspace without running any
-package's scripts. A run without the key, such as one dispatched on another
-branch, fails there unless it is a `dry_run`. `sign_published` also signs every
-version that was published before there was a key.
-
-The workflow runs on a push to `main` that touches `modules/`, the module
-crates under `server/crates`, `packages/cli`, `packages/module-sdk` or the
-toolchain pin. No lane reaches it: like the other release workflows, a change
-to it is linted as code in `ci.yml` and builds nothing there.
+The bundles released before the move keep their address, on the
+`<id>@<version>` releases of this repository, and the version history of the
+new catalog names them.
 
 ## Secrets: only protected branches can read them
 
@@ -851,7 +820,6 @@ same checks and no rewrite, and only an administrator can cut one:
 | `production` | nothing: it is the approval before a Release | `deploy.yml`'s `publish` |
 | `snyk` | `SNYK_TOKEN` | `snyk.yml` |
 | `npm` | nothing: npm's trusted publisher names it | the `npm` job of `release.yml` |
-| `modules` | `KROMA_SIGNING_KEY`, the key that signs the official modules | the `publish` job of `modules.yml` |
 
 A job that needs one declares it the same way everywhere:
 
@@ -909,7 +877,6 @@ copies go before anything a run still reads.
 | `ccache-androidtv-release-v2-*`, `ccache-mobile-release-v2-*`, `ccache-androidtv-debug-v2-*` | measured on their first save, at most 1 GB each | the release Android jobs, ci.yml on main |
 | `ccache-mobile-ios-sim-v1-*`, `ccache-tvnative-debug-v1-*` | measured on their first save, at most 1 GB each | ci.yml on main |
 | `synology-v4`, `synology-aarch64-v1` | measured on their first save | synology.yml |
-| `kmod` (wasm32-wasip2) | ~0.1 GB | modules.yml |
 | `rust-server-clippy`, `rust-components`, `rust-audit`, `rust-modules` | measured on their first save | ci.yml on main |
 
 About 9 GB with every entry warm, down from 11.9 GB, and the run that used
