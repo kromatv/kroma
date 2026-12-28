@@ -1,20 +1,18 @@
 import { useRouter } from '@tanstack/react-router';
 import { discardCommands, sendCommands, syncCommand } from '#site/lib/command-actions';
-import { type Destination, sectionCommands } from '#site/lib/command-rows';
+import { type SectionDestination, sectionCommands } from '#site/lib/command-rows';
 import { projectParams } from '#site/lib/project-id';
 import { useCommands } from '#site/lib/use-command-menu.hook';
 import { useSyncNow } from '#site/lib/use-sync-now.hook';
 import type { LocaleView, NamespaceView } from '#site/lib/views';
 
-function useSectionOpener(project: string, locale: string): (destination: Destination) => void {
+function useSectionOpener(): (section: SectionDestination) => void {
   const router = useRouter();
-  return (destination) => {
-    if (destination.to === 'section') {
-      void router.navigate({
-        to: '/$owner/$repo/$locale/$',
-        params: { ...projectParams(project), locale, _splat: destination.file },
-      });
-    }
+  return ({ project, locale, file }) => {
+    void router.navigate({
+      to: '/$owner/$repo/$locale/$',
+      params: { ...projectParams(project), locale, _splat: file },
+    });
   };
 }
 
@@ -33,7 +31,7 @@ export function useLanguageCommands(view: LocaleView | NamespaceView, act: WorkA
   const project = view.project.id;
   const { language } = view.locale;
   const syncing = useSyncNow(project);
-  const open = useSectionOpener(project, language.tag);
+  const open = useSectionOpener();
   const files = 'namespaces' in view ? view.namespaces.map((namespace) => namespace.file) : [];
   const own = view.viewer
     ? [

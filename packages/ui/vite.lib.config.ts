@@ -94,7 +94,7 @@ export default defineConfig({
     reactCompiler(),
     react(),
   ],
-  resolve: NATIVE ? nativeResolve : webResolve(),
+  resolve: NATIVE ? nativeResolve : webResolve({}),
   define: { global: 'globalThis', 'process.env.NODE_ENV': '"production"' },
   build: {
     outDir: NATIVE ? 'dist/native' : 'dist',
