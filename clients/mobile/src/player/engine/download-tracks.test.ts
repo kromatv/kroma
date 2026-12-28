@@ -16,6 +16,7 @@ import {
 const FILE = 'file:///film.mp4';
 const french = { id: 'fr', language: 'fr', label: 'French' };
 const english = { id: 'en', language: 'en', label: 'English' };
+const commentary = { id: undefined, language: 'fr', label: 'Commentary' };
 
 beforeEach(resetEngineFixture);
 
@@ -44,12 +45,15 @@ describe('the tracks of a download', () => {
     expect(result.current.localAudio).toEqual([]);
   });
 
-  it('follows a switch made outside the app', async () => {
-    player().availableAudioTracks = [french, english];
+  it.each([
+    ['its id', [french, english]],
+    ['its language and label, as on an iPhone', [{ ...french, id: undefined }, commentary]],
+  ])('follows a switch made outside the app to a track known by %s', async (_what, tracks) => {
+    player().availableAudioTracks = tracks;
     const { result } = renderHook(() => useFixtureEngine(CLIENT, ITEM, 0, FILE));
     await reachReady();
 
-    act(() => player().emit('audioTrackChange', { audioTrack: english }));
+    act(() => player().emit('audioTrackChange', { audioTrack: tracks[1] }));
 
     expect(result.current.audioIndex).toBe(1);
   });

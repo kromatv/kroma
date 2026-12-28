@@ -30,7 +30,7 @@ pub const TASKS: &[UpgradeTask] = &[
 ];
 
 fn chapters_of_files_probed_before(state: &SharedState) -> Result<()> {
-    chapters::read_the_files_probed_before(&state.db, state.ffprobe_available)
+    chapters::read_the_files_probed_before(&state.db, state.ffprobe.is_available())
 }
 
 /// Runs every task in `tasks` the ledger has not seen finish, in order. A

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
 import { stillPlayback } from '#tv/features/playback/still-playback.fixture';
 import { useTvController } from '#tv/features/playback/use-tv-controller.hook';
-import { mediaItem } from '#tv/shared/media.fixtures';
+import { mediaItem, video } from '#tv/shared/media.fixtures';
 import { StubEngine } from '#tv/shared/playback/stub-engine.fixture';
 
 const held = vi.hoisted((): { pb: Playback | null } => ({ pb: null }));
@@ -55,10 +55,10 @@ const English = ({ children }: Readonly<{ children: ReactNode }>) => (
   <I18nProvider locale="en">{children}</I18nProvider>
 );
 
-function control(over: Partial<Playback> = {}) {
+function control(over: Partial<Playback> = {}, film = FILM) {
   held.pb = stillPlayback(over);
   const pip = { active: false, toggle: vi.fn() };
-  const { result, rerender } = renderHook(() => useTvController(client, FILM, pip), {
+  const { result, rerender } = renderHook(() => useTvController(client, film, pip), {
     wrapper: English,
   });
   const becomes = (next: Partial<Playback>) => {
@@ -99,6 +99,12 @@ describe('the controller of a television', () => {
       qualityId: 'auto',
       qualities: [{ id: 'auto', label: 'Auto' }],
     });
+  });
+
+  it('names what the picture is beside its quality', () => {
+    const { controller } = control({}, mediaItem({ id: 'm1', video: video({ hdr: true }) }));
+
+    expect(controller().qualities).toEqual([{ id: 'auto', label: 'Auto · HDR' }]);
   });
 
   it('says why a title will not play', () => {

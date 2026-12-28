@@ -1,6 +1,8 @@
 //! What modules hear of a viewing through the heartbeat: who started what on
 //! which device, whether it is in the server's house, and how it ended.
 
+use std::time::Duration;
+
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use tokio::sync::broadcast::Receiver;
@@ -135,8 +137,15 @@ async fn an_account_that_plays_is_an_account_seen() {
     )
     .await;
 
+    let written = tokio::time::timeout(Duration::from_secs(10), async {
+        while seen().is_none() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await;
+
     assert_eq!(before, None);
-    assert!(seen().is_some());
+    assert!(written.is_ok());
 }
 
 #[tokio::test]

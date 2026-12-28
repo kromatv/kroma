@@ -5,6 +5,7 @@ use anyhow::Context;
 use kroma_config::Config;
 use kroma_db as db;
 use kroma_engine::infra;
+use kroma_engine::infra::probe::Ffprobe;
 use kroma_engine::services::settings::{set_build_info, Build};
 use tracing::{info, warn};
 
@@ -17,16 +18,20 @@ pub fn outbound() {
     infra::metadata::kept::install();
 }
 
-/// Log what this build is and what it found, and report whether `ffprobe` is
-/// available (which decides how much metadata the scan can extract).
-pub fn announce(config: &Config) -> bool {
+/// Log what this build is and where it runs.
+pub fn announce(config: &Config) {
     kroma_engine::process_started();
     let (host, port, media_dirs) = (&config.host, config.port, config.media_dirs.len());
     let db = config.db_path();
     info!(%host, port, media_dirs, db = %db.display(), "starting KROMA server");
-    let ffprobe_available = found_ffprobe();
+}
+
+/// Log which of the programs this server runs answer: `ffprobe`, which decides
+/// how much metadata the scan can extract, and the `curl` TMDB is asked with.
+/// Blocking while each one answers: the port opens without waiting for it.
+pub fn look_for_programs(config: &Config, ffprobe: &Ffprobe) {
+    say_whether_ffprobe_answers(ffprobe);
     let _ = config.tmdb_api_key.as_ref().map(|_| say_whether_tmdb_answers(&config.tmdb_language));
-    ffprobe_available
 }
 
 /// Tell the engine which build it runs in. Only the binary knows: the engine
@@ -41,14 +46,12 @@ pub fn name_this_build() {
     });
 }
 
-fn found_ffprobe() -> bool {
-    let available = infra::probe::ffprobe_available();
-    if available {
+fn say_whether_ffprobe_answers(ffprobe: &Ffprobe) {
+    if ffprobe.is_available() {
         info!("ffprobe detected: full metadata extraction enabled");
     } else {
         warn!("ffprobe not found: metadata will be inferred from file extensions");
     }
-    available
 }
 
 fn say_whether_tmdb_answers(language: &str) {

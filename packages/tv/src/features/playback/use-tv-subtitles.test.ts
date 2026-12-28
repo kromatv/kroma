@@ -36,9 +36,10 @@ const ALL: SubCapabilities = { transcribe: true, translate: true, delete: true }
 interface Server {
   caps?: () => Promise<SubCapabilities>;
   generations?: SubtitleGeneration[];
+  beside?: SubtitleTrack[];
 }
 
-async function watch({ caps = async () => ALL, generations = [] }: Server = {}) {
+async function watch({ caps = async () => ALL, generations = [], beside = [] }: Server = {}) {
   const downloaded = vi.fn(async () => [generated]);
   const generate = vi.fn(async (_id: string, _req: GenerateReq) => ({
     genId: GenerationId.parse('n1'),
@@ -56,7 +57,7 @@ async function watch({ caps = async () => ALL, generations = [] }: Server = {}) 
       generations: async () => generations,
     },
     media: {
-      item: async () => FILM,
+      item: async () => ({ ...FILM, subtitles: [...FILM.subtitles, ...beside] }),
       subtitleUrl: (id, index) => `/${id}/${index}.vtt`,
       artwork: { resolve: (url) => `http://nas${url}` },
     },
@@ -81,6 +82,12 @@ describe('the subtitles a television offers', () => {
       expect.objectContaining({ index: 1, language: null, codec: 'ass', url: '/m1/1.vtt' }),
       expect.objectContaining({ index: 1000, codec: 'SRT', ai: true, subId: 'g1' }),
     ]);
+  });
+
+  it('include a file kept beside the film, whose format is not said', async () => {
+    const { result } = await watch({ beside: [track('spa')] });
+
+    expect(result.current.subtitles[2]).toMatchObject({ language: 'spa', codec: 'SUB' });
   });
 
   it('lose the one that would not load', async () => {

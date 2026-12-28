@@ -56,7 +56,7 @@ export default defineConfig({
     kromaBoundStyles({ repoRoot: from('../..') }),
     reactCompiler(),
   ],
-  resolve: webResolve(),
+  resolve: webResolve({}),
   define: { global: 'globalThis', 'process.env.NODE_ENV': '"test"' },
   build: {
     target: 'es2022',

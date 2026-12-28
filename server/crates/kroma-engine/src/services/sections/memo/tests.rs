@@ -87,6 +87,22 @@ fn a_write_nothing_announced_is_not_seen_by_a_remembered_home() {
 }
 
 #[test]
+fn a_home_kept_before_the_modules_were_up_is_served_once_more_while_another_builds() {
+    let state = test_state();
+    catalogue(&state);
+    let ann = viewer(&state, "ann");
+    let first = home(&state, &state.db, "en", &ann);
+    retitle_silently(&state, "m0", "Renamed");
+
+    state.home.build_all_again_behind();
+    let served = home(&state, &state.db, "en", &ann);
+    let fresh = built_behind(&state, &ann, &first);
+
+    assert!(Arc::ptr_eq(&first, &served));
+    assert!(titles(&fresh).contains(&"Renamed".to_string()));
+}
+
+#[test]
 fn a_catalogue_change_on_the_bus_rebuilds_the_home() {
     let state = test_state();
     catalogue(&state);

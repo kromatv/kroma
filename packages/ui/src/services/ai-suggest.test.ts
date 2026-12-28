@@ -134,6 +134,18 @@ describe('useAiSuggest', () => {
     expect(aiSuggest).not.toHaveBeenCalled();
   });
 
+  it('ignores an answer that comes once it was told to stop', async () => {
+    const { client } = clientServing(section());
+    const { result, rerender } = renderHook((active) => useAiSuggest(client, ITEM, { active }), {
+      initialProps: true,
+    });
+
+    rerender(false);
+    await settle();
+
+    expect(result.current.section).toBeNull();
+  });
+
   it('starts over for a different title', async () => {
     const { client, aiSuggest } = clientServing(section());
     const { result, rerender } = renderHook(({ id }) => useAiSuggest(client, id), {
