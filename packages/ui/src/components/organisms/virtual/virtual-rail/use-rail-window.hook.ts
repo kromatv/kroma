@@ -23,7 +23,8 @@ const widthBefore = ({ scoped, inset }: Readonly<RailBox>, scope: StyleScope) =>
 const widthGuessed = ({ inset }: Readonly<RailBox>, scope: StyleScope) =>
   Math.max(0, (lastRow.get(scope) ?? Dimensions.get('window').width) - inset);
 
-const tilesIn = (width: number, itemWidth: number) => Math.ceil(width / itemWidth) + OVERSCAN;
+const tilesIn = (width: number, itemWidth: number) =>
+  Math.max(0, Math.ceil(width / itemWidth)) + OVERSCAN;
 
 /** Where a row sits, how wide it is, and how many of its tiles are mounted. */
 export function useRailWindow(box: Readonly<RailBox>) {

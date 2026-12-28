@@ -21,10 +21,10 @@ const DATA = Array.from({ length: 24 }, (_, i) => `Tile ${i}`);
 
 const MORE = Array.from({ length: 24 }, (_, i) => `More ${i}`);
 
-const rail = (data: readonly string[]) => (
+const rail = (data: readonly string[], itemWidth = 200) => (
   <VirtualRail
     data={data}
-    itemWidth={200}
+    itemWidth={itemWidth}
     style={{ height: 300 }}
     renderItem={(label) => <Text>{label}</Text>}
   />
@@ -85,6 +85,14 @@ describe('the first draw of a rail', () => {
 
     expect(container.textContent).toContain('Tile 4');
     expect(container.textContent).not.toContain('Tile 9');
+  });
+
+  it('holds its first tiles while the page has no width to share between them', () => {
+    windowWidth(0);
+
+    const { container } = render(rail(DATA, -1));
+
+    expect(container.textContent).toContain('Tile 0');
   });
 });
 
