@@ -251,6 +251,7 @@ in the last group of the page, with a hint that says what goes.
   gives the last two.
 - A menu opened by a long press says what was held: `<Menu.Header>` repeats its picture and
   its name. The action that cannot be taken back comes last, after a `<Menu.Separator>`.
+  It may also lead to a page that is reached another way: a download's, or its show's.
 
 ## Everyone
 
