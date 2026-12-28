@@ -76,9 +76,10 @@ function compareNames(): Compare {
 /** Compares two titles in the order of `mode`. Made once for a sort and not for
  *  each pair: it holds the collator their names are compared with. */
 export function compareTitles(mode: SortMode): Compare {
-  return [...RANKS[mode].map(highest), compareNames()].reduce(
-    (first, next) => (a, b) => first(a, b) || next(a, b),
-  );
+  return RANKS[mode].reduceRight<Compare>((next, rank) => {
+    const first = highest(rank);
+    return (a, b) => first(a, b) || next(a, b);
+  }, compareNames());
 }
 
 /** Returns a new array; never mutates the input. A title's ranks are read once
