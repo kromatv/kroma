@@ -19,7 +19,7 @@ start_server() {
   docker run --rm --entrypoint ffmpeg -v "$PWD/media:/media" ghcr.io/kromatv/kroma:latest -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=24 -f lavfi -i sine=frequency=440 -t 600 \
     -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac "/media/Films/Zqxj Test Film (2024)/Zqxj Test Film (2024).mp4"
   ls -la media/Films/*
-  docker run -d --name kroma -p 4040:4040 -v "$PWD/media:/media:ro" -e KROMA_MEDIA_DIRS=/media ghcr.io/kromatv/kroma:latest
+  docker run -d --name kroma -p 4040:4040 -v "$PWD/media:/media:ro" -e KROMA_MEDIA_DIRS=/media -e KROMA_TMDB_ENRICH=0 -e KROMA_TMDB_API_KEY=none ghcr.io/kromatv/kroma:latest
   for _ in $(seq 60); do curl -sf http://localhost:4040/api/health && break; sleep 1; done; echo
   TOKEN=$(curl -sS -X POST -H 'content-type: application/json' http://localhost:4040/api/auth/register \
     -d '{"email":"owner@kroma.test","username":"Max","password":"kroma-owner-pass"}' | jq -r .token)
@@ -63,7 +63,7 @@ tv() {
   for key in 1 0 . 0 . 2 . 2 : 4 0 4 0; do screen tap "$(sed 's/[.]/[.]/' <<<"$key")" 10; done; sleep 3; picture tv-typed
   screen tap Connect 10; sleep 10; picture tv-code
   code=$(screen wait '\d ?\d ?\d ?\d' 10 | tr -cd 0-9); echo "code $code"
-  api /auth/quickconnect/authorize -X POST -d "{\"code\":\"$code\"}"; echo; sleep 12; picture tv-home
+  api /auth/quickconnect/authorize -X POST -d "{\"code\":\"$code\"}"; echo; sleep 12; picture tv-home; screen dump | head -40
   adb shell am start -W -a android.intent.action.VIEW -d "kroma://item/$FILM" "$APP"; sleep 10; picture tv-title
   adb shell input keyevent 23; sleep 15; picture tv-player; playing; sleep 10; playing
   adb logcat -d >"$OUT/tv.log"; adb logcat -b crash -d >"$OUT/tv.crash.log"; adb uninstall "$APP"
@@ -73,6 +73,6 @@ start_server 2>&1 | tee "$OUT/server.txt"
 TOKEN=$(curl -sS -X POST -H 'content-type: application/json' http://localhost:4040/api/auth/login -d '{"email":"owner@kroma.test","password":"kroma-owner-pass"}' | jq -r .token)
 FILM=$(sed -n 's/^film: //p' "$OUT/server.txt")
 start_phone
-phone "$1"
 tv "$2"
+phone "$1"
 docker logs kroma >"$OUT/server.log" 2>&1
