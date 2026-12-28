@@ -8,7 +8,7 @@ import {
   KitProvider,
   type SlidingSheetProps,
 } from '@kromatv/ui/kit';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QuickAction, QuickActions } from './quick-actions.hook';
 import type { PhoneTitleMenuProps } from './title-menu-props';
@@ -150,13 +150,18 @@ describe('a tile held on a phone whose system has no context menu', () => {
     expect(spies.ran).toHaveBeenCalledExactlyOnceWith(id);
   });
 
-  it('leaves the reactions out for a title that takes none', () => {
-    actions.current = { ...FILM, rating: [], reaction: null };
-    const { hold } = draw(SHEET);
+  it.each([
+    ['a title the viewer can rate', FILM, 3],
+    ['one that takes no reaction', { ...FILM, rating: [], reaction: null }, 2],
+  ])('sets the groups of %s apart with one rule each, on a wide window', (_what, held, rules) => {
+    actions.current = held;
+    const { hold } = draw({ ...SHEET, designWidth: 1440 });
 
     hold();
 
-    expect(screen.queryByRole('menuitemradio')).toBeNull();
+    const dialog = screen.getByRole('dialog', { name: 'Dune' });
+    expect(within(dialog).getAllByRole('separator')).toHaveLength(rules);
+    expect(within(dialog).queryAllByRole('menuitemradio')).toHaveLength(held.rating.length);
   });
 });
 
