@@ -78,27 +78,37 @@ function sheet({ onDismiss = vi.fn(), onPresent = vi.fn() } = {}) {
   return handle;
 }
 
+function titled(onDismiss = vi.fn()) {
+  const handle = createRef<Handle>();
+  render(
+    <SheetModal ref={handle} title="Genres" onDismiss={onDismiss}>
+      <SheetBody>
+        <SheetTitle>Genres</SheetTitle>
+      </SheetBody>
+    </SheetModal>,
+    { wrapper: English },
+  );
+  act(() => handle.current?.present());
+  return onDismiss;
+}
+
 describe('the title of a sheet', () => {
-  it.each([
-    ['a dialog', 1024],
-    ['a drawer', 390],
-  ])('has one close button, which closes it: %s', (_frame, width) => {
-    windowOf(width);
-    const onDismiss = vi.fn();
-    const handle = createRef<Handle>();
-    render(
-      <SheetModal ref={handle} title="Genres" onDismiss={onDismiss}>
-        <SheetBody>
-          <SheetTitle>Genres</SheetTitle>
-        </SheetBody>
-      </SheetModal>,
-      { wrapper: English },
-    );
-    act(() => handle.current?.present());
+  it('has a close button in a dialog, which closes it', () => {
+    windowOf(1024);
+    const onDismiss = titled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
     expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
+  it('has none in a drawer, which slides away', () => {
+    windowOf(390);
+
+    titled();
+
+    expect(screen.getByText('Genres')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('has none where nothing around it closes', () => {

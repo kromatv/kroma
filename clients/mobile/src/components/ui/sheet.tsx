@@ -9,8 +9,9 @@ import {
 import { createContext, type ReactNode, use, useMemo } from 'react';
 import { type StyleProp, StyleSheet, useWindowDimensions, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '#mobile/lib/i18n';
 import { radius, spacing, type } from '#mobile/lib/theme';
-import { SheetClose } from './sheet-close.component';
+import { SheetClose, useSpokenClose } from './sheet-close.component';
 
 const MIN_HEIGHT = 320;
 
@@ -29,7 +30,17 @@ export type SheetFrame = 'drawer' | 'system' | 'dialog';
 export const SheetFrameContext = createContext<SheetFrame>('drawer');
 
 export function SheetBackdrop(props: Readonly<BottomSheetBackdropProps>) {
-  return <BottomSheetBackdrop {...props} appearsOnIndex={0} disappearsOnIndex={-1} opacity={0.6} />;
+  const t = useT();
+  return (
+    <BottomSheetBackdrop
+      {...props}
+      appearsOnIndex={0}
+      disappearsOnIndex={-1}
+      opacity={0.6}
+      accessibilityLabel={t('common.close')}
+      accessibilityHint=""
+    />
+  );
 }
 
 /**
@@ -72,10 +83,12 @@ function DrawerBody({
   return <BottomSheetView style={body}>{children}</BottomSheetView>;
 }
 
-/** A sheet's name, with the button that closes it at its end. */
+/** A sheet's name, with a button that closes it at its end where no finger
+ *  slides the sheet away. */
 export function SheetTitle({ children }: Readonly<{ children: ReactNode }>) {
+  const spokenClose = useSpokenClose();
   return (
-    <Box style={s.head}>
+    <Box style={s.head} {...spokenClose}>
       <Text style={s.title}>{children}</Text>
       <SheetClose />
     </Box>
