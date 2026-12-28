@@ -10,6 +10,8 @@ COPY --from=films /films/movies/Elephants* /films/movies/
 COPY --from=films /films/movies/Sintel* /films/movies/
 COPY --from=films /films/movies/Tears* /films/movies/
 COPY --from=films /films/shows /films/shows
+RUN install --directory --owner 1000 /demo
+USER 1000
 ENV KROMA_DATA_DIR=/demo \
     KROMA_MOVIES_DIRS=/films/movies \
     KROMA_SERIES_DIRS=/films/shows

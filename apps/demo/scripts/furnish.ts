@@ -36,7 +36,7 @@ const NIGHT_WORK = [
 
 const NOT_IN_A_DEMO = ['modules', 'backups', 'privacy'];
 
-const server = process.argv[2] ?? 'http://127.0.0.1:4040';
+const SERVER = 'http://127.0.0.1:4040';
 
 interface Question {
   method: 'GET' | 'PATCH' | 'POST' | 'PUT';
@@ -49,7 +49,7 @@ type Account = (question: Question) => Promise<unknown>;
 const as =
   (token?: string): Account =>
   async ({ method, path, body }) => {
-    const answer = await fetch(`${server}/api${path}`, {
+    const answer = await fetch(`${SERVER}/api${path}`, {
       method,
       headers: {
         'content-type': 'application/json',
@@ -133,12 +133,15 @@ async function watch(viewer: Account, film: Film, upTo: number): Promise<void> {
   const { id: itemId, durationMs } = film;
   const end = Math.round(durationMs * upTo);
   const playing = { state: 'playing', mode: 'direct', player: 'web', device: 'Living room TV' };
-  await inTurn([...Array(BEATS).keys()], async (beat) => {
-    const positionMs = end - (BEATS - beat) * BEAT_MS;
-    const body = { sessionId, itemId, positionMs, durationMs, ...playing };
-    await viewer({ method: 'POST', path: '/playback/ping', body });
-    await pause(BEAT_MS);
-  });
+  await inTurn(
+    Array.from({ length: BEATS }, (_, beat) => beat),
+    async (beat) => {
+      const positionMs = end - (BEATS - beat) * BEAT_MS;
+      const body = { sessionId, itemId, positionMs, durationMs, ...playing };
+      await viewer({ method: 'POST', path: '/playback/ping', body });
+      await pause(BEAT_MS);
+    },
+  );
   const reached = { positionMs: end, durationMs };
   await viewer({ method: 'PUT', path: `/progress/${itemId}`, body: reached });
   await viewer({ method: 'POST', path: '/playback/stop', body: { sessionId } });

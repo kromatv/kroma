@@ -52,7 +52,8 @@ export async function cookieOf(visitor: Visitor, secret: string): Promise<string
 /** The visitor a request comes from, or null for one the demo gave no place. */
 export async function visitorOf(request: Request, secret: string): Promise<Visitor | null> {
   const cookies = request.headers.get('cookie') ?? '';
-  const [, value, mark] = new RegExp(`(?:^|; )${NAME}=(\\w+)\\.([0-9a-f]{64})`).exec(cookies) ?? [];
+  const [, value, mark] =
+    new RegExp(String.raw`(?:^|; )${NAME}=(\w+)\.([0-9a-f]{64})`).exec(cookies) ?? [];
   if (!value || !mark) {
     return null;
   }

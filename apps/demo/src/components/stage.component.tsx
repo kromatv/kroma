@@ -49,8 +49,8 @@ export function Stage({ isWatchOnly, t, onAgain }: Readonly<StageProps>) {
 
 function WatchOnly({ t }: Readonly<Pick<StageProps, 't'>>) {
   return (
-    <p role="status" className="bg-surface px-4 py-2 text-center text-muted text-sm">
+    <output className="block bg-surface px-4 py-2 text-center text-muted text-sm">
       {t('watch_only')}
-    </p>
+    </output>
   );
 }
