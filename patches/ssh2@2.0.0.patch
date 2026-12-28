@@ -1,0 +1,35 @@
+diff --git a/lib/protocol/kex.js b/lib/protocol/kex.js
+index 21e16c0..2bb84e6 100644
+--- a/lib/protocol/kex.js
++++ b/lib/protocol/kex.js
+@@ -15,6 +15,21 @@ const {
+ 
+ const { Ber } = require('asn1');
+ 
++// KROMA: Bun knows no modp2 by name, and an old TV may offer nothing newer than
++// diffie-hellman-group1-sha1, which uses it. RFC 2409, 6.2.
++const MODP2_PRIME = Buffer.from(
++  'ffffffffffffffffc90fdaa22168c234c4c6628b80dc1cd129024e088a67cc74'
++  + '020bbea63b139b22514a08798e3404ddef9519b3cd3a431b302b0a6df25f1437'
++  + '4fe1356d6d51c245e485b576625e7ec6f44c42e9a637ed6b0bff5cb6f406b7ed'
++  + 'ee386bfb5a899fa5ae9f24117c4b1fe649286651ece65381ffffffffffffffff',
++  'hex'
++);
++const groupByName = (name) => (
++  name === 'modp2'
++  ? createDiffieHellman(MODP2_PRIME, 2)
++  : createDiffieHellmanGroup(name)
++);
++
+ const {
+   COMPAT,
+   curve25519Supported,
+@@ -1708,7 +1723,7 @@ const createKeyExchange = (() => {
+     }
+     generateKeys() {
+       if (!this._dh) {
+-        this._dh = createDiffieHellmanGroup(this.groupName);
++        this._dh = groupByName(this.groupName);
+         this._public = this._dh.generateKeys();
+       }
+     }
