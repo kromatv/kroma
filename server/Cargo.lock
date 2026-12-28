@@ -2424,6 +2424,7 @@ dependencies = [
  "sysinfo",
  "tantivy",
  "tar",
+ "tempfile",
  "time",
  "tokio",
  "tracing",

@@ -70,6 +70,7 @@
   "pipeline.t.embed": "埋め込み",
   "pipeline.t.markers": "マーカー",
   "pipeline.t.metadata": "TMDB",
+  "pipeline.t.preview": "プレビュー動画",
   "pipeline.t.probe": "メディア情報",
   "pipeline.t.storyboard": "シークプレビュー",
   "pipeline.t.subtitles": "字幕",

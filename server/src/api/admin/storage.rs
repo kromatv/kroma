@@ -92,7 +92,7 @@ pub async fn clear_cache(
 
 fn wipe_caches(state: &AppState) -> anyhow::Result<u64> {
     let kept = uploaded_pictures(&state.db)?;
-    let freed: u64 = ["hls", "images", "storyboards"]
+    let freed: u64 = ["hls", "images", "storyboards", "previews"]
         .map(|cache| state.config.data_dir.join(cache))
         .iter()
         .map(|cache| empty(cache, &kept))
@@ -127,6 +127,7 @@ async fn remake_outputs(state: &SharedState) {
     let now = crate::services::jobs::now_ms();
     let _ = query(&state.db, move |pool| {
         db::pipeline::requeue_stage(&pool, "storyboard", now)?;
+        db::pipeline::requeue_stage(&pool, "preview", now)?;
         db::pipeline::requeue_stage(&pool, "metadata", now)?;
         Ok(())
     })

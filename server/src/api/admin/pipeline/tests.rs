@@ -131,6 +131,24 @@ async fn a_series_shows_the_worst_of_its_episodes() {
 }
 
 #[tokio::test]
+async fn a_clip_is_listed_for_the_titles_that_were_asked_for_one() {
+    let t = idle_stages();
+    let (film, episode) = (demo_item_id("The Matrix"), demo_item_id("Islands"));
+    let show = demo_show_id("Planet Earth II");
+    queued(&t, "preview", ("item", &film));
+    failed(&t, "preview", ("item", &episode));
+
+    let (_, film) = read(&t, &format!("item/{film}")).await;
+    let (_, episode) = read(&t, &format!("item/{episode}")).await;
+    let (_, show) = read(&t, &format!("show/{show}")).await;
+
+    let last = |body: &Value| statuses(body).pop().unwrap();
+    assert_eq!(last(&film), ("preview".into(), "pending".into()));
+    assert_eq!(last(&episode), ("preview".into(), "failed".into()));
+    assert_eq!(last(&show), ("preview".into(), "failed".into()));
+}
+
+#[tokio::test]
 async fn the_treatments_of_a_title_nobody_scanned_are_not_found() {
     let t = idle_stages();
 

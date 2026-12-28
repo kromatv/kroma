@@ -8,6 +8,9 @@ they do have in mind. The home answers the first, search the second. Both stop w
 [`playback/`](../playback/) begins: this file decides what is offered, never what happens
 once it is chosen. Who may see a title at all is [`accounts/`](../accounts/).
 
+The short clip a title plays when a viewer stops on it has its own chapter,
+[`preview-clips.md`](preview-clips.md).
+
 ## The home is made for one viewer
 
 Status: **SHIPPED**

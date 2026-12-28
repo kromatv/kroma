@@ -12,7 +12,7 @@
 
 mod admission;
 mod beginning;
-mod boxes;
+pub(crate) mod boxes;
 mod carried;
 mod covered;
 mod cut;

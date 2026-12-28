@@ -4,13 +4,14 @@ use crate::db::{self, Pool};
 use crate::model::{Kind, MediaItem, ShowDetail};
 use crate::services::pipeline::stage::Stage;
 use crate::services::pipeline::stages::{
-    credits, embed, markers, metadata, probe, storyboard, subtitles,
+    credits, embed, markers, metadata, preview, probe, storyboard, subtitles,
 };
 
 const FILM: &[&Stage] = &[
     &probe::STAGE,
     &metadata::STAGE,
     &storyboard::STAGE,
+    &preview::STAGE,
     &subtitles::STAGE,
     &credits::STAGE,
     &embed::STAGE,
@@ -19,6 +20,7 @@ const FILM: &[&Stage] = &[
 const EPISODE: &[&Stage] = &[
     &probe::STAGE,
     &storyboard::STAGE,
+    &preview::STAGE,
     &subtitles::STAGE,
     &markers::STAGE,
 ];
@@ -27,6 +29,7 @@ const SHOW: &[&Stage] = &[
     &probe::STAGE,
     &metadata::STAGE,
     &storyboard::STAGE,
+    &preview::STAGE,
     &subtitles::STAGE,
     &markers::STAGE,
     &embed::STAGE,
