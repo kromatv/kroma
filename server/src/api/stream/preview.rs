@@ -16,8 +16,9 @@ use crate::api::media_ticket::MediaViewer;
 use crate::api::util::query;
 use crate::api::visibility::{gate, item_in_scope, Title};
 use crate::db;
+use crate::model::flags::Flag;
 use crate::model::MediaItem;
-use crate::services::settings::preview_clips_offered;
+use crate::services::flags;
 use crate::state::SharedState;
 
 const KEPT_A_DAY: HeaderValue = HeaderValue::from_static("private, max-age=86400");
@@ -76,7 +77,7 @@ pub async fn show_preview(
 }
 
 async fn clip(state: &SharedState, item: &MediaItem, asked: &Asked) -> Response {
-    if !preview_clips_offered(&state.settings) {
+    if !flags::is_on(state, Flag::PreviewClips, &asked.viewer.0.user) {
         return not_made();
     }
     let previews = state.previews();

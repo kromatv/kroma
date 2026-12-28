@@ -5,7 +5,8 @@ use crate::db;
 use crate::infra::subtitles;
 use crate::services::jobs::now_ms;
 use crate::services::pipeline::stages::preview;
-use crate::services::settings::preview_clips_offered;
+use crate::model::flags::Flag;
+use crate::services::flags::is_offered;
 use crate::state::SharedState;
 
 // Reprocessed elements jump ahead of the nightly backlog.
@@ -74,7 +75,7 @@ impl<'a> Requeue<'a> {
     }
 
     fn preview(&mut self) -> Result<()> {
-        if !preview_clips_offered(&self.state.settings) {
+        if !is_offered(self.state, Flag::PreviewClips) {
             return Ok(());
         }
         let subjects = preview::subjects(self.state)?;

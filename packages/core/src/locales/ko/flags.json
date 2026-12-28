@@ -1,6 +1,8 @@
 {
   "flags.newLayouts": "새로운 홈",
   "flags.newLayoutsHint": "홈이 슬라이드쇼로 시작되고, 섹션마다 고유한 모양을 갖습니다.",
+  "flags.previewClips": "미리보기 영상",
+  "flags.previewClipsHint": "작품에 머무르면 몇 초 분량의 영상이 재생됩니다. 영상은 아무도 KROMA를 사용하지 않을 때 서버가 만듭니다.",
   "flags.watchTogether": "함께 보기",
   "flags.watchTogetherHint": "여러 사람이 각자의 화면에서 같은 작품을 동시에 봅니다."
 }

@@ -88,12 +88,6 @@ pub fn theme_songs_enabled(settings: &Settings) -> bool {
     settings.get_bool("themeSongs")
 }
 
-/// Whether titles have a preview clip. Off, none is made and none is served, and
-/// the ones on disk stay for the day it is on again.
-pub fn preview_clips_offered(settings: &Settings) -> bool {
-    settings.get_bool("previewClips")
-}
-
 /// The public base URL clients reach the server at (e.g. `https://kroma.example.com`),
 /// used for share / Quick Connect links. Trailing slash trimmed; empty if unset.
 pub fn public_url(settings: &Settings) -> String {
