@@ -24,6 +24,7 @@ export { flagRegion } from './locale-flag';
 export * from './locales';
 export * from './messages';
 export { expandRefs, hasUnresolvedRef } from './nest';
+export { type PageLanguage, pageLanguages } from './page-language';
 export { resolvePluralKey, selectCategory } from './plural';
 export * from './project';
 export type { Locale, MessageKey, Messages, MessageVars, Register, Translate } from './registry';

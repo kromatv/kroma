@@ -522,6 +522,7 @@
         "**/*.config.ts",
         "**/*.config.mjs",
         "**/vite/**",
+        "apps/demo/worker/log.ts",
         "apps/lingua/src/server/log.ts",
         "apps/modules/src/lib/log.ts",
         "packages/relay-grant/src/log.ts",

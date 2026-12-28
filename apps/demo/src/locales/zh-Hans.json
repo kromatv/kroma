@@ -1,0 +1,23 @@
+{
+  "page_title": "KROMA 演示",
+  "title": "试用 KROMA",
+  "lead": "你将获得一台专属的 KROMA 服务器，里面有几部电影。可以随意更改：离开后服务器会被删除。",
+  "tv": "电视",
+  "tv_hint": "电视版应用。方向键就是遥控器。",
+  "web": "网页",
+  "web_hint": "在电脑或手机浏览器中使用的应用。",
+  "admin": "管理",
+  "admin_hint": "服务器所有者查看和设置的内容。",
+  "clients": "演示内容",
+  "no_account": "无需账户，无需邮箱。",
+  "starting": "正在启动服务器…",
+  "start_again": "重新开始",
+  "get_kroma": "获取 KROMA",
+  "over_title": "演示已结束",
+  "over_lead": "服务器一段时间无人使用后会被删除，所有更改也会一并删除。",
+  "over_action": "开始新的演示",
+  "failed_title": "无法启动演示",
+  "failed_lead": "请等待一分钟，然后重试。",
+  "failed_action": "重试",
+  "watch_only": "所有演示服务器都在使用中。你可以在这里观看电影，稍后再来试用网页版和管理页面。"
+}

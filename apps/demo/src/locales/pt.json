@@ -1,0 +1,23 @@
+{
+  "page_title": "Demonstração do KROMA",
+  "title": "Experimente o KROMA",
+  "lead": "Você recebe um servidor KROMA só seu, com alguns filmes. Mude o que quiser: ele é excluído depois que você sair.",
+  "tv": "TV",
+  "tv_hint": "O app para TVs. As setas do teclado são o controle remoto.",
+  "web": "Web",
+  "web_hint": "O app no navegador, no computador ou no celular.",
+  "admin": "Administração",
+  "admin_hint": "O que o proprietário de um servidor vê e configura.",
+  "clients": "Partes da demonstração",
+  "no_account": "Sem conta e sem e-mail.",
+  "starting": "Iniciando seu servidor…",
+  "start_again": "Recomeçar",
+  "get_kroma": "Baixar o KROMA",
+  "over_title": "Esta demonstração terminou",
+  "over_lead": "O servidor é excluído quando ninguém o usa por um tempo, com tudo o que você mudou.",
+  "over_action": "Iniciar outra demonstração",
+  "failed_title": "Não foi possível iniciar a demonstração",
+  "failed_lead": "Aguarde um minuto e tente novamente.",
+  "failed_action": "Tentar novamente",
+  "watch_only": "Todos os servidores de demonstração estão ocupados. Aqui você pode assistir aos filmes. Volte mais tarde para ver o app web e a administração."
+}

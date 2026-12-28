@@ -1,0 +1,23 @@
+{
+  "page_title": "KROMA demo",
+  "title": "Try KROMA",
+  "lead": "You get a KROMA server of your own, with a few films. Change whatever you like: it is deleted once you leave.",
+  "tv": "TV",
+  "tv_hint": "The app for televisions. The arrow keys are your remote.",
+  "web": "Web",
+  "web_hint": "The app in a browser, on a computer or a phone.",
+  "admin": "Admin",
+  "admin_hint": "What the owner of a server sees and changes.",
+  "clients": "Parts of the demo",
+  "no_account": "No account, no email address.",
+  "starting": "Your server is starting…",
+  "start_again": "Start again",
+  "get_kroma": "Get KROMA",
+  "over_title": "This demo is over",
+  "over_lead": "The server is deleted when nobody uses it for a while, with everything you changed.",
+  "over_action": "Start a new demo",
+  "failed_title": "The demo did not start",
+  "failed_lead": "Wait a minute, then try again.",
+  "failed_action": "Try again",
+  "watch_only": "All the demo servers are in use. You can watch the films here, and come back later for the web app and the admin."
+}
