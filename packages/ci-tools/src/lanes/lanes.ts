@@ -41,9 +41,6 @@ export const LANES = {
       'apps/**',
       'clients/**',
       'packages/**',
-      'modules/*/ui/**',
-      'modules/*/package.json',
-      'modules/*/tsconfig.json',
       'tsconfig.base.json',
       'rust-toolchain.toml',
       ...INSTALL,
@@ -95,14 +92,8 @@ export const LANES = {
     except: PROSE,
   },
   rust: {
-    paths: [
-      'server/**',
-      'modules/**',
-      'packages/cli/**',
-      'packages/core/src/locales/**',
-      'rust-toolchain.toml',
-    ],
-    except: [...PROSE, 'modules/*/ui/**'],
+    paths: ['server/**', 'packages/core/src/locales/**', 'rust-toolchain.toml'],
+    except: PROSE,
   },
   sdk: {
     paths: [
@@ -119,7 +110,6 @@ export const LANES = {
     paths: [
       '.github/workflows/synology.yml',
       'server/**',
-      'modules/**',
       'clients/web/**',
       'clients/synology/**',
       'packages/**',

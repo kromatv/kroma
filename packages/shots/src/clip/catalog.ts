@@ -7,7 +7,6 @@ import { z } from 'zod';
 export type KeyOf = (text: string) => string | null;
 
 const CORE_DIR = 'packages/core/src/locales';
-const MODULES_DIR = 'modules';
 const Messages = z.record(z.string(), z.unknown());
 const SLOT = /\{[^{}]*\}|\$t\([^()]*\)/;
 const REF = /\$t\(([^(),]+)(?:,[^()]*)?\)/g;
@@ -31,22 +30,15 @@ function coreFiles(repoDir: string, language: string): string[] {
   return files.filter((file) => file.endsWith('.json')).map((file) => join(dir, file));
 }
 
-function moduleFiles(repoDir: string, language: string): string[] {
-  const dir = join(repoDir, MODULES_DIR);
-  const files = readdirSync(dir).map((id) => join(dir, id, 'locales', `${language}.json`));
-  return files.filter((file) => existsSync(file));
-}
-
-/** Every message a screen in `language` may show, by key: the core catalogs
- *  and every module's, in `language` and then in each of `fallbacks`. */
+/** Every message of the core catalogs a screen may show, by key, in each of
+ *  `languages` in turn. */
 export function catalogMessages(
   repoDir: string,
   languages: readonly string[],
 ): Map<string, string> {
   const messages = new Map<string, string>();
   for (const language of languages) {
-    const files = [...coreFiles(repoDir, language), ...moduleFiles(repoDir, language)];
-    for (const [key, value] of files.flatMap(stringsOf)) {
+    for (const [key, value] of coreFiles(repoDir, language).flatMap(stringsOf)) {
       messages.set(`${language}:${key}`, value);
     }
   }

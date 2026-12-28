@@ -22,9 +22,8 @@ path = "src/main.rs"
 # (`cargo build` from server/, CI, the Synology docker build) are unchanged.
 [workspace]
 # Shared infra crates live under crates/. Modules are NOT members and NOT deps:
-# each one is its own workspace at <repo>/modules/<id>, built and packed on its
-# own (see modules/README.md), and reached at runtime over HTTP by the
-# supervisor. Nothing in this file names one.
+# each one is its own workspace, the official ones in kromatv/modules, and is
+# reached at runtime over HTTP by the supervisor. Nothing in this file names one.
 members = ["crates/*", "crates/kroma-module-macros/tests/module/server"]
 
 # Shared package metadata. Every member (and the root package above) inherits
@@ -318,13 +317,6 @@ opt-level = 3
 lto = true
 codegen-units = 1
 strip = true
-
-# The runner cargo starts for every wasm32-wasip2 test binary: optimised, since
-# a debug Cranelift takes minutes to compile one, and without the release LTO.
-[profile.wasm-test-runner]
-inherits = "release"
-lto = false
-codegen-units = 16
 
 [profile.dev]
 # No debug info. On macOS any level keeps every codegen unit's object file in

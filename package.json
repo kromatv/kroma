@@ -17,12 +17,6 @@
   "scripts": {
     "ci": "bun packages/ci-tools/src/cli.ts",
     "kroma": "bun packages/cli/src/cli.ts",
-    "modules:new": "bun run kroma create",
-    "modules:build": "bun run kroma build",
-    "modules:check": "bun run kroma check",
-    "modules:test": "bun run kroma cargo test",
-    "modules:test:wasm": "bun run ci rust wasm-test",
-    "modules:clippy": "bun run kroma cargo clippy --all-targets",
     "tv": "bun packages/installer/src/bin.ts",
     "tv:probe": "bun packages/tv-probe/src/cli.ts",
     "tv:stage": "bun packages/installer/scripts/stage.ts",

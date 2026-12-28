@@ -132,10 +132,6 @@
       ],
     },
 
-    "modules/*": {
-      "entry": ["ui/src/module.{ts,tsx}"],
-    },
-
     // knip's config loader parses an imported `.tsx` with JSX turned OFF, so
     // reading this workspace's vite config throws on the first tag inside the
     // social-card renderer it pulls in (vite/og-card.tsx) - and one config that
