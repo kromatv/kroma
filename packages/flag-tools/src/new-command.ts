@@ -75,7 +75,7 @@ Left to do: ask for it somewhere, and write flags.${key} and its Hint in ${left}
 
 /** Creates a flag everywhere it has to exist: the list, the server's enum and
  *  its words. What the command line leaves out is asked for. */
-export function newCommand(context: Context, args: string[]): number {
+export function newCommand(context: Context, args: string[]): void {
   const { root, set, print } = context;
   const draft = draftFrom(context, args);
   const flags = readFlags(root);
@@ -87,5 +87,4 @@ export function newCommand(context: Context, args: string[]): number {
   writeRust(root, readFlags(root));
   writeWords(set, draft.key, draft.words);
   print(howToUse(draft));
-  return 0;
 }

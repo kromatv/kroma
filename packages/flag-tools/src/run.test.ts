@@ -53,6 +53,23 @@ describe('flags new', () => {
     expect(words('fr')).toMatchObject({ 'flags.previewClips': 'Extraits' });
   });
 
+  it('asks for no sentence in French once its name there is left for later', () => {
+    const { context, asked, words } = checkout({}, ['Preview clips', 'A clip plays.']);
+
+    run(['new'], context);
+
+    expect(asked).toHaveLength(4);
+    expect(words('fr')).not.toHaveProperty(['flags.previewClips']);
+  });
+
+  it('leaves French for later when only its name is given', () => {
+    const { context, words } = checkout();
+
+    run([...NEW, '--fr', 'Extraits'], context);
+
+    expect(words('fr')).not.toHaveProperty(['flags.previewClips']);
+  });
+
   it('says how it is written where nobody can answer', () => {
     const { context, read } = checkout();
 
@@ -74,10 +91,31 @@ describe('flags', () => {
     put('app/a.tsx', `useFlag('rooms');\n<Feature flag="rooms" />;`);
     put('app/a.test.tsx', `useFlag('rooms');`);
 
-    const code = run([], context);
+    run([], context);
 
     expect(said).toEqual(['rooms   released   Rooms   2 uses']);
-    expect(code).toBe(0);
+  });
+
+  it('lines up what it says of several', () => {
+    const { context, said, put } = checkout({ rooms: 'released', previewClips: 'beta' });
+    put('app/a.tsx', `useFlag('rooms');\nuseFlag('previewClips');`);
+
+    run(['list'], context);
+
+    expect(said.slice(0, 2)).toEqual([
+      'previewClips   beta               1 use',
+      'rooms          released   Rooms   1 use',
+    ]);
+  });
+
+  it('says when a flag has a name and no sentence', () => {
+    const { context, said, put } = checkout();
+    put('app/a.tsx', `useFlag('rooms');`);
+    put('packages/core/src/locales/en/flags.json', '{ "flags.rooms": "Rooms" }');
+
+    run(['list'], context);
+
+    expect(said.slice(1)).toEqual([expect.stringContaining('rooms has no name or no sentence')]);
   });
 
   it('says which one does nothing, has no words or is unknown to the server', () => {

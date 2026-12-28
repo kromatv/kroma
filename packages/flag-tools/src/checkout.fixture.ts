@@ -14,13 +14,23 @@ const WORDS = {
   fr: { 'flags.rooms': 'Salons', 'flags.roomsHint': 'Regardez à plusieurs.' },
 };
 
-/** A checkout on disk with one flag, `rooms`, and what a command said. */
+/** A checkout on disk with one flag, `rooms`, and what a command said
+ *  and asked. */
 export interface Checkout {
   context: Context;
   said: string[];
+  asked: string[];
   put: (path: string, text: string) => void;
   read: (path: string) => string;
   words: (locale: string) => unknown;
+}
+
+function person(answers: readonly string[], asked: string[]): Context['ask'] {
+  const left = [...answers];
+  return (question, suggestion) => {
+    asked.push(question);
+    return left.shift() || (suggestion ?? null);
+  };
 }
 
 /** A person at the terminal who types `answers`, one for each question, and
@@ -39,16 +49,16 @@ export function checkout(flags: Flags = { rooms: 'released' }, answers: string[]
     put(`${LOCALES}/${locale}/flags.json`, JSON.stringify(words));
   }
   const said: string[] = [];
-  const left = [...answers];
+  const asked: string[] = [];
   const context: Context = {
     root,
     set: { name: 'app', dir: join(root, LOCALES), layout: 'folder', project: { source: 'en' } },
     print: (text) => said.push(text),
-    ask: (_question, suggestion) => left.shift() || (suggestion ?? null),
+    ask: person(answers, asked),
   };
   const words = (locale: string) => {
     const path = `${LOCALES}/${locale}/flags.json`;
     return existsSync(join(root, path)) ? JSON.parse(read(path)) : {};
   };
-  return { context, said, put, read, words };
+  return { context, said, asked, put, read, words };
 }

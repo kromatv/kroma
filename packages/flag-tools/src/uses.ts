@@ -43,3 +43,8 @@ export function findUses(root: string, keys: readonly string[]): Uses {
   }
   return uses;
 }
+
+/** Where the code under `root` asks for one flag. */
+export function usesOf(root: string, key: string): readonly Use[] {
+  return findUses(root, [key]).get(key) ?? [];
+}

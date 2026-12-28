@@ -8,7 +8,7 @@ import {
 import type { Context } from './context.ts';
 import { newCommand } from './new-command.ts';
 
-type Command = (context: Context, args: string[]) => number;
+type Command = (context: Context, args: string[]) => void;
 
 const COMMANDS = new Map<string, Command>([
   ['list', listCommand],
@@ -32,15 +32,15 @@ const USAGE = `usage: bun run flags [command]
 
 docs/feature-flags.md says how to use one.`;
 
-/** Runs one command, `list` when none is named, and returns the exit code. */
-export function run([name = 'list', ...args]: readonly string[], context: Context): number {
+/** Runs one command, `list` when none is named. */
+export function run([name = 'list', ...args]: readonly string[], context: Context): void {
   if (name === 'help' || name === '--help') {
     context.print(USAGE);
-    return 0;
+    return;
   }
   const command = COMMANDS.get(name);
   if (!command) {
     throw new Error(`unknown command '${name}'\n\n${USAGE}`);
   }
-  return command(context, args);
+  command(context, args);
 }
