@@ -6,7 +6,7 @@ use super::*;
 use crate::ingest::test_support::*;
 use crate::{sync_all, Pool};
 
-const MADE_AGAIN: [&str; 9] = [
+const MADE_AGAIN: [&str; 10] = [
     "art_beside",
     "files",
     "for_you_shown",
@@ -14,6 +14,7 @@ const MADE_AGAIN: [&str; 9] = [
     "markers",
     "metadata_core",
     "pipeline_tasks",
+    "seasons_beside",
     "text_beside",
     "translations",
 ];

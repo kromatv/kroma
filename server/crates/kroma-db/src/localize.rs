@@ -40,6 +40,7 @@ pub use splash::*;
 pub const LOCALIZED_FROM: &[&str] = &[
     "translations",
     "text_beside",
+    "seasons_beside",
     "title_edits",
     "people_found",
     "art_beside",
