@@ -9,6 +9,9 @@
   // visitor's address.
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   "workers_dev": true,
+  // A route and not a custom domain: the address keeps its own server, the shared one,
+  // behind this Worker.
+  "routes": [{ "pattern": "demo.kroma.tv/*", "zone_name": "kroma.tv" }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -18,6 +21,7 @@
   "vars": {
     "PUBLIC_URL": "https://demo.kroma.tv",
     // Where a visitor goes when there is no room or no money left: films to watch, no admin.
+    // The name is our own on purpose: a Worker on a route asks the server behind it.
     "WATCH_SERVER": "https://demo.kroma.tv",
     // In millionths of a dollar: 5 dollars a month, and a day may not use more than one.
     // 20 servers at once, 4 of them for one address.

@@ -51,7 +51,9 @@ dollar a day, 20 servers at once and 4 for one address. Every server says each m
 ran, what its processor did and what it sent, and the Worker counts that at
 Cloudflare's prices without what the plan includes. Once a limit is reached the
 servers stop and visitors get the shared server at `WATCH_SERVER`, where films
-can be watched and nothing changed, until the next day or month.
+can be watched and nothing changed, until the next day or month. That server stands behind the Worker, at the same
+address: the Worker is on a route of demo.kroma.tv, whose DNS record leads to the
+shared server.
 
 ## Working on it
 
