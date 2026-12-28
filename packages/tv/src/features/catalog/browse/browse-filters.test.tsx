@@ -1,15 +1,25 @@
 import type { LanguageFilterControl } from '@kromatv/core';
 import { typeSpec } from '@kromatv/ui/kit';
-import { declared } from '@kromatv/ui/testing';
-import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { BrowseFilters } from '#tv/features/catalog/browse/browse-filters.component';
-import { openCatalog, pick, walk } from '#tv/features/catalog/catalog-stage.fixture';
+import { declared, windowWidth } from '@kromatv/ui/testing';
+import { screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  BrowseFilters,
+  type BrowseFiltersProps,
+} from '#tv/features/catalog/browse/browse-filters.component';
+import { mediaCard, metadata } from '#tv/shared/media.fixtures';
+import {
+  catalogClient,
+  focused,
+  openCatalog,
+  pick,
+  walk,
+} from '#tv/features/catalog/catalog-stage.fixture';
 
-const GENRES = [
-  { slug: 'horror', name: 'Horror', count: 144 },
-  { slug: 'comedy', name: 'Comedy', count: 12 },
-];
+const film = (id: string, genres: string[], backdropUrl?: string) =>
+  mediaCard({ id, title: id, metadata: metadata({ genres, backdropUrl }) });
+
+const FILMS = [film('Alien', ['Horror']), film('It', ['Horror']), film('Airplane!', ['Comedy'])];
 const FRENCH: LanguageFilterControl = {
   stream: 'subtitles',
   languages: [{ code: 'fr', count: 2 }],
@@ -20,30 +30,31 @@ const FRENCH: LanguageFilterControl = {
 const onGenre = vi.fn();
 const onSort = vi.fn();
 
-const open = (languages: readonly LanguageFilterControl[] = [], genres = GENRES) => {
+function open(section: Partial<BrowseFiltersProps> = {}, client = catalogClient()) {
   const Strip = () => (
     <BrowseFilters
       sort="added"
       onSort={onSort}
-      genres={genres}
+      titles={FILMS}
       genre="horror"
       onGenre={onGenre}
-      languages={languages}
+      languages={[]}
+      {...section}
     />
   );
-  return openCatalog({ screens: { home: Strip } }, (nav) => nav.go('home'));
-};
+  return openCatalog({ screens: { home: Strip }, client }, (nav) => nav.go('home'));
+}
+
+const tiles = () =>
+  within(screen.getByRole('dialog'))
+    .getAllByRole('button')
+    .map((tile) => tile.textContent);
+
+beforeEach(() => windowWidth(1920));
 
 describe('the browse filters', () => {
-  it('say how many titles a genre holds, so an empty one is visible before you enter it', async () => {
-    await open();
-
-    expect(screen.getByText('144')).toBeTruthy();
-    expect(screen.getByText('12')).toBeTruthy();
-  });
-
   it('are written at the size of the other chips of a television', async () => {
-    await open([FRENCH]);
+    await open({ languages: [FRENCH] });
 
     const sizes = ['Recently added', 'French', 'Horror'].map((label) =>
       declared(screen.getByText(label), 'font-size'),
@@ -58,54 +69,73 @@ describe('the browse filters', () => {
     const pressed = screen.getAllByRole('button', { pressed: true });
 
     expect(pressed.map((chip) => chip.getAttribute('aria-label'))).toEqual([
+      'Horror',
       'Recently added',
-      expect.stringContaining('Horror'),
     ]);
   });
 
   it('are picked with a press', async () => {
     await open();
 
-    await pick(/Comedy/);
     await pick('Title (A-Z)');
 
-    expect(onGenre).toHaveBeenCalledWith('comedy');
     expect(onSort).toHaveBeenCalledWith('title');
   });
 
-  it('stop the remote on every chip in turn: orders, languages, genres', async () => {
-    await open([FRENCH]);
+  it('stop the remote on every chip in turn: genres, orders, languages', async () => {
+    await open({ languages: [FRENCH] });
 
-    const walked = await walk(Array.from({ length: 8 }, () => 'ArrowRight'));
+    const walked = await walk(Array.from({ length: 6 }, () => 'ArrowRight'));
 
     expect(walked).toEqual([
+      'Horror',
       'Recently added',
       'Release date',
       'Title (A-Z)',
       'Rating',
       'French',
-      'All',
-      expect.stringContaining('Horror'),
-      expect.stringContaining('Comedy'),
     ]);
   });
 
-  it('draw every genre of a long list at once', async () => {
-    const genres = Array.from({ length: 20 }, (_, at) => ({
-      slug: `genre-${at}`,
-      name: `Genre ${at}`,
-      count: 1,
-    }));
+  it('open every genre of the section, with how many titles each holds', async () => {
+    await open({ genre: undefined });
 
-    await open([], genres);
+    await pick('Genres');
 
-    expect(screen.getByText('Genre 19')).toBeTruthy();
+    expect(tiles()).toEqual(['All3 titles', 'Comedy1 title', 'Horror2 titles']);
+    expect(focused()).toBe('All');
+  });
+
+  it.each([
+    ['Comedy', 'comedy'],
+    ['All', undefined],
+  ])('narrow the section to %s and close', async (tile, slug) => {
+    await open();
+    await pick('Horror');
+
+    await pick(tile);
+
+    expect(onGenre).toHaveBeenLastCalledWith(slug);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('put behind a genre the picture of one of its titles', async () => {
+    const pictured = film('Us', ['Horror'], '/art/us.webp');
+    const backdropFor = vi.fn(() => '/art/us.webp');
+    await open(
+      { titles: [...FILMS, pictured] },
+      catalogClient({ media: { artwork: { backdropFor } } }),
+    );
+
+    await pick('Horror');
+
+    expect(backdropFor).toHaveBeenCalledWith(pictured, expect.any(Number));
   });
 
   it('offer no genre where the section names none', async () => {
-    await open([], []);
+    await open({ titles: [film('Tape', [])], genre: undefined });
 
-    expect(screen.queryByText('All')).toBeNull();
+    expect(screen.queryByText('Genres')).toBeNull();
     expect(screen.getByText('Recently added')).toBeTruthy();
   });
 });

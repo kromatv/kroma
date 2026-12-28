@@ -9,7 +9,13 @@ import { useBarRoom } from '#mobile/lib/bar-room.hook';
 
 export { SheetClose, SheetCloseContext } from './sheet-close.component';
 export { SheetBackdrop, SheetBody, SheetTitle, sheetChrome, useSheetMinHeight } from './sheet';
-export { SheetFlatList, SheetHeader, SheetModal, SheetTextInput } from './sheet-modal.component';
+export {
+  SheetFlatList,
+  SheetHeader,
+  SheetModal,
+  SheetScroll,
+  SheetTextInput,
+} from './sheet-modal.component';
 export type { SheetHandle } from './sheet-props';
 export { ErrorBanner, Loading } from './states.component';
 

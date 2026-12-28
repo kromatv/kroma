@@ -1,43 +1,109 @@
-import { type GenreCount, genreLabel, genreOfSegment, genreSegment } from '@kromatv/core';
+import {
+  collectGenres,
+  genreLabel,
+  genreOfSegment,
+  genreSegment,
+  genreShowcases,
+  type Sortable,
+  sizedImageUrl,
+} from '@kromatv/core';
+import type { Translate } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { genreIcon, Select, styles } from '@kromatv/ui/kit';
+import {
+  Box,
+  Focusable,
+  GenrePicker,
+  genreIcon,
+  Icon,
+  selectTriggerVariants,
+  styles,
+  Text,
+  useBreakpoint,
+} from '@kromatv/ui/kit';
+import type { StyleProp, TextStyle } from 'react-native';
 
-// Select reads '' as nothing picked.
-const ALL_GENRES = '*';
+const ART_WIDTH = 420;
 
 const s = styles({
   trigger: { grow: 1, shrink: 1, basis: 0, minW: 0, '@md': { grow: 0, basis: 'auto', minW: 150 } },
 });
 
+/** What a genre can be picked from: titles with the picture that stands behind them. */
+export type GenreTitle = Sortable & { backdrop?: string | null };
+
 export interface GenreSelectProps {
-  genres: GenreCount[];
+  titles: readonly GenreTitle[];
   genre?: string;
-  onGenre: (genre: string | undefined) => void;
+  onGenre: (genre: string) => void;
+  onClear?: () => void;
 }
 
-/** Every genre of a catalogue page with how many titles have it, named Genres
- * until one is picked. */
-export function GenreSelect({ genres, genre, onGenre }: Readonly<GenreSelectProps>) {
+function artAmong(titles: readonly GenreTitle[]) {
+  const showcases = genreShowcases(titles);
+  return (slug: string) => {
+    const backdrop = showcases.get(slug)?.backdrop;
+    return backdrop ? sizedImageUrl(backdrop, ART_WIDTH) : null;
+  };
+}
+
+function wordsOf(t: Translate, slug: string | undefined) {
+  const label = t('browse.genres');
+  if (!slug) {
+    return { label, text: label };
+  }
+  const text = genreLabel(t, slug);
+  return { label: `${label}: ${text}`, text, slug };
+}
+
+/** Every genre of the titles, each a tile under the picture of one of them.
+ * Named Genres until one is picked. */
+export function GenreSelect({ titles, genre, onGenre, onClear }: Readonly<GenreSelectProps>) {
   const t = useT();
   const active = genre ? genreOfSegment(genre) : undefined;
+  const { label, text, slug: picked } = wordsOf(t, onClear && active);
   return (
-    <Select.Root
-      label={t('browse.genres')}
-      placeholder={t('browse.genres')}
-      value={active ? genreSegment(active) : ''}
-      onValueChange={(v) => onGenre(v === ALL_GENRES ? undefined : v)}
+    <GenrePicker
+      genres={collectGenres(titles)}
+      artOf={artAmong(titles)}
+      value={active ?? null}
+      all={onClear ? titles.length : undefined}
+      onPick={(slug) => (slug === null ? onClear?.() : onGenre(genreSegment(slug)))}
     >
-      <Select.Trigger size="sm" style={s.trigger} />
-      <Select.Item value={ALL_GENRES} label={t('browse.allGenres')} />
-      {genres.map((g) => (
-        <Select.Item
-          key={g.slug}
-          value={genreSegment(g.slug)}
-          label={genreLabel(t, g.name)}
-          icon={genreIcon(g.slug)}
-          note={String(g.count)}
-        />
-      ))}
-    </Select.Root>
+      <Focusable
+        label={label}
+        sv={selectTriggerVariants}
+        vars={{ size: 'sm', filled: true }}
+        style={s.trigger}
+      >
+        {({ slots }) => <Face ink={slots.ink} text={text} slug={picked} />}
+      </Focusable>
+    </GenrePicker>
   );
+}
+
+interface FaceProps {
+  ink: StyleProp<TextStyle>;
+  text: string;
+  slug: string | undefined;
+}
+
+function Face({ ink, text, slug }: Readonly<FaceProps>) {
+  return (
+    <>
+      <GenreMark slug={slug} />
+      <Text variant="body" lines={1} shrink={1} style={ink}>
+        {text}
+      </Text>
+      <Box flex />
+      <Icon name="chevron-down" size={16} color="textDim" />
+    </>
+  );
+}
+
+function GenreMark({ slug }: Readonly<{ slug: string | undefined }>) {
+  if (useBreakpoint() === 'base') {
+    return null;
+  }
+  const icon = slug ? genreIcon(slug) : 'category';
+  return icon ? <Icon name={icon} size={18} color={slug ? 'accentText' : 'textMuted'} /> : null;
 }

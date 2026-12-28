@@ -71,4 +71,5 @@ export function BottomSheetFlatList<T>({
 
 export const BottomSheetBackdrop = () => null;
 export const BottomSheetView = ({ children }: Readonly<{ children: ReactNode }>) => children;
+export const BottomSheetScrollView = ({ children }: Readonly<{ children: ReactNode }>) => children;
 export const BottomSheetTextInput = (props: Readonly<TextInputProps>) => <TextInput {...props} />;

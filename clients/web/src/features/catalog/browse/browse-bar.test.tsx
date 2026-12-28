@@ -1,33 +1,19 @@
-import type { GenreCount } from '@kromatv/core';
 import { I18nProvider } from '@kromatv/ui';
 import { createInputTestHost, rowHolding, windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BrowseBar } from './browse-bar.component';
 import { LanguageSelect } from './language-select.component';
 
 const { render } = createInputTestHost();
 
-const GENRES: GenreCount[] = [{ slug: 'drama', name: 'Drama', count: 7 }];
-
-const scrolled = vi.fn();
-
-beforeEach(() => {
-  Element.prototype.scrollIntoView = scrolled;
-});
-
-afterEach(() => {
-  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
-});
-
-function bar(genres: GenreCount[] = GENRES) {
+function bar(chips = <button type="button">Drama</button>) {
   render(
     <I18nProvider locale="en">
       <BrowseBar
         sort="added"
         onSort={vi.fn()}
-        genres={genres}
-        onGenre={vi.fn()}
+        chips={chips}
         filters={
           <LanguageSelect
             stream="audio"
@@ -41,33 +27,36 @@ function bar(genres: GenreCount[] = GENRES) {
   return screen.getAllByRole('combobox').map((select) => select.getAttribute('aria-label'));
 }
 
+const SELECTS = ['Audio language', 'Sort by: Recently added'];
+
 describe('BrowseBar', () => {
-  it('sets the sort beside the genre chips on a phone, the other selects on the line below', () => {
+  it('holds one line on a phone: the filters, then the sort, with no chips', () => {
+    windowWidth(390);
+
     const order = bar();
     const sort = screen.getByRole('combobox', { name: /Sort by/ });
-    const genres = screen.getByRole('combobox', { name: 'Genres' });
 
-    expect(order).toEqual(['Sort by: Recently added', 'Genres', 'Audio language']);
-    expect(rowHolding(sort, 'Drama')).not.toBeNull();
-    expect(rowHolding(genres, 'Drama')).toBeNull();
+    expect(order).toEqual(SELECTS);
+    expect(
+      rowHolding(sort, '')?.contains(screen.getByRole('combobox', { name: 'Audio language' })),
+    ).toBe(true);
+    expect(screen.queryByText('Drama')).toBeNull();
   });
 
   it('lines every select up after the chips from a tablet up', () => {
     windowWidth(800);
 
-    expect(bar()).toEqual(['Genres', 'Audio language', 'Sort by: Recently added']);
+    const order = bar();
+
+    expect(order).toEqual(SELECTS);
+    expect(screen.getByText('Drama')).toBeTruthy();
   });
 
   it('keeps the selects on one line of their own, so they move under the chips together', () => {
     windowWidth(1440);
     bar();
-    const sort = screen.getByRole('combobox', { name: /Sort by/ });
+    const audio = screen.getByRole('combobox', { name: 'Audio language' });
 
-    expect(rowHolding(sort, 'Genres')?.textContent).not.toContain('Drama');
-  });
-
-  it('keeps the sort and the filters when the catalogue has no genre', () => {
-    expect(bar([])).toEqual(['Sort by: Recently added', 'Audio language']);
-    expect(screen.queryByRole('button', { name: 'All' })).toBeNull();
+    expect(rowHolding(audio, 'Recently added')?.textContent).not.toContain('Drama');
   });
 });

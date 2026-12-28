@@ -76,6 +76,8 @@ export type { FactStripRootProps, FactStripValueProps } from './fact-strip';
 export { FactStrip } from './fact-strip';
 export type { FieldInputProps, FieldRootProps, FieldTextareaProps } from './field';
 export { Field } from './field';
+export type { GenreChoiceProps } from './genre-choice';
+export { GenreChoice } from './genre-choice';
 export type { HintKey, HintProps } from './hint';
 export { HINT_KEYS, Hint } from './hint';
 export type {

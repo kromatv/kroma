@@ -99,3 +99,12 @@ export function genreTint(name: string): string {
     'linear-gradient(to top, rgba(7, 8, 11, 0.88), rgba(7, 8, 11, 0.34) 38%, rgba(7, 8, 11, 0.04) 68%)'
   );
 }
+
+/** The scrim over the picture of a short genre tile, whose words run from its
+ *  start: the genre's own dark colour, thinning past the words, which end at 86% of the
+ *  line, so white reads over any picture.
+ *  Written left to right. Legacy-safe syntax. */
+export function genreScrim(name: string): string {
+  const deep = `${genreHue(name)}, 48%, 17%`;
+  return `linear-gradient(to right, hsla(${deep}, 0.95), hsla(${deep}, 0.84) 60%, hsla(${deep}, 0.72) 86%, hsla(${deep}, 0.3))`;
+}
