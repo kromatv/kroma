@@ -7,25 +7,25 @@ export interface ModuleTint {
 }
 
 const DATA_SVG = /^data:image\/svg\+xml;base64,(.+)$/;
-const PAINT = /(?:stop-color|fill)=["'](#[\da-f]{6})["']/gi;
+const PAINT = /(?:stop-color|fill)=["']#[\da-f]{6}["']/gi;
 const NEUTRAL: ModuleTint = { from: '#2A2A33', to: '#1C1C22' };
 const DARKEST_WHITE = 0.8;
 const READABLE = 0.1;
 const STEP = 0.97;
 
-const channelsOf = (hex: string) =>
-  [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
-
 function lightOf(hex: string): number {
-  const [r = 0, g = 0, b = 0] = channelsOf(hex).map(linearOf);
-  return luminance([r, g, b]);
+  const light = (at: number) => linearOf(Number.parseInt(hex.slice(at, at + 2), 16));
+  return luminance([light(1), light(3), light(5)]);
 }
 
 function deepened(hex: string): string {
   let ink = hex;
   while (lightOf(ink) > READABLE) {
-    const darker = channelsOf(ink).map((c) => Math.floor(c * STEP));
-    ink = `#${darker.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+    ink = ink.replaceAll(/[\da-f]{2}/gi, (channel) =>
+      Math.floor(Number.parseInt(channel, 16) * STEP)
+        .toString(16)
+        .padStart(2, '0'),
+    );
   }
   return ink;
 }
@@ -43,7 +43,7 @@ function svgOf(icon: string): string {
  *  carries, for a ground its name can stand on in white. A picture that is not
  *  a drawing, or has no colour, gives a neutral one. */
 export function moduleTint(icon: string | null | undefined): ModuleTint {
-  const inks = [...svgOf(icon ?? '').matchAll(PAINT)].map((paint) => paint[1] ?? '');
+  const inks = (svgOf(icon ?? '').match(PAINT) ?? []).map((paint) => paint.slice(-8, -1));
   const [from, to] = inks.filter((ink) => lightOf(ink) < DARKEST_WHITE);
   return from ? { from: deepened(from), to: deepened(to ?? from) } : NEUTRAL;
 }

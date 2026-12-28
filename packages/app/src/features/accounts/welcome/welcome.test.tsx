@@ -88,6 +88,7 @@ describe('the welcome of a new account', () => {
 
     type('  ');
     await go();
+    await act(async () => fireEvent.keyDown(name(), { key: 'Enter' }));
 
     expect(patched).not.toHaveBeenCalled();
     expect(onDone).not.toHaveBeenCalled();

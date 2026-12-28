@@ -35,17 +35,17 @@ function parseDay(day: string | null | undefined): Date | null {
 /** Falls back to the raw string when the runtime has no Intl data. */
 export function formatDay(day: string | null | undefined, locale?: string): string | null {
   const date = parseDay(day);
-  if (!date) {
+  if (!day || !date) {
     return null;
   }
   try {
-    return date.toLocaleDateString(locale === undefined ? undefined : intlLocale(locale), {
+    return date.toLocaleDateString(locale && intlLocale(locale), {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
     });
   } catch {
-    return day ?? null;
+    return day;
   }
 }
 

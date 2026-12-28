@@ -43,7 +43,7 @@ export interface PageTests {
   sdk?: string;
 }
 
-function vitestArgs(folders: readonly string[], { names, cwd, sdk = CLI_ROOT }: PageTests) {
+function vitestArgs(folders: readonly string[], { names, cwd, sdk }: Required<PageTests>) {
   const own = readdirSync(cwd).some((file) => OWN_CONFIG.test(file));
   return [
     'x',
@@ -62,9 +62,8 @@ function vitestArgs(folders: readonly string[], { names, cwd, sdk = CLI_ROOT }: 
  *  repository, where `bun run test` runs them, there is nothing to do here. */
 export async function pageTestsPass(
   projects: readonly Project[],
-  tests: PageTests,
+  { names, cwd, sdk = CLI_ROOT }: PageTests,
 ): Promise<boolean> {
-  const { cwd, sdk = CLI_ROOT } = tests;
   const tested = projects.filter(hasPageTests);
   if (tested.length === 0 || !existsSync(join(sdk, PRESET))) {
     return true;
@@ -75,6 +74,6 @@ export async function pageTestsPass(
     return false;
   }
   const folders = tested.map(({ dir }) => relative(cwd, join(dir, 'ui')));
-  const { exitCode } = await exec('bun', vitestArgs(folders, tests), { cwd });
+  const { exitCode } = await exec('bun', vitestArgs(folders, { names, cwd, sdk }), { cwd });
   return exitCode === 0;
 }

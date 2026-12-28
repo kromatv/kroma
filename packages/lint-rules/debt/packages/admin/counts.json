@@ -53,7 +53,7 @@
   "typescript/consistent-type-assertions": {
     "packages/admin/src/features/modules/module-data.test.ts": 4,
     "packages/admin/src/features/modules/module-ops.test.ts": 1,
-    "packages/admin/src/features/modules/module-refusal.test.ts": 2,
+    "packages/admin/src/features/modules/module-refusal.test.ts": 1,
     "packages/admin/src/shared/module-api/module-api-endpoints.test.ts": 4,
     "packages/admin/src/shared/module-api/module-api.fixture.ts": 3,
     "packages/admin/src/shared/module-api/module-api.ts": 1,
