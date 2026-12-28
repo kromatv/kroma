@@ -55,20 +55,22 @@ every other screen gets the fix too.
 
 ## Everything can be left
 
-- Whatever opens shows how to leave it, in the same place each time. Escape, a press
-  outside and a swipe are shortcuts nobody can see.
+- Whatever opens shows how to leave it, in the same place each time. Escape and a press
+  outside are shortcuts nobody can see.
 
 | What opened | What closes it |
 | --- | --- |
 | A page | the back arrow of the bar, or the menu it stands in |
 | A question or a form in a dialog | Cancel, beside the action |
 | Any other dialog or drawer | the X in its corner |
-| A sheet of the phone | the X at the end of its title, under the grabber |
+| A sheet of the phone | a finger that slides it down by its grabber, a press outside, or Back on Android |
 | A page reached by a link, signed out | a link to the sign-in page |
 | Anything on a television | Back on the remote, and no button |
 
-- Kit surfaces draw that X by themselves when nothing in them closes them. A phone sheet
-  gets it from `SheetTitle`.
+- Kit surfaces draw that X by themselves when nothing in them closes them.
+- A sheet that slides under a finger has no X: the system's own have none, and the grabber
+  says it. Its `SheetTitle` gives a screen reader Close as an action, and draws the X where
+  the same sheet cannot slide: as a dialog on a wide window, and in the player's panel.
 - Cancel says that nothing is kept, so it goes where something would be lost. An X is
   for what is only looked at or picked from. Never both.
 - A dialog that cannot be closed for now, as it saves, takes no `onClose` and shows no X.

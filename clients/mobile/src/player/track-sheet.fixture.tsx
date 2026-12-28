@@ -38,13 +38,11 @@ vi.doMock('#mobile/player/room/player-room', () => ({ useInRoom: () => room.live
 vi.doMock('#mobile/player/player-panel.component', () => ({
   PlayerPanel: (props: PanelProps) => {
     panel.leave = props.onRequestClose;
-    return props.visible ? (
-      <SheetCloseContext value={props.onClose}>{props.children}</SheetCloseContext>
-    ) : null;
+    return props.visible ? <SheetWayOut close={props.onClose}>{props.children}</SheetWayOut> : null;
   },
 }));
 
-const { SheetCloseContext } = await import('#mobile/components/ui');
+const { SheetWayOut } = await import('#mobile/components/ui');
 const { TrackSheet } = await import('./track-sheet.component');
 
 type Sheet = ComponentProps<typeof TrackSheet>;

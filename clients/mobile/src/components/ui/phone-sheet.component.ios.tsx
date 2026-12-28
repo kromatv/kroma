@@ -3,7 +3,7 @@ import { resolveStyles, styles, useStyleScope, useThemeVersion } from '@kromatv/
 import { useState } from 'react';
 import { FormSheet } from 'react-native-screens/experimental';
 import { SheetFrameContext } from './sheet';
-import { SheetCloseContext } from './sheet-close.component';
+import { SheetWayOut } from './sheet-close.component';
 import { useSheetHandle } from './sheet-handle.hook';
 import type { SheetModalProps } from './sheet-props';
 
@@ -54,7 +54,9 @@ export function PhoneSheet({
       onNativeDismiss={swipedAway}
     >
       <SheetFrameContext value="system">
-        <SheetCloseContext value={close}>{drawn ? children : null}</SheetCloseContext>
+        <SheetWayOut close={close} slides>
+          {drawn ? children : null}
+        </SheetWayOut>
       </SheetFrameContext>
     </FormSheet>
   );

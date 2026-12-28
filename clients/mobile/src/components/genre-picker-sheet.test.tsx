@@ -41,11 +41,7 @@ function sheet(props: Partial<GenrePickerSheetProps> = {}) {
   return onPick;
 }
 
-const tiles = () =>
-  screen
-    .getAllByRole('button')
-    .map((tile) => tile.textContent)
-    .filter(Boolean);
+const tiles = () => screen.queryAllByRole('button').map((tile) => tile.textContent);
 
 beforeEach(() => windowWidth(390));
 

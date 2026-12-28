@@ -1,8 +1,9 @@
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useStyleScope, useThemeVersion } from '@kromatv/ui/kit';
-import { type Ref, useCallback, useImperativeHandle, useRef } from 'react';
+import { type Ref, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { BackHandler } from 'react-native';
 import { sheetChrome } from './sheet';
-import { SheetCloseContext } from './sheet-close.component';
+import { SheetWayOut } from './sheet-close.component';
 import type { SheetHandle, SheetModalProps } from './sheet-props';
 
 function keyboardProps(keyboard: SheetModalProps['keyboard']) {
@@ -22,12 +23,32 @@ function snapProps(share: SheetModalProps['share']) {
     : { enableDynamicSizing: true };
 }
 
-function onShown(onPresent: SheetModalProps['onPresent']) {
-  return (index: number) => {
+function useShown({ onPresent, onDismiss }: Pick<SheetModalProps, 'onPresent' | 'onDismiss'>) {
+  const [shown, setShown] = useState(false);
+  const onChange = (index: number) => {
     if (index >= 0) {
+      setShown(true);
       onPresent?.();
     }
   };
+  const left = () => {
+    setShown(false);
+    onDismiss?.();
+  };
+  return { shown, onChange, left };
+}
+
+function useBackToClose({ shown, close }: { shown: boolean; close: () => void }) {
+  useEffect(() => {
+    if (!shown) {
+      return undefined;
+    }
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      close();
+      return true;
+    });
+    return () => back.remove();
+  }, [shown, close]);
 }
 
 function useDrawerHandle(ref: Ref<SheetHandle> | undefined) {
@@ -42,7 +63,8 @@ function useDrawerHandle(ref: Ref<SheetHandle> | undefined) {
   return sheet;
 }
 
-/** A sheet raised from the bottom edge of a phone. */
+/** A sheet raised from the bottom edge of a phone, which slides back down. A
+ *  press outside closes it too, and so does Android's Back. */
 export function PhoneSheet({
   ref,
   share,
@@ -54,17 +76,21 @@ export function PhoneSheet({
   const scope = useStyleScope();
   const sheet = useDrawerHandle(ref);
   const close = useCallback(() => sheet.current?.dismiss(), [sheet]);
+  const { shown, onChange, left } = useShown({ onPresent, onDismiss });
+  useBackToClose({ shown, close });
   useThemeVersion();
   return (
     <BottomSheetModal
       ref={sheet}
       {...sheetChrome(scope)}
       {...snapProps(share)}
-      onChange={onShown(onPresent)}
-      onDismiss={onDismiss}
+      onChange={onChange}
+      onDismiss={left}
       {...keyboardProps(keyboard)}
     >
-      <SheetCloseContext value={close}>{children}</SheetCloseContext>
+      <SheetWayOut close={close} slides>
+        {children}
+      </SheetWayOut>
     </BottomSheetModal>
   );
 }

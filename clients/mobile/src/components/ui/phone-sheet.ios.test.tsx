@@ -1,5 +1,5 @@
 import { color, KROMA } from '@kromatv/ui/kit';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { createRef, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -158,7 +158,7 @@ describe('a sheet on an iPhone', () => {
     expect(screen.queryByText('Pick a genre')).toBeNull();
   });
 
-  it('leaves on the close button beside its title', () => {
+  it('draws no close button, since the phone slides it away', () => {
     const handle = createRef<SheetHandle>();
     render(
       <SheetModal ref={handle} title="Genres">
@@ -167,9 +167,8 @@ describe('a sheet on an iPhone', () => {
     );
     act(() => handle.current?.present());
 
-    fireEvent.click(screen.getByRole('button'));
-
-    expect(shown()?.isOpen).toBe(false);
+    expect(screen.getByText('Pick a genre')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('has nothing to put away before it is presented', () => {
