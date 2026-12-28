@@ -61,7 +61,11 @@ const toggleVariants = svFor<{
     {
       when: { variant: 'outline', pressed: true },
       style: {
-        root: { borderColor: 'accentWash/45', ':hover': { borderColor: 'accentWash/60' } },
+        root: {
+          borderColor: 'accentWash/45',
+          ':hover': { borderColor: 'accentWash/60' },
+          ':focus': { borderColor: 'transparent' },
+        },
       },
     },
   ],

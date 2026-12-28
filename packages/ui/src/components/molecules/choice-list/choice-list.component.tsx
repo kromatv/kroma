@@ -127,9 +127,10 @@ function Item({ value, disabled, children, actions }: Readonly<ItemProps>) {
         disabled={disabled}
         role={mode === 'multiple' ? 'checkbox' : 'radio'}
         checked={on}
+        chosen={on && ground === 'surface'}
         chevron={false}
         onPress={() => toggle(value)}
-        style={[on && ground === 'surface' ? s.chosen : null, disabled ? s.disabled : null]}
+        style={disabled ? s.disabled : null}
       >
         <ListRow.Leading>{media ?? <Indicator />}</ListRow.Leading>
         {rest}
@@ -183,7 +184,6 @@ function Media({ name, children }: Readonly<ChoiceMediaProps>) {
 }
 
 const s = styles({
-  chosen: { bg: 'accentSoft', border: 'accent' },
   disabled: { opacity: 0.5 },
 });
 

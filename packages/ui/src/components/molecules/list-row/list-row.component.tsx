@@ -39,6 +39,9 @@ interface ListRowRootProps extends Omit<FocusableProps, 'children' | 'style' | '
   /** `danger` for a row whose press leads to losing something: its label and its
    *  `icon` in red. Defaults to `neutral`. */
   tone?: RowTone;
+  /** The accent on the edge of a row that is a card of its own, once it is the
+   *  choice made. Nothing in a <ListRow.Group>, whose rows have no edge. */
+  chosen?: boolean;
   /** Whether the row draws the disclosure chevron. Defaults to true for a
    *  pressable row with no <ListRow.Trailing>. Set false for a row that acts in
    *  place: a choice, a toggle, anything that goes nowhere; set true to keep it
@@ -87,6 +90,7 @@ function Root({
   size: askedSize,
   ground: askedGround,
   tone = 'neutral',
+  chosen,
   chevron,
   children,
   style,
@@ -98,7 +102,7 @@ function Root({
   const { size, metrics, standalone, ground, member, frost } = shell;
   const { leading, content, trailing } = useRowContent(delegate.content, { icon, tone }, size);
   const lead = leading !== null;
-  const vars = { size, standalone, ground, pressable, selected: lit, lead, tone };
+  const vars = { size, standalone, ground, pressable, selected: lit, chosen, lead, tone };
   const slots = listRowVariants(vars);
   const ctx = useMemo(() => ({ size, metrics, slots }), [size, metrics, slots]);
   const end = endOf(chevron ?? (pressable && trailing.length === 0));

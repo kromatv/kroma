@@ -32,6 +32,7 @@ export { ExpandableText } from './expandable-text';
 export type { FlagProps } from './flag';
 export { Flag, isFlagRegion } from './flag';
 export type {
+  ChosenFrameProps,
   Delegate,
   FocusableProps,
   FocusHandle,
@@ -39,7 +40,7 @@ export type {
   FocusState,
   HostElement,
 } from './focusable';
-export { delegateOf, Focusable, FocusRing } from './focusable';
+export { ChosenFrame, delegateOf, Focusable, FocusRing } from './focusable';
 export type {
   FrostBackdropProps,
   FrostCoat,

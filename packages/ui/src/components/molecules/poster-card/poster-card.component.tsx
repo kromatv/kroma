@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { type StyleScope, color, sharedStyle, styles, useStyleScope } from '#ui/core';
 import { typeSpec as textRoles, fontSizes as textSizes } from '#ui/core/tokens';
 import { Box } from '#ui/components/atoms/box';
-import { Focusable, FocusRing } from '#ui/components/atoms/focusable';
+import { ChosenFrame, Focusable, FocusRing } from '#ui/components/atoms/focusable';
 import { Img } from '#ui/components/atoms/img';
 import { Text } from '#ui/components/atoms/text';
 import { WatchedBadge } from '#ui/components/atoms/watched-badge';
@@ -93,7 +93,7 @@ function PosterCard({
           {watched ? <WatchedBadge /> : null}
           {placed.over}
           <CardProgress value={progress} />
-          {selected ? <Box absolute top={0} start={0} end={0} bottom={0} style={s.ring} /> : null}
+          {selected ? <ChosenFrame radius="xl" /> : null}
         </Box>
       </FocusRing>
       {placed.under}
@@ -170,7 +170,6 @@ const BAND = `linear-gradient(to bottom, ${color('black/0')}, ${color('black/70'
 const ramp = styles({ band: gradient(BAND) });
 
 const s = styles({
-  ring: { borderWidth: 3, border: 'accent', radius: 'xl' },
   under: { pt: 10, px: 2, gap: 2 },
   overline: {
     font: 'ui',

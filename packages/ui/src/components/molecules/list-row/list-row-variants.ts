@@ -76,6 +76,9 @@ const listRowVariants = svFor<{
     selected: {
       true: { root: { bg: 'accentSoft' }, label: { color: 'accentText' } },
     },
+    chosen: {
+      true: {},
+    },
     lead: {
       true: {},
     },
@@ -90,6 +93,17 @@ const listRowVariants = svFor<{
       style: { root: { ps: leadInset(size), pe: leadInset(size) } },
     })),
     {
+      when: { chosen: true, standalone: true },
+      style: {
+        root: {
+          bg: 'accentSoft',
+          border: 'accent',
+          ':hover': { bg: 'accentSoft' },
+          ':focus': { borderColor: 'transparent' },
+        },
+      },
+    },
+    {
       when: { tone: 'danger', pressable: true },
       style: { root: { ':hover': { bg: 'danger/8' } } },
     },
@@ -100,6 +114,7 @@ const listRowVariants = svFor<{
     standalone: true,
     ground: 'artwork',
     selected: false,
+    chosen: false,
     lead: false,
     tone: 'neutral',
   },

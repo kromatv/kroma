@@ -1,14 +1,10 @@
 import { useLocale } from '@kromatv/ui';
-import { Box, ListRow, styles, Text } from '@kromatv/ui/kit';
+import { Box, ListRow, Text } from '@kromatv/ui/kit';
 import { offerWords } from '#web/features/setup/module-offer-words';
 import { canChoose, isTaken, type Offer, type OfferState } from '#web/features/setup/module-offers';
 import { PickMark } from '#web/features/setup/modules/pick-mark.component';
 import { useOfferFacts, useOfferNotes } from '#web/features/setup/modules/use-offer-lines.hook';
 import { Image } from '#web/shared/ui';
-
-const s = styles({
-  picked: { bg: 'accentSoft', borderColor: 'accent' },
-});
 
 interface OfferRowProps {
   offer: Offer;
@@ -47,7 +43,7 @@ export function OfferRow({ offer, state, onToggle }: Readonly<OfferRowProps>) {
     <ListRow.Root
       ground="surface"
       chevron={false}
-      style={state === 'picked' ? s.picked : undefined}
+      chosen={state === 'picked'}
       {...pickControl({ offer, state, onToggle })}
     >
       <ListRow.Leading>

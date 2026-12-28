@@ -1,6 +1,15 @@
 import type { ArtOffer, ArtRole } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
-import { Box, Focusable, FocusRing, Icon, Spinner, styles, Text } from '@kromatv/ui/kit';
+import {
+  Box,
+  ChosenFrame,
+  Focusable,
+  FocusRing,
+  Icon,
+  Spinner,
+  styles,
+  Text,
+} from '@kromatv/ui/kit';
 
 import { ART_SHAPE } from '#web/features/catalog/artwork/art-shape';
 import { ArtworkPicture } from '#web/features/catalog/artwork/artwork-picture.component';
@@ -11,7 +20,6 @@ const CHECK = 22;
 
 const s = styles({
   art: { radius: 'md', overflow: 'hidden', bg: 'tint/6' },
-  chosen: { fill: true, radius: 'md', borderWidth: 3, borderColor: 'accent' },
   check: { absolute: true, end: 8, bottom: 8, center: true, radius: 'circle', bg: 'accent' },
   picking: { fill: true, center: true, bg: 'overlay' },
 });
@@ -33,7 +41,7 @@ function Mark({ current, state }: Readonly<{ current: boolean; state: OfferState
   }
   return (
     <>
-      <Box style={s.chosen} />
+      <ChosenFrame radius="md" />
       <Box w={CHECK} h={CHECK} style={s.check}>
         <Icon name="check" size={14} thickness={3} color="accentInk" />
       </Box>
