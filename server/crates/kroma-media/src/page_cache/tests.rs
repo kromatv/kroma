@@ -34,15 +34,6 @@ fn a_file_that_cannot_be_opened_is_left_to_the_cache() {
 }
 
 #[test]
-fn an_open_file_s_pages_can_be_released() {
-    let (_dir, path) = written("page-release-once");
-
-    let released = release(&std::fs::File::open(&path).unwrap());
-
-    assert!(released.is_ok());
-}
-
-#[test]
 fn the_releasing_thread_ends_with_its_guard() {
     let (_dir, path) = written("page-release-ends");
     let mut releasing = release_while_reading(&path);

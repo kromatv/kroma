@@ -1,18 +1,14 @@
-use kroma_pass::Identity;
 use tokio::time::Instant;
 
 use super::*;
+use crate::test_support;
 
 const NOON: u64 = 1_800_000_000;
 
 fn pass(iat: u64, bps: Option<u64>) -> Pass {
     Pass {
-        lic: "one".into(),
-        srv: Identity::from_seed(&[3; 32]).unwrap().public(),
-        iat,
-        exp: iat + A_DAY,
         bps,
-        hosts: vec![],
+        ..test_support::pass(iat)
     }
 }
 

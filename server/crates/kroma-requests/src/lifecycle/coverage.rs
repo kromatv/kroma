@@ -73,7 +73,7 @@ fn reconcile_wanted<S: HostStorage>(state: &S, id: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lifecycle::test_fixtures::breaking_bad;
+    use crate::lifecycle::test_support::breaking_bad;
     use crate::lifecycle::test_support::{host_with_tmdb, insert_req};
 
     fn seasons(listed: &[u32]) -> RequestCoverage {

@@ -12,7 +12,7 @@
 use kroma_primitives::now_secs;
 
 use super::prelude::*;
-use crate::services::reco::evaluate::{Past, RowsTaken, Uptake};
+use crate::services::reco::evaluate::{Past, RowsTaken, Taught, Uptake};
 use crate::db::{self, ForYouShown};
 use crate::state::SharedState;
 
@@ -68,9 +68,7 @@ fn over_all_time(ctx: &JobContext, past: &Past) -> Vec<String> {
     let replay = past.replay(&ctx.state.vectors);
     let taught = replay.taught();
     let mut lines = replay.beside(&targets, taught.as_ref());
-    if let Some(taught) = &taught {
-        lines.extend(taught.lines());
-    }
+    lines.extend(taught.iter().flat_map(Taught::lines));
     lines.extend(replay.learnt(&targets, || !ctx.cancelled()).lines());
     lines.extend(replay.ordered(&ctx.state, &targets, || !ctx.cancelled()).lines());
     lines

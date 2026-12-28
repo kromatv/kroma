@@ -1,6 +1,7 @@
 use anyhow::Result;
 
 use crate::db::{self, Pool};
+use crate::infra::or_warn::OrWarn as _;
 
 use super::{remembered, Arrival};
 
@@ -10,9 +11,7 @@ use super::{remembered, Arrival};
 pub async fn keep(pool: Pool, arrival: Arrival, now_ms: i64) {
     let receiver_id = arrival.row.id.clone();
     let written = tokio::task::spawn_blocking(move || write(&pool, &arrival, now_ms)).await;
-    if let Ok(Err(error)) = written {
-        tracing::warn!("cast: could not keep {receiver_id}: {error:#}");
-    }
+    let _ = written.map(|kept| kept.or_warn(format_args!("cast: could not keep {receiver_id}")));
 }
 
 pub(super) fn write(pool: &Pool, arrival: &Arrival, now_ms: i64) -> Result<()> {

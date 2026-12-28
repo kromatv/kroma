@@ -38,10 +38,10 @@ impl Variant {
     /// a codec this has no name for.
     pub fn of(init: &[u8]) -> Option<Self> {
         let moov = top(init, b"moov")?;
-        let entries: Vec<Child> = children(init, moov.inner())
+        let entries = children(init, moov.inner())
             .filter(|child| &child.kind == b"trak")
-            .map(|trak| sample_entries(init, &trak)?.next())
-            .collect::<Option<_>>()?;
+            .map(|trak| sample_entries(init, &trak)?.next());
+        let entries: Vec<Child> = entries.collect::<Option<_>>()?;
         let codecs = entries
             .iter()
             .map(|entry| codec(init, entry))

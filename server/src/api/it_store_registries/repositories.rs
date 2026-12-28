@@ -2,6 +2,7 @@ use axum::http::StatusCode;
 use base64::Engine as _;
 use ring::rand::SystemRandom;
 use ring::signature::{Ed25519KeyPair, KeyPair};
+use kroma_module_store::preview::preview;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{
@@ -88,6 +89,34 @@ async fn a_repository_lists_the_signed_modules_of_the_branch_its_author_publishe
             "{branch}"
         );
     }
+}
+
+#[tokio::test]
+async fn a_repository_is_previewed_by_its_page_and_by_its_clone_address() {
+    let t = test_app();
+    let author = Author::new();
+    let page = hosted("kroma-registry", json!([author.signed(NOTES)])).await;
+    let clone = format!("{page}.git");
+
+    for address in [&page, &clone] {
+        let shown = preview(&t.supervisor, address).await;
+
+        assert_eq!(shown["signer"], json!(author.key()), "{address}: {shown}");
+        assert_eq!(shown["repository"], json!(true), "{address}");
+    }
+}
+
+#[tokio::test]
+async fn a_repository_that_describes_no_registry_is_previewed_with_the_reason() {
+    let t = test_app();
+    let empty = axum::Router::new().fallback(|| async { axum::Json(json!({})) });
+    let clone = format!("{}/acme/tools.git", stub_service(empty).await);
+
+    let shown = preview(&t.supervisor, &clone).await;
+
+    let error = shown["error"].as_str().unwrap_or_default();
+    assert_eq!(shown["ok"], json!(false));
+    assert!(error.contains("publishes no module"), "{shown}");
 }
 
 #[tokio::test]

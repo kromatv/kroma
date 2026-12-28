@@ -39,14 +39,8 @@ pub async fn image(
 /// `art` from the disk, downloaded there first when it is not kept yet.
 pub(super) async fn served(state: &SharedState, art: Art<'_>) -> Response {
     let picture = remote_art::picture(&state.config.data_dir, remote_art::PROVIDER, art).await;
-    match picture {
-        Some(bytes) => inert_picture(
-            art.content_type(),
-            "public, max-age=31536000, immutable",
-            bytes,
-        ),
-        None => json_error(StatusCode::NOT_FOUND, "image not found"),
-    }
+    let shown = |bytes| inert_picture(art.content_type(), "public, max-age=31536000, immutable", bytes);
+    picture.map_or_else(|| json_error(StatusCode::NOT_FOUND, "image not found"), shown)
 }
 
 /// A picture another host made, sent under a policy that runs nothing in it.

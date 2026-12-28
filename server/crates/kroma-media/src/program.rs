@@ -280,9 +280,8 @@ fn missing() -> Response {
 }
 
 fn insert_seconds(resp: &mut Response, name: &'static str, secs: f64) {
-    if let Ok(v) = HeaderValue::from_str(&format!("{secs:.3}")) {
-        resp.headers_mut().insert(name, v);
-    }
+    let secs = HeaderValue::from_str(&format!("{secs:.3}"));
+    let _ = secs.map(|secs| resp.headers_mut().insert(name, secs));
 }
 
 fn uncached<M: ByteMeter>(content_type: &'static str, bytes: Vec<u8>, meter: M) -> Response {

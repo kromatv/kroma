@@ -78,33 +78,30 @@ fn loaded(id: Option<i64>) -> Option<u64> {
 /// whose folders a scan could not all read, keep what they held as well.
 /// Returns how many texts were written: only the ones that changed.
 pub fn replace(pool: &Pool, texts: &[Text], kept: &HashSet<String>) -> Result<usize> {
-    let rows = texts
-        .iter()
-        .map(|text| {
-            let Text {
-                nfo,
-                tmdb,
-                elsewhere,
-                ..
-            } = text;
-            Ok((
-                nfo.subject_kind,
-                &nfo.subject_id,
-                &nfo.library,
-                &nfo.path,
-                nfo.modified,
-                serde_json::to_string(&text.edit)?,
-                stored(*tmdb),
-                &elsewhere.imdb,
-                stored(elsewhere.tvdb),
-            ))
-        })
-        .collect::<Result<Vec<_>>>()?;
+    let rows = texts.iter().map(|text| {
+        let Text {
+            nfo,
+            tmdb,
+            elsewhere,
+            ..
+        } = text;
+        Ok((
+            nfo.subject_kind,
+            &nfo.subject_id,
+            &nfo.library,
+            &nfo.path,
+            nfo.modified,
+            serde_json::to_string(&text.edit)?,
+            stored(*tmdb),
+            &elsewhere.imdb,
+            stored(elsewhere.tvdb),
+        ))
+    });
     let table = Rewrite {
         table: &TEXTS,
         kept,
     };
-    scanned::rewrite(pool, table, rows)
+    scanned::rewrite(pool, table, rows.collect::<Result<Vec<_>>>()?)
 }
 
 fn read_row(r: &Row) -> rusqlite::Result<(String, Option<Read>)> {

@@ -148,25 +148,12 @@ fn portable_rows(table: &str) -> String {
     }
 }
 
-// The portable tables this database has. A module present on one server and
-// absent on another leaves its tables out, and that is no error.
-fn present_tables(conn: &Connection) -> Result<Vec<&'static str>> {
-    let mut present = Vec::new();
-    for &table in TABLES {
-        if table_exists(conn, table)? {
-            present.push(table);
-        }
-    }
-    Ok(present)
-}
-
 /// Dump every portable table, plus every installed module's own database, to a
-/// [`BackupDoc`]. A table that is absent is skipped rather than erroring, which
-/// is the normal state of a database whose optional features were never used.
+/// [`BackupDoc`].
 pub fn export_portable(pool: &Pool, data_dir: &std::path::Path) -> Result<BackupDoc> {
     let conn = pool.get()?;
     let mut tables = BTreeMap::new();
-    for table in present_tables(&conn)? {
+    for table in TABLES {
         let rows = dump_query(&conn, &format!("SELECT * {}", portable_rows(table)))?;
         tables.insert(table.to_string(), rows);
     }
@@ -217,8 +204,8 @@ pub fn import_portable(
     Ok(Restored { counts, ..modules })
 }
 
-fn clear(conn: &Connection, tables: &[&str]) -> Result<()> {
-    for table in tables {
+fn clear(conn: &Connection) -> Result<()> {
+    for table in TABLES {
         conn.execute(&format!("DELETE {}", portable_rows(table)), [])?;
     }
     Ok(())
@@ -232,12 +219,11 @@ fn restore_all(
     reset: bool,
 ) -> Result<Vec<(String, usize)>> {
     let tx = conn.transaction()?;
-    let present = present_tables(&tx)?;
     if reset {
-        clear(&tx, &present)?;
+        clear(&tx)?;
     }
     let mut summary = Vec::new();
-    for table in present {
+    for &table in TABLES {
         if let Some(rows) = doc.tables.get(table) {
             let restored =
                 restore_rows(&tx, table, rows).with_context(|| format!("restoring {table}"))?;

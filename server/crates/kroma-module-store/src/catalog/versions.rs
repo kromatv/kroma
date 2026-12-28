@@ -102,10 +102,8 @@ fn newest_runnable(entry: &Value, record: &Value, newest: &CatalogModule) -> Opt
     )
     .into_iter()
     .find_map(|version| {
-        let row = signed(
-            &version_row(entry, version, versions.get(version)?)?,
-            &newest.signing,
-        )?;
+        let described = version_row(entry, version, versions.get(version)?)?;
+        let row = signed(&described, &newest.signing)?;
         compat_verdict(&row).is_ok().then_some(row)
     })
 }

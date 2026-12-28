@@ -5,6 +5,7 @@ use crate::db::{Engagement, TitleFacts};
 use crate::model::Reaction;
 use crate::services::reco::Catalog;
 use crate::services::reco::catalog::test_support::film;
+use crate::services::reco::catalog::Traits;
 use crate::services::reco::genre::{COMEDY, HORROR};
 
 const NOW: i64 = 1_800_000_000;
@@ -72,10 +73,10 @@ fn a_theme_nobody_would_say_aloud_is_no_reason() {
         ..film(id, &[], &[], "")
     };
 
-    assert_eq!(
-        Shelf::with([themed("liked"), themed("offered")]).why(),
-        None
-    );
+    let titles = ["liked", "offered"].map(themed);
+    let shelf = Shelf(Catalog::build_with(titles.into(), &Traits::BESIDE));
+
+    assert_eq!(shelf.why(), None);
 }
 
 #[test]

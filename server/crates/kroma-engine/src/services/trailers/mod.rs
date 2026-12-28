@@ -209,9 +209,7 @@ impl Trailers {
             if total <= self.cap_bytes {
                 break;
             }
-            if fs::remove_file(&path).is_ok() {
-                total -= len;
-            }
+            total -= fs::remove_file(&path).map_or(0, |()| len);
         }
     }
 }

@@ -94,17 +94,33 @@ async fn somebody_who_speaks_neither_language_hears_nothing_back() {
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_server_that_speaks_while_it_waits_loses_its_connection() {
-    let relay = relay(|_| {}).await;
-    let key = identity(3);
-    let mut stream = TcpStream::connect(relay.at).await.unwrap();
-    let pass = pass(&key, json!({}));
+async fn challenged(relay: SocketAddr, key: &Identity) -> (TcpStream, [u8; 33]) {
+    let mut stream = TcpStream::connect(relay).await.unwrap();
+    let pass = pass(key, json!({}));
     let length = u16::try_from(pass.len()).unwrap().to_be_bytes();
     let hello = [b"KROMA/T1", &[7; 32][..], &length, pass.as_bytes()].concat();
     stream.write_all(&hello).await.unwrap();
     let mut asked = [0; 33];
     stream.read_exact(&mut asked).await.unwrap();
+    (stream, asked)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_leaves_before_it_proves_its_key_is_told_nothing_more() {
+    let relay = relay(|_| {}).await;
+    let (mut stream, _) = challenged(relay.at, &identity(3)).await;
+
+    stream.shutdown().await.unwrap();
+
+    let closed = timeout(SOON, stream.read(&mut [0; 1])).await.unwrap();
+    assert_eq!(closed.unwrap(), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_speaks_while_it_waits_loses_its_connection() {
+    let relay = relay(|_| {}).await;
+    let key = identity(3);
+    let (mut stream, asked) = challenged(relay.at, &key).await;
     let signed = key.answer(world::NAME, &asked[1..]);
     let length = u16::try_from(signed.len()).unwrap().to_be_bytes();
     stream

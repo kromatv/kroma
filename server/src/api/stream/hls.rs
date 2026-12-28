@@ -94,13 +94,9 @@ async fn named_for_a_tv(
     let id = &wanted.item.id;
     let (init, _) = engine.file(id, mode, anchor, audio, INIT).await?;
     let variant = Variant::of(&init);
-    info!(
-        item = %id,
-        mode = mode.token(),
-        named = variant.as_ref().map(Variant::to_string),
-        agent = headers.get(header::USER_AGENT).and_then(|agent| agent.to_str().ok()),
-        "opened a film for a Google Cast TV"
-    );
+    let (mode, named) = (mode.token(), variant.as_ref().map(Variant::to_string));
+    let agent = headers.get(header::USER_AGENT).and_then(|agent| agent.to_str().ok());
+    info!(item = %id, mode, named, agent, "opened a film for a Google Cast TV");
     variant
 }
 

@@ -45,14 +45,10 @@ fn write(original: &Connection, draft: &Path) -> Result<()> {
 fn reads_back(original: &Connection, draft: &Path) -> Result<()> {
     let copy = Connection::open_with_flags(draft, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     let verdict = checked(&copy)?;
-    ensure!(
-        verdict == "ok" || verdict == checked(original)?,
-        "the copy does not read back whole: {verdict}"
-    );
-    ensure!(
-        user_version(&copy)? == user_version(original)?,
-        "the copy is not at the version it was taken from"
-    );
+    let whole = verdict == "ok" || verdict == checked(original)?;
+    ensure!(whole, "the copy does not read back whole: {verdict}");
+    let as_it_was = user_version(&copy)? == user_version(original)?;
+    ensure!(as_it_was, "the copy is not at the version it was taken from");
     Ok(())
 }
 
@@ -62,9 +58,7 @@ fn checked(conn: &Connection) -> Result<String> {
 
 #[cfg(unix)]
 fn flush_folder_of(copy: &Path) {
-    if let Some(Ok(folder)) = copy.parent().map(File::open) {
-        let _ = folder.sync_all();
-    }
+    let _ = copy.parent().map(|folder| File::open(folder)?.sync_all());
 }
 
 #[cfg(not(unix))]

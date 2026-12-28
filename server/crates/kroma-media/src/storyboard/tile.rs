@@ -51,12 +51,9 @@ fn measure(input: &str, dur_s: f64, need: Footprint) -> Decode {
     // No GPU device node means `-hwaccel auto` can only fall back to software,
     // so the head-to-head (four more full keyframe decodes, ~10 s on a weak
     // NAS) would be pure startup waste. A GPU-less Synology box lands here.
-    #[cfg(target_os = "linux")]
-    if !Path::new("/dev/dri").exists() {
-        info!("storyboard decode path: software (no /dev/dri)");
-        return Decode::Keyframes;
-    }
-    race(input, dur_s, need).unwrap_or(Decode::Keyframes)
+    let may_have_a_gpu = cfg!(not(target_os = "linux")) || Path::new("/dev/dri").exists();
+    let raced = may_have_a_gpu.then(|| race(input, dur_s, need)).flatten();
+    raced.unwrap_or(Decode::Keyframes)
 }
 
 fn race(input: &str, dur_s: f64, need: Footprint) -> Option<Decode> {
@@ -183,10 +180,9 @@ pub fn fill_gaps(scratch: &Path, count: u32) {
         )))
         .args(["-frames:v", "1"])
         .arg(&black);
-    if run_capturing(cmd, TILE_TIMEOUT).is_ok() {
-        for index in missing {
-            let _ = std::fs::copy(&black, scratch.join(name_of(index)));
-        }
+    let _ = run_capturing(cmd, TILE_TIMEOUT);
+    for index in missing {
+        let _ = std::fs::copy(&black, scratch.join(name_of(index)));
     }
 }
 

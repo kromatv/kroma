@@ -146,3 +146,6 @@ fn is_listened_on(at: SocketAddr) -> bool {
 pub(crate) fn late(_: Elapsed) -> io::Error {
     io::ErrorKind::TimedOut.into()
 }
+
+#[cfg(test)]
+mod tests;

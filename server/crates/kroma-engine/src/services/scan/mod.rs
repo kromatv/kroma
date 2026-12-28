@@ -185,12 +185,8 @@ pub fn walk_libraries(
             unreadable,
             dropped,
         } => {
-            warn!(
-                libraries = walk.defs.len(),
-                unreadable,
-                libraries_removed = dropped,
-                "configured libraries produced no items; kept their stored titles and pruned none (mount offline?)"
-            );
+            let libraries = walk.defs.len();
+            warn!("no file in {libraries} libraries, {unreadable} unreadable: their titles are kept (a mount offline?)");
             Ok(Scanned::MountOffline { dropped })
         }
     }

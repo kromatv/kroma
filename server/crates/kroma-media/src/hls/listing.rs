@@ -71,9 +71,7 @@ impl Group<'_> {
     }
 
     fn entries(&self) -> Vec<Entry> {
-        let Some((first, last)) = self.pieces.first().zip(self.pieces.last()) else {
-            return Vec::new();
-        };
+        let Some((first, last)) = self.pieces.first().zip(self.pieces.last()) else { return Vec::new() };
         let in_parts = self.detail.is_in_parts() && first.starts_at() < PARTS_SECONDS;
         match seg_index(first.name).filter(|_| in_parts) {
             Some(segment) => Part::all(segment, first.seconds, PART_SECONDS)

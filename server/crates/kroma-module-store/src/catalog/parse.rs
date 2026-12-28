@@ -134,10 +134,8 @@ pub async fn fetch(
 ) -> anyhow::Result<Listing> {
     let index = Index::read(registries, url).await?;
     let mut modules = Vec::with_capacity(index.entries().len());
-    for entry in index.entries() {
-        let Some(newest) = signed(entry, signing) else {
-            continue;
-        };
+    let listed = index.entries().iter().filter_map(|entry| Some((entry, signed(entry, signing)?)));
+    for (entry, newest) in listed {
         modules.push(super::versions::runnable(registries, &index.url, entry, newest).await);
     }
     Ok(Listing {

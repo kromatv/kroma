@@ -149,8 +149,7 @@ mod tests {
     fn pointing_at_a() -> Point {
         Point::stub("embedder", |method, _| match method {
             "meta" => Some(serde_json::json!({ "dim": 2, "relevance_floor": 0.5 })),
-            "embed" => Some(serde_json::json!([1.0, 0.0])),
-            _ => None,
+            _ => Some(serde_json::json!([1.0, 0.0])),
         })
     }
 

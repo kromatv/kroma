@@ -199,10 +199,8 @@ pub async fn ask_activation(
         to: &email.to,
         rendered: &rendered,
     };
-    with_session(settings, pool, target, call)
-        .await
-        .map(|_| Delivery::Relay)
-        .map_err(|e| e.to_string())
+    let sent = with_session(settings, pool, target, call).await;
+    sent.map(|_| Delivery::Relay).map_err(|e| e.to_string())
 }
 
 /// A short probe to the owner's own address through the relay: proves the

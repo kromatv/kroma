@@ -79,9 +79,7 @@ impl Folders {
     pub fn new(files: Vec<PathBuf>, videos: impl IntoIterator<Item = PathBuf>) -> Self {
         let mut folders: HashMap<PathBuf, Folder> = HashMap::new();
         for file in files {
-            let (Some(dir), Some(stem)) = (file.parent(), file.file_stem()) else {
-                continue;
-            };
+            let (Some(dir), Some(stem)) = (file.parent(), file.file_stem()) else { continue };
             let stem = stem.to_string_lossy().to_lowercase();
             folders
                 .entry(dir.to_path_buf())

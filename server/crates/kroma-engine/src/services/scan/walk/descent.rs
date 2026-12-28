@@ -58,14 +58,8 @@ impl Descent {
     // jwalk compares a link's raw target with its ancestors, so it misses `link -> .`: two of
     // those in one directory make 2^32 paths before the kernel's limit of 32 links.
     fn first_descent(&self, dir: &Path) -> bool {
-        let Ok(resolved) = dir.canonicalize() else {
-            return false;
-        };
-        let mut seen = self
-            .descended
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        seen.insert(resolved)
+        let mut seen = self.descended.lock().unwrap_or_else(PoisonError::into_inner);
+        dir.canonicalize().is_ok_and(|resolved| seen.insert(resolved))
     }
 }
 

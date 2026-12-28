@@ -113,9 +113,7 @@ pub(super) fn removed(
     pool: &Pool,
     list: Option<&[LibraryDef]>,
 ) -> Result<Vec<HeldLibrary>, ImportError> {
-    let Some(list) = list else {
-        return Ok(Vec::new());
-    };
+    let Some(list) = list else { return Ok(Vec::new()) };
     match settings::refusal(pool, &json!(list)).map_err(ImportError::Db)? {
         Some(Refusal::LeavesOut(left_out)) => Ok(left_out),
         Some(Refusal::NotAList) | None => Ok(Vec::new()),

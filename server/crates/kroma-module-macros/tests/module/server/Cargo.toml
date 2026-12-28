@@ -1,0 +1,12 @@
+[package]
+name = "kroma-test-module"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "A crate laid out like a module's, where the tests expand the macros that read a module's own files."
+license.workspace = true
+publish = false
+
+[dev-dependencies]
+kroma-macros = { path = "../../../../kroma-macros" }
+kroma-module-sdk = { path = "../../../../kroma-module-sdk", features = ["storage"] }

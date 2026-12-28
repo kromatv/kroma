@@ -143,3 +143,6 @@ async fn spoke(stream: &TcpStream) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

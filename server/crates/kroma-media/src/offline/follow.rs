@@ -92,11 +92,9 @@ impl Follow {
         let want = (end - self.sent).min(CHUNK);
         let mut chunk = Vec::with_capacity(usize::try_from(want).unwrap_or(0));
         (&mut self.file).take(want).read_to_end(&mut chunk).await?;
-        if chunk.is_empty() {
-            return Err(io::ErrorKind::UnexpectedEof.into());
-        }
         self.sent += chunk.len() as u64;
-        Ok(Bytes::from(chunk))
+        let read = (!chunk.is_empty()).then(|| Bytes::from(chunk));
+        read.ok_or_else(|| io::ErrorKind::UnexpectedEof.into())
     }
 }
 

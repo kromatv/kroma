@@ -11,6 +11,7 @@ use kroma_domain::DeliveryStatus;
 use kroma_primitives::excerpt;
 
 use crate::db::Pool;
+use crate::infra::or_warn::OrWarn as _;
 use crate::services::auth::random_token;
 use crate::services::jobs::now_ms;
 use crate::services::scan::short_hash;
@@ -64,9 +65,7 @@ pub fn attempt(
         error: error.map(|said| readable(said, &sub.endpoint)),
         created_at: now_ms(),
     };
-    if let Err(e) = db.get().and_then(|conn| record(&conn, &delivery)) {
-        tracing::debug!(error = %e, status = status.as_str(), "could not record a push attempt");
-    }
+    db.get().and_then(|conn| record(&conn, &delivery)).or_warn("could not record a push attempt");
 }
 
 /// Write down that a push was stopped before it was built, once per device that

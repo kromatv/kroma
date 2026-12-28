@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, bail};
 use kroma::host::process::{Child, Command};
 
 use super::api::{AddOptions, Api, OUTLIVES_THE_CALLER_MS, TIMEOUT_HEADER};
@@ -122,27 +122,24 @@ impl Job {
         self.output.extend(self.child.read_stdout(OUTPUT_BYTES));
     }
 
-    fn outcome(&mut self, code: i32) -> Option<Result<Added>> {
+    fn outcome(&mut self) -> Result<Option<Added>> {
+        let ended = self.child.try_wait().map_err(anyhow::Error::msg)?;
+        let Some(code) = ended else { return Ok(None) };
         self.collect_output();
         if code == CURL_TIMED_OUT {
-            let timed_out = Unresolved("timed out adding torrent".to_string());
-            return Some(Err(timed_out.into()));
+            return Err(Unresolved("timed out adding torrent".to_string()).into());
         }
         if code != 0 {
             let said = self.child.read_stderr(OUTPUT_BYTES);
             let said = String::from_utf8_lossy(&said);
-            let failed = anyhow!("curl exited with code {code}: {}", said.trim());
-            return Some(Err(failed));
+            bail!("curl exited with code {code}: {}", said.trim());
         }
         let text = String::from_utf8_lossy(&self.output);
-        let (body, status) = text.rsplit_once(STATUS_MARK)?;
-        let answer = match status.trim().parse::<u16>() {
-            Ok(status) if (200..300).contains(&status) => {
-                serde_json::from_str::<Added>(body).map_err(anyhow::Error::from)
-            }
+        let Some((body, status)) = text.rsplit_once(STATUS_MARK) else { return Ok(None) };
+        match status.trim().parse::<u16>() {
+            Ok(status) if (200..300).contains(&status) => Ok(Some(serde_json::from_str(body)?)),
             _ => Err(refused(body)),
-        };
-        Some(answer)
+        }
     }
 }
 
@@ -184,11 +181,7 @@ impl Adding {
         if job.started.elapsed() >= CONFIG_READ_WINDOW {
             scrub(&mut job.config);
         }
-        let outcome = match job.child.try_wait() {
-            Ok(ended) => ended.and_then(|code| job.outcome(code)),
-            Err(reason) => Some(Err(anyhow!(reason))),
-        };
-        let Some(outcome) = outcome else {
+        let Some(outcome) = job.outcome().transpose() else {
             return Some(Err(StillAdding.into()));
         };
         scrub(&mut job.config);
@@ -208,11 +201,9 @@ impl Adding {
             return;
         };
         scrub(&mut job.config);
-        match job.child.try_wait() {
-            Ok(Some(code)) => {
-                if let Some(Ok(added)) = job.outcome(code) {
-                    let _ = self.api.delete(&added.details.info_hash);
-                }
+        match job.outcome() {
+            Ok(Some(added)) => {
+                let _ = self.api.delete(&added.details.info_hash);
             }
             _ => job.child.kill(),
         }
@@ -289,9 +280,10 @@ mod tests {
     #[test]
     fn a_curl_that_fails_is_quoted_and_one_that_ran_out_of_time_may_be_tried_again() {
         let mut failing = ended("sleep 0.1; echo no route >&2; exit 7");
+        let mut slow = ended(&format!("exit {CURL_TIMED_OUT}"));
 
-        let failed = failing.outcome(7).unwrap().err().unwrap();
-        let timed_out = failing.outcome(CURL_TIMED_OUT).unwrap().err().unwrap();
+        let failed = failing.outcome().unwrap_err();
+        let timed_out = slow.outcome().unwrap_err();
 
         assert_eq!(failed.to_string(), "curl exited with code 7: no route");
         assert!(timed_out.is::<Unresolved>());

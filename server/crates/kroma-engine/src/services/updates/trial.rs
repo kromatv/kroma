@@ -89,9 +89,7 @@ pub(super) fn word_of(dir: &Path, target: &Target) -> Option<String> {
     let path = dir.join(WORD);
     let word = read::<Word>(&path).filter(|word| word.build == target.build);
     let _ = std::fs::remove_file(path);
-    let reason = word?
-        .reason
-        .unwrap_or_else(|| "it stopped before it could serve".into());
+    let reason = word?.reason.unwrap_or_else(|| "it stopped before it could serve".into());
     Some(format!(
         "{target} could not start, so this server went back to the build before it. Nothing was lost. The reason: {reason}"
     ))

@@ -57,9 +57,7 @@ fn start() -> Sender<Pool> {
     let started = thread::Builder::new()
         .name("kroma-wal".into())
         .spawn(move || fold_each(&asked));
-    if let Err(error) = started {
-        tracing::warn!(%error, "the write-ahead log is folded back in the commits that fill it");
-    }
+    let _ = started.inspect_err(|e| tracing::warn!("only the commits fold the write-ahead log back: {e}"));
     behind
 }
 

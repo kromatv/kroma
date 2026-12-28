@@ -67,6 +67,18 @@ async fn a_segment_pruned_while_it_is_waited_for_is_given_up_at_once() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_segment_pruned_before_it_is_asked_for_is_refused_at_once() {
+    let (session, _dir) = session("hls-joined-pruned");
+    let asked = Instant::now();
+    session.window.prune(4);
+
+    let bytes = session.joined(3..=3, None).await;
+
+    assert_eq!(bytes, None);
+    assert!(asked.elapsed() < FILE_WAIT);
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_playlist_is_held_until_its_opening_is_there() {
     let (session, dir) = session("hls-opening-late");
     let at = dir.path().join("index.m3u8");
