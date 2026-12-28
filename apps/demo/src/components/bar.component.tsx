@@ -1,6 +1,5 @@
 import { site } from '@kromatv/site-meta';
 import { IconDownload, IconRefresh } from '@tabler/icons-react';
-import lockup from '#demo/assets/lockup.svg';
 import { ClientTabs, type ClientTabsProps } from '#demo/components/client-tabs.component';
 
 const ACTION =
@@ -16,10 +15,7 @@ export interface BarProps extends ClientTabsProps {
 export function Bar({ onAgain, ...tabs }: Readonly<BarProps>) {
   const { t } = tabs;
   return (
-    <header className="flex h-13 shrink-0 items-center justify-between gap-2 border-border border-b px-3">
-      <a href="/" className="hidden flex-1 rounded-sm sm:block">
-        <img src={lockup} alt={site.name} className="h-5 w-auto" />
-      </a>
+    <header className="flex h-13 shrink-0 items-center justify-between gap-2 border-border border-b px-3 sm:before:flex-1">
       <ClientTabs {...tabs} />
       <div className="flex flex-1 justify-end gap-1">
         <button type="button" onClick={onAgain} title={t('start_again')} className={ACTION}>
