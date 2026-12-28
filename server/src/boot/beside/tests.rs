@@ -1,6 +1,6 @@
 use axum::body::Body;
 use axum::routing::get;
-use tokio::net::TcpStream;
+use tokio::net::TcpListener;
 use tokio::time::Instant;
 use tower::ServiceExt;
 
@@ -49,15 +49,15 @@ async fn the_servers_own_https_opens_and_closes_with_them() {
     let ways = WaysBeside::open(&t.state, Router::new(), Some(any_port));
 
     let port = ways.https.listening().await.unwrap().port();
-    let while_open = TcpStream::connect(("127.0.0.1", port)).await;
+    let while_open = TcpListener::bind(("127.0.0.1", port)).await;
     ways.close().await;
-    let closed = tokio::time::timeout(Duration::from_secs(10), async {
-        while TcpStream::connect(("127.0.0.1", port)).await.is_ok() {
+    let freed = tokio::time::timeout(Duration::from_secs(10), async {
+        while TcpListener::bind(("127.0.0.1", port)).await.is_err() {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     })
     .await;
 
-    assert!(while_open.is_ok());
-    assert!(closed.is_ok());
+    assert!(while_open.is_err());
+    assert!(freed.is_ok());
 }
