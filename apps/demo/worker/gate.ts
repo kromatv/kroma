@@ -6,7 +6,8 @@ interface Closed {
   path: RegExp;
 }
 
-// Whatever fetches from the internet, takes a file, replaces the program or sends a message.
+// Whatever fetches from the internet, takes a file, replaces the program, sends a message or
+// offers a way around this Worker.
 const CLOSED: readonly Closed[] = [
   { path: /^\/api\/admin\/store\/(install|inspect|plan|update|registry)/ },
   { path: /^\/api\/admin\/store\/[^/]+$/, method: 'DELETE' },
@@ -23,6 +24,7 @@ const CLOSED: readonly Closed[] = [
   { path: /^\/api\/admin\/imports(\/|$)/, method: 'POST' },
   { path: /^\/api\/admin\/notifications\/image$/ },
   { path: /^\/api\/items\/[^/]+\/download/ },
+  { path: /^\/api\/server\/direct/ },
 ];
 
 const LARGEST_BODY = 64 * 1024;

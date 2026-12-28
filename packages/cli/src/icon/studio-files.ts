@@ -59,8 +59,10 @@ export function sourceStudio(dir: string): StudioFiles {
       }
       starting ??= serveSource(dir);
       const { pathname, search } = new URL(request.url);
-      const at = (await starting).resolvedUrls?.local[0];
-      return fetch(new URL(pathname + search, at), { headers: request.headers });
+      const page = new URL('/', (await starting).resolvedUrls?.local[0]);
+      page.pathname = pathname;
+      page.search = search;
+      return fetch(page, { headers: request.headers });
     },
     close: async () => (await starting)?.close(),
   };

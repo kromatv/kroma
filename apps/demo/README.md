@@ -41,6 +41,8 @@ serves. The TV app is `clients/tv-web`, built under `/tv/`.
 - What installs a program, restarts the server, sends mail, or asks another
   service is refused by the Worker. The pages are there, their buttons answer
   that this is closed in the demo.
+- No server says its own address, so an app never looks for it on the visitor's
+  network.
 - A cookie is signed, so nobody can write another visitor's.
 - No other site can put the demo in a frame.
 
@@ -58,7 +60,8 @@ changed, until the next day or month.
 That server stands behind the Worker, at the same address: the Worker is on a
 route of demo.kroma.tv, whose DNS record leads to the shared server. An app that
 is given demo.kroma.tv as its server, such as `bun run simulate:tizen`, never
-came in through the page and talks to the shared server too.
+came in through the page and talks to the shared server too. A redirect rule of
+the zone sends http to https, which the cookie needs.
 
 ## Working on it
 
