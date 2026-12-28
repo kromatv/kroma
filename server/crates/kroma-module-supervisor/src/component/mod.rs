@@ -95,7 +95,7 @@ impl Supervisor {
         let start = Start::prepared(self, wiring, self.subject_to_start(id)?)?;
         let served = start.serve(compiled.component)?;
         let endpoint = served.endpoint.clone();
-        self.procs.write().unwrap().insert(id.to_string(), served);
+        self.keep_running(id, served)?;
         self.say(
             id,
             &hosts::contained(compiled.readied, compiled.compilation, started),
