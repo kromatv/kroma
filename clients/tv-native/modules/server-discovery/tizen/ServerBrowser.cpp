@@ -3,6 +3,7 @@
 #include "DnsMessage.h"
 
 #include <arpa/inet.h>
+#include <fcntl.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <sys/socket.h>
@@ -36,6 +37,9 @@ class Socket {
       error_ = lastError();
       return;
     }
+#ifdef FD_CLOEXEC
+    ::fcntl(fd_, F_SETFD, FD_CLOEXEC);
+#endif
     const int ttl = kMulticastTtl;
     ::setsockopt(fd_, IPPROTO_IP, IP_MULTICAST_TTL, &ttl, sizeof ttl);
     sockaddr_in any{};
@@ -78,7 +82,7 @@ class Socket {
   }
 
  private:
-  int fd_ = ::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+  int fd_ = ::socket(AF_INET, SOCK_DGRAM, 0);
   std::error_code error_;
 };
 
