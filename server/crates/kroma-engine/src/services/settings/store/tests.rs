@@ -207,6 +207,21 @@ fn a_library_list_that_keeps_every_held_library_is_saved_by_each_writer() {
 }
 
 #[test]
+fn a_value_that_did_not_read_is_forgotten_with_its_prefix_alone() {
+    let pool = test_pool();
+    pool.sql(
+        "INSERT INTO settings (key,value,updated_at)
+         VALUES ('serverName','{','now'), ('com.example.notes/limit','{','now')",
+    );
+    let s = Settings::load(&pool);
+
+    s.remove_prefixed(&pool, "com.example.notes/").unwrap();
+
+    assert_eq!(s.stored("com.example.notes/limit"), Some(Value::Null));
+    assert_eq!(s.stored("serverName"), None);
+}
+
+#[test]
 fn removing_a_prefix_forgets_its_values_here_and_on_disk_and_keeps_the_rest() {
     let pool = test_pool();
     let s = Settings::load(&pool);
