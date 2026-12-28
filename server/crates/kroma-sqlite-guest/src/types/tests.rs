@@ -6,7 +6,7 @@ use super::*;
 use crate::Error;
 
 fn bound(value: impl ToSql) -> Value {
-    value.to_sql().unwrap().into_value()
+    value_of(&value).unwrap()
 }
 
 fn text(value: &str) -> Value {
@@ -60,7 +60,7 @@ fn every_integer_type_binds_as_an_integer_and_reads_back() {
 
 #[test]
 fn an_integer_sqlite_cannot_hold_does_not_bind() {
-    let refused = u64::MAX.to_sql();
+    let refused = value_of(&u64::MAX);
 
     assert!(matches!(refused, Err(Error::ToSqlConversionFailure(_))));
 }
@@ -135,14 +135,31 @@ fn nothing_binds_as_a_null_and_reads_back_as_none() {
 }
 
 #[test]
-fn a_value_already_converted_binds_as_it_is() {
-    let owned = ToSqlOutput::from(text("a"));
-    let borrowed = ToSqlOutput::Borrowed(ValueRef::Integer(3));
+fn a_type_of_a_module_says_itself_what_it_binds() {
+    enum Mark {
+        Unread,
+        Blank,
+        Share(f64),
+    }
+    impl ToSql for Mark {
+        fn to_sql(&self, a: Assign) -> crate::Result<()> {
+            match self {
+                Self::Unread => a.assign_null(),
+                Self::Blank => a.assign_empty_text(),
+                Self::Share(share) => a.assign_real(*share),
+            }
+        }
+    }
 
+    assert_eq!(bound(Mark::Unread), Value::Null);
+    assert_eq!(bound(Mark::Blank), text(""));
+    assert_eq!(bound(Mark::Share(0.5)), Value::Real(0.5));
+}
+
+#[test]
+fn a_value_already_converted_binds_as_it_is() {
     assert_eq!(bound(text("a")), text("a"));
     assert_eq!(bound(ValueRef::Real(1.5)), Value::Real(1.5));
-    assert_eq!(bound(owned), text("a"));
-    assert_eq!(bound(borrowed), Value::Integer(3));
 }
 
 #[test]

@@ -64,7 +64,7 @@ base64 = "0.23"
 # Embedded SQLite compiled from source. Shared by kroma-db + the binary.
 # `hooks` is what exposes `Connection::authorizer`, the per-connection scope a
 # module's core-database grant is enforced with (see kroma-db's `grant`).
-rusqlite = { version = "0.40", features = ["backup", "bundled", "hooks"] }
+rusqlite = { version = "0.44", features = ["backup", "bundled", "hooks"] }
 # HTTP / async runtime, shared by kroma-engine (i18n extractor, stream, services)
 # and the binary (router + handlers).
 axum = { version = "0.8", features = ["macros", "ws"] }
