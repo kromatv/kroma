@@ -1,8 +1,8 @@
 import { IconButton, Row } from '@kromatv/ui/kit';
-import type { HoldEntry } from './hold-menu/hold-menu-props';
+import type { MoreEntry } from './more-actions.component';
 
 interface SwipedActionsProps {
-  entries: readonly HoldEntry[];
+  entries: readonly MoreEntry[];
   /** Puts the row back in its place, which a press does before it acts. */
   close: () => void;
 }

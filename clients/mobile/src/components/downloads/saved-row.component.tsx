@@ -1,10 +1,8 @@
 import { continueLabel, titleRuntime } from '@kromatv/core';
 import { useFormat } from '@kromatv/ui';
-import { Icon, ListRow, styles, Text } from '@kromatv/ui/kit';
+import { Icon, ListRow, Menu, type MenuHold, styles, Text } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
-import { HoldMenu } from '#mobile/components/hold-menu/hold-menu.component';
-import type { Hold, HoldEntry } from '#mobile/components/hold-menu/hold-menu-props';
 import { SwipeRow } from '#mobile/components/swipe-row.component';
 import { WatchedBar } from '#mobile/components/title-page/watched-bar.component';
 import { type DownloadEntry, useDownloads } from '#mobile/lib/downloads';
@@ -24,13 +22,7 @@ interface SavedRowProps {
 export function SavedRow({ entry, name }: Readonly<SavedRowProps>) {
   const t = useT();
   const { remove } = useDownloads();
-  const drop: HoldEntry = {
-    key: 'delete',
-    icon: 'trash',
-    symbol: 'trash',
-    label: t('offline.remove'),
-    onSelect: () => void remove(entry.item.id),
-  };
+  const drop = () => void remove(entry.item.id);
 
   return (
     <SwipeRow
@@ -38,19 +30,24 @@ export function SavedRow({ entry, name }: Readonly<SavedRowProps>) {
         <DeleteAction
           onPress={() => {
             close();
-            drop.onSelect();
+            drop();
           }}
         />
       )}
     >
-      <HoldMenu name={name} entries={[drop]} corner={radius.md}>
-        {(hold) => <PlayedOnPress entry={entry} name={name} hold={hold} />}
-      </HoldMenu>
+      <Menu.Root label={name}>
+        <Menu.Region asChild>
+          <PlayedOnPress entry={entry} name={name} />
+        </Menu.Region>
+        <Menu.Item icon="trash" tone="danger" onSelect={drop}>
+          {t('offline.remove')}
+        </Menu.Item>
+      </Menu.Root>
     </SwipeRow>
   );
 }
 
-function PlayedOnPress({ entry, name, hold }: Readonly<SavedRowProps & { hold: Hold }>) {
+function PlayedOnPress({ entry, name, ...hold }: Readonly<SavedRowProps & MenuHold>) {
   const t = useT();
   const fmt = useFormat();
   const router = useRouter();

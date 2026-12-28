@@ -1,28 +1,11 @@
-import {
-  type ReactElement,
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type ReactElement, type ReactNode, type RefObject, useMemo } from 'react';
 import type { View } from 'react-native';
 import { IconButton, type IconButtonProps } from '#ui/components/atoms/icon-button';
-import { useControl } from '#ui/lib/control';
 import { useGroupSlot } from '#ui/lib/parts/group-shape';
 import { directChildren } from '#ui/lib/parts/parts';
 import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
 import { MenuChoiceKeepers } from './menu-choice';
-import {
-  MenuContext,
-  type MenuDismissReason,
-  type MenuOpenDetails,
-  type MenuPoint,
-  type MenuState,
-  menuControl,
-  useMenu,
-} from './menu-context';
+import { MenuContext, type MenuOpenDetails, MenuTreeContext, useMenu } from './menu-context';
 import { Group, GroupLabel, Header, Separator } from './menu-group.component';
 import { Item, Trailing } from './menu-item';
 import { Region } from './menu-region.component';
@@ -30,6 +13,7 @@ import { Indicator } from './menu-row.component';
 import { Submenu } from './menu-submenu.component';
 import { MenuSurface } from './menu-surface.component';
 import { isEntry, menuOf } from './menu-tree';
+import { useMenuRoot } from './use-menu-root.hook';
 
 type MenuPresentation = SurfacePresentation;
 
@@ -60,37 +44,26 @@ function Root({
   children,
   ...props
 }: Readonly<MenuRootProps>) {
-  const [{ open, setOpen, trigger }] = useControl(menuControl, props);
-  const anchor = useRef<View>(null);
-  const [point, setPoint] = useState<MenuPoint | null>(null);
-  const { level, choices } = menuOf(children, label);
-
-  const dismiss = (reason: MenuDismissReason) => setOpen(false, reason);
-  const openAt = useCallback(
-    (at: MenuPoint | null) => {
-      setPoint(at);
-      trigger();
-    },
-    [trigger],
+  const { state, origin } = useMenuRoot({ label, ...props });
+  const tree = useMemo(
+    () => ({ ...menuOf(children, label), presentation }),
+    [children, label, presentation],
   );
-
-  const state = useMemo<MenuState>(
-    () => ({ open, label, anchor, setOpen, trigger, openAt }),
-    [open, label, setOpen, trigger, openAt],
-  );
-
   return (
     <MenuContext value={state}>
-      {directChildren(children).filter((node) => !isEntry(node))}
-      <MenuChoiceKeepers groups={choices}>
+      <MenuTreeContext value={tree}>
+        {directChildren(children).filter((node) => !isEntry(node))}
+      </MenuTreeContext>
+      <MenuChoiceKeepers groups={tree.choices}>
         <MenuSurface
-          open={open}
+          open={state.open && origin.by !== 'system'}
+          held={origin.by === 'region'}
           presentation={presentation}
-          level={level}
+          level={tree.level}
           align={align}
-          anchor={anchor}
-          point={point}
-          onDismiss={dismiss}
+          anchor={state.anchor}
+          point={origin.point}
+          onDismiss={(reason) => state.setOpen(false, reason)}
         />
       </MenuChoiceKeepers>
     </MenuContext>
@@ -176,16 +149,9 @@ export type {
   MenuRadioDetails,
   MenuRadioGroupProps,
 } from './menu-choice';
-export type { MenuOpenReason } from './menu-context';
+export type { MenuDismissReason, MenuOpenReason } from './menu-context';
 export type { MenuItemProps, MenuTone } from './menu-item';
-export type { MenuRegionProps, MenuSide } from './menu-region.component';
+export type { MenuHold, MenuRegionProps, MenuSide } from './menu-region.component';
 export type { MenuSubmenuProps } from './menu-submenu.component';
-export type {
-  MenuDismissReason,
-  MenuOpenDetails,
-  MenuPresentation,
-  MenuRootProps,
-  MenuTriggerBind,
-  MenuTriggerProps,
-};
+export type { MenuOpenDetails, MenuPresentation, MenuRootProps, MenuTriggerBind, MenuTriggerProps };
 export { Menu };

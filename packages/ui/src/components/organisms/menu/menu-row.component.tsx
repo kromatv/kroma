@@ -12,7 +12,7 @@ import { RadioFace } from '#ui/components/atoms/radio';
 import { Text } from '#ui/components/atoms/text';
 import { a11yState } from '#ui/lib/a11y/a11y';
 import { platformRole } from '#ui/lib/a11y/control-role';
-import { CONTROL, useEntryDefaults } from '#ui/lib/field/field-shell';
+import { CONTROL, type ControlSize, useEntryDefaults } from '#ui/lib/field/field-shell';
 import { cloneHost } from '#ui/lib/parts/slot.component';
 import { type MenuRowState, useOptionalMenuRow } from './menu-context';
 
@@ -35,19 +35,18 @@ const menuItemVariants = sv({
     },
     size: {
       sm: {},
+      md: { root: { gap: 14, minH: 58 } },
       tv: { root: { gap: 18, px: 22, py: 17, radius: 'xl' }, ink: { text: 'labelTv' } },
     },
   },
   defaults: { danger: false, size: 'sm' },
 });
 
-type RowSize = 'sm' | 'tv';
+const ROW_GLYPH: Record<ControlSize, number> = { sm: 16, md: 22, tv: 28 };
 
-const ROW_GLYPH: Record<RowSize, number> = { sm: 16, tv: 28 };
-
-/** The size a row of the D-pad's dialog is drawn at, from the app's own. */
-function useDialogRowSize(): RowSize {
-  return useEntryDefaults().size === 'tv' ? 'tv' : 'sm';
+/** The size a row of a dialog or a sheet is drawn at, from the app's own. */
+function useDialogRowSize(): ControlSize {
+  return useEntryDefaults().size;
 }
 
 const INDICATOR = 20;

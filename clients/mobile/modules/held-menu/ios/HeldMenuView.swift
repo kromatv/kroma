@@ -3,11 +3,14 @@ import UIKit
 
 final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
   let onHold = EventDispatcher()
+  let onOpenChange = EventDispatcher()
   var fill = UIColor.clear
   var corner = 0.0
   weak var items: HeldMenuItemsView? {
     didSet { answer() }
   }
+
+  private static let root = UIMenu.Identifier("held")
 
   private lazy var interaction = UIContextMenuInteraction(delegate: self)
   private var waiting: (([UIMenuElement]) -> Void)?
@@ -18,8 +21,8 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
   }
 
   func redraw() {
-    interaction.updateVisibleMenu { [weak self] _ in
-      UIMenu(children: self?.elements() ?? [])
+    interaction.updateVisibleMenu { [weak self] shown in
+      self?.menu().named(shown.identifier) ?? shown
     }
   }
 
@@ -29,7 +32,29 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
   ) -> UIContextMenuConfiguration? {
     onHold()
     return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
-      UIMenu(children: self?.elements() ?? [])
+      self?.menu()
+    }
+  }
+
+  func contextMenuInteraction(
+    _: UIContextMenuInteraction,
+    willDisplayMenuFor _: UIContextMenuConfiguration,
+    animator _: (any UIContextMenuInteractionAnimating)?
+  ) {
+    onOpenChange(["open": true])
+  }
+
+  func contextMenuInteraction(
+    _: UIContextMenuInteraction,
+    willEndFor _: UIContextMenuConfiguration,
+    animator: (any UIContextMenuInteractionAnimating)?
+  ) {
+    guard let animator else {
+      onOpenChange(["open": false])
+      return
+    }
+    animator.addCompletion { [weak self] in
+      self?.onOpenChange(["open": false])
     }
   }
 
@@ -59,6 +84,10 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     return UITargetedPreview(view: self, parameters: look)
   }
 
+  private func menu() -> UIMenu {
+    UIMenu(identifier: Self.root, children: elements())
+  }
+
   private func elements() -> [UIMenuElement] {
     if let items {
       return items.elements()
@@ -77,5 +106,19 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     }
     self.waiting = nil
     waiting(items.elements())
+  }
+}
+
+private extension UIMenu {
+  func named(_ name: UIMenu.Identifier) -> UIMenu? {
+    if identifier == name {
+      return self
+    }
+    for case let menu as UIMenu in children {
+      if let found = menu.named(name) {
+        return found
+      }
+    }
+    return nil
   }
 }

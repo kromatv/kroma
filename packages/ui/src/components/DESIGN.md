@@ -73,7 +73,7 @@ input device, never a boolean spelled as a string.
 | `Icon` | A glyph that is an affordance on a control. | A prop (`<Button icon>`), never a part. Where the mark is the subject rather than an affordance, it is `Media`. |
 | `Group` / `Separator` | A section of items; a divider. | A separator is semantic, except between the crumbs of a `Breadcrumb`: there it is a face, because the list is what assistive tech reads. A menu's `Group` holds a choice when its items carry a `value`: radios, or checkboxes under `multiple`. |
 | `Submenu` | A row that opens a list of its own, written inside it. | Not `Sub`. Under a pointer it opens beside the row; under a D-pad it replaces the list, with a way back. A `Sidebar.Submenu` opens its list in place below the row, under either input. |
-| `Region` | The area a surface opens over at the point it was pressed, in place of a `Trigger`. | The context menu's. It is the one focus stop for what it wraps, so nothing inside it is pressable. |
+| `Region` | The area a surface opens over at the point it was pressed, in place of a `Trigger`. | The context menu's. It is the one focus stop for what it wraps, so nothing inside it is pressable. Under `asChild` the one control in it is that stop, and keeps its own press. |
 | `Menu` | One menu of a bar of them: its `Trigger` and its items. | `Menubar.Menu` only. It is a `Menu.Root` the bar holds open or closed. |
 | `Slot` | One fixed position in a composite value: a character of a code. | Never pressable. Its place comes from its position in its `Group`, never from an index prop, because a hand-written index duplicates what the tree already says and a wrong one fails silently. |
 | `Close` / `Title` | Dismisses; names the surface. | |

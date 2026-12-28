@@ -3,6 +3,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Kbd } from '#ui/components/atoms/kbd';
 import { Menu } from './menu.component';
 import { noop } from './menu.fixtures';
+import { ListRow } from '#ui/components/molecules/list-row';
 import { Area } from './context-menu.fixtures';
 
 export const story = defineStory({
@@ -64,7 +65,11 @@ The menu of what can be done to the thing under the pointer, opened where the re
 
 The region opens the menu on the secondary button, at the point it was pressed, and on a long press, by touch or with the mouse. A remote has no secondary button and `lib/remote-keys` names no menu key, so a television asks the way a poster card already does: OK held on the region. There the menu opens in a dialog, as every menu does under a D-pad, and has no point to open from. A plain press of the region runs its `onPress`, if it has one.
 
-The region is one focus stop for everything it wraps, so nothing inside it is pressable. While the menu is open under a pointer the region keeps the focus and the menu keys work from it: arrows, type-ahead, Enter, Esc.
+The region is one focus stop for everything it wraps, so nothing inside it is pressable. Where that stop exists already, a row of a list or a tile, `asChild` makes it the region: it keeps its press, and gains the long press, the secondary button and, for a screen reader, the menu's rows as actions of its own. A component of your own spreads the `MenuHold` it is handed onto the control it draws.
+
+A phone whose system has a context menu draws this one with it, once the app gives `configureKit` a `heldMenu`: iOS lifts the region, plays its haptic and lists the rows. Anywhere else a long press on a phone gives the app's `buzz` and opens the rows in a sheet at the foot of the screen.
+
+While the menu is open under a pointer the region keeps the focus and the menu keys work from it: arrows, type-ahead, Enter, Esc.
 
 ```tsx
 <Menu.Root label={t('library.titleActions')}>
@@ -91,6 +96,43 @@ The region is one focus stop for everything it wraps, so nothing inside it is pr
     </Menu.Item>
     <Menu.Item onSelect={noop}>Reload</Menu.Item>
   </Menu.Root>
+</Scene>
+
+<Scene name="On a row">
+  The row of a list is the region, through `asChild`. A press still opens it.
+
+  <Box w={360}>
+    <ListRow.Group>
+      <Menu.Root label="Attic">
+        <Menu.Region asChild>
+          <ListRow.Root icon="server-2" onPress={noop}>
+            <ListRow.Label>Attic</ListRow.Label>
+            <ListRow.Hint>attic.example</ListRow.Hint>
+          </ListRow.Root>
+        </Menu.Region>
+        <Menu.Item icon="pencil" onSelect={noop}>
+          Rename
+        </Menu.Item>
+        <Menu.Item icon="trash" tone="danger" onSelect={noop}>
+          Remove
+        </Menu.Item>
+      </Menu.Root>
+      <Menu.Root label="Cabin">
+        <Menu.Region asChild>
+          <ListRow.Root icon="server-2" onPress={noop}>
+            <ListRow.Label>Cabin</ListRow.Label>
+            <ListRow.Hint>cabin.example</ListRow.Hint>
+          </ListRow.Root>
+        </Menu.Region>
+        <Menu.Item icon="pencil" onSelect={noop}>
+          Rename
+        </Menu.Item>
+        <Menu.Item icon="trash" tone="danger" onSelect={noop}>
+          Remove
+        </Menu.Item>
+      </Menu.Root>
+    </ListRow.Group>
+  </Box>
 </Scene>
 
 <Scene name="Submenu">
@@ -378,10 +420,10 @@ The region is one focus stop for everything it wraps, so nothing inside it is pr
 
 <Do>
 - Offer in a context menu only what is also reachable another way, such as a row's actions or a detail screen. Nothing tells a reader the menu is there.
-- Give the region an `onPress` for its main action, the one a plain press or OK should run.
+- Give the region an `onPress` for its main action, the one a plain press or OK should run, or make the control that has one the region with `asChild`.
 </Do>
 
 <Dont>
-- Put a button inside the region. It is one stop, and a second control inside it is out of reach of the D-pad.
+- Put a button inside the region. It is one stop, and a second control inside it is out of reach of the D-pad. A control that is alone in it is the region itself, under `asChild`.
 - Wrap a whole screen in one region. Each thing with its own actions is its own region.
 </Dont>

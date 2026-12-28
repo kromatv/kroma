@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DownloadingMode } from '#mobile/lib/downloads';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
 import type { Pace } from '#mobile/lib/downloads/pace/pace-meter';
+import { longPress } from '#mobile/lib/long-press.fixture';
 import {
   alertButton,
   holdAlerts,
@@ -160,6 +161,30 @@ describe('a download on its way', () => {
     expect(held.downloads.resume).toHaveBeenCalledWith('e1');
     expect(held.downloads.cancel).toHaveBeenCalledWith('e1');
     expect(alertButton('offline.pause')).toBeUndefined();
+  });
+
+  it.each([
+    ['pauses', 'offline.pause', 'pause'],
+    ['cancels', 'offline.cancelDownload', 'cancel'],
+  ] as const)('%s from the menu of a long press, with no question', (_what, name, act) => {
+    held.downloads.downloading = [{ item: HEAT, progress: 0.4, mode: 'downloading' }];
+    openScreen(<UnderWay />);
+
+    longPress(screen.getByText('Heat'));
+    fireEvent.click(screen.getByRole('menuitem', { name }));
+
+    expect(held.downloads[act]).toHaveBeenCalledExactlyOnceWith('i1');
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it('offers no pause in the menu of one still waiting its turn', () => {
+    held.downloads.queuedItems = [HEAT];
+    openScreen(<UnderWay />);
+
+    longPress(screen.getByText('Heat'));
+
+    const entries = screen.getAllByRole('menuitem').map((entry) => entry.textContent);
+    expect(entries).toEqual(['offline.cancelDownload']);
   });
 
   it('only cancels one still waiting its turn', () => {

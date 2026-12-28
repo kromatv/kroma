@@ -1,9 +1,13 @@
 import { type ReactNode, useState } from 'react';
+import { Box } from '#ui/components/atoms/box';
 import { Focusable } from '#ui/components/atoms/focusable';
 import { Icon } from '#ui/components/atoms/icon';
 import { Text } from '#ui/components/atoms/text';
 import { Dialog } from '#ui/components/organisms/dialog';
+import { Drawer } from '#ui/components/organisms/drawer';
+import { styles, useBreakpoint } from '#ui/core';
 import { createFocusEntry, FocusEntryProvider } from '#ui/lib/focus/focus-entry';
+import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { usePointerDriving } from '#ui/lib/input/input-source';
 import { useTDefault } from '#ui/services/i18n';
@@ -104,11 +108,34 @@ function dialogRow(at: Readonly<DialogLevel>, index: number): MenuRowState {
   };
 }
 
-export function MenuSurfaceDialog({ open, onDismiss, level: root }: Readonly<MenuSurfaceProps>) {
+interface FrameProps {
+  open: boolean;
+  held: boolean;
+  title: string | undefined;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+/** A dialog, or from under the finger that held a row of a phone, a sheet. */
+function Frame({ held, title = '', ...frame }: Readonly<FrameProps>) {
+  const driven = useInsideFocusScope();
+  const phone = useBreakpoint() === 'base' && !driven;
+  const tv = useDialogRowSize() === 'tv';
+  if (held && phone) {
+    return (
+      <Drawer.Root {...frame} title={title} side="bottom" panelStyle={s.sheet}>
+        <Box style={s.rows}>{frame.children}</Box>
+      </Drawer.Root>
+    );
+  }
+  return <Dialog.Root {...frame} title={title} width={tv ? 'md' : 'sm'} />;
+}
+
+export function MenuSurfaceDialog(surface: Readonly<MenuSurfaceProps>) {
+  const { open, held, onDismiss, level: root } = surface;
   const pointerDriving = usePointerDriving();
   const choices = useMenuChoices();
   const { trail, push, pop } = useTrail({ open });
-  const tv = useDialogRowSize() === 'tv';
   const level = levelAt(root, trail.rows);
   const deep = trail.rows.length > 0;
   const close = () => {
@@ -121,13 +148,18 @@ export function MenuSurfaceDialog({ open, onDismiss, level: root }: Readonly<Men
   const entry = trail.from ?? firstEnabled(level.rows);
   const at: DialogLevel = { level, choices, entry, push, dismiss: onDismiss };
   return (
-    <Dialog.Root open={open} onClose={close} title={level.label} width={tv ? 'md' : 'sm'}>
+    <Frame open={open} held={held} title={level.label} onClose={close}>
       <LevelEntry key={trail.visit}>
         <FocusColumn>
           {deep ? <BackRow onPress={pop} /> : null}
           <MenuEntries entries={level.entries} rowAt={(index) => dialogRow(at, index)} />
         </FocusColumn>
       </LevelEntry>
-    </Dialog.Root>
+    </Frame>
   );
 }
+
+const s = styles({
+  sheet: { bg: 'surface2', radius: 'xl', borderBottomStartRadius: 0, borderBottomEndRadius: 0 },
+  rows: { mx: -12 },
+});

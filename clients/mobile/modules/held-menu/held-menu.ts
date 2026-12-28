@@ -6,12 +6,21 @@ import type { ColorValue, NativeSyntheticEvent } from 'react-native';
 export interface HeldAction {
   id: string;
   label: string;
-  symbol: string;
+  symbol?: string;
+  danger?: boolean;
+  disabled?: boolean;
+  checked?: boolean;
+  /** Picked without closing the menu. */
+  stays?: boolean;
+  /** The menu the line opens, in place of an action of its own. */
+  groups?: readonly HeldGroup[];
 }
 
-/** The actions between two lines of the menu, side by side in a `row`. */
+/** The actions between two lines of the menu, under their `label`, or side by
+ *  side in a `row`. */
 export interface HeldGroup {
-  row: boolean;
+  label?: string;
+  row?: boolean;
   actions: readonly HeldAction[];
 }
 
@@ -19,6 +28,7 @@ interface HeldMenuProps {
   fill: ColorValue;
   corner: number;
   onHold: () => void;
+  onOpenChange?: (event: NativeSyntheticEvent<{ open: boolean }>) => void;
   children: ReactNode;
 }
 

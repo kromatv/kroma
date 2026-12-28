@@ -25,6 +25,8 @@ import { KitSafeInsets } from '#mobile/components/kit-safe-insets.component';
 import { RootStack } from '#mobile/components/root-stack.component';
 import { ZoomedSafeArea } from '#mobile/components/zoomed-safe-area.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
+import { buzz } from '#mobile/lib/buzz';
+import { systemMenu } from '#mobile/lib/system-menu';
 import { BrandFilmProvider } from '#mobile/lib/brand-film';
 import { useAppTheme } from '#mobile/lib/app-theme.hook';
 import { useMobileAppPlatform } from '#mobile/lib/app-platform.hook';
@@ -66,6 +68,8 @@ const MOBILE_KIT = Object.freeze({
   image: vaultedImages(expoImageBackend, artVault),
   frost: BlurView,
   glass: expoGlass,
+  heldMenu: systemMenu,
+  buzz,
 });
 
 if (APP_ZOOM !== 1) {

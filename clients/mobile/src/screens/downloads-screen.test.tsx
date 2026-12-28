@@ -3,10 +3,10 @@ import { onlineManager } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HoldMenuProps } from '#mobile/components/hold-menu/hold-menu-props';
 import type { DownloadingMode } from '#mobile/lib/downloads';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
 import type { DownloadEntry } from '#mobile/lib/downloads/store';
+import { longPress } from '#mobile/lib/long-press.fixture';
 import {
   holdAlerts,
   openScreen,
@@ -79,18 +79,6 @@ vi.mock('react-native-gesture-handler/ReanimatedSwipeable', async () => {
   return { default: Swipeable };
 });
 vi.mock('@gorhom/bottom-sheet', () => ({}));
-vi.mock('#mobile/components/hold-menu/hold-menu.component', () => ({
-  HoldMenu: ({ entries, children }: HoldMenuProps) => (
-    <>
-      {children({ onLongPress: () => undefined })}
-      {entries.map((entry) => (
-        <button key={entry.key} type="button" onClick={() => entry.onSelect()}>
-          {`held: ${entry.label}`}
-        </button>
-      ))}
-    </>
-  ),
-}));
 vi.mock('#mobile/lib/i18n', async () => (await import('./signed-in-phone.fixture')).i18nStub);
 vi.mock('#mobile/lib/session', () => ({ useClient: () => signedInPhone.client }));
 vi.mock('#mobile/lib/downloads', () => ({ useDownloads: () => held.downloads }));
@@ -228,13 +216,15 @@ describe('the downloads on this phone', () => {
     expect(signedInPhone.router.push).toHaveBeenCalledWith('/player/i1');
   });
 
-  it('deletes a title from its long press too', () => {
+  it('deletes a title from its long press too, without playing it', () => {
     held.downloads.entries = [kept(HEAT)];
     openScreen(<Downloads />);
 
-    fireEvent.click(screen.getByText('held: offline.remove'));
+    longPress(screen.getByText('Heat'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'offline.remove' }));
 
     expect(held.downloads.remove).toHaveBeenCalledExactlyOnceWith('i1');
+    expect(signedInPhone.router.push).not.toHaveBeenCalled();
   });
 
   it('closes the swiped row and deletes its download', () => {

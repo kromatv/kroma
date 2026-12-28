@@ -120,6 +120,7 @@ Every row of every list has one size on a device, and the kit holds it:
 - A row that is pressed is a `<ListRow.Root>`. One that holds a switch, a menu or two
   buttons is a `<ListRow.Line>`, and a setting is a `<SettingLine>`, which is one.
 - A menu that opens over a button keeps its own tighter rows: it is not a list on a page.
+  In the dialog or the sheet a phone opens it in, its rows are as tall as a list's.
 
 ## Lists on a phone
 
@@ -244,7 +245,8 @@ in the last group of the page, with a hint that says what goes.
 - What is pressed without looking, Play or Save, is at the foot of a phone.
 - Anything a swipe or a long press does, a button does too. A row of a long list may
   keep its lesser actions off the screen: then the swipe, the long press and a screen
-  reader's own menu (`a11yActions`) each offer all of them.
+  reader's own menu each offer all of them. `<Menu.Region asChild>` around the row
+  gives the last two.
 
 ## Everyone
 

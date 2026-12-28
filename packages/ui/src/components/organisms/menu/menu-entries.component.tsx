@@ -14,6 +14,8 @@ import type { MenuEntry, MenuLevel, MenuRowSpec } from './menu-tree';
 /** What both presentations of a menu are handed by its Root. */
 interface MenuSurfaceProps {
   open: boolean;
+  /** Opened from the region it belongs to rather than from a trigger. */
+  held: boolean;
   presentation: SurfacePresentation;
   level: MenuLevel;
   align: 'start' | 'end';

@@ -1,9 +1,6 @@
-import { Button, ConfirmDialog, IconWell, ListRow } from '@kromatv/ui/kit';
+import { Button, ConfirmDialog, IconWell, ListRow, Menu } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useT } from '#mobile/lib/i18n';
-import { radius } from '#mobile/lib/theme';
-import { HoldMenu } from './hold-menu/hold-menu.component';
-import type { HoldEntry } from './hold-menu/hold-menu-props';
 import { ServerRow, ServerSection } from './server-rows.component';
 import { SwipedActions } from './swiped-actions.component';
 import { SwipeRow } from './swipe-row.component';
@@ -28,30 +25,25 @@ interface SavedServerProps {
 function SavedServer({ server, busy, onPress, onRemove }: Readonly<SavedServerProps>) {
   const t = useT();
   const note = useNote(server);
-  const entries: HoldEntry[] = [
-    {
-      key: 'delete',
-      icon: 'trash',
-      symbol: 'trash',
-      label: t('common.remove'),
-      onSelect: onRemove,
-    },
-  ];
+  const remove = t('common.remove');
+  const swiped = [{ key: 'delete', icon: 'trash', label: remove, onSelect: onRemove } as const];
   return (
-    <SwipeRow renderActions={(close) => <SwipedActions entries={entries} close={close} />}>
-      <HoldMenu name={server.name} entries={entries} corner={radius.md}>
-        {(hold) => (
+    <SwipeRow renderActions={(close) => <SwipedActions entries={swiped} close={close} />}>
+      <Menu.Root label={server.name}>
+        <Menu.Region asChild>
           <ServerRow
             icon={server.offline ? 'server-off' : 'server-2'}
             name={server.name}
             note={note}
             disabled={busy !== null}
             asked={busy === server.url}
-            hold={hold}
             onPress={onPress}
           />
-        )}
-      </HoldMenu>
+        </Menu.Region>
+        <Menu.Item icon="trash" tone="danger" onSelect={onRemove}>
+          {remove}
+        </Menu.Item>
+      </Menu.Root>
     </SwipeRow>
   );
 }

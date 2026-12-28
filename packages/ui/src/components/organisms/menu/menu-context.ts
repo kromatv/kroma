@@ -5,6 +5,9 @@ import { type ChangeDetails, type ControlOf, defineControl, type ReasonOf } from
 import { partContext } from '#ui/lib/parts/part-context';
 import type { AnchorSide } from '#ui/lib/popup/place-beside';
 import { useRequiredContext } from '#ui/lib/parts/required-context.hook';
+import type { SurfacePresentation } from '#ui/lib/surface/surface-presentation.hook';
+import type { ChoiceSpec } from './menu-choice';
+import type { MenuLevel } from './menu-tree';
 
 const menuControl = defineControl('menu', {
   state: { open: false },
@@ -28,9 +31,20 @@ type MenuState = Pick<ControlOf<typeof menuControl>, 'open' | 'setOpen' | 'trigg
   label: string | undefined;
   anchor: RefObject<View | null>;
   openAt: (point: MenuPoint | null) => void;
+  /** Says the system opened or closed its own menu for the region. */
+  showSystem: (open: boolean) => void;
 };
 
 const [MenuContext, useMenu] = partContext<MenuState>('Menu.Root');
+
+/** The menu as it was written, for a region whose menu the system draws. */
+interface MenuTree {
+  level: MenuLevel;
+  choices: readonly ChoiceSpec[];
+  presentation: SurfacePresentation;
+}
+
+const [MenuTreeContext, useMenuTree] = partContext<MenuTree>('Menu.Root');
 
 interface MenuRowState {
   presentation: 'panel' | 'dialog';
@@ -67,5 +81,15 @@ export type {
   MenuPoint,
   MenuRowState,
   MenuState,
+  MenuTree,
 };
-export { MenuContext, MenuRowContext, menuControl, useMenu, useMenuRow, useOptionalMenuRow };
+export {
+  MenuContext,
+  MenuRowContext,
+  MenuTreeContext,
+  menuControl,
+  useMenu,
+  useMenuRow,
+  useMenuTree,
+  useOptionalMenuRow,
+};

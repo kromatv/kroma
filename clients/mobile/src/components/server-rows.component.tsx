@@ -1,8 +1,15 @@
-import { Box, type IconName, IconWell, ListRow, Section, Spinner } from '@kromatv/ui/kit';
+import {
+  Box,
+  type IconName,
+  IconWell,
+  ListRow,
+  type MenuHold,
+  Section,
+  Spinner,
+} from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
-import type { Hold } from './hold-menu/hold-menu-props';
 
-interface ServerRowProps {
+interface ServerRowProps extends MenuHold {
   icon: IconName;
   name: string;
   note?: string | null;
@@ -11,7 +18,6 @@ interface ServerRowProps {
   disabled?: boolean;
   /** It was picked, and has not answered yet. */
   asked?: boolean;
-  hold?: Hold;
   onPress(): void;
 }
 
@@ -22,11 +28,10 @@ export function ServerRow({
   note,
   way = false,
   asked = false,
-  hold,
-  ...press
+  ...control
 }: Readonly<ServerRowProps>) {
   return (
-    <ListRow.Root {...press} {...hold} label={note ? `${name}, ${note}` : name}>
+    <ListRow.Root {...control} label={note ? `${name}, ${note}` : name}>
       <ListRow.Leading>
         <IconWell name={icon} size="sm" tone={way ? 'accent' : 'neutral'} />
       </ListRow.Leading>

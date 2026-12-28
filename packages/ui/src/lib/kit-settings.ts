@@ -6,6 +6,7 @@ import type { FrostHost } from './gl-frost/host';
 import type { ImageBackend } from './image/image-backend.hook';
 import type { createMenuKeys } from './keys/menu-keys';
 import type { createScrollLock } from './overlay/scroll-lock';
+import type { HeldMenuBackend } from './surface/held-menu';
 import type { SurfacePresentation } from './surface/surface-presentation.hook';
 
 export type CopyText = (text: string) => Promise<boolean>;
@@ -24,6 +25,8 @@ export interface KitSettings {
   glass: ComponentType<GlassBackdropProps> | null;
   frostHost: FrostHost | null;
   copyText?: CopyText;
+  heldMenu: HeldMenuBackend | null;
+  buzz?: () => void;
 }
 const DEFAULTS: KitSettings = Object.freeze({
   deviceStore: undefined,
@@ -38,6 +41,7 @@ const DEFAULTS: KitSettings = Object.freeze({
   frost: null,
   glass: null,
   frostHost: null,
+  heldMenu: null,
 });
 export const KitSettingsContext = createContext<KitSettings>(DEFAULTS);
 export function useKitSettings() {
