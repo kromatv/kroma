@@ -1,15 +1,14 @@
 import type { StoreModule, StoreRefusal } from '@kromatv/client/modules';
+import { createTranslator } from '@kromatv/core';
 import { describe, expect, it } from 'vitest';
 import {
   newestText,
   readableRange,
   refusalText,
   refusedAsInstalled,
-  versionRefusalText,
 } from '#admin/features/modules/module-refusal';
 
-const t = ((key: string, values?: Record<string, unknown>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key) as Parameters<typeof refusalText>[1];
+const t = createTranslator('en');
 
 const entry = (over: Partial<StoreModule>): StoreModule => ({
   id: 'tv.kroma.acquisition' as StoreModule['id'],
@@ -43,120 +42,113 @@ const blocked = (refusal: StoreModule['refusal']) =>
 
 describe('refusalText', () => {
   it('says nothing for an entry this server can take', () => {
-    expect(refusalText(entry({ compatible: true }), t)).toBeNull();
+    expect(refusalText(entry({ compatible: true, reason: 'in words' }), t)).toBeNull();
   });
 
-  it('names the range and the running version for an engine refusal', () => {
-    expect(refusalText(entry({ refusal: engine }), t)).toBe(
-      'admin.modulesRefusalEngine {"range":"≥ 0.1.40","serverVersion":"0.1.39"}',
-    );
-  });
-
-  it('pins the requirement on the update when an older version is installed', () => {
-    const pinned = entry({ installedVersion: '0.3.13', updateBlocked: true, refusal: engine });
-
-    expect(refusalText(pinned, t)).toBe(
-      'admin.modulesRefusalUpdate {"range":"≥ 0.1.40","serverVersion":"0.1.39","version":"0.4.1"}',
-    );
-  });
-
-  it('reads a bare version as a floor', () => {
-    const bare = entry({ refusal: { ...engine, range: '0.1.40' } });
-
-    expect(refusalText(bare, t)).toContain('"range":"≥ 0.1.40"');
-  });
-
-  it('words the schema, native and unknown-engine refusals', () => {
-    expect(refusalText(entry({ refusal: { kind: 'schema', built: 1, speaks: 2 } }), t)).toBe(
-      'admin.modulesRefusalSchema',
-    );
-    expect(refusalText(entry({ refusal: { kind: 'native' } }), t)).toBe(
-      'admin.modulesRefusalNative',
-    );
-    expect(refusalText(entry({ refusal: { kind: 'unknownEngine', engine: 'ffmpeg' } }), t)).toBe(
-      'admin.modulesRefusalUnknownEngine {"engine":"ffmpeg"}',
-    );
+  it.each<[string, StoreRefusal, [alone: string, ofUpdate: string]]>([
+    [
+      'the server it needs and the one that runs',
+      engine,
+      [
+        'Needs server ≥ 0.1.40, this one runs 0.1.39',
+        'v0.4.1 needs server ≥ 0.1.40, this one runs 0.1.39',
+      ],
+    ],
+    [
+      'a bare version as a floor',
+      { ...engine, range: '0.1.40' },
+      [
+        'Needs server ≥ 0.1.40, this one runs 0.1.39',
+        'v0.4.1 needs server ≥ 0.1.40, this one runs 0.1.39',
+      ],
+    ],
+    [
+      'an engine other than the server',
+      { ...engine, engine: 'ffmpeg', range: '>=6.0.0' },
+      ['Needs ffmpeg ≥ 6.0.0', 'v0.4.1 needs ffmpeg ≥ 6.0.0'],
+    ],
+    [
+      'an engine this server cannot check',
+      { kind: 'unknownEngine', engine: 'ffmpeg' },
+      [
+        'Needs ffmpeg, which this server cannot check',
+        'v0.4.1 needs ffmpeg, which this server cannot check',
+      ],
+    ],
+    [
+      'a format that is too old',
+      { kind: 'schema', built: 1, speaks: 2 },
+      [
+        'Built for an older module format, it needs rebuilding',
+        'v0.4.1 was built for an older module format, it needs rebuilding',
+      ],
+    ],
+    [
+      'a format made for a newer KROMA',
+      { kind: 'schema', built: 3, speaks: 2 },
+      [
+        'Made for a newer KROMA, update this server to install it',
+        'v0.4.1 was made for a newer KROMA, update this server to take it',
+      ],
+    ],
+    [
+      'the interface it was built for and the one this server implements',
+      { kind: 'interface', built: '0.3.0', implements: '0.2.0' },
+      [
+        'Built for module interface 0.3.0, this server implements 0.2.0',
+        'v0.4.1 was built for module interface 0.3.0, this server implements 0.2.0',
+      ],
+    ],
+    [
+      'the database version it needs and the one this server is at',
+      { kind: 'coreSchema', needs: '19', has: 18 },
+      [
+        'Needs the server database at version 19, this one is at 18',
+        'v0.4.1 needs the server database at version 19, this one is at 18',
+      ],
+    ],
+    [
+      'the table this server changed since',
+      { kind: 'coreTable', table: 'items', built: 4, changed: 5 },
+      [
+        'Built before this server changed its items table (database version 5), it needs rebuilding',
+        'v0.4.1 was built before this server changed its items table (database version 5), it needs rebuilding',
+      ],
+    ],
+    [
+      'a native build',
+      { kind: 'native' },
+      [
+        'A native build, which this server no longer runs',
+        'v0.4.1 is a native build, which this server no longer runs',
+      ],
+    ],
+    [
+      'the modules that need another version',
+      { kind: 'needed', by: ['Remote', 'Roku'] },
+      ["Doesn't work with Remote, Roku", "Doesn't work with Remote, Roku"],
+    ],
+  ])('names %s, of the entry or of its update', (_, refusal, said) => {
+    expect([entry({ refusal }), blocked(refusal)].map((m) => refusalText(m, t))).toEqual(said);
   });
 
   it.each([
-    ['unsigned', 'admin.modulesRefusalUnsigned'],
-    ['unreadable', 'admin.modulesRefusalSignature'],
-    ['mismatched', 'admin.modulesRefusalSignature'],
-    ['otherKey', 'admin.modulesRefusalOtherKey'],
-  ] as const)('words the refusal of a module whose signature is %s', (problem, key) => {
+    ['unsigned', "Not signed, and this registry's modules must be"],
+    ['unreadable', "Its signature doesn't match, so it may have been altered"],
+    ['mismatched', "Its signature doesn't match, so it may have been altered"],
+    ['otherKey', "Signed with another key than this registry's"],
+    ['otherThanInstalled', "Not signed with the installed version's key"],
+  ] as const)('words the refusal of a module whose signature is %s', (problem, alone) => {
     const refusal = { kind: 'signature', problem } as const;
 
-    expect(refusalText(entry({ refusal }), t)).toBe(key);
-    expect(refusalText(blocked(refusal), t)).toBe(
-      'admin.modulesRefusalUpdateSignature {"version":"0.4.1"}',
-    );
+    expect(refusalText(entry({ refusal }), t)).toBe(alone);
+    expect(refusalText(blocked(refusal), t)).toBe('v0.4.1 has no signature this server can trust');
   });
 
-  it('names the interface a module was built for and the one this server implements', () => {
-    const refusal = { kind: 'interface', built: '0.3.0', implements: '0.2.0' } as const;
+  it('words what stands between one version of a module and this server', () => {
+    const version = { version: '0.3.0', compatible: false, refusal: { kind: 'native' } } as const;
 
-    expect(refusalText(entry({ refusal }), t)).toBe(
-      'admin.modulesRefusalInterface {"built":"0.3.0","implements":"0.2.0"}',
-    );
-    expect(
-      refusalText(entry({ installedVersion: '0.3.13', updateBlocked: true, refusal }), t),
-    ).toBe(
-      'admin.modulesRefusalUpdateInterface {"built":"0.3.0","implements":"0.2.0","version":"0.4.1"}',
-    );
-  });
-
-  it('names the database version a module needs and the one this server is at', () => {
-    const refusal = { kind: 'coreSchema', needs: '19', has: 18 } as const;
-
-    expect(refusalText(entry({ refusal }), t)).toBe(
-      'admin.modulesRefusalCoreSchema {"needs":"19","has":18}',
-    );
-    expect(
-      refusalText(entry({ installedVersion: '0.3.13', updateBlocked: true, refusal }), t),
-    ).toBe('admin.modulesRefusalUpdateCoreSchema {"needs":"19","has":18,"version":"0.4.1"}');
-  });
-
-  it('names the table this server changed after the module was built', () => {
-    const refusal = { kind: 'coreTable', table: 'items', built: 4, changed: 5 } as const;
-
-    expect(refusalText(entry({ refusal }), t)).toBe(
-      'admin.modulesRefusalCoreTable {"table":"items","changed":5}',
-    );
-    expect(
-      refusalText(entry({ installedVersion: '0.3.13', updateBlocked: true, refusal }), t),
-    ).toBe('admin.modulesRefusalUpdateCoreTable {"table":"items","changed":5,"version":"0.4.1"}');
-  });
-
-  it('tells a module made for a newer KROMA from one that needs rebuilding', () => {
-    const newer = entry({ refusal: { kind: 'schema', built: 3, speaks: 2 } });
-
-    expect(refusalText(newer, t)).toBe('admin.modulesRefusalSchemaNewer');
-  });
-
-  it('names an engine other than the server', () => {
-    const other = entry({ refusal: { ...engine, engine: 'ffmpeg', range: '>=6.0.0' } });
-
-    expect(refusalText(other, t)).toBe(
-      'admin.modulesRefusalEngineOther {"engine":"ffmpeg","range":"≥ 6.0.0"}',
-    );
-  });
-
-  it('names the blocked version for every kind of refusal', () => {
-    expect(refusalText(blocked({ ...engine, engine: 'ffmpeg' }), t)).toBe(
-      'admin.modulesRefusalUpdateEngineOther {"engine":"ffmpeg","range":"≥ 0.1.40","version":"0.4.1"}',
-    );
-    expect(refusalText(blocked({ kind: 'native' }), t)).toBe(
-      'admin.modulesRefusalUpdateNative {"version":"0.4.1"}',
-    );
-    expect(refusalText(blocked({ kind: 'schema', built: 1, speaks: 2 }), t)).toBe(
-      'admin.modulesRefusalUpdateSchema {"version":"0.4.1"}',
-    );
-    expect(refusalText(blocked({ kind: 'schema', built: 3, speaks: 2 }), t)).toBe(
-      'admin.modulesRefusalUpdateSchemaNewer {"version":"0.4.1"}',
-    );
-    expect(refusalText(blocked({ kind: 'unknownEngine', engine: 'ffmpeg' }), t)).toBe(
-      'admin.modulesRefusalUpdateUnknownEngine {"engine":"ffmpeg","version":"0.4.1"}',
-    );
+    expect(refusalText(version, t)).toBe('A native build, which this server no longer runs');
   });
 
   it('says nothing about a catalog version older than the installed one', () => {
@@ -199,56 +191,28 @@ describe('newestText', () => {
     expect(newestText(entry({ compatible: true }), t)).toBeNull();
   });
 
-  it('names the newer version, the server it needs, and the version that runs here', () => {
-    const refusal = {
-      kind: 'engine',
-      engine: 'server',
-      range: '>=0.1.39',
-      serverVersion: '0.1.38',
-    } as const;
-
-    expect(newestText(older({ version: '0.4.2', refusal }), t)).toBe(
-      'admin.modulesNewestNeedsServer {"newest":"0.4.2","range":"≥ 0.1.39","serverVersion":"0.1.38","version":"0.4.1"}',
-    );
-  });
-
-  it('names the newer version, the database version it needs, and the version that runs here', () => {
-    const refusal = { kind: 'coreSchema', needs: '19', has: 18 } as const;
-
-    expect(newestText(older({ version: '0.7.0', refusal }), t)).toBe(
-      'admin.modulesNewestNeedsCore {"newest":"0.7.0","needs":"19","has":18,"version":"0.4.1"}',
-    );
-  });
-
-  it('names the newer version alone when it is refused for another reason', () => {
-    expect(newestText(older({ version: '0.4.2', refusal: { kind: 'native' } }), t)).toBe(
-      'admin.modulesNewestRefused {"newest":"0.4.2","version":"0.4.1"}',
-    );
-  });
-});
-
-function refused(refusal: StoreRefusal | null): string | null {
-  return versionRefusalText(
-    { version: '0.3.0', compatible: false, reason: 'in words', refusal },
-    t,
+  it.each<[string, StoreRefusal, string]>([
+    ['the server', engine, 'server ≥ 0.1.40, this one runs 0.1.39'],
+    [
+      'the database version',
+      { kind: 'coreSchema', needs: '19', has: 18 },
+      'the server database at version 19, this one is at 18',
+    ],
+  ])(
+    'names the newer version, %s it needs, and the version that runs here',
+    (_, refusal, needs) => {
+      expect(newestText(older({ version: '0.4.2', refusal }), t)).toBe(
+        `v0.4.2 needs ${needs}. v0.4.1 is the newest that runs here.`,
+      );
+    },
   );
-}
 
-describe('versionRefusalText', () => {
-  it('says nothing of a version this server takes', () => {
-    expect(versionRefusalText({ version: '0.3.0', compatible: true }, t)).toBeNull();
-  });
-
-  it('names the modules that need another version, and a key that changed', () => {
-    expect(refused({ kind: 'needed', by: ['Remote', 'Roku'] })).toBe(
-      'admin.moduleStore.refusalNeeded {"list":"Remote, Roku"}',
-    );
-    expect(refused({ kind: 'signature', problem: 'otherThanInstalled' })).toBe(
-      'admin.moduleStore.refusalOtherThanInstalled',
-    );
-  });
-
-  it("falls back to the server's own words for a refusal this client does not know", () => {
-    expect(refused(null)).toBe('in words');
-  });
+  it.each<StoreRefusal>([{ kind: 'native' }, { ...engine, engine: 'ffmpeg' }])(
+    'names the newer version alone when it is refused for another reason: %o',
+    (refusal) => {
+      expect(newestText(older({ version: '0.4.2', refusal }), t)).toBe(
+        'v0.4.2 does not run on this server. v0.4.1 is the newest that does.',
+      );
+    },
+  );
 });

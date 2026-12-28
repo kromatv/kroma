@@ -243,6 +243,12 @@ async function refusedWith(copiedAt?: number): Promise<unknown> {
 }
 
 describe('a chosen version', () => {
+  it('that cannot be installed is refused in the words of the server', async () => {
+    stubFetch(new Response('no such version', { status: 404 }));
+
+    await expect(installById('x')).rejects.toThrow('no such version');
+  });
+
   it('lists the versions of a module', async () => {
     const versions = [{ version: '0.4.0', releasedAt: null, size: 3, compatible: true }];
     stubFetch(new Response(JSON.stringify({ id: 'tv.kroma.vpn', versions }), { status: 200 }));

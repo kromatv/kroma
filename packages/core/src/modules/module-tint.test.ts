@@ -44,6 +44,10 @@ describe('moduleTint', () => {
     expect(faintest(tint)).toBeGreaterThanOrEqual(READABLE);
   });
 
+  it('keeps the hue of a colour it deepens', () => {
+    expect(moduleTint(painted('#F59E0B', '#8080FF'))).toEqual({ from: '#7d4f00', to: '#4f4fa1' });
+  });
+
   it('leaves out the white of the drawing, and paints both ends with a lone colour', () => {
     const tint = moduleTint(drawing('<svg><path fill="#FFFFFF"/><path fill="#0B3866"/></svg>'));
 

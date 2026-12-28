@@ -130,6 +130,7 @@ function answerOf(fake: FakeStripe, { method, url, form }: Asked): unknown {
     held.status = 'canceled';
     held.ended_at = Math.floor(Date.now() / 1000);
   }
+  const paidFor = fake.invoices.get(id.slice(3));
   const answers: Record<string, unknown> = {
     '/v1/checkout/sessions': { url: 'https://checkout.stripe.com/c/1' },
     '/v1/billing_portal/configurations/bpc_1': { id: 'bpc_1' },
@@ -145,7 +146,7 @@ function answerOf(fake: FakeStripe, { method, url, form }: Asked): unknown {
     [`/v1/checkout/sessions/${id}`]: fake.sessions.get(id),
     [`/v1/subscriptions/${id}`]: held,
     [`/v1/invoices/${id}`]: {
-      parent: { subscription_details: { subscription: fake.invoices.get(id.slice(3)) } },
+      parent: paidFor ? { subscription_details: { subscription: paidFor } } : null,
     },
   };
   return answers[pathname];
