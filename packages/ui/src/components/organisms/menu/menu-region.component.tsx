@@ -6,6 +6,7 @@ import { useKitSettings } from '#ui/lib/kit-settings';
 import { useInsideFocusScope } from '#ui/lib/focus/focus-presence';
 import { slotted } from '#ui/lib/parts/slot.component';
 import type { AnchorSide } from '#ui/lib/popup/place-beside';
+import type { HeldLift } from '#ui/lib/surface/held-menu';
 import { type MenuPoint, useMenu, useMenuTree } from './menu-context';
 import { spokenActions } from './menu-held';
 import { SystemRegion } from './menu-system-region.component';
@@ -26,6 +27,9 @@ interface MenuRegionProps {
   asChild?: boolean;
   /** Which side of the point the menu opens on, flipped where there is no room. */
   side?: MenuSide;
+  /** What a system that lifts the region draws under it: a `card` (the default),
+   *  for a row, or nothing, `bare`, for a tile that is a shape of its own. */
+  lift?: HeldLift;
   /** What a plain press does; holding the region opens the menu instead. Under
    *  `asChild` the control has its own. */
   onPress?: () => void;
@@ -67,7 +71,7 @@ function useSystemMenu() {
   return presentation === 'auto' && !driven ? heldMenu : null;
 }
 
-function KitRegion({ side = 'bottom', ...control }: Readonly<MenuRegionProps>) {
+function KitRegion({ side = 'bottom', ...control }: Readonly<Omit<MenuRegionProps, 'lift'>>) {
   const { open, openAt } = useMenu('Region');
   const { buzz } = useKitSettings();
   const hold = () => {
@@ -92,14 +96,14 @@ function KitRegion({ side = 'bottom', ...control }: Readonly<MenuRegionProps>) {
 /** The area a context menu belongs to: the secondary button opens the menu
  *  where it was pressed, and so does holding it, by touch, by mouse or with the
  *  remote's OK, which is a television's way to ask for a context menu. */
-function Region(props: Readonly<MenuRegionProps>) {
+function Region({ lift = 'card', ...props }: Readonly<MenuRegionProps>) {
   const system = useSystemMenu();
   if (!system) {
     return <KitRegion {...props} />;
   }
   const { side: _side, ...control } = props;
   return (
-    <SystemRegion system={system}>
+    <SystemRegion system={system} lift={lift}>
       {(hold) => <HeldControl {...control} onLongPress={hold} delayLongPress={system.delay} />}
     </SystemRegion>
   );

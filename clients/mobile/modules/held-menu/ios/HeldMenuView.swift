@@ -84,6 +84,9 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     let look = UIPreviewParameters()
     look.backgroundColor = fill
     look.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: corner)
+    if fill.cgColor.alpha == 0 {
+      look.shadowPath = UIBezierPath()
+    }
     return UITargetedPreview(view: self, parameters: look)
   }
 

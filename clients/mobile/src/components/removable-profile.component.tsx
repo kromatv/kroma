@@ -30,7 +30,7 @@ export function RemovableProfile({ tile, disabled, onRemove }: Readonly<Removabl
   const t = useT();
   return (
     <Menu.Root label={tile.name}>
-      <Menu.Region asChild>
+      <Menu.Region asChild lift="bare">
         <ProfileTile
           name={tile.name}
           caption={tile.caption}

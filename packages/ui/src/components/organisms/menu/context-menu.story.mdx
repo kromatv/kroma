@@ -67,7 +67,7 @@ The region opens the menu on the secondary button, at the point it was pressed, 
 
 The region is one focus stop for everything it wraps, so nothing inside it is pressable. Where that stop exists already, a row of a list or a tile, `asChild` makes it the region: it keeps its press, and gains the long press, the secondary button and, for a screen reader, the menu's rows as actions of its own. A component of your own spreads the `MenuHold` it is handed onto the control it draws.
 
-A phone whose system has a context menu draws this one with it, once the app gives `configureKit` a `heldMenu`: iOS lifts the region, plays its haptic and lists the rows. Anywhere else a long press on a phone gives the app's `buzz` and opens the rows in a sheet at the foot of the screen.
+A phone whose system has a context menu draws this one with it, once the app gives `configureKit` a `heldMenu`: iOS lifts the region, plays its haptic and lists the rows. It lifts a row on a card, and a tile that is a shape of its own as it stands, with `lift="bare"`. Anywhere else a long press on a phone gives the app's `buzz` and opens the rows in a sheet at the foot of the screen.
 
 That sheet is the app's own once it gives `configureKit` a `sheet`, and every menu of the app opens in it on a phone, one behind a button too. A `<Menu.Header>` stands at its top in place of the name: write there what the row showed, its picture and its words, so the reader sees what they are acting on. Each `<Menu.Separator>` starts a new card, so put one before the action that cannot be taken back. What a row does runs once the sheet is gone, so a dialog may open from it.
 
