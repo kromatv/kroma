@@ -4,12 +4,15 @@
 #include <unistd.h>
 
 #include <chrono>
+#include <condition_variable>
 #include <filesystem>
 #include <format>
 #include <fstream>
-#include <future>
+#include <mutex>
+#include <stop_token>
 #include <string_view>
 #include <system_error>
+#include <thread>
 
 namespace kroma::film {
 
@@ -22,25 +25,13 @@ void keep(const std::string &file, std::string_view number) {
   close(kept);
 }
 
-class Forgetting {
-public:
-  void begin(const std::string &file, std::chrono::milliseconds lived) {
-    undo();
-    over_ = std::async(std::launch::async, [file, lived, undone = undone_.get_future()] {
-      if (undone.wait_for(lived) == std::future_status::timeout) unlink(file.c_str());
-    });
-  }
-
-  void undo() {
-    undone_ = {};
-    over_ = {};
-  }
-
-private:
-  std::future<void> over_;
-  // Last, so that it goes first: that ends the wait, which `over_` stays for.
-  std::promise<void> undone_;
-};
+void forget(const std::stop_token &counted, const std::string &file, std::chrono::milliseconds lived) {
+  std::mutex alone;
+  std::condition_variable_any asked;
+  std::unique_lock waiting(alone);
+  asked.wait_for(waiting, counted, lived, [] { return false; });
+  if (!counted.stop_requested()) unlink(file.c_str());
+}
 
 } // namespace
 
@@ -51,11 +42,11 @@ int lostStarts(const std::string &file) {
 }
 
 void setLostStarts(const std::string &file, int starts, std::chrono::milliseconds lived) {
-  static Forgetting forgetting;
+  static std::jthread forgetting;
+  forgetting = {};
   if (starts == 0) {
-    forgetting.begin(file, lived);
+    forgetting = std::jthread(forget, file, lived);
   } else {
-    forgetting.undo();
     keep(file, std::to_string(starts));
   }
 }
