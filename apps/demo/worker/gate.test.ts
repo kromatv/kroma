@@ -33,6 +33,7 @@ describe('refusalOf', () => {
     ['PUT', '/api/admin/llm'],
     ['POST', '/api/admin/imports'],
     ['GET', '/api/items/7/download'],
+    ['GET', '/api/server/direct'],
   ])('keeps %s %s closed', (method, path) => {
     expect(ask(method, path)).toBe('closed');
   });
