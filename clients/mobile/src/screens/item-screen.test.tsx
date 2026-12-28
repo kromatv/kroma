@@ -16,9 +16,11 @@ vi.mock('#mobile/lib/offline/offline', () => ({
   useServerReachable: () => true,
   useRecheckServer: () => vi.fn(),
 }));
-vi.mock('#mobile/lib/play.hook', () => ({
-  usePlay: () => ({ play: phone.play, device: phone.cast.device }),
-}));
+vi.mock('#mobile/lib/play.hook', async () => (await import('./title-screen.fixture')).playStub);
+vi.mock(
+  '#mobile/player/ahead/film-ahead.component',
+  async () => (await import('./title-screen.fixture')).filmAheadStub,
+);
 vi.mock('#mobile/components/online-only.component', () => ({ OnlineOnly: () => null }));
 vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
   TitleMenu: ({ children }: { children: (hold: undefined) => ReactNode }) => children(undefined),
@@ -172,6 +174,12 @@ describe('what the page of an episode says', () => {
 });
 
 describe('what a film plays', () => {
+  it('is got ready while its page is read', async () => {
+    await opened();
+
+    expect(screen.getByText('i1 got ready')).toBeTruthy();
+  });
+
   it('starts from the beginning', async () => {
     await opened();
 

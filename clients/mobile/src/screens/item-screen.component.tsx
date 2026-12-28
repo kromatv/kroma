@@ -22,6 +22,7 @@ import { reportRoute } from '#mobile/lib/report-route';
 import { useClient } from '#mobile/lib/session';
 import { spacing } from '#mobile/lib/theme';
 import { titleLogo } from '#mobile/lib/title-logo';
+import { FilmAhead } from '#mobile/player/ahead/film-ahead.component';
 
 type ItemPageProps = Readonly<
   Omit<ReturnType<typeof useItemPage>, 'lookup' | 'media'> & { media: MediaItem }
@@ -111,7 +112,12 @@ export function ItemScreen({ id }: Readonly<{ id: ItemId }>) {
   if (media === undefined) {
     return <UnansweredPage lookup={lookup} />;
   }
-  return <ItemPage {...page} media={media} />;
+  return (
+    <>
+      <FilmAhead id={id} />
+      <ItemPage {...page} media={media} />
+    </>
+  );
 }
 
 const s = styles({
