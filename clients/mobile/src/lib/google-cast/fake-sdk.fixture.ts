@@ -1,4 +1,4 @@
-import type { GoogleCastLoad } from '@kromatv/core';
+import type { GoogleCastLoad, GoogleCastNote } from '@kromatv/core';
 import type { CastLoadRequest } from './load-request';
 import type { CastSessionEvent, CastSubscription, GoogleCastSdk } from './sdk';
 
@@ -177,10 +177,20 @@ export function sdkStatus(
   };
 }
 
+/** What a load of `castLoad` leaves on the TV. */
+export const CAST_NOTE: GoogleCastNote = {
+  itemId: 'item-1',
+  originSec: 1197.5,
+  audioIndex: 1,
+  subtitleIndex: 2,
+  rung: 0,
+};
+
 /** A title to cast: an anchored fMP4 stream with artwork and no subtitles. */
 export function castLoad(over: Partial<GoogleCastLoad> = {}): GoogleCastLoad {
   return {
     itemId: 'item-1',
+    note: CAST_NOTE,
     url: 'https://kroma.example/api/items/item-1/hls/master.m3u8?t=ticket',
     contentType: 'application/vnd.apple.mpegurl',
     startSec: 1200,

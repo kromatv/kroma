@@ -35,6 +35,18 @@ pub(super) enum Pass {
 }
 
 impl Follow {
+    /// What the file is known by while it is written and once it is made.
+    pub fn tag(&self) -> String {
+        shelf::tag(&self.key, self.pass)
+    }
+
+    /// Waits for the pass to end, whether or not it made the file.
+    pub async fn ended(&self) {
+        while matches!(self.store.pass_of(&self.key, self.pass), Pass::Writing) {
+            tokio::time::sleep(NAP).await;
+        }
+    }
+
     /// The whole file as a chunked response body, metered into `meter`.
     pub fn into_body<M: ByteMeter>(self, meter: M) -> Body {
         let chunks = futures_util::stream::try_unfold((self, meter), |(mut follow, meter)| async {
@@ -80,11 +92,9 @@ impl Follow {
         let want = (end - self.sent).min(CHUNK);
         let mut chunk = Vec::with_capacity(usize::try_from(want).unwrap_or(0));
         (&mut self.file).take(want).read_to_end(&mut chunk).await?;
-        if chunk.is_empty() {
-            return Err(io::ErrorKind::UnexpectedEof.into());
-        }
         self.sent += chunk.len() as u64;
-        Ok(Bytes::from(chunk))
+        let read = (!chunk.is_empty()).then(|| Bytes::from(chunk));
+        read.ok_or_else(|| io::ErrorKind::UnexpectedEof.into())
     }
 }
 

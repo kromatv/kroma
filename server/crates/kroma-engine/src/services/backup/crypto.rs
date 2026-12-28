@@ -48,9 +48,8 @@ pub fn seal(plaintext: &[u8], password: &str) -> anyhow::Result<Vec<u8>> {
         msg: plaintext,
         aad: &header,
     };
-    let sealed = cipher(password, &salt, ITERS)
-        .encrypt(&nonce_ga, payload)
-        .map_err(|_| anyhow::anyhow!("backup encryption failed"))?;
+    let sealed = cipher(password, &salt, ITERS).encrypt(&nonce_ga, payload);
+    let sealed = sealed.map_err(|_| anyhow::anyhow!("backup encryption failed"))?;
     Ok([header, sealed].concat())
 }
 

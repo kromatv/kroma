@@ -53,7 +53,7 @@ pub use beginning::{Beginning, File};
 #[cfg(test)]
 pub(crate) use hwaccel::devices::NVENC;
 pub use hwaccel::{
-    choose as choose_encoder, pinned_by_env as encoder_pinned_by_env, prime as prime_hwaccel,
+    choose as choose_encoder, pinned_by_env as encoder_pinned_by_env,
     usable_labels as usable_encoders, Detection, Pipeline,
 };
 pub use live::Transcode;
@@ -65,8 +65,17 @@ use std::sync::Arc;
 
 use key::session_key;
 use listing::Detail;
+use pace::Pace;
 use rest::Unplayed;
 use session::Sessions;
+
+/// Asks this machine's ffmpeg now what every session needs to know of it, how it
+/// reads a film and what it re-encodes on, instead of inside the request that
+/// starts the first one. It runs ffmpeg several times: call it off the reactor.
+pub fn ask_ffmpeg() {
+    Pace::of_this_ffmpeg();
+    hwaccel::prime();
+}
 
 /// What a master request asks for: the program, the stream wanted out of it, and
 /// an opaque id for the player asking.
@@ -195,14 +204,30 @@ impl HlsEngine {
     /// played, and what it starts is paused until something more is asked of it,
     /// as soon as this has answered or whoever asked has gone.
     pub async fn ahead(&self, asked: Asked<'_>) -> Result<Beginning, Refusal> {
+        let _unplayed = self.unplayed(&asked).await?;
+        self.beginning(asked).await
+    }
+
+    /// Has [`Self::master`] ready for a player that will ask for it, on the terms
+    /// of [`Self::ahead`]. What is running already is left as it is.
+    pub async fn get_ready(&self, asked: Asked<'_>) -> Result<(), Refusal> {
+        match self.unplayed(&asked).await? {
+            Some(_unplayed) => self.master(asked).await.map(drop),
+            None => Ok(()),
+        }
+    }
+
+    // `None` for a remux that runs already.
+    async fn unplayed(&self, asked: &Asked<'_>) -> Result<Option<Unplayed>, Refusal> {
         let key = asked.key();
-        let is_open = self.sessions.serving_session(&key).await.is_some();
+        if self.sessions.serving_session(&key).await.is_some() {
+            return Ok(None);
+        }
         let is_cheap = asked.mode.video == VideoMode::Copy;
-        if !is_open && !(is_cheap && self.sessions.has_room_ahead().await) {
+        if !(is_cheap && self.sessions.has_room_ahead().await) {
             return Err(Refusal::Busy);
         }
-        let _unplayed = (!is_open).then(|| Unplayed::new(&self.sessions, key));
-        self.beginning(asked).await
+        Ok(Some(Unplayed::new(&self.sessions, key)))
     }
 
     async fn playlist(&self, asked: &Asked<'_>, detail: Detail) -> Result<(String, f64), Refusal> {

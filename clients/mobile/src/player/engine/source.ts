@@ -1,12 +1,13 @@
 import type { VideoSource } from 'expo-video';
 import { downloadCopyCodecs, mobileVideoCodecs, streamingVideoCodecs } from '#mobile/player/caps';
+import { videoAt } from '../../../modules/film-file';
 import type { EngineRig } from './types';
 
 /** Where the title plays from: the download, the file itself, or the server's
  * master anchored at `anchorSec`. */
 export function sourceUrl({ client, item, localUri, core }: EngineRig, anchorSec: number): string {
   if (localUri) {
-    return localUri;
+    return videoAt(localUri);
   }
   if (core.mode === 'direct') {
     return client.media.streamUrl(item.id);

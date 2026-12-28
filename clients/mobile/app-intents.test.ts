@@ -163,3 +163,21 @@ describe('a tap on a Spotlight result', () => {
     expect(subscriber).toContain('class SpotlightTapSubscriber: ExpoAppDelegateSubscriber');
   });
 });
+
+describe('a button of a Live Activity', () => {
+  const extension = fs.readFileSync(
+    path.join(
+      repoRoot,
+      'packages/widgets/ios-extension/Sources/KromaActivitiesUI/PressActivityIntent.swift',
+    ),
+    'utf8',
+  );
+  const app = fs.readFileSync(path.join(intents, 'PressActivityIntent.swift'), 'utf8');
+
+  it('is the same intent in the widget extension and in the app, which iOS then runs', () => {
+    for (const source of [extension, app]) {
+      expect(source).toContain('struct PressActivityIntent: LiveActivityIntent {');
+      expect(source).toMatch(/@Parameter\(title: "Button"\)\s+var button: String/);
+    }
+  });
+});

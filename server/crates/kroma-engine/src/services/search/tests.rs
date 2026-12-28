@@ -210,6 +210,7 @@ fn engine_above_the_corpus_floor() -> SearchEngine {
         .map(|n| movie(&format!("m{n}"), &format!("The Story of {n}"), None))
         .collect();
     films.push(movie("m-arrival", "Arrival", None));
+    films.push(movie("m-2049", "Blade Runner 2049", None));
     let e = SearchEngine::new().unwrap();
     e.rebuild(&films, &[], &[]).unwrap();
     e
@@ -231,6 +232,13 @@ fn a_query_of_nothing_but_common_words_still_searches_for_them() {
 
     assert!(!got.is_empty());
     assert!(!got.contains(&"m-arrival".to_string()));
+}
+
+#[test]
+fn a_year_with_nothing_but_common_words_beside_it_is_read_as_a_word_too() {
+    let e = engine_above_the_corpus_floor();
+
+    assert_eq!(ids(&e, "the 2049", 24), ["m-2049"]);
 }
 
 #[test]

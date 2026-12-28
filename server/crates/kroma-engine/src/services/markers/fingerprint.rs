@@ -87,8 +87,7 @@ fn decode(path: &Path, window: Window, sr: u32) -> Result<Vec<i16>> {
 fn fingerprint(samples: &[i16], sr: u32) -> Result<Vec<u32>> {
     let cfg = config();
     let mut fp = Fingerprinter::new(&cfg);
-    fp.start(sr, 1)
-        .map_err(|e| anyhow::anyhow!("fingerprinter start: {e:?}"))?;
+    fp.start(sr, 1).map_err(|e| anyhow::anyhow!("fingerprinter start: {e:?}"))?;
     fp.consume(samples);
     fp.finish();
     Ok(fp.fingerprint().to_vec())

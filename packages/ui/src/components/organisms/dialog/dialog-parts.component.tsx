@@ -6,6 +6,7 @@ import { Icon, type IconName } from '#ui/components/atoms/icon';
 
 import { FocusScrollView } from '#ui/lib/scroll/focus-scroll-view.component';
 import { SurfaceBand } from '#ui/lib/surface/surface-band.component';
+import { SurfaceHead } from '#ui/lib/surface/surface-head.component';
 import { DIALOG_PAD } from '#ui/lib/surface/surface-shell';
 
 interface Shell {
@@ -37,12 +38,15 @@ const bandOf = (pad: number, top: number, bottom: number, gap: number, scope: St
     },
     scope,
   );
-function Header({ children }: Readonly<{ children: ReactNode }>) {
+/** The pinned top. A panel nothing else closes gets a close button at its end. */
+function Header({ children }: Readonly<{ children?: ReactNode }>) {
   const { pad } = useShell();
   return (
     <SurfaceBand part="Dialog.Header">
       <Box shrink={0} gap={8} px={pad} pt={pad} pb={band(pad)}>
-        {children}
+        <SurfaceHead pad={{ x: pad, y: pad }} gap={8}>
+          {children}
+        </SurfaceHead>
       </Box>
     </SurfaceBand>
   );

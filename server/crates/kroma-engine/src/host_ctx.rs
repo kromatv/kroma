@@ -132,9 +132,7 @@ impl HostCtx for AppState {
     }
 
     fn trigger_job(&self, key: &'static str, reason: &'static str) {
-        if let Some(state) = self.shared() {
-            let _ = state.jobs.trigger(state.clone(), JobKey(key), reason);
-        }
+        let _ = self.shared().map(|state| state.jobs.trigger(state.clone(), JobKey(key), reason));
     }
 
     fn network_seal(&self) -> kroma_module_host::NetworkSeal {

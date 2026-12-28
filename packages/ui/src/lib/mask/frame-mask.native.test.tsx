@@ -33,6 +33,18 @@ describe('<FrameMask>', () => {
     expect(screen.getByTestId('masked').textContent).toBe('page');
   });
 
+  it('keeps a page that fills it at the edges it has without the mask', () => {
+    render(
+      <FrameMask inset={104} active>
+        <Text>page</Text>
+      </FrameMask>,
+    );
+
+    expect(declared(screen.getByTestId('masked'), 'margin-left')).toBe('-24px');
+    expect(declared(screen.getByTestId('content'), 'margin-left')).toBe('24px');
+    expect(declared(screen.getByTestId('content'), 'padding-left')).toBe('0px');
+  });
+
   it('draws the page as it is where a mask its size is costly', async () => {
     vi.resetModules();
     vi.doMock('#ui/lib/mask/gpu-masks', () => ({ GPU_MASKS: true, PAGE_MASKS: false }));

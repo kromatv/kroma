@@ -115,16 +115,23 @@ pub fn run_tracked(
     };
     let eng = engine_for(state, api_key);
     let pass = Pass::new(&eng, None, jobs);
-    pass.run(|workers| loop {
-        thread::sleep(POLLED_EVERY);
-        progress(pass.processed(), total);
-        if cancelled() {
-            pass.cancel();
-        }
-        if workers.iter().all(ScopedJoinHandle::is_finished) {
-            break;
-        }
+    pass.run(|workers| {
+        while_busy(workers, || {
+            progress(pass.processed(), total);
+            if cancelled() {
+                pass.cancel();
+            }
+        });
     });
     progress(pass.processed(), total);
     pass.summary()
+}
+
+fn while_busy(workers: &[ScopedJoinHandle<'_, ()>], look: impl Fn()) {
+    let mut busy = true;
+    while busy {
+        thread::sleep(POLLED_EVERY);
+        look();
+        busy = !workers.iter().all(ScopedJoinHandle::is_finished);
+    }
 }

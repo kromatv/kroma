@@ -2,11 +2,13 @@ import type { Permission } from '@kromatv/client/accounts';
 import { type FlowResult, ProviderId } from '@kromatv/client/sso';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, renderHook, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { answeringClient, ConsoleStage, signedIn } from '#admin/shared/platform/console.fixture';
-import type { TestOutcome } from '#admin/features/sign-in/sign-in-draft.hook';
+import { type TestOutcome, useSignInDraft } from '#admin/features/sign-in/sign-in-draft.hook';
 import type { SignInPreviewProps } from '#admin/features/sign-in/sign-in-preview.component';
+import { emptyProvider } from '#admin/shared/sign-in/sign-in-form';
 import { PRESETS } from '#admin/shared/sign-in/sign-in-presets.fixture';
 import { SignInScreen } from '#admin/features/sign-in/sign-in.component';
 
@@ -85,6 +87,10 @@ function signIn({
   );
   return heard;
 }
+
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <ConsoleStage client={answeringClient({})}>{children}</ConsoleStage>
+);
 
 function recorder() {
   const sent: unknown[] = [];
@@ -240,6 +246,23 @@ describe("a provider's test sign-in", () => {
     await waitFor(() =>
       expect(heard.filter((said) => said === 'GET /admin/sign-in')).toHaveLength(2),
     );
+  });
+
+  it('is not run for a provider the server has not saved yet', async () => {
+    const tested: ProviderId[] = [];
+    const testSignIn = async (provider: ProviderId) => {
+      tested.push(provider);
+      return PASSED;
+    };
+    const { result } = renderHook(
+      () => useSignInDraft({ load: false, testSignIn, arrived: null }),
+      { wrapper },
+    );
+
+    await act(() => result.current.test(emptyProvider('draft-0')));
+
+    expect(tested).toEqual([]);
+    expect(result.current).toMatchObject({ testing: null, outcome: null, status: 'idle' });
   });
 
   it('says so when the test could not be run', async () => {

@@ -29,8 +29,9 @@ by invitation from [`admin/`](../admin/), or through a sign-in provider under th
 admin set for it (ACCT-79). A KROMA server is never self-signup.
 
 **ACCT-217** (SHIPPED) - An invited person makes their account in a browser or in the phone
-app. The app takes the invitation from the link they paste, or from the web page the link
-opens, and says which server they are joining before they type anything.
+app. The app takes the invitation from the link that opened it (SURF-80), from the one they
+paste, or from the web page the link opens, and says which server they are joining before
+they type anything.
 
 **ACCT-4** (SHIPPED) - There are no profiles under an account, and there will not be. A person
 who wants their own Continue Watching gets an account; a shared screen in the kitchen signs
@@ -235,6 +236,15 @@ access at the next request it makes. The device is not consulted, wiped or asked
 the server simply stops honouring its token.
 
 **ACCT-14** (SHIPPED) - A revoked device that returns must pair or sign in afresh.
+
+**ACCT-218** (SHIPPED) - A person can take a server off the list their phone or their
+television keeps. Its profiles are signed out of that device, and nothing changes on the server
+beyond that.
+
+**ACCT-219** (SHIPPED) - A person can take any profile off the picker of their phone, once a
+question that names it is answered. The profile is signed out of that phone and nothing is
+deleted on the server. A profile the server would offer there again, a Kids profile for
+example, stays off the picker until the person picks its server again.
 
 ### A forgotten profile PIN
 

@@ -207,6 +207,28 @@ describe('useVideoPlayback HLS master, once read', () => {
 
     expect(handedOver()).toBeNull();
   });
+
+  it('is thrown away when another was asked for before it was read', async () => {
+    H.decision = { kind: 'web-mse', aacMaster: false };
+    const masters: ((text: string) => void)[] = [];
+    const text = () => new Promise<string>((resolve) => masters.push(resolve));
+    answering((url) => {
+      const answer = new Response(null, { status: url.startsWith('beginning:') ? 404 : 200 });
+      return Object.assign(answer, { text });
+    });
+    const { result } = renderPlayback();
+    await settle();
+    act(() => {
+      result.current.seekTo(80);
+    });
+    await settle();
+
+    masters[1]?.('#EXTM3U at 80');
+    masters[0]?.('#EXTM3U at 0');
+    await settle();
+
+    expect(handedOver()).toMatchObject({ text: '#EXTM3U at 80' });
+  });
 });
 
 describe('useVideoPlayback HLS master headers', () => {

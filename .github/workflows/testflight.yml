@@ -13,6 +13,9 @@ name: TestFlight
 # has the newest build is left alone, so a run with nothing new sends nothing.
 # Release.yml uploads a build only when the app changed.
 #
+# Apple can refuse an upload it had accepted, and says so by mail alone. The job
+# then fails with Apple's reason, after giving out what it has.
+#
 #   gh workflow run testflight.yml
 
 on:

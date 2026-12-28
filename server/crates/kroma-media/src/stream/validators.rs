@@ -11,10 +11,14 @@ pub(super) struct Validators {
     last_modified: HeaderValue,
 }
 
+pub(super) fn etag(tag: &str) -> Option<HeaderValue> {
+    HeaderValue::from_str(&format!("\"{tag}\"")).ok()
+}
+
 impl Validators {
-    pub(super) fn of(metadata: &Metadata) -> Option<Self> {
+    pub(super) fn of(metadata: &Metadata, tag: Option<&str>) -> Option<Self> {
         let modified = metadata.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
-        let tag = format!("\"{:x}-{:x}\"", metadata.len(), modified.as_nanos());
+        let drawn = || format!("{:x}-{:x}", metadata.len(), modified.as_nanos());
         let at =
             OffsetDateTime::from_unix_timestamp(i64::try_from(modified.as_secs()).ok()?).ok()?;
         let date = at
@@ -23,7 +27,7 @@ impl Validators {
             ))
             .ok()?;
         Some(Self {
-            etag: HeaderValue::from_str(&tag).ok()?,
+            etag: etag(&tag.map_or_else(drawn, str::to_owned))?,
             last_modified: HeaderValue::from_str(&date).ok()?,
         })
     }

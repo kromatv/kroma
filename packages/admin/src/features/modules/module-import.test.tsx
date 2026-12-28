@@ -1,6 +1,6 @@
 import type { StoreBundleInspection } from '@kromatv/client/modules';
 import { createInputTestHost, press } from '@kromatv/ui/testing';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = await vi.hoisted(async () => {
@@ -12,6 +12,7 @@ vi.mock('#admin/shared/module-api/use-module-api.hook', () => ({ useModuleApi: (
 
 import { ImportModuleModal } from '#admin/features/modules/module-import.component';
 import { catalogOf, OWNER } from '#admin/features/modules/module-store.fixture';
+import { useModuleImport } from '#admin/features/modules/use-module-import.hook';
 import type { AdminTarget, PickedFile } from '#admin/shared/platform/admin-platform';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 
@@ -28,14 +29,19 @@ const BUNDLE: StoreBundleInspection = {
 const FILE: PickedFile = { name: 'hello.kmod', data: new Blob(['kmod']) };
 
 interface Stage {
-  file?: PickedFile;
+  file?: PickedFile | null;
   opened?: AdminTarget[];
   refreshed?: () => void;
 }
 
 function show({ file = FILE, opened, refreshed }: Stage = {}) {
   inputHost.render(
-    <ConsoleStage user={OWNER} file={file} opened={opened} onRefreshModules={refreshed}>
+    <ConsoleStage
+      user={OWNER}
+      file={file ?? undefined}
+      opened={opened}
+      onRefreshModules={refreshed}
+    >
       <ImportModuleModal />
     </ConsoleStage>,
   );
@@ -89,6 +95,24 @@ describe('importing a module', () => {
 
     expect(await screen.findByText('Hello')).toBeTruthy();
     expect(api.inspectBundle).toHaveBeenCalledWith(dropped);
+  });
+
+  it('goes on waiting for a file when the picker is closed without one', async () => {
+    show({ file: null });
+
+    await act(async () => press('Drop a .kmod file here'));
+
+    expect(api.inspectBundle).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Drop a .kmod file here' })).toBeTruthy();
+  });
+
+  it('installs nothing before a file is read', () => {
+    const { result } = renderHook(() => useModuleImport(vi.fn()));
+
+    act(() => result.current.install());
+
+    expect(api.installBundle).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({ stage: 'pick', busy: false, error: null });
   });
 
   it('says which version it replaces', async () => {

@@ -6,7 +6,6 @@ use crate::db;
 use crate::model::{
     CreateRequestBody, EpisodeRef, MediaRequest, Permission, RequestKind, RequestStatus, User,
 };
-use crate::testing::FakeTmdb;
 use crate::tmdb::discover;
 
 use super::test_support::raw_title;
@@ -151,15 +150,6 @@ pub(super) fn body(user: &str) -> CreateRequestBody {
         seasons: None,
         episodes: None,
     }
-}
-
-pub(super) fn breaking_bad() -> FakeTmdb {
-    FakeTmdb::start(|path| match path {
-        "/tv/1396" => (200, show_detail("Breaking Bad", &[1, 2])),
-        "/tv/1396/season/1" => (200, episodes(&[1, 2, 3], "2008-01-20")),
-        "/tv/1396/season/2" => (200, episodes(&[1, 2], "2009-03-08")),
-        _ => (404, json!({})),
-    })
 }
 
 pub(super) fn show_body(

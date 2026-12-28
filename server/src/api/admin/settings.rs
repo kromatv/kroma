@@ -160,9 +160,8 @@ fn check_the_new_channel(state: &SharedState) {
     }
     let state = state.clone();
     tokio::task::spawn_blocking(move || {
-        updates::check(&state).inspect_err(
-            |error| tracing::warn!(%error, "the update check after a channel change failed"),
-        )
+        let checked = updates::check(&state);
+        checked.inspect_err(|error| tracing::warn!("the update check after a channel change failed: {error}"))
     });
 }
 
@@ -177,14 +176,12 @@ pub async fn smtp_test(
     if settings::email_delivery(&state.settings) != EmailDelivery::Smtp {
         return Err(lerr(loc, StatusCode::BAD_REQUEST, "admin.smtpTestDisabled"));
     }
-    if let Err(e) = email::send_test(&state.settings, &user.email, loc).await {
+    let sent = email::send_test(&state.settings, &user.email, loc).await;
+    let answer = sent.map(|()| Json(json!({ "sentTo": user.email })).into_response());
+    answer.map_err(|e| {
         let prefix = crate::i18n::t(loc, "admin.smtpTestFailed", &[]);
-        return Err(json_error(
-            StatusCode::BAD_GATEWAY,
-            &format!("{prefix}: {e}"),
-        ));
-    }
-    Ok(Json(json!({ "sentTo": user.email })).into_response())
+        json_error(StatusCode::BAD_GATEWAY, &format!("{prefix}: {e}"))
+    })
 }
 
 /// `POST /api/admin/settings/relay-test` → register with the relay if need be

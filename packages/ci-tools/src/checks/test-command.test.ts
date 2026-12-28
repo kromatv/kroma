@@ -5,6 +5,11 @@ const { shell, repo } = await vi.hoisted(() => import('../shell-and-repo.fixture
 
 vi.mock('bun', () => ({ $: shell.$ }));
 vi.mock('../root', () => ({ root: repo.path }));
+vi.mock('../affected/tree', async () => {
+  const { treeOf } = await import('../affected/tree.fixture');
+  const sources = { 'home.test.ts': "import './home';\n", 'home.ts': '', 'away.test.ts': '' };
+  return { trackedTree: () => treeOf(sources) };
+});
 
 const VITEST = repo.at('node_modules/.bin/vitest');
 const REPORTS = repo.at('.vitest-reports');
@@ -13,6 +18,11 @@ const COVERAGE =
 const CODEGEN = 'bun run test:codegen';
 
 const logged = () => vi.mocked(console.log).mock.calls.flat().join('\n');
+
+/** Answers git as if `file` was all that changed. */
+const changing = (file: string) => {
+  shell.reply = ({ command }) => (command.startsWith('git diff') ? { stdout: `${file}\n` } : {});
+};
 
 const summaryOf = (command: string) =>
   command.includes('--merge-reports')
@@ -49,6 +59,38 @@ describe('bun run ci test', () => {
     );
   });
 
+  it('runs only the tests what changed since a commit can affect', async () => {
+    changing('home.ts');
+
+    await main(['--shard', '1/1', '--since', 'HEAD^1']);
+
+    expect(shell.commands()[0]).toBe('git diff --name-only --no-renames HEAD^1...HEAD');
+    expect(shell.commands().at(-1)).toMatch(/--testTimeout=15000 home\.test\.ts$/);
+  });
+
+  it('reads the lock before it counts as a change to every test', async () => {
+    const lock = '+++ b/bun.lock\n+        "@kromatv/ui": "workspace:*",\n';
+    shell.reply = ({ command }) => {
+      if (command.startsWith('git diff --unified')) {
+        return { stdout: lock };
+      }
+      return command.startsWith('git diff') ? { stdout: 'bun.lock\nhome.ts\n' } : {};
+    };
+
+    await main(['--since', 'HEAD^1']);
+
+    expect(shell.commands()).toContain('git diff --unified=0 --merge-base HEAD^1 -- bun.lock');
+    expect(shell.commands().at(-1)).toBe(`${VITEST} run home.test.ts`);
+  });
+
+  it('runs them all when the change touches how they run', async () => {
+    changing('bun.lock');
+
+    await main(['--since', 'origin/main']);
+
+    expect(shell.commands().at(-1)).toBe(`${VITEST} run`);
+  });
+
   it('refuses a shard it cannot read before it runs anything', async () => {
     await expect(main(['--shard', 'two'])).rejects.toThrow('shard must be <index>/<total>');
     expect(shell.calls).toEqual([]);
@@ -82,6 +124,15 @@ describe('bun run ci test --merge', () => {
     expect(logged()).toBe(
       '### Unit tests\n\n```\nStatements   : 91%\nBranches : 80%\nLines : 92%\n```\n\nlcov: 2 files',
     );
+  });
+
+  it('takes the report of a single machine, which is downloaded without its folder', async () => {
+    repo.write({ '.vitest-attempts/blob-1-1.json': 'only', 'coverage/lcov.info': 'SF:a\n' });
+
+    await main(['--merge', '--expect', '1']);
+
+    expect(repo.read('.vitest-reports/blob-1-1.json')).toBe('only');
+    expect(logged()).toContain('lcov: 1 files');
   });
 
   it('names every shard that left no report', async () => {

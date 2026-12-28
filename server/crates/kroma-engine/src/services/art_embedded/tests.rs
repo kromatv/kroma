@@ -5,6 +5,7 @@ use std::process::Command;
 use super::*;
 use crate::db::art_beside::{poster_of, source_of};
 use crate::db::metadata_core::ITEM;
+use crate::infra::probe::Ffprobe;
 use crate::test_support::{seed_movie, test_state};
 
 fn picture(stream: u32, name: Option<&str>, (width, height): (u32, u32)) -> AttachedPicture {
@@ -63,7 +64,7 @@ fn seed_film_at(state: &SharedState, film: &Path) {
 
 fn probing_with_ffprobe(state: &SharedState) -> Probing {
     Probing {
-        ffprobe: true,
+        ffprobe: Ffprobe::default(),
         ..Probing::of(state)
     }
 }
@@ -238,6 +239,18 @@ fn a_file_found_with_no_picture_loses_what_an_earlier_probe_kept() {
     keep(&Probing::of(&state), Video::of("m-f", "/media/m.mkv"), &[]).unwrap();
 
     assert_eq!(poster_of(&state.db, ITEM, "m").unwrap(), None);
+}
+
+#[test]
+fn a_picture_already_cached_is_not_read_from_the_video_again() {
+    let dir = kroma_testing::temp_dir("cached-cover");
+    let cached = dir.path().join("cover.webp");
+    std::fs::write(&cached, b"POSTER").unwrap();
+    let attached = Attached { video: Path::new("/media/gone.mkv"), stream: 2 };
+
+    assert!(extract(attached, &cached, "poster"));
+
+    assert_eq!(std::fs::read(&cached).unwrap(), b"POSTER");
 }
 
 #[test]

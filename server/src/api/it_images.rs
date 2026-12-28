@@ -3,6 +3,8 @@
 //! No network or ffmpeg is reached: the card 404s before compositing, a miss
 //! has no provider to refill from, and a sized image is one already on disk.
 
+use std::sync::Mutex;
+
 use axum::http::{StatusCode, header};
 use serde_json::json;
 
@@ -109,6 +111,26 @@ async fn a_cleared_image_nothing_names_stays_missing() {
 
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"], json!("image not found"));
+}
+
+#[tokio::test]
+async fn an_image_that_is_not_on_disk_is_no_error_of_the_server() {
+    let t = test_app();
+    let log = tempfile::NamedTempFile::new().unwrap();
+    let errors = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::ERROR)
+        .with_writer(Mutex::new(log.reopen().unwrap()))
+        .finish();
+    let listening = tracing::subscriber::set_default(errors);
+
+    let (status, _) = t
+        .signed_out()
+        .get("/api/images/feedfeedfeedfeed.webp")
+        .await;
+
+    drop(listening);
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(std::fs::read_to_string(log.path()).unwrap(), "");
 }
 
 #[tokio::test]

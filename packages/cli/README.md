@@ -6,14 +6,15 @@ crates a module links, and the `kroma` CLI.
 ```bash
 bunx @kromatv/sdk create                 # a few questions, then a project ready to run
 cd tv.acme.notes
-bunx kroma dev                    # build, install, rebuild on every save
-bunx kroma test                   # its tests, the page's included
-bunx kroma check                  # manifest, types, clippy
-bunx kroma audit                  # start it alone and list what it attempts
-bunx kroma upgrade                # move to the newest SDK and say what changed
-bunx kroma build                  # dist/modules/tv.acme.notes.kmod (+ .sha256)
-bunx kroma install --server http://kroma.local:4040
-bunx kroma publish                # release on GitHub, and make the repository a registry
+bun run kroma dev                    # build, install, rebuild on every save
+bun run kroma icon                   # draw its icon, in the browser
+bun run kroma test                   # its tests, the page's included
+bun run kroma check                  # manifest, types, clippy
+bun run kroma audit                  # start it alone and list what it attempts
+bun run kroma upgrade                # move to the newest SDK and say what changed
+bun run kroma build                  # dist/modules/tv.acme.notes.kmod (+ .sha256)
+bun run kroma install --server http://kroma.local:4040
+bun run kroma publish                # release on GitHub, and make the repository a registry
 ```
 
 Bun 1.4 or newer, and a Rust toolchain with the `wasm32-wasip2` target for a
@@ -57,6 +58,10 @@ with Winch rather than optimising it, so a Rust change is running about two
 seconds after the save. The frontend is also served live from this machine, so a
 save under `ui/src` reaches your open page without an install.
 
+The icon studio runs beside it: a page on this machine that draws `icon.svg`,
+and each change installs. `kroma icon` opens it alone, or draws from its options
+([`docs/modules/icon.md`](../../docs/modules/icon.md)).
+
 With no server listening on `http://localhost:4040`, `kroma dev` runs a
 throwaway one from the published Docker image (`ghcr.io/kromatv/kroma:stable`,
 the latest stable server, on `127.0.0.1` only; a canary of the CLI runs
@@ -71,11 +76,12 @@ that server's log it shows what is about the module, or all of it with
 
 | Command | What it does |
 |---|---|
-| `create [dir]` | Scaffold a module, with tests and a git history. `--yes` takes every default; `--kind full\|server\|ui`, `--storage` for one that keeps notes in a database, `--example tonight` for a complete one, or a smaller one: `bedtime`, `diary`, `dim`, `next`, `week`. |
+| `create [dir]` | Scaffold a module, with tests and a git history; under `modules/` in a repository that holds several. `--yes` takes every default; `--kind full\|server\|ui`, `--storage` for one that keeps notes in a database, `--example tonight` for a complete one, or a smaller one: `bedtime`, `diary`, `dim`, `next`, `week`. |
+| `init [dir]` | Start a repository that holds several modules, on one version of the SDK and one toolchain. |
 | `dev` | Build once, install, then rebuild and reinstall on every save; the frontend reloads live in the page. `--server`, `--token`; with no server running, starts a throwaway one: `--server-bin`, `--server-image`, `--server-logs`. |
 | `build [dirs]` | Pack `.kmod` bundles into `dist/modules`. `--out`, `--debug`. |
 | `check [dirs]` | Manifest valid, migrations locked, generated client current, frontend typed and its imports in bounds, clippy clean here and for `wasm32-wasip2`. `--fix` locks new migrations; `--no-rust`, `--no-ts`. |
-| `test [dirs] [names]` | Run the module's cargo tests, or the ones whose name holds a word. |
+| `test [dirs] [names]` | Run the module's cargo tests and its page's, or the ones whose name holds a word. `--no-rust` runs the page's alone; `--component` the cargo ones as the component a server runs. |
 | `audit [dirs]` | Start the module alone, let nothing out, and print what it attempted beside what it declares. `--json`. |
 | `upgrade` | Install the newest SDK, print what changed for a module since the one it had, refresh its pinned contracts and check it. `--to <version\|canary>`, `--notes <file>`. |
 | `i18n` | The module's translations: how far each language has come, `new`, `todo`, `fill`, `check`. |
@@ -84,7 +90,7 @@ that server's log it shows what is about the module, or all of it with
 | `cargo <sub>` | One cargo subcommand in every module workspace. |
 | `registry` / `serve` | A directory of bundles as a static or live RFC 110 registry. `registry --sign` signs each bundle with your key. |
 | `point add\|sync` | Pin a copy of a definer's point contract in `points/` and print the manifest entries; refresh every pin, `--major` for a breaking one. `add --from <path\|url>`. |
-| `stamp [dirs]` | Build every module at the version its release takes: the published one, or the next where its bundle moved. `--published`, `--out`. |
+| `stamp [dirs]` | Build every module at the version its release takes: the published one, or the next where its bundle moved. Starts from what the repository publishes, or `--published`. `--out`. |
 | `release` | Which packed modules publish on their own tags, against the live catalog. |
 | `publish [dirs]` | Build, sign with your key (`~/.config/kroma/signing-key.pem`, or `KROMA_SIGNING_KEY`), release `<id>@<version>` on GitHub, keep the registry on the `kroma-registry` branch and print the address to add. `--repo`, `--branch`, `--from`, `--dry-run`. |
 

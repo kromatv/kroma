@@ -263,7 +263,7 @@ mod tests {
     #[tokio::test]
     async fn a_running_job_reports_the_progress_it_last_published() {
         use crate::model::Category;
-        use crate::services::jobs::test_support::publishing_progress;
+        use crate::services::jobs::test_support::{listed_once, publishing_progress};
         use crate::services::jobs::JobKey;
 
         let state = test_state();
@@ -278,26 +278,14 @@ mod tests {
             .trigger(state.clone(), JobKey("mod.progressing"), "manual")
             .expect("triggered");
 
-        let mut info = None;
-        for _ in 0..300 {
-            let found = state
-                .jobs
-                .list(&state)
-                .into_iter()
-                .find(|i| i.key == "mod.progressing")
-                .expect("registered");
-            if found.progress_done == Some(3) {
-                info = Some(found);
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
-        }
-        let info = info.expect("the run published its progress");
+        let told = listed_once(&state, |job| job.progress_done == Some(3)).await;
+        state.jobs.cancel(JobKey("mod.progressing"));
+
+        let info = told.expect("the run published its progress");
+        assert_eq!(info.key, "mod.progressing");
         assert!(info.running);
         assert_eq!(info.run_id.as_deref(), Some(run_id.as_str()));
         assert_eq!(info.progress_total, Some(10));
-
-        state.jobs.cancel(JobKey("mod.progressing"));
     }
 
     #[test]

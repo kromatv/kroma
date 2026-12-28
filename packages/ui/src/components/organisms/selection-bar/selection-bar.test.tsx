@@ -34,6 +34,19 @@ function Bar({
   );
 }
 
+const takeFocus = (field: HTMLInputElement | null) => field?.focus();
+
+const Naming = ({ count }: Readonly<{ count: number }>) => (
+  <>
+    <button type="button">Heat</button>
+    <SelectionBar.Root count={count} onClear={() => {}} label="Sélection">
+      <SelectionBar.Status>
+        <input aria-label="Nom" ref={takeFocus} />
+      </SelectionBar.Status>
+    </SelectionBar.Root>
+  </>
+);
+
 const live = (container: HTMLElement) => container.querySelector('[aria-live="polite"]');
 
 describe('<SelectionBar>', () => {
@@ -193,6 +206,16 @@ describe('<SelectionBar>', () => {
     );
 
     expect(document.activeElement).toBe(row);
+  });
+
+  it('takes the focus nowhere when it leaves, where the focus began inside it', () => {
+    const { rerender } = render(<Naming count={0} />);
+    screen.getByRole('button', { name: 'Heat' }).focus();
+    rerender(<Naming count={1} />);
+
+    rerender(<Naming count={0} />);
+
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Nom' }));
   });
 
   it('leaves the focus where the viewer put it when it leaves', () => {

@@ -22,6 +22,7 @@ const release = () => undefined;
 const UNOWNED: ControlPart = {
   visible: false,
   hovered: false,
+  ringed: false,
   pressed: false,
   token: null,
   claim: () => release,

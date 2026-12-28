@@ -1,7 +1,6 @@
 import * as p from '@clack/prompts';
 import { REVERSE_DNS_ID } from '@kromatv/registry';
 import { type Answers, type Kind, slugOf } from '../scaffold/plan';
-import { repoRoot } from '../scaffold/versions';
 import { style } from '../style';
 
 export interface AnswerOptions {
@@ -11,11 +10,10 @@ export interface AnswerOptions {
   description?: string;
   kind?: string;
   storage?: boolean;
-  inRepo?: boolean;
   yes?: boolean;
 }
 
-type Described = Omit<Answers, 'inRepo'>;
+type Described = Omit<Answers, 'home'>;
 
 const KINDS: { value: Kind; label: string; hint: string }[] = [
   {
@@ -57,11 +55,9 @@ function answer<T>(value: T): Exclude<T, symbol> {
 }
 
 /** What the module is: what the flags say, then what the person answers, or the defaults under `yes`. */
-export async function answersFor(options: AnswerOptions, cwd: string): Promise<Answers> {
-  const inRepo = options.inRepo ?? repoRoot(cwd) !== null;
+export async function answersFor(options: AnswerOptions): Promise<Described> {
   const given = givenId(options);
-  const described = options.yes ? unasked(options, given) : await asked(options, given);
-  return { ...described, inRepo };
+  return options.yes ? unasked(options, given) : asked(options, given);
 }
 
 /** The id an example is copied under: the one given, else what the person

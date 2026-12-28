@@ -437,7 +437,7 @@ fn automatic_installation_is_opt_in_and_marks_its_request() {
 }
 
 #[test]
-fn automatic_installation_waits_for_playing_or_paused_sessions() {
+fn automatic_installation_waits_for_a_paused_film_until_nobody_came_back_to_it() {
     let state = updater();
     enable_automatic(&state);
     check(&state).unwrap();
@@ -449,7 +449,7 @@ fn automatic_installation_waits_for_playing_or_paused_sessions() {
     state.playback.upsert(beat, Default::default(), None);
     assert!(install_automatically(&state).unwrap().is_none());
     assert!(status(&state).operation.is_none());
-    state.playback.remove("watching");
+    state.playback.stood_still_for("watching", 30);
     assert!(install_automatically(&state).unwrap().is_some());
 }
 

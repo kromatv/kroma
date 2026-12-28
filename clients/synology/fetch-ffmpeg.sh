@@ -27,7 +27,8 @@ sha256() {
 # fetch <url> <sha256>: prints the path of the verified download in the cache.
 fetch() {
   local url="$1" want="$2"
-  local file="$CACHE/$want-$(basename "$url")"
+  local file
+  file="$CACHE/$want-$(basename "$url")"
   if [[ ! -f "$file" || "$(sha256 "$file")" != "$want" ]]; then
     curl -fsSL --show-error --connect-timeout 20 "${RETRY[@]}" \
       --proto '=https' --proto-redir '=https' "$url" -o "$file.part" ||

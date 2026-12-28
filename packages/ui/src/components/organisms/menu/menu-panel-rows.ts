@@ -4,7 +4,13 @@ import { webDocument } from '#ui/lib/dom/dom';
 import type { MenuChoices } from './menu-choice';
 import type { MenuDismissReason, MenuRowState } from './menu-context';
 import { choiceState } from './menu-entries.component';
-import { firstEnabled, type MenuLevel, type MenuRowSpec, pickRow } from './menu-tree';
+import {
+  firstEnabled,
+  type MenuLevel,
+  type MenuRowSpec,
+  pickRow,
+  type RowEntry,
+} from './menu-tree';
 import type { PanelLevels } from './use-panel-levels.hook';
 
 /** What a pointer's panel needs to act on one of its rows. */
@@ -86,17 +92,16 @@ function rowsOf({
 }: Readonly<{ firing: Firing; keyed: boolean; hosts: Hosts }>) {
   const { panel, choices, rowId } = firing;
   return (level: MenuLevel, depth: number) =>
-    (index: number): MenuRowState => {
-      const row = level.rows[index];
+    ({ row: index, spec }: RowEntry): MenuRowState => {
       const active = panel.activeAt(depth) === index;
-      const expanded = row?.submenu ? active && depth < panel.deepest : undefined;
+      const expanded = spec.submenu ? active && depth < panel.deepest : undefined;
       return {
         presentation: 'panel',
         nativeID: rowId(depth, index),
         active,
         keyed: keyed && depth === panel.deepest,
         inset: level.inset,
-        choice: choiceState(row, choices),
+        choice: choiceState(spec, choices),
         expanded,
         host: expanded ? hosts.attach(depth) : undefined,
         onHoverIn: () => hoverRow(firing, depth, index),

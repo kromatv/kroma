@@ -2,16 +2,7 @@ import { invitationLink } from '@kromatv/admin';
 import type { Invite } from '@kromatv/client/accounts';
 import { PERMISSIONS } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import {
-  Badge,
-  Box,
-  Button,
-  IconWell,
-  Row,
-  Text,
-  useConfirm,
-  useControlMetrics,
-} from '@kromatv/ui/kit';
+import { Badge, Button, IconWell, ListRow, useConfirm } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { useCopied } from '#web/features/accounts/invite/use-copied.hook';
 import { useExpiry } from '#web/features/accounts/invite/use-expiry.hook';
@@ -81,14 +72,10 @@ function Summary({ invite, expiresOn }: Readonly<{ invite: Invite; expiresOn: st
   const allowed = rights.map((p) => t(p.labelKey)).join(' · ');
   const by = invite.createdBy ? [t('admin.inviteBy', { name: invite.createdBy })] : [];
   return (
-    <Box flex minW={180} gap={2}>
-      <Text variant="label" lines={1}>
-        {allowed || t('permissions.playback')}
-      </Text>
-      <Text variant="meta" color="textDim" lines={1}>
-        {[expiresOn, ...by].join(' · ')}
-      </Text>
-    </Box>
+    <>
+      <ListRow.Label lines={1}>{allowed || t('permissions.playback')}</ListRow.Label>
+      <ListRow.Hint lines={1}>{[expiresOn, ...by].join(' · ')}</ListRow.Hint>
+    </>
   );
 }
 
@@ -96,19 +83,20 @@ function Summary({ invite, expiresOn }: Readonly<{ invite: Invite; expiresOn: st
  * the ways to hand it over again or take it back. */
 export function PendingInviteRow({ invite, onChange }: Readonly<RowProps>) {
   const t = useT();
-  const { px } = useControlMetrics();
   const expiry = useExpiry(invite.expiresAt);
   return (
-    <Row gap={14} align="center" wrap px={px} py={14}>
-      <IconWell name="mail" size="sm" />
+    <ListRow.Line>
+      <ListRow.Leading>
+        <IconWell name="mail" size="sm" />
+      </ListRow.Leading>
       <Summary invite={invite} expiresOn={expiry.on} />
-      <Badge tone={expiry.left <= 1 ? 'warning' : 'neutral'}>
-        {t('admin.inviteDaysLeft', { count: expiry.left })}
-      </Badge>
-      <Row gap={8} align="center">
+      <ListRow.Trailing>
+        <Badge tone={expiry.left <= 1 ? 'warning' : 'neutral'}>
+          {t('admin.inviteDaysLeft', { count: expiry.left })}
+        </Badge>
         <CopyLink token={invite.token} />
         <Revoke invite={invite} onChange={onChange} />
-      </Row>
-    </Row>
+      </ListRow.Trailing>
+    </ListRow.Line>
   );
 }

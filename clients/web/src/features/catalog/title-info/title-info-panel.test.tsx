@@ -21,11 +21,11 @@ vi.mock('#web/shared/lib/providers/auth', () => ({
   useAuth: () => ({ client: { media: { titleEdits: edits } } }),
 }));
 
-const view = vi.hoisted(() => (key: string, genres: string[], tags: string[]) => () => ({
+const view = vi.hoisted(() => (key: string, metadata: object) => () => ({
   queryKey: [key],
   queryFn: () =>
     Promise.resolve([
-      { title: key, year: null, addedAt: '', metadata: { genres, tags } },
+      { title: key, year: null, addedAt: '', metadata },
       { title: `${key} never matched`, year: null, addedAt: '', metadata: null },
     ]),
 }));
@@ -34,8 +34,15 @@ vi.mock('#web/shared/lib/providers/web-runtime', () => ({
   useWebRuntime: () => ({
     queries: {
       catalogQueries: {
-        moviesView: view('movies', ['Thriller', 'Western'], ['Noir', 'Christmas', 'Anime']),
-        showsView: view('shows', ['Western'], ['christmas']),
+        moviesView: view('movies', {
+          genres: ['Thriller', 'Western'],
+          tags: ['Noir', 'Christmas', 'Anime'],
+        }),
+        showsView: view('shows', {
+          genres: ['Western', ' '],
+          tmdbGenreIds: [37, 27],
+          tags: ['christmas'],
+        }),
       },
     },
   }),
@@ -180,14 +187,17 @@ it('holds each name of a list as a tag that its own button takes out', async () 
   );
 });
 
-it('offers the genres of the library as the person types', async () => {
+it.each([
+  { typed: 'we', offered: 'Western' },
+  { typed: 'ho', offered: 'horror' },
+])('offers the genres of the library as the person types $typed', async ({ typed, offered }) => {
   edits.get.mockResolvedValue(WRITTEN);
   void open('item', 'm1');
 
   await screen.findByDisplayValue('Heat');
-  fireEvent.change(screen.getByRole('combobox', { name: 'Genres' }), { target: { value: 'we' } });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Genres' }), { target: { value: typed } });
 
-  expect(await screen.findByRole('option', { name: 'Western' })).toBeTruthy();
+  expect(await screen.findByRole('option', { name: offered })).toBeTruthy();
   expect(screen.queryByRole('option', { name: 'Thriller' })).toBeNull();
 });
 

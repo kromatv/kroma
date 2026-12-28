@@ -21,7 +21,7 @@ interface SourceProps {
 function ImporterRow({ importer, onPick }: Readonly<{ importer: Importer; onPick: () => void }>) {
   const t = useT();
   return (
-    <ListRow.Root size="md" ground="surface" onPress={onPick} style={s.fill}>
+    <ListRow.Root ground="surface" onPress={onPick} style={s.fill}>
       <ListRow.Leading>
         <ImporterIcon importer={importer} />
       </ListRow.Leading>

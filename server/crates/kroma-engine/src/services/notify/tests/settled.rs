@@ -20,23 +20,28 @@ fn asked_to_decide(request_id: &str) -> NotificationSpec {
     })
 }
 
+fn ask_the_admins(host: &RecordingHost) {
+    let admins = Audience::permission(Permission::RequestsManage);
+    emit(host, &admins, &asked_to_decide("req-7"));
+}
+
+fn settled_by(host: &RecordingHost, who: &str) -> usize {
+    resolve(
+        host,
+        &kroma_domain::NotificationSubject::request("req-7"),
+        NotificationEvent::RequestSubmitted,
+        Some(who),
+    )
+}
+
 #[test]
 fn a_settled_row_stops_asking_every_admin_that_holds_it() {
     let host = recording_host();
     let ana = user(&host, "ana@t.dev", "Ana", &[Permission::RequestsManage]);
     let bo = user(&host, "bo@t.dev", "Bo", &[Permission::RequestsManage]);
-    emit(
-        &host,
-        &Audience::permission(Permission::RequestsManage),
-        &asked_to_decide("req-7"),
-    );
+    ask_the_admins(&host);
 
-    resolve(
-        &host,
-        &kroma_domain::NotificationSubject::request("req-7"),
-        NotificationEvent::RequestSubmitted,
-        Some(&ana),
-    );
+    settled_by(&host, &ana);
 
     let conn = host.db().get().unwrap();
     for who in [&ana, &bo] {
@@ -56,19 +61,10 @@ fn a_settled_row_stops_asking_every_admin_that_holds_it() {
 fn a_subject_that_cannot_be_settled_settles_nothing_rather_than_failing() {
     let host = recording_host();
     let ana = user(&host, "ana@t.dev", "Ana", &[Permission::RequestsManage]);
-    emit(
-        &host,
-        &Audience::permission(Permission::RequestsManage),
-        &asked_to_decide("req-7"),
-    );
+    ask_the_admins(&host);
     host.db().execute("DROP TABLE notifications", []).unwrap();
 
-    let settled = resolve(
-        &host,
-        &kroma_domain::NotificationSubject::request("req-7"),
-        NotificationEvent::RequestSubmitted,
-        Some(&ana),
-    );
+    let settled = settled_by(&host, &ana);
 
     assert_eq!(settled, 0);
 }
@@ -77,11 +73,7 @@ fn a_subject_that_cannot_be_settled_settles_nothing_rather_than_failing() {
 fn the_host_callback_settles_through_the_same_path_a_producer_uses() {
     let host = recording_host();
     let ana = user(&host, "ana@t.dev", "Ana", &[Permission::RequestsManage]);
-    emit(
-        &host,
-        &Audience::permission(Permission::RequestsManage),
-        &asked_to_decide("req-7"),
-    );
+    ask_the_admins(&host);
 
     let settled = kroma_module_host::HostCtx::resolve_notifications(
         host.inner(),
@@ -97,11 +89,7 @@ fn the_host_callback_settles_through_the_same_path_a_producer_uses() {
 fn a_row_nobody_settled_keeps_its_buttons() {
     let host = recording_host();
     let ana = user(&host, "ana@t.dev", "Ana", &[Permission::RequestsManage]);
-    emit(
-        &host,
-        &Audience::permission(Permission::RequestsManage),
-        &asked_to_decide("req-7"),
-    );
+    ask_the_admins(&host);
 
     let conn = host.db().get().unwrap();
     let row = &db::notifications::list_notifications(&conn, &ana, 10, false).unwrap()[0];
@@ -120,17 +108,8 @@ fn a_row_nobody_settled_keeps_its_buttons() {
 fn a_settled_row_names_the_account_that_settled_it() {
     let host = recording_host();
     let ana = user(&host, "ana@t.dev", "Ana", &[Permission::RequestsManage]);
-    emit(
-        &host,
-        &Audience::permission(Permission::RequestsManage),
-        &asked_to_decide("req-7"),
-    );
-    resolve(
-        &host,
-        &kroma_domain::NotificationSubject::request("req-7"),
-        NotificationEvent::RequestSubmitted,
-        Some(&ana),
-    );
+    ask_the_admins(&host);
+    settled_by(&host, &ana);
 
     let conn = host.db().get().unwrap();
     let rows = db::notifications::list_notifications(&conn, &ana, 10, false).unwrap();

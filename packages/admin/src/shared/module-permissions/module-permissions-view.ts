@@ -81,7 +81,10 @@ export const CATEGORY_VIEW: Record<PermissionCategory, CategoryView> = {
 /** The line an install dialog says a kind of access with: "Lire les comptes". */
 export function lineKey(category: PermissionCategory, access: PermissionAccess | null): MessageKey {
   const { line } = CATEGORY_VIEW[category];
-  return typeof line === 'string' ? line : line[access ?? 'read'];
+  if (typeof line === 'string') {
+    return line;
+  }
+  return access === 'write' ? line.write : line.read;
 }
 
 export const ACCESS_TAG: Record<PermissionAccess, MessageKey> = {

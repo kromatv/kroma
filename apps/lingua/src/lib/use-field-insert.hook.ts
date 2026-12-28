@@ -9,22 +9,18 @@ import { insertAt, type Selection } from '#site/lib/placeables';
  */
 export function useFieldInsert(key: string, value: string, setValue: (next: string) => void) {
   const caret = useRef<Selection | null>(null);
-  const pending = useRef<number | null>(null);
+  const pending = useRef<{ field: HTMLTextAreaElement; at: number } | null>(null);
 
   useEffect(() => {
-    if (pending.current === null) {
-      return;
+    if (pending.current) {
+      focusField(pending.current.field, pending.current.at);
+      pending.current = null;
     }
-    const field = fieldOf(key);
-    if (field) {
-      focusField(field, pending.current);
-    }
-    pending.current = null;
   });
 
   const remember = () => {
     const field = fieldOf(key);
-    caret.current = field ? selectionOf(field) : caret.current;
+    caret.current = field && selectionOf(field);
   };
 
   const insert = (token: string) => {
@@ -32,7 +28,7 @@ export function useFieldInsert(key: string, value: string, setValue: (next: stri
     const at = field && document.activeElement === field ? selectionOf(field) : caret.current;
     const next = insertAt(value, at, token);
     caret.current = { start: next.caret, end: next.caret };
-    pending.current = next.caret;
+    pending.current = field && { field, at: next.caret };
     setValue(next.value);
   };
 

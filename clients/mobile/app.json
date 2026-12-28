@@ -11,10 +11,29 @@
     "ios": {
       "bundleIdentifier": "tv.kroma.app",
       "supportsTablet": true,
+      "associatedDomains": ["applinks:open.kroma.tv"],
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "UIViewControllerBasedStatusBarAppearance": false,
         "ITSAppUsesNonExemptEncryption": false,
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true,
+        "UTExportedTypeDeclarations": [
+          {
+            "UTTypeIdentifier": "tv.kroma.kmov",
+            "UTTypeDescription": "KROMA film",
+            "UTTypeConformsTo": ["public.data"],
+            "UTTypeTagSpecification": { "public.filename-extension": ["kmov"] }
+          }
+        ],
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "KROMA film",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Owner",
+            "LSItemContentTypes": ["tv.kroma.kmov"]
+          }
+        ],
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },
@@ -43,6 +62,14 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "open.kroma.tv", "path": "/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.RECORD_AUDIO",
@@ -58,6 +85,7 @@
       "./plugins/with-pod-pins",
       "./plugins/with-quiet-cast",
       "./plugins/with-kept-gl",
+      "./plugins/with-qr-only-scanner",
       [
         "expo-secure-store",
         {
@@ -106,6 +134,7 @@
         }
       ],
       "./plugins/with-notification-service",
+      "./plugins/with-film-posters",
       "@kromatv/media3-ffmpeg",
       "expo-app-intents",
       [

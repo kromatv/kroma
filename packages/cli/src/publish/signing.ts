@@ -89,7 +89,7 @@ export function loadSigner(path = signingKeyPath()): Signer | null {
 export function createSigner(path = signingKeyPath()): Signer {
   if (process.env.CI) {
     throw new Error(
-      `no signing key on this CI run: publish once from your machine (it creates ${path}), then set ${ENV_KEY} to that file's content`,
+      `no signing key on this CI run: publish once from your computer, which creates ~/.config/kroma/signing-key.pem, then set ${ENV_KEY} to the content of that file`,
     );
   }
   const { privateKey } = generateKeyPairSync('ed25519');

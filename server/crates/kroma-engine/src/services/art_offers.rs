@@ -94,15 +94,11 @@ fn pictured(pool: &Pool, (kind, id): (&str, &str)) -> Result<Option<Pictured>> {
 }
 
 fn item_on_tmdb(pool: &Pool, id: &str) -> Result<Option<Pictured>> {
-    let Some(item) = db::get_item(pool, id)? else {
-        return Ok(None);
-    };
+    let Some(item) = db::get_item(pool, id)? else { return Ok(None) };
     let Some(show) = &item.show_id else {
         return Ok(item.metadata.and_then(id_on_tmdb).map(Pictured::Movie));
     };
-    let (Some(season), Some(number)) = (item.season, item.episode) else {
-        return Ok(None);
-    };
+    let Some((season, number)) = item.season.zip(item.episode) else { return Ok(None) };
     let show = show_on_tmdb(pool, show)?;
     Ok(show.map(|show| Pictured::Episode {
         show,

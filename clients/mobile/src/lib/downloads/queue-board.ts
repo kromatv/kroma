@@ -1,5 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { PaceMeter } from './pace/pace-meter';
+import { type Carried, PaceMeter } from './pace/pace-meter';
 import { writePaused, writeWanted } from './store';
 import type { TransferHandle } from './transfer-hooks';
 
@@ -51,15 +51,20 @@ export class QueueBoard {
     this.draw.items(new Map(this.items));
   }
 
+  /** How many times in a row a title was interrupted. */
+  interruptions(id: string): number {
+    return this.attempts.get(id) ?? 0;
+  }
+
   lineUp(queue: string[]): void {
     this.queue = queue;
     this.draw.queued(queue);
   }
 
   takeNext(): MediaItem | undefined {
-    const [id = '', ...rest] = this.queue;
-    this.lineUp(rest);
-    return this.items.get(id);
+    const [next] = this.queue.map((id) => this.items.get(id));
+    this.lineUp(this.queue.slice(1));
+    return next;
   }
 
   park(id: string): void {
@@ -98,8 +103,19 @@ export class QueueBoard {
     this.unpark(id);
   }
 
+  /** Shows how far a running title is. The platform can still report one that has
+   * just left its slot, which is not heard. */
   track(id: string, progress: number): void {
-    this.draw.progress((active) => ({ ...active, [id]: progress }));
+    if (this.running.has(id)) {
+      this.draw.progress((active) => ({ ...active, [id]: progress }));
+    }
+  }
+
+  /** Counts what a running title has carried, heard as {@link track} is. */
+  carry(id: string, carried: Carried): void {
+    if (this.running.has(id)) {
+      this.pace.note(id, carried);
+    }
   }
 
   untrack(id: string): void {

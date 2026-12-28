@@ -15,7 +15,7 @@ import { type DownloadEntry, useDownloads } from '#mobile/lib/downloads';
 import { useT } from '#mobile/lib/i18n';
 import { boxed, contentWidth } from '#mobile/lib/layout';
 import { spacing } from '#mobile/lib/theme';
-import { useUnderBar } from '#mobile/lib/bar-room.hook';
+import { useFilledPage, useUnderBar } from '#mobile/lib/bar-room.hook';
 
 export default function DownloadsScreen() {
   const t = useT();
@@ -34,7 +34,12 @@ export default function DownloadsScreen() {
 function NoDownloads() {
   const t = useT();
   return (
-    <ScrollView {...useUnderBar()} contentContainerStyle={s.none}>
+    <ScrollView
+      {...useUnderBar()}
+      contentInsetAdjustmentBehavior="always"
+      alwaysBounceVertical={false}
+      contentContainerStyle={[useFilledPage(), s.none]}
+    >
       <Box style={s.head}>
         <ListRow.Group>
           <AheadLine />
@@ -75,7 +80,7 @@ function DownloadList({ entries }: Readonly<{ entries: DownloadEntry[] }>) {
 }
 
 const s = styles({
-  none: { grow: 1, pb: spacing.xl },
+  none: { pb: spacing.xl },
   list: { gap: 12, px: spacing.md, pb: spacing.xl, ...boxed(contentWidth.reading) },
   head: { px: spacing.md, ...boxed(contentWidth.reading) },
   before: { gap: 28 },

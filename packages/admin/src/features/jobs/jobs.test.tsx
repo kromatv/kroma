@@ -362,6 +362,7 @@ describe('the jobs on a phone', () => {
   it.each([
     ['one that failed', { lastRun: run('r1', { status: 'failed' }) }, /Failed$/],
     ['one that runs', { running: true, progressDone: 3, progressTotal: 10 }, /3\/10Running$/],
+    ['one that runs and has not counted yet', { running: true }, /[^/\d]Running$/],
     ['one whose schedule is off', { enabled: false }, /04:00 AM · paused$/],
     ['one with no date yet', { nextRunAt: null }, /04:00 AM$/],
   ])('say so of %s', async (_, change, said) => {

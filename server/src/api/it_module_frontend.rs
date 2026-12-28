@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{installed_module, raw, test_app};
+use crate::api::test_support::{fetch, installed_module, raw, test_app};
 
 fn install_frontend(t: &crate::api::test_support::TestApp) {
     let fe = t
@@ -207,6 +207,37 @@ async fn a_revision_does_not_open_a_path_outside_the_module_frontend() {
 
     let escaped = format!("/modules/..@{revision}/tv.kroma.notes/module.json");
     let (status, _, _) = raw(&t.app, "GET", &escaped, None, None, &[]).await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+const SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>";
+
+#[tokio::test]
+async fn a_browser_asks_for_an_icon_again_before_it_shows_a_kept_one() {
+    let t = test_app();
+    installed_module(&t, "tv.kroma.notes", "");
+    let installed = t
+        .state
+        .config
+        .data_dir
+        .join(kroma_module_supervisor::INSTALLED_DIR);
+    std::fs::write(installed.join("tv.kroma.notes/icon.svg"), SVG).unwrap();
+
+    let (status, headers, body) = fetch(&t.app, "/api/modules/tv.kroma.notes/icon", None, &[]).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers["content-type"], "image/svg+xml");
+    assert_eq!(headers["cache-control"], "no-cache");
+    assert_eq!(body, SVG);
+}
+
+#[tokio::test]
+async fn a_module_without_an_icon_has_none_to_serve() {
+    let t = test_app();
+    installed_module(&t, "tv.kroma.notes", "");
+
+    let (status, _, _) = fetch(&t.app, "/api/modules/tv.kroma.notes/icon", None, &[]).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }

@@ -59,11 +59,11 @@ export function foldHistory(
     }
     modules.set(entry.id, versions);
   }
-  const ids = [...modules.keys()].sort(byCodeUnit);
+  const byId = [...modules].sort(([one], [other]) => byCodeUnit(one, other));
   return {
     schema: HISTORY_SCHEMA,
     generatedAt: now,
-    modules: Object.fromEntries(ids.map((id) => [id, newestFirst(modules.get(id) ?? {})])),
+    modules: Object.fromEntries(byId.map(([id, versions]) => [id, newestFirst(versions)])),
     releasedAt,
   };
 }

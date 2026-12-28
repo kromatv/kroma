@@ -30,7 +30,7 @@ pub const TASKS: &[UpgradeTask] = &[
 ];
 
 fn chapters_of_files_probed_before(state: &SharedState) -> Result<()> {
-    chapters::read_the_files_probed_before(&state.db, state.ffprobe_available)
+    chapters::read_the_files_probed_before(&state.db, state.ffprobe.is_available())
 }
 
 /// Runs every task in `tasks` the ledger has not seen finish, in order. A
@@ -45,10 +45,7 @@ pub fn run_pending(state: &SharedState, tasks: &[UpgradeTask]) -> Result<()> {
             }
             Err(e) => {
                 db::upgrade_tasks::record_failure(&state.db, task.name, &format!("{e:#}"))?;
-                tracing::warn!(
-                    task = task.name,
-                    "upgrade task failed, retried at the next boot: {e:#}"
-                );
+                tracing::warn!("upgrade task {} failed, retried at the next boot: {e:#}", task.name);
             }
         }
     }

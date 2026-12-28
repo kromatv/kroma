@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "paths": {
+      "#demo/*": ["./src/*"],
+      "#ui/*": ["../../packages/ui/src/*"]
+    },
+    "noEmit": true
+  },
+  "include": ["src", "worker", "scripts", "vite.config.ts"]
+}

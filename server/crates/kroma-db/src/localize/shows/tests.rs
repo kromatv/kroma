@@ -7,27 +7,15 @@ use crate::translations::TransData;
 
 use kroma_domain::{CastMember, Kind, ListedEpisode, Season, SectionItem};
 
+fn put_french(p: &Pool, kind: &str, id: &str, data: &TransData) {
+    translations::put(p, kind, id, "fr", translations::TMDB, data).unwrap();
+}
+
 #[test]
 fn overlay_shows_and_section_items() {
     let p = pool();
-    translations::put(
-        &p,
-        metadata_core::SHOW,
-        "s1",
-        "fr",
-        translations::TMDB,
-        &td("Serie FR", vec![]),
-    )
-    .unwrap();
-    translations::put(
-        &p,
-        metadata_core::ITEM,
-        "m1",
-        "fr",
-        translations::TMDB,
-        &td("Film FR", vec![]),
-    )
-    .unwrap();
+    put_french(&p, metadata_core::SHOW, "s1", &td("Serie FR", vec![]));
+    put_french(&p, metadata_core::ITEM, "m1", &td("Film FR", vec![]));
 
     let mut shows = vec![show("s1")];
     overlay_shows(&p, &mut shows, "fr").unwrap();
@@ -64,46 +52,19 @@ fn overlay_shows_and_section_items() {
 #[test]
 fn overlay_show_detail_covers_show_episodes_and_season_cast() {
     let p = pool();
-    translations::put(
-        &p,
-        metadata_core::SHOW,
-        "s1",
-        "fr",
-        translations::TMDB,
-        &td("Serie FR", vec![]),
-    )
-    .unwrap();
-    translations::put(
-        &p,
-        "episode_guide",
-        "s1:1:2",
-        "fr",
-        translations::TMDB,
-        &td("Listé FR", vec![]),
-    )
-    .unwrap();
-    translations::put(
-        &p,
-        "episode",
-        "e1",
-        "fr",
-        translations::TMDB,
-        &td("Ep FR", vec![]),
-    )
-    .unwrap();
+    put_french(&p, metadata_core::SHOW, "s1", &td("Serie FR", vec![]));
+    put_french(&p, "episode_guide", "s1:1:2", &td("Listé FR", vec![]));
+    put_french(&p, "episode", "e1", &td("Ep FR", vec![]));
     keep_beside(&p, &[(metadata_core::ITEM, "e1", STILL)]);
-    translations::put(
+    put_french(
         &p,
         "season_cast",
         "s1:1",
-        "fr",
-        translations::TMDB,
         &TransData {
             characters: vec![Some("Perso Saison".into())],
             ..Default::default()
         },
-    )
-    .unwrap();
+    );
 
     let mut detail = ShowDetail {
         show: show("s1"),
@@ -163,6 +124,28 @@ fn overlay_show_detail_covers_show_episodes_and_season_cast() {
         detail.seasons[0].missing[0].overview.as_deref(),
         Some("Original")
     );
+}
+
+#[test]
+fn what_nobody_translated_keeps_the_words_it_was_stored_with() {
+    let p = pool();
+    put_french(&p, metadata_core::SHOW, "s1", &TransData::default());
+    let mut detail = two_seasons();
+    detail.seasons[0].cast = meta("Season").cast;
+    detail.seasons[0].missing = vec![ListedEpisode {
+        episode: 2,
+        title: Some("Listed".into()),
+        overview: None,
+        air_date: None,
+        still_url: None,
+    }];
+
+    overlay_show_detail(&p, &mut detail, "fr").unwrap();
+
+    let season = &detail.seasons[0];
+    assert_eq!(detail.show.title, "T");
+    assert_eq!(season.cast[0].character.as_deref(), Some("Orig Char"));
+    assert_eq!(season.missing[0].title.as_deref(), Some("Listed"));
 }
 
 fn two_seasons() -> ShowDetail {

@@ -60,6 +60,15 @@ describe('opening a title', () => {
     expect(log).toEqual([]);
   });
 
+  it('is not ready while the player has nothing to play', async () => {
+    const { result } = open();
+    await opened();
+
+    act(() => player().emit('statusChange', { status: 'idle' }));
+
+    expect(result.current.ready).toBe(false);
+  });
+
   it('opens the server copy when it starts on another track', async () => {
     const log = nativeLog(player());
     const { result } = renderHook(() => useFixtureEngine(CLIENT, ITEM, 600, undefined, 2));

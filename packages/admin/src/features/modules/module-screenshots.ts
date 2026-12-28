@@ -9,6 +9,6 @@ export function screenshotsOf(
   locale: string,
 ): string[] {
   const shown = entry?.screenshots ?? {};
-  const language = locale.split('-')[0] ?? locale;
+  const language = locale.replace(/-.*/, '');
   return shown[locale] ?? shown[language] ?? shown[FALLBACK] ?? [];
 }

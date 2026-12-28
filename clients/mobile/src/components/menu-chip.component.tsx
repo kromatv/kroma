@@ -1,30 +1,20 @@
-import { Box, Chip, Icon, type IconName } from '@kromatv/ui/kit';
+import { Box } from '@kromatv/ui/kit';
+import { PickChip, type PickChipProps } from './pick-chip.component';
 import { type PopoverItem, PopoverMenu } from './popover-menu.component';
 import { usePopoverMenu } from './popover-menu.hook';
 
-export interface MenuChipProps {
-  label: string;
+export interface MenuChipProps extends Omit<PickChipProps, 'onPress'> {
   items: PopoverItem[];
-  icon?: IconName;
-  active?: boolean;
 }
 
-/** A filter chip that names the current pick and opens `items` in a menu from
- *  where it sits, its chevron saying so. */
-export function MenuChip({ label, items, icon, active = false }: Readonly<MenuChipProps>) {
+/** A {@link PickChip} that opens `items` in a menu from where it sits. */
+export function MenuChip({ items, ...chip }: Readonly<MenuChipProps>) {
   const { trigger, open, menu } = usePopoverMenu();
 
   return (
     <>
       <Box ref={trigger}>
-        <Chip icon={icon} active={active} label={label} onPress={open}>
-          <Icon
-            name="chevron-down"
-            size={14}
-            thickness={2}
-            color={active ? 'accentInk' : 'textMuted'}
-          />
-        </Chip>
+        <PickChip {...chip} onPress={open} />
       </Box>
       <PopoverMenu {...menu} items={items} />
     </>

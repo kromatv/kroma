@@ -45,7 +45,8 @@ vi.mock('#tv/features/playback/player/vlc-engine', () => ({
   },
 }));
 
-import { createTvEngine, type Engine, planEngine } from './backend';
+import { echoClient } from '#tv/features/playback/player/engine-options.fixture';
+import { createTvEngine, type Engine, masterUrl, planEngine } from './backend';
 
 const item = { id: 'itm_1' } as MediaItem;
 const env = {} as PlayEnv;
@@ -202,6 +203,19 @@ describe('building the engine', () => {
       initialRendition: 2,
       startSec: 40,
     });
+  });
+});
+
+describe('the master it opens a title at', () => {
+  it('starts where the viewer left it, in the language picked', () => {
+    const opening = { ...args('expo-remux'), client: echoClient() };
+
+    expect(masterUrl(opening)).toBe('master:itm_1:false:40:2');
+  });
+
+  it('is null for a player that opens the file', () => {
+    expect(masterUrl({ ...args('expo-direct'), client: echoClient() })).toBeNull();
+    expect(masterUrl({ ...args('vlc'), client: echoClient() })).toBeNull();
   });
 });
 

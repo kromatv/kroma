@@ -1,9 +1,16 @@
 import { KromaApiError } from '@kromatv/client';
 import { UserId } from '@kromatv/client/accounts';
 import { ItemId } from '@kromatv/client/media';
-import { Room, RoomId } from '@kromatv/client/together';
+import { Room, RoomId, RoomKey } from '@kromatv/client/together';
 import { describe, expect, it, vi } from 'vitest';
-import { enterRoom, isWatching, roomJoined, roomWatched } from './room-entry';
+import {
+  enterByLink,
+  enterRoom,
+  isWatching,
+  roomJoined,
+  roomLinkPath,
+  roomWatched,
+} from './room-entry';
 
 const ROOM = RoomId.parse('room-1');
 const ANA = UserId.parse('u-ana');
@@ -118,6 +125,41 @@ describe('enterRoom', () => {
     const together = server(() => Promise.reject(offline));
 
     await expect(enterRoom(together, ROOM, ANA)).rejects.toBe(offline);
+  });
+});
+
+describe('enterByLink', () => {
+  const key = RoomKey.parse('k-1');
+
+  it('joins with the key of the link when nobody invited the viewer', async () => {
+    const joined = room({ seq: 5 });
+    const together = server(gone, async () => joined);
+
+    const entered = await enterByLink(together, { roomId: ROOM, key }, BEN);
+
+    expect(entered).toBe(joined);
+    expect(together.join).toHaveBeenCalledExactlyOnceWith(ROOM, key);
+  });
+
+  it('leaves the key alone when the viewer already watches', async () => {
+    const together = server(async () => room());
+
+    await enterByLink(together, { roomId: ROOM, key }, ANA);
+
+    expect(together.join).not.toHaveBeenCalled();
+  });
+
+  it('finds nothing without a key, nor with one that opens nothing', async () => {
+    const together = server(gone);
+
+    expect(await enterByLink(together, { roomId: ROOM }, BEN)).toBeNull();
+    expect(await enterByLink(together, { roomId: ROOM, key }, BEN)).toBeNull();
+  });
+});
+
+describe('roomLinkPath', () => {
+  it('names the room and carries its key', () => {
+    expect(roomLinkPath(ROOM, RoomKey.parse('k-1'))).toBe('/together/room-1?key=k-1');
   });
 });
 

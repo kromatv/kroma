@@ -17,6 +17,8 @@
   "admin.backupImporting": "Importando…",
   "admin.backupInvalid": "El archivo de copia de seguridad no es válido o está dañado.",
   "admin.backupKeepRange": "Conserva entre 1 y 365 copias.",
+  "admin.backupLeftOut": "Módulos cuyos datos no se han restaurado: {modules}",
+  "admin.backupLeftOutHint": "Instala los módulos que faltan en este servidor y vuelve a importar la copia de seguridad.",
   "admin.backupPassword": "Contraseña de cifrado",
   "admin.backupPasswordHint": "Opcional. Déjala vacía para un ZIP sin cifrar; pon una para cifrar la copia (la necesitarás para restaurarla).",
   "admin.backupPasswordRequired": "Esta copia de seguridad está cifrada. Introduce su contraseña.",

@@ -50,9 +50,8 @@ pub async fn profile(
     let mut response = scope.clone().run(next.run(req)).await;
     let bytes = response.body().size_hint().exact();
     let finished = profiler.finish(&scope, Some(response.status().as_u16()), bytes);
-    if reads_the_cost(&state, bearer, BUILD).await {
-        report(&mut response, &finished);
-    }
+    let is_told = reads_the_cost(&state, bearer, BUILD).await;
+    let _ = is_told.then(|| report(&mut response, &finished));
     response
 }
 

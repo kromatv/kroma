@@ -6,6 +6,7 @@ import { useRequiredContext } from '@kromatv/ui/kit';
 import { type ComponentType, createContext, type ReactNode } from 'react';
 import type { EnginePref } from '#tv/shared/settings/engine-pref';
 import type { EngineListeners, Surface, TvEngine } from '#tv/shared/playback/engine';
+import type { AheadOfPlay } from '#tv/shared/playback/film-ahead.component';
 import type { Playback } from '#tv/features/playback/player/use-direct-playback.hook';
 
 /** What the shared playback hook reads of a resolved plan; a backend's own plan
@@ -31,6 +32,12 @@ export interface CreateEngineArgs<P extends EnginePlan = EnginePlan> {
   dom: { video: HTMLVideoElement | null; nativeHls: boolean | undefined };
   listeners: EngineListeners;
 }
+
+/** What says where a plan opens a title. */
+export type OpeningArgs<P extends EnginePlan = EnginePlan> = Pick<
+  CreateEngineArgs<P>,
+  'plan' | 'capabilities' | 'client' | 'item' | 'rendition' | 'startSec' | 'audioFilter'
+>;
 
 /** The picture-in-picture calls a surface's video view answers. */
 export interface PipHandle {
@@ -61,8 +68,9 @@ export interface RoomCallParts {
   Face: ComponentType<FacePictureProps>;
 }
 
-/** One shell's playback: how it plans and builds an engine, the surface the
- * engine draws on, whether that surface can hand its picture to the system's
+/** One shell's playback: how it plans and builds an engine, the master that
+ * engine opens a title at, or null where it opens the file, the surface it
+ * draws on, whether that surface can hand its picture to the system's
  * picture-in-picture window, and its part in a room's call, on a set that can
  * play voices. */
 export interface PlaybackBackend<P extends EnginePlan = EnginePlan> {
@@ -73,17 +81,19 @@ export interface PlaybackBackend<P extends EnginePlan = EnginePlan> {
     capabilities?: PlaybackCapabilities,
   ): P;
   createTvEngine(args: CreateEngineArgs<P>): TvEngine | null;
+  masterUrl(args: OpeningArgs<P>): string | null;
   Surface: ComponentType<SurfaceProps>;
   pictureInPicture: (surface: Surface) => boolean;
   call?: RoomCallParts;
 }
 
-/** What a shell hands `TvApp` for playback: the player screen and the trailer
- * screen, each already wired to its backend, and loaded however that shell loads
- * it. */
+/** What a shell hands `TvApp` for playback: the player screen, the trailer
+ * screen, and what gets a title ready while its page is read, each already wired
+ * to its backend, and loaded however that shell loads it. */
 export interface PlaybackPlatform {
   Player: ComponentType;
   Trailer: ComponentType;
+  Ahead: AheadOfPlay;
 }
 
 const PlaybackBackendContext = createContext<PlaybackBackend | null>(null);

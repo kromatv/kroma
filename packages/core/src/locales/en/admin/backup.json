@@ -17,6 +17,8 @@
   "admin.backupImporting": "Importing…",
   "admin.backupInvalid": "Invalid or corrupted backup file.",
   "admin.backupKeepRange": "Keep between 1 and 365 backups.",
+  "admin.backupLeftOut": "Modules whose data was not restored: {modules}",
+  "admin.backupLeftOutHint": "Install the modules this server is missing, then import this backup again.",
   "admin.backupPassword": "Encryption password",
   "admin.backupPasswordHint": "Optional. Leave empty for an unencrypted ZIP; set one to encrypt the backup (you'll need it to restore).",
   "admin.backupPasswordRequired": "This backup is encrypted. Enter its password.",

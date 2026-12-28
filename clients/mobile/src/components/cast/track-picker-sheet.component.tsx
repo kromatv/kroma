@@ -1,11 +1,11 @@
-import { Icon, styles, Text } from '@kromatv/ui/kit';
+import { ListRow, styles } from '@kromatv/ui/kit';
 
 import type { CastTrack } from '@kromatv/client/cast';
 
 import type { Ref } from 'react';
-import { Pressable, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
+import { PickRow } from '#mobile/components/pick-row.component';
 import { SheetBody, type SheetHandle, SheetModal, SheetTitle } from '#mobile/components/ui';
-import { radius, spacing, type } from '#mobile/lib/theme';
 
 interface TrackPickerSheetProps {
   title: string;
@@ -29,50 +29,27 @@ export function TrackPickerSheet({
       <SheetBody>
         <SheetTitle>{title}</SheetTitle>
         <ScrollView style={s.list} bounces={false}>
-          {offLabel ? (
-            <Row
-              label={offLabel}
-              selected={activeIndex === undefined}
-              onPress={() => onPick(null)}
-            />
-          ) : null}
-          {tracks.map((track) => (
-            <Row
-              key={track.index}
-              label={track.label}
-              selected={track.index === activeIndex}
-              onPress={() => onPick(track.index)}
-            />
-          ))}
+          <ListRow.Group>
+            {offLabel ? (
+              <PickRow
+                label={offLabel}
+                selected={activeIndex === undefined}
+                onPress={() => onPick(null)}
+              />
+            ) : null}
+            {tracks.map((track) => (
+              <PickRow
+                key={track.index}
+                label={track.label}
+                selected={track.index === activeIndex}
+                onPress={() => onPick(track.index)}
+              />
+            ))}
+          </ListRow.Group>
         </ScrollView>
       </SheetBody>
     </SheetModal>
   );
 }
 
-function Row({
-  label,
-  selected,
-  onPress,
-}: Readonly<{ label: string; selected: boolean; onPress(): void }>) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]}
-    >
-      <Text lines={1} style={[s.rowLabel, selected && s.rowLabelActive]}>
-        {label}
-      </Text>
-      {selected ? <Icon name="check" size={20} thickness={2.4} color="accentText" /> : null}
-    </Pressable>
-  );
-}
-
-const s = styles({
-  list: { maxH: 380 },
-  row: { row: true, align: 'center', gap: spacing.sm, minH: 52, px: spacing.sm, radius: radius.md },
-  rowLabel: { ...type.body, flex: true, color: 'text' },
-  rowLabelActive: { color: 'accentText' },
-});
+const s = styles({ list: { maxH: 380 } });

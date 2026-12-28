@@ -1,4 +1,5 @@
 use axum::Router;
+use kroma_engine::infra::probe::Ffprobe;
 use kroma_module_host::HostCtx;
 use serde_json::json;
 
@@ -25,7 +26,7 @@ fn turn_off(t: &TestApp, module: &str) {
 fn wired(t: &TestApp) -> ModuleWiring {
     let parts = Parts {
         config: t.state.config.clone(),
-        ffprobe_available: false,
+        ffprobe: Ffprobe::absent(),
         db: t.state.db.clone(),
         settings: t.state.settings.clone(),
     };

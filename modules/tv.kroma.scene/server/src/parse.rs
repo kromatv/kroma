@@ -83,11 +83,9 @@ const TRAILING_NOISE: &[&str] = &[
 ];
 
 fn strip_trailing_noise(run: &[String]) -> &[String] {
-    let Some((_, rest)) = run.split_first() else {
-        return run;
-    };
-    let noise = rest
+    let noise = run
         .iter()
+        .skip(1)
         .rev()
         .take_while(|token| {
             TRAILING_NOISE

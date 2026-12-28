@@ -5,17 +5,22 @@ import type { ComponentProps } from 'react';
 import { SteeredRoom } from '#mobile/components/cast/remote-room.component';
 import { underBar } from '#mobile/components/under-bar-layout';
 import { CompatGate } from '#mobile/components/compat-gate.component';
+import { RemoteActivity } from '#mobile/components/cast/remote-activity.component';
+import { DownloadsActivity } from '#mobile/components/downloads/downloads-activity.component';
 import { OfflineNotice } from '#mobile/components/offline-notice.component';
 import { APP_ZOOM } from '#mobile/lib/app-zoom';
 import { useT } from '#mobile/lib/i18n';
 import { IconShortcuts } from '#mobile/lib/icon-shortcuts/icon-shortcuts.component';
 import { SystemIntents } from '#mobile/lib/intents/system-intents.component';
+import { FollowFilms } from '#mobile/lib/links/follow-films.component';
+import { FollowLinks } from '#mobile/lib/links/follow-links.component';
 import { AppModuleHost } from '#mobile/lib/modules/app-module-host.component';
 import { appEntry } from '#mobile/lib/offline/app-entry';
 import { useKeptReadsReady } from '#mobile/lib/offline/offline';
 import { lockUpright, useUprightOrientation } from '#mobile/lib/orientation';
 import { useSession } from '#mobile/lib/session';
 import { tabTitle } from '#mobile/lib/tab-destinations';
+import { MOBILE } from '#mobile/lib/theme';
 import { useTopBar } from '#mobile/lib/top-bar.hook';
 import { useKidsRoutes } from '#mobile/lib/use-kids-routes.hook';
 import { WidgetsPublisher } from '#mobile/lib/widgets';
@@ -35,6 +40,7 @@ const PLAYER_SCREEN = {
     animation: 'fade',
     gestureEnabled: false,
     presentation: APP_ZOOM === 1 ? 'fullScreenModal' : 'card',
+    contentStyle: { backgroundColor: color('bg', MOBILE) },
   },
 } satisfies Omit<ComponentProps<typeof Stack.Screen>, 'name'>;
 
@@ -65,7 +71,6 @@ function AppStack() {
       <Stack.Screen name="welcome" options={NO_BAR} />
       <Stack.Screen name="admin" options={NO_BAR} />
       <Stack.Screen name="cast" options={NO_BAR} />
-      <Stack.Screen name="together/[roomId]" options={NO_BAR} />
       <Stack.Screen name="player/[id]" {...PLAYER_SCREEN} />
       <Stack.Screen name="trailer/[kind]/[tmdbId]" {...PLAYER_SCREEN} />
     </Stack>
@@ -88,11 +93,15 @@ export default function AppLayout() {
       <AppModuleHost>
         <SystemIntents />
         <WidgetsPublisher />
+        <DownloadsActivity />
+        <RemoteActivity />
         <IconShortcuts />
         <OfflineNotice />
         <SteeredRoom>
           <AppStack />
         </SteeredRoom>
+        <FollowLinks signedInTo={serverUrl} />
+        <FollowFilms />
       </AppModuleHost>
     </CompatGate>
   );

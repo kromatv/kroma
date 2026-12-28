@@ -30,6 +30,7 @@ pub fn routes() -> Router<SharedState> {
     Router::new()
         .route("/logs", get(logs))
         .route("/scan", post(rescan))
+        .route("/server/address", get(address))
         .route("/server/time", get(time))
         .route(
             "/licenses",
@@ -66,12 +67,19 @@ pub async fn health(
         version: crate::VERSION,
         min_client: crate::model::MIN_CLIENT,
         update_channel: is_lan.then(|| crate::services::updates::channel(&state.settings)),
-        ffprobe: state.ffprobe_available,
+        ffprobe: !state.ffprobe.is_missing(),
         libraries: counts.libraries,
         items: counts.items,
         shows: counts.shows,
     })
     .into_response())
+}
+
+/// `GET /api/server/address` (Bearer) → `{ url }`: the address of this server
+/// that works away from home, for a link its reader opens on another device.
+/// `null` when the server knows none.
+async fn address(State(state): State<SharedState>) -> Json<serde_json::Value> {
+    Json(serde_json::json!({ "url": crate::api::admin::web_base(&state) }))
 }
 
 /// `GET /api/server/time`: the server's clock in Unix milliseconds, never
@@ -93,16 +101,10 @@ pub async fn rescan(
     State(state): State<SharedState>,
     _: LibraryManager,
 ) -> Result<Response, Response> {
-    use crate::services::jobs::{JobKey, TriggerError};
-    let started = state
-        .jobs
-        .trigger(state.clone(), JobKey("library.scan"), "manual");
-    let (status, why) = match started {
-        Ok(run_id) => return Ok(Json(serde_json::json!({ "runId": run_id })).into_response()),
-        Err(TriggerError::AlreadyRunning) => (StatusCode::CONFLICT, "a scan is already running"),
-        Err(TriggerError::Unknown) => (StatusCode::INTERNAL_SERVER_ERROR, "scan job not registered"),
-    };
-    Err(json_error(status, why))
+    let scan = crate::services::jobs::JobKey("library.scan");
+    let started = state.jobs.trigger(state.clone(), scan, "manual");
+    let run = started.map(|run_id| Json(serde_json::json!({ "runId": run_id })).into_response());
+    run.map_err(|_| json_error(StatusCode::CONFLICT, "a scan is already running"))
 }
 
 /// `GET /api/licenses`: every third-party crate the server links, its license

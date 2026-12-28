@@ -38,14 +38,17 @@ describe('the download of a season', () => {
     expect(phone.start.mock.calls).toEqual(EPISODES.map((each) => [each]));
   });
 
-  it('counts the episodes done while others transfer, and cancels those on a press', () => {
-    holding('done', 'downloading', 'queued');
-    render(<SeasonDownload episodes={EPISODES} />);
+  it.each(['downloading', 'preparing'])(
+    'counts the episodes done while others transfer (%s), and cancels those on a press',
+    (status) => {
+      holding('done', status, 'queued');
+      render(<SeasonDownload episodes={EPISODES} />);
 
-    fireEvent.click(screen.getByText('1/3'));
+      fireEvent.click(screen.getByText('1/3'));
 
-    expect(phone.cancel.mock.calls).toEqual([['s1-s1e2'], ['s1-s1e3']]);
-  });
+      expect(phone.cancel.mock.calls).toEqual([['s1-s1e2'], ['s1-s1e3']]);
+    },
+  );
 
   it('says the season is on the phone once every episode is', () => {
     holding('done', 'done', 'done');

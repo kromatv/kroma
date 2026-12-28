@@ -49,7 +49,7 @@ describe('featuredIn', () => {
   it('shows what the registry suggests and this server lacks, in its order', () => {
     const [a, b, c] = [official('tv.a'), official('tv.b'), official('tv.c')];
 
-    const featured = featuredIn(offering([a, b, c], [c, a]));
+    const featured = featuredIn(offering([a, b, c], [c, official('tv.gone'), a]));
 
     expect(idsOf(featured)).toEqual(['tv.c', 'tv.a', 'tv.b']);
   });

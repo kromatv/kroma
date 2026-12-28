@@ -4,7 +4,7 @@
   "modulePermissions.accountsUnnamed_one": "{count} piece of account information",
   "modulePermissions.allModules": "All {count} modules",
   "modulePermissions.canDo": "What these modules will be able to do",
-  "modulePermissions.canDoAdded": "What this update adds",
+  "modulePermissions.canDoAdded": "What this version adds",
   "modulePermissions.canDo_one": "What this module will be able to do",
   "modulePermissions.dataTitle": "Server database",
   "modulePermissions.dataUnnamed": "{count} tables of the server's database",

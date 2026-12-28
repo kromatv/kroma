@@ -141,7 +141,9 @@ describe('breaks across a grid', () => {
   });
 
   it('each start under the rows and the breaks above it', () => {
-    expect([0, 1].map((index) => breakTop(index, PITCH, breaks))).toEqual([200, 1500]);
+    const tops = breaks.map(({ at }, index) => breakTop(at, PITCH, breaks.slice(0, index)));
+
+    expect(tops).toEqual([200, 1500]);
   });
 
   it('mount no row while a break fills the viewport', () => {

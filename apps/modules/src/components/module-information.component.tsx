@@ -8,7 +8,7 @@ import type { ListedModule } from '#site/lib/listed-module';
 
 function FactRow({ label, value, copy }: Readonly<Fact>) {
   return (
-    <ListRow.Root size="sm">
+    <ListRow.Root>
       <ListRow.Label>
         <Text variant="meta" color="textMuted">
           {label}
@@ -28,7 +28,7 @@ function FactRow({ label, value, copy }: Readonly<Fact>) {
 
 function LinkRow({ label, icon, url }: Readonly<ModuleLink>) {
   return (
-    <ListRow.Root icon={icon} size="sm" href={url} role="link" chevron="external-link">
+    <ListRow.Root icon={icon} href={url} role="link" chevron="external-link">
       <ListRow.Label>{label}</ListRow.Label>
     </ListRow.Root>
   );

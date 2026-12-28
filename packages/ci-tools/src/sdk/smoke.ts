@@ -6,8 +6,10 @@ import { oneByOne } from '../one-by-one';
 import {
   type Author,
   buildModule,
+  checkCoreCrates,
   checkModule,
   createModule,
+  createRepository,
   installRunner,
   tarballIn,
 } from './smoke-author';
@@ -36,11 +38,13 @@ async function smokeDefault(author: Author): Promise<void> {
   const project = await createModule(author, id, ['--description', 'SDK smoke test']);
   writeFileSync(join(project, 'ui', 'src', 'types-probe.ts'), TYPES_PROBE);
   writeFileSync(join(project, 'ui', 'src', 'messages-probe.ts'), MESSAGES_PROBE);
+  await $`bun run kroma icon --icon bell --ground iris`.cwd(project);
   await checkModule(author, project);
-  await $`bun x kroma i18n sync`.cwd(project);
-  await $`bun x kroma i18n check`.cwd(project);
+  await $`bun run kroma i18n sync`.cwd(project);
+  await $`bun run kroma i18n check`.cwd(project);
   if (author.rust) {
     await buildModule(project, id);
+    await checkCoreCrates(author, project);
   }
   const installed = await $`du -sm ${join(project, 'node_modules')}`.text();
   const [size] = installed.trim().split('\t');
@@ -59,6 +63,8 @@ export async function smoke(options: SmokeOptions): Promise<void> {
   try {
     await installRunner(author);
     await smokeDefault(author);
+    await checkModule(author, await createRepository(author, 'tv.kroma.smoke-shared'));
+    console.log('sdk smoke: a repository of several modules started and checked');
     await oneByOne(OTHERS, async ([id, flags]) => {
       await checkModule(author, await createModule(author, id, flags));
       console.log(`sdk smoke: ${id} scaffolded and checked`);

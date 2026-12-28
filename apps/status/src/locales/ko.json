@@ -24,6 +24,8 @@
   "service_push_about": "휴대폰으로 오는 알림입니다. 알림이 오지 않아도 앱은 그대로 작동합니다.",
   "service_mail_name": "이메일",
   "service_mail_about": "KROMA를 통해 메일을 보내는 서버의 새 비밀번호와 주소 확인 메일입니다.",
+  "service_links_name": "앱으로 연결되는 링크",
+  "service_links_about": "앱에서 열리는 링크의 주소입니다. 이미 링크를 여는 휴대폰은 이 서비스가 없어도 됩니다.",
   "service_packages_name": "Synology 패키지",
   "service_packages_about": "Synology가 KROMA와 업데이트를 받는 곳입니다.",
   "service_tv_name": "demo.kroma.tv",

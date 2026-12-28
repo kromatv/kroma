@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::OnceLock;
 use std::time::Instant;
 
@@ -5,6 +6,9 @@ use anyhow::Context;
 use kroma_wasm_host::{Compilation, ModuleComponent, Readied, WasmHost};
 
 use super::{COMPILED_COPY, Supervisor};
+use crate::manifests::check_interface;
+use crate::origin::{read_origin, stamp_of};
+use crate::MODULE_COMPONENT;
 
 #[derive(Default)]
 pub(crate) struct WasmHosts {
@@ -27,6 +31,20 @@ pub(super) struct Compiled {
     pub(super) compilation: Compilation,
 }
 
+struct Recorded {
+    key: String,
+    compilation: Compilation,
+}
+
+fn recorded_in(dir: &Path) -> Option<Recorded> {
+    let origin = read_origin(dir)?;
+    let untouched = origin.bin.is_some() && origin.bin == stamp_of(&dir.join(MODULE_COMPONENT));
+    Some(Recorded {
+        key: origin.component_sha256.filter(|_| untouched)?,
+        compilation: if origin.dev { Compilation::Quick } else { Compilation::Optimized },
+    })
+}
+
 impl Supervisor {
     fn wasm_host(&self, compilation: Compilation) -> anyhow::Result<&WasmHost> {
         let slot = self.wasm.slot(compilation);
@@ -37,19 +55,46 @@ impl Supervisor {
         Ok(slot.get_or_init(|| host))
     }
 
-    pub(super) fn compiled(&self, id: &str, wasm: &[u8], key: &str) -> anyhow::Result<Compiled> {
-        let copy = self.installed_dir(id).join(COMPILED_COPY);
+    /// Whether the next start of `id` finds its component compiled.
+    pub(crate) fn is_compiled(&self, id: &str) -> bool {
+        let dir = self.installed_dir(id);
+        recorded_in(&dir).is_some_and(|recorded| {
+            self.wasm_host(recorded.compilation)
+                .is_ok_and(|host| host.keeps(&dir.join(COMPILED_COPY), &recorded.key))
+        })
+    }
+
+    // The machine code alone: it is hashed before it runs, and the component it
+    // was compiled from was hashed then and has not been touched since.
+    fn compiled_before(&self, dir: &Path) -> Option<Compiled> {
+        let Recorded { key, compilation } = recorded_in(dir)?;
+        let host = self.wasm_host(compilation).ok()?;
+        Some(Compiled {
+            component: host.from_copy(&dir.join(COMPILED_COPY), &key)?,
+            readied: Readied::FromCache,
+            compilation,
+        })
+    }
+
+    /// The component in `dir`, compiled, with the compiled copy kept beside it.
+    pub(super) fn component_in(&self, dir: &Path, id: &str) -> anyhow::Result<Compiled> {
+        if let Some(compiled) = self.compiled_before(dir) {
+            return Ok(compiled);
+        }
+        let (wasm, key) = self.verified_component(dir, id)?;
+        check_interface(id, &wasm)?;
+        let copy = dir.join(COMPILED_COPY);
         let keep = |compilation| -> anyhow::Result<Compiled> {
             let (component, readied) = self
                 .wasm_host(compilation)?
-                .compile_keeping(wasm, &copy, key)?;
+                .compile_keeping(&wasm, &copy, &key)?;
             Ok(Compiled {
                 component,
                 readied,
                 compilation,
             })
         };
-        if self.origin(id).dev {
+        if read_origin(dir).is_some_and(|origin| origin.dev) {
             match keep(Compilation::Quick) {
                 Ok(compiled) => return Ok(compiled),
                 Err(error) => self.say(

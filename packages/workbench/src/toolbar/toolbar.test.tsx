@@ -1,5 +1,5 @@
 import { onScreen } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useStageView } from '../canvas/stage-view.hook';
 import { layoutFor } from '../layout';
@@ -58,6 +58,17 @@ describe('the menus of the toolbar', () => {
 
     expect(shown('Surface: Raised')).toBe(true);
     expect(shown('Theme: Terminal')).toBe(true);
+  });
+
+  it('keeps its theme when it is asked for one there is not', () => {
+    const { result } = renderHook(() => useStageView(FRAMED), {
+      wrapper: ({ children }) => onScreen(<>{children}</>),
+    });
+
+    act(() => result.current.pickTheme('ocean'));
+    act(() => result.current.pickTheme('no such theme'));
+
+    expect(result.current.theme).toBe('ocean');
   });
 
   it('keeps the words of a lens for a window with room for them', () => {

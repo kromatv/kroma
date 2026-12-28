@@ -45,6 +45,7 @@ function input(over: Partial<GateTilesInput> = {}): GateTilesInput {
   return {
     accounts: [account('ana'), account('mia')],
     roster: [],
+    removed: [],
     serverUrl: SERVER,
     online: () => true,
     label: () => null,
@@ -163,11 +164,54 @@ describe('the gate’s tiles', () => {
     expect(lent.onRoster).toHaveBeenCalledWith(ben);
   });
 
-  it('draws no picture for the roster before a server is picked', () => {
+  it('lists nobody else before a server is picked', () => {
     const ben = { id: UserId.parse('ben'), username: 'ben', avatarUrl: null, hasPin: false };
 
     const { result } = renderHook(() => useGateTiles(input({ roster: [ben], serverUrl: null })));
 
-    expect(result.current.at(-1)?.avatarUri).toBeNull();
+    expect(result.current.map((tile) => tile.name)).toEqual(['ana', 'mia']);
+  });
+
+  it('leaves out the profiles taken off this phone, and those of no other server', () => {
+    const ben = { id: UserId.parse('ben'), username: 'ben', avatarUrl: null, hasPin: false };
+    const leo = { id: 'leo', username: 'Léo' };
+    mocks.offered = [
+      { serverUrl: SERVER, access: 'ana-access', profile: leo },
+      { serverUrl: 'https://cabin', access: 'ana-access', profile: leo },
+    ];
+    const removed = ['leo', 'ben'].map((userId) => ({ serverUrl: SERVER, userId }));
+
+    const { result } = renderHook(() => useGateTiles(input({ roster: [ben], removed })));
+
+    expect(result.current.map((tile) => tile.key)).toEqual([
+      `${SERVER}::ana`,
+      `${SERVER}::mia`,
+      'kids-https://cabin-leo',
+    ]);
+  });
+
+  it('keeps a profile signed in again after it was taken off', () => {
+    const removed = [{ serverUrl: SERVER, userId: 'ana' }];
+
+    const { result } = renderHook(() => useGateTiles(input({ removed })));
+
+    expect(result.current[0]?.name).toBe('ana');
+  });
+
+  it('says whose profile each tile is', () => {
+    const ben = { id: UserId.parse('ben'), username: 'ben', avatarUrl: null, hasPin: false };
+    mocks.offered = [
+      { serverUrl: 'https://cabin', access: 'access', profile: { id: 'leo', username: 'Léo' } },
+    ];
+
+    const { result } = renderHook(() =>
+      useGateTiles(input({ accounts: [account('ana')], roster: [ben] })),
+    );
+
+    expect(result.current.map((tile) => tile.profile)).toEqual([
+      { serverUrl: SERVER, userId: 'ana' },
+      { serverUrl: 'https://cabin', userId: 'leo' },
+      { serverUrl: SERVER, userId: 'ben' },
+    ]);
   });
 });

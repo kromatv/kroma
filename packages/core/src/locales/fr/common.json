@@ -15,6 +15,7 @@
   "common.detecting": "Détection en cours…",
   "common.detection": "Détection : {source}",
   "common.done": "OK",
+  "common.edit": "Modifier",
   "common.hidePassword": "Masquer le mot de passe",
   "common.increase": "Augmenter",
   "common.language": "Langue",
@@ -27,6 +28,8 @@
   "common.loading": "Chargement…",
   "common.manage": "Gérer",
   "common.none": "Aucune",
+  "common.remove": "Retirer",
+  "common.resize": "Redimensionner",
   "common.save": "Enregistrer",
   "common.saved": "Enregistré",
   "common.saving": "Enregistrement…",
@@ -35,6 +38,5 @@
   "common.showPassword": "Afficher le mot de passe",
   "common.showPrevious": "Voir les précédents",
   "common.space": "Espace",
-  "common.unsaved": "Modifications non enregistrées",
-  "common.resize": "Redimensionner"
+  "common.unsaved": "Modifications non enregistrées"
 }

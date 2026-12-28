@@ -1,6 +1,7 @@
 import type { IconProps } from '#ui/components/atoms/icon';
 import { type StyleDecl, svFor } from '#ui/core';
-import { bySize, CONTROL, type ControlSize } from '#ui/lib/field/field-shell';
+import { lineBox } from '#ui/core/type-scale';
+import { CONTROL, type ControlSize } from '#ui/lib/field/field-shell';
 
 type ListRowSize = ControlSize;
 
@@ -11,6 +12,39 @@ type RowGround = 'artwork' | 'surface';
 type RowTone = 'neutral' | 'danger';
 
 const SIZES: readonly ListRowSize[] = ['sm', 'md', 'tv'];
+
+interface RowMetrics {
+  /** The least height: a glyph in its well and the shell's `py` around it, so
+   *  a row of words alone is as tall as the one with a glyph beside it. */
+  height: number;
+  label: number;
+  hint: number;
+}
+
+const ROW: Record<ListRowSize, RowMetrics> = {
+  sm: { height: 52, label: 15, hint: 13 },
+  md: { height: 58, label: 16, hint: 14 },
+  tv: { height: 68, label: 26, hint: 23 },
+};
+
+const sizeOf = (size: ListRowSize) => {
+  const shell = CONTROL[size];
+  const row = ROW[size];
+  return {
+    root: {
+      gap: shell.gap,
+      ps: shell.px,
+      pe: shell.px,
+      py: shell.py,
+      radius: shell.radius,
+      minH: row.height,
+      bg: shell.bg,
+    },
+    label: { fontSize: row.label, lineHeight: shell.line },
+    hint: { fontSize: row.hint },
+    chevron: { size: Math.round(shell.fontSize * 1.2) },
+  };
+};
 
 const listRowVariants = svFor<{
   root: StyleDecl;
@@ -25,20 +59,7 @@ const listRowVariants = svFor<{
     chevron: { color: 'textDim' },
   },
   variants: {
-    size: bySize((m) => ({
-      root: {
-        gap: m.gap,
-        ps: m.px,
-        pe: m.px,
-        py: m.py,
-        radius: m.radius,
-        minH: m.height,
-        bg: m.bg,
-      },
-      label: { fontSize: m.fontSize, lineHeight: m.line },
-      hint: { fontSize: Math.round(m.fontSize * 0.9) },
-      chevron: { size: Math.round(m.fontSize * 1.2) },
-    })),
+    size: { sm: sizeOf('sm'), md: sizeOf('md'), tv: sizeOf('tv') },
     /** Blurred and lifted over `artwork` only: on a `surface` there is nothing to stand off, and a
      * list that recycles pays for both on every frame. */
     ground: {
@@ -55,6 +76,9 @@ const listRowVariants = svFor<{
     selected: {
       true: { root: { bg: 'accentSoft' }, label: { color: 'accentText' } },
     },
+    chosen: {
+      true: {},
+    },
     lead: {
       true: {},
     },
@@ -69,6 +93,17 @@ const listRowVariants = svFor<{
       style: { root: { ps: leadInset(size), pe: leadInset(size) } },
     })),
     {
+      when: { chosen: true, standalone: true },
+      style: {
+        root: {
+          bg: 'accentSoft',
+          border: 'accent',
+          ':hover': { bg: 'accentSoft' },
+          ':focus': { borderColor: 'transparent' },
+        },
+      },
+    },
+    {
       when: { tone: 'danger', pressable: true },
       style: { root: { ':hover': { bg: 'danger/8' } } },
     },
@@ -79,10 +114,17 @@ const listRowVariants = svFor<{
     standalone: true,
     ground: 'artwork',
     selected: false,
+    chosen: false,
     lead: false,
     tone: 'neutral',
   },
 });
+
+/** The least height of a row with one line of words at a text `scale`. */
+function rowHeight(size: ListRowSize, scale: number): number {
+  const { py, line } = CONTROL[size];
+  return Math.max(ROW[size].height, py * 2 + lineBox(line, 1, scale));
+}
 
 /** How far a row that leads with a glyph or media keeps its content from its edges. */
 function leadInset(size: ListRowSize): number {
@@ -90,4 +132,4 @@ function leadInset(size: ListRowSize): number {
 }
 
 export type { ListRowSize, RowGround, RowTone };
-export { leadInset, listRowVariants };
+export { leadInset, listRowVariants, rowHeight };

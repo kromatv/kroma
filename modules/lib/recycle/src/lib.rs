@@ -77,9 +77,7 @@ pub fn put_back(file: &Path, home: &Path) -> io::Result<()> {
     if home.exists() {
         return Err(io::ErrorKind::AlreadyExists.into());
     }
-    if let Some(folder) = home.parent() {
-        std::fs::create_dir_all(folder)?;
-    }
+    home.parent().map(std::fs::create_dir_all).transpose()?;
     relocate(file, home)
 }
 

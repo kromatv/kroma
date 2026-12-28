@@ -1,4 +1,4 @@
-import { fakeClient } from '@kromatv/client/test';
+import { fakeClient, metadata } from '@kromatv/client/test';
 import { describe, expect, it, vi } from 'vitest';
 import { type GoogleCastLoadDeps, planLoad } from './load';
 import { GOOGLE_CAST_RUNGS } from './rungs';
@@ -53,7 +53,25 @@ describe('planLoad', () => {
   );
 });
 
+describe('planLoad audio', () => {
+  it('asks the server for AAC when the TV may not play the track', async () => {
+    const surround = { index: 1, codec: 'eac3', channels: 6, language: 'eng', default: true };
+
+    const { load } = await planLoad(deps(), ask(castItem({ audioTracks: [surround] })));
+
+    expect(load.url).toContain('/hls/aac/600/1/');
+  });
+});
+
 describe('planLoad metadata', () => {
+  it('titles a film by its name in the catalog, with no year when none is known', async () => {
+    const item = castItem({ metadata: metadata({ title: 'Dune : Première partie' }), year: null });
+
+    const { load } = await planLoad(deps(), ask(item));
+
+    expect(load).toMatchObject({ title: 'Dune : Première partie', subtitle: null });
+  });
+
   it('titles an episode by its own name, under its show and number', async () => {
     const item = castItem({
       kind: 'episode',

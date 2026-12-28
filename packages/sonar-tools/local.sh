@@ -41,7 +41,7 @@ up() {
       sonarqube:community >/dev/null
   fi
   printf 'waiting for SonarQube'
-  until curl -sf "$HOST_URL/api/system/status" 2>/dev/null | grep -q '"status":"UP"'; do
+  until curl -sf "$HOST_URL/api/system/status" 2>/dev/null | grep '"status":"UP"' >/dev/null; do
     printf '.'; sleep 5
   done
   echo " up → $HOST_URL"

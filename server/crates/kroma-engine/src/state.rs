@@ -1,5 +1,5 @@
 //! Process-wide application state. The library lives in SQLite; this just holds
-//! the connection pool, resolved config, and the ffprobe-availability flag.
+//! the connection pool, resolved config, and whether ffprobe answers.
 
 use std::sync::Arc;
 
@@ -25,6 +25,7 @@ use crate::services::subtitles::GenRegistry;
 use crate::services::trending_lists::TrendingLists;
 use crate::services::watched::Watched;
 use kroma_media::hls;
+use kroma_media::probe::Ffprobe;
 
 /// Resolves a point name to every module currently contributing it. The core
 /// holds only this: it never learns which module answers, or what the point is
@@ -54,7 +55,7 @@ pub struct ModuleWiring {
 
 pub struct AppState {
     pub config: Config,
-    pub ffprobe_available: bool,
+    pub ffprobe: Ffprobe,
     pub db: Pool,
     pub account_cache: AccountCache,
     pub settings: Settings,
@@ -130,7 +131,7 @@ fn recover_interrupted_work(db: &Pool) {
 impl AppState {
     pub fn new(
         config: Config,
-        ffprobe_available: bool,
+        ffprobe: Ffprobe,
         db: Pool,
         settings: Settings,
         embedder: crate::point::Point,
@@ -167,7 +168,7 @@ impl AppState {
             presence: crate::services::presence::Presence::new(events.clone()),
             glimpses: Default::default(),
             config,
-            ffprobe_available,
+            ffprobe,
             progress: Arc::new(ProgressWriter::new(db.clone())),
             search: Arc::new(SearchEngine::watching(&db).expect("init search index")),
             people: Watched::new(&db, crate::db::Credits::TABLES),
@@ -243,9 +244,8 @@ fn mint_identities(settings: &Settings, db: &Pool) -> (String, String) {
     // Minted here rather than on the statistics job's first run: the settings
     // page shows it and an operator quotes it to have their row erased, so it
     // has to exist from the moment the feature is on rather than an hour later.
-    if settings.get_bool(crate::services::stats::ENABLED_KEY) {
-        crate::services::stats::ensure_identity(settings, db);
-    }
+    let counted = settings.get_bool(crate::services::stats::ENABLED_KEY);
+    let _ = counted.then(|| crate::services::stats::ensure_identity(settings, db));
     (instance_id, media_ticket_key)
 }
 
@@ -305,7 +305,7 @@ mod tests {
         };
         let state = AppState::new(
             config,
-            false,
+            Ffprobe::absent(),
             db,
             settings,
             crate::point::Point::absent("embedder"),

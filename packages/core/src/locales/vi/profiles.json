@@ -2,6 +2,9 @@
   "profiles.add": "Thêm",
   "profiles.addProfile": "Thêm hồ sơ",
   "profiles.deviceSettings": "Cài đặt",
+  "profiles.removeKeepsDownloads": "Nội dung đã tải xuống của hồ sơ vẫn còn trên thiết bị này. Bạn có thể xóa trong Cài đặt.",
+  "profiles.removeSub": "Hồ sơ chỉ bị gỡ khỏi thiết bị này, không có gì bị xóa trên máy chủ. Để hiện lại, hãy chọn “$t(profiles.add)”, rồi chọn máy chủ.",
+  "profiles.removeTitle": "Gỡ {name}?",
   "profiles.serverOffline": "Ngoại tuyến",
   "profiles.subtitle": "Chọn một hồ sơ hoặc liên kết thiết bị bằng Kết nối nhanh."
 }

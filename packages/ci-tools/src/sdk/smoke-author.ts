@@ -53,6 +53,22 @@ export async function installRunner({ dir, tarball }: Author): Promise<void> {
   await $`bun install`.cwd(runner);
 }
 
+async function installOnTarball(project: string, tarball: string): Promise<void> {
+  const manifest = join(project, 'package.json');
+  writeFileSync(manifest, wireToTarball(readFileSync(manifest, 'utf8'), tarball));
+  await $`bun install`.cwd(project);
+}
+
+/** A repository from `kroma init`, installed with the tarball, and the module
+ *  `id` that `kroma create` adds to it. */
+export async function createRepository({ dir, tarball }: Author, id: string): Promise<string> {
+  const repository = join(dir, 'several-modules');
+  await $`bun run kroma init ${repository} --no-install`.cwd(join(dir, 'runner'));
+  await installOnTarball(repository, tarball);
+  await $`bun run kroma create ${id} --yes`.cwd(repository);
+  return repository;
+}
+
 /** A project from `kroma create`, installed with the tarball in place of the
  *  SDK it would take from the registry. */
 export async function createModule(
@@ -61,12 +77,10 @@ export async function createModule(
   flags: readonly string[],
 ): Promise<string> {
   const project = join(dir, id);
-  await $`bun x kroma create ${project} --id ${id} --yes --no-install ${flags}`.cwd(
+  await $`bun run kroma create ${project} --id ${id} --yes --no-install ${flags}`.cwd(
     join(dir, 'runner'),
   );
-  const manifest = join(project, 'package.json');
-  writeFileSync(manifest, wireToTarball(readFileSync(manifest, 'utf8'), tarball));
-  await $`bun install`.cwd(project);
+  await installOnTarball(project, tarball);
   if (existsSync(join(project, 'node_modules', 'react-native'))) {
     throw new Error(`${id} installed react-native: the SDK must carry its types`);
   }
@@ -78,15 +92,24 @@ export async function createModule(
 export async function checkModule({ dir, rust }: Author, project: string): Promise<void> {
   const env = { ...process.env, KMOD_TARGET_DIR: join(dir, 'target') };
   const halves = rust ? [] : ['--no-rust'];
-  await $`bun x kroma check ${halves}`.cwd(project).env(env);
-  await $`bun x kroma test ${halves}`.cwd(project).env(env);
+  await $`bun run kroma check ${halves}`.cwd(project).env(env);
+  await $`bun run kroma test ${halves}`.cwd(project).env(env);
 }
 
 /** Builds a project's bundle, as `kroma build` leaves it. */
 export async function buildModule(project: string, id: string): Promise<void> {
-  await $`bun x kroma build`.cwd(project);
+  await $`bun run kroma build`.cwd(project);
   const bundle = join(project, 'dist', 'modules', `${id}.kmod`);
   if (!existsSync(bundle)) {
     throw new Error(`sdk smoke: kroma build left no bundle at ${bundle}`);
   }
+}
+
+/** Compiles the SDK with the core's crates, which no scaffold turns on. */
+export async function checkCoreCrates({ dir }: Author, project: string): Promise<void> {
+  const crate = join('node_modules', SDK, 'rust', 'kroma-module-sdk', 'Cargo.toml');
+  const env = { ...process.env, CARGO_TARGET_DIR: join(dir, 'target') };
+  await $`cargo check --manifest-path ${crate} --features requests --target wasm32-wasip2`
+    .cwd(project)
+    .env(env);
 }

@@ -90,9 +90,8 @@ impl Journal {
         if let Some(flow) = filed {
             flow.method = clipped(&report.method, MAX_METHOD_CHARS);
             flow.status = report.status;
-            if flow.error.is_none() {
-                flow.error = report.error.as_deref().map(|e| clipped(e, MAX_ERROR_CHARS));
-            }
+            let reported = report.error.as_deref().map(|e| clipped(e, MAX_ERROR_CHARS));
+            flow.error = flow.error.take().or(reported);
         }
     }
 

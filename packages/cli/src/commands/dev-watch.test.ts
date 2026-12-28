@@ -1,9 +1,15 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, watch, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { writeIconFile } from '../icon/icon-file';
 import type { Project } from '../project';
 import { partOf, watchProject } from './dev-watch';
+
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof import('node:fs')>();
+  return { ...fs, watch: vi.fn(fs.watch) };
+});
 
 const project: Project = {
   dir: '/modules/tv.acme.notes',
@@ -82,6 +88,19 @@ describe('watchProject', () => {
     expect(roots).toEqual([join(dir, 'ui', 'src')]);
   });
 
+  it('hears an icon the module did not have, and each one that replaces it', async () => {
+    const onSave = vi.fn();
+    const { dir } = watched(onSave);
+    const file = join(dir, 'icon.svg');
+
+    writeIconFile(dir, '<svg></svg>');
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    writeIconFile(dir, '<svg> </svg>');
+
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    expect(onSave).toHaveBeenLastCalledWith('bundle', file);
+  });
+
   it('hears a save in a folder below the ones it watches', async () => {
     const onSave = vi.fn();
     const { dir } = watched(onSave);
@@ -90,6 +109,20 @@ describe('watchProject', () => {
     writeFileSync(file, 'one');
 
     await vi.waitFor(() => expect(onSave).toHaveBeenCalledWith('ui', file));
+  });
+
+  it('builds the half a folder belongs to when the system does not say which file was saved', async () => {
+    const onSave = vi.fn();
+    const { dir } = watched(onSave);
+    const sources = join(dir, 'ui', 'src');
+    const heard = vi
+      .mocked(watch)
+      .mock.calls.find(([folder]) => folder === sources)
+      ?.at(-1);
+
+    Reflect.apply(Object(heard), undefined, ['change', null]);
+
+    await vi.waitFor(() => expect(onSave.mock.calls).toEqual([['ui', sources]]));
   });
 
   it('calls back once for a burst of saves to one part, whatever the build writes beside it', async () => {

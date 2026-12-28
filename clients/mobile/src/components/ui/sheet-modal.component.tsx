@@ -1,6 +1,7 @@
 import {
   BottomSheetFlatList,
   type BottomSheetFlatListMethods,
+  BottomSheetScrollView,
   BottomSheetTextInput,
 } from '@gorhom/bottom-sheet';
 import { Box, Dialog, Modal, OverlayHost, styles, WindowZoom } from '@kromatv/ui/kit';
@@ -9,6 +10,7 @@ import { Children, isValidElement, type ReactNode, type Ref, use } from 'react';
 import {
   FlatList,
   type FlatListProps,
+  ScrollView,
   type StyleProp,
   TextInput,
   type TextInputProps,
@@ -18,6 +20,7 @@ import {
 import { spacing } from '#mobile/lib/theme';
 import { PhoneSheet } from './phone-sheet.component';
 import { SheetFrameContext } from './sheet';
+import { SheetWayOut } from './sheet-close.component';
 import { useSheetHandle } from './sheet-handle.hook';
 import type { SheetModalProps } from './sheet-props';
 
@@ -54,7 +57,7 @@ function DialogSheet({
               fullHeight={keyboard === 'extend'}
               pad={spacing.sm}
             >
-              {dialogParts(children)}
+              <SheetWayOut close={close}>{dialogParts(children)}</SheetWayOut>
             </Dialog.Root>
           </OverlayHost>
         </SheetFrameContext>
@@ -100,6 +103,21 @@ export function SheetFlatList<T>({ ref, style, ...list }: Readonly<SheetFlatList
   return (
     <List ref={ref} style={style} automaticallyAdjustKeyboardInsets={onSystemSheet} {...list} />
   );
+}
+
+interface SheetScrollProps {
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}
+
+/** What scrolls in a sheet and is no list. `style` is the content's own. */
+export function SheetScroll({ style, children }: Readonly<SheetScrollProps>) {
+  const frame = use(SheetFrameContext);
+  if (frame === 'dialog') {
+    return <Box style={style}>{children}</Box>;
+  }
+  const Scroller = frame === 'system' ? ScrollView : BottomSheetScrollView;
+  return <Scroller contentContainerStyle={style}>{children}</Scroller>;
 }
 
 /** A sheet's text field, which a bottom sheet lifts above the keyboard. */

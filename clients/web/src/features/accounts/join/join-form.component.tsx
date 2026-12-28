@@ -2,9 +2,9 @@ import { JoinActions } from '@kromatv/app';
 import { type InviteToken, offersSignIn, type SignInMethods } from '@kromatv/client/accounts';
 import { useT } from '@kromatv/ui';
 import { Text } from '@kromatv/ui/kit';
-import { OpenInApp } from '#web/features/accounts/join/open-in-app.component';
 import { RegisterFields } from '#web/features/accounts/join/register-fields.component';
 import { useJoin } from '#web/features/accounts/join/use-join.hook';
+import { OpenInApp } from '#web/features/accounts/open-in-app.component';
 import { PublicForm } from '#web/features/accounts/public-form.component';
 
 interface JoinFormProps {
@@ -26,7 +26,7 @@ function JoinDoors({
         onCreate={() => void create()}
         onProvider={(provider) => void through(provider)}
       />
-      <OpenInApp invite={invite} />
+      <OpenInApp path={`/join?invite=${invite}`} />
     </>
   );
 }

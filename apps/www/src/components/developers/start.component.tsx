@@ -7,7 +7,7 @@ import { m } from '#site/paraglide/messages';
 
 const COMMANDS = `bunx @kromatv/sdk create tv.acme.tonight
 cd tv.acme.tonight
-bunx kroma dev`;
+bun run kroma dev`;
 
 const NEEDS = [
   { name: 'Bun', href: 'https://bun.com', says: m.dev_need_bun },

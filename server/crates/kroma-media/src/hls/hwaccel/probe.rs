@@ -83,16 +83,11 @@ pub fn pinned_by_env() -> bool {
     env_pin().is_some()
 }
 
-/// Probe now rather than on the first frame anyone asks for. The validation
-/// encodes shell out, and the alternative is paying for them inside the request
-/// that starts a session.
+/// Settles what re-encodes run on, and says so in the log.
 pub fn prime() {
-    let d = detected();
-    if d.accel.is_device() {
-        tracing::info!(accel = d.accel.label(), reason = %d.reason, "video re-encodes run on hardware");
-    } else {
-        tracing::warn!(reason = %d.reason, "video re-encodes run on the CPU");
-    }
+    let Detection { accel, reason } = detected();
+    let what = if accel.is_device() { "hardware" } else { "the CPU" };
+    tracing::info!(accel = accel.label(), %reason, "video re-encodes run on {what}");
 }
 
 fn env_pin() -> Option<HwAccel> {
@@ -141,10 +136,8 @@ fn survey(encoders: &[u8]) -> Survey {
     let mut passed = Vec::new();
     let mut refused = Vec::new();
     for accel in listed {
-        match usable(accel) {
-            Ok(()) => passed.push(accel),
-            Err(why) => refused.push(format!("{}: {why}", accel.label())),
-        }
+        let tested = usable(accel).map(|()| passed.push(accel));
+        refused.extend(tested.err().map(|why| format!("{}: {why}", accel.label())));
     }
     Survey {
         automatic: automatic(&passed, &refused),

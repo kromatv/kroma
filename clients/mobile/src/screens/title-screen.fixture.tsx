@@ -12,10 +12,13 @@ const signedIn: { user: { permissions: string[] } | null } = { user: null };
 const playing: { device: { name: string } | null } = { device: null };
 
 /** The phone a title's page opens on: what its server answers by path, the
- *  route it stands at, and every press that leaves the page. */
+ *  route it stands at, and every press that leaves the page. `held` is what it
+ *  has downloaded. */
 export const phone = {
   ...catalogueClient(answers),
   answers,
+  held: new Set<string>(),
+  isFocused: true,
   params: {},
   router: { push: vi.fn(), back: vi.fn(), replace: vi.fn(), canGoBack: () => true },
   play: vi.fn(),
@@ -28,7 +31,8 @@ export function resetPhone(): void {
   for (const path of Object.keys(answers)) {
     Reflect.deleteProperty(answers, path);
   }
-  Object.assign(phone, { params: {} });
+  Object.assign(phone, { params: {}, isFocused: true });
+  phone.held.clear();
   phone.asked.length = 0;
   phone.session.user = null;
   phone.cast.device = null;
@@ -48,6 +52,7 @@ export function openPage(page: ReactNode) {
 export const routerStub = {
   Stack: stackStub,
   Redirect: ({ href }: Readonly<{ href: string }>) => <p>{`sent to ${href}`}</p>,
+  useIsFocused: () => phone.isFocused,
   useLocalSearchParams: () => phone.params,
   useRouter: () => phone.router,
 };
@@ -58,17 +63,27 @@ export const i18nStub = {
     [key, ...Object.values(vars ?? {})].join(' '),
 };
 
+/** What plays on the television of `phone.cast`, or on the phone. */
+export const playStub = {
+  usePlay: () => ({ play: phone.play, device: phone.cast.device }),
+};
+
+/** What gets the title ready, by its id. */
+export const readyToPlayStub = {
+  ReadyToPlay: ({ id }: Readonly<{ id: string }>) => <p>{`${id} got ready`}</p>,
+};
+
 /** The session of `phone.session`, on the phone's server. */
 export const sessionStub = {
   useClient: () => phone.client,
   useSession: () => ({ status: 'signedIn', user: phone.session.user }),
 };
 
-/** A phone that holds no download. */
+/** The downloads of a phone that holds `phone.held`. */
 export const downloadsStub = {
   useDownloads: () => ({
     entries: [],
-    stateFor: () => ({ status: 'none', progress: 0 }),
+    stateFor: (id: string) => ({ status: phone.held.has(id) ? 'done' : 'none', progress: 0 }),
     canDownload: () => true,
     start: vi.fn(),
   }),

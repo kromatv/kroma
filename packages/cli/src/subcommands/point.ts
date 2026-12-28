@@ -17,7 +17,7 @@ const add = defineCommand({
     from: {
       type: 'string',
       valueHint: 'path|url',
-      description: 'Take the contract from this file or https URL instead of the SDK',
+      description: 'Take the contract from this file or https URL, not from the SDK or the catalog',
     },
   },
   run: ({ args }) =>

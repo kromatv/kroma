@@ -73,18 +73,22 @@ fn module_routes() -> Router<SharedState> {
 }
 
 /// Build the application router: `/api` route groups (public + session-gated),
-/// the module reverse proxy, static module/SPA assets, then CORS, compression
-/// and tracing layers. The host callbacks are on the core's own socket only
-/// ([`seam::router`]).
+/// the module reverse proxy and the modules' own files, under CORS, then the web
+/// client's files, compression and tracing. The web client's files are read by
+/// the page they belong to, and a browser keeps one copy of each only as long as
+/// no answer depends on who asks. The host callbacks are on the core's own socket
+/// only ([`seam::router`]).
 pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
     let api = api_routes(&state, supervisor);
 
     // Installed modules' frontend (Module Federation) assets, served from
     // `<data>/modules/<id>/fe/` at `/modules/<id>/*`, same origin as the API and
     // BEFORE the SPA fallback so an installed remote's `remoteEntry.js` resolves.
+    let cors = origin::cors(&state.config, state.direct.origins());
     let app = Router::new()
-        .nest("/api", api)
-        .merge(plugin::asset_routes());
+        .nest("/api", api.fallback(no_such_route))
+        .merge(plugin::asset_routes())
+        .layer(cors);
     let app = with_web_shell(app, &state);
 
     // Not the media: video, audio and segments are compressed already, and so are the images the
@@ -96,8 +100,7 @@ pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
             .and(NotForContentType::new("application/vnd.apple.mpegurl")),
     );
 
-    app.layer(origin::cors(&state.config, state.direct.origins()))
-        .layer(compression)
+    app.layer(compression)
         .layer(from_fn_with_state(state.clone(), inbound::tally))
         .layer(axum::middleware::from_fn(spa_cache_headers))
         .layer(TraceLayer::new_for_http())
@@ -188,6 +191,10 @@ fn browsed_content_routes(state: &SharedState) -> Router<SharedState> {
         .merge(home::routes())
         .merge(accounts::kept_from_kids(state, discover::routes()));
     presence::browsed(state, routes)
+}
+
+async fn no_such_route() -> StatusCode {
+    StatusCode::NOT_FOUND
 }
 
 fn with_web_shell(app: Router<SharedState>, state: &SharedState) -> Router<SharedState> {

@@ -75,6 +75,12 @@ export const RegistryVersion = z.object({
       'The places in the app this version fills, by slot name, as its manifest declares them, so an install screen can name them before anything is downloaded. A value this build cannot read is left out.',
     ),
   artifacts: z.array(RegistryArtifact),
+  releasedAt: z
+    .string()
+    .nullish()
+    .describe(
+      'When this version came out, as an ISO 8601 date and time, so a list of versions can date it.',
+    ),
 });
 export type RegistryVersion = z.infer<typeof RegistryVersion>;
 

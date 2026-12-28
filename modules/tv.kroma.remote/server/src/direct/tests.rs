@@ -511,3 +511,22 @@ async fn closing_takes_the_port_back() {
     );
     assert_eq!(direct.status().state, DirectState::Off);
 }
+
+#[tokio::test]
+async fn a_step_that_runs_after_the_port_was_taken_back_opens_nothing_until_it_resumes() {
+    let gateway = gateway_answering("203.0.113.7");
+    let direct = direct(&StubHost::new(), Street::announcing(&gateway), quick());
+    direct.step(Wish::Open(4443));
+
+    direct.close().await;
+    direct.step(Wish::Open(4443));
+    direct.step(Wish::HttpsOff);
+
+    assert_eq!(direct.status(), DirectStatus::default());
+    assert_eq!(forwarded(&gateway), ["443 to 4443"]);
+
+    direct.resume();
+    direct.step(Wish::Open(4443));
+
+    assert_eq!(direct.status().state, DirectState::Open);
+}

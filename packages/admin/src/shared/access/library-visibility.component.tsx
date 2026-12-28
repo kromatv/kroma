@@ -59,7 +59,6 @@ function LibraryPicker({ libraries, granted, onChange }: Readonly<PickerProps>) 
     <Box mt={12}>
       <ChoiceList.Root
         mode="multiple"
-        size="sm"
         label={t('admin.visibleLibraries')}
         value={granted}
         onValueChange={pick}

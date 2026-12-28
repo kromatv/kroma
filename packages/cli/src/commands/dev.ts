@@ -1,6 +1,7 @@
 import { relative, resolve } from 'node:path';
 import { targetDir } from '../cargo';
 import { builtPages } from '../fe/pages';
+import { openStudio, type Studio } from '../icon/open-studio';
 import { openProject, type Project, workingDir } from '../project';
 import { style } from '../style';
 import { systemIo } from '../throwaway/io';
@@ -46,11 +47,17 @@ async function sayWhereToLook(project: Project, web: string): Promise<void> {
   }
 }
 
+function studioBeside(project: Project, server: DevServer): Studio {
+  const studio = openStudio(project, server.url);
+  console.log(`  ${style.green('icon')} draw it at ${studio.url}, each change installs`);
+  return studio;
+}
+
 /** `kroma dev`: build the module once and install it on the server, then
  *  rebuild and reinstall the half that changed on every save. Upload rather
  *  than copy, so the server can be this machine or the NAS. The frontend is
  *  also served live, and a save under `ui/` reaches the page with no install
- *  on a server that loads it from there. */
+ *  on a server that loads it from there. The icon studio runs beside it. */
 export async function devCommand(options: DevOptions): Promise<number> {
   const cwd = workingDir(options);
   const project = openProject(options.dir ? resolve(cwd, options.dir) : cwd);
@@ -64,6 +71,7 @@ export async function devCommand(options: DevOptions): Promise<number> {
   });
   const hot = await HotUi.start(project, server);
   console.log(`${style.bold(project.manifest.id)} -> ${server.url}`);
+  const studio = studioBeside(project, server);
   loop.request(['server', 'ui']);
 
   const roots = watchProject(project, (part, file) => {
@@ -77,6 +85,7 @@ export async function devCommand(options: DevOptions): Promise<number> {
   await loop.idle();
   await hot?.keep();
   await untilSignal();
+  await studio.close();
   await finishDev(loop, hot, server);
   return 0;
 }

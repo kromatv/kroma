@@ -65,6 +65,24 @@ describe('Kromie.Juggled', () => {
     expect(placeOf('lights')).toEqual(new Vector3(1, 2, -1));
   });
 
+  it('starts, out of sight, where nobody juggles', async () => {
+    const onTurn = vi.fn();
+    const { state, wait } = await perform(
+      <Kromie.Set>
+        <Kromie.Juggled onTurn={onTurn}>
+          <group name="vpn" />
+        </Kromie.Juggled>
+        <group name="lights" />
+      </Kromie.Set>,
+    );
+
+    await wait(0.1);
+
+    expect(state.scene.getObjectByName('lights')).toBeDefined();
+    expect(state.scene.getObjectByName('vpn')).toBeUndefined();
+    expect(onTurn).toHaveBeenCalledExactlyOnceWith([0]);
+  });
+
   it('says which ones are juggled, each time that changes', async () => {
     const onTurn = vi.fn();
     const { wait } = await watch(5, { onTurn });

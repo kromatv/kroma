@@ -81,9 +81,7 @@ impl Ask<'_> {
             return Ok(0);
         };
         let title_id = title.facts.id.clone();
-        let Some(entry) = db::entities_by_ids(&self.state.db, &[&title_id])?.pop() else {
-            return Ok(0);
-        };
+        let Some(entry) = db::entities_by_ids(&self.state.db, &[&title_id])?.pop() else { return Ok(0) };
         let spec = spec_of(&entry, self.viewer.taste.appeal(title));
         let sent = super::emit_to(self.state, std::slice::from_ref(&self.reader.user), &spec);
         if sent > 0 {

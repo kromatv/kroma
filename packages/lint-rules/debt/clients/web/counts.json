@@ -9,7 +9,6 @@
     "clients/web/src/features/accounts/account/pin-row.component.tsx": 1,
     "clients/web/src/features/accounts/account/session-row.component.tsx": 1,
     "clients/web/src/features/accounts/profile-tile.component.tsx": 1,
-    "clients/web/src/features/catalog/browse/browse-bar.component.tsx": 1,
     "clients/web/src/features/catalog/browse/genre-tile.component.tsx": 1,
     "clients/web/src/features/catalog/commands/use-catalog-commands.hook.ts": 1,
     "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts": 1,

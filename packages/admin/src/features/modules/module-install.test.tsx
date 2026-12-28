@@ -29,6 +29,7 @@ vi.mock('@kromatv/client/events', async (importOriginal) => ({
 }));
 
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
+import { DataTooNewError } from '#admin/shared/module-api/module-api';
 import { InstallModal } from '#admin/features/modules/module-install.component';
 import { ModuleOpsProvider } from '#admin/features/modules/module-ops-provider.component';
 import { catalogOf } from '#admin/features/modules/module-store.fixture';
@@ -47,7 +48,7 @@ const PLAN = StorePlan.parse({
   totalSize: 5000,
 });
 
-function open() {
+function open(version?: string) {
   inputHost.render(
     <ConsoleStage>
       <ModuleOpsProvider>
@@ -56,7 +57,7 @@ function open() {
     </ConsoleStage>,
   );
   act(() => {
-    void InstallModal.call({ id: TORRENTS });
+    void InstallModal.call({ id: TORRENTS, version });
   });
 }
 
@@ -86,7 +87,7 @@ describe('the install dialog', () => {
     api.fetchInstallPlan.mockReturnValue(new Promise(() => {}));
     open();
 
-    await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith(TORRENTS, []));
+    await waitFor(() => expect(api.fetchInstallPlan).toHaveBeenCalledWith(TORRENTS, [], {}));
   });
 
   it('follows each module of the plan while the install runs', async () => {
@@ -111,7 +112,7 @@ describe('the install dialog', () => {
 
     expect(await screen.findByText('Downloading · 50%')).toBeTruthy();
     expect(screen.getByText('Waiting')).toBeTruthy();
-    expect(api.installById).toHaveBeenCalledWith(TORRENTS, []);
+    expect(api.installById).toHaveBeenCalledWith(TORRENTS, [], {});
   });
 
   it('asks for the plan again with the add-on picked, and keeps offering it', async () => {
@@ -125,7 +126,7 @@ describe('the install dialog', () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: /VPN/ }));
 
     await waitFor(() =>
-      expect(api.fetchInstallPlan).toHaveBeenLastCalledWith(TORRENTS, ['tv.kroma.vpn']),
+      expect(api.fetchInstallPlan).toHaveBeenLastCalledWith(TORRENTS, ['tv.kroma.vpn'], {}),
     );
     expect(await screen.findByRole('checkbox', { name: /VPN/ })).toBeTruthy();
   });
@@ -148,6 +149,15 @@ describe('the install dialog', () => {
     expect(await screen.findByText(`${name} is installed and running.`)).toBeTruthy();
   });
 
+  it('says which version an update starts from', async () => {
+    const modules = PLAN.modules.map((module) => ({ ...module, installedVersion: '0.0.9' }));
+    api.fetchInstallPlan.mockResolvedValue({ ...PLAN, modules });
+    open();
+
+    expect(await screen.findByText('Update from v0.0.9')).toBeTruthy();
+    expect(screen.getByText('Required, updated from v0.0.9')).toBeTruthy();
+  });
+
   it('says why the install failed', async () => {
     api.installById.mockRejectedValue(new Error('install failed: checksum mismatch'));
     open();
@@ -155,5 +165,71 @@ describe('the install dialog', () => {
 
     expect(await screen.findByText('checksum mismatch')).toBeTruthy();
     expect(screen.getByText('Install failed')).toBeTruthy();
+  });
+});
+
+const BACK = StorePlan.parse({
+  ...PLAN,
+  held: true,
+  modules: [
+    {
+      id: TORRENTS,
+      name: 'Torrents',
+      version: '0.1.2',
+      installedVersion: '0.1.5',
+      goesBack: true,
+      requested: true,
+    },
+  ],
+});
+const REPORT = {
+  op: 'op1',
+  requested: TORRENTS,
+  installed: [{ id: TORRENTS, name: 'Torrents' }],
+};
+function tooNew(copiedAt: number | null): DataTooNewError {
+  return new DataTooNewError({ error: 'a later version upgraded it', kind: 'data', copiedAt });
+}
+
+async function goBack() {
+  open('0.1.2');
+  fireEvent.click(await screen.findByRole('button', { name: 'Go back to this version' }));
+}
+
+describe('going back to an earlier version', () => {
+  beforeEach(() => {
+    api.fetchInstallPlan.mockResolvedValue(BACK);
+    api.installById.mockReset();
+  });
+
+  it('names the version, what it replaces, and that it will be kept', async () => {
+    open('0.1.2');
+
+    expect(await screen.findByText('Go back to Torrents 0.1.2')).toBeTruthy();
+    expect(screen.getByText('Replaces v0.1.5')).toBeTruthy();
+    expect(screen.getByText(/^The module will stay on this version/)).toBeTruthy();
+    expect(api.fetchInstallPlan).toHaveBeenLastCalledWith(TORRENTS, [], { version: '0.1.2' });
+  });
+
+  it('asks about the data that version cannot read, then puts the copy back', async () => {
+    api.installById.mockRejectedValueOnce(tooNew(1_798_200_000)).mockResolvedValueOnce(REPORT);
+    await goBack();
+
+    expect(await screen.findByText(/put back the copy of December 25, 2026/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Put the copy back' }));
+
+    expect(await screen.findByText('Torrents is installed and running.')).toBeTruthy();
+    expect(api.installById.mock.calls).toEqual([
+      [TORRENTS, [], { version: '0.1.2' }],
+      [TORRENTS, [], { version: '0.1.2', rewindsData: true }],
+    ]);
+  });
+
+  it('says that the module starts with nothing when no copy was kept', async () => {
+    api.installById.mockRejectedValueOnce(tooNew(null));
+    await goBack();
+
+    expect(await screen.findByText(/there is no earlier copy/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start with no data' })).toBeTruthy();
   });
 });

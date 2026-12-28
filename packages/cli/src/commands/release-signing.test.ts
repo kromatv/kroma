@@ -73,6 +73,16 @@ describe('releaseCommand, signing', () => {
     expect(recorded('0.1.0')?.signature).toBeUndefined();
   });
 
+  it('signs with the key of this computer when it is given no other', async () => {
+    vi.stubEnv('XDG_CONFIG_HOME', join(dir, 'config'));
+
+    await release('0.2.0', { sign: true, signer: undefined });
+
+    const own = loadSigner(join(dir, 'config', 'kroma', 'signing-key.pem'));
+    expect(catalogued()?.signature?.publicKey).toBe(own?.publicKey);
+    expect(own?.publicKey).not.toBe(source.load()?.publicKey);
+  });
+
   it('signs every published version that carried no signature, when asked to', async () => {
     await release('0.2.0', { signPublished: true });
 

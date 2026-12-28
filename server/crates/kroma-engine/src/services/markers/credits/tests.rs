@@ -85,6 +85,11 @@ fn detection_off_writes_nothing_and_an_unprobed_film_waits() {
         [("introDetection".to_string(), serde_json::json!("chapters"))].into(),
     );
     assert!(!detect_movie(&ctx, &item).unwrap());
+    let nowhere = MediaItem {
+        abs_path: None,
+        ..item
+    };
+    assert!(!detect_movie(&ctx, &nowhere).unwrap());
 }
 
 #[test]
@@ -108,7 +113,7 @@ fn a_film_no_length_was_kept_for_is_read_at_the_length_its_file_has() {
 
     let found = detect_movie(&ctx, &item).unwrap();
 
-    assert_eq!(found, ctx.state.ffprobe_available);
+    assert_eq!(found, ctx.state.ffprobe.is_available());
 }
 
 #[test]

@@ -17,6 +17,8 @@
   "admin.backupImporting": "Import en cours…",
   "admin.backupInvalid": "Fichier de sauvegarde invalide ou corrompu.",
   "admin.backupKeepRange": "Gardez entre 1 et 365 sauvegardes.",
+  "admin.backupLeftOut": "Modules dont les données n'ont pas été restaurées : {modules}",
+  "admin.backupLeftOutHint": "Installez les modules qui manquent sur ce serveur, puis importez à nouveau cette sauvegarde.",
   "admin.backupPassword": "Mot de passe de chiffrement",
   "admin.backupPasswordHint": "Facultatif. Laissez vide pour un ZIP non chiffré. Avec un mot de passe, la sauvegarde est chiffrée, et il vous le faudra pour la restaurer.",
   "admin.backupPasswordRequired": "Cette sauvegarde est chiffrée. Saisissez son mot de passe.",

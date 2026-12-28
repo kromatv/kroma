@@ -1,7 +1,7 @@
 import type { TitleRef } from '@kromatv/client/monitoring';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
-import { Box, Button, Callout, Dialog, Field, ListRow, Spinner, Text } from '@kromatv/ui/kit';
+import { Box, Callout, Dialog, Field, ListRow, Spinner, Text } from '@kromatv/ui/kit';
 import { useState } from 'react';
 import { SegmentBar } from '#admin/shared/console/choice-bar.component';
 import {
@@ -163,16 +163,14 @@ function AddFooter({ count, busy, onClose, onMonitor }: Readonly<FooterProps>) {
   const t = useT();
   return (
     <Dialog.Footer>
-      <Dialog.Actions>
-        <Button variant="ghost" label={t('common.close')} onPress={onClose} />
-        <Button
-          icon="radar"
-          label={t('monitoring.addConfirm', { count })}
-          onPress={onMonitor}
-          loading={busy}
-          disabled={count === 0}
-        />
-      </Dialog.Actions>
+      <Dialog.Actions
+        onCancel={onClose}
+        cancelLabel={t('common.close')}
+        onConfirm={onMonitor}
+        confirmLabel={t('monitoring.addConfirm', { count })}
+        busy={busy}
+        disabled={count === 0}
+      />
     </Dialog.Footer>
   );
 }

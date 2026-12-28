@@ -2,6 +2,7 @@ import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { type EntryIndex, useEntries } from './entries.hook';
+import { useLatePictures } from './late-pictures.hook';
 import type { DownloadAccount } from './owners';
 import type { PaceMeter } from './pace/pace-meter';
 import { usePreparingIds } from './preparing.hook';
@@ -94,7 +95,8 @@ export function useTransferQueue(
   account: DownloadAccount | null,
 ): TransferQueue {
   const { entries, everyone, loaded, ...index } = useEntries(account);
-  const { hasEntry, upsertEntry, share, remove, drop } = index;
+  const { hasEntry, upsertEntry, share, addPictures, remove, drop } = index;
+  useLatePictures(client, { entries, loaded, addPictures });
   const { board, ...shown } = useQueueBoard();
   const { preparingIds, preparing, prepared } = usePreparingIds();
   const { rig, pump } = useQueuePump(client, { board, upsertEntry, preparing, prepared });

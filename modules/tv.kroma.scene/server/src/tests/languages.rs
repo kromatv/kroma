@@ -10,7 +10,10 @@ fn a_tag_reads_its_language_and_region() {
 
 #[test]
 fn a_bare_code_has_no_region() {
-    assert_eq!(Language::parse("en").unwrap().region, None);
+    let english = Language::parse("en").unwrap();
+
+    assert_eq!(english.region, None);
+    assert_eq!(english.to_string(), "en");
 }
 
 #[test]

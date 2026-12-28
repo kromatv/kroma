@@ -73,10 +73,11 @@ describe('what the operator page is drawn from', () => {
     const { key, id } = await plus.grant('plus-home');
     const free = await plus.grant('plus-home');
     await plus.ask(await party(), { act: 'activate', key });
+    await plus.db.prepare('UPDATE licences SET note = NULL WHERE id = ?1').bind(id).run();
 
     const { lines } = await read();
 
-    expect(lines.find((line) => line.id === id)).toMatchObject({ isInUse: true });
+    expect(lines.find((line) => line.id === id)).toMatchObject({ isInUse: true, note: '' });
     expect(lines.find((line) => line.id === free.id)).toMatchObject({
       isInUse: false,
       note: "a tester's",

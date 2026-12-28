@@ -2,6 +2,9 @@
   "profiles.add": "Ajouter",
   "profiles.addProfile": "Ajouter un profil",
   "profiles.deviceSettings": "Réglages",
+  "profiles.removeKeepsDownloads": "Ses téléchargements restent sur cet appareil. Vous pouvez les supprimer dans les Réglages.",
+  "profiles.removeSub": "Ce profil sera retiré de cet appareil seulement : rien n'est supprimé sur le serveur. Pour le retrouver, choisissez « $t(profiles.add) », puis son serveur.",
+  "profiles.removeTitle": "Retirer {name} ?",
   "profiles.serverOffline": "Hors ligne",
   "profiles.subtitle": "Choisissez un profil, ou associez un appareil avec la connexion rapide."
 }

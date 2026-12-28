@@ -3,6 +3,7 @@ import { resolveStyles, styles, useStyleScope, useThemeVersion } from '@kromatv/
 import { useState } from 'react';
 import { FormSheet } from 'react-native-screens/experimental';
 import { SheetFrameContext } from './sheet';
+import { SheetWayOut } from './sheet-close.component';
 import { useSheetHandle } from './sheet-handle.hook';
 import type { SheetModalProps } from './sheet-props';
 
@@ -26,7 +27,7 @@ function usePresence({ ref, onDismiss }: Pick<SheetModalProps, 'ref' | 'onDismis
     close();
     left();
   };
-  return { open, drawn, left, swipedAway };
+  return { open, drawn, close, left, swipedAway };
 }
 
 /** The system's own sheet: iOS draws its edges, its grabber and what the page
@@ -39,7 +40,7 @@ export function PhoneSheet({
   children,
   ...handle
 }: Readonly<Omit<SheetModalProps, 'title' | 'width' | 'keyboard'>>) {
-  const { open, drawn, left, swipedAway } = usePresence(handle);
+  const { open, drawn, close, left, swipedAway } = usePresence(handle);
   const scope = useStyleScope();
   useThemeVersion();
   return (
@@ -52,7 +53,11 @@ export function PhoneSheet({
       onDismiss={left}
       onNativeDismiss={swipedAway}
     >
-      <SheetFrameContext value="system">{drawn ? children : null}</SheetFrameContext>
+      <SheetFrameContext value="system">
+        <SheetWayOut close={close} slides>
+          {drawn ? children : null}
+        </SheetWayOut>
+      </SheetFrameContext>
     </FormSheet>
   );
 }

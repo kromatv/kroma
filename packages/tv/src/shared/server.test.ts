@@ -1,5 +1,3 @@
-// Vite inlines `VITE_KROMA_SERVER`, so it is empty under the runner.
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const calls = vi.hoisted(() => ({ order: [] as string[] }));
@@ -74,5 +72,10 @@ describe('a fresh install', () => {
     const { initialServers } = await launch();
     expect(initialServers()).toEqual([]);
     expect(saveServer).not.toHaveBeenCalled();
+  });
+
+  it('starts with the server its build names', async () => {
+    const { initialServers } = await launch();
+    expect(initialServers(null, 'https://salon')).toEqual([{ url: 'https://salon' }]);
   });
 });

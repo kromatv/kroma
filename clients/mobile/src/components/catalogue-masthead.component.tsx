@@ -4,7 +4,9 @@ import { useT } from '#mobile/lib/i18n';
 import { useClient } from '#mobile/lib/session';
 import { CatalogueHeader } from './catalogue-header.component';
 import type { CatalogueTitle, CatalogueView } from './catalogue-view.hook';
+import { GenreFilterChip } from './genre-chip.component';
 import { LanguageChip } from './language-chip.component';
+import { SortChip } from './sort-chip.component';
 
 const BACKDROP_WIDTH = 1200;
 
@@ -33,21 +35,18 @@ export function CatalogueMasthead(props: Readonly<CatalogueMastheadProps>) {
   const { view, kind, ...heading } = props;
   const t = useT();
   const client = useClient();
-  const picked = view.genres.find(({ slug }) => slug === view.genre);
   const counted = kind === 'show' ? 'browse.count.series' : 'browse.count.movies';
   return (
     <CatalogueHeader
       {...heading}
-      eyebrow={picked ? genreLabel(t, picked.name) : t('browse.library')}
+      eyebrow={view.genre ? genreLabel(t, view.genre.name) : t('browse.library')}
       countText={t(counted, { count: view.titles.length })}
       backdrop={bestBackdrop(view.kept, client)}
-      sort={view.sort}
-      onSort={view.setSort}
-      filters={<LanguageFilters {...view} />}
-      genres={view.genres}
-      genre={view.genre}
-      onGenre={view.setGenre}
-    />
+    >
+      <GenreFilterChip titles={view.titled} genre={view.genre} onGenre={view.setGenre} />
+      <SortChip sort={view.sort} onSort={view.setSort} />
+      <LanguageFilters {...view} />
+    </CatalogueHeader>
   );
 }
 

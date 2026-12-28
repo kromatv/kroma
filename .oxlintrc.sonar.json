@@ -255,6 +255,18 @@
   ],
   "overrides": [
     {
+      "files": ["apps/demo/scripts/furnish.ts"],
+      "rules": {
+        "sonarjs/no-clear-text-protocols": "off"
+      }
+    },
+    {
+      "files": ["apps/demo/worker/copy.ts"],
+      "rules": {
+        "sonarjs/no-clear-text-protocols": "off"
+      }
+    },
+    {
       "files": ["apps/www/src/components/download/families/nas.component.tsx"],
       "rules": {
         "sonarjs/no-clear-text-protocols": "off"

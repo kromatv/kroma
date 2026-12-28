@@ -20,7 +20,6 @@ function StartChoice({ start, onStart }: Readonly<Pick<StartProps, 'start' | 'on
   };
   return (
     <ChoiceList.Root
-      size="md"
       ground="surface"
       label={t('setup.startTitle')}
       value={start}

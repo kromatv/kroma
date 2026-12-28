@@ -1,17 +1,20 @@
+import { mediaItem } from '@kromatv/client/test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock(
+  '#mobile/lib/phone-folders',
+  async () => (await import('#mobile/lib/phone-folders.fixture')).plainFolders,
+);
 vi.mock(
   'expo-file-system/legacy',
   async () => (await import('#mobile/lib/offline/fake-disk.fixture')).fakeFileSystem,
 );
 
 const { disk, fakeFileSystem: fs } = await import('#mobile/lib/offline/fake-disk.fixture');
+const { shelve } = await import('./film-shelf');
+const { DIR, currentPath, ensureDir, mediaPath } = await import('./paths');
 const {
-  DIR,
-  currentPath,
   deleteEntryFiles,
-  ensureDir,
-  mediaPath,
   readIndex,
   readPaused,
   readWanted,
@@ -34,6 +37,12 @@ const entry = (id: string, extras: { subs?: string[]; sprite?: string } = {}, ro
   }) as never;
 
 const deleted = () => fs.deleteAsync.mock.calls.map(([uri]) => uri);
+
+describe('a video just downloaded', () => {
+  it('stays where it is on a phone that lists none of its files', async () => {
+    await expect(shelve(mediaItem('heat'), `${DIR}heat.mp4`)).resolves.toBe(`${DIR}heat.mp4`);
+  });
+});
 
 describe('mediaPath', () => {
   it('puts the media beside the manifest, named for its item', () => {
@@ -203,9 +212,11 @@ describe('sweepOrphans', () => {
 describe('deleteEntryFiles', () => {
   it('removes the media and every sidecar it owns', async () => {
     await deleteEntryFiles(entry('a', { subs: [`${DIR}a.en.vtt`], sprite: `${DIR}a.sprite.jpg` }));
-    expect(deleted().sort()).toEqual(
-      [`${DIR}a.en.vtt`, `${DIR}a.mp4`, `${DIR}a.sprite.jpg`].sort(),
-    );
+    expect(deleted().sort((one, other) => one.localeCompare(other))).toEqual([
+      `${DIR}a.en.vtt`,
+      `${DIR}a.mp4`,
+      `${DIR}a.sprite.jpg`,
+    ]);
   });
 
   it('removes an entry that owns nothing but its media', async () => {

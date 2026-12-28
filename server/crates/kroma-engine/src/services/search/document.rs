@@ -115,9 +115,8 @@ impl<'a> Indexer<'a> {
 
     fn commit(&mut self, draft: Draft, mut entry: Entry) {
         entry.titles = draft.titles;
-        if self.writer.add_document(draft.doc).is_ok() {
-            self.entries.push(entry);
-        }
+        let added = self.writer.add_document(draft.doc);
+        self.entries.extend(added.is_ok().then_some(entry));
     }
 
     fn title(&mut self, draft: &mut Draft, field: tantivy::schema::Field, title: &str) {

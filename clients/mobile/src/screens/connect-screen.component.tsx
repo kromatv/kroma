@@ -1,13 +1,14 @@
-import { Button, Field } from '@kromatv/ui/kit';
+import { Button } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
+import { OnboardingField } from '#mobile/components/onboarding-field.component';
 import {
   OnboardingBox,
   OnboardingScreen,
   OnboardingTitle,
 } from '#mobile/components/onboarding-screen.component';
-import { ErrorBanner } from '#mobile/components/ui';
-import { type ServerAddress, useServerAddress } from '#mobile/components/use-server-address.hook';
+import { useServerAddress } from '#mobile/components/use-server-address.hook';
 import { useT } from '#mobile/lib/i18n';
+import { goBack } from '#mobile/lib/nav';
 
 /** Adds a server by its address, for one the search on the network does not
  *  find. */
@@ -16,11 +17,19 @@ export default function ConnectScreen() {
   const router = useRouter();
   const server = useServerAddress();
   return (
-    <OnboardingScreen onBack={router.canGoBack() ? () => router.back() : undefined}>
+    <OnboardingScreen onBack={() => goBack(router)}>
       <OnboardingBox>
         <OnboardingTitle title={t('connect.addServerTitle')} />
-        <AddressField server={server} />
-        <ErrorBanner message={server.error} />
+        <OnboardingField
+          icon="server-2"
+          label={t('connect.serverAddress')}
+          example={t('connect.serverPlaceholder')}
+          hint={t('connect.serverAddressHint')}
+          error={server.error}
+          value={server.address}
+          onValueChange={server.edit}
+          onSubmit={() => void server.submit()}
+        />
         <Button
           label={server.busy ? t('connect.connectingServer') : t('connect.connect')}
           onPress={() => void server.submit()}
@@ -29,22 +38,5 @@ export default function ConnectScreen() {
         />
       </OnboardingBox>
     </OnboardingScreen>
-  );
-}
-
-function AddressField({ server }: Readonly<{ server: ServerAddress }>) {
-  const t = useT();
-  const label = t('connect.serverPlaceholder');
-  return (
-    <Field.Root label={label} hideLabel value={server.address} onValueChange={server.edit}>
-      <Field.Input
-        icon="server-2"
-        placeholder={label}
-        keyboardType="url"
-        autoComplete="url"
-        autoFocus
-        onSubmit={() => void server.submit()}
-      />
-    </Field.Root>
   );
 }

@@ -8,6 +8,7 @@ const DAY: i64 = 86_400;
 
 fn library() -> Vec<TitleFacts> {
     (0..60)
+        .rev()
         .map(|n| TitleFacts {
             tmdb_id: Some(n),
             rating: Some(if n < 12 { 2.0 } else { 9.0 }),

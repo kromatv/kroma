@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { staticStates } from './atomic/static-style';
 import { bindRecipe, sv } from './recipe';
 import { createStyleRuntime } from './style-runtime';
@@ -140,5 +140,14 @@ describe('registered', () => {
     expect(b).toBe(a);
     expect(flat(a)).toEqual({ paddingTop: 8, opacity: 0.5 });
     expect(registered({ paddingTop: 9 })).not.toBe(a);
+    expect(flat(registered(undefined))).toEqual({});
+  });
+
+  it('is an empty style for none at all, which React Native flattens to nothing', () => {
+    vi.spyOn(StyleSheet, 'flatten').mockReturnValueOnce(undefined);
+
+    const none = registered(undefined);
+
+    expect(none).toEqual({});
   });
 });

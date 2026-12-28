@@ -49,10 +49,8 @@ pub async fn callback(
     if arrival.is_first {
         tokio::spawn(conclude(state, arrival.flow.clone(), q));
     }
-    match arrival.landed().await {
-        Some(code) => Redirect::to(&format!("{back}?flow={flow_id}&code={code}")).into_response(),
-        None => lapsed(),
-    }
+    let onward = |code| Redirect::to(&format!("{back}?flow={flow_id}&code={code}")).into_response();
+    arrival.landed().await.map_or_else(lapsed, onward)
 }
 
 fn lapsed() -> Response {

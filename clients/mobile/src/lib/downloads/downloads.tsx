@@ -154,14 +154,14 @@ export function DownloadsProvider({
         if (pausedIds.includes(itemId)) {
           return { status: 'paused', progress };
         }
-        return { status: 'downloading', progress };
+        return { status: modeOf(preparingIds, itemId), progress };
       }
       if (queuedIds.includes(itemId)) {
         return { status: 'queued' };
       }
       return restingState(itemId, entries, waiting);
     },
-    [active, entries, pausedIds, queuedIds, waiting],
+    [active, entries, pausedIds, preparingIds, queuedIds, waiting],
   );
 
   const totalBytes = entries.reduce((sum, e) => sum + e.sizeBytes, 0);

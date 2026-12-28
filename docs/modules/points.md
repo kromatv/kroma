@@ -204,7 +204,7 @@ The VPN module reads the download engine's kill switch through the `vpn`
 point, which the downloads module defines.
 
 1. Pin the definer's contract in the module's `points/` folder with
-   `bunx kroma point add tv.kroma.torrents`: here
+   `bun run kroma point add tv.kroma.torrents`: here
    `points/tv.kroma.torrents.json`. See
    [Keep a copy of another module's contract](#keep-a-copy-of-another-modules-contract).
 2. Add the call to `module.json`:
@@ -273,19 +273,20 @@ copy changes only when its author refreshes it.
 1. Pin the definer's file:
 
    ```bash
-   bunx kroma point add tv.kroma.torrents
+   bun run kroma point add tv.kroma.torrents
    ```
 
-   It copies the file from the definer in the KROMA repository, or from the
-   copy `@kromatv/sdk` ships under `points/` outside it. `--from <path|url>`
-   takes one from anywhere else. It then prints the `contributes` and
-   `consumes` entries that speak each of its points, and the `ui` entry that
-   fills each of its slots, to paste into `module.json`.
+   It copies the file from the definer when it is in the same repository, or
+   from the copy `@kromatv/sdk` ships under `points/`. For any other module it
+   reads the newest bundle on [modules.kroma.tv](https://modules.kroma.tv).
+   `--from <path|url>` takes one from anywhere else. It then prints the
+   `contributes` and `consumes` entries that speak each of its points, and the
+   `ui` entry that fills each of its slots, to paste into `module.json`.
 
 2. Later, refresh every pin:
 
    ```bash
-   bunx kroma point sync
+   bun run kroma point sync
    ```
 
    A refresh that would break this module, a new `version` of a point it
@@ -295,8 +296,9 @@ copy changes only when its author refreshes it.
    show what the new revision changed.
 
 The core's eight points are in `server/crates/kroma/points/core.json` and need
-no pin. The contract never goes into the `.kmod`, and the server never reads
-it, so a copy changes nothing an installed module does.
+no pin. A `.kmod` carries the contract its own module defines, for other
+authors to pin, and none of its copies. The server never reads it, so a contract
+changes nothing an installed module does.
 
 `kroma check` holds the files together:
 

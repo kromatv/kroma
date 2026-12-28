@@ -23,7 +23,7 @@ const continueWidget = widget('continue', {
 });
 
 describe('widgetBundleSwift', () => {
-  it('declares one widget per kind with its families in schema order', () => {
+  it('declares one widget per kind with its families in schema order, then the activities', () => {
     const swift = widgetBundleSwift(
       bundleOf(continueWidget, widget('up-next', continueWidget.gallery)),
     );
@@ -32,7 +32,7 @@ describe('widgetBundleSwift', () => {
     expect(swift).toContain('families: [.small, .medium, .inline],');
     expect(swift).toContain('name: "widget.up-next.name",');
     expect(swift).toMatch(
-      /@main\nstruct KromaWidgetsBundle: WidgetBundle \{\n {2}var body: some Widget \{\n {4}ContinueWidget\(\)\n {4}UpNextWidget\(\)\n/,
+      /@main\nstruct KromaWidgetsBundle: WidgetBundle \{\n {2}var body: some Widget \{\n {4}ContinueWidget\(\)\n {4}UpNextWidget\(\)\n {4}KromaActivityWidget\(\)\n/,
     );
   });
 

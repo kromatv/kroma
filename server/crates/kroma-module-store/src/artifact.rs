@@ -161,6 +161,19 @@ mod tests {
         assert!(error.starts_with("downloading 'com.example.demo' failed"), "{error}");
     }
 
+    #[tokio::test]
+    async fn an_artifact_that_matches_its_checksum_is_handed_over_as_it_was_served() {
+        let t = test_app();
+        let registry = kroma_testing::TlsDevice::serving(1);
+        t.supervisor.trust(&registry.certificate);
+        let sum = "2689367b205c16ce32ed4200942b8b8b1e262dfc70d9bc9fbc77c49699a4f1df";
+        let entry = offered(&registry.url, Some(sum));
+
+        let verified = verified_artifact(&t.supervisor, &entry, &|_, _| {}).await.unwrap();
+
+        assert_eq!((verified.url, verified.bytes), (registry.url, b"ok".to_vec()));
+    }
+
     #[test]
     fn an_unsigned_artifact_of_a_module_pinned_to_no_key_verifies_with_no_signer() {
         let entry = offered("https://x/demo.kmod", Some("ab"));

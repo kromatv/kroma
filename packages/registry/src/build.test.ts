@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildDescriptor, buildIndex, buildModuleRecord, sriFromHex, withSetup } from './build.ts';
+import {
+  buildDescriptor,
+  buildIndex,
+  buildModuleRecord,
+  sriFromHex,
+  withReleaseDates,
+  withSetup,
+} from './build.ts';
 import { ModuleRecord, RegistryDescriptor, RegistryIndex } from './documents/index.ts';
 import type { DescribedModule } from './manifest/index.ts';
 
@@ -334,5 +341,21 @@ describe('withSetup', () => {
     const offered = withSetup(descriptor(), ['tv.kroma.whisper', 'tv.kroma.mdns']);
 
     expect(offered.setup).toEqual(['tv.kroma.mdns']);
+  });
+});
+
+describe('withReleaseDates', () => {
+  it('dates the versions whose date is known and leaves the others as they are', () => {
+    const { versions } = buildModuleRecord(entry());
+    const record = buildModuleRecord(entry({ version: '0.1.8' }), { versions });
+
+    const dated = withReleaseDates(record, (version) =>
+      version === '0.1.8' ? '2026-12-20T10:00:00.000Z' : undefined,
+    );
+
+    expect(ModuleRecord.parse(dated).versions['0.1.8']?.releasedAt).toBe(
+      '2026-12-20T10:00:00.000Z',
+    );
+    expect(dated.versions['0.1.7']).toEqual(record.versions['0.1.7']);
   });
 });

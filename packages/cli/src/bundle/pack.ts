@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { constants, zstdCompressSync } from 'node:zlib';
 import { catalogLayout } from '@kromatv/i18n/vite';
 import { readCatalogs } from '@kromatv/i18n-tools';
+import { POINTS_DIR } from '../point-files';
 import type { Project } from '../project';
 import { coreSchemaOf } from './core-engine';
 import { interfaceOf } from './host-engine';
@@ -66,6 +67,7 @@ function stage(input: PackInput): { staging: string; entries: string[] } {
     ...stageIcons(project, staging),
     ...stageFrontend(feDir, staging),
     ...stageLocales(project, staging),
+    ...stageContract(project, staging),
   ];
   return { staging, entries };
 }
@@ -109,6 +111,16 @@ function stageLocales({ dir }: Project, staging: string): string[] {
   }
   stageCatalogs(catalogs, join(staging, 'locales'));
   return ['locales'];
+}
+
+function stageContract({ dir, manifest }: Project, staging: string): string[] {
+  const own = join(POINTS_DIR, `${manifest.id}.json`);
+  if (!existsSync(join(dir, own))) {
+    return [];
+  }
+  mkdirSync(join(staging, POINTS_DIR));
+  copyFileSync(join(dir, own), join(staging, own));
+  return [POINTS_DIR];
 }
 
 function tarOf(input: PackInput): { tar: Uint8Array; file: string; path: string } {

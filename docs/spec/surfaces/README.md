@@ -29,7 +29,7 @@ looking for the code and is not part of the requirement; the mapping lives in
 | Samsung TV | `clients/tizen` | 10-foot UI, remote-only input |
 | LG TV | `clients/webos` | 10-foot UI, remote-only input |
 | Other TV | `clients/tv-native` | Apple TV / Android TV native |
-| Public demo | `clients/tv-web` | The 10-foot UI at demo.kroma.tv, on one shared account; it reaches no other server |
+| Public demo | `apps/demo` | The TV app, the web app and the admin at demo.kroma.tv, each visitor on a server of their own; it reaches no other server |
 | Mobile | `clients/mobile` | Offline downloads |
 | Desktop | `clients/desktop` | 10-foot UI, gamepad or remote; auto-update |
 | NAS | `clients/synology` | Packaging, not a client |
@@ -167,6 +167,13 @@ experience the televisions render, on a fixed stage, and bridges a gamepad onto 
 events a remote raises. A window with a mouse attached does not make it a pointer app, and
 web is where the pointer model lives.
 
+- **SURF-91** (SHIPPED) - Whatever opens shows how to leave it: a page has a way back or
+  stands in a menu, a question has a cancel, and any other dialog or panel has a close
+  button. A key or a press outside is never the only way. A television is the exception:
+  its remote has Back.
+- **SURF-92** (SHIPPED) - A sheet that rises from the bottom of a phone has no close button.
+  It shows a grabber, and closes when it is slid down, on a press outside, on Android's Back,
+  and on Close among the actions a screen reader offers.
 - **SURF-23** (SHIPPED) - **Pointer**, on web, is the reference model: dense layouts, hover
   affordances, a visible cursor, right-click and keyboard shortcuts. Every other model is a
   deliberate departure from it. Web is the only pointer surface.
@@ -190,6 +197,13 @@ web is where the pointer model lives.
 - **SURF-68** (SHIPPED) - On a phone, the player fills the screen when the phone is turned on
   its side and leaves it when the phone stands up again. While the person keeps the phone's
   rotation locked, only the player's own button does either.
+- **SURF-75** (SHIPPED) - A phone or a browser that drives a television drives it again after
+  it was closed and opened, with the title where the television has it, for as long as that
+  title plays.
+- **SURF-76** (SHIPPED) - On an iPhone, the title on the television it drives stays in the
+  Dynamic Island and on the lock screen, with where it is and the buttons of a remote: pause
+  and play, ten seconds back or forward, and stop. They work with the app closed, on a
+  television that runs KROMA and on a Google Cast one.
 - **SURF-25** (SHIPPED) - **Directional, 10-foot**, on every television and on desktop, is a
   focus ring rather than a cursor: everything reachable by up, down, left, right and OK,
   legible across a room, and no interaction that assumes text entry the input cannot supply.
@@ -202,6 +216,28 @@ web is where the pointer model lives.
   the baseline's *view* and *browse* rungs, however complete it looks on a monitor.
 - **SURF-28** (AGREED) - A surface serving more than one model, such as a tablet with a
   pointer attached, adapts to the *active* input rather than to the hardware badge.
+
+## Links
+
+Status: **SHIPPED**.
+
+A link to a server opens the browser, because a phone opens an app only for the domains the app
+named when it was built, and nobody knows then which servers there will be. One address of
+KROMA's own stands for all of them.
+
+- **SURF-80** (SHIPPED) - A link on that address opens the phone app on the page it names,
+  whichever server the page is on. Without the app, it opens a page that leads to the app or
+  to the server's own page.
+- **SURF-81** (SHIPPED) - KROMA never learns which server a link leads to, nor what the link
+  carries for it.
+- **SURF-82** (SHIPPED) - Anyone can write such a link, so the app names the server and waits
+  for a press before it contacts one it has never been to. That server receives nothing that
+  opens an account on another.
+- **SURF-83** (SHIPPED) - A link to a server the phone is not signed in to opens its page once
+  the person has signed in there.
+- **SURF-85** (SHIPPED) - A film's or a show's page offers *Share* on a phone and in the
+  browser, and hands over such a link to it. The link names the address of the server that works
+  away from home, when the server knows one.
 
 ## Offline
 
@@ -221,7 +257,7 @@ reconciliation cost is not worth paying five times.
   device direct-plays it, and otherwise one the server produces, re-encoding the picture only
   when the device cannot decode it ([`playback/`](../playback/)).
 - **SURF-63** (SHIPPED) - An interrupted download resumes where it stopped, a converted one
-  included: the server makes the file ahead, then the device downloads it like an original.
+  included, even one the server had not finished making when the connection broke.
 - **SURF-71** (SHIPPED) - A file the server made for a download leaves the server's disk once
   the device has it whole, and a day later when no device ever took it.
 - **SURF-64** (SHIPPED) - A download keeps every audio track unless the viewer asks, on that
@@ -241,12 +277,32 @@ reconciliation cost is not worth paying five times.
 - **SURF-73** (SHIPPED) - While titles download, the downloads say when each of them and all
   of them will be on the device, at the speed of the last few seconds, and say so when
   nothing arrives. What the device holds is grouped by show, in the order it is watched.
+- **SURF-79** (SHIPPED) - On an iPhone, the downloads under way stay in the Dynamic Island and
+  on the lock screen until they are done: how many titles are left, how much of all of them is
+  here, the time left, and a button that pauses them. The last one is told by itself, with its
+  name and its own size. The time goes by with the app closed, and the last title says so once
+  it is on the device.
 - **SURF-31** (SHIPPED) - Downloads survive backgrounding and app kills, and are re-adopted
   on the next launch.
+- **SURF-84** (SHIPPED) - A phone paces what an app downloads in the background, so while the
+  app is open its downloads run as ordinary transfers. Leaving the app or coming back to it
+  loses nothing of what has arrived, and the page that lists them keeps the screen on while
+  one of them moves. Once the app is left, the phone is told that somebody waits for them, so
+  that a locked phone does not hold them back like upkeep.
 - **SURF-74** (SHIPPED) - Nothing the phone keeps is lost to a bad moment. An app woken while
   the phone is locked waits to be able to read its accounts and downloads rather than take
   them for none, and a list or a setting being written when the app stops is either the old
   one or the new one, never half of it.
+- **SURF-77** (SHIPPED) - An iPhone or iPad lists each downloaded film and episode by its
+  title in its own storage settings and in Files, where the person can delete one. Nothing
+  else the app keeps shows there, and a title deleted there leaves the app's downloads.
+- **SURF-78** (SHIPPED) - Downloads stay out of the iPhone's or iPad's backup, to iCloud or
+  to a computer: the server still has them, and films would fill it.
+- **SURF-90** (SHIPPED) - On an iPhone or iPad, a download is one file: the film with its
+  subtitles, the pictures of its scrub bar, its poster and what the server says of the title.
+  Files shows it with that poster, and opened there, it plays in KROMA for the profile that
+  downloaded it. A download made by an earlier version becomes one without being downloaded
+  again, and an app stopped halfway loses nothing.
 - **SURF-32** (SHIPPED) - Progress reports that could not be sent queue on the device and
   flush under the furthest-position rule once the server is reachable
   ([`playback/`](../playback/)).
@@ -258,13 +314,12 @@ reconciliation cost is not worth paying five times.
 
 Status: **DESIGN, NOT IMPLEMENTED**
 
-**SURF-33** (DESIGN, NOT IMPLEMENTED) - Per-title rows in the OS storage manager, deletable
-by the system with the app closed, are deferred as a unit.
+**SURF-33** (DESIGN, NOT IMPLEMENTED) - Rows with a poster in the OS storage manager, for
+downloads the system may delete by itself when the device is full, are deferred as a unit.
 
-Netflix-style rows in iOS Settings ▸ iPhone Storage did **not** ship. What shipped instead
-is the background-transfer pipeline above, transfers that outlive the app, which is the half
-users feel. The OS rows need system-managed HLS assets (`AVAssetDownloadTask`, a finite VOD
-playlist, tokenised segment URLs, delete-reconciliation on every launch): a
+What shipped instead is SURF-77: a plain row per title, with its name, date and size, that
+the person can delete. That is the half users asked for. The rest needs downloads that the
+system manages (`AVAssetDownloadTask`, a finite VOD playlist, tokenised segment URLs): a
 server-plus-native-plus-player project, iOS-only, with no Android equivalent to match. It is
 deferred as a unit rather than half-built. The full record, and what it would take, is in
 [`../architecture/mobile-offline-system-storage.md`](../../architecture/mobile-offline-system-storage.md).

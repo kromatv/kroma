@@ -147,6 +147,15 @@ describe('the audio a player owns', () => {
     expect(debugHandle()).toBeUndefined();
   });
 
+  it('hands nothing to the developer tools in production', () => {
+    vi.stubGlobal('__kromaAudioFilter', undefined);
+    stubAudio();
+
+    createAudioFilterOwner(() => false).wire(video(), NIGHT);
+
+    expect(debugHandle()).toBeUndefined();
+  });
+
   it('does not close or take back what another player opened', async () => {
     const first = fakeContext();
     const second = fakeContext();

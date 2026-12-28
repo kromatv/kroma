@@ -12,8 +12,9 @@ import {
   styles as kitStyles,
   sv as kitSv,
 } from '#ui/core';
-import { breakpoint, CANVAS } from '#ui/core/tokens';
+import { BREAKPOINTS, breakpoint, CANVAS } from '#ui/core/tokens';
 import { createStyleTestHost } from '#ui/testing-style';
+import { createBreakpointRuntime } from './breakpoint';
 import { stepsReached } from './breakpoint-cascade';
 import type { BoxStyleProps, TextLayoutProps } from './shorthands';
 
@@ -75,6 +76,7 @@ describe('the breakpoint a width lands on', () => {
       pinDesignWidth();
       expect(currentBreakpoint()).toBe('tv');
       expect(breakpoint.tv).toBe(CANVAS.width);
+      expect(BREAKPOINTS[createBreakpointRuntime().serverIndex()]).toBe('tv');
     } finally {
       Reflect.deleteProperty(Platform, 'isTV');
       pinDesignWidth();

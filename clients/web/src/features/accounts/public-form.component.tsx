@@ -1,5 +1,6 @@
 import { classes, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode, SyntheticEvent } from 'react';
+import { PublicWayOut } from '#web/features/accounts/public-way-out.component';
 
 const s = styles({
   form: {
@@ -21,7 +22,7 @@ interface PublicFormProps {
 }
 
 /** The form of a page a person reaches without a session: its title, its
- * fields, what went wrong, then its actions. */
+ * fields, what went wrong, its actions, then the way out of it. */
 export function PublicForm({
   title,
   error,
@@ -45,6 +46,7 @@ export function PublicForm({
         </Text>
       ) : null}
       {actions}
+      <PublicWayOut />
     </form>
   );
 }

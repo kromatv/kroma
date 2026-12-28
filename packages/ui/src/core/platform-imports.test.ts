@@ -11,6 +11,8 @@ const SKIP = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', '.vit
 
 const SOURCE = /\.(ts|tsx)$/;
 
+const PLATFORM_TWIN = /\.(?:ios|android|native|web)\.(tsx?)$/;
+
 const RELATIVE_IMPORT = /from\s+['"](\.[^'"]*\.(?:ts|tsx))['"]/g;
 
 function walk(dir: string, out: string[]): void {
@@ -72,5 +74,22 @@ describe('platform files', () => {
     }
 
     expect(offenders).toEqual([]);
+  });
+
+  // Metro tries every platform of `.ts` before any of `.tsx`, so `thing.ts` hides
+  // `thing.ios.tsx` from an iPhone, and silently.
+  it('have the extension of the file they stand in for', { timeout: 60_000 }, () => {
+    const files: string[] = [];
+    for (const root of ROOTS) {
+      walk(root, files);
+    }
+
+    const hidden = files.filter((file) => {
+      const [, extension] = PLATFORM_TWIN.exec(file) ?? [];
+      const other = extension === 'tsx' ? '.ts' : '.tsx';
+      return extension !== undefined && existsSync(file.replace(PLATFORM_TWIN, other));
+    });
+
+    expect(hidden).toEqual([]);
   });
 });

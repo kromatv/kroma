@@ -56,6 +56,7 @@ import { CastReceiverProvider } from '#tv/features/cast/cast-receiver-provider.c
 import { BROWSE_CHROME } from '#tv/features/catalog/home/chrome';
 import type { PlaybackPlatform } from '#tv/features/playback/player/playback-backend';
 import { createDeviceIdentity } from '#tv/shared/device/device-identity';
+import { FilmAheadProvider } from '#tv/shared/playback/film-ahead.component';
 import type { DeepLinks } from '#tv/shared/preview';
 import { AUTH_BACKDROP } from '#tv/shared/ui';
 import {
@@ -210,9 +211,11 @@ export function TvApp({
                                                         <UrgentNoticesProvider
                                                           value={urgentNotices}
                                                         >
-                                                          <TvRouterGuard
-                                                            onReady={() => setIsReady(true)}
-                                                          />
+                                                          <FilmAheadProvider value={playback}>
+                                                            <TvRouterGuard
+                                                              onReady={() => setIsReady(true)}
+                                                            />
+                                                          </FilmAheadProvider>
                                                         </UrgentNoticesProvider>
                                                       </HomeConsentProvider>
                                                     </ServerOwnerProvider>

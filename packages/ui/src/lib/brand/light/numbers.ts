@@ -18,29 +18,33 @@ export const eased = (t: number, from: number, to: number) => ease(between(t, fr
 
 type Key = readonly [time: number, value: number];
 
-const NONE: Key = [0, 0];
+type Steep = readonly [key: Key, slope: number];
 
-function slope(keys: readonly Key[], i: number): number {
-  const [[a, from], [b, to]] = [keys[i] ?? NONE, keys[i + 1] ?? NONE];
-  return (to - from) / (b - a);
+const slope = ([a, from]: Key, [b, to]: Key) => (to - from) / (b - a);
+
+function steepAt(before: Key | undefined, key: Key, after: Key | undefined): Steep {
+  if (!before || !after) {
+    return [key, 0];
+  }
+  const [into, out] = [slope(before, key), slope(key, after)];
+  return [key, into * out > 0 ? (2 * into * out) / (into + out) : 0];
 }
 
-function slopeAt(keys: readonly Key[], i: number): number {
-  if (i === 0 || i === keys.length - 1) {
-    return 0;
-  }
-  const [before, after] = [slope(keys, i - 1), slope(keys, i)];
-  return before * after > 0 ? (2 * before * after) / (before + after) : 0;
+function bend([[a, from], out]: Steep, [[b, to], into]: Steep, t: number): number {
+  const x = (t - a) / (b - a);
+  return mix(from, to, ease(x)) + x * (1 - x) * (out * (b - a) * (1 - x) - into * (b - a) * x);
 }
 
 /** The value at a time on a smooth line through the keys, which never swings past one of them. */
-export function along(keys: readonly Key[], t: number): number {
-  const next = keys.findIndex(([time]) => time > t);
-  if (next <= 0) {
-    return (keys[next === 0 ? 0 : keys.length - 1] ?? NONE)[1];
+export function along(keys: readonly [Key, ...Key[]], t: number): number {
+  let [from] = keys;
+  for (const [i, to] of keys.entries()) {
+    if (to[0] > t) {
+      return i === 0
+        ? to[1]
+        : bend(steepAt(keys[i - 2], from, to), steepAt(from, to, keys[i + 1]), t);
+    }
+    from = to;
   }
-  const [[a, from], [b, to]] = [keys[next - 1] ?? NONE, keys[next] ?? NONE];
-  const x = (t - a) / (b - a);
-  const [out, into] = [slopeAt(keys, next - 1) * (b - a), slopeAt(keys, next) * (b - a)];
-  return mix(from, to, ease(x)) + x * (1 - x) * (out * (1 - x) - into * x);
+  return from[1];
 }

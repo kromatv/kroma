@@ -18,11 +18,8 @@ pub(crate) fn public_resolve_line(url: &str) -> Result<String> {
         ensure_public(host, literal)?;
         return Ok(String::new());
     }
-    let resolved = (host, port).to_socket_addrs();
-    let addrs: Vec<SocketAddr> = resolved
-        .with_context(|| format!("resolve {host}"))?
-        .collect();
-    pinned(host, &addrs)
+    let resolved = (host, port).to_socket_addrs().with_context(|| format!("resolve {host}"))?;
+    pinned(host, &resolved.collect::<Vec<_>>())
 }
 
 fn pinned(host: &str, addrs: &[SocketAddr]) -> Result<String> {

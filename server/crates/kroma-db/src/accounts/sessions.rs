@@ -119,6 +119,33 @@ pub fn delete_session(pool: &Pool, token: &str) -> Result<()> {
     )
 }
 
+/// Moves the session `token`, with the device it was minted from, to the account
+/// that took the place of `user`: the one with the same email, when `user` itself
+/// is gone. A restore replaces an account this way, and whoever ran it stays
+/// signed in. Does nothing while `user` is still there.
+pub fn follow_replaced_account(pool: &Pool, user: &User, token: &str) -> Result<()> {
+    let mut conn = pool.get()?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let heir: Option<String> = tx.optional_value(
+        "SELECT id FROM users WHERE email = ?1 AND NOT EXISTS (SELECT 1 FROM users WHERE id = ?2)",
+        params![user.email, user.id],
+    )?;
+    if let Some(heir) = heir {
+        let moved = params![heir, stored(token), user.id];
+        tx.execute(
+            "UPDATE access_tokens SET user_id = ?1 WHERE user_id = ?3 \
+             AND token = (SELECT access_token FROM sessions WHERE token = ?2)",
+            moved,
+        )?;
+        tx.execute(
+            "UPDATE sessions SET user_id = ?1 WHERE user_id = ?3 AND token = ?2",
+            moved,
+        )?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 /// Drop every session and device token except `keep_token` and the device it
 /// was minted from, so a rotated password evicts any stolen credential while
 /// the caller stays signed in. An unknown `keep_token` revokes everything
@@ -161,5 +188,7 @@ pub fn revoke_all_sessions(pool: &Pool, user_id: &str) -> Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
+mod replaced;
 #[cfg(test)]
 mod tests;

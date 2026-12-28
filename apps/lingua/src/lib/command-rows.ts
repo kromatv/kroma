@@ -8,6 +8,9 @@ export type Destination =
   | { to: 'language'; project: string; locale: string }
   | { to: 'section'; project: string; locale: string; file: string; key?: string };
 
+/** A section's page, among the pages the command menu can open. */
+export type SectionDestination = Extract<Destination, { to: 'section' }>;
+
 /** The command menu's headings, in the order they are listed with nothing typed. */
 export const GROUPS = {
   page: 'This page',
@@ -47,7 +50,7 @@ export function indexCommands(
 export function sectionCommands(
   at: { project: string; locale: string; language: string },
   files: readonly string[],
-  open: (destination: Destination) => void,
+  open: (section: SectionDestination) => void,
 ): LinguaCommand[] {
   return files.map((file) => ({
     id: `section:${at.project}:${at.locale}:${file}`,

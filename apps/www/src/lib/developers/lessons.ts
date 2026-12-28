@@ -62,7 +62,7 @@ export const LESSONS: readonly Walk[] = [
     guide: 'frontend.md',
     sources: () => [
       sourceOf('ui/src/module.tsx'),
-      sourceOf('ui/src/TonightPage.tsx'),
+      sourceOf('ui/src/tonight-page.tsx'),
       sourceOf('ui/src/api.gen.ts'),
     ],
     notes: [
@@ -170,7 +170,7 @@ export const LESSONS: readonly Walk[] = [
     sources: () => [
       sourceOf('locales/en.json'),
       sourceOf('locales/fr.json'),
-      sourceOf('ui/src/TonightPage.tsx'),
+      sourceOf('ui/src/tonight-page.tsx'),
     ],
     notes: [
       { says: m.dev_l_words_1, file: 0, marks: ['"page.keptBy"'] },

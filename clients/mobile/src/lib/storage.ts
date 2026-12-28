@@ -38,11 +38,12 @@ const ServerEntry = z.object({
 });
 export type ServerEntry = z.infer<typeof ServerEntry>;
 
-const ActivePointer = z.object({
+const ProfilePointer = z.object({
   serverUrl: z.string().nonempty(),
   userId: z.string().nonempty(),
 });
-export type ActivePointer = z.infer<typeof ActivePointer>;
+/** One profile of one server. */
+export type ProfilePointer = z.infer<typeof ProfilePointer>;
 
 function stored<S extends z.ZodType>(schema: S, raw: string | null): z.infer<S> | null {
   if (!raw) {
@@ -109,12 +110,21 @@ export async function saveServers(servers: ServerEntry[]): Promise<void> {
   await savePref('servers', JSON.stringify(servers));
 }
 
-export async function loadActive(): Promise<ActivePointer | null> {
-  return stored(ActivePointer, await loadPref('active'));
+export async function loadActive(): Promise<ProfilePointer | null> {
+  return stored(ProfilePointer, await loadPref('active'));
 }
 
-export async function saveActive(active: ActivePointer | null): Promise<void> {
+export async function saveActive(active: ProfilePointer | null): Promise<void> {
   await savePref('active', active ? JSON.stringify(active) : null);
+}
+
+/** The profiles taken off this phone's picker. */
+export async function loadRemoved(): Promise<ProfilePointer[]> {
+  return stored(z.array(ProfilePointer), await loadPref('removed')) ?? [];
+}
+
+export async function saveRemoved(removed: ProfilePointer[]): Promise<void> {
+  await savePref('removed', JSON.stringify(removed));
 }
 
 const PIN_KEY_PREFIX = 'kroma.mobile.pin.';

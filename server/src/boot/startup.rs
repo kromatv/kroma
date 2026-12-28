@@ -5,6 +5,7 @@ use anyhow::Context;
 use kroma_config::Config;
 use kroma_db as db;
 use kroma_engine::infra;
+use kroma_engine::infra::probe::Ffprobe;
 use kroma_engine::services::settings::{set_build_info, Build};
 use tracing::{info, warn};
 
@@ -17,24 +18,25 @@ pub fn outbound() {
     infra::metadata::kept::install();
 }
 
-/// Log what this build is and what it found, and report whether `ffprobe` is
-/// available (which decides how much metadata the scan can extract).
-pub fn announce(config: &Config) -> bool {
+/// Log what this build is and where it runs.
+pub fn announce(config: &Config) {
     kroma_engine::process_started();
-    name_this_build();
     let (host, port, media_dirs) = (&config.host, config.port, config.media_dirs.len());
     let db = config.db_path();
     info!(%host, port, media_dirs, db = %db.display(), "starting KROMA server");
-    let ffprobe_available = found_ffprobe();
-    if config.tmdb_api_key.is_some() {
-        say_whether_tmdb_answers(&config.tmdb_language);
-    }
-    ffprobe_available
 }
 
-// Only the binary knows the released version; the engine crate's own
-// CARGO_PKG_VERSION is a stale 0.1.0.
-fn name_this_build() {
+/// Log which of the programs this server runs answer: `ffprobe`, which decides
+/// how much metadata the scan can extract, and the `curl` TMDB is asked with.
+/// Blocking while each one answers: the port opens without waiting for it.
+pub fn look_for_programs(config: &Config, ffprobe: &Ffprobe) {
+    say_whether_ffprobe_answers(ffprobe);
+    let _ = config.tmdb_api_key.as_ref().map(|_| say_whether_tmdb_answers(&config.tmdb_language));
+}
+
+/// Tell the engine which build it runs in. Only the binary knows: the engine
+/// crate's own `CARGO_PKG_VERSION` is a stale 0.1.0.
+pub fn name_this_build() {
     set_build_info(Build {
         version: crate::VERSION,
         commit: env!("KROMA_GIT_HASH"),
@@ -44,14 +46,12 @@ fn name_this_build() {
     });
 }
 
-fn found_ffprobe() -> bool {
-    let available = infra::probe::ffprobe_available();
-    if available {
+fn say_whether_ffprobe_answers(ffprobe: &Ffprobe) {
+    if ffprobe.is_available() {
         info!("ffprobe detected: full metadata extraction enabled");
     } else {
         warn!("ffprobe not found: metadata will be inferred from file extensions");
     }
-    available
 }
 
 fn say_whether_tmdb_answers(language: &str) {
@@ -65,6 +65,15 @@ fn say_whether_tmdb_answers(language: &str) {
 /// Open the database and bring its schema up to date.
 pub fn open_db(config: &Config) -> anyhow::Result<db::Pool> {
     db::init(&config.db_path()).context("failed to initialise database")
+}
+
+/// The command `go-back`: leave the database as this build can open it, after a
+/// later one that is given up.
+pub fn go_back(config: &Config) -> anyhow::Result<()> {
+    let version = db::come_back(&config.db_path()).context("the database stays as it is")?;
+    let copy = version.map(|version| format!("the database is back at the copy of version {version}"));
+    println!("{}", copy.as_deref().unwrap_or("this build reads the database as it is"));
+    Ok(())
 }
 
 #[cfg(test)]
@@ -101,6 +110,19 @@ mod tests {
         let pool = open_db(&config).unwrap();
 
         assert_eq!(db::user_count(&pool).unwrap(), 1);
+    }
+
+    #[test]
+    fn going_back_leaves_a_database_this_build_reads() {
+        let dir = kroma_testing::temp_dir("boot-go-back");
+        let config = config_in(dir.path());
+        let pool = open_db(&config).unwrap();
+        db::create_user(&pool, "ana@test.dev", "ana", "x", &[]).unwrap();
+        drop(pool);
+
+        go_back(&config).unwrap();
+
+        assert_eq!(db::user_count(&open_db(&config).unwrap()).unwrap(), 1);
     }
 
     #[test]

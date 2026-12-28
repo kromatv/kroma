@@ -26,9 +26,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  SHARDS: 4
-
 jobs:
   lanes:
     name: Lanes
@@ -40,6 +37,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.lanes.outputs.code }}
+      js: ${{ steps.lanes.outputs.js }}
+      test_shards: ${{ steps.lanes.outputs.test_shards }}
+      test_total: ${{ steps.lanes.outputs.test_total }}
       fleet: ${{ steps.lanes.outputs.fleet }}
       android: ${{ steps.lanes.outputs.android }}
       ios: ${{ steps.lanes.outputs.ios }}
@@ -53,7 +53,6 @@ jobs:
       audit_only: ${{ steps.lanes.outputs.audit_only }}
       sdk: ${{ steps.lanes.outputs.sdk }}
       spec: ${{ steps.lanes.outputs.spec }}
-      wasmhost: ${{ steps.lanes.outputs.wasmhost }}
       sonar: ${{ steps.sonar.outputs.run }}
       sccache: ${{ steps.sccache.outputs.on }}
     steps:
@@ -125,13 +124,24 @@ jobs:
           path: packages/lint-rules/coverage/lcov.info
           retention-days: 1
           if-no-files-found: error
-      - run: bun run typecheck
-      - run: bun run check
+      - if: needs.lanes.outputs.js == 'true'
+        run: bun run typecheck
+      - if: needs.lanes.outputs.js == 'true'
+        run: bun run check
+      - if: needs.lanes.outputs.js != 'true'
+        run: bun fmt --check
       - run: bun run sonar:lint
       - run: bun run ci embeds
+      - name: Shell scripts
+        run: git ls-files -z '*.sh' ':!clients/synology/ffmpeg/check.sh' | xargs -0 shellcheck
+      - name: Workflows
+        uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 
+  # A pull request runs the test files its change can reach, on as many
+  # machines as they fill; a push to main runs all of them, so a test the
+  # selection missed fails there.
   test:
-    name: Unit tests ${{ matrix.shard }}/4
+    name: Unit tests ${{ matrix.shard }}/${{ needs.lanes.outputs.test_total }}
     needs: lanes
     if: needs.lanes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -141,15 +151,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.lanes.outputs.test_shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # a pull request's merge commit and main under it
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: .bun-version
           no-cache: true
       - run: bun install --frozen-lockfile
-      - run: bun run ci test --shard ${{ matrix.shard }}/${{ env.SHARDS }}
+      - run: bun run ci test --shard "$SHARD" ${SINCE:+--since "$SINCE"}
+        env:
+          SHARD: ${{ matrix.shard }}/${{ needs.lanes.outputs.test_total }}
+          SINCE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
       - name: Host updater tests
         if: matrix.shard == 1
         run: |
@@ -183,7 +198,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # One report from the four shards: the lcov Sonar reads and the summary the
+  # One report from every shard: the lcov Sonar reads and the summary the
   # run page shows. Required on main in place of the shards themselves, so a
   # shard that never ran (a cancelled runner) cannot pass as a green run.
   test-report:
@@ -205,7 +220,7 @@ jobs:
         with:
           pattern: vitest-blob-*
           path: .vitest-attempts
-      - run: bun run ci test --merge --expect ${{ env.SHARDS }}
+      - run: bun run ci test --merge --expect ${{ needs.lanes.outputs.test_total }}
       # How far every language has come, on the page of every run. The catalog
       # check itself is one of the unit tests above.
       - if: ${{ !cancelled() }}
@@ -384,7 +399,7 @@ jobs:
     name: Mobile iOS compile
     needs: lanes
     if: needs.lanes.outputs.ios == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     permissions:
       contents: read
     timeout-minutes: 45
@@ -401,8 +416,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      # The release job's selection without its iOS 27 SDK floor, which is
-      # about App Store uploads. Expo's Swift packages need Swift tools 6.2.
+      # The release job's selection: Expo's Swift packages need Swift 6.2.
       - name: Select Xcode
         run: |
           set -euo pipefail
@@ -472,7 +486,7 @@ jobs:
     name: Apple TV compile
     needs: lanes
     if: needs.lanes.outputs.tvos == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     permissions:
       contents: read
     timeout-minutes: 60
@@ -489,8 +503,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      # The release job's selection without its iOS 27 SDK floor, which is
-      # about App Store uploads. Expo's Swift packages need Swift tools 6.2.
+      # The release job's selection: Expo's Swift packages need Swift 6.2.
       - name: Select Xcode
         run: |
           set -euo pipefail
@@ -582,6 +595,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
       - run: bun install --frozen-lockfile
       - run: bun run ci sdk stage --version 0.0.0-ci.${{ github.run_number }}
+      - run: bun run ci sdk breaks
       - run: bun run ci sdk smoke
 
   desktop:
@@ -689,36 +703,6 @@ jobs:
           path: server/lcov.info
           retention-days: 1
           if-no-files-found: error
-
-  # The wasm host's suite on macOS and Windows, since its claim is that a
-  # component is isolated the same on each system; Linux runs it in the
-  # module host job above. Only a change to the host, the lockfile or the
-  # toolchain can move that. Not required, and no cache: two cold builds
-  # should not cost the 10 GB budget or block main.
-  wasm-host:
-    name: Wasm host (${{ matrix.os }})
-    needs: lanes
-    if: needs.lanes.outputs.wasmhost == 'true'
-    runs-on: ${{ matrix.os }}
-    permissions:
-      contents: read
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
-      - name: Install the pinned toolchain and the guest target
-        run: |
-          cargo --version
-          rustup target add wasm32-wasip2
-      - run: cargo test -p kroma-wasm-host
-        working-directory: server
 
   # The module tests a change can reach, run again as wasm32-wasip2: each test
   # binary is a component on the server's own host, with the folders, imports

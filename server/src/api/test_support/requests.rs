@@ -123,14 +123,25 @@ pub async fn fetch(
     token: Option<&str>,
     headers: &[(&str, &str)],
 ) -> (StatusCode, axum::http::HeaderMap, axum::body::Bytes) {
-    let req = with_headers(build_request("GET", uri, token, None), headers);
-    let resp = app.clone().oneshot(req).await.expect("router response");
+    let resp = opened(app, uri, token, headers).await;
     let status = resp.status();
     let out_headers = resp.headers().clone();
     let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
         .await
         .expect("read body");
     (status, out_headers, bytes)
+}
+
+/// A `GET` like [`fetch`]'s, answered as soon as its headers are, with the body
+/// still to read.
+pub async fn opened(
+    app: &Router,
+    uri: &str,
+    token: Option<&str>,
+    headers: &[(&str, &str)],
+) -> axum::response::Response {
+    let req = with_headers(build_request("GET", uri, token, None), headers);
+    app.clone().oneshot(req).await.expect("router response")
 }
 
 async fn drive(

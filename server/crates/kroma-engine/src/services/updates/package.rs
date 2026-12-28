@@ -4,6 +4,7 @@
 use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use anyhow::{bail, Context, Result};
 use sha2::{Digest, Sha256};
@@ -14,6 +15,7 @@ use crate::state::SharedState;
 
 const MAX_PACKAGE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const OFFICIAL_DOWNLOADS: &str = "https://github.com/kromatv/kroma/releases/download/";
+const BETWEEN_TRIES: [Duration; 2] = [Duration::from_secs(20), Duration::from_secs(180)];
 
 pub(super) fn ready(state: &SharedState) -> bool {
     state.config.install == Install::Synology
@@ -33,7 +35,7 @@ pub(super) fn start(state: &SharedState, op: &mut Operation) -> Result<()> {
         .name("server-update".into())
         .spawn(move || {
             if let Err(error) = apply(&state, &mut op) {
-                tracing::warn!(%error, "the server update failed");
+                tracing::warn!(error = %format_args!("{error:#}"), "the server update failed");
                 op.phase = "failed".into();
                 op.message = Some(format!("The update could not be installed: {error}"));
                 let _ = save_operation(&state, &op);
@@ -67,7 +69,7 @@ fn prepare(state: &SharedState, op: &mut Operation, payload: &Path) -> Result<()
     let package = super::package_of(state, &op.target)?;
     official(state.config.releases_url.as_deref(), &package.url)?;
     let spk = payload.with_extension("spk.partial");
-    download(&package.url, &spk)?;
+    download(&package.url, &spk, &BETWEEN_TRIES)?;
     let unpacked = verify(&spk, &package.sha256).and_then(|()| {
         op.phase = "installing".into();
         save_operation(state, op)?;
@@ -89,15 +91,27 @@ fn is_payload(dir: &Path) -> bool {
     dir.join("bin/kroma-server").is_file() && dir.join("web/_shell.html").is_file()
 }
 
-fn download(url: &str, to: &Path) -> Result<()> {
+fn download(url: &str, to: &Path, pauses: &[Duration]) -> Result<()> {
+    for pause in pauses {
+        let Err(error) = fetch(url, to) else {
+            return Ok(());
+        };
+        tracing::info!(error = %format_args!("{error:#}"), "a server update is downloaded again");
+        std::thread::sleep(*pause);
+    }
+    fetch(url, to)
+        .inspect_err(|_| drop(std::fs::remove_file(to)))
+        .context("the download failed")
+}
+
+fn fetch(url: &str, to: &Path) -> Result<()> {
     kroma_http::Fetch::new()
         .purpose("updates")
         .max_time(1800)
         .max_bytes(MAX_PACKAGE_BYTES)
         .download(url, to)
         .and_then(kroma_http::Response::ensure_ok)
-        .context("the download failed")?;
-    Ok(())
+        .map(drop)
 }
 
 fn verify(spk: &Path, sha256: &str) -> Result<()> {

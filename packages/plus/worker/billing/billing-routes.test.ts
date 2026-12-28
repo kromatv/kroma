@@ -358,13 +358,17 @@ describe('a payment that is given back', () => {
     expect(stripe.asked.filter(({ method }) => method === 'DELETE')).toHaveLength(1);
   });
 
-  it('for something else than a licence is left alone', async () => {
+  it.each([
+    ['without an invoice', 'pi_9', ['GET']],
+    ['on an invoice of no subscription', 'pi_1', ['GET', 'GET']],
+  ])('for something else than a licence, %s, is left alone', async (_, payment, asked) => {
     const { stripe, announce } = await shop();
+    stripe.invoices.set('pi_1', '');
 
-    const heard = await announce('charge.refunded', { payment_intent: 'pi_9', refunded: true });
+    const heard = await announce('charge.refunded', { payment_intent: payment, refunded: true });
 
     expect(heard.status).toBe(200);
-    expect(stripe.asked.map(({ method }) => method)).toEqual(['GET']);
+    expect(stripe.asked.map(({ method }) => method)).toEqual(asked);
   });
 });
 
@@ -375,9 +379,19 @@ describe('an announcement', () => {
     stripe.subscriptions.set('sub_1', bought);
 
     const heard = await announce('customer.subscription.created', bought, `t=${NOW},v1=00`);
+    const bare = await plus.app.request('/v1/stripe', { method: 'POST', body: '{}' }, plus.env);
 
-    expect(heard.status).toBe(401);
+    expect([heard.status, bare.status]).toEqual([401, 401]);
     expect(stripe.asked).toEqual([]);
+    expect((await licenceOf(plus, server)).licence).toBeNull();
+  });
+
+  it('of a subscription nobody paid yet gives no licence', async () => {
+    const { plus, server, change } = await shop();
+
+    const heard = await change({ status: 'incomplete' });
+
+    expect(heard.status).toBe(200);
     expect((await licenceOf(plus, server)).licence).toBeNull();
   });
 

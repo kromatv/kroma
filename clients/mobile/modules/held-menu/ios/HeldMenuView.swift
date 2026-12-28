@@ -3,14 +3,21 @@ import UIKit
 
 final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
   let onHold = EventDispatcher()
+  let onOpenChange = EventDispatcher()
   var fill = UIColor.clear
   var corner = 0.0
+  var look = UIUserInterfaceStyle.unspecified
   weak var items: HeldMenuItemsView? {
     didSet { answer() }
   }
 
+  private static let root = UIMenu.Identifier("held")
+
   private lazy var interaction = UIContextMenuInteraction(delegate: self)
+  private lazy var impact = UIImpactFeedbackGenerator(style: .medium)
   private var waiting: (([UIMenuElement]) -> Void)?
+  private var beneath: [UIView] = []
+  private var arrivals: NSKeyValueObservation?
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
@@ -18,8 +25,8 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
   }
 
   func redraw() {
-    interaction.updateVisibleMenu { [weak self] _ in
-      UIMenu(children: self?.elements() ?? [])
+    interaction.updateVisibleMenu { [weak self] shown in
+      self?.menu().named(shown.identifier) ?? shown
     }
   }
 
@@ -28,8 +35,36 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     configurationForMenuAtLocation _: CGPoint
   ) -> UIContextMenuConfiguration? {
     onHold()
+    impact.prepare()
+    beneath = window?.subviews ?? []
     return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
-      UIMenu(children: self?.elements() ?? [])
+      self?.menu()
+    }
+  }
+
+  func contextMenuInteraction(
+    _: UIContextMenuInteraction,
+    willDisplayMenuFor _: UIContextMenuConfiguration,
+    animator: (any UIContextMenuInteractionAnimating)?
+  ) {
+    dressArrivals(until: animator)
+    impact.impactOccurred()
+    onOpenChange(["open": true])
+  }
+
+  func contextMenuInteraction(
+    _: UIContextMenuInteraction,
+    willEndFor _: UIContextMenuConfiguration,
+    animator: (any UIContextMenuInteractionAnimating)?
+  ) {
+    arrivals = nil
+    beneath = []
+    guard let animator else {
+      onOpenChange(["open": false])
+      return
+    }
+    animator.addCompletion { [weak self] in
+      self?.onOpenChange(["open": false])
     }
   }
 
@@ -53,10 +88,36 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     guard window != nil else {
       return nil
     }
-    let look = UIPreviewParameters()
-    look.backgroundColor = fill
-    look.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: corner)
-    return UITargetedPreview(view: self, parameters: look)
+    let shape = UIPreviewParameters()
+    shape.backgroundColor = fill
+    shape.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: corner)
+    if fill.cgColor.alpha == 0 {
+      shape.shadowPath = UIBezierPath()
+    }
+    return UITargetedPreview(view: self, parameters: shape)
+  }
+
+  private func dressArrivals(until animator: (any UIContextMenuInteractionAnimating)?) {
+    guard let window, window.traitCollection.userInterfaceStyle != look else {
+      return
+    }
+    arrivals = window.layer.observe(\.sublayers) { [weak self] _, _ in
+      self?.dress()
+    }
+    animator?.addAnimations { [weak self] in
+      self?.dress()
+      self?.arrivals = nil
+    }
+  }
+
+  private func dress() {
+    for view in window?.subviews ?? [] where !beneath.contains(view) {
+      view.overrideUserInterfaceStyle = look
+    }
+  }
+
+  private func menu() -> UIMenu {
+    UIMenu(identifier: Self.root, children: elements())
   }
 
   private func elements() -> [UIMenuElement] {
@@ -77,5 +138,19 @@ final class HeldMenuView: ExpoView, UIContextMenuInteractionDelegate {
     }
     self.waiting = nil
     waiting(items.elements())
+  }
+}
+
+private extension UIMenu {
+  func named(_ name: UIMenu.Identifier) -> UIMenu? {
+    if identifier == name {
+      return self
+    }
+    for case let menu as UIMenu in children {
+      if let found = menu.named(name) {
+        return found
+      }
+    }
+    return nil
   }
 }

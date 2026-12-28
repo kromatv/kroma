@@ -1,0 +1,34 @@
+diff --git a/dist/index.js b/dist/index.js
+index d40622c03425bc686e013843664a75beee063b24..4fc0e442ffaf5a8baa3916c07da9229a11ad06c6 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -6,12 +6,27 @@ import 'node:crypto';
+ import 'node:fs';
+ import 'node:fs/promises';
+ 
++const handedOver = new WeakSet();
++const ran = ({ s, f, b }) => [s, f].some((counters) => Object.values(counters).some(Boolean)) || Object.values(b).some((counts) => counts.some(Boolean));
++
++// KROMA: a worker shared by many test files hands over, after each one, every
++// module it has loaded so far. Once handed over, a module whose counters are
++// all zero adds nothing to the report and takes most of the time to join it.
++function withoutRepeats(coverage) {
++	const news = Object.entries(coverage).filter(([, file]) => !handedOver.has(file) || ran(file));
++	for (const [, file] of news) {
++		handedOver.add(file);
++	}
++	return Object.fromEntries(news);
++}
++
+ const mod = {
+ 	takeCoverage(options) {
+-		const coverage = BaseCoverageProviderModule.takeCoverage();
+-		if (!coverage) {
++		const loaded = BaseCoverageProviderModule.takeCoverage();
++		if (!loaded) {
+ 			return;
+ 		}
++		const coverage = withoutRepeats(loaded);
+ 		const coverageFilesDirectory = options?.coverageFilesDirectory;
+ 		assert(coverageFilesDirectory, "coverageFilesDirectory is required");
+ 		return writeCoverageFile(coverageFilesDirectory, coverage);

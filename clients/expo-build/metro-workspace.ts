@@ -61,6 +61,7 @@ function expoWorkspaceConfig(projectRoot, aliases = {}, ui = {}) {
     '#app': path.join(workspaceRoot, 'packages', 'app', 'src'),
     ...aliases,
     'react-native': reactNative,
+    'zod/mini': path.join(projectRoot, 'node_modules', 'zod', 'mini', 'index.js'),
   };
 
   const previous = config.resolver.resolveRequest;

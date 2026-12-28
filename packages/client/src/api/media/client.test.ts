@@ -199,6 +199,17 @@ describe('the media endpoints', () => {
       path: '/art/season/s1%3A2/offers',
     },
     {
+      name: 'chosenArt.chooseLink',
+      call: (c) =>
+        c.media.chosenArt.chooseLink(
+          { kind: 'season', id: SeasonId.parse('s1:2'), role: 'poster' },
+          'https://art.test/heat.jpg',
+        ),
+      method: 'POST',
+      path: '/art/season/s1%3A2/poster/link',
+      body: { url: 'https://art.test/heat.jpg' },
+    },
+    {
       name: 'chosenArt.chooseOffered',
       call: (c) =>
         c.media.chosenArt.chooseOffered({ kind: 'show', id: show, role: 'logo' }, 'heat.png'),

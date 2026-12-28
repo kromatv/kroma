@@ -81,7 +81,7 @@ describe('signing a bundle', () => {
     vi.stubEnv('CI', 'true');
     const path = join(dir, 'signing-key.pem');
 
-    expect(() => createSigner(path)).toThrow('no signing key on this CI run');
+    expect(() => createSigner(path)).toThrow('creates ~/.config/kroma/signing-key.pem');
     expect(existsSync(path)).toBe(false);
   });
 

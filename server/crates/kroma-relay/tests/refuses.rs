@@ -7,13 +7,15 @@ mod world;
 use std::net::SocketAddr;
 use std::time::Duration;
 
+use axum::routing::post;
+use axum::Router;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use kroma_pass::{Identity, Purpose};
 use kroma_tunnel::{Refusal, ServerName, Standing};
 use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpStream;
+use tokio::net::{TcpListener, TcpStream};
 use tokio::time::{sleep, timeout};
 use tokio_rustls::client::TlsStream;
 use world::{echoed, first_words, identity, now, pass, relay, server, Server, SOON, ZONE};
@@ -92,17 +94,33 @@ async fn somebody_who_speaks_neither_language_hears_nothing_back() {
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_server_that_speaks_while_it_waits_loses_its_connection() {
-    let relay = relay(|_| {}).await;
-    let key = identity(3);
-    let mut stream = TcpStream::connect(relay.at).await.unwrap();
-    let pass = pass(&key, json!({}));
+async fn challenged(relay: SocketAddr, key: &Identity) -> (TcpStream, [u8; 33]) {
+    let mut stream = TcpStream::connect(relay).await.unwrap();
+    let pass = pass(key, json!({}));
     let length = u16::try_from(pass.len()).unwrap().to_be_bytes();
     let hello = [b"KROMA/T1", &[7; 32][..], &length, pass.as_bytes()].concat();
     stream.write_all(&hello).await.unwrap();
     let mut asked = [0; 33];
     stream.read_exact(&mut asked).await.unwrap();
+    (stream, asked)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_leaves_before_it_proves_its_key_is_told_nothing_more() {
+    let relay = relay(|_| {}).await;
+    let (mut stream, _) = challenged(relay.at, &identity(3)).await;
+
+    stream.shutdown().await.unwrap();
+
+    let closed = timeout(SOON, stream.read(&mut [0; 1])).await.unwrap();
+    assert_eq!(closed.unwrap(), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_speaks_while_it_waits_loses_its_connection() {
+    let relay = relay(|_| {}).await;
+    let key = identity(3);
+    let (mut stream, asked) = challenged(relay.at, &key).await;
     let signed = key.answer(world::NAME, &asked[1..]);
     let length = u16::try_from(signed.len()).unwrap().to_be_bytes();
     stream
@@ -184,4 +202,23 @@ async fn a_pass_that_runs_out_sends_the_server_away_and_the_next_one_is_let_in()
         .unwrap()
         .unwrap();
     assert!(server.visited(relay.at).await.is_ok());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_whose_licence_is_blocked_is_sent_away_and_not_let_in_again() {
+    let blocks = json!({ "limits": [{ "lic": "one", "bps": null, "blocked": true }] }).to_string();
+    let service = Router::new().route("/", post(async || blocks));
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let reports = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async { axum::serve(listener, service).await });
+    let relay = relay(|config| config.reports = Some(reports)).await;
+    let key = identity(3);
+
+    let mut server = server(relay.at, key.clone(), pass(&key, json!({}))).await;
+
+    let out = |standing: &Standing| *standing == Standing::Refused(Refusal::Blocked);
+    timeout(SOON, server.standing.wait_for(out))
+        .await
+        .unwrap()
+        .unwrap();
 }

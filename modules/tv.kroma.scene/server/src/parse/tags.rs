@@ -50,10 +50,8 @@ pub(super) fn read_tags(out: &mut ParsedRelease, tail: &[String]) {
     for (i, token) in lowered.iter().enumerate() {
         let next = lowered.get(i + 1).map(String::as_str);
         read_language(out, token);
-        if let Some(edition) = edition_at(token, next) {
-            if !editions.contains(&edition) {
-                editions.push(edition);
-            }
+        if let Some(cut) = edition_at(token, next).filter(|cut| !editions.contains(cut)) {
+            editions.push(cut);
         }
         if out.audio_codec.is_none() {
             read_audio(out, &lowered[i..]);
@@ -97,16 +95,9 @@ fn is_french_multi(token: &str) -> bool {
 }
 
 fn push_language(languages: &mut Vec<Language>, tag: &str) {
-    let Some(language) = Language::parse(tag) else {
-        return;
-    };
-    let vague = Language::new(&language.code, None);
-    if language.region.is_some() {
-        languages.retain(|held| held != &vague);
-    } else if languages.iter().any(|held| held.code == language.code) {
-        return;
-    }
-    if !languages.contains(&language) {
+    let unheard = |new: &Language| !languages.iter().any(|held| held.satisfies(new));
+    if let Some(language) = Language::parse(tag).filter(unheard) {
+        languages.retain(|held| !language.satisfies(held));
         languages.push(language);
     }
 }

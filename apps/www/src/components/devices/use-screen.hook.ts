@@ -4,11 +4,11 @@ import { useSlides } from '#site/components/scene/use-picture.hook';
 import { ScreenPicture } from '#site/lib/devices/screen-picture';
 import type { Outline } from '#site/lib/devices/outline';
 import { screenshot } from '#site/lib/pictures';
-import { SCENES } from '#site/lib/reel';
+import { ofEachScene } from '#site/lib/reel';
 
 type Device = Parameters<typeof screenshot>[0];
 
-const shotsOf = (device: Device) => SCENES.map(({ id }) => screenshot(device, id));
+const shotsOf = (device: Device) => ofEachScene(({ id }) => screenshot(device, id));
 
 const SHOTS = { laptop: shotsOf('laptop'), tablet: shotsOf('tablet'), phone: shotsOf('phone') };
 

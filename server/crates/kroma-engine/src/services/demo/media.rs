@@ -115,10 +115,6 @@ fn write_missing(base: &Path, plan: &[Title]) -> bool {
     if missing.is_empty() {
         return true;
     }
-    if !ffmpeg_available() {
-        warn!("no ffmpeg on PATH: the demo library stays row-only (nothing will play)");
-        return false;
-    }
     info!(titles = missing.len(), path = %base.display(), "writing the demo library");
     for title in missing {
         write(title, &base.join(title.rel)).or_warn(format_args!("could not write {}", title.rel));
@@ -134,10 +130,6 @@ fn write_missing(base: &Path, plan: &[Title]) -> bool {
     let _ = std::fs::remove_dir_all(base);
     warn!("no demo title could be written; falling back to the row-only demo");
     false
-}
-
-fn ffmpeg_available() -> bool {
-    run(&["-version".into()]).is_ok()
 }
 
 fn write(title: &Title, out: &Path) -> anyhow::Result<()> {

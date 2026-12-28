@@ -1,12 +1,6 @@
 import { parse as parseToml } from 'smol-toml';
 import { z } from 'zod';
 import { isVendored } from './crate-closure';
-import {
-  featureWithout,
-  lintsForDroppedFeatures,
-  tableOf,
-  withoutDroppedFeatures,
-} from './dropped-features';
 
 const Dep = z.union([
   z.string(),
@@ -91,16 +85,7 @@ function packageLine(line: string, ws: Ws): string {
   return field ? `${field} = ${JSON.stringify(ws.package[field])}` : line;
 }
 
-interface Rewrite {
-  ws: Ws;
-  table: string;
-  out: string[];
-  comments: string[];
-  dropped: string[];
-  droppedFeatures: string[];
-}
-
-function dependencyLine(line: string, { ws, dropped }: Rewrite): string | null {
+function dependencyLine(line: string, ws: Ws): string {
   const [, name, member] = WORKSPACE_LINE.exec(line) ?? [];
   if (!name || !member) {
     return line;
@@ -110,70 +95,32 @@ function dependencyLine(line: string, { ws, dropped }: Rewrite): string | null {
     throw new Error(`${name} is not in [workspace.dependencies]`);
   }
   if (outsideClosure(name, spec)) {
-    dropped.push(name);
-    return null;
+    throw new Error(`${name} does not ship in the SDK: add it to the closure`);
   }
   return `${name} = ${concreteDep(name, parseInline(member), spec)}`;
 }
 
-function featureLine(line: string, { dropped, droppedFeatures }: Rewrite): string | null {
-  const kept = featureWithout(line, dropped);
-  const feature = kept === null ? /^([A-Za-z0-9_-]+)\s*=/.exec(line)?.[1] : undefined;
-  if (feature) {
-    droppedFeatures.push(feature);
+function rewritten(line: string, table: string, ws: Ws): string {
+  if (table === 'package') {
+    return packageLine(line, ws);
   }
-  return kept;
-}
-
-function rewritten(line: string, state: Rewrite): string | null {
-  if (state.table === 'package') {
-    return packageLine(line, state.ws);
-  }
-  if (state.table.endsWith('dependencies')) {
-    return dependencyLine(line, state);
-  }
-  return state.table === 'features' ? featureLine(line, state) : line;
-}
-
-function takeLine(line: string, state: Rewrite): void {
-  if (line.trimStart().startsWith('#')) {
-    state.comments.push(line);
-    return;
-  }
-  const kept = rewritten(line, state);
-  if (kept !== null) {
-    state.out.push(...state.comments, kept);
-  }
-  state.comments.length = 0;
+  return table.endsWith('dependencies') ? dependencyLine(line, ws) : line;
 }
 
 /**
  * A member crate's `Cargo.toml` rewritten to stand alone: `*.workspace = true`
  * package fields inlined, `{ workspace = true }` dependencies replaced by the
- * concrete spec, whatever names a crate outside the closure dropped along with
- * the comment that introduced it, and the `[dev-dependencies]` table gone (the
- * vendored crates ship to be linked, not tested).
+ * concrete spec, and the `[dev-dependencies]` table gone (the vendored crates
+ * ship to be linked, not tested). A dependency on a crate that does not ship is
+ * refused.
  */
 export function standaloneCargoToml(text: string, ws: Ws): string {
-  const state: Rewrite = {
-    ws,
-    table: '',
-    out: [],
-    comments: [],
-    dropped: [],
-    droppedFeatures: [],
-  };
-  for (const line of text.split('\n')) {
-    state.table = tableOf(line) ?? state.table;
-    if (state.table !== 'dev-dependencies') {
-      takeLine(line, state);
-    }
-  }
-  const out = withoutDroppedFeatures([...state.out, ...state.comments], state.droppedFeatures);
-  while (out.at(-1) === '') {
-    out.pop();
-  }
-  return `${[...out, ...lintsForDroppedFeatures(state.droppedFeatures)].join('\n')}\n`;
+  let table = '';
+  const kept = text.split('\n').flatMap((line) => {
+    table = /^\[([^\]]+)\]\s*$/.exec(line)?.[1] ?? table;
+    return table === 'dev-dependencies' ? [] : [rewritten(line, table, ws)];
+  });
+  return `${kept.join('\n').trimEnd()}\n`;
 }
 
 function outsideClosure(name: string, spec: Dep): boolean {

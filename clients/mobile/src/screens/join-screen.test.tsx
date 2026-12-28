@@ -8,7 +8,7 @@ import type { AuthSession } from '#mobile/lib/session';
 
 type Answer = ReturnType<NonNullable<Parameters<typeof recordingClient>[0]>>;
 
-interface FakeSession extends Pick<AuthSession, 'requestLocale' | 'serverUrl'> {
+interface FakeSession extends Pick<AuthSession, 'requestLocale' | 'serverUrl' | 'servers'> {
   adopt: Mock<AuthSession['adopt']>;
   selectServer: Mock<AuthSession['selectServer']>;
 }
@@ -20,12 +20,19 @@ const WELCOME = '/(app)/welcome';
 const phone = vi.hoisted((): { params: object; client: unknown; session: FakeSession } => ({
   params: {},
   client: null,
-  session: { adopt: vi.fn(), selectServer: vi.fn(), requestLocale: () => 'en', serverUrl: null },
+  session: {
+    adopt: vi.fn(),
+    selectServer: vi.fn(),
+    requestLocale: () => 'en',
+    serverUrl: null,
+    servers: [],
+  },
 }));
 const router = vi.hoisted(() => ({
   replace: vi.fn(),
   back: vi.fn(),
   canGoBack: vi.fn(() => true),
+  startOver: vi.fn(),
 }));
 const browser = vi.hoisted(() => ({ openAuthSessionAsync: vi.fn() }));
 
@@ -37,6 +44,7 @@ vi.mock('expo-web-browser', () => browser);
 vi.mock('expo-secure-store', () => ({}));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: 'file:///docs/' }));
 vi.mock('expo-localization', () => ({ getLocales: () => [] }));
+vi.mock('#mobile/lib/start-over.hook', () => ({ useStartOver: () => router.startOver }));
 vi.mock('#mobile/lib/i18n', async () => ({ useT: (await import('@kromatv/ui')).useT }));
 vi.mock('#mobile/lib/local-ip', () => ({ getDeviceLocalIp: () => Promise.resolve(null) }));
 vi.mock('#mobile/lib/device', () => ({ makeClient: () => phone.client }));
@@ -91,6 +99,10 @@ const open = () =>
 const type = (field: string, value: string) =>
   fireEvent.change(screen.getByPlaceholderText(field), { target: { value } });
 
+const linkField = () => screen.getByLabelText<HTMLInputElement>('Invitation link');
+
+const paste = (link: string) => fireEvent.change(linkField(), { target: { value: link } });
+
 const press = (name: string) =>
   act(async () => fireEvent.click(screen.getByRole('button', { name })));
 
@@ -100,10 +112,16 @@ function fill() {
   type('Password', 'a secret');
 }
 
+const enter = () => fireEvent.keyDown(screen.getByPlaceholderText('Password'), { key: 'Enter' });
+
+const registrations = (calls: ReturnType<typeof answering>) =>
+  calls.filter(({ url }) => url.endsWith('/auth/register'));
+
 const field = (name: string) => screen.getByPlaceholderText<HTMLInputElement>(name).value;
 
 beforeEach(() => {
   phone.params = {};
+  phone.session.servers = [{ url: HOME, lastUsedAt: 0 }];
   router.canGoBack.mockReturnValue(true);
 });
 
@@ -115,7 +133,7 @@ describe('the invitation link', () => {
   it('opens the form of the server it names', async () => {
     answering();
     await open();
-    type('Invitation link', `Join us: ${LINK}`);
+    paste(`Join us: ${LINK}`);
 
     await press('Continue');
 
@@ -123,12 +141,25 @@ describe('the invitation link', () => {
     expect(screen.getByPlaceholderText('Email')).toBeTruthy();
   });
 
-  it('is followed at once when it opened the app', async () => {
+  it('is followed at once when it leads to a server the phone knows', async () => {
     answering();
     phone.params = { server: HOME, invite: 'i1' };
 
     await open();
 
+    expect(await screen.findByPlaceholderText('Email')).toBeTruthy();
+  });
+
+  it('waits for a press before it calls a server the phone has never been to', async () => {
+    const calls = answering();
+    phone.session.servers = [];
+    phone.params = { server: HOME, invite: 'i1' };
+    await open();
+    const before = { calls: [...calls], link: linkField().value };
+
+    await press('Continue');
+
+    expect(before).toEqual({ calls: [], link: LINK });
     expect(await screen.findByPlaceholderText('Email')).toBeTruthy();
   });
 
@@ -144,7 +175,7 @@ describe('the invitation link', () => {
   it('is refused without asking anyone when it is another link', async () => {
     const calls = answering();
     await open();
-    type('Invitation link', 'https://home.test/reset?token=i1');
+    paste('https://home.test/reset?token=i1');
 
     await press('Continue');
 
@@ -155,11 +186,11 @@ describe('the invitation link', () => {
   it('says when it no longer holds, until it is changed', async () => {
     answering({ '/invites/i1': { json: { valid: false } } });
     await open();
-    type('Invitation link', LINK);
+    paste(LINK);
     await press('Continue');
     const refused = await screen.findByText(/invitation link has expired/);
 
-    type('Invitation link', '');
+    paste('');
 
     expect(refused).toBeTruthy();
     expect(screen.queryByText(/invitation link has expired/)).toBeNull();
@@ -168,7 +199,7 @@ describe('the invitation link', () => {
   it('says when its server does not answer', async () => {
     answering({ '/health': { ok: false, status: 502 } });
     await open();
-    type('Invitation link', LINK);
+    paste(LINK);
 
     await press('Continue');
 
@@ -189,7 +220,7 @@ describe('the account of an invited person', () => {
 
     await press('Create my account');
 
-    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledExactlyOnceWith(WELCOME));
+    await vi.waitFor(() => expect(router.startOver).toHaveBeenCalledExactlyOnceWith(WELCOME));
     expect(calls.at(-1)).toMatchObject({
       body: { email: 'ana@kroma.test', username: 'ana', password: 'a secret', inviteToken: 'i1' },
     });
@@ -197,6 +228,28 @@ describe('the account of an invited person', () => {
       HOME,
       expect.objectContaining({ token: 't' }),
     );
+  });
+
+  it('is made once when Enter is pressed again meanwhile', async () => {
+    const calls = answering();
+    await open();
+    fill();
+
+    enter();
+    enter();
+
+    await vi.waitFor(() => expect(router.startOver).toHaveBeenCalledExactlyOnceWith(WELCOME));
+    expect(registrations(calls)).toHaveLength(1);
+  });
+
+  it('is not made from fields left empty', async () => {
+    const calls = answering();
+    await open();
+    type('Password', 'a secret');
+
+    await act(async () => enter());
+
+    expect(registrations(calls)).toEqual([]);
   });
 
   it('starts from the name and the address an admin prepared', async () => {
@@ -220,7 +273,7 @@ describe('the account of an invited person', () => {
 
     expect(await screen.findByText('This username is already taken')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create my account' })).toBeTruthy();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.startOver).not.toHaveBeenCalled();
   });
 
   it('can be made through a provider, with the invitation in hand', async () => {
@@ -239,7 +292,7 @@ describe('the account of an invited person', () => {
 
     await press('Continue with Google');
 
-    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledExactlyOnceWith(WELCOME));
+    await vi.waitFor(() => expect(router.startOver).toHaveBeenCalledExactlyOnceWith(WELCOME));
     expect(calls.find(({ url }) => url.endsWith('/auth/sso/start'))).toMatchObject({
       body: { invite: 'i1' },
     });

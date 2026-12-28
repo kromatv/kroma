@@ -35,14 +35,12 @@ impl Row<'_> {
             .iter()
             .filter_map(|id| read.get(id).map(|item| (*item).clone()))
             .collect();
-        if items.len() < self.draft.min {
-            return None;
-        }
+        let enough = items.len() >= self.draft.min;
         let notes = items
             .iter()
             .filter_map(|item| Some((item.id().to_string(), self.draft.notes.get(item.id())?.clone())))
             .collect();
-        Some(Section {
+        enough.then(|| Section {
             id: self.draft.id.clone(),
             title: self.draft.title.clone(),
             reason: self.draft.reason.clone(),

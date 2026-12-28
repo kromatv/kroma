@@ -27,7 +27,11 @@ pub(crate) fn set(stream: &TcpStream, (layer, option): Which, value: c_int) -> i
             size_of::<c_int>() as libc::socklen_t,
         )
     };
-    if set == 0 {
+    answered(set)
+}
+
+fn answered(code: c_int) -> io::Result<()> {
+    if code == 0 {
         Ok(())
     } else {
         Err(io::Error::last_os_error())
@@ -49,9 +53,7 @@ pub(crate) fn round_trip(stream: &TcpStream) -> io::Result<Duration> {
             &raw mut length,
         )
     };
-    if got != 0 {
-        return Err(io::Error::last_os_error());
-    }
+    answered(got)?;
     // SAFETY: it holds nothing but whole numbers, for which every byte the
     // kernel left at zero is a value.
     let told = unsafe { told.assume_init() };
@@ -59,21 +61,13 @@ pub(crate) fn round_trip(stream: &TcpStream) -> io::Result<Duration> {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "connects to a listener of its own"
-)]
 mod tests {
-    use tokio::net::TcpListener;
-
     use super::*;
+    use crate::test_support::two_ends;
 
     #[tokio::test]
     async fn the_way_to_oneself_is_short_and_not_nothing() {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let near = TcpStream::connect(listener.local_addr().unwrap())
-            .await
-            .unwrap();
+        let (near, _far) = two_ends().await;
 
         let took = round_trip(&near).unwrap();
 
@@ -85,10 +79,7 @@ mod tests {
 
     #[tokio::test]
     async fn what_the_system_does_not_know_is_an_error() {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let near = TcpStream::connect(listener.local_addr().unwrap())
-            .await
-            .unwrap();
+        let (near, _far) = two_ends().await;
 
         assert!(set(&near, (libc::SOL_SOCKET, c_int::MAX), 1).is_err());
     }

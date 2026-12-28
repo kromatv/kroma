@@ -1,5 +1,5 @@
 use super::{
-    KeptRoom, MemberReport, MemberState, Opening, Refused, ReportedState, RoomCommand, RoomId,
+    KeptRoom, MemberReport, MemberState, Opening, Refused, ReportedState, RoomCommand, RoomId, RoomKey,
     Told, Turn, Watcher,
 };
 
@@ -34,6 +34,10 @@ pub(crate) fn crowd(count: usize) -> Vec<Watcher> {
 
 pub(crate) fn r7() -> RoomId {
     RoomId::try_from("r-7".to_string()).expect("r-7 is a room id")
+}
+
+pub(crate) fn key(text: &str) -> RoomKey {
+    RoomKey::try_from(text.to_string()).expect("a room key")
 }
 
 pub(crate) fn opening(invite: Vec<Watcher>) -> Result<KeptRoom, Refused> {

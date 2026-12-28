@@ -1,13 +1,9 @@
 use kroma_primitives::now_secs;
 
+use super::finding::{known_to_tmdb_as, watched, watched_here, DARK_2};
 use super::*;
 
 const DARK_1: &str = "shows/Dark/Season 01/Dark S01E01.mkv";
-const DARK_2: &str = "shows/Dark/Season 01/Dark S01E02.mkv";
-
-fn watched(title: &str) -> Value {
-    json!({ "title": title, "watched": true, "lastPlayedAt": LAST_WEEK })
-}
 
 fn finished(title: &str, at: i64) -> Value {
     json!({ "title": title, "watched": true, "lastPlayedAt": at })
@@ -23,22 +19,6 @@ fn episode_of_dark(id: &str, number: u32) -> (&'static str, Value) {
         "paths": [format!("/data/shows/Dark/Season 01/Dark S01E{number:02}.mkv")],
     });
     ("2", episode)
-}
-
-fn known_to_tmdb_as(world: &World, kind: &str, subject: &str, tmdb: i64) {
-    world
-        .state
-        .db
-        .execute(
-            "INSERT INTO metadata_core (subject_kind,subject_id,tmdb_id,imdb_id,updated_at) \
-             VALUES (?1,?2,CAST(?3 AS INTEGER),'tt' || ?3,0)",
-            [kind, subject, &tmdb.to_string()],
-        )
-        .unwrap();
-}
-
-fn watched_here(world: &World) -> Vec<String> {
-    db::list_watched(&world.state.db, &world.ana).unwrap()
 }
 
 fn continue_watching(world: &World) -> Vec<(String, i64)> {
@@ -235,7 +215,14 @@ fn a_title_played_here_after_an_import_is_first_in_continue_watching() {
     world.has_scanned(&[HEAT, RONIN]);
     world.imports();
     let ronin = world.title_of(RONIN);
-    db::upsert_progress(&world.state.db, &world.ana, &ronin, 900_000, Some(7_200_000)).unwrap();
+    db::upsert_progress(
+        &world.state.db,
+        &world.ana,
+        &ronin,
+        900_000,
+        Some(7_200_000),
+    )
+    .unwrap();
 
     let resumable = continue_watching(&world);
 

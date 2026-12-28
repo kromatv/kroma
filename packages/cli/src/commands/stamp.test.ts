@@ -97,4 +97,36 @@ describe('stampCommand', () => {
 
     expect(written()).toBe(before);
   });
+
+  it('starts from what its own repository publishes when no catalog is named', async () => {
+    const catalog = readFileSync(publish('0.3.4', olderBytes), 'utf8');
+    const read: string[] = [];
+    vi.stubEnv('GITHUB_REPOSITORY', 'acme/modules');
+    vi.stubEnv('GH_TOKEN', 't0k');
+    vi.stubGlobal('fetch', async (url: string) => {
+      read.push(url);
+      const found = url.endsWith('/contents/catalog.json?ref=kroma-registry');
+      return found ? new Response(catalog) : new Response('', { status: 404 });
+    });
+
+    const stamps = await stampCommand({ dirs: [], cwd: dir });
+
+    expect(stamps).toMatchObject([{ from: '0.3.4', to: '0.3.5' }]);
+    expect(read).toContain(
+      'https://api.github.com/repos/acme/modules/contents/catalog.json?ref=kroma-registry',
+    );
+  });
+
+  it('starts a KROMA checkout from the official catalog', async () => {
+    const catalog = readFileSync(publish('0.3.4', olderBytes), 'utf8');
+    const fetched = vi.fn(async (_url: string) => new Response(catalog));
+    put(join(dir, 'server', 'Cargo.toml'), '[package]\n');
+    vi.stubGlobal('fetch', fetched);
+
+    await stampCommand({ dirs: [], cwd: dir });
+
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual([
+      'https://modules.kroma.tv/modules.json',
+    ]);
+  });
 });

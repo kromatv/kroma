@@ -42,7 +42,8 @@ interface CommandRootProps {
   /** Draw over the whole window, holding the focus and the page's scroll, rather
    *  than over the nearest positioned ancestor. */
   modal?: boolean;
-  /** The accessible name of the scrim, which closes the palette. */
+  /** The accessible name of the button beside the field, which closes the
+   *  palette. */
   closeLabel?: string;
   /** The accessible name of what goes back out of a row's own list. */
   backLabel?: string;
@@ -133,6 +134,7 @@ function Root({
       chooseAction,
       actions,
       close: onClose,
+      closeLabel,
       scroll: (offset, viewport) => scrollTo(sections, at, offset, viewport),
     }),
     [
@@ -152,13 +154,14 @@ function Root({
       chooseAction,
       actions,
       onClose,
+      closeLabel,
       at,
     ],
   );
 
   const palette = (
     <CommandContext value={state}>
-      <CommandLayer closeLabel={closeLabel} onClose={onClose} animated={modal}>
+      <CommandLayer onClose={onClose} animated={modal}>
         {children}
       </CommandLayer>
     </CommandContext>

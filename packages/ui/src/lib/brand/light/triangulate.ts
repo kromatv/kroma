@@ -3,6 +3,8 @@ import { type Point, turnOf } from './outline';
 const side = (a: Point, b: Point, c: Point) =>
   (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 
+type Line = readonly Point[];
+
 interface Corner {
   at: Point;
   index: number;
@@ -48,8 +50,8 @@ function clipped(loop: Corner[]): number[] {
       rest.findIndex((_, k) => isEar(rest, k)),
     );
     const n = rest.length;
-    for (const corner of [rest[(i + n - 1) % n], rest[i], rest[(i + 1) % n]]) {
-      made.push(corner?.index ?? 0);
+    for (const at of [(i + n - 1) % n, i, (i + 1) % n]) {
+      made.push(...rest.slice(at, at + 1).map(({ index }) => index));
     }
     rest.splice(i, 1);
   }
@@ -65,8 +67,8 @@ export const rightward = (line: readonly Point[]): Point[] => leftward(line).rev
 
 /** The triangles that fill a closed line and leave its holes free: the places of their corners
  *  among the points of all of them, in order. The line runs one way round, its holes the other. */
-export function trianglesOf(lines: readonly (readonly Point[])[]): number[] {
+export function trianglesOf([outer, ...holes]: readonly [Line, ...Line[]]): number[] {
   let index = 0;
-  const [outer = [], ...holes] = lines.map((line) => line.map((at) => ({ at, index: index++ })));
-  return clipped(holes.reduce<Corner[]>((loop, hole) => bridged(loop, hole), outer));
+  const cornersOf = (line: Line) => line.map((at) => ({ at, index: index++ }));
+  return clipped(holes.reduce((loop, hole) => bridged(loop, cornersOf(hole)), cornersOf(outer)));
 }

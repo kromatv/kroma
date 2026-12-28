@@ -1,7 +1,8 @@
-//! The first homes after a start, and the sections across the films and the
-//! series pages, built before anyone asks for them. Everything a home reads is
-//! cold then (the embedder's model, the title vectors, the catalogue, the pages
-//! SQLite reads), and the first viewer paid for all of it.
+//! The first homes after a start, the films offered to each viewer, and the
+//! sections across the films and the series pages, built before anyone asks for
+//! them. Everything a home reads is cold then (the embedder's model, the title
+//! vectors, the catalogue, the pages SQLite reads), and the first viewer paid
+//! for all of it.
 //! The phrases a home ranks titles against are embedded ahead of it too.
 
 use kroma_primitives::now_secs;
@@ -17,15 +18,17 @@ const RECENT_FOR_SECS: i64 = 2 * 86_400;
 
 /// Build the home of every viewer seen in the last two days, and of the one
 /// seen last however long ago, in each language their devices ask in, with
-/// the sections of their films and series pages in the order a page opens in,
-/// in the background, so what every home reads is warm by the time someone
-/// opens one. Call it once the installed modules are up: the embedder loads its
-/// model on the first call it answers. Returns the build it started.
+/// the films offered to them and the sections of their films and series pages
+/// in the order a page opens in, in the background, so what every home reads is
+/// warm by the time someone opens one. Call it once the installed modules are
+/// up: the embedder loads its model on the first call it answers. Returns the
+/// build it started.
 pub fn warm_up(state: SharedState) -> JoinHandle<()> {
     tokio::task::spawn_blocking(move || kroma_perf::job("sections.warm_up", || warm(&state)))
 }
 
 fn warm(state: &SharedState) {
+    state.home.build_all_again_behind();
     let viewers = recent_viewers(state);
     if viewers.is_empty() {
         return;
@@ -33,6 +36,7 @@ fn warm(state: &SharedState) {
     embed_phrases(state);
     for (user_id, locale) in viewers {
         super::home(state, &state.db, locale, &user_id);
+        super::for_you(state, &state.db, &user_id);
         warm_bands(state, &user_id, locale);
     }
 }

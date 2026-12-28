@@ -111,7 +111,7 @@ if [[ "${SKIP_RUST:-}" != "1" ]]; then
     "$RUST_IMAGE" sh -c 'cargo fetch --locked --target "$1" && cargo build --release --target "$1"' sh "$TARGET"
 fi
 [[ -f "$BIN" ]] || { echo "musl binary missing: $BIN"; exit 1; }
-file "$BIN" | grep -q "$ELF_ARCH" || { echo "$BIN is not an $ARCH binary"; exit 1; }
+file "$BIN" | grep "$ELF_ARCH" >/dev/null || { echo "$BIN is not an $ARCH binary"; exit 1; }
 
 # BtbN's GPL shared build, pinned in ffmpeg.lock and mirrored on our own
 # vendor release: it is the one configured with `--enable-vaapi --enable-libvpl`,
@@ -126,10 +126,10 @@ say "Fetching ffmpeg/ffprobe (ffmpeg.lock)"
 # package would quietly put every 4K downscale on the NAS's CPU. The payload is
 # a Linux binary, so only a Linux build host can be asked.
 if [[ "$ARCH" != x86_64 ]]; then
-  file "$FF/libexec/ffmpeg" | grep -q "$ELF_ARCH" || { echo "ffmpeg is not an $ARCH binary"; exit 1; }
+  file "$FF/libexec/ffmpeg" | grep "$ELF_ARCH" >/dev/null || { echo "ffmpeg is not an $ARCH binary"; exit 1; }
 elif ! "$FF/bin/ffmpeg" -version >/dev/null 2>&1; then
   say "Skipping the encoder check: the payload is a Linux binary and this host cannot run it"
-elif "$FF/bin/ffmpeg" -hide_banner -encoders 2>/dev/null | grep -qE 'h264_(vaapi|qsv)'; then
+elif "$FF/bin/ffmpeg" -hide_banner -encoders 2>/dev/null | grep -E 'h264_(vaapi|qsv)' >/dev/null; then
   say "ffmpeg carries the Intel hardware encoders (QuickSync/VAAPI)"
 else
   echo "this ffmpeg has no hardware H.264 encoder (h264_vaapi / h264_qsv)"

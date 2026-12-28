@@ -37,12 +37,12 @@ export class ResumeSaver {
   }
 
   /** Beats on what `read` answers, until `stop`. */
-  start(read: () => ResumeReading | null): void {
+  start(read: () => ResumeReading): void {
     this.stop();
     this.beat = setInterval(() => {
       const reading = read();
       this.look();
-      if (reading?.playing) {
+      if (reading.playing) {
         void this.save(reading.item, reading.positionMs);
       }
     }, EVERY_MS);

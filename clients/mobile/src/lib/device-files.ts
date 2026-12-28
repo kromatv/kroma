@@ -1,8 +1,10 @@
 import type { PickedFile } from '@kromatv/admin';
 import { Directory, File } from 'expo-file-system';
 import { type ImagePickerOptions, launchImageLibraryAsync } from 'expo-image-picker';
+import { z } from 'zod';
 
 const BINARY = 'application/octet-stream';
+const DataUrlBody = z.string().transform((url) => url.replace(/^data:[^,]*,/, ''));
 
 async function bytesOf(uri: string): Promise<Blob> {
   const file = await fetch(uri);
@@ -44,10 +46,7 @@ export async function pickFile(kinds: readonly string[]): Promise<PickedFile | n
 function base64Of(data: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.addEventListener('load', () => {
-      const { result } = reader;
-      resolve(typeof result === 'string' ? result.replace(/^data:[^,]*,/, '') : '');
-    });
+    reader.addEventListener('load', () => resolve(DataUrlBody.parse(reader.result)));
     reader.addEventListener('error', () => reject(reader.error ?? new Error('unreadable')));
     reader.readAsDataURL(data);
   });

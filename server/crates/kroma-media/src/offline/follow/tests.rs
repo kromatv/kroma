@@ -15,6 +15,7 @@ struct Writing {
     prepared: Prepared,
     recipe: Recipe,
     key: String,
+    pass: u64,
     file: PathBuf,
     bytes: Vec<u8>,
 }
@@ -38,7 +39,8 @@ impl Writing {
             pass: None,
         };
         super::lock(&prepared.0.jobs).insert(key.clone(), running);
-        let file = shelf::written(&prepared.0.root, &key, prepared.0.begin_pass(&key));
+        let pass = prepared.0.begin_pass(&key);
+        let file = shelf::written(&prepared.0.root, &key, pass);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         let bytes: Vec<u8> = (0..WRITTEN).map(|i| (i % 251) as u8).collect();
         std::fs::write(&file, &bytes).unwrap();
@@ -46,17 +48,15 @@ impl Writing {
             prepared,
             recipe,
             key,
+            pass,
             file,
             bytes,
         }
     }
 
     fn made(&self) {
-        std::fs::rename(
-            &self.file,
-            shelf::finished(&self.prepared.0.root, &self.key),
-        )
-        .unwrap();
+        let finished = shelf::finished(&self.prepared.0.root, &self.key);
+        shelf::keep(&self.file, &finished, self.pass).unwrap();
         self.prepared.0.finish(&self.key, Ok(()));
     }
 
@@ -122,6 +122,33 @@ async fn a_followed_download_keeps_the_tail_back_until_the_file_is_made() {
     assert!(early_failure.is_none() && late_failure.is_none());
     assert_eq!(early.len(), WRITTEN - (4 << 20));
     assert_eq!([early, late].concat(), writing.bytes);
+}
+
+#[tokio::test]
+async fn a_followed_download_and_its_finished_file_go_by_one_name() {
+    let dir = kroma_testing::temp_dir("offline-follow-named");
+    let writing = Writing::start(dir.path());
+
+    let followed = writing.prepared.follow(writing.recipe.clone()).await;
+    writing.made();
+    let made = writing.prepared.ready(writing.recipe.clone()).await;
+
+    assert_eq!(followed.unwrap().tag(), made.unwrap().tag);
+}
+
+#[tokio::test]
+async fn a_follower_waits_for_as_long_as_its_pass_writes() {
+    let dir = kroma_testing::temp_dir("offline-follow-ended");
+    let writing = Writing::start(dir.path());
+    let follow = writing.prepared.follow(writing.recipe.clone()).await;
+    let follow = follow.unwrap();
+
+    let early = tokio::time::timeout(Duration::from_millis(300), follow.ended()).await;
+    writing.made();
+    let late = tokio::time::timeout(Duration::from_secs(5), follow.ended()).await;
+
+    assert!(early.is_err());
+    assert!(late.is_ok());
 }
 
 #[tokio::test]

@@ -1,8 +1,30 @@
-import { Box, Focusable, KidsMark, Spinner, StatusDot, styles, Text } from '@kromatv/ui/kit';
+import {
+  Box,
+  Focusable,
+  KidsMark,
+  type MenuHold,
+  Spinner,
+  StatusDot,
+  styles,
+  Text,
+} from '@kromatv/ui/kit';
 import { type } from '#mobile/lib/theme';
 import { Avatar } from './avatar.component';
 
 const TILE_AVATAR = 104;
+
+interface ProfileTileProps extends MenuHold {
+  name: string;
+  caption?: string | null;
+  avatarUri: string | null;
+  busy?: boolean;
+  disabled?: boolean;
+  offline?: boolean;
+  unavailable?: boolean;
+  locked?: boolean;
+  kids?: boolean;
+  onPress(): void;
+}
 
 export function ProfileTile({
   name,
@@ -14,22 +36,11 @@ export function ProfileTile({
   unavailable,
   locked,
   kids,
-  onPress,
-}: Readonly<{
-  name: string;
-  caption?: string | null;
-  avatarUri: string | null;
-  busy?: boolean;
-  disabled?: boolean;
-  offline?: boolean;
-  unavailable?: boolean;
-  locked?: boolean;
-  kids?: boolean;
-  onPress(): void;
-}>) {
+  ...control
+}: Readonly<ProfileTileProps>) {
   return (
     <Focusable
-      onPress={onPress}
+      {...control}
       disabled={disabled || unavailable}
       style={[s.tile, unavailable && s.tileUnavailable]}
     >

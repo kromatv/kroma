@@ -20,6 +20,7 @@
         },
         "NSLocalNetworkUsageDescription": "KROMA finds your media server on your local network, and finds televisions in the same room so you can sign one in with a tap.",
         "NSBonjourServices": ["_http._tcp", "_kroma._tcp", "_kroma-tv._tcp"],
+        "NSCameraUsageDescription": "KROMA shows you the people you watch with. It never uses a camera.",
         "NSSiriUsageDescription": "KROMA lets you ask Siri to search for something to watch in your library."
       }
     },
@@ -49,8 +50,15 @@
               "topShelfWide2x": "./assets/tv/apple-top-shelf-wide-2x.jpg"
             }
           },
-          "tizen": { "label": "KROMA", "preview": { "refreshMinutes": 30 } },
-          "webos": { "title": "KROMA" }
+          "tizen": {
+            "label": "KROMA",
+            "preview": { "refreshMinutes": 30 },
+            "simulatorRuntimes": "https://github.com/kromatv/kroma/releases/download/vendor-tv-simulators"
+          },
+          "webos": {
+            "title": "KROMA",
+            "simulatorRuntimes": "https://github.com/kromatv/kroma/releases/download/vendor-tv-simulators"
+          }
         }
       ],
       "expo-speech-recognition",

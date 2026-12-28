@@ -51,7 +51,7 @@ function PackageList({ matches, pending }: Readonly<PackageListProps>) {
   const shown = all ? matches : matches.slice(0, SHOWN_AT_FIRST);
   return (
     <>
-      <ListRow.Group size="sm">
+      <ListRow.Group>
         {shown.map((pkg) => (
           <LicenseRow key={pkg.key} pkg={pkg} onOpen={() => open(pkg)} />
         ))}

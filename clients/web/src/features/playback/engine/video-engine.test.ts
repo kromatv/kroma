@@ -282,6 +282,24 @@ describe('attachMediaSource HLS master via Shaka', () => {
     });
   });
 
+  it('asks for the piece after the beginning that came along', async () => {
+    const fetched = vi.fn(async (_url: string) => new Response('film'));
+    vi.stubGlobal('fetch', fetched);
+    const { HttpFetchPlugin, NetworkingEngine } = H.FakeShaka.net;
+    const data = new TextEncoder().encode('#EXTM3U\nseg_0.m4s\nseg_1.m4s\n');
+    HttpFetchPlugin.parse.mockReturnValueOnce({ promise: Promise.resolve({ data }) });
+    const from = 'https://home.test/parts.m3u8';
+    const last = { uri: 'https://home.test/seg_0.m4s', nearlyIn: Promise.resolve() };
+    attachMediaSource(shakaOpts({ master: { from, text: '#EXTM3U', last } }));
+    await tick();
+
+    const [, askShaka] = NetworkingEngine.registerScheme.mock.lastCall ?? [];
+    askShaka(from, {}, 0);
+    await tick();
+
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual(['https://home.test/seg_1.m4s']);
+  });
+
   it('leaves Shaka to ask for a master nobody read', async () => {
     attachMediaSource(shakaOpts());
 

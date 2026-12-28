@@ -46,7 +46,7 @@ const STEPS: readonly Step[] = [
   {
     title: m.dev_pub_check,
     body: m.dev_pub_check_body,
-    shows: commands('bunx kroma check', 'bunx kroma audit'),
+    shows: commands('bun run kroma check', 'bun run kroma audit'),
   },
   {
     title: m.dev_pub_repo,
@@ -60,7 +60,11 @@ const STEPS: readonly Step[] = [
     title: m.dev_pub_release,
     body: m.dev_pub_release_body,
     shows: () => (
-      <Printout title={m.dev_start_window()} command="bunx kroma publish" lines={OUTPUTS.publish} />
+      <Printout
+        title={m.dev_start_window()}
+        command="bun run kroma publish"
+        lines={OUTPUTS.publish}
+      />
     ),
   },
   {
@@ -71,7 +75,7 @@ const STEPS: readonly Step[] = [
   {
     title: m.dev_pub_fix,
     body: m.dev_pub_fix_body,
-    shows: commands('bunx kroma publish'),
+    shows: commands('bun run kroma publish'),
   },
   {
     title: m.dev_pub_list,

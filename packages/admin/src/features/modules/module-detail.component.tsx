@@ -39,12 +39,12 @@ function useModuleLife(id: string) {
   });
   const toggler = useModuleToggle(id, refresh);
   const restart = useModuleRestart(id, refresh);
-  const install = async () => {
-    if (await InstallModal.call({ id })) {
+  const install = async (version?: string) => {
+    if (await InstallModal.call({ id, version })) {
       refresh();
     }
   };
-  return { data, removal, toggler, restart, install };
+  return { data, removal, toggler, restart, install, refresh };
 }
 
 type ModuleLife = ReturnType<typeof useModuleLife>;
@@ -124,7 +124,7 @@ function Head({ view, life }: Readonly<PageProps>) {
   );
 }
 
-function Overview({ view }: Readonly<{ view: ModuleView }>) {
+function Overview({ view, life }: Readonly<PageProps>) {
   const { open } = useAdminPlatform();
   const { installed, entry } = view.module;
   return (
@@ -138,6 +138,8 @@ function Overview({ view }: Readonly<{ view: ModuleView }>) {
       <ModuleOverview
         view={view}
         onOpen={(id) => open({ to: '/admin/modules/$id', params: { id } })}
+        onInstall={(version) => void life.install(version)}
+        onKept={life.refresh}
       />
     </Box>
   );
@@ -147,7 +149,7 @@ function Body({ view, life }: Readonly<PageProps>) {
   const t = useT();
   const { installed } = view.module;
   if (!installed) {
-    return <Overview view={view} />;
+    return <Overview view={view} life={life} />;
   }
   return (
     <Tabs.Root label={t('admin.moduleStore.sides')} defaultValue="overview" style={s.sides}>
@@ -160,7 +162,7 @@ function Body({ view, life }: Readonly<PageProps>) {
         </Tabs.Item>
       </Tabs.List>
       <Tabs.Panel value="overview">
-        <Overview view={view} />
+        <Overview view={view} life={life} />
       </Tabs.Panel>
       <Tabs.Panel value="manage">
         <ModuleManage module={installed} restart={life.restart} />
@@ -176,7 +178,7 @@ function ModulePage({ view, life }: Readonly<PageProps>) {
       <Head view={view} life={life} />
       <Problems
         failure={life.removal.error ?? life.toggler.error}
-        entry={module.entry}
+        module={module}
         unmet={module.installed?.enabled ? (module.installed.unmet ?? []) : []}
         withdrawn={isWithdrawn(module.installed, catalog)}
       />

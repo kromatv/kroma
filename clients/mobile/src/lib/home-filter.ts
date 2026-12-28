@@ -1,7 +1,31 @@
-import type { ContinueItem, MediaItem, SectionItem } from '@kromatv/client/media';
+import type {
+  ContinueItem,
+  MediaCard,
+  MediaItem,
+  SectionItem,
+  ShowCard,
+} from '@kromatv/client/media';
 
 /** What the home feed is narrowed to, or null for the whole catalogue. */
 export type TitleFilter = 'movie' | 'show' | null;
+
+/** The filter a route carries, or none for anything else. */
+export function titleFilterOf(param: string | undefined): TitleFilter {
+  return param === 'movie' || param === 'show' ? param : null;
+}
+
+/** Whether a card is a series', told from a film's by its seasons. */
+export function isShow(entry: MediaCard | ShowCard): entry is ShowCard {
+  return 'seasonCount' in entry;
+}
+
+/** The films alone, or the series alone, of a list that mixes them. */
+export function titlesOf<T extends MediaCard | ShowCard>(
+  entries: readonly T[],
+  filter: TitleFilter,
+) {
+  return entries.filter((entry) => filter === null || isShow(entry) === (filter === 'show'));
+}
 
 const RESUME_KIND: Record<'movie' | 'show', MediaItem['kind']> = {
   movie: 'movie',

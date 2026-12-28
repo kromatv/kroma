@@ -1,9 +1,11 @@
 import type { ProgressEntry } from '@kromatv/client/media';
 import { mediaItem } from '@kromatv/client/test';
+import { ThemeProvider, useTheme } from '@kromatv/ui/kit';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DownloadEntry } from '#mobile/lib/downloads';
+import { MOBILE, MOBILE_LIGHT } from '#mobile/lib/theme';
 
 interface Opening {
   isPending: boolean;
@@ -27,11 +29,15 @@ const DOWNLOAD: DownloadEntry = {
   downloadedAt: '2026-12-25T12:00:00Z',
 };
 
+vi.mock('#ui/lib/platform', () => ({ WEB: false }));
 vi.mock('expo-router', () => ({
   useRouter: () => ({ canGoBack: () => true, back: phone.back }),
   useIsFocused: () => true,
   useLocalSearchParams: () => phone.params,
   Redirect: () => null,
+}));
+vi.mock('expo-status-bar', () => ({
+  StatusBar: ({ style }: { style: string }) => <p>{`a ${style} clock`}</p>,
 }));
 vi.mock('expo-keep-awake', () => ({ useKeepAwake: () => undefined }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
@@ -55,7 +61,11 @@ vi.mock('#mobile/player/player-body.component', () => ({
     onRetry: (positionSec: number) => void;
   }) => {
     const [openedAt] = useState(startSec);
-    return <button onClick={() => onRetry(42)}>{`${localUri} from ${openedAt}`}</button>;
+    return (
+      <button title={useTheme().colors.bg} onClick={() => onRetry(42)}>
+        {`${localUri} from ${openedAt}`}
+      </button>
+    );
   },
 }));
 
@@ -100,5 +110,16 @@ describe('opening a downloaded title with the server out of reach', () => {
     fireEvent.click(screen.getByRole('button'));
 
     expect(screen.getByText('file:///heat.mp4 from 42')).toBeTruthy();
+  });
+
+  it('stands on the dark ground when the rest of the app is light', () => {
+    render(
+      <ThemeProvider theme={MOBILE_LIGHT}>
+        <PlayerRoute />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByRole('button').title).toBe(MOBILE.colors.bg);
+    expect(screen.getByText('a light clock')).toBeTruthy();
   });
 });

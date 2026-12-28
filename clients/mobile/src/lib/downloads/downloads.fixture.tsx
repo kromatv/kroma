@@ -30,7 +30,8 @@ vi.doMock('expo-file-system/legacy', () => ({
   readDirectoryAsync: vi.fn(() => Promise.resolve([])),
   getInfoAsync: vi.fn(() => Promise.resolve({ exists: false })),
   deleteAsync: vi.fn(() => Promise.resolve()),
-  downloadAsync: vi.fn(() => Promise.resolve({})),
+  downloadAsync: vi.fn(() => Promise.resolve({ status: 200, mimeType: 'image/webp' })),
+  FileSystemSessionType: { BACKGROUND: 0, FOREGROUND: 1 },
 }));
 
 export const downloader = {
@@ -42,6 +43,21 @@ export const downloader = {
   }),
 };
 vi.doMock('@kesha-antonov/react-native-background-downloader', () => downloader);
+
+export const backup = { leaveOutOfBackup: vi.fn((_uris: string[]) => Promise.resolve()) };
+vi.doMock('../../../modules/phone-backup', () => backup);
+
+/** What the phone does of a `.kmov`, and the entries it was asked to complete. */
+export const filmFiles = {
+  played: false,
+  packAll: vi.fn<(entries: readonly DownloadEntry[]) => Promise<void>>(() => Promise.resolve()),
+};
+vi.doMock('../../../modules/film-file', () => ({
+  get keepsFilmFiles() {
+    return filmFiles.played;
+  },
+}));
+vi.doMock('./kmov/pack-all', () => ({ packAll: filmFiles.packAll }));
 
 export const network: { listener: ((state: { isConnected: boolean }) => void) | null } = {
   listener: null,
@@ -93,6 +109,7 @@ export const store = {
   writePaused: vi.fn((paused: string[]) => note('paused', paused)),
   sweepOrphans: vi.fn((_entries: DownloadEntry[], live: string[]) => note('sweep', live)),
   deleteEntryFiles: vi.fn((_entry: DownloadEntry) => Promise.resolve()),
+  deletedOutside: vi.fn((_entries: readonly DownloadEntry[]) => Promise.resolve<string[]>([])),
 };
 vi.doMock('./store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -245,6 +262,7 @@ export function resetDownloads() {
   trail.length = 0;
   session.client = fakeClient({});
   session.account = ADULT;
+  filmFiles.played = false;
   network.listener = null;
   store.readIndex.mockResolvedValue([]);
   store.readWanted.mockResolvedValue([]);

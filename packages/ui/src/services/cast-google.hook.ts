@@ -14,6 +14,8 @@ interface GoogleCastInput {
   enabled: boolean;
   onFailure: (failure: CastFailure) => void;
   onRest: () => void;
+  /** The title this device had put on a TV when it was last closed. */
+  mine: () => string | null;
 }
 
 interface GoogleCastActions {
@@ -79,22 +81,22 @@ function actionsOf(session: GoogleCastSession | null): GoogleCastActions {
 }
 
 function openSession(input: GoogleCastInput, t: Translate): GoogleCastSession | null {
-  const { bridge, client, enabled, onFailure, onRest } = input;
+  const { bridge, client, enabled, ...hears } = input;
   if (!bridge || !client || !enabled) {
     return null;
   }
-  return new GoogleCastSession({ bridge, client, t, absolute: onThisPage, onFailure, onRest });
+  return new GoogleCastSession({ bridge, client, t, absolute: onThisPage, ...hears });
 }
 
 /** One Google Cast session for as long as the bridge, the client and the
  *  sign-in last, listening to the bridge only while it is rendered. */
 export function useGoogleCast(input: GoogleCastInput): GoogleCast {
-  const { bridge, client, enabled, onFailure, onRest } = input;
+  const { bridge, client, enabled, onFailure, onRest, mine } = input;
   const t = useTDefault();
   const [firstT] = useState(() => t);
   const session = useMemo(
-    () => openSession({ bridge, client, enabled, onFailure, onRest }, firstT),
-    [bridge, client, enabled, firstT, onFailure, onRest],
+    () => openSession({ bridge, client, enabled, onFailure, onRest, mine }, firstT),
+    [bridge, client, enabled, firstT, onFailure, onRest, mine],
   );
   const store: SessionStore = session ?? CLOSED;
   useEffect(() => {

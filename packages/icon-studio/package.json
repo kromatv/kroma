@@ -1,0 +1,43 @@
+{
+  "name": "@kromatv/icon-studio",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "description": "Draws a module's icon: the design and its SVG as plain functions the kroma CLI runs, and the editor page `kroma icon` and `kroma dev` open on a module.",
+  "author": "KROMA",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kromatv/kroma.git",
+    "directory": "packages/icon-studio"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./tabler-files": "./src/library/tabler-files.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vite build",
+    "letters": "python3 ./scripts/letters.py",
+    "typecheck": "bun check"
+  },
+  "dependencies": {
+    "@kromatv/core": "workspace:*",
+    "@kromatv/registry": "workspace:*",
+    "@kromatv/ui": "workspace:*",
+    "@tabler/icons": "^3.49.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@kromatv/bundler": "workspace:*",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "react-native-web": "^0.21.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

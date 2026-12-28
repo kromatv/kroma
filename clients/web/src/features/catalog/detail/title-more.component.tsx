@@ -18,6 +18,7 @@ import { useModuleEntries } from '#web/features/catalog/detail/use-module-entrie
 import { useTitleManage } from '#web/features/catalog/detail/use-title-manage.hook';
 import { useTrailer } from '#web/features/catalog/detail/use-trailer.hook';
 import type { TitleView } from '#web/shared/lib/catalog/title-view';
+import { useSharePage } from '#web/shared/lib/device/use-share-page.hook';
 import { usePlayOnTv } from '#web/shared/ui/cast/play-on-tv.hook';
 
 type Treatments = Parameters<typeof TreatmentsCue>[0]['treatments'];
@@ -75,7 +76,10 @@ function useEntries({ view, localId }: Props) {
       : null,
   );
   const modules = useModuleEntries(view.kind, localId);
-  return { trailer, follow, manage, modules };
+  const sharePage = useSharePage();
+  const pages = view.kind === 'show' ? '/shows' : '/movies';
+  const share = localId ? () => void sharePage(`${pages}/${localId}`) : null;
+  return { trailer, follow, manage, modules, share };
 }
 
 type Entries = ReturnType<typeof useEntries> & { playOnTv: (() => Promise<void>) | null };
@@ -111,7 +115,7 @@ function watchEntries(
 }
 
 function careEntries(
-  { follow }: Entries,
+  { follow, share }: Entries,
   onReport: (() => void) | undefined,
   t: Translate,
 ): (MoreEntry | null)[] {
@@ -119,6 +123,7 @@ function careEntries(
     follow
       ? { key: 'follow', icon: follow.icon, label: follow.label, onSelect: follow.open }
       : null,
+    share ? { key: 'share', icon: 'share', label: t('common.share'), onSelect: share } : null,
     onReport
       ? { key: 'report', icon: 'flag', label: t('report.action'), onSelect: onReport }
       : null,
@@ -135,9 +140,9 @@ function moreEntries(entries: Entries, props: Props, t: Translate): MoreEntry[] 
 
 /** The hero's More menu: what a title's page offers besides Play, My list and
  * Rate. Its trailer, playing it on a television, marking it watched, following
- * it, reporting a problem, what the server's modules add, and at the end the
- * Manage submenu for the people who look after the library. Each entry is there
- * only when it can do something. */
+ * it, sharing its link, reporting a problem, what the server's modules add, and
+ * at the end the Manage submenu for the people who look after the library. Each
+ * entry is there only when it can do something. */
 export function TitleMore(props: Props) {
   const t = useT();
   const entryDefaults = useEntryDefaults();

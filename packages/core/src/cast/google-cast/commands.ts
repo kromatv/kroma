@@ -1,5 +1,6 @@
 import type { CastCommand } from '@kromatv/client/cast';
 import type { ItemId } from '@kromatv/client/media';
+import { attempt } from './attempt';
 import type { GoogleCastBridge, GoogleCastMediaStatus } from './bridge';
 import type { Casting, GoogleCastFailure, Playhead } from './casting';
 import type { GoogleCastChoice } from './plan';
@@ -25,9 +26,9 @@ export interface GoogleCastControl {
   playing: () => boolean;
   now: () => number;
   hold: (held: Omit<Playhead, 'at'>) => void;
-  patch: (change: Partial<Casting>) => void;
+  patch: (casting: Casting, change: Partial<Casting>) => void;
   save: () => void;
-  reload: (change: GoogleCastReload) => Outcome;
+  reload: (casting: Casting, change: GoogleCastReload) => Outcome;
   start: (itemId: ItemId, positionMs: number) => Outcome;
   next: () => Outcome;
   stop: () => Outcome;
@@ -36,21 +37,13 @@ export interface GoogleCastControl {
 const REAP_SAFE_MS = 150_000;
 const NOTHING_CAST: Outcome = Promise.resolve('cast.failed');
 
-async function attempt(order: () => Promise<void>): Outcome {
-  try {
-    await order();
-    return null;
-  } catch {
-    return 'cast.failed';
-  }
-}
-
 function pause(control: GoogleCastControl): Outcome {
-  if (!control.casting()) {
+  const casting = control.casting();
+  if (!casting) {
     return NOTHING_CAST;
   }
   control.hold({ positionMs: control.position(), playing: false });
-  control.patch({ pausedAt: control.now() });
+  control.patch(casting, { pausedAt: control.now() });
   control.save();
   return attempt(() => control.bridge.pause());
 }
@@ -65,10 +58,10 @@ function resume(control: GoogleCastControl): Outcome {
     return NOTHING_CAST;
   }
   if (reaped(casting, control.now())) {
-    return control.reload({ atMs: control.position(), paused: false });
+    return control.reload(casting, { atMs: control.position(), paused: false });
   }
   control.hold({ positionMs: control.position(), playing: true });
-  control.patch({ pausedAt: null });
+  control.patch(casting, { pausedAt: null });
   return attempt(() => control.bridge.play());
 }
 
@@ -78,7 +71,7 @@ function seek(control: GoogleCastControl, positionMs: number): Outcome {
     return NOTHING_CAST;
   }
   const end = casting.item.durationMs ?? Number.POSITIVE_INFINITY;
-  return control.reload({ atMs: Math.min(Math.max(0, positionMs), end) });
+  return control.reload(casting, { atMs: Math.min(Math.max(0, positionMs), end) });
 }
 
 function setAudio(control: GoogleCastControl, audioIndex: number): Outcome {
@@ -89,7 +82,7 @@ function setAudio(control: GoogleCastControl, audioIndex: number): Outcome {
   if (casting.choice.audioIndex === audioIndex) {
     return Promise.resolve(null);
   }
-  return control.reload({ atMs: control.position(), choice: { audioIndex } });
+  return control.reload(casting, { atMs: control.position(), choice: { audioIndex } });
 }
 
 function showRendition(
@@ -101,7 +94,7 @@ function showRendition(
   const media = control.media();
   const track = index === null || !media ? null : renditionTrack(media);
   const textPending = index !== null && track === null;
-  control.patch({ choice, textPending });
+  control.patch(casting, { choice, textPending });
   if (textPending) {
     return Promise.resolve(null);
   }
@@ -120,7 +113,7 @@ function setSubtitle(control: GoogleCastControl, index: number | null): Outcome 
   if (index === null || index === casting.rendition) {
     return showRendition(control, casting, index);
   }
-  return control.reload({ atMs: control.position(), choice: { subtitleIndex: index } });
+  return control.reload(casting, { atMs: control.position(), choice: { subtitleIndex: index } });
 }
 
 type CommandType = CastCommand['type'];

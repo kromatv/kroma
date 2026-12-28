@@ -30,6 +30,19 @@ async fn the_first_eight_titles_of_for_you_are_noted_once_a_day() {
 }
 
 #[tokio::test]
+async fn a_page_that_cannot_be_noted_is_served_all_the_same() {
+    let state = test_support::test_state();
+    seed_many(&state, "m", 14, &[COMEDY]);
+    let user = viewer(&state, "ann");
+    let sections = build_home(&state, &state.db, "en", &user);
+    state.sql("DROP TABLE rows_shown");
+
+    let noting = note_shown(&state, (&user, None), &sections).unwrap();
+
+    assert!(noting.await.is_ok());
+}
+
+#[tokio::test]
 async fn a_head_that_moves_is_noted_again_and_an_empty_home_is_not() {
     let state = test_support::test_state();
     seed_many(&state, "m", 14, &[COMEDY]);

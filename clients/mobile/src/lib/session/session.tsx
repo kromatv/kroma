@@ -8,7 +8,13 @@ import { useLeaveSession } from './leave-session.hook';
 import { type OpenSession, useOpenSession } from './open-session.hook';
 import { useRequestClient } from './request-client.hook';
 import { useServerChoice } from './server-choice.hook';
-import { type AccountStore, sameAccount, useAccountStore, useServerStore } from './stores';
+import {
+  type AccountStore,
+  sameAccount,
+  useAccountStore,
+  useRemovedStore,
+  useServerStore,
+} from './stores';
 
 const Ctx = createContext<AuthSession | null>(null);
 
@@ -43,11 +49,12 @@ function updateUser(accounts: AccountStore, { state, refreshUser }: OpenSession,
 
 function useAuthSession(): AuthSession {
   const accounts = useAccountStore();
-  const remembered = { accounts, servers: useServerStore() };
+  const removed = useRemovedStore();
+  const remembered = { accounts, servers: useServerStore(), removed };
   const { requestClient, ...language } = useRequestClient();
   const open = useOpenSession(remembered, requestClient);
   const waysIn = useEnterSession(open, requestClient);
-  const waysOut = useLeaveSession(remembered, open);
+  const waysOut = useLeaveSession({ remembered, open, requestClient });
   const serverChoice = useServerChoice(remembered, open, requestClient);
   useBootRestore({ ...remembered, ...open, ...waysIn, makeClient: requestClient });
   return {
@@ -57,6 +64,7 @@ function useAuthSession(): AuthSession {
     ...waysIn,
     ...waysOut,
     accounts: accounts.accounts,
+    removed: removed.removed,
     setUser: (user) => updateUser(accounts, open, user),
   };
 }

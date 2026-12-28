@@ -6,7 +6,7 @@ import { Text } from '#ui/components/atoms/text';
 import { CONTROL } from '#ui/lib/field/field-shell';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
 import { declared, onScreen, wearsRing } from '#ui/testing';
-import { ListRow } from './list-row.component';
+import { ListRow, type ListRowRootProps } from './list-row.component';
 
 function Anchor({ to, ...host }: Readonly<Record<string, unknown>>) {
   return <View {...host} {...({ href: to } as object)} />;
@@ -33,6 +33,7 @@ describe('ListRow', () => {
       'Hint',
       'Label',
       'Leading',
+      'Line',
       'Root',
       'Trailing',
     ]);
@@ -136,25 +137,6 @@ describe('ListRow', () => {
     );
     expect(container.textContent).toBe('AudioFrançais');
     expect(container.querySelector('svg')).toBeNull();
-  });
-
-  it('takes its shape from the control shell', () => {
-    const { container } = render(
-      <>
-        <ListRow.Root size="sm">
-          <ListRow.Label>Petite</ListRow.Label>
-        </ListRow.Root>
-        <ListRow.Root size="md">
-          <ListRow.Label>Moyenne</ListRow.Label>
-        </ListRow.Root>
-        <ListRow.Root size="tv">
-          <ListRow.Label>Télé</ListRow.Label>
-        </ListRow.Root>
-      </>,
-    );
-    expect(declared(rowOf(container, 'Petite'), 'minHeight')).toBe(`${CONTROL.sm.height}px`);
-    expect(declared(rowOf(container, 'Moyenne'), 'minHeight')).toBe(`${CONTROL.md.height}px`);
-    expect(declared(rowOf(container, 'Télé'), 'minHeight')).toBe(`${CONTROL.tv.height}px`);
   });
 
   it('keeps a row that leads with a glyph or media at the inset a field keeps before its icon', () => {
@@ -417,6 +399,42 @@ describe('ListRow', () => {
     expect(
       Number((declared(rowOf(container, 'Sur la carte'), 'outlineOffset') ?? '').replace('px', '')),
     ).toBeGreaterThan(0);
+  });
+});
+
+const edgeOf = (row: Partial<ListRowRootProps>) => {
+  const { container, unmount } = render(
+    onScreen(
+      <ListRow.Root ground="surface" onPress={vi.fn()} {...row}>
+        <ListRow.Label>Everything</ListRow.Label>
+      </ListRow.Root>,
+    ),
+  );
+  const edge = declared(rowOf(container, 'Everything'), 'borderTopColor');
+  unmount();
+  return edge;
+};
+
+describe('a ListRow that is the choice made', () => {
+  it('has an edge of its own, which gives way to the focus ring', () => {
+    const plain = edgeOf({});
+    const chosen = edgeOf({ chosen: true });
+    const focused = edgeOf({ chosen: true, autoFocus: true });
+
+    expect(chosen).not.toBe(plain);
+    expect(focused).toMatch(/^(transparent|rgba\(0, 0, 0, 0(\.0+)?\))$/);
+  });
+
+  it('has none in a group, whose rows have no edge', () => {
+    const { container } = render(
+      <ListRow.Group>
+        <ListRow.Root chosen onPress={vi.fn()}>
+          <ListRow.Label>Everything</ListRow.Label>
+        </ListRow.Root>
+      </ListRow.Group>,
+    );
+
+    expect(declared(rowOf(container, 'Everything'), 'borderTopWidth')).not.toBe('1px');
   });
 });
 

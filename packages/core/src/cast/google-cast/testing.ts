@@ -1,4 +1,4 @@
-import type { KromaClient } from '@kromatv/client';
+import { KromaApiError, type KromaClient } from '@kromatv/client';
 import type { ItemId, MediaItem } from '@kromatv/client/media';
 import { type PartialClient, fakeClient, mediaItem } from '@kromatv/client/test';
 import type { Translate } from '@kromatv/i18n';
@@ -33,6 +33,7 @@ export function castItem(over: Partial<z.input<typeof MediaItem>> = {}): MediaIt
 export function mediaStatus(over: Partial<GoogleCastMediaStatus> = {}): GoogleCastMediaStatus {
   return {
     itemId: 'it1',
+    note: null,
     state: 'playing',
     idleReason: null,
     positionSec: 0,
@@ -93,12 +94,12 @@ export function fakeBridge(initial: Partial<GoogleCastSnapshot> = {}) {
 
 type MasterArgs = Parameters<KromaClient['media']['hlsMasterUrl']>;
 
-function masterUrl(...[id, aac, startSec = 0, audio = 0, declaration = {}]: MasterArgs): string {
-  const subtitle = declaration.subtitle === undefined ? '' : `&subtitle=${declaration.subtitle}`;
-  const video = (declaration.videoCodecs ?? []).join(',');
-  const frame = declaration.maxFrame ? `&maxw=${declaration.maxFrame.width}` : '';
+function masterUrl(...[id, aac, startSec, audio, declaration]: MasterArgs): string {
+  const { subtitle, videoCodecs, maxFrame } = { ...declaration };
+  const shown = subtitle === undefined ? '' : `&subtitle=${subtitle}`;
+  const frame = maxFrame ? `&maxw=${maxFrame.width}` : '';
   const mode = aac ? 'aac' : 'copy';
-  return `/api/items/${id}/hls/${mode}/${startSec}/${audio}/index.m3u8?video=${video}${frame}&t=T${subtitle}`;
+  return `/api/items/${id}/hls/${mode}/${startSec}/${audio}/index.m3u8?video=${String(videoCodecs)}${frame}&t=T${shown}`;
 }
 
 /** A client whose media URLs are relative, as a browser's are, and whose
@@ -111,7 +112,7 @@ export function castClient(
     media: {
       item: vi.fn((id: ItemId) => {
         const found = items.find((item) => item.id === id);
-        return found ? Promise.resolve(found) : Promise.reject(new Error('missing'));
+        return found ? Promise.resolve(found) : Promise.reject(new KromaApiError(404, 'gone'));
       }),
       hlsMasterUrl: masterUrl,
       artwork: { backdropFor: () => null, resolve: () => null },

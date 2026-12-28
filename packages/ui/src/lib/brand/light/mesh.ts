@@ -1,15 +1,18 @@
 import type { FilmBody } from '@kromatv/gl-film';
 
 /** A band of light: a row of pairs of points, one on each of its edges. */
-export interface Band {
-  steps: number;
+export interface Band<Step = number> {
+  steps: readonly Step[];
   /** The numbers of the two edges at a step. The first of them that `layout` names, up to those of `own`. */
-  at: (step: number, side: number) => readonly number[];
+  at: (step: Step, side: number) => readonly number[];
   /** The numbers that are the same all along it. */
   own: readonly number[];
 }
 
 export type Layout = FilmBody['layout'];
+
+/** The steps of a band that is cut into so many parts, from 0 to 1. */
+export const evenly = (parts: number) => Array.from({ length: parts + 1 }, (_, i) => i / parts);
 
 function writer(points: Float32Array) {
   let next = 0;
@@ -19,35 +22,34 @@ function writer(points: Float32Array) {
   };
 }
 
-function trianglesOf(bands: readonly Band[]): Uint16Array {
-  const index = new Uint16Array(bands.reduce((sum, { steps }) => sum + steps * 6, 0));
+function trianglesOf(longs: readonly number[]): Uint16Array {
+  const index = new Uint16Array(longs.reduce((sum, long) => sum + (long - 1) * 6, 0));
   let [next, first] = [0, 0];
-  for (const { steps } of bands) {
-    for (let a = first; a < first + steps * 2; a += 2) {
+  for (const long of longs) {
+    for (let a = first; a < first + (long - 1) * 2; a += 2) {
       index.set([a, a + 1, a + 2, a + 2, a + 1, a + 3], next);
       next += 6;
     }
-    first += steps * 2 + 2;
+    first += long * 2;
   }
   return index;
 }
 
 /** All bands of a kind in one body. */
-export function bandsOf(layout: Layout, bands: readonly Band[]): FilmBody {
+export function bandsOf<Step>(layout: Layout, bands: readonly Band<Step>[]): FilmBody {
   const size = layout.reduce((sum, [, n]) => sum + n, 0);
-  const points = new Float32Array(
-    bands.reduce((sum, { steps }) => sum + (steps + 1) * 2, 0) * size,
-  );
+  const longs = bands.map(({ steps }) => steps.length);
+  const points = new Float32Array(longs.reduce((sum, long) => sum + long * 2, 0) * size);
   const write = writer(points);
   for (const { steps, at, own } of bands) {
-    for (let step = 0; step <= steps; step++) {
+    for (const step of steps) {
       write(at(step, -1));
       write(own);
       write(at(step, 1));
       write(own);
     }
   }
-  return { layout, points, index: trianglesOf(bands) };
+  return { layout, points, index: trianglesOf(longs) };
 }
 
 /** The whole picture, or the box of something: two triangles. */

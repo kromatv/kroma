@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, RwLock};
 
 use kroma_module_manifest::{CoreSchema, ModuleManifest};
@@ -17,6 +18,8 @@ mod component;
 mod core_ceiling;
 #[cfg(unix)]
 mod databases;
+#[cfg(unix)]
+mod doors;
 mod endpoint;
 mod frontend;
 #[cfg(unix)]
@@ -41,6 +44,7 @@ mod refusals;
 mod run_dir;
 mod shipped;
 mod sockets;
+mod startup;
 #[cfg(test)]
 mod test_support;
 #[cfg(all(unix, any(test, feature = "testing")))]
@@ -56,14 +60,14 @@ pub use endpoint::Endpoint;
 pub use frontend::Frontend;
 pub use host_api::host_router;
 pub use install::Inspected;
-pub use origin::{Accept, AsksForMore, BinStamp, Origin, Source};
+pub use origin::{Accept, AsksForMore, BinStamp, DataTooNew, Origin, Source};
 pub use post_json::{post_json, JsonPost};
 pub use proxy::proxy_to;
 pub use shipped::Shipped;
 pub use sockets::{OwnPorts, SocketAsk, SocketRefused, SocketRules};
 pub use registry::{sibling_url, Age, verify_sha256, FetchProgress, DESCRIPTOR_PATH, MAX_BUNDLE_BYTES};
 
-use lifecycle::Proc;
+use lifecycle::{Proc, Turns};
 use manifests::check_manifest_schema;
 use refusals::Refusals;
 use run_dir::RunDir;
@@ -104,6 +108,10 @@ pub struct Supervisor {
     cfg: SupervisorConfig,
     run: RunDir,
     procs: RwLock<HashMap<String, Proc>>,
+    turns: Turns,
+    closing: AtomicBool,
+    #[cfg(unix)]
+    doors: doors::Doors,
     module_tokens: RwLock<HashMap<String, String>>,
     port_tokens: RwLock<HashMap<String, String>>,
     manifests_cache: RwLock<Option<Vec<ModuleManifest>>>,
@@ -126,7 +134,7 @@ pub struct Supervisor {
     own_ports: std::sync::OnceLock<OwnPorts>,
     enabled: std::sync::OnceLock<Enabled>,
     refusals: Refusals,
-    replacing: std::sync::Mutex<()>,
+    replacing: RwLock<()>,
 }
 
 impl Supervisor {
@@ -138,6 +146,10 @@ impl Supervisor {
             run: RunDir::for_data_dir(&cfg.data_dir),
             cfg,
             procs: RwLock::new(HashMap::new()),
+            turns: Turns::default(),
+            closing: AtomicBool::new(false),
+            #[cfg(unix)]
+            doors: doors::Doors::default(),
             module_tokens: RwLock::new(HashMap::new()),
             port_tokens: RwLock::new(HashMap::new()),
             manifests_cache: RwLock::new(None),
@@ -160,7 +172,7 @@ impl Supervisor {
             own_ports: std::sync::OnceLock::new(),
             enabled: std::sync::OnceLock::new(),
             refusals: Refusals::default(),
-            replacing: std::sync::Mutex::new(()),
+            replacing: RwLock::new(()),
         });
         supervisor.keep_installs_apart();
         supervisor.finish_interrupted_installs();
@@ -240,10 +252,22 @@ impl Supervisor {
         }
     }
 
-    /// Where `id` answers, while it runs.
+    /// Where `id` answers, while it runs and from the moment a call to it waits
+    /// for it to start.
     pub fn endpoint_of(&self, id: &str) -> Option<Endpoint> {
-        let running = self.procs.read().unwrap().get(id).map(|p| p.endpoint.clone());
-        running.or_else(|| self.stand_in_of(id))
+        self.expected_at(id)
+            .or_else(|| self.procs.read().unwrap().get(id).map(|p| p.endpoint.clone()))
+            .or_else(|| self.stand_in_of(id))
+    }
+
+    #[cfg(unix)]
+    fn expected_at(&self, id: &str) -> Option<Endpoint> {
+        self.doors.endpoint_of(id)
+    }
+
+    #[cfg(not(unix))]
+    fn expected_at(&self, _id: &str) -> Option<Endpoint> {
+        None
     }
 
     #[cfg(any(test, feature = "testing"))]
@@ -256,8 +280,10 @@ impl Supervisor {
         None
     }
 
+    /// Whether `id` runs, or is coming up behind a socket that already takes its
+    /// calls.
     pub fn is_running(&self, id: &str) -> bool {
-        self.procs.read().unwrap().contains_key(id)
+        self.expected_at(id).is_some() || self.procs.read().unwrap().contains_key(id)
     }
 
     /// Every running module and where it answers, by id.

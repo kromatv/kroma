@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { ViewProps } from 'react-native';
 import { Box } from '#ui/components/atoms/box';
 import { Text } from '#ui/components/atoms/text';
 import { useDirection } from '#ui/lib/language/direction';
@@ -60,9 +61,10 @@ interface TrailingProps {
   children: ReactNode;
 }
 
-/** The tail of the row: a value, a <Badge>, a <SwitchFace>. The row is the one
- *  focus stop, so an indicator here is a face and never a control. Given one,
- *  the row drops the chevron it otherwise draws when it leads somewhere. */
+/** The tail of the row: a value, a <Badge>, a <SwitchFace>. A <ListRow.Root> is
+ *  the one focus stop, so an indicator here is a face and never a control; a
+ *  <ListRow.Line> holds its controls here. Given one, a row drops the chevron
+ *  it otherwise draws when it leads somewhere. */
 function Trailing({ shrink = false, children }: Readonly<TrailingProps>) {
   const { metrics } = useListRow('Trailing');
   return (
@@ -75,24 +77,36 @@ function Trailing({ shrink = false, children }: Readonly<TrailingProps>) {
 const LABEL_ROOM = 144;
 const WRAPPED_GAP = 8;
 
+interface MiddleProps {
+  content: ReactNode;
+  trailing: readonly ReactNode[];
+  gap: number;
+  pointerEvents?: ViewProps['pointerEvents'];
+}
+
 /** The row between its head and its chevron: the words, then the tail. Where
  *  the tail would leave the words less than a readable width, it goes under
  *  them rather than squeezing the title to a letter. */
-function Middle({
-  content,
-  trailing,
-  gap,
-}: Readonly<{ content: ReactNode; trailing: readonly ReactNode[]; gap: number }>) {
+function Middle({ content, trailing, gap, pointerEvents }: Readonly<MiddleProps>) {
   if (trailing.length === 0) {
     return (
-      <Box flex minW={0} gap={2}>
+      <Box flex minW={0} gap={2} pointerEvents={pointerEvents}>
         {content}
       </Box>
     );
   }
   return (
-    <Box flex minW={0} row wrap align="center" gapX={gap} gapY={WRAPPED_GAP}>
-      <Box grow={1} shrink={1} basis={0} minW={LABEL_ROOM} gap={2}>
+    <Box
+      flex
+      minW={0}
+      row
+      wrap
+      align="center"
+      gapX={gap}
+      gapY={WRAPPED_GAP}
+      pointerEvents={pointerEvents}
+    >
+      <Box grow={1} shrink={1} basis={0} minW={LABEL_ROOM} gap={2} pointerEvents={pointerEvents}>
         {content}
       </Box>
       {trailing}

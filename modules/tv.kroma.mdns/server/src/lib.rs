@@ -69,10 +69,8 @@ impl Module for MdnsModule {
             return;
         };
         let Ok(held) = ctx.state::<Announcement>() else { return };
-        match advertise(port, "KROMA") {
-            Ok(announcement) => held.hold(announcement),
-            Err(e) => warn!(error = %format!("{e:#}"), "mDNS advertising unavailable"),
-        }
+        let held = advertise(port, "KROMA").map(|announcement| held.hold(announcement));
+        held.unwrap_or_else(|e| warn!("mDNS advertising unavailable: {e:#}"));
     }
 
     async fn on_disable(&self, ctx: Ctx) {

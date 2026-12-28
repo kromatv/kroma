@@ -6,7 +6,7 @@ public class HeldMenuModule: Module {
     Name("HeldMenu")
 
     View(HeldMenuView.self) {
-      Events("onHold")
+      Events("onHold", "onOpenChange")
 
       Prop("fill") { (view: HeldMenuView, fill: UIColor?) in
         view.fill = fill ?? .clear
@@ -14,6 +14,10 @@ public class HeldMenuModule: Module {
 
       Prop("corner") { (view: HeldMenuView, corner: Double) in
         view.corner = corner
+      }
+
+      Prop("dark") { (view: HeldMenuView, dark: Bool) in
+        view.look = dark ? .dark : .light
       }
     }
 

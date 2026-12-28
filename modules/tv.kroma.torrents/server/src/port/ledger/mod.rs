@@ -29,11 +29,8 @@ impl grab::Provider for Ledger {
     }
 
     async fn list_files(&self, ctx: Ctx, ask: MagnetAsk) -> Result<Vec<FileEntry>> {
-        blocking(move || {
-            let files = manager(&*ctx)?.list_files(&*ctx, &ask.magnet_or_url)?;
-            Ok(rewire(&files)?)
-        })
-        .await
+        let link = ask.magnet_or_url;
+        blocking(move || Ok(rewire(&manager(&*ctx)?.list_files(&*ctx, &link)?)?)).await
     }
 
     async fn gate_open(&self, ctx: Ctx) -> Result<bool> {

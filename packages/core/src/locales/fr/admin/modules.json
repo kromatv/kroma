@@ -121,6 +121,7 @@
   "admin.registriesCheck": "Vérifier",
   "admin.registriesCommunity": "Communauté",
   "admin.registriesHttps": "L'URL d'un registre doit commencer par https://",
+  "admin.registriesListed": "Ce registre est déjà dans la liste",
   "admin.registriesModuleCount": "{count} modules",
   "admin.registriesName": "Nom",
   "admin.registriesOfficial": "Officiel",

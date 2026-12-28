@@ -1,13 +1,8 @@
-const ICON_MAX_BYTES = 64 * 1024;
+import { ICON_MAX_BYTES, isStillSvg } from '@kromatv/registry';
+
 const SVG = 'data:image/svg+xml;base64,';
 const PNG = 'data:image/png;base64,';
 const PNG_SIGNATURE = '\x89PNG\r\n\x1a\n';
-const ACTIVE_SVG = [
-  /<(?:script|foreignobject|iframe|embed|object)/i,
-  /\son[a-z]+\s*=/i,
-  /javascript:/i,
-  /(?:href|src)\s*=\s*["']?(?!#)[^\s"'>]/i,
-];
 
 function decoded(base64: string): string | null {
   try {
@@ -16,13 +11,6 @@ function decoded(base64: string): string | null {
   } catch {
     return null;
   }
-}
-
-function isStillSvg(text: string): boolean {
-  return (
-    /^\s*(?:<\?xml[^>]*>\s*)?<svg[\s>]/i.test(text) &&
-    !ACTIVE_SVG.some((pattern) => pattern.test(text))
-  );
 }
 
 function svgIcon(icon: string): string | null {

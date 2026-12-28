@@ -7,6 +7,8 @@ import { check } from './check';
 import { create } from './create';
 import { dev } from './dev';
 import { i18n } from './i18n';
+import { icon } from './icon';
+import { init } from './init';
 import { install } from './install';
 import { login } from './login';
 import { point } from './point';
@@ -26,6 +28,8 @@ const handlers = vi.hoisted(() => ({
   create: vi.fn(),
   dev: vi.fn(),
   i18n: vi.fn(),
+  icon: vi.fn(),
+  init: vi.fn(),
   install: vi.fn(),
   login: vi.fn(),
   pointAdd: vi.fn(),
@@ -47,6 +51,8 @@ vi.mock('../commands/check', () => ({ checkCommand: handlers.check }));
 vi.mock('../commands/create', () => ({ createCommand: handlers.create }));
 vi.mock('../commands/dev', () => ({ devCommand: handlers.dev }));
 vi.mock('../commands/i18n', () => ({ i18nCommand: handlers.i18n }));
+vi.mock('../commands/icon', () => ({ iconCommand: handlers.icon }));
+vi.mock('../commands/init', () => ({ initCommand: handlers.init }));
 vi.mock('../commands/install', () => ({ installCommand: handlers.install }));
 vi.mock('../commands/login', () => ({ loginCommand: handlers.login }));
 vi.mock('../commands/publish', () => ({ publishCommand: handlers.publish }));
@@ -72,6 +78,25 @@ const run = async (command: { run?: unknown }, args: Args, rawArgs: string[] = [
   Runs.parse(command).run({ args, rawArgs });
 
 const CASES: [string, { run?: unknown }, Args, keyof typeof handlers, Args][] = [
+  [
+    'init: the folder and the install',
+    init,
+    { dir: 'mine', install: false },
+    'init',
+    { dir: 'mine', install: false },
+  ],
+  [
+    'icon: what to draw, its numbers read',
+    icon,
+    { dir: 'mine', icon: 'bell', ground: 'iris', size: '60', open: false },
+    'icon',
+    {
+      dir: 'mine',
+      search: undefined,
+      open: false,
+      request: { icon: 'bell', ground: 'iris', size: 60 },
+    },
+  ],
   [
     'create: its flags, leaving unset ones undefined',
     create,
@@ -137,9 +162,9 @@ const CASES: [string, { run?: unknown }, Args, keyof typeof handlers, Args][] = 
   [
     'test: every word, for the command to tell folders from names',
     test,
-    { _: ['modules/a', 'a_note'], rust: false },
+    { _: ['modules/a', 'a_note'], rust: false, component: true },
     'test',
-    { args: ['modules/a', 'a_note'], rust: false },
+    { args: ['modules/a', 'a_note'], rust: false, component: true },
   ],
   [
     'install: the id, the file and the server flags',

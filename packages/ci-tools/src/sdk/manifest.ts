@@ -150,6 +150,7 @@ export function sdkManifest(
       'dist',
       'types',
       'testing',
+      'studio',
       'rust',
       'templates',
       'examples',
