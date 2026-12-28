@@ -1,0 +1,14 @@
+{
+  "admin.featureAdmins": "管理者",
+  "admin.featureBeta": "ベータ版",
+  "admin.featureBetaNote": "開発中の機能です。変更されたり、なくなったりすることがあります。",
+  "admin.featureChoosePeople": "人を選択…",
+  "admin.featureEveryone": "全員",
+  "admin.featureForNobody": "1人以上選択してください",
+  "admin.featureOff": "オフ",
+  "admin.featurePeople": "{count}人",
+  "admin.featurePeopleHint": "選択した人だけがこの機能を使えます。",
+  "admin.featureRefused": "この機能はこのサーバーでオフになっています",
+  "admin.featuresSub": "各機能を使える人を選びます。すべてのアプリにすぐ反映されます。",
+  "admin.navFeatures": "機能"
+}

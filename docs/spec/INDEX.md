@@ -397,6 +397,12 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **ADMIN-230** (AGREED) - Before the owner signs in to Jellyfin or Emby, the import looks for <sub>[import.md](admin/import.md)</sub>
 - **ADMIN-231** (AGREED) - Once a Plex account lists its servers, the import marks each one it <sub>[import.md](admin/import.md)</sub>
 - **ADMIN-232** (AGREED) - Looking for servers takes a moment and holds nothing up. When none <sub>[import.md](admin/import.md)</sub>
+- **ADMIN-233** (AGREED) - The owner chooses who has each feature the server lists: everyone, <sub>[README.md](admin/README.md)</sub>
+- **ADMIN-234** (AGREED) - A finished feature is everyone's until the owner chooses. One still <sub>[README.md](admin/README.md)</sub>
+- **ADMIN-235** (AGREED) - An account without a feature finds no trace of it in any app: no <sub>[README.md](admin/README.md)</sub>
+- **ADMIN-236** (AGREED) - The server refuses a feature to an account that does not have it, <sub>[README.md](admin/README.md)</sub>
+- **ADMIN-237** (AGREED) - A choice reaches every signed-in app without signing out, reloading <sub>[README.md](admin/README.md)</sub>
+- **ADMIN-238** (AGREED) - A choice survives an update and a return to the version before. A <sub>[README.md](admin/README.md)</sub>
 
 ## BROWSE - [browse](browse/)
 

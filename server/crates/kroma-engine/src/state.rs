@@ -152,7 +152,7 @@ impl AppState {
             network_points(&db, &settings, &contributions)
                 .with_providers(network_providers)
                 .with_listeners(network_listeners)
-                .with_core_ports(config.port, config.https_port_override)
+                .with_core_ports(config.port, config.https.port)
                 .with_declared(permissions),
         );
         let events = Bus::new();

@@ -37,6 +37,7 @@ const RECYCLE_BIN: &str = "acqRecycleBin";
 
 const KEYS_WITH_THEIR_OWN_ENDPOINT: &[&str] = &[
     settings::SIGN_IN_KEY,
+    crate::services::flags::SETTING_KEY,
     crate::services::backup::schedule::ENABLED_KEY,
     crate::services::backup::schedule::FOLDER_KEY,
     crate::services::backup::schedule::KEEP_KEY,

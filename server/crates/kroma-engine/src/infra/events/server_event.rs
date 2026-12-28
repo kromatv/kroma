@@ -1,5 +1,6 @@
 //! What the server pushes to its clients, and which of it changes the catalogue.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde::Serialize;
@@ -12,7 +13,10 @@ use crate::domain::together::{Change, Peer, PeerId, Reaction, Room, RoomId, Sign
 #[serde(tag = "type")]
 pub enum ServerEvent {
     #[serde(rename = "hello")]
-    Hello { version: &'static str },
+    Hello {
+        version: &'static str,
+        flags: BTreeMap<&'static str, bool>,
+    },
     #[serde(rename = "scan.started")]
     ScanStarted,
     #[serde(rename = "scan.completed")]
@@ -97,6 +101,8 @@ pub enum ServerEvent {
     },
     #[serde(rename = "settings.updated")]
     SettingsUpdated,
+    #[serde(rename = "flags.updated")]
+    FlagsUpdated,
     #[serde(rename = "job.started")]
     JobStarted {
         key: String,
@@ -214,7 +220,7 @@ fn titled(kind: TitleKind, id: &str) -> Audience {
     Audience::Title(Arc::new(NamedTitle::new(kind, id)))
 }
 
-const CORE_FAMILIES: [&str; 10] = [
+const CORE_FAMILIES: [&str; 11] = [
     "cast.",
     "playback.",
     "screen.",
@@ -224,6 +230,7 @@ const CORE_FAMILIES: [&str; 10] = [
     "module.",
     "job.",
     "settings.",
+    "flags.",
     "together.",
 ];
 
@@ -248,6 +255,7 @@ mod tests {
             "notification.created",
             "presence.browsing",
             "together.room",
+            "flags.updated",
         ];
         let shared = [
             "request.updated",
@@ -259,7 +267,7 @@ mod tests {
         let reserved = core.map(is_core_topic);
         let open = shared.map(is_core_topic);
 
-        assert_eq!(reserved, [true; 6]);
+        assert_eq!(reserved, [true; 7]);
         assert_eq!(open, [false; 4]);
     }
 

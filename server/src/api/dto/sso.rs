@@ -94,7 +94,7 @@ pub enum FlowResult {
     Pending,
     SignedIn {
         #[serde(flatten)]
-        session: AuthResult,
+        session: Box<AuthResult>,
         is_new: bool,
     },
     Requested,

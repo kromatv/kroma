@@ -6,12 +6,13 @@ use super::seat::Seat;
 use super::viewer::Reading;
 use super::Viewer;
 use crate::infra::events::{Envelope, ServerEvent};
+use crate::services::flags;
 use crate::state::SharedState;
 
 pub(super) async fn pump(mut socket: WebSocket, state: SharedState, mut who: Viewer) {
     let mut rx = state.events.subscribe();
 
-    let Some(hello) = hello_frame() else {
+    let Some(hello) = hello_frame(&state, &who) else {
         return;
     };
     if socket.send(hello).await.is_err() {
@@ -77,9 +78,10 @@ async fn forward(socket: &mut WebSocket, reading: Reading<'_>, env: &Envelope) -
         .is_ok()
 }
 
-fn hello_frame() -> Option<Message> {
+fn hello_frame(state: &SharedState, who: &Viewer) -> Option<Message> {
     let hello = ServerEvent::Hello {
         version: crate::VERSION,
+        flags: flags::of(state, who.user()),
     };
     let json = serde_json::to_string(&hello).ok()?;
     Some(Message::Text(json.into()))

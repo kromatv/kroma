@@ -1,43 +1,20 @@
-import type { KromaEventsOptions } from '@kromatv/client/events';
 import { createQueryClient } from '@kromatv/client/query';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useInboxCount, useInboxStream, useMarkInboxSeen } from './inbox.hook';
+import { useInboxCount, useMarkInboxSeen } from './inbox.hook';
 
 const SERVER = 'https://kroma.test';
 
-interface Stream extends KromaEventsOptions {
-  url: string;
-  state: 'made' | 'open' | 'closed';
-}
-
 const home = vi.hoisted(
   (): {
-    streams: Stream[];
     asked: string[];
     inbox: { unread: number; unseen?: number };
     refuses: boolean;
     refuse: () => void;
-  } => ({ streams: [], asked: [], inbox: { unread: 3 }, refuses: false, refuse: () => undefined }),
+  } => ({ asked: [], inbox: { unread: 3 }, refuses: false, refuse: () => undefined }),
 );
-
-vi.mock('@kromatv/client/events', () => ({
-  KromaEvents: class {
-    private readonly stream: Stream;
-    constructor(url: string, options: KromaEventsOptions) {
-      this.stream = { ...options, url, state: 'made' };
-      home.streams.push(this.stream);
-    }
-    connect() {
-      this.stream.state = 'open';
-    }
-    close() {
-      this.stream.state = 'closed';
-    }
-  },
-}));
 
 const client = createQueryClient({
   baseUrl: SERVER,
@@ -70,15 +47,8 @@ function around() {
 
 const hook = <T,>(use: () => T) => renderHook(use, { wrapper: around() });
 
-const signedIn = () =>
-  renderHook<void, string | null>((account) => useInboxStream(client, account), {
-    wrapper: around(),
-    initialProps: 'ana',
-  });
-
 beforeEach(() => {
   Object.assign(home, {
-    streams: [],
     asked: [],
     inbox: { unread: 3, unseen: 2 },
     refuses: false,
@@ -150,55 +120,5 @@ describe('the bell cleared', () => {
     await act(async () => result.current());
 
     expect(home.asked).toEqual([]);
-  });
-});
-
-describe('the stream', () => {
-  it('is open while somebody is signed in, and closed on their way out', () => {
-    const { rerender } = signedIn();
-    const opened = home.streams.map(({ url, state }) => ({ url, state }));
-
-    rerender(null);
-
-    expect(opened).toEqual([{ url: SERVER, state: 'open' }]);
-    expect(home.streams.map(({ state }) => state)).toEqual(['closed']);
-  });
-
-  it('is another one once somebody else signs in', () => {
-    const { rerender } = signedIn();
-
-    rerender('ben');
-
-    expect(home.streams.map(({ state }) => state)).toEqual(['closed', 'open']);
-  });
-
-  it('is not opened without a server', () => {
-    hook(() => useInboxStream(null, 'ana'));
-
-    expect(home.streams).toEqual([]);
-  });
-
-  it('signs with the bearer of the session, renewed when it lapses', async () => {
-    vi.spyOn(client, 'refreshSession').mockResolvedValue('renewed');
-    signedIn();
-    const [stream] = home.streams;
-
-    const bearer = await stream?.refresh?.();
-
-    expect(stream?.token?.()).toBe(client.sessionToken);
-    expect(bearer).toBe('renewed');
-  });
-
-  it('moves the bell to the counts it carries', async () => {
-    const { result } = hook(() => {
-      useInboxStream(client, 'ana');
-      return useUnseen();
-    });
-    await waitFor(() => expect(result.current).toBe(2));
-    home.inbox = { unread: 9, unseen: 7 };
-
-    act(() => home.streams[0]?.onEvent?.({ type: 'notification.read', unread: 9, unseen: 7 }));
-
-    await waitFor(() => expect(result.current).toBe(7));
   });
 });

@@ -42,7 +42,7 @@ async fn follow(state: SharedState, app: Router) {
 }
 
 fn wanted(state: &SharedState) -> Option<u16> {
-    let is_forbidden = state.config.https_override == Some(false);
+    let is_forbidden = state.config.https.on == Some(false);
     let is_wanted = !is_forbidden && state.settings.get_bool(FROM_OUTSIDE_KEY);
     is_wanted.then(|| port_for_https(state))
 }

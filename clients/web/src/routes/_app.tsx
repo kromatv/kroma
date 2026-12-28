@@ -1,4 +1,4 @@
-import { useInboxStream } from '@kromatv/app';
+import { useAccountStream } from '@kromatv/app';
 import { Box, useSidebar } from '@kromatv/ui/kit';
 import { createFileRoute, Outlet } from '@tanstack/react-router';
 import { CatalogModalHosts } from '#web/features/catalog/modal-hosts.component';
@@ -46,7 +46,7 @@ function AppCastBar() {
 function AppLayout() {
   const { ready, authed } = useRequireAuth();
   useKidsRoutes();
-  useInboxStream(useWebRuntime().client, useViewerId());
+  useAccountStream(useWebRuntime().client, useViewerId());
   usePagesAtHand();
   if (!(ready && authed)) {
     return null;

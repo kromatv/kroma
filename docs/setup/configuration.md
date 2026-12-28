@@ -130,6 +130,7 @@ default until you change it.
 
 | Setting | Where | What it does |
 | --- | --- | --- |
+| **Features** | **Server** > **Features** | Who has each feature: everyone, the administrators, the people you choose, or nobody. A feature that is off leaves every app at once, and an open Watch Together room closes within 15 seconds while the film keeps playing. A feature under **Beta** is not finished, and is off until you turn it on. |
 | **Resume threshold** | **Server** > **General** | How much of a title to play before it can be resumed. The default is 5%, as in Jellyfin. At 0%, only the first 15 seconds are ignored. |
 | **Played threshold** | **Server** > **General** | How much of a title to play before it counts as watched. The default is 90%, as in Plex and Jellyfin. When KROMA found where the credits start, reaching them always counts. |
 | **Fallback metadata language (TMDB)** | **Server** > **General** | The language KROMA matches titles in, and the one its tasks and modules use. A person who is signed in reads their own language where TMDB has it. |
@@ -147,6 +148,7 @@ default until you change it.
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `KROMA_RELEASES_URL` | KROMA's releases on GitHub | The release feed that **Server updates** reads. |
+| `KROMA_BETA_FEATURES` | `0` | `1` turns on for everyone the features still in beta, until you choose otherwise under **Server** > **Features**. |
 | `KROMA_STATS_URL` | KROMA's collector | Where the anonymous statistics go. A development build sends none unless this is set. |
 | `KROMA_APNS_KEY_P8`, `KROMA_APNS_KEY_ID`, `KROMA_APNS_TEAM_ID`, `KROMA_APNS_TOPIC`, `KROMA_FCM_SERVICE_ACCOUNT` | none | Push credentials for a fork that publishes its own apps. KROMA's own apps push through its relay. |
 | `KROMA_EMBED_MODEL_DIR` | none | A model folder passed to the programs the Embeddings module starts. |

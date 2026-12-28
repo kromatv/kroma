@@ -1,29 +1,8 @@
-import { KromaEvents } from '@kromatv/client/events';
 import type { NotificationsView } from '@kromatv/client/notifications';
-import { inboxListener, type QueryClient } from '@kromatv/client/query';
+import type { QueryClient } from '@kromatv/client/query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
 
 const FRESH_MS = 30_000;
-
-/** Keeps the cached inbox and its counts in step with what the server says
- *  while `account` is signed in, over an event stream of its own. Mount once,
- *  near the root. */
-export function useInboxStream(client: QueryClient | null, account: string | null): void {
-  const queryClient = useQueryClient();
-  useEffect(() => {
-    if (!client || !account) {
-      return undefined;
-    }
-    const events = new KromaEvents(client.baseUrl, {
-      token: () => client.sessionToken,
-      refresh: () => client.refreshSession(),
-      onEvent: inboxListener(queryClient, client.query.notifications.list().queryKey),
-    });
-    events.connect();
-    return () => events.close();
-  }, [client, account, queryClient]);
-}
 
 /** How many rows of the inbox are unread, or not seen since it was last open.
  *  Zero until the inbox is read. */

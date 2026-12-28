@@ -183,8 +183,8 @@ pub(crate) fn test_state_reading(folder: &std::path::Path) -> SharedState {
 /// Like [`test_state`], with HTTPS on `port` asked for by the environment.
 pub(crate) fn test_state_forcing_https(port: u16) -> SharedState {
     build_state_with(Point::absent("embedder"), None, Vec::new(), |config| {
-        config.https_override = Some(true);
-        config.https_port_override = Some(port);
+        config.https.on = Some(true);
+        config.https.port = Some(port);
     })
 }
 

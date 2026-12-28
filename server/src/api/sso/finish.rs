@@ -108,7 +108,7 @@ async fn signed_in(
     })
     .await?;
     let user = user.ok_or_else(|| lapsed(loc))?;
-    let session = auth_result(state, user, device).await?;
+    let session = Box::new(auth_result(state, user, device).await?);
     Ok(FlowResult::SignedIn { session, is_new })
 }
 

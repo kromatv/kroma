@@ -76,6 +76,32 @@ of a NAS should not be tuning a transcode preset; if a default is wrong often en
 a knob, the default is the bug, and the fix is a better default, not a setting. A setting
 that only exists because we could not decide is a decision deferred onto the user.
 
+## Features
+
+Status: **AGREED**
+
+A setting asks how something should work. A feature is asked one thing only: who has it. A
+household that never watches together should not carry the button, and an owner may want to
+try something new alone before the others see it.
+
+**ADMIN-233** (AGREED) - The owner chooses who has each feature the server lists: everyone,
+the administrators, the people chosen by name, or nobody. The choice applies as it is made.
+
+**ADMIN-234** (AGREED) - A finished feature is everyone's until the owner chooses. One still
+being tried is listed apart, as a beta, and is nobody's until the owner gives it.
+
+**ADMIN-235** (AGREED) - An account without a feature finds no trace of it in any app: no
+button, no row, no invitation from someone who has it.
+
+**ADMIN-236** (AGREED) - The server refuses a feature to an account that does not have it,
+whatever the app asks.
+
+**ADMIN-237** (AGREED) - A choice reaches every signed-in app without signing out, reloading
+or restarting. An app that was asleep follows it when it wakes.
+
+**ADMIN-238** (AGREED) - A choice survives an update and a return to the version before. A
+version that does not know a feature leaves the choice as it was.
+
 ## Runtime versus deploy
 
 Status: **AGREED**

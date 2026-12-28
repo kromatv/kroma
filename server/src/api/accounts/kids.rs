@@ -22,6 +22,7 @@ use crate::api::extract::{self, AuthUser, bearer_from_headers, profile_of};
 use crate::api::util::{Answer, query};
 use crate::db::{self, KidsProfile};
 use crate::model::User;
+use crate::services::flags;
 use crate::state::SharedState;
 
 const MAX_BODY_BYTES: usize = 4 * 1024;
@@ -128,10 +129,11 @@ impl FromRequestParts<SharedState> for AuthMember {
 }
 
 /// `user` as its own session's routes answer it, with whether the session
-/// wears the Kids experience.
+/// wears the Kids experience and which features it has.
 pub(crate) async fn session_user(state: &SharedState, user: User) -> Result<SessionUser, Response> {
     let kids = wears_kids(state, &user).await?;
-    Ok(SessionUser { user, kids })
+    let flags = flags::of(state, &user);
+    Ok(SessionUser { user, kids, flags })
 }
 
 /// Whether `user`'s session wears the Kids experience: a Kids profile held at

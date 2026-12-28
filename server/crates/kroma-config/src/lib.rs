@@ -1,6 +1,7 @@
 //! Runtime configuration, sourced entirely from environment variables with
 //! sensible defaults so the server runs out-of-the-box.
 
+mod https;
 mod install;
 mod provider;
 #[cfg(test)]
@@ -10,6 +11,7 @@ mod vars;
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 
+pub use https::HttpsEnv;
 pub use install::Install;
 pub use provider::ProviderEnv;
 use vars::{base_url, folder, folders, list, number, origins, switch, text, text_or, unless_off};
@@ -50,14 +52,7 @@ pub struct Config {
     /// downloads for itself. The package's service script starts the newest.
     pub self_update_dir: Option<PathBuf>,
     pub web_dir: Option<PathBuf>,
-    // Every `*_override` is `None` = defer to the stored admin setting, `Some` =
-    // env pins it and wins over the toggle.
-    pub https_override: Option<bool>,
-    pub https_port_override: Option<u16>,
-    pub tls_extra_sans: Vec<String>,
-    // Only takes effect once HTTPS is actually running, and the cert-download
-    // route stays on plain HTTP so a device can bootstrap trust first.
-    pub https_redirect_override: Option<bool>,
+    pub https: HttpsEnv,
     /// Peers whose `X-Forwarded-For` / `CF-Connecting-IP` may be believed:
     /// bare addresses or IPv4 CIDRs. Loopback is always trusted, which covers a
     /// proxy on the same host and is why this is empty by default.
@@ -93,6 +88,9 @@ pub struct Config {
     /// setup in a compose file. `None` unless both the issuer and the client id
     /// are set.
     pub sign_in_provider: Option<ProviderEnv>,
+    /// Whether everyone has the features still being tried until an owner
+    /// chooses, as on a developer's server. Nobody has them otherwise.
+    pub beta_features: bool,
 }
 
 impl Config {
@@ -115,16 +113,14 @@ impl Config {
             update_dir: folder("KROMA_UPDATE_DIR"),
             self_update_dir: folder("KROMA_SELF_UPDATE_DIR"),
             web_dir: folder("KROMA_WEB_DIR").filter(|dir| dir.join("_shell.html").is_file()),
-            https_override: switch("KROMA_HTTPS"),
-            https_port_override: number("KROMA_HTTPS_PORT"),
-            tls_extra_sans: list("KROMA_TLS_SANS"),
-            https_redirect_override: switch("KROMA_HTTPS_REDIRECT"),
+            https: HttpsEnv::from_env(),
             trusted_proxies: list("KROMA_TRUSTED_PROXIES"),
             allowed_origins: origins("KROMA_ALLOWED_ORIGINS"),
             public_ip_url: text_or("KROMA_PUBLIC_IP_URL", DEFAULT_PUBLIC_IP_URL),
             acme_directory: text("KROMA_ACME_DIRECTORY"),
             install: Install::from_env(),
             sign_in_provider: ProviderEnv::from_env(),
+            beta_features: switch("KROMA_BETA_FEATURES").unwrap_or(false),
         }
     }
 

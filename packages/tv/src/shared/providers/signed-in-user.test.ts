@@ -10,13 +10,14 @@ const ALEX: User = {
   libraries: ['films'],
   createdAt: '2026-01-01T00:00:00Z',
   hasPin: false,
+  flags: { watchTogether: true },
 };
 
 const session: StoredSession = { accessToken: 'access', serverUrl: 'http://home.test', user: ALEX };
 
 describe('what the server says of the profile in use', () => {
   it('leaves the session as it is when nothing changed', () => {
-    expect(withUser(session, { ...ALEX, permissions: [...ALEX.permissions] })).toBe(session);
+    expect(withUser(session, structuredClone(ALEX))).toBe(session);
   });
 
   it.each([
@@ -26,6 +27,7 @@ describe('what the server says of the profile in use', () => {
     { permissions: ['playback'] },
     { libraries: null },
     { permissions: ['playback', 'requests'] },
+    { flags: { watchTogether: false } },
   ])('replaces the profile on %j and keeps its token', (change) => {
     const user = { ...ALEX, ...change };
 

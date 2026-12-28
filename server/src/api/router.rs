@@ -1,3 +1,5 @@
+mod flags;
+
 use std::sync::Arc;
 
 use axum::extract::{Path, Request, State};
@@ -24,6 +26,7 @@ use super::{
 };
 use crate::api::error::json_error;
 use crate::api::extract::{Authenticated, bearer_from_headers, session_user};
+use crate::model::flags::Flag;
 use crate::state::SharedState;
 
 // Rejects a missing/expired/unknown bearer with 401 before the handler runs,
@@ -169,7 +172,7 @@ fn content_routes(state: &SharedState) -> Router<SharedState> {
         .merge(playback::routes())
         .merge(cast::routes())
         .merge(handoff::routes())
-        .merge(together::routes())
+        .merge(flags::behind(state, Flag::WatchTogether, together::routes()))
         .merge(trailers::routes())
         .merge(rematch::routes())
         .merge(chosen_art::routes())

@@ -6,6 +6,8 @@ use crate::api::test_support::{
 use crate::db;
 use crate::infra::events::ServerEvent;
 use crate::model::Permission;
+use crate::model::flags::{Audience, Flag};
+use crate::services::flags;
 
 fn job_log() -> ServerEvent {
     ServerEvent::JobLog {
@@ -163,4 +165,28 @@ async fn a_socket_with_no_device_ends_with_its_session() {
     let still = who.still_signed_in(&t.state).await;
 
     assert!(!still);
+}
+
+#[tokio::test]
+async fn a_socket_opens_on_the_features_its_account_has() {
+    let t = test_app();
+    let (_, member) = t.member("ana");
+    flags::choose(&t.state, Flag::WatchTogether, &Audience::Admins);
+
+    let theirs = socket(&t, &member).await.hello;
+    let the_owners = socket(&t, &t.token).await.hello;
+
+    assert_eq!(theirs["flags"]["watchTogether"], false);
+    assert_eq!(the_owners["flags"]["watchTogether"], true);
+}
+
+#[tokio::test]
+async fn a_member_socket_hears_that_a_feature_changed_hands() {
+    let t = test_app();
+    let (_, member) = t.member("ana");
+    let mut socket = socket(&t, &member).await;
+
+    flags::choose(&t.state, Flag::WatchTogether, &Audience::Nobody);
+
+    assert_eq!(socket.next().await["type"], "flags.updated");
 }

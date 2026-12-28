@@ -12,6 +12,7 @@ pub mod avatars;
 pub mod cast;
 pub mod cast_wake;
 pub mod crash;
+pub mod flags;
 pub mod import;
 pub mod imports;
 pub mod jobs;
@@ -34,9 +35,9 @@ pub mod title_edit;
 pub mod together;
 pub mod watching;
 
-// Flat re-export (mirrors the server's former `model.rs`). `import`, `imports`, `naming`,
-// `matching`, `people`, `slug` and `title_edit` are intentionally not globbed here; reach
-// them via their module path.
+// Flat re-export (mirrors the server's former `model.rs`). `flags`, `import`, `imports`,
+// `naming`, `matching`, `people`, `slug` and `title_edit` are intentionally not globbed
+// here; reach them via their module path.
 pub use accounts::*;
 pub use admin::*;
 pub use app_version::*;

@@ -133,6 +133,7 @@ export { StorageScreen } from './features/storage/storage.component';
 export type { AdminCtx } from './shared/platform/shell-context';
 export { AdminContext, useAdmin } from './shared/platform/shell-context';
 export { PermPicker, usePermissionSet } from './shared/access/users-permissions';
+export { FeaturesScreen } from './features/feature-flags/feature-flags.component';
 export { UpdatesScreen } from './features/updates/updates.component';
 export { UsersScreen } from './features/users/users.component';
 export type { BackupRefusal } from './features/backup/use-backup-schedule.hook';

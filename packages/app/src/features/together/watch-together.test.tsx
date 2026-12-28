@@ -1,3 +1,4 @@
+import { FlagsProvider } from '@kromatv/core/react';
 import type { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -49,6 +50,19 @@ describe('the Watch together button', () => {
     await roomsAnswered(cache, 'success');
 
     expect(screen.queryByRole('button', { name: 'Watch together' })).toBeNull();
+  });
+
+  it('is absent for an account without the feature, and asks for no rooms', () => {
+    stubServer({ 'GET /together/rooms': NO_ROOMS });
+
+    const { cache } = onTitlePage(
+      <FlagsProvider value={{ watchTogether: false }}>
+        <WatchTogether item={film('m1', 'Dune')} title="Dune" />
+      </FlagsProvider>,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Watch together' })).toBeNull();
+    expect(cache.isFetching()).toBe(0);
   });
 
   it('is absent on a server that answers the rooms with a 404', async () => {

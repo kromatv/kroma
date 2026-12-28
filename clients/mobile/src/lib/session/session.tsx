@@ -1,5 +1,6 @@
 import type { User } from '@kromatv/client/accounts';
 import type { QueryClient } from '@kromatv/client/query';
+import { FlagsProvider } from '@kromatv/core/react';
 import { createContext, type ReactNode, useContext } from 'react';
 import type { AuthSession } from './auth-session';
 import { useBootRestore } from './boot.hook';
@@ -71,5 +72,9 @@ function useAuthSession(): AuthSession {
 
 export function SessionProvider({ children }: Readonly<{ children: ReactNode }>) {
   const session = useAuthSession();
-  return <Ctx.Provider value={session}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={session}>
+      <FlagsProvider value={session.user?.flags}>{children}</FlagsProvider>
+    </Ctx.Provider>
+  );
 }

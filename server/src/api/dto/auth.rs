@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 
 use crate::model::{Permission, User};
@@ -20,11 +22,14 @@ pub struct AuthResult {
 /// The account a session belongs to, as the session's own routes answer it:
 /// `kids` says the session wears the Kids experience (ACCT-136), which every
 /// client reads to draw the Kids look and leave out what a Kids session loses.
+/// `flags` says of each feature an owner can turn off whether this account has
+/// it, by the flag's key.
 #[derive(Serialize)]
 pub struct SessionUser {
     #[serde(flatten)]
     pub user: User,
     pub kids: bool,
+    pub flags: BTreeMap<&'static str, bool>,
 }
 
 /// `{ token, mediaTicket, user }` from `/auth/token` a fresh session minted from

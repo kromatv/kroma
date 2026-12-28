@@ -895,6 +895,18 @@
         "react-native",
       ],
     },
+    "packages/flag-tools": {
+      "name": "@kromatv/flag-tools",
+      "version": "0.0.0",
+      "dependencies": {
+        "@kromatv/i18n-tools": "workspace:*",
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "bun-types": "^1.5.0",
+        "typescript": "^7.1.2",
+      },
+    },
     "packages/gl-film": {
       "name": "@kromatv/gl-film",
       "version": "0.0.0",
@@ -2190,6 +2202,8 @@
     "@kromatv/demo": ["@kromatv/demo@workspace:apps/demo"],
 
     "@kromatv/desktop": ["@kromatv/desktop@workspace:clients/desktop"],
+
+    "@kromatv/flag-tools": ["@kromatv/flag-tools@workspace:packages/flag-tools"],
 
     "@kromatv/gl-film": ["@kromatv/gl-film@workspace:packages/gl-film"],
 
