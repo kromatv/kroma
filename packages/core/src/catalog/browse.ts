@@ -1,6 +1,7 @@
 import type { Metadata } from '@kromatv/client/media';
 
 import { eachGenre, genreSlug, genreSlugs } from './genre';
+import { genreRowOfSlug } from './genre-glyph';
 
 /** The minimal shape every browse helper reads; `MediaItem`, `Show` and the web
  * view-models all satisfy it. */
@@ -129,17 +130,18 @@ export interface GenreCount {
 }
 
 /** One row per genre, not per spelling: a library holding both `Family` and
- * `Familial` counts them once. `name` is the first spelling seen, which only a
- * genre with no copy of its own ever shows. Most common first, ties broken
- * alphabetically. */
+ * `Familial` counts them once. `name` is what `genreLabel` reads: the slug of a
+ * genre the app has copy for, since a spelling of a language not loaded says
+ * nothing, and the first spelling seen of any other. Most common first, ties
+ * broken alphabetically. */
 export function collectGenres(items: readonly Sortable[]): GenreCount[] {
   const counts = new Map<string, GenreCount>();
-  const count = (slug: string, name: string) => {
+  const count = (slug: string, spelled: string) => {
     const seen = counts.get(slug);
     if (seen) {
       seen.count += 1;
     } else {
-      counts.set(slug, { slug, name: name.trim() || slug, count: 1 });
+      counts.set(slug, { slug, name: genreRowOfSlug(slug)?.slug ?? spelled.trim(), count: 1 });
     }
   };
   for (const { metadata } of items) {
