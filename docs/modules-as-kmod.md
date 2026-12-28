@@ -228,7 +228,7 @@ source in the repository, names it `withdrawn` in the plan and writes a catalog
 without it, so no server offers it any more. Its releases and its lines in
 `history.json` stay: a server that holds the module keeps it until someone
 uninstalls it. A module whose source is there but that a run did not build is
-`carried`, as it was.
+`carried`, as it was, at the address it was published at.
 
 ### The version gate
 

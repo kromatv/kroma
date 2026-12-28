@@ -4,6 +4,7 @@ use std::process::{Child, Command, Output, Stdio};
 use std::time::Duration;
 
 use kroma_config::Config;
+use kroma_engine::infra::probe::Ffprobe;
 use kroma_engine::services::demo::media;
 use kroma_engine::services::server_key::RELAY_SETTING;
 use kroma_engine::services::settings::Settings;
@@ -97,7 +98,9 @@ fn a_machine_with_neither_ffprobe_nor_curl_is_told_what_it_goes_without() {
     let Some(mut bare) = alone(test) else {
         let _written_before_the_end = tracing::init_tracing(Path::new("/dev/null/logs"));
         let config = Config { tmdb_api_key: Some("a key".into()), ..Config::default() };
-        assert!(!startup::announce(&config));
+        let ffprobe = Ffprobe::default();
+        startup::look_for_programs(&config, &ffprobe);
+        assert!(!ffprobe.is_available());
         return;
     };
 

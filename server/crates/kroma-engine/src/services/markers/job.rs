@@ -51,7 +51,7 @@ pub fn detect_season(ctx: &JobContext, season: &Season) -> Result<usize> {
     let plan = Plan {
         fingerprinting: mode == "fingerprint" && eps.len() >= 2,
         pictures: mode == "fingerprint",
-        ffprobe: ctx.state.ffprobe_available,
+        ffprobe: ctx.state.ffprobe.is_available(),
         workers: workers(machine::cores()),
     };
     if plan.fingerprinting {
