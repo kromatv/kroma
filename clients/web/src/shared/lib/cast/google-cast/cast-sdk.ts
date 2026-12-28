@@ -133,7 +133,7 @@ export const MediaData = z.object({
     .object({
       contentId: z.string().catch(''),
       duration: z.number().nullish().catch(null),
-      customData: z.unknown(),
+      customData: z.unknown().optional(),
       tracks: z.array(TrackData).nullish().catch(null),
     })
     .nullish()

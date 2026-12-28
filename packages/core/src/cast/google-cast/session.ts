@@ -130,14 +130,13 @@ export class GoogleCastSession {
   private wake(): void {
     this.unsubscribe = this.bridge.subscribe(() => this.onSnapshot());
     this.onSnapshot();
-    this.setCasting(this.state.casting);
+    this.follow();
   }
 
   private sleep(): void {
     this.unsubscribe?.();
     this.unsubscribe = null;
-    this.saver.stop();
-    this.picture.stop();
+    this.follow();
   }
 
   private controlFor(): GoogleCastControl {
@@ -253,17 +252,21 @@ export class GoogleCastSession {
   }
 
   private setCasting(casting: Casting | null): void {
+    this.state.casting = casting;
+    this.follow();
+  }
+
+  private follow(): void {
     const { state } = this;
-    state.casting = casting;
+    const heard = state.listening() > 0 && !state.pending;
+    const casting = heard ? state.casting : null;
     this.picture.follow(casting);
     if (!casting) {
       this.saver.stop();
       return;
     }
-    this.saver.start(() => {
-      const on = state.pending ? null : state.casting;
-      return on && { item: on.item, positionMs: state.position(), playing: state.playing() };
-    });
+    const { item } = casting;
+    this.saver.start(() => ({ item, positionMs: state.position(), playing: state.playing() }));
   }
 
   private saveAt(positionMs: number): void {
@@ -277,8 +280,8 @@ export class GoogleCastSession {
     this.loads += 1;
     const load = this.loads;
     this.lost.forget();
-    this.picture.stop();
     this.state.pending = intent;
+    this.follow();
     this.state.hold({ positionMs: Math.round(intent.atSec * 1000), playing: false });
     await this.client.refreshSession().catch(() => undefined);
     const current = () => load === this.loads;

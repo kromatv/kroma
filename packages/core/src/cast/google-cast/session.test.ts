@@ -384,6 +384,38 @@ describe('stepping down', () => {
     expect(bridge.load).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    ['whoever listened stays', false],
+    ['somebody listens again', true],
+  ])('waits for no picture of a title being replaced while %s', async (_who, again) => {
+    const next = castItem({ id: 'it2' });
+    const { session, bridge, leave } = setup({ items: [HD, next] });
+    await session.play(CHOOSER, FILM, 0);
+    bridge.load.mockReturnValueOnce(new Promise(() => undefined));
+    void session.play(CHOOSER, next.id, 0);
+    await vi.advanceTimersByTimeAsync(0);
+    if (again) {
+      leave();
+      session.subscribe(() => undefined);
+    }
+
+    await vi.advanceTimersByTimeAsync(25_000);
+
+    expect(bridge.load.mock.calls.map(([load]) => load.itemId)).toEqual(['it1', 'it2']);
+  });
+
+  it('leaves the TV alone when nothing listens any more once it took the title', async () => {
+    const { session, bridge, client, leave } = setup({ items: [HD] });
+    const played = session.play(CHOOSER, FILM, 0);
+    leave();
+    await played;
+
+    await vi.advanceTimersByTimeAsync(120_000);
+
+    expect(bridge.load).toHaveBeenCalledTimes(1);
+    expect(client.playback.save).not.toHaveBeenCalled();
+  });
+
   it('goes straight to H.264 when a cap on the picture would change nothing', async () => {
     const { session, bridge } = setup({ items: [HD] });
     bridge.load.mockRejectedValueOnce(new Error('LOAD_FAILED'));
