@@ -146,6 +146,22 @@ Three things a browser does to that page:
   `<link rel="preload">` put in the page is asked for at once.
 - The encoding has to stand in the first kilobyte, so the script comes after it.
 
+## What opens without a wait
+
+- React holds what comes out of a loading state until 300 ms after the last
+  loading state was drawn. The web build takes that out
+  (`packages/bundler/src/reveal-at-once.ts`), so a dialog or a module's page shows
+  as soon as its code and its data are there. A React that holds it another way
+  fails the build.
+- Three seconds after the first page, the web client fetches the code of the pages
+  of a title, of the player (`clients/web/src/app/use-pages-at-hand.hook.ts`) and of
+  the module pages the menu links to, with everything a module reads from the host
+  (`clients/web/src/modules/module-code-at-hand.component.tsx`).
+- The modules start from the list this browser kept of the last visit. When the
+  server lists others, those are loaded and the gone ones leave.
+- The service worker hands out the page it kept when the server has not answered
+  within 50 ms.
+
 ## Which tool answers what
 
 | Question | Command |

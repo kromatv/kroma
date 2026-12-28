@@ -103,7 +103,7 @@ describe('answerPage', () => {
     vi.useFakeTimers();
 
     const answer = answerPage(never());
-    await vi.advanceTimersByTimeAsync(150);
+    await vi.advanceTimersByTimeAsync(50);
 
     expect(await (await answer).text()).toBe(FIRST);
   });
