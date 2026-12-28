@@ -630,15 +630,21 @@ Android TV builds in `_release-androidtv.yml`, apart from the other TVs, so
 that the Google Play job waits for the Android TV bundle alone: a Samsung or
 LG package that fails to build does not hold the Play drafts back.
 
-Then `Android apps open` installs the phone `.apk` and the TV one on an
-emulated phone, opens each for a minute, and fails when one closes by itself
-or draws next to nothing (`.github/scripts/android-opens.sh`). Google Play and
+Then `Android apps open and play` installs the phone `.apk` and the TV one on
+an emulated phone, opens each for a minute, and fails when one closes by itself
+or draws next to nothing (`.github/scripts/android-opens.sh`). A second step
+starts the newest released server with a film of its own, signs the phone app
+in with a password and the TV app with a code, and fails when one of them does
+not play the film (`.github/scripts/android-plays.sh`). Google Play and
 the candidate gate both wait for it. A release build is the only one R8 shrinks, so an app that has
 lost a class it needs passes every other check and closes at launch: see
 [reference/android-release-shrinking.md](reference/android-release-shrinking.md).
 The run keeps the screen and the logs of each app as the `android-opens`
-artifact. It sees the first screen only; a class that a later page needs is
-still missed there.
+artifact. A class that only another page needs is still missed there.
+
+The second step presses what the screen says (`.github/scripts/android_screen.py`)
+and takes the words from the English catalog. A button that reads another key,
+or a page that asks for something more, changes that script too.
 
 Both Android release builds, and the pull request's Android TV compile, run
 their C++ through `ccache`. React Native, Reanimated, worklets and the Expo
