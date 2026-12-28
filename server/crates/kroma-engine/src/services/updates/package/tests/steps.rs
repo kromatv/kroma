@@ -1,3 +1,5 @@
+use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+
 use sha2::{Digest, Sha256};
 
 use super::super::*;
@@ -62,13 +64,33 @@ fn a_payload_left_by_an_earlier_attempt_is_replaced() {
 }
 
 #[test]
-fn a_package_the_host_does_not_serve_fails_the_download() {
-    let (base, _) = serve_bytes(|_| (404, b"{}".to_vec()));
+fn a_package_the_host_never_serves_fails_the_download_with_its_reason() {
+    let (base, asked) = serve_bytes(|_| (404, b"{}".to_vec()));
     let dir = kroma_testing::temp_dir("server-package");
+    let to = dir.path().join("kroma.spk");
 
-    let fetched = download(&format!("{base}/kroma.spk"), &dir.path().join("kroma.spk"));
+    let fetched = download(&format!("{base}/kroma.spk"), &to, &[Duration::ZERO; 2]);
 
-    assert!(fetched.unwrap_err().to_string().contains("download failed"));
+    let reason = format!("{:#}", fetched.unwrap_err());
+    assert!(reason.contains("the download failed: HTTP 404"), "{reason}");
+    assert_eq!(asked.lock().unwrap().len(), 3);
+    assert!(!to.exists());
+}
+
+#[test]
+fn a_package_the_host_serves_the_second_time_is_downloaded() {
+    let tries = AtomicUsize::new(0);
+    let (base, asked) = serve_bytes(move |_| match tries.fetch_add(1, SeqCst) {
+        0 => (503, b"busy".to_vec()),
+        _ => (200, b"package".to_vec()),
+    });
+    let dir = kroma_testing::temp_dir("server-package");
+    let to = dir.path().join("kroma.spk");
+
+    download(&format!("{base}/kroma.spk"), &to, &[Duration::ZERO; 2]).unwrap();
+
+    assert_eq!(std::fs::read(&to).unwrap(), b"package");
+    assert_eq!(asked.lock().unwrap().len(), 2);
 }
 
 #[test]
