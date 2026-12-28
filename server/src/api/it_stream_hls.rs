@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::body::Bytes;
@@ -191,17 +192,15 @@ async fn a_beginning_asked_for_ahead_of_play_never_costs_a_re_encode() {
     assert_eq!(re_encoded, StatusCode::SERVICE_UNAVAILABLE);
 }
 
-async fn got_ready(t: &TestApp, uri: &str, films: usize) -> bool {
+async fn got_ready(t: &TestApp, uri: &str) -> usize {
+    let held = Arc::strong_count(&t.state);
     let (status, _, body) = raw(&t.app, "POST", uri, None, None, &[("user-agent", TV)]).await;
     assert_eq!(status, StatusCode::ACCEPTED);
     assert!(body.is_null());
-    for _ in 0..100 {
-        if t.state.hls.live().await.len() == films {
-            return true;
-        }
+    while Arc::strong_count(&t.state) > held {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    false
+    t.state.hls.live().await.len()
 }
 
 fn ticketed(t: &TestApp, uri: &str) -> String {
@@ -215,10 +214,10 @@ async fn a_film_got_ready_before_play_is_the_one_that_is_played() {
     let id = film(&t);
     let playlist = ticketed(&t, &child(&id, "copy", "index.m3u8"));
 
-    let ready = got_ready(&t, &playlist, 1).await;
+    let ready = got_ready(&t, &playlist).await;
     let (status, _, played) = asked(&t, &playlist).await;
 
-    assert!(ready);
+    assert_eq!(ready, 1);
     assert_eq!(status, StatusCode::OK);
     assert!(String::from_utf8_lossy(&played).contains("seg_00000.m4s"));
     assert_eq!(t.state.hls.live().await.len(), 1);
@@ -230,11 +229,11 @@ async fn a_film_is_got_ready_in_the_mode_its_player_is_sent_to() {
     let id = film(&t);
     let silent = format!("{}?copy=none", child(&id, "copy", "index.m3u8"));
 
-    let ready = got_ready(&t, &ticketed(&t, &silent), 1).await;
+    let ready = got_ready(&t, &ticketed(&t, &silent)).await;
     let (_, sent_to) = location(&t, &silent).await;
     let (status, ..) = asked(&t, &sent_to).await;
 
-    assert!(ready);
+    assert_eq!(ready, 1);
     assert!(sent_to.contains("/aac/"), "{sent_to}");
     assert_eq!(status, StatusCode::OK);
     assert_eq!(t.state.hls.live().await.len(), 1);
@@ -317,9 +316,9 @@ async fn a_film_got_ready_again_leaves_what_its_player_still_plays() {
     let id = film(&t);
     opened_on(&t, TV, &child(&id, "copy", "index.m3u8")).await;
 
-    let ready = got_ready(&t, &ticketed(&t, &child(&id, "aac", "index.m3u8")), 2).await;
+    let ready = got_ready(&t, &ticketed(&t, &child(&id, "aac", "index.m3u8"))).await;
 
-    assert!(ready);
+    assert_eq!(ready, 2);
 }
 
 fn first_entry_seconds(playlist: &str) -> f64 {
