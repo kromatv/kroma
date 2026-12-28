@@ -92,6 +92,21 @@ describe('what the TV reports', () => {
     });
   });
 
+  it('names no title for a player that holds no media', async () => {
+    const { bridge, media } = await playing();
+    Object.assign(media, { media: null });
+
+    media.report({ playerState: 'BUFFERING' });
+
+    expect(bridge.snapshot().media).toMatchObject({
+      itemId: null,
+      note: null,
+      state: 'buffering',
+      durationSec: null,
+      tracks: [],
+    });
+  });
+
   it('ignores a media event that is not shaped as documented', async () => {
     const { bridge, session } = await playing();
     const before = bridge.snapshot();
