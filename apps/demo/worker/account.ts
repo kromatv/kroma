@@ -10,7 +10,7 @@ export type SignedIn = z.infer<typeof SignedIn>;
 /** Signs in to the server that `ask` reaches. */
 export async function signIn(ask: (request: Request) => Promise<Response>): Promise<SignedIn> {
   const answer = await ask(
-    new Request('http://server/api/auth/login', {
+    new Request('https://server/api/auth/login', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(DEMO_ACCOUNT),

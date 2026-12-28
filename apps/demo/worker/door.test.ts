@@ -137,6 +137,7 @@ describe('staying and leaving', () => {
   it('knows no server for a visitor without a place, and the shared one for a watcher', async () => {
     const nobody = await post('/_demo/here');
     const watcher = await post('/_demo/here', await placeOf('watcher'));
+    await post('/_demo/closed', await placeOf('watcher'));
 
     expect(await nobody.json()).toEqual({ isOpen: false, isWatchOnly: false });
     expect(await watcher.json()).toEqual({ isOpen: true, isWatchOnly: true });
@@ -147,6 +148,7 @@ describe('staying and leaving', () => {
     const answer = await post('/_demo/leave', await placeOf({ copy: 'mine' }));
 
     expect(copy.end).toHaveBeenCalledOnce();
+    expect(await answer.json()).toEqual({ isOpen: false });
     expect(answer.headers.get('set-cookie')).toContain('Max-Age=0');
     expect((await post('/_demo/leave')).status).toBe(200);
   });

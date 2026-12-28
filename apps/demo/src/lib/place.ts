@@ -16,7 +16,7 @@ export function clientOf(path: string): Client {
 
 /** The page of the server an address of the demo shows. */
 export function pageOf(address: string): string {
-  const { pathname, search } = new URL(address, 'http://demo');
+  const { pathname, search } = new URL(address, 'https://demo');
   if (clientOf(pathname) === 'tv') {
     return TV_PAGE;
   }

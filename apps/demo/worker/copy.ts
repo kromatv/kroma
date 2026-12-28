@@ -7,7 +7,9 @@ import type { CopyContainer, Fetcher } from './platform';
 import { type Counters, readCounters, SIZE } from './spending';
 
 const PORT = 4040;
-const HEALTH = 'http://server/api/health';
+// Inside the copy's own machine, where a container answers nothing but plain HTTP.
+const INSIDE = 'http://server';
+const HEALTH = `${INSIDE}/api/health`;
 const CATALOGUE_CERTIFICATE = '/etc/cloudflare/certs/cloudflare-containers-ca.crt';
 const START_TRIES = 150;
 const BETWEEN_TRIES_MS = 200;
@@ -41,8 +43,7 @@ export class Copy extends DurableObject<Needs> implements VisitorCopy {
     if (!this.machine.running) {
       return Response.json({ error: 'This demo is over.' }, { status: 410 });
     }
-    const url = new URL(request.url);
-    return this.ask(new Request(`http://server${url.pathname}${url.search}`, request));
+    return this.ask(request);
   }
 
   /** Notes that the visitor is still there. */
@@ -105,7 +106,9 @@ export class Copy extends DurableObject<Needs> implements VisitorCopy {
   }
 
   private ask(request: Request): Promise<Response> {
-    return this.machine.getTcpPort(PORT).fetch(request);
+    const { pathname, search } = new URL(request.url);
+    const inside = new Request(`${INSIDE}${pathname}${search}`, request);
+    return this.machine.getTcpPort(PORT).fetch(inside);
   }
 
   private async start(from: string): Promise<boolean> {

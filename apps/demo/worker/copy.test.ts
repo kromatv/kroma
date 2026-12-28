@@ -138,11 +138,13 @@ describe('Copy', () => {
   });
 
   it('counts what was used each minute, and stays while its visitor does', async () => {
-    const { copy, container, book } = demo();
+    const { copy, container, place, book } = demo();
     await copy.enter('home');
 
     vi.setSystemTime(NOON + 4 * MINUTE);
     await copy.alarm();
+
+    expect(place.setAlarm).toHaveBeenLastCalledWith(NOON + 5 * MINUTE);
 
     expect(container.destroy).not.toHaveBeenCalled();
     expect(running(book)).toMatchObject({

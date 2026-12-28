@@ -52,7 +52,8 @@ function isUpload(headers: Headers): boolean {
   if (headers.has('transfer-encoding') || (length === null && type !== null)) {
     return true;
   }
-  return !isJson || !(Number(length ?? 0) <= LARGEST_BODY);
+  const size = Number(length ?? 0);
+  return !isJson || Number.isNaN(size) || size > LARGEST_BODY;
 }
 
 /** Whether a visitor's request may reach their own copy. Nothing but short JSON is ever taken

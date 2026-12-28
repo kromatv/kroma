@@ -31,11 +31,20 @@ export interface Counters {
 
 /** Reads Linux's `/proc/stat` followed by `/proc/net/dev`. */
 export function readCounters(text: string): Counters {
-  const [, user, nice, system, , , irq, softirq] =
-    /^cpu\s.*$/m.exec(text)?.[0].split(/\s+/).map(Number) ?? [];
+  const lines = text.split('\n').map((line) => line.trim());
+  const total = lines.find((line) => line.startsWith('cpu '));
+  const [, user, nice, system, , , irq, softirq] = total?.split(/\s+/).map(Number) ?? [];
   const ticks = [user, nice, system, irq, softirq].reduce<number>((sum, n) => sum + (n ?? 0), 0);
-  const sentBytes = [...text.matchAll(/^\s*(\w+):\s*(.+)$/gm)]
-    .filter(([, name]) => name !== 'lo')
-    .reduce((sum, [, , numbers]) => sum + Number(numbers?.trim().split(/\s+/)[8] ?? 0), 0);
+  const sentBytes = lines
+    .filter((line) => line.includes(':') && !line.startsWith('lo:'))
+    .map((line) =>
+      Number(
+        line
+          .slice(line.indexOf(':') + 1)
+          .trim()
+          .split(/\s+/)[8] ?? 0,
+      ),
+    )
+    .reduce((sum, sent) => sum + sent, 0);
   return { cpuSeconds: ticks / TICKS_PER_SECOND, sentBytes };
 }
