@@ -9,7 +9,7 @@ name: Unstarted jobs
 
 on:
   workflow_run:
-    workflows: ['Build & Release', 'CI', 'Desktop auto-update', 'TV simulators']
+    workflows: ['Build & Release', 'CI', 'Desktop auto-update', 'TV simulators', 'Wasm host']
     types: [completed]
 
 permissions: {}

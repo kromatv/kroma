@@ -451,7 +451,8 @@ missing. When none does, `unstarted-jobs.yml` runs `ci unstarted`, which starts
 the run's lost jobs again, three times at most. It does the same for CI and
 Desktop auto-update on main: in the three days to 2026-12-23, 20 of the 26 red
 CI runs there and all 9 red desktop runs had lost a Mac job and nothing else.
-TV simulators is watched as well: its first run with a Mac lost it.
+TV simulators and Wasm host are watched as well: the first run of each with a Mac
+lost it.
 
 It does so for a pull request too. Of its last 300 CI runs on 2026-12-27, 40
 attempts ended red, and 28 of those had lost a Mac job and nothing else: each
