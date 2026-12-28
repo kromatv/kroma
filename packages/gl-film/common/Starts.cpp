@@ -27,10 +27,14 @@ void keep(const std::string &file, std::string_view number) {
 
 void forget(const std::stop_token &counted, const std::string &file, std::chrono::milliseconds lived) {
   std::mutex alone;
-  std::condition_variable_any asked;
+  std::condition_variable asked;
+  const std::stop_callback ask(counted, [&alone, &asked] {
+    const std::scoped_lock held(alone);
+    asked.notify_one();
+  });
   std::unique_lock waiting(alone);
-  asked.wait_for(waiting, counted, lived, [] { return false; });
-  if (!counted.stop_requested()) unlink(file.c_str());
+  const auto isAsked = [&counted] { return counted.stop_requested(); };
+  if (!asked.wait_for(waiting, lived, isAsked)) unlink(file.c_str());
 }
 
 } // namespace
