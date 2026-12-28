@@ -3,6 +3,7 @@ import { type AuthSession, useAuthSession } from '@kromatv/ui';
 import { useRouter } from '@tanstack/react-router';
 import { type ReactNode, useMemo } from 'react';
 import { getPasskey } from '#web/shared/lib/accounts/webauthn';
+import { forgetLooks } from '#web/shared/lib/look/kept-looks';
 import { AuthContext, type AuthValue } from '#web/shared/lib/providers/auth-context';
 import { useKromaClient, useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 
@@ -81,6 +82,7 @@ function useSignOut(auth: AuthSession): SignOut {
       await auth.logout();
       queryClient.clear();
       void kept.sweep();
+      void forgetLooks();
     },
     switchProfile() {
       auth.switchProfile();
@@ -89,6 +91,7 @@ function useSignOut(auth: AuthSession): SignOut {
     forget(userId) {
       auth.forget(userId);
       void kept.sweep();
+      void forgetLooks();
     },
   };
 }

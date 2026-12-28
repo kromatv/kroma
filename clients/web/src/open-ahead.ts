@@ -4,6 +4,7 @@ import { holdsSession } from '@kromatv/client/accounts';
 import { deviceLanguageTags, matchLocale } from '@kromatv/i18n/locales';
 import { splashPicture } from '#web/shared/lib/accounts/splash-picture';
 import { askAhead } from '#web/shared/lib/connection/answers-ahead';
+import { showLook } from '#web/shared/lib/look/show-look';
 import { bootPictureCss } from '#web/shared/ui/page/boot-picture';
 
 declare const PAGE_FILES: OpeningFiles;
@@ -69,6 +70,8 @@ function openSignIn(): void {
 if (AT_SIGN_IN.has(location.pathname) && !holdsSession()) {
   openSignIn();
 } else {
+  preload({ rel: 'preload', as: 'style', href: PAGE_FILES.sheet });
+  void showLook(PAGE_FILES.sheet);
   preloadScripts(PAGE_FILES.boot, 'high');
-  preloadScripts(PAGE_FILES.later, 'low');
+  setTimeout(preloadScripts, 0, PAGE_FILES.later, 'low');
 }
