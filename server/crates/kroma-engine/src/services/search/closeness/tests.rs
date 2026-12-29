@@ -56,7 +56,8 @@ fn edits_are_counted_up_to_the_budget() {
 
 #[test]
 fn a_longer_word_forgives_more() {
-    let budgets = ["tom", "hard", "hardy", "chalamet", "villeneuve"].map(typo_budget);
+    let budgets = ["tom", "hard", "hardy", "chalamet", "villeneuve"]
+        .map(|word| typos_in(word, SPELLED_EXACTLY));
 
     assert_eq!(budgets, [0, 0, 1, 1, 2]);
 }

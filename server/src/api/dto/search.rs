@@ -274,14 +274,14 @@ mod tests {
     }
 
     #[test]
-    fn a_card_has_no_metadata_left_to_relabel() {
-        let mut hits = [movie("film", 1), episode("episode", 2), show("show", 3, 1)];
-        let whole = hits.iter_mut().all(|hit| hit.metadata_mut().is_some());
+    fn a_title_and_its_card_both_hand_out_their_labels() {
+        let whole = || [movie("film", 1), episode("episode", 2), show("show", 3, 1)];
+        let labelled = |mut hit: SearchHit| hit.metadata_mut().is_some();
 
-        let mut card = movie("film", 1).into_card().into_card();
+        let titles = whole().map(labelled);
+        let cards = whole().map(|hit| labelled(hit.into_card()));
 
-        assert!(whole);
-        assert!(card.metadata_mut().is_none());
+        assert_eq!([titles, cards], [[true; 3]; 2]);
     }
 
     #[test]

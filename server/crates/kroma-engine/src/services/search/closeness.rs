@@ -6,6 +6,7 @@ use std::str::Chars;
 const EXACT: u32 = 3;
 const PREFIX: u32 = 2;
 const TYPO: u32 = 1;
+const SPELLED_EXACTLY: usize = 4;
 
 /// The letters of a word as a set. Comparing two sets rules out most of the
 /// words that are not the one sought, without reading either.
@@ -65,7 +66,7 @@ impl Sought {
     pub(super) fn of(query: &[String]) -> Self {
         let last = query.len().saturating_sub(1);
         let words = query.iter().enumerate().map(|(at, word)| SoughtWord {
-            typos: typo_budget(word),
+            typos: usize::from(typos_in(word, SPELLED_EXACTLY)),
             word: Word::of(word.clone()),
             unfinished: at == last,
         });
@@ -115,10 +116,10 @@ impl SoughtWord {
     }
 }
 
-fn typo_budget(word: &str) -> usize {
+pub(super) fn typos_in(word: &str, spelled_exactly: usize) -> u8 {
     match word.chars().count() {
-        0..=4 => 0,
-        5..=8 => 1,
+        letters if letters <= spelled_exactly => 0,
+        0..=8 => 1,
         _ => 2,
     }
 }

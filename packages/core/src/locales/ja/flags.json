@@ -1,4 +1,6 @@
 {
+  "flags.previewClips": "プレビュー動画",
+  "flags.previewClipsHint": "作品の上で止まると、数秒の映像が流れます。動画は、KROMAを誰も使っていない間にサーバーが作ります。",
   "flags.watchTogether": "同時視聴",
   "flags.watchTogetherHint": "複数の人が同じ作品を、それぞれの画面で同時に視聴します。"
 }
