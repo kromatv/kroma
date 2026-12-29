@@ -52,7 +52,7 @@ function SizeCell({ value, on, onPick }: Readonly<PickProps<SubSize> & { on: boo
       onPress={() => onPick(value)}
       accessibilityRole="button"
       accessibilityLabel={label}
-      {...a11yState({ selected: on })}
+      {...a11yState({ pressed: on })}
       style={[panel.pill, s.size, on ? s.sizeOn : null]}
     >
       <Text style={text.note} color={on ? 'accentInk' : 'text/70'}>
@@ -92,20 +92,20 @@ function Swatch({ value, on, onPick }: Readonly<SwatchProps>) {
       onPress={() => onPick(value)}
       accessibilityRole="button"
       accessibilityLabel={value}
-      {...a11yState({ selected: on })}
+      {...a11yState({ pressed: on })}
     >
       <Box w={32} h={32} radius="pill" bg={value} style={ringOf(ring, scope)} />
     </Pressable>
   );
 }
 
-export function Meter({ value }: Readonly<{ value: number }>) {
+export function Meter({ label, value }: Readonly<{ label: string; value: number }>) {
   const text = usePanelText();
 
   return (
     <Box row align="center" gap={14}>
       <Box flex>
-        <Progress value={value / 100} trackColor="white/14" rounded />
+        <Progress label={label} value={value / 100} trackColor="white/14" rounded />
       </Box>
       <Text style={[text.section, s.percent]}>{`${value}%`}</Text>
     </Box>

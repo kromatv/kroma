@@ -81,7 +81,7 @@ function draw(drawn: CardSection, filter: 'movie' | 'show' | null = null) {
       <I18nProvider locale="en">
         <Sidebar.Root>
           <AppPlatformContext value={PHONE}>
-            <HomeSection row={row} resumable={[]} />
+            <HomeSection row={row} />
           </AppPlatformContext>
         </Sidebar.Root>
       </I18nProvider>
@@ -154,26 +154,17 @@ describe('a home section', () => {
     expect(app.push).toHaveBeenCalledWith('/item/itm_1');
   });
 
-  it('pages a hero one title at a time, each under its note', () => {
+  it('gives a section the shape its layout asks for, its heading the way the phone draws it', () => {
     draw(
       section({
-        title: 'Featured',
-        layout: 'hero',
+        title: 'Animation',
+        layout: 'mosaic',
         items: [movie('a', 'Heat'), show('b', 'Andor')],
-        notes: { a: 'Trending' },
       }),
     );
 
-    expect(screen.getByText('Trending')).toBeTruthy();
-    expect(screen.getByText('Featured')).toBeTruthy();
-    expect(screen.getAllByRole('tab')).toHaveLength(2);
-    expect(screen.getByRole('tab', { name: 'Show Heat', selected: true })).toBeTruthy();
-  });
-
-  it('draws a hero of one title without a pager', () => {
-    draw(section({ layout: 'hero', items: [movie('a', 'Heat')] }));
-
-    expect(screen.getByText('Heat')).toBeTruthy();
-    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.getByText('Animation')).toBeTruthy();
+    expect(screen.getByLabelText('Heat')).toBeTruthy();
+    expect(screen.getByLabelText('Andor')).toBeTruthy();
   });
 });

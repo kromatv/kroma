@@ -17,18 +17,8 @@ describe('matchLanes', () => {
     expect(matchLanes(['server/src/main.rs'])).toEqual(only('code', 'rust', 'synology'));
   });
 
-  it('puts a module server change in rust and synology, and its pages in the fleet and synology', () => {
-    expect(matchLanes(['modules/tv.kroma.vpn/server/src/lib.rs'])).toEqual(
-      only('code', 'rust', 'synology'),
-    );
-    expect(matchLanes(['modules/tv.kroma.vpn/ui/src/module.ts'])).toEqual(
-      only('code', 'js', 'fleet', 'synology'),
-    );
-  });
-
   it.each([
     'server/scripts/update.test.ts',
-    'modules/tv.kroma.vpn/ui/src/form.test.tsx',
     'clients/tv-native/modules/vlc-player/player.test.ts',
     'packages/cli/src/cargo.test.ts',
     'packages/cli/src/commands/point.fixture.ts',
@@ -101,7 +91,7 @@ describe('matchLanes', () => {
 
   it('puts the published SDK packages and the crates they vendor in the sdk lane', () => {
     expect(matchLanes(['packages/cli/src/cli.ts'])).toEqual(
-      only('code', 'js', 'fleet', 'rust', 'synology', 'sdk'),
+      only('code', 'js', 'fleet', 'synology', 'sdk'),
     );
     expect(matchLanes(['server/crates/kroma-module-host/src/lib.rs'])).toEqual(
       only('code', 'rust', 'synology', 'sdk'),
@@ -170,7 +160,6 @@ describe('matchLanes', () => {
   });
 
   it('builds nothing for prose that lives inside a code tree', () => {
-    expect(matchLanes(['modules/README.md'])).toEqual(only());
     expect(matchLanes(['server/README.md'])).toEqual(only());
     expect(matchLanes(['packages/ui/src/components/README.md'])).toEqual(only());
   });

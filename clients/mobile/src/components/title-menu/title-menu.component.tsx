@@ -1,65 +1,60 @@
-import { useState } from 'react';
-import { buzz } from '#mobile/lib/buzz';
-import { useShownSheet } from './shown-sheet.hook';
-import { ActionSheet, type MoreEntry } from '#mobile/components/more-actions.component';
-import { RoundAction, RoundRow } from '#mobile/components/secondary-actions.component';
-import { type MenuTitle, type QuickAction, useQuickActions } from './quick-actions.hook';
+import { Menu, type MenuHold } from '@kromatv/ui/kit';
+import { type MenuTitle, subjectOf } from './menu-title';
+import { type QuickAction, useQuickActions } from './quick-actions.hook';
 import type { PhoneTitleMenuProps } from './title-menu-props';
 
-const entryOf = (action: QuickAction): MoreEntry => ({
-  key: action.id,
-  icon: action.icon,
-  label: action.label,
-  onSelect: action.run,
-});
+type TileProps = Pick<MenuHold, 'onLongPress' | 'delayLongPress'> & {
+  draw: PhoneTitleMenuProps['children'];
+};
 
-function RatingRow({
-  rating,
-  onPick,
-}: Readonly<{ rating: readonly QuickAction[]; onPick: (run: () => void) => void }>) {
+function Tile({ draw, onLongPress, delayLongPress }: Readonly<TileProps>) {
+  return draw(onLongPress && { onLongPress, delayLongPress });
+}
+
+const itemOf = ({ id, label, icon, run }: QuickAction) => (
+  <Menu.Item key={id} icon={icon} onSelect={run}>
+    {label}
+  </Menu.Item>
+);
+
+const choiceOf = ({ id, label, icon, run }: QuickAction) => (
+  <Menu.Item key={id} value={id} icon={icon} onSelect={run}>
+    {label}
+  </Menu.Item>
+);
+
+function TitleActions({ title }: Readonly<{ title: MenuTitle }>) {
+  const { lead, rating, reaction, marks, report } = useQuickActions(title);
   return (
-    <RoundRow>
-      {rating.map((action) => (
-        <RoundAction
-          key={action.id}
-          icon={action.icon}
-          label={action.label}
-          on={action.on}
-          onPress={() => onPick(action.run)}
-        />
-      ))}
-    </RoundRow>
+    <Menu.List>
+      {itemOf(lead)}
+      <Menu.Separator />
+      {rating.length > 0 ? (
+        <>
+          <Menu.Group row value={reaction ?? ''}>
+            {rating.map(choiceOf)}
+          </Menu.Group>
+          <Menu.Separator />
+        </>
+      ) : null}
+      {marks.map(itemOf)}
+      <Menu.Separator />
+      {itemOf(report)}
+    </Menu.List>
   );
 }
 
-function QuickSheet({ title, onClose }: Readonly<{ title: MenuTitle; onClose: () => void }>) {
-  const { name, lead, rating, marks, report } = useQuickActions(title);
-  const sheet = useShownSheet();
-  const pick = (run: () => void) => sheet.current?.dismiss(run);
+/** A tile whose long press opens its title's quick actions. They are worked out
+ *  once it is held, so a tile at rest reads nothing of its title. */
+export function TitleMenu({ title, children, lift = 'page' }: Readonly<PhoneTitleMenuProps>) {
   return (
-    <ActionSheet
-      ref={sheet}
-      title={name}
-      top={rating.length > 0 ? <RatingRow rating={rating} onPick={pick} /> : null}
-      entries={[lead, ...marks, report].map(entryOf)}
-      onDismiss={onClose}
-    />
-  );
-}
-
-/** A tile whose long press buzzes and opens a sheet of its title's quick
- *  actions, where the system has no context menu of its own. */
-export function TitleMenu({ title, children }: Readonly<PhoneTitleMenuProps>) {
-  const [held, setHeld] = useState(false);
-  return (
-    <>
-      {children({
-        onLongPress: () => {
-          buzz();
-          setHeld(true);
-        },
-      })}
-      {held ? <QuickSheet title={title} onClose={() => setHeld(false)} /> : null}
-    </>
+    <Menu.Root label={subjectOf(title).name}>
+      <Menu.Region asChild lift={lift}>
+        <Tile draw={children} />
+      </Menu.Region>
+      <Menu.Panel>
+        <TitleActions title={title} />
+      </Menu.Panel>
+    </Menu.Root>
   );
 }

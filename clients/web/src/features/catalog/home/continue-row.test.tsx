@@ -2,7 +2,13 @@ import type { ContinueItem } from '@kromatv/client/media';
 import { I18nProvider } from '@kromatv/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+interface TitlesProps {
+  entries: readonly ContinueItem[];
+  renderHeading: (title: string) => ReactNode;
+}
 
 const KEY = ['continue-watching'];
 
@@ -22,8 +28,11 @@ vi.mock('#web/shared/lib/providers/web-runtime', () => ({
   }),
 }));
 vi.mock('@kromatv/app', () => ({
-  ContinueRail: ({ entries }: { entries: readonly ContinueItem[] }) => (
-    <p>{entries.length} to resume</p>
+  ContinueTitles: ({ entries, renderHeading }: Readonly<TitlesProps>) => (
+    <>
+      {renderHeading('Continue watching')}
+      <p>{entries.length} to resume</p>
+    </>
   ),
   LandscapeSkeleton: () => <p>pending</p>,
 }));

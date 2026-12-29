@@ -22,16 +22,22 @@ describe('what a chip claims about itself', () => {
     expect(state('Avec des manquants', 'aria-pressed')).toBe('false');
   });
 
-  it('keeps the vocabulary a call site chose for one option of a set', () => {
+  it('says the one chosen of a set as a button says it', () => {
     render(<Chip label="Films" active selected onPress={() => {}} />);
 
-    expect(state('Films', 'aria-selected')).toBe('true');
-    expect(state('Films', 'aria-pressed')).toBeNull();
+    expect(state('Films', 'aria-pressed')).toBe('true');
+    expect(state('Films', 'aria-selected')).toBeNull();
   });
 
   it('lets a call site state the toggle itself, against the fill if it must', () => {
     render(<Chip label="Films" active pressed={false} onPress={() => {}} />);
 
     expect(state('Films', 'aria-pressed')).toBe('false');
+  });
+
+  it('counts aloud what it counts on screen', () => {
+    render(<Chip label="Films" count={12} />);
+
+    expect(screen.getByLabelText('Films, 12').textContent).toBe('Films12');
   });
 });

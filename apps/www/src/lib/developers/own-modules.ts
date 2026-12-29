@@ -21,6 +21,7 @@ export interface OwnModule {
 export function ownModules(modules: readonly SiteModule[]): OwnModule[] {
   return TEACHES.flatMap(([id, teaches]) => {
     const mod = modules.find((one) => one.id === id);
-    return mod ? [{ mod, teaches: teaches(), source: `${site.repo}/tree/main/modules/${id}` }] : [];
+    const source = `${site.modulesRepo}/tree/main/modules/${id}`;
+    return mod ? [{ mod, teaches: teaches(), source }] : [];
   });
 }

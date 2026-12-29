@@ -1,0 +1,8 @@
+{
+  "error.librariesLeftOut": "Esta lista deixa de fora bibliotecas que este servidor tem: {libraries}. Mantenha cada uma, com o ID mostrado entre parênteses. Para remover uma biblioteca, exclua-a.",
+  "error.librariesNotAList": "A configuração “libraries” precisa ser uma lista de bibliotecas.",
+  "error.libraryFoldersShared": "A biblioteca {library} já tem arquivos nestas pastas. Um arquivo pertence a uma só biblioteca: escolha outras pastas ou altere as de {library}.",
+  "error.libraryListUnreadable": "O KROMA não consegue ler a lista de bibliotecas deste servidor. Salve de novo a configuração “libraries” para continuar.",
+  "error.libraryListUnreadableKeep": "O KROMA não consegue ler a lista de bibliotecas deste servidor. Suas bibliotecas não foram alteradas. Salve de novo a configuração “libraries” mantendo cada uma, com o ID mostrado entre parênteses: {libraries}.",
+  "error.libraryNotFound": "Biblioteca não encontrada"
+}

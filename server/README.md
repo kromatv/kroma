@@ -12,7 +12,7 @@ It does four things:
 3. Range-streams the original media files to clients.
 4. Hosts the modules: it runs each installed `.kmod` as a WebAssembly component
    and reverse-proxies `/api/module/<id>/*` to it. See
-   [`modules/README.md`](../modules/README.md).
+   [the module guides](../docs/modules/README.md).
 
 `server/` is a cargo workspace, and the layers are its crates: `kroma-domain`
 holds the entities below, `kroma-db` all the SQL, `kroma-media` reading and

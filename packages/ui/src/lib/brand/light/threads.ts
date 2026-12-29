@@ -1,5 +1,5 @@
 import { COMES, OUTLINES } from './lettering';
-import { type Band, bandsOf } from './mesh';
+import { type Band, bandsOf, type Layout } from './mesh';
 import { chance, mix, within } from './numbers';
 import { type Bow, bowAt, type Point, triosOf } from './outline';
 import { deepLetterTone, type Letter, letterTone } from './palette';
@@ -218,14 +218,17 @@ function strandsOf(written: Written, n: number): Band<Step>[] {
   }));
 }
 
+/** The numbers of each point of `threads`. */
+export const THREAD: Layout = [
+  ['aAt', 3],
+  ['aOut', 3],
+  ['aKind', 4],
+  ['aTone', 4],
+];
+
 /** The lights that leave the wheel and run once around each letter. */
 export const threads = () =>
   bandsOf(
-    [
-      ['aAt', 3],
-      ['aOut', 3],
-      ['aKind', 4],
-      ['aTone', 4],
-    ],
+    THREAD,
     WRITTEN.flatMap((written, n) => strandsOf(written, n)),
   );

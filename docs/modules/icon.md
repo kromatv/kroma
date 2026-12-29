@@ -9,9 +9,8 @@ without a page.
 
 - A module project, such as the one [Write your first module](first-module.md)
   creates.
-- Inside the KROMA repository, `bun run kroma icon` is `bun run kroma icon`, run
-  from the repository root with the module's folder:
-  `bun run kroma icon modules/tv.acme.notes`.
+- In a repository that holds several modules, the command runs from its root
+  with the module's folder: `bun run kroma icon modules/tv.acme.notes`.
 
 ## Draw it in the studio
 
@@ -24,6 +23,10 @@ bun run kroma icon
 Your browser opens on `http://localhost:4141`, with the icon the module has.
 Each change is written to `icon.svg` a moment after you make it. The studio
 stops with Ctrl+C.
+
+With no module yet, run `bunx @kromatv/sdk icon` in any folder. The studio opens
+on a new icon and writes no file: **Download** gives you its `icon.svg`, to put
+beside a `module.json` later. Download it before you stop the studio.
 
 - The left column holds what stands on the icon: an icon, one to three
   letters, or your own SVG.

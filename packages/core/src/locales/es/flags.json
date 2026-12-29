@@ -1,4 +1,6 @@
 {
+  "flags.newLayouts": "Nuevo inicio",
+  "flags.newLayoutsHint": "El inicio se abre con una presentación, y cada una de sus secciones tiene su propia forma.",
   "flags.previewClips": "Clips de los títulos",
   "flags.previewClipsHint": "Al detenerse en un título, se reproducen unos segundos. El servidor crea estos clips cuando nadie usa KROMA.",
   "flags.watchTogether": "Ver en grupo",

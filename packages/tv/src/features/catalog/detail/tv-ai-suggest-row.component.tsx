@@ -43,9 +43,11 @@ function Shelf({ title, reason, children }: Readonly<ShelfProps>) {
 }
 
 function PendingRing() {
+  const t = useT();
   const progress = useEstimatedProgress();
   return (
     <ProgressRing
+      label={t('content.aiSuggestionsLoading')}
       value={progress}
       size={26}
       thickness={3}

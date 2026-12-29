@@ -111,4 +111,4 @@ else (`zod`, an icon set, your own code) is bundled.
 
 Start with [Write your first module](https://github.com/kromatv/kroma/blob/main/docs/modules/first-module.md).
 Every guide and the reference are listed in
-[`modules/README.md`](https://github.com/kromatv/kroma/blob/main/modules/README.md).
+[`docs/modules`](https://github.com/kromatv/kroma/blob/main/docs/modules/README.md).

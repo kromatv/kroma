@@ -1,9 +1,15 @@
 import type { DiscoverType } from '@kromatv/client/discovery';
-import type { BandAsk, BandPage, ItemId, MediaItem, ShowId } from '@kromatv/client/media';
+import type {
+  BandAsk,
+  BandPage,
+  ItemId,
+  MediaItem,
+  SectionLayoutRequest,
+  ShowId,
+} from '@kromatv/client/media';
 import type { QueryClient } from '@kromatv/client/query';
 import { type HomeEntry, tmdbIdOf } from '@kromatv/core';
 import { queryOptions } from '@tanstack/react-query';
-import { HOME_LAYOUTS } from '#web/shared/lib/catalog/home-layouts';
 import { listedShows } from '#web/shared/lib/catalog/listed-shows';
 import { readShowBundle } from '#web/shared/lib/catalog/show-bundle';
 import {
@@ -17,7 +23,7 @@ import {
 /** Query factories capture the API client owned by this router. */
 export function createQueries(client: QueryClient) {
   const asFilm = (item: MediaItem) => toMovieView(client, item);
-  const home = () => client.query.media.homeCards({ layouts: HOME_LAYOUTS });
+  const homeOf = () => client.query.media.homeCards().queryKey;
   const shows = ['shows', 'view'] as const;
 
   const catalogQueries = {
@@ -56,7 +62,7 @@ export function createQueries(client: QueryClient) {
       queryOptions({
         queryKey: [...client.query.media.show(id).queryKey, 'bundle'],
         queryFn: ({ client: cache }) => {
-          const listed = listedShows(cache, { shows, home: home().queryKey }).find(
+          const listed = listedShows(cache, { shows, home: homeOf() }).find(
             (show) => show.id === id,
           );
           return readShowBundle(client, { id, listedAs: tmdbIdOf(listed?.metadata?.tmdbId) });
@@ -90,7 +96,9 @@ export function createQueries(client: QueryClient) {
 
   // Only mount once `ready && user`.
   const userQueries = {
-    home,
+    home: (layouts: readonly SectionLayoutRequest[]) => client.query.media.homeCards({ layouts }),
+
+    homeOf,
 
     bands: (browse: BandPage, ask: BandAsk) => client.query.media.bandCards(browse, ask),
 

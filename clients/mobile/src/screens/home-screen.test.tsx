@@ -33,9 +33,8 @@ vi.mock('react-native', async (importOriginal) => ({
 }));
 vi.mock('@kromatv/app', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@kromatv/app')>()),
-  ContinueRail: ({ entries }: Readonly<{ entries: ContinueItem[] }>) => (
-    <p>{`resume ${entries.length}`}</p>
-  ),
+  ContinueTitles: ({ entries }: Readonly<{ entries: ContinueItem[] }>) =>
+    entries.length > 0 ? <p>{`resume ${entries.length}`}</p> : null,
   HeroCarousel: ({ entries }: Readonly<Pick<HeroCarouselProps, 'entries'>>) => (
     <p>{`featured ${entries.length}`}</p>
   ),
@@ -55,6 +54,9 @@ vi.mock('#mobile/components/home/my-list-rail.component', () => ({
   MyListRail: ({ filter }: Readonly<{ filter: TitleFilter }>) => <p>{`my list ${filter}`}</p>,
 }));
 vi.mock('#mobile/components/home/rooms-now-rail.component', () => ({ RoomsNowRail: () => null }));
+vi.mock('#mobile/player/ahead/ready-to-play.component', () => ({
+  ReadyToPlay: ({ id }: Readonly<{ id: string }>) => <span>{`${id} got ready`}</span>,
+}));
 vi.mock('#mobile/components/ui', () => ({
   Loading: ({ label }: Readonly<{ label: string }>) => <p>{label}</p>,
   SectionTitle: ({ children }: Readonly<{ children: string }>) => <h2>{children}</h2>,
@@ -128,8 +130,17 @@ describe('Home', () => {
     });
 
     expect(await screen.findByText('resume 1')).toBeTruthy();
-    expect(shown()).toEqual(['section top', 'resume 1', 'section recent', 'section my-list']);
+    expect(shown()).toEqual(['featured 1', 'resume 1', 'section recent', 'section my-list']);
     expect(phone.asked).not.toContain('/home/featured');
+  });
+
+  it('has the title watched last got ready to go on, once it is drawn', async () => {
+    const [last, before] = [film(), { ...film(), id: 'before' }];
+    served([section('recent', 'rail')], { '/continue': [resumeOf(last), resumeOf(before)] });
+    await screen.findByText('resume 2');
+
+    expect(await screen.findByText(`${last.id} got ready`)).toBeTruthy();
+    expect(screen.queryByText('before got ready')).toBeNull();
   });
 
   it('stands in for what an older server leaves out', async () => {
@@ -156,7 +167,7 @@ describe('Home', () => {
     ['an older one', [section('recent', 'rail')], [HOME, '/continue', '/home/featured']],
   ])('asks %s for everything again on a pull', async (_server, home, asked) => {
     served(home, { '/home/featured': FILM });
-    await screen.findByText(/^section/);
+    await screen.findByText(/^(featured|section)/);
     await waitFor(() => expect(phone.asked).toEqual(expect.arrayContaining(asked)));
     phone.asked.length = 0;
 

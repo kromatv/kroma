@@ -2,6 +2,7 @@ import { ShowId } from '@kromatv/client/media';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '#mobile/lib/deferred.fixture';
+import { HOME_LAYOUTS } from '#mobile/lib/home-sections';
 import { catalogueClient, episode, filmCard, seriesCard } from './catalogue.fixture';
 import { detailTargets, warmReads } from './warm-reads';
 
@@ -21,6 +22,7 @@ function warmed(downloadedShows: string[] = []) {
     client,
     queryClient,
     downloadedShows: downloadedShows.map((id) => ShowId.parse(id)),
+    layouts: HOME_LAYOUTS,
   };
   return { source, asked };
 }
@@ -34,14 +36,20 @@ describe('warmReads', () => {
     expect(asked).toEqual(
       expect.arrayContaining(['/movies?view=card', '/shows?view=card', '/my-list', '/continue']),
     );
-    expect(asked.some((path) => path.startsWith('/home?view=card'))).toBe(true);
+    const layouts = encodeURIComponent(HOME_LAYOUTS.join(','));
+    expect(asked).toContainEqual(expect.stringContaining(`/home?view=card&layouts=${layouts}`));
   });
 
   it('asks for a list once the one before it is in', async () => {
     const films = deferred<unknown>();
     const { client, asked } = catalogueClient({ ...LISTS, '/movies?view=card': films.promise });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const warming = warmReads({ client, queryClient, downloadedShows: [] });
+    const warming = warmReads({
+      client,
+      queryClient,
+      downloadedShows: [],
+      layouts: HOME_LAYOUTS,
+    });
     await vi.waitFor(() => expect(asked).toContain('/movies?view=card'));
     const meanwhile = [...asked];
 
@@ -62,6 +70,14 @@ describe('warmReads', () => {
     );
     expect(asked).toContain('/shows/s2/up-next');
     expect(asked).not.toContain('/items/m2');
+  });
+
+  it('reads the title being watched, for its player to open at once', async () => {
+    const { source, asked } = warmed();
+
+    await warmReads(source);
+
+    expect(asked).toContain('/items/s2-s1e3');
   });
 
   it('leaves a read answered moments ago alone', async () => {

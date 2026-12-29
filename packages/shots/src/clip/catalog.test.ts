@@ -72,11 +72,10 @@ describe('the catalog key of a text on screen', () => {
 });
 
 describe('the messages of the product', () => {
-  it('hold the core catalogs and the modules, under their language', () => {
+  it('hold the core catalogs, under their language', () => {
     const messages = catalogMessages(REPO, ['en']);
 
     expect(messages.get('en:common.cancel')).toBe('Cancel');
-    expect(messages.get('en:nav.vpn')).toBe('VPN');
   });
 
   it('hold nothing for a language with no catalog', () => {

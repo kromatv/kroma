@@ -1,7 +1,7 @@
 import { COMPILED, reactCompiler } from '@kromatv/bundler/react-compiler';
 import type { Plugin } from 'vite';
 
-const AS_WRITTEN = [COMPILED.exclude, /\.(?:test|fixture|widget)\.tsx?$/, /\/modules\/tv\./];
+const AS_WRITTEN = [COMPILED.exclude, /\.(?:test|fixture|widget)\.tsx?$/];
 const CACHE_CHECK = /^([ \t]*)if \((\$\d*\[)/gm;
 
 /** The compiler for the unit tests, which run a component as the apps ship it.

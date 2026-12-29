@@ -1,5 +1,5 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { useT } from '@kromatv/ui';
+import { useEndsAt, useT } from '@kromatv/ui';
 import {
   Badge,
   Box,
@@ -15,7 +15,6 @@ import {
   percentUnderWay,
   remainingMs,
 } from '#tv/features/catalog/detail/episode-facts';
-import { useEndsAt } from '#tv/shared/ui';
 
 interface EpisodeTextProps {
   episode: MediaItem;

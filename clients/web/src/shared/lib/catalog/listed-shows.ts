@@ -12,6 +12,6 @@ const showsOf = ({ items }: CardSection): Show[] =>
 /** The shows of the lists `cache` already holds: those of Series, then of the home. */
 export function listedShows(cache: QueryClient, keys: ListKeys): Show[] {
   const listed = cache.getQueryData<Show[]>(keys.shows) ?? [];
-  const onHome = cache.getQueryData<CardSection[]>(keys.home) ?? [];
-  return [...listed, ...onHome.flatMap(showsOf)];
+  const onHome = cache.getQueriesData<CardSection[]>({ queryKey: keys.home });
+  return [...listed, ...onHome.flatMap(([, sections]) => sections ?? []).flatMap(showsOf)];
 }

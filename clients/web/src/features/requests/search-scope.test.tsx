@@ -33,9 +33,9 @@ describe('the search scope switch', () => {
   it('marks the part shown and hands back the one picked', () => {
     const onScopeChange = show({ library: 3, discover: 1 }, 'library');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Discover' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discover, 1' }));
 
-    expect(screen.getByRole('button', { name: 'Library' }).getAttribute('aria-pressed')).toBe(
+    expect(screen.getByRole('button', { name: 'Library, 3' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
     expect(onScopeChange).toHaveBeenCalledWith('discover');

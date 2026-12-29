@@ -2,7 +2,7 @@
 //! console reads.
 
 use kroma_engine::infra;
-use tracing_appender::non_blocking::WorkerGuard;
+use tracing_appender::non_blocking::{NonBlocking, NonBlockingBuilder, WorkerGuard};
 use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, Layer};
 
@@ -24,6 +24,10 @@ const DEFAULT_FILTER: &str = "warn,\
 /// own.
 const KEEP_DAYS: usize = 30;
 
+/// Lines that wait for a slow disk before the next ones are dropped. The queue
+/// takes its whole size at the start, 32 bytes a line.
+const WAITING_LINES: usize = 16_384;
+
 /// Whose spans the profiler times: `#[tracing::instrument]` on a function of
 /// these crates is enough for it to appear in the performance reports.
 const PROFILED_TARGETS: &[&str] = &["kroma"];
@@ -41,9 +45,9 @@ pub fn init_tracing(log_dir: &std::path::Path) -> Vec<WorkerGuard> {
 fn subscriber(
     log_dir: &std::path::Path,
 ) -> (impl tracing::Subscriber + Send + Sync + 'static, Vec<WorkerGuard>) {
-    let (console, console_guard) = tracing_appender::non_blocking(std::io::stdout());
+    let (console, console_guard) = unhurried(std::io::stdout());
     let (file_layer, file_guard) = rolling_file(log_dir)
-        .map(tracing_appender::non_blocking)
+        .map(unhurried)
         .map(|(writer, guard)| {
             let layer = tracing_subscriber::fmt::layer()
                 .with_ansi(false)
@@ -62,6 +66,12 @@ fn subscriber(
         .with(kroma_perf::span_layer(PROFILED_TARGETS));
     let guards = std::iter::once(console_guard).chain(file_guard).collect();
     (subscriber, guards)
+}
+
+fn unhurried(writer: impl std::io::Write + Send + 'static) -> (NonBlocking, WorkerGuard) {
+    NonBlockingBuilder::default()
+        .buffered_lines_limit(WAITING_LINES)
+        .finish(writer)
 }
 
 fn rolling_file(log_dir: &std::path::Path) -> Option<RollingFileAppender> {

@@ -40,20 +40,19 @@ export function packageVersion(version: string): string | null {
   return `${major}.${minor}.${patch}`;
 }
 
-/** Set `"version"` in a webOS appinfo.json. Parsed and re-serialised rather than
- * regex-replaced: `version` is not the only key that could match one. */
 const appinfoSchema = z
-  .object({ version: z.string().max(128).optional() })
+  .object({ id: z.string().max(128).optional(), version: z.string().max(128).optional() })
   .catchall(z.json())
   .refine((value) => Object.keys(value).length <= 256);
 
-export function stampAppinfo(source: string, version: string): string {
+/** Set the id or the version of a webOS appinfo.json. Parsed and re-serialised
+ * rather than regex-replaced: neither key is the only one that could match. */
+export function stampAppinfo(source: string, fields: { id?: string; version?: string }): string {
   if (source.length > 1_000_000) {
     throw new Error('appinfo.json exceeds 1 MB');
   }
   const info = appinfoSchema.parse(JSON.parse(source));
-  info.version = version;
-  return `${JSON.stringify(info, null, 2)}\n`;
+  return `${JSON.stringify({ ...info, ...fields }, null, 2)}\n`;
 }
 
 /** Set the `version` attribute on a Tizen config.xml's root `<widget>`. Scoped to
@@ -71,7 +70,10 @@ export function stampConfigXml(source: string, version: string): string {
 }
 
 const MANIFEST: Record<string, { file: string; stamp: (src: string, v: string) => string }> = {
-  'appinfo.json': { file: 'appinfo.json', stamp: stampAppinfo },
+  'appinfo.json': {
+    file: 'appinfo.json',
+    stamp: (source, version) => stampAppinfo(source, { version }),
+  },
   'config.xml': { file: 'config.xml', stamp: stampConfigXml },
 };
 

@@ -106,7 +106,10 @@ describe('the show bundle', () => {
       { type: 'movie', item: { id: 'm1' } },
       { type: 'show', show: show('s1', [], 1396) },
     ];
-    cache.setQueryData([...userQueries.home().queryKey], [{ id: 'row', title: 'Row', items }]);
+    cache.setQueryData(
+      [...userQueries.home(['hero']).queryKey],
+      [{ id: 'row', title: 'Row', items }],
+    );
     c.media.show.mockReturnValue(new Promise(() => undefined));
 
     void run(catalogQueries.showBundle(ShowId.parse('s1')), cache);

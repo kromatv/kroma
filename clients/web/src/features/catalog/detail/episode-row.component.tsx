@@ -24,22 +24,33 @@ type HeldRow = Readonly<{
   onToggleWatched: () => void;
 }>;
 
-/** An episode on disk. The whole row plays it, and the buttons at its end act
- * inside the row rather than as a second stop beside it. */
+/** An episode on disk. The whole row plays it. The buttons at its end lie over the row and not in
+ * it: a screen reader finds nothing inside a button. */
 export function EpisodeRow({ episode, watched, progress, onPlay, onToggleWatched }: HeldRow) {
   const t = useT();
-  const name = episodeName(episode);
+  const name = `${episode.episode}. ${episodeName(episode)}`;
+  const facts = titleRuntime(t, episode);
   return (
-    <Focusable sv={episodeRow} vars={{ watched }} label={name} onPress={onPlay}>
-      <EpisodeStill episode={episode} watched={watched} progress={progress} />
-      <EpisodeText
-        name={`${episode.episode}. ${name}`}
-        tone={watched ? 'white/55' : 'text'}
-        facts={titleRuntime(t, episode)}
-        overview={episode.metadata?.overview}
-      />
-      <EpisodeButtons episode={episode} watched={watched} onToggleWatched={onToggleWatched} />
-    </Focusable>
+    <Box>
+      <Focusable
+        sv={episodeRow}
+        vars={{ watched }}
+        label={[name, facts, watched ? t('content.watched') : ''].filter(Boolean).join(', ')}
+        onPress={onPlay}
+      >
+        <EpisodeStill episode={episode} watched={watched} progress={progress} />
+        <EpisodeText
+          name={name}
+          tone={watched ? 'white/55' : 'text'}
+          facts={facts}
+          overview={episode.metadata?.overview}
+        />
+        <Box style={episodeRowStyles.room} />
+      </Focusable>
+      <Box style={episodeRowStyles.buttons}>
+        <EpisodeButtons episode={episode} watched={watched} onToggleWatched={onToggleWatched} />
+      </Box>
+    </Box>
   );
 }
 

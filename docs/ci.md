@@ -35,9 +35,7 @@ lanes ─┬─ checks (typecheck + lint, js; else format)    code
        ├─ desktop (cargo check, Linux mpv path)         desktop
        ├─ sdk (the npm package, staged and smoked)      sdk, off on a push to main
        ├─ rust (server, module host, server clippy)     rust
-       ├─ rust (modules)                                rust
-       ├─ rust (modules as components)                  components
-       ├─ module audit                                  audit
+       ├─ modules (kromatv/modules on this SDK)         modules
        ├─ sonar ◄── test-report + rust (one lcov)       SONAR_TOKEN present
        └─ required ◄── lanes + every job above but sonar,
                        then the requirement index       spec
@@ -141,7 +139,7 @@ history, and `deploy.yml` reads the Release body at the candidate's sha, so a
 note merged without a new candidate would ship the old one.
 
 Every other lane excludes prose, including the markdown that lives inside a code
-tree. `modules/README.md` used to open the rust lane, where the shard list is
+tree. A module's README used to open the rust lane, where the shard list is
 computed from the cargo graph a file reaches: a README reaches none, the matrix
 came out empty, and the job that aggregates the shards read that as a failure.
 A docs change cannot build anything, so now it matches nothing either.
@@ -150,9 +148,7 @@ A unit test (`*.test.ts`, `*.test.tsx`, and the fixtures of `packages/ci-tools`
 and `packages/cli`) opens **code** alone, which lints, types and runs it: no
 build reads one. Until 2026-12-25 seven tests under `packages/ci-tools` and
 `clients/tv-native/modules` sent a pull request of 755 files to the two Mac
-jobs, which waited hours for a runner. A module's pages, `modules/*/ui/**`,
-open **fleet** and not **rust** for the same reason: the Rust jobs install no
-npm package, so they never read one.
+jobs, which waited hours for a runner.
 
 `bun run typecheck` is `ci typecheck`: every workspace's own script, one per
 core at a time. `bun run --filter '*'` starts all thirty-seven at once, and
@@ -225,32 +221,21 @@ there and never empties the head. On a four-core machine the whole suite with co
 went from 869 s to 701 s.
 
 Rust runs clippy and then every test under `cargo llvm-cov`, but only for the
-workspaces a change can reach. `lanes` reads the path dependencies of every
-crate from the `Cargo.toml` files, the server's one crate at a time, its
-`workspace = true` entries resolved through `server/Cargo.toml`: a module
-change runs that module and whatever links it, and a server change runs the
-server and every module that links a crate that changed, directly or through
-another crate. A module links the SDK and the crates under it, never the
-engine, so a change to `kroma-engine`, to the server's own package or to the
-core catalogs (the engine embeds them) runs no module. `server/Cargo.toml` is
-every crate's, since each inherits its dependencies from there, and
-`server/Cargo.lock` reaches only what the server workspace builds: the
-server, the test runner and the audit host. Each module locks its own. The
-workspaces then split into parallel `Rust (...)` jobs: every module in one,
-`Rust (modules)`, with one cache entry saved from `main` only
-(`CARGO_PROFILE_DEV_DEBUG=0` keeps debug info out of it), and the server in
-three. A module's own tests and clippy take 10 to 45 seconds and a runner's
-setup about two minutes, so the four groups of five this replaced spent three
-setups and three queue slots on every Rust run. `Rust (server clippy)` lints it,
-`Rust (server)` runs its tests (`--part core`), and `Rust (module host)` runs
-the tests of the four crates that build and run WebAssembly components
-(`--part host`): the supervisor, the wasm host, the audit host and the test
-runner. Those were two thirds of the server's test time, one binary after
-another behind the rest. `Rust (module host)` runs only when one
-of those four crates is reached, which leaves it out of a change to the engine or
+crates a change can reach. `lanes` reads the path dependencies of every crate of
+the server from the `Cargo.toml` files, its `workspace = true` entries resolved
+through `server/Cargo.toml`. `server/Cargo.toml` is every crate's, since each
+inherits its dependencies from there, and `server/Cargo.lock` reaches them all.
+The work splits into three parallel `Rust (...)` jobs
+(`CARGO_PROFILE_DEV_DEBUG=0` keeps debug info out of their caches).
+`Rust (server clippy)` lints it, `Rust (server)` runs its tests (`--part core`),
+and `Rust (module host)` runs the tests of the four crates that build and run
+WebAssembly components (`--part host`): the supervisor, the wasm host, the audit
+host and the test runner. Those were two thirds of the server's test time, one
+binary after another behind the rest. `Rust (module host)` runs only when one of
+those four crates is reached, which leaves it out of a change to the engine or
 to the server's own handlers. The two test jobs read the `rust-server` cache, and
-the core one writes it. `bun run ci rust test --only <id,id>` runs the same on a
-laptop, the whole server when no `--part` is given. The clippy job keeps a
+the core one writes it. `bun run ci rust test` runs the same on a laptop, the
+whole server when no `--part` is given. The clippy job keeps a
 `rust-server-clippy` entry of its own: clippy checks every dependency in a
 mode the test build does not share, and without one it checked all of them
 again on every run (five and a half minutes). `required` waits for
@@ -308,35 +293,39 @@ lane, **tvos**, is the app's Expo config, its `modules/`, `plugins/` and
 `targets/` without the modules' Android sources, the packages it links and the
 install. It is part of `required`.
 
-`Module audit` runs `kroma audit` on every module a change can reach, and on
-every module when the audit host or a crate under it changed (the supervisor,
-the wasm host, the server's lockfile): `bun run ci rust audit --only <id,id>`.
-A change that reaches neither skips it. It builds each component, starts it
-alone behind a network that records every connection and lets none out, drives
-it, and fails when a module attempted a connection, a program or a file outside
-what its manifest declares. The log names the attempt. See "Auditing a module
-on its own" in [`module-security.md`](module-security.md). Its `rust-audit`
-entry keeps the audit host's dependencies in `server/target` and the modules'
-components in `target/kmod`: without it the host took four and a half minutes
-to build before the first module started.
+`Modules on this SDK` runs the checks of
+[kromatv/modules](https://github.com/kromatv/modules) against the SDK a change
+would publish. The official modules live there, on a pinned `@kromatv/sdk`, so
+nothing here would otherwise say that a change breaks them. The job stages the
+SDK, clones that repository beside this one, installs the package in it and runs
+one leg of its CI:
 
-`Rust (modules as components)` runs the tests of every module a change can
-reach a second time, and of every module when the test runner or a crate under
-it changed (the wasm host, the server's lockfile), built for `wasm32-wasip2`
-with the features each bundle ships: `bun run ci rust wasm-test --only
-<id,id>`, or `bun run modules:test:wasm` for all of them. `.cargo/config.toml`
-names `kroma-wasm-test-runner` as that target's runner, so cargo hands it each
-test binary. It compiles the binary as a component on `kroma-wasm-host`'s
-linker and runs every test in an instance of its own, in parallel: a scratch
-dir and the module's folder each at its own path, a real SQLite behind the
-`sql` import, every other import refused, one thread and no socket. A native
-build follows an absolute symlink and starts threads where a component cannot,
-and this job is where that difference fails a test. The runner builds once per
-run, on the dependencies the job's `rust-components` entry keeps in
-`target/wasm-test-runner` (wasmtime and Cranelift, optimised: two and a half
-minutes cold), and the modules' test builds in `target/kmod` come from the
-same entry. On a warm laptop the whole run takes about two minutes. It is part
-of `required`.
+- `pages`: the manifests, the types of the pages and their tests. It runs when
+  the `sdk` lane is on.
+- `crates`: clippy and `cargo test` in every module.
+- `components`: the same tests, each built for `wasm32-wasip2` and run as a
+  component on the server's own host. A native build follows an absolute
+  symlink and starts threads where a component cannot, and this leg is where
+  that difference fails a test.
+- `audit`: `kroma audit`, which starts each component alone behind a network
+  that records every connection and lets none out, and fails when a module
+  attempted something its manifest does not declare. See "Auditing a module on
+  its own" in [`module-security.md`](module-security.md).
+
+The last three run when a change reaches a crate the SDK carries, or the `kroma`
+CLI. A change to the test runner alone runs `components`, and one to the audit
+host alone runs `audit`. A leg that fails here is run a second time on the SDK of
+`main`: when that fails too, the change did not cause it, and the job passes with
+a warning. It also passes with a warning when the title says the change breaks
+something (`feat!:`), since kromatv/modules follows a break in the pull request
+that raises its SDK. The job holds no secret, for it runs code of another
+repository. Locally:
+
+```bash
+bun run ci sdk stage --version 0.0.0-ci.1
+git clone https://github.com/kromatv/modules ../modules
+bun run ci sdk modules pages --dir ../modules   # or crates, components, audit
+```
 
 Sonar reads the two lcov files the gates produced. Nothing runs twice. Rust
 coverage is absent on a change that touched no Rust, which is fine: the
@@ -873,7 +862,7 @@ copies go before anything a run still reads.
 
 | entry | size | written by |
 |---|---|---|
-| `rust` (server + modules, instrumented) | ~1.0 GB | ci.yml on main |
+| `rust-server` (instrumented) | ~1.0 GB | ci.yml on main |
 | `desktop-check` | ~0.4 GB | ci.yml on main |
 | `desktop-release` x4 (both Macs, Windows, Linux) | ~1.6 GB | _release-desktop.yml, desktop-autoupdate.yml |
 | `dd-tvnative-v1-*`, `dd-mobile-v1-*` | ~0.8 + 0.6 GB, one each | the Apple jobs, pruned to one |
@@ -883,7 +872,7 @@ copies go before anything a run still reads.
 | `ccache-androidtv-release-v2-*`, `ccache-mobile-release-v2-*`, `ccache-androidtv-debug-v2-*` | measured on their first save, at most 1 GB each | the release Android jobs, ci.yml on main |
 | `ccache-mobile-ios-sim-v1-*`, `ccache-tvnative-debug-v1-*` | measured on their first save, at most 1 GB each | ci.yml on main |
 | `synology-v4`, `synology-aarch64-v1` | measured on their first save | synology.yml |
-| `rust-server-clippy`, `rust-components`, `rust-audit`, `rust-modules` | measured on their first save | ci.yml on main |
+| `rust-server-clippy`, `modules-crates`, `modules-components`, `modules-audit` | measured on their first save | ci.yml on main |
 
 About 9 GB with every entry warm, down from 11.9 GB, and the run that used
 to evict the Rust tree no longer does. Half of what is left is two pairs

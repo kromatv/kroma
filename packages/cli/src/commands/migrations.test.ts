@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { manifestOf, put } from '../module-files.fixture';
 import { findProjects, type Project } from '../project';
-import { repoRoot } from '../scaffold/versions';
 import { digest, LOCK, lockMigrations, migrationProblems } from './migrations';
 
 const NOTES = 'CREATE TABLE notes (id TEXT PRIMARY KEY);\n';
@@ -120,15 +119,5 @@ describe('migrationProblems', () => {
     expect(problems).toEqual([
       'tv.acme.notes: migrations/0001_notes.sql is not locked yet: `kroma check --fix` locks it',
     ]);
-  });
-});
-
-describe('the modules in this repository', () => {
-  it('have every migration locked and unchanged since', () => {
-    const root = repoRoot(import.meta.dirname) ?? '';
-
-    const problems = findProjects([], root).flatMap(migrationProblems);
-
-    expect(problems).toEqual([]);
   });
 });

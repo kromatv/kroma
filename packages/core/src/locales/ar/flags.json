@@ -1,4 +1,6 @@
 {
+  "flags.newLayouts": "الصفحة الرئيسية الجديدة",
+  "flags.newLayoutsHint": "تبدأ الصفحة الرئيسية بعرض شرائح، ولكل قسم فيها شكله الخاص.",
   "flags.previewClips": "مقاطع المعاينة",
   "flags.previewClipsHint": "تُعرض بضع ثوانٍ من العمل عند التوقف عليه. يصنع الخادم هذه المقاطع عندما لا يستخدم أحد KROMA.",
   "flags.watchTogether": "المشاهدة معًا",

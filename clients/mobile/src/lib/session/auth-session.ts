@@ -9,6 +9,8 @@ export interface AuthSession {
   user: User | null;
   servers: ServerEntry[];
   accounts: MobileAccount[];
+  /** The profile whose credential its server ended, until somebody comes in. */
+  expired: User | null;
   /** The profiles taken off the picker, which their server may still offer. */
   removed: readonly ProfilePointer[];
   connect: (url: string) => Promise<void>;
@@ -20,12 +22,12 @@ export interface AuthSession {
   adopt: (serverUrl: string, result: AuthResult) => void;
   // PIN-locked profiles need `pin` (401 body `pinRequired: true` otherwise).
   switchAccount: (account: MobileAccount, pin?: string) => Promise<void>;
-  /** Opens a remembered profile with its server out of reach, on what the
-   *  phone kept of it. `pin`, checked on the phone, is spent once the server
-   *  answers again. */
-  enterOffline: (account: MobileAccount, pin?: string) => Promise<void>;
+  /** Opens a remembered profile at once, on what the phone kept of it, while
+   *  its server signs it in. A server out of reach leaves it open, and one that
+   *  refuses the credential, or `pin`, which the phone checked, closes it. */
+  openKept: (account: MobileAccount, pin?: string) => Promise<void>;
   /** Clear the PIN-verified flag the server keeps on a stored credential, so
-   *  the next exchange re-prompts. */
+   *  the next exchange re-prompts. An exchange asked meanwhile waits for it. */
   relockAccount: (account: MobileAccount) => Promise<void>;
   switchProfile: () => void;
   signOut: () => void;

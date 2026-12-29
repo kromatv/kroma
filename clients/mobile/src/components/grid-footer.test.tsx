@@ -5,6 +5,7 @@ import type { PhoneTitleMenuProps } from '#mobile/components/title-menu/title-me
 vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
   TitleMenu: ({ children }: Readonly<PhoneTitleMenuProps>) => children(undefined),
 }));
+vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@kromatv/app', () => ({ posterWidth: () => 120 }));
 

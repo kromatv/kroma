@@ -30,17 +30,17 @@ describe('SeasonRow', () => {
   it('draws one poster a season and picks the season on screen', () => {
     row();
 
-    const first = screen.getByRole('button', { name: 'Season 1' });
-    const second = screen.getByRole('button', { name: 'Season 2' });
-    expect(first.getAttribute('aria-selected')).toBe('false');
-    expect(second.getAttribute('aria-selected')).toBe('true');
+    const first = screen.getByRole('button', { name: /^Season 1, / });
+    const second = screen.getByRole('button', { name: /^Season 2, / });
+    expect(first.getAttribute('aria-pressed')).toBe('false');
+    expect(second.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('opens the season pressed', () => {
     const onPick = vi.fn();
     row(onPick);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Season 1' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Season 1, / }));
 
     expect(onPick).toHaveBeenCalledWith(1);
   });
@@ -55,7 +55,7 @@ describe('SeasonRow', () => {
   it('counts the episodes a season holds and those it lacks under its name', () => {
     row();
 
-    const second = screen.getByRole('button', { name: 'Season 2' });
+    const second = screen.getByRole('button', { name: /^Season 2, / });
     expect(second.textContent).toContain('2 episodes');
   });
 });

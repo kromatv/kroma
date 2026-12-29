@@ -7,7 +7,7 @@ export interface Lookup {
   isError: boolean;
   error: unknown;
   fetchStatus: FetchStatus;
-  refetch(): unknown;
+  refetch(): Promise<unknown>;
 }
 
 /** Why a screen has nothing to draw yet: the phone kept nothing for it and the

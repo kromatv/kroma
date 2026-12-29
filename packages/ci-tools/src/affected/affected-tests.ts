@@ -29,7 +29,7 @@ const IMPORTED_BY_A_PLUGIN = [
 const EVERY = [...INSTALL, ...READ_BY_A_PLUGIN, ...IMPORTED_BY_A_PLUGIN];
 
 const PLATFORM = /\.(?:web|native|ios|android|tv)\.tsx?$/;
-const WORKSPACE = /^(?:apps|clients|modules|packages)\/[^/]+\//;
+const WORKSPACE = /^(?:apps|clients|packages)\/[^/]+\//;
 const UNREAD = ['**/*.{md,rs,sql,toml,wit}', '**/Cargo.lock'];
 
 const TOUCHES_FILES =

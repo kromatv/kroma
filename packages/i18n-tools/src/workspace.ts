@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Project } from '@kromatv/i18n/model';
@@ -9,17 +9,6 @@ import type { CatalogSet } from './set.ts';
 export const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 
 const CORE = 'packages/core/src/locales';
-const MODULES = 'modules';
-
-const MODULE_SOURCE = 'en';
-
-function modulePolicy(app: Project): Project {
-  return {
-    source: MODULE_SOURCE,
-    fallback: app.fallback,
-    locales: { ...app.locales, [app.source]: { stage: 'stable' } },
-  };
-}
 
 const MODULE_SDK = '@kromatv/module-sdk';
 
@@ -59,7 +48,7 @@ function siteSet(root: string, app: Project): CatalogSet | null {
     return null;
   }
   const { baseLocale, locales } = SiteSettings.parse(JSON.parse(readFileSync(settings, 'utf8')));
-  const staged = modulePolicy(app).locales;
+  const staged = { ...app.locales, [app.source]: { stage: 'stable' } } as const;
   return {
     name: 'www',
     dir: join(root, SITE, 'messages'),
@@ -68,7 +57,7 @@ function siteSet(root: string, app: Project): CatalogSet | null {
       source: baseLocale,
       fallback: app.fallback,
       locales: Object.fromEntries(
-        locales.map((locale) => [locale, staged?.[locale] ?? { stage: 'beta' }]),
+        locales.map((locale) => [locale, staged[locale] ?? { stage: 'beta' }]),
       ),
     },
   };
@@ -90,21 +79,12 @@ function siteSets(root: string, site: CatalogSet): CatalogSet[] {
 }
 
 /** Every body of messages in this repository: the app's first, whose policy
- *  file the rest follow, then each module that ships any, then the letters of the
- *  licence service, the status page, the page of app links and the website. */
+ *  file the rest follow, then the letters of the licence service, the status
+ *  page, the page of app links and the website. */
 export function workspace(root: string = REPO): CatalogSet[] {
   const dir = join(root, CORE);
   const project = readProject(dir);
   const core: CatalogSet = { name: 'core', dir, layout: 'folder', project };
-  const modules = join(root, MODULES);
-  if (!existsSync(modules)) {
-    return [core];
-  }
-  const policy = modulePolicy(project);
-  const sets = readdirSync(modules, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(join(modules, entry.name, 'locales')))
-    .map((entry) => moduleSet(entry.name, join(modules, entry.name), policy))
-    .sort((a, b) => a.name.localeCompare(b.name));
   const site = siteSet(root, project);
-  return [core, ...sets, ...(site ? siteSets(root, site) : [])];
+  return [core, ...(site ? siteSets(root, site) : [])];
 }

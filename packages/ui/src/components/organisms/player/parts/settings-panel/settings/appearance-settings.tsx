@@ -89,13 +89,13 @@ export const APPEARANCE_SETTINGS: readonly AppearanceSetting[] = [
     key: 'opacity',
     label: 'player.subOpacity',
     stepped: (at, step) => ({ opacity: clamp(at.opacity + step * 10, MIN_TEXT_OPACITY, 100) }),
-    control: ({ at }) => <Meter value={at.opacity} />,
+    control: ({ t, at }) => <Meter label={t('player.subOpacity')} value={at.opacity} />,
   },
   {
     key: 'bgOpacity',
     label: 'player.subBgOpacity',
     stepped: (at, step) => ({ bgOpacity: clamp(at.bgOpacity + step * 5, 0, 100) }),
-    control: ({ at }) => <Meter value={at.bgOpacity} />,
+    control: ({ t, at }) => <Meter label={t('player.subBgOpacity')} value={at.bgOpacity} />,
   },
   {
     key: 'bgColor',
@@ -110,7 +110,7 @@ export const APPEARANCE_SETTINGS: readonly AppearanceSetting[] = [
     key: 'windowOpacity',
     label: 'player.subWindowOpacity',
     stepped: (at, step) => ({ windowOpacity: clamp(at.windowOpacity + step * 5, 0, 100) }),
-    control: ({ at }) => <Meter value={at.windowOpacity} />,
+    control: ({ t, at }) => <Meter label={t('player.subWindowOpacity')} value={at.windowOpacity} />,
   },
   {
     key: 'windowColor',

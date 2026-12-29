@@ -86,10 +86,10 @@ function openSession(accessToken: string): void {
   const headers = inReaderLanguage();
   const session = askAhead('/api/auth/token', { headers, body: { accessToken } });
   if (location.pathname === '/') {
-    void askOnceSignedIn(session, homeAsks(), { headers });
+    void askOnceSignedIn(session, homeAsks, { headers });
   } else {
     const asked = { headers, keptMs: REPEATED_ASK_KEPT_MS };
-    void askOnceSignedIn(session, asksOf(location.pathname), asked);
+    void askOnceSignedIn(session, () => asksOf(location.pathname), asked);
   }
 }
 

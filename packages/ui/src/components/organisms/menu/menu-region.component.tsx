@@ -28,7 +28,8 @@ interface MenuRegionProps {
   /** Which side of the point the menu opens on, flipped where there is no room. */
   side?: MenuSide;
   /** What a system that lifts the region draws under it: a `card` (the default),
-   *  for a row, or nothing, `bare`, for a tile that is a shape of its own. */
+   *  for a row, the ground of the `page`, for a picture with words under it, or
+   *  nothing, `bare`, for a tile that is a shape of its own. */
   lift?: HeldLift;
   /** What a plain press does; holding the region opens the menu instead. Under
    *  `asChild` the control has its own. */

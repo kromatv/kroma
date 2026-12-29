@@ -1,23 +1,12 @@
-import { entryPoster, entryTitle, posterColors } from '@kromatv/core';
+import { entryTitle } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import {
-  Box,
-  Focusable,
-  FocusRing,
-  Img,
-  motion,
-  Numeral,
-  numeralColumn,
-  styles,
-  tintGradient,
-  useHover,
-  VirtualRail,
-} from '@kromatv/ui/kit';
+import { Box, Numeral, numeralColumn, styles, VirtualRail } from '@kromatv/ui/kit';
 import { usePageWidth } from '#app/shared/layout/page-width.hook';
 import { posterWidth } from '#app/shared/layout/poster-width';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 import { railFrame } from './rail-frame';
-import { heldPage, type RowEntry, titleTarget } from './row-entry';
+import type { RowEntry } from './row-entry';
+import { TileArt, TitleTile } from './title-tile.component';
 
 const RANKED_CAP = 10;
 const NUMERAL_SHARE = 0.72;
@@ -41,13 +30,7 @@ function useTileSize(): TileSize {
 const s = styles({
   hit: { row: true, align: 'flex-end' },
   numeral: { me: -TUCK, align: 'flex-end' },
-  poster: {
-    radius: 'sm',
-    overflow: 'hidden',
-    transitionProperty: 'transform',
-    transitionDuration: `${motion.duration.base}ms`,
-  },
-  lifted: { transform: [{ translateY: motion.focusLift }] },
+  poster: { radius: 'sm' },
 });
 
 interface RankedTileProps {
@@ -56,7 +39,6 @@ interface RankedTileProps {
 }
 
 function RankedFace({ row, size, hovered }: Readonly<RankedTileProps & { hovered: boolean }>) {
-  const { client, imageUrl } = useAppPlatform();
   const { width, height } = size;
 
   return (
@@ -69,41 +51,28 @@ function RankedFace({ row, size, hovered }: Readonly<RankedTileProps & { hovered
           color={hovered ? 'accent' : 'textDim'}
         />
       </Box>
-      <FocusRing lit={hovered} style={[s.poster, { width, height }, hovered ? s.lifted : null]}>
-        <Img
-          src={client && imageUrl(entryPoster(client, row.entry, width))}
-          background={tintGradient(posterColors(titleTarget(row.entry).id))}
-          fill
-        />
-      </FocusRing>
+      <TileArt
+        row={row}
+        art="poster"
+        width={width}
+        hovered={hovered}
+        style={[s.poster, { width, height }]}
+      />
     </>
   );
 }
 
 function RankedTile({ row, size }: Readonly<RankedTileProps>) {
   const t = useT();
-  const { TitleLink, TitleMenu, openTitle } = useAppPlatform();
-  const { hovered, hoverProps } = useHover();
-  const target = titleTarget(row.entry);
 
   return (
-    <Box {...hoverProps}>
-      <TitleMenu title={heldPage(row.entry)}>
-        {(hold) => (
-          <Focusable
-            {...hold}
-            label={`${t('content.rankOf', { rank: row.rank })}, ${entryTitle(row.entry)}`}
-            onPress={() => openTitle(target)}
-            style={s.hit}
-            asChild
-          >
-            <TitleLink {...target}>
-              <RankedFace row={row} size={size} hovered={hovered} />
-            </TitleLink>
-          </Focusable>
-        )}
-      </TitleMenu>
-    </Box>
+    <TitleTile
+      row={row}
+      label={`${t('content.rankOf', { rank: row.rank })}, ${entryTitle(row.entry)}`}
+      hitStyle={s.hit}
+    >
+      {(hovered) => <RankedFace row={row} size={size} hovered={hovered} />}
+    </TitleTile>
   );
 }
 

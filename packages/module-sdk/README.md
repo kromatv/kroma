@@ -6,7 +6,7 @@ package targets. It mirrors the Rust `kroma-module-sdk`, so a module's two halve
 describe themselves the same way.
 
 For what a module IS and how to author one, see
-[`modules/README.md`](../../modules/README.md) and
+[the module guides](../../docs/modules/README.md) and
 [`docs/modules-as-kmod.md`](../../docs/modules-as-kmod.md). This document covers
 only what a module's FRONTEND may reach for.
 
