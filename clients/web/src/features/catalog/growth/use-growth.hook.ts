@@ -1,17 +1,12 @@
 import { openingFrame } from '@kromatv/app';
 import { useReducedMotion } from '@kromatv/ui/kit';
 import { type RegisteredRouter, useRouter } from '@tanstack/react-router';
-import { type RefObject, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { createGrowths, type Growth, type Growths } from './growths';
 
-type Stage = RefObject<HTMLElement | null>;
-
-function frameAt({ current }: Stage) {
-  if (!current) {
-    return null;
-  }
-  const { left, top, width } = current.getBoundingClientRect();
+function frameAt(stage: HTMLElement) {
+  const { left, top, width } = stage.getBoundingClientRect();
   const { height } = openingFrame({ pageWidth: width, windowHeight: innerHeight });
   return { left, top: top + scrollY, width, height };
 }
@@ -46,8 +41,8 @@ function hearRouter({ router, growths, onGrowth }: Hearing): () => void {
 }
 
 interface GrowthPlan {
-  /** Stands where a page begins. */
-  stage: Stage;
+  /** Stands where a page begins, once it is drawn. */
+  stage: HTMLElement | null;
   /** How long the page that is left takes to be hidden, in ms. */
   coverMs: number;
 }
@@ -61,7 +56,7 @@ export function useGrowth({ stage, coverMs }: GrowthPlan): Growth | null {
   const [growth, setGrowth] = useState<Growth | null>(null);
 
   useEffect(() => {
-    if (flat) {
+    if (flat || !stage) {
       return undefined;
     }
     const growths = createGrowths(() => frameAt(stage));

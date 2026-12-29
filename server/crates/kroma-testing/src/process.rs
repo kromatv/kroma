@@ -43,3 +43,22 @@ fn state(pid: u32) -> Vec<u8> {
         .expect("run ps");
     said.stdout.trim_ascii().to_vec()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_program_that_pauses_later_is_waited_for() {
+        let mut later = Command::new("sh")
+            .args(["-c", "sleep 0.2; kill -STOP $$"])
+            .spawn()
+            .expect("run sh");
+
+        let has_paused = comes_to_pause(later.id());
+
+        later.kill().expect("end it");
+        later.wait().expect("its end");
+        assert!(has_paused);
+    }
+}

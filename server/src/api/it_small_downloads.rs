@@ -1,6 +1,7 @@
 use std::time::{Duration, Instant};
 
 use axum::http::StatusCode;
+use kroma_testing::alone;
 use serde_json::{json, Value};
 
 use crate::api::test_support::{
@@ -160,17 +161,21 @@ async fn a_long_heavy_title_is_offered_at_what_it_would_weigh() {
 }
 
 #[tokio::test]
-async fn a_title_outside_the_grant_is_neither_offered_nor_made_smaller() {
+async fn a_title_outside_the_grant_is_neither_offered_nor_made_smaller_and_is_given_up() {
     let t = test_app();
     let (viewer_id, limited) = t.member("viewer");
     grant_libraries(&t.state, &viewer_id, &[demo_library_ids().0]);
+    let viewer = t.signed_in(&limited);
 
     let uri = format!("/api/items/{}/download", demo_item_id("Islands"));
-    let (offer, _) = t.signed_in(&limited).get(&format!("{uri}/small")).await;
-    let asked = format!("{uri}/prepare?size=small");
-    let (asked, _) = t.signed_in(&limited).post(&asked, None).await;
+    let (offer, _) = viewer.get(&format!("{uri}/small")).await;
+    let (asked, _) = viewer
+        .post(&format!("{uri}/prepare?size=small"), None)
+        .await;
+    let (given_up, _) = viewer.delete(&format!("{uri}/small")).await;
 
     assert_eq!([offer, asked], [StatusCode::NOT_FOUND; 2]);
+    assert_eq!(given_up, StatusCode::NO_CONTENT);
 }
 
 #[tokio::test]
@@ -182,6 +187,15 @@ async fn a_title_the_server_failed_to_make_smaller_is_refused() {
     let answer = settled(&t, &item).await;
 
     assert_eq!(answer, json!({ "status": "refused" }));
+}
+
+fn has_run_as_on_an_intel_chip(test: &str) -> bool {
+    let Some(mut again) = alone(&format!("api::it_small_downloads::{test}")) else {
+        return false;
+    };
+    let ran = again.env("KROMA_HWACCEL", "vaapi").status().unwrap();
+    assert!(ran.success());
+    true
 }
 
 fn has_a_video_chip() -> bool {
@@ -228,7 +242,8 @@ async fn a_film_is_made_light_at_once_by_the_video_chip_and_leaves_nothing_behin
 
 #[tokio::test]
 async fn a_long_film_is_offered_light_right_away_at_what_it_would_weigh() {
-    if !has_a_video_chip() {
+    if has_run_as_on_an_intel_chip("a_long_film_is_offered_light_right_away_at_what_it_would_weigh")
+    {
         return;
     }
     let t = test_app();
@@ -246,7 +261,7 @@ async fn a_long_film_is_offered_light_right_away_at_what_it_would_weigh() {
 
 #[tokio::test]
 async fn a_light_film_the_chip_cannot_make_is_refused() {
-    if !has_a_video_chip() {
+    if has_run_as_on_an_intel_chip("a_light_film_the_chip_cannot_make_is_refused") {
         return;
     }
     let t = test_app();
@@ -254,8 +269,14 @@ async fn a_light_film_the_chip_cannot_make_is_refused() {
     let item = seed_playable_item(&t.state, "Heat", b"not a film");
     measured(&t, &item, 4, false);
 
-    let answer = settled_for(&t, &item, "size=small&video=h264").await;
+    let query = "size=small&video=h264";
+    let (early, _) = t
+        .owner()
+        .get(&format!("/api/items/{item}/download?{query}"))
+        .await;
+    let answer = settled_for(&t, &item, query).await;
 
+    assert_eq!(early, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(answer["status"], "refused", "{answer}");
 }
 
