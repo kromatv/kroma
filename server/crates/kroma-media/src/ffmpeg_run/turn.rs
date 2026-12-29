@@ -12,7 +12,7 @@ use crate::hls::process;
 const LOOK_AGAIN: Duration = Duration::from_millis(250);
 
 pub(super) struct Turn<'a> {
-    terms: &'a Terms<'a>,
+    pub(super) terms: &'a Terms<'a>,
     wants_rest: &'a dyn Fn() -> bool,
     permit: Option<Permit>,
     rested: Duration,

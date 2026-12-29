@@ -71,3 +71,25 @@ fn a_decoder_starts_at_any_key_picture_of_another_kind() {
     assert!(starts_anew(&h265(), &made_of(&[0x2A])));
     assert!(starts_anew(&track(Codec::Av1), &[]));
 }
+
+#[test]
+fn an_h265_picture_others_lean_back_on_is_made_one_that_begins_a_film() {
+    let leaned_on = [32 << 1, 33 << 1, 21 << 1, 21 << 1];
+    let mut picture = made_of(&leaned_on);
+
+    begin_anew(&h265(), &mut picture);
+
+    assert_eq!(picture, made_of(&[32 << 1, 33 << 1, 18 << 1, 18 << 1]));
+}
+
+#[test]
+fn a_picture_that_begins_a_film_is_left_as_it_is() {
+    let of_h265 = made_of(&[32 << 1, 19 << 1]);
+    let of_h264 = made_of(&[21 << 1]);
+    let mut pictures = [of_h265.clone(), of_h264.clone()];
+
+    begin_anew(&h265(), &mut pictures[0]);
+    begin_anew(&h264(), &mut pictures[1]);
+
+    assert_eq!(pictures, [of_h265, of_h264]);
+}

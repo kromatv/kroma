@@ -129,15 +129,19 @@ impl Mp4 {
         first.min().unwrap_or(0)
     }
 
-    pub(crate) fn start_of(&self, key: Key, buf: &mut Vec<u8>) -> io::Result<Vec<u8>> {
-        const SETS: usize = 4 << 10;
+    /// The picture `key` is, or the first `most` bytes of a longer one.
+    pub(crate) fn picture_at(
+        &self,
+        key: Key,
+        (most, buf): (usize, &mut Vec<u8>),
+    ) -> io::Result<Vec<u8>> {
         let picture = self.tracks.iter().find(|track| track.kind == Kind::Picture);
         let index = key.place as usize;
         let mut wanted = picture.map_or_else(Vec::new, |track| {
             self.wanted((PICTURE, track), index..index + 1)
         });
         for start in &mut wanted {
-            start.sample.len = start.sample.len.min(SETS);
+            start.sample.len = start.sample.len.min(most);
         }
         let found = gather(&self.file, &wanted, buf)?;
         let start = found.first().and_then(|sample| buf.get(sample.range()));
