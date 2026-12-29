@@ -22,6 +22,7 @@ vi.mock('#mobile/lib/offline/offline', () => ({
   useServerReachable: () => true,
   useRecheckServer: () => vi.fn(),
 }));
+vi.mock('react-native-worklets', () => ({ scheduleOnRN: (run: () => void) => run() }));
 vi.mock('#mobile/lib/share-page.hook', () => ({ useSharePage: () => vi.fn() }));
 vi.mock('#mobile/lib/play.hook', async () => (await import('./title-screen.fixture')).playStub);
 vi.mock(
@@ -69,6 +70,32 @@ const film = (id: string, title: string) =>
 
 const season = (number: number) =>
   Season.parse({ number, episodes: [episode('s1', number, 1), episode('s1', number, 2)] });
+
+const SCREEN = 800;
+
+const longSeason = (number: number, missing: { episode: number }[] = []) =>
+  Season.parse({
+    number,
+    episodes: Array.from({ length: 8 }, (_, at) => episode('s1', number, at + 1)),
+    missing,
+  });
+
+const seasonNames = () =>
+  screen.getAllByRole('heading', { name: /^content\.season \d/ }).map((one) => one.textContent);
+
+const scrollTo = (top: number, height: number) => {
+  const [bar] = screen.getAllByRole('banner');
+  const scroller = bar?.nextElementSibling;
+  if (!scroller) {
+    throw new Error('the page has no scroller');
+  }
+  Object.defineProperties(scroller, {
+    scrollTop: { configurable: true, value: top },
+    scrollHeight: { configurable: true, value: height },
+    offsetHeight: { configurable: true, value: SCREEN },
+  });
+  fireEvent.scroll(scroller);
+};
 
 beforeEach(() => {
   resetPhone();
@@ -136,6 +163,44 @@ describe('the new page of a series', () => {
 
   it('names who plays in it', () => {
     expect(screen.getByText('Al Pacino')).toBeTruthy();
+  });
+});
+
+describe('the episodes of a long series', () => {
+  beforeEach(async () => {
+    Object.assign(phone, { params: { id: 's1' } });
+    phone.answers['/shows/s1'] = {
+      show: seriesCard('s1', 'Severance'),
+      seasons: [longSeason(1, [{ episode: 9 }]), longSeason(2)],
+    };
+    open(<ShowRoute />);
+    await screen.findByRole('heading', { name: 'content.season 1' });
+  });
+
+  it('go on with the next season as the page nears its end', async () => {
+    scrollTo(100, 4000);
+    const above = seasonNames();
+    scrollTo(3000, 4000);
+
+    expect(above).toEqual(['content.season 1']);
+    expect(await screen.findByRole('heading', { name: 'content.season 2' })).toBeTruthy();
+  });
+
+  it('say how many of a season are here', () => {
+    expect(screen.getByText('discover.episodesPartial 8 9')).toBeTruthy();
+  });
+});
+
+describe('a series of one season', () => {
+  it('says how many episodes it has and offers no other season', async () => {
+    Object.assign(phone, { params: { id: 's1' } });
+    phone.answers['/shows/s1'] = { show: seriesCard('s1', 'Severance'), seasons: [season(1)] };
+
+    open(<ShowRoute />);
+
+    expect(await screen.findByRole('heading', { name: 'content.season 1' })).toBeTruthy();
+    expect(screen.getByText('content.episodeCount 2')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'content.season 1' })).toBeNull();
   });
 });
 

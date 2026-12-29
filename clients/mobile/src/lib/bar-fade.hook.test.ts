@@ -39,7 +39,7 @@ describe('a page that scrolls under its bar', () => {
     const onNearEnd = vi.fn();
     const { scroll } = scroller(onNearEnd);
 
-    scroll(200, 3000);
+    scroll(1400, 3000);
     const far = onNearEnd.mock.calls.length;
     scroll(1500, 3000);
     scroll(1600, 3000);
