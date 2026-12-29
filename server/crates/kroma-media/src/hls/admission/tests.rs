@@ -5,6 +5,7 @@ use super::super::session::testing::{keys, registry, seed, LIVE};
 use super::super::{AudioMode, Asked, Rung, StreamMode, VideoMode};
 use super::super::listing::Detail;
 use super::*;
+use crate::VideoEngine;
 
 const TRANSCODE: &str = "itA:h264-1080-copy:0:a0";
 const OTHER_TRANSCODE: &str = "itB:h264-720-aac:0:a0";
@@ -152,6 +153,7 @@ async fn a_host_with_no_slot_left_refuses_a_master_before_it_spawns_anything() {
         mode: StreamMode::new(VideoMode::H264At(Rung::P1080), AudioMode::Copy),
         anchor: 2700,
         source: None,
+        engine: VideoEngine::Ffmpeg,
     };
 
     let answer = s.master(&asked, Detail::Pieces).await;
@@ -257,6 +259,7 @@ fn copy_of<'a>(item_id: &'a str, input: &'a Path, anchor: u64) -> Asked<'a> {
         mode: StreamMode::new(VideoMode::Copy, AudioMode::Copy),
         anchor,
         source: Some((320, 180)),
+        engine: VideoEngine::Ffmpeg,
     }
 }
 

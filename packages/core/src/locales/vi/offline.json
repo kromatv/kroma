@@ -26,6 +26,7 @@
   "offline.noticeEmptyHint": "Không kết nối được với máy chủ và chưa có nội dung nào được tải xuống để xem khi không có mạng.",
   "offline.noticeHint": "Không kết nối được với máy chủ. Bạn vẫn xem được nội dung đã tải xuống.",
   "offline.noticeTitle": "Chế độ ngoại tuyến",
+  "offline.noticeWifiHint": "Không kết nối được với máy chủ. Nếu máy chủ đang chạy, có thể mạng Wi-Fi này đang chặn địa chỉ của máy chủ. Hãy thử dùng dữ liệu di động hoặc mạng khác.",
   "offline.ofSize": "{done} trên {total}",
   "offline.onDevice": "Trên thiết bị này",
   "offline.onlyMyAudio": "Chỉ ngôn ngữ âm thanh của tôi",

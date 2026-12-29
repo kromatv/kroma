@@ -84,9 +84,7 @@ impl Piece {
     /// Makes the sound number `nth` with `converter`, all of it where the film
     /// `ends` with the piece.
     pub(crate) fn convert(&mut self, (nth, ends): (usize, bool), converter: &mut Converter) {
-        let Some(heard) = self.sounds.get_mut(nth) else {
-            return;
-        };
+        let heard = &mut self.sounds[nth];
         let blocks = heard
             .places
             .iter()

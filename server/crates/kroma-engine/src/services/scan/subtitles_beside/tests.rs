@@ -20,6 +20,7 @@ fn scanned(tag: &str, files: &[&str]) -> ScanData {
         kind: String::new(),
         folders: vec![root.path().to_string_lossy().into_owned()],
         auto_scan: true,
+        languages: Default::default(),
     }])
 }
 

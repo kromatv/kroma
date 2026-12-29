@@ -70,6 +70,10 @@ change on another stream would do.
 skip rungs for convenience. If remux suffices it remuxes; it does not transcode because a
 session is already warm.
 
+**PLAY-171** (SHIPPED) - KV1, KROMA's own video engine, does rungs 2 and 3 for the accounts the
+owner gives it to, and nobody has it until then. A file it cannot read is played as it is for
+everyone else, so turning it on never makes a title fail.
+
 ### Is transcoding a feature or a last resort?
 
 Status: **AGREED**

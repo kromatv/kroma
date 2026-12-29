@@ -119,7 +119,7 @@ function Line({ entry, height }: Readonly<{ entry: ContinueItem; height: number 
   const src = useResumeArt(entry, STILL_W * 2);
 
   return (
-    <ResumeTile entry={entry} label={[title, line].filter(Boolean).join(', ')}>
+    <ResumeTile entry={entry} label={[title, line].filter(Boolean).join(', ')} lift="page">
       {(hovered) => (
         <Box style={s.line} h={height}>
           <PictureFrame src={src} tint={entry.item.id} hovered={hovered} style={s.still} />

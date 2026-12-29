@@ -14,10 +14,10 @@ const SCENE: [Picture; 6] = [
 
 fn prelude_of(name: &str, pieces: &[Vec<u8>]) -> (Prelude, kroma_testing::TempDir) {
     let dir = kroma_testing::temp_dir(name);
-    let prelude = Prelude::beside(dir.path());
-    std::fs::create_dir_all(&prelude.written.dir).expect("make the folder");
+    let prelude = Prelude::beside(&Shelf::Folder(dir.path().to_path_buf()));
+    std::fs::create_dir_all(dir.path().join(DIR)).expect("make the folder");
     for (idx, piece) in (0..).zip(pieces) {
-        std::fs::write(prelude.written.dir.join(seg_name(idx)), piece).expect("write a piece");
+        std::fs::write(dir.path().join(DIR).join(seg_name(idx)), piece).expect("write a piece");
     }
     (prelude, dir)
 }

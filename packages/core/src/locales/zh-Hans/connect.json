@@ -45,6 +45,7 @@
   "connect.tooManyAttempts": "尝试次数过多。请等几分钟后再批准其他代码。",
   "connect.tooManyPending": "等待连接的设备过多。请稍后再试。",
   "connect.unreachable": "此地址没有服务器响应",
+  "connect.unreachableOnWifi": "此地址没有服务器响应。当前 Wi-Fi 可能屏蔽了该地址，请尝试使用移动数据或其他网络。",
   "connect.waitingApproval": "正在等待其他设备批准…",
   "connect.willConnectSoon": "电视马上就能使用。",
   "connect.yourServers": "已添加的服务器"

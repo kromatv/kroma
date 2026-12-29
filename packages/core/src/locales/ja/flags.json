@@ -1,4 +1,6 @@
 {
+  "flags.kv1": "KV1 動画エンジン",
+  "flags.kv1Hint": "映画の再生がすぐに始まり、サーバーの負荷も軽くなります。読み取れないファイルは、これまでどおり再生されます。",
   "flags.newLayouts": "新しいホーム",
   "flags.newLayoutsHint": "ホームの最初にスライドショーが表示され、セクションごとに見せ方が変わります。",
   "flags.previewClips": "プレビュー動画",

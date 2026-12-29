@@ -3,23 +3,33 @@ use std::collections::HashMap;
 use kroma_domain::title_edit::TitleEdit;
 use kroma_domain::{MediaItem, Metadata, Show, SplashEntry};
 
+use super::chosen::{libraries, Chosen};
 use super::{apply, apply_show};
 use crate::art_beside::{wear, Art};
 use crate::people_found::People;
 use crate::title_edits;
-use crate::translations::{self, TransData};
+use crate::translations::{self, Subjects, TransData};
 use crate::{metadata_core, Connection, Result};
 
 pub(super) struct Ask<'a> {
     pub conn: &'a Connection,
-    pub locale: &'a str,
+    locale: &'a str,
+    chosen: Chosen,
 }
 
-impl Ask<'_> {
+impl<'a> Ask<'a> {
+    pub(super) fn new(conn: &'a Connection, locale: &'a str) -> Result<Self> {
+        Ok(Self {
+            conn,
+            locale,
+            chosen: Chosen::load(conn)?,
+        })
+    }
+
     pub(super) fn layer(&self, kind: &str, ids: &[&str]) -> Result<Layer> {
         let edits = title_edits::shown(self.conn, kind, ids)?;
         Ok(Layer {
-            text: translations::resolve_many(self.conn, kind, ids, self.locale)?,
+            text: self.text(kind, ids)?,
             people: People::written_in(self.conn, edits.values())?,
             edits,
             art: Art::load(self.conn, kind, ids)?,
@@ -28,11 +38,45 @@ impl Ask<'_> {
 
     pub(super) fn episodes(&self, ids: &[&str]) -> Result<Layer> {
         Ok(Layer {
-            text: translations::resolve_many(self.conn, "episode", ids, self.locale)?,
+            text: self.text("episode", ids)?,
             edits: title_edits::shown(self.conn, metadata_core::ITEM, ids)?,
             people: People::default(),
             art: Art::load(self.conn, metadata_core::ITEM, ids)?,
         })
+    }
+
+    pub(super) fn languages_of_show(&self, show_id: &str) -> Result<Vec<&str>> {
+        if self.chosen.is_empty() {
+            return Ok(vec![self.locale]);
+        }
+        let held = libraries(self.conn, metadata_core::SHOW, &[show_id])?;
+        Ok(self.chosen.of(held.get(show_id), self.locale))
+    }
+
+    fn text(&self, kind: &str, ids: &[&str]) -> Result<HashMap<String, TransData>> {
+        if self.chosen.is_empty() {
+            return translations::resolve_many(self.conn, kind, ids, self.locale);
+        }
+        let mut text = HashMap::new();
+        for (languages, ids) in self.by_languages(kind, ids)? {
+            let subjects = Subjects { kind, ids: &ids };
+            text.extend(translations::resolve_in(self.conn, subjects, &languages)?);
+        }
+        Ok(text)
+    }
+
+    fn by_languages<'i>(
+        &self,
+        kind: &str,
+        ids: &[&'i str],
+    ) -> Result<HashMap<Vec<&str>, Vec<&'i str>>> {
+        let held = libraries(self.conn, kind, ids)?;
+        let mut alike: HashMap<Vec<&str>, Vec<&str>> = HashMap::new();
+        for id in ids {
+            let languages = self.chosen.of(held.get(*id), self.locale);
+            alike.entry(languages).or_default().push(id);
+        }
+        Ok(alike)
     }
 }
 

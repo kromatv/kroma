@@ -135,3 +135,11 @@ fn a_header_says_the_language_and_the_clock_in_either_of_its_sizes() {
     assert_eq!(language(&[]), NO_LANGUAGE);
     assert_eq!(scale(&[0; 16]), None);
 }
+
+#[test]
+fn a_list_shorter_than_it_says_ends_where_it_does() {
+    let mut list = edited(0, &[(500, -1)]);
+    list[23] = 2;
+
+    assert_eq!(opening(&list, (1000, 48_000)), 0);
+}

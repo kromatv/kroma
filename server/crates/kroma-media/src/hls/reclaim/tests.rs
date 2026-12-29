@@ -6,58 +6,6 @@ const QUIET: Duration = Duration::from_secs(BUDGET_GRACE.as_secs() + 5);
 const DEAD: Duration = Duration::from_secs(IDLE_TIMEOUT.as_secs() + 30);
 
 #[tokio::test]
-async fn the_cap_takes_the_oldest_session_that_has_gone_quiet() {
-    let (s, _dir) = registry(
-        "quiet",
-        2,
-        &[("itA:copy:0:a0", QUIET), ("itB:aac:0:a0", LIVE)],
-    )
-    .await;
-
-    let room = {
-        let mut map = s.inner.lock().await;
-        s.make_room(&mut map).await
-    };
-
-    assert!(room);
-    assert_eq!(keys(&s).await, ["itB:aac:0:a0"]);
-    assert!(!s.root.join(session_dir("itA:copy:0:a0")).exists());
-}
-
-#[tokio::test]
-async fn the_cap_never_takes_a_session_someone_is_reading() {
-    let (s, _dir) = registry(
-        "cap-live",
-        2,
-        &[
-            ("itA:copy:0:a0", Duration::from_secs(3)),
-            ("itB:aac:0:a0", LIVE),
-        ],
-    )
-    .await;
-
-    let room = {
-        let mut map = s.inner.lock().await;
-        s.make_room(&mut map).await
-    };
-
-    assert!(!room);
-    assert_eq!(keys(&s).await, ["itA:copy:0:a0", "itB:aac:0:a0"]);
-}
-
-#[tokio::test]
-async fn a_registry_under_its_cap_has_room() {
-    let (s, _dir) = registry("cap-room", 3, &[("itA:copy:0:a0", LIVE)]).await;
-
-    let room = {
-        let mut map = s.inner.lock().await;
-        s.make_room(&mut map).await
-    };
-
-    assert!(room);
-}
-
-#[tokio::test]
 async fn superseded_siblings_are_reclaimed_only_once_quiet() {
     let (s, _dir) = registry(
         "supersede",
@@ -331,30 +279,6 @@ async fn an_unlimited_budget_takes_nothing_however_much_is_held() {
     s.reap_once().await;
 
     assert_eq!(keys(&s).await.len(), 2);
-}
-
-#[tokio::test]
-async fn making_room_trims_the_cache_oldest_first_and_no_further_than_its_budget() {
-    let older = QUIET + Duration::from_secs(5);
-    let (s, _dir) = registry_with_budget(
-        "trim-order",
-        8,
-        500,
-        &[
-            ("itA:copy:0:a0", QUIET),
-            ("itB:copy:0:a0", older),
-            ("itC:copy:0:a0", QUIET),
-        ],
-    )
-    .await;
-    for key in ["itA:copy:0:a0", "itB:copy:0:a0", "itC:copy:0:a0"] {
-        fill(&s, key, 250);
-    }
-
-    let room = s.make_room(&mut *s.inner.lock().await).await;
-
-    assert!(room);
-    assert_eq!(keys(&s).await, ["itA:copy:0:a0", "itC:copy:0:a0"]);
 }
 
 #[tokio::test]

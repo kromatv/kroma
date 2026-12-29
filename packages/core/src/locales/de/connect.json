@@ -45,6 +45,7 @@
   "connect.tooManyAttempts": "Zu viele Versuche. Warte ein paar Minuten, bevor du einen weiteren Code bestätigst.",
   "connect.tooManyPending": "Zu viele Geräte warten auf eine Verbindung. Versuche es gleich noch einmal.",
   "connect.unreachable": "Unter dieser Adresse hat kein Server geantwortet",
+  "connect.unreachableOnWifi": "Unter dieser Adresse hat kein Server geantwortet. Vielleicht wird sie in diesem WLAN blockiert. Versuche es mit mobilen Daten oder in einem anderen Netzwerk.",
   "connect.waitingApproval": "Wartet auf Bestätigung auf einem anderen Gerät…",
   "connect.willConnectSoon": "Dein Fernseher ist gleich bereit.",
   "connect.yourServers": "Deine Server"

@@ -80,3 +80,12 @@ export function recordingMenus(held: HeldTitle[]): Pick<AppPlatform, 'TitleMenu'
     },
   };
 }
+
+export function recordingLifts(lifts: TitleMenuProps['lift'][]): Pick<AppPlatform, 'TitleMenu'> {
+  return {
+    TitleMenu: ({ lift, children }) => {
+      lifts.push(lift);
+      return children(undefined);
+    },
+  };
+}

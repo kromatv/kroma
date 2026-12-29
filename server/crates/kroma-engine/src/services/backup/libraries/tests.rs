@@ -13,6 +13,7 @@ fn library(id: &str, folder: &str) -> LibraryDef {
         kind: "movies".into(),
         folders: vec![folder.into()],
         auto_scan: true,
+        languages: Default::default(),
     }
 }
 
