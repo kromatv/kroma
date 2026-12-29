@@ -33,9 +33,9 @@ Connections attempted
 It exits with an error on anything `NOT DECLARED`: a connection no
 `net.connect` entry covers, a program `run` does not name, or a file asked of
 the host outside the folders the module holds. `--json` prints one JSON
-document per module instead. In the KROMA repository, `bun run kroma audit`
-with no folder audits every module, and the `Module audit` job of CI runs it
-on each one.
+document per module instead. In a repository that holds several modules, `bun run
+kroma audit` with no folder audits them all, as the CI of
+[kromatv/modules](https://github.com/kromatv/modules) does.
 
 ## Tell the audit what to ask
 

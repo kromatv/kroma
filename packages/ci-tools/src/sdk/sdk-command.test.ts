@@ -2,11 +2,13 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { root } from '../root';
 import { breaks } from './breaks/breaks-command';
+import { checkModules } from './module-checks';
 import { main } from './sdk-command';
 import { smoke } from './smoke';
 import { stage } from './stage';
 
 vi.mock('./breaks/breaks-command', () => ({ breaks: vi.fn() }));
+vi.mock('./module-checks', () => ({ checkModules: vi.fn() }));
 vi.mock('./smoke', () => ({ smoke: vi.fn() }));
 vi.mock('./stage', () => ({ stage: vi.fn() }));
 
@@ -54,7 +56,25 @@ describe('sdk', () => {
     ]);
   });
 
+  it('checks the modules beside this repository, or where it is told', async () => {
+    await main(['modules', 'audit']);
+    await main(['modules', 'pages', '--dir', '/elsewhere', '--out', '/staged']);
+
+    expect(vi.mocked(checkModules).mock.calls).toEqual([
+      [{ leg: 'audit', dir: join(root, '..', 'modules'), out: OUT }],
+      [{ leg: 'pages', dir: '/elsewhere', out: '/staged' }],
+    ]);
+  });
+
+  it('refuses a check of the modules it does not know', async () => {
+    await expect(main(['modules', 'lint'])).rejects.toThrow(
+      'usage: bun run ci sdk modules <pages|crates|components|audit>',
+    );
+  });
+
   it('says how to use it for any other word', async () => {
-    await expect(main(['publish'])).rejects.toThrow('usage: bun run ci sdk <stage|breaks|smoke>');
+    await expect(main(['publish'])).rejects.toThrow(
+      'usage: bun run ci sdk <stage|breaks|smoke|modules>',
+    );
   });
 });

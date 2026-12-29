@@ -314,9 +314,7 @@ describe('the workspace walk', () => {
 
   it('places a changed file against the walk without walking again', () => {
     const roots = sourceRoots('/repo');
-    expect(roots).toEqual(
-      ['packages', 'clients', 'apps', 'modules'].map((dir) => join('/repo', dir)),
-    );
+    expect(roots).toEqual(['packages', 'clients', 'apps'].map((dir) => join('/repo', dir)));
 
     expect(walkReaches(roots, join('/repo', 'packages', 'ui', 'src', 'a.tsx'))).toBe(true);
     expect(walkReaches(roots, join('/repo', 'packages', 'ui', 'src', 'a.page.mdx'))).toBe(true);

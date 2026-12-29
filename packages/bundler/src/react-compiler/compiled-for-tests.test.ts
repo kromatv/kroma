@@ -52,7 +52,6 @@ describe('compiledForTests', () => {
     'packages/ui/src/counter.test.tsx',
     'packages/ui/src/counter.fixture.tsx',
     'packages/app/src/features/widgets/counter.widget.tsx',
-    'modules/tv.kroma.counter/ui/src/counter.tsx',
   ])('leaves %s as written, like the apps', async (path) => {
     const code = await codeOf(path);
 

@@ -3,24 +3,18 @@ import { join } from 'node:path';
 import { embeds, uncovered, warmUpCopies } from './embeds';
 import { root } from '../root';
 
-const CRATES = ['server/crates', 'modules'];
+const CRATES = 'server/crates';
 
-async function rustPaths(dir: string): Promise<string[]> {
+async function rustPaths(): Promise<string[]> {
   const glob = new Bun.Glob('**/*.rs');
-  const paths: string[] = [];
-  for await (const file of glob.scan({ cwd: join(root, dir), onlyFiles: true })) {
-    if (file.includes('/target/') || file.includes('/ui/')) {
-      continue;
-    }
-    paths.push(`${dir}/${file}`);
-  }
-  return paths;
+  const files = await Array.fromAsync(glob.scan({ cwd: join(root, CRATES), onlyFiles: true }));
+  return files.filter((file) => !file.includes('/target/')).map((file) => `${CRATES}/${file}`);
 }
 
 async function rustSources(): Promise<Record<string, string>> {
-  const found = await Promise.all(CRATES.map(rustPaths));
+  const found = await rustPaths();
   const read = await Promise.all(
-    found.flat().map(async (path) => [path, await readFile(join(root, path), 'utf8')] as const),
+    found.map(async (path) => [path, await readFile(join(root, path), 'utf8')] as const),
   );
   return Object.fromEntries(read);
 }

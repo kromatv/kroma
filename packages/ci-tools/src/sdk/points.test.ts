@@ -1,27 +1,15 @@
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { stagePoints } from './points';
 
-let dir = '';
+it('stages the contract of the core', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'kroma-stage-points-'));
+  mkdirSync(join(repo, 'server/crates/kroma/points'), { recursive: true });
+  writeFileSync(join(repo, 'server/crates/kroma/points/core.json'), '{"points":{}}');
 
-function write(path: string): void {
-  mkdirSync(join(dir, path, '..'), { recursive: true });
-  writeFileSync(join(dir, path), '{}');
-}
+  stagePoints(repo, join(repo, 'out'));
 
-describe('stagePoints', () => {
-  it('stages each definer’s own contract and the core’s, and no pin', () => {
-    dir = mkdtempSync(join(tmpdir(), 'kroma-stage-points-'));
-    write('modules/tv.kroma.torrents/points/tv.kroma.torrents.json');
-    write('modules/tv.kroma.acquisition/points/tv.kroma.torrents.json');
-    write('modules/tv.kroma.mdns/module.json');
-    write('server/crates/kroma/points/core.json');
-
-    const staged = stagePoints(dir, join(dir, 'out'));
-
-    expect(staged).toEqual(['core.json', 'tv.kroma.torrents.json']);
-    expect(readdirSync(join(dir, 'out', 'points')).sort()).toEqual(staged);
-  });
+  expect(readFileSync(join(repo, 'out/points/core.json'), 'utf8')).toBe('{"points":{}}');
 });

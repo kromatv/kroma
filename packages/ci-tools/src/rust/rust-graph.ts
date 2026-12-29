@@ -5,9 +5,8 @@ import { parse as parseToml } from 'smol-toml';
 import { z } from 'zod';
 import type { Graph } from './rust-affected';
 import { root } from '../root';
-import { SERVER, workspaces } from './rust-workspaces';
 
-/** A node of the graph: a module workspace, the server's root package, or one server crate. */
+/** A node of the graph: the server's root package, or one of its crates. */
 export interface Node {
   id: string;
   dir: string;
@@ -32,13 +31,14 @@ const Dependency = z.looseObject({
   workspace: z.boolean().optional(),
 });
 
-/** Every module workspace, the server's root package, and each crate under `server/crates`. */
-export function nodes(): Node[] {
-  const crates = join(SERVER.dir, 'crates');
+/** The server's root package, and each crate under `server/crates`. */
+function nodes(): Node[] {
+  const server = join(root, 'server');
+  const crates = join(server, 'crates');
   const own = readdirSync(crates, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && existsSync(join(crates, entry.name, 'Cargo.toml')))
-    .map((entry) => ({ id: `${SERVER.id}:${entry.name}`, dir: join(crates, entry.name) }));
-  return [...workspaces(), ...own];
+    .map((entry) => ({ id: `server:${entry.name}`, dir: join(crates, entry.name) }));
+  return [{ id: 'server', dir: server }, ...own];
 }
 
 const run = (cmd: string, args: string[]) =>
@@ -110,9 +110,9 @@ function readManifests(list: readonly Node[]): Map<string, Manifest> {
 
 /**
  * Which nodes each one path-depends on, read from every tracked `Cargo.toml`,
- * a server crate's inherited `workspace = true` entries resolved through the
- * server's manifest. Cargo has no cross-workspace view, and these edges are
- * what decide whether a change in one crate can break a module.
+ * a crate's inherited `workspace = true` entries resolved through the server's
+ * manifest. These edges decide which jobs a change in one crate runs, and
+ * whether it can break a module.
  */
 export function dependencyGraph(list = nodes()): Graph {
   const manifests = readManifests(list);

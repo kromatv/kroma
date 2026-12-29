@@ -191,7 +191,7 @@ provide. `kroma dev` uploads a debug build to whichever server you signed in
 to with `kroma login`, this machine or the NAS, and again on every save. With
 no server running here, it starts a throwaway one from the published Docker
 image and signs in to it. The authoring guide is
-[modules/README.md](modules/README.md); how the package is built and released
+[docs/modules](docs/modules/README.md); how the package is built and released
 is [docs/module-sdk-publishing.md](docs/module-sdk-publishing.md).
 
 ## Develop
