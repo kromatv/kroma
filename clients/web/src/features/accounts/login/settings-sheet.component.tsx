@@ -50,12 +50,11 @@ function Panel({ onClose, children }: Readonly<SheetProps>) {
 /** A panel over the page, closed from its cross or by pressing the page behind
  * it. */
 export function SettingsSheet({ onClose, children }: Readonly<SheetProps>) {
-  const t = useT();
   return (
     <>
       <button
         type="button"
-        aria-label={t('common.close')}
+        aria-hidden
         tabIndex={-1}
         onClick={onClose}
         className={classes(MODAL_SCRIM)}
