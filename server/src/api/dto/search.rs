@@ -20,19 +20,38 @@ pub enum SearchHit {
 
 impl SearchHit {
     pub fn id(&self) -> &str {
+        self.id_and_library().0
+    }
+
+    pub fn library(&self) -> &str {
+        self.id_and_library().1
+    }
+
+    fn id_and_library(&self) -> (&str, &str) {
         match self {
-            Self::Movie { item } | Self::Episode { item } => &item.id,
-            Self::MovieCard { item } | Self::EpisodeCard { item } => &item.id,
-            Self::Show { show } => &show.id,
+            Self::Movie { item } | Self::Episode { item } => (&item.id, &item.library),
+            Self::MovieCard { item } | Self::EpisodeCard { item } => (&item.id, &item.library),
+            Self::Show { show } => (&show.id, &show.library),
         }
     }
 
-    /// The metadata a full hit carries; a card's is already cut down.
+    /// The best rated first, and the newest of those rated alike.
+    pub fn best_known_rank(&self) -> (Option<f32>, Option<u32>) {
+        let (metadata, year) = match self {
+            Self::Movie { item } | Self::Episode { item } => (item.metadata.as_ref(), item.year),
+            Self::MovieCard { item } | Self::EpisodeCard { item } => {
+                (item.metadata.as_ref(), item.year)
+            }
+            Self::Show { show } => (show.metadata.as_ref(), show.year),
+        };
+        (metadata.and_then(|known| known.rating), year)
+    }
+
     pub fn metadata_mut(&mut self) -> Option<&mut Metadata> {
         match self {
             Self::Movie { item } | Self::Episode { item } => item.metadata.as_mut(),
+            Self::MovieCard { item } | Self::EpisodeCard { item } => item.metadata.as_mut(),
             Self::Show { show } => show.metadata.as_mut(),
-            Self::MovieCard { .. } | Self::EpisodeCard { .. } => None,
         }
     }
 
@@ -275,14 +294,14 @@ mod tests {
     }
 
     #[test]
-    fn a_card_has_no_metadata_left_to_relabel() {
-        let mut hits = [movie("film", 1), episode("episode", 2), show("show", 3, 1)];
-        let whole = hits.iter_mut().all(|hit| hit.metadata_mut().is_some());
+    fn a_title_and_its_card_both_hand_out_their_labels() {
+        let whole = || [movie("film", 1), episode("episode", 2), show("show", 3, 1)];
+        let labelled = |mut hit: SearchHit| hit.metadata_mut().is_some();
 
-        let mut card = movie("film", 1).into_card().into_card();
+        let titles = whole().map(labelled);
+        let cards = whole().map(|hit| labelled(hit.into_card()));
 
-        assert!(whole);
-        assert!(card.metadata_mut().is_none());
+        assert_eq!([titles, cards], [[true; 3]; 2]);
     }
 
     #[test]

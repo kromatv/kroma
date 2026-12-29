@@ -44,7 +44,9 @@ fn mark(tracks: &mut [SubtitleTrack], container: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::flags::Audience;
     use crate::services::demo::demo_data;
+    use crate::test_support::test_state;
 
     #[test]
     fn the_subtitles_that_are_pictures_are_told_from_those_that_are_text() {
@@ -64,5 +66,18 @@ mod tests {
         };
         assert_eq!(drawn(&item.subtitles), [false, true]);
         assert_eq!(drawn(&item.files[0].subtitles), [false, true]);
+    }
+
+    #[test]
+    fn films_are_prepared_by_kv1_once_anybody_has_it() {
+        let state = test_state();
+        let before = offered(&state);
+
+        flags::choose(&state, Flag::Kv1, &Audience::Everyone);
+
+        assert_eq!(
+            (before, offered(&state)),
+            (VideoEngine::Ffmpeg, VideoEngine::Kv1)
+        );
     }
 }

@@ -5,9 +5,12 @@ use serde_json::json;
 
 use super::*;
 use crate::point::Point;
-use crate::services::reco::genre::COMEDY;
-use crate::services::sections::fixtures::{a_day_from_utc, seed_many, viewer};
-use crate::test_support::test_state_with_embedder;
+use crate::services::home_rows::{HomeRows, POINT};
+use crate::services::reco::genre::{COMEDY, CRIME};
+use crate::services::sections::fixtures::{
+    a_day_from_utc, film, row, seed, seed_many, viewer, Film,
+};
+use crate::test_support::{test_state, test_state_with_embedder, test_state_with_service};
 
 fn counted(calls: &Arc<AtomicUsize>) -> SharedState {
     let calls = Arc::clone(calls);
@@ -142,6 +145,68 @@ async fn warming_up_builds_the_home_off_the_caller() {
     warm_up(state.clone()).await.unwrap();
 
     assert!(calls.load(Ordering::SeqCst) > 0);
+}
+
+#[tokio::test]
+async fn the_homes_are_built_again_once_the_modules_are_up_only_for_another_embedder() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let (told, new) = (counted(&calls), counted(&calls));
+    let (ann, bob) = (viewer(&told, "ann"), viewer(&new, "bob"));
+    db::touch_last_seen(&told.db, &ann).unwrap();
+    db::touch_last_seen(&new.db, &bob).unwrap();
+    told.home.phrases.meta(&told);
+
+    warm_up_again(told.clone()).await.unwrap();
+    warm_up_again(new.clone()).await.unwrap();
+
+    assert!(!told.home.holds_home(&ann, i18n::DEFAULT_LOCALE));
+    assert!(new.home.holds_home(&bob, i18n::DEFAULT_LOCALE));
+}
+
+#[tokio::test]
+async fn the_homes_are_built_again_once_the_modules_are_up_where_one_adds_rows_to_them() {
+    let rows = |_: &str, _: &serde_json::Value| Some(json!({ "Ok": { "rows": [] } }));
+    let point = Point::stubs(POINT, vec![("tv.x.picks", Arc::new(rows))]);
+    let state = test_state_with_service(HomeRows::new(point, Arc::new(|_| Vec::new())));
+    seed_many(&state, "m", 14, &[COMEDY]);
+    let user = viewer(&state, "ann");
+    db::touch_last_seen(&state.db, &user).unwrap();
+
+    warm_up_again(state.clone()).await.unwrap();
+
+    assert!(state.home.holds_home(&user, i18n::DEFAULT_LOCALE));
+}
+
+#[test]
+fn a_home_built_before_the_search_index_is_built_again_with_the_rows_the_index_tells() {
+    let state = test_state();
+    for id in 0..14 {
+        let id = format!("job{id}");
+        let overview = "A crew plans the heist of a lifetime.";
+        seed(
+            &state,
+            Film {
+                overview,
+                ..film(&id, &[CRIME])
+            },
+        );
+    }
+    let user = viewer(&state, "ann");
+    db::touch_last_seen(&state.db, &user).unwrap();
+    let told = || {
+        let home = super::super::home(&state, &state.db, i18n::DEFAULT_LOCALE, &user);
+        row(home.as_slice(), "themed:heist").is_some()
+    };
+
+    let before = told();
+    warm(&state);
+    let after = (0..500).any(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        told()
+    });
+
+    assert!(!before);
+    assert!(after);
 }
 
 #[test]

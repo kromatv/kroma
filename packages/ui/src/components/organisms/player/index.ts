@@ -11,6 +11,7 @@ export { type SeekBarPaint, seekBar } from './lib/style';
 export { migrateAppearance } from './lib/stored-appearance';
 export {
   DEFAULT_SUB_APPEARANCE,
+  SUB_COLOR_NAME,
   SUB_COLORS,
   SUB_EDGES,
   SUB_FONTS,

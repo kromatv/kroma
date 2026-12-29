@@ -101,9 +101,13 @@ function hold() {
 function mount(title: HeldTitle, unbound = false) {
   const forget = vi.fn(async () => undefined);
   const upNext = vi.fn(async (): Promise<UpNext | null> => ({ item: NEXT, resume: true }));
+  const whole = vi.fn(async () => NEXT);
   const client = fakeClient({
     playback: { forget, upNext },
-    media: { artwork: { backdropFor: () => null, posterFor: () => '', showPosterFor: () => '' } },
+    media: {
+      item: whole,
+      artwork: { backdropFor: () => null, posterFor: () => '', showPosterFor: () => '' },
+    },
   });
   const onBack = vi.fn();
   let menu!: ReturnType<typeof useTitleMenu>;
@@ -125,7 +129,7 @@ function mount(title: HeldTitle, unbound = false) {
       </TvClientProvider>,
     ),
   );
-  return { forget, upNext, onBack, menu: () => menu, nav: () => nav };
+  return { forget, upNext, whole, onBack, menu: () => menu, nav: () => nav };
 }
 
 const rows = (name: string) =>
@@ -314,6 +318,17 @@ describe('the title menu', () => {
     hold();
 
     expect(rows('Le Pacte')).toEqual(['Play', ...series, 'Mark as watched', 'Report a problem']);
+  });
+
+  it('reads the whole of an episode a search found before it plays', async () => {
+    const { whole, nav } = mount({ kind: 'episode', item: EPISODE });
+    hold();
+
+    fireEvent.click(screen.getByText('Play'));
+
+    expect(await screen.findByText('screen:player')).toBeTruthy();
+    expect(whole).toHaveBeenCalledWith('e1');
+    expect(nav().route).toEqual({ name: 'player', params: { item: NEXT } });
   });
 
   it('opens the series an episode belongs to', () => {

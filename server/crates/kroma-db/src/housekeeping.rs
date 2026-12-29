@@ -5,7 +5,7 @@
 use anyhow::Result;
 use rusqlite::params;
 
-use crate::Pool;
+use crate::{Pool, planner};
 
 /// What one [`tidy`] pass removed.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -50,8 +50,10 @@ pub fn tidy(pool: &Pool, now: i64) -> Result<Tidied> {
 /// Refreshes the statistics the query planner picks indexes by, and folds the
 /// write-ahead log back into the database file so it stops growing.
 pub fn optimize(pool: &Pool) -> Result<()> {
-    pool.get()?
-        .execute_batch("PRAGMA optimize = 0x10002; PRAGMA wal_checkpoint(TRUNCATE);")?;
+    let conn = pool.get()?;
+    conn.execute_batch("PRAGMA optimize = 0x10002;")?;
+    planner::assume_a_library(&conn)?;
+    conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")?;
     Ok(())
 }
 

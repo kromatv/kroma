@@ -13,8 +13,8 @@ fn two_films_sharing_a_director_resemble_each_other_more_than_two_sharing_a_genr
     ]);
     let get = |id: &str| catalog.get(id).unwrap();
 
-    let by_director = get("a").resemblance(get("b"));
-    let by_genre = get("a").resemblance(get("c"));
+    let by_director = get("a").likeness(get("b")).whole;
+    let by_genre = get("a").likeness(get("c")).whole;
 
     assert!(by_director > by_genre, "{by_director} vs {by_genre}");
 }
@@ -31,8 +31,8 @@ fn a_title_resembles_itself_fully_and_a_stranger_barely() {
     ]);
     let get = |id: &str| catalog.get(id).unwrap();
 
-    assert!((get("a").resemblance(get("a")) - 1.0).abs() < 1e-5);
-    assert!(get("a").resemblance(get("z")) < 1e-5);
+    assert!((get("a").likeness(get("a")).whole - 1.0).abs() < 1e-5);
+    assert!(get("a").likeness(get("z")).whole < 1e-5);
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn a_science_fiction_show_shares_its_genre_with_a_science_fiction_film() {
     ]);
 
     assert!(catalog.get("serie").unwrap().has_genre(SCIENCE_FICTION));
-    assert!(catalog.get("film").unwrap().resemblance(catalog.get("serie").unwrap()) > 0.0);
+    assert!(catalog.get("film").unwrap().likeness(catalog.get("serie").unwrap()).whole > 0.0);
 }
 
 #[test]
@@ -101,7 +101,7 @@ fn two_parts_of_one_saga_resemble_each_other_more_than_two_films_of_one_genre_on
     );
     let get = |id: &str| catalog.get(id).unwrap();
 
-    assert!(get("dune").resemblance(get("dune2")) > get("dune").resemblance(get("arrival")));
+    assert!(get("dune").likeness(get("dune2")).whole > get("dune").likeness(get("arrival")).whole);
 }
 
 #[test]
@@ -167,7 +167,7 @@ fn titles_resemble_each_other_kind_by_kind_whatever_else_they_are_made_of() {
         film("c", &[COMEDY], &["Bill Murray", "Somebody"], "Wes Anderson"),
     ]);
     let get = |id: &str| catalog.get(id).unwrap();
-    let of = |other: &str, kind: Kind| get("a").resemblance_by_kind(get(other))[kind as usize];
+    let of = |other: &str, kind: Kind| get("a").likeness(get(other)).by_kind[kind as usize];
 
     assert!((of("b", Kind::Genre) - 1.0).abs() < 1e-5);
     assert_eq!((of("b", Kind::Cast), of("b", Kind::Director)), (0.0, 0.0));

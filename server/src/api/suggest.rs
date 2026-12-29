@@ -69,7 +69,8 @@ pub async fn ai_suggest(
     }
     let seed = id.clone();
     let reads = i18n::content_locale(locale);
-    let answer = match query(&state.db, move |pool| cached(&pool, &seed)).await? {
+    let asks = has_model(&state);
+    let answer = match query(&state.db, move |pool| cached(&pool, &seed, asks)).await? {
         Cached::Ready(row, _) if !llm::covers(&row, reads) && regenerating(&state, &id, reads) => {
             generating()
         }
@@ -77,21 +78,23 @@ pub async fn ai_suggest(
             let reason = i18n::pick(&row.reasons, locale).cloned();
             section(locale, reason, visible(&viewer, items))
         }
-        Cached::UnknownSeed => empty(locale),
-        Cached::Pending => pending(state, id, locale),
+        Cached::Nothing => empty(locale),
+        Cached::Pending => pending(state, id, reads),
     };
     Ok(answer)
 }
 
-fn cached(pool: &db::Pool, seed: &str) -> anyhow::Result<Cached> {
+fn has_model(state: &SharedState) -> bool {
+    crate::infra::llm::from_settings(&state.settings).available()
+}
+
+fn cached(pool: &db::Pool, seed: &str, asks: bool) -> anyhow::Result<Cached> {
     let Some(row) = db::get_suggestion(pool, seed)? else {
         // `suggest_for` resolves its seed the same way, so a seed it would
         // not find is one whose generation can only cache an empty row
         // under whatever id the caller put in the path.
-        return Ok(match db::get_title(pool, seed)? {
-            Some(_) => Cached::Pending,
-            None => Cached::UnknownSeed,
-        });
+        let known = asks && db::get_title(pool, seed)?.is_some();
+        return Ok(if known { Cached::Pending } else { Cached::Nothing });
     };
     let refs: Vec<&str> = row.item_ids.iter().map(String::as_str).collect();
     let items = db::entities_by_ids(pool, &refs)?;
@@ -105,11 +108,8 @@ fn visible(viewer: &Viewer, items: Vec<SectionItem>) -> Vec<SectionItem> {
         .collect()
 }
 
-fn pending(state: SharedState, id: String, locale: &str) -> Response {
-    if !crate::infra::llm::from_settings(&state.settings).available() {
-        return empty(locale);
-    }
-    spawn_generation(state, id, i18n::content_locale(locale));
+fn pending(state: SharedState, id: String, reads: &'static str) -> Response {
+    spawn_generation(state, id, reads);
     generating()
 }
 
@@ -124,7 +124,7 @@ fn empty(locale: &str) -> Response {
 enum Cached {
     Ready(db::SuggestionRow, Vec<SectionItem>),
     Pending,
-    UnknownSeed,
+    Nothing,
 }
 
 fn section(locale: &str, reason: Option<String>, items: Vec<SectionItem>) -> Response {
@@ -136,7 +136,7 @@ fn section(locale: &str, reason: Option<String>, items: Vec<SectionItem>) -> Res
 // unless that cannot be tried now: no model, or one that just failed. It is
 // then served as it is, in the fallback text, rather than held back.
 fn regenerating(state: &SharedState, id: &str, reads: &'static str) -> bool {
-    if cooling_down(id) || !crate::infra::llm::from_settings(&state.settings).available() {
+    if cooling_down(id) || !has_model(state) {
         return false;
     }
     spawn_generation(state.clone(), id.to_string(), reads);

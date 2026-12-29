@@ -1,4 +1,4 @@
-use super::super::catalog::{Kind, Title};
+use super::super::catalog::{Kind, Likeness, Title};
 use super::super::genre::ANIMATION;
 use super::super::rank::quality;
 use super::super::scale::{fame, stretched};
@@ -54,17 +54,18 @@ impl Seed<'_> {
     /// What ties each title of `pool` to the seed, in its order. Resemblance
     /// and embeddings run from the farthest of `pool` to the nearest.
     pub fn ties(&self, pool: &[&Title]) -> Vec<Ties> {
-        let traits = pool.iter().map(|title| Some(self.title.resemblance(title)));
+        let alike: Vec<Likeness> = pool.iter().map(|title| self.title.likeness(title)).collect();
         let near = pool
             .iter()
             .map(|title| self.vectors.get(&title.facts.id).copied());
-        let traits = stretched(traits);
+        let traits = stretched(alike.iter().map(|alike| Some(alike.whole)));
         let near = stretched(near);
         let spans = traits.into_iter().zip(near);
         pool.iter()
+            .zip(alike)
             .zip(spans)
-            .map(|(title, (traits, near))| {
-                let mut ties = between(self.title, title);
+            .map(|((title, alike), (traits, near))| {
+                let mut ties = between(self.title, title, &alike);
                 ties[Tie::Traits as usize] = traits;
                 ties[Tie::Embeddings as usize] = near;
                 ties
@@ -73,11 +74,10 @@ impl Seed<'_> {
     }
 }
 
-fn between(seed: &Title, title: &Title) -> Ties {
+fn between(seed: &Title, title: &Title, alike: &Likeness) -> Ties {
     let mut ties = Ties::default();
-    let kinds = seed.resemblance_by_kind(title);
     for (tie, kind) in KINDS {
-        ties[tie as usize] = kinds[kind as usize];
+        ties[tie as usize] = alike.by_kind[kind as usize];
     }
     let drawn = seed.has_genre(ANIMATION) == title.has_genre(ANIMATION);
     ties[Tie::Years as usize] = years(seed, title);

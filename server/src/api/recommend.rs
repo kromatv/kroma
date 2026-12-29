@@ -7,7 +7,8 @@ use axum::response::IntoResponse;
 use axum::Json;
 use serde::Deserialize;
 
-use crate::api::media::{items_in_view, ListView};
+use crate::api::etag;
+use crate::api::media::ListView;
 use crate::api::util::{Answer, query};
 use crate::api::visibility::{self, AuthViewer, Title, Viewer};
 use crate::db;
@@ -23,6 +24,7 @@ pub fn routes() -> Router<SharedState> {
         .route("/items/{id}/similar", get(similar))
         .route("/themed", get(themed))
         .route("/for-you", get(for_you))
+        .route_layer(axum::middleware::from_fn(etag::revalidate))
 }
 
 const ROW_LEN: usize = 30;
@@ -30,7 +32,6 @@ const ROW_LEN: usize = 30;
 struct Asked {
     viewer: Viewer,
     locale: &'static str,
-    view: Option<ListView>,
 }
 
 async fn row(
@@ -45,7 +46,22 @@ async fn row(
     })
     .await?;
     visibility::keep_items(state, &asked.viewer, &mut items).await?;
-    Ok(items_in_view(items, asked.view))
+    Ok(Json(items).into_response())
+}
+
+async fn cards(
+    state: &SharedState,
+    asked: Asked,
+    pick: impl FnOnce(&SharedState) -> anyhow::Result<Vec<String>> + Send + 'static,
+) -> Answer {
+    let engine = state.clone();
+    let cards = query(&state.db, move |pool| {
+        let ids = pick(&engine)?;
+        let listed = engine.listings.picked_cards(&pool, asked.locale, &ids)?;
+        Ok(visibility::kept_cards(&asked.viewer, listed.iter()))
+    })
+    .await?;
+    Ok(Json(cards).into_response())
 }
 
 /// `GET /api/for-you`: films alone, ranked as the home of the caller ranks them.
@@ -56,7 +72,7 @@ pub async fn for_you(
 ) -> Answer {
     let engine = state.clone();
     let uid = viewer.user.id.clone();
-    let asked = Asked { viewer, locale, view: None };
+    let asked = Asked { viewer, locale };
     row(&state, asked, move |_| recommend::for_you(&engine, &uid)).await
 }
 
@@ -77,7 +93,13 @@ pub async fn similar(
     visibility::gate(&state, &viewer, Title::Item(&id)).await?;
     let engine = state.clone();
     let uid = viewer.user.id.clone();
-    let asked = Asked { viewer, locale, view: params.view };
+    let asked = Asked { viewer, locale };
+    if matches!(params.view, Some(ListView::Card)) {
+        return cards(&state, asked, move |engine| {
+            recommend::similar_ids(engine, &id, recommend::Row { viewer: &uid, len: ROW_LEN })
+        })
+        .await;
+    }
     row(&state, asked, move |_| {
         recommend::similar(&engine, &id, recommend::Row { viewer: &uid, len: ROW_LEN })
     })
@@ -103,7 +125,7 @@ pub async fn themed(
         return Ok(Json(Vec::<MediaItem>::new()).into_response());
     }
     let engine = state.clone();
-    let asked = Asked { viewer, locale, view: None };
+    let asked = Asked { viewer, locale };
     // Embed and search together on the blocking pool: embedding is CPU work.
     row(&state, asked, move |pool| recommend::themed(&engine, pool, &q, ROW_LEN)).await
 }

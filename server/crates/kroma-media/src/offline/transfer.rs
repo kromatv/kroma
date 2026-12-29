@@ -195,3 +195,6 @@ impl Drop for Line {
 fn threads(whole: &Whole) -> usize {
     if whole.makes_sound() { machine::cores().saturating_sub(1).clamp(1, THREADS) } else { 1 }
 }
+
+#[cfg(test)]
+mod tests;

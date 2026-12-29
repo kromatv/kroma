@@ -60,3 +60,10 @@ fn letters_written_by_their_name_are_read_and_a_lone_mark_is_a_letter() {
 
     assert_eq!(text, "Tom & Ann <3 a &unknown; b & c 1 < 2");
 }
+
+#[test]
+fn an_underlined_word_is_underlined_alone() {
+    let underlined = Style { underlined: true, ..Style::default() };
+
+    assert_eq!(said("a <u>b</u> c"), ("a b c".to_owned(), vec![(2..3, underlined)]));
+}

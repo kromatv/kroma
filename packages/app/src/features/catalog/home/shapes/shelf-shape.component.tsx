@@ -131,11 +131,8 @@ interface ShelfProps {
 
 function Shelf({ entries, room }: Readonly<ShelfProps>) {
   const [open, setOpen] = useState<string | null>(null);
-  const ids = entries.map(({ entry }) => entryId(entry));
-  const page = Math.max(
-    0,
-    ids.findIndex((id) => id === open),
-  );
+  const ids: readonly string[] = entries.map(({ entry }) => entryId(entry));
+  const page = open === null ? 0 : Math.max(0, ids.indexOf(open));
   const size = shelfRoom(room);
 
   return (

@@ -1,11 +1,12 @@
 //! The people a catalogue credits, matched by name: a search for an actor
 //! answers with the actor as well as with the titles they are in.
 
-use std::collections::{BTreeSet, HashMap};
-use std::str::Chars;
+use std::collections::HashMap;
+use std::sync::Arc;
 
 use tantivy::tokenizer::TextAnalyzer;
 
+use super::closeness::{Name, Sought};
 use super::engine::Asker;
 use super::entry::tokens;
 
@@ -23,12 +24,11 @@ pub(super) struct Person {
     name: String,
     tmdb_id: Option<u64>,
     profile_url: Option<String>,
-    words: Vec<String>,
-    credits: Vec<Credit>,
+    spelled: Name,
+    credits: Vec<Arc<Credit>>,
 }
 
 /// The title a credit is on, which the asker has to see for it to count.
-#[derive(Clone)]
 pub(super) struct Credit {
     pub(super) library: String,
     pub(super) title: String,
@@ -36,7 +36,7 @@ pub(super) struct Credit {
 
 impl Credit {
     fn seen_by(&self, asker: &Asker) -> bool {
-        (asker.visible)(&self.library) && asker.titles.is_none_or(|ids| ids.contains(&self.title))
+        (asker.visible)(&self.library) && asker.titles.as_ref().is_none_or(|ids| ids.contains(&self.title))
     }
 }
 
@@ -52,7 +52,7 @@ impl Roster {
         name: &str,
         tmdb_id: Option<u64>,
         profile_url: Option<&str>,
-        on: &Credit,
+        on: &Arc<Credit>,
     ) {
         let words = tokens(analyzer, name);
         if words.is_empty() {
@@ -62,12 +62,12 @@ impl Roster {
             name: name.trim().to_string(),
             tmdb_id,
             profile_url: None,
-            words,
+            spelled: Name::of(words),
             credits: Vec::new(),
         });
         person.tmdb_id = person.tmdb_id.or(tmdb_id);
         person.profile_url = person.profile_url.take().or_else(|| profile_url.map(str::to_string));
-        person.credits.push(on.clone());
+        person.credits.push(Arc::clone(on));
     }
 
     pub(super) fn finish(self) -> Vec<Person> {
@@ -87,10 +87,11 @@ pub(super) fn matching(people: &[Person], query: &[String], asker: &Asker) -> Ve
     if query.is_empty() || typed < MIN_QUERY_CHARS {
         return Vec::new();
     }
+    let sought = Sought::of(query);
     let mut found: Vec<(u32, usize, &Person)> = people
         .iter()
         .filter_map(|person| {
-            let closeness = closeness(&person.words, query)?;
+            let closeness = sought.closeness(&person.spelled)?;
             let titles = person.credits.iter().filter(|c| c.seen_by(asker)).count();
             (titles > 0).then_some((closeness, titles, person))
         })
@@ -112,67 +113,6 @@ pub(super) fn matching(people: &[Person], query: &[String], asker: &Asker) -> Ve
         .collect()
 }
 
-const EXACT: u32 = 3;
-const PREFIX: u32 = 2;
-const TYPO: u32 = 1;
-
-fn closeness(name: &[String], query: &[String]) -> Option<u32> {
-    let mut taken: BTreeSet<usize> = BTreeSet::new();
-    let mut total = 0;
-    for (index, word) in query.iter().enumerate() {
-        let unfinished = index + 1 == query.len();
-        let (slot, score) = name
-            .iter()
-            .enumerate()
-            .filter(|(slot, _)| !taken.contains(slot))
-            .filter_map(|(slot, part)| Some((slot, word_match(part, word, unfinished)?)))
-            .max_by_key(|(_, score)| *score)?;
-        taken.insert(slot);
-        total += score;
-    }
-    Some(total)
-}
-
-fn word_match(part: &str, word: &str, unfinished: bool) -> Option<u32> {
-    if part == word {
-        return Some(EXACT);
-    }
-    if unfinished && part.starts_with(word) {
-        return Some(PREFIX);
-    }
-    within(part, word, typo_budget(word)).then_some(TYPO)
-}
-
-pub(super) fn typo_budget(word: &str) -> usize {
-    match word.chars().count() {
-        0..=4 => 0,
-        5..=8 => 1,
-        _ => 2,
-    }
-}
-
-/// Whether `a` and `b` are at most `budget` single-character edits apart.
-pub(super) fn within(a: &str, b: &str, budget: usize) -> bool {
-    edits_apart(a.chars(), b.chars(), budget)
-}
-
-fn edits_apart(a: Chars, b: Chars, budget: usize) -> bool {
-    let (mut next_a, mut next_b) = (a, b);
-    loop {
-        let (a, b) = (next_a.clone(), next_b.clone());
-        match (next_a.next(), next_b.next()) {
-            (None, None) => return true,
-            (x, y) if x == y => {}
-            _ if budget == 0 => return false,
-            _ => {
-                return edits_apart(next_a.clone(), next_b.clone(), budget - 1)
-                    || edits_apart(next_a, b, budget - 1)
-                    || edits_apart(a, next_b, budget - 1)
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::HashSet;
@@ -184,10 +124,10 @@ mod tests {
         let mut analyzer = schema::analyzer();
         let mut roster = Roster::default();
         for (title, (name, library)) in credits.iter().enumerate() {
-            let on = Credit {
+            let on = Arc::new(Credit {
                 library: library.to_string(),
                 title: title.to_string(),
-            };
+            });
             roster.credit(&mut analyzer, name, None, None, &on);
         }
         roster.finish()
@@ -199,11 +139,10 @@ mod tests {
         visible: &dyn Fn(&str) -> bool,
         titles: Option<&HashSet<String>>,
     ) -> Vec<PersonHit> {
-        let favoured = HashMap::new();
         let asker = Asker {
             visible,
-            titles,
-            favoured: &favoured,
+            titles: titles.cloned().map(Arc::new),
+            favoured: Arc::default(),
         };
         matching(people, &query(raw), &asker)
     }
@@ -293,17 +232,5 @@ mod tests {
 
         assert!(names(&people, "tom tom").is_empty());
         assert!(names(&people, "tom hardy hardy").is_empty());
-    }
-
-    #[test]
-    fn edits_are_counted_up_to_the_budget() {
-        assert!(within("villeneuve", "villenueve", 2));
-        assert!(!within("villeneuve", "villenueve", 1));
-        assert!(within("hardy", "hardi", 1));
-        assert!(!within("hardy", "hard", 0));
-        assert!(!within("a", "abcd", 2));
-        assert!(within("abcd", "ab", 2));
-        assert!(within("denis", "dennis", 1));
-        assert!(within("zoé", "zoe", 1));
     }
 }

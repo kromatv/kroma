@@ -31,15 +31,12 @@ impl Parts {
     /// Profiling goes in first, so it sees the first statement.
     pub fn open(config: Config) -> anyhow::Result<Self> {
         startup::announce(&config);
-        let ffprobe = Ffprobe::default();
-        let (asked, searched) = (ffprobe.clone(), config.clone());
-        std::thread::spawn(move || startup::look_for_programs(&searched, &asked));
         profiling::install();
         let db = startup::open_db(&config)?;
         let settings = Settings::load(&db);
         Ok(Self {
             config,
-            ffprobe,
+            ffprobe: Ffprobe::default(),
             db,
             settings,
         })

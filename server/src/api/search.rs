@@ -1,10 +1,11 @@
 //! `GET /api/search` full-text catalogue search (movies, shows, episodes).
 //!
 //! The match + ranking happens in-memory in [`crate::services::search`]; this
-//! handler hydrates the ranked ids into full DTOs (the same shapes `/movies` and
+//! handler finds the titles behind the ranked ids (the same shapes `/movies` and
 //! `/shows` return) so clients render results with their existing card UI.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
+use std::sync::Arc;
 
 use axum::extract::{Query, State};
 use axum::response::{IntoResponse, Response};
@@ -17,13 +18,17 @@ use crate::api::util::query;
 use crate::api::visibility::{self, AuthViewer, Viewer};
 use crate::db;
 use crate::i18n::ContentLocale;
-use crate::model::{SectionItem, User};
+use crate::model::SectionItem;
 use crate::services::embeddings;
-use crate::services::search::{Asker, Hit, HitKind};
-use crate::services::settings;
+use crate::services::pages::Watching;
+use crate::services::search::Asker;
 use crate::state::SharedState;
 use axum::routing::get;
 use axum::Router;
+
+pub mod found;
+
+use found::Told;
 
 pub fn routes() -> Router<SharedState> {
     Router::new().route("/search", get(search))
@@ -34,9 +39,6 @@ const MAX_LIMIT: usize = 60;
 // The engine builds ~12 fuzzy/prefix subqueries per token; an unbounded `q` is a
 // CPU-exhaustion vector on a NAS-class box, so cap it well above any real query.
 const MAX_QUERY_CHARS: usize = 128;
-
-const IN_PROGRESS: f32 = 1.3;
-const SAVED: f32 = 1.15;
 
 const THIN: usize = 3;
 const BY_MEANING: usize = 12;
@@ -82,8 +84,7 @@ struct Ask {
     q: String,
     limit: usize,
     library: Option<String>,
-    card: bool,
-    locale: &'static str,
+    told: Told,
 }
 
 impl Ask {
@@ -97,8 +98,10 @@ impl Ask {
                 .collect(),
             limit: p.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT),
             library: p.library,
-            card: matches!(p.view, Some(ListView::Card)),
-            locale,
+            told: Told {
+                card: matches!(p.view, Some(ListView::Card)),
+                locale,
+            },
         }
     }
 
@@ -118,29 +121,27 @@ struct Asked {
 }
 
 fn answer(engine: &SharedState, pool: &db::Pool, asked: Asked) -> anyhow::Result<SearchResponse> {
+    engine.search.ready(pool)?;
     let Asked {
         ask,
         viewer,
         titles,
     } = asked;
-    let favoured = favoured(engine, pool, &viewer.user);
+    let whose = Watching::of(engine, &viewer);
     let visible = |library: &str| ask.sees(&viewer, library);
     let asker = Asker {
         visible: &visible,
-        titles: titles.as_ref(),
-        favoured: &favoured,
+        titles: titles.map(Arc::new),
+        favoured: engine.listings.favoured.by(pool, &whose).unwrap_or_default(),
     };
     let found = engine.search.answer(&ask.q, ask.limit, &asker);
-    let mut results = one_per_title(hydrate(pool, found.hits, ask.locale)?);
+    let mut results = one_per_title(found::titles(engine, &found.hits, ask.told)?);
     if results.len() < THIN && ask.has_a_meaning() {
         let mut near = by_meaning(engine, (pool, &ask), &results).unwrap_or_default();
         near.retain(|entry| visible(library_of(entry)) && viewer.sees_entry(entry));
         results.extend(near.into_iter().map(SearchHit::from));
     }
-    relabel(&viewer, &mut results);
-    if ask.card {
-        results = results.into_iter().map(SearchHit::into_card).collect();
-    }
+    let results = shown(results, (&viewer, &ask));
     Ok(SearchResponse {
         query: ask.q,
         results,
@@ -148,43 +149,14 @@ fn answer(engine: &SharedState, pool: &db::Pool, asked: Asked) -> anyhow::Result
     })
 }
 
-fn favoured(state: &SharedState, pool: &db::Pool, user: &User) -> HashMap<String, f32> {
-    let thresholds = settings::watch_thresholds(&state.settings);
-    let saved = db::list_my_list(pool, &user.id).unwrap_or_default();
-    let started = db::continue_watching_ids(pool, &user.id, thresholds).unwrap_or_default();
-    let saved = saved.into_iter().map(|id| (id, SAVED));
-    saved
-        .chain(started.into_iter().map(|id| (id, IN_PROGRESS)))
-        .collect()
-}
-
-fn hydrate(pool: &db::Pool, hits: Vec<Hit>, locale: &str) -> anyhow::Result<Vec<SearchHit>> {
-    let mut items = db::get_items_by_ids(pool, &ids_of(&hits, |kind| kind != HitKind::Show))?;
-    db::localize::overlay_items(pool, &mut items, locale)?;
-    let mut shows = db::get_shows_by_ids(pool, &ids_of(&hits, |kind| kind == HitKind::Show))?;
-    db::localize::overlay_shows(pool, &mut shows, locale)?;
-    let mut items: HashMap<_, _> = items.into_iter().map(|i| (i.id.clone(), i)).collect();
-    let mut shows: HashMap<_, _> = shows.into_iter().map(|s| (s.id.clone(), s)).collect();
-
-    let found = hits.into_iter().filter_map(|hit| match hit.kind {
-        HitKind::Show => shows.remove(&hit.id).map(|show| SearchHit::Show { show }),
-        HitKind::Movie => items.remove(&hit.id).map(|item| SearchHit::Movie { item }),
-        HitKind::Episode => items
-            .remove(&hit.id)
-            .map(|item| SearchHit::Episode { item }),
-    });
-    Ok(found.collect())
-}
-
-fn ids_of(hits: &[Hit], keep: impl Fn(HitKind) -> bool) -> Vec<String> {
-    let kept = hits.iter().filter(|hit| keep(hit.kind));
-    kept.map(|hit| hit.id.clone()).collect()
-}
-
-fn relabel(viewer: &Viewer, results: &mut [SearchHit]) {
-    for hit in results {
+fn shown(mut results: Vec<SearchHit>, (viewer, ask): (&Viewer, &Ask)) -> Vec<SearchHit> {
+    for hit in &mut results {
         viewer.relabel(hit.metadata_mut());
     }
+    if !ask.told.card {
+        return results;
+    }
+    results.into_iter().map(SearchHit::into_card).collect()
 }
 
 fn library_of(entry: &SectionItem) -> &str {
@@ -212,6 +184,6 @@ fn by_meaning(
     near.retain(|(id, score)| *score >= floor && !found.iter().any(|hit| hit.id() == id));
     let ids: Vec<&str> = near.iter().map(|(id, _)| id.as_str()).collect();
     let mut entries = db::entities_by_ids(pool, &ids).ok()?;
-    let _ = db::localize::overlay_section_items(pool, &mut entries, ask.locale);
+    let _ = db::localize::overlay_section_items(pool, &mut entries, ask.told.locale);
     Some(entries)
 }

@@ -40,6 +40,9 @@ pub use subtitle_files::*;
 
 pub(crate) const PRESENT_TITLES: &str = "SELECT COUNT(*) FROM items WHERE absent_since IS NULL";
 
+/// Every table [`counts`] reads.
+pub const COUNTED_FROM: &[&str] = &["libraries", "items", "shows"];
+
 /// (libraries, items, shows) counts for `/api/health`.
 pub fn counts(pool: &Pool) -> Result<(usize, usize, usize)> {
     let conn = pool.get()?;

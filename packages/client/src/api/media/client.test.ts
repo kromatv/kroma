@@ -112,19 +112,13 @@ describe('the media endpoints', () => {
       name: 'search',
       call: (c) => c.media.search('dune', { limit: 20 }),
       method: 'GET',
-      path: '/search?q=dune&limit=20',
-    },
-    {
-      name: 'searchCards',
-      call: (c) => c.media.searchCards('dune', { limit: 20 }),
-      method: 'GET',
       path: '/search?q=dune&view=card&limit=20',
     },
     {
       name: 'people',
       call: (c) => c.media.people('Denis V', { library }),
       method: 'GET',
-      path: '/people?name=Denis+V&library=lib1',
+      path: '/people?name=Denis+V&view=card&library=lib1',
     },
     {
       name: 'person',
