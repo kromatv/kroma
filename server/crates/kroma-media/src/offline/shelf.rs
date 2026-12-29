@@ -14,13 +14,15 @@ const WORK: &str = "work";
 const PICTURE: &str = "picture";
 const PIECES: &str = "pieces";
 const REFUSED: &str = "refused";
+const NOTES: &str = "notes";
 const IN_USE: Duration = Duration::from_secs(6 * 3600);
 const DAY: Duration = Duration::from_secs(24 * 3600);
-const IDLE_LIMITS: [(&str, Duration); 4] = [
+const IDLE_LIMITS: [(&str, Duration); 5] = [
     (FINISHED, DAY),
     (PICTURE, DAY.saturating_mul(14)),
     (PIECES, DAY.saturating_mul(14)),
     (REFUSED, DAY),
+    (NOTES, DAY.saturating_mul(14)),
 ];
 
 pub(super) struct Kept {
@@ -68,6 +70,11 @@ pub(super) fn key(recipe: &Recipe) -> Option<String> {
 
 pub(super) fn finished(root: &Path, key: &str) -> PathBuf {
     root.join(format!("{key}.{FINISHED}"))
+}
+
+/// Where what was learned of a film sent as it is made is kept.
+pub(super) fn notes(root: &Path, key: &str) -> PathBuf {
+    root.join(format!("{key}.{NOTES}"))
 }
 
 pub(super) fn work(root: &Path, key: &str) -> PathBuf {
