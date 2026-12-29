@@ -18,7 +18,8 @@
     "preview": "vite preview",
     "typecheck": "bun check",
     "package": "echo 'Run: bun run build:webos, then: ares-package clients/webos/dist clients/webos/service'",
-    "build:service": "bun ./scripts/build-service.ts"
+    "build:service": "bun ./scripts/build-service.ts",
+    "stamp:store": "bun ../tv-build/stamp-lg-store.ts"
   },
   "dependencies": {
     "@kromatv/core": "workspace:*",

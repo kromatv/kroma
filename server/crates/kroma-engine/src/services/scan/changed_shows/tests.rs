@@ -18,6 +18,7 @@ fn configured_library(dir: &Path) -> LibraryDef {
         kind: "mixed".into(),
         folders: vec![dir.to_string_lossy().into_owned()],
         auto_scan: true,
+        languages: Default::default(),
     }
 }
 

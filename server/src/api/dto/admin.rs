@@ -103,6 +103,8 @@ pub struct AdminLibrary {
     pub size_bytes: i64,
     pub last_scan: Option<String>,
     pub auto_scan: bool,
+    #[serde(flatten)]
+    pub languages: crate::model::LibraryLanguages,
     /// One of the demo libraries, which nobody added and which go once
     /// somebody adds a folder.
     #[serde(skip_serializing_if = "std::ops::Not::not")]

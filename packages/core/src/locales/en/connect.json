@@ -45,6 +45,7 @@
   "connect.tooManyAttempts": "Too many attempts. Wait a few minutes before approving another code.",
   "connect.tooManyPending": "Too many devices are waiting to connect. Try again in a moment.",
   "connect.unreachable": "No server answered at this address",
+  "connect.unreachableOnWifi": "No server answered at this address. This Wi-Fi may be blocking it: try mobile data or another network.",
   "connect.waitingApproval": "Waiting for approval on another device…",
   "connect.willConnectSoon": "Your TV will be ready in a moment.",
   "connect.yourServers": "Your servers"

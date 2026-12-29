@@ -259,10 +259,22 @@ and playable, just thin on metadata.
 
 **LIB-40** (AGREED) - Offline, a forced refresh queues rather than fails.
 
-**LIB-82** (SHIPPED) - A title's text is shown in the reader's language one field at a time.
-A title, tagline, summary, genre list or character name that language lacks is shown in
-English where English has it, so a film with a French title and no French summary shows the
-French title over the English summary. Artwork is never borrowed this way.
+**LIB-82** (SHIPPED) - A title's text is shown in the reader's language one field at a time,
+unless its library has a language of its own (LIB-129). A title, tagline, summary, genre list
+or character name that language lacks is shown in English where English has it, so a film with
+a French title and no French summary shows the French title over the English summary. Artwork
+is never borrowed this way.
+
+**LIB-129** (SHIPPED) - A person who manages the library can give each library a language, and
+a second one. The library's titles, with their seasons and episodes, are then shown in the
+first to everyone who may see them, whatever language they read KROMA in. A text the first
+lacks is shown in the second, then in English, one field at a time as in LIB-82. The languages
+offered are those KROMA keeps the text of every title in. A library with no language follows
+LIB-82.
+
+**LIB-130** (SHIPPED) - A change to a library's languages shows at once. It fetches nothing
+from the provider and reads no folder again. What a person wrote by hand (LIB-83) and what a
+`.nfo` file says (LIB-84) stay in front of it.
 
 **LIB-83** (SHIPPED) - A person who manages the library can write a film's or a show's name,
 summary, year and genres by hand, whether the provider matched it or not. Each field they
