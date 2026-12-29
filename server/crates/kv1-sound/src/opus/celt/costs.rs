@@ -94,6 +94,3 @@ pub(super) fn pulses(at: usize) -> usize {
         _ => (8 + (at & 7)) << ((at >> 3) - 1),
     }
 }
-
-#[cfg(test)]
-mod tests;

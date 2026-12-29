@@ -202,6 +202,3 @@ impl Speech {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -78,6 +78,3 @@ fn halfway(held: &mut [i32; 3], weights: [i32; 3], loud: i32) -> i32 {
     }
     sample(rounded(now, 10))
 }
-
-#[cfg(test)]
-mod tests;

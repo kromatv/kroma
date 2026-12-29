@@ -67,3 +67,30 @@ pub(super) fn dependent(size: u32, places: u32) -> Vec<u8> {
     let more = [(0, 5), (0, 1), (1, 1), (places, 16), (0, 3)];
     frame(&[&head[..], &more[..]].concat(), size as usize)
 }
+
+/// What a frame of one channel says of its six blocks: how loud the lines are comes
+/// with the first, and none of them is given any bits. Each block says no more than
+/// `tells`, and all of them are coded together where `is_adaptive` is 1.
+pub(super) fn plan(tells: u32, is_adaptive: u32) -> Vec<(u32, u32)> {
+    const NO_BITS: (u32, u32) = (0, 10);
+    let kept = (0, 5);
+    vec![
+        (1, 1),
+        (is_adaptive, 1),
+        (0, 3),
+        (tells, 6),
+        (0, 1),
+        (1, 2),
+        (0, 10),
+        kept,
+        (1, is_adaptive),
+        NO_BITS,
+        (0, 1),
+    ]
+}
+
+/// So many lines, less the first and by threes, all as loud as can be.
+pub(super) fn loudest(lines: usize) -> Vec<(u32, u32)> {
+    let same = [(62, 7)].repeat(lines / 3);
+    [vec![(0, 4)], same, vec![(0, 2)]].concat()
+}
