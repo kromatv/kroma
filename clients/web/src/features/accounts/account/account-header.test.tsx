@@ -67,6 +67,12 @@ beforeEach(() => {
 });
 
 describe('changing the account photo', () => {
+  it('is titled by the name of the account', () => {
+    inputHost.render(<AccountHeader />, { wrapper: Providers });
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeTruthy();
+  });
+
   it('opens the picked photo to be framed rather than uploading it as it is', () => {
     inputHost.render(<AccountHeader />, { wrapper: Providers });
 

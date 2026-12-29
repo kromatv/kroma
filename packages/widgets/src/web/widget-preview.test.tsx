@@ -97,7 +97,7 @@ describe('WidgetPreview', () => {
 
     const detail = screen.getByText('S2 · E5');
 
-    expect(detail.getAttribute('style')).toContain('color: rgba(255, 255, 255, 0.48)');
+    expect(detail.getAttribute('style')).toContain('color: rgba(255, 255, 255, 0.51)');
     expect(container.innerHTML).not.toContain('background-color');
   });
 });

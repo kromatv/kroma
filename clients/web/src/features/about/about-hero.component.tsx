@@ -1,6 +1,6 @@
 import type { BuildInfo } from 'virtual:build-info';
 import { useT } from '@kromatv/ui';
-import { Button, Logo, PageHeader } from '@kromatv/ui/kit';
+import { Box, Button, Logo, PageHeader } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { copyText } from '#web/shared/lib/device/copy-text';
@@ -36,7 +36,9 @@ export function AboutHero({ info }: Readonly<{ info: BuildInfo }>) {
   const t = useT();
   return (
     <PageHeader.Root>
-      <Logo size={36} />
+      <Box role="heading" aria-level={1} accessibilityLabel={t('about.title')}>
+        <Logo size={36} />
+      </Box>
       <PageHeader.Subtitle>{t('about.tagline')}</PageHeader.Subtitle>
       <PageHeader.Actions>
         <Button variant="glass" size="sm" icon="world" label="kroma.tv" asChild>
