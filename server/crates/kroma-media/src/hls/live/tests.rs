@@ -1,5 +1,10 @@
+use std::sync::Arc;
+
+use kv1::{Film, Wanted};
+
 use super::super::hwaccel::devices::{SOFTWARE, VAAPI};
 use super::super::hwaccel::HwAccel;
+use super::super::naming::seg_name;
 use super::super::progress;
 use super::super::session::testing::{registry, LIVE};
 use super::super::software::Effort;
@@ -71,6 +76,33 @@ fn a_stream_copy_says_it_is_costing_the_box_nothing() {
         t.on_the_cpu,
         "software is the pipeline even where nothing re-encodes"
     );
+}
+
+#[test]
+fn what_ffmpeg_writes_is_said_to_be_made_by_it() {
+    let (_data, dir) = seeded_dir("hls-live-ffmpeg");
+    let mode = StreamMode::new(VideoMode::Copy, AudioMode::Aac);
+
+    let t = report(&plan("it1:aac:0:a1", mode, VAAPI), &Shelf::Folder(dir), true, 0.0);
+
+    assert_eq!(t.engine, "ffmpeg");
+}
+
+#[tokio::test]
+async fn a_film_read_here_is_said_to_be_made_by_kv1_from_where_it_was_begun() {
+    let dir = kroma_testing::temp_dir("hls-live-kv1");
+    let film = Film::open(&kroma_testing::clip(dir.path()), &[(0, Wanted::Kept)]).expect("a film");
+    let showing = Arc::new(film.from(2.0).expect("a showing of it"));
+    let shelf = Shelf::of(&showing);
+    let mode = StreamMode::new(VideoMode::Copy, AudioMode::Copy);
+    let made = shelf.read(&seg_name(0)).await.expect("a segment");
+
+    let t = report(&plan("it1:copy:2:a0", mode, VAAPI), &shelf, true, showing.start());
+
+    let lasting = showing.lasting().next().expect("one segment");
+    assert_eq!(t.engine, "kv1");
+    assert_eq!((t.segments, t.bytes), (1, made.len() as u64));
+    assert_eq!(t.out_time_ms, ((showing.start() + lasting) * 1000.0) as u64);
 }
 
 #[test]

@@ -4,6 +4,7 @@
   "admin.tcDropped": "VERWORFEN",
   "admin.tcEffortQuality": "Qualität",
   "admin.tcEffortRealtime": "Echtzeit",
+  "admin.tcEngine": "ENGINE",
   "admin.tcFps": "FPS",
   "admin.tcNone": "Gerade wird nichts transkodiert.",
   "admin.tcOnTheCpu": "CPU",

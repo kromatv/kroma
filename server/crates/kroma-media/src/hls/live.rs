@@ -79,6 +79,8 @@ pub struct Transcode {
     /// Whether the picture is being re-encoded, which is the expensive axis.
     pub transcodes_video: bool,
     pub transcodes_audio: bool,
+    /// `kv1` | `ffmpeg`: what makes it, whichever was asked for.
+    pub engine: &'static str,
     /// `videotoolbox` | `qsv` | `vaapi` | `nvenc` | `software`.
     pub accel: String,
     /// `quality` | `realtime`; only means anything on the software path.
@@ -145,17 +147,18 @@ impl Sessions {
 
 fn report(plan: &Plan, shelf: &Shelf, running: bool, start_secs: f64) -> Transcode {
     let p = shelf.progress();
-    let (segments, bytes) = match shelf.folder() {
-        Some(dir) => dir_stats(dir),
-        None => shelf.given(),
+    let (engine, (segments, bytes), before_ms) = match shelf.folder() {
+        Some(dir) => ("ffmpeg", dir_stats(dir), 0),
+        None => ("kv1", shelf.given(), (start_secs * 1000.0) as u64),
     };
     Transcode {
+        engine,
         start_secs,
         speed: p.speed,
         fps: p.fps,
         frames: p.frames,
         dropped: p.dropped,
-        out_time_ms: p.out_time_ms,
+        out_time_ms: before_ms + p.out_time_ms,
         segments,
         bytes,
         running: running && !p.ended,
