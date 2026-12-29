@@ -1,7 +1,9 @@
+import { LibraryId } from '@kromatv/client/media';
 import { SORT_MODES, type SortMode } from '@kromatv/core';
 import { z } from 'zod';
 
 const MAX_GENRE_LENGTH = 64;
+const MAX_LIBRARY_LENGTH = 128;
 
 const LanguageParam = z
   .string()
@@ -12,6 +14,7 @@ const LanguageParam = z
 const BrowseSearchParams = z
   .object({
     sort: z.enum(SORT_MODES).optional().catch(undefined),
+    library: LibraryId.max(MAX_LIBRARY_LENGTH).optional().catch(undefined),
     genre: z.string().nonempty().max(MAX_GENRE_LENGTH).optional().catch(undefined),
     audio: LanguageParam,
     subtitles: LanguageParam,

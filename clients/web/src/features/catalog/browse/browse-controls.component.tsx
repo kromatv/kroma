@@ -1,4 +1,5 @@
-import type { Spoken } from '@kromatv/core';
+import type { LibraryId } from '@kromatv/client/media';
+import type { Shelf, Spoken } from '@kromatv/core';
 import type { RefObject } from 'react';
 import { BrowseBar } from '#web/features/catalog/browse/browse-bar.component';
 import {
@@ -10,6 +11,9 @@ import { genresOf, languagesOf } from '#web/features/catalog/browse/browse-talli
 import { GenreSelect, type GenreTitle } from '#web/features/catalog/browse/genre-select.component';
 import { GenreStrip } from '#web/features/catalog/browse/genre-strip.component';
 import { LanguageSelect } from '#web/features/catalog/browse/language-select.component';
+import { LibrarySelect } from '#web/features/catalog/browse/library-select.component';
+
+const UNFILTERED = { genre: undefined, audio: undefined, subtitles: undefined };
 
 interface SearchControls {
   items: readonly (GenreTitle & Spoken)[];
@@ -20,12 +24,15 @@ interface SearchControls {
 export interface BrowseControlsProps extends SearchControls {
   innerRef: RefObject<HTMLDivElement | null>;
   reserve: number;
+  shelves: readonly Shelf[];
+  picked: LibraryId | undefined;
 }
 
-/** The bar over a catalogue grid, offering the genres and the languages the
- * whole catalogue holds and writing each pick to the url. */
+/** The bar over a catalogue grid, offering its libraries, then the genres and
+ * the languages of the one picked, and writing each pick to the url. Another
+ * library starts with no genre and no language. */
 export function BrowseControls(props: Readonly<BrowseControlsProps>) {
-  const { innerRef, reserve, search, onSearch } = props;
+  const { innerRef, reserve, shelves, picked, search, onSearch } = props;
   const genres = genreFilters(props);
   const languages = languageFilters(props);
   return (
@@ -37,6 +44,11 @@ export function BrowseControls(props: Readonly<BrowseControlsProps>) {
       chips={genres?.chips}
       filters={
         <>
+          <LibrarySelect
+            shelves={shelves}
+            value={picked}
+            onValueChange={(library) => onSearch({ ...UNFILTERED, library })}
+          />
           {genres?.select}
           {languages}
         </>

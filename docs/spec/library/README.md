@@ -30,8 +30,9 @@ names that other source. Folders are compared part by part: `/media/Films` holds
 `/media/Films/4K`, and does not hold `/media/Films 4K`. Sources that already share files
 keep working: the rule refuses new overlap and removes nothing.
 
-**LIB-4** (AGREED) - A source is an input, not a category a person browses by. Filtering the
-catalogue by source is an admin and diagnostic view, never the primary navigation.
+**LIB-4** (SHIPPED) - A source is an input, and never an entry of the main menu. The catalogue
+opens merged, and a person may then narrow the Films or the Series page to one source, as they
+do to a genre ([`browse/`](../browse/), BROWSE-150).
 
 **LIB-5** (SHIPPED) - A source tree may be assembled from symlinks. A curated folder of links
 into a shared pool of files is a source like any other: the link's own name is what the

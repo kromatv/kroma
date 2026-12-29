@@ -35,18 +35,19 @@ export async function loadBrowse(
     return;
   }
   const { queryClient, queries } = runtime;
-  const { moviesView, showsView } = queries.catalogQueries;
+  const { moviesView, showsView, libraries } = queries.catalogQueries;
   const asked = validateBrowseSearch(search);
   const bands = bandsQuery(runtime, page, browseSort(asked));
+  const named = queryClient.query({ ...libraries(), staleTime: 'static' }).catch(() => []);
   const ahead = import('#web/features/catalog/browse/browse-ahead');
   await Promise.all([
     page === 'movies'
       ? queryClient
           .query({ ...moviesView(), staleTime: 'static' })
-          .then(async (films) => (await ahead).drawFilms(films, asked))
+          .then(async (films) => (await ahead).drawFilms(films, await named, asked))
       : queryClient
           .query({ ...showsView(), staleTime: 'static' })
-          .then(async (shows) => (await ahead).drawShows(shows, asked)),
+          .then(async (shows) => (await ahead).drawShows(shows, await named, asked)),
     queryClient.query(bands).catch(() => null),
   ]);
 }

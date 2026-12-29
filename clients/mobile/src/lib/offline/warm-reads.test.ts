@@ -34,7 +34,13 @@ describe('warmReads', () => {
     await warmReads(source);
 
     expect(asked).toEqual(
-      expect.arrayContaining(['/movies?view=card', '/shows?view=card', '/my-list', '/continue']),
+      expect.arrayContaining([
+        '/movies?view=card',
+        '/shows?view=card',
+        '/libraries',
+        '/my-list',
+        '/continue',
+      ]),
     );
     const layouts = encodeURIComponent(HOME_LAYOUTS.join(','));
     expect(asked).toContainEqual(expect.stringContaining(`/home?view=card&layouts=${layouts}`));

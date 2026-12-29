@@ -85,7 +85,11 @@ describe('loadBrowse', () => {
 
     await loadBrowse(createWebTestRuntime({}), 'movies', { sort: 'release' });
 
-    expect(asked.sort()).toEqual(['/api/home/bands movies release', '/api/movies']);
+    expect(asked.sort()).toEqual([
+      '/api/home/bands movies release',
+      '/api/libraries',
+      '/api/movies',
+    ]);
   });
 
   it.each([
@@ -101,16 +105,16 @@ describe('loadBrowse', () => {
     const { moviesView, showsView } = queries.catalogQueries;
     const { queryKey } = page === 'movies' ? moviesView() : showsView();
     const titles = runtime.queryClient.getQueryData(queryKey);
-    expect(draw).toHaveBeenCalledExactlyOnceWith(titles, { sort: 'title', genre: 'drama' });
+    expect(draw).toHaveBeenCalledExactlyOnceWith(titles, [], { sort: 'title', genre: 'drama' });
   });
 
-  it('opens the shows when the server has no sections', async () => {
+  it.each(['/api/home/bands', '/api/libraries'])('opens the shows without %s', async (refused) => {
     saveSession({ accessToken: 'ana-access', user: person('ana') });
-    const asked = serve('/api/home/bands');
+    const asked = serve(refused);
 
     await loadBrowse(createWebTestRuntime({}), 'shows', {});
 
-    expect(asked.sort()).toEqual(['/api/home/bands shows added', '/api/shows']);
+    expect(asked.sort()).toEqual(['/api/home/bands shows added', '/api/libraries', '/api/shows']);
   });
 
   it('says so when the titles cannot be read', async () => {
