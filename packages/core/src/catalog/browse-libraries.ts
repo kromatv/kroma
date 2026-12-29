@@ -38,14 +38,14 @@ export function shelvesOf<T extends Shelved>(
   titles: readonly T[],
   libraries: readonly Pick<Library, 'id' | 'name'>[],
 ): Shelf<T>[] {
-  const held = new Map<LibraryId, T[]>(libraries.map(({ id }) => [id, []]));
+  const shelves = new Map<LibraryId, Shelf<T> & { titles: T[] }>(
+    libraries.map(({ id, name }) => [id, { id, name, titles: [] }]),
+  );
   for (const title of titles) {
-    held.get(title.library)?.push(title);
+    shelves.get(title.library)?.titles.push(title);
   }
-  const shelves = libraries
-    .map(({ id, name }) => ({ id, name, titles: held.get(id) ?? [] }))
-    .filter((shelf) => shelf.titles.length > 0);
-  return shelves.length > 1 ? shelves : [];
+  const held = [...shelves.values()].filter((shelf) => shelf.titles.length > 0);
+  return held.length > 1 ? held : [];
 }
 
 /** The library picked, or nothing when `id` names none that `shelves` offers. */
