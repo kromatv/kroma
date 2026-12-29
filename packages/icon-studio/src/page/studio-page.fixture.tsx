@@ -24,6 +24,7 @@ const ICONS: TablerIcons = {
 };
 
 interface Opened {
+  loose?: boolean;
   design?: IconDesign;
   svg?: string;
   server?: string;
@@ -32,8 +33,8 @@ interface Opened {
   answers?: (url: string) => Response | Promise<Response>;
 }
 
-const deskOf = ({ design, svg, server, tagline = '' }: Opened): Desk => ({
-  id: 'tv.acme.notes',
+const deskOf = ({ loose, design, svg, server, tagline = '' }: Opened): Desk => ({
+  id: loose ? null : 'tv.acme.notes',
   name: 'Notes',
   tagline,
   svg: design ? iconSvg(design, 'Notes') : (svg ?? null),

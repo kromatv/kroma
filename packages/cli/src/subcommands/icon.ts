@@ -24,7 +24,8 @@ const DRAWN = {
 export const icon = defineCommand({
   meta: {
     name: 'icon',
-    description: "Open the icon studio on the module's icon.svg, or change it with the options.",
+    description:
+      "Open the icon studio on the module's icon.svg, or change it with the options. With no module here, the studio opens on a new icon to download.",
   },
   args: {
     dir: {
