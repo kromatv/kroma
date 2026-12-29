@@ -8,6 +8,8 @@ function mod(id: string, extra: Partial<KromaModule> = {}): KromaModule {
   return { id, version: '1.0.0', ...extra };
 }
 
+const Upgrades = () => null;
+
 const baseHost: HostBase = {
   api: { get: async () => ({}) as never, listModules: async () => [] },
   auth: { userId: null, can: () => false },
@@ -195,6 +197,16 @@ describe('ModuleRegistry route/nav/panel collection', () => {
     );
     expect(r.navItems()).toEqual([{ to: '/loud', label: 'Loud', moduleId: 'loud' }]);
     expect(r.routes().map((route) => route.moduleId)).toEqual(['loud']);
+  });
+
+  it('slotsFor holds the modules that fill the slot, and no other', () => {
+    const slot = 'library.upgrades';
+    const r = new ModuleRegistry();
+    r.register(mod('none'));
+    r.register(mod('other', { slots: {} }));
+    r.register(mod('fills', { slots: [{ slot, component: Upgrades }] }));
+
+    expect(r.slotsFor(slot)).toEqual([{ moduleId: 'fills', slot, component: Upgrades }]);
   });
 
   it('routes keeps the first registrant and warns on a colliding path', () => {
