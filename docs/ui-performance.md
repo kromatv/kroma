@@ -217,6 +217,33 @@ Three things a browser does to that page:
   sends the browser to the same address with `direct=1`, which it leaves alone, so
   the browser shows its own error or the page of the network that blocks it.
 
+## A tab left open during an update
+
+An update of the server replaces the files of the web client, whose names carry a
+hash of what they hold. A tab still open runs the build before, and asks for parts
+of it that it had not loaded yet.
+
+- The server keeps the files of the builds it served under `<data>/web-builds/`,
+  a minute after it starts (`services::web_builds`), and answers with those when
+  the current build has no file of that name. A build goes a week after it was
+  replaced, and at most twenty earlier ones stay. A file that two builds share is
+  on the disk once. A file that is missing is never answered with "keep this for a
+  year": a browser would not ask for it again once it is there.
+- A tab that nobody looks at asks the server for its build after a minute, then
+  every ten minutes, and starts again on the new one
+  (`clients/web/src/shared/lib/device/newest-when-away.ts`). It stays as it is
+  while something plays, a dialog is open, a field was written in since the page
+  opened, or changes are not saved.
+- A part that is missing all the same starts the app again on the page that was
+  asked for, once the server answers (`start-again.ts` beside it). The part of a
+  module's page does so too, since a module's update replaces its files. A part
+  fetched ahead of its use changes nothing. Such a start reads nothing this browser
+  kept, and does not happen twice in a minute on the same build: the error page
+  then says what is wrong.
+- While the server is away, a page that cannot be drawn shows that it loads, says
+  after four seconds that no server answered, and is drawn by itself once the
+  server is back (`clients/web/src/features/errors/error-page.component.tsx`).
+
 ## What the phone app opens without a wait
 
 - A profile this phone remembers opens on what the phone kept of it, while its

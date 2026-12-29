@@ -11,6 +11,7 @@ import { L } from '#site/components/localized-link';
 import { PlatformDownload } from '#site/components/download/platform-download.component';
 import { PlatformEntry } from '#site/components/download/platform-entry.component';
 import { PlatformFamily } from '#site/components/download/platform-family.component';
+import { SteamDeckIcon } from '#site/components/download/steam-deck-icon.component';
 import { StepList } from '#site/components/download/step-list.component';
 import { m } from '#site/paraglide/messages';
 
@@ -21,6 +22,7 @@ export function TvFamily() {
     { id: 'lg', name: 'LG', icon: LgIcon },
     { id: 'android', name: 'Android TV', icon: IconBrandAndroid },
     { id: 'apple', name: 'Apple TV', icon: IconBrandApple },
+    { id: 'steamdeck', name: 'Steam Deck', icon: SteamDeckIcon },
   ];
   return (
     <PlatformFamily
@@ -124,6 +126,32 @@ export function TvFamily() {
             href={join.testflightCanary}
             channel={m.download_tv_apple_action_hint()}
             label={m.download_join_testflight_canary()}
+          />
+        </PlatformEntry>
+      )}
+      {selected === 'steamdeck' && (
+        <PlatformEntry
+          name="Steam Deck"
+          badge="SteamOS 3.8+"
+          description={m.download_tv_steamdeck_body()}
+          help={
+            <div className="space-y-4">
+              <StepList
+                steps={[
+                  m.download_tv_steamdeck_step_1(),
+                  m.download_tv_steamdeck_step_2(),
+                  m.download_tv_steamdeck_step_3(),
+                ]}
+              />
+              <L to="/docs/steam-deck" className="font-semibold underline underline-offset-4">
+                {m.download_ui_detailed_steps()}
+              </L>
+            </div>
+          }
+        >
+          <PlatformDownload
+            target="steamdeck"
+            label={m.download_for_chip({ chip: 'Steam Deck' })}
           />
         </PlatformEntry>
       )}
