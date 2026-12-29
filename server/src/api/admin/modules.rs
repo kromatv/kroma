@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -12,6 +12,8 @@ use kroma_module_supervisor::Supervisor;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use super::module_call::ModuleCall;
+use super::module_work::{attempt, bad};
 use crate::api::permission::SettingsManager;
 use crate::state::SharedState;
 
@@ -84,9 +86,7 @@ struct EnabledBody {
 
 async fn set_enabled(
     State(state): State<SharedState>,
-    Extension(sup): Extension<Arc<Supervisor>>,
-    _: SettingsManager,
-    Path(id): Path<String>,
+    ModuleCall { id, held: sup, .. }: ModuleCall,
     Json(body): Json<EnabledBody>,
 ) -> Result<Response, Response> {
     kroma_engine::modules::set_module_enabled(&state.settings, &state.db, &id, body.enabled);
@@ -103,10 +103,8 @@ async fn set_enabled(
         anyhow::Ok(())
     })
     .await;
-    let warning = match changed {
-        Ok(changed) => changed.err().map(|e| format!("{e:#}")),
-        Err(_) => Some("module lifecycle task panicked".to_string()),
-    };
+    let changed = changed.unwrap_or_else(|stopped| Err(stopped.into()));
+    let warning = changed.err().map(|e| format!("{e:#}"));
     state
         .events
         .publish_value(json!({ "type": "module.changed", "id": id, "enabled": body.enabled }));
@@ -121,23 +119,22 @@ struct HeldBody {
 /// `POST /admin/modules/{id}/held`: keep the module at the version it is at, or
 /// let updates replace it again.
 async fn set_held(
-    (Extension(supervisor), _): (Extension<Arc<Supervisor>>, SettingsManager),
-    Path(id): Path<String>,
+    ModuleCall {
+        id,
+        held: supervisor,
+        ..
+    }: ModuleCall,
     Json(body): Json<HeldBody>,
 ) -> Result<Response, Response> {
     if !supervisor.installed_ids().contains(&id) {
         return Err((StatusCode::NOT_FOUND, "module is not installed").into_response());
     }
     let answer = json!({ "id": id, "held": body.held });
-    tokio::task::spawn_blocking(move || supervisor.hold(&id, body.held))
-        .await
-        .map_err(|_| bad("keep task panicked"))?
-        .map_err(|e| bad(&format!("the module's record could not be written: {e}")))?;
+    attempt("keeping the version", move || {
+        Ok(supervisor.hold(&id, body.held)?)
+    })
+    .await?;
     Ok(Json(answer).into_response())
-}
-
-fn bad(msg: &str) -> Response {
-    (StatusCode::BAD_REQUEST, msg.to_string()).into_response()
 }
 
 /// `POST /admin/modules/{id}/restart`: stop the module and start it again from
@@ -145,27 +142,28 @@ fn bad(msg: &str) -> Response {
 /// up without touching the enable toggle.
 async fn restart_module(
     State(state): State<SharedState>,
-    Extension(supervisor): Extension<Arc<Supervisor>>,
-    _: SettingsManager,
-    Path(id): Path<String>,
+    ModuleCall {
+        id,
+        held: supervisor,
+        ..
+    }: ModuleCall,
 ) -> Result<Response, Response> {
-    if !kroma_engine::modules::module_enabled(&state.settings, &id) {
-        return Err(bad("module is disabled"));
-    }
-    let sup = supervisor.clone();
-    let started = tokio::task::spawn_blocking(move || {
-        sup.stop(&id);
-        sup.start_installed(&id).map(|()| id)
+    refuse_when_off(&state, &id)?;
+    let running = attempt("restart", move || {
+        supervisor.stop(&id);
+        supervisor.start_installed(&id)?;
+        Ok(supervisor.is_running(&id))
     })
-    .await
-    .map_err(|_| bad("restart task panicked"))?;
-    match started {
-        Ok(id) => {
-            let running = supervisor.is_running(&id);
-            Ok(Json(json!({ "restarted": true, "running": running })).into_response())
-        }
-        Err(e) => Err(bad(&format!("restart failed: {e:#}"))),
+    .await?;
+    Ok(Json(json!({ "restarted": true, "running": running })).into_response())
+}
+
+// Restarting or unpacking a module starts it, also one the operator has switched off.
+fn refuse_when_off(state: &SharedState, id: &str) -> Result<(), Response> {
+    if kroma_engine::modules::module_enabled(&state.settings, id) {
+        return Ok(());
     }
+    Err(bad("module is disabled"))
 }
 
 /// `POST /admin/modules/{id}/reinstall`: fetch the module again from the source
@@ -176,15 +174,13 @@ async fn restart_module(
 /// pretending. Use restart when the component is already the one you want.
 async fn reinstall_module(
     State(state): State<SharedState>,
-    Extension(supervisor): Extension<Arc<Supervisor>>,
-    _: SettingsManager,
-    Path(id): Path<String>,
+    ModuleCall {
+        id,
+        held: supervisor,
+        ..
+    }: ModuleCall,
 ) -> Result<Response, Response> {
-    // Unpacking starts the module when it ships a component, which would start
-    // a module the operator has switched off.
-    if !kroma_engine::modules::module_enabled(&state.settings, &id) {
-        return Err(bad("module is disabled"));
-    }
+    refuse_when_off(&state, &id)?;
     if supervisor.origin(&id).url.is_none() {
         return Err(bad("this module has no recorded source to reinstall from"));
     }
@@ -192,8 +188,6 @@ async fn reinstall_module(
         .await
         .map_err(|e| bad(&format!("reinstall failed: {e:#}")))?;
     let running = supervisor.is_running(&id);
-    Ok(
-        Json(json!({ "reinstalled": true, "running": running, "module": installed }))
-            .into_response(),
-    )
+    let answer = json!({ "reinstalled": true, "running": running, "module": installed });
+    Ok(Json(answer).into_response())
 }

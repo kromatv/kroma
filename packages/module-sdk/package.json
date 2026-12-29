@@ -58,7 +58,7 @@
     "@types/react": "^19.3.0",
     "react-call": "^2.0.2",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.6"
   },
   "files": [
     "src",

@@ -7,8 +7,8 @@ use kroma_module_store::uninstall::{enabled_dependents, remove_module};
 use serde_json::json;
 use tokio::task::JoinError;
 
-use super::bad;
 use crate::api::admin::module_call::ModuleCall;
+use crate::api::admin::module_work::bad;
 use crate::state::SharedState;
 
 #[derive(serde::Deserialize, Default)]

@@ -2,7 +2,9 @@ use axum::http::StatusCode;
 use serde_json::{Value, json};
 
 use crate::api::it_screens::roster_becomes;
-use crate::api::test_support::{EventSocket, TestApp, demo_item_id, serve, test_app};
+use crate::api::test_support::{
+    EventSocket, TestApp, demo_item_id, half_a_minute_passes, serve, test_app,
+};
 use crate::model::Permission;
 
 const TELEVISION: &str = "tv-salon-01";
@@ -111,9 +113,57 @@ async fn a_television_that_goes_away_leaves_the_roster() {
 }
 
 #[tokio::test]
+async fn a_television_paused_for_minutes_stays_on_the_roster() {
+    let mut room = living_room().await;
+
+    for _ in 0..4 {
+        half_a_minute_passes().await;
+        room.television.pinged().await;
+        room.television.pong().await;
+    }
+
+    assert!(room.t.state.cast.row(TELEVISION).is_some());
+}
+
+#[tokio::test]
+async fn a_television_another_account_already_is_cannot_be_taken_from_it() {
+    let mut room = living_room().await;
+    let (_, token) = room.t.member("guest");
+    let mut guest = EventSocket::open(serve(&room.t).await, &token).await;
+    let hello = json!({ "type": "cast.hello", "receiverId": TELEVISION, "name": "Fake" });
+
+    guest.say_json(&hello).await;
+    guest.pong().await;
+    drop(guest);
+    room.take_the_remote().await;
+
+    assert_eq!(room.t.state.cast.row(TELEVISION).unwrap().name, "Salon");
+}
+
+#[tokio::test]
+async fn an_order_about_nobody_the_roster_knows_changes_nothing() {
+    let mut room = living_room().await;
+    let elsewhere = json!({ "type": "cast.control", "receiverId": "tv-unknown-1", "name": "P" });
+    let nobody = json!({ "type": "cast.kick", "controllerId": "nobody" });
+
+    room.phone.say_json(&elsewhere).await;
+    room.phone.pong().await;
+    room.television.say_json(&nobody).await;
+    room.television.pong().await;
+
+    assert_eq!(
+        room.t.state.cast.row(TELEVISION).unwrap().controllers.len(),
+        0
+    );
+    assert!(room.t.state.cast.row("tv-unknown-1").is_none());
+}
+
+#[tokio::test]
 async fn a_television_says_what_it_plays_and_then_only_where_it_is() {
     let mut room = living_room().await;
 
+    let nothing = json!({ "type": "cast.state" });
+    room.television.say_json(&nothing).await;
     room.plays(60_000).await;
     let row = room.phone.next_of("cast.receiver").await;
     room.plays(65_000).await;

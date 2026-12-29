@@ -172,11 +172,7 @@ struct WantedScope {
 
 impl WantedScope {
     fn owner(&self) -> Option<&str> {
-        if self.all {
-            None
-        } else {
-            Some(self.uid.as_str())
-        }
+        (!self.all).then_some(self.uid.as_str())
     }
 
     fn adds_followed(&self) -> bool {
@@ -224,9 +220,8 @@ pub async fn create(
     require(&viewer.user, Permission::RequestsCreate)?;
     visibility::gate(&state, &viewer, Title::Tmdb(body.kind, body.tmdb_id)).await?;
     let user = viewer.user;
-    let req =
-        service(move || crate::services::requests::create_request(&state, &user, &body)).await?;
-    Ok(Json(req).into_response())
+    let asking = move || crate::services::requests::create_request(&state, &user, &body);
+    Ok(Json(service(asking).await?).into_response())
 }
 
 pub async fn approve(
@@ -234,11 +229,8 @@ pub async fn approve(
     RequestsManager(user): RequestsManager,
     Path(id): Path<String>,
 ) -> Result<Response, Response> {
-    let reviewer = user.id.clone();
-    let req =
-        service(move || crate::services::requests::approve_request(&state, &id, Some(&reviewer)))
-            .await?;
-    Ok(Json(req).into_response())
+    let approving = move || crate::services::requests::approve_request(&state, &id, Some(&user.id));
+    Ok(Json(service(approving).await?).into_response())
 }
 
 #[derive(Debug, Deserialize)]

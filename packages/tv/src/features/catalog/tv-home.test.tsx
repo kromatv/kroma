@@ -1,6 +1,6 @@
 import type { CardSection, ContinueItem, MediaCard, SectionItem } from '@kromatv/client/media';
 import { fakeClient } from '@kromatv/client/test';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, press, steer } from '@kromatv/ui/testing';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TvClientProvider, type TvNav, TvNavProvider, useNav } from '#tv/shared/navigation/router';
@@ -97,12 +97,6 @@ function mount() {
   return { nav: () => nav, item };
 }
 
-async function press(key: string) {
-  await act(async () => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
-
 const comesBefore = (first: string, second: string) =>
   screen.getByText(first).compareDocumentPosition(screen.getByText(second)) ===
   Node.DOCUMENT_POSITION_FOLLOWING;
@@ -149,7 +143,7 @@ describe('TvHome', () => {
     home.resuming = [{ item: resumed, positionMs: 30, durationMs: null, updatedAt: '' }];
     const { nav } = mount();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pilot' }));
+    press('Pilot');
 
     expect(nav().route).toEqual({ name: 'player', params: { item: resumed } });
   });
@@ -167,8 +161,8 @@ describe('TvHome', () => {
     mount();
     const early = screen.queryByText('Row d');
 
-    await press('ArrowDown');
-    await press('ArrowDown');
+    await steer('ArrowDown');
+    await steer('ArrowDown');
 
     expect(early).toBeNull();
     expect(screen.getByText('Row d')).toBeTruthy();

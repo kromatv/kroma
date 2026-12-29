@@ -121,7 +121,7 @@ impl HostCtx for RemoteHost {
             .json::<serde_json::Value>()
             .ok()
             .and_then(|v| v.get("sent").and_then(serde_json::Value::as_u64))
-            .unwrap_or(0) as usize
+            .unwrap_or_default() as usize
     }
 
     fn settle_notifications(&self, settle: &kroma_module_host::NotificationSettle) -> usize {
@@ -131,7 +131,7 @@ impl HostCtx for RemoteHost {
             .ok()
             .and_then(|r| r.json::<serde_json::Value>().ok())
             .and_then(|v| v.get("resolved").and_then(serde_json::Value::as_u64))
-            .unwrap_or(0) as usize
+            .unwrap_or_default() as usize
     }
 
     fn trigger_job(&self, key: &'static str, reason: &'static str) {

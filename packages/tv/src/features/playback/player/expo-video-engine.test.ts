@@ -1,4 +1,5 @@
-import type { MediaItem } from '@kromatv/client/media';
+import type { HlsMasterDeclaration, MediaItem } from '@kromatv/client/media';
+import { NATIVE_TV_CAPS } from '@kromatv/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EngineOptions } from './base-engine';
 import { NATIVE_SEEK_AHEAD } from './base-engine';
@@ -70,6 +71,18 @@ const answered = () => new Promise((resolve) => setTimeout(resolve, 0));
 beforeEach(() => {
   players.length = 0;
   serverStarts();
+});
+
+it('asks the server for another sound than the DTS a file was refused for', () => {
+  const declared: HlsMasterDeclaration[] = [];
+  const set = optionsFor(echoClient(declared), item);
+  const engine = new ExpoVideoEngine(set({ capabilities: NATIVE_TV_CAPS }));
+
+  current(engine).emit('statusChange', { status: 'error', error: { message: 'no such decoder' } });
+
+  expect(current(engine).replaced.at(-1) ?? current(engine).uri).toContain('master:ev1');
+  expect(declared.at(-1)?.copyCodecs).toContain('eac3');
+  expect(declared.at(-1)?.copyCodecs).not.toContain('dts');
 });
 
 describe('ExpoVideoEngine construction', () => {

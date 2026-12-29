@@ -138,3 +138,6 @@ fn offer_answers(need: &Need<'_>, candidates: &[&CatalogModule], offered: &mut O
         offered.push(entry, why);
     }
 }
+
+#[cfg(test)]
+mod tests;

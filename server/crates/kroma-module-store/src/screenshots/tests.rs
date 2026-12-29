@@ -43,11 +43,11 @@ fn a_row_shows_its_pictures_in_english_and_in_each_language_it_translates_them_t
 
 #[test]
 fn an_address_that_is_not_https_is_too_long_or_is_no_text_is_not_shown() {
-    let long = format!("https://pictures.example/{}", "x".repeat(LONGEST_ADDRESS));
-    let row =
-        json!({ "screenshots": ["http://pictures.example/a.png", "data:image/png;base64,AA", long, 7, "https://", LIGHTS] });
+    let longest = format!("{LIGHTS:x<LONGEST_ADDRESS$}");
+    let long = format!("{longest}x");
+    let row = json!({ "screenshots": ["http://pictures.example/a.png", "data:image/png;base64,AA", long, 7, "https://", longest] });
 
-    assert_eq!(read(&row)["en"], [LIGHTS]);
+    assert_eq!(read(&row)["en"], [longest]);
 }
 
 #[test]

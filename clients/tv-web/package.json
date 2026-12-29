@@ -21,8 +21,8 @@
     "@kromatv/client": "workspace:*",
     "@kromatv/tv": "workspace:*",
     "@kromatv/ui": "workspace:*",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
@@ -33,6 +33,6 @@
     "@vitejs/plugin-react": "^6.3.1",
     "lightningcss": "^1.33.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.6"
   }
 }

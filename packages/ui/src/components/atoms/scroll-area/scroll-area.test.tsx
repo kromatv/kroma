@@ -5,18 +5,10 @@ import { Focusable, type FocusHandle } from '#ui/components/atoms/focusable';
 import { Text } from '#ui/components/atoms/text';
 import { KitProvider } from '#ui/configure';
 import { FocusColumn } from '#ui/lib/focus/focus-scope.component';
-import { layout, onScreen, wearsRing } from '#ui/testing';
+import { layout, onScreen, pressKey, wearsRing } from '#ui/testing';
 import { ScrollArea, type ScrollAreaProps } from './scroll-area.component';
 
 const TAGS = ['v1.2.0-beta.3', 'v1.2.0-beta.2', 'v1.2.0-beta.1'];
-
-function press(key: string, times = 1) {
-  for (let at = 0; at < times; at += 1) {
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-    });
-  }
-}
 
 function Between({ children }: Readonly<{ children: ReactNode }>) {
   return (
@@ -81,16 +73,16 @@ describe('an area of plain text', () => {
   it('is one focus stop, named to assistive tech', () => {
     const { region } = tags();
 
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
     expect(document.activeElement).toBe(region);
   });
 
   it('scrolls a step on Down while it holds the focus', () => {
     const { region, scroll } = tags();
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
     expect(scroll.mock.lastCall?.[0]?.top).toBe(80);
     expect(document.activeElement).toBe(region);
@@ -125,7 +117,7 @@ describe('an area of plain text', () => {
     const { region } = tags();
     const away = markOf(region).backgroundColor;
 
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
     expect(markOf(region).backgroundColor).not.toBe(away);
     expect(wearsRing(region)).toBe(false);
@@ -134,7 +126,7 @@ describe('an area of plain text', () => {
   it('draws no bar when it is horizontal, and wears the ring in its place', () => {
     const { region } = tags({ orientation: 'horizontal' });
 
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
     expect(region.children).toHaveLength(1);
     expect(wearsRing(region)).toBe(true);
@@ -154,27 +146,27 @@ describe('an area of plain text', () => {
 
   it('hands the focus on once it shows its end', () => {
     tags();
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
-    press('ArrowDown', 5);
+    pressKey('ArrowDown', 5);
 
     expect(wearsRing(screen.getByRole('button', { name: 'Below' }))).toBe(true);
   });
 
   it('hands the focus back on Up from its start', () => {
     tags();
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
-    press('ArrowUp');
+    pressKey('ArrowUp');
 
     expect(wearsRing(screen.getByRole('button', { name: 'Above' }))).toBe(true);
   });
 
   it('scrolls sideways on Right when it is horizontal', () => {
     const { scroll } = tags({ orientation: 'horizontal' });
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
-    press('ArrowRight');
+    pressKey('ArrowRight');
 
     expect(scroll.mock.lastCall?.[0]?.left).toBe(80);
   });
@@ -185,7 +177,7 @@ describe('an area whose text fits', () => {
     show();
     measure(100);
 
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
     expect(wearsRing(screen.getByRole('button', { name: 'Below' }))).toBe(true);
     expect(screen.getByRole('region', { name: 'Tags' })).toBeTruthy();
@@ -196,7 +188,7 @@ describe('an area whose text fits', () => {
     measure(100);
     measure(400);
 
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Tags' }));
   });
@@ -234,7 +226,7 @@ describe('an area of controls', () => {
       ),
     );
 
-    press('ArrowDown');
+    pressKey('ArrowDown');
 
     expect(screen.queryByRole('region')).toBeNull();
     expect(wearsRing(screen.getByRole('button', { name: 'Living room' }))).toBe(true);

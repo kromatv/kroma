@@ -72,6 +72,8 @@
   "jobs.pipeline.metadata.name": "TMDB metadata",
   "jobs.pipeline.ratings.desc": "Fetches age ratings, genres and what \"For You\" reads from TMDB.",
   "jobs.pipeline.ratings.name": "Age ratings and genres",
+  "jobs.pipeline.preview.desc": "Makes the short clip that plays when you stop on a title. Runs only while nobody is using KROMA.",
+  "jobs.pipeline.preview.name": "Preview clips",
   "jobs.pipeline.probe.desc": "Reads the codecs, length, tracks and chapters of new and changed files.",
   "jobs.pipeline.probe.name": "Media probing",
   "jobs.pipeline.storyboard.desc": "Prepares the thumbnails shown over the seek bar.",

@@ -1,7 +1,7 @@
 import { signedInUser } from '@kromatv/client/test';
 import { type MediaRequest, RequestId } from '@kromatv/client/requests';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AdminTarget } from '#admin/shared/platform/admin-platform';
@@ -42,10 +42,6 @@ function detail({ requests = [mediaRequest({})], inBar }: Opening = {}) {
     </ConsoleStage>,
   );
   return { heard, opened };
-}
-
-function press(name: string) {
-  fireEvent.click(screen.getByRole('button', { name }));
 }
 
 describe('a request on a phone', () => {

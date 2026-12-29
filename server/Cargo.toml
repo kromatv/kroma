@@ -281,8 +281,8 @@ tempfile = { workspace = true }
 walkdir = { workspace = true }
 # `test-util` gives the shutdown tests a clock they can pause.
 tokio = { workspace = true, features = ["test-util"] }
-# The scratch directory the TLS test writes its cert pair into.
-kroma-testing = { workspace = true }
+# Scratch directories, and a server on loopback that speaks TLS.
+kroma-testing = { workspace = true, features = ["tls"] }
 # The authors the module store tests bring, who sign what they publish.
 base64 = { workspace = true }
 ring = "0.17"

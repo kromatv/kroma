@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
 import { I18nProvider } from '#ui/services/i18n';
-import { onScreen } from '#ui/testing';
+import { onScreen, pressKey } from '#ui/testing';
 import { sizedBy } from '#ui/testing-sizes';
 import { mouse } from '#ui/mouse.fixture';
 import { mapStore } from '#ui/map-store.fixture';
@@ -68,8 +68,6 @@ function drag(by: number, upTo = true, at = across) {
 const grab = () => fireEvent.click(screen.getByLabelText('Resize'));
 
 // `false` from fireEvent means that preventDefault was called.
-const key = (name: string) => fireEvent.keyDown(document, { key: name });
-
 const rule = () => document.querySelector('style[data-kroma-resize]')?.textContent ?? '';
 
 describe('Resizable', () => {
@@ -177,51 +175,51 @@ describe('Resizable', () => {
   it('takes the arrow keys once the seam is pressed, and moves on them', async () => {
     const changed = await show();
     grab();
-    expect(key('ArrowRight')).toBe(false);
+    expect(pressKey('ArrowRight')).toBe(false);
     expect(lastLayout(changed)).toEqual([52.4, 47.6]);
   });
 
   it('leaves the keys alone until the seam is taken', async () => {
     const changed = await show();
-    expect(key('ArrowRight')).toBe(true);
+    expect(pressKey('ArrowRight')).toBe(true);
     expect(lastLayout(changed)).toEqual([50, 50]);
   });
 
   it('swallows the cross axis while held rather than moving on it', async () => {
     const changed = await show();
     grab();
-    expect(key('ArrowUp')).toBe(false);
+    expect(pressKey('ArrowUp')).toBe(false);
     expect(lastLayout(changed)).toEqual([50, 50]);
   });
 
   it('leaves a key it does not act on to the page, so focus can still leave', async () => {
     await show();
     grab();
-    expect(key('Tab')).toBe(true);
+    expect(pressKey('Tab')).toBe(true);
   });
 
   it('gives the keys back on Escape', async () => {
     await show();
     grab();
-    key('Escape');
-    expect(key('ArrowRight')).toBe(true);
+    pressKey('Escape');
+    expect(pressKey('ArrowRight')).toBe(true);
   });
 
   it('puts its two panels back on a second press', async () => {
     const changed = await show();
     grab();
-    key('ArrowRight');
+    pressKey('ArrowRight');
     expect(lastLayout(changed)).toEqual([52.4, 47.6]);
     grab();
     expect(lastLayout(changed)).toEqual([50, 50]);
-    expect(key('ArrowRight')).toBe(true);
+    expect(pressKey('ArrowRight')).toBe(true);
   });
 
   it('fixes every seam in a disabled group', async () => {
     const changed = await show({ disabled: true });
     drag(100);
     grab();
-    expect(key('ArrowRight')).toBe(true);
+    expect(pressKey('ArrowRight')).toBe(true);
     expect(lastLayout(changed)).toEqual([50, 50]);
   });
 

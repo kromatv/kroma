@@ -36,17 +36,13 @@ pub async fn install_with_deps(
         held: offered.earlier,
         rewinds_data: wanted.rewinds_data,
     };
-    match run_plan(sup, &op, &planner.plan, Asked::For(chosen)).await {
-        Ok(installed) => {
-            op.finish(None);
-            Ok(json!({ "op": op.id(), "requested": wanted.id, "installed": installed }))
-        }
-        Err(e) => {
-            op.finish(Some(&format!("{e:#}")));
-            Err(e)
-        }
-    }
+    let installed = run_plan(sup, &op, &planner.plan, Asked::For(chosen)).await;
+    let failure = installed.as_ref().err().map(|e| format!("{e:#}"));
+    op.finish(failure.as_deref());
+    Ok(json!({ "op": op.id(), "requested": wanted.id, "installed": installed? }))
 }
+
+const KIB: u64 = 1024;
 
 // The module an operator asked for, which the rest of its plan came along with.
 #[derive(Clone, Copy)]
@@ -98,6 +94,21 @@ impl Terms {
     }
 }
 
+#[derive(Default)]
+struct Told(AtomicU64);
+
+impl Told {
+    fn is_due(&self, received: u64, total: Option<u64>) -> bool {
+        let step = total.map_or(512 * KIB, |total| (total / 100).max(64 * KIB));
+        let next = self.0.load(Ordering::Relaxed) + step;
+        let due = received >= next || total == Some(received);
+        if due {
+            self.0.store(received, Ordering::Relaxed);
+        }
+        due
+    }
+}
+
 async fn run_plan(
     sup: &Arc<Supervisor>,
     op: &Op,
@@ -107,20 +118,13 @@ async fn run_plan(
     let mut installed = Vec::new();
     for p in plan {
         let entry = p.entry;
-        let verified = {
-            // Throttled: one frame per ~1% (floor 64 KiB), plus the final byte count.
-            let last = AtomicU64::new(0);
-            let on_progress = |received: u64, total: Option<u64>| {
-                let step = total.map_or(512 * 1024, |t| (t / 100).max(64 * 1024));
-                let done = total == Some(received);
-                if !done && received < last.load(Ordering::Relaxed) + step {
-                    return;
-                }
-                last.store(received, Ordering::Relaxed);
+        let told = Told::default();
+        let on_progress = |received: u64, total: Option<u64>| {
+            if told.is_due(received, total) {
                 op.download(&entry.id, received, total);
-            };
-            verified_artifact(sup, entry, &on_progress).await?
+            }
         };
+        let verified = verified_artifact(sup, entry, &on_progress).await?;
         op.installing(&entry.id);
         let row = install_verified(sup, verified, asked.terms(&entry.id))
             .await
@@ -137,7 +141,7 @@ async fn install_verified(
     terms: Terms,
 ) -> Result<Value> {
     let sup = sup.clone();
-    tokio::task::spawn_blocking(move || {
+    let installing = tokio::task::spawn_blocking(move || {
         let manifest = sup.install(
             &verified.bytes,
             Some(&verified.id),
@@ -154,9 +158,8 @@ async fn install_verified(
             },
         )?;
         Ok(installed_row(&manifest, verified.signer.as_deref()))
-    })
-    .await
-    .map_err(|_| anyhow!("install task panicked"))?
+    });
+    installing.await.map_err(|_| anyhow!("install task panicked"))?
 }
 
 pub(super) async fn run_unattended(sup: &Arc<Supervisor>, op: &Op, plan: &[Planned<'_>]) -> Result<()> {
@@ -231,9 +234,8 @@ pub async fn reinstall(state: &SharedState, sup: &Arc<Supervisor>, id: &str) -> 
         held: origin.held,
         ..Asked::ByNobody.terms(id)
     };
-    install_verified(sup, verified, terms)
-        .await
-        .map_err(|e| anyhow!("reinstalling '{id}' failed: {e:#}"))
+    let again = install_verified(sup, verified, terms).await;
+    again.map_err(|e| anyhow!("reinstalling '{id}' failed: {e:#}"))
 }
 
 fn may_reinstall(entry: &CatalogModule, current: &str, origin: &Origin) -> Result<()> {

@@ -1,86 +1,113 @@
+use std::time::Duration;
+
 use axum::extract::ws::{Message, WebSocket};
+use serde_json::json;
 use tokio::sync::broadcast::error::RecvError;
+use tokio::sync::broadcast::Receiver;
+use tokio::time::{interval_at, Instant, Interval, MissedTickBehavior};
 
 use super::cast_ends::CastEnds;
 use super::seat::Seat;
-use super::viewer::Reading;
 use super::Viewer;
 use crate::infra::events::{Envelope, ServerEvent};
 use crate::state::SharedState;
 
-pub(super) async fn pump(mut socket: WebSocket, state: SharedState, mut who: Viewer) {
-    let mut rx = state.events.subscribe();
+const KEEPALIVE: Duration = Duration::from_secs(30);
 
-    let Some(hello) = hello_frame() else {
-        return;
-    };
-    if socket.send(hello).await.is_err() {
-        return;
-    }
-    let seat = Seat::open(&state, who.television());
+struct Connection {
+    socket: WebSocket,
+    state: SharedState,
+    who: Viewer,
+    seat: Seat,
+    ends: CastEnds,
+    events: Receiver<Envelope>,
+    keepalive: Interval,
+    answered: bool,
+}
 
-    // Periodic ping so a half-open socket (client vanished without a Close
-    // frame) is detected as a failed send rather than lingering forever.
-    let mut keepalive = tokio::time::interval(std::time::Duration::from_secs(30));
-    keepalive.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-    keepalive.reset(); // skip the immediate first tick
-    let mut answered = true;
+pub(super) async fn pump(socket: WebSocket, state: SharedState, who: Viewer) {
+    let mut connection = Connection::new(socket, state, who);
+    connection.greet().await;
+    while connection.turn().await {}
+    connection.ends.close((&connection.state, &connection.who));
+}
 
-    let mut ends = CastEnds::open();
+fn keepalive() -> Interval {
+    let mut keepalive = interval_at(Instant::now() + KEEPALIVE, KEEPALIVE);
+    keepalive.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    keepalive
+}
 
-    loop {
-        tokio::select! {
-            event = rx.recv() => match event {
-                Ok(env) => {
-                    if !forward(&mut socket, seat.reading(&who), &env).await {
-                        break;
-                    }
-                }
-                Err(RecvError::Lagged(_)) => continue,
-                Err(RecvError::Closed) => break,
-            },
-            incoming = socket.recv() => match incoming {
-                None | Some(Ok(Message::Close(_))) | Some(Err(_)) => break,
-                Some(Ok(Message::Text(text))) => {
-                    // Unrecognized frames are ignored, not fatal: an older server
-                    // must not drop the socket of a newer client.
-                    if let Some(message) = seat.read(&who, &text) {
-                        ends.hear((&state, &who), message).await;
-                    }
-                }
-                Some(Ok(Message::Pong(_))) => answered = true,
-                _ => {}
-            },
-            _ = keepalive.tick() => {
-                if !answered || !who.still_signed_in(&state).await {
-                    break;
-                }
-                ends.keep_alive(&state);
-                answered = false;
-                if socket.send(Message::Ping(Default::default())).await.is_err() {
-                    break;
-                }
-            }
+impl Connection {
+    fn new(socket: WebSocket, state: SharedState, who: Viewer) -> Self {
+        Self {
+            events: state.events.subscribe(),
+            seat: Seat::open(&state, who.television()),
+            ends: CastEnds::open(),
+            keepalive: keepalive(),
+            answered: true,
+            socket,
+            state,
+            who,
         }
     }
 
-    ends.close((&state, &who));
-}
+    async fn greet(&mut self) -> bool {
+        let version = crate::VERSION;
+        let hello = json!(ServerEvent::Hello { version }).to_string();
+        self.say(Message::Text(hello.into())).await
+    }
 
-async fn forward(socket: &mut WebSocket, reading: Reading<'_>, env: &Envelope) -> bool {
-    let Some(payload) = env.payload_for_reader(&reading).await else {
-        return true;
-    };
-    socket
-        .send(Message::Text(payload.to_string().into()))
-        .await
-        .is_ok()
-}
+    async fn say(&mut self, message: Message) -> bool {
+        self.socket.send(message).await.is_ok()
+    }
 
-fn hello_frame() -> Option<Message> {
-    let hello = ServerEvent::Hello {
-        version: crate::VERSION,
-    };
-    let json = serde_json::to_string(&hello).ok()?;
-    Some(Message::Text(json.into()))
+    async fn turn(&mut self) -> bool {
+        tokio::select! {
+            event = self.events.recv() => self.tell(event).await,
+            incoming = self.socket.recv() => self.hear(incoming).await,
+            _ = self.keepalive.tick() => self.check().await,
+        }
+    }
+
+    async fn tell(&mut self, event: Result<Envelope, RecvError>) -> bool {
+        let env = match event {
+            Ok(env) => env,
+            Err(missed) => return missed != RecvError::Closed,
+        };
+        let reading = self.seat.reading(&self.who);
+        match env.payload_for_reader(&reading).await {
+            Some(payload) => self.say(Message::Text(payload.to_string().into())).await,
+            None => true,
+        }
+    }
+
+    async fn hear(&mut self, incoming: Option<Result<Message, axum::Error>>) -> bool {
+        match incoming {
+            Some(Ok(Message::Text(text))) => self.read(&text).await,
+            Some(Ok(Message::Pong(_))) => self.answered = true,
+            None | Some(Ok(Message::Close(_)) | Err(_)) => return false,
+            _ => {}
+        }
+        true
+    }
+
+    // Unrecognized frames are ignored, not fatal: an older server must not drop
+    // the socket of a newer client.
+    async fn read(&mut self, text: &str) {
+        if let Some(message) = self.seat.read(&self.who, text) {
+            self.ends.hear((&self.state, &self.who), message).await;
+        }
+    }
+
+    // The ping makes a half-open socket (a client that vanished without a Close
+    // frame) show as one that never answers rather than linger forever.
+    async fn check(&mut self) -> bool {
+        if !self.answered || !self.who.still_signed_in(&self.state).await {
+            return false;
+        }
+        self.ends.keep_alive(&self.state);
+        self.answered = false;
+        self.say(Message::Ping(Default::default())).await
+    }
 }

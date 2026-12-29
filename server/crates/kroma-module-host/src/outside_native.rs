@@ -108,7 +108,7 @@ impl Outside for TheMachine {
             .map_err(|error| format!("spawn {}: {error}", spec.program))?;
         let stdout = child.stdout.take().map(collect).unwrap_or_default();
         let stderr = child.stderr.take().map(collect).unwrap_or_default();
-        let id = STARTED.fetch_add(1, Ordering::Relaxed) + 1;
+        let id = STARTED.fetch_add(1, Ordering::Relaxed);
         children().insert(id, Running { child, stdout, stderr });
         Ok(id)
     }

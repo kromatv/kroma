@@ -8,10 +8,11 @@ use crate::infra::subtitles::cache_path;
 use crate::state::SharedState;
 use crate::test_support::{seed_movie, seed_show_episode, test_state};
 
-const FILM_STAGES: [&str; 6] = [
+const FILM_STAGES: [&str; 7] = [
     "pipeline.probe",
     "pipeline.metadata",
     "pipeline.storyboard",
+    "pipeline.preview",
     "pipeline.subtitles",
     "pipeline.credits",
     "pipeline.embed",
@@ -63,7 +64,7 @@ fn seed_series(state: &SharedState) {
 }
 
 #[test]
-fn a_film_goes_through_its_six_stages_again() {
+fn a_film_goes_through_its_stages_again() {
     let state = test_state();
     seed_movie(&state, "m1");
 
@@ -103,6 +104,7 @@ fn an_episode_queues_its_season_and_leaves_the_metadata_to_its_show() {
         [
             "pipeline.probe",
             "pipeline.storyboard",
+            "pipeline.preview",
             "pipeline.subtitles",
             "pipeline.markers"
         ]
@@ -141,6 +143,7 @@ fn a_show_queues_itself_its_seasons_and_every_episode() {
             "pipeline.probe",
             "pipeline.metadata",
             "pipeline.storyboard",
+            "pipeline.preview",
             "pipeline.subtitles",
             "pipeline.markers",
             "pipeline.embed"

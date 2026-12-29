@@ -1,7 +1,7 @@
 import type { EngineField } from '@kromatv/client/modules';
 import { I18nProvider } from '@kromatv/ui';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost } from '@kromatv/ui/testing';
+import { createInputTestHost, press } from '@kromatv/ui/testing';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -52,12 +52,7 @@ function open(
 const entry = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
 const fill = (name: string, value: string) => fireEvent.change(entry(name), { target: { value } });
 
-// The panel arms the press guard again on every render.
-function click(el: HTMLElement) {
-  fireEvent.click(el);
-}
-
-const save = () => click(screen.getByLabelText('Save'));
+const save = () => press(screen.getByLabelText('Save'));
 
 describe('addEngine', () => {
   it('answers no when there is no host mounted to draw it', async () => {
@@ -138,9 +133,9 @@ describe('addEngine', () => {
       onSubmit,
     });
 
-    click(screen.getByRole('combobox'));
+    press(screen.getByRole('combobox'));
     expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual(['movies', 'tv']);
-    click(screen.getByRole('option', { name: 'tv' }));
+    press(screen.getByRole('option', { name: 'tv' }));
 
     fill('Name', 'Nyaa');
     save();
@@ -162,14 +157,14 @@ describe('addEngine', () => {
 
     fill('Name', 'Salon');
     fill('URL', 'http://transmission:9091');
-    click(screen.getByRole('radio', { name: 'qbittorrent' }));
+    press(screen.getByRole('radio', { name: 'qbittorrent' }));
     expect(entry('URL').value).toBe('');
     fill('URL', 'http://qbit:8080');
 
-    click(screen.getByRole('radio', { name: 'transmission' }));
+    press(screen.getByRole('radio', { name: 'transmission' }));
     expect(entry('URL').value).toBe('http://transmission:9091');
 
-    click(screen.getByRole('radio', { name: 'qbittorrent' }));
+    press(screen.getByRole('radio', { name: 'qbittorrent' }));
     save();
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith('qbittorrent', {
@@ -196,7 +191,7 @@ describe('addEngine', () => {
   });
 
   it.each([
-    ['dismissed', () => click(screen.getByLabelText('Cancel'))],
+    ['dismissed', () => press(screen.getByLabelText('Cancel'))],
     ['closed on Back', () => fireEvent.keyDown(window, { key: 'Escape' })],
   ])('answers no when the panel is %s', async (_, leave) => {
     const answer = open({
@@ -231,11 +226,11 @@ describe('addEngine', () => {
     });
     expect(screen.queryByText('Add an indexer')).toBeNull();
 
-    click(screen.getByLabelText('Cancel'));
+    press(screen.getByLabelText('Cancel'));
     await expect(first).resolves.toBe(false);
     expect(screen.getByText('Add an indexer')).toBeTruthy();
 
-    click(screen.getByLabelText('Cancel'));
+    press(screen.getByLabelText('Cancel'));
     await expect(second).resolves.toBe(false);
   });
 });
@@ -254,7 +249,7 @@ describe('admin-owned engine queues', () => {
       });
     });
     expect(screen.getByText('Second root')).toBeTruthy();
-    click(screen.getByLabelText('Cancel'));
+    press(screen.getByLabelText('Cancel'));
     await expect(answer).resolves.toBe(false);
   });
 

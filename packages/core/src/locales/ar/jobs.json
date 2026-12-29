@@ -72,6 +72,8 @@
   "jobs.pipeline.metadata.name": "البيانات الوصفية من TMDB",
   "jobs.pipeline.ratings.desc": "يجلب من TMDB التصنيف العمري والأنواع وما يعتمد عليه صف «لك».",
   "jobs.pipeline.ratings.name": "التصنيفات العمرية والأنواع",
+  "jobs.pipeline.preview.desc": "يصنع المقطع القصير الذي يُعرض عند التوقف على عمل. لا يعمل إلا عندما لا يستخدم أحد KROMA.",
+  "jobs.pipeline.preview.name": "مقاطع المعاينة",
   "jobs.pipeline.probe.desc": "يقرأ الترميز والمدة والمسارات والفصول في الملفات الجديدة أو المعدّلة.",
   "jobs.pipeline.probe.name": "تحليل الملفات",
   "jobs.pipeline.storyboard.desc": "يجهّز الصور المصغرة التي تظهر فوق شريط التقدم.",

@@ -1,8 +1,10 @@
+use std::fs::File;
+use std::io;
 use std::path::Path;
 
 use rusqlite::Connection;
 
-use super::{copy_database, reads_back};
+use super::{copy_database, copy_with, reads_back};
 use crate::migrate::user_version;
 use crate::Statements;
 
@@ -20,6 +22,24 @@ fn database(path: &Path) -> Connection {
     conn.execute_batch(crate::PRAGMAS).unwrap();
     conn.execute_batch(NOTES).unwrap();
     conn
+}
+
+fn same_bytes(mut from: &File, mut to: &File) -> io::Result<()> {
+    io::copy(&mut from, &mut to).map(drop)
+}
+
+fn half_the_bytes(from: &File, to: &File) -> io::Result<()> {
+    same_bytes(from, to)?;
+    to.set_len(from.metadata()?.len() / 2)
+}
+
+fn never_shared(_from: &File, _to: &File) -> io::Result<()> {
+    panic!("nothing is shared while the log still holds rows")
+}
+
+fn rows_of(path: &Path) -> i64 {
+    let conn = Connection::open(path).unwrap();
+    conn.value("SELECT COUNT(*) FROM notes", []).unwrap()
 }
 
 fn files_in(dir: &Path) -> Vec<String> {
@@ -97,4 +117,46 @@ fn a_copy_with_a_wrong_row_its_database_does_not_have_is_refused() {
     let err = reads_back(&conn, &draft).unwrap_err();
 
     assert!(err.to_string().contains("does not read back whole"), "{err:#}");
+}
+
+#[test]
+fn a_shared_copy_holds_what_was_still_in_the_log_and_keeps_none_of_its_own() {
+    let dir = kroma_testing::temp_dir("copy-shared");
+    let (source, copy) = (dir.path().join("notes.db"), dir.path().join("notes.db.pre-v4"));
+    let conn = database(&source);
+    conn.execute("INSERT INTO notes VALUES ('in the log')", []).unwrap();
+
+    copy_with(same_bytes, &conn, (&source, &copy)).unwrap();
+    conn.execute("INSERT INTO notes VALUES ('after the copy')", []).unwrap();
+    drop(conn);
+    let kept = rows_of(&copy);
+
+    assert_eq!((kept, rows_of(&source)), (2, 3));
+    assert_eq!(files_in(dir.path()), ["notes.db", "notes.db.pre-v4"]);
+}
+
+#[test]
+fn a_file_shared_in_part_is_written_out_instead() {
+    let dir = kroma_testing::temp_dir("copy-in-part");
+    let (source, copy) = (dir.path().join("notes.db"), dir.path().join("notes.db.pre-v4"));
+    let conn = database(&source);
+
+    copy_with(half_the_bytes, &conn, (&source, &copy)).unwrap();
+
+    assert_eq!(rows_of(&copy), 1);
+}
+
+#[test]
+fn a_database_someone_still_reads_is_written_out_instead() {
+    let dir = kroma_testing::temp_dir("copy-read");
+    let (source, copy) = (dir.path().join("notes.db"), dir.path().join("notes.db.pre-v4"));
+    let conn = database(&source);
+    conn.busy_timeout(std::time::Duration::ZERO).unwrap();
+    let reader = Connection::open(&source).unwrap();
+    reader.execute_batch("BEGIN; SELECT * FROM notes;").unwrap();
+    conn.execute("INSERT INTO notes VALUES ('in the log')", []).unwrap();
+
+    copy_with(never_shared, &conn, (&source, &copy)).unwrap();
+
+    assert_eq!(rows_of(&copy), 2);
 }

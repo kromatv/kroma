@@ -51,7 +51,7 @@ fn only_the_scalers_that_run_on_the_cpu_take_the_cheaper_kernel() {
         let filter = accel.video_filter(HD, Effort::Realtime).unwrap();
 
         assert_eq!(
-            filter.ends_with(":flags=fast_bilinear"),
+            filter.ends_with(":flags=area"),
             scales_on_the_cpu(accel),
             "{accel:?}: {filter}"
         );

@@ -51,8 +51,8 @@ pub use modules::{
 };
 pub use passkey::{SoftPasskey, PASSKEY_ORIGIN};
 pub use point_module::{module_answering, HeardCalls};
-pub use requests::{fetch, get, get_from, opened, raw, raw_from, send, send_from, text, upload};
-pub use socket::{serve, EventSocket};
+pub use requests::{fetch, get, get_from, opened, raw, raw_from, send, send_from, text};
+pub use socket::{half_a_minute_passes, handshake, serve, EventSocket};
 pub use sso::{at_provider, ProviderRound, Returned, ORIGIN};
 pub use waiting::{join, mint_invitation, put_to_wait, seed_waiting};
 

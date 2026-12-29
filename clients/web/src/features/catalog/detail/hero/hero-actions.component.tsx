@@ -1,9 +1,10 @@
 import type { ItemId, MediaItem, SubjectId } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
-import { Box, Button } from '@kromatv/ui/kit';
+import { Box } from '@kromatv/ui/kit';
 import type { ComponentType } from 'react';
 import { heldTitle } from '#web/features/catalog/detail/held-title';
 import { ListButton } from '#web/features/catalog/detail/hero/list-button.component';
+import { MainAction } from '#web/features/catalog/detail/hero/main-action.component';
 import { RequestCta } from '#web/features/catalog/detail/hero/request-cta.component';
 import { ReportDialog } from '#web/features/catalog/detail/report-dialog.component';
 import { TitleMore } from '#web/features/catalog/detail/title-more.component';
@@ -36,7 +37,7 @@ function PlayOrRequest({ view, busy, onPlay, onRequest }: Omit<HeroActionsProps,
     return <RequestCta view={view} busy={busy} onRequest={onRequest} />;
   }
   return (
-    <Button
+    <MainAction
       icon="player-play-filled"
       label={view.playLabel ?? t('content.play')}
       onPress={() => onPlay(item.id)}

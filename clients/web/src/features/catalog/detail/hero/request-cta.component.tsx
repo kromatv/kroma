@@ -1,6 +1,6 @@
 import { RequestStatusChip } from '@kromatv/admin';
 import { useT } from '@kromatv/ui';
-import { Button } from '@kromatv/ui/kit';
+import { MainAction } from '#web/features/catalog/detail/hero/main-action.component';
 import type { TitleView } from '#web/shared/lib/catalog/title-view';
 
 /** What stands in for Play while a title is not on disk: where its request is,
@@ -24,7 +24,7 @@ export function RequestCta({
     return null;
   }
   return (
-    <Button
+    <MainAction
       icon="plus"
       label={t(view.kind === 'show' ? 'discover.requestShow' : 'discover.request')}
       onPress={onRequest}

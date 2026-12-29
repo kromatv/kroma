@@ -199,7 +199,14 @@ pub enum PolicyVerdict {
 
 #[cfg(test)]
 mod tests {
-    use super::NetworkEndpoint;
+    use super::{NetworkCarries, NetworkEndpoint};
+
+    #[test]
+    fn a_network_that_does_not_say_what_it_carries_carries_tcp_alone() {
+        let carries: NetworkCarries = serde_json::from_str("{}").unwrap();
+
+        assert_eq!([carries.tcp, carries.udp, carries.dns], [true, false, false]);
+    }
 
     #[test]
     fn a_printed_endpoint_says_where_it_is_and_not_how_to_sign_in() {

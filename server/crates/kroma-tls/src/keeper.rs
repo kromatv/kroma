@@ -95,8 +95,9 @@ impl<S: Subject> Keeper<S> {
     }
 
     fn due(&self, subject: &S, now_ms: i64) -> bool {
-        let fresh =
-            |kept: &Kept<S>| kept.subject == *subject && age(kept, now_ms) < S::RENEW_AFTER_MS;
+        let fresh = |kept: &Kept<S>| {
+            kept.subject == *subject && now_ms - kept.signed_at_ms < S::RENEW_AFTER_MS
+        };
         !self.kept.as_ref().is_some_and(fresh) && now_ms >= self.waiting.until_ms
     }
 
@@ -119,7 +120,8 @@ impl<S: Subject> Keeper<S> {
     }
 
     fn show(&self, subject: S, now_ms: i64) -> Standing<S> {
-        let usable = |kept: &&Kept<S>| kept.subject == subject && age(kept, now_ms) < S::LIFE_MS;
+        let usable =
+            |kept: &&Kept<S>| kept.subject == subject && now_ms - kept.signed_at_ms < S::LIFE_MS;
         let held = self.kept.as_ref().filter(usable).and_then(|kept| {
             let shown = certified(kept.chain.as_bytes(), kept.key.as_bytes()).ok()?;
             Some((shown, kept.signed_at_ms + S::LIFE_MS))
@@ -138,10 +140,6 @@ impl<S: Subject> Keeper<S> {
             }
         }
     }
-}
-
-fn age<S>(kept: &Kept<S>, now_ms: i64) -> i64 {
-    (now_ms - kept.signed_at_ms).max(0)
 }
 
 #[cfg(test)]

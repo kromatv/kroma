@@ -5,16 +5,16 @@ use std::process::{Child, Command};
 use std::time::Duration;
 
 const TRY_AGAIN: Duration = Duration::from_millis(20);
-const MAX_BUSY: u32 = 10;
+const MAX_BUSY: usize = 10;
 
 /// Starts `command`, and tries again for a moment while its file is busy: a
 /// program just written may still be open for writing in a child another thread
 /// has forked, and the kernel refuses to run it until that one is gone.
 pub fn start(command: &mut Command) -> Result<Child> {
-    for _ in 0..MAX_BUSY {
+    for wait in [TRY_AGAIN; MAX_BUSY] {
         match command.spawn() {
             Err(error) if error.kind() == ErrorKind::ExecutableFileBusy => {
-                std::thread::sleep(TRY_AGAIN);
+                std::thread::sleep(wait);
             }
             spawned => return spawned,
         }

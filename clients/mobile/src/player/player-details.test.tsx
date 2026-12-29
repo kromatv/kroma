@@ -1,9 +1,10 @@
 import { MediaItem } from '@kromatv/client/media';
 import { metadata } from '@kromatv/client/test';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
+import { press } from '@kromatv/ui/testing';
 
 const together = vi.hoisted(() => ({ now: false }));
 
@@ -55,8 +56,6 @@ function showDetails(props: Partial<Details> = {}) {
   render(<PlayerDetails {...details} />);
   return details;
 }
-
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe('what the details say of the title', () => {
   it('names a film, its year and its length', () => {

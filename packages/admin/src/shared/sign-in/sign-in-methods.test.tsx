@@ -1,5 +1,5 @@
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
-import { fireEvent, screen } from '@testing-library/react';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ConsoleStage } from '#admin/shared/platform/console.fixture';
 import { MoveButtons } from '#admin/shared/sign-in/sign-in-methods.component';
@@ -14,18 +14,14 @@ function moveButtons(onMove: (by: -1 | 1) => void) {
   );
 }
 
-function press(element: Element) {
-  fireEvent.click(element);
-}
-
 describe('what moves a sign-in method', () => {
   it('is two arrows where there is room, the one that leads nowhere off', () => {
     const onMove = vi.fn();
     windowWidth(1200);
 
     moveButtons(onMove);
-    press(screen.getByRole('button', { name: 'Move Passkeys down' }));
-    press(screen.getByRole('button', { name: 'Move Passkeys up' }));
+    press('Move Passkeys down');
+    press('Move Passkeys up');
 
     expect(onMove.mock.calls).toEqual([[-1]]);
   });
@@ -36,8 +32,8 @@ describe('what moves a sign-in method', () => {
 
     moveButtons(onMove);
     expect(screen.queryByLabelText('Move Passkeys up')).toBeNull();
-    press(screen.getByRole('button', { name: 'More actions' }));
-    press(screen.getByRole('menuitem', { name: 'Move Passkeys up' }));
+    press('More actions');
+    press('Move Passkeys up', 'menuitem');
 
     expect(onMove).toHaveBeenCalledWith(-1);
   });

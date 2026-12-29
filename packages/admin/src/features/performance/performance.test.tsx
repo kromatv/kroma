@@ -1,9 +1,9 @@
 import { signedInUser } from '@kromatv/client/test';
 import type { PickedFile } from '@kromatv/admin';
 import { KitProvider } from '@kromatv/ui/kit';
-import { windowWidth } from '@kromatv/ui/testing';
+import { press, windowWidth } from '@kromatv/ui/testing';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   answeringClient,
@@ -103,10 +103,6 @@ function performance({ answers = {}, search, onSearch, saved }: Stage = {}) {
   return heard;
 }
 
-function press(element: Element) {
-  fireEvent.click(element);
-}
-
 async function pick(select: RegExp, option: string) {
   press(await screen.findByRole('combobox', { name: select }));
   press(await screen.findByRole('option', { name: option }));
@@ -154,9 +150,9 @@ describe('where the server spends its time', () => {
     });
     await screen.findByText('GET /api/home');
 
-    press(screen.getByRole('radio', { name: 'Jobs' }));
+    press('Jobs', 'radio');
     expect(await screen.findByText('library.scan')).toBeTruthy();
-    press(screen.getByRole('radio', { name: '24 hours' }));
+    press('24 hours', 'radio');
 
     expect(await screen.findByText('Nothing measured in this period yet.')).toBeTruthy();
     expect(heard.filter((said) => said === 'GET /admin/performance').length).toBeGreaterThan(1);
@@ -184,7 +180,7 @@ describe('where the server spends its time', () => {
     performance({ search: {}, onSearch: (next) => searched.push(next) });
     await screen.findByText('GET /api/home');
 
-    press(screen.getByRole('radio', { name: 'Jobs' }));
+    press('Jobs', 'radio');
 
     expect(searched).toEqual([{ tab: 'jobs' }]);
   });
@@ -199,7 +195,7 @@ describe('where the server spends its time', () => {
     performance({ answers: { 'GET /admin/performance/slow': { requests: [SLOW] } } });
     await screen.findByText('GET /api/home');
 
-    press(screen.getByRole('radio', { name: 'Slow requests' }));
+    press('Slow requests', 'radio');
 
     expect(await screen.findByText('GET /api/search')).toBeTruthy();
   });
@@ -209,7 +205,7 @@ describe('where the server spends its time', () => {
     performance({ answers: { 'GET /admin/performance/export': new Response('{}\n') }, saved });
     await screen.findByText('GET /api/home');
 
-    press(screen.getByRole('button', { name: 'Export for analysis' }));
+    press('Export for analysis');
 
     await waitFor(() =>
       expect(saved.map((file) => file.name)).toEqual(['kroma-performance-1h.jsonl']),
@@ -227,7 +223,7 @@ describe('where the server spends its time', () => {
     expect(
       await screen.findByText('Measuring is off. Turn it on to see where the time goes.'),
     ).toBeTruthy();
-    press(screen.getByRole('switch', { name: 'Measuring' }));
+    press('Measuring', 'switch');
 
     await waitFor(() => expect(heard).toContain('PUT /admin/performance/enabled'));
   });
@@ -267,8 +263,8 @@ describe('the performance page on a phone', () => {
     performance();
     await screen.findByText('GET /api/home');
 
-    press(screen.getByRole('combobox', { name: /^Performance/ }));
-    press(screen.getByRole('option', { name: 'Jobs' }));
+    press(/^Performance/, 'combobox');
+    press('Jobs', 'option');
 
     expect(await screen.findByText('library.scan')).toBeTruthy();
     expect(screen.queryByRole('radio', { name: 'Jobs' })).toBeNull();
@@ -280,7 +276,7 @@ describe('the performance page on a phone', () => {
 
     expect(screen.queryByRole('combobox', { name: /^Period/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Export for analysis' })).toBeTruthy();
-    press(screen.getByRole('button', { name: 'Filters' }));
+    press('Filters');
 
     expect(await screen.findByRole('combobox', { name: /^Period/ })).toBeTruthy();
   });
@@ -318,7 +314,7 @@ describe('the performance page on a phone', () => {
 
     await pick(/^Sort by/, 'Calls');
     const byCalls = names();
-    press(screen.getByRole('button', { name: 'Descending' }));
+    press('Descending');
 
     expect(byCalls).toEqual(['GET /api/busy', 'GET /api/home']);
     expect(names()).toEqual(['GET /api/home', 'GET /api/busy']);

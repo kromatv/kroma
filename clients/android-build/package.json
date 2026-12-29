@@ -14,7 +14,7 @@
     "typecheck": "bun check"
   },
   "dependencies": {
-    "expo": "~58.1.4"
+    "expo": "~58.1.5"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

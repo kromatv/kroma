@@ -16,7 +16,8 @@ use tower::ServiceExt;
 
 use super::*;
 use crate::api::test_support::{
-    TestApp, echo_answering, store_settings, test_app, test_app_served_at, test_app_with_embedder,
+    TestApp, echo_answering, point_store_at, store_settings, test_app, test_app_served_at,
+    test_app_with_embedder,
 };
 
 fn quiet_app() -> TestApp {
@@ -57,20 +58,22 @@ async fn a_port_another_program_holds_is_named_in_the_refusal() {
     assert_eq!(refused.to_string(), format!("failed to bind {taken}"));
 }
 
-#[tokio::test]
-async fn a_server_that_cannot_take_its_port_starts_no_module() {
+#[tokio::test(flavor = "multi_thread")]
+async fn a_call_made_while_the_server_still_starts_is_answered_once_it_has() {
+    let listener = listen("127.0.0.1:0".parse().unwrap()).await.unwrap();
+    let health = format!("http://{}/api/health", listener.local_addr().unwrap());
+    let early = tokio::spawn(status_of(health));
     let t = quiet_app();
-    let holding = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let (stop, asked) = oneshot::channel::<()>();
 
-    let ran = run(
-        t.state.clone(),
-        t.supervisor.clone(),
-        holding.local_addr().unwrap(),
-    )
-    .await;
+    let served = tokio::spawn(serving(&t).until(listener, async move {
+        let _ = asked.await;
+    }));
+    let answered = early.await.unwrap();
+    stop.send(()).unwrap();
 
-    assert!(ran.is_err());
-    assert!(!t.supervisor.host_socket().exists());
+    assert_eq!(answered.unwrap(), 200);
+    assert!(served.await.unwrap().is_ok());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -244,6 +247,24 @@ async fn a_server_told_to_stop_while_its_modules_start_sets_nothing_more_going()
     .await;
 
     assert!(let_go.is_ok());
+}
+
+#[tokio::test]
+async fn a_start_looks_for_newer_modules_unless_the_admin_turned_that_off() {
+    let t = quiet_app();
+    let registry = listen("127.0.0.1:0".parse().unwrap()).await.unwrap();
+    let address = registry.local_addr().unwrap();
+    point_store_at(&t, &format!("http://{address}/registry.json"));
+    let looked_within = |time| tokio::time::timeout(time, registry.accept());
+
+    spawn_module_auto_update(&t.state, &t.supervisor);
+    let while_off = looked_within(Duration::from_millis(100)).await;
+    store_settings(&t, &[("moduleAutoUpdate", json!(true))]);
+    spawn_module_auto_update(&t.state, &t.supervisor);
+    let once_on = looked_within(Duration::from_secs(10)).await;
+
+    assert!(while_off.is_err());
+    assert!(once_on.is_ok());
 }
 
 #[tokio::test]

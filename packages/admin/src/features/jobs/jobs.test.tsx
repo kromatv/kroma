@@ -1,25 +1,15 @@
-import { type Permission, User } from '@kromatv/client/accounts';
+import type { Permission } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { answeringClient, ConsoleStage } from '#admin/shared/platform/console.fixture';
+import { answeringClient, ConsoleStage, signedIn } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { JobsScreen } from '#admin/features/jobs/jobs.component';
 
 beforeEach(() => windowWidth(1280));
 
 const inputHost = createInputTestHost();
-
-const signedIn = (permissions: readonly Permission[]) =>
-  User.parse({
-    id: 'u-0',
-    email: 'owner@example.test',
-    username: 'owner',
-    permissions,
-    createdAt: '2026-01-01T00:00:00Z',
-    hasPin: false,
-  });
 
 const KEYBOARD = { entry: { physicalKeyboard: true } };
 const HOUR = 3_600_000;
@@ -117,18 +107,8 @@ function tasks({ jobs = [SCAN, CLEANUP, PROBE], answers = {}, permissions, sessi
   return heard;
 }
 
-function tap(element: Element | undefined) {
-  if (element) {
-    fireEvent.click(element);
-  }
-}
-
-function press(name: string | RegExp) {
-  tap(screen.getAllByRole('button', { name }).at(-1));
-}
-
 async function editingSchedule() {
-  tap(await screen.findByText('Every day at 04:00 AM'));
+  press(await screen.findByText('Every day at 04:00 AM'));
   return screen.findByText('Edit schedule');
 }
 
@@ -204,7 +184,7 @@ describe('the background jobs of a server', () => {
     const heard = tasks({ answers: { 'PATCH /admin/jobs/library.scan': {} } });
     await screen.findByText('Library scan');
 
-    tap(screen.getByRole('switch', { name: 'Library scan' }));
+    press('Library scan', 'switch');
 
     await waitFor(() => expect(heard).toContain('PATCH /admin/jobs/library.scan'));
   });
@@ -241,16 +221,16 @@ describe('the schedule of a job', () => {
     tasks();
     await editingSchedule();
 
-    tap(screen.getByText('Every hour'));
+    press(screen.getByText('Every hour'));
     expect(screen.getByDisplayValue('0 * * * *')).toBeTruthy();
 
-    tap(screen.getAllByText('Manual').at(-1));
+    press(screen.getAllByText('Manual').at(-1));
     expect(screen.queryByDisplayValue('0 * * * *')).toBeNull();
   });
 
   it('offers the default back once the job runs on another schedule', async () => {
     tasks({ jobs: [job('library.scan', { schedule: '0 5 * * *', customized: true })] });
-    tap(await screen.findByText('Every day at 05:00 AM'));
+    press(await screen.findByText('Every day at 05:00 AM'));
     await screen.findByText('Edit schedule');
 
     press('Reset');
@@ -303,7 +283,7 @@ describe('the history of a job', () => {
     press('History');
     expect(await screen.findByText('Scanned 12 files')).toBeTruthy();
 
-    tap(screen.getAllByText(/Succeeded · scheduled/).at(-1));
+    press(screen.getAllByText(/Succeeded · scheduled/).at(-1));
     expect(await screen.findByText('Disk was not there')).toBeTruthy();
   });
 
@@ -363,7 +343,7 @@ describe('the jobs on a phone', () => {
 
   async function sheet(server: Server = {}) {
     const heard = tasks({ jobs: [SCAN], ...server, answers: { ...RUNS, ...server.answers } });
-    tap(await screen.findByRole('button', { name: 'Library scan' }));
+    press(await screen.findByRole('button', { name: 'Library scan' }));
     return { heard, sheet: await screen.findByRole('dialog', { name: 'Library scan' }) };
   }
 
@@ -429,7 +409,7 @@ describe('the jobs on a phone', () => {
   it('stop running by themselves from the sheet', async () => {
     const { heard } = await sheet({ answers: { 'PATCH /admin/jobs/library.scan': {} } });
 
-    tap(screen.getByRole('switch', { name: 'Run automatically' }));
+    press('Run automatically', 'switch');
 
     await waitFor(() => expect(heard).toContain('PATCH /admin/jobs/library.scan'));
   });

@@ -19,6 +19,20 @@ pub fn serve_on(app: axum::Router, socket: &Path) -> Endpoint {
     }
 }
 
+/// A `.kmod` holding `files`, each at its path, as its author would upload it.
+pub fn bundle(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut archive = tar::Builder::new(Vec::new());
+    for (path, content) in files {
+        let mut header = tar::Header::new_gnu();
+        header.set_size(content.len() as u64);
+        header.set_mode(0o600);
+        archive
+            .append_data(&mut header, path, *content)
+            .expect("a file in the bundle");
+    }
+    archive.into_inner().expect("a whole bundle")
+}
+
 impl Supervisor {
     /// Makes every registry document read so far one that is due to be read
     /// again.

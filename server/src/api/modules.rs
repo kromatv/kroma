@@ -109,11 +109,8 @@ pub(crate) fn answered_by(
 ) -> Vec<(String, Option<String>)> {
     all.iter()
         .filter(|m| kroma_engine::modules::module_enabled(&state.settings, &m.id))
-        .flat_map(|m| {
-            m.contributes
-                .iter()
-                .map(|c| (c.point.clone(), c.id.clone()))
-        })
+        .flat_map(|m| &m.contributes)
+        .map(|c| (c.point.clone(), c.id.clone()))
         .collect()
 }
 
@@ -158,7 +155,9 @@ async fn icon(State(state): State<SharedState>, Path(id): Path<String>) -> impl 
 mod tests {
     use super::*;
 
-    use kroma_module_manifest::{Contribution, ModuleManifest, PointReq};
+    use kroma_module_manifest::{ModuleManifest, PointReq};
+
+    use crate::api::test_support::{installed_module, test_app};
 
     const POINT: &str = "tv.kroma.torrents/client";
 
@@ -247,15 +246,23 @@ mod tests {
         assert_eq!(json["unmet"][0], "tv.kroma.indexer/search");
     }
 
-    #[test]
-    fn a_contributor_only_counts_while_it_is_enabled() {
-        let contribution = Contribution::instance(POINT, "qbittorrent");
-        let live = vec![(contribution.point.clone(), contribution.id.clone())];
-
-        assert!(unmet_of(&wanting(POINT, None), &live).is_empty());
-        assert_eq!(
-            unmet_of(&wanting(POINT, None), &[]),
-            vec![POINT.to_string()]
+    #[tokio::test]
+    async fn a_contributor_only_counts_while_it_is_enabled() {
+        let t = test_app();
+        let one = r#", "contributes": [{ "point": "tv.kroma.torrents/client", "id": "rqbit" }]"#;
+        let other = r#", "contributes": [{ "point": "importer" }]"#;
+        installed_module(&t, "tv.kroma.on", one);
+        installed_module(&t, "tv.kroma.off", other);
+        kroma_engine::modules::set_module_enabled(
+            &t.state.settings,
+            &t.state.db,
+            "tv.kroma.off",
+            false,
         );
+        let all = kroma_module_supervisor::installed::manifests(&t.state);
+
+        let answered = answered_by(&all, &t.state);
+
+        assert_eq!(answered, answers(POINT, "rqbit"));
     }
 }

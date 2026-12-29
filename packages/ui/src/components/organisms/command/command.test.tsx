@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { type ReactNode, StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Text } from '#ui/components/atoms/text';
-import { layout, onScreen } from '#ui/testing';
+import { layout, onScreen, pressKey } from '#ui/testing';
 import { I18nProvider } from '#ui/services/i18n';
 import { Command } from './command.component';
 import { useCommandResults } from './command-context.hook';
@@ -61,8 +61,6 @@ function watchScroll(): number[] {
   }) as typeof node.scroll;
   return asked;
 }
-
-const key = (name: string) => fireEvent.keyDown(document, { key: name });
 
 const sections = sectionsOf(ITEMS, '');
 
@@ -182,7 +180,7 @@ describe('Command', () => {
     const { onSelect } = show();
 
     fireEvent.pointerEnter(row('Chip'));
-    key('Enter');
+    pressKey('Enter');
 
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'colors' }), undefined);
   });
@@ -192,7 +190,7 @@ describe('Command', () => {
 
     fireEvent.mouseMove(document);
     fireEvent.pointerEnter(row('Chip'));
-    key('Enter');
+    pressKey('Enter');
 
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'chip' }), undefined);
   });
@@ -227,7 +225,7 @@ describe('Command', () => {
       ),
     );
 
-    key('Escape');
+    pressKey('Escape');
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -241,28 +239,28 @@ describe('Command', () => {
 
   it('opens the row under the cursor on Enter', () => {
     const { onSelect } = show();
-    key('ArrowDown');
-    key('Enter');
+    pressKey('ArrowDown');
+    pressKey('Enter');
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'spacing' }), undefined);
   });
 
   it('closes on Escape without opening anything', () => {
     const { onSelect, onClose } = show();
-    key('Escape');
+    pressKey('Escape');
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
   });
 
   it('swallows the keys it acts on, so nothing behind it moves as well', () => {
     show();
-    expect(key('ArrowDown')).toBe(false);
-    expect(key('a')).toBe(true);
+    expect(pressKey('ArrowDown')).toBe(false);
+    expect(pressKey('a')).toBe(true);
   });
 
   it('leaves the list alone while the cursor is still on screen', () => {
     show();
     const asked = watchScroll();
-    key('ArrowDown');
+    pressKey('ArrowDown');
     expect(asked).toEqual([]);
   });
 
@@ -270,7 +268,7 @@ describe('Command', () => {
     show();
     const asked = watchScroll();
     // PageDown steps eight rows: the ninth row of eleven sits below the fold.
-    key('PageDown');
+    pressKey('PageDown');
     expect(asked).toEqual([offsetOf(sections, 8) + METRICS.row - METRICS.maxHeight + METRICS.pad]);
   });
 
@@ -278,7 +276,7 @@ describe('Command', () => {
     show();
     const asked = watchScroll();
     layout(scroller(), { height: 100 });
-    key('ArrowDown');
+    pressKey('ArrowDown');
     expect(asked).toEqual([offsetOf(sections, 1) + METRICS.row - 100 + METRICS.pad]);
   });
 
@@ -288,7 +286,7 @@ describe('Command', () => {
     const asked = watchScroll();
     Object.defineProperty(node, 'scrollTop', { configurable: true, value: 200 });
     fireEvent.scroll(node);
-    key('ArrowDown');
+    pressKey('ArrowDown');
     expect(asked).toEqual([offsetOf(sections, 1) - METRICS.pad]);
   });
 

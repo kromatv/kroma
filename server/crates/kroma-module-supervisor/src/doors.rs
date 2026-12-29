@@ -65,6 +65,11 @@ impl Supervisor {
         self.doors.open().remove(id);
     }
 
+    /// [`Self::close_door`] for every module but `ids`.
+    pub(crate) fn keep_open_only(&self, ids: &[String]) {
+        self.doors.open().retain(|id, _| ids.contains(id));
+    }
+
     /// The socket `id` serves on: the one already open for it, or a new one.
     pub(crate) fn socket_for(&self, id: &str) -> anyhow::Result<(Endpoint, UnixListener)> {
         self.doors.take(id).map_or_else(|| self.bound(id), Ok)

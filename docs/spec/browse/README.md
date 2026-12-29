@@ -8,6 +8,9 @@ they do have in mind. The home answers the first, search the second. Both stop w
 [`playback/`](../playback/) begins: this file decides what is offered, never what happens
 once it is chosen. Who may see a title at all is [`accounts/`](../accounts/).
 
+The short clip a title plays when a viewer stops on it has its own chapter,
+[`preview-clips.md`](preview-clips.md).
+
 ## The home is made for one viewer
 
 Status: **SHIPPED**
@@ -45,7 +48,7 @@ gained episodes, day by day), **stage** (one poster at a time, with why it was p
 **because** (what a title the viewer watched leads to), **person** (somebody's titles along the
 years), **mosaic** (a genre), **dense** (what was just added, on two rows), **lines** (each
 title's own line in large type), **ends** (each title with the time it would end) and **shelf**
-(the viewer's list, as boxes seen from the side).
+(the viewer's list, one title open with what it is and the next ones beside it).
 
 **BROWSE-6** (SHIPPED) - A client is only sent the layouts it says it can draw. A layout it
 cannot draw arrives as a rail when the section still reads as one, new episodes as a wide rail

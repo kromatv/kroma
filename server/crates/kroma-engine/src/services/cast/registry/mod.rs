@@ -3,11 +3,12 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 // Names a device chose for itself are rendered in other people's pickers, where
 // a raw control character could forge a line; `clean_label` is what strips them.
 use kroma_primitives::clean_label as clean;
+use tokio::time::Instant;
 
 use crate::model::{
     CastCommand, CastCommandEnvelope, CastController, CastNowPlaying, CastPlayback, CastReceiver, CastState,

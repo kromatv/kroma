@@ -1,3 +1,4 @@
+import { press } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import {
@@ -6,7 +7,6 @@ import {
   held,
   NOTHING_WRITTEN,
   open,
-  press,
   SHOWN,
   save,
   type,

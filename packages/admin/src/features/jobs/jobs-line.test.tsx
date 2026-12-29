@@ -1,23 +1,15 @@
-import { User } from '@kromatv/client/accounts';
 import { JobInfo } from '@kromatv/client/jobs';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, rowHolding, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ConsoleStage } from '#admin/shared/platform/console.fixture';
+import { ConsoleStage, signedIn } from '#admin/shared/platform/console.fixture';
 import { ConsoleModalHosts } from '#admin/app/console-provider.component';
 import { JobLine } from '#admin/features/jobs/jobs-line.component';
 
 const inputHost = createInputTestHost();
 
-const OWNER = User.parse({
-  id: 'u-0',
-  email: 'owner@example.test',
-  username: 'owner',
-  permissions: ['settings.manage'],
-  createdAt: '2026-01-01T00:00:00Z',
-  hasPin: false,
-});
+const OWNER = signedIn(['settings.manage']);
 
 function card(schedule: string) {
   const job = JobInfo.parse({

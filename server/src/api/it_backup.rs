@@ -1,6 +1,6 @@
 use axum::http::StatusCode;
 
-use crate::api::test_support::{test_app, upload};
+use crate::api::test_support::test_app;
 use crate::db;
 use crate::model::Permission;
 use crate::services::jobs::JobKey;
@@ -19,13 +19,10 @@ async fn a_cron_override_in_a_backup_is_in_force_as_soon_as_it_is_restored() {
             .unwrap();
     let target = test_app();
 
-    let status = upload(
-        &target.app,
-        "/api/admin/backup/import",
-        &target.token,
-        backup,
-    )
-    .await;
+    let (status, _) = target
+        .owner()
+        .upload("/api/admin/backup/import", backup)
+        .await;
 
     let job = target
         .state
@@ -49,7 +46,10 @@ async fn an_account_without_users_manage_can_neither_export_nor_restore_a_backup
     db::update_user_permissions(&t.state.db, &keeper_id, &[Permission::SettingsManage]).unwrap();
 
     let (exported, _) = t.signed_in(&keeper).get("/api/admin/backup/export").await;
-    let restored = upload(&t.app, "/api/admin/backup/import", &keeper, backup).await;
+    let (restored, _) = t
+        .signed_in(&keeper)
+        .upload("/api/admin/backup/import", backup)
+        .await;
 
     let after = db::user_by_id(&t.state.db, &keeper_id).unwrap().unwrap();
     assert_eq!(exported, StatusCode::FORBIDDEN);

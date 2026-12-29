@@ -82,7 +82,5 @@ export function openArtwork(kind: ArtKind, id: string, roles?: readonly ArtRole[
   });
 }
 
-export const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-
 /** Turns to another of the title's pictures. */
 export const turnTo = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));

@@ -6,14 +6,13 @@ use std::net::SocketAddr;
 
 use axum::body::Body;
 use axum::extract::{ConnectInfo, Path, Query, State};
-use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
-use axum::response::Response;
+use axum::http::{header, HeaderMap, HeaderValue};
+use axum::response::{IntoResponse, Response};
 use kroma_media::offline::{Follow, Recipe};
 use kroma_media::stream::{resumes, stamp_resumable, CountingReader};
 use serde::Deserialize;
 use tokio_util::io::ReaderStream;
 
-use crate::api::error::json_error;
 use crate::api::visibility::AuthViewer;
 use crate::infra::metrics::ByteSink;
 use crate::state::SharedState;
@@ -73,8 +72,11 @@ pub async fn download_item(
     let recipe = recipe_of(&state, &source, &q).await?;
     let sink = byte_sink(&state, &headers, &addr);
     let item = source.item;
-    let sent = sent(&state, (&item.id, recipe), (&headers, sink)).await?;
-    Ok(told(named(sent, &item.title), &headers))
+    let mut sent = sent(&state, (&item.id, recipe), (&headers, sink)).await?;
+    if sent.status().is_success() {
+        name(&mut sent, &item.title);
+    }
+    Ok(told(sent, &headers))
 }
 
 async fn sent(
@@ -85,7 +87,7 @@ async fn sent(
     let prepared = &state.downloads.prepared;
     if let Some(follow) = prepared.follow(recipe.clone()).await {
         if !resumes(headers, &follow.tag()) {
-            return followed(follow, sink);
+            return Ok(followed(follow, sink));
         }
         follow.ended().await;
     }
@@ -94,39 +96,24 @@ async fn sent(
     }
     let remux = streamed::remux(state, item_id, recipe).await?;
     let counted = CountingReader::new(remux, sink);
-    chunked(Body::from_stream(ReaderStream::new(counted)))
+    Ok(chunked(Body::from_stream(ReaderStream::new(counted))))
 }
 
-fn followed(follow: Follow, sink: ByteSink) -> Result<Response, Response> {
+fn followed(follow: Follow, sink: ByteSink) -> Response {
     let tag = follow.tag();
-    let mut response = chunked(follow.into_body(sink))?;
+    let mut response = chunked(follow.into_body(sink));
     stamp_resumable(response.headers_mut(), &tag);
-    Ok(response)
-}
-
-fn named(mut response: Response, title: &str) -> Response {
-    if !response.status().is_success() {
-        return response;
-    }
-    if let Ok(name) = HeaderValue::from_str(&content_disposition(title)) {
-        response
-            .headers_mut()
-            .insert(header::CONTENT_DISPOSITION, name);
-    }
     response
 }
 
-fn chunked(body: Body) -> Result<Response, Response> {
-    Response::builder()
-        .status(StatusCode::OK)
-        .header(header::CONTENT_TYPE, "video/mp4")
-        .body(body)
-        .map_err(|e| {
-            json_error(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                &format!("response build failed: {e}"),
-            )
-        })
+fn name(sent: &mut Response, title: &str) {
+    let name = HeaderValue::from_str(&content_disposition(title)).ok();
+    let headers = sent.headers_mut();
+    headers.extend(name.map(|name| (header::CONTENT_DISPOSITION, name)));
+}
+
+fn chunked(body: Body) -> Response {
+    ([(header::CONTENT_TYPE, "video/mp4")], body).into_response()
 }
 
 // HTTP header values are ISO-8859-1, so `filename` is transliterated to ASCII and

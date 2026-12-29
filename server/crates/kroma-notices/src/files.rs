@@ -92,6 +92,16 @@ mod tests {
     }
 
     #[test]
+    fn reads_a_license_file_at_the_top_once_when_the_manifest_names_it_too() {
+        let dir = kroma_testing::temp_dir("notices-named-twice");
+        fs::write(dir.path().join("LICENSE-MIT"), "MIT text").unwrap();
+
+        let texts = notice_texts(&package(dir.path(), Some("LICENSE-MIT")));
+
+        assert_eq!(texts, vec!["MIT text"]);
+    }
+
+    #[test]
     fn reads_nothing_from_a_missing_folder() {
         let pkg = package(Path::new("/nonexistent/crate"), None);
 

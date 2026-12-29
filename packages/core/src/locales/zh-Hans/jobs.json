@@ -72,6 +72,8 @@
   "jobs.pipeline.metadata.name": "TMDB 元数据",
   "jobs.pipeline.ratings.desc": "从 TMDB 获取年龄分级、类型以及“为你推荐”所用的信息。",
   "jobs.pipeline.ratings.name": "年龄分级和类型",
+  "jobs.pipeline.preview.desc": "制作停留在作品上时自动播放的短片。仅在无人使用 KROMA 时运行。",
+  "jobs.pipeline.preview.name": "预览短片",
   "jobs.pipeline.probe.desc": "读取新增和有变化的文件的编码、时长、轨道和章节。",
   "jobs.pipeline.probe.name": "文件分析",
   "jobs.pipeline.storyboard.desc": "准备进度条上方显示的缩略图。",

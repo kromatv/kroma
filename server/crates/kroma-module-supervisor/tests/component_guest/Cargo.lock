@@ -586,6 +586,7 @@ dependencies = [
  "anyhow",
  "kroma-sqlite-guest",
  "rusqlite",
+ "rustix",
  "serde",
  "tracing",
 ]

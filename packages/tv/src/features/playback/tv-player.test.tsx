@@ -4,7 +4,7 @@ import { fakeClient } from '@kromatv/client/test';
 import { type Room, RoomMember } from '@kromatv/client/together';
 import { fakeMedia, heldRoom, roomServer } from '@kromatv/core/test';
 import { Toaster } from '@kromatv/ui/kit';
-import { createInputTestHost, onScreen } from '@kromatv/ui/testing';
+import { createInputTestHost, onScreen, steer } from '@kromatv/ui/testing';
 import { act, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -112,12 +112,6 @@ function television(room?: Room, { following = [], call }: Television = {}) {
   return { built, hear, say, reports, commands, together };
 }
 
-async function press(key: string) {
-  await act(async () => {
-    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-  });
-}
-
 const latest = (built: ReturnType<typeof television>['built']) => {
   const last = built.at(-1);
   if (!last) {
@@ -170,7 +164,7 @@ describe('the television player in a room', () => {
     const tv = await watching(heldRoom());
     await act(async () => latest(tv.built).on.onReady());
 
-    await press('MediaPlayPause');
+    await steer('MediaPlayPause');
 
     expect(tv.commands).toEqual([{ type: 'play', seq: 4 }]);
   });

@@ -2,7 +2,7 @@
 //! history beside the database once the state exists.
 
 use std::ffi::OsStr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -40,14 +40,18 @@ fn database_name(path: &Path) -> Option<String> {
     }
 }
 
-/// Applies the owner's choice, opens `<data>/perf.db`, rolls the buckets over
-/// on a timer and reads the memory once a minute.
+/// Applies the owner's choice, opens `<data>/perf.db` behind the start, rolls the
+/// buckets over on a timer and reads the memory once a minute.
 pub fn start(state: &SharedState, supervisor: &Arc<Supervisor>) {
-    let profiler = kroma_perf::profiler();
-    profiler.set_enabled(wanted(&state.settings));
-    let _ = open_store(&state.config.data_dir.join("perf.db")).map(|store| profiler.attach(store));
-    tokio::spawn(roll_over());
+    kroma_perf::profiler().set_enabled(wanted(&state.settings));
+    tokio::spawn(keep_history(state.config.data_dir.join("perf.db")));
     super::memory_timeline::spawn(Arc::clone(supervisor));
+}
+
+async fn keep_history(path: PathBuf) {
+    let attached = move || open_store(&path).map(|store| kroma_perf::profiler().attach(store));
+    let _ = tokio::task::spawn_blocking(attached).await;
+    roll_over().await;
 }
 
 fn open_store(path: &Path) -> Option<kroma_perf::Store> {

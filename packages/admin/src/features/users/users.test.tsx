@@ -1,7 +1,7 @@
 import { type Permission, User } from '@kromatv/client/accounts';
 import type { AdminUser } from '@kromatv/client/admin';
 import { KitProvider } from '@kromatv/ui/kit';
-import { createInputTestHost, windowWidth } from '@kromatv/ui/testing';
+import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { LinkHandOver } from '#admin/shared/platform/admin-platform';
@@ -85,24 +85,14 @@ function people({
   return { heard, handed };
 }
 
-function tap(element: Element | undefined) {
-  if (element) {
-    fireEvent.click(element);
-  }
-}
-
-function press(name: string | RegExp) {
-  tap(screen.getAllByRole('button', { name }).at(-1));
-}
-
 async function editing(name: string) {
-  tap(await screen.findByText(name));
+  press(await screen.findByText(name));
   return screen.findByText(`Edit ${name}`);
 }
 
 async function inviting() {
   await screen.findByText('lea');
-  tap(screen.getAllByRole('button', { name: 'Invite a user' })[0]);
+  press(screen.getAllByRole('button', { name: 'Invite a user' })[0]);
   await screen.findByRole('button', { name: 'Create link' });
   press('Create link');
 }
@@ -149,7 +139,7 @@ describe('the members of a server', () => {
     await screen.findByText('lea');
 
     expect(screen.queryByRole('button', { name: 'Add a Kids profile' })).toBeNull();
-    tap(screen.getByRole('button', { name: 'More actions' }));
+    press('More actions');
 
     expect(screen.getByRole('menuitem', { name: 'Add a Kids profile' })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Invite a user' }).length).toBeGreaterThan(0);
@@ -290,7 +280,7 @@ describe('the people asking to join', () => {
     press('Approve');
     await screen.findByText('Let Noa in');
 
-    tap(screen.getAllByText('Playback').at(-1));
+    press(screen.getAllByText('Playback').at(-1));
 
     const approve = screen.getAllByRole('button', { name: 'Approve' }).at(-1);
     await waitFor(() => expect(approve?.getAttribute('aria-disabled')).toBe('true'));
@@ -307,7 +297,7 @@ describe('the people asking to join', () => {
 
   it('lets someone declined ask again', async () => {
     const { heard } = people({ answers: { 'DELETE /admin/join-requests/j2': {} } });
-    tap(await screen.findByText('1 declined request'));
+    press(await screen.findByText('1 declined request'));
 
     press('Let them ask again');
 
