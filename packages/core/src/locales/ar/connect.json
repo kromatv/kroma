@@ -45,6 +45,7 @@
   "connect.tooManyAttempts": "محاولات كثيرة جدًا. انتظر بضع دقائق قبل الموافقة على رمز آخر.",
   "connect.tooManyPending": "عدد كبير من الأجهزة ينتظر الربط. أعد المحاولة بعد قليل.",
   "connect.unreachable": "لم يستجب أي خادم على هذا العنوان",
+  "connect.unreachableOnWifi": "لم يستجب أي خادم على هذا العنوان. ربما تحظره شبكة Wi-Fi هذه. جرّب بيانات الهاتف المحمول أو شبكة أخرى.",
   "connect.waitingApproval": "في انتظار الموافقة على جهاز آخر…",
   "connect.willConnectSoon": "سيكون التلفزيون جاهزًا بعد لحظات.",
   "connect.yourServers": "خوادمك"

@@ -83,6 +83,7 @@ mod tests {
             kind: "movies".into(),
             folders: folders.iter().map(ToString::to_string).collect(),
             auto_scan: true,
+            languages: Default::default(),
         }
     }
 

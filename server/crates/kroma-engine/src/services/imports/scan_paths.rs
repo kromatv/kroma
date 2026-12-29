@@ -100,6 +100,7 @@ mod tests {
             kind: "movies".into(),
             folders: vec![folder.to_string_lossy().into_owned()],
             auto_scan: true,
+            languages: Default::default(),
         };
         settings::set_library_defs(&state.settings, &state.db, &[source]);
     }
