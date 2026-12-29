@@ -11,6 +11,7 @@
 //! sharing a session.
 
 mod admission;
+mod asked;
 mod beginning;
 pub(crate) mod boxes;
 mod carried;
@@ -29,6 +30,7 @@ mod leading;
 mod leftover;
 mod listing;
 mod live;
+mod maker;
 mod mode;
 mod naming;
 mod pace;
@@ -43,14 +45,18 @@ mod release;
 mod rest;
 mod restate;
 mod retime;
+mod room;
 mod samples;
 mod session;
+mod shelf;
 mod software;
 mod start;
+mod switched;
 mod variant;
 mod window;
 
 pub use admission::Refusal;
+pub use asked::Asked;
 pub use beginning::{Beginning, File};
 #[cfg(test)]
 pub(crate) use hwaccel::devices::NVENC;
@@ -60,6 +66,7 @@ pub use hwaccel::{
 };
 pub use live::Transcode;
 pub use mode::{AudioMode, Rung, StreamMode, VideoMode};
+pub use rest::Resting;
 pub use variant::Variant;
 
 use std::path::{Path, PathBuf};
@@ -77,25 +84,6 @@ use session::Sessions;
 pub fn ask_ffmpeg() {
     Pace::of_this_ffmpeg();
     hwaccel::prime();
-}
-
-/// What a master request asks for: the program, the stream wanted out of it, and
-/// an opaque id for the player asking.
-///
-/// `anchor` is the start in seconds (input `-ss`, 0 = start) and `audio` the
-/// audio-relative track index. `source` is the file's own frame size where the
-/// catalog knows it, which is what a re-encode has to decode before it can
-/// encode anything. Two requests carrying the same `opener` are the same player,
-/// which is how a seek is told from a second viewer on the same title; `None`
-/// is a caller that presented no credential, and matches nobody.
-pub struct Asked<'a> {
-    pub item_id: &'a str,
-    pub input: &'a str,
-    pub opener: Option<&'a str>,
-    pub audio: u32,
-    pub mode: StreamMode,
-    pub anchor: u64,
-    pub source: Option<(u32, u32)>,
 }
 
 pub struct HlsEngine {
@@ -140,7 +128,7 @@ impl HlsEngine {
     pub fn spawn_reaper(&self) {
         self.sessions.end_leftovers();
         self.sessions.spawn_reaper();
-        self.sessions.keep_resting_unread();
+        self.sessions.keep_resting();
         self.sessions.keep_releasing_films();
     }
 
@@ -238,6 +226,15 @@ impl HlsEngine {
         Ok((cut::from_its_first_segment(playlist), start))
     }
 
+    /// Whether a player can go to any second of the film after the start of what
+    /// [`Asked`] opened, none being left for ffmpeg to write.
+    pub async fn is_whole(&self, asked: &Asked<'_>) -> bool {
+        match self.sessions.serving_session(&asked.key()).await {
+            Some((session, _)) => session.shelf.is_whole().await,
+            None => false,
+        }
+    }
+
     /// Every remux running right now, newest first: what it is producing, on
     /// what silicon, and whether it is keeping ahead of the player.
     pub async fn live(&self) -> Vec<Transcode> {
@@ -274,12 +271,6 @@ impl HlsEngine {
     ) -> Option<f64> {
         let key = session_key(item_id, mode, anchor, audio);
         self.sessions.starts_at(&key, name).await
-    }
-}
-
-impl Asked<'_> {
-    fn key(&self) -> String {
-        session_key(self.item_id, self.mode, self.anchor, self.audio)
     }
 }
 

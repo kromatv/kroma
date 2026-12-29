@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use crate::support::{Made, PICTURE, Packet, film, is_the_same, packets};
-use kv1::{Film, Showing, Unread, Wanted};
+use kv1::{Film, Levels, Showing, Unread, Wanted};
 
 const SOUND: &str = "a:0";
 
@@ -148,6 +148,42 @@ fn the_opening_of_a_film_is_the_film_in_smaller_pieces() {
 }
 
 #[test]
+fn a_film_has_no_more_smaller_pieces_than_it_lasts() {
+    let made = film("film.mkv", &["-c:a", "eac3"]);
+    let showing = showing(&made, (Wanted::Kept, 0.0));
+
+    let opening = showing.opening(1.0, 99).expect("read");
+
+    let lasting: f64 = opening.iter().map(|(seconds, _)| seconds).sum();
+    assert!(opening.len() < 99, "{}", opening.len());
+    assert!((lasting - 12.0).abs() < 0.1, "{lasting}");
+}
+
+#[test]
+fn sound_that_is_held_down_is_other_sound_as_long() {
+    const LEVELS: Levels = Levels {
+        threshold: 0.05,
+        ratio: 6.0,
+        attack: 10.0,
+        release: 250.0,
+        knee: 2.8,
+        gain: 2.0,
+    };
+    let made = film("film.mkv", &["-c:a", "eac3"]);
+    let sound = |wanted| packets(&written(&made, &showing(&made, (wanted, 0.0))), SOUND);
+
+    let (plain, held) = (sound(Wanted::Aac(None)), sound(Wanted::Aac(Some(LEVELS))));
+
+    let times = |packets: &[Packet]| packets.iter().map(|(time, _)| *time).collect::<Vec<_>>();
+    assert_eq!(times(&held), times(&plain));
+    assert!(
+        held.iter()
+            .zip(&plain)
+            .any(|(held, plain)| held.1 != plain.1)
+    );
+}
+
+#[test]
 fn a_film_whose_clock_starts_late_is_given_from_its_start() {
     let made = film("film.mkv", &["-c:a", "eac3", "-output_ts_offset", "8.7"]);
 
@@ -190,9 +226,10 @@ fn a_player_may_begin_at_any_piece_where_no_picture_leans_on_one_before_the_key(
     let open = film("open.mkv", &["-c:a", "eac3", "-x264-params", "open-gop=1"]);
 
     let from = (Wanted::Kept, 0.0);
+    let (closed, open) = (showing(&closed, from), showing(&open, from));
 
-    assert!(showing(&closed, from).starts_anywhere().expect("read"));
-    assert!(!showing(&open, from).starts_anywhere().expect("read"));
+    let told = [&closed, &closed, &open, &open].map(|film| film.starts_anywhere().expect("read"));
+    assert_eq!(told, [true, true, false, false]);
 }
 
 #[test]

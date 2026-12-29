@@ -107,6 +107,7 @@ pub struct Taste {
 }
 
 impl Taste {
+    #[tracing::instrument(level = "trace", skip_all, name = "Taste::read")]
     pub fn read(catalog: &Catalog, history: &HashMap<String, Engagement>, now: i64) -> Self {
         let mut taste = Self::default();
         let mut weighed: Vec<(&Title, f32)> = Vec::new();

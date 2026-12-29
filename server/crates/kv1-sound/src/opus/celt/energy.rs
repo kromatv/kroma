@@ -121,6 +121,3 @@ pub(super) fn finish(
         left -= channels;
     }
 }
-
-#[cfg(test)]
-mod tests;

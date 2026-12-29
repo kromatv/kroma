@@ -104,8 +104,10 @@ pub async fn list_users(
     State(state): State<SharedState>,
     _: UsersManager,
 ) -> Result<Response, Response> {
+    let engine = state.clone();
     let (mut users, library_count) = query(&state.db, move |pool| {
-        Ok((db::admin_users(&pool)?, db::counts(&pool)?.0))
+        let (libraries, _, _) = engine.listings.totals.counts(&pool)?;
+        Ok((db::admin_users(&pool)?, libraries))
     })
     .await?;
     for u in &mut users {

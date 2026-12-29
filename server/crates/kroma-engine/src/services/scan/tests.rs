@@ -17,6 +17,7 @@ fn def(id: &str, name: &str, kind: &str, folders: Vec<String>) -> LibraryDef {
         kind: kind.into(),
         folders,
         auto_scan: true,
+        languages: Default::default(),
     }
 }
 

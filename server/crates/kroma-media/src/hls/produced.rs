@@ -1,5 +1,4 @@
 use std::ops::RangeInclusive;
-use std::path::Path;
 use std::time::Duration;
 
 use tokio::time::{sleep, timeout};
@@ -9,6 +8,7 @@ use super::listing::{Detail, has_its_opening, has_its_stock};
 use super::naming::seg_name;
 use super::prelude::{Prelude, is_whole};
 use super::session::Session;
+use super::shelf::Shelf;
 
 pub(super) const PLAYLIST: &str = "index.m3u8";
 pub(super) const FILE_WAIT: Duration = Duration::from_secs(20);
@@ -29,25 +29,30 @@ impl Session {
         let mut joined = Vec::new();
         for idx in span {
             let bytes = self.produced(&seg_name(idx), Some(idx)).await?;
-            joined.append(&mut self.carried.served(bytes, Some(idx), answer).await);
+            let mut served = self.carried.served(bytes, Some(idx), answer).await;
+            if joined.is_empty() {
+                joined = served;
+            } else {
+                joined.append(&mut served);
+            }
         }
         Some(joined)
     }
 
     pub(super) async fn produced(&self, name: &str, idx: Option<u64>) -> Option<Vec<u8>> {
-        let path = self.dir.join(name);
-        timeout(FILE_WAIT, self.once_written(&path, idx))
+        timeout(FILE_WAIT, self.once_written(name, idx))
             .await
             .ok()?
     }
 
     // A reap during the wait can delete what this poll is waiting for.
-    async fn once_written(&self, path: &Path, idx: Option<u64>) -> Option<Vec<u8>> {
+    async fn once_written(&self, name: &str, idx: Option<u64>) -> Option<Vec<u8>> {
         loop {
-            if let Ok(bytes) = tokio::fs::read(path).await {
+            if let Some(bytes) = self.shelf.read(name).await {
                 return Some(bytes);
             }
-            if idx.is_some_and(|idx| self.window.is_pruned(idx)) {
+            let is_gone = idx.is_some_and(|idx| self.window.is_pruned(idx));
+            if is_gone || self.child.is_none() {
                 return None;
             }
             sleep(LOOK_AGAIN).await;
@@ -71,8 +76,7 @@ impl Session {
     /// it says first it says from then on, as a playlist may never change.
     pub(super) async fn prelude(&self) -> Option<&Prelude> {
         let prelude = self.prelude.as_ref()?;
-        let path = prelude.written.dir.join(PLAYLIST);
-        let written = timeout(FILE_WAIT, self.once(&path, is_whole));
+        let written = timeout(FILE_WAIT, self.once(&prelude.written.shelf, is_whole));
         prelude
             .listed
             .get_or_init(|| async { written.await.ok()?.filter(|written| is_whole(written)) })
@@ -84,23 +88,21 @@ impl Session {
     // Before the first segment there is no more to tell than the header, which is
     // the same in both.
     async fn begun(&self, prelude: &Prelude) -> String {
-        let written = tokio::fs::read_to_string(self.dir.join(PLAYLIST)).await;
-        let segments = written.ok().filter(|written| written.contains("#EXTINF:"));
+        let written = self.shelf.text(PLAYLIST).await;
+        let segments = written.filter(|written| written.contains("#EXTINF:"));
         segments.unwrap_or_else(|| prelude.playlist().split("#EXTINF:").take(1).collect())
     }
 
     pub(super) async fn opening(&self) -> Option<String> {
-        let path = self.dir.join(PLAYLIST);
-        match timeout(FILE_WAIT, self.once(&path, has_its_opening)).await {
+        match timeout(FILE_WAIT, self.once(&self.shelf, has_its_opening)).await {
             Ok(written) => written,
-            Err(_) => tokio::fs::read_to_string(&path).await.ok(),
+            Err(_) => self.shelf.text(PLAYLIST).await,
         }
     }
 
     async fn stocked(&self, anchor: f64) -> Option<String> {
-        let path = self.dir.join(PLAYLIST);
         let skipped = (anchor - self.start.secs()).max(0.0);
-        let stock = self.once(&path, |written| has_its_stock(written, skipped));
+        let stock = self.once(&self.shelf, |written| has_its_stock(written, skipped));
         match timeout(STOCK_WAIT, stock).await {
             Ok(written) => written,
             Err(_) => self.opening().await,
@@ -108,12 +110,12 @@ impl Session {
     }
 
     // `None` where ffmpeg ended without writing it at all.
-    async fn once(&self, path: &Path, is_there: impl Fn(&str) -> bool) -> Option<String> {
+    async fn once(&self, shelf: &Shelf, is_there: impl Fn(&str) -> bool) -> Option<String> {
         loop {
             let finished = self.finished().await;
-            match tokio::fs::read_to_string(path).await {
-                Ok(written) if finished || is_there(&written) => return Some(written),
-                Err(_) if finished => return None,
+            match shelf.text(PLAYLIST).await {
+                Some(written) if finished || is_there(&written) => return Some(written),
+                None if finished => return None,
                 _ => sleep(LOOK_AGAIN).await,
             }
         }

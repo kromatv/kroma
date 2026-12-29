@@ -7,6 +7,8 @@ use crate::api::test_support::{
     demo_item_id, fetch, media_ticket_for, raw, seed_playable_item, test_app, TestApp,
 };
 
+mod kv1;
+
 // A Chromecast HD declares one limit for both axes.
 const HD_ONLY: &str = "maxw=1920&maxh=1920";
 

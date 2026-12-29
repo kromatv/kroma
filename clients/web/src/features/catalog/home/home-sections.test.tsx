@@ -1,4 +1,5 @@
 import { CardSection } from '@kromatv/client/media';
+import { FlagsProvider } from '@kromatv/core/react';
 import { windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -103,6 +104,30 @@ describe('HomeSections', () => {
     await screen.findByRole('heading', { name: 'Soon gone' });
     const names = screen.getAllByRole('heading').map((name) => name.textContent);
     expect(names).toEqual(['Most watched', 'Just added', 'Soon gone']);
+  });
+});
+
+describe('a section with a shape of its own', () => {
+  beforeEach(() => {
+    serveCatalog({ 'GET /home': [section('collection'), section('ranked', { title: 'Top ten' })] });
+  });
+
+  it('takes it for an account that has the new layouts, the top ten left as it was', async () => {
+    await showInCatalog(
+      <FlagsProvider value={{ newLayouts: true }}>
+        <HomeSections />
+      </FlagsProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'A row', level: 2 })).toBeTruthy();
+    expect(screen.queryByText('Featured collection')).toBeNull();
+    expect(tiles()).toEqual(expect.arrayContaining(['Number 1, Dark']));
+  });
+
+  it('keeps the band it had for everybody else', async () => {
+    await showInCatalog(<HomeSections />);
+
+    expect(await screen.findByText('Featured collection')).toBeTruthy();
   });
 });
 

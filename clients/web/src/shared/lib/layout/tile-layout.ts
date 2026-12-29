@@ -38,16 +38,16 @@ export interface GridShape {
 
 const NO_SHAPE: GridShape = { columns: 0, cell: 0, pitch: 0, rows: 0, height: 0 };
 
-/** Everything a grid of `items` lays out from, derived from one measured width.
- * One function, because a fresh column count beside a stale pitch reserves a
+/** Everything a grid of `items` lays out from, derived from one measured width,
+ * each poster with `under` px below it for its caption. One function, because a fresh column count beside a stale pitch reserves a
  * height the rows do not add up to and the page jumps by the difference. */
-export function gridShape(room: number, items: number): GridShape {
+export function gridShape(room: number, items: number, under = 0): GridShape {
   const columns = tileColumns(room);
   if (columns <= 0 || items <= 0) {
     return NO_SHAPE;
   }
   const cell = tileCell(room, columns);
-  const pitch = Math.round(cell * POSTER_RATIO) + TILE_ROW_GAP;
+  const pitch = Math.round(cell * POSTER_RATIO) + under + TILE_ROW_GAP;
   const rows = Math.ceil(items / columns);
   return { columns, cell, pitch, rows, height: rows * pitch - TILE_ROW_GAP };
 }
@@ -139,6 +139,22 @@ export function rowWindow({
   const first = Math.min(Math.max(firstSeen - overscan, 0), rows - 1);
   const last = Math.min(lastSeen + overscan, rows - 1);
   return { first, count: Math.max(last - first + 1, 0) };
+}
+
+/** How many rows down a break may stand and still be worth drawing: one the
+ * viewport shows, or that follows within `overscan` rows. */
+export function reachOf({
+  pitch,
+  top,
+  viewport,
+  overscan,
+  breaks = [],
+}: Omit<RowWindowInput, 'rows'>): number {
+  if (pitch <= 0) {
+    return overscan;
+  }
+  const end = viewport - top;
+  return (spotAt(end, pitch, breaks).within ?? lastRowBefore(end, pitch, breaks)) + overscan;
 }
 
 export interface GridGeometry {

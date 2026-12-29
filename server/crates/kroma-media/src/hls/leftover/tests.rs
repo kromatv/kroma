@@ -7,6 +7,7 @@ use kroma_testing::{alone, film, is_alive, is_paused, temp_dir};
 
 use super::super::{Asked, AudioMode, HlsEngine, StreamMode, VideoMode};
 use super::*;
+use crate::VideoEngine;
 
 const HLS: &str = "./hls";
 
@@ -24,6 +25,7 @@ async fn remux(engine: &HlsEngine, film: &Path, item_id: &str) -> u32 {
         mode: StreamMode::new(VideoMode::Copy, AudioMode::Copy),
         anchor: 0,
         source: None,
+        engine: VideoEngine::Ffmpeg,
     };
     engine.master(asked).await.expect("a playlist");
     let live = engine.live().await;
@@ -38,7 +40,7 @@ async fn serve_until_killed() {
     let at_rest = remux(&engine, film, "left").await;
     let at_work = remux(&engine, film, "played").await;
     engine.rest("left").await;
-    assert!(is_paused(at_rest));
+    assert!(soon(|| every_thread_is_paused(at_rest)));
     println!("\nremuxes {at_rest} {at_work}");
     std::future::pending().await
 }
@@ -68,10 +70,22 @@ fn left_by_a_killed_server(test: &str, data: &Path) -> Option<Left> {
     Some(pids.expect("two remuxes"))
 }
 
-fn ends(pid: u32) -> bool {
+fn soon(holds: impl Fn() -> bool) -> bool {
     (0..50).any(|_| {
         std::thread::sleep(Duration::from_millis(100));
-        !is_alive(pid)
+        holds()
+    })
+}
+
+fn ends(pid: u32) -> bool {
+    soon(|| !is_alive(pid))
+}
+
+fn every_thread_is_paused(pid: u32) -> bool {
+    let mut threads = fs::read_dir(format!("/proc/{pid}/task")).expect("its threads");
+    threads.all(|thread| {
+        let stat = thread.expect("a thread").path().join("stat");
+        fs::read_to_string(stat).is_ok_and(|stat| stat.contains(") T "))
     })
 }
 
@@ -86,7 +100,7 @@ fn a_killed_server_leaves_no_remux_paused_and_the_next_one_ends_what_is_left() {
     assert!(ends(left.at_rest));
     assert!(process::pause(left.at_work));
     end_those_in(&data.path().join("other"));
-    assert!(is_paused(left.at_work));
+    assert!(soon(|| is_paused(left.at_work)));
     let reactor = tokio::runtime::Runtime::new().expect("a reactor");
     let _entered = reactor.enter();
     HlsEngine::new(data.path().join(HLS), 2, 0).spawn_reaper();

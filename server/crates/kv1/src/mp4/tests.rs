@@ -314,3 +314,37 @@ fn samples_outside_of_the_file_are_told_so() {
         "samples outside of the file"
     );
 }
+
+#[test]
+fn a_film_that_names_no_key_can_be_taken_up_at_any_picture() {
+    let mut moov = moov(AAC, 0);
+    let named = moov.windows(4).position(|name| name == b"stss");
+    let named = named.expect("the table of keys");
+    moov[named..named + 4].copy_from_slice(b"free");
+
+    let film = Mp4::open(&file(&moov)).expect("read it").expect("a film");
+
+    assert_eq!(film.keys().len(), 4);
+}
+
+#[test]
+fn a_file_of_nothing_but_small_boxes_is_not_gone_through_for_ever() {
+    let boxes = b"\0\0\0\x08free".repeat(MOST_BOXES + 1);
+    let film = [boxes, moov(AAC, 0)].concat();
+
+    let opened = Mp4::open(&file(&film)).expect("read it");
+
+    assert!(opened.is_none());
+}
+
+#[test]
+fn a_track_the_film_does_not_have_has_no_samples() {
+    let film = film(AAC);
+    let other = Track {
+        number: 9,
+        ..film.tracks()[1].clone()
+    };
+
+    assert!(film.wanted((1, &other), 0..3).is_empty());
+    assert_eq!(film.heard(&other, 0..9000), 0..0);
+}

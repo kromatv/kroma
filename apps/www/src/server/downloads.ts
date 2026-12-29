@@ -5,7 +5,7 @@ import { headers, repoOf, type Env } from './canary/github';
 
 const MAX_BYTES = 8 * 1024 * 1024;
 
-/** Read the two rolling releases directly; new uploads need no site deployment. */
+/** Read the rolling releases directly; new uploads need no site deployment. */
 export async function rollingReleases(env: Env): Promise<PublishedRelease[]> {
   return (
     await Promise.all(

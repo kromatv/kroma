@@ -48,6 +48,18 @@ fn leaves_a_picture_the_client_can_already_take() {
 }
 
 #[test]
+fn makes_no_picture_again_over_1080p_and_copies_any_size() {
+    let uhd = Some((3840, 2160));
+
+    let made_again = re_encoded().within_reach(uhd);
+
+    assert_eq!(made_again.video, VideoMode::H264At(Rung::P1080));
+    assert_eq!(copy().within_reach(uhd), copy());
+    assert_eq!(re_encoded().within_reach(Some((1920, 1080))), re_encoded());
+    assert_eq!(re_encoded().within_reach(None), re_encoded());
+}
+
+#[test]
 fn overrides_a_full_size_re_encode_too_because_it_is_just_as_unplayable() {
     let full = StreamMode::new(VideoMode::H264, AudioMode::Aac);
 

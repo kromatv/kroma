@@ -4,12 +4,16 @@ import { AdminFsList } from '../admin';
 import { LibraryId } from '../media';
 import { AdminLibrary, type LibraryBody, type LibraryPatch } from './schemas';
 
-const Libraries = z.object({ libraries: z.array(AdminLibrary) });
+const Libraries = z.object({
+  libraries: z.array(AdminLibrary),
+  languages: z.array(z.string()).default([]),
+});
 const LibraryCreated = z.object({ id: LibraryId });
 
 /** Admin library management: folders, scans, and the server-side folder picker. */
 export default function libraryApi(ctx: RequestContext) {
   return {
+    /** The libraries, and the `languages` one can show its titles in. */
     list: () => ctx.get('/admin/libraries', Libraries),
 
     create: (body: LibraryBody) => ctx.post('/admin/libraries', LibraryCreated, { body }),

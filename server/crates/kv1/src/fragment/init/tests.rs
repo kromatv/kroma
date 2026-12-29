@@ -117,3 +117,32 @@ fn a_film_kept_as_a_file_says_how_long_it_lasts_and_what_each_track_is_in() {
     );
     assert_eq!((count(b"trak"), count(b"trex"), count(b"tx3g")), (4, 4, 1));
 }
+
+#[test]
+fn a_vp9_picture_is_named() {
+    let picture = Track {
+        config: b"record".to_vec(),
+        ..track(Codec::Vp9)
+    };
+
+    let init = init(&given(&picture, Vec::new()));
+
+    assert!(holds(&init, b"vp09") && holds(&init, b"vpcCrecord"));
+}
+
+#[test]
+fn sound_no_box_is_known_for_is_not_described() {
+    const HEADER: [u8; 17] = [
+        0x7F, 0xFE, 0x80, 0x01, 0xFC, 0x1C, 0x05, 0xF0, 0xB7, 0, 0, 0, 0, 0, 0, 0, 0,
+    ];
+    let sound = track(Codec::Dts);
+    let stream = kv1_sound::dts::Stream::of(&HEADER).expect("the start of a frame");
+    let heard = Heard::Kept {
+        track: &sound,
+        stream: Some(&kv1_sound::Stream::Dts(stream)),
+    };
+
+    let init = init(&given(&track(Codec::Av1), vec![heard]));
+
+    assert!(holds(&init, b"stsd\0\0\0\0\0\0\0\x01\0\0\0\x10stts"));
+}

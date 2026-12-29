@@ -1,7 +1,12 @@
 use std::fs::File;
 use std::time::Duration;
 
-use super::{read_through, rest_after, spawn, EVERY, LONGEST_REST};
+use tokio::sync::watch;
+use tokio::time::Instant;
+
+use super::{
+    EVERY, FirstPass, Kept, LONGEST_FIRST_PASS, LONGEST_REST, read_through, rest_after, spawn,
+};
 use crate::db::MAPPED_BYTES;
 
 #[test]
@@ -45,29 +50,42 @@ fn passes(job: &str) -> usize {
         .count()
 }
 
-async fn a_pass_shows(job: &str) -> bool {
-    for _ in 0..200 {
-        if passes(job) > 0 {
-            return true;
-        }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    false
-}
-
-#[tokio::test(start_paused = true)]
-async fn the_first_passes_wait_one_period_and_report_as_jobs() {
+#[tokio::test]
+async fn the_program_and_the_database_are_read_through_at_once_and_report_as_jobs() {
     let _serial = crate::api::it_performance::SERIAL.lock().await;
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("kroma.db");
     std::fs::write(&path, [7u8; 10]).unwrap();
 
-    spawn(path);
-    tokio::time::advance(EVERY - Duration::from_secs(1)).await;
-    let early = passes("database.warm") + passes("program.warm");
-    tokio::time::advance(Duration::from_secs(2)).await;
+    spawn(path).over().await;
 
-    assert_eq!(early, 0);
-    assert!(a_pass_shows("database.warm").await);
-    assert!(a_pass_shows("program.warm").await);
+    assert!(passes("program.warm") > 0);
+    assert!(passes("database.warm") > 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_file_is_read_again_after_each_rest_with_the_handle_of_the_first_time() {
+    let (said, mut heard) = tokio::sync::mpsc::unbounded_channel();
+    let read = move |held: Option<File>| {
+        said.send(held.is_some()).unwrap();
+        held.or_else(|| tempfile::tempfile().ok())
+    };
+    let mut kept = Kept::by("warm.test", read);
+
+    kept.pass().await;
+    let passing = tokio::spawn(kept.on_a_timer());
+    let handed = [heard.recv().await, heard.recv().await, heard.recv().await];
+    passing.abort();
+
+    assert_eq!(handed, [Some(false), Some(true), Some(true)]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_first_pass_on_a_disk_too_busy_is_not_waited_for_for_ever() {
+    let (_reading, first) = watch::channel(false);
+    let asked = Instant::now();
+
+    FirstPass(first).over().await;
+
+    assert_eq!(asked.elapsed(), LONGEST_FIRST_PASS);
 }

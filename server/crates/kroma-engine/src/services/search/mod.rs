@@ -3,9 +3,11 @@
 //! constructs a new index and swaps it in, so searches never see a half-built
 //! one. The semantic "more like this" recommender lives in [`crate::db`].
 
+mod closeness;
 mod document;
 mod engine;
 mod entry;
+mod favoured;
 mod hit;
 mod index;
 mod lexicon;
@@ -17,6 +19,7 @@ mod run;
 mod schema;
 
 pub use engine::{spawn_reindex, Answer, Asker, SearchEngine};
+pub use favoured::{Favoured, Favours};
 pub use hit::{Hit, HitKind};
 pub use people::PersonHit;
 

@@ -34,7 +34,8 @@ function gradientsDrawn(props: Readonly<{ scrim: boolean }>): number {
 
 const LABELS = ['Back', 'Home', 'Max', 'Content'];
 
-const lit = (): string[] => LABELS.filter((label) => wearsRing(screen.queryByLabelText(label)));
+const lit = (): string[] =>
+  LABELS.filter((label) => wearsRing(screen.queryAllByLabelText(label)[0] ?? null));
 
 let nav: TvNav;
 function Capture() {

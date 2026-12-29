@@ -42,6 +42,7 @@ export function OpProgress({ op }: Readonly<{ op: OpModule }>) {
         )}
       </Row>
       <Progress
+        label={t(PHASE_KEY[op.phase])}
         value={runningPct(op.phase, pct) / 100}
         thickness={5}
         color={op.phase === 'done' ? 'success' : 'accent'}

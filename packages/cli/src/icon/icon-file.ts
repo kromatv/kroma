@@ -10,9 +10,8 @@ export function readIconFile(dir: string): string | null {
   return existsSync(path) ? readFileSync(path, 'utf8') : null;
 }
 
-/** Replaces the module's icon in one step, so the dev loop never packs half of
- *  one. Throws on a file a registry would refuse. */
-export function writeIconFile(dir: string, svg: string): void {
+/** Throws on an icon a registry would refuse. */
+export function checkIcon(svg: string): void {
   if (Buffer.byteLength(svg) > ICON_MAX_BYTES) {
     throw new Error(
       `the icon would be over ${ICON_MAX_BYTES / 1024} KB, the most a registry lists`,
@@ -21,6 +20,12 @@ export function writeIconFile(dir: string, svg: string): void {
   if (!isStillSvg(svg)) {
     throw new Error('the icon would hold a script or a picture from elsewhere');
   }
+}
+
+/** Replaces the module's icon in one step, so the dev loop never packs half of
+ *  one. Throws on a file a registry would refuse. */
+export function writeIconFile(dir: string, svg: string): void {
+  checkIcon(svg);
   const whole = join(dir, '.icon.svg.new');
   writeFileSync(whole, svg);
   renameSync(whole, iconPath(dir));

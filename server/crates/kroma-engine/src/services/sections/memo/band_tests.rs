@@ -2,7 +2,7 @@ use std::sync::{Arc, PoisonError};
 
 use super::{bands, now_ms, BandAsk, Browse, BrowseSort, Key, DAY_MS};
 use crate::db;
-use crate::model::Section;
+use crate::services::sections::Served;
 use crate::state::SharedState;
 use crate::test_support::{seed_movie, test_state};
 
@@ -42,7 +42,7 @@ fn held_day(state: &SharedState, ask: BandAsk) -> Option<i64> {
     held.get(&key).map(|entry| entry.stamp.inputs.day)
 }
 
-fn built_behind(state: &SharedState, ask: BandAsk, held: &Arc<Vec<Section>>) -> Arc<Vec<Section>> {
+fn built_behind(state: &SharedState, ask: BandAsk, held: &Arc<Served>) -> Arc<Served> {
     for _ in 0..500 {
         let next = bands(state, &state.db, ask);
         if !Arc::ptr_eq(&next, held) {

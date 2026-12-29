@@ -4,8 +4,8 @@ use kroma_engine::point::Point;
 use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    TestApp, demo_item_id, demo_library_ids, demo_show_id, grant_libraries, seed_session, test_app,
-    test_app_with_embedder,
+    TestApp, demo_item_id, demo_library_ids, demo_show_id, grant_libraries, rate_item,
+    seed_session, test_app, test_app_with_embedder,
 };
 use crate::db;
 use crate::model::Permission;
@@ -66,6 +66,41 @@ async fn search_answers_cards_when_asked_and_whole_titles_otherwise() {
         cards["results"][0]["item"]["id"],
         whole["results"][0]["item"]["id"]
     );
+}
+
+#[tokio::test]
+async fn the_card_of_an_episode_says_which_one_it_is() {
+    let t = test_app();
+
+    let (_, whole) = t.owner().get("/api/search?q=islands").await;
+    let (_, cards) = t.owner().get("/api/search?q=islands&view=card").await;
+
+    let (whole, card) = (&whole["results"][0], &cards["results"][0]);
+    assert_eq!((&whole["type"], &card["type"]), (&json!("episode"), &json!("episode")));
+    assert_eq!(card["item"]["episodeTitle"], json!("Islands"));
+    for said in ["showId", "showTitle", "season", "episode"] {
+        assert!(!card["item"][said].is_null(), "{said}");
+        assert_eq!(card["item"][said], whole["item"][said], "{said}");
+    }
+}
+
+#[tokio::test]
+async fn a_card_reads_the_same_and_wears_the_readers_badge_whether_the_list_is_held_or_not() {
+    let t = test_app();
+    let reader = t.member("reader").1;
+    let film = demo_item_id("The Matrix");
+    rate_item(&t.state.db, &film, &[("FR", "12"), ("US", "R")]);
+    let french = Some(json!({ "country": "fr" }));
+    t.signed_in(&reader).put("/api/auth/me/ratings", french).await;
+
+    let (_, read) = t.signed_in(&reader).get("/api/search?q=matrix&view=card").await;
+    t.owner().get("/api/movies?view=card").await;
+    let (_, held) = t.signed_in(&reader).get("/api/search?q=matrix&view=card").await;
+    let (_, theirs) = t.owner().get("/api/search?q=matrix&view=card").await;
+
+    let badge = |body: &Value| body["results"][0]["item"]["metadata"]["ageRating"]["label"].clone();
+    assert_eq!(read, held);
+    assert_eq!((badge(&held), badge(&theirs)), (json!("12"), json!("R")));
 }
 
 #[tokio::test]

@@ -2,6 +2,7 @@
 import { saveLocalePref } from '@kromatv/client';
 import { saveSession } from '@kromatv/client/accounts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { keepAsks } from '#web/shared/lib/connection/kept-asks';
 import { viewer } from '#web/shared/lib/providers/viewer-ids.fixture';
 
 const PAGE_FILES = {
@@ -242,6 +243,24 @@ describe('anybody else', () => {
       headers: { 'Content-Type': 'application/json', 'Accept-Language': 'fr' },
       body: JSON.stringify({ accessToken: 'access-1' }),
     });
+  });
+
+  it('asks at once for what a page of the console asked last time, for eight seconds', async () => {
+    saveSession({ accessToken: 'access-1', user: viewer('ada') });
+    keepAsks('/admin/users', ['/api/admin/users', '/api/invites']);
+    server.mockImplementation(async () => Response.json({ token: 'bearer-1' }));
+    const wait = vi.spyOn(globalThis, 'setTimeout');
+
+    await openAt('/admin/users');
+
+    await vi.waitFor(() => expect(server).toHaveBeenCalledTimes(3));
+    const [, users, invites] = server.mock.calls;
+    const headers = { 'Accept-Language': 'fr', Authorization: 'Bearer bearer-1' };
+    expect([users, invites]).toEqual([
+      [`${location.origin}/api/admin/users`, { headers }],
+      [`${location.origin}/api/invites`, { headers }],
+    ]);
+    expect(wait.mock.calls.filter(([, ms]) => ms === 8000)).toHaveLength(2);
   });
 
   it('opens no session for a visitor who has none', async () => {

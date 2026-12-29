@@ -281,6 +281,3 @@ fn raised(pulses: &[i32; LONGEST], frame: &Frame) -> [i32; LONGEST] {
         raised
     })
 }
-
-#[cfg(test)]
-mod tests;

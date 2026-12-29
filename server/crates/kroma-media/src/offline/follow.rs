@@ -7,7 +7,8 @@ use tokio::fs::File;
 use tokio::io::AsyncReadExt;
 
 use super::recipe::Recipe;
-use super::{lock, shelf, Job, Store};
+use super::store::{Job, Store};
+use super::{lock, shelf};
 use crate::ByteMeter;
 
 const HELD_BACK: u64 = 4 << 20;

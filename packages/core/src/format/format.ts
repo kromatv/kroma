@@ -1,4 +1,9 @@
-import { artworkWidth, type MediaItem, type VideoTrack } from '@kromatv/client/media';
+import {
+  artworkWidth,
+  type MediaCard,
+  type MediaItem,
+  type VideoTrack,
+} from '@kromatv/client/media';
 import { intlLocale, type Translate } from '@kromatv/i18n';
 import { type TitleLength, titleLengthMs } from '../catalog/title-length';
 import { match } from './match';
@@ -71,13 +76,18 @@ export function posterGradient(title: string): string {
 
 const TINT_STEP = 15;
 
+const tintHue = (id: string) => (Math.round(hueFromString(id) / TINT_STEP) * TINT_STEP) % 360;
+
 /** Deterministic two-stop key-art gradient derived from an item id, drawn from
  *  24 hues so every title shares one of 24 fills. */
 export function posterColors(id: string): [string, string] {
-  const hue = (Math.round(hueFromString(id) / TINT_STEP) * TINT_STEP) % 360;
+  const hue = tintHue(id);
   const hue2 = (hue + 40) % 360;
   return [`hsl(${hue} 38% 26%)`, `hsl(${hue2} 50% 12%)`];
 }
+
+/** A pale fill in the hue of {@link posterColors}, light enough for black words. */
+export const paleTint = (id: string): string => `hsl(${tintHue(id)} 48% 78%)`;
 
 export function codecLabel(codec: string): string {
   switch (codec) {
@@ -113,9 +123,7 @@ export function qualityBadge(item: Pick<MediaItem, 'video'>): string | null {
 
 /** Zero-padded season/episode tag, e.g. "S01E05" (or a range "S01E05-E06" for a
  * multi-episode file). Empty string when the item carries no episode numbering. */
-export function episodeTag(
-  item: Pick<MediaItem, 'season' | 'episode'> & { episodeEnd?: number | null },
-): string {
+export function episodeTag(item: Pick<MediaCard, 'season' | 'episode' | 'episodeEnd'>): string {
   if (item.season == null || item.episode == null) {
     return '';
   }

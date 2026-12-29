@@ -1,3 +1,4 @@
+import type { MessageKey } from '@kromatv/i18n';
 import type { ColorValue } from '#ui/core';
 
 /**
@@ -43,6 +44,18 @@ export const SUB_COLORS = [
   '#FF00FF',
   '#00FFFF',
 ] as const satisfies readonly ColorValue[];
+
+/** What each colour is called, for a reader who hears the swatch in place of seeing it. */
+export const SUB_COLOR_NAME: Record<(typeof SUB_COLORS)[number], MessageKey> = {
+  '#FFFFFF': 'player.subColorWhite',
+  '#000000': 'player.subColorBlack',
+  '#FF0000': 'player.subColorRed',
+  '#00FF00': 'player.subColorGreen',
+  '#0000FF': 'player.subColorBlue',
+  '#FFFF00': 'player.subColorYellow',
+  '#FF00FF': 'player.subColorMagenta',
+  '#00FFFF': 'player.subColorCyan',
+};
 
 /** Deliberately not CEA-708's defaults (white on an opaque black box): a film
  * should open with captions that sit on the picture, not a slab across it. */

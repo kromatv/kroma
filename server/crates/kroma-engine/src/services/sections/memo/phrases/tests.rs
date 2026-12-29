@@ -219,3 +219,67 @@ fn no_embedder_installed_reads_as_no_width() {
 
     assert_eq!(meta, Meta::default());
 }
+
+#[test]
+fn what_the_embedder_said_before_the_last_start_is_not_waited_for_again() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = meta_module("tv.kroma.vector", &calls, 384);
+    let told = Phrases::default().meta(&state);
+
+    let after_a_start = Phrases::default().meta(&state);
+
+    assert_eq!(after_a_start, told);
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn what_another_embedder_said_before_the_last_start_does_not_count() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let state = meta_module("tv.kroma.vector", &calls, 384);
+    let said = json!({ "module": "org.example.vectors", "dim": 512, "relevance_floor": 0.2 });
+    state
+        .settings
+        .set_internal(&state.db, SAID_KEY, said)
+        .unwrap();
+
+    let meta = Phrases::default().meta(&state);
+
+    assert_eq!(meta.dim, 384);
+}
+
+fn embedder_of(dim: &Arc<AtomicUsize>) -> SharedState {
+    let dim = Arc::clone(dim);
+    test_state_with_embedder(Point::stub("embedder", move |_, _| {
+        Some(json!({ "dim": dim.load(Ordering::SeqCst), "relevance_floor": 0.2 }))
+    }))
+}
+
+#[test]
+fn an_embedder_that_comes_up_with_another_width_is_told_apart_from_the_same() {
+    let dim = Arc::new(AtomicUsize::new(384));
+    let state = embedder_of(&dim);
+    Phrases::default().meta(&state);
+    let phrases = Phrases::default();
+
+    let same = phrases.ask_again(&state);
+    dim.store(512, Ordering::SeqCst);
+    let other = phrases.ask_again(&state);
+
+    assert_eq!((same, other), (false, true));
+    assert_eq!(phrases.meta(&state).dim, 512);
+    assert_eq!(Phrases::default().meta(&state).dim, 512);
+}
+
+#[test]
+fn an_embedder_that_does_not_answer_once_up_leaves_what_it_said_before() {
+    let dim = Arc::new(AtomicUsize::new(384));
+    let state = embedder_of(&dim);
+    let phrases = Phrases::default();
+    phrases.meta(&state);
+    dim.store(0, Ordering::SeqCst);
+
+    let other = phrases.ask_again(&state);
+
+    assert!(!other);
+    assert_eq!(phrases.meta(&state).dim, 384);
+}

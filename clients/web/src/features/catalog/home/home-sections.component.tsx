@@ -1,14 +1,13 @@
-import { RankedRail, sectionRows, WideRail } from '@kromatv/app';
-import { entryId } from '@kromatv/core';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { memo } from 'react';
-import { SectionPoster } from '#web/features/catalog/cards.component';
+import { isShaped } from '@kromatv/core';
+import { useFlag } from '@kromatv/core/react';
+import { lazy, memo } from 'react';
 import type { HomeSection } from '#web/features/catalog/home/entries';
-import { SectionHeading } from '#web/shared/ui/page/section-heading.component';
-import { useSectionsInSteps } from '#web/features/catalog/home/use-sections-in-steps.hook';
+import { SectionRow } from '#web/features/catalog/home/section-row.component';
 import { Spotlight } from '#web/features/catalog/home/spotlight.component';
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
-import { PosterRail, RailSkeleton } from '#web/shared/ui';
+import { useSectionsInSteps } from '#web/features/catalog/home/use-sections-in-steps.hook';
+import { useHomeSections } from '#web/shared/lib/catalog/home-sections.hook';
+import { RailSkeleton } from '#web/shared/ui';
+import { SectionHeading } from '#web/shared/ui/page/section-heading.component';
 
 /** The two rails held while the server's sections are on their way. */
 export function SectionsSkeleton() {
@@ -17,21 +16,6 @@ export function SectionsSkeleton() {
       <RailSkeleton />
       <RailSkeleton />
     </>
-  );
-}
-
-function SectionRow({ section }: Readonly<{ section: HomeSection }>) {
-  if (section.layout === 'ranked') {
-    return <RankedRail entries={sectionRows(section)} />;
-  }
-  if (section.layout === 'wide') {
-    return <WideRail entries={sectionRows(section)} />;
-  }
-  return (
-    <PosterRail
-      data={section.items}
-      renderItem={(entry) => <SectionPoster key={entryId(entry)} entry={entry} />}
-    />
   );
 }
 
@@ -53,17 +37,22 @@ export function HomeSectionView({ section }: Readonly<{ section: HomeSection }>)
 }
 
 const KeptSection = memo(HomeSectionView);
+const KeptShape = lazy(async () => {
+  const { ShapedSectionView } = await import('./shaped-section.component');
+  return { default: memo(ShapedSectionView) };
+});
 
 /** Every section the server sent but the hero, in its order. */
 export function HomeSections() {
-  const { data: sections } = useSuspenseQuery(useWebRuntime().queries.userQueries.home());
-  const under = sections.filter(({ layout }) => layout !== 'hero');
+  const shaped = useFlag('newLayouts');
+  const under = useHomeSections().filter(({ layout }) => layout !== 'hero');
   const { frame, drawn, minHeight } = useSectionsInSteps(under.length);
   return (
     <div ref={frame} style={{ minHeight }}>
-      {under.slice(0, drawn).map((section) => (
-        <KeptSection key={section.id} section={section} />
-      ))}
+      {under.slice(0, drawn).map((section) => {
+        const View = shaped && isShaped(section.layout) ? KeptShape : KeptSection;
+        return <View key={section.id} section={section} />;
+      })}
     </div>
   );
 }

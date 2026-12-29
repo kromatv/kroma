@@ -1,5 +1,5 @@
 import { MoviePoster, ShowPoster } from '#web/features/catalog/cards.component';
-import type { GridInsert } from '#web/features/catalog/use-grid-inserts.hook';
+import type { GridInsert } from '#web/features/catalog/use-grid-breaks.hook';
 import { VirtualTileGrid } from '#web/features/catalog/virtual-tile-grid.component';
 import type { MovieCardView, ShowView } from '#web/shared/lib/connection/api';
 

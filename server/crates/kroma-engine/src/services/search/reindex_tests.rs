@@ -49,3 +49,28 @@ fn an_index_built_from_slices_is_built_from_the_database_again_on_the_next_reind
 
     assert_eq!(found(&state, "Title itm-1"), ["itm-1"]);
 }
+
+#[test]
+fn a_search_made_before_the_first_rebuild_waits_for_it() {
+    let state = test_state();
+    seed_movie(&state, "itm-1");
+    let before = found(&state, "Title itm-1");
+
+    state.search.ready(&state.db).unwrap();
+
+    assert!(before.is_empty());
+    assert_eq!(found(&state, "Title itm-1"), ["itm-1"]);
+}
+
+#[test]
+fn a_search_made_after_the_first_rebuild_does_not_wait_for_the_next() {
+    let state = test_state();
+    seed_movie(&state, "itm-1");
+    state.search.ready(&state.db).unwrap();
+    rename(&state.db, "Renamed");
+
+    state.search.ready(&state.db).unwrap();
+
+    assert!(found(&state, "Renamed").is_empty());
+    assert_eq!(found(&state, "Title itm-1"), ["itm-1"]);
+}

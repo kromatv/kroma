@@ -32,7 +32,9 @@ describe('PosterCard', () => {
 
     const words = screen.getByText('Season 1').parentElement;
 
-    expect(words?.parentElement).not.toBe(screen.getByRole('button', { name: 'Season 1' }));
+    expect(words?.parentElement).not.toBe(
+      screen.getByRole('button', { name: 'Season 1, 8 episodes' }),
+    );
     expect(getComputedStyle(screen.getByText('8 episodes')).textTransform).toBe('uppercase');
   });
 
@@ -43,7 +45,7 @@ describe('PosterCard', () => {
 
     const words = screen.getByText('Season 1').parentElement;
 
-    expect(words?.parentElement).toBe(screen.getByRole('button', { name: 'Season 1' }));
+    expect(words?.parentElement).toBe(screen.getByRole('button', { name: 'Season 1, 8 episodes' }));
     expect(getComputedStyle(screen.getByText('8 episodes')).textTransform).not.toBe('uppercase');
   });
 
@@ -59,7 +61,7 @@ describe('PosterCard', () => {
     );
 
     expect(screen.queryByText('Obsession')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Obsession' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Obsession, Film' })).toBeDefined();
   });
 
   it('sets the band over a fallback tile that has no art', () => {

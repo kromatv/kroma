@@ -45,6 +45,7 @@
   "connect.tooManyAttempts": "Thử quá nhiều lần. Chờ vài phút rồi hãy duyệt mã khác.",
   "connect.tooManyPending": "Có quá nhiều thiết bị đang chờ kết nối. Thử lại sau giây lát.",
   "connect.unreachable": "Không có máy chủ nào phản hồi tại địa chỉ này",
+  "connect.unreachableOnWifi": "Không có máy chủ nào phản hồi tại địa chỉ này. Có thể mạng Wi-Fi này đang chặn địa chỉ đó. Hãy thử dùng dữ liệu di động hoặc mạng khác.",
   "connect.waitingApproval": "Đang chờ duyệt trên một thiết bị khác…",
   "connect.willConnectSoon": "TV sẽ sẵn sàng trong giây lát.",
   "connect.yourServers": "Máy chủ của bạn"

@@ -3,6 +3,7 @@ import { Box } from '#ui/components/atoms/box';
 import { Progress } from '#ui/components/atoms/progress';
 import { Text } from '#ui/components/atoms/text';
 import {
+  SUB_COLOR_NAME,
   SUB_COLORS,
   SUB_SIZES,
   type SubSize,
@@ -10,6 +11,7 @@ import {
 import { type StyleScope, sharedStyle, styles, useStyleScope, useTheme } from '#ui/core';
 import { a11yState } from '#ui/lib/a11y/a11y';
 import { VIRTUAL_FOCUS } from '#ui/lib/player/virtual-focus';
+import { useT } from '#ui/services/i18n';
 import { panel } from './panel-style';
 import { usePanelText } from './panel-text.hook';
 
@@ -82,6 +84,7 @@ interface SwatchProps {
 }
 
 function Swatch({ value, on, onPick }: Readonly<SwatchProps>) {
+  const t = useT();
   const { colors } = useTheme();
   const scope = useStyleScope();
   const ring = on ? `0 0 0 2px ${colors.accent}` : '0 0 0 1px rgba(255, 255, 255, 0.2)';
@@ -91,7 +94,7 @@ function Swatch({ value, on, onPick }: Readonly<SwatchProps>) {
       {...VIRTUAL_FOCUS}
       onPress={() => onPick(value)}
       accessibilityRole="button"
-      accessibilityLabel={value}
+      accessibilityLabel={t(SUB_COLOR_NAME[value])}
       {...a11yState({ pressed: on })}
     >
       <Box w={32} h={32} radius="pill" bg={value} style={ringOf(ring, scope)} />
@@ -99,13 +102,13 @@ function Swatch({ value, on, onPick }: Readonly<SwatchProps>) {
   );
 }
 
-export function Meter({ value }: Readonly<{ value: number }>) {
+export function Meter({ label, value }: Readonly<{ label: string; value: number }>) {
   const text = usePanelText();
 
   return (
     <Box row align="center" gap={14}>
       <Box flex>
-        <Progress value={value / 100} trackColor="white/14" rounded />
+        <Progress label={label} value={value / 100} trackColor="white/14" rounded />
       </Box>
       <Text style={[text.section, s.percent]}>{`${value}%`}</Text>
     </Box>

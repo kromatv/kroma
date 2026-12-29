@@ -91,7 +91,7 @@ describe('devCommand', () => {
 
     const said = vi.mocked(console.log).mock.calls.flat().join('\n');
     expect(openStudio).toHaveBeenCalledWith(
-      expect.objectContaining({ dir }),
+      expect.objectContaining({ id: 'tv.kroma.notes' }),
       'http://nas.local:4040',
     );
     expect(said).toContain('http://localhost:4141');
