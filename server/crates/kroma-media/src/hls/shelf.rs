@@ -281,8 +281,8 @@ impl Made {
     }
 }
 
-// As many pieces at a time as there are processors to make them: a piece is held
-// twice while it is made, which is a hundred megabytes and more in 4K.
+// As many pieces at a time as there are processors to make them: ten seconds of 4K
+// are a hundred megabytes and more.
 async fn making<T: Send + 'static>(make: impl FnOnce() -> T + Send + 'static) -> Option<T> {
     static PLACES: LazyLock<Semaphore> =
         LazyLock::new(|| Semaphore::new(available_parallelism().map_or(1, usize::from)));
