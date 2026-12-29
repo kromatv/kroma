@@ -4,6 +4,7 @@ import {
   type KromaHost,
   type ModuleHostState,
   ModuleHostStateProvider,
+  type ModuleRoute,
   NO_MODULE_HOST,
 } from '@kromatv/module-sdk';
 import { onScreen } from '@kromatv/ui/testing';
@@ -33,7 +34,7 @@ const host: KromaHost = {
 const load = vi.fn(async (_page: string) => ({ default: () => null }));
 const ready = vi.fn(async () => undefined);
 
-const page = (moduleId: string, path: string) => ({
+const page = (moduleId: string, path: string): ModuleRoute => ({
   moduleId,
   path,
   component: lazyInModule(() => load(`${moduleId} ${path}`)),
