@@ -86,6 +86,16 @@ it('plays a title from where the viewer left it, asked while the item is fetched
   await waitFor(() => expect(H.go).toHaveBeenCalledWith('player', { item: DUNE, startSec: 90 }));
 });
 
+it('plays a title nobody began from its start, which the player need not ask again', async () => {
+  H.client.hasAuth = true;
+  H.itemProgress.mockResolvedValue(null);
+  const { result } = renderHook(() => usePlayTitle());
+
+  result.current(DUNE);
+
+  await waitFor(() => expect(H.go).toHaveBeenCalledWith('player', { item: DUNE, startSec: 0 }));
+});
+
 it('opens the player after a tenth of a second when the server has not said where', async () => {
   vi.useFakeTimers();
   H.client.hasAuth = true;

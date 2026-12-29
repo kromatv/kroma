@@ -39,6 +39,21 @@ it('is drawn unseen with a screen made ahead, and shown once that one opens', ()
   expect(isShown()).toBe(true);
 });
 
+it('leaves the screen it is on to be shown first', () => {
+  const opened = vi.fn();
+  function Page() {
+    useEffect(() => {
+      opened();
+    }, []);
+    return PAGE;
+  }
+
+  render(<Page />);
+
+  expect(running).toHaveBeenCalledOnce();
+  expect(opened).toHaveBeenCalledBefore(running);
+});
+
 it('is still shown when its screen comes back', () => {
   const { rerender } = render(page('visible'));
 
