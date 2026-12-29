@@ -74,14 +74,32 @@ async fn the_head_of_a_segment_is_as_long_as_it_was_asked_for() {
 }
 
 #[tokio::test]
-async fn a_segment_given_twice_is_made_once() {
+async fn a_segment_given_in_parts_is_made_once() {
     let (shelf, _dir) = film(0.0);
 
+    shelf.taken_apart(1, false);
     let first = shelf.read(&seg_name(1)).await.expect("a segment");
-    let again = shelf.read(&seg_name(1)).await;
+    shelf.taken_apart(1, true);
+    let last = shelf.read(&seg_name(1)).await;
 
-    assert_eq!(again.as_deref(), Some(&first[..]));
+    assert_eq!(last.as_deref(), Some(&first[..]));
     assert_eq!(shelf.given(), (1, first.len() as u64));
+}
+
+#[tokio::test]
+async fn a_segment_given_whole_is_not_kept() {
+    let (shelf, _dir) = film(0.0);
+
+    shelf.taken_apart(0, false);
+    shelf.read(&seg_name(0)).await.expect("a segment");
+    shelf.taken_apart(1, true);
+    shelf.read(&seg_name(1)).await.expect("a segment");
+
+    let Shelf::Film(film) = &shelf else {
+        panic!("a film is read here");
+    };
+    assert!(film.held(0).is_none());
+    assert!(film.held(1).is_none());
 }
 
 #[tokio::test]

@@ -29,7 +29,12 @@ impl Session {
         let mut joined = Vec::new();
         for idx in span {
             let bytes = self.produced(&seg_name(idx), Some(idx)).await?;
-            joined.append(&mut self.carried.served(bytes, Some(idx), answer).await);
+            let mut served = self.carried.served(bytes, Some(idx), answer).await;
+            if joined.is_empty() {
+                joined = served;
+            } else {
+                joined.append(&mut served);
+            }
         }
         Some(joined)
     }
