@@ -67,10 +67,10 @@ their language is heard in the one it opens in.
 
 ## On the home
 
-**BROWSE-140** (AGREED) - The slideshow a home opens on plays the clip of the title in view. It
+**BROWSE-147** (AGREED) - The slideshow a home opens on plays the clip of the title in view. It
 stays on that title for as long as the clip lasts and turns to the next one as it ends. Its pause
 button holds both.
 
-**BROWSE-141** (AGREED) - A themed collection plays the clip of its first title over its picture.
+**BROWSE-148** (AGREED) - A themed collection plays the clip of its first title over its picture.
 A clip waits until half of its picture can be seen, and holds when the viewer scrolls away from
 it, with its sound.

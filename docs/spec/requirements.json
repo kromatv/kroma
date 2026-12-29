@@ -5010,20 +5010,20 @@
     "line": 82
   },
   {
-    "id": "BROWSE-140",
+    "id": "BROWSE-147",
     "domain": "BROWSE",
     "space": "browse",
-    "number": 140,
+    "number": 147,
     "status": "AGREED",
     "text": "The slideshow a home opens on plays the clip of the title in view. It",
     "file": "docs/spec/browse/preview-clips.md",
     "line": 70
   },
   {
-    "id": "BROWSE-141",
+    "id": "BROWSE-148",
     "domain": "BROWSE",
     "space": "browse",
-    "number": 141,
+    "number": 148,
     "status": "AGREED",
     "text": "A themed collection plays the clip of its first title over its picture.",
     "file": "docs/spec/browse/preview-clips.md",
