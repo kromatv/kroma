@@ -6,6 +6,11 @@ import { DeviceRoom } from './device-room.component';
 vi.mock('#site/components/localized-link', () => ({
   L: ({ to, children }: Readonly<{ to: string; children: string }>) => <a href={to}>{children}</a>,
 }));
+vi.mock('#site/components/download/channel', () => ({
+  useDownloadChannel: () => ({ channel: 'stable' }),
+  useDownloadRelease: () => null,
+  useOffer: () => null,
+}));
 vi.mock('#site/components/download/stage/device-scene.component', () => ({
   DeviceScene: ({ stage }: Readonly<{ stage: StageId }>) => <p>{`on stage: ${stage}`}</p>,
 }));
