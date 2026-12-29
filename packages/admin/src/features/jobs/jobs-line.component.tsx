@@ -1,5 +1,5 @@
 import type { JobInfo } from '@kromatv/client/jobs';
-import { useLocale, useT } from '@kromatv/ui';
+import { useT } from '@kromatv/ui';
 import {
   Box,
   Chip,
@@ -14,13 +14,14 @@ import {
 import { useState } from 'react';
 import { type JobActions, useJobsActions } from '#admin/features/jobs/jobs-actions.hook';
 import { JobDetailPanel } from '#admin/features/jobs/jobs-detail.component';
-import { dur, rel } from '#admin/features/jobs/jobs-format';
+import { dur } from '#admin/features/jobs/jobs-format';
 import { JobProgress } from '#admin/features/jobs/jobs-progress.component';
 import { JobRunButton } from '#admin/features/jobs/jobs-run-button.component';
 import {
   type JobProgressCount,
   progressOf,
   useJobWords,
+  useRelative,
   useScheduleWords,
 } from '#admin/features/jobs/jobs-state';
 import { JobStatus } from '#admin/features/jobs/jobs-status.component';
@@ -40,7 +41,7 @@ function ScheduleChip({ job, onEdit }: Readonly<{ job: JobInfo; onEdit: () => vo
 
 function NextRun({ job }: Readonly<{ job: JobInfo }>) {
   const t = useT();
-  const locale = useLocale();
+  const rel = useRelative();
   if (!job.schedule || !job.enabled || !job.nextRunAt) {
     return null;
   }
@@ -48,7 +49,7 @@ function NextRun({ job }: Readonly<{ job: JobInfo }>) {
     <Row gap={6}>
       <Icon name="clock" size={13} thickness={1.8} color="textMuted" />
       <Text variant="meta" color="textMuted">
-        {t('jobs.next')} {rel(job.nextRunAt, locale)}
+        {t('jobs.next')} {rel(job.nextRunAt)}
       </Text>
     </Row>
   );
@@ -56,14 +57,14 @@ function NextRun({ job }: Readonly<{ job: JobInfo }>) {
 
 function LastRun({ job }: Readonly<{ job: JobInfo }>) {
   const t = useT();
-  const locale = useLocale();
+  const rel = useRelative();
   const last = job.lastRun;
   if (!last || job.running) {
     return null;
   }
   return (
     <Text variant="meta" color="textMuted">
-      {t('jobs.last')} {rel(last.startedAt, locale)}
+      {t('jobs.last')} {rel(last.startedAt)}
       {last.durationMs == null ? '' : ` · ${dur(last.durationMs)}`}
     </Text>
   );

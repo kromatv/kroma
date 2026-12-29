@@ -7,7 +7,6 @@ import {
   codecLabel,
   commitLabel,
   episodeTag,
-  formatBuildDate,
   formatRuntime,
   hashString,
   hueFromString,
@@ -303,27 +302,6 @@ describe('repoLabel', () => {
   it('is null without a repository', () => {
     expect(repoLabel(null)).toBeNull();
     expect(repoLabel(undefined)).toBeNull();
-  });
-});
-
-describe('formatBuildDate', () => {
-  it('writes the stamp in the reader locale', () => {
-    expect(formatBuildDate('2026-03-04T09:05:00Z', 'en-US')).toContain('Mar 4, 2026');
-  });
-
-  it('is null without a stamp', () => {
-    expect(formatBuildDate(null, 'en-US')).toBeNull();
-    expect(formatBuildDate('', 'en-US')).toBeNull();
-  });
-
-  it('shows an unparseable stamp verbatim rather than nothing', () => {
-    expect(formatBuildDate('built yesterday', 'en-US')).toBe('built yesterday');
-  });
-
-  it('falls back to ISO when the runtime rejects the locale', () => {
-    expect(formatBuildDate('2026-03-04T09:05:00Z', 'not a language tag')).toBe(
-      '2026-03-04T09:05:00.000Z',
-    );
   });
 });
 

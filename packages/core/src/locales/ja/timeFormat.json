@@ -1,0 +1,7 @@
+{
+  "timeFormat.auto": "自動",
+  "timeFormat.desc": "すべてのデバイスでの時刻の表示方法です。",
+  "timeFormat.title": "時刻の形式",
+  "timeFormat.twelveHour": "12時間制（午後8:15）",
+  "timeFormat.twentyFourHour": "24時間制（20:15）"
+}

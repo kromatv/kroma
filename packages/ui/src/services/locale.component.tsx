@@ -11,17 +11,22 @@ import { useDeviceStore } from '#ui/lib/device/device-store';
 // reached), so even pre-auth copy is translated.
 
 import { type KromaClient, saveLocalePref } from '@kromatv/client';
+import type { TimeFormat } from '@kromatv/client/accounts';
 import { normalizeLocale } from '@kromatv/core';
 import type { Locale } from '@kromatv/i18n';
 import { type ReactNode, type RefObject, useEffect, useEffectEvent } from 'react';
 import { useActiveLocale } from './active-locale.hook';
+import { regionTimeFormat } from '#ui/lib/language/time-format';
 import { I18nProvider } from './i18n';
+import { TimeFormatProvider } from './time-format';
 
 export interface LocaleProviderProps {
   /** API client whose Accept-Language is kept in sync. Null before a server is reached. */
   client: KromaClient | null;
   /** The signed-in account's language preference, or null/undefined when signed out. */
   accountLanguage?: string | null;
+  /** The clock the signed-in account chose. Without one, the region the device names decides. */
+  accountTimeFormat?: TimeFormat | null;
   /** Persist a manual change to the signed-in account. Omit when signed out. */
   onAccountChange?: (locale: Locale) => void;
   /** Mirror the locale onto `<html lang>` and its direction onto `<html dir>`.
@@ -60,6 +65,7 @@ function useAccountWithoutLanguage(
 export function LocaleProvider({
   client,
   accountLanguage,
+  accountTimeFormat,
   onAccountChange,
   syncDocumentLanguage,
   children,
@@ -100,7 +106,9 @@ export function LocaleProvider({
 
   return (
     <I18nProvider locale={locale} onLocaleChange={handleChange}>
-      {children}
+      <TimeFormatProvider account={accountTimeFormat} device={regionTimeFormat(locale)}>
+        {children}
+      </TimeFormatProvider>
     </I18nProvider>
   );
 }

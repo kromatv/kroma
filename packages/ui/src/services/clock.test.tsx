@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react';
 import { Activity } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useClock, useEndsAt } from './clock.hook';
+import { TimeFormatProvider } from './time-format';
 
 const HOUR_MS = 3_600_000;
 
@@ -25,6 +26,18 @@ beforeEach(() => {
 });
 
 describe('the time on a TV screen', () => {
+  it('is on the clock the account reads', () => {
+    const { container } = render(
+      <I18nProvider locale="en">
+        <TimeFormatProvider account="24h" device="12h">
+          <Times />
+        </TimeFormatProvider>
+      </I18nProvider>,
+    );
+
+    expect(container.textContent).toBe('20:15 21:15');
+  });
+
   it('follows the minutes', () => {
     render(screenIn('visible'));
     expect(screen.getByText('20:15 21h15')).toBeTruthy();

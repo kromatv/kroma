@@ -1,0 +1,7 @@
+{
+  "timeFormat.auto": "Automatique",
+  "timeFormat.desc": "La façon d'écrire l'heure sur tous vos appareils.",
+  "timeFormat.title": "Format de l'heure",
+  "timeFormat.twelveHour": "12 heures (8:15 PM)",
+  "timeFormat.twentyFourHour": "24 heures (20:15)"
+}

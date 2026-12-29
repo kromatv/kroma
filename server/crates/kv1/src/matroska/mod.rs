@@ -14,9 +14,8 @@ mod written;
 use std::fs::File;
 use std::io;
 use std::ops::Range;
-use std::os::unix::fs::FileExt;
 
-use crate::bytes::{LARGEST_READ, believed};
+use crate::bytes::{LARGEST_READ, believed, read_into};
 use crate::source::{Chosen, Opening, Span};
 use crate::track::{Key, Kind, Sample, Track};
 
@@ -127,14 +126,12 @@ impl Matroska {
     fn read_some(&self, from: u64, want: usize, buf: &mut Vec<u8>) -> io::Result<usize> {
         let left = usize::try_from(self.len.saturating_sub(from)).unwrap_or(usize::MAX);
         let len = want.min(left);
-        grow(buf, len);
-        self.file
-            .read_exact_at(buf.get_mut(..len).unwrap_or_default(), from)?;
+        read_into(buf, &self.file, (from, 0..len))?;
         Ok(len)
     }
 
-    /// Reads into `buf` what lies between two pictures, which may each sit in
-    /// the middle of a cluster.
+    /// Reads what lies between two pictures, which may each sit in the middle of
+    /// a cluster, and puts it after what `buf` holds.
     pub(crate) fn read(
         &self,
         chosen: &Chosen<'_>,
@@ -147,43 +144,41 @@ impl Matroska {
             let apart = usize::try_from(until.place.saturating_sub(from));
             apart.unwrap_or(left).saturating_add(PAST_THE_END)
         });
+        let before = buf.len();
         let mut have = 0;
         let mut want = first.min(left);
         loop {
             self.go_on(buf, (from, have..want))?;
             have = want;
-            let read = buf.get(..have).unwrap_or_default();
+            let read = buf.get(before..).unwrap_or_default();
             if let Some(samples) = whole(read, chosen, span) {
-                return Ok(samples);
+                return Ok(after(before, samples));
             }
             if have == left {
-                return Ok(samples(read, chosen, (span.from, None)));
+                return Ok(after(before, samples(read, chosen, (span.from, None))));
             }
             want = (have + FURTHER).min(left);
         }
     }
 
-    // Reads the bytes `more` past `from` into their own place in `buf`.
+    // Reads the bytes `more` past `from` to the end of `buf`.
     fn go_on(&self, buf: &mut Vec<u8>, (from, more): (u64, Range<usize>)) -> io::Result<()> {
         if more.end as u64 > LARGEST_READ {
             return Err(io::Error::other("a piece too large to be one"));
         }
-        grow(buf, more.end);
-        let at = from + more.start as u64;
-        self.file
-            .read_exact_at(buf.get_mut(more).unwrap_or_default(), at)
+        let place = buf.len()..buf.len() + more.len();
+        read_into(buf, &self.file, (from + more.start as u64, place))
     }
+}
+
+fn after(before: usize, mut samples: Vec<Sample>) -> Vec<Sample> {
+    samples.iter_mut().for_each(|sample| sample.at += before);
+    samples
 }
 
 // How many ticks of which a second has `scale` so many nanoseconds are.
 fn ticks(nanoseconds: u64, scale: u32) -> i64 {
     believed(i128::from(nanoseconds) * i128::from(scale) / 1_000_000_000)
-}
-
-fn grow(buf: &mut Vec<u8>, len: usize) {
-    if buf.len() < len {
-        buf.resize(len, 0);
-    }
 }
 
 // `None` while the picture that ends the span is not among what was read.

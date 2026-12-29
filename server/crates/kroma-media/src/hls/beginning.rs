@@ -41,9 +41,7 @@ impl Sessions {
         let parts = parts_of(playlist);
         for parts in parts.chunk_by(|(_, one), (_, next)| one.segment == next.segment) {
             let (_, Part { segment, .. }) = parts.first()?;
-            let whole = session
-                .joined(*segment..=*segment, answer.as_ref())
-                .await?;
+            let whole = session.segment(*segment, answer.as_ref()).await?;
             files.extend(parts.iter().map(|(seconds, part)| File {
                 name: part.name(),
                 seconds: *seconds,

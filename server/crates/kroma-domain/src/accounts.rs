@@ -4,9 +4,29 @@
 //! The JSON shape here is a public contract web/TV clients depend on it, so
 //! field names and casing must not drift.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 pub use kroma_module_wire::{LibraryScope, Permission, User};
+
+/// How an account reads a time of day, wherever its language would say otherwise.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TimeFormat {
+    #[serde(rename = "12h")]
+    TwelveHour,
+    #[serde(rename = "24h")]
+    TwentyFourHour,
+}
+
+impl TimeFormat {
+    pub fn as_str(self) -> &'static str {
+        if self == Self::TwelveHour { "12h" } else { "24h" }
+    }
+
+    /// The format stored as `name`, `None` for a name this build does not know.
+    pub fn named(name: &str) -> Option<Self> {
+        [Self::TwelveHour, Self::TwentyFourHour].into_iter().find(|format| format.as_str() == name)
+    }
+}
 
 /// The message key naming the role a capability set adds up to, for the admin
 /// UI's role badge. A key rather than words, so the client translates it and
@@ -73,6 +93,16 @@ mod tests {
         assert!(!invite.open_at(10));
         invite.used = true;
         assert!(!invite.open_at(9));
+    }
+
+    #[test]
+    fn a_time_format_is_stored_by_the_name_it_crosses_the_wire_as() {
+        for (format, name) in [(TimeFormat::TwelveHour, "12h"), (TimeFormat::TwentyFourHour, "24h")] {
+            assert_eq!(serde_json::to_value(format).unwrap(), name);
+            assert_eq!(format.as_str(), name);
+            assert_eq!(TimeFormat::named(name), Some(format));
+        }
+        assert_eq!(TimeFormat::named("36h"), None);
     }
 
     #[test]

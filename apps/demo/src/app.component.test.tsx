@@ -44,7 +44,12 @@ function open(address: string) {
   render(<App />);
 }
 
-const frame = async (title: string) => (await screen.findByTitle(title)).getAttribute('src');
+const flushEffects = () => render(null);
+const frame = async (title: string) => {
+  const shown = await screen.findByTitle(title);
+  flushEffects();
+  return shown.getAttribute('src');
+};
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
 
 beforeEach(() => {

@@ -61,7 +61,7 @@ describe("the schedule on a job's line", () => {
     });
 
     expect(screen.getByText('Every 15 minutes')).toBeTruthy();
-    expect(screen.getByText('Every Sunday at 03:00 AM')).toBeTruthy();
+    expect(screen.getByText('Every Sunday at 3:00 AM')).toBeTruthy();
   });
 });
 

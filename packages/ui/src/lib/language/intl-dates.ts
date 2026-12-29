@@ -1,9 +1,27 @@
 import { intlLocale, type Locale } from '@kromatv/i18n';
 import { builtOnce } from './built-once';
 import type { Language } from './language';
-import { twoDigits } from './two-digits';
+import { plainTime, type TimeReader, timeWriter } from './time-format';
 
-type Timestamp = string | number | null | undefined;
+export type Timestamp = string | number | null | undefined;
+
+/** The parts of a time of day to write. The hour is always one of them. */
+export type TimeShape = Intl.DateTimeFormatOptions &
+  Required<Pick<Intl.DateTimeFormatOptions, 'hour'>>;
+
+interface Look {
+  styled: Intl.DateTimeFormatOptions;
+  inParts: TimeShape;
+}
+
+const TIME: Look = {
+  styled: { timeStyle: 'short' },
+  inParts: { hour: 'numeric', minute: '2-digit' },
+};
+const STAMP: Look = {
+  styled: { dateStyle: 'medium', timeStyle: 'short' },
+  inParts: { year: 'numeric', month: 'short', day: 'numeric', ...TIME.inParts },
+};
 
 const MINUTE_MS = 60_000;
 const HOUR = 60;
@@ -37,21 +55,22 @@ const numericDate = builtOnce(
     }),
 );
 
-const stampFormat = builtOnce(
-  (locale: Locale) =>
-    new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: 'medium', timeStyle: 'short' }),
-);
-
-const deviceClock = builtOnce(
-  (locale: undefined) =>
-    new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false }),
-);
+// A style knows how a language writes its own clock, `09:07` in French and `9:07` in Spanish. Put
+// on the other one it keeps the zero, `09:07 AM`, which nobody writes.
+function shapesOf({ styled, inParts }: Look, { timeFormat }: TimeReader) {
+  return timeFormat === '12h' ? [inParts] : [styled, inParts];
+}
 
 function epochOf(at: Timestamp): number | null {
   if (at === null || at === undefined || at === '') {
     return null;
   }
   return typeof at === 'number' ? at : Date.parse(at);
+}
+
+function readable(at: Timestamp): number | null {
+  const then = epochOf(at);
+  return then === null || Number.isNaN(then) ? null : then;
 }
 
 function relativeLabel(locale: Locale, minutes: number): string | null {
@@ -65,26 +84,29 @@ function dateLabel(locale: Locale, then: number): string {
   return format?.format(then) ?? new Date(then).toISOString().slice(0, 10);
 }
 
-/** The wall clock's reading, `20:15`: 24-hour, two-digit, in the device's
- *  locale, falling back to plain digits on an engine without `Intl`. */
-export function formatClock(date: Date): string {
-  return (
-    deviceClock(undefined)?.format(date) ??
-    `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`
-  );
+/** A time of day as the reader writes one: `10:38 PM`, `22:38`. `shape` adds
+ *  the seconds or the weekday, `null` a moment nobody can read. */
+export function formatTime(reader: TimeReader, at: Timestamp, shape?: TimeShape): string | null {
+  const then = readable(at);
+  if (then === null) {
+    return null;
+  }
+  const writer = timeWriter(reader, shape ? [shape] : shapesOf(TIME, reader));
+  return writer?.format(then) ?? plainTime(new Date(then), reader.timeFormat);
 }
 
 /** A timestamp written out in full: the date and the time of day, in the
  *  locale's own order. Where [`formatElapsed`] answers "how long ago", this
  *  answers "when", which is what a log wants: two rows a minute apart both read
  *  "2 days ago", and a reader auditing a history needs to tell them apart. */
-export function formatStamp(locale: Locale, at: Timestamp): string | null {
-  const then = epochOf(at);
-  if (then === null || Number.isNaN(then)) {
+export function formatStamp(reader: TimeReader, at: Timestamp): string | null {
+  const then = readable(at);
+  if (then === null) {
     return null;
   }
   return (
-    stampFormat(locale)?.format(then) ?? new Date(then).toISOString().slice(0, 16).replace('T', ' ')
+    timeWriter(reader, shapesOf(STAMP, reader))?.format(then) ??
+    new Date(then).toISOString().slice(0, 16).replace('T', ' ')
   );
 }
 

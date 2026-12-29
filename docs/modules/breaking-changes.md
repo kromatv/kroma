@@ -49,6 +49,11 @@ every page.
 **`KromaIntro` is gone** from the kit, with `KromaIntroProps`. The app plays its
 own intro when it opens, and a page has no reason to.
 
+**`formatBuildDate` is gone** from `@kromatv/core`. An account now chooses between
+12-hour and 24-hour time, and `useFormat()` of `@kromatv/ui` knows which: `stamp`
+writes a date with its time, the new `time` a time of day alone. Use them in place
+of `toLocaleTimeString` too.
+
 **Functions nothing in KROMA used any more are gone.** No official module used
 one.
 

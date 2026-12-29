@@ -1,6 +1,6 @@
 import type { Report, ReportStatus, ReportSubjectKind } from '@kromatv/client/reports';
 import type { MessageKey } from '@kromatv/i18n';
-import { useT } from '@kromatv/ui';
+import { useFormat, useT } from '@kromatv/ui';
 import {
   Avatar,
   Box,
@@ -71,7 +71,7 @@ function Identity({ report }: Readonly<{ report: Report }>) {
 
 function Reporter({ report }: Readonly<{ report: Report }>) {
   const t = useT();
-  const at = new Date(report.createdAt);
+  const format = useFormat();
   return (
     <>
       <Text variant="overline" color="textDim" mb={12}>
@@ -84,8 +84,7 @@ function Reporter({ report }: Readonly<{ report: Report }>) {
             {report.reportedByName ?? t('reports.unknownUser')}
           </Text>
           <Text variant="meta" color="textDim">
-            {at.toLocaleDateString()}{' '}
-            {at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {format.stamp(report.createdAt)}
           </Text>
         </Box>
       </Row>

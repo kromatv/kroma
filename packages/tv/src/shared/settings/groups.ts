@@ -11,6 +11,7 @@ import {
   localeSetting,
   perfHudSetting,
   subtitleLanguageSetting,
+  timeFormatSetting,
 } from './registry';
 
 export type SettingsGroupId = 'languages' | 'playback' | 'device';
@@ -29,7 +30,7 @@ const languages: SettingsGroup = {
   id: 'languages',
   label: 'settings.languages',
   icon: 'language',
-  items: [localeSetting, audioLanguageSetting, subtitleLanguageSetting],
+  items: [localeSetting, timeFormatSetting, audioLanguageSetting, subtitleLanguageSetting],
   summary: [localeSetting, audioLanguageSetting, subtitleLanguageSetting],
 };
 

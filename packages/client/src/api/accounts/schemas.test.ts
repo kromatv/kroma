@@ -33,6 +33,12 @@ describe('the account schema', () => {
     expect(User.parse(ahead).permissions).toContain('holodeck.manage');
   });
 
+  it('reads a clock this build has never heard of as none, and an older server as silent', () => {
+    expect(User.parse({ ...user, timeFormat: '24h' }).timeFormat).toBe('24h');
+    expect(User.parse({ ...user, timeFormat: 'swatch' }).timeFormat).toBeNull();
+    expect(User.parse(user)).not.toHaveProperty('timeFormat');
+  });
+
   it('refuses a body that is not an account at all', () => {
     expect(() => User.parse({ ...user, id: 42 })).toThrow();
   });

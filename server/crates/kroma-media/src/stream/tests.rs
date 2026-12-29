@@ -1,26 +1,10 @@
 use std::io::Cursor;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
 
+use super::testing::Delivered;
 use super::*;
 use crate::Unmetered;
 
 mod made;
-
-#[derive(Clone, Default)]
-struct Delivered(Arc<AtomicU64>);
-
-impl Delivered {
-    fn read(&self) -> u64 {
-        self.0.load(Ordering::Relaxed)
-    }
-}
-
-impl ByteMeter for Delivered {
-    fn add(&self, bytes: u64) {
-        self.0.fetch_add(bytes, Ordering::Relaxed);
-    }
-}
 
 async fn served(range: Option<&'static str>) -> (StatusCode, HeaderMap, Vec<u8>) {
     let mut headers = HeaderMap::new();

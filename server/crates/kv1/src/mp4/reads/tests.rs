@@ -76,11 +76,11 @@ fn nothing_asked_for_reads_nothing() {
 }
 
 #[test]
-fn samples_are_read_over_those_read_before() {
+fn samples_are_read_after_what_was_read_before() {
     let mut buf = vec![9; 64];
 
     let samples = gather(&file(), &[wanted(40, 5)], &mut buf).expect("read");
 
     assert_eq!(buf[samples[0].range()], bytes(40..45));
-    assert_eq!(buf.len(), 64);
+    assert_eq!(buf[..64], [9; 64]);
 }
