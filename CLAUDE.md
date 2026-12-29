@@ -190,6 +190,7 @@ server/
   crates/
     kroma-domain      entities + pure rules: serde ONLY, no axum/rusqlite/reqwest
     kroma-primitives  timestamps · short hashes · random tokens
+    kroma-copy        comparing, copying and filling memory, in place of musl's
     kroma-config      env-parsed Config
     kroma-sqlite      the WAL pool, the storage grant, a module's migrations
     kroma-db          all SQL on top of it, one shared Pool
