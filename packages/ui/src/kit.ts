@@ -167,6 +167,8 @@ export { createInputGate, InputGateProvider, useInputGate } from './lib/input/in
 export { PageMain } from './lib/a11y/landmark.component';
 export type { Ease } from './lib/motion/ease';
 export { ease } from './lib/motion/ease';
+export type { FillViewProps } from './lib/motion/fill-view.component';
+export { FillView } from './lib/motion/fill-view.component';
 export type { GlideViewProps } from './lib/motion/glide-view.component';
 export { GlideView } from './lib/motion/glide-view.component';
 export { useKeyboardInset } from './lib/layout/keyboard-inset';

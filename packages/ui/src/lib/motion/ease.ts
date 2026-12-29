@@ -21,9 +21,10 @@ function compile(points: (typeof motion.bezier)[Curve]): Ease {
 /** The kit's easing curves. `out` is the settle every focus move and fade uses;
  * `spring` overshoots, for a press that springs back; `glide` carries a box
  * across a bar and overshoots by a hair, so a long travel never lands past
- * its target. */
-export const ease: Record<Curve, Ease> = {
+ * its target; `linear` keeps one pace, for a bar that counts time. */
+export const ease: Record<Curve | 'linear', Ease> = {
   out: compile(motion.bezier.out),
   spring: compile(motion.bezier.spring),
   glide: compile(motion.bezier.glide),
+  linear: { css: 'linear', native: Easing.linear },
 };

@@ -1,11 +1,10 @@
 import { entryBackdrop, entryId, entryTitle, type HomeEntry, posterColors } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Focusable, Img, styles, tintGradient, useBreakpoint } from '@kromatv/ui/kit';
-import { type ReactNode, useEffect, useState } from 'react';
-import { Animated, Easing } from 'react-native';
+import type { ReactNode } from 'react';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 import type { RowEntry } from './row-entry';
-import { TURN_EVERY_MS } from './use-hero-pager.hook';
+import { TurnFill } from './turn-fill.component';
 
 const THUMB_W = 132;
 const ROOMY = new Set(['lg', 'tv']);
@@ -16,28 +15,7 @@ const s = styles({
   thumbUp: { opacity: 1 },
   bar: { w: 28, h: 4, radius: 'pill', overflow: 'hidden', bg: 'white/25' },
   track: { absolute: true, start: 0, end: 0, bottom: 0, h: 3, bg: 'black/40' },
-  fill: { fill: true, bg: 'accent', transformOrigin: 'left' },
 });
-
-function TurnFill({ turning }: Readonly<{ turning: boolean }>) {
-  const [run] = useState(() => new Animated.Value(turning ? 0 : 1));
-
-  useEffect(() => {
-    if (!turning) {
-      return undefined;
-    }
-    const fill = Animated.timing(run, {
-      toValue: 1,
-      duration: TURN_EVERY_MS,
-      easing: Easing.linear,
-      useNativeDriver: false,
-    });
-    fill.start();
-    return () => fill.stop();
-  }, [turning, run]);
-
-  return <Animated.View style={[s.fill, { transform: [{ scaleX: run }] }]} />;
-}
 
 function StopThumb({ entry, children }: Readonly<{ entry: HomeEntry; children: ReactNode }>) {
   const { client, imageUrl } = useAppPlatform();
@@ -64,7 +42,7 @@ interface StopProps {
 function Stop({ entry, up, turning, onSelect }: Readonly<StopProps>) {
   const t = useT();
   const roomy = ROOMY.has(useBreakpoint());
-  const fill = up ? <TurnFill key={String(turning)} turning={turning} /> : null;
+  const fill = up ? <TurnFill key={String(turning)} turning={turning} tone="accent" /> : null;
 
   return (
     <Focusable

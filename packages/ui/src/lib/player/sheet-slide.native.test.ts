@@ -46,17 +46,25 @@ describe('the web half', () => {
   });
 });
 
+function openSheet() {
+  const sheet = renderHook(({ open }) => useSheetSlide(open, PARK), {
+    initialProps: { open: false },
+  });
+  sheet.rerender({ open: true });
+  return sheet;
+}
+
 describe('the native half', () => {
   it('drives the travel on the UI thread', () => {
     const timing = vi.spyOn(Animated, 'timing');
-    renderHook(() => useSheetSlide(true, PARK));
+    openSheet();
     const [, config] = timing.mock.calls[0] ?? [];
     expect(config).toMatchObject({ toValue: 0, useNativeDriver: true });
   });
 
   it('travels over the same 340ms, on the same house curve as the web half', () => {
     const timing = vi.spyOn(Animated, 'timing');
-    renderHook(() => useSheetSlide(true, PARK));
+    openSheet();
     const [, config] = timing.mock.calls[0] ?? [];
     expect(config).toMatchObject({ duration: 340, easing: ease.out.native });
   });
@@ -80,7 +88,7 @@ describe('the native half', () => {
 
   it('stops the travel on unmount, so a torn-down player animates nothing', () => {
     const timing = vi.spyOn(Animated, 'timing');
-    const { unmount } = renderHook(() => useSheetSlide(true, PARK));
+    const { unmount } = openSheet();
     const anim = timing.mock.results[0]?.value as { stop: () => void };
     const stop = vi.spyOn(anim, 'stop');
     unmount();
