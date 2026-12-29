@@ -1,5 +1,8 @@
+import type { FlagValues } from '@kromatv/client/flags';
+import { ShowId } from '@kromatv/client/media';
 import { createInputTestHost } from '@kromatv/ui/testing';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { AccessibilityInfo } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { homeOnScreen } from '#tv/features/catalog/home/home.fixtures';
 import type { HeldTitle } from '#tv/features/catalog/title-menu.hook';
@@ -34,12 +37,30 @@ const HOLSTON = mediaItem({
   episode: 2,
 });
 
-function peek(title: HeldTitle) {
+const EPISODE: HeldTitle = {
+  kind: 'episode',
+  item: { ...HOLSTON, showId: ShowId.parse('s1') },
+};
+
+const LOOKED_AT_MS = 2000;
+
+function peek(title: HeldTitle, flags: FlagValues = {}) {
   const onClose = vi.fn();
-  host.render(
-    homeOnScreen(<TitlePeek title={title} open onClose={onClose} />, { newTv: true }).drawn,
-  );
+  const held = <TitlePeek title={title} open onClose={onClose} />;
+  host.render(homeOnScreen(held, { newTv: true, ...flags }).drawn);
   return onClose;
+}
+
+async function clipOf(title: HeldTitle) {
+  const film = HTMLMediaElement.prototype;
+  vi.spyOn(film, 'play').mockResolvedValue();
+  vi.spyOn(film, 'pause').mockImplementation(() => {});
+  vi.spyOn(film, 'load').mockImplementation(() => {});
+  vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  peek(title, { previewClips: true });
+  await act(async () => void (await vi.advanceTimersByTimeAsync(LOOKED_AT_MS)));
+  return document.querySelector('video')?.getAttribute('src');
 }
 
 describe('a title held on a television', () => {
@@ -83,5 +104,12 @@ describe('a title held on a television', () => {
 
     expect(screen.getByRole('dialog', { name: 'Silo' })).toBeTruthy();
     expect(screen.queryByText(/S01E02/)).toBeNull();
+  });
+
+  it.each([
+    ['a film, its own', DUNE, 'film:m1'],
+    ['an episode, the one of its series', EPISODE, 'show:s1'],
+  ])('plays a clip behind it: for %s', async (_, title, clip) => {
+    expect(await clipOf(title)).toBe(clip);
   });
 });

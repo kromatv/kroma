@@ -1,4 +1,4 @@
-import { Box, gutter, styles, Text } from '@kromatv/ui/kit';
+import { Box, gutter, styles, Text, useFocusWithin } from '@kromatv/ui/kit';
 import { Band } from './band.component';
 import { BandArt } from './band-art.component';
 import { BandPosters } from './band-posters.component';
@@ -15,10 +15,11 @@ const s = styles({
 /** A theme or a collection as a chapter of its own: its name across a picture from edge to edge, its titles at the foot. */
 export function ChapterShape({ section, onHold }: Readonly<ShapeProps>) {
   const [first] = section.items;
+  const { focused, ...within } = useFocusWithin();
 
   return (
     <Band style={s.band}>
-      {first ? <BandArt entry={first} /> : null}
+      {first ? <BandArt entry={first} plays={focused} /> : null}
       <Box style={s.words}>
         <Text variant="heroTv" lines={2} accessibilityRole="header">
           {section.title}
@@ -29,7 +30,7 @@ export function ChapterShape({ section, onHold }: Readonly<ShapeProps>) {
           </Text>
         ) : null}
       </Box>
-      <BandPosters section={section} onHold={onHold} count={POSTERS} />
+      <BandPosters section={section} onHold={onHold} count={POSTERS} within={within} />
     </Band>
   );
 }

@@ -4427,7 +4427,7 @@
     "status": "SHIPPED",
     "text": "A person's page lists the titles of the library that credit them,",
     "file": "docs/spec/browse/README.md",
-    "line": 469
+    "line": 488
   },
   {
     "id": "BROWSE-50",
@@ -4437,7 +4437,7 @@
     "status": "AGREED",
     "text": "Under them it lists the rest of the person's filmography, the titles",
     "file": "docs/spec/browse/README.md",
-    "line": 472
+    "line": 491
   },
   {
     "id": "BROWSE-51",
@@ -4447,7 +4447,7 @@
     "status": "SHIPPED",
     "text": "A guest spot as oneself on a talk show is not part of a filmography.",
     "file": "docs/spec/browse/README.md",
-    "line": 479
+    "line": 498
   },
   {
     "id": "BROWSE-52",
@@ -4477,7 +4477,7 @@
     "status": "DESIGN, NOT IMPLEMENTED",
     "text": "Themes read from the provider's keywords. The",
     "file": "docs/spec/browse/README.md",
-    "line": 485
+    "line": 504
   },
   {
     "id": "BROWSE-55",
@@ -4567,7 +4567,7 @@
     "status": "SHIPPED",
     "text": "Under a maturity ceiling, a person's page lists only the titles the",
     "file": "docs/spec/browse/README.md",
-    "line": 476
+    "line": 495
   },
   {
     "id": "BROWSE-64",
@@ -5060,6 +5060,46 @@
     "line": 460
   },
   {
+    "id": "BROWSE-143",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 143,
+    "status": "SHIPPED",
+    "text": "The movement between the television's pages and the title a held OK opens",
+    "file": "docs/spec/browse/README.md",
+    "line": 469
+  },
+  {
+    "id": "BROWSE-144",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 144,
+    "status": "SHIPPED",
+    "text": "With the beta, OK on a title grows its picture until it is the picture of",
+    "file": "docs/spec/browse/README.md",
+    "line": 473
+  },
+  {
+    "id": "BROWSE-145",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 145,
+    "status": "SHIPPED",
+    "text": "With the beta, a held OK opens the title over the whole screen, with its",
+    "file": "docs/spec/browse/README.md",
+    "line": 477
+  },
+  {
+    "id": "BROWSE-146",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 146,
+    "status": "SHIPPED",
+    "text": "With the beta, Back from far down a section of the top bar first goes to",
+    "file": "docs/spec/browse/README.md",
+    "line": 481
+  },
+  {
     "id": "BROWSE-147",
     "domain": "BROWSE",
     "space": "browse",
@@ -5078,6 +5118,16 @@
     "text": "A themed collection plays the clip of its first title over its picture.",
     "file": "docs/spec/browse/preview-clips.md",
     "line": 74
+  },
+  {
+    "id": "BROWSE-149",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 149,
+    "status": "AGREED",
+    "text": "The new home of a television plays the clip of the title it opens on while",
+    "file": "docs/spec/browse/preview-clips.md",
+    "line": 80
   },
   {
     "id": "BROWSE-150",
@@ -5158,6 +5208,26 @@
     "text": "Once a library is picked, the page offers the genres and the languages",
     "file": "docs/spec/browse/README.md",
     "line": 378
+  },
+  {
+    "id": "BROWSE-160",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 160,
+    "status": "AGREED",
+    "text": "A title opened over the screen by a held OK plays its clip behind what is",
+    "file": "docs/spec/browse/preview-clips.md",
+    "line": 84
+  },
+  {
+    "id": "BROWSE-161",
+    "domain": "BROWSE",
+    "space": "browse",
+    "number": 161,
+    "status": "AGREED",
+    "text": "A clip starts once the page has come in, and holds its picture while the",
+    "file": "docs/spec/browse/preview-clips.md",
+    "line": 87
   },
   {
     "id": "DISC-1",

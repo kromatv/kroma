@@ -1,17 +1,20 @@
 import { type FocusHandle, type FocusRegion, useLineKeys } from '@kromatv/ui/kit';
 import { type ComponentProps, type RefObject, useEffect, useRef, useState } from 'react';
 import type { HeroSlide } from '#tv/features/catalog/home/hero-slides';
-import { useHeroPager } from '#tv/features/catalog/home/use-hero-pager.hook';
+import { type HeroPager, useHeroPager } from '#tv/features/catalog/home/use-hero-pager.hook';
 
 type HeroButton = 'primary' | 'secondary';
 type OnKey = NonNullable<ComponentProps<typeof FocusRegion>['onKey']>;
 
 export interface HeroKeys {
   index: number;
+  /** Whether the focus is on one of the buttons. */
+  held: boolean;
   primary: RefObject<FocusHandle | null>;
   onKey: OnKey;
   /** Shows the entry at a place, for a pointer that turned the hero. */
   turnTo: (index: number) => void;
+  clip: HeroPager['clip'];
   holds: (button: HeroButton) => { onFocus: () => void; onBlur: () => void };
 }
 
@@ -34,7 +37,7 @@ export function useHeroKeys(slides: readonly HeroSlide[]): HeroKeys {
   const { back, ahead } = useLineKeys();
   const [focused, setFocused] = useState<HeroButton | null>(null);
   const held = focused !== null;
-  const { index, page, turnTo, touch } = useHeroPager({ count: slides.length, held });
+  const { index, page, turnTo, touch, clip } = useHeroPager({ count: slides.length, held });
   const primary = useFocusOnFirst({ index, held });
 
   const last: HeroButton = slides[index]?.entry.type === 'movie' ? 'secondary' : 'primary';
@@ -57,5 +60,5 @@ export function useHeroKeys(slides: readonly HeroSlide[]): HeroKeys {
     onBlur: () => setFocused((at) => (at === button ? null : at)),
   });
 
-  return { index, primary, onKey, turnTo, holds };
+  return { index, held, primary, onKey, turnTo, clip, holds };
 }

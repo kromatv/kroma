@@ -1,7 +1,7 @@
 import type { KromaClient } from '@kromatv/client';
 import type { ItemId, MediaCard, MediaItem } from '@kromatv/client/media';
 import { directorsOf } from '@kromatv/core';
-import { useT } from '@kromatv/ui';
+import { previewedTitle, useT } from '@kromatv/ui';
 import { Box, FocusSlot, gutter, styles, useFocusNav } from '@kromatv/ui/kit';
 import { EndsAtHint } from '#tv/features/catalog/detail/ends-at-hint.component';
 import { FilmActions } from '#tv/features/catalog/detail/film-actions.component';
@@ -95,7 +95,7 @@ export function TvFilmPage() {
 
   return (
     <>
-      <TitleFrame entry={{ type: 'movie', item }}>
+      <TitleFrame entry={{ type: 'movie', item }} clip={previewedTitle(item)}>
         <FocusSlot at={0}>
           <Opening item={item} full={full} onPopupChange={onPopupChange} />
           <FilmAhead item={full} />

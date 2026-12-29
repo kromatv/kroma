@@ -1,5 +1,6 @@
 import { entryBackdrop, entryPoster, posterColors, synopsisLead } from '@kromatv/core';
 import { Box, colors, Img, Peek, shade, styles, Text, tintGradient, Veil } from '@kromatv/ui/kit';
+import { EntryClip } from '#tv/features/catalog/entry-clip.component';
 import { heldEntry, heldFacts, isEpisode } from '#tv/features/catalog/held-title';
 import { EntryLine } from '#tv/features/catalog/home/shapes/entry-line.component';
 import { TitleName } from '#tv/features/catalog/home/shapes/title-name.component';
@@ -90,7 +91,7 @@ interface TitlePeekProps {
   onClose: () => void;
 }
 
-function PeekGround({ title }: Readonly<Pick<TitlePeekProps, 'title'>>) {
+function PeekGround({ title, open }: Readonly<Omit<TitlePeekProps, 'onClose'>>) {
   const client = useClient();
   const entry = heldEntry(title);
   return (
@@ -104,6 +105,9 @@ function PeekGround({ title }: Readonly<Pick<TitlePeekProps, 'title'>>) {
         opaque
       />
       <Veil ramp={VEIL} />
+      <EntryClip entry={entry} watched={open}>
+        <Veil ramp={VEIL} />
+      </EntryClip>
     </Peek.Ground>
   );
 }
@@ -113,7 +117,7 @@ function PeekGround({ title }: Readonly<Pick<TitlePeekProps, 'title'>>) {
 export function TitlePeek({ title, open, onClose }: Readonly<TitlePeekProps>) {
   return (
     <Peek.Root open={open} onClose={onClose} title={title.item.title}>
-      <PeekGround title={title} />
+      <PeekGround title={title} open={open} />
       <Box style={s.stage}>
         <PeekArt title={title} />
         <Box style={s.words}>
