@@ -7,9 +7,9 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use super::*;
 use crate::Unmetered;
 
-pub(super) const DOLBY: [&str; 6] = ["-c:v", "libx264", "-g", "25", "-c:a", "eac3"];
+pub(in crate::offline) const DOLBY: [&str; 6] = ["-c:v", "libx264", "-g", "25", "-c:a", "eac3"];
 
-pub(super) fn film(dir: &Path, name: &str, made: &[&str]) -> PathBuf {
+pub(in crate::offline) fn film(dir: &Path, name: &str, made: &[&str]) -> PathBuf {
     let path = dir.join(name);
     let srt = dir.join("lines.srt");
     std::fs::write(&srt, "1\n00:00:02,000 --> 00:00:03,500\nBonjour\n").unwrap();
@@ -27,7 +27,7 @@ pub(super) fn film(dir: &Path, name: &str, made: &[&str]) -> PathBuf {
     path
 }
 
-fn keeping(input: &Path, sound: Sound) -> Recipe {
+pub(in crate::offline) fn keeping(input: &Path, sound: Sound) -> Recipe {
     Recipe {
         audio: Audio::Tracks(vec![(0, sound)]),
         engine: VideoEngine::Kv1,
@@ -137,6 +137,25 @@ async fn a_film_that_says_nothing_is_gone_through_once_with_its_lines_read_out()
     let shown = sizes(&kept, "s").into_iter().find_map(|line| Some(line.strip_suffix(",9")?.to_owned()));
     let begins: f64 = shown.expect("the line").parse().unwrap();
     assert!((begins - 2.0).abs() < 0.01, "{begins}");
+}
+
+#[tokio::test]
+async fn a_film_that_says_what_it_holds_is_ready_once_its_lines_are_read_out() {
+    let dir = kroma_testing::temp_dir("offline-sent-read-out");
+    let lines = [&DOLBY[..], &["-map", "2", "-c:s", "mov_text"]].concat();
+    let source = film(dir.path(), "film.mp4", &lines);
+    let prepared = Prepared::open(dir.path().join("offline"));
+    let webvtt = dir.path().join("0.vtt");
+    let line = Subtitle::Stream { index: 0, language: None, webvtt: webvtt.clone() };
+    let wanted = Recipe { subtitles: vec![line], ..keeping(&source, Sound::Copied) };
+
+    let first = prepared.prepare(wanted.clone(), 0).await;
+    let told = settled(&prepared, &wanted).await;
+
+    assert!(matches!(first, Readiness::Preparing { .. }), "{first:?}");
+    assert!(webvtt.exists());
+    let body = sent(&prepared, &wanted, &[]).await.2.unwrap();
+    assert_eq!(bytes_of(&told), body.len() as u64);
 }
 
 #[tokio::test]
