@@ -321,8 +321,17 @@ pub(crate) struct FakeLlm {
 impl FakeLlm {
     /// Answer every completion with `content`.
     pub(crate) fn always(content: &str) -> Self {
-        let content = content.to_string();
+        Self::in_turn(&[content])
+    }
+
+    /// Answer each completion with the next of `contents`, the last of them from
+    /// then on.
+    pub(crate) fn in_turn(contents: &[&str]) -> Self {
+        let contents: Vec<String> = contents.iter().map(ToString::to_string).collect();
+        let answered = std::cell::Cell::new(0);
         Self::routed(move |_| {
+            let at = answered.replace(answered.get() + 1);
+            let content = &contents[at.min(contents.len() - 1)];
             (
                 200,
                 serde_json::json!({

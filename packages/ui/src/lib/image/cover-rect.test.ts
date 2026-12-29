@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverRect, parsePosition } from './cover-rect';
+import { coverRect, fittedRect, parsePosition } from './cover-rect';
 
 describe('parsePosition', () => {
   it('reads the percentage pairs the design uses', () => {
@@ -71,5 +71,26 @@ describe('coverRect', () => {
     expect(r?.height).toBeCloseTo(300);
     expect(r?.width).toBeCloseTo(533.33, 1);
     expect(r?.left).toBeCloseTo(-166.67, 1);
+  });
+});
+
+describe('fittedRect', () => {
+  const box = { width: 720, height: 200 };
+  const logo = { width: 500, height: 250 };
+
+  it('stands a whole picture in the corner it is given', () => {
+    const start = fittedRect(box, logo, { fit: 'contain', position: { x: 0, y: 1 } });
+    const end = fittedRect(box, logo, { fit: 'contain', position: { x: 1, y: 1 } });
+
+    expect(start).toEqual({ left: 0, top: 0, width: 400, height: 200 });
+    expect(end).toEqual({ left: 320, top: 0, width: 400, height: 200 });
+  });
+
+  it('puts the room left over a wide picture above it when it stands on the foot of its box', () => {
+    const wide = { width: 1440, height: 200 };
+
+    const at = fittedRect(box, wide, { fit: 'contain', position: { x: 0, y: 1 } });
+
+    expect(at).toEqual({ left: 0, top: 100, width: 720, height: 100 });
   });
 });
