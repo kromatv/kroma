@@ -11,6 +11,7 @@ use super::{params, parse_metadata, Pool, Result};
 use crate::media::present_show;
 
 use kroma_domain::Metadata;
+use rusqlite::Row;
 
 mod find_titles;
 
@@ -62,23 +63,45 @@ pub fn get_title(pool: &Pool, query: &str) -> Result<Option<TitleFull>> {
     if q.is_empty() {
         return Ok(None);
     }
+    match titled(pool, HAS_ID, q)? {
+        Some(title) => Ok(Some(title)),
+        None => titled(pool, HAS_TITLE, q),
+    }
+}
+
+const HAS_ID: &str = "id = ?1";
+const HAS_TITLE: &str = "title = ?1 COLLATE NOCASE \
+    ORDER BY CAST(json_extract(cat.metadata,'$.rating') AS REAL) DESC";
+
+fn titled(pool: &Pool, which: &str, q: &str) -> Result<Option<TitleFull>> {
     let sql = format!(
         "{CAT_CTE}SELECT id,title,year,kind,metadata,genres,overview,directors,actors FROM cat \
-         WHERE id = ?1 OR title = ?1 COLLATE NOCASE \
-         ORDER BY (id = ?1) DESC, CAST(json_extract(cat.metadata,'$.rating') AS REAL) DESC LIMIT 1"
+         WHERE {which} LIMIT 1"
     );
-    pool.query_optional(&sql, params![q], |r| {
-        let meta = parse_metadata(r.get::<_, Option<String>>(4)?);
-        let full = full_from(r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, meta);
-        let written = r.get::<_, Option<String>>(7)?;
-        Ok(TitleFull {
-            genres: list_in(r.get(5)?),
-            overview: r.get(6)?,
-            directors: written.map_or(full.directors, |names| list_in(Some(names))),
-            cast: names_in(r.get(8)?),
-            ..full
-        })
+    pool.query_optional(&sql, params![q], shown_in_full)
+}
+
+fn shown_in_full(row: &Row<'_>) -> rusqlite::Result<TitleFull> {
+    let fetched = fetched(row)?;
+    let written = row.get::<_, Option<String>>(7)?;
+    Ok(TitleFull {
+        genres: list_in(row.get(5)?),
+        overview: row.get(6)?,
+        directors: written.map_or(fetched.directors, |names| list_in(Some(names))),
+        cast: names_in(row.get(8)?),
+        ..fetched
     })
+}
+
+fn fetched(row: &Row<'_>) -> rusqlite::Result<TitleFull> {
+    let meta = parse_metadata(row.get(4)?);
+    Ok(full_from(
+        row.get(0)?,
+        row.get(1)?,
+        row.get(2)?,
+        row.get(3)?,
+        meta,
+    ))
 }
 
 fn list_in(json: Option<String>) -> Vec<String> {

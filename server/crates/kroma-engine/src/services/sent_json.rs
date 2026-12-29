@@ -4,12 +4,20 @@
 use std::io::Write;
 use std::sync::OnceLock;
 
+use anyhow::Result;
 use bytes::Bytes;
 use flate2::Compression;
 use flate2::write::GzEncoder;
+use serde::Serialize;
 
-const GZIP_LEVEL: u32 = 6;
-const BROTLI_QUALITY: i32 = 4;
+struct Effort {
+    gzip: u32,
+    brotli: i32,
+}
+
+const HELD: Effort = Effort { gzip: 6, brotli: 4 };
+const PASSING: Effort = Effort { gzip: 4, brotli: 2 };
+const LARGEST_WINDOW: i32 = 22;
 
 /// How a body travels, as `Content-Encoding` names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,9 +38,19 @@ impl Encoding {
     }
 }
 
+/// `body` in `encoding`, for the one answer it is sent in: half the work of a
+/// held body's, for the same size within a tenth. Blocking: a large body takes
+/// milliseconds.
+pub fn compressed_once(body: Bytes, encoding: Encoding) -> Bytes {
+    match encoding {
+        Encoding::Identity => body,
+        Encoding::Gzip => gzip(&body, &PASSING),
+        Encoding::Brotli => brotli(&body, &PASSING),
+    }
+}
+
 /// A JSON body as it is sent, with its gzip and brotli forms each made the
-/// first time a client asks for it and kept beside it. The levels are those a
-/// response compressed on the way out gets, so a held body is the same bytes.
+/// first time a client asks for it and kept beside it.
 pub struct SentJson {
     json: Bytes,
     gzip: OnceLock<Bytes>,
@@ -40,6 +58,11 @@ pub struct SentJson {
 }
 
 impl SentJson {
+    /// `value` as JSON.
+    pub fn of(value: &impl Serialize) -> Result<Self> {
+        Ok(Self::new(serde_json::to_vec(value)?))
+    }
+
     pub fn new(json: Vec<u8>) -> Self {
         Self {
             json: Bytes::from(json),
@@ -53,8 +76,8 @@ impl SentJson {
     pub fn in_encoding(&self, encoding: Encoding) -> Bytes {
         match encoding {
             Encoding::Identity => self.json.clone(),
-            Encoding::Gzip => self.gzip.get_or_init(|| gzip(&self.json)).clone(),
-            Encoding::Brotli => self.brotli.get_or_init(|| brotli(&self.json)).clone(),
+            Encoding::Gzip => self.gzip.get_or_init(|| gzip(&self.json, &HELD)).clone(),
+            Encoding::Brotli => self.brotli.get_or_init(|| brotli(&self.json, &HELD)).clone(),
         }
     }
 
@@ -76,22 +99,28 @@ impl SentJson {
     }
 }
 
-fn gzip(json: &[u8]) -> Bytes {
-    let mut encoder = GzEncoder::new(Vec::new(), Compression::new(GZIP_LEVEL));
-    let written = encoder.write_all(json).and_then(|()| encoder.finish());
+fn gzip(body: &[u8], effort: &Effort) -> Bytes {
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::new(effort.gzip));
+    let written = encoder.write_all(body).and_then(|()| encoder.finish());
     Bytes::from(written.expect("compressing into memory cannot fail"))
 }
 
-fn brotli(json: &[u8]) -> Bytes {
+fn brotli(body: &[u8], effort: &Effort) -> Bytes {
     let params = brotli::enc::BrotliEncoderParams {
-        quality: BROTLI_QUALITY,
-        size_hint: json.len(),
+        quality: effort.brotli,
+        lgwin: window_over(body.len()),
+        size_hint: body.len(),
         ..Default::default()
     };
     let mut compressed = Vec::new();
-    brotli::BrotliCompress(&mut &json[..], &mut compressed, &params)
+    brotli::BrotliCompress(&mut &body[..], &mut compressed, &params)
         .expect("compressing into memory cannot fail");
     Bytes::from(compressed)
+}
+
+fn window_over(len: usize) -> i32 {
+    let bits = usize::BITS - (len + 16).leading_zeros();
+    i32::try_from(bits).map_or(LARGEST_WINDOW, |bits| bits.clamp(10, LARGEST_WINDOW))
 }
 
 #[cfg(test)]

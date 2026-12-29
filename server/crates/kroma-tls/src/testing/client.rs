@@ -4,10 +4,12 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream};
 use std::sync::Arc;
 
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+use rustls::crypto::aws_lc_rs::default_provider;
+use rustls::crypto::{CryptoProvider, SupportedKxGroup};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{
-    ClientConfig, ClientConnection, Connection, DigitallySignedStruct, RootCertStore, ServerConfig,
-    ServerConnection, SignatureScheme,
+    ClientConfig, ClientConnection, Connection, DigitallySignedStruct, HandshakeKind,
+    RootCertStore, ServerConfig, ServerConnection, SignatureScheme,
 };
 
 use crate::shown::{Shown, Side};
@@ -24,7 +26,7 @@ pub(crate) fn shown_by(
     name: ServerName<'static>,
     protocols: &[&[u8]],
 ) -> Option<Vec<u8>> {
-    let mut client = believing();
+    let mut client = believing(default_provider());
     client.alpn_protocols = protocols.iter().map(|protocol| protocol.to_vec()).collect();
     let client = handshake(server, client, name)?;
     Some(client.peer_certificates()?.first()?.to_vec())
@@ -37,7 +39,8 @@ pub(crate) fn shown_by(
 )]
 pub(crate) fn shown_at(at: SocketAddr) -> Option<Vec<u8>> {
     let mut wire = TcpStream::connect(at).ok()?;
-    let mut client = ClientConnection::new(Arc::new(believing()), at.ip().into()).ok()?;
+    let mut client =
+        ClientConnection::new(Arc::new(believing(default_provider())), at.ip().into()).ok()?;
     client.complete_io(&mut wire).ok()?;
     Some(client.peer_certificates()?.first()?.to_vec())
 }
@@ -45,7 +48,7 @@ pub(crate) fn shown_at(at: SocketAddr) -> Option<Vec<u8>> {
 /// Whether a client that trusts `roots` accepts this server as `host`, a name or
 /// an address.
 pub(crate) fn trusted_as(shown: &Arc<Shown>, host: &str, roots: RootCertStore) -> bool {
-    let client = trusting()
+    let client = trusting(default_provider())
         .with_root_certificates(roots)
         .with_no_client_auth();
     let config = shown.config(Side::Internet).expect("a configuration");
@@ -53,15 +56,30 @@ pub(crate) fn trusted_as(shown: &Arc<Shown>, host: &str, roots: RootCertStore) -
     handshake(config, client, host).is_some()
 }
 
-fn believing() -> ClientConfig {
-    trusting()
+/// How the handshake went of a client that knows `groups` and no other.
+pub(crate) fn went_with(
+    server: Arc<ServerConfig>,
+    groups: &[&'static dyn SupportedKxGroup],
+) -> Option<HandshakeKind> {
+    let client = believing(CryptoProvider {
+        kx_groups: groups.to_vec(),
+        ..default_provider()
+    });
+    let anywhere = IpAddr::from(Ipv4Addr::new(192, 0, 2, 1)).into();
+    handshake(server, client, anywhere)?.handshake_kind()
+}
+
+fn believing(provider: CryptoProvider) -> ClientConfig {
+    trusting(provider)
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(AnyCertificate))
         .with_no_client_auth()
 }
 
-fn trusting() -> rustls::ConfigBuilder<ClientConfig, rustls::WantsVerifier> {
-    ClientConfig::builder_with_provider(Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
+fn trusting(
+    provider: CryptoProvider,
+) -> rustls::ConfigBuilder<ClientConfig, rustls::WantsVerifier> {
+    ClientConfig::builder_with_provider(Arc::new(provider))
         .with_safe_default_protocol_versions()
         .expect("protocol versions")
 }
@@ -127,7 +145,7 @@ impl ServerCertVerifier for AnyCertificate {
     }
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
-        rustls::crypto::aws_lc_rs::default_provider()
+        default_provider()
             .signature_verification_algorithms
             .supported_schemes()
     }

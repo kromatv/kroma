@@ -21,10 +21,16 @@ pub fn library_stats(pool: &Pool) -> Result<Vec<kroma_domain::LibraryStat>> {
     )
 }
 
+/// Every table [`total_media_bytes`] reads.
+pub const MEDIA_BYTES_FROM: &[&str] = &["files"];
+
 /// Total bytes across all indexed files (the "Utilisé" storage stat).
 pub fn total_media_bytes(pool: &Pool) -> Result<i64> {
     pool.value("SELECT COALESCE(SUM(size),0) FROM files", [])
 }
+
+/// Every table [`metadata_counts`] reads.
+pub const DESCRIBED_FROM: &[&str] = &["items", "shows", "item_vectors"];
 
 /// Counts for the cache panel: `(enriched items, enriched shows, embeddings)`
 /// how many movies/videos and shows carry resolved TMDB metadata, and how many

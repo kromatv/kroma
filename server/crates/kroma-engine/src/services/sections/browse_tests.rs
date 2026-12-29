@@ -210,7 +210,7 @@ fn a_page_with_nothing_of_its_kind_has_no_section() {
     let shows = bands(&state, &state.db, ask(Browse::Shows));
 
     let items: Vec<&SectionItem> = films.iter().flat_map(|s| &s.items).collect();
-    assert!(films.len() > 1, "{films:?}");
+    assert!(films.len() > 1, "{:?}", films.as_slice());
     assert!(items.iter().all(|item| matches!(item, SectionItem::Movie { .. })));
     assert!(shows.is_empty());
 }

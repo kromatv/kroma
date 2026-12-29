@@ -1,5 +1,5 @@
 import type { KromaClient } from '@kromatv/client';
-import type { MediaItem, SearchHit, Show } from '@kromatv/client/media';
+import type { MediaCard, SearchHit, Show } from '@kromatv/client/media';
 import { personInvolvement, posterColors } from '@kromatv/core';
 import { useMemo } from 'react';
 import { type TvNav, useClient, useNav } from '#tv/shared/navigation/router';
@@ -25,7 +25,7 @@ function showCard(show: Show, { client, nav, hold }: CardActions): GridCard {
   };
 }
 
-function movieCard(item: MediaItem, { client, nav, hold }: CardActions): GridCard {
+function movieCard(item: MediaCard, { client, nav, hold }: CardActions): GridCard {
   return {
     id: item.id,
     title: item.title,

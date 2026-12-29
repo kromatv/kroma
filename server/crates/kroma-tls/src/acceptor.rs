@@ -3,7 +3,7 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use axum_server::accept::Accept;
+use axum_server::accept::{Accept, NoDelayAcceptor};
 use axum_server::tls_rustls::{RustlsAcceptor, RustlsConfig};
 use tokio::net::TcpStream;
 
@@ -11,16 +11,18 @@ use crate::shown::{Shown, Side};
 
 /// Ends TLS with the certificate the caller can check: the self-signed one, by
 /// which the devices of the house already know this server, for a private
-/// address, and the signed one for the internet.
+/// address, and the signed one for the internet. What is written leaves at once.
 #[derive(Clone)]
 pub struct ByPeer {
-    house: RustlsAcceptor,
-    internet: RustlsAcceptor,
+    house: AtOnce,
+    internet: AtOnce,
 }
 
-fn facing(shown: &Arc<Shown>, side: Side) -> anyhow::Result<RustlsAcceptor> {
+type AtOnce = RustlsAcceptor<NoDelayAcceptor>;
+
+fn facing(shown: &Arc<Shown>, side: Side) -> anyhow::Result<AtOnce> {
     let config = RustlsConfig::from_config(shown.config(side)?);
-    Ok(RustlsAcceptor::new(config))
+    Ok(RustlsAcceptor::new(config).acceptor(NoDelayAcceptor))
 }
 
 impl ByPeer {
@@ -42,7 +44,7 @@ impl ByPeer {
         })
     }
 
-    fn facing(&self, side: Side) -> &RustlsAcceptor {
+    fn facing(&self, side: Side) -> &AtOnce {
         match side {
             Side::House => &self.house,
             Side::Internet => &self.internet,
@@ -58,9 +60,9 @@ fn side_of(peer: std::io::Result<SocketAddr>) -> Side {
 }
 
 impl<S> Accept<TcpStream, S> for ByPeer {
-    type Stream = <RustlsAcceptor as Accept<TcpStream, S>>::Stream;
+    type Stream = <AtOnce as Accept<TcpStream, S>>::Stream;
     type Service = S;
-    type Future = <RustlsAcceptor as Accept<TcpStream, S>>::Future;
+    type Future = <AtOnce as Accept<TcpStream, S>>::Future;
 
     fn accept(&self, stream: TcpStream, service: S) -> Self::Future {
         self.facing(side_of(stream.peer_addr()))
@@ -73,6 +75,21 @@ mod tests {
     use super::*;
     use crate::shown::certified;
     use crate::testing::{own_certificate, shown_at, shown_to};
+
+    #[tokio::test]
+    async fn an_answer_is_not_held_back_for_the_one_before_it() {
+        let folder = kroma_testing::temp_dir("at-once");
+        let door = ByPeer::new(&own_certificate(folder.path())).unwrap();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = listener.local_addr().unwrap();
+        let caller = tokio::task::spawn_blocking(move || shown_at(at));
+
+        let (stream, _) = listener.accept().await.unwrap();
+        let (stream, ()) = door.accept(stream, ()).await.unwrap();
+
+        assert!(stream.get_ref().0.nodelay().unwrap());
+        assert!(caller.await.unwrap().is_some());
+    }
 
     async fn shown_through(door: impl Accept<TcpStream, ()>) -> Option<Vec<u8>> {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

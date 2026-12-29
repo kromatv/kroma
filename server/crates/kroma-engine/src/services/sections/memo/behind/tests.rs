@@ -1,19 +1,19 @@
 use std::sync::Arc;
 
 use super::*;
-use crate::model::Section;
 use crate::services::sections::memo::store_tests::stamp;
 use crate::services::sections::memo::{Recalled, FRESH_FOR_MS};
+use crate::services::sections::Served;
 use crate::test_support::test_state;
 
-type Home = Arc<Vec<Section>>;
+type Home = Arc<Served>;
 
 fn rebuilt() -> Recipe<Home, impl FnOnce(&SharedState, &Pool, &Key) -> Option<Home> + Send + 'static>
 {
     Recipe::new(
         |memo| &memo.sections,
         Key::new("ann", "en"),
-        |_, _, _| Some(Arc::new(Vec::new())),
+        |_, _, _| Some(Arc::default()),
     )
 }
 

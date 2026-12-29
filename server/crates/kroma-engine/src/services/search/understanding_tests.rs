@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use super::engine::{Asker, SearchEngine};
 use super::tests::{episode, ids, meta, movie, show};
@@ -222,7 +223,7 @@ fn a_title_the_asker_is_watching_comes_before_its_namesake() {
     let asker = Asker {
         visible: &|_| true,
         titles: None,
-        favoured: &favoured,
+        favoured: Arc::new(favoured),
     };
 
     let answer = e.answer("fargo", 5, &asker);
@@ -238,7 +239,7 @@ fn a_title_in_a_library_the_asker_cannot_see_does_not_take_a_place() {
     let asker = Asker {
         visible: &|library| library == "lib",
         titles: None,
-        favoured: &HashMap::new(),
+        favoured: Arc::default(),
     };
 
     let answer = e.answer("fargo", 1, &asker);
@@ -260,8 +261,8 @@ fn a_title_kept_from_the_profile_does_not_take_a_place_and_its_episodes_answer_a
     let titles = HashSet::from(["seen".to_string(), "other".to_string()]);
     let asker = Asker {
         visible: &|_| true,
-        titles: Some(&titles),
-        favoured: &HashMap::new(),
+        titles: Some(Arc::new(titles)),
+        favoured: Arc::default(),
     };
 
     let answer = e.answer("fargo", 5, &asker);
@@ -284,7 +285,7 @@ fn a_name_answers_with_the_person_as_well_as_their_titles() {
     let asker = Asker {
         visible: &|_| true,
         titles: None,
-        favoured: &HashMap::new(),
+        favoured: Arc::default(),
     };
 
     let answer = e.answer("tom hardy", 5, &asker);

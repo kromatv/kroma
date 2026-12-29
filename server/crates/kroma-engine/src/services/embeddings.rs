@@ -47,7 +47,7 @@ pub fn meta(point: &Point) -> Meta {
 // Tolerant on purpose: the module ships on its own tag, so a field it stops
 // sending has to fall back to the "nothing answers" value rather than break the
 // call.
-#[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Meta {
     pub dim: usize,
