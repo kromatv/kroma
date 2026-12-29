@@ -90,6 +90,11 @@ impl HomeRows {
         Self { point, catalogs }
     }
 
+    /// Whether a module adds rows to the homes.
+    pub fn are_added(&self) -> bool {
+        !self.point.answering().is_empty()
+    }
+
     /// Every answering module's rows for `user_id`, in `locale`: at most
     /// [`MAX_ROWS`] from each and [`MAX_ALL_ROWS`] in all, of at most
     /// [`MAX_IDS`] titles. The modules are asked in the order `arrangement`

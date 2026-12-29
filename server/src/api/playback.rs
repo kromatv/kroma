@@ -4,9 +4,11 @@
 
 use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
+use axum::middleware::from_fn;
 use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
 
+use crate::api::etag;
 use crate::api::util::{query, Answer};
 use crate::api::visibility::{self, AuthViewer};
 use crate::db::Pool;
@@ -29,8 +31,7 @@ pub fn routes() -> Router<SharedState> {
         .route("/shows/{id}/up-next", get(up_next::up_next))
         .route("/items/{id}/next", get(up_next::next_episode))
         .route("/items/{id}/following", get(up_next::following_episodes))
-        .route("/progress", get(progress::list_progress))
-        .route("/continue", get(progress::continue_watching))
+        .merge(lists())
         .route(
             "/progress/{id}",
             get(progress::get_progress)
@@ -46,6 +47,13 @@ pub fn routes() -> Router<SharedState> {
             "/playback/stop",
             post(heartbeat::stop).layer(DefaultBodyLimit::max(heartbeat::MAX_BEAT_BYTES)),
         )
+}
+
+fn lists() -> Router<SharedState> {
+    Router::new()
+        .route("/progress", get(progress::list_progress))
+        .route("/continue", get(progress::continue_watching))
+        .route_layer(from_fn(etag::revalidate))
 }
 
 fn marks() -> Router<SharedState> {

@@ -5,23 +5,23 @@ use std::sync::Arc;
 use axum::extract::{Path, Request, State};
 use axum::handler::HandlerWithoutStateExt;
 use axum::http::StatusCode;
-use axum::middleware::{Next, from_fn_with_state};
+use axum::middleware::{Next, from_fn, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Router};
 use kroma_module_supervisor::Supervisor;
 use tower::ServiceExt;
-use tower_http::compression::predicate::{NotForContentType, Predicate};
+use tower_http::compression::predicate::{NotForContentType, Predicate, SizeAbove};
 use tower_http::compression::{CompressionLayer, DefaultPredicate};
 use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 
 use super::admin::module_dev::DevEntries;
-use super::spa::{accepts_html, spa_cache_headers};
+use super::spa::{accepts_html, earlier_part, spa_cache_headers};
 use super::{
     accounts, admin, avatars, cast, chapters, chosen_art, diagnostics, direct, discover, handoff, home,
     images, inbound, invites, mail, media, metadata, modules, monitoring, notifications,
     online_subs, opening, origin, passkeys, people, pin, playback, plugin, presence, profiling, recommend,
-    releases, rematch, remote_art, reports, requests, search, server_status, splash, sso, stream, suggest,
+    releases, rematch, remote_art, reports, requests, search, sent, server_status, splash, sso, stream, suggest,
     themes, title_edits, together, trailers, ui_actions, ws,
 };
 use crate::api::error::json_error;
@@ -88,8 +88,9 @@ pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
     // `<data>/modules/<id>/fe/` at `/modules/<id>/*`, same origin as the API and
     // BEFORE the SPA fallback so an installed remote's `remoteEntry.js` resolves.
     let cors = origin::cors(&state.config, state.direct.origins());
+    let api = api.fallback(no_such_route).layer(from_fn(sent::encode));
     let app = Router::new()
-        .nest("/api", api.fallback(no_such_route))
+        .nest("/api", api)
         .merge(plugin::asset_routes())
         .layer(cors);
     let app = with_web_shell(app, &state);
@@ -98,6 +99,7 @@ pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
     // default predicate skips.
     let compression = CompressionLayer::new().compress_when(
         DefaultPredicate::new()
+            .and(SizeAbove::new(sent::WORTH_COMPRESSING))
             .and(NotForContentType::new("video/"))
             .and(NotForContentType::new("audio/"))
             .and(NotForContentType::new("application/vnd.apple.mpegurl")),
@@ -105,7 +107,7 @@ pub fn router(state: SharedState, supervisor: Arc<Supervisor>) -> Router {
 
     app.layer(compression)
         .layer(from_fn_with_state(state.clone(), inbound::tally))
-        .layer(axum::middleware::from_fn(spa_cache_headers))
+        .layer(from_fn(spa_cache_headers))
         .layer(TraceLayer::new_for_http())
         .with_state(state)
 }
@@ -201,7 +203,8 @@ async fn no_such_route() -> StatusCode {
 }
 
 fn with_web_shell(app: Router<SharedState>, state: &SharedState) -> Router<SharedState> {
-    // A page navigation falls back to the shell; any other miss is a 404. `precompressed_*` serves
+    // A page navigation falls back to the shell; any other miss is a 404, but for a part an
+    // earlier build had, which a tab still open on it asks for. `precompressed_*` serves
     // the build's `.br` and `.gz` files, which cost the NAS no CPU. No KROMA_WEB_DIR in
     // development.
     let Some(web_dir) = state.config.web_dir.clone() else {
@@ -214,7 +217,7 @@ fn with_web_shell(app: Router<SharedState>, state: &SharedState) -> Router<Share
     let state = state.clone();
     let navigation_only = move |req: Request| async move {
         if !accepts_html(req.headers()) {
-            return StatusCode::NOT_FOUND.into_response();
+            return earlier_part(&state.config, req).await;
         }
         if opening::may_open_on_sign_in(&req) {
             if let Some(page) = opening::page(&state, &shell_path).await {

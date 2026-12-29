@@ -105,7 +105,7 @@ export function UpNextCard({
     320,
   );
   return (
-    <Pressable onPress={onPlayNext} style={[s.upNext, { bottom }]}>
+    <Pressable accessibilityRole="button" onPress={onPlayNext} style={[s.upNext, { bottom }]}>
       <FadeImage uri={thumb} seed={next.id} radius={cornerRadius.xs} style={s.upNextThumb} />
       <Box style={s.upNextText}>
         <Text style={s.upNextLabel}>{t('player.nextEpisode')}</Text>

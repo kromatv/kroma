@@ -5,6 +5,8 @@ use std::sync::Arc;
 use super::*;
 use crate::Unmetered;
 
+mod made;
+
 #[derive(Clone, Default)]
 struct Delivered(Arc<AtomicU64>);
 

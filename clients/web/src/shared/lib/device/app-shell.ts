@@ -75,11 +75,16 @@ export async function forgetShell(): Promise<void> {
   await caches.delete(CACHE);
 }
 
+/** Whether the server hands out the app's document now. */
+export async function isAppServed(): Promise<boolean> {
+  const answer = await Promise.race([askShell(), later(ANSWER_MS)]);
+  return answer !== undefined && !isDown(answer);
+}
+
 /** Has the next visit start from the server's current build. A server that does
  *  not answer has none to start from, so what is kept stays. */
 export async function forgetForNewest(): Promise<void> {
-  const answer = await Promise.race([askShell(), later(ANSWER_MS)]);
-  if (answer && !isDown(answer)) {
+  if (await isAppServed()) {
     await forgetShell();
   }
 }

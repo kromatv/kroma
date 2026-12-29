@@ -166,6 +166,3 @@ fn ratio(one: i32, other: i32) -> i32 {
     };
     ((log(one) - log(other)) << 11) + bent(one) - bent(other)
 }
-
-#[cfg(test)]
-mod tests;

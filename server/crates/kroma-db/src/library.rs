@@ -4,6 +4,9 @@ use super::{Pool, Result};
 
 use kroma_domain::{Library, LibraryKind};
 
+/// Every table [`list_libraries`] reads.
+pub const LIBRARIES_FROM: &[&str] = &["libraries", "items"];
+
 pub fn list_libraries(pool: &Pool) -> Result<Vec<Library>> {
     pool.query_map(
         "SELECT id,name,kind,path,(SELECT COUNT(*) FROM items i WHERE i.library=l.id) \

@@ -28,6 +28,7 @@ struct Begun {
 }
 
 impl Habits {
+    #[tracing::instrument(level = "trace", skip_all, name = "Habits::read")]
     pub fn read(catalog: &Catalog, history: &HashMap<String, Engagement>, now: i64) -> Self {
         let weighed: Vec<(&Title, &Engagement, f32)> = history
             .iter()

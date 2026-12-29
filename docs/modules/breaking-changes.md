@@ -65,5 +65,11 @@ one.
 | `GoogleCastTextTrack` | nothing: the server sends the subtitles |
 | `notificationData`, `EventWithData`, `MediaAddedData`, `MediaEpisodeData`, `ReportEventData`, `JobFailedData`, `KnownSubjectKind` | the notification's `data`, parsed with a schema of yours |
 
+**A search and a person's titles come as cards.** `client.media.search` and
+`client.media.people` give each film and episode as a `MediaCard`: the title,
+its picture, its languages, and the series, season and number of an episode.
+`client.media.item(id)` reads the rest: the files, the tracks and the cast.
+`EpisodeHit` is gone, and `SearchHit` says what both answer with.
+
 **A glass of your own** given to `configureKit` or `KitProvider` now also
 receives `kind`, a pane or a lens.

@@ -2,8 +2,12 @@ import type { Release } from '#site/lib/release-feed';
 import { classify } from '#site/lib/release-targets';
 import { type SiteDownload, toDownload } from '#site/lib/releases';
 
-/** The two rolling prereleases CI publishes to. Neither is a version of the product. */
-export const ROLLING_TAG = { canary: 'canary', desktop: 'desktop-latest' } as const;
+/** The rolling prereleases CI publishes to. None is a version of the product. */
+export const ROLLING_TAG = {
+  canary: 'canary',
+  desktop: 'desktop-latest',
+  steamdeck: 'steamdeck-latest',
+} as const;
 
 export interface ChannelBuild {
   /** `0.1.39`, read off the files themselves, or null when they name none. */
@@ -99,17 +103,14 @@ export function toChannelBuilds(raw: Release | undefined): ChannelBuild[] {
 /**
  * Every build CI has published that no version carries, newest first.
  *
- * Both rolling tags in one list: the fleet a push cut and the server package
- * and desktop installers it left behind are the same kind of thing, and the
- * version each one names is what tells them apart. Read from the same feed the
+ * Every rolling tag in one list: the fleet a push cut and the server package,
+ * desktop installers and Steam Deck app it left behind are the same kind of
+ * thing, and the version each one names is what tells them apart. Read from the same feed the
  * archive is built from, so the channel is part of the prerendered page and
  * costs neither a request nor a token.
  */
 export function toCanaryBuilds(feed: readonly Release[]): ChannelBuild[] {
-  const byTag = (tag: string) => feed.find((r) => r.tag_name === tag);
-
-  return [
-    ...toChannelBuilds(byTag(ROLLING_TAG.canary)),
-    ...toChannelBuilds(byTag(ROLLING_TAG.desktop)),
-  ].sort((a, b) => Date.parse(b.builtAt) - Date.parse(a.builtAt));
+  return Object.values(ROLLING_TAG)
+    .flatMap((tag) => toChannelBuilds(feed.find((r) => r.tag_name === tag)))
+    .sort((a, b) => Date.parse(b.builtAt) - Date.parse(a.builtAt));
 }

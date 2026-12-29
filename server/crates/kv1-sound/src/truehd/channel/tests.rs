@@ -164,3 +164,25 @@ fn a_way_to_foretell_that_no_coder_writes_is_refused() {
         None
     );
 }
+
+#[test]
+fn a_channel_may_be_foretold_from_nothing_at_all() {
+    let from_sound = [(1, 1), (0, 4)];
+    let from_errors = [
+        (1, 1),
+        (1, 4),
+        (0, 4),
+        (1, 5),
+        (0, 3),
+        (0, 1),
+        (1, 1),
+        (0, 4),
+        (9, 4),
+    ];
+    let rest = [(0, 1), (0, 2), (24, 5)];
+
+    let (coding, _) = changed(&[&from_sound[..], &from_errors, &rest].concat()).expect("a coding");
+
+    assert_eq!(coding.from_sound, Foretold::NOTHING);
+    assert_eq!(coding.errors, Some([0; ERRORS]));
+}

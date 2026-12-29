@@ -35,6 +35,7 @@ impl PartOfDay {
 }
 
 impl Context {
+    #[tracing::instrument(level = "trace", skip_all, name = "Context::build")]
     pub fn build(
         pool: &Pool,
         (user_id, now): (&str, OffsetDateTime),

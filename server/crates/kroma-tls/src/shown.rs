@@ -4,12 +4,13 @@ use std::sync::{Arc, PoisonError, RwLock};
 
 use anyhow::{Context, Result};
 use rustls::ServerConfig;
-use rustls::crypto::aws_lc_rs::default_provider;
 use rustls::crypto::aws_lc_rs::sign::any_supported_type;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use rustls::server::{ClientHello, ResolvesServerCert};
 use rustls::sign::CertifiedKey;
+
+use crate::provider::listening_provider;
 
 /// The protocol a certificate authority speaks, and nobody else, when it checks
 /// that this server answers at the address it asks a certificate for (RFC 8737).
@@ -109,7 +110,7 @@ pub(crate) fn is_a_check(hello: &ClientHello<'_>) -> bool {
 
 /// The configuration of a listener whose certificates `resolver` chooses.
 pub(crate) fn config_with(resolver: impl ResolvesServerCert + 'static) -> Result<Arc<ServerConfig>> {
-    let mut config = ServerConfig::builder_with_provider(Arc::new(default_provider()))
+    let mut config = ServerConfig::builder_with_provider(Arc::new(listening_provider()))
         .with_safe_default_protocol_versions()?
         .with_no_client_auth()
         .with_cert_resolver(Arc::new(resolver));

@@ -1,3 +1,4 @@
+use std::borrow::Borrow;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -109,8 +110,8 @@ pub(super) fn finish(state: &SharedState, user: &str, id: &str) {
     test_support::seed_play(state, user, id, now_secs() - 3_600);
 }
 
-pub(super) fn row<'a>(sections: &'a [Section], id: &str) -> Option<&'a Section> {
-    sections.iter().find(|s| s.id == id)
+pub(super) fn row<'a>(sections: &'a [impl Borrow<Section>], id: &str) -> Option<&'a Section> {
+    sections.iter().map(Borrow::borrow).find(|s| s.id == id)
 }
 
 pub(super) fn ids_of(section: &Section) -> Vec<&str> {
