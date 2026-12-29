@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use axum::http::{StatusCode, header};
 use serde_json::json;
 
-use crate::api::test_support::{TestApp, fetch, raw, test_app};
+use crate::api::test_support::{TestApp, fetch, test_app};
 use crate::model::{MediaItem, Metadata};
 
 fn demo_episode() -> MediaItem {
@@ -187,7 +187,7 @@ async fn a_sized_image_whose_file_went_away_is_served_whole_then_looked_up_again
 const W500_WEBP: &[u8] = b"RIFF\xfa\x02\0\0WEBPVP8 \xee\x02\0\0PT\0\x9d\x01\x2a\xf4\x01\xee\x02";
 
 async fn kept_for(t: &TestApp, uri: &str) -> (StatusCode, String, serde_json::Value) {
-    let (status, headers, body) = raw(&t.app, "GET", uri, None, None, &[]).await;
+    let (status, headers, body) = t.signed_out().get_with(uri, &[]).await;
     let kept = headers[header::CACHE_CONTROL].to_str().expect("ascii");
     (status, kept.to_string(), body)
 }

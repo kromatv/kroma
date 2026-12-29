@@ -33,7 +33,7 @@ async fn announce_from_a_browser_at(t: &TestApp, device_id: &str, origin: &str) 
 
 async fn allowed_to_read(t: &TestApp, origin: &str) -> Option<String> {
     let headers = [("origin", origin)];
-    let (_, answered, _) = raw(&t.app, "GET", "/api/auth/config", None, None, &headers).await;
+    let (_, answered, _) = t.signed_out().get_with("/api/auth/config", &headers).await;
     named(&answered, "access-control-allow-origin")
 }
 

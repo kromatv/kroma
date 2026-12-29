@@ -5,8 +5,7 @@ use kroma_engine::services::home_rows::POINT;
 use serde_json::{Value, json};
 
 use crate::api::test_support::{
-    TestApp, demo_library_ids, grant_libraries, hold_at, installed_module, raw,
-    test_app_with_home_rows,
+    TestApp, demo_library_ids, grant_libraries, hold_at, installed_module, test_app_with_home_rows,
 };
 use crate::model::{Kind, MaturityLevel};
 use crate::services::demo::demo_data;
@@ -53,7 +52,7 @@ fn picking_every_title() -> TestApp {
 
 async fn home_of(t: &TestApp, token: &str, language: &str) -> Value {
     let headers = [("accept-language", language)];
-    let (_, _, home) = raw(&t.app, "GET", "/api/home", Some(token), None, &headers).await;
+    let (_, _, home) = t.signed_in(token).get_with("/api/home", &headers).await;
     home
 }
 

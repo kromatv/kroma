@@ -191,6 +191,23 @@ async fn the_homes_are_built_ahead_once_the_modules_are_up() {
     assert!(built.is_ok());
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_told_to_stop_while_its_modules_start_sets_nothing_more_going() {
+    let t = quiet_app();
+    let held = Arc::strong_count(&t.supervisor);
+    t.supervisor.stop_all();
+
+    start_modules(&t.state, &t.supervisor);
+    let let_go = tokio::time::timeout(Duration::from_secs(10), async {
+        while Arc::strong_count(&t.supervisor) > held {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await;
+
+    assert!(let_go.is_ok());
+}
+
 #[tokio::test]
 async fn plain_http_serves_the_app_unless_the_admin_sends_it_on_to_https() {
     let t = quiet_app();

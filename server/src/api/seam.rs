@@ -122,23 +122,18 @@ mod tests {
             r#", "consumes": [{ "point": "com.example.absent/p" }]"#,
         );
 
-        let (callback, _, _) = raw(
-            &t.seam,
-            "GET",
-            "/api/_host/enabled?id=tv.kroma.vpn",
-            Some("test-host-token"),
-            None,
-            &[],
-        )
-        .await;
-        let (proxy, body) = text(
-            &t.seam,
-            "GET",
-            "/api/module/com.example.absent/_port/com.example.absent/p/m",
-            Some(&caller),
-            None,
-        )
-        .await;
+        let (callback, _) = t
+            .module("test-host-token")
+            .get("/api/_host/enabled?id=tv.kroma.vpn")
+            .await;
+        let (proxy, body) = t
+            .module(&caller)
+            .text(
+                "GET",
+                "/api/module/com.example.absent/_port/com.example.absent/p/m",
+                None,
+            )
+            .await;
 
         assert_eq!(callback, StatusCode::OK);
         assert_eq!(
@@ -179,14 +174,14 @@ mod tests {
         let t = test_app();
         let caller = caller_of_one_point_of_the_peer(&t);
 
-        let (status, carried) = text(
-            &t.seam,
-            "POST",
-            "/api/module/tv.kroma.peer/_port/tv.kroma.peer/one/ping",
-            Some(&caller),
-            None,
-        )
-        .await;
+        let (status, carried) = t
+            .module(&caller)
+            .text(
+                "POST",
+                "/api/module/tv.kroma.peer/_port/tv.kroma.peer/one/ping",
+                None,
+            )
+            .await;
 
         assert_eq!(status, StatusCode::OK);
         assert_eq!(carried, format!("Bearer {}", t.supervisor.port_token(PEER)));
@@ -209,7 +204,7 @@ mod tests {
 
         for tail in tails {
             let uri = format!("/api/module/{PEER}/{tail}");
-            let (status, _) = text(&t.seam, "POST", &uri, Some(&caller), None).await;
+            let (status, _) = t.module(&caller).text("POST", &uri, None).await;
 
             assert_eq!(status, StatusCode::FORBIDDEN, "{tail}");
         }
@@ -222,14 +217,10 @@ mod tests {
         let uri = "/api/module/tv.kroma.peer/_port/tv.kroma.peer/one/ping";
 
         let (anonymous, _) = text(&t.seam, "POST", uri, None, None).await;
-        let (with_the_peers_token, _) = text(
-            &t.seam,
-            "POST",
-            uri,
-            Some(&t.supervisor.port_token(PEER)),
-            None,
-        )
-        .await;
+        let (with_the_peers_token, _) = t
+            .module(&t.supervisor.port_token(PEER))
+            .text("POST", uri, None)
+            .await;
 
         assert_eq!(anonymous, StatusCode::FORBIDDEN);
         assert_eq!(with_the_peers_token, StatusCode::FORBIDDEN);

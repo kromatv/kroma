@@ -10,8 +10,8 @@ use serde_json::json;
 use tokio::sync::Notify;
 
 use crate::api::test_support::{
-    demo_item_id, demo_show_id, household_where_the_viewer_only_sees_films, raw,
-    seed_playable_item, store_settings, stub_service, test_app, TestApp,
+    demo_item_id, demo_show_id, household_where_the_viewer_only_sees_films, seed_playable_item,
+    store_settings, stub_service, test_app, TestApp,
 };
 use crate::db;
 
@@ -48,9 +48,7 @@ async fn model_answering_after_two(polls: Arc<Notify>) -> (String, Arc<AtomicUsi
 async fn read_in(t: &TestApp, seed: &str, language: &str) -> serde_json::Value {
     let uri = format!("/api/items/{seed}/ai-suggest");
     let headers = [("accept-language", language)];
-    raw(&t.app, "GET", &uri, Some(&t.token), None, &headers)
-        .await
-        .2
+    t.owner().get_with(&uri, &headers).await.2
 }
 
 #[tokio::test]

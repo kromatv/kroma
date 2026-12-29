@@ -123,15 +123,11 @@ async fn the_bytes_of_a_title_that_passes_still_stream() {
     let young = seed_playable_item(&h.app.state, "Young", FILM);
     rate_item(&h.app.state.db, &young, &[("US", "G")]);
 
-    let (status, _headers, _) = raw(
-        &h.app.app,
-        "GET",
-        &ticketed(&format!("/api/items/{young}/stream"), &h.ticket),
-        None,
-        None,
-        &[],
-    )
-    .await;
+    let (status, _) = h
+        .app
+        .signed_out()
+        .get(&ticketed(&format!("/api/items/{young}/stream"), &h.ticket))
+        .await;
 
     assert_eq!(status, StatusCode::OK);
 }
