@@ -92,9 +92,8 @@ impl Draft {
         self
     }
 
-    pub(super) fn starting(mut self, starts: Starts) -> Self {
-        self.starts = starts;
-        self
+    pub(super) fn starting(self, starts: Starts) -> Self {
+        Self { starts, ..self }
     }
 
     pub(super) fn collection(mut self, reason: String) -> Self {
