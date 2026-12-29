@@ -75,6 +75,12 @@ describe('the About page', () => {
     expect(screen.getByText('abc1234')).toBeTruthy();
   });
 
+  it('is titled for a screen reader, which cannot read the logo', async () => {
+    await mount();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'About' })).toBeTruthy();
+  });
+
   it('links to the source code the app was built from', async () => {
     await mount();
 

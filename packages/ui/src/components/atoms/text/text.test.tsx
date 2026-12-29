@@ -56,6 +56,33 @@ describe('Text', () => {
     expect(getComputedStyle(screen.getByText('A noble family')).textAlign).not.toBe('left');
   });
 
+  it.each([
+    ['h1', '1'],
+    ['hero', '1'],
+    ['h2', '2'],
+    ['cardTitle', '2'],
+  ] as const)('ranks a header set in %s at level %s', (variant, level) => {
+    render(
+      <Text variant={variant} accessibilityRole="header">
+        Heat
+      </Text>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Heat' }).getAttribute('aria-level')).toBe(level);
+  });
+
+  it('is a heading of the level it is given, whatever its look', () => {
+    render(<Text level={3}>Cast</Text>);
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Cast' })).toBeTruthy();
+  });
+
+  it('is no heading where the caller asked for none', () => {
+    render(<Text variant="h1">Heat</Text>);
+
+    expect(screen.queryByRole('heading')).toBeNull();
+  });
+
   it('draws no halo under a string on the page ground', () => {
     render(<Text>Dune</Text>);
 

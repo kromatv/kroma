@@ -3,7 +3,7 @@
 // the screen rises with the focused control.
 
 import { createContext, type ReactNode, type Ref, useContext, useEffect, useState } from 'react';
-import { type StyleProp, View, type ViewStyle } from 'react-native';
+import { type StyleProp, View, type ViewProps, type ViewStyle } from 'react-native';
 import { style } from '#ui/core';
 import { WEB } from '../platform';
 
@@ -93,12 +93,19 @@ export function FocusLiftHost({ children }: Readonly<{ children: (held: boolean)
 export function FocusLiftView({
   style: worn,
   ref,
+  onLayout,
   children,
-}: Readonly<{ style?: StyleProp<ViewStyle>; ref?: Ref<View>; children: ReactNode }>) {
+}: Readonly<
+  Partial<Pick<ViewProps, 'onLayout'>> & {
+    style?: StyleProp<ViewStyle>;
+    ref?: Ref<View>;
+    children: ReactNode;
+  }
+>) {
   return (
     <FocusLiftHost>
       {(held) => (
-        <View ref={ref} style={[worn, held ? LIFTED : GROUNDED]}>
+        <View ref={ref} onLayout={onLayout} style={[worn, held ? LIFTED : GROUNDED]}>
           {children}
         </View>
       )}

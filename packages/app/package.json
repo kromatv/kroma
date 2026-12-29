@@ -33,7 +33,7 @@
     "@kromatv/site-meta": "workspace:*",
     "@kromatv/ui": "workspace:*",
     "@kromatv/widgets": "workspace:*",
-    "@tanstack/react-query": "^5.108.9"
+    "@tanstack/react-query": "^5.108.10"
   },
   "peerDependencies": {
     "react": "^19.3.0",

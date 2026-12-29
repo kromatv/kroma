@@ -10,11 +10,12 @@ use kroma_media::ffmpeg_run::Broken;
 use kroma_media::preview::{Cut, Format};
 
 use crate::infra::previews::can_be_made;
+use crate::model::flags::Flag;
 use crate::model::MediaItem;
+use crate::services::flags::is_offered;
 use crate::services::jobs::{now_ms, JobContext, JobKey, Trigger};
 use crate::services::pipeline::dispatcher::hold::wait_while_held;
 use crate::services::presence::anyone_there;
-use crate::services::settings::preview_clips_offered;
 use crate::state::SharedState;
 
 use super::common::stage;
@@ -29,7 +30,7 @@ stage! {
 }
 
 fn enumerate(state: &SharedState) -> Result<Vec<(String, String)>> {
-    if !preview_clips_offered(&state.settings) {
+    if !is_offered(state, Flag::PreviewClips) {
         return Ok(Vec::new());
     }
     let items = subjects(state)?;
@@ -65,7 +66,7 @@ fn signature(file: String) -> String {
 
 fn process(ctx: &JobContext, item_id: &str) -> Result<()> {
     let state = &ctx.state;
-    if !preview_clips_offered(&state.settings) {
+    if !is_offered(state, Flag::PreviewClips) {
         state.jobs.cancel(SPEC.key);
         bail!("preview clips are turned off");
     }
@@ -110,7 +111,7 @@ fn left_alone<T>(
     ctx: &JobContext,
     step: impl Fn(&dyn Fn() -> bool) -> Result<T, Broken>,
 ) -> Result<T, Broken> {
-    let over = || ctx.cancelled() || !preview_clips_offered(&ctx.state.settings);
+    let over = || ctx.cancelled() || !is_offered(&ctx.state, Flag::PreviewClips);
     loop {
         wait_while_held(ctx, &AtomicBool::new(false), true);
         let needed = || over() || anyone_there(&ctx.state, now_ms());

@@ -236,3 +236,34 @@ describe('the active path', () => {
     expect(page.events).not.toContain('active:row0');
   });
 });
+
+describe('forgetting where a container was left', () => {
+  it('opens it on its first control again', () => {
+    const { nav } = board([['bar'], ['a0', 'a1'], ['b0', 'b1']]);
+    nav.focus('b1');
+    nav.focus('bar');
+
+    nav.forget('page');
+    nav.focus('row2');
+
+    expect(nav.focusedId).toBe('b0');
+  });
+
+  it('leaves the focus where it is', () => {
+    const { nav } = board(ROWS);
+    nav.focus('b1');
+
+    nav.forget('page');
+
+    expect(nav.focusedId).toBe('b1');
+  });
+
+  it('does nothing for a container that is not there', () => {
+    const { nav } = board(ROWS);
+    nav.focus('b1');
+
+    nav.forget('elsewhere');
+
+    expect(nav.focusedId).toBe('b1');
+  });
+});
