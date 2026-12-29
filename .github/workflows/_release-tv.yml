@@ -86,6 +86,22 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # The same build under the number the LG Content Store takes, which is not
+      # the release's (clients/webos/STORE.md). The artifact's name has no
+      # `kroma-` because deploy.yml attaches every `kroma-*` to the release.
+      - name: Package the .ipk for the LG store
+        run: |
+          bun run --filter '@kromatv/webos' stamp:store
+          ares-package clients/webos/dist -o clients/webos/out-store --no-minify
+
+      - name: Upload the LG store .ipk artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lg-store-ipk
+          path: clients/webos/out-store/*.ipk
+          if-no-files-found: error
+          retention-days: 30
+
   tizen:
     name: Tizen .wgt (web, dev-certificate signed)
     if: ${{ (github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","tv"]'), github.event.inputs.targets)) }}

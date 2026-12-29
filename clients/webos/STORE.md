@@ -49,6 +49,19 @@ The package version is **stamped at build time** from the product version
 the version to increase on every submission, so never hand-edit it in
 `appinfo.json`; bump the product version and rebuild.
 
+**The package for the store carries another number**: KROMA's with the first
+digit raised by one, so 1.0.0 is 2.0.0 at LG and 1.0.1 is 2.0.1. LG received a
+1.1.35 that was never published, and refuses 1.0.0 after it (their answer of 29
+December 2026). The app still shows KROMA's own version on the TV. A complete
+Build & Release run keeps that package as its `lg-store-ipk` artifact, and a
+GitHub release does not carry it. By hand:
+
+```bash
+bun run build:webos
+bun run --filter '@kromatv/webos' stamp:store
+ares-package clients/webos/dist --no-minify   # → tv.kroma.webos_2.0.0_all.ipk
+```
+
 Upload limits: IPK up to 2 GB. With no standing LGE contract, set **Chipset =
 `web` → `All`** so the app is offered on every webOS platform.
 
