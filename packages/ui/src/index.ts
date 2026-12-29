@@ -27,6 +27,7 @@ export { CastProvider, castRowDetail, castRowState, useCast } from './services/c
 export { useCastPosition } from './services/cast-position.hook';
 export type { DirectConnectionView, DirectPlatform } from './services/direct-connection.hook';
 export { useDirectConnection } from './services/direct-connection.hook';
+export { useClock, useEndsAt } from './services/clock.hook';
 export { type Format, useFormat } from './services/format.hook';
 export type { I18nProviderProps } from './services/i18n';
 export {

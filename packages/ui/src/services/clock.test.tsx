@@ -1,8 +1,8 @@
-import { I18nProvider } from '@kromatv/ui';
+import { I18nProvider } from './i18n';
 import { act, render, screen } from '@testing-library/react';
 import { Activity } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useClock, useEndsAt } from './use-clock.hook';
+import { useClock, useEndsAt } from './clock.hook';
 
 const HOUR_MS = 3_600_000;
 

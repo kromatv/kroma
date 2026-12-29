@@ -38,6 +38,7 @@ export function CountdownRing({ secondsLeft, total, size, px }: Readonly<Countdo
     <Box w={px(size.ring)} h={px(size.ring)} center>
       <Box absolute>
         <ProgressRing
+          label={String(secondsLeft)}
           value={total > 0 ? clamp01(secondsLeft / total) : 0}
           size={px(size.ring)}
           thickness={px(size.thickness)}

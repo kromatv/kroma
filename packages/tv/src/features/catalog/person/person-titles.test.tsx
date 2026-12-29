@@ -75,14 +75,14 @@ describe('the titles under a TV person header', () => {
 
     expect(screen.getByText('In your library')).toBeTruthy();
     expect(screen.getByText('Filmography')).toBeTruthy();
-    expect(screen.getByLabelText('Arrival')).toBeTruthy();
+    expect(screen.getByLabelText('Arrival, 2016')).toBeTruthy();
     expect(screen.getByText('2016')).toBeTruthy();
   });
 
   it('shows only the provider titles when the library holds none', () => {
     titles([], credits({ titles: [] }), [ARRIVAL]);
 
-    expect(screen.getByLabelText('Arrival')).toBeTruthy();
+    expect(screen.getByLabelText('Arrival, 2016')).toBeTruthy();
     expect(screen.queryByText('In your library')).toBeNull();
     expect(screen.queryByText('No titles found for this person.')).toBeNull();
   });

@@ -1,0 +1,11 @@
+{
+  "content.dayToday": "今天",
+  "content.dayYesterday": "昨天",
+  "content.endsIfNow": "现在开始播放的结束时间",
+  "content.heldAndSeen": "这里的 {held} 部作品，你看过 {seen} 部",
+  "content.pickUp": "从上次停下的地方继续",
+  "content.starring": "主演",
+  "content.timeLeft": "还剩 {time}",
+  "content.youMayLike": "你可能会喜欢",
+  "content.youWatched": "你看过"
+}

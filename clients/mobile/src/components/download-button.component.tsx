@@ -46,12 +46,12 @@ function Glyph({ state, size }: Drawn) {
 }
 
 export function DownloadButton({ item, size = 22 }: Readonly<{ item: MediaItem; size?: number }>) {
-  const { state, offered, onPress } = useDownloadAction(item);
+  const { state, offered, label, onPress } = useDownloadAction(item);
   if (!offered) {
     return null;
   }
   return (
-    <IconButton variant="ghost" diameter={RING} hitSlop={10} onPress={onPress}>
+    <IconButton variant="ghost" diameter={RING} hitSlop={10} label={label} onPress={onPress}>
       <Glyph state={state} size={size} />
     </IconButton>
   );

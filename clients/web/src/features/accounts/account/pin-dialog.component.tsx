@@ -49,10 +49,12 @@ function CodeField({ steps }: Readonly<StepsProps>) {
 
 function StepCount({ steps: { at, total } }: Readonly<StepsProps>) {
   const t = useT();
+  const step = t('account.pinStepOf', { step: at + 1, total });
   return (
     <Box center gap={8}>
       <Box w={120}>
         <Progress
+          label={step}
           value={(at + 1) / total}
           color="accent"
           trackColor="tint/10"
@@ -61,7 +63,7 @@ function StepCount({ steps: { at, total } }: Readonly<StepsProps>) {
         />
       </Box>
       <Text variant="meta" color="textDim">
-        {t('account.pinStepOf', { step: at + 1, total })}
+        {step}
       </Text>
     </Box>
   );

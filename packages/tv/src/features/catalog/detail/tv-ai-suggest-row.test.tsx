@@ -44,16 +44,16 @@ describe('the suggestions under a film', () => {
   it('names the genre of each title, or what it is when it has none', async () => {
     await open(async () => SECTION);
 
-    expect(screen.getByRole('button', { name: 'Alien' }).textContent).toContain('Horror');
-    expect(screen.getByRole('button', { name: 'Dune' }).textContent).toContain('Movie');
-    expect(screen.getByRole('button', { name: 'From' }).textContent).toContain('Mystery');
-    expect(screen.getByRole('button', { name: 'Silo' }).textContent).toContain('Series');
+    expect(screen.getByRole('button', { name: 'Alien, Horror' }).textContent).toContain('Horror');
+    expect(screen.getByRole('button', { name: 'Dune, Movie' }).textContent).toContain('Movie');
+    expect(screen.getByRole('button', { name: /^From, / }).textContent).toContain('Mystery');
+    expect(screen.getByRole('button', { name: 'Silo, Series' }).textContent).toContain('Series');
   });
 
   it('opens a film on its page', async () => {
     const { nav } = await open(async () => SECTION);
 
-    await pick('Alien');
+    await pick('Alien, Horror');
 
     expect(nav().route).toEqual({ name: 'movie', params: { item: ALIEN } });
   });
@@ -61,7 +61,7 @@ describe('the suggestions under a film', () => {
   it('opens a series on its page', async () => {
     const { nav } = await open(async () => SECTION);
 
-    await pick('From');
+    await pick(/^From, /);
 
     expect(nav().route).toEqual({ name: 'show', params: { show: FROM } });
   });

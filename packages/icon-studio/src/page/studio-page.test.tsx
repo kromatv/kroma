@@ -84,6 +84,35 @@ describe('saving', () => {
   });
 });
 
+describe('with no module', () => {
+  it('is kept by downloading it, from a button of its own', async () => {
+    const link = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue(undefined);
+    Object.assign(URL, { createObjectURL: () => 'blob:icon', revokeObjectURL: vi.fn() });
+    const { saved } = await openStudio({ loose: true });
+
+    await press('crimson');
+    await pause();
+    await press('Download');
+    await press('More');
+
+    expect(saved).toHaveLength(1);
+    expect(screen.getByText('Download it to keep it')).toBeTruthy();
+    expect(link.mock.contexts).toMatchObject([{ download: 'icon.svg', href: 'blob:icon' }]);
+    expect(screen.queryByRole('menuitem', { name: 'Download the SVG' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Surprise me' })).toBeTruthy();
+  });
+
+  it('says why an icon could not be held', async () => {
+    const { fetched } = await openStudio({ loose: true });
+    fetched.mockResolvedValueOnce(Response.json({ error: 'over 64 KB' }, { status: 422 }));
+
+    await press('crimson');
+    await pause();
+
+    expect(screen.getByText('Not saved: over 64 KB')).toBeTruthy();
+  });
+});
+
 describe('undoing', () => {
   it('goes back to the file as it was opened, then forward again', async () => {
     const { desk, saved, design } = await openStudio({ design: designOf({ glyph: BELL }) });
@@ -174,6 +203,17 @@ describe('the whole icon', () => {
     expect(writeText).toHaveBeenCalledWith(iconSvg(designOf({ glyph: BELL }), 'Notes'));
     expect(link.mock.contexts).toMatchObject([{ download: 'icon.svg', href: 'blob:icon' }]);
     expect(await design()).toEqual(FIRST_DESIGN);
+  });
+
+  it('is drawn anew by a surprise from the menu, where a narrow bar has no room', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const { design } = await openStudio({ loose: true, width: 390 });
+
+    const beside = screen.queryByRole('button', { name: 'Surprise me' });
+    await choose('Surprise me');
+
+    expect(beside).toBeNull();
+    expect(await design()).toMatchObject({ shadow: 0, grain: 0.5 });
   });
 
   it('takes an SVG pasted on the page, and leaves any other paste alone', async () => {

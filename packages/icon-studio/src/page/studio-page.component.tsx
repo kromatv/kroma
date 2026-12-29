@@ -90,7 +90,7 @@ interface StudioPageProps extends PartsProps {
   desk: Promise<Desk | null>;
 }
 
-/** The icon studio, on the module `desk` holds. */
+/** The icon studio, on the icon `desk` holds. */
 export function StudioPage({ desk, icons }: Readonly<StudioPageProps>) {
   const opened = use(desk);
   return opened ? (
@@ -98,7 +98,7 @@ export function StudioPage({ desk, icons }: Readonly<StudioPageProps>) {
   ) : (
     <EmptyState.Root layout="fill" icon="plug-connected-x">
       <EmptyState.Title>The studio has stopped</EmptyState.Title>
-      <EmptyState.Hint>Run kroma icon in the module's folder, then open its link.</EmptyState.Hint>
+      <EmptyState.Hint>Run kroma icon again, then open its link.</EmptyState.Hint>
     </EmptyState.Root>
   );
 }

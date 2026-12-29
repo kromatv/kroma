@@ -8,6 +8,7 @@ import { Text } from '#ui/components/atoms/text';
 import { WatchedBadge } from '#ui/components/atoms/watched-badge';
 import { FADE_UNIT, tintFill } from '#ui/components/molecules/media-card';
 import { useEntryDefaults } from '#ui/lib/field/field-shell';
+import { useTileName } from '#ui/lib/a11y/tile-name.hook';
 import { CardProgress } from '#ui/lib/progress/card-progress.component';
 import { gradient } from '#ui/lib/style/css';
 
@@ -68,6 +69,7 @@ function PosterCard({
   autoFocus,
 }: Readonly<PosterCardProps>) {
   const scope = useStyleScope();
+  const name = useTileName({ title, overline, progress, watched });
 
   const { placement, onArtError } = useCaptionPlacement(caption, art);
   const placed = placeCaption(placement, { title, overline });
@@ -79,7 +81,7 @@ function PosterCard({
       onFocus={onFocus}
       onBlur={onBlur}
       autoFocus={autoFocus}
-      label={title}
+      label={name}
       selected={selected}
       focusScale={1.05}
       style={frameOf(width ?? '100%', scope)}
