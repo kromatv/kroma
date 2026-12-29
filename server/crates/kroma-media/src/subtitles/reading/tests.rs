@@ -53,8 +53,11 @@ impl Shown {
         let out = |nth: usize| self.dir.path().join(folder).join(format!("{nth}.vtt"));
         let tracks = [(0, out(0)), (1, out(1))];
         let reading = Reading { engine, cancel: &|| false };
-        reading.write(&self.film.to_string_lossy(), &tracks)?;
-        Ok(tracks.iter().filter_map(|(_, path)| std::fs::read_to_string(path).ok()).collect())
+        let landed = reading.write(&self.film.to_string_lossy(), &tracks)?;
+        let read = tracks.iter().filter_map(|(_, path)| std::fs::read_to_string(path).ok());
+        let read: Vec<String> = read.collect();
+        assert_eq!(landed, read.len());
+        Ok(read)
     }
 }
 

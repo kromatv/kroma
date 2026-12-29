@@ -37,6 +37,9 @@ mod tests {
 
         flags::choose(&state, Flag::Kv1, &Audience::Everyone);
 
-        assert_eq!((before, offered(&state)), (VideoEngine::Ffmpeg, VideoEngine::Kv1));
+        assert_eq!(
+            (before, offered(&state)),
+            (VideoEngine::Ffmpeg, VideoEngine::Kv1)
+        );
     }
 }

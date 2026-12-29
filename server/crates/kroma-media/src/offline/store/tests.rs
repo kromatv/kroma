@@ -14,6 +14,6 @@ fn a_download_two_people_ask_for_at_once_is_begun_once() {
 
     let told = store.clone().begin(order, Job::Running { duration_ms: None, pass: None });
 
-    assert!(matches!(told, Readiness::Preparing { .. }), "{told:?}");
+    assert_eq!(told, Readiness::Preparing { progress: None, follow: false });
     assert!(matches!(lock(&store.jobs).get("film"), Some(Job::Learning)));
 }
