@@ -76,8 +76,8 @@
     "@lezer/highlight": "^1.2.5",
     "@lezer/javascript": "^1.5.8",
     "@react-native-masked-view/masked-view": "^0.3.2",
-    "@tabler/icons-react": "^3.49.0",
-    "@tabler/icons-react-native": "^3.49.0",
+    "@tabler/icons-react": "^3.62.0",
+    "@tabler/icons-react-native": "^3.62.0",
     "country-flag-icons": "^1.6.20",
     "react-native-svg": "^15.16.0",
     "zod": "^4.6.7"
@@ -95,7 +95,7 @@
   "devDependencies": {
     "@kromatv/react-audit": "workspace:*",
     "@kromatv/workbench": "workspace:*",
-    "@tabler/icons": "^3.49.0",
+    "@tabler/icons": "^3.62.0",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

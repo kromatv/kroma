@@ -26,7 +26,7 @@
     "@kromatv/core": "workspace:*",
     "@kromatv/registry": "workspace:*",
     "@kromatv/ui": "workspace:*",
-    "@tabler/icons": "^3.49.0",
+    "@tabler/icons": "^3.62.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "^4.6.7"

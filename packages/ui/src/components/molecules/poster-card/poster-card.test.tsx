@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PosterCard } from './poster-card.component';
 import { TINT } from './poster-card.fixtures';
 
@@ -88,5 +88,20 @@ describe('PosterCard', () => {
     expect(screen.getByRole('button', { name: 'Season 2' }).getAttribute('aria-selected')).toBe(
       'true',
     );
+  });
+
+  it('says when the focus comes and when it goes', () => {
+    const onFocus = vi.fn();
+    const onBlur = vi.fn();
+    render(
+      <PosterCard title="Obsession" art={null} tint={TINT} onFocus={onFocus} onBlur={onBlur} />,
+    );
+    const tile = screen.getByRole('button', { name: 'Obsession' });
+
+    fireEvent.focus(tile);
+    fireEvent.blur(tile);
+
+    expect(onFocus).toHaveBeenCalledOnce();
+    expect(onBlur).toHaveBeenCalledOnce();
   });
 });
