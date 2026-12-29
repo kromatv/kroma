@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use kroma_testing::{TempDir, temp_dir};
+use kv1::Showing;
 
 pub const PICTURE: &str = "v:0";
 // Sound that begins a little before the film is moved to begin with it.
@@ -111,6 +112,19 @@ pub fn packets(at: &Path, stream: &str) -> Vec<Packet> {
         Some((time.parse().ok()?, hash.trim_end_matches(',').to_owned()))
     };
     told.lines().filter_map(packet).collect()
+}
+
+/// All a player is given of `showing`, in one file.
+pub fn written(made: &Made, showing: &Showing) -> PathBuf {
+    let at = made.dir.path().join("given.mp4");
+    let pieces =
+        (0..showing.len()).map(|index| showing.piece(index).expect("read").expect("a piece"));
+    let all: Vec<u8> = std::iter::once(showing.init())
+        .chain(pieces)
+        .flatten()
+        .collect();
+    std::fs::write(&at, all).expect("write the pieces");
+    at
 }
 
 /// What `stream` is coded as, its rate and its channels.

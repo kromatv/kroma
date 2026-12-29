@@ -6,7 +6,7 @@ pub(super) const TIMESTAMP: u64 = 0xE7;
 pub(super) const SIMPLE_BLOCK: u64 = 0xA3;
 pub(super) const BLOCK_GROUP: u64 = 0xA0;
 const BLOCK: u64 = 0xA1;
-const LEANS_ON: u64 = 0xFB;
+pub(super) const LEANS_ON: u64 = 0xFB;
 const KEY: u8 = 0x80;
 
 /// A block of a cluster. One the read ended in the middle of is told of all the

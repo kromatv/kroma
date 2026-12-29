@@ -5,7 +5,7 @@ use std::ops::{ControlFlow, Range};
 use std::path::{Path, PathBuf};
 
 use crate::support::{Made, spoken};
-use kv1::{Captions, Film, Form, Showing, Wanted, Whole};
+use kv1::{Captions, Film, Form, Index, Showing, Wanted, Whole};
 
 // How many films of each kind are damaged, and what the first chance is made of.
 // More of them, and others, are read by setting these before the tests are run.
@@ -58,6 +58,10 @@ fn read(at: &Path) {
         if let Ok(film) = Film::open(at, &[(0, form.into())]) {
             let _ = film.from(0.0).map(|showing| play(&showing, 1));
         }
+    }
+    if let Ok(Some(index)) = Index::of(at, || true) {
+        let film = Film::open_by(&index, at, &[(0, Wanted::Kept)]);
+        let _ = film.map(|film| film.from(1.0).map(|showing| play(&showing, 2)));
     }
     if let Ok(captions) = Captions::open(at) {
         let _ = captions.read(&[0], 0..i64::MAX, |_| ControlFlow::Continue(()));

@@ -1,0 +1,137 @@
+use super::super::Matroska;
+use super::super::testing::{block, cluster, element, opened as begun, value};
+use super::super::tests::{Film, PICTURE, SOUND, film, held, info, opened, read, tracks};
+use crate::index::Index;
+use crate::track::Key;
+
+const CLUSTER: [u8; 4] = [0x1F, 0x43, 0xB6, 0x75];
+const NO_LENGTH: [u8; 8] = [1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF];
+
+fn without_index(film: &Film) -> Matroska {
+    opened(&[&film.before[..], &film.clusters.concat()].concat())
+}
+
+fn surveyed(film: &Matroska) -> Index {
+    let index = film.survey(&film.tracks()[0], &mut || true);
+    index.expect("read it").expect("not stopped")
+}
+
+fn times(index: &Index) -> Vec<i64> {
+    index.keys().iter().map(|key| key.time).collect()
+}
+
+fn picture(after: i16, is_key: bool, frame: &[u8]) -> Vec<u8> {
+    block((PICTURE, after), is_key, frame)
+}
+
+// A cluster that leaves open where it ends, as one written while it is watched.
+fn left_open(cluster: &[u8]) -> Vec<u8> {
+    const LENGTH: usize = 8;
+    let inside = &cluster[CLUSTER.len() + LENGTH..];
+    [&CLUSTER[..], &NO_LENGTH, inside].concat()
+}
+
+#[test]
+fn a_film_is_taken_up_where_going_through_it_found_a_picture() {
+    let mut film = without_index(&film());
+
+    let index = surveyed(&film);
+    film.go_by(&index);
+
+    assert_eq!(times(&index), [0, 2000, 4000]);
+    assert_eq!(
+        read(&film, Some(1), Some(2)),
+        held(&[(2000, b"p2"), (2012, b"s2")])
+    );
+}
+
+#[test]
+fn a_film_ends_after_its_last_picture() {
+    let mut film = film();
+    film.clusters[2] = cluster(4000, &[picture(0, true, b"p3"), picture(900, false, b"p4")]);
+    film.clusters
+        .push(cluster(6000, &[block((SOUND, 0), true, b"s4")]));
+
+    let lasting = surveyed(&without_index(&film)).lasting();
+
+    assert_eq!(lasting, 4901);
+}
+
+#[test]
+fn a_film_that_ends_a_little_before_its_file_says_is_not_made_shorter() {
+    let mut film = without_index(&film());
+
+    film.go_by(&Index::new(vec![Key { time: 0, place: 0 }], 90));
+
+    assert_eq!((film.keys().len(), film.lasting()), (1, 4040));
+}
+
+#[test]
+fn a_film_cut_long_before_the_end_its_file_tells_of_has_no_index() {
+    let mut cut = film();
+    cut.before = [info(9900.0), tracks()].concat();
+    let mut cut = without_index(&cut);
+
+    let index = surveyed(&cut);
+    cut.go_by(&index);
+
+    assert_eq!((index.keys().len(), cut.keys().len()), (3, 0));
+}
+
+#[test]
+fn a_picture_is_found_further_into_a_cluster_that_begins_with_another() {
+    let mut film = film();
+    let large = vec![7; 300 << 10];
+    let later = [
+        picture(0, false, &large),
+        picture(40, false, b"p3"),
+        picture(80, true, b"p4"),
+    ];
+    film.clusters[2] = cluster(4000, &later);
+
+    let index = surveyed(&without_index(&film));
+
+    assert_eq!(times(&index), [0, 2000, 4080]);
+}
+
+#[test]
+fn clusters_that_leave_their_end_open_are_gone_through_whole() {
+    let mut film = film();
+    film.clusters[1] = cluster(2000, &[picture(0, true, b"p2"), picture(500, true, b"p3")]);
+    film.clusters = film.clusters.iter().map(|one| left_open(one)).collect();
+    let mut film = without_index(&film);
+
+    let index = surveyed(&film);
+    film.go_by(&index);
+
+    assert_eq!(times(&index), [0, 2000, 2500, 4000]);
+    assert_eq!(read(&film, Some(2), Some(3)), held(&[(2500, b"p3")]));
+}
+
+#[test]
+fn a_picture_whose_group_names_another_is_no_place_to_begin() {
+    let group = |after, more: &[u8]| {
+        let block = element(0xA1, &[&begun(PICTURE, after, 0), &[7; 5000]]);
+        element(0xA0, &[&block, more])
+    };
+    let mut film = film();
+    let leaning = group(0, &[value(0x9B, 40), value(0xFB, 1)].concat());
+    film.clusters[1] = cluster(2000, &[leaning, group(40, &value(0x9B, 40))]);
+
+    let index = surveyed(&without_index(&film));
+
+    assert_eq!(times(&index), [0, 2040, 4000]);
+}
+
+#[test]
+fn going_through_a_film_stops_when_it_is_told_to() {
+    let film = without_index(&film());
+    let mut left = 2;
+
+    let stopped = film.survey(&film.tracks()[0], &mut || {
+        left -= 1;
+        left > 0
+    });
+
+    assert_eq!(stopped.expect("read it"), None);
+}

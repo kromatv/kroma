@@ -7,12 +7,12 @@ use super::*;
 
 const SETS: usize = 4 << 10;
 
-const PICTURE: u8 = 1;
-const SOUND: u8 = 2;
+pub(super) const PICTURE: u8 = 1;
+pub(super) const SOUND: u8 = 2;
 
-struct Film {
-    before: Vec<u8>,
-    clusters: Vec<Vec<u8>>,
+pub(super) struct Film {
+    pub(super) before: Vec<u8>,
+    pub(super) clusters: Vec<Vec<u8>>,
 }
 
 fn track(number: u64, (kind, codec): (u64, &[u8])) -> Vec<u8> {
@@ -24,13 +24,13 @@ fn track(number: u64, (kind, codec): (u64, &[u8])) -> Vec<u8> {
     element(0xAE, &[&entry.concat(), &element(0x86, &[codec])])
 }
 
-fn tracks() -> Vec<u8> {
+pub(super) fn tracks() -> Vec<u8> {
     let picture = track(PICTURE.into(), (1, b"V_AV1"));
     let sound = track(SOUND.into(), (2, b"A_AC3"));
     element(0x1654_AE6B, &[&picture, &sound])
 }
 
-fn info(lasting: f64) -> Vec<u8> {
+pub(super) fn info(lasting: f64) -> Vec<u8> {
     element(0x1549_A966, &[&element(0x4489, &[&lasting.to_be_bytes()])])
 }
 
@@ -50,7 +50,7 @@ fn said(track: u64, name: &[u8], said: &[u8]) -> Vec<u8> {
     )
 }
 
-fn film() -> Film {
+pub(super) fn film() -> Film {
     let picture = |after, is_key, frame: &[u8]| block((PICTURE, after), is_key, frame);
     let sound = |after, frame: &[u8]| block((SOUND, after), true, frame);
     let clusters = vec![
@@ -92,7 +92,7 @@ impl Film {
     }
 }
 
-fn opened(inside: &[u8]) -> Matroska {
+pub(super) fn opened(inside: &[u8]) -> Matroska {
     let bytes = [element(0x1A45_DFA3, &[]), element(0x1853_8067, &[inside])].concat();
     Matroska::open(&file(&bytes))
         .expect("read it")
@@ -107,7 +107,11 @@ fn file(bytes: &[u8]) -> File {
     File::open(at).expect("open it")
 }
 
-fn read(film: &Matroska, from: Option<usize>, until: Option<usize>) -> Vec<(i64, Vec<u8>)> {
+pub(super) fn read(
+    film: &Matroska,
+    from: Option<usize>,
+    until: Option<usize>,
+) -> Vec<(i64, Vec<u8>)> {
     let [picture, sound] = film.tracks() else {
         panic!("two tracks")
     };
@@ -128,7 +132,7 @@ fn read(film: &Matroska, from: Option<usize>, until: Option<usize>) -> Vec<(i64,
         .collect()
 }
 
-fn held(samples: &[(i64, &[u8])]) -> Vec<(i64, Vec<u8>)> {
+pub(super) fn held(samples: &[(i64, &[u8])]) -> Vec<(i64, Vec<u8>)> {
     samples
         .iter()
         .map(|(time, bytes)| (*time, bytes.to_vec()))
