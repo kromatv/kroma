@@ -1,11 +1,12 @@
 import type { Reaction } from '@kromatv/client/playback';
+import { i18n } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, IconButton, type IconName, Menu, ReactionPicker } from '@kromatv/ui/kit';
 import { lazy, Suspense } from 'react';
 
-const RatePicker = lazy(() =>
-  import('#web/shared/ui/posters/rate-picker.component').then((module) => ({
-    default: module.RatePicker,
+const RatePicker = lazy(
+  i18n.withWords(async () => ({
+    default: (await import('#web/shared/ui/posters/rate-picker.component')).RatePicker,
   })),
 );
 

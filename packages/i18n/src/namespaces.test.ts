@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { createI18n } from './i18n';
+import { type AnyI18n, createI18n } from './i18n';
 import type { Catalog } from './types';
 
 const ADMIN = {
@@ -14,6 +14,10 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
+
+const never = () => new Promise<Catalog>(() => undefined);
+
+const titleIn = (i18n: AnyI18n) => i18n.translator('en')('admin.title');
 
 function build() {
   const loads = {
@@ -209,6 +213,87 @@ describe('what a view suspends on', () => {
     const { i18n } = build();
 
     expect(i18n.ready('en')).toMatchObject({ status: 'fulfilled' });
+  });
+});
+
+describe('once the page is drawn', () => {
+  it('holds no view back for a catalog announced since', () => {
+    const { i18n } = build();
+    i18n.warm('en');
+    i18n.drawn();
+
+    i18n.register('admin', { en: never });
+
+    expect(i18n.pending('en')).not.toBeNull();
+    expect(i18n.ready('en')).toMatchObject({ status: 'fulfilled' });
+  });
+
+  it('still holds a view back for what was on its way before', async () => {
+    const { i18n } = build();
+    const admin = deferred<Catalog>();
+    i18n.warm('en');
+    i18n.register('admin', { en: () => admin.promise });
+
+    i18n.drawn();
+    const waitedFor = i18n.ready('en');
+    admin.resolve(ADMIN.en);
+    await waitedFor;
+
+    expect(i18n.ready('en')).toBe(waitedFor);
+    expect(titleIn(i18n)).toBe('Console');
+  });
+
+  it('holds a view back again when another page opens, for all that is on its way', () => {
+    const { i18n } = build();
+    i18n.warm('en');
+    i18n.drawn();
+    i18n.register('admin', { en: never });
+
+    i18n.opening();
+
+    expect(i18n.ready('en')).toBe(i18n.pending('en'));
+  });
+
+  it('holds a view back for the catalogs of a language it changes to', () => {
+    const { i18n } = build();
+    i18n.warm('en');
+    i18n.register('admin', { en: ADMIN.en, fr: never });
+    i18n.drawn();
+
+    i18n.warm('fr');
+
+    expect(i18n.ready('fr')).toBe(i18n.pending('fr'));
+    expect(i18n.ready('en')).toMatchObject({ status: 'fulfilled' });
+  });
+});
+
+describe('code fetched with its words', () => {
+  it('comes once the catalogs it registered have landed', async () => {
+    const { i18n } = build();
+    const admin = deferred<Catalog>();
+    i18n.warm('en');
+    i18n.drawn();
+    const fetchPanel = i18n.withWords(async () => {
+      i18n.register('admin', { en: () => admin.promise });
+      return () => titleIn(i18n);
+    });
+    const seen = vi.fn();
+
+    const panel = fetchPanel();
+    void panel.then(seen);
+    await new Promise((resolve) => setTimeout(resolve));
+    const early = seen.mock.calls.length;
+    admin.resolve(ADMIN.en);
+
+    expect(early).toBe(0);
+    expect((await panel)()).toBe('Console');
+  });
+
+  it('is refused as its fetch is', async () => {
+    const { i18n } = build();
+    const fetchPanel = i18n.withWords(() => Promise.reject(new Error('offline')));
+
+    await expect(fetchPanel()).rejects.toThrow('offline');
   });
 });
 

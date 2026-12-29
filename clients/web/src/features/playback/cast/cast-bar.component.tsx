@@ -1,5 +1,6 @@
 import type { CastReceiver } from '@kromatv/client/cast';
 import type { MediaItem } from '@kromatv/client/media';
+import { i18n } from '@kromatv/core';
 import { type Cast, castRowState, useCast, useT } from '@kromatv/ui';
 import { Box, breakpoint, Button, classes, Img, Row, Spinner, styles, Text } from '@kromatv/ui/kit';
 import { lazy, Suspense } from 'react';
@@ -9,8 +10,10 @@ import { castPicker } from '#web/shared/ui/cast/cast-picker.component';
 import { secondLine } from './second-line';
 import { TransportButton } from './transport-button.component';
 
-const CastRemote = lazy(() =>
-  import('./cast-remote.component').then((module) => ({ default: module.CastRemote })),
+const CastRemote = lazy(
+  i18n.withWords(async () => ({
+    default: (await import('./cast-remote.component')).CastRemote,
+  })),
 );
 
 /** `inset` is the width the app's rail takes at the start, which the bar stays

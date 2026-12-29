@@ -1,3 +1,4 @@
+import { i18n } from '@kromatv/core';
 import { afterEach, expect, it, vi } from 'vitest';
 import { getRouter } from './router';
 
@@ -78,4 +79,19 @@ it('holds no outline of a page once the page is there', async () => {
   const router = await getRouter();
 
   expect(router.options.defaultPendingMinMs).toBe(0);
+});
+
+it('holds a view back for its words while a page opens, and no more once it is drawn', async () => {
+  const opening = vi.spyOn(i18n, 'opening');
+  const drawn = vi.spyOn(i18n, 'drawn');
+  const router = await getRouter();
+  const location = router.latestLocation;
+  const change = { toLocation: location, pathChanged: true, hrefChanged: true, hashChanged: false };
+
+  router.emit({ type: 'onBeforeNavigate', ...change });
+  const calls = [opening.mock.calls.length, drawn.mock.calls.length];
+  router.emit({ type: 'onResolved', ...change });
+
+  expect(calls).toEqual([1, 0]);
+  expect(drawn).toHaveBeenCalledTimes(1);
 });
