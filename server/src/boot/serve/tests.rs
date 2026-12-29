@@ -98,15 +98,19 @@ async fn the_api_answers_until_the_stop_is_asked_for_and_the_port_closes() {
     assert!(!t.supervisor.host_socket().exists());
 }
 
+fn until_cancelled(job: &JobContext) {
+    while !job.cancelled() {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn the_api_answers_until_the_last_job_has_ended() {
     let t = quiet_app();
     let (cut_short, last_line) = (Arc::new(Notify::new()), Arc::new(Barrier::new(2)));
     let (told, held) = (cut_short.clone(), last_line.clone());
     let slow = move |job: &JobContext| {
-        while !job.cancelled() {
-            std::thread::sleep(Duration::from_millis(5));
-        }
+        until_cancelled(job);
         told.notify_one();
         held.wait();
         Ok(())
