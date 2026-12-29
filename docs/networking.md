@@ -201,8 +201,7 @@ that opens a connection another way fails CI:
   naming the lint, the line and the reason the file gives. A plain
   `cargo clippy` shows them as warnings.
 - `kroma-http`'s `no_bypass` test fails with `file:line` on a
-  `Command::new("curl")` anywhere under `server/` or `modules/` outside
-  `kroma-http`.
+  `Command::new("curl")` anywhere under `server/` outside `kroma-http`.
 
 A client that is not `Fetch` and still asks the gate calls
 `kroma_http::egress::decide` (or `rule_url`) before it connects and
@@ -230,9 +229,8 @@ exempts:
 Code behind `cfg(target_os = "linux")` is only linted where it compiles. Clippy
 on macOS does not see it, and CI's Linux job does.
 
-`server/clippy.toml` does not reach the module workspaces: clippy looks for it
-in the folders above the crate, and `modules/` is not under `server/`. A module
-is held at run time instead: a component's sockets are the host's, so every call
+`server/clippy.toml` does not reach a module, whose workspace is elsewhere. A
+module is held at run time instead: a component's sockets are the host's, so every call
 it makes goes through the host.
 
 ## Artwork comes from this server

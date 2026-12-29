@@ -4,6 +4,8 @@ import { root } from '../root';
 import { runVerb, type Verb } from '../verbs';
 import { breaks } from './breaks/breaks-command';
 import { targetBranch } from './breaks/releases';
+import { checkModules } from './module-checks';
+import { LEGS } from '../lanes/module-legs';
 import { smoke } from './smoke';
 import { stage } from './stage';
 
@@ -46,12 +48,29 @@ async function runBreaks(argv: string[]): Promise<void> {
   await breaks(values);
 }
 
+async function runModules(argv: string[]): Promise<void> {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      dir: { type: 'string', default: join(root, '..', 'modules') },
+      out: { type: 'string', default: DEFAULT_OUT },
+    },
+  });
+  const leg = LEGS.find((known) => known === positionals[0]);
+  if (leg === undefined) {
+    throw new Error(`usage: bun run ci sdk modules <${LEGS.join('|')}> [--dir DIR] [--out DIR]`);
+  }
+  await checkModules({ leg, dir: values.dir, out: values.out });
+}
+
 const VERBS: ReadonlyMap<string, Verb> = new Map([
   ['stage', runStage],
   ['breaks', runBreaks],
   ['smoke', runSmoke],
+  ['modules', runModules],
 ]);
 
 export function main(argv: string[]): Promise<void> {
-  return runVerb(VERBS, 'usage: bun run ci sdk <stage|breaks|smoke> [options]', argv);
+  return runVerb(VERBS, 'usage: bun run ci sdk <stage|breaks|smoke|modules> [options]', argv);
 }

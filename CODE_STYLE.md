@@ -183,7 +183,7 @@ The same instinct applies to the code:
   Compiler, and the tests run that same code, so write the value or the
   function plainly. `useMemo` and `useCallback` stay for what the compiler
   cannot know: an object there must be one of, a context value, a dependency
-  the lint asks for. A module's page (`modules/<id>/ui`) ships as written and
+  the lint asks for. A module's page (its `ui/`) ships as written and
   keeps its own.
 - **One code, every device.** A component or a feature never branches on the
   platform: no `WEB ?` ternary, no `Platform.OS`, no `.web.tsx` / `.ios.tsx`

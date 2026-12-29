@@ -6,7 +6,7 @@ const BLURB =
 
 const COLUMNS = footerColumns({
   sibling: { label: 'Synology packages', href: site.packagesUrl },
-  guide: { label: 'Writing a module', href: `${site.repo}/blob/main/modules/README.md` },
+  guide: { label: 'Writing a module', href: `${site.repo}/blob/main/docs/modules/README.md` },
 });
 
 /** The site-wide footer. `registry` is the catalog URL this deployment serves. */

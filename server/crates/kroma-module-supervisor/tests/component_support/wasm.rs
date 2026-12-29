@@ -1,11 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-pub fn build(crate_dir: &Path, binary: &str) -> Vec<u8> {
-    build_with(crate_dir, binary, "")
-}
-
-pub fn build_with(crate_dir: &Path, binary: &str, features: &str) -> Vec<u8> {
+fn build(crate_dir: &Path, binary: &str) -> Vec<u8> {
     let target_dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("components");
     let out = kroma_testing::cargo()
         .args([
@@ -16,7 +12,6 @@ pub fn build_with(crate_dir: &Path, binary: &str, features: &str) -> Vec<u8> {
             "--bin",
             binary,
         ])
-        .args(["--features", features])
         .arg("--manifest-path")
         .arg(crate_dir.join("Cargo.toml"))
         .current_dir(crate_dir)
@@ -34,12 +29,6 @@ pub fn build_with(crate_dir: &Path, binary: &str, features: &str) -> Vec<u8> {
             .join(format!("{binary}.wasm")),
     )
     .expect("the component was built")
-}
-
-pub fn module_source(id: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../modules")
-        .join(id)
 }
 
 pub fn guest_component() -> &'static [u8] {

@@ -17,7 +17,7 @@ it is too.
 | `templates/` | what `kroma create` renders |
 | `examples/` | the complete modules `kroma create --example` copies, out of `packages/cli/examples` |
 | `table_versions.json` | the core schema's history per table, out of `server/crates/kroma-db`, which `kroma build` reads a module's `engines.core` from |
-| `points/` | each first-party definer's point contract, `modules/<id>/points/<id>.json`, and the core's, `server/crates/kroma/points/core.json`: what `kroma point add` copies outside this repository |
+| `points/` | the contract of the core's points, `server/crates/kroma/points/core.json`, which `kroma point add` copies. A module's own contract is in its bundle |
 
 Every workspace package stays `private: true`; `bun run ci sdk stage` assembles
 the package under another name from their output.

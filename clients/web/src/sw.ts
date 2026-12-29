@@ -7,6 +7,7 @@ import {
   fetchShell,
   isAppAsset,
   isAppPage,
+  isLeftToBrowser,
   learnShell,
 } from './shared/lib/device/app-shell';
 import { pushKeys } from './shared/lib/device/push-keys';
@@ -36,10 +37,13 @@ async function askedFor(event: FetchEvent): Promise<Response> {
 
 self.addEventListener('fetch', (event) => {
   const { origin } = self.location;
+  if (isLeftToBrowser(event.request)) {
+    return;
+  }
   if (isAppPage(event.request, origin)) {
     const asked = askedFor(event);
     event.waitUntil(learnShell(asked.then((answer) => answer.clone())).catch(() => undefined));
-    event.respondWith(answerPage(asked));
+    event.respondWith(answerPage(asked, event.request.url));
   } else if (event.request.mode === 'navigate') {
     event.respondWith(askedFor(event));
   } else if (isAppAsset(event.request, origin)) {

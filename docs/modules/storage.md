@@ -24,7 +24,7 @@ database.
    kroma = { path = "../node_modules/@kromatv/sdk/rust/kroma", features = ["storage"] }
    ```
 
-   Inside the KROMA repository the path leads to `../../../server/crates/kroma`
+   In a checkout of KROMA the path leads to `../../../server/crates/kroma`
    instead. `kroma create --storage` writes both, in a module that keeps
    notes: its table, three routes, a page and their tests.
 

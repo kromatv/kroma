@@ -53,7 +53,7 @@ it('goes from one genre to another without a step back', async () => {
   const before = screen.getByRole('heading', { level: 1 }).textContent;
 
   await press('Genres');
-  await press('Animation');
+  await press('Animation, 1 title');
 
   expect(before).toBe('Drama');
   expect((await screen.findByRole('heading', { name: 'Animation' })).textContent).toBe('Animation');
@@ -65,5 +65,5 @@ it('lights the genre of the page among the others', async () => {
   await press('Genres');
 
   const lit = screen.getAllByRole('button', { pressed: true });
-  expect(lit.map((tile) => tile.getAttribute('aria-label'))).toEqual(['Drama']);
+  expect(lit.map((tile) => tile.getAttribute('aria-label'))).toEqual(['Drama, 1 title']);
 });

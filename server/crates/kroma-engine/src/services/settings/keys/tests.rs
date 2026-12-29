@@ -1,10 +1,53 @@
-use std::path::Path;
-
 use super::*;
 
 const CREDENTIAL_WORDS: [&str; 4] = ["password", "token", "secret", "credential"];
 const CREDENTIAL_COMPOUNDS: [&str; 4] = ["apikey", "privatekey", "serviceaccount", "keyp8"];
 const MODULE_CREDENTIALS: [&str; 2] = ["vpnWgConfig", "remoteAccessToken"];
+
+const OFFICIAL_MODULES_DECLARE: [&str; 42] = [
+    "acqDeleteAfterImport",
+    "acqEnabled",
+    "acqFlaresolverrUrl",
+    "acqForbiddenKeywords",
+    "acqIndexersUseVpn",
+    "acqMaxSizeGbEpisode",
+    "acqMaxSizeGbMovie",
+    "acqMinSeeders",
+    "acqMovieLibrary",
+    "acqPreferHevc",
+    "acqRecycleBin",
+    "acqRecycleDays",
+    "acqReplaceOnUpgrade",
+    "acqRequiredKeywords",
+    "acqResolution",
+    "acqRssMinutes",
+    "acqSeriesLibrary",
+    "acqStallHours",
+    "httpsEnabled",
+    "httpsPort",
+    "localDiscovery",
+    "namingCase",
+    "namingEpisodeFile",
+    "namingMovieFile",
+    "namingMovieFolder",
+    "namingSeasonFolder",
+    "namingSeriesFolder",
+    "remoteAccess",
+    "remoteAccessToken",
+    "remoteDirect",
+    "remoteDirectAddress",
+    "remoteRelay",
+    "remoteUrl",
+    "resumeThreshold",
+    "rqbitDownKbps",
+    "rqbitPort",
+    "rqbitUpKbps",
+    "torrentMaxActive",
+    "vpnCheckUrl",
+    "vpnKillSwitch",
+    "vpnLocalPort",
+    "vpnWgConfig",
+];
 
 fn words(key: &str) -> Vec<String> {
     let mut spaced = String::new();
@@ -219,32 +262,13 @@ fn a_key_nothing_declares_reaches_no_module_whatever_it_is_called() {
     }
 }
 
-fn settings_declared_by(manifest: &Path) -> Vec<String> {
-    let manifest: Value = serde_json::from_slice(&std::fs::read(manifest).unwrap()).unwrap();
-    ["read", "write"]
-        .iter()
-        .filter_map(|access| manifest["settings"][access].as_array())
-        .flatten()
-        .map(|key| key.as_str().unwrap().to_string())
-        .collect()
-}
-
 #[test]
-fn every_setting_a_first_party_module_declares_is_one_it_can_reach() {
-    let modules = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../modules");
-    let declared: Vec<String> = std::fs::read_dir(modules)
-        .unwrap()
-        .map(|module| module.unwrap().path().join("module.json"))
-        .filter(|manifest| manifest.exists())
-        .flat_map(|manifest| settings_declared_by(&manifest))
-        .collect();
-
-    let unreachable: Vec<&String> = declared
-        .iter()
+fn every_setting_an_official_module_declares_is_one_it_can_reach() {
+    let unreachable: Vec<&str> = OFFICIAL_MODULES_DECLARE
+        .into_iter()
         .filter(|key| reach_of_setting(key) != SettingReach::Declared)
         .collect();
 
-    assert!(declared.contains(&"remoteDirect".to_string()));
     assert!(unreachable.is_empty(), "{unreachable:?}");
 }
 

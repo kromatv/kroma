@@ -571,153 +571,6 @@
         "vite": "^8.4.6",
       },
     },
-    "modules/tv.kroma.acquisition": {
-      "name": "@kromatv/module-acquisition",
-      "version": "0.0.0",
-      "dependencies": {
-        "@kromatv/client": "workspace:*",
-        "@kromatv/core": "workspace:*",
-        "@kromatv/i18n": "workspace:*",
-        "@kromatv/module-sdk": "workspace:*",
-        "@kromatv/ui": "workspace:*",
-        "@tanstack/react-query": "^5.108.9",
-        "@tanstack/react-router": "^1.171.0",
-        "zod": "^4.6.7",
-      },
-      "devDependencies": {
-        "@types/react": "^19.3.0",
-        "typescript": "^7.1.2",
-      },
-      "peerDependencies": {
-        "react": "^19.3.0",
-      },
-    },
-    "modules/tv.kroma.cleanup": {
-      "name": "@kromatv/module-cleanup",
-      "version": "0.0.0",
-      "dependencies": {
-        "@kromatv/core": "workspace:*",
-        "@kromatv/module-sdk": "workspace:*",
-        "@kromatv/ui": "workspace:*",
-        "@tanstack/react-query": "^5.108.9",
-        "zod": "^4.6.7",
-      },
-      "devDependencies": {
-        "@kromatv/client": "workspace:*",
-        "@types/react": "^19.3.0",
-        "typescript": "^7.1.2",
-      },
-      "peerDependencies": {
-        "react": "^19.3.0",
-      },
-    },
-    "modules/tv.kroma.indexer": {
-      "name": "@kromatv/module-indexer",
-      "version": "0.0.0",
-      "dependencies": {
-        "@kromatv/module-sdk": "workspace:*",
-        "@kromatv/ui": "workspace:*",
-        "react-call": "^2.0.2",
-        "zod": "^4.6.7",
-      },
-      "devDependencies": {
-        "@types/react": "^19.3.0",
-        "typescript": "^7.1.2",
-      },
-      "peerDependencies": {
-        "react": "^19.3.0",
-      },
-    },
-    "modules/tv.kroma.lights": {
-      "name": "@kromatv/module-lights",
-      "version": "0.0.0",
-      "dependencies": {
-        "@kromatv/module-sdk": "workspace:*",
-        "@kromatv/ui": "workspace:*",
-        "zod": "^4.6.7",
-      },
-      "devDependencies": {
-        "@types/react": "^19.3.0",
-        "typescript": "^7.1.2",
-      },
-      "peerDependencies": {
-        "react": "^19.3.0",
-      },
-    },
-    "modules/tv.kroma.remote": {
-      "name": "@kromatv/module-remote",
-      "version": "0.0.0",
-      "dependencies": {
-        "@kromatv/client": "workspace:*",
-        "@kromatv/i18n": "workspace:*",
-        "@kromatv/module-sdk": "workspace:*",
-        "@kromatv/ui": "workspace:*",
-        "@tanstack/react-query": "^5.108.9",
-        "zod": "^4.6.7",
-      },
-      "devDependencies": {
-        "@types/react": "^19.3.0",
-        "typescript": "^7.1.2",
-      },
-      "peerDependencies": {
-        "react": "^19.3.0",
-      },
-    },
-    "modules/tv.kroma.roku": {
-      "name": "@kromatv/module-roku",
-      "version": "0.0.0",
-      "dependencies": {
-        "@kromatv/module-sdk": "workspace:*",
-        "@kromatv/ui": "workspace:*",
-        "zod": "^4.6.7",
-      },
-      "devDependencies": {
-        "@types/react": "^19.3.0",
-        "typescript": "^7.1.2",
-      },
-      "peerDependencies": {
-        "react": "^19.3.0",
-      },
-    },
-    "modules/tv.kroma.torrents": {
-      "name": "@kromatv/module-torrents",
-      "version": "0.0.0",
-      "dependencies": {
-        "@kromatv/client": "workspace:*",
-        "@kromatv/module-acquisition": "workspace:*",
-        "@kromatv/module-sdk": "workspace:*",
-        "@kromatv/module-vpn": "workspace:*",
-        "@kromatv/ui": "workspace:*",
-        "@tanstack/react-query": "^5.108.9",
-        "@tanstack/react-router": "^1.171.0",
-        "react-call": "^2.0.2",
-        "zod": "^4.6.7",
-      },
-      "devDependencies": {
-        "@types/react": "^19.3.0",
-        "typescript": "^7.1.2",
-      },
-      "peerDependencies": {
-        "react": "^19.3.0",
-      },
-    },
-    "modules/tv.kroma.vpn": {
-      "name": "@kromatv/module-vpn",
-      "version": "0.0.0",
-      "dependencies": {
-        "@kromatv/client": "workspace:*",
-        "@kromatv/module-sdk": "workspace:*",
-        "@kromatv/ui": "workspace:*",
-        "zod": "^4.6.7",
-      },
-      "devDependencies": {
-        "@types/react": "^19.3.0",
-        "typescript": "^7.1.2",
-      },
-      "peerDependencies": {
-        "react": "^19.3.0",
-      },
-    },
     "packages/admin": {
       "name": "@kromatv/admin",
       "version": "0.0.0",
@@ -812,7 +665,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@anthropic-ai/sdk": "0.137.0",
-        "@kromatv/registry": "workspace:*",
         "smol-toml": "^1.9.1",
         "zod": "^4.6.7",
       },
@@ -2239,23 +2091,7 @@
 
     "@kromatv/mobile": ["@kromatv/mobile@workspace:clients/mobile"],
 
-    "@kromatv/module-acquisition": ["@kromatv/module-acquisition@workspace:modules/tv.kroma.acquisition"],
-
-    "@kromatv/module-cleanup": ["@kromatv/module-cleanup@workspace:modules/tv.kroma.cleanup"],
-
-    "@kromatv/module-indexer": ["@kromatv/module-indexer@workspace:modules/tv.kroma.indexer"],
-
-    "@kromatv/module-lights": ["@kromatv/module-lights@workspace:modules/tv.kroma.lights"],
-
-    "@kromatv/module-remote": ["@kromatv/module-remote@workspace:modules/tv.kroma.remote"],
-
-    "@kromatv/module-roku": ["@kromatv/module-roku@workspace:modules/tv.kroma.roku"],
-
     "@kromatv/module-sdk": ["@kromatv/module-sdk@workspace:packages/module-sdk"],
-
-    "@kromatv/module-torrents": ["@kromatv/module-torrents@workspace:modules/tv.kroma.torrents"],
-
-    "@kromatv/module-vpn": ["@kromatv/module-vpn@workspace:modules/tv.kroma.vpn"],
 
     "@kromatv/modules-site": ["@kromatv/modules-site@workspace:apps/modules"],
 

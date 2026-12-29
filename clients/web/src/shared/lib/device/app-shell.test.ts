@@ -3,9 +3,11 @@ import {
   answerAsset,
   answerPage,
   fetchShell,
+  forgetForNewest,
   forgetShell,
   isAppAsset,
   isAppPage,
+  isLeftToBrowser,
   keepShell,
   learnShell,
 } from './app-shell';
@@ -13,9 +15,11 @@ import { memoryCaches } from './cache-storage.fixture';
 
 const ORIGIN = 'https://kroma.test';
 const FIRST = '<script src="/assets/index-A1.js"></script><link href="/assets/kit-K1.css">';
+const HOME = `${ORIGIN}/`;
 const NEXT = '<script src="/assets/index-B2.js"></script><link href="/assets/kit-K1.css">';
 
 const page = (html: string, status = 200) => new Response(html, { status });
+const offline = () => Promise.reject(new TypeError('offline'));
 const never = () => new Promise<Response>(() => undefined);
 
 let missing: string[];
@@ -68,7 +72,7 @@ describe('keepShell', () => {
     await keepShell(page(NEXT));
 
     expect(await keptPaths()).toEqual(['/assets/kit-K1.css', '/', '/assets/index-B2.js']);
-    expect(await (await answerPage(never())).text()).toBe(NEXT);
+    expect(await (await answerPage(never(), HOME)).text()).toBe(NEXT);
   });
 
   it('stays with the build it has when a file of the newer one cannot be had', async () => {
@@ -77,7 +81,7 @@ describe('keepShell', () => {
 
     await expect(keepShell(page(NEXT))).rejects.toThrow('missing');
 
-    expect(await (await answerPage(never())).text()).toBe(FIRST);
+    expect(await (await answerPage(never(), HOME)).text()).toBe(FIRST);
   });
 
   it('leaves a document that names no built file alone', async () => {
@@ -89,32 +93,109 @@ describe('keepShell', () => {
 
 describe('answerPage', () => {
   it('waits for the server when nothing is kept', async () => {
-    expect(await (await answerPage(Promise.resolve(page(FIRST)))).text()).toBe(FIRST);
+    expect(await (await answerPage(Promise.resolve(page(FIRST)), HOME)).text()).toBe(FIRST);
   });
 
   it('hands out the document of a server that answers at once', async () => {
     await keepShell(page(FIRST));
 
-    expect(await (await answerPage(Promise.resolve(page(NEXT)))).text()).toBe(NEXT);
+    expect(await (await answerPage(Promise.resolve(page(NEXT)), HOME)).text()).toBe(NEXT);
   });
 
   it('hands out the kept one when the server is far', async () => {
     await keepShell(page(FIRST));
     vi.useFakeTimers();
 
-    const answer = answerPage(never());
+    const answer = answerPage(never(), HOME);
     await vi.advanceTimersByTimeAsync(50);
 
     expect(await (await answer).text()).toBe(FIRST);
   });
 
   it.each([
-    ['cannot be reached', () => Promise.reject(new TypeError('offline'))],
+    ['cannot be reached', offline],
     ['is starting', () => Promise.resolve(page('starting', 502))],
   ])('hands out the kept one when the server %s', async (_, asked) => {
     await keepShell(page(FIRST));
 
-    expect(await (await answerPage(asked())).text()).toBe(FIRST);
+    expect(await (await answerPage(asked(), HOME)).text()).toBe(FIRST);
+  });
+});
+
+describe('a page nothing here can open', () => {
+  const FILM = `${ORIGIN}/movies/ab12?play=true`;
+
+  it('is asked for again by the browser, which shows what stands in the way', async () => {
+    const answer = await answerPage(offline(), FILM);
+    const next = answer.headers.get('location') ?? '';
+
+    expect(answer.status).toBe(302);
+    expect(next).toBe(`${FILM}&direct=1`);
+    expect(isLeftToBrowser({ mode: 'navigate', url: next })).toBe(true);
+  });
+
+  it('is only what the browser was sent to', () => {
+    expect(isLeftToBrowser({ mode: 'navigate', url: FILM })).toBe(false);
+    expect(isLeftToBrowser({ mode: 'cors', url: `${FILM}&direct=1` })).toBe(false);
+  });
+});
+
+describe('a browser whose storage does not open', () => {
+  beforeEach(() => {
+    vi.stubGlobal('caches', { open: () => Promise.reject(new Error('disk full')) });
+  });
+
+  it('opens the app from the server', async () => {
+    const answer = await answerPage(Promise.resolve(page(FIRST)), HOME);
+
+    expect(await answer.text()).toBe(FIRST);
+  });
+
+  it('reads the files of the app from the server', async () => {
+    vi.stubGlobal('fetch', async () => page('from the server'));
+
+    const answer = await answerAsset(new Request(`${ORIGIN}/assets/index-A1.js`));
+
+    expect(await answer.text()).toBe('from the server');
+  });
+});
+
+describe('forgetForNewest', () => {
+  beforeEach(() => keepShell(page(FIRST)));
+
+  it('forgets the kept build of a server that answers', async () => {
+    vi.stubGlobal('fetch', async () => page(NEXT));
+
+    await forgetForNewest();
+
+    expect(await keptPaths()).toEqual([]);
+  });
+
+  it('keeps it when the server is starting', async () => {
+    vi.stubGlobal('fetch', async () => page('starting', 502));
+
+    await forgetForNewest();
+
+    expect(await keptPaths()).toHaveLength(3);
+  });
+
+  it('keeps it when the server cannot be reached', async () => {
+    vi.stubGlobal('fetch', offline);
+
+    await expect(forgetForNewest()).rejects.toThrow('offline');
+
+    expect(await keptPaths()).toHaveLength(3);
+  });
+
+  it('keeps it when the server says nothing for four seconds', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', never);
+
+    const forgetting = forgetForNewest();
+    await vi.advanceTimersByTimeAsync(4000);
+    await forgetting;
+
+    expect(await keptPaths()).toHaveLength(3);
   });
 });
 
@@ -124,7 +205,7 @@ describe('learnShell', () => {
 
     await learnShell(Promise.resolve(page(NEXT)));
 
-    expect(await (await answerPage(never())).text()).toBe(NEXT);
+    expect(await (await answerPage(never(), HOME)).text()).toBe(NEXT);
   });
 
   it('forgets everything when something else than the app answers', async () => {
@@ -184,5 +265,5 @@ it('starts from the server again once the kept build is forgotten', async () => 
 
   await forgetShell();
 
-  expect(await (await answerPage(Promise.resolve(page(NEXT)))).text()).toBe(NEXT);
+  expect(await (await answerPage(Promise.resolve(page(NEXT)), HOME)).text()).toBe(NEXT);
 });

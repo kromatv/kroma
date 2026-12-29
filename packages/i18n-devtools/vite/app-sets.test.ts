@@ -19,26 +19,18 @@ const APP = {
   'packages/core/src/locales/fr/nav.json': { 'nav.home': 'Accueil' },
 };
 
-const MODULE = { 'modules/tv.kroma.vpn/locales/en.json': { 'vpn.connect': 'Connect' } };
-
 const WEBSITE = {
   'apps/www/project.inlang/settings.json': { baseLocale: 'en', locales: ['en', 'fr'] },
   'apps/www/messages/en.json': { hero: 'Your media' },
 };
 
 describe('the sets the running app renders', () => {
-  it('are its own and each module, and never the website the workspace also holds', () => {
-    const root = repository({ ...APP, ...MODULE, ...WEBSITE });
+  it('are its own, and never the website the workspace also holds', () => {
+    const root = repository({ ...APP, ...WEBSITE });
 
     const names = appSets(root).map((set) => set.name);
 
-    expect(names).toEqual(['core', 'tv.kroma.vpn']);
+    expect(names).toEqual(['core']);
     expect(workspace(root).map((set) => set.name)).toContain('www');
-  });
-
-  it('is the app alone in a repository that ships no module', () => {
-    const root = repository({ ...APP, ...WEBSITE });
-
-    expect(appSets(root).map((set) => set.name)).toEqual(['core']);
   });
 });
