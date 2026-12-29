@@ -70,6 +70,7 @@
   "pipeline.t.embed": "Vecteur",
   "pipeline.t.markers": "Marqueurs",
   "pipeline.t.metadata": "TMDB",
+  "pipeline.t.preview": "Extraits",
   "pipeline.t.probe": "Fichier",
   "pipeline.t.storyboard": "Aperçus",
   "pipeline.t.subtitles": "Sous-titres",

@@ -10,6 +10,7 @@ use crate::infra::external_subtitles::ExternalSubtitles;
 use crate::infra::metadata;
 use crate::infra::metrics::Metrics;
 use crate::infra::or_warn::OrWarn as _;
+use crate::infra::previews::Previews;
 use crate::infra::storyboard::Storyboard;
 use crate::services::account_cache::AccountCache;
 use crate::services::activity;
@@ -206,6 +207,11 @@ impl AppState {
             #[cfg(test)]
             scratch_dir: std::sync::OnceLock::new(),
         })
+    }
+
+    /// The preview clips this server keeps.
+    pub fn previews(&self) -> Previews {
+        Previews::new(&self.config.data_dir)
     }
 }
 

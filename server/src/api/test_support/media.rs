@@ -31,6 +31,7 @@ pub fn byte_routes(item: &str) -> Vec<String> {
         format!("/api/items/{item}/hls/copy/0/0/init.mp4"),
         format!("/api/items/{item}/storyboard"),
         format!("/api/items/{item}/storyboard.img"),
+        format!("/api/items/{item}/preview"),
         format!("/api/items/{item}/subtitles/0"),
         format!("/api/items/{item}/subtitles/dl/anything.vtt"),
     ]

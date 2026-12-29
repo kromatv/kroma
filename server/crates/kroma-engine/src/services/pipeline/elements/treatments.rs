@@ -17,26 +17,28 @@ fn treatment(key: &str, recorded: Option<&Recorded>, done: bool) -> Treatment {
 
 pub(super) fn of_film(film: &RawItem, ledgers: &Ledgers) -> Vec<Treatment> {
     let id = &film.id;
-    vec![
+    let stages = [
         treatment("probe", None, ledgers.probed.contains(id)),
         treatment("metadata", ledgers.metadata.get(id), film.has_meta),
         treatment("storyboard", ledgers.storyboard.get(id), true),
         treatment("subtitles", ledgers.subtitles.get(id), true),
         treatment("credits", ledgers.credits.get(id), true),
         embedding(id, ledgers),
-    ]
+    ];
+    stages.into_iter().chain(clip(id, ledgers)).collect()
 }
 
 pub(super) fn of_episode(episode: &RawItem, ledgers: &Ledgers) -> Vec<Treatment> {
     let id = &episode.id;
     let season = episode.show_id.as_deref().zip(episode.season);
     let markers = season.and_then(|(show, number)| ledgers.season_markers(show, number));
-    vec![
+    let stages = [
         treatment("probe", None, ledgers.probed.contains(id)),
         treatment("storyboard", ledgers.storyboard.get(id), true),
         treatment("subtitles", ledgers.subtitles.get(id), true),
         treatment("markers", markers, true),
-    ]
+    ];
+    stages.into_iter().chain(clip(id, ledgers)).collect()
 }
 
 pub(super) fn of_show(show: &RawShow, ledgers: &Ledgers) -> Vec<Treatment> {
@@ -44,6 +46,11 @@ pub(super) fn of_show(show: &RawShow, ledgers: &Ledgers) -> Vec<Treatment> {
         treatment("metadata", ledgers.metadata.get(&show.id), show.has_meta),
         embedding(&show.id, ledgers),
     ]
+}
+
+fn clip(id: &str, ledgers: &Ledgers) -> Option<Treatment> {
+    let recorded = ledgers.preview.get(id)?;
+    Some(treatment("preview", Some(recorded), true))
 }
 
 fn embedding(id: &str, ledgers: &Ledgers) -> Treatment {

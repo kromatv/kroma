@@ -72,6 +72,8 @@
   "jobs.pipeline.metadata.name": "TMDB-Metadaten",
   "jobs.pipeline.ratings.desc": "Holt Altersfreigaben, Genres und die Angaben für „Für dich“ von TMDB.",
   "jobs.pipeline.ratings.name": "Altersfreigaben und Genres",
+  "jobs.pipeline.preview.desc": "Erstellt den Clip, der beim Verweilen auf einem Titel startet. Läuft nur, wenn niemand KROMA nutzt.",
+  "jobs.pipeline.preview.name": "Vorschauclips",
   "jobs.pipeline.probe.desc": "Liest Codecs, Dauer, Spuren und Kapitel neuer und geänderter Dateien.",
   "jobs.pipeline.probe.name": "Dateianalyse",
   "jobs.pipeline.storyboard.desc": "Bereitet die Vorschaubilder der Zeitleiste vor.",

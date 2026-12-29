@@ -113,3 +113,28 @@ fn a_stage_nobody_defined_is_refused() {
 
     assert_eq!(refused.to_string(), r#"unknown stage "bogus-stage""#);
 }
+
+#[test]
+fn a_show_makes_the_clip_of_its_opening_episode_again_and_a_short_film_makes_none() {
+    let state = test_state();
+    seed_series(&state);
+    seed_movie(&state, "short");
+    exec(
+        &state,
+        "UPDATE items SET duration_ms = CASE kind WHEN 'movie' THEN 60000 ELSE 2700000 END, \
+         abs_path = '/a/' || id",
+    );
+    let made = state.config.data_dir.join("previews/ep1.from");
+    std::fs::create_dir_all(made.parent().unwrap()).unwrap();
+    std::fs::write(&made, "10:20").unwrap();
+
+    requeue_stage(&state, ("show", "sh1"), "preview").unwrap();
+    assert_eq!(pending(&state, "preview"), 0, "clips are off");
+    let on = serde_json::json!(true);
+    state.settings.set_internal(&state.db, "previewClips", on).unwrap();
+    requeue_stage(&state, ("show", "sh1"), "preview").unwrap();
+    requeue_stage(&state, ("item", "short"), "preview").unwrap();
+
+    assert_eq!(queued(&state, "preview"), [subject("item", "ep1")]);
+    assert!(!made.exists());
+}

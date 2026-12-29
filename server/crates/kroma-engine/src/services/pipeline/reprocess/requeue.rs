@@ -4,6 +4,8 @@ use super::element::Element;
 use crate::db;
 use crate::infra::subtitles;
 use crate::services::jobs::now_ms;
+use crate::services::pipeline::stages::preview;
+use crate::services::settings::preview_clips_offered;
 use crate::state::SharedState;
 
 // Reprocessed elements jump ahead of the nightly backlog.
@@ -19,10 +21,11 @@ pub(super) struct Requeue<'a> {
 }
 
 impl<'a> Requeue<'a> {
-    const STAGES: [(&'static str, StageRequeue<'a>); 7] = [
+    const STAGES: [(&'static str, StageRequeue<'a>); 8] = [
         ("probe", Self::probe),
         ("metadata", Self::metadata),
         ("storyboard", Self::storyboard),
+        ("preview", Self::preview),
         ("subtitles", Self::subtitles),
         ("markers", Self::markers),
         ("credits", Self::credits),
@@ -66,6 +69,20 @@ impl<'a> Requeue<'a> {
                 self.state.storyboard.invalidate(video);
             }
             self.enqueue("storyboard", "item", id)?;
+        }
+        Ok(())
+    }
+
+    fn preview(&mut self) -> Result<()> {
+        if !preview_clips_offered(&self.state.settings) {
+            return Ok(());
+        }
+        let subjects = preview::subjects(self.state)?;
+        for (id, _) in self.element.videos() {
+            if subjects.iter().any(|item| item.id == id) {
+                self.state.previews().invalidate(id);
+                self.enqueue("preview", "item", id)?;
+            }
         }
         Ok(())
     }
