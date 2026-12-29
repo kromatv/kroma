@@ -6,6 +6,7 @@ import {
 } from '@kromatv/client/query';
 import { QueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { buildInfo } from '#mobile/lib/build-info';
 import { UNSENT_PREFERENCES } from '#mobile/lib/unsent-preferences';
 import { CHOSEN_TRACKS } from '#mobile/lib/chosen-tracks';
 import type { OfflineOwner } from './account-folder';
@@ -26,6 +27,7 @@ interface Held extends AccountQueries {
 }
 
 const RESTORE_WAIT_MS = 2500;
+const BUILD = `${buildInfo.version} ${buildInfo.commit}`;
 
 const keptScope = ({ serverUrl }: OfflineOwner): KeptScope => ({
   baseUrl: serverUrl,
@@ -51,7 +53,7 @@ function keyOf(owner: OfflineOwner | null): string {
 function fresh(owner: OfflineOwner | null): Held {
   return {
     key: keyOf(owner),
-    kept: owner && { vault: new QueryVault(owner), scope: keptScope(owner) },
+    kept: owner && { vault: new QueryVault(owner, BUILD), scope: keptScope(owner) },
     queryClient: makeQueryClient(owner),
     ready: owner === null,
   };

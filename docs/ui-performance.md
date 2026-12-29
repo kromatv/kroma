@@ -252,6 +252,11 @@ of it that it had not loaded yet.
   that one sign-in, also after an hour away, instead of being refused and asked
   again. A server that refuses the credential closes the session and says so on
   the sign-in page.
+- The first start of another build of the app reads what the phone kept again, as
+  that build reads an answer of the server (`rereadQueries` in
+  `packages/client/src/query/reread-queries.ts`). A field added since has its
+  default, and an answer that no longer fits is asked again. The other starts skip
+  it.
 - A film or a series is drawn from its card, then from its own read
   (`clients/mobile/src/lib/offline/kept-title.hook.ts`). Play, My list and
   Download answer at once: a press that needs what only the server knows waits for

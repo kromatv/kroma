@@ -1,4 +1,4 @@
-import type { KeptQuery } from '@kromatv/client/query';
+import { type KeptQuery, rereadQueries } from '@kromatv/client/query';
 import { hashKey } from '@tanstack/react-query';
 import { accountFolder, type OfflineOwner } from './account-folder';
 import { type LogFile, logFile } from './log-file';
@@ -7,6 +7,8 @@ import { newestLines, type QueryLine, queryLine, readLine, writeLines } from './
 
 const TRIM_AFTER = 8 * 1024 * 1024;
 
+const PUT_TOGETHER = 'myListItems';
+
 const ignore = () => undefined;
 
 const isObject = (data: unknown): data is object => typeof data === 'object' && data !== null;
@@ -14,19 +16,27 @@ const isObject = (data: unknown): data is object => typeof data === 'object' && 
 const weightOf = (lines: readonly QueryLine[]) =>
   lines.reduce((sum, { hash, body }) => sum + hash.length + body.length, 0);
 
+const isAsked = (query: KeptQuery | null): query is KeptQuery =>
+  query !== null && query.key[0] !== PUT_TOGETHER;
+
 /** One account's kept reads on the phone, in a log each answer adds a line to:
- *  keeping one never writes the others again. Reads and writes run one at a
- *  time, in the order they were asked. */
+ *  keeping one never writes the others again. The log says which `build` of the
+ *  app wrote it, and another one reads its answers again before it draws them.
+ *  Reads and writes run one at a time, in the order they were asked. */
 export class QueryVault {
   private readonly folder: string;
   private readonly log: LogFile;
+  private readonly server: string;
+  private readonly mark: string;
   private readonly held = new WeakMap<object, QueryLine>();
   private last: Promise<unknown> = Promise.resolve();
   private grown = 0;
 
-  constructor(owner: OfflineOwner) {
+  constructor(owner: OfflineOwner, build: string) {
     this.folder = accountFolder(owner);
     this.log = logFile(this.folder, 'queries');
+    this.server = owner.serverUrl;
+    this.mark = `${build};`;
   }
 
   /** What each read last answered, newest first. */
@@ -89,12 +99,19 @@ export class QueryVault {
 
   private async load(): Promise<QueryLine[]> {
     const text = (await this.log.read()) ?? (await this.fromOldFile());
-    const lines = newestLines(text, Date.now());
-    if (text.length > 2 * weightOf(lines)) {
-      await this.log.replace(writeLines(lines));
+    const kept = newestLines(text, Date.now());
+    const isOwn = text.startsWith(this.mark);
+    const lines = isOwn ? kept : await this.readAgain(kept);
+    if (!isOwn || text.length > 2 * weightOf(lines)) {
+      await this.log.replace(this.mark + writeLines(lines)).catch(ignore);
     }
     this.grown = 0;
     return lines;
+  }
+
+  private async readAgain(lines: readonly QueryLine[]): Promise<QueryLine[]> {
+    const queries = lines.map(readLine).filter(isAsked);
+    return (await rereadQueries(queries, this.server)).map(queryLine);
   }
 
   private async fromOldFile(): Promise<string> {

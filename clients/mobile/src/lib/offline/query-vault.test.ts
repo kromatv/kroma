@@ -17,6 +17,10 @@ const NOW = Date.now();
 const FILMS = { key: ['films'], data: ['m1'], at: NOW };
 const SHOWS = { key: ['shows'], data: ['s1'], at: NOW - 1 };
 
+const BUILD = '0.1.41 b2';
+const MARK = `${BUILD};`;
+const vaultOf = (build: string) => new QueryVault(ANNA, build);
+
 const leftBehind = (queries: unknown) => disk.files.set(OLD, JSON.stringify({ v: 1, queries }));
 
 const logged = () => disk.files.get(LOG) ?? '';
@@ -27,26 +31,26 @@ beforeEach(() => {
 
 describe('one account’s kept reads', () => {
   it('reads back what it kept', async () => {
-    const vault = new QueryVault(ANNA);
+    const vault = vaultOf(BUILD);
     await vault.keep(SHOWS);
     await vault.keep(FILMS);
 
-    expect(await new QueryVault(ANNA).read()).toEqual([FILMS, SHOWS]);
+    expect(await vaultOf(BUILD).read()).toEqual([FILMS, SHOWS]);
   });
 
   it('passes over an answer the app closed in the middle of', async () => {
     const torn = { ...queryLine(SHOWS), body: '["s' };
     disk.files.set(LOG, writeLines([queryLine(FILMS), torn]));
 
-    expect(await new QueryVault(ANNA).read()).toEqual([FILMS]);
+    expect(await vaultOf(BUILD).read()).toEqual([FILMS]);
   });
 
   it('answers nothing for an account it kept nothing for', async () => {
-    expect(await new QueryVault(ANNA).read()).toEqual([]);
+    expect(await vaultOf(BUILD).read()).toEqual([]);
   });
 
   it('adds an answer without writing the others again', async () => {
-    const vault = new QueryVault(ANNA);
+    const vault = vaultOf(BUILD);
     await vault.keep(FILMS);
     const before = logged();
 
@@ -61,7 +65,7 @@ describe('one account’s kept reads', () => {
   });
 
   it('writes only the time of an answer that came again unchanged', async () => {
-    const vault = new QueryVault(ANNA);
+    const vault = vaultOf(BUILD);
     await vault.keep(FILMS);
     const before = logged();
 
@@ -71,8 +75,8 @@ describe('one account’s kept reads', () => {
   });
 
   it('writes nothing for an answer it read back', async () => {
-    await new QueryVault(ANNA).keep(FILMS);
-    const vault = new QueryVault(ANNA);
+    await vaultOf(BUILD).keep(FILMS);
+    const vault = vaultOf(BUILD);
     const [films] = await vault.read();
     const before = logged();
 
@@ -82,7 +86,7 @@ describe('one account’s kept reads', () => {
   });
 
   it('writes in full an answer that is not an object, and one two reads share', async () => {
-    const vault = new QueryVault(ANNA);
+    const vault = vaultOf(BUILD);
     await vault.keep({ key: ['next'], data: null, at: 1 });
     await vault.keep({ key: ['next'], data: null, at: 2 });
     await vault.keep(FILMS);
@@ -94,43 +98,43 @@ describe('one account’s kept reads', () => {
   });
 
   it('keeps the next answer after a write that failed', async () => {
-    const vault = new QueryVault(ANNA);
+    const vault = vaultOf(BUILD);
     fakeFileSystem.writeAsStringAsync.mockRejectedValueOnce(new Error('full'));
 
     await expect(vault.keep(FILMS)).rejects.toThrow('full');
     await vault.keep(SHOWS);
 
-    expect(await new QueryVault(ANNA).read()).toEqual([SHOWS]);
+    expect(await vaultOf(BUILD).read()).toEqual([SHOWS]);
   });
 
   it('drops the answers newer ones replaced when it opens a log mostly made of them', async () => {
-    const vault = new QueryVault(ANNA);
+    const vault = vaultOf(BUILD);
     await vault.keep({ ...FILMS, data: ['m1'], at: NOW - 3 });
     await vault.keep({ ...FILMS, data: ['m2'], at: NOW - 2 });
     await vault.keep({ ...FILMS, data: ['m3'], at: NOW });
 
-    await new QueryVault(ANNA).read();
+    await vaultOf(BUILD).read();
 
-    expect(logged()).toBe(`\n["films"]\t${NOW}\t["m3"]`);
+    expect(logged()).toBe(`${MARK}\n["films"]\t${NOW}\t["m3"]`);
     expect([...disk.files.keys()]).toEqual([LOG]);
   });
 
   it.each([
-    { pad: 165, rewritten: false },
-    { pad: 166, rewritten: true },
+    { pad: 155, rewritten: false },
+    { pad: 156, rewritten: true },
   ])('writes the log again only past twice what its answers weigh', async ({ pad, rewritten }) => {
     const data = ['x'.repeat(100)];
     const replaced = queryLine({ ...FILMS, data: ['x'.repeat(pad)], at: NOW - 3 });
     const answers = [queryLine({ ...FILMS, data }), queryLine({ ...SHOWS, data })];
-    disk.files.set(LOG, writeLines([replaced, ...answers]));
+    disk.files.set(LOG, MARK + writeLines([replaced, ...answers]));
 
-    await new QueryVault(ANNA).read();
+    await vaultOf(BUILD).read();
 
-    expect(logged() === writeLines(answers)).toBe(rewritten);
+    expect(logged() === MARK + writeLines(answers)).toBe(rewritten);
   });
 
   it('counts eight megabytes from the last time it read the log', async () => {
-    const vault = new QueryVault(ANNA);
+    const vault = vaultOf(BUILD);
     await vault.read();
     fakeFileSystem.readAsStringAsync.mockClear();
     const line = writeLines([queryLine({ ...FILMS, data: [''] })]).length;
@@ -146,7 +150,7 @@ describe('one account’s kept reads', () => {
   });
 
   it('trims a log that grew past eight megabytes, and leaves a smaller one', async () => {
-    const vault = new QueryVault(ANNA);
+    const vault = vaultOf(BUILD);
     const heavy = 'x'.repeat(3 * 1024 * 1024);
     await vault.keep({ ...FILMS, data: [heavy, 1], at: NOW - 3 });
     await vault.keep({ ...FILMS, data: [heavy, 2], at: NOW - 2 });
@@ -157,7 +161,55 @@ describe('one account’s kept reads', () => {
     await vault.trim();
 
     expect(untouched).toBe(3);
-    expect(logged()).toBe(`\n["films"]\t${NOW}\t["${heavy}",3]`);
+    expect(logged()).toBe(`${MARK}\n["films"]\t${NOW}\t["${heavy}",3]`);
+  });
+});
+
+describe('a log that another build of the app wrote', () => {
+  const section = { id: 'new', title: 'New', layout: 'rail', notes: {}, items: [] };
+  const home = {
+    key: ['kroma', ANNA.serverUrl, 'media', 'homeCards', { layouts: ['hero'] }],
+    data: [section],
+    at: NOW,
+  };
+  const reread = { ...home, data: [{ ...section, arrivals: {} }] };
+  const TRACKS = { key: ['chosenTracks', 'm1'], data: { subtitle: 'off' }, at: NOW - 1 };
+  const putTogether = { key: ['myListItems', ['m1']], data: [{ type: 'movie' }], at: NOW - 2 };
+
+  it.each([
+    ['said so', '0.1.41 b1;'],
+    ['said nothing, as 0.1.40', ''],
+  ])('is read again as this build reads an answer, when it %s', async (_, mark) => {
+    disk.files.set(LOG, mark + writeLines([home, TRACKS, putTogether].map(queryLine)));
+
+    expect(await vaultOf(BUILD).read()).toEqual([reread, TRACKS]);
+    expect(logged().startsWith(`${MARK}\n`)).toBe(true);
+    expect(logged()).not.toContain('myListItems');
+  });
+
+  it('is read again once', async () => {
+    disk.files.set(LOG, writeLines([queryLine(home)]));
+    await vaultOf(BUILD).read();
+    fakeFileSystem.moveAsync.mockClear();
+
+    expect(await vaultOf(BUILD).read()).toEqual([reread]);
+    expect(fakeFileSystem.moveAsync).not.toHaveBeenCalled();
+  });
+
+  it('is drawn even when the phone has no room to write it again', async () => {
+    disk.files.set(LOG, writeLines([queryLine(home)]));
+    fakeFileSystem.writeAsStringAsync.mockRejectedValueOnce(new Error('full'));
+
+    expect(await vaultOf(BUILD).read()).toEqual([reread]);
+    expect(logged()).toBe(writeLines([queryLine(home)]));
+  });
+
+  it('takes what this build answers next', async () => {
+    const vault = vaultOf(BUILD);
+    await vault.read();
+    await vault.keep(FILMS);
+
+    expect(logged()).toBe(`${MARK}\n["films"]\t${NOW}\t["m1"]`);
   });
 });
 
@@ -165,17 +217,17 @@ describe('the one file an earlier version kept', () => {
   it('moves its reads to the log once, and deletes it', async () => {
     leftBehind([FILMS, SHOWS]);
 
-    const queries = await new QueryVault(ANNA).read();
+    const queries = await vaultOf(BUILD).read();
 
     expect(queries).toEqual([FILMS, SHOWS]);
     expect([...disk.files.keys()]).toEqual([LOG]);
-    expect(await new QueryVault(ANNA).read()).toEqual([FILMS, SHOWS]);
+    expect(await vaultOf(BUILD).read()).toEqual([FILMS, SHOWS]);
   });
 
   it('deletes it without failing when it is already gone', async () => {
     leftBehind([FILMS]);
 
-    await new QueryVault(ANNA).read();
+    await vaultOf(BUILD).read();
 
     expect(fakeFileSystem.deleteAsync).toHaveBeenCalledWith(OLD, { idempotent: true });
   });
@@ -184,12 +236,12 @@ describe('the one file an earlier version kept', () => {
     leftBehind([FILMS]);
     disk.files.set(LOG, '');
 
-    expect(await new QueryVault(ANNA).read()).toEqual([]);
+    expect(await vaultOf(BUILD).read()).toEqual([]);
   });
 
   it('leaves out a file of another shape', async () => {
     leftBehind('films');
 
-    expect(await new QueryVault(ANNA).read()).toEqual([]);
+    expect(await vaultOf(BUILD).read()).toEqual([]);
   });
 });
