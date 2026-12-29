@@ -43,6 +43,7 @@ describe('isTestFile', () => {
     expect(isTestFile('server/crates/kroma-db/src/media_tests.rs')).toBe(true);
     expect(isTestFile('server/crates/kroma-sandbox/tests/leaks.rs')).toBe(true);
     expect(isTestFile('tests/smoke.rs')).toBe(true);
+    expect(isTestFile('server/crates/kv1/benches/speed.rs')).toBe(true);
   });
 
   it('leaves production code alone, even when its name mentions a test', () => {

@@ -1,0 +1,66 @@
+import { metadata } from '@kromatv/client/test';
+import { Text } from '@kromatv/ui/kit';
+import { windowWidth } from '@kromatv/ui/testing';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { drawInShell } from '../home-shell.fixture';
+import { movieEntry, rowsOf } from '../row-entry.fixture';
+import { ShelfShape } from './shelf-shape.component';
+
+const STORY = 'A thief and a detective cross paths in Los Angeles.';
+
+const listed = rowsOf(
+  movieEntry('itm_1', 'Heat', {
+    year: 1995,
+    metadata: metadata({
+      overview: STORY,
+      rating: 7.9,
+      ageRating: { label: 'R', country: 'US', borrowed: true },
+    }),
+  }),
+  movieEntry('itm_2', 'Ronin'),
+  movieEntry('itm_3', 'Collateral'),
+);
+
+const draw = (entries = listed) =>
+  drawInShell(
+    <ShelfShape
+      title="My list"
+      reason={null}
+      lead={null}
+      entries={entries}
+      renderHeading={() => <Text>My list</Text>}
+    />,
+  );
+
+const link = (name: RegExp) => screen.getByRole('link', { name });
+
+beforeEach(() => {
+  windowWidth(1440);
+});
+
+describe('the list of a viewer', () => {
+  it('says more of the open title than its name', () => {
+    draw();
+
+    expect(screen.getByText('7.9★')).toBeTruthy();
+    expect(screen.getByText(STORY)).toBeTruthy();
+    expect(link(/^Heat, 1995/).getAttribute('href')).toBe('/movie/itm_1');
+  });
+
+  it('keeps every title a stop, the ones far from the open one as posters alone', () => {
+    draw();
+
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(screen.queryByText('Collateral')).toBeNull();
+  });
+
+  it('opens the title the focus lands on', () => {
+    draw();
+
+    fireEvent.focusIn(link(/^Collateral/));
+
+    expect(screen.getByText('Collateral')).toBeTruthy();
+    expect(screen.queryByText(STORY)).toBeNull();
+  });
+});

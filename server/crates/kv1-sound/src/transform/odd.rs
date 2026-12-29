@@ -41,7 +41,7 @@ fn by_threes(turns: &[Points; 2], [a, b, c]: [Points; 3]) -> [Points; 3] {
 
 #[inline(always)]
 fn by_fives(turns: &[Points; 4], [a, b, c, d, e]: [Points; 5]) -> [Points; 5] {
-    let [near, far] = [2.0 * PI / 5.0, 4.0 * PI / 5.0].map(|angle| angle.sin_cos());
+    let [near, far] = [2.0 * PI / 5.0, 4.0 * PI / 5.0].map(f64::sin_cos);
     let [near_sin, near_cos] = [near.0 as f32, near.1 as f32];
     let [far_sin, far_cos] = [far.0 as f32, far.1 as f32];
     let (outer, inner) = (b.plus(e), c.plus(d));

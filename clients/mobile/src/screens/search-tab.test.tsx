@@ -138,9 +138,9 @@ describe('the search tab before a query', () => {
   it('plays a suggested title without opening its page', async () => {
     signedInPhone.answers['/for-you'] = [titled(1)];
     openScreen(<Search />);
-    const title = await screen.findByText('Title 1');
+    const playTitle = await screen.findByRole('button', { name: 'content.play, Title 1' });
 
-    fireEvent.click(title.nextElementSibling ?? document.body);
+    fireEvent.click(playTitle);
 
     expect(phone.play).toHaveBeenCalledWith('i1');
     expect(signedInPhone.router.push).not.toHaveBeenCalled();

@@ -2,24 +2,23 @@ import { type Desk, SavedIcon } from '@kromatv/icon-studio';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { messageOf } from '../message-of';
-import type { Project } from '../project';
-import { readIconFile, writeIconFile } from './icon-file';
+import type { IconSubject } from './icon-subject';
 
 const BODY_MAX_BYTES = 256 * 1024;
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-/** What the studio serves: one module's icon, the Tabler icons as JSON and the
- *  page that edits them. */
+/** What the studio serves: one icon, the Tabler icons as JSON and the page that
+ *  edits them. */
 export interface StudioParts {
-  project: Pick<Project, 'dir' | 'manifest'>;
+  subject: IconSubject;
   server: string | null;
   tabler: () => Promise<string>;
   page: (request: Request) => Promise<Response>;
 }
 
-function deskOf({ project, server }: StudioParts): Desk {
-  const { id, name, description } = project.manifest;
-  return { id, name, tagline: description ?? '', svg: readIconFile(project.dir), server };
+function deskOf({ subject, server }: StudioParts): Desk {
+  const { id, name, tagline } = subject;
+  return { id, name, tagline, svg: subject.read(), server };
 }
 
 const localhostOnly: MiddlewareHandler = async (c, next) => {
@@ -49,7 +48,7 @@ export function studioApp(parts: StudioParts): Hono {
       return c.json({ error: 'not an icon' }, 400);
     }
     try {
-      writeIconFile(parts.project.dir, saved.data.svg);
+      parts.subject.write(saved.data.svg);
       return c.json({ saved: true });
     } catch (error) {
       return c.json({ error: messageOf(error) }, 422);

@@ -1,4 +1,6 @@
 {
+  "flags.newLayouts": "Trang chủ mới",
+  "flags.newLayoutsHint": "Trang chủ mở đầu bằng một trình chiếu, và mỗi mục có một kiểu trình bày riêng.",
   "flags.previewClips": "Clip xem trước",
   "flags.previewClipsHint": "Khi dừng ở một phim, vài giây của phim sẽ tự phát. Máy chủ tạo các clip này khi không ai dùng KROMA.",
   "flags.watchTogether": "Xem chung",
