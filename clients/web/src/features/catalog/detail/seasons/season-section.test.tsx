@@ -1,4 +1,4 @@
-import { declared } from '@kromatv/ui/testing';
+import { declared, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -50,6 +50,7 @@ const widths = () =>
 beforeAll(() => import('#web/features/catalog/detail/report/report-panel.component'));
 beforeEach(() => {
   titleServer();
+  windowWidth(1280);
 });
 
 describe('the episodes on disk', () => {
@@ -162,7 +163,8 @@ describe('the row of an episode on disk', () => {
       </>,
     );
 
-    await press('Report a problem');
+    await press('More actions');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Report a problem' }));
 
     expect(await screen.findByRole('dialog', { name: 'S01E01 · Part 1.1' })).toBeTruthy();
   });

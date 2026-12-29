@@ -147,9 +147,10 @@ To change one title's picture without touching its folder, open the title, then
 **Manage** > **Edit artwork**. **Poster**, **Backdrop** and **Logo** each show the
 picture in place and, under **On TMDB**, the ones TMDB has. The one the title
 shows has a tick. Press another to put it there. The menu beside them keeps one
-language, or the pictures with no text. On a series page, the **Edit thumbnail**
-button of an episode does the same for that episode's thumbnail, and **Manage** >
-**Edit season poster** for the poster of each season with episodes on disk.
+language, or the pictures with no text. On a series page, **Edit thumbnail**, in
+the menu at the end of an episode's row, does the same for that episode's
+thumbnail, and **Manage** > **Edit season poster** for the poster of each season
+with episodes on disk.
 
 The picture you choose comes before the one in the folder, the one inside the
 video and the one from the internet, and **Restore the automatic picture** brings
