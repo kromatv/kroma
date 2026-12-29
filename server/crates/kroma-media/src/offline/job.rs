@@ -1,12 +1,15 @@
+use std::io;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::Arc;
+use std::thread::JoinHandle;
 use std::time::Duration;
 
 use tracing::warn;
 
 use super::recipe::Recipe;
-use super::{lock, shelf, Store};
+use super::store::{Order, Store};
+use super::{lock, shelf};
 use crate::ffmpeg_gate;
 use crate::ffmpeg_run::run_capturing_cancellable;
 use crate::hls::progress;
@@ -14,16 +17,28 @@ use crate::page_cache;
 
 const LONGEST: Duration = Duration::from_secs(24 * 3600);
 
-pub(super) fn start(store: Arc<Store>, key: String, recipe: Recipe) {
+pub(super) fn start(store: Arc<Store>, Order { key, recipe }: Order) {
     let (left, named) = (store.clone(), key.clone());
-    let spawned = std::thread::Builder::new()
-        .name("offline-prepare".to_owned())
-        .spawn(move || {
-            shelf::remove(&shelf::leaving(&store.root, &key));
-            let outcome = make(&store, &key, &recipe);
-            store.finish(&key, outcome);
-        });
+    let spawned = spawn(move || {
+        shelf::remove(&shelf::leaving(&store.root, &key));
+        let outcome = make(&store, &key, &recipe);
+        store.finish(&key, outcome);
+    });
     let _ = spawned.map_err(|error| left.finish(&named, Err(error.to_string())));
+}
+
+/// Goes through the film of `recipe`, for its download to be sent as it is made.
+pub(super) fn learn(store: Arc<Store>, Order { key, recipe }: Order) {
+    let (left, named) = (store.clone(), key.clone());
+    let spawned = spawn(move || {
+        let outcome = store.here.learn(&key, &recipe);
+        store.learned(&key, outcome);
+    });
+    let _ = spawned.map_err(|error| left.learned(&named, Err(error.to_string())));
+}
+
+fn spawn(work: impl FnOnce() + Send + 'static) -> io::Result<JoinHandle<()>> {
+    std::thread::Builder::new().name("offline-prepare".to_owned()).spawn(work)
 }
 
 fn make(store: &Store, key: &str, recipe: &Recipe) -> Result<(), String> {

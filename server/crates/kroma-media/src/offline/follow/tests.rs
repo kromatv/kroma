@@ -5,9 +5,10 @@ use axum::body::Body;
 use futures_util::StreamExt;
 
 use super::super::recipe::{Recipe, Video};
-use super::super::{shelf, Job, Prepared, Readiness};
+use super::super::store::Job;
+use super::super::{shelf, Audio, Prepared, Readiness};
 use crate::ffmpeg_gate::Footprint;
-use crate::Unmetered;
+use crate::{Unmetered, VideoEngine};
 
 const WRITTEN: usize = (5 << 20) + 1234;
 
@@ -28,10 +29,11 @@ impl Writing {
         let recipe = Recipe {
             input,
             video: Video::Copy { hevc: false },
-            audio: Vec::new(),
+            audio: Audio::Tracks(Vec::new()),
             subtitles: Vec::new(),
             duration_ms: None,
             footprint: Footprint::LIGHT,
+            engine: VideoEngine::Ffmpeg,
         };
         let key = shelf::key(&recipe).unwrap();
         let running = Job::Running {

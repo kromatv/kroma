@@ -3,13 +3,17 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
-use super::shelf::{self, Kept};
+use super::made::Kept;
+use super::shelf::{self, Kept as OnTheShelf};
 use super::*;
+use crate::VideoEngine;
 use crate::ffmpeg_gate::Footprint;
 use crate::hls::{Pipeline, NVENC};
 use crate::input;
 
 mod line_starts;
+mod sent;
+mod switched;
 
 const HOUR: Duration = Duration::from_secs(3600);
 
@@ -17,11 +21,31 @@ fn recipe(input: &Path, video: Video) -> Recipe {
     Recipe {
         input: input.to_path_buf(),
         video,
-        audio: vec!["-map".into(), "0:a:0".into(), "-c:a".into(), "aac".into()],
+        audio: Audio::Tracks(vec![(0, Sound::Stereo)]),
         subtitles: Vec::new(),
         duration_ms: Some(2_000),
         footprint: Footprint::LIGHT,
+        engine: VideoEngine::Ffmpeg,
     }
+}
+
+pub(super) fn own(index: usize) -> Subtitle {
+    Subtitle::Stream {
+        index,
+        language: Some("fre".to_owned()),
+        webvtt: PathBuf::from("not read out.vtt"),
+    }
+}
+
+pub(super) async fn file_of(prepared: &Prepared, recipe: &Recipe) -> PathBuf {
+    let settled = settled(prepared, recipe).await;
+    let made = prepared.ready(recipe.clone()).await.expect("a download");
+    let Kept::File(path) = made.kept else {
+        panic!("not in a file: {settled:?}");
+    };
+    let bytes = std::fs::metadata(&path).unwrap().len();
+    assert_eq!(settled, Readiness::Ready { bytes });
+    path
 }
 
 fn idle_for(path: &Path, idle: Duration) {
@@ -110,8 +134,8 @@ fn subtitle_tracks(file: &Path) -> Vec<String> {
         .collect()
 }
 
-fn kept(name: &str, bytes: u64, idle: Duration) -> Kept {
-    Kept {
+fn kept(name: &str, bytes: u64, idle: Duration) -> OnTheShelf {
+    OnTheShelf {
         path: PathBuf::from(name),
         bytes,
         idle,
@@ -180,7 +204,7 @@ fn the_key_keeps_a_copy_apart_from_a_re_encode_and_from_other_audio() {
     std::fs::write(&source, b"bytes").unwrap();
     let copied = recipe(&source, Video::Copy { hevc: false });
     let other_audio = Recipe {
-        audio: vec!["-map".into(), "0:a:1".into()],
+        audio: Audio::Tracks(vec![(1, Sound::Stereo)]),
         ..copied.clone()
     };
     let tagged = recipe(&source, Video::Copy { hevc: true });
@@ -405,7 +429,7 @@ async fn a_download_is_made_once_then_served_from_its_file() {
     let wanted = recipe(&source, Video::Copy { hevc: false });
 
     let first = prepared.prepare(wanted.clone(), 0).await;
-    let settled = settled(&prepared, &wanted).await;
+    let path = file_of(&prepared, &wanted).await;
 
     assert_eq!(
         first,
@@ -414,12 +438,7 @@ async fn a_download_is_made_once_then_served_from_its_file() {
             follow: false
         }
     );
-    let Readiness::Ready { path, bytes } = settled else {
-        panic!("not made: {settled:?}");
-    };
-    assert_eq!(std::fs::metadata(&path).unwrap().len(), bytes);
     assert_eq!(&std::fs::read(&path).unwrap()[4..8], b"ftyp");
-    assert_eq!(prepared.ready(wanted).await.unwrap().path, path);
 }
 
 #[tokio::test]
@@ -434,7 +453,7 @@ async fn a_download_its_phone_has_leaves_nothing_behind_and_can_be_made_again() 
     prepared.discard(wanted.clone()).await;
 
     assert!(files_in(&root).is_empty());
-    assert_eq!(prepared.ready(wanted.clone()).await, None);
+    assert!(prepared.ready(wanted.clone()).await.is_none());
     assert_eq!(settled(&prepared, &wanted).await, made);
 }
 
@@ -450,7 +469,7 @@ async fn a_download_that_cannot_be_made_is_streamed_instead() {
     let settled = settled(&prepared, &wanted).await;
 
     assert_eq!(settled, Readiness::StreamOnly);
-    assert_eq!(prepared.ready(wanted.clone()).await, None);
+    assert!(prepared.ready(wanted.clone()).await.is_none());
     std::fs::remove_file(&source).unwrap();
     assert_eq!(prepared.prepare(wanted, 0).await, Readiness::StreamOnly);
 }
@@ -478,7 +497,7 @@ fn text_subtitles_become_mov_text_tracks_after_the_audio() {
         language: Some("en".to_owned()),
     };
     let wanted = Recipe {
-        subtitles: vec![Subtitle::Stream(2), beside],
+        subtitles: vec![own(2), beside],
         ..recipe(Path::new("in.mkv"), Video::Copy { hevc: false })
     };
 
@@ -517,7 +536,7 @@ fn the_key_moves_with_the_subtitles_and_comes_back_without_them() {
     std::fs::write(&source, b"bytes").unwrap();
     let plain = recipe(&source, Video::Copy { hevc: false });
     let subtitled = Recipe {
-        subtitles: vec![Subtitle::Stream(0)],
+        subtitles: vec![own(0)],
         ..plain.clone()
     };
 
@@ -536,7 +555,7 @@ async fn a_download_carries_each_text_subtitle_as_a_track_the_player_lists() {
     let prepared = Prepared::open(dir.path().join("offline"));
     let wanted = Recipe {
         subtitles: vec![
-            Subtitle::Stream(0),
+            own(0),
             Subtitle::File {
                 path: vtt,
                 language: Some("eng".to_owned()),
@@ -546,11 +565,8 @@ async fn a_download_carries_each_text_subtitle_as_a_track_the_player_lists() {
     };
 
     let _ = prepared.prepare(wanted.clone(), 0).await;
-    let settled = settled(&prepared, &wanted).await;
+    let path = file_of(&prepared, &wanted).await;
 
-    let Readiness::Ready { path, .. } = settled else {
-        panic!("not made: {settled:?}");
-    };
     assert_eq!(subtitle_tracks(&path), ["mov_text,fre", "mov_text,eng"]);
 }
 
@@ -568,10 +584,7 @@ async fn a_subtitle_the_pass_cannot_read_leaves_the_download_without_subtitles()
     };
 
     let _ = prepared.prepare(wanted.clone(), 0).await;
-    let settled = settled(&prepared, &wanted).await;
+    let path = file_of(&prepared, &wanted).await;
 
-    let Readiness::Ready { path, .. } = settled else {
-        panic!("not made: {settled:?}");
-    };
     assert!(subtitle_tracks(&path).is_empty());
 }

@@ -291,6 +291,12 @@ pub fn behind_the_disk(cmd: &mut std::process::Command) {
     io_priority::last_at_the_disk(cmd);
 }
 
+/// Puts the calling thread behind everything a viewer waits on until it ends, as
+/// [`behind_playback`] does for a program.
+pub(crate) fn come_last() {
+    io_priority::this_thread_last();
+}
+
 /// Held for as long as something the viewer is waiting on owns the box: the
 /// background budget drops to one pass until it is dropped.
 ///
