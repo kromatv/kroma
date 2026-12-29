@@ -115,8 +115,8 @@ fails on a mutant the tests miss; run it before a push too.
 `bun run quality:report` and `bun run quality:mutate <path>` measure the
 whole tree and are a report: see [`docs/quality.md`](docs/quality.md).
 
-Rust is pinned by `rust-toolchain.toml` (1.100.0, with clippy + rustfmt), and
-every manifest's `rust-version` floor is that same 1.100. `cargo fmt --check` is
+Rust is pinned by `rust-toolchain.toml` (1.101.0, with clippy + rustfmt), and
+every manifest's `rust-version` floor is that same 1.101. `cargo fmt --check` is
 non-blocking: the codebase uses a custom import grouping, so do not reformat
 files wholesale.
 
@@ -270,7 +270,7 @@ the slice enforced per connection by SQLite's authorizer. See
 [`modules/README.md`](modules/README.md#storage).
 
 Modules release **independently of the server**, each on its own tag
-`<module-id>@<version>`, from `.github/workflows/modules.yml`. **The release
+`<module-id>@<version>`, from kromatv/modules and its `release.yml`. **The release
 stamps the version, so a change to a module bumps nothing by hand**: `kroma
 stamp` builds each module at its published version, and one whose bundle bytes
 moved takes the next version from the squash titles that touched it since its

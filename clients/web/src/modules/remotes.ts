@@ -8,7 +8,7 @@ import { type RemoteSpec, remotesOf } from './remote-specs';
 import { createSharedGate } from './shared-gate';
 
 interface Shelf {
-  readonly loaded: Set<string>;
+  readonly loaded: Map<string, string>;
   readonly dev: Set<string>;
   readonly shared: ReturnType<typeof createSharedGate>;
   loaders: RemoteLoaders;
@@ -27,12 +27,14 @@ export function prefetchModules(queryClient: QueryClient, client: KromaClient): 
   return queryClient.prefetchQuery(modulesQuery(client));
 }
 
-async function discover(listModules: () => Promise<readonly ModuleInfo[]>): Promise<RemoteSpec[]> {
+async function discover(
+  listModules: () => Promise<readonly ModuleInfo[]>,
+): Promise<readonly ModuleInfo[] | null> {
   try {
-    return remotesOf(await listModules());
+    return await listModules();
   } catch (error) {
     warn('remote discovery failed', error);
-    return [];
+    return null;
   }
 }
 
@@ -55,7 +57,7 @@ function forget({ loaded, dev }: Shelf, id: string): void {
 }
 
 async function fetchRemote(shelf: Shelf, spec: RemoteSpec): Promise<KromaModule | null> {
-  shelf.loaded.add(spec.id);
+  shelf.loaded.set(spec.id, spec.entry);
   const module = await importEntry(spec, shelf.loaders);
   if (module === null) {
     shelf.loaded.delete(spec.id);
@@ -81,6 +83,23 @@ function settle(shelf: Shelf, registry: ModuleRegistry, fresh: KromaModule[]): s
   });
 }
 
+/** The modules of the shelf that `listed` no longer names, or serves from
+ *  another entry. */
+function outdatedIn({ loaded }: Shelf, listed: readonly ModuleInfo[]): string[] {
+  const served = new Map(remotesOf(listed).map(({ id, entry }) => [id, entry]));
+  const installed = new Set<string>(listed.map(({ id }) => id));
+  return [...loaded.keys()].filter(
+    (id) => !installed.has(id) || (served.get(id) ?? loaded.get(id)) !== loaded.get(id),
+  );
+}
+
+function dropOutdated(shelf: Shelf, registry: ModuleRegistry, listed: readonly ModuleInfo[]): void {
+  for (const id of outdatedIn(shelf, listed)) {
+    registry.unregister(id);
+    forget(shelf, id);
+  }
+}
+
 const runsAtStart = ({ setup, exports }: KromaModule) => Boolean(setup ?? exports);
 
 const canLoad = (shelf: Shelf) => !shelf.disposed && typeof window !== 'undefined';
@@ -89,7 +108,7 @@ const canLoad = (shelf: Shelf) => !shelf.disposed && typeof window !== 'undefine
  *  installed set through `listModules`. */
 export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleInfo[]>) {
   const shelf: Shelf = {
-    loaded: new Set(),
+    loaded: new Map(),
     dev: new Set(),
     shared: createSharedGate((error) => warn('shared modules failed to load', error)),
     loaders: DEFAULT_LOADERS,
@@ -101,8 +120,12 @@ export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleI
     given: RemoteLoaders = shelf.loaders,
   ): Promise<string[]> {
     shelf.loaders = given;
-    const specs = canLoad(shelf) ? await discover(listModules) : [];
-    const fresh = specs.filter(({ id }) => !shelf.disposed && !shelf.loaded.has(id));
+    const listed = canLoad(shelf) ? await discover(listModules) : null;
+    if (!listed || shelf.disposed) {
+      return [];
+    }
+    dropOutdated(shelf, registry, listed);
+    const fresh = remotesOf(listed).filter(({ id }) => !shelf.loaded.has(id));
     const modules = await fetchRemotes(shelf, fresh);
     if (modules.some(runsAtStart)) {
       await shelf.shared.ready(shelf.loaders);
@@ -114,6 +137,10 @@ export function createRuntimeRemotes(listModules: () => Promise<readonly ModuleI
     loadRuntimeRemotes,
     ready: () => shelf.shared.ready(shelf.loaders),
     isLoadedRemote: (id: string) => shelf.loaded.has(id),
+    /** Whether `listed` holds what this host has loaded, and nothing else. */
+    isUpToDate: (listed: readonly ModuleInfo[]) =>
+      outdatedIn(shelf, listed).length === 0 &&
+      remotesOf(listed).every(({ id }) => shelf.loaded.has(id)),
     isDevRemote: (id: string) => shelf.dev.has(id),
     forgetRemote: (id: string) => forget(shelf, id),
     dispose() {

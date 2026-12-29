@@ -26,9 +26,20 @@ pub(crate) struct Proc {
     #[cfg(unix)]
     pub(crate) downloads: Option<Vec<std::path::PathBuf>>,
     #[cfg(unix)]
+    pub(crate) listener: std::os::unix::net::UnixListener,
+    #[cfg(unix)]
+    pub(crate) calls: super::component::Calls,
+    #[cfg(unix)]
     pub(crate) component: std::sync::Arc<super::component::Pool>,
     #[cfg(unix)]
     pub(crate) _gateway: super::gateway::Running,
+}
+
+impl Proc {
+    fn shut_down(self) {
+        #[cfg(unix)]
+        self.component.shut_down(self.calls);
+    }
 }
 
 pub(crate) fn native_build(id: &str) -> anyhow::Error {
@@ -82,9 +93,7 @@ impl Supervisor {
             return;
         };
         self.say(id, "INFO stopping the module");
-        #[cfg(unix)]
-        p.component.shut_down();
-        drop(p);
+        p.shut_down();
         self.say(id, "INFO module stopped");
         tracing::info!(module = %id, "stopped module");
     }
@@ -97,9 +106,7 @@ impl Supervisor {
         std::thread::scope(|threads| {
             for (id, p) in procs {
                 threads.spawn(move || {
-                    #[cfg(unix)]
-                    p.component.shut_down();
-                    drop(p);
+                    p.shut_down();
                     tracing::info!(module = %id, "stopped module");
                 });
             }
@@ -118,7 +125,7 @@ impl Supervisor {
         let mut procs = self.procs.write().unwrap();
         if self.is_closing() {
             drop(procs);
-            started.component.shut_down();
+            started.shut_down();
             anyhow::bail!("the server is stopping");
         }
         procs.insert(id.to_string(), started);

@@ -10,7 +10,7 @@ import { createQueries } from '../catalog/queries';
 import { keepReads } from './kept-reads';
 import { makeQueryClient } from './query';
 
-const PAGE_READS = [['movies'], ['shows'], ['featured']];
+const PAGE_READS = [['movies'], ['shows'], ['featured'], ['modules']];
 
 async function exchangeStoredSession(client: QueryClient): Promise<string | undefined> {
   const active = loadSession();

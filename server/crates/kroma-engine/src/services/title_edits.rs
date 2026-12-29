@@ -50,10 +50,14 @@ pub fn write(state: &SharedState, title: Title<'_>, edit: TitleEdit) -> Result<E
     db::title_edits::write(&state.db, title, &edit)?;
     announce(state, title.kind, title.id);
     spawn_reindex(state.clone());
-    if edit.cast.is_some() || edit.directors.is_some() {
+    if names_someone(&edit) {
         people_found::ask(state);
     }
     Ok(Edit::Kept(Box::new(edit)))
+}
+
+fn names_someone(edit: &TitleEdit) -> bool {
+    edit.cast.is_some() || edit.directors.is_some() || edit.crew.is_some()
 }
 
 fn unknown(rating: &str) -> bool {

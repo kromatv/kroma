@@ -113,6 +113,17 @@ describe('useServersHealth', () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores the answer of a server removed while it was asked', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', fakeFetch({ [NAS_HEALTH]: { body: HEALTH } }));
+    const { result, rerender } = renderHook(useServersHealth, { initialProps: [NAS] });
+
+    rerender([]);
+    await afterMs(0);
+
+    expect(result.current).toEqual({});
+  });
+
   it('probes nothing and stays empty without urls', async () => {
     const fetchFn = fakeFetch({});
     vi.stubGlobal('fetch', fetchFn);

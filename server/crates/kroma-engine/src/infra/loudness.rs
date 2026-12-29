@@ -6,7 +6,7 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use anyhow::{bail, Context, Result};
+use anyhow::{ensure, Context, Result};
 use kroma_domain::{AudioAnalysis, AudioVerdict};
 use kroma_media::ffmpeg_gate::Footprint;
 use kroma_media::input;
@@ -42,14 +42,11 @@ const CENTRE_METER: &str = "ebur128=framelog=verbose";
 pub fn measure(path: &Path, audio_rel: u32, channels: Option<u32>) -> Result<LoudnessResult> {
     let stderr = run_meters(path, &meter_args(audio_rel, channels))?;
     let mut summaries = parse_summaries(&stderr);
+    ensure!(!summaries.is_empty(), "no ebur128 summary in ffmpeg output for {}", path.display());
     summaries.sort_by_key(|(idx, _)| *idx);
-    let mut readings = summaries.into_iter().map(|(_, stats)| stats);
-    let Some(mix) = readings.next() else {
-        bail!("no ebur128 summary in ffmpeg output for {}", path.display());
-    };
     Ok(LoudnessResult {
-        mix,
-        dialog: readings.next(),
+        mix: summaries[0].1,
+        dialog: summaries.get(1).map(|(_, stats)| *stats),
     })
 }
 
@@ -85,9 +82,7 @@ fn run_meters(path: &Path, meter_args: &[String]) -> Result<String> {
         cmd.output()
             .context("spawn ffmpeg for loudness measurement")?
     };
-    if !out.status.success() {
-        bail!("ffmpeg loudness pass exited with {}", out.status);
-    }
+    ensure!(out.status.success(), "ffmpeg loudness pass exited with {}", out.status);
     Ok(String::from_utf8_lossy(&out.stderr).into_owned())
 }
 

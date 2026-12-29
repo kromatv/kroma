@@ -93,9 +93,7 @@ pub fn put_beside_others(data_dir: &Path, path: &Path) {
     let (Some(pack), Some(name)) = (pack_of(data_dir), name_of(path)) else {
         return;
     };
-    if let Ok(picture) = std::fs::read(path) {
-        let _ = pack.add(name, &picture);
-    }
+    let _ = std::fs::read(path).and_then(|picture| pack.add(name, &picture));
 }
 
 /// Deletes the copies, and gives how many bytes they took. The next one starts
@@ -171,16 +169,15 @@ impl Pack {
     }
 
     fn read_run(&self, run: &[Place]) -> io::Result<u64> {
-        let (Some(first), Some(last)) = (run.first(), run.last()) else {
-            return Ok(0);
-        };
+        let from = run.first().map_or(0, |first| first.at);
+        let to = run.last().map_or(0, Place::end);
         let mut chunk = vec![0; CHUNK];
-        for at in (first.at..last.end()).step_by(CHUNK) {
-            let left = usize::try_from(last.end() - at).unwrap_or(CHUNK);
+        for at in (from..to).step_by(CHUNK) {
+            let left = usize::try_from(to - at).unwrap_or(CHUNK);
             self.pictures
                 .read_exact_at(&mut chunk[..left.min(CHUNK)], at)?;
         }
-        Ok(last.end() - first.at)
+        Ok(to - from)
     }
 
     fn add(&self, name: &str, picture: &[u8]) -> io::Result<()> {

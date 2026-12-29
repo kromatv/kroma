@@ -169,13 +169,12 @@ impl Plus {
         known.problem = None;
     }
 
-    pub(crate) async fn refresh(&self, ctx: &Ctx) -> Result<()> {
+    pub(crate) async fn refresh(&self, ctx: &Ctx) {
         self.known().clock.asked = now();
         let answered = self.admit(ctx, json!({ "act": "pass" })).await;
         let mut known = self.known();
-        known.clock.failed = !matches!(answered, Ok(None));
-        known.problem = answered?;
-        Ok(())
+        known.problem = answered.unwrap_or(Some(Problem::Unreachable));
+        known.clock.failed = known.problem.is_some();
     }
 
     /// Gives the licence up here: the relay closes and nobody is asked again.
@@ -204,9 +203,7 @@ impl Plus {
         tokio::spawn(async move {
             while plus.watching.load(Ordering::SeqCst) {
                 if plus.is_due() {
-                    if let Err(error) = plus.refresh(&ctx).await {
-                        tracing::warn!(%error, "the KROMA+ licence could not be read");
-                    }
+                    plus.refresh(&ctx).await;
                 }
                 tokio::time::sleep(LOOK_EVERY).await;
             }

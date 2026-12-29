@@ -3,6 +3,7 @@ import type { PageFiles } from './page-files.ts';
 
 const ENTRY = /<script type="module" async="" src="([^"]+)"><\/script>/;
 const STYLES = /<link rel="stylesheet"[^>]*>/g;
+const SHEETS = /<link rel="stylesheet"[^>]* href="([^"]+)"/g;
 const FONTS = /<link rel="preload"[^>]* as="font"[^>]*>/g;
 const SCRIPTS = /<link rel="modulepreload"[^>]* href="([^"]+)"[^>]*>/g;
 const HEAD = /<head>(?:<meta charset=[^>]*>)?/i;
@@ -22,6 +23,8 @@ export interface OpeningFiles {
   boot: readonly string[];
   /** What the page as it was built preloads beside that. */
   later: readonly string[];
+  /** The style sheet the page is drawn with. */
+  sheet: string;
   /** What the page opened ahead loads. */
   ahead: PageFiles;
 }
@@ -38,11 +41,16 @@ export interface PageStart {
   opening?: Opening;
 }
 
+const hrefsOf = (html: string, links: RegExp) =>
+  Array.from(html.matchAll(links), ([, href]) => String(href));
+
 function openedBy(html: string, { script, ahead }: Opening, boot: readonly string[]): string {
-  const preloaded = Array.from(html.matchAll(SCRIPTS), ([, href]) => String(href));
+  const preloaded = hrefsOf(html, SCRIPTS);
+  const [sheet = ''] = hrefsOf(html, SHEETS);
   const files: OpeningFiles = {
     boot,
     later: preloaded.filter((href) => !boot.includes(href)),
+    sheet,
     ahead,
   };
   const known = JSON.stringify(files).replaceAll('<', String.raw`\u003c`);

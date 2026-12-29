@@ -4,7 +4,7 @@ use super::*;
 use crate::metadata_core::{ITEM, SHOW};
 use crate::testing::{temp_pool, TempPool};
 use crate::title_edits::{self, Title};
-use kroma_domain::title_edit::Actor;
+use kroma_domain::title_edit::{Actor, CrewCredit};
 
 fn provider(cast: &[&str], directors: &[&str]) -> String {
     let director = |name: &&str| serde_json::json!({"name": name, "tmdbId": 9, "job": "Director"});
@@ -26,6 +26,17 @@ fn written(cast: &[&str], directors: &[&str]) -> TitleEdit {
     TitleEdit {
         cast: Some(cast.iter().map(actor).collect()),
         directors: Some(directors.iter().map(ToString::to_string).collect()),
+        ..Default::default()
+    }
+}
+
+fn made(names: &[&str]) -> TitleEdit {
+    let writer = |name: &&str| CrewCredit {
+        name: name.to_string(),
+        job: "Writer".into(),
+    };
+    TitleEdit {
+        crew: Some(names.iter().map(writer).collect()),
         ..Default::default()
     }
 }
@@ -83,6 +94,21 @@ fn only_the_names_written_that_the_provider_credits_nobody_under_are_searched() 
 }
 
 #[test]
+fn a_crew_written_is_searched_too_but_for_who_the_provider_credits_for_any_job() {
+    let pool = library();
+    wrote(
+        &pool,
+        (ITEM, "m1"),
+        &made(&["denis villeneuve", "Eric Roth"]),
+    );
+    wrote(&pool, (SHOW, "s1"), &made(&["Dan Erickson"]));
+
+    let names = unsearched(&pool, 0).unwrap();
+
+    assert_eq!(names, ["Dan Erickson", "Eric Roth"]);
+}
+
+#[test]
 fn a_person_found_is_never_searched_again_and_a_miss_only_once_it_is_old() {
     let pool = library();
     wrote(&pool, (ITEM, "m1"), &written(&["Jane Doe"], &["John Roe"]));
@@ -114,6 +140,28 @@ fn a_written_person_tmdb_found_shows_the_id_and_the_portrait_it_found() {
     );
     assert_eq!(meta.crew[0].name, "John Roe");
     assert_eq!(meta.crew[0].tmdb_id, None);
+}
+
+#[test]
+fn a_crew_written_shows_the_id_and_the_portrait_tmdb_found() {
+    let pool = library();
+    wrote(&pool, (ITEM, "m1"), &made(&["Jane Doe"]));
+    keep(&pool, "Jane Doe", &jane()).unwrap();
+    let mut films = crate::get_items_by_ids(&pool, &["m1".to_string()]).unwrap();
+
+    crate::localize::overlay_items(&pool, &mut films, "en").unwrap();
+
+    let meta = films[0].metadata.as_ref().unwrap();
+    let shown: Vec<_> = (meta.crew.iter())
+        .map(|m| (m.name.as_str(), m.tmdb_id, m.job.as_str()))
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            ("Denis Villeneuve", Some(9), "Director"),
+            ("Jane Doe", Some(42), "Writer"),
+        ]
+    );
 }
 
 #[test]

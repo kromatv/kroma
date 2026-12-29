@@ -2,12 +2,10 @@ use std::sync::Arc;
 
 use kroma_wasm_host::ModuleComponent;
 use tokio::net::UnixListener;
-use tokio::runtime::Handle;
-use tokio::task::AbortHandle;
 
 use super::Start;
-use crate::component::answer::answer;
-use crate::component::pool::{tick_forever, Pool};
+use crate::component::calls::Calls;
+use crate::component::pool::tick_forever;
 use crate::gateway::Running;
 use crate::lifecycle::Proc;
 
@@ -17,19 +15,20 @@ impl Start<'_> {
         let _entered = runtime.enter();
         let (gateway, gateway_task) = self.gateway()?;
         let (endpoint, listener) = self.supervisor.socket_for(self.id)?;
-        let listener = UnixListener::from_std(listener)?;
+        let taking = UnixListener::from_std(listener.try_clone()?)?;
         self.adopt_tables();
         let folders = self.folders()?;
         let pool = Arc::new(self.pool(component, gateway, folders.roots));
         let tasks = vec![
             gateway_task,
-            answer_on(runtime, listener, pool.clone()),
             runtime.spawn(tick_forever(pool.clone())).abort_handle(),
         ];
         Ok(Proc {
             endpoint,
             media: folders.media,
             downloads: folders.downloads,
+            listener,
+            calls: Calls::taken_on(taking, runtime, pool.clone()),
             component: pool,
             _gateway: Running { tasks },
         })
@@ -50,12 +49,4 @@ impl Start<'_> {
         let pool = self.pool(component, gateway, folders.roots);
         pool.store_version().map_err(anyhow::Error::msg)
     }
-}
-
-fn answer_on(runtime: &Handle, listener: UnixListener, pool: Arc<Pool>) -> AbortHandle {
-    let app = axum::Router::new().fallback(answer).with_state(pool);
-    let serving = runtime.spawn(async move {
-        let _ = axum::serve(listener, app).await;
-    });
-    serving.abort_handle()
 }

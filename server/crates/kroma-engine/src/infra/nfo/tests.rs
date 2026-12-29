@@ -333,6 +333,24 @@ fn a_file_gives_the_cast_in_the_order_it_numbers_with_the_part_each_one_plays() 
 }
 
 #[test]
+fn a_file_gives_its_writers_from_both_tags_each_one_once() {
+    let file = "<movie><credits>Jon Spaihts / Denis Villeneuve</credits>\
+        <credits>Eric Roth</credits><writer>jon spaihts</writer><writer>Frank Herbert</writer>\
+        <credits> </credits></movie>";
+
+    let crew = parsed(file, MOVIE).edit.crew.expect("a crew");
+    let without = parsed("<movie><title>Dune</title></movie>", MOVIE);
+
+    let names: Vec<&str> = crew.iter().map(|credit| credit.name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["Jon Spaihts", "Denis Villeneuve", "Eric Roth", "Frank Herbert"]
+    );
+    assert!(crew.iter().all(|credit| credit.job == "Writer"));
+    assert_eq!(without.edit.crew, None);
+}
+
+#[test]
 fn an_id_is_a_number_above_nothing() {
     let read = ["1", " 949 ", "0", "", "tt1"].map(id_in);
 

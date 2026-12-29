@@ -139,15 +139,16 @@ describe('the entries a module list names', () => {
 });
 
 describe('ready', () => {
-  it('loads the full set once and answers the same promise every call', async () => {
+  it('loads the full set once, and has nothing to wait for from then on', async () => {
     const remotes = createRuntimeRemotes(listed('vpn'));
     const given = loaders();
     await remotes.loadRuntimeRemotes(new ModuleRegistry(), given);
 
     const first = remotes.ready();
+    expect(remotes.ready()).toBe(first);
     await first;
 
-    expect(remotes.ready()).toBe(first);
+    expect(remotes.ready()).toBeNull();
     expect(given.provideShared).toHaveBeenCalledOnce();
   });
 

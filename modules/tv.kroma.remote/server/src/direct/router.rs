@@ -1,7 +1,9 @@
 //! A router's port mapping service, found in its description and called over
 //! plain HTTP on the house's network.
 
-use kroma::http::Fetch;
+use std::fmt::Display;
+
+use kroma::http::{Fetch, Response};
 use serde::{Deserialize, Serialize};
 
 use super::address::resolve;
@@ -39,6 +41,11 @@ fn fetch() -> Fetch {
         .max_time(TIMEOUT_SECS)
 }
 
+fn answered(reply: Result<Response, impl Display>) -> Result<String, Failure> {
+    let reply = reply.map_err(|error| Failure::Unreachable(format!("{error:#}")))?;
+    answer(reply.status, &reply.text())
+}
+
 pub(crate) fn read_description(location: &str, xml: &str) -> Option<Router> {
     let base = text_of(xml, "URLBase").unwrap_or_else(|| location.to_string());
     let services: Vec<(String, String)> = blocks(xml, "service")
@@ -62,25 +69,15 @@ pub(crate) fn read_description(location: &str, xml: &str) -> Option<Router> {
 
 impl Router {
     pub(crate) fn described_at(location: &str) -> Result<Self, Failure> {
-        let reply = fetch()
-            .get(location)
-            .map_err(|error| Failure::Unreachable(format!("{error:#}")))?;
-        let xml = answer(reply.status, &reply.text())?;
+        let xml = answered(fetch().get(location))?;
         read_description(location, &xml)
             .ok_or_else(|| Failure::Unreachable("the router offers no port mapping".into()))
     }
 
     fn call(&self, action: &str, arguments: &[(&str, String)]) -> Result<String, Failure> {
         let body = envelope(&self.service, action, arguments);
-        let reply = fetch()
-            .header("SOAPAction", format!("\"{}#{action}\"", self.service))
-            .post_bytes(
-                &self.control,
-                "text/xml; charset=\"utf-8\"",
-                body.as_bytes(),
-            )
-            .map_err(|error| Failure::Unreachable(format!("{error:#}")))?;
-        answer(reply.status, &reply.text())
+        let call = fetch().header("SOAPAction", format!("\"{}#{action}\"", self.service));
+        answered(call.post_bytes(&self.control, "text/xml; charset=\"utf-8\"", body.as_bytes()))
     }
 
     pub(crate) fn open(&self, mapping: Mapping<'_>) -> Result<(), Failure> {

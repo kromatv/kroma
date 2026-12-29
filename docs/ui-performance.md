@@ -96,6 +96,16 @@ Run in one go, nothing answers meanwhile. So:
 - A small script inside the page, `clients/web/src/open-ahead.ts`, says what the
   page asks the server for and in which order. The build writes the names of the
   files into it (`PAGE_FILES`). Somebody signed in gets the client, then the home.
+- Somebody signed in opens on the page as this browser last saw it, in the time
+  the document takes to land. A second and a half after a page opens, its markup in
+  view is kept in the browser with the rules it is drawn by
+  (`clients/web/src/shared/lib/look/keep-look.ts`). On the next visit
+  `show-look.ts` puts it in the place of the logo, in a shadow root so that its
+  rules and those of the app never meet, and takes it away once the app has drawn
+  the same links, a second after its first draw at the latest. A link pressed
+  meanwhile is opened by the app. A look is shown only to the account it was drawn
+  for, with the style sheet, the width and the language it was drawn with. Twelve
+  pages are kept, and signing out forgets them all.
 - For a visitor with no account it asks for a picture first, under a number it
   draws, and shows it behind the logo exactly where the sign-in page will have it.
   The list of covers, asked for under the same number (`/api/splash?draw=`),
@@ -145,6 +155,22 @@ Three things a browser does to that page:
 - An `Image` made by a script is asked for once that script ends. A
   `<link rel="preload">` put in the page is asked for at once.
 - The encoding has to stand in the first kilobyte, so the script comes after it.
+
+## What opens without a wait
+
+- React holds what comes out of a loading state until 300 ms after the last
+  loading state was drawn. The web build takes that out
+  (`packages/bundler/src/reveal-at-once.ts`), so a dialog or a module's page shows
+  as soon as its code and its data are there. A React that holds it another way
+  fails the build.
+- Three seconds after the first page, the web client fetches the code of the pages
+  of a title, of the player (`clients/web/src/app/use-pages-at-hand.hook.ts`) and of
+  the module pages the menu links to, with everything a module reads from the host
+  (`clients/web/src/modules/module-code-at-hand.component.tsx`).
+- The modules start from the list this browser kept of the last visit. When the
+  server lists others, those are loaded and the gone ones leave.
+- The service worker hands out the page it kept when the server has not answered
+  within 50 ms.
 
 ## Which tool answers what
 

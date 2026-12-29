@@ -197,7 +197,8 @@
     "@expo/cli@58.1.26": "patches/@expo%2Fcli@58.1.26.patch",
     "expo-modules-autolinking@58.1.0": "patches/expo-modules-autolinking@58.1.0.patch",
     "@livekit/react-native-webrtc@150.1.0": "patches/@livekit%2Freact-native-webrtc@150.1.0.patch",
-    "@vitest/coverage-istanbul@5.1.2": "patches/@vitest%2Fcoverage-istanbul@5.1.2.patch"
+    "@vitest/coverage-istanbul@5.1.2": "patches/@vitest%2Fcoverage-istanbul@5.1.2.patch",
+    "ssh2@2.0.0": "patches/ssh2@2.0.0.patch"
   },
   "//overrides": [
     "ONE copy of every type-bearing package, forced onto transitive peers.",

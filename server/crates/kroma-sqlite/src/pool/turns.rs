@@ -24,7 +24,7 @@ thread_local! {
     static COMMITTING: Cell<Option<Weak<PoolInner>>> = const { Cell::new(None) };
 }
 
-pub(super) fn take_turns(conn: &Connection, pool: Weak<PoolInner>) -> Result<()> {
+pub(super) fn take_turns(conn: &mut Connection, pool: Weak<PoolInner>) -> Result<()> {
     conn.busy_handler(Some(wait_for_turn))
         .context("install the write lock wait")?;
     let committing = move || {
@@ -33,8 +33,8 @@ pub(super) fn take_turns(conn: &Connection, pool: Weak<PoolInner>) -> Result<()>
     };
     conn.commit_hook(Some(committing))
         .context("install the commit watch")?;
-    conn.wal_hook(Some(after_commit));
-    Ok(())
+    conn.wal_hook(Some(after_commit))
+        .context("install the log watch")
 }
 
 pub(crate) fn until_free(run: impl Fn() -> rusqlite::Result<()>) -> rusqlite::Result<()> {
@@ -80,7 +80,7 @@ fn wait_for_commit(at_most: Duration) {
         .unwrap_or_else(PoisonError::into_inner);
 }
 
-fn after_commit(wal: &Wal, pages: i32) -> rusqlite::Result<()> {
+fn after_commit(wal: &mut Wal, pages: i32) -> rusqlite::Result<()> {
     *held(&COMMITS) += 1;
     COMMITTED.notify_all();
     if let Some(pool) = COMMITTING.take().and_then(|pool| pool.upgrade()) {

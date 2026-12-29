@@ -46,7 +46,7 @@ impl Supervisor {
         previous: &Previous,
         failed: &anyhow::Error,
     ) -> anyhow::Error {
-        self.stop(id);
+        self.stop_with_its_door_open(id);
         let version = &previous.version;
         match self.restored(id, previous) {
             Ok(()) => {

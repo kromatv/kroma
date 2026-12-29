@@ -1,11 +1,12 @@
 import { domainModules } from '@kromatv/client';
 import type { EntryReads } from '@kromatv/client/modules';
 import { SHARED_GLOBAL, type SharedModule, WHOLE_NAMESPACE } from '@kromatv/module-sdk';
+import { lazyInModule } from '#web/modules/page-code';
 
 /** A barrel goes through a one-line re-export in `scope/`: a namespace `import()` of a module the
  * app also imports keeps every export of it in the app's own chunk. */
 const PROVIDERS: Record<SharedModule, () => Promise<unknown>> = {
-  react: () => import('react'),
+  react: async () => ({ ...(await import('react')), lazy: lazyInModule }),
   'react/jsx-runtime': () => import('react/jsx-runtime'),
   'react/jsx-dev-runtime': () => import('react/jsx-dev-runtime'),
   'react-dom': () => import('react-dom'),

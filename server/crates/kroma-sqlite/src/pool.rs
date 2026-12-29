@@ -77,16 +77,16 @@ impl PoolInner {
 
     #[cfg(not(target_family = "wasm"))]
     fn open(&self) -> Result<Kept> {
-        let conn = crate::own_file::connect(&self.path, self.scope.as_ref())?;
+        let mut conn = crate::own_file::connect(&self.path, self.scope.as_ref())?;
         turns::until_free(|| conn.execute_batch(PRAGMAS)).context("apply pragmas")?;
-        turns::take_turns(&conn, Weak::clone(&self.itself))?;
+        turns::take_turns(&mut conn, Weak::clone(&self.itself))?;
         // After the pragmas, never before: the authorizer denies PRAGMA, and
         // these are the host's own, not the module's.
         if let Some(scope) = &self.scope {
-            scope.install(&conn).context("install storage grant")?;
+            scope.install(&mut conn).context("install storage grant")?;
         }
         let touched = Arc::<AtomicU64>::default();
-        self.watches.hook(&conn, Arc::clone(&touched))?;
+        self.watches.hook(&mut conn, Arc::clone(&touched))?;
         Ok(Kept { conn, touched })
     }
 

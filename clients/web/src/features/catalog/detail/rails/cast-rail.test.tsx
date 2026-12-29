@@ -27,6 +27,26 @@ it('leads to the works of each person, under who they play', async () => {
   expect(screen.getByText('Paul')).toBeTruthy();
 });
 
+it('goes on with the crew after the cast, each person under their job', async () => {
+  await showOnTitlePage(
+    <CastRail
+      cast={[{ name: 'Zendaya', character: 'Chani' }]}
+      crew={[
+        { name: 'Denis Villeneuve', job: 'Director' },
+        { name: 'Jon Spaihts', job: 'Screenplay' },
+      ]}
+    />,
+  );
+
+  expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+    '/people/denis-villeneuve',
+    '/people/zendaya',
+    '/people/jon-spaihts',
+  ]);
+  expect(screen.getByText('Director')).toBeTruthy();
+  expect(screen.getByText('Writer')).toBeTruthy();
+});
+
 it('draws the initials of someone with no portrait', async () => {
   await showOnTitlePage(<CastRail cast={[{ name: 'George MacKay', character: null }]} />);
 
