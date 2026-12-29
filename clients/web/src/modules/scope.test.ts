@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { SHARED_MODULES } from '@kromatv/module-sdk';
+import * as React from 'react';
 import { describe, expect, it } from 'vitest';
+import { lazyInModule } from './page-code';
 import { DEFAULT_LOADERS } from './remote-loaders';
 import { provideEntryShared, provideShared } from './shared-scope';
 
@@ -49,6 +51,12 @@ describe('the scope a runtime module receives', () => {
 });
 
 describe('the shared map the host builds', () => {
+  it('provides the React of the page, with a lazy the host can fetch ahead', async () => {
+    const { react } = await provideShared();
+
+    expect(react).toEqual({ ...React, lazy: lazyInModule });
+  });
+
   it('provides every shared specifier, with the members of the real module', async () => {
     const shared = await provideShared();
 

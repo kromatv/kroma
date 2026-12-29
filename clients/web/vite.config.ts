@@ -1,4 +1,5 @@
 import { kroma } from '@kromatv/bundler';
+import { revealAtOnce } from '@kromatv/bundler/reveal-at-once';
 import { standaloneScript } from '@kromatv/bundler/standalone-script';
 import { thirdPartyNotices } from '@kromatv/bundler/third-party-notices';
 import { kromaModule } from '@kromatv/module-sdk/vite';
@@ -17,6 +18,7 @@ export default defineConfig({
       bootScript: 1600,
     }),
     kromaModule(),
+    revealAtOnce(),
     standaloneScript(swScript),
     thirdPartyNotices({ title: 'KROMA web: third-party notices' }),
   ],

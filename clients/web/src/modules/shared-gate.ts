@@ -32,17 +32,29 @@ function createFullSet() {
   return { provide, started: () => loading };
 }
 
+type Failed = (error: unknown) => void;
+
+function once(full: ReturnType<typeof createFullSet>, onFailed: Failed) {
+  let settling: Promise<void> | null = null;
+  let settled = false;
+  return (loaders: RemoteLoaders): Promise<void> | null => {
+    settling ??= full
+      .provide(loaders)
+      .catch(onFailed)
+      .then(() => {
+        settled = true;
+      });
+    return settled ? null : settling;
+  };
+}
+
 /** Puts the shared modules on the global a module bundle reads, for one host:
  *  the few an entry declared, or all of them once anything needs more.
- *  `onFailed` hears why a load did not work. */
-export function createSharedGate(onFailed: (error: unknown) => void) {
+ *  `onFailed` hears why a load did not work, and `ready` answers null once all of
+ *  them are there. */
+export function createSharedGate(onFailed: Failed) {
   const full = createFullSet();
-  let settled: Promise<void> | null = null;
-
-  function ready(loaders: RemoteLoaders): Promise<void> {
-    settled ??= full.provide(loaders).catch(onFailed);
-    return settled;
-  }
+  const ready = once(full, onFailed);
 
   async function provideNeeded(specs: readonly RemoteSpec[], loaders: RemoteLoaders) {
     const declared = await declaredReads(specs, loaders);
