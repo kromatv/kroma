@@ -7,6 +7,7 @@ import {
 } from '#mobile/lib/storage';
 import type { AuthSession } from './auth-session';
 import type { OpenSession, Remembered } from './open-session.hook';
+import type { Relocks } from './relocks.hook';
 import type { RequestClient } from './request-client.hook';
 import { type AccountStore, sameAccount } from './stores';
 
@@ -27,6 +28,7 @@ function forgetAccount(accounts: AccountStore, { serverUrl, user }: MobileAccoun
 interface Leaving {
   remembered: Remembered;
   open: OpenSession;
+  relocks: Relocks;
   requestClient: RequestClient;
 }
 
@@ -70,9 +72,9 @@ export function useLeaveSession(leaving: Leaving): WaysOut {
   return {
     switchProfile: () => {
       const account = signedIn();
-      const client = close();
-      if (client && account) {
-        client.accounts.relock(account.accessToken).catch(ignoreFailure);
+      close();
+      if (account) {
+        leaving.relocks.relock(account).catch(ignoreFailure);
       }
     },
     signOut: () => {

@@ -74,7 +74,7 @@ const lookup = (over: Partial<Lookup> = {}): Lookup => ({
   isError: false,
   error: null,
   fetchStatus: 'fetching',
-  refetch: vi.fn(),
+  refetch: vi.fn(async () => undefined),
   ...over,
 });
 
@@ -98,15 +98,7 @@ function windowOf(size: { width: number; height: number } | null) {
 }
 
 function films(entries: MediaCard[] | undefined, asked = lookup()) {
-  openPage(
-    <CatalogueScreen
-      title="Films"
-      kind="movie"
-      entries={entries}
-      lookup={asked}
-      refreshing={false}
-    />,
-  );
+  openPage(<CatalogueScreen title="Films" kind="movie" entries={entries} lookup={asked} />);
   if (entries) {
     sizeList({ width: 390, height: 800 });
   }
@@ -160,15 +152,7 @@ describe('a catalogue tab', () => {
 
   it('counts series as series, and opens them as such', () => {
     const shows: ShowCard[] = [seriesCard('s1', 'Dark')];
-    openPage(
-      <CatalogueScreen
-        title="Series"
-        kind="show"
-        entries={shows}
-        lookup={lookup()}
-        refreshing={false}
-      />,
-    );
+    openPage(<CatalogueScreen title="Series" kind="show" entries={shows} lookup={lookup()} />);
     sizeList({ width: 390, height: 800 });
 
     fireEvent.click(screen.getByText('Dark'));
@@ -192,7 +176,7 @@ describe('a catalogue tab', () => {
   });
 
   it('asks the server again on a pull', () => {
-    const refetch = vi.fn();
+    const refetch = vi.fn(async () => undefined);
     films([film('m1', 'Dune film')], lookup({ refetch }));
 
     pullList();

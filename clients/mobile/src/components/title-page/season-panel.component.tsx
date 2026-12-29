@@ -5,6 +5,7 @@ import { Box, styles, Text, typeSpec as textRoles } from '@kromatv/ui/kit';
 import { StyleSheet } from 'react-native';
 import { SeasonOverview } from '#mobile/components/season-overview.component';
 import { EpisodeRow } from '#mobile/components/show-episodes.component';
+import { Loading } from '#mobile/components/ui';
 import { useT } from '#mobile/lib/i18n';
 import { useGutters, useIsWide } from '#mobile/lib/layout';
 import { spacing, type } from '#mobile/lib/theme';
@@ -47,35 +48,45 @@ function SeasonHeader({ seasons, season }: SeasonsProps & Readonly<{ season: Sea
   );
 }
 
-/** The episodes of a series, one season at a time, or nothing for a series
- *  with no season. */
-export function SeasonPanel({ seasons, seen }: SeasonsProps & Readonly<{ seen: SeenEpisodes }>) {
+type SeasonEpisodesProps = Readonly<{ season: Season; seen: SeenEpisodes }>;
+
+function SeasonEpisodes({ season, seen }: SeasonEpisodesProps) {
   const gutters = useGutters();
-  const wide = useIsWide();
+  return (
+    <Box style={[s.episodes, !useIsWide() && gutters.style]}>
+      {season.bannerUrl ? (
+        <Box mb={spacing.sm}>
+          <SeasonBanner url={season.bannerUrl} />
+        </Box>
+      ) : null}
+      <SeasonOverview season={season} />
+      {season.episodes.map((episode) => (
+        <EpisodeRow
+          key={episode.id}
+          episode={episode}
+          progress={seen.progress.get(episode.id)}
+          watched={seen.watched.has(episode.id)}
+        />
+      ))}
+    </Box>
+  );
+}
+
+type SeasonPanelProps = SeasonsProps & Readonly<{ seen: SeenEpisodes; isAwaited: boolean }>;
+
+/** The episodes of a series, one season at a time, or nothing for a series
+ *  with no season. `isAwaited` keeps their place while the server is asked for
+ *  them. */
+export function SeasonPanel({ seasons, seen, isAwaited }: SeasonPanelProps) {
   const { season } = seasons;
-  if (!season) {
+  if (!season && !isAwaited) {
     return null;
   }
   return (
     <>
       <EpisodesTab />
-      <SeasonHeader seasons={seasons} season={season} />
-      <Box style={[s.episodes, !wide && gutters.style]}>
-        {season.bannerUrl ? (
-          <Box mb={spacing.sm}>
-            <SeasonBanner url={season.bannerUrl} />
-          </Box>
-        ) : null}
-        <SeasonOverview season={season} />
-        {season.episodes.map((episode) => (
-          <EpisodeRow
-            key={episode.id}
-            episode={episode}
-            progress={seen.progress.get(episode.id)}
-            watched={seen.watched.has(episode.id)}
-          />
-        ))}
-      </Box>
+      {season ? <SeasonHeader seasons={seasons} season={season} /> : <Loading />}
+      {season ? <SeasonEpisodes season={season} seen={seen} /> : null}
     </>
   );
 }

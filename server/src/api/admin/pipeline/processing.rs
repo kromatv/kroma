@@ -119,18 +119,15 @@ fn show_treatments(pool: &db::Pool, detail: &ShowDetail) -> anyhow::Result<Vec<T
         .map(|episode| episode.id.clone())
         .collect();
     let (files, probed) = probed_files(pool, &episodes)?;
-    let stages = treatments(
-        pool,
-        &[
-            stage("probe", &files, probed),
-            stage("metadata", itself, show.metadata.is_some()),
-            stage("storyboard", &episodes, ASSUMED_DONE),
-            stage("subtitles", &episodes, ASSUMED_DONE),
-            stage("markers", &seasons, ASSUMED_DONE),
-            stage("embed", itself, db::has_vector(pool, &show.id)?),
-        ],
-    )?;
-    with_clip(pool, stages, &episodes)
+    let stages = [
+        stage("probe", &files, probed),
+        stage("metadata", itself, show.metadata.is_some()),
+        stage("storyboard", &episodes, ASSUMED_DONE),
+        stage("subtitles", &episodes, ASSUMED_DONE),
+        stage("markers", &seasons, ASSUMED_DONE),
+        stage("embed", itself, db::has_vector(pool, &show.id)?),
+    ];
+    with_clip(pool, treatments(pool, &stages)?, &episodes)
 }
 
 fn probed_files(pool: &db::Pool, episodes: &[String]) -> anyhow::Result<(Vec<String>, bool)> {

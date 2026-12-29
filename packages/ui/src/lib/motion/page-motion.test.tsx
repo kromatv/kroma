@@ -99,6 +99,15 @@ describe('a row of pages', () => {
     expect(onLetGo).toHaveBeenCalledExactlyOnceWith(2);
   });
 
+  it('goes as many pages on as it was pulled', () => {
+    const { onLetGo } = row(1);
+
+    pull(-1700, 4000);
+    letGo(-1700, 6000);
+
+    expect(onLetGo).toHaveBeenCalledExactlyOnceWith(3);
+  });
+
   it('goes back when it was hardly pulled', () => {
     const { onLetGo, standsAt } = row(1);
 

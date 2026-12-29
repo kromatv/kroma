@@ -79,10 +79,8 @@ fn heard(start: f64, tracks: &[u32], desk: &Desk) -> Result<Vec<Vec<Frame>>, Bro
     }
     let _read = page_cache::release_while_reading(film);
     run(cmd, desk)?;
-    let shots = tracks.iter().map(|track| std::fs::read(raw(*track, desk)));
-    Ok(shots
-        .map(|bytes| bytes.map(|bytes| frames(&bytes)))
-        .collect::<Result<_, _>>()?)
+    let shots = tracks.iter().map(|track| Ok(frames(&std::fs::read(raw(*track, desk))?)));
+    shots.collect()
 }
 
 fn written(track: u32, sound: &[u8], desk: &Desk) -> Result<PathBuf, Broken> {
@@ -131,9 +129,7 @@ fn level(shot: &mut [Frame]) {
         .flatten()
         .fold(0.0, |peak: f32, sample| peak.max(sample.abs()));
     let gain = (LEVEL / loudness).min(MOST_GAIN).min(LOUDEST_PEAK / peak);
-    if gain.is_finite() {
-        shot.iter_mut().flatten().for_each(|sample| *sample *= gain);
-    }
+    shot.iter_mut().flatten().for_each(|sample| *sample *= gain);
 }
 
 fn loudness(shot: &[Frame]) -> f32 {

@@ -176,16 +176,24 @@ fn a_step_is_told_to_stop_as_soon_as_someone_browses() {
 }
 
 #[test]
-fn a_title_that_vanished_or_has_no_file_says_so() {
+fn a_title_that_vanished_or_lost_its_pictures_or_its_file_says_so() {
     let state = state_with_clips();
     seed_movie(&state, "m1");
-    let ctx = JobContext::for_test(state);
+    let film = crate::db::get_item(&state.db, "m1").unwrap().unwrap();
+    let scrub_bar = &state.storyboard.files(&film)[0];
+    std::fs::create_dir_all(scrub_bar.parent().unwrap()).unwrap();
+    std::fs::write(scrub_bar, b"{}").unwrap();
+    let ctx = JobContext::for_test(state.clone());
+    let refused = |id| process(&ctx, id).unwrap_err().to_string();
 
-    let ghost = process(&ctx, "ghost").unwrap_err();
-    let missing = process(&ctx, "m1").unwrap_err();
+    let vanished = refused("ghost");
+    let no_pictures = refused("m1");
+    state.sql("DELETE FROM files; UPDATE items SET abs_path = NULL");
+    let no_file = refused("m1");
 
-    assert!(ghost.to_string().contains("no longer exists"), "{ghost}");
-    assert!(!missing.to_string().is_empty());
+    assert_eq!(vanished, "item ghost no longer exists");
+    assert_eq!(no_pictures, "no scrub-bar pictures");
+    assert_eq!(no_file, "no media file");
 }
 
 #[test]

@@ -46,6 +46,7 @@ async function finalizeTransfer(client: KromaClient, meta: TransferMeta): Promis
   }
 
   discardMade(client, meta);
+  await client.session.exchangeUnderway();
   const sidecars = await fetchSidecars(client, item);
   return {
     itemId: item.id,
@@ -81,6 +82,7 @@ export async function runTransfer(
   order: TransferOrder,
   hooks: TransferHooks,
 ): Promise<DownloadEntry> {
+  await client.session.exchangeUnderway();
   const { meta, url } = await plannedTransfer(client, order, hooks);
   return wholeOrNothing(meta, async () => {
     await ensureDir();

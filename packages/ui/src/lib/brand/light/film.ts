@@ -1,8 +1,8 @@
-import type { FilmPicture, GlFilm } from '@kromatv/gl-film';
+import type { FilmBody, FilmPicture, GlFilm } from '@kromatv/gl-film';
 import { LENGTH, OPENS, RESTS, type Scene, sceneAt } from './score';
 import { seenOn, stageOf } from './stage';
 import { satin } from './satin';
-import { BODIES, HALVES, PICTURES, PROGRAMS, steps } from './steps';
+import { BODIES, HALVES, PICTURES, PROGRAMS, STANDING, steps } from './steps';
 import { chance } from './numbers';
 
 /** Moments in a second of the film. */
@@ -36,7 +36,29 @@ function grain(side: number): Uint8Array {
   return dots;
 }
 
-function picturesOf(wide: number, high: number): FilmPicture[] {
+/** In the place of a picture that no moment of a film reads. */
+const BLANK: FilmPicture = { wide: 1, tall: 1, dots: new Uint8Array(4), isEndless: true };
+
+/** What of the film is there: all of it, or what is seen of it from where the logo stands. */
+interface Part {
+  opens: number;
+  hardest: number;
+  bodies: Readonly<Record<string, () => FilmBody>>;
+  satin: () => FilmPicture;
+}
+
+const WHOLE: Part = { opens: 0, hardest: HARDEST, bodies: BODIES, satin };
+const END: Part = { opens: RESTS, hardest: OPENS, bodies: STANDING, satin: () => BLANK };
+
+function momentsFrom(opens: number, momentAt: (t: number) => Moment): number[][] {
+  const numbersAt = (i: number) => Object.values(momentAt(i / RATE)).flat();
+  const first = Math.floor(opens * RATE);
+  const before = numbersAt(first);
+  const count = Math.ceil(LENGTH * RATE) + 1;
+  return Array.from({ length: count }, (_, i) => (i > first ? numbersAt(i) : before));
+}
+
+function picturesOf(wide: number, high: number, satinOf: Part['satin']): FilmPicture[] {
   const part = SMALL / Math.min(wide, high);
   const halved = (times: number): FilmPicture => ({
     wide: Math.max(2, Math.round((wide * part) / 2 ** times)),
@@ -44,28 +66,27 @@ function picturesOf(wide: number, high: number): FilmPicture[] {
   });
   const own: Record<keyof typeof PICTURES, FilmPicture> = {
     grain: { wide: 64, tall: 64, dots: grain(64), isEndless: true },
-    satin: satin(),
+    satin: satinOf(),
   };
   return [...Object.values(own), ...HALVES.map(halved)];
 }
 
-/** KROMA's brand film for a screen of this shape. */
-export function lightFilm(wide: number, high: number): GlFilm {
+/** KROMA's brand film for a screen of this shape. One that is not whole is made in a third of the
+ *  time, and shows nothing before the logo stands. */
+export function lightFilm(wide: number, high: number, { isWhole }: { isWhole: boolean }): GlFilm {
+  const part = isWhole ? WHOLE : END;
   const momentAt = momentsOf(wide, high);
-  const count = Math.ceil(LENGTH * RATE) + 1;
-  const numbers = Array.from({ length: count }, (_, i) =>
-    Object.values(momentAt(i / RATE)).flat(),
-  ).flat();
+  const moments = momentsFrom(part.opens, momentAt);
   return {
     seconds: LENGTH,
     rest: { from: RESTS, to: OPENS, swing: BREATH },
     rate: RATE,
-    stride: numbers.length / count,
-    moments: Float32Array.from(numbers),
-    hardest: HARDEST,
+    stride: moments[0]?.length ?? 0,
+    moments: Float32Array.from(moments.flat()),
+    hardest: part.hardest,
     programs: Object.values(PROGRAMS),
-    bodies: Object.values(BODIES).map((make) => make()),
-    pictures: picturesOf(wide, high),
+    bodies: Object.values(part.bodies).map((make) => make()),
+    pictures: picturesOf(wide, high, part.satin),
     steps: steps(momentAt(0)),
   };
 }

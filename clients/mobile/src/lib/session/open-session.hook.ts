@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { saveActive } from '#mobile/lib/storage';
 import type { AuthSession } from './auth-session';
 import { armRefresh } from './refresh';
+import { asksForPin, lockBehindPin } from './refusal';
 import type { RequestClient } from './request-client.hook';
 import type { SessionEntry } from './session-entry';
 import { type AccountStore, type RemovedStore, type ServerStore, sameAccount } from './stores';
@@ -25,6 +26,23 @@ function remember({ accounts, servers }: Remembered, entry: SessionEntry): void 
   servers.touch(serverUrl);
 }
 
+function keepUser({ accounts }: Remembered, serverUrl: string, user: User): void {
+  accounts.persist(
+    accounts.ref.current.map((a) =>
+      sameAccount(a, serverUrl, user.id) ? { ...a, user: { ...a.user, ...user } } : a,
+    ),
+  );
+}
+
+function dropRefused({ accounts }: Remembered, entry: SessionEntry, refusal: unknown): User | null {
+  if (asksForPin(refusal, entry.pin)) {
+    lockBehindPin(accounts, entry);
+    return null;
+  }
+  accounts.forget(entry.url, entry.user.id);
+  return entry.user;
+}
+
 function signIn(client: QueryClient, { token, mediaTicket }: SessionEntry): void {
   client.setAuthToken(token);
   client.session.setSessionMediaTicket(mediaTicket);
@@ -35,9 +53,11 @@ function useSessionState() {
   const [serverUrl, setServerUrl] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [client, setClient] = useState<QueryClient | null>(null);
+  const [expired, setExpired] = useState<User | null>(null);
   return {
-    state: { status, serverUrl, client, user },
+    state: { status, serverUrl, client, user, expired },
     setServerUrl,
+    setExpired,
     refreshUser: (fresh: User) =>
       setUser((shown) => (shown?.id === fresh.id ? { ...shown, ...fresh } : shown)),
     setSignedOut: () => setStatus('signedOut'),
@@ -45,14 +65,20 @@ function useSessionState() {
       setClient(nextClient);
       setUser(nextUser);
       setStatus(nextClient ? 'signedIn' : 'signedOut');
+      setExpired(null);
     },
   };
 }
 
-/** The one session open on the phone: who is in, on which server. */
-export function useOpenSession(remembered: Remembered, requestClient: RequestClient) {
-  const { show, ...session } = useSessionState();
+function useLiveSession(remembered: Remembered) {
+  const { show, refreshUser, ...session } = useSessionState();
   const live = useRef<QueryClient | null>(null);
+
+  const open = (client: QueryClient, { user, url }: SessionEntry): void => {
+    live.current = client;
+    show(client, user);
+    session.setServerUrl(url);
+  };
 
   const close = (): QueryClient | null => {
     const left = live.current;
@@ -63,22 +89,49 @@ export function useOpenSession(remembered: Remembered, requestClient: RequestCli
     return left;
   };
 
-  const enterSession = (entry: SessionEntry): void => {
-    const next = requestClient(entry.url);
-    signIn(next, entry);
-    armRefresh(next, entry, {
-      onUser: session.refreshUser,
-      onRefused: () => {
-        if (live.current === next) {
-          close();
+  const updateUser = (user: User): void => {
+    refreshUser(user);
+    if (live.current) {
+      keepUser(remembered, live.current.baseUrl, user);
+    }
+  };
+
+  const isOpen = (client: QueryClient) => live.current === client;
+
+  return { ...session, open, close, updateUser, isOpen };
+}
+
+/** The one session open on the phone: who is in, on which server. */
+export function useOpenSession(remembered: Remembered, requestClient: RequestClient) {
+  const { open, isOpen, setExpired, ...session } = useLiveSession(remembered);
+
+  const keepSignedIn = (client: QueryClient, entry: SessionEntry): void => {
+    armRefresh(client, entry, {
+      onUser: (user) => {
+        if (isOpen(client)) {
+          session.updateUser(user);
+        }
+      },
+      onRefused: (refusal) => {
+        const expired = dropRefused(remembered, entry, refusal);
+        if (isOpen(client)) {
+          session.close();
+          setExpired(expired);
         }
       },
     });
-    live.current = next;
-    show(next, entry.user);
-    session.setServerUrl(entry.url);
-    remember(remembered, entry);
+    if (!entry.token) {
+      void client.refreshSession();
+    }
   };
 
-  return { ...session, enterSession, close };
+  const enterSession = (entry: SessionEntry): void => {
+    const next = requestClient(entry.url);
+    signIn(next, entry);
+    open(next, entry);
+    remember(remembered, entry);
+    keepSignedIn(next, entry);
+  };
+
+  return { ...session, enterSession };
 }

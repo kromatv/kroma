@@ -139,3 +139,33 @@ fn dress(board: &Board, items: &mut [SectionItem]) {
     let content_locale = i18n::content_locale(board.locale);
     let _ = db::localize::overlay_section_items(board.pool, items, content_locale);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{CrewMember, Show};
+
+    #[test]
+    fn a_person_is_pictured_from_a_series_they_made() {
+        let made = CrewMember {
+            name: "Ada".into(),
+            tmdb_id: Some(9),
+            job: "Creator".into(),
+            profile_url: Some("/ada.webp".into()),
+        };
+        let metadata = Metadata { crew: vec![made], ..Metadata::default() };
+        let show = Show { metadata: Some(metadata), ..Show::default() };
+        let ada = LeadPerson {
+            name: "Ada".into(),
+            tmdb_id: None,
+            photo: None,
+            directs: true,
+            held: 1,
+            seen: 0,
+        };
+
+        let pictured = pictured(&ada, &[SectionItem::Show { show: Box::new(show) }]);
+
+        assert_eq!((pictured.tmdb_id, pictured.photo.as_deref()), (Some(9), Some("/ada.webp")));
+    }
+}

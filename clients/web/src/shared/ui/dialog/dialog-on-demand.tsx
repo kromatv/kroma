@@ -1,3 +1,4 @@
+import { i18n } from '@kromatv/core';
 import { type ComponentType, lazy, Suspense } from 'react';
 import { type Callable, createCallable, type PropsWithCall } from 'react-call';
 
@@ -11,7 +12,7 @@ export type DialogProps<Props, Answer = void> = PropsWithCall<Props, Answer, obj
 export function dialogOnDemand<Props extends object, Answer = void>(
   load: () => Promise<ComponentType<DialogProps<Props, Answer>>>,
 ): Callable<Props, Answer, object> {
-  const Panel = lazy(async () => ({ default: await load() }));
+  const Panel = lazy(i18n.withWords(async () => ({ default: await load() })));
   return createCallable<Props, Answer, object>((props) => (
     <Suspense fallback={null}>
       <Panel {...props} />
