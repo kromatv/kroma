@@ -1,7 +1,5 @@
-import type { ButtonProps } from '@expo/ui/swift-ui';
-import type { HeldTitle } from '@kromatv/app';
-import type { MediaItem, SubjectId } from '@kromatv/client/media';
-import type { ReportSubjectKind } from '@kromatv/client/reports';
+import type { SubjectId } from '@kromatv/client/media';
+import type { Reaction } from '@kromatv/client/playback';
 import { playLabel } from '@kromatv/core';
 import type { IconName } from '@kromatv/ui/kit';
 import { useQueryClient } from '@tanstack/react-query';
@@ -15,53 +13,33 @@ import { useReaction } from '#mobile/lib/reaction.hook';
 import { reportRoute } from '#mobile/lib/report-route';
 import { useClient } from '#mobile/lib/session';
 import { useWatchedMark } from '#mobile/lib/watched.hook';
+import { type MenuTitle, type Subject, subjectOf } from './menu-title';
 
-/** What a long press names on the phone: a tile of the app's shared rows, or
- *  an episode on its show's page. */
-export type MenuTitle = HeldTitle | { kind: 'episode'; item: MediaItem };
-
-/** One quick action: `icon` draws it in the app, `symbol` in the system's
- *  menu, and `on` marks a choice the viewer already made. */
+/** One quick action of a title. */
 export interface QuickAction {
   id: string;
   label: string;
   icon: IconName;
-  symbol: NonNullable<ButtonProps['systemImage']>;
-  on: boolean;
   run: () => void;
 }
 
 /** A title's quick actions in the menu's order: `lead` plays it, `rating` is
- *  the three reactions on a film or a show, `marks` change what the viewer
- *  keeps of it, and `report` comes last. */
+ *  the three reactions on a film or a show, each under its own id, and
+ *  `reaction` the one the viewer gave, `marks` change what the viewer keeps of
+ *  it, and `report` comes last. */
 export interface QuickActions {
-  name: string;
   lead: QuickAction;
   rating: readonly QuickAction[];
+  reaction: Reaction | null;
   marks: readonly QuickAction[];
   report: QuickAction;
-}
-
-interface Subject {
-  id: SubjectId;
-  name: string;
-  kind: ReportSubjectKind;
-}
-
-function subjectOf(title: MenuTitle): Subject {
-  if (title.kind === 'movie' || title.kind === 'show') {
-    return { id: title.id, name: title.name, kind: title.kind };
-  }
-  const { item } = title;
-  const kind = item.kind === 'episode' ? 'episode' : 'movie';
-  return { id: item.id, name: item.metadata?.title ?? item.title, kind };
 }
 
 function useLead(title: MenuTitle): QuickAction {
   const t = useT();
   const { play } = usePlay();
   const playShow = usePlayShow();
-  const lead = { id: 'play', icon: 'player-play-filled', symbol: 'play.fill', on: false } as const;
+  const lead = { id: 'play', icon: 'player-play-filled' } as const;
   if (title.kind === 'movie') {
     return { ...lead, label: t('player.play'), run: () => void play(title.id) };
   }
@@ -73,20 +51,19 @@ function useLead(title: MenuTitle): QuickAction {
   return { ...lead, label, run: () => void play(item.id) };
 }
 
-function useRating(id: SubjectId): QuickAction[] {
+function useRating(id: SubjectId): Pick<QuickActions, 'rating' | 'reaction'> {
   const t = useT();
   const { reaction, choose } = useReaction(id);
-  return REACTION_CHOICES.map((choice) => {
-    const on = reaction === choice.value;
+  const rating = REACTION_CHOICES.map(({ value, label, icon, activeIcon }) => {
+    const given = reaction === value;
     return {
-      id: choice.value,
-      label: t(choice.label),
-      icon: on ? choice.activeIcon : choice.icon,
-      symbol: on ? choice.activeSymbol : choice.symbol,
-      on,
-      run: () => choose(on ? null : choice.value),
+      id: value,
+      label: t(label),
+      icon: given ? activeIcon : icon,
+      run: () => choose(given ? null : value),
     };
   });
+  return { rating, reaction };
 }
 
 function useListAction(id: SubjectId): QuickAction {
@@ -96,8 +73,6 @@ function useListAction(id: SubjectId): QuickAction {
     id: 'list',
     label: t(inList ? 'content.removeFromList' : 'content.addToList'),
     icon: inList ? 'bookmark-off' : 'bookmark',
-    symbol: inList ? 'bookmark.slash' : 'bookmark',
-    on: inList,
     run: toggle,
   };
 }
@@ -109,8 +84,6 @@ function useWatchedAction(id: SubjectId): QuickAction {
     id: 'watched',
     label: t(watched ? 'content.markUnwatched' : 'content.markWatched'),
     icon: watched ? 'eye-off' : 'eye',
-    symbol: watched ? 'eye.slash' : 'eye',
-    on: watched,
     run: toggle,
   };
 }
@@ -129,14 +102,12 @@ function useOpenAction(title: MenuTitle): QuickAction | null {
       id: 'series',
       label: t('content.openShow'),
       icon: 'device-tv',
-      symbol: 'tv',
-      on: false,
       run,
     };
   }
   const label = t(title.kind === 'episode' ? 'content.seeDetails' : 'content.moreInfo');
   const run = () => router.push(`/item/${item.id}`);
-  return { id: 'info', label, icon: 'info-circle', symbol: 'info.circle', on: false, run };
+  return { id: 'info', label, icon: 'info-circle', run };
 }
 
 function useForgetAction(title: MenuTitle): QuickAction | null {
@@ -157,8 +128,6 @@ function useForgetAction(title: MenuTitle): QuickAction | null {
     id: 'forget',
     label: t('content.removeFromContinue'),
     icon: 'x',
-    symbol: 'xmark',
-    on: false,
     run,
   };
 }
@@ -167,7 +136,7 @@ function useReportAction(subject: Subject): QuickAction {
   const t = useT();
   const router = useRouter();
   const run = () => router.push(reportRoute(subject.kind, subject.id, subject.name));
-  return { id: 'report', label: t('report.action'), icon: 'flag', symbol: 'flag', on: false, run };
+  return { id: 'report', label: t('report.action'), icon: 'flag', run };
 }
 
 const present = (action: QuickAction | null): action is QuickAction => action !== null;
@@ -179,7 +148,7 @@ const present = (action: QuickAction | null): action is QuickAction => action !=
 export function useQuickActions(title: MenuTitle): QuickActions {
   const subject = subjectOf(title);
   const lead = useLead(title);
-  const rating = useRating(subject.id);
+  const { rating, reaction } = useRating(subject.id);
   const list = useListAction(subject.id);
   const watched = useWatchedAction(subject.id);
   const open = useOpenAction(title);
@@ -187,9 +156,9 @@ export function useQuickActions(title: MenuTitle): QuickActions {
   const report = useReportAction(subject);
   const page = title.kind === 'movie' || title.kind === 'show';
   return {
-    name: subject.name,
     lead,
     rating: page ? rating : [],
+    reaction,
     marks: page ? [list, watched] : [open, watched, forget].filter(present),
     report,
   };

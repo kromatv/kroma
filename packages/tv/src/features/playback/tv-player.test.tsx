@@ -204,6 +204,9 @@ function voices() {
   return { call, connections };
 }
 
+const onCamera = (name: string) =>
+  screen.queryAllByRole('img', { name }).filter((face) => !face.closest('[role="group"]'));
+
 describe('the voices and faces of the others on a television', () => {
   const talks = { type: 'together.speaking', roomId: 'room-1', userId: 'u-ben', speaking: true };
 
@@ -222,11 +225,11 @@ describe('the voices and faces of the others on a television', () => {
   it('shows the face of each whose camera is on, their avatar until it comes', async () => {
     const { call, connections } = voices();
     await watching(ben({ mic: false, camera: true }), { call });
-    const waiting = screen.getByRole('img', { name: 'Ben' }).textContent;
+    const waiting = onCamera('Ben').map((face) => face.textContent);
 
     await act(async () => connections[0]?.events?.face({ id: 'ben' }));
 
-    expect(waiting).toBe('BE');
+    expect(waiting).toEqual(['BE']);
     expect(screen.getByText('face ben')).toBeTruthy();
   });
 
@@ -236,7 +239,7 @@ describe('the voices and faces of the others on a television', () => {
 
     await watching(heldRoom({ members: [RoomMember.parse(own)] }), { call });
 
-    expect(screen.queryByRole('img', { name: 'Ana' })).toBeNull();
+    expect(onCamera('Ana')).toEqual([]);
     expect(connections).toHaveLength(0);
   });
 
@@ -247,7 +250,7 @@ describe('the voices and faces of the others on a television', () => {
 
     expect(latest(tv.built).engine.gain).toBe(1);
     expect(tv.together.iceServers).not.toHaveBeenCalled();
-    expect(screen.queryByRole('img', { name: 'Ben' })).toBeNull();
+    expect(onCamera('Ben')).toEqual([]);
   });
 });
 

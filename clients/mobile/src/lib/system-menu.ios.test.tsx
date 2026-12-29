@@ -50,7 +50,7 @@ vi.mock('expo', () => ({
 }));
 vi.mock('@kromatv/ui/kit', async (original) => ({
   ...(await original<typeof import('@kromatv/ui/kit')>()),
-  useTheme: () => ({ colors: { surface1: '#141417' } }),
+  useTheme: () => ({ colors: { surface1: '#141417', bg: '#0A0A0C' } }),
   useGround: () => native.ground,
 }));
 
@@ -67,6 +67,13 @@ const line = (over: Partial<HeldLine>): HeldLine => ({
   checked: false,
   stays: false,
   groups: [],
+  ...over,
+});
+
+const group = (over: Partial<HeldGroup>): HeldGroup => ({
+  label: undefined,
+  row: false,
+  lines: [],
   ...over,
 });
 
@@ -88,15 +95,18 @@ it('lifts a row on the ground of its list, and says when it is held and put away
   expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
 });
 
-it('lifts a tile as it stands, with nothing under it', () => {
+it.each([
+  ['as it stands, with nothing under it', 'bare', [undefined, '0']],
+  ['on the ground of the page, cut to the corner of a poster', 'page', ['#0A0A0C', '10']],
+] as const)('lifts a tile %s', (_how, lift, plate) => {
   render(
-    <systemMenu.Area lift="bare" onHold={vi.fn()} onOpenChange={vi.fn()}>
+    <systemMenu.Area lift={lift} onHold={vi.fn()} onOpenChange={vi.fn()}>
       <p>Attic</p>
     </systemMenu.Area>,
   );
 
   const { fill, corner } = screen.getByRole('region', { name: 'lifted' }).dataset;
-  expect([fill, corner]).toEqual([undefined, '0']);
+  expect([fill, corner]).toEqual(plate);
 });
 
 it.each([
@@ -115,10 +125,10 @@ it.each([
 });
 
 it('hands iOS each line with the glyph it has of its own, and the menus inside', () => {
-  const inside: HeldGroup = { label: undefined, lines: [line({ id: 'menu/move/cabin' })] };
-  const groups: HeldGroup[] = [
-    { label: 'Server', lines: [line({ id: 'menu/remove', icon: 'trash', danger: true })] },
-    { label: undefined, lines: [line({ id: 'menu/move', icon: 'folder', groups: [inside] })] },
+  const inside = group({ lines: [line({ id: 'menu/move/cabin' })] });
+  const groups = [
+    group({ label: 'Server', lines: [line({ id: 'menu/remove', icon: 'trash', danger: true })] }),
+    group({ row: true, lines: [line({ id: 'menu/move', icon: 'folder', groups: [inside] })] }),
   ];
   const onPick = vi.fn();
   render(<systemMenu.Lines groups={groups} onPick={onPick} />);
@@ -126,8 +136,16 @@ it('hands iOS each line with the glyph it has of its own, and the menus inside',
   press('pick');
 
   expect(native.listed.at(-1)).toMatchObject([
-    { label: 'Server', actions: [{ id: 'menu/remove', symbol: 'trash', danger: true }] },
-    { label: '', actions: [{ id: 'menu/move', groups: [{ actions: [{ label: 'Line' }] }] }] },
+    {
+      label: 'Server',
+      row: false,
+      actions: [{ id: 'menu/remove', symbol: 'trash', danger: true }],
+    },
+    {
+      label: '',
+      row: true,
+      actions: [{ id: 'menu/move', groups: [{ actions: [{ label: 'Line' }] }] }],
+    },
   ]);
   expect(onPick).toHaveBeenCalledExactlyOnceWith('menu/remove');
 });

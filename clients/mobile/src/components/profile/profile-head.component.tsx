@@ -14,6 +14,7 @@ export function ProfileHead({ identity }: Readonly<{ identity: ProfileIdentity }
 
   return (
     <Pressable
+      accessibilityRole={editable ? 'button' : undefined}
       disabled={!editable}
       onPress={() => router.push('/edit-profile')}
       style={({ pressed }) => [s.head, pressed && s.pressed]}

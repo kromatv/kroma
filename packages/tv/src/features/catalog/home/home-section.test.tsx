@@ -86,7 +86,7 @@ describe('HomeSection', () => {
   it('draws a rail as cards naming what each title is', () => {
     mount(section('rail', { notes: { s1: '2 new episodes' } }));
 
-    expect(screen.getByRole('button', { name: 'Alien' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Alien, Movie, Watched' })).toBeTruthy();
     expect(screen.getByText('Movie')).toBeTruthy();
     expect(screen.getByText('Series')).toBeTruthy();
     expect(screen.queryByText('2 new episodes')).toBeNull();
@@ -105,8 +105,8 @@ describe('HomeSection', () => {
 
     expect(screen.getByLabelText('Number 1').getAttribute('role')).toBe('img');
     expect(screen.getByLabelText('Number 2').getAttribute('role')).toBe('img');
-    expect(screen.getByRole('button', { name: 'Alien' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Silo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Alien/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Silo/ })).toBeTruthy();
   });
 
   it('draws a spotlight as one control saying why its title was picked', () => {
@@ -130,8 +130,8 @@ describe('HomeSection', () => {
     expect(screen.getByText('Featured collection')).toBeTruthy();
     expect(screen.getByText('Denis Villeneuve')).toBeTruthy();
     expect(screen.getByText('Deserts and silences')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Alien' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Silo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Alien/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Silo/ })).toBeTruthy();
   });
 
   it('draws nothing for a spotlight the server left empty', () => {
@@ -143,7 +143,7 @@ describe('HomeSection', () => {
   it('draws a layout it has no shape for as a rail', () => {
     mount(section('hero'));
 
-    expect(screen.getByRole('button', { name: 'Alien' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Alien/ })).toBeTruthy();
     expect(screen.getByText('Movie')).toBeTruthy();
     expect(screen.queryByLabelText('Number 1')).toBeNull();
   });
@@ -166,7 +166,7 @@ describe('HomeSection', () => {
   it('opens a series on its own page', () => {
     const { nav } = mount(section('ranked'));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Silo' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Silo/ }));
 
     expect(nav().route).toEqual({ name: 'show', params: { show: SILO } });
   });
