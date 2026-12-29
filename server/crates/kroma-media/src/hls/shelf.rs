@@ -194,24 +194,25 @@ impl Shelf {
 impl Film {
     async fn file(self: Arc<Self>, name: &str) -> Option<Vec<u8>> {
         match (name, &self.cut) {
-            (INIT, _) => return Some(self.showing.init()),
-            (PLAYLIST, Cut::AtKeyframes) => {
-                let segments = self.showing.lasting();
-                Some(Showing::playlist(INIT, segments, |index| seg_name(index as u64)))
-            }
-            (PLAYLIST, Cut::Prelude(_)) => {
-                let pieces = self.clone().opening().await?;
-                let lasting = pieces.iter().map(|(seconds, _)| *seconds);
-                Some(Showing::playlist(INIT, lasting, |index| seg_name(index as u64)))
-            }
+            (INIT, _) => Some(self.showing.init()),
+            (PLAYLIST, _) => Some(self.playlist().await?.into_bytes()),
+            (_, Cut::AtKeyframes) => self.segment(seg_index(name)?).await,
             (_, Cut::Prelude(_)) => {
                 let index = usize::try_from(seg_index(name)?).ok()?;
                 let pieces = self.opening().await?;
-                return pieces.get(index).map(|(_, bytes)| bytes.clone());
+                pieces.get(index).map(|(_, bytes)| bytes.clone())
             }
-            _ => return self.segment(seg_index(name)?).await,
         }
-        .map(String::into_bytes)
+    }
+
+    async fn playlist(self: Arc<Self>) -> Option<String> {
+        let named = |index| seg_name(index as u64);
+        if let Cut::AtKeyframes = self.cut {
+            return Some(Showing::playlist(INIT, self.showing.lasting(), named));
+        }
+        let pieces = self.opening().await?;
+        let lasting = pieces.iter().map(|(seconds, _)| *seconds);
+        Some(Showing::playlist(INIT, lasting, named))
     }
 
     async fn segment(self: Arc<Self>, idx: u64) -> Option<Vec<u8>> {

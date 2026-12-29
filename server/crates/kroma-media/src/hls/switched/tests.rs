@@ -141,6 +141,19 @@ async fn with_kv1_on_a_film_is_played_with_no_ffmpeg_at_all() {
 }
 
 #[tokio::test]
+async fn with_kv1_on_loud_sounds_are_held_down_with_no_ffmpeg_either() {
+    let bench = Bench::new("kv1-on-held-down");
+
+    for audio in [AudioMode::AacStandard, AudioMode::AacNight] {
+        let mode = StreamMode::new(VideoMode::Copy, audio);
+        let asked = bench.asked(VIEWER, VideoEngine::Kv1);
+        bench.plays(Asked { mode, ..asked }).await;
+    }
+
+    assert_eq!(bench.folders(), Vec::<PathBuf>::new());
+}
+
+#[tokio::test]
 async fn a_damaged_film_kv1_cannot_read_is_the_very_files_of_ffmpeg() {
     let bench = Bench::new("kv1-on-damaged");
     let whole = std::fs::read(&bench.film).expect("the film");

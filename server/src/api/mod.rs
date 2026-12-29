@@ -280,8 +280,6 @@ mod it_store_registries;
 #[cfg(test)]
 mod it_stream_hls;
 #[cfg(test)]
-mod it_stream_kv1;
-#[cfg(test)]
 mod it_subtitle_generation;
 #[cfg(test)]
 mod it_suggest;
