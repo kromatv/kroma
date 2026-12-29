@@ -5,6 +5,7 @@ use super::super::leading::testing::{carrying, key, shown};
 use super::super::naming::seg_name;
 use super::super::params::testing::{idr, init, pps, sample, sps};
 use super::super::retime::testing::{AUDIO, VIDEO, decode_times, segment};
+use super::super::shelf::testing::film_read_here;
 use super::*;
 
 fn keyframe(nals: &[Vec<u8>]) -> Vec<u8> {
@@ -113,4 +114,16 @@ fn a_segment_is_read_on_from_the_one_after_the_last_whose_sets_are_known() {
     let from = [5, 6, 9].map(|idx| carried.nearest(idx).0);
 
     assert_eq!(from, [5_u64.saturating_sub(LOOK_BACK), 6, 6]);
+}
+
+#[tokio::test]
+async fn a_segment_that_leans_on_nothing_is_served_without_reading_the_ones_before() {
+    let (shelf, _dir) = film_read_here();
+    let segment = shelf.read(&seg_name(2)).await.expect("the last segment");
+    let film = Carried::on(shelf);
+
+    film.served(segment, Some(2), None).await;
+
+    let after = film.after.lock().expect("what each segment left");
+    assert!(after.keys().eq([&2]), "{:?}", after.keys());
 }

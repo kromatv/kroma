@@ -46,6 +46,9 @@ fn latest_fraction_by_show(
     )
 }
 
+/// Every table [`show_progress`] reads.
+pub const SHOW_PROGRESS_FROM: &[&str] = &["progress", "watched", "items", "markers"];
+
 /// Per-user progress through each show, as a percent 0–100 (only shows with >0).
 /// `(watched episodes + the in-progress episode's fraction) / total episodes`
 /// a Plex-style series completion bar for show cards.

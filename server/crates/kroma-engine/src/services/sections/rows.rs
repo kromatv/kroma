@@ -172,7 +172,7 @@ impl<'a> Board<'a> {
             .ranked
             .iter()
             .filter(|s| seed.genres.is_empty() || seed.genres.iter().any(|g| s.title.has_genre(*g)))
-            .map(|s| (s.title, seed.resemblance(s.title), s.score))
+            .map(|s| (s.title, seed.likeness(s.title).whole, s.score))
             .filter(|(_, resemblance, _)| *resemblance >= RESEMBLES)
             .map(|(title, resemblance, score)| (title, 0.7 * resemblance + 0.3 * score))
             .collect();

@@ -52,6 +52,11 @@ fn i18n() -> &'static I18n {
     })
 }
 
+/// Reads the catalogs now rather than at the first message asked for.
+pub fn load() {
+    i18n();
+}
+
 /// Translate `key` in `locale`, falling back to [`DEFAULT_LOCALE`] then the raw
 /// key. A numeric `count` var selects a CLDR plural variant.
 pub fn t(locale: &str, key: &str, vars: &[(&str, &str)]) -> String {

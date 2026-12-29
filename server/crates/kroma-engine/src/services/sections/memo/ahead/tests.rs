@@ -5,7 +5,7 @@ use crate::db;
 use crate::infra::events::ServerEvent;
 use crate::model::{Reaction, Section, SectionItem};
 use crate::services::sections::memo::{bands, for_you, hero, home};
-use crate::services::sections::{BandAsk, Browse, BrowseSort};
+use crate::services::sections::{BandAsk, Browse, BrowseSort, Served};
 use crate::test_support::{seed_movie, test_state};
 
 fn catalogue(state: &SharedState) {
@@ -30,7 +30,7 @@ fn renamed_and_announced(state: &SharedState) {
         .publish(ServerEvent::ItemUpdated { id: "m0".into() });
 }
 
-fn held(state: &SharedState, user_id: &str) -> Arc<Vec<Section>> {
+fn held(state: &SharedState, user_id: &str) -> Arc<Served> {
     let shelf = state.home.sections.held.lock().unwrap();
     Arc::clone(&shelf.get(&Key::new(user_id, "en")).unwrap().value)
 }
@@ -45,7 +45,7 @@ fn titles(home: &[Section]) -> Vec<String> {
         .collect()
 }
 
-async fn rebuilt(state: &SharedState, user_id: &str, before: &Arc<Vec<Section>>) -> Arc<Vec<Section>> {
+async fn rebuilt(state: &SharedState, user_id: &str, before: &Arc<Served>) -> Arc<Served> {
     for _ in 0..500 {
         let now = held(state, user_id);
         if !Arc::ptr_eq(&now, before) {
@@ -179,7 +179,7 @@ fn films(user_id: &str, day: i64) -> BandAsk<'_> {
     }
 }
 
-fn held_films(state: &SharedState, user_id: &str) -> (Arc<Vec<Section>>, i64) {
+fn held_films(state: &SharedState, user_id: &str) -> (Arc<Served>, i64) {
     let key = Key {
         band: Some((Browse::Movies, BrowseSort::Title)),
         ..Key::new(user_id, "en")

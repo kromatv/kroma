@@ -1,6 +1,9 @@
 //! Genre identity for ranking: the provider's ids, with the combined
 //! television genres read as the film genres they are made of.
 
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
 use crate::i18n;
 
 /// The provider's genre ids, by the slug their `genre.*` copy is keyed on.
@@ -86,17 +89,23 @@ pub fn canonical(ids: &[u32]) -> Vec<u32> {
 /// The id a stored display name denotes, in any language the app has copy for.
 /// A library enriched before ids were kept only has the names.
 pub fn id_of_name(name: &str) -> Option<u32> {
-    let folded = fold(name);
-    if folded.is_empty() {
-        return None;
-    }
-    GENRES.iter().find_map(|(id, slug)| {
+    static SPELLED: LazyLock<HashMap<String, u32>> = LazyLock::new(spelled);
+    SPELLED.get(&fold(name)).copied()
+}
+
+fn spelled() -> HashMap<String, u32> {
+    let mut spelled = HashMap::new();
+    for (id, slug) in GENRES {
         let key = format!("genre.{slug}");
-        let spelled = i18n::SUPPORTED_LOCALES
+        let shown = i18n::SUPPORTED_LOCALES
             .iter()
-            .any(|locale| fold(&i18n::t(locale, &key, &[])) == folded);
-        (spelled || fold(slug) == folded).then_some(*id)
-    })
+            .map(|locale| i18n::t(locale, &key, &[]));
+        for name in shown.chain([slug.to_string()]) {
+            spelled.entry(fold(&name)).or_insert(id);
+        }
+    }
+    spelled.remove("");
+    spelled
 }
 
 /// A genre's name in `locale`, `None` for an id the app has no copy for.

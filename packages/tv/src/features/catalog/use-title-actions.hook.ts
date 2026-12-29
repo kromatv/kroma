@@ -1,4 +1,4 @@
-import type { MediaItem } from '@kromatv/client/media';
+import type { ItemId, MediaCard } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
 import { useClient, useNav } from '#tv/shared/navigation/router';
 import { useContinue } from '#tv/shared/providers/continue';
@@ -8,13 +8,13 @@ import { useTitleMarks } from '#tv/features/catalog/use-title-marks.hook';
 import { useTitlePlay } from '#tv/features/catalog/use-title-play.hook';
 import { useOpenShow } from '#tv/features/catalog/use-title-targets.hook';
 
-function usePageRow(): (item: MediaItem) => TitleAction[] {
+function usePageRow(): (item: MediaCard) => TitleAction[] {
   const t = useT();
   const nav = useNav();
   const openShow = useOpenShow();
   return (item) => {
     const { showId } = item;
-    if (showId !== null) {
+    if (showId) {
       const run = () => openShow(showId);
       return [{ id: 'series', icon: 'device-tv', label: t('content.openShow'), run }];
     }
@@ -26,7 +26,7 @@ function usePageRow(): (item: MediaItem) => TitleAction[] {
   };
 }
 
-function useForgetRow(): (item: MediaItem) => TitleAction {
+function useForgetRow(): (item: { id: ItemId }) => TitleAction {
   const t = useT();
   const { playback } = useClient();
   const { refresh } = useContinue();

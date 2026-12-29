@@ -63,7 +63,12 @@ fn process(ctx: &JobContext, item_id: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
+
     use super::*;
+    use crate::domain::flags::{Audience, Flag};
+    use crate::services::flags;
     use crate::services::jobs::JobContext;
     use crate::state::SharedState;
     use crate::test_support;
@@ -194,5 +199,37 @@ mod tests {
 
         let err = process(&JobContext::for_test(state), "m8").unwrap_err();
         assert!(err.to_string().contains("unavailable"), "{err}");
+    }
+
+    fn film_with_a_line(dir: &Path) -> PathBuf {
+        let (srt, film) = (dir.join("line.srt"), dir.join("film.mkv"));
+        std::fs::write(&srt, "1\n00:00:01,000 --> 00:00:02,000\nBonjour\n").unwrap();
+        let ran = Command::new("ffmpeg")
+            .args(["-v", "error", "-nostdin"])
+            .args(kroma_media::input::file(&srt))
+            .args(["-c:s", "srt"])
+            .arg(&film)
+            .status()
+            .expect("run ffmpeg");
+        assert!(ran.success());
+        film
+    }
+
+    #[test]
+    fn the_lines_of_a_film_are_written_by_kv1_once_anybody_has_it() {
+        let state = test_support::test_state();
+        flags::choose(&state, Flag::Kv1, &Audience::Everyone);
+        test_support::seed_movie(&state, "m9");
+        set_subs(&state, "m9", r#"[{"codec":"subrip","language":"fre"}]"#);
+        let dir = kroma_testing::temp_dir("stage-subtitles");
+        let film = film_with_a_line(dir.path()).to_string_lossy().into_owned();
+        for table in ["items", "files"] {
+            state.sql(&format!("UPDATE {table} SET abs_path = '{film}'"));
+        }
+
+        process(&JobContext::for_test(state.clone()), "m9").unwrap();
+
+        let vtt = subtitles::cache_path(&state.config.data_dir, &film, 0);
+        assert!(std::fs::read_to_string(vtt).unwrap().contains("Bonjour"));
     }
 }

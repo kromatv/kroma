@@ -16,6 +16,8 @@ use kroma_perf::Finished;
 use crate::api::extract::{bearer_from_headers, session_user};
 use crate::state::SharedState;
 
+mod body;
+
 const SERVER_TIMING: HeaderName = HeaderName::from_static("server-timing");
 const TIMING_ALLOW_ORIGIN: HeaderName = HeaderName::from_static("timing-allow-origin");
 const NAMED_BY_MODULE: [&str; 2] = ["/api/module/", "/api/admin/m/"];
@@ -72,6 +74,7 @@ async fn measured(
     let Some(scope) = profiler.request(method_name(req.method()), &route) else {
         return (next.run(req).await, None);
     };
+    let req = body::awaited(req, &scope);
     let response = scope.clone().run(next.run(req)).await;
     let bytes = response.body().size_hint().exact();
     let finished = profiler.finish(&scope, Some(response.status().as_u16()), bytes);

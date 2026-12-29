@@ -8,6 +8,8 @@ use kroma_domain::watching::Watching;
 use rusqlite::{Connection, TransactionBehavior};
 
 pub(crate) use held::release as release_held_states;
+#[cfg(test)]
+pub(super) use held::REACHED;
 use here::{merge_into, Title, SHOWS, TITLES};
 
 use crate::{Pool, Result};

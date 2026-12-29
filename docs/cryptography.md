@@ -27,7 +27,7 @@ Grover's algorithm only halves the strength of symmetric keys and hashes, so
 
 | Where | How | Post-quantum |
 | --- | --- | --- |
-| Built-in HTTPS listener (`server/crates/kroma-tls`), at home and at the public address | rustls on aws-lc-rs | Yes: X25519MLKEM768 with every client that offers it (Chrome 131+, Firefox 132+, Safari 26), X25519 otherwise |
+| Built-in HTTPS listener (`server/crates/kroma-tls`), at home and at the public address | rustls on aws-lc-rs | Yes: X25519MLKEM768 with every client that offers it (Chrome 131+, Firefox 132+, Safari 26), X25519 or P-256 otherwise. P-384 is not offered: rustls would ask for it before X25519, and a client that has it sends no share of it, so each connection would start with a round trip more |
 | Server's reqwest clients (registries, artwork, metadata) and SMTP (lettre) | the same rustls provider | Yes: X25519MLKEM768 offered first |
 | Server's curl transport (`kroma-http`) | the system's curl and its TLS library | Docker: yes (Debian 13, OpenSSL 3.5). Synology: whatever DSM's curl offers |
 | KROMA Link (`tv.kroma.remote`) | cloudflared to Cloudflare's edge, the browser to the edge | Yes on both legs with a current browser: cloudflared and Cloudflare use X25519MLKEM768 by default |
