@@ -1,0 +1,79 @@
+use super::*;
+
+const RATE: u32 = 48_000;
+const LEVELS: Levels = Levels {
+    threshold: 0.063,
+    ratio: 4.0,
+    attack: 10.0,
+    release: 250.0,
+    knee: 6.0,
+    gain: 1.4,
+};
+
+// What a second of steady sound as loud as `level` has become at its end.
+fn levelled(level: f32) -> f32 {
+    let mut sound = vec![level; 2 * RATE as usize];
+    Leveller::new(RATE, &LEVELS).level(&mut sound);
+    sound[sound.len() - 1]
+}
+
+fn is_near(one: f32, other: f32) -> bool {
+    (one / other - 1.0).abs() < 0.001
+}
+
+#[test]
+fn quiet_sound_is_only_made_louder() {
+    assert!(is_near(levelled(0.01), 0.014));
+}
+
+#[test]
+fn loud_sound_rises_as_many_times_less_as_the_ratio_says() {
+    let (one, twice) = (levelled(0.4), levelled(0.8));
+
+    assert!(is_near(twice / one, 2f32.powf(0.25)), "{one} {twice}");
+}
+
+#[test]
+fn around_the_threshold_the_rise_bends_without_a_step() {
+    let levels: Vec<f32> = (0..100)
+        .map(|step| levelled(0.02 + step as f32 * 0.002))
+        .collect();
+
+    let rises: Vec<f32> = levels.windows(2).map(|two| two[1] - two[0]).collect();
+
+    assert!(rises.iter().all(|rise| *rise > 0.0));
+    assert!(
+        rises.windows(2).all(|two| (two[1] - two[0]).abs() < 0.0002),
+        "{rises:?}"
+    );
+}
+
+#[test]
+fn sound_that_was_loud_is_let_go_slower_than_it_was_held_down() {
+    let mut sound = vec![0.01; 4 * RATE as usize];
+    sound[..RATE as usize].fill(0.8);
+    let mut leveller = Leveller::new(RATE, &LEVELS);
+
+    leveller.level(&mut sound);
+
+    let (just_after, later) = (sound[RATE as usize + 200], sound[sound.len() - 1]);
+    assert!(just_after < 0.005, "{just_after}");
+    assert!(is_near(later, 0.014), "{later}");
+}
+
+#[test]
+fn both_sides_are_held_down_alike() {
+    let mut sound = [0.8, 0.2].repeat(RATE as usize);
+
+    Leveller::new(RATE, &LEVELS).level(&mut sound);
+
+    let [left, right] = sound[sound.len() - 2..] else {
+        panic!("a pair")
+    };
+    assert!(is_near(left / right, 4.0));
+}
+
+#[test]
+fn silence_stays_silent() {
+    assert_eq!(levelled(0.0), 0.0);
+}

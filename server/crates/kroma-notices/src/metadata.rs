@@ -72,14 +72,20 @@ impl Metadata {
     /// The third-party crates the root links: those it reaches through normal
     /// dependencies, never only a build or dev one, less the workspace's own.
     pub fn linked(&self) -> Vec<&Package> {
-        let reached = self.reached();
-        self.packages
-            .iter()
-            .filter(|pkg| pkg.source.is_some() && reached.contains(pkg.id.as_str()))
-            .collect()
+        self.reached().filter(|pkg| pkg.source.is_some()).collect()
     }
 
-    fn reached(&self) -> HashSet<&str> {
+    /// The workspace's own crates among those the root links, the root too.
+    pub fn own(&self) -> Vec<&Package> {
+        self.reached().filter(|pkg| pkg.source.is_none()).collect()
+    }
+
+    fn reached(&self) -> impl Iterator<Item = &Package> {
+        let ids = self.reached_ids();
+        self.packages.iter().filter(move |pkg| ids.contains(pkg.id.as_str()))
+    }
+
+    fn reached_ids(&self) -> HashSet<&str> {
         let nodes: HashMap<&str, &Node> =
             self.resolve.nodes.iter().map(|node| (node.id.as_str(), node)).collect();
         let mut seen: HashSet<&str> = self.resolve.root.as_deref().into_iter().collect();
@@ -153,6 +159,15 @@ mod tests {
         let linked = metadata.linked();
 
         assert_eq!(names(linked), vec!["serde", "itoa"]);
+    }
+
+    #[test]
+    fn lists_its_own_crates_apart() {
+        let metadata = graph();
+
+        let own = metadata.own();
+
+        assert_eq!(names(own), vec!["app", "helper"]);
     }
 
     #[test]
