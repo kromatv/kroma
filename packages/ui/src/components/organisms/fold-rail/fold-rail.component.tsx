@@ -7,7 +7,7 @@ import { usePageMotion } from '#ui/lib/motion/page-motion.hook';
 import { useReducedMotion } from '#ui/lib/motion/reduced-motion.hook';
 import { useStableCallback } from '#ui/lib/parts/stable-callback.hook';
 import { FoldRailContext } from './fold-rail-context.hook';
-import { Folded, Frame, Item, Picture, Words } from './fold-rail-item.component';
+import { Folded, Frame, Item, Picture, Shade, Words } from './fold-rail-item.component';
 
 const UNFOLD_MS = 420;
 const STRIDE_SHARE = 0.72;
@@ -21,7 +21,7 @@ interface FoldRailRootProps extends Omit<BoxProps, 'children' | 'height'> {
   count: number;
   /** The item that is open. */
   page: number;
-  /** A swipe, a pointer, a press or the focus opened another item. */
+  /** A swipe opened the item beside the open one, or a pointer, a press or the focus any other. */
   onPageChange: (page: number) => void;
   /** How wide the open item is, in px. */
   open: number;
@@ -48,7 +48,7 @@ function Root(props: Readonly<FoldRailRootProps>) {
   const { at, host, handlers } = usePageMotion({
     page,
     stride: open * STRIDE_SHARE,
-    reach: [0, Math.max(0, count - 1)],
+    reach: [Math.max(0, page - 1), Math.min(Math.max(0, count - 1), page + 1)],
     glide: { ms: still ? 0 : UNFOLD_MS, easing: ease.out },
     onLetGo: onPageChange,
   });
@@ -72,4 +72,4 @@ function Root(props: Readonly<FoldRailRootProps>) {
 export type { FoldRailRootProps };
 
 /** A row where one item is open, wide, and the others are folded beside it. */
-export const FoldRail = { Root, Item, Frame, Picture, Folded, Words };
+export const FoldRail = { Root, Item, Frame, Picture, Folded, Shade, Words };

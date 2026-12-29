@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
+import { mouse } from '#ui/mouse.fixture';
 import { declared, layout, measuring, onScreen } from '#ui/testing';
 import { LIST, List } from './fold-rail.fixtures';
 
@@ -34,6 +35,26 @@ const coverOf = (film: string) =>
 const folded = () => LIST.filter((film) => coverOf(film) !== null);
 
 const press = (film: string) => fireEvent.click(coverOf(film) ?? document.body);
+
+const heldAt = (by: number) => ({ clientX: 400 + by, clientY: 100 });
+
+function drag(by: number, until: number) {
+  const film = control('The Lighthouse');
+  mouse('mousedown', film, { ...heldAt(0), button: 0, stamp: 1000 });
+  mouse('mousemove', film, { ...heldAt(Math.sign(by) * 10), buttons: 1, stamp: 1010 });
+  mouse('mousemove', document.body, { ...heldAt(by), buttons: 1, stamp: until });
+}
+
+const letGo = (by: number, stamp: number) =>
+  mouse('mouseup', document.body, { ...heldAt(by), stamp });
+
+function moving(words: string, prop: string) {
+  let node = screen.getByText(words).parentElement;
+  while (node && !declared(node, prop)) {
+    node = node.parentElement;
+  }
+  return node ?? document.body;
+}
 
 describe('<FoldRail>', () => {
   it('opens its first item and folds the others, each still a stop', async () => {
@@ -78,6 +99,28 @@ describe('<FoldRail>', () => {
     fireEvent.pointerEnter(cover, { pointerType: 'mouse' });
 
     expect(folded()).not.toContain('Northern Pass');
+  });
+
+  it('opens the item beside the open one at a swipe, however fast and long', async () => {
+    await show();
+
+    drag(-380, 1060);
+    letGo(-380, 1070);
+
+    expect(folded()).toEqual(LIST.filter((film) => film !== 'Northern Pass'));
+  });
+
+  it('fades the shade where it stands, while the words slide away', async () => {
+    await show();
+    const words = moving('The Lighthouse', 'opacity');
+    const shade = words.previousElementSibling ?? document.body;
+
+    drag(-53, 1400);
+
+    expect(declared(shade, 'opacity')).toBe(declared(words, 'opacity'));
+    expect(Number(declared(shade, 'opacity'))).toBeCloseTo(0.5, 1);
+    expect(declared(words, 'transform')).toContain('translateX');
+    expect(declared(shade, 'transform')).toBeFalsy();
   });
 
   it('ends a long row at the edge of its page', async () => {

@@ -135,6 +135,7 @@ function Stage({ entries, room }: Readonly<{ entries: readonly RowEntry[]; room:
         gap={GAP}
         edges={{ gutters: centred(room, poster) }}
         onIndexChange={setAt}
+        oneByOne
         renderItem={(one, index) => <StagePoster row={one} width={poster} up={index === at} />}
       />
       {row ? <StageCopy row={row} /> : null}

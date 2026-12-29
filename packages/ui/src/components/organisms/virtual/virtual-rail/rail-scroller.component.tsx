@@ -24,6 +24,7 @@ interface RailScrollerProps {
   edge: number;
   pull: number;
   fade: RowFade;
+  oneByOne: boolean;
   children: ReactNode;
 }
 
@@ -62,24 +63,28 @@ export function railPull({ scoped, gap }: Readonly<{ scoped: boolean; gap: numbe
   return railEdge({ scoped, gap }) + gap / 2;
 }
 
+type RowSides = Pick<RailScrollerProps, 'contentStyle' | 'range' | 'edge' | 'pull' | 'fade'>;
+
+function useRowStyles({ contentStyle, range, edge, pull, fade }: Readonly<RowSides>) {
+  const scope = useStyleScope();
+  const frame = frameOf(edge + startInset(contentStyle, useDirection()), pull, scope);
+  const strip = rangeOf(range + edge * 2, scope);
+  return {
+    scroller: [frame, scrollerBleeds() && clipStyles.scroller, useRowMask(fade)],
+    // The full row's width from the first frame: a hard fling bounces off the end of a range
+    // that grows.
+    content: [s.row, clipStyles.through, contentStyle, strip],
+    tiles: [s.tiles, edgeOf(edge, scope)],
+  };
+}
+
 /** The row a pointer or a finger scrolls: a real scroller, whose clip reaches
  * past the row above and below so a lifted tile keeps its ring and shadow, and
  * whose sides reach `pull` past the row's box, the room before the first tile's
  * art, so that art lines up with what sits above the row. */
-export function RailScroller({
-  scroller,
-  onScroll,
-  contentStyle,
-  pitch,
-  range,
-  edge,
-  pull,
-  fade,
-  children,
-}: Readonly<RailScrollerProps>) {
-  const scope = useStyleScope();
-  const frame = frameOf(edge + startInset(contentStyle, useDirection()), pull, scope);
-  const strip = rangeOf(range + edge * 2, scope);
+export function RailScroller(props: Readonly<RailScrollerProps>) {
+  const { scroller, onScroll, pitch, oneByOne, children } = props;
+  const row = useRowStyles(props);
 
   return (
     <ScrollView
@@ -89,13 +94,12 @@ export function RailScroller({
       onScroll={onScroll}
       scrollEventThrottle={16}
       snapToInterval={pitch}
+      disableIntervalMomentum={oneByOne}
       decelerationRate="fast"
-      style={[frame, scrollerBleeds() && clipStyles.scroller, useRowMask(fade)]}
-      // The full row's width from the first frame: a hard fling bounces off the end of a range
-      // that grows.
-      contentContainerStyle={[s.row, clipStyles.through, contentStyle, strip]}
+      style={row.scroller}
+      contentContainerStyle={row.content}
     >
-      <View style={[s.tiles, edgeOf(edge, scope)]}>{children}</View>
+      <View style={row.tiles}>{children}</View>
     </ScrollView>
   );
 }

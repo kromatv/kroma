@@ -19,11 +19,17 @@ import { useRailGrid, useRailWindow } from './use-rail-window.hook';
 const pulledOf = (pull: number, scope: StyleScope) =>
   sharedStyle(`virtual-rail:pull:${pull}`, { marginHorizontal: -pull }, scope);
 
+interface Cell {
+  pitch: number;
+  gap: number;
+  stop: 'normal' | 'always';
+}
+
 // One object for every cell: a fresh style per tile misses the style cache on each pan.
-const cellOf = (pitch: number, gap: number, scope: StyleScope) =>
+const cellOf = ({ pitch, gap, stop }: Cell, scope: StyleScope) =>
   sharedStyle(
-    `virtual-rail:cell:${pitch}:${gap}`,
-    { width: pitch, paddingHorizontal: gap / 2, scrollSnapAlign: 'start' },
+    `virtual-rail:cell:${pitch}:${gap}:${stop}`,
+    { width: pitch, paddingHorizontal: gap / 2, scrollSnapAlign: 'start', scrollSnapStop: stop },
     scope,
   );
 
@@ -40,6 +46,8 @@ interface VirtualRailProps<T> {
   /** Look-ahead kept past the selection, in TILES, before the row starts moving. */
   edgeMargin?: number;
   arrows?: boolean;
+  /** A swipe goes to the next tile and no further, however fast it is. */
+  oneByOne?: boolean;
   /** A tile to bring to the row's start. */
   index?: number;
   /** The tile the row is on: the focused one under a D-pad, the first in view
@@ -48,7 +56,7 @@ interface VirtualRailProps<T> {
 }
 
 function useRail<T>(props: Readonly<VirtualRailProps<T>>) {
-  const { data, itemWidth, renderItem, gap = 0, contentStyle } = props;
+  const { data, itemWidth, renderItem, gap = 0, contentStyle, oneByOne } = props;
   const scope = useStyleScope();
   const scoped = useInsideFocusScope();
   const edge = railEdge({ scoped, gap });
@@ -58,13 +66,14 @@ function useRail<T>(props: Readonly<VirtualRailProps<T>>) {
   const { motion, mounted } = row;
   const { select, scroll, page } = useRailTravel(motion, props);
   useRailGrid(motion);
-  const cell = cellOf(motion.pitch, gap, scope);
+  const stop = oneByOne ? 'always' : 'normal';
+  const cell = cellOf({ pitch: motion.pitch, gap, stop }, scope);
   const tiles = railTiles({ data, mounted, renderItem, onFocus: select, cell });
   return { ...row, edge, pull, scroll, page, tiles, pulled: pulledOf(pull, scope) };
 }
 
 function VirtualRail<T>(props: Readonly<VirtualRailProps<T>>) {
-  const { style, contentStyle, arrows = true } = props;
+  const { style, contentStyle, arrows = true, oneByOne = false } = props;
   const { motion, offset, width, tiles, edge, pull, pulled, measure, scroll, page } =
     useRail(props);
   const { scoped, count, pitch } = motion;
@@ -93,6 +102,7 @@ function VirtualRail<T>(props: Readonly<VirtualRailProps<T>>) {
           edge={edge}
           pull={pull}
           fade={fade}
+          oneByOne={oneByOne}
         >
           {tiles}
         </RailScroller>
