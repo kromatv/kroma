@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   breakTop,
   gridShape,
+  reachOf,
   rowBounds,
   rowTop,
   rowWindow,
@@ -87,6 +88,14 @@ describe('gridShape', () => {
       rows: 209,
       height: 65811,
     });
+  });
+
+  it('keeps the room of a caption under every poster', () => {
+    const plain = gridShape(1046, 10);
+
+    const captioned = gridShape(1046, 10, 48);
+
+    expect([captioned.pitch, captioned.height]).toEqual([plain.pitch + 48, plain.height + 96]);
   });
 
   it('reserves nothing, and opens no window, before the row has been measured', () => {
@@ -183,5 +192,25 @@ describe('breaks across a grid', () => {
     });
 
     expect(shown).toEqual({ first: 5, count: 3 });
+  });
+});
+
+describe('reachOf', () => {
+  const place = { pitch: PITCH, viewport: 500, overscan: 2 };
+
+  it('goes as far as the last row in view, and the overscan under it', () => {
+    expect(reachOf({ ...place, top: -1000 })).toBe(16);
+  });
+
+  it('counts the rows under a break from its far edge', () => {
+    expect(reachOf({ ...place, top: -1000, breaks: [{ at: 2, height: 500 }] })).toBe(11);
+  });
+
+  it('starts at the break the viewport ends in', () => {
+    expect(reachOf({ ...place, top: 0, breaks: [{ at: 4, height: 500 }] })).toBe(6);
+  });
+
+  it('is the overscan alone before a row has a height', () => {
+    expect(reachOf({ ...place, pitch: 0, top: 0 })).toBe(2);
   });
 });

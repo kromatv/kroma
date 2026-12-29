@@ -12,7 +12,6 @@
     "clients/web/src/features/catalog/browse/genre-tile.component.tsx": 1,
     "clients/web/src/features/catalog/commands/use-catalog-commands.hook.ts": 1,
     "clients/web/src/features/catalog/commands/use-library-search-commands.hook.ts": 1,
-    "clients/web/src/features/errors/error-page.component.tsx": 2,
     "clients/web/src/features/playback/cast/cast-bar.component.tsx": 1,
     "clients/web/src/features/playback/clip/trailer-player.component.tsx": 1,
     "clients/web/src/features/playback/controller/use-video-playback.hook.ts": 1,

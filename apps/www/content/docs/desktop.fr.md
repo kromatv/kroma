@@ -77,6 +77,11 @@ rien d'autre à installer.
 
 ## Steam Deck
 
+Le Steam Deck a sa propre application, qui occupe tout l'écran du Deck et
+s'ajoute toute seule à Steam : voir [Steam Deck](steam-deck.md). Elle n'est pour
+l'instant que dans le canal canary. Pour utiliser plutôt l'application de bureau
+de la version stable :
+
 1. Passez en **mode bureau**.
 2. Téléchargez `KROMA_VERSION_amd64.AppImage`, puis rendez-le exécutable :
    faites un clic droit dessus, sélectionnez **Propriétés** > **Droits

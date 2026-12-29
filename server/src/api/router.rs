@@ -16,7 +16,7 @@ use tower_http::services::{ServeDir, ServeFile};
 use tower_http::trace::TraceLayer;
 
 use super::admin::module_dev::DevEntries;
-use super::spa::{accepts_html, spa_cache_headers};
+use super::spa::{accepts_html, earlier_part, spa_cache_headers};
 use super::{
     accounts, admin, avatars, cast, chapters, chosen_art, diagnostics, direct, discover, handoff, home,
     images, inbound, invites, mail, media, metadata, modules, monitoring, notifications,
@@ -201,7 +201,8 @@ async fn no_such_route() -> StatusCode {
 }
 
 fn with_web_shell(app: Router<SharedState>, state: &SharedState) -> Router<SharedState> {
-    // A page navigation falls back to the shell; any other miss is a 404. `precompressed_*` serves
+    // A page navigation falls back to the shell; any other miss is a 404, but for a part an
+    // earlier build had, which a tab still open on it asks for. `precompressed_*` serves
     // the build's `.br` and `.gz` files, which cost the NAS no CPU. No KROMA_WEB_DIR in
     // development.
     let Some(web_dir) = state.config.web_dir.clone() else {
@@ -214,7 +215,7 @@ fn with_web_shell(app: Router<SharedState>, state: &SharedState) -> Router<Share
     let state = state.clone();
     let navigation_only = move |req: Request| async move {
         if !accepts_html(req.headers()) {
-            return StatusCode::NOT_FOUND.into_response();
+            return earlier_part(&state.config, req).await;
         }
         if opening::may_open_on_sign_in(&req) {
             if let Some(page) = opening::page(&state, &shell_path).await {

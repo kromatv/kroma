@@ -99,7 +99,8 @@ Run in one go, nothing answers meanwhile. So:
 - For somebody signed in, it opens the session and asks for the client at once,
   then for the words of the reader's language and, at `/`, the code of the home.
   When the session answers, it asks for what the home draws
-  (`clients/web/src/shared/lib/catalog/home-ahead.ts`). The client finds those
+  (`clients/web/src/shared/lib/catalog/home-asks.ts`), or on a page of the console
+  for all that page asked last time. The client finds those
   answers waiting instead of asking for one after the other: with 200 ms for a round
   trip to the server, the titles of a first visit show 1.3 s after it starts instead
   of 1.95. The build finds the files of a page from the modules of its routes
@@ -176,8 +177,34 @@ Three things a browser does to that page:
   a reader opens, with its words, and of the player
   (`clients/web/src/app/use-pages-at-hand.hook.ts`), then of the module pages the
   menu links to, with everything a module reads from the host
-  (`clients/web/src/modules/module-code-at-hand.component.tsx`). The console's own
-  pages wait for the first press.
+  (`clients/web/src/modules/module-code-at-hand.component.tsx`). The code of the
+  console's own pages comes three seconds after the console first opens.
+- A page of the console often asks for one thing, then for another once the first
+  is there. The browser keeps the addresses each page asked for in its first two
+  and a half seconds (`clients/web/src/shared/lib/connection/kept-asks.ts`), never
+  the answers. The next time somebody points at a link to it, all of them are asked
+  for at once (`page-asks.ts` beside it), so the page waits for one round trip. An
+  answer is handed out once, within five seconds, and any write drops them all.
+- Pointing at Films or Series also sorts and filters their titles, tallies the genres
+  and the languages, and picks the artwork behind the heading
+  (`clients/web/src/features/catalog/browse/browse-ahead.ts`). Each is worked out
+  once for a list and kept as long as the list is.
+- Pointing at a title asks for all its page needs at once. What TMDB knows of a show
+  is asked for by the TMDB id the list already holds
+  (`clients/web/src/shared/lib/catalog/show-bundle.ts`), and again when the show
+  itself names another. Then come the pictures at the top of the page
+  (`clients/web/src/features/catalog/detail/hero/hero-art.ts`). Pointing at another
+  title stops those still on their way.
+- Pointing at Search asks for what is trending, and at My requests for the requests.
+- A poster grid draws the rows in view first, then those around them a row a frame,
+  and what is laid across it once the reader comes near. A band keeps the height it
+  was drawn at for as long as the tab is open, so that going back finds the page as
+  long as it was. My List and the films of an actor are the same grid: `under` is the
+  height it keeps below each poster for the caption.
+- A picture that was not there yet fades in over 200 ms, and one that was is drawn at
+  once.
+- Search asks the library 40 ms after a letter and the provider 150 ms after the
+  last one, and shows the first without waiting for the second.
 - A page whose data is not there after 150 ms shows its outline, and takes its place
   the moment the data lands: the router holds no outline for a minimum time
   (`defaultPendingMinMs` in `clients/web/src/router.tsx`).
@@ -189,6 +216,33 @@ Three things a browser does to that page:
   that a network blocks, leaves it in place. With nothing kept and no answer, it
   sends the browser to the same address with `direct=1`, which it leaves alone, so
   the browser shows its own error or the page of the network that blocks it.
+
+## A tab left open during an update
+
+An update of the server replaces the files of the web client, whose names carry a
+hash of what they hold. A tab still open runs the build before, and asks for parts
+of it that it had not loaded yet.
+
+- The server keeps the files of the builds it served under `<data>/web-builds/`,
+  a minute after it starts (`services::web_builds`), and answers with those when
+  the current build has no file of that name. A build goes a week after it was
+  replaced, and at most twenty earlier ones stay. A file that two builds share is
+  on the disk once. A file that is missing is never answered with "keep this for a
+  year": a browser would not ask for it again once it is there.
+- A tab that nobody looks at asks the server for its build after a minute, then
+  every ten minutes, and starts again on the new one
+  (`clients/web/src/shared/lib/device/newest-when-away.ts`). It stays as it is
+  while something plays, a dialog is open, a field was written in since the page
+  opened, or changes are not saved.
+- A part that is missing all the same starts the app again on the page that was
+  asked for, once the server answers (`start-again.ts` beside it). The part of a
+  module's page does so too, since a module's update replaces its files. A part
+  fetched ahead of its use changes nothing. Such a start reads nothing this browser
+  kept, and does not happen twice in a minute on the same build: the error page
+  then says what is wrong.
+- While the server is away, a page that cannot be drawn shows that it loads, says
+  after four seconds that no server answered, and is drawn by itself once the
+  server is back (`clients/web/src/features/errors/error-page.component.tsx`).
 
 ## What the phone app opens without a wait
 

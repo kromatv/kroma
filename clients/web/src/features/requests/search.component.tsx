@@ -49,8 +49,9 @@ function ScopeBar({ state, scope, canDiscover, searching, setScope }: Readonly<S
   if (!canDiscover || !searching) {
     return null;
   }
-  const { loading, failed, local, discover } = state;
-  const counts = loading || failed ? null : { library: local.length, discover: discover.length };
+  const { loading, discovering, failed, local, discover } = state;
+  const isCounted = !loading && !discovering && !failed;
+  const counts = isCounted ? { library: local.length, discover: discover.length } : null;
   return (
     <Box mt={16}>
       <SearchScopeSwitch scope={scope} counts={counts} onScopeChange={setScope} />

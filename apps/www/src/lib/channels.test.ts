@@ -175,7 +175,7 @@ describe('toChannelBuilds', () => {
 });
 
 describe('toCanaryBuilds', () => {
-  it('collects both rolling tags into one list, newest build first', () => {
+  it('collects every rolling tag into one list, newest build first', () => {
     const builds = toCanaryBuilds([
       rolling('canary', [
         ...CANARY_RUN,
@@ -185,9 +185,15 @@ describe('toCanaryBuilds', () => {
       rolling('desktop-latest', [
         asset('KROMA_0.1.39-3490257_aarch64.dmg', '2026-08-20T19:01:15Z'),
       ]),
+      rolling('steamdeck-latest', [
+        asset('KROMA-0.1.41-3700000-x86_64.AppImage', '2026-12-30T10:00:00Z'),
+        asset('install-KROMA.sh', '2026-12-30T10:00:00Z'),
+        asset('latest.json', '2026-12-30T10:00:00Z'),
+      ]),
     ]);
 
     expect(builds.map((b) => b.version)).toEqual([
+      '0.1.41-3700000',
       '0.1.39-canary.20260821',
       '0.1.39.3490258',
       '0.1.39-3490257',
