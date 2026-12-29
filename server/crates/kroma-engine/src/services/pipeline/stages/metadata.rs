@@ -77,6 +77,8 @@ fn process(ctx: &JobContext, id: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
     use crate::test_support;
 
@@ -92,6 +94,22 @@ mod tests {
             sig.ends_with(&format!(":r{}", crate::db::translations::REV)),
             "signature {sig} does not carry the revision"
         );
+    }
+
+    #[test]
+    fn a_library_given_languages_has_none_of_its_titles_asked_for_again() {
+        let state = test_support::test_state();
+        test_support::seed_movie(&state, "m1");
+        test_support::seed_show_episode(&state, "s1", "e1");
+        let before = enumerate(&state).unwrap();
+        let library = |id: &str| json!({ "id": id, "name": id, "folders": [], "language": "ja", "secondLanguage": "fr" });
+        let stored = crate::db::list_libraries(&state.db).unwrap();
+        let named: Vec<_> = stored.iter().map(|held| library(&held.id)).collect();
+
+        crate::db::settings_set(&state.db, "libraries", &json!(named)).unwrap();
+
+        assert!(!named.is_empty());
+        assert_eq!(enumerate(&state).unwrap(), before);
     }
 
     #[test]

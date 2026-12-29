@@ -10,6 +10,7 @@ fn films(folder: &std::path::Path) -> LibraryDef {
         kind: "movies".into(),
         folders: vec![folder.to_string_lossy().into_owned()],
         auto_scan: true,
+        languages: Default::default(),
     }
 }
 

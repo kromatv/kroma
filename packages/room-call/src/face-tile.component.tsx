@@ -44,7 +44,7 @@ export function FaceTile({
       role="img"
       accessibilityLabel={person.name}
     >
-      {children}
+      <Box aria-hidden>{children}</Box>
       {picture && Face ? (
         <Box style={s.picture}>
           <Face picture={picture} mirrored={mirrored} />

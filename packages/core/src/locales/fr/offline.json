@@ -27,6 +27,7 @@
   "offline.noticeEmptyHint": "Votre serveur est injoignable et vous n'avez pas encore de téléchargement à regarder hors ligne.",
   "offline.noticeHint": "Votre serveur est injoignable. Vous pouvez toujours regarder vos téléchargements.",
   "offline.noticeTitle": "Mode hors ligne",
+  "offline.noticeWifiHint": "Votre serveur est injoignable. S'il fonctionne, ce Wi-Fi bloque peut-être son adresse : essayez avec les données mobiles ou un autre réseau.",
   "offline.ofSize": "{done} sur {total}",
   "offline.onDevice": "Sur cet appareil",
   "offline.onlyMyAudio": "Uniquement ma langue audio",

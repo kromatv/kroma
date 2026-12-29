@@ -19,7 +19,10 @@ use crate::state::SharedState;
 use axum::routing::{get, patch, post};
 use axum::Router;
 
+use languages::LanguagesPatch;
+
 mod browse;
+mod languages;
 
 #[cfg(test)]
 mod tests;
@@ -73,11 +76,13 @@ pub async fn list_libraries(
                 size_bytes: st.map(|s| s.total_bytes).unwrap_or(0),
                 last_scan: last_scan.clone(),
                 auto_scan: d.auto_scan,
+                languages: d.languages.clone(),
                 demo: settings::is_demo_library(&d.id),
             }
         })
         .collect();
-    Ok(Json(json!({ "libraries": libraries })).into_response())
+    let languages = crate::i18n::content_locales();
+    Ok(Json(json!({ "libraries": libraries, "languages": languages })).into_response())
 }
 
 fn kind_label(def: &LibraryDef) -> String {
@@ -86,6 +91,8 @@ fn kind_label(def: &LibraryDef) -> String {
         "movies" => "film",
         "music" => "music",
         "photo" => "photo",
+        "mixed" => "mixed",
+        "" => "",
         _ => "film",
     }
     .to_string()
@@ -139,6 +146,7 @@ fn new_library(name: String, kind: String, folders: Vec<String>) -> LibraryDef {
         kind,
         folders,
         auto_scan: true,
+        languages: Default::default(),
     }
 }
 
@@ -149,6 +157,8 @@ pub struct UpdateLibraryBody {
     pub folders: Option<Vec<String>>,
     #[serde(rename = "autoScan")]
     pub auto_scan: Option<bool>,
+    #[serde(flatten)]
+    pub languages: LanguagesPatch,
 }
 
 pub async fn update_library(
@@ -171,8 +181,8 @@ pub async fn update_library(
         library: Some(&id),
     };
     refuse_shared_files(&user, &defs, added)?;
-    let needs_scan = folders.is_some();
-    edit(&mut defs[at], UpdateLibraryBody { folders, ..body });
+    body.languages.refuse_unkept(&user)?;
+    let Edited { needs_scan } = edit(&mut defs[at], UpdateLibraryBody { folders, ..body });
     settings::set_library_defs(&state.settings, &state.db, &defs);
     if needs_scan {
         spawn_rescan(state.clone());
@@ -212,7 +222,20 @@ pub async fn scan_library(
     Ok(Json(json!({ "started": true })).into_response())
 }
 
-fn edit(def: &mut LibraryDef, body: UpdateLibraryBody) {
+struct Edited {
+    needs_scan: bool,
+}
+
+fn edit(def: &mut LibraryDef, body: UpdateLibraryBody) -> Edited {
+    let before = def.clone();
+    let names_folders = body.folders.is_some();
+    apply(def, body);
+    Edited {
+        needs_scan: names_folders && !languages::nothing_else_changed(&before, def),
+    }
+}
+
+fn apply(def: &mut LibraryDef, body: UpdateLibraryBody) {
     if let Some(name) = body.name.filter(|n| !n.trim().is_empty()) {
         def.name = name.trim().to_string();
     }
@@ -225,6 +248,9 @@ fn edit(def: &mut LibraryDef, body: UpdateLibraryBody) {
     if let Some(auto) = body.auto_scan {
         def.auto_scan = auto;
     }
+    def.languages = body
+        .languages
+        .applied_to(std::mem::take(&mut def.languages));
 }
 
 struct AddedFolders<'a> {

@@ -76,13 +76,18 @@ export function posterGradient(title: string): string {
 
 const TINT_STEP = 15;
 
+const tintHue = (id: string) => (Math.round(hueFromString(id) / TINT_STEP) * TINT_STEP) % 360;
+
 /** Deterministic two-stop key-art gradient derived from an item id, drawn from
  *  24 hues so every title shares one of 24 fills. */
 export function posterColors(id: string): [string, string] {
-  const hue = (Math.round(hueFromString(id) / TINT_STEP) * TINT_STEP) % 360;
+  const hue = tintHue(id);
   const hue2 = (hue + 40) % 360;
   return [`hsl(${hue} 38% 26%)`, `hsl(${hue2} 50% 12%)`];
 }
+
+/** A pale fill in the hue of {@link posterColors}, light enough for black words. */
+export const paleTint = (id: string): string => `hsl(${tintHue(id)} 48% 78%)`;
 
 export function codecLabel(codec: string): string {
   switch (codec) {

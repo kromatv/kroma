@@ -78,6 +78,7 @@ pub(super) fn a_source(state: &SharedState, name: &str, folder: &str) -> String 
         kind: "movies".into(),
         folders: vec![folder.into()],
         auto_scan: true,
+        languages: Default::default(),
     };
     settings::set_library_defs(&state.settings, &state.db, std::slice::from_ref(&def));
     def.id

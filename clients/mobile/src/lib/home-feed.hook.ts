@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { HOME_LAYOUTS } from './home-sections';
+import { useHomeLayouts } from './home-layouts.hook';
 import { useClient } from './session';
 
 /** The home as the server lays it out. It is asked for again when the saved
@@ -9,7 +9,7 @@ import { useClient } from './session';
 export function useHomeFeed() {
   const client = useClient();
   const queryClient = useQueryClient();
-  const feed = client.query.media.homeCards({ layouts: HOME_LAYOUTS });
+  const feed = client.query.media.homeCards({ layouts: useHomeLayouts() });
   const home = useQuery(feed);
   const saved = useQuery(client.query.playback.myList()).data?.join(' ');
   const followed = useRef(saved);

@@ -46,7 +46,7 @@ under one name with a line on what they share, and the **hero** is the few title
 on, shown one at a time. Nine more each belong to one kind of section: **episodes** (shows that
 gained episodes, day by day), **stage** (one poster at a time, with why it was picked),
 **because** (what a title the viewer watched leads to), **person** (somebody's titles along the
-years), **mosaic** (a genre), **dense** (what was just added, on two rows), **lines** (each
+years), **mosaic** (a genre, as pictures of one size on two rows), **dense** (what was just added, on two rows), **lines** (each
 title's own line in large type), **ends** (each title with the time it would end) and **shelf**
 (the viewer's list, one title open with what it is and the next ones beside it).
 
@@ -66,6 +66,21 @@ episodes"). A client shows the line where its layout has room for one.
 the title the viewer watched, or the person it is about with how many of their titles the library
 holds and how many the viewer has seen. A section that starts from a title the viewer may not see
 is left out.
+
+**BROWSE-135** (SHIPPED) - The shapes of one kind of section, and the opening below, are a beta an
+owner turns on for the accounts they choose. An account without it keeps the rails, and the top
+ten looks the same with it and without it.
+
+**BROWSE-136** (SHIPPED) - With the beta, the home opens on the hero's titles as a slideshow of
+full pictures that turn by themselves. It holds still under a finger, a pointer or the keyboard,
+while another page is over it, after a press on its pause button, and for a viewer who asked for
+less motion.
+
+**BROWSE-137** (SHIPPED) - With the beta, what the viewer left part way comes first: the last
+title large, with the time it would end, and the others as lines with what is left of each.
+
+**BROWSE-138** (SHIPPED) - Where the text of the device is large enough that it would not stand on
+a picture, a section keeps its heading over a plain rail.
 
 ## What a page holds
 

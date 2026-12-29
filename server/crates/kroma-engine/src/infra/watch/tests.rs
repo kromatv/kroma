@@ -19,6 +19,7 @@ fn library(root: &Path) -> Vec<LibraryDef> {
         kind: "shows".into(),
         folders: vec![root.to_string_lossy().into_owned()],
         auto_scan: true,
+        languages: Default::default(),
     }]
 }
 

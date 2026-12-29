@@ -1,7 +1,7 @@
 //! One table for every localized string, keyed `(subject_kind, subject_id, lang)`
 //! with `subject_kind` in `'item'|'show'|'episode'|'episode_guide'|'season_cast'|'curated'|'suggestion'`.
-//! Reads fall back requested lang -> `en`, and read only those two, so a
-//! catalog page costs the same whether the server stores two languages or ten.
+//! Reads fall back requested langs -> `en`, and read only those, so a catalog
+//! page costs the same whether the server stores two languages or ten.
 
 use std::collections::HashMap;
 
@@ -118,8 +118,7 @@ pub(crate) fn write(
 /// `None` only when the subject has no translations at all.
 pub fn resolve_one(pool: &Pool, kind: &str, id: &str, lang: &str) -> Result<Option<TransData>> {
     let conn = pool.get()?;
-    let mut raw = load_for(&conn, kind, &[id], lang)?;
-    Ok(raw.remove(id).and_then(|by_lang| pick(by_lang, lang)))
+    Ok(resolve_many(&conn, kind, &[id], lang)?.remove(id))
 }
 
 /// Ids with no translation at all are absent from the returned map.
@@ -129,10 +128,28 @@ pub fn resolve_many(
     ids: &[&str],
     lang: &str,
 ) -> Result<HashMap<String, TransData>> {
-    let raw = load_for(conn, kind, ids, lang)?;
+    resolve_in(conn, Subjects { kind, ids }, &[lang])
+}
+
+/// Which subjects a read asks the text of: the `ids` of one `kind`.
+#[derive(Clone, Copy)]
+pub struct Subjects<'a> {
+    pub kind: &'a str,
+    pub ids: &'a [&'a str],
+}
+
+/// [`resolve_many`] for a reader of several languages: each text is read in the
+/// first of `langs` that has it, then in English.
+pub fn resolve_in(
+    conn: &Connection,
+    subjects: Subjects<'_>,
+    langs: &[&str],
+) -> Result<HashMap<String, TransData>> {
+    let langs = then_english(langs);
+    let raw = load_langs(conn, subjects.kind, subjects.ids, &langs)?;
     Ok(raw
         .into_iter()
-        .filter_map(|(id, by_lang)| pick(by_lang, lang).map(|d| (id, d)))
+        .filter_map(|(id, by_lang)| pick(by_lang, &langs).map(|d| (id, d)))
         .collect())
 }
 
@@ -196,16 +213,20 @@ pub fn delete_all(conn: &Connection, kind: &str, id: &str) -> Result<()> {
     Ok(())
 }
 
-/// Text is merged field by field, the requested language first. Art never is:
-/// an absent field means the core's art is the right one, so borrowing the
-/// fallback language's would hand a French reader an English poster on every
-/// title whose French art is the core's.
-fn pick(mut by_lang: HashMap<String, TransData>, lang: &str) -> Option<TransData> {
-    let fallback = by_lang.remove(FALLBACK).filter(TransData::has_text);
-    match (by_lang.remove(lang).filter(TransData::has_text), fallback) {
-        (Some(asked), Some(fallback)) => Some(asked.or_text_of(fallback)),
-        (asked, fallback) => asked.or(fallback),
-    }
+/// Text is merged field by field, the first language first. Art never is: an
+/// absent field means the core's art is the right one, so borrowing the fallback
+/// language's would hand a French reader an English poster on every title whose
+/// French art is the core's.
+fn pick(mut by_lang: HashMap<String, TransData>, langs: &[&str]) -> Option<TransData> {
+    langs
+        .iter()
+        .filter_map(|lang| by_lang.remove(*lang))
+        .filter(TransData::has_text)
+        .reduce(TransData::or_text_of)
+}
+
+fn then_english<'a>(langs: &[&'a str]) -> Vec<&'a str> {
+    langs.iter().copied().chain([FALLBACK]).collect()
 }
 
 fn non_empty_or<T>(asked: Vec<T>, fallback: Vec<T>) -> Vec<T> {
@@ -227,15 +248,6 @@ fn load(
     ids: &[&str],
 ) -> Result<HashMap<String, HashMap<String, TransData>>> {
     load_langs(conn, kind, ids, &[])
-}
-
-fn load_for(
-    conn: &Connection,
-    kind: &str,
-    ids: &[&str],
-    lang: &str,
-) -> Result<HashMap<String, HashMap<String, TransData>>> {
-    load_langs(conn, kind, ids, &[lang, FALLBACK])
 }
 
 fn load_langs(
@@ -288,6 +300,13 @@ mod tests {
         TransData {
             title: Some(title.into()),
             ..Default::default()
+        }
+    }
+
+    fn film() -> Subjects<'static> {
+        Subjects {
+            kind: "item",
+            ids: &["m1"],
         }
     }
 
@@ -405,6 +424,53 @@ mod tests {
             fr.characters,
             [Some("Taki".into()), Some("Mitsuha Miyamizu".into())]
         );
+    }
+
+    #[test]
+    fn a_reader_of_two_languages_reads_each_text_in_the_first_that_has_it() {
+        let p = pool();
+        let conn = p.get().unwrap();
+        let japanese = TransData {
+            poster_url: Some("/ja.webp".into()),
+            ..td("千と千尋の神隠し")
+        };
+        let french = TransData {
+            overview: Some("Chihiro et les bains".into()),
+            ..td("Le Voyage de Chihiro")
+        };
+        let english = TransData {
+            overview: Some("A girl and a bathhouse".into()),
+            tagline: Some("The tunnel led Chihiro away".into()),
+            ..td("Spirited Away")
+        };
+        for (lang, text) in [("ja", &japanese), ("fr", &french), ("en", &english)] {
+            put(&p, "item", "m1", lang, TMDB, text).unwrap();
+        }
+
+        let mut read = resolve_in(&conn, film(), &["ja", "fr"]).unwrap();
+        let read = read.remove("m1").unwrap();
+
+        assert_eq!(read.title, japanese.title);
+        assert_eq!(read.poster_url, japanese.poster_url);
+        assert_eq!(read.overview, french.overview);
+        assert_eq!(read.tagline, english.tagline);
+    }
+
+    #[test]
+    fn a_title_whose_first_language_says_nothing_is_read_whole_in_the_second() {
+        let p = pool();
+        let conn = p.get().unwrap();
+        let french = TransData {
+            poster_url: Some("/fr.webp".into()),
+            ..td("Le Voyage de Chihiro")
+        };
+        put(&p, "item", "m1", "ja", TMDB, &TransData::default()).unwrap();
+        put(&p, "item", "m1", "fr", TMDB, &french).unwrap();
+
+        let read = resolve_in(&conn, film(), &["ja", "fr"]).unwrap();
+
+        assert_eq!(read["m1"].title, french.title);
+        assert_eq!(read["m1"].poster_url, french.poster_url);
     }
 
     #[test]
@@ -549,7 +615,7 @@ mod tests {
         }
 
         let conn = p.get().unwrap();
-        let served = load_for(&conn, "show", &["s1"], "fr").unwrap();
+        let served = load_langs(&conn, "show", &["s1"], &then_english(&["fr"])).unwrap();
 
         let langs = &served["s1"];
         assert_eq!(langs.len(), 2);

@@ -98,7 +98,7 @@ describe('a film page under a remote', () => {
 
     const walked = await walk(['ArrowDown', 'ArrowDown']);
 
-    expect(walked).toEqual(['See titles with Denis Villeneuve', 'Arrival']);
+    expect(walked).toEqual(['See titles with Denis Villeneuve', 'Arrival, Movie']);
   });
 
   it('leaves for the screen it came from on Back', async () => {

@@ -2,7 +2,7 @@ import type { Permission } from '@kromatv/client/accounts';
 import { KitProvider } from '@kromatv/ui/kit';
 import { createInputTestHost, press, windowWidth } from '@kromatv/ui/testing';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   answeringClient,
   ConsoleStage,
@@ -222,6 +222,88 @@ describe('a library opened to manage', () => {
 
     await waitFor(() => expect(screen.queryByText('Delete the library "Films"?')).toBeNull());
     expect(heard).not.toContain('DELETE /admin/libraries/l-1');
+  });
+});
+
+const ANIME = { ...FILMS, name: 'Anime', language: 'ja', secondLanguage: 'fr' };
+const LANGUAGES = ['de', 'en', 'fr', 'ja'];
+
+function offering(library: unknown) {
+  const saved = vi.fn(() => ({}));
+  shelf({
+    answers: {
+      'GET /admin/libraries': { libraries: [FILMS, library], languages: LANGUAGES },
+      'PATCH /admin/libraries/l-1': saved,
+    },
+  });
+  return saved;
+}
+
+async function openLast() {
+  await shown();
+  press(screen.getAllByRole('button', { name: 'Manage' })[1]);
+  await screen.findByText('Language of titles');
+}
+
+const choice = (label: string) => screen.getByRole('combobox', { name: new RegExp(`^${label}`) });
+
+describe('the languages of a library', () => {
+  it("are each viewer's own until one is chosen, and a second choice then follows", async () => {
+    offering({ ...ANIME, language: null, secondLanguage: null });
+    await openLast();
+    expect(choice('Language of titles').textContent).toContain("Each viewer's own");
+    expect(screen.queryByText('Second choice')).toBeNull();
+
+    press(/^Language of titles/, 'combobox');
+    press('Japanese', 'option');
+
+    expect(await screen.findByText('Second choice')).toBeTruthy();
+    expect(screen.getByText(/Nothing is downloaded again\./)).toBeTruthy();
+  });
+
+  it('are the ones the library was given, the first never offered as the second', async () => {
+    offering(ANIME);
+    await openLast();
+    expect(choice('Language of titles').textContent).toContain('Japanese');
+    expect(choice('Second choice').textContent).toContain('French');
+
+    press(/^Second choice/, 'combobox');
+
+    const names = screen.getAllByRole('option').map((option) => option.textContent);
+    expect(names).toEqual(['None', 'English', 'French', 'German']);
+  });
+
+  it('are saved with the rest of the library', async () => {
+    const saved = offering(ANIME);
+    await openLast();
+
+    press(/^Language of titles/, 'combobox');
+    press('French', 'option');
+    await waitFor(() => expect(choice('Second choice').textContent).toContain('None'));
+    press('Save');
+
+    const languages = { language: 'fr', secondLanguage: null };
+    await waitFor(() => expect(saved).toHaveBeenCalledWith(expect.objectContaining(languages)));
+  });
+
+  it('keep the second choice when the first becomes another one', async () => {
+    const saved = offering(ANIME);
+    await openLast();
+
+    press(/^Language of titles/, 'combobox');
+    press('German', 'option');
+    await waitFor(() => expect(choice('Language of titles').textContent).toContain('German'));
+    press('Save');
+
+    const languages = { language: 'de', secondLanguage: 'fr' };
+    await waitFor(() => expect(saved).toHaveBeenCalledWith(expect.objectContaining(languages)));
+  });
+
+  it('are not offered by a server that knows none', async () => {
+    shelf();
+    await managing('Films');
+
+    expect(screen.queryByText('Language of titles')).toBeNull();
   });
 });
 

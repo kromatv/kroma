@@ -7,6 +7,7 @@ fn library(id: &str, folders: &[&str]) -> LibraryDef {
         kind: "movies".into(),
         folders: folders.iter().map(ToString::to_string).collect(),
         auto_scan: true,
+        languages: Default::default(),
     }
 }
 
