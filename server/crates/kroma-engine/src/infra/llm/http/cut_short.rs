@@ -38,18 +38,15 @@ impl CutShort {
 
 impl fmt::Display for CutShort {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let spent = self.spent.map(|n| format!(", {n} tokens out"));
+        let reasoning = self.reasoning.map(|n| format!(", {n} of them reasoning"));
         write!(
             f,
-            "the model spent its whole token budget before writing an answer ({}",
-            self.stop
-        )?;
-        if let Some(spent) = self.spent {
-            write!(f, ", {spent} tokens out")?;
-        }
-        if let Some(reasoning) = self.reasoning {
-            write!(f, ", {reasoning} of them reasoning")?;
-        }
-        f.write_str(")")
+            "the model spent its whole token budget before writing an answer ({}{}{})",
+            self.stop,
+            spent.unwrap_or_default(),
+            reasoning.unwrap_or_default()
+        )
     }
 }
 

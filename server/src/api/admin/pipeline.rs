@@ -22,6 +22,7 @@ use axum::routing::{get, post};
 use axum::Router;
 
 use crate::api::error::json_error;
+use crate::services::jobs::JobKey;
 use crate::services::pipeline::STAGE_KEYS;
 use crate::state::SharedState;
 
@@ -61,10 +62,8 @@ fn resolve(short: &str) -> Option<(&'static str, &'static str, &'static str)> {
 // Triggers a stage's drain now, so a retry/requeue runs promptly rather than
 // waiting on the next schedule. Best-effort: a 409 (already running) is fine,
 // it will absorb the new pending tasks.
-fn kick(state: &SharedState, full_key: &str) {
-    if let Some(job) = state.jobs.resolve(full_key) {
-        let _ = state.jobs.trigger(state.clone(), job, "manual");
-    }
+fn kick(state: &SharedState, key: &'static str) {
+    let _ = state.jobs.trigger(state.clone(), JobKey(key), "manual");
 }
 
 fn unknown_stage() -> Response {

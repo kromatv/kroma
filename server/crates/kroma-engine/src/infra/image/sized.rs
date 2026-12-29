@@ -34,6 +34,15 @@ pub enum SizedRendition {
     Unmade,
 }
 
+impl SizedRendition {
+    fn file(&self) -> Option<&PathBuf> {
+        match self {
+            Self::Made(path, _) => Some(path),
+            _ => None,
+        }
+    }
+}
+
 const CUT_AT_ONCE: usize = 2;
 const WAITING_MAX: usize = 512;
 
@@ -143,7 +152,7 @@ fn locked<T>(mutex: &'static Mutex<T>) -> MutexGuard<'static, T> {
 }
 
 fn keep(data_dir: &Path, key: Key, sized: SizedRendition) {
-    if let SizedRendition::Made(path, _) = &sized {
+    if let Some(path) = sized.file() {
         put_beside_others(data_dir, path);
     }
     listed::append(data_dir, &key, Some(&sized));

@@ -163,6 +163,21 @@ mod tests {
     }
 
     #[test]
+    fn a_call_carries_the_key_and_the_version_of_the_api_it_is_written_for() {
+        let base = Anthropic.default_base().unwrap();
+
+        assert_eq!(Anthropic.chat_url(base), format!("{base}/v1/messages"));
+        assert_eq!(Anthropic.models_url(base), format!("{base}/v1/models"));
+        assert_eq!(
+            Anthropic.headers("k"),
+            [
+                ("x-api-key", "k".to_string()),
+                ("anthropic-version", "2023-06-01".to_string()),
+            ]
+        );
+    }
+
+    #[test]
     fn a_refusal_fails_whatever_was_said_before_it() {
         let resp =
             json!({ "stop_reason": "refusal", "content": [{ "type": "text", "text": "I" }] });

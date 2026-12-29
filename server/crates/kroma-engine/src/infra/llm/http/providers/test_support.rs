@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{ensure, Result};
 use serde_json::{json, Value};
 
 use super::super::super::tools::{ToolBox, ToolDef};
@@ -29,6 +29,7 @@ impl ToolBox for EchoBox {
         defs()
     }
     fn call(&self, name: &str, args: &Value) -> Result<String> {
+        ensure!(name != "unknown", "no such tool");
         Ok(json!({ "echo": name, "args": args }).to_string())
     }
 }

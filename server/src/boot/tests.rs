@@ -68,6 +68,7 @@ fn a_server_serves_what_its_folder_holds_under_its_rules_until_it_is_told_to_sto
     let port = free_port();
     written_demo(home.path());
     let db = cut_off_with_a_relay(home.path());
+    db.write("DROP TABLE upgrade_tasks", []).unwrap();
     server
         .stdout(Stdio::piped())
         .env("KROMA_DATA_DIR", home.path())
@@ -84,6 +85,7 @@ fn a_server_serves_what_its_folder_holds_under_its_rules_until_it_is_told_to_sto
         said.contains(&format!("KROMA listening on http://127.0.0.1:{port}")),
         "{said}"
     );
+    assert!(said.contains("the upgrade tasks could not run"), "{said}");
     assert!(said.contains("shutdown signal received"), "{said}");
     assert_eq!(kroma_db::counts(&db).unwrap(), (2, 8, 2));
     let refused = "SELECT count(*) > 0 FROM network_flows_daily WHERE host = 'eu1.kroma.test' AND verdict = 'blocked'";
