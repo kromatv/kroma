@@ -1,6 +1,7 @@
 import { relative, resolve } from 'node:path';
 import { targetDir } from '../cargo';
 import { builtPages } from '../fe/pages';
+import { moduleIcon } from '../icon/icon-subject';
 import { openStudio, type Studio } from '../icon/open-studio';
 import { openProject, type Project, workingDir } from '../project';
 import { style } from '../style';
@@ -48,7 +49,7 @@ async function sayWhereToLook(project: Project, web: string): Promise<void> {
 }
 
 function studioBeside(project: Project, server: DevServer): Studio {
-  const studio = openStudio(project, server.url);
+  const studio = openStudio(moduleIcon(project), server.url);
   console.log(`  ${style.green('icon')} draw it at ${studio.url}, each change installs`);
   return studio;
 }

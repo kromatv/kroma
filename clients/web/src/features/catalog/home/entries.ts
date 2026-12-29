@@ -1,4 +1,3 @@
-import type { KromaClient } from '@kromatv/client';
 import type { CardSection } from '@kromatv/client/media';
 import { entryMetadata, genreLabels, type HomeEntry, titleRuntime } from '@kromatv/core';
 import type { Translate } from '@kromatv/i18n';
@@ -6,11 +5,6 @@ import type { Translate } from '@kromatv/i18n';
 export type HomeSection = CardSection;
 
 const titleOf = (entry: HomeEntry) => (entry.type === 'show' ? entry.show : entry.item);
-
-/** The title's logo, its name as artwork, or `null` when the provider has none. */
-export function entryLogo(client: KromaClient, entry: HomeEntry, width?: number): string | null {
-  return client.media.artwork.resolve(entryMetadata(entry)?.logoUrl, width);
-}
 
 /** Year, then runtime for a film or the season count for a show, then up to
  * two genres. */

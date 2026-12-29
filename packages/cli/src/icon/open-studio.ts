@@ -1,20 +1,20 @@
-import type { Project } from '../project';
+import type { IconSubject } from './icon-subject';
 import { studioApp } from './studio-app';
 import { studioFiles } from './studio-files';
 
 const PORT = 4141;
 
-/** One module's icon studio, running on this machine. */
+/** An icon studio, running on this machine. */
 export interface Studio {
   url: string;
   close: () => Promise<void>;
 }
 
-/** Serves the icon studio of `project`, on the same port each time unless it is
+/** Serves the icon studio on `subject`, on the same port each time unless it is
  *  taken. `server` is where `kroma dev` installs each save, if anywhere. */
-export function openStudio(project: Project, server: string | null): Studio {
+export function openStudio(subject: IconSubject, server: string | null): Studio {
   const files = studioFiles();
-  const { fetch } = studioApp({ project, server, tabler: files.tabler, page: files.page });
+  const { fetch } = studioApp({ subject, server, tabler: files.tabler, page: files.page });
   const listen = (port: number) => Bun.serve({ port, hostname: '127.0.0.1', fetch });
   const served = firstFree(listen);
   return {

@@ -9,6 +9,12 @@ interface MaskLayers {
   face: StyleProp<ViewStyle>;
 }
 
+interface MaskRoom {
+  box: ViewStyle;
+  room: ViewStyle;
+  face: StyleProp<ViewStyle>;
+}
+
 function grownSizes(box: ViewStyle): ViewStyle {
   const grown: ViewStyle = {};
   for (const key of SIZES) {
@@ -20,13 +26,11 @@ function grownSizes(box: ViewStyle): ViewStyle {
   return grown;
 }
 
-/** The two views of a mask, the box reaching further out on every side and the face
- * padded back in by as much: the content stays where it was laid out, and what it draws
- * just outside of itself is not cut at the edge of the mask. */
-export function maskRoom({ box = {}, face }: MaskLayers): { box: ViewStyle; face: ViewStyle } {
+/** The views of a mask: the box reaches further out on every side, and the room pads the face back in
+ * by as much. The content stays where it was laid out, a child placed from its edges included, and
+ * what it draws just outside of itself is not cut at the edge of the mask. */
+export function maskRoom({ box = {}, face }: MaskLayers): MaskRoom {
   const margin = edgesOf(box, 'margin');
-  const laidOut: ViewStyle = { ...StyleSheet.flatten(face) };
-  const padding = edgesOf(laidOut, 'padding');
   return {
     box: {
       ...box,
@@ -36,12 +40,7 @@ export function maskRoom({ box = {}, face }: MaskLayers): { box: ViewStyle; face
       marginStart: margin.start - ROOM,
       marginEnd: margin.end - ROOM,
     },
-    face: {
-      ...laidOut,
-      paddingTop: padding.top + ROOM,
-      paddingBottom: padding.bottom + ROOM,
-      paddingStart: padding.start + ROOM,
-      paddingEnd: padding.end + ROOM,
-    },
+    room: { padding: ROOM, flexGrow: StyleSheet.flatten(face)?.flexGrow },
+    face,
   };
 }

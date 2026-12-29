@@ -3,6 +3,7 @@ import type { CardSection, ContinueItem } from '@kromatv/client/media';
 import type { Translate } from '@kromatv/i18n';
 import { titleRuntime } from '../format/format';
 import { titleFacts } from './title-facts';
+import { titleLengthMs } from './title-length';
 
 /** One title of a home section, a film or a show; every `SectionItem` is one too. */
 export type HomeEntry = CardSection['items'][number];
@@ -21,6 +22,27 @@ export function entryTitle(entry: HomeEntry): string {
   return title.metadata?.title ?? title.title;
 }
 
+/** The year a title came out, or null where the catalogue has none. */
+export const entryYear = (entry: HomeEntry): number | null => titleOf(entry).year ?? null;
+
+/** How long a film runs, in milliseconds, and 0 for a show or where nobody knows. */
+export const entryLengthMs = (entry: HomeEntry): number =>
+  entry.type === 'movie' ? titleLengthMs(entry.item) : 0;
+
+/** `entries` from the oldest title to the newest, one with no year first. */
+export const entriesByYear = <T extends { entry: HomeEntry }>(entries: readonly T[]): T[] =>
+  [...entries].sort((one, other) => (entryYear(one.entry) ?? 0) - (entryYear(other.entry) ?? 0));
+
+/** The line a title is sold with, or its name where the catalogue has none. */
+export const entryLine = (entry: HomeEntry): string =>
+  entryMetadata(entry)?.tagline || entryTitle(entry);
+
+/** What a title was marked, as `7.9★`, or null for one nobody rated. */
+export function entryScore(entry: HomeEntry): string | null {
+  const rating = entryMetadata(entry)?.rating;
+  return rating ? `${rating.toFixed(1)}★` : null;
+}
+
 /** The portrait art of an entry, at the `width` it is drawn. */
 export function entryPoster(client: KromaClient, entry: HomeEntry, width?: number): string {
   return entry.type === 'show'
@@ -33,6 +55,11 @@ export function entryBackdrop(client: KromaClient, entry: HomeEntry, width?: num
   return (
     client.media.artwork.backdropFor(titleOf(entry), width) ?? entryPoster(client, entry, width)
   );
+}
+
+/** The title's logo, its name as artwork, or null when the provider has none. */
+export function entryLogo(client: KromaClient, entry: HomeEntry, width?: number): string | null {
+  return client.media.artwork.resolve(entryMetadata(entry)?.logoUrl, width);
 }
 
 /** The year, a film's runtime and up to two genres, each left out where the catalogue has none. */

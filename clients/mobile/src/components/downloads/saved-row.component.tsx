@@ -125,7 +125,7 @@ function DeleteAction({ onPress }: Readonly<{ onPress(): void }>) {
   const t = useT();
 
   return (
-    <Pressable onPress={onPress} style={s.deleteAction}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={s.deleteAction}>
       <Icon name="trash" size={22} thickness={2} />
       <Text style={s.deleteLabel}>{t('common.delete')}</Text>
     </Pressable>

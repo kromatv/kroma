@@ -36,16 +36,18 @@ function Covered({ position, inset, style, children }: FadingProps) {
 
 function Masked({ position, inset, style, children }: FadingProps) {
   const { probe, frame, onLayout } = useMaskFrame(position);
-  const { box, face } = maskRoom(splitBoxLayers(style));
+  const { box, room, face } = maskRoom(splitBoxLayers(style));
   return (
     <StableMaskedView
       style={box}
-      contentStyle={face}
+      contentStyle={room}
       maskElement={<ScrollFade inset={inset} offset={position.offset} frame={frame} />}
       onLayout={onLayout}
     >
-      <View ref={probe} style={PROBE} pointerEvents="none" />
-      {children}
+      <View style={face}>
+        <View ref={probe} style={PROBE} pointerEvents="none" />
+        {children}
+      </View>
     </StableMaskedView>
   );
 }
