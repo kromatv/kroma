@@ -1,3 +1,4 @@
+import { SeasonBanner } from '@kromatv/app';
 import type { ItemId } from '@kromatv/client/media';
 import { Box, classes, styles } from '@kromatv/ui/kit';
 import { CastRail } from '#web/features/catalog/detail/rails/cast-rail.component';
@@ -12,6 +13,7 @@ import { useShownSeason } from '#web/features/catalog/detail/seasons/use-shown-s
 import type { TitleRequestState } from '#web/features/catalog/detail/use-title-request.hook';
 import { EPISODES_ANCHOR } from '#web/shared/lib/catalog/show-search';
 import type { TitleSeason } from '#web/shared/lib/catalog/title-seasons';
+import { page } from '#web/shared/ui';
 
 const s = styles({ section: { mt: 40 } });
 
@@ -31,6 +33,16 @@ function SeasonContent({ season, request, onPlay }: Props & Readonly<{ season: T
         onPick={() => request.requestSeason(season.number)}
       />
     </Box>
+  );
+}
+
+function BannerBand({ url }: Readonly<{ url: string }>) {
+  return (
+    <div className={classes(page.gutter)}>
+      <Box mt={16}>
+        <SeasonBanner url={url} />
+      </Box>
+    </div>
   );
 }
 
@@ -57,6 +69,7 @@ export function SeasonSection({
           <SeasonSwitcher seasons={seasons} current={season.number} onPick={pick} />
         </Box>
       ) : null}
+      {season.bannerUrl ? <BannerBand url={season.bannerUrl} /> : null}
       <SeasonAbout season={season} />
       <SeasonContent season={season} request={request} onPlay={onPlay} />
       <CastRail cast={season.cast.length > 0 ? season.cast : cast} crew={crew} />

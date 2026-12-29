@@ -29,7 +29,7 @@ fn pool_with(pictures: &[Picture]) -> TempPool {
 fn a_picture_of_a_role_no_title_wears_is_not_worn() {
     let mut urls = Urls::default();
 
-    urls.set("banner", "/api/images/banner.webp".into());
+    urls.set("disc", "/api/images/disc.webp".into());
 
     assert_eq!(urls, Urls::default());
 }

@@ -36,8 +36,9 @@ export type TitleKind = z.infer<typeof TitleKind>;
 export const ArtKind = z.enum(['item', 'show', 'season']);
 export type ArtKind = z.infer<typeof ArtKind>;
 
-/** Which of a title's pictures an admin chooses: `still` is an episode's thumbnail. */
-export const ArtRole = z.enum(['poster', 'backdrop', 'logo', 'still']);
+/** Which of a title's pictures an admin chooses: `still` is an episode's
+ * thumbnail, `banner` the wide picture over a show's or a season's episodes. */
+export const ArtRole = z.enum(['poster', 'backdrop', 'logo', 'still', 'banner']);
 export type ArtRole = z.infer<typeof ArtRole>;
 
 const ArtUrls = z.object({
@@ -45,6 +46,7 @@ const ArtUrls = z.object({
   backdrop: z.string().nullable(),
   logo: z.string().nullish(),
   still: z.string().nullish(),
+  banner: z.string().nullish(),
 });
 
 /** `GET /api/art/{kind}/{id}`: the URL of each picture an admin chose, and in
@@ -67,7 +69,7 @@ export const ArtOffer = z.object({
 export type ArtOffer = z.infer<typeof ArtOffer>;
 
 /** `GET /api/art/{kind}/{id}/offers`: the pictures TMDB has for each of a
- * title's pictures, the reader's language first. */
+ * title's pictures, the reader's language first. It has no banners. */
 export const ArtOffers = z.object({
   poster: z.array(ArtOffer),
   backdrop: z.array(ArtOffer),
@@ -227,13 +229,15 @@ export type ListedEpisode = z.infer<typeof ListedEpisode>;
 
 /** Episodes are sorted by episode number; `missing` holds the listed episodes
  * not on disk, in the same order. `name` is the season's own name, written by
- * hand, in its `season.nfo` or by TMDB, and never one that only numbers it. */
+ * hand, in its `season.nfo` or by TMDB, and never one that only numbers it.
+ * `bannerUrl` is the season's banner, else its show's. */
 export const Season = z.object({
   number: z.number(),
   name: z.string().nullish(),
   overview: Prose.nullish(),
   episodes: z.array(MediaItem),
   posterUrl: z.string().nullish(),
+  bannerUrl: z.string().nullish(),
   cast: z.array(CastMember).nullish(),
   missing: z.array(ListedEpisode).nullish(),
 });
@@ -256,10 +260,12 @@ export const ShowCard = Show.extend(TrackLanguages.shape).extend({
 });
 export type ShowCard = z.infer<typeof ShowCard>;
 
-/** `GET /api/shows/:id`. */
+/** `GET /api/shows/:id`. `bannerUrl` is the show's own banner, for a season with
+ * nothing on disk. */
 export const ShowDetail = z.object({
   show: Show,
   seasons: z.array(Season),
+  bannerUrl: z.string().nullish(),
 });
 export type ShowDetail = z.infer<typeof ShowDetail>;
 

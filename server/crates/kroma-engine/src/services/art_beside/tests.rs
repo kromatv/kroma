@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::db::art_beside::{BACKDROP, LOGO, POSTER};
+use crate::db::art_beside::{BACKDROP, BANNER, LOGO, POSTER};
 
 use super::nfo::{episode_nfo, film_nfo, show_nfo};
 use super::*;
@@ -190,7 +190,7 @@ fn a_season_s_poster_is_in_its_folder_or_named_after_it_in_the_show_s() {
             number,
             videos: season,
         };
-        season_poster(&folders, &videos, &season)
+        season_art(&folders, &videos, &season).poster
     };
 
     assert_eq!(poster(1, &videos[..1]), at("Andor/Season 01/folder.jpg"));
@@ -200,6 +200,58 @@ fn a_season_s_poster_is_in_its_folder_or_named_after_it_in_the_show_s() {
         poster(0, &videos[3..]),
         at("Andor/season-specials-poster.jpg")
     );
+}
+
+#[test]
+fn a_banner_is_the_show_s_or_one_season_s() {
+    let (folders, videos) = scanned(&[
+        "Andor/Season 01/Andor S01E01.mkv",
+        "Andor/Season 02/Andor S02E01.mkv",
+        "Andor/Season 03/Andor S03E01.mkv",
+        "Andor/Specials/Andor S00E01.mkv",
+        "Andor/Banner.jpg",
+        "Andor/Season 01/banner.png",
+        "Andor/season01-banner.jpg",
+        "Andor/season02-banner.jpg",
+        "Andor/Specials/season-specials-banner.jpg",
+    ]);
+    let art = |number: u32, season: &[PathBuf]| {
+        let season = SeasonVideos {
+            number,
+            videos: season,
+        };
+        season_art(&folders, &videos, &season)
+    };
+
+    assert_eq!(show_art(&folders, &videos).banner, at("Andor/Banner.jpg"));
+    assert_eq!(
+        art(1, &videos[..1]).banner,
+        at("Andor/Season 01/banner.png")
+    );
+    assert_eq!(
+        art(2, &videos[1..2]).banner,
+        at("Andor/season02-banner.jpg")
+    );
+    assert_eq!(art(3, &videos[2..3]).banner, None);
+    assert_eq!(
+        art(0, &videos[3..]).banner,
+        at("Andor/Specials/season-specials-banner.jpg")
+    );
+    assert_eq!(art(2, &videos[1..2]).poster, None);
+}
+
+#[test]
+fn a_season_alone_by_its_number_is_its_poster_and_not_its_banner() {
+    let (folders, videos) = scanned(&["Andor/Season 01/Andor S01E01.mkv", "Andor/Season01.jpg"]);
+    let season = SeasonVideos {
+        number: 1,
+        videos: &videos,
+    };
+
+    let art = season_art(&folders, &videos, &season);
+
+    assert_eq!(art.poster, at("Andor/Season01.jpg"));
+    assert_eq!(art.banner, None);
 }
 
 #[test]
@@ -215,7 +267,7 @@ fn a_folder_holding_two_seasons_gives_its_poster_to_the_show_alone() {
             number,
             videos: season,
         };
-        season_poster(&folders, &videos, &season)
+        season_art(&folders, &videos, &season).poster
     };
 
     assert_eq!(season(1, &videos[..1]), None);
@@ -272,7 +324,8 @@ fn an_episode_s_nfo_is_named_after_its_video_and_never_its_folder_s() {
 }
 
 #[test]
-fn a_backdrop_is_cached_wider_than_a_poster_or_a_logo() {
+fn a_backdrop_and_a_banner_are_cached_wider_than_a_poster_or_a_logo() {
     assert!(max_width(BACKDROP) > max_width(POSTER));
     assert!(max_width(BACKDROP) > max_width(LOGO));
+    assert_eq!(max_width(BANNER), max_width(BACKDROP));
 }

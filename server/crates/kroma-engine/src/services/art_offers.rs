@@ -31,7 +31,7 @@ pub struct Offer {
     pub current: bool,
 }
 
-/// The pictures TMDB has for each picture of a title.
+/// The pictures TMDB has for each picture of a title. It has no banners.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Offers {
     pub poster: Vec<Offer>,
@@ -68,6 +68,7 @@ pub fn offers(pool: &Pool, title: (&str, &str), asker: Asker<'_>) -> Result<Offe
         backdrop,
         logo,
         still,
+        ..
     } = shown(pool, title, asker.locale)?;
     let reader = asker.language.split('-').next().unwrap_or(ENGLISH);
     let offered = |role, url: Option<String>, images| Wall { role, reader, url }.offers(images);

@@ -202,7 +202,7 @@ it('opens the media details of a film', async () => {
   expect(seen.details).toHaveBeenCalledWith({ id: 'm1', title: 'Heat' });
 });
 
-it('opens the poster of a season and reloads the show once closed', async () => {
+it('opens the artwork of a season and reloads the show once closed', async () => {
   seen.artwork.mockResolvedValue(undefined);
   const { runtime, invalidate } = show({
     kind: 'show',
@@ -210,13 +210,12 @@ it('opens the poster of a season and reloads the show once closed', async () => 
     seasons: SEASONS,
   });
 
-  await pick('Edit season poster', 'Season 1');
+  await pick('Edit season artwork', 'Season 1');
 
   expect(seen.artwork).toHaveBeenCalledWith({
     kind: 'season',
     id: 'm1:1',
     title: 'Heat · Season 1',
-    roles: ['poster'],
   });
   const reloaded = runtime.queries.catalogQueries.show(ShowId.parse('m1'));
   await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: reloaded.queryKey }));

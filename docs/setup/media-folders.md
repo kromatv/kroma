@@ -116,6 +116,12 @@ Series/
   `season01-poster.jpg`, and `season-specials-poster.jpg` for the specials. A
   season with no picture in the folders takes its poster from the internet, else
   the series poster.
+- For a banner, the wide picture shown above a series' episodes, name it
+  `banner` in the series folder. For one season only, name it `banner` in the
+  season folder, or after the season in the series folder:
+  `season01-banner.jpg`, and `season-specials-banner.jpg` for the specials. A
+  season with no banner shows the series banner. KROMA looks for no banner on
+  the internet.
 - For an episode's thumbnail, name the picture after the episode's video file,
   followed by `-thumb` or alone: `School Plays - S01E01-thumb.jpg`. It shows
   even on an episode KROMA does not recognize.
@@ -149,15 +155,17 @@ picture in place and, under **On TMDB**, the ones TMDB has. The one the title
 shows has a tick. Press another to put it there. The menu beside them keeps one
 language, or the pictures with no text. On a series page, the **Edit thumbnail**
 button of an episode does the same for that episode's thumbnail, and **Manage** >
-**Edit season poster** for the poster of each season with episodes on disk.
+**Edit season artwork** for the poster and the banner of each season with
+episodes on disk. A series also has a **Banner** there, with none to pick from
+TMDB, which has no banners.
 
 The picture you choose comes before the one in the folder, the one inside the
 video and the one from the internet, and **Restore the automatic picture** brings
 them back. It takes the right to manage the library.
 
 **Upload a picture** takes a file of yours. A poster, a backdrop or a thumbnail
-opens first in a frame of its shape, 2:3 or 16:9: drag it, zoom or turn it, then
-choose **Use this picture**. A logo is sent as it is, so its transparency stays.
+opens first in a frame of its shape, 2:3 or 16:9, and a banner in a wide one:
+drag it, zoom or turn it, then choose **Use this picture**. A logo is sent as it is, so its transparency stays.
 
 **From a link** takes the address of an image on the
 internet. KROMA fetches it once and keeps it as it is, without a frame. An

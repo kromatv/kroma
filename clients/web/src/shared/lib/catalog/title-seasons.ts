@@ -13,13 +13,15 @@ export type SeasonGap = ListedEpisode | DiscoverEpisode;
 
 /** A season in the unified model: owned playable episodes merged with TMDB
  * availability. `name` is the one TMDB lists for a season to request;
- * `ownName` and `overview` are the library's, for a season on disk. */
+ * `ownName` and `overview` are the library's, for a season on disk, and
+ * `bannerUrl` the season's banner or its show's. */
 export interface TitleSeason {
   number: number;
   name: string | null;
   ownName: string | null;
   overview: string | null;
   poster: string | null;
+  bannerUrl: string | null;
   episodeCount: number;
   episodesAvailable: number;
   available: boolean;
@@ -53,7 +55,8 @@ export function mergeSeasons(
       const own = ownedBy.get(number);
       const tmdb = listed.find((s) => s.season === number);
       const poster = c.media.artwork.resolve(own?.posterUrl ?? tmdb?.posterUrl) ?? showPoster;
-      return seasonOf({ number, own, listed: tmdb, poster });
+      const bannerUrl = own?.bannerUrl ?? detail.bannerUrl;
+      return seasonOf({ number, own, listed: tmdb, poster, bannerUrl });
     });
 }
 
@@ -62,10 +65,17 @@ type SeasonParts = Readonly<{
   own?: Season;
   listed?: DiscoverSeason;
   poster: string | null;
+  bannerUrl?: string | null;
 }>;
 
-function seasonOf({ number, own, listed, poster }: SeasonParts): TitleSeason {
-  return { number, poster, ...listedFacts(listed, own?.episodes.length ?? 0), ...ownedParts(own) };
+function seasonOf({ number, own, listed, poster, bannerUrl }: SeasonParts): TitleSeason {
+  return {
+    number,
+    poster,
+    bannerUrl: bannerUrl ?? null,
+    ...listedFacts(listed, own?.episodes.length ?? 0),
+    ...ownedParts(own),
+  };
 }
 
 function listedFacts(listed: DiscoverSeason | undefined, onDisk: number) {
