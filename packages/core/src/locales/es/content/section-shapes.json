@@ -1,8 +1,8 @@
 {
-  "content.dayToday": "Hoy",
-  "content.dayYesterday": "Ayer",
   "content.endsIfNow": "A qué hora termina cada película si empiezas ahora",
   "content.heldAndSeen": "Has visto {seen} de los {held} títulos que hay aquí",
+  "content.newToday": "Añadido hoy",
+  "content.newYesterday": "Añadido ayer",
   "content.pickUp": "Sigue donde lo dejaste",
   "content.starring": "Con",
   "content.timeLeft": "Quedan {time}",

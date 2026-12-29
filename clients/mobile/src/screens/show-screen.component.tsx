@@ -1,10 +1,13 @@
+import { type SeasonFeed, useSeasonFeed } from '@kromatv/app';
 import type { CastMember, Season, Show, ShowId } from '@kromatv/client/media';
 import { type ActionEntry, ageRatingOf } from '@kromatv/core';
+import { useFlag } from '@kromatv/core/react';
 import type { IconName } from '@kromatv/ui/kit';
 import { HeroMeta } from '#mobile/components/hero-meta.component';
 import { CastSection } from '#mobile/components/title-page/cast-section.component';
 import type { ChosenSeason } from '#mobile/components/title-page/chosen-season.hook';
 import { SeasonPanel } from '#mobile/components/title-page/season-panel.component';
+import { SeriesBody } from '#mobile/components/title-page/series-body.component';
 import { ShowActions } from '#mobile/components/title-page/show-actions.component';
 import { ShowColumns } from '#mobile/components/title-page/show-columns.component';
 import { type SeenEpisodes, useShowPage } from '#mobile/components/title-page/show-page.hook';
@@ -63,9 +66,38 @@ function castOf(show: Show, season: Season | undefined): CastMember[] {
   return show.metadata?.cast ?? season?.cast ?? [];
 }
 
+type ShowBodyProps = ShowPageProps & Readonly<{ title: string; feed: SeasonFeed<Season> | null }>;
+
+function ShowBody({ title, feed, ...page }: ShowBodyProps) {
+  const { show, isAwaited, seasons, seen, upNext, modules } = page;
+  const cast = castOf(show, seasons.season);
+  if (feed) {
+    const actions = <ShowActions show={show} title={title} upNext={upNext} modules={modules} />;
+    return <SeriesBody {...page} seasons={seasons.all} feed={feed} cast={cast} actions={actions} />;
+  }
+  return (
+    <>
+      <ShowColumns
+        info={<ShowInfo {...page} title={title} />}
+        episodes={<SeasonPanel seasons={seasons} seen={seen} isAwaited={isAwaited} />}
+      />
+      <CastSection cast={cast} crew={show.metadata?.crew} mt={spacing.lg} />
+    </>
+  );
+}
+
+const linesOf = ({ episodes }: Season) => episodes.length;
+
+function useFeed({ seasons, upNext }: ShowPageProps) {
+  const opensOn = upNext.next?.item.season;
+  const feed = useSeasonFeed(seasons.all, { opensOn, linesOf });
+  return useFlag('newTitlePages') ? feed : null;
+}
+
 function ShowPage(page: ShowPageProps) {
   const { artwork } = useClient().media;
-  const { show, isAwaited, seasons, seen } = page;
+  const { show } = page;
+  const feed = useFeed(page);
   const title = show.metadata?.title ?? show.title;
   return (
     <TitlePage
@@ -75,17 +107,14 @@ function ShowPage(page: ShowPageProps) {
       title={title}
       logo={titleLogo(artwork, show)}
       meta={<ShowMeta show={show} />}
+      onNearEnd={feed && !feed.isWhole ? feed.goOn : undefined}
     >
-      <ShowColumns
-        info={<ShowInfo {...page} title={title} />}
-        episodes={<SeasonPanel seasons={seasons} seen={seen} isAwaited={isAwaited} />}
-      />
-      <CastSection cast={castOf(show, seasons.season)} crew={show.metadata?.crew} mt={spacing.lg} />
+      <ShowBody {...page} title={title} feed={feed} />
     </TitlePage>
   );
 }
 
-/** A series: what plays next, then its episodes one season at a time. */
+/** A series: what plays next, then its episodes. */
 export function ShowScreen({ id }: Readonly<{ id: ShowId }>) {
   const { lookup, detail, ...page } = useShowPage(id);
   if (detail === undefined) {

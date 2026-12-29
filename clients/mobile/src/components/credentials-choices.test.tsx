@@ -22,6 +22,8 @@ const NO_SERVER: AppPlatform = {
   client: null,
   TitleLink: () => null,
   openTitle: () => undefined,
+  PersonLink: () => null,
+  openPerson: () => undefined,
   PageGutters: ({ children }) => children({}),
   pagePadding: { top: 0, side: { base: 0, md: 0, lg: 0, tv: 0 } },
   PlayLink: () => null,

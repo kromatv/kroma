@@ -41,8 +41,9 @@ bunx rn-tv tizen package                           # tizen/bin/Release/tizen80/<
 Use `bunx`, not `npx`: npm resolves `rn-tv` from the workspace root, where
 bun does not link it.
 
-A local module carries its Tizen implementation in its own `tizen/` folder,
-declared in its `expo-module.config.json`; `server-discovery` is one.
+A local module carries its Tizen implementation in its own `tizen/` folder and
+its LG one in `webos/`, declared in its `expo-module.config.json`, over the C++
+they share in `common/`; `server-discovery` is one.
 
 Voice search on Tizen is `expo-speech-recognition`, which react-native-tizen
 implements on the TV's speech engine, with the Smart Remote's mic button held
@@ -64,8 +65,8 @@ bun run simulate:webos                             # the simulator, signed in to
 bunx rn-tv webos package                           # webos/<id>_<version>_arm.ipk
 ```
 
-No local module has a webOS implementation yet: `server-discovery` finds
-nothing on an LG set, so a server is added by its address there.
+`server-discovery` finds the servers of the network on an LG set and on Linux.
+The other local modules have no webOS implementation yet.
 
 ## Release builds
 

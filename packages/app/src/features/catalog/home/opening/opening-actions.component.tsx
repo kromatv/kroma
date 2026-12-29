@@ -1,6 +1,6 @@
 import { entryId, entryTitle, type HomeEntry } from '@kromatv/core';
 import { useT } from '@kromatv/ui';
-import { Box, IconButton, styles } from '@kromatv/ui/kit';
+import { Box, type ButtonProps, IconButton, styles } from '@kromatv/ui/kit';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 import { type ListFaceProps, ListToggle, PlayButton } from '../billboard-actions.component';
@@ -38,11 +38,14 @@ function MoreRound({ entry }: Readonly<{ entry: HomeEntry }>) {
 interface OpeningActionsProps {
   entry: HomeEntry;
   progress: number | null;
+  /** How much Play stands out. Defaults to the one main action of a page. */
+  variant?: ButtonProps['variant'];
   style?: StyleProp<ViewStyle>;
 }
 
 /** The ways into the title in view, which stay in place while the pictures turn. */
-export function OpeningActions({ entry, progress, style }: Readonly<OpeningActionsProps>) {
+export function OpeningActions(props: Readonly<OpeningActionsProps>) {
+  const { entry, progress, variant, style } = props;
   const t = useT();
 
   return (
@@ -50,6 +53,7 @@ export function OpeningActions({ entry, progress, style }: Readonly<OpeningActio
       <PlayButton
         entry={entry}
         size="lg"
+        variant={variant}
         label={progress ? t('player.resume') : t('player.play')}
         style={s.play}
       />

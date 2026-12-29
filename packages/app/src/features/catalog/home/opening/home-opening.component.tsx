@@ -1,42 +1,24 @@
 import { entryId, entryProgress } from '@kromatv/core';
-import {
-  Box,
-  Slideshow,
-  styles,
-  type Theme,
-  useBreakpoint,
-  useLineKeys,
-  useTheme,
-  Veil,
-} from '@kromatv/ui/kit';
-import type { ReactNode } from 'react';
-import { type StyleProp, useWindowDimensions, type ViewStyle } from 'react-native';
+import { Box, styles, type Theme, useBreakpoint, useLineKeys, useTheme } from '@kromatv/ui/kit';
+import { useWindowDimensions } from 'react-native';
 import { usePageWidth } from '#app/shared/layout/page-width.hook';
 import { arrowStep } from '#app/shared/layout/pager';
 import { themeRamp } from '#app/shared/look/theme-ramp';
 import { useAppPlatform } from '#app/shared/platform/app-platform';
 import type { HeroCarouselProps } from '../hero-carousel.component';
 import { PauseToggle } from '../hero-controls.component';
-import { type RowEntry, titleTarget } from '../row-entry';
+import type { RowEntry } from '../row-entry';
 import { useAutoTurn, useHold, usePause, useTurns } from '../use-hero-pager.hook';
 import { OpeningActions } from './opening-actions.component';
 import { openingFrame } from './opening-frame';
-import { OpeningPicture } from './opening-picture.component';
 import { OpeningStops } from './opening-stops.component';
-import { OpeningWords } from './opening-words.component';
+import { type SlidesSize, TitleSlides } from './title-slides.component';
 
 const s = styles({
-  narrow: { pb: 148, justify: 'flex-end' },
-  wide: { pb: 178, justify: 'flex-end' },
-  foot: { absolute: true, start: 0, end: 0 },
-  footNarrow: { bottom: 8 },
-  footWide: { bottom: 64, row: true, align: 'flex-end', justify: 'space-between', gap: 32 },
   actions: { w: '100%', maxW: 440 },
   turns: { row: true, align: 'center', gap: 10 },
   turnsWide: { flex: true, align: 'flex-end' },
 });
-
-type Size = 'narrow' | 'wide';
 
 const footRamp = themeRamp((bg) => [
   `linear-gradient(0deg, ${bg('bg')} 0%, ${bg('bg/84')} 24%, ${bg('bg/38')} 46%, ${bg('bg/0')} 68%)`,
@@ -61,7 +43,7 @@ function useOpeningBox() {
     pageWidth: usePageWidth(),
     windowHeight: useWindowDimensions().height,
   });
-  const size: Size = wide ? 'wide' : 'narrow';
+  const size: SlidesSize = wide ? 'wide' : 'narrow';
   return {
     size,
     frame: { height, marginHorizontal: -side, marginTop: -pagePadding.top },
@@ -90,7 +72,7 @@ function useOpeningTurns({ entries: { length: count }, inFront }: Readonly<Openi
 }
 
 interface OpeningFootProps extends OpeningProps {
-  size: Size;
+  size: SlidesSize;
   turns: ReturnType<typeof useOpeningTurns>;
 }
 
@@ -123,65 +105,29 @@ function OpeningFoot({ entries, resumable, size, turns }: Readonly<OpeningFootPr
   );
 }
 
-interface OpeningSlidesProps extends Pick<HeroCarouselProps, 'entries' | 'title'> {
-  page: number;
-  size: Size;
-  /** Where the words stand on the picture. */
-  words: StyleProp<ViewStyle>;
-}
-
-function OpeningSlides({ entries, title, page, size, words }: Readonly<OpeningSlidesProps>) {
-  const { openTitle } = useAppPlatform();
-  const theme = useTheme();
-  const shown = entries[page];
-  const of = (index: number, draw: (row: RowEntry) => ReactNode) => {
-    const row = entries[index];
-    return row ? draw(row) : null;
-  };
-
-  return (
-    <>
-      <Slideshow.Pictures onPress={() => shown && openTitle(titleTarget(shown.entry))}>
-        {(index) => of(index, ({ entry }) => <OpeningPicture entry={entry} />)}
-      </Slideshow.Pictures>
-      <Veil ramp={SHADES[size](theme)} />
-      <Slideshow.Words style={[s[size], words]}>
-        {(index) =>
-          of(index, ({ entry, note }) => (
-            <OpeningWords entry={entry} note={note ?? title} size={size} />
-          ))
-        }
-      </Slideshow.Words>
-    </>
-  );
-}
-
 function Opening(props: Readonly<OpeningProps>) {
   const { entries, title } = props;
   const { PageGutters } = useAppPlatform();
+  const theme = useTheme();
   const { size, frame, inset } = useOpeningBox();
   const turns = useOpeningTurns(props);
-  const { page, turnTo } = turns;
-  const foot = [s.foot, size === 'wide' ? s.footWide : s.footNarrow, inset];
 
   return (
     <PageGutters>
       {(gutters) => (
-        <Slideshow.Root
+        <TitleSlides
           {...turns.stage}
-          count={entries.length}
-          page={page}
-          onPageChange={turnTo}
-          accessibilityLabel={title}
-          role="group"
-          aria-roledescription="carousel"
+          entries={entries}
+          title={title}
+          reason={title}
+          page={turns.page}
+          onPageChange={turns.turnTo}
+          size={size}
+          inset={[inset, gutters]}
+          shade={SHADES[size](theme)}
           style={frame}
-        >
-          <OpeningSlides {...props} page={page} size={size} words={[inset, gutters]} />
-          <Box style={[foot, gutters]} pointerEvents="box-none">
-            <OpeningFoot {...props} size={size} turns={turns} />
-          </Box>
-        </Slideshow.Root>
+          foot={<OpeningFoot {...props} size={size} turns={turns} />}
+        />
       )}
     </PageGutters>
   );

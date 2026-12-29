@@ -1,8 +1,8 @@
 {
-  "content.dayToday": "今日",
-  "content.dayYesterday": "昨日",
   "content.endsIfNow": "今すぐ再生した場合の終了時刻",
   "content.heldAndSeen": "{held}作品中{seen}作品を視聴済み",
+  "content.newToday": "今日追加",
+  "content.newYesterday": "昨日追加",
   "content.pickUp": "続きから見る",
   "content.starring": "出演",
   "content.timeLeft": "残り{time}",

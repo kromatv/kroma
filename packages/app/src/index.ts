@@ -8,6 +8,7 @@ export type {
   PageGuttersProps,
   PageInFrontProps,
   PagePadding,
+  PersonTarget,
   PlayPressProps,
   SharePressProps,
   PlayTarget,
@@ -59,6 +60,16 @@ export { AlphabetRail, RAIL_RESERVE } from './features/catalog/browse/alphabet-r
 export type { PersonProfileProps } from './features/catalog/person/person-profile.component';
 export { PersonProfile } from './features/catalog/person/person-profile.component';
 export { SeasonBanner } from './features/catalog/season/season-banner.component';
+export type { SeasonFeed } from './features/catalog/season/season-feed.hook';
+export { useSeasonFeed } from './features/catalog/season/season-feed.hook';
+export { AlikeTitles } from './features/catalog/title/alike-titles.component';
+export { CastFaces } from './features/catalog/title/cast-faces.component';
+export { EpisodeNow, EpisodeNowRoom } from './features/catalog/title/episode-now.component';
+export { PeopleRail } from './features/catalog/title/people-rail.component';
+export { SameHand } from './features/catalog/title/same-hand.component';
+export { useSeenShares } from './features/catalog/title/seen-shares.hook';
+export { FileFacts } from './features/catalog/title/file-facts.component';
+export { TitleStory } from './features/catalog/title/title-story.component';
 export type { ServerPage } from './features/catalog/share/shareable-link';
 export { shareableLink } from './features/catalog/share/shareable-link';
 export { AirPlayStage } from './features/playback/airplay-stage.component';

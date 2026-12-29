@@ -30,7 +30,6 @@ describe('MissingEpisodeRow', () => {
     row(null);
 
     expect(screen.getByText('Episode 9')).toBeTruthy();
-    expect(screen.getByText('9')).toBeTruthy();
     expect(screen.queryByText(/Unknown date/)).toBeNull();
   });
 
@@ -43,10 +42,9 @@ describe('MissingEpisodeRow', () => {
       stillUrl: '/api/images/still.webp',
     });
 
-    expect(screen.getByText('9. The Wedding')).toBeTruthy();
+    expect(screen.getByText('The Wedding')).toBeTruthy();
     expect(screen.getByText('Bert finds love.')).toBeTruthy();
     expect(screen.getByText(/Mar 14, 2031/)).toBeTruthy();
-    expect(screen.queryByText('9')).toBeNull();
   });
 
   it('shows the runtime the provider lists next to the day it airs', () => {
@@ -65,13 +63,13 @@ describe('MissingEpisodeRow', () => {
   it('says the date is unknown when the listing has none', () => {
     row({ episode: 9, title: 'Untitled', airDate: null });
 
-    expect(screen.getByText('Unknown date')).toBeTruthy();
+    expect(screen.getByText('Episode 9 · Unknown date')).toBeTruthy();
   });
 
   it('keeps the listing on a row already asked for', () => {
     row({ episode: 9, title: 'The Wedding', airDate: '2031-03-14' }, { pending: true });
 
-    expect(screen.getByText('9. The Wedding')).toBeTruthy();
+    expect(screen.getByText('The Wedding')).toBeTruthy();
     expect(screen.getByText(/2031/)).toBeTruthy();
   });
 });

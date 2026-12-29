@@ -6,6 +6,7 @@ import { imageUrl } from '#web/shared/lib/connection/api';
 import { TabInFront } from '#web/shared/lib/device/tab-in-front.component';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { MyListMark } from '#web/shared/lib/providers/mylist';
+import { openPerson, PersonLink } from '#web/shared/ui/navigation/person-link.component';
 import { PlayLink, PlayPress } from '#web/shared/ui/navigation/play-link.component';
 import { openRoom, watchInRoom } from '#web/shared/ui/navigation/room-navigation';
 import { SharePress } from '#web/shared/ui/navigation/share-press.component';
@@ -36,6 +37,8 @@ export function useBrowserPlatform(client: WebRuntime['client']): AppPlatform {
     FacePicture,
     TitleLink,
     openTitle: (target) => openTitle(router, target),
+    PersonLink,
+    openPerson: (person) => openPerson(router, person),
     PageGutters: PaddedPage,
     pagePadding: PAGE_PADDING,
     PlayLink,

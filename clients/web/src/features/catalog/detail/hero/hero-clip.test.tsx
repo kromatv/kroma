@@ -13,6 +13,7 @@ import {
 import { mediaItem } from '#web/shared/lib/cast/cast.fixture';
 import { press } from '#web/shared/lib/providers/page-stage.fixture';
 import type { TitleView } from '#web/shared/lib/catalog/title-view';
+import { TitleOpening } from '#web/features/catalog/detail/pages/title-opening.component';
 import { TitleHero } from './title-hero.component';
 
 const media = HTMLMediaElement.prototype;
@@ -26,17 +27,11 @@ beforeEach(() => {
   vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
 });
 
-const show = (view: TitleView) =>
+const show = (view: TitleView, Top = TitleHero) =>
   showOnTitlePage(
     <FlagsProvider value={{ previewClips: true }}>
       <PreviewClipsProvider user={ADA} av1={false} first="silent">
-        <TitleHero
-          view={view}
-          busy={false}
-          onPlay={vi.fn()}
-          onRequest={vi.fn()}
-          together={() => null}
-        />
+        <Top view={view} busy={false} onPlay={vi.fn()} onRequest={vi.fn()} together={() => null} />
       </PreviewClipsProvider>
     </FlagsProvider>,
   );
@@ -51,8 +46,11 @@ async function played() {
   }
 }
 
-it('plays the clip of a film over its artwork, with the button of its sound', async () => {
-  await show(heldFilm({ playable: mediaItem({ id: 'f1' }) }));
+it.each([
+  ['the page', TitleHero],
+  ['the new page', TitleOpening],
+])('plays the clip of a film over the artwork of %s, with its sound button', async (_, Top) => {
+  await show(heldFilm({ playable: mediaItem({ id: 'f1' }) }), Top);
   await played();
 
   expect(clip()?.src).toContain('/api/items/f1/preview?audio=fr');

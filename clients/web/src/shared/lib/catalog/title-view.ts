@@ -57,6 +57,8 @@ export interface TitleView {
   runtimeMin: number | null;
   poster: string;
   backdrop: string | null;
+  /** The title's name as artwork. */
+  logo: string | null;
   directors: CrewMember[];
   cast: CastMember[];
   crew: CrewMember[];
@@ -97,7 +99,10 @@ export interface TitleViewer {
 
 type Meta = Metadata | null | undefined;
 
+const LOGO_W = 800;
+
 const NOTHING_OWNED = {
+  logo: null,
   countries: [],
   tags: [],
   originalLanguage: null,
@@ -206,6 +211,7 @@ function movieView(viewer: TitleViewer, { item, similar, discover }: Source<'mov
     runtimeMin: minutesOf(item.metadata, item.durationMs),
     poster: client.media.artwork.posterFor(item),
     backdrop: client.media.artwork.backdropFor(item),
+    logo: client.media.artwork.resolve(item.metadata?.logoUrl, LOGO_W),
     themeUrl: null,
     video: item.video,
     playable: item,
@@ -232,6 +238,7 @@ function showView(viewer: TitleViewer, input: Source<'show'>): TitleView {
     runtimeMin: minutesOf(show.metadata, null),
     poster: client.media.artwork.showPosterFor(show),
     backdrop: client.media.artwork.backdropFor(show),
+    logo: client.media.artwork.resolve(show.metadata?.logoUrl, LOGO_W),
     themeUrl: client.media.artwork.themeFor(show),
     video: show.video,
     ...showPlay(t, detail, input.upNext),

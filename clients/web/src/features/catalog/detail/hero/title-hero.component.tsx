@@ -1,7 +1,6 @@
 import { posterColors } from '@kromatv/core';
-import { previewedTitle, usePreviewClip, useT } from '@kromatv/ui';
+import { useT } from '@kromatv/ui';
 import { Box, classes, PreviewClip, styles } from '@kromatv/ui/kit';
-import { useState } from 'react';
 import { heldTitle } from '#web/features/catalog/detail/held-title';
 import {
   HERO_TEXT_END,
@@ -9,11 +8,11 @@ import {
   PHONE_COPY_TOP,
 } from '#web/features/catalog/detail/hero-backdrop.component';
 import type { HeroActionsProps } from '#web/features/catalog/detail/hero/hero-actions.component';
+import { useHeroClip } from '#web/features/catalog/detail/hero/hero-clip.hook';
 import { HeroCopy } from '#web/features/catalog/detail/hero/hero-copy.component';
 import { HeroBack, HeroSound } from '#web/features/catalog/detail/hero/hero-corners.component';
 import { HeroFields } from '#web/features/catalog/detail/hero/hero-fields.component';
 import { HeroPoster } from '#web/features/catalog/detail/hero/hero-poster.component';
-import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import { audioString, subString } from '#web/features/catalog/detail/media-labels';
 import type { TitleView } from '#web/shared/lib/catalog/title-view';
 import { useBack } from '#web/shared/lib/navigation/use-back.hook';
@@ -58,15 +57,14 @@ export function TitleHero(props: HeroActionsProps) {
   const artId = artIdOf(view);
   const held = heldTitle(view);
   const back = useBack(held ? SECTION[view.kind] : '/search');
-  const clip = usePreviewClip(useWebRuntime().client, held && previewedTitle(held.playable));
-  const [clipShown, setClipShown] = useState(false);
+  const { clip, clipShown } = useHeroClip(view);
   return (
     <div className={classes(s.frame)}>
       <HeroBackdrop
         backdrop={view.backdrop}
         gradient={`linear-gradient(135deg, ${posterColors(artId).join(', ')})`}
       >
-        <PreviewClip {...clip} onShow={setClipShown} />
+        <PreviewClip {...clip} />
       </HeroBackdrop>
       <HeroBack onBack={back} />
       <HeroSound themeUrl={view.themeUrl} clipShown={clipShown} />

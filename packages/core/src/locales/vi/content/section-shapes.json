@@ -1,8 +1,8 @@
 {
-  "content.dayToday": "Hôm nay",
-  "content.dayYesterday": "Hôm qua",
   "content.endsIfNow": "Giờ kết thúc nếu bạn xem ngay",
   "content.heldAndSeen": "Bạn đã xem {seen} trong số {held} phim ở đây",
+  "content.newToday": "Mới thêm hôm nay",
+  "content.newYesterday": "Mới thêm hôm qua",
   "content.pickUp": "Xem tiếp phần đang dở",
   "content.starring": "Diễn viên",
   "content.timeLeft": "Còn {time}",

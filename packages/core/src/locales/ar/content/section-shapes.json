@@ -1,8 +1,8 @@
 {
-  "content.dayToday": "اليوم",
-  "content.dayYesterday": "أمس",
   "content.endsIfNow": "موعد انتهاء كل فيلم إن بدأته الآن",
   "content.heldAndSeen": "شاهدت {seen} من أصل {held} هنا",
+  "content.newToday": "أُضيفت اليوم",
+  "content.newYesterday": "أُضيفت أمس",
   "content.pickUp": "تابع من حيث توقفت",
   "content.starring": "بطولة",
   "content.timeLeft": "يتبقى {time}",

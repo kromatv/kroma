@@ -2,6 +2,7 @@ import { posterWidth } from '@kromatv/app';
 import type { ItemId, MediaItem, ProgressEntry } from '@kromatv/client/media';
 import { previewedTitle } from '@kromatv/ui';
 import { ageRatingOf, qualityBadge, resumeSeconds, titleRuntime } from '@kromatv/core';
+import { useFlag } from '@kromatv/core/react';
 import { Box, styles } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
 import { useWindowDimensions } from 'react-native';
@@ -10,6 +11,7 @@ import { DetailActions } from '#mobile/components/detail-actions.component';
 import { HeroMeta } from '#mobile/components/hero-meta.component';
 import { CastSection } from '#mobile/components/title-page/cast-section.component';
 import { episodeContext } from '#mobile/components/title-page/episode-lines';
+import { FilmBody } from '#mobile/components/title-page/film-body.component';
 import { useItemPage } from '#mobile/components/title-page/item-page.hook';
 import { itemPlayLabel } from '#mobile/components/title-page/play-label';
 import { TitleAbout } from '#mobile/components/title-page/title-about.component';
@@ -84,9 +86,29 @@ function SimilarSection({ titles }: Readonly<{ titles: MediaItem[] }>) {
   );
 }
 
-function ItemPage({ media, similar, ...page }: ItemPageProps) {
-  const { artwork } = useClient().media;
+function ItemBody({ media, similar, title, ...page }: ItemPageProps & Readonly<{ title: string }>) {
   const gutters = useGutters();
+  const fresh = useFlag('newTitlePages') && media.kind === 'movie';
+  const actions = <ItemActions {...page} media={media} title={title} />;
+  if (fresh) {
+    return <FilmBody media={media} similar={similar} actions={actions} />;
+  }
+  return (
+    <>
+      <SplitColumns
+        style={[s.body, gutters.style]}
+        left={actions}
+        right={<TitleAbout meta={media.metadata} />}
+      />
+      <CastSection cast={media.metadata?.cast} crew={media.metadata?.crew} />
+      <SimilarSection titles={similar} />
+    </>
+  );
+}
+
+function ItemPage(page: ItemPageProps) {
+  const { artwork } = useClient().media;
+  const { media } = page;
   const title = media.metadata?.title ?? media.title;
   return (
     <TitlePage
@@ -98,13 +120,7 @@ function ItemPage({ media, similar, ...page }: ItemPageProps) {
       context={episodeContext(media)}
       meta={<ItemMeta media={media} />}
     >
-      <SplitColumns
-        style={[s.body, gutters.style]}
-        left={<ItemActions {...page} media={media} title={title} />}
-        right={<TitleAbout meta={media.metadata} />}
-      />
-      <CastSection cast={media.metadata?.cast} crew={media.metadata?.crew} />
-      <SimilarSection titles={similar} />
+      <ItemBody {...page} title={title} />
     </TitlePage>
   );
 }
