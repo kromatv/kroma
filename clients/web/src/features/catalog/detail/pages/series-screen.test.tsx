@@ -120,6 +120,14 @@ describe('the new page of a series', () => {
     expect(document.activeElement?.textContent).toContain('Silo');
   });
 
+  it('offers no other season and no way past the list to a series of one episode', async () => {
+    await open({ seasons: [seasonOf(1, { episodes: [episodeOf(1, 1)] })] }, [SILO]);
+
+    expect(seasons()).toEqual(['Season 1', 'Silo']);
+    expect(screen.queryByRole('button', { name: /^Season 1/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Similar titles' })).toBeNull();
+  });
+
   it('leaves out a season with nothing to play when nobody may ask for it', async () => {
     await open({ seasons: [seasonOf(1), wantedSeason(2)] });
 

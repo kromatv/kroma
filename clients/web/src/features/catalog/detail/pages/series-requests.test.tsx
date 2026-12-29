@@ -31,6 +31,11 @@ const open = (seasons: TitleSeason[]) =>
     />,
   );
 
+const openMenu = () => {
+  const [ofTheTitle] = screen.getAllByRole('button', { name: 'More actions' });
+  return act(async () => ofTheTitle?.click());
+};
+
 beforeEach(() => {
   toast.mockReset();
   titleServer();
@@ -62,11 +67,19 @@ describe('the seasons a series lacks', () => {
     const asked = titleServer({ 'POST /requests': TAKEN_REQUEST });
     await open([partly, wantedSeason(2)]);
 
-    const [ofTheTitle] = screen.getAllByRole('button', { name: 'More actions' });
-    await act(async () => ofTheTitle?.click());
+    await openMenu();
     await press('Request every season', 'menuitem');
 
     expect(asked.at(-1)?.body).toMatchObject({ seasons: null });
+  });
+
+  it('are not all asked for at once when only one lacks something', async () => {
+    await open([partly, heldSeason(2)]);
+
+    await openMenu();
+
+    expect(screen.queryByRole('menuitem', { name: 'Request every season' })).toBeNull();
+    expect(screen.getAllByRole('menuitem')).not.toHaveLength(0);
   });
 
   it('say why when the server refuses', async () => {
