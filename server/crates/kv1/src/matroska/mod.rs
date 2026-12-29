@@ -7,7 +7,7 @@ mod head;
 mod lace;
 mod tags;
 #[cfg(test)]
-mod testing;
+pub(crate) mod testing;
 mod tracks;
 mod written;
 

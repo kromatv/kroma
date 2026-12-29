@@ -1,4 +1,6 @@
 {
+  "flags.kv1": "KV1 video engine",
+  "flags.kv1Hint": "Films start sooner and cost the server less work. A file it cannot read plays as before.",
   "flags.newLayouts": "New home",
   "flags.newLayoutsHint": "The home opens on a slideshow, and each of its sections has a shape of its own.",
   "flags.previewClips": "Preview clips",

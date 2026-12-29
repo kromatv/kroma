@@ -1972,6 +1972,8 @@
     "field.password": "114d2fc6 90db2583 mt",
     "field.url": "a4a67e07 a4a67e07 mt",
     "field.username": "99a634e6 4f545234 mt",
+    "flags.kv1": "b0e74e14 196f80df mt",
+    "flags.kv1Hint": "380cf31a 0bcf2ccc mt",
     "flags.newLayouts": "7694ac98 ee1a1e36 mt",
     "flags.newLayoutsHint": "1699c7a8 7c1b56e5 mt",
     "flags.previewClips": "639bbc85 69d99cda",

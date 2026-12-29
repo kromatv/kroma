@@ -39,6 +39,10 @@ impl Part {
         format!("{segment}.{}of{}.m4s", self.at, self.of)
     }
 
+    pub(super) fn is_last(self) -> bool {
+        self.at + 1 == self.of
+    }
+
     pub(super) fn seconds(self, whole: f64) -> f64 {
         whole / f64::from(self.of)
     }

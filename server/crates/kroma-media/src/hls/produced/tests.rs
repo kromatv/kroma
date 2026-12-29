@@ -1,9 +1,11 @@
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::time::{Instant, sleep};
 
 use super::super::session::testing::fake_session;
+use super::super::prelude::DIR;
 use super::super::start::Start;
 use super::*;
 
@@ -168,7 +170,7 @@ async fn a_playlist_that_never_comes_is_refused() {
 async fn a_film_shorter_than_an_opening_is_given_as_soon_as_ffmpeg_is_done() {
     let (session, dir) = session("hls-opening-done");
     std::fs::write(dir.path().join("index.m3u8"), SHORT).expect("write the playlist");
-    let mut stand_in = session.child.lock().await;
+    let mut stand_in = session.child().await.expect("ffmpeg");
     stand_in.kill().await.expect("stop the stand-in");
     drop(stand_in);
     let asked = Instant::now();
@@ -183,8 +185,8 @@ const HEAD: &str = "#EXTM3U\n#EXT-X-VERSION:7\n";
 
 fn with_prelude(name: &str) -> (Arc<Session>, kroma_testing::TempDir) {
     let (mut session, dir) = session(name);
-    let prelude = Prelude::beside(dir.path());
-    std::fs::create_dir_all(&prelude.written.dir).expect("make the folder");
+    let prelude = Prelude::beside(&Shelf::Folder(dir.path().to_path_buf()));
+    std::fs::create_dir_all(dir.path().join(DIR)).expect("make the folder");
     Arc::get_mut(&mut session)
         .expect("a session of its own")
         .prelude = Some(prelude);
@@ -201,7 +203,7 @@ fn write_prelude(dir: &Path, written: &str) {
 }
 
 async fn end(session: &Session) {
-    let mut stand_in = session.child.lock().await;
+    let mut stand_in = session.child().await.expect("ffmpeg");
     stand_in.kill().await.expect("stop the stand-in");
 }
 
