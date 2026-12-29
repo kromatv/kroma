@@ -186,6 +186,28 @@ Three things a browser does to that page:
 - The service worker hands out the page it kept when the server has not answered
   within 50 ms.
 
+## What the phone app opens without a wait
+
+- A profile this phone remembers opens on what the phone kept of it, while its
+  server signs it in (`openKept` in
+  `clients/mobile/src/lib/session/enter-session.hook.ts`). Every read waits for
+  that one sign-in, also after an hour away, instead of being refused and asked
+  again. A server that refuses the credential closes the session and says so on
+  the sign-in page.
+- A film or a series is drawn from its card, then from its own read
+  (`clients/mobile/src/lib/offline/kept-title.hook.ts`). Play, My list and
+  Download answer at once: a press that needs what only the server knows waits for
+  it.
+- Search shows what matches among the titles the phone holds at each letter, then
+  puts the server's answer in its place.
+- The title being looked at, the first one of Continue watching once Home is at
+  rest, and a title opened from elsewhere are got ready on the server ahead of the
+  player (`clients/mobile/src/player/ahead`). One it got ready within two minutes
+  opens without asking twice.
+- The opening film plays whole, with its sound, once a day. The other starts show
+  its last second and a half (`packages/ui/src/lib/brand/intro/whole-film.hook.ts`
+  holds how often).
+
 ## Which tool answers what
 
 | Question | Command |

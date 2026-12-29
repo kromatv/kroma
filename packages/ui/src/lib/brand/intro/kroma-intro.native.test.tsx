@@ -1,12 +1,14 @@
 import type { GlFilmViewProps } from '@kromatv/gl-film';
 import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { OPENS } from '#ui/lib/brand/light/score';
+import { OPENS, RESTS } from '#ui/lib/brand/light/score';
 import { fakeTimers, pass } from '#ui/timers.fixture';
 
 const film = vi.hoisted((): { props: GlFilmViewProps | null } => ({ props: null }));
 
 const remote = vi.hoisted(() => ({ press: (_event: { eventType: string }): void => undefined }));
+
+const loads = vi.hoisted(() => vi.fn<(source: unknown) => void>());
 
 const sound = vi.hoisted(() => ({
   loop: true,
@@ -30,7 +32,8 @@ vi.mock('@kromatv/gl-film', () => ({
 }));
 
 vi.mock('expo-video', () => ({
-  useVideoPlayer: (_source: unknown, setUp: (player: unknown) => void) => {
+  useVideoPlayer: (source: unknown, setUp: (player: unknown) => void) => {
+    loads(source);
     setUp(sound);
     return sound;
   },
@@ -108,6 +111,17 @@ describe('the brand film on a device', () => {
     act(() => remote.press({ eventType: 'down' }));
 
     expect(film.props?.begun).toBe(NOW);
+  });
+
+  it('plays its end alone without a sound', () => {
+    render(<KromaIntro isWhole={false} isAppReady={false} onDone={vi.fn()} />);
+
+    act(() => film.props?.onReady?.());
+    pass(0);
+
+    expect(loads).toHaveBeenLastCalledWith(null);
+    expect(sound.play).not.toHaveBeenCalled();
+    expect(film.props?.begun).toBe(NOW - RESTS * 1000);
   });
 
   it('goes on without a sound that the device cannot play', () => {

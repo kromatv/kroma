@@ -42,6 +42,7 @@ import { usePushLabels, usePushUpkeep } from '#mobile/lib/notifications/use-push
 import { useAccountQueries } from '#mobile/lib/offline/account-queries.hook';
 import { useKitFonts } from '#mobile/lib/kit-fonts.hook';
 import { useOfflineOwner } from '#mobile/lib/offline/app-entry';
+import { useBackOnScreen } from '#mobile/lib/back-on-screen.hook';
 import { useKeepUser } from '#mobile/lib/offline/kept-user';
 import { OfflineProvider } from '#mobile/lib/offline/offline';
 import { artVault } from '#mobile/lib/offline/phone-art';
@@ -97,8 +98,10 @@ function UnsentLanguages() {
   return null;
 }
 
-function WarmReads() {
-  useWarmReads(useSession().client);
+function FreshReads() {
+  const { client } = useSession();
+  useBackOnScreen(client);
+  useWarmReads(client);
   return null;
 }
 
@@ -134,7 +137,7 @@ function Shell() {
                 <PhoneCast>
                   <NotificationStream />
                   <DirectRoute />
-                  <WarmReads />
+                  <FreshReads />
                   <TitlesAhead />
                   <UnsentLanguages />
                   <BottomSheetModalProvider>

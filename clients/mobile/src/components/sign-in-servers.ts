@@ -53,6 +53,18 @@ export function foundRows(
     .map(({ url, name }) => ({ url, name: name ?? null, host: hostOf(url) }));
 }
 
+/** `account` with a PIN or without one as its server says now, when the server in
+ *  use is its own and lists its profiles. */
+export function asRosterSays(
+  account: MobileAccount,
+  roster: readonly PublicUser[],
+  serverUrl: string | null,
+): MobileAccount {
+  const isHere = account.serverUrl === serverUrl;
+  const listed = isHere && roster.find(({ id }) => id === account.user.id);
+  return listed ? { ...account, user: { ...account.user, hasPin: listed.hasPin } } : account;
+}
+
 /** The profiles of the server in use that the phone does not remember. */
 export function strangersIn(
   roster: readonly PublicUser[],

@@ -1,10 +1,16 @@
-import { KromaApiError } from '@kromatv/client';
+import { createSessionScope, KromaApiError } from '@kromatv/client';
+import type { User } from '@kromatv/client/accounts';
+import { signedInUser } from '@kromatv/client/test';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '#mobile/lib/deferred.fixture';
 import { armRefresh } from './refresh';
 
-function fakeClient(exchangeToken: () => Promise<{ token: string; user: { id: string } }>) {
+const MIA = signedInUser({ id: 'u1' });
+
+function fakeClient(exchangeToken: () => Promise<{ token: string; user: User }>) {
   let handler: (() => Promise<string | undefined>) | undefined;
   const client = {
+    session: createSessionScope(),
     accounts: { exchangeToken: vi.fn(exchangeToken) },
     setAuthToken: vi.fn(),
     setRefreshHandler: (fn: () => Promise<string | undefined>) => {
@@ -21,7 +27,7 @@ function hooks() {
 
 describe('re-exchanging the stored access token', () => {
   it('adopts the new bearer and the fresh user', async () => {
-    const { client, refresh } = fakeClient(async () => ({ token: 'live', user: { id: 'u1' } }));
+    const { client, refresh } = fakeClient(async () => ({ token: 'live', user: MIA }));
     const h = hooks();
     armRefresh(client, { accessToken: 'device-token' }, h);
 
@@ -30,12 +36,38 @@ describe('re-exchanging the stored access token', () => {
     expect(token).toBe('live');
     expect(client.accounts.exchangeToken).toHaveBeenCalledWith('device-token', undefined);
     expect(client.setAuthToken).toHaveBeenCalledWith('live');
-    expect(h.onUser).toHaveBeenCalledWith({ id: 'u1' });
+    expect(h.onUser).toHaveBeenCalledWith(MIA);
     expect(h.onRefused).not.toHaveBeenCalled();
   });
 
-  it('spends the PIN checked on the phone, when the profile was opened offline', async () => {
-    const { client, refresh } = fakeClient(async () => ({ token: 'live', user: { id: 'u1' } }));
+  it('is asked once for all the requests refused together', async () => {
+    const answer = deferred<{ token: string; user: User }>();
+    const { client, refresh } = fakeClient(() => answer.promise);
+    armRefresh(client, { accessToken: 'device-token' }, hooks());
+
+    const refreshed = Promise.all([refresh(), refresh(), refresh()]);
+    answer.resolve({ token: 'live', user: MIA });
+
+    expect(await refreshed).toEqual(['live', 'live', 'live']);
+    expect(client.accounts.exchangeToken).toHaveBeenCalledOnce();
+  });
+
+  it('waits for what must come before it', async () => {
+    const relocked = deferred();
+    const { client, refresh } = fakeClient(async () => ({ token: 'live', user: MIA }));
+    armRefresh(client, { accessToken: 'device-token', after: relocked.promise }, hooks());
+
+    const refreshed = refresh();
+    await Promise.resolve();
+    const early = client.accounts.exchangeToken.mock.calls.length;
+    relocked.resolve();
+
+    expect(await refreshed).toBe('live');
+    expect(early).toBe(0);
+  });
+
+  it('spends the PIN checked on the phone, when the profile was opened with one', async () => {
+    const { client, refresh } = fakeClient(async () => ({ token: 'live', user: MIA }));
     armRefresh(client, { accessToken: 'device-token', pin: '1234' }, hooks());
 
     await refresh();
@@ -78,7 +110,9 @@ describe('re-exchanging the stored access token', () => {
     const token = await refresh();
 
     expect(token).toBeUndefined();
-    expect(h.onRefused).toHaveBeenCalledOnce();
+    expect(h.onRefused).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ body: { pinRequired: true } }),
+    );
   });
 
   it('ends the session when the server tagged the token as dead', async () => {

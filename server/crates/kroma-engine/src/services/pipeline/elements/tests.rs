@@ -132,6 +132,7 @@ fn a_film_reads_each_stage_from_its_own_ledger() {
     );
     test_support::seed_task(&state, "credits", "item", "m1", "pending", None);
     test_support::seed_task(&state, "embed", "item", "m1", "done", None);
+    test_support::seed_task(&state, "preview", "item", "m1", "running", None);
 
     let page = list(&state, &all_filter()).unwrap();
 
@@ -144,6 +145,7 @@ fn a_film_reads_each_stage_from_its_own_ledger() {
             ("subtitles", "failed"),
             ("credits", "pending"),
             ("embed", "done"),
+            ("preview", "running"),
         ])
     );
 }

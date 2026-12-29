@@ -62,6 +62,7 @@ server/
     kroma-config/       env-parsed Config
     kroma-i18n/         translate + CLDR plurals (Rust port of @kromatv/core i18n)
     kroma-primitives/         timestamps · short hashes · random tokens (below db)
+    kroma-copy/               comparing, copying and filling memory, in place of musl's
     kroma-http/ kroma-egress/ kroma-push/   Fetch, the module gateway, push delivery
     kroma-tls/          what the HTTPS listener shows: its own certificate to the house,
                         one an authority signed to the internet

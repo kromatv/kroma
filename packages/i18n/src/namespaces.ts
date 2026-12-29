@@ -41,6 +41,10 @@ export interface CatalogSink {
  * of its file misses. A view is told once per locale, when the last fetch
  * in flight for it lands, rather than once per file.
  *
+ * A view waits for the catalogs of the page being opened, never for those
+ * announced once it is `drawn`: code fetched ahead of a press must not take the
+ * page off the screen.
+ *
  * A locale that is not complete in a file is fetched together with the
  * locales it falls back to, down to the first complete one, so an unfinished
  * translation reads in its fallback and never as a key.
@@ -53,6 +57,8 @@ export class Namespaces {
   private readonly inFlight = new Map<string, Set<Promise<void>>>();
   private readonly pendingByLocale = new Map<string, Promise<void>>();
   private readonly landedByLocale = new Map<string, Promise<void>>();
+  private readonly awaited = new WeakSet<Promise<void>>();
+  private isOpening = true;
 
   constructor(
     private readonly sink: CatalogSink,
@@ -113,6 +119,27 @@ export class Namespaces {
         this.want(file, locale);
       }
     }
+    this.inFlight.get(locale)?.forEach((flight) => this.awaited.add(flight));
+  }
+
+  /** A page is about to be drawn, as one is when the app starts: a view waits
+   *  for whatever is in flight, or starts to be, until {@link drawn}. */
+  opening(): void {
+    this.isOpening = true;
+  }
+
+  /** The page is on the screen: a view still waits for what is in flight now, and
+   *  for nothing announced from here on. */
+  drawn(): void {
+    this.isOpening = false;
+    for (const flying of this.inFlight.values()) {
+      flying.forEach((flight) => this.awaited.add(flight));
+    }
+  }
+
+  /** Settles once nothing is in flight for any locale. */
+  async landing(): Promise<void> {
+    await Promise.all(Array.from(this.inFlight.values(), (flying) => Promise.all(flying)));
   }
 
   /** Everything in flight for `locale`, as one promise a component can suspend
@@ -137,12 +164,18 @@ export class Namespaces {
   }
 
   /** What a view suspends on for `locale`: the promise from {@link pending}
-   *  while catalogs are on their way, and that same promise once they landed, so
-   *  a view that resumes finds what it waited for. React's `use()` reads a
-   *  thenable whose `status` is `fulfilled` without suspending, so a view can
+   *  while catalogs it waits for are on their way, and that same promise once they
+   *  landed, so a view that resumes finds what it waited for. React's `use()` reads
+   *  a thenable whose `status` is `fulfilled` without suspending, so a view can
    *  call it on every render. */
   ready(locale: string): Promise<void> {
-    return this.pending(locale) ?? this.landedByLocale.get(locale) ?? LANDED;
+    const flying = this.waits(locale) ? this.pending(locale) : null;
+    return flying ?? this.landedByLocale.get(locale) ?? LANDED;
+  }
+
+  private waits(locale: string): boolean {
+    const flying = [...(this.inFlight.get(locale) ?? [])];
+    return this.isOpening || flying.some((flight) => this.awaited.has(flight));
   }
 
   /** A key nothing answered in `locale`: fetch every file of its file

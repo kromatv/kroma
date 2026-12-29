@@ -8,12 +8,6 @@ export default function Films() {
   const client = useClient();
   const query = useQuery(client.query.media.movieCards());
   return (
-    <CatalogueScreen
-      title={t('nav.films')}
-      entries={query.data}
-      kind="movie"
-      lookup={query}
-      refreshing={query.isRefetching}
-    />
+    <CatalogueScreen title={t('nav.films')} entries={query.data} kind="movie" lookup={query} />
   );
 }

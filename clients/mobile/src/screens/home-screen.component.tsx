@@ -18,13 +18,15 @@ import { filterResume, type TitleFilter } from '#mobile/lib/home-filter';
 import { useHomeQueries } from '#mobile/lib/home-queries.hook';
 import { drawsClientMyList, featuredFallback, planHome } from '#mobile/lib/home-sections';
 import { useT } from '#mobile/lib/i18n';
+import { useQuiet } from '#mobile/lib/quiet.hook';
 import { TAB_BAR_CLEARANCE } from '#mobile/lib/theme';
+import { ReadyToPlay } from '#mobile/player/ahead/ready-to-play.component';
 
 const VEIL_IN = 24;
 
 export default function Home() {
   const [filter, setFilter] = useState<TitleFilter>(null);
-  const { home, featured, resumable, refresh } = useHomeQueries();
+  const { home, featured, resumable, pull } = useHomeQueries();
 
   if (home.data === undefined) {
     return <NoAnswer lookups={[home]} />;
@@ -32,7 +34,7 @@ export default function Home() {
 
   const { hero, rows } = planHome(home.data, filter);
   return (
-    <HomePage refreshing={home.isRefetching} onRefresh={refresh}>
+    <HomePage {...pull}>
       <HomeFilterChips filter={filter} onFilter={setFilter} />
       {hero ? <HomeSection row={hero} resumable={resumable} /> : null}
       <Featured pick={featuredFallback(featured, filter)} resumable={resumable} />
@@ -88,14 +90,17 @@ function Featured({ pick, resumable }: Readonly<FeaturedProps>) {
 
 function ContinueWatching({ entries }: Readonly<{ entries: ContinueItem[] }>) {
   const t = useT();
+  const isDrawn = useQuiet();
+  const [latest] = entries;
 
-  if (entries.length === 0) {
+  if (!latest) {
     return null;
   }
   return (
     <Box>
       <SectionTitle>{t('content.continueWatching')}</SectionTitle>
       <ContinueRail entries={entries} />
+      {isDrawn ? <ReadyToPlay id={latest.item.id} /> : null}
     </Box>
   );
 }

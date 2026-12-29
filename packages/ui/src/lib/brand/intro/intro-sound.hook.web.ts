@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { fadeVolume } from '#ui/services/volume-fade';
-import { FADE_MS, type Heard, type IntroSound } from './intro-sound';
+import { FADE_MS, type Heard, type IntroSound, type IntroSoundOptions } from './intro-sound';
 
 const SOUND = new URL('../../../assets/kroma-intro.mp3', import.meta.url).href;
 
-function open(): HTMLAudioElement {
+function open(preload: 'auto' | 'none'): HTMLAudioElement {
   const audio = new Audio(SOUND);
-  audio.preload = 'auto';
+  audio.preload = preload;
   return audio;
 }
 
@@ -39,9 +39,9 @@ function fade(audio: HTMLAudioElement): void {
   fadeVolume({ from: audio.volume, to: 0, ms: FADE_MS }, level, () => audio.pause());
 }
 
-/** The sound of the intro. */
-export function useIntroSound(heard: Heard): IntroSound {
-  const [audio] = useState(open);
+/** The sound of the intro. A silent one reads no file, and is never heard. */
+export function useIntroSound(heard: Heard, { isSilent }: IntroSoundOptions): IntroSound {
+  const [audio] = useState(() => open(isSilent ? 'none' : 'auto'));
   const [isRefused, setIsRefused] = useState(false);
   const isHeard = useEffectEvent<Heard>((seconds, seek) => {
     setIsRefused(false);

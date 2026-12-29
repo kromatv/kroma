@@ -1,13 +1,16 @@
-import { apiErrorText, KromaApiError } from '@kromatv/client';
+import { apiErrorBody, apiErrorText, KromaApiError } from '@kromatv/client';
 import type { Translate } from '@kromatv/i18n';
-import { z } from 'zod';
 import { passProfileBiometricGate } from '#mobile/lib/biometric-gate';
 import { ownerOf } from '#mobile/lib/offline/account-folder';
-import { checkOfflinePin, keepOfflinePin, knowsOfflinePin } from '#mobile/lib/offline/offline-pin';
+import {
+  checkOfflinePin,
+  keepOfflinePin,
+  knowsOfflinePin,
+  type PinVerdict,
+} from '#mobile/lib/offline/offline-pin';
 import { isUnreachable } from '#mobile/lib/offline/reach';
 import type { AuthSession } from '#mobile/lib/session';
 import {
-  deletePinBehindBiometrics,
   isBiometricUnlockEnabled,
   type MobileAccount,
   readPinBehindBiometrics,
@@ -26,7 +29,7 @@ export type Phase =
 export interface EnterSavedDeps {
   session: Pick<
     AuthSession,
-    'switchAccount' | 'enterOffline' | 'relockAccount' | 'forgetAccount' | 'selectServer'
+    'switchAccount' | 'openKept' | 'relockAccount' | 'forgetAccount' | 'selectServer'
   >;
   t: Translate;
   /** Whether a server answered the gate's probe; undefined while it is asked. */
@@ -38,12 +41,13 @@ export interface EnterSavedDeps {
   setPhase(phase: Phase): void;
 }
 
-const PinGate = z.object({ pinRequired: z.literal(true) });
-
-interface Attempt {
+interface Typed {
   account: MobileAccount;
-  withPin?: string;
+  pin: string;
 }
+
+const isOffline = (deps: EnterSavedDeps, { serverUrl }: MobileAccount) =>
+  deps.online(serverUrl) === false;
 
 async function vaultedPin(deps: EnterSavedDeps, account: MobileAccount): Promise<string | null> {
   const { serverUrl, user } = account;
@@ -59,23 +63,13 @@ function showPad(deps: EnterSavedDeps, account: MobileAccount): void {
   deps.setPhase({ kind: 'pin', account });
 }
 
-async function askForPin(deps: EnterSavedDeps, account: MobileAccount): Promise<void> {
-  const stored = await vaultedPin(deps, account);
-  if (stored) {
-    try {
-      await deps.session.switchAccount(account, stored);
-      void keepOfflinePin(ownerOf(account), stored);
-      deps.enterApp();
-      return;
-    } catch {
-      // The PIN changed since it was stored.
-      void deletePinBehindBiometrics(account.serverUrl, account.user.id);
-    }
-  }
-  showPad(deps, account);
+function refuse(deps: EnterSavedDeps, why: string): void {
+  deps.setBusy(null);
+  deps.setPin('');
+  deps.setError(why);
 }
 
-function keepTypedPin(account: MobileAccount, pin: string): void {
+function keepTypedPin({ account, pin }: Typed): void {
   const { serverUrl, user } = account;
   void keepOfflinePin(ownerOf(account), pin);
   void isBiometricUnlockEnabled(serverUrl, user.id).then(
@@ -91,100 +85,69 @@ function fallBackToPassword(deps: EnterSavedDeps, account: MobileAccount): void 
     username: account.user.username,
     avatarUrl: account.user.avatarUrl ?? null,
   });
-  deps.setError(deps.t('auth.sessionExpiredHint'));
+  refuse(deps, deps.t('auth.sessionExpiredHint'));
 }
 
-async function openOffline(
-  deps: EnterSavedDeps,
-  account: MobileAccount,
-  pin?: string,
-): Promise<void> {
-  await deps.session.enterOffline(account, pin);
+async function openNow(deps: EnterSavedDeps, account: MobileAccount, pin?: string): Promise<void> {
+  await deps.session.openKept(account, pin);
   deps.enterApp();
 }
 
-async function checkTypedPin(
-  deps: EnterSavedDeps,
-  account: MobileAccount,
-  pin: string,
-): Promise<void> {
-  const verdict = await checkOfflinePin(ownerOf(account), pin);
-  if (verdict === 'match') {
-    await openOffline(deps, account, pin);
-    return;
-  }
-  deps.setBusy(null);
-  deps.setPin('');
-  deps.setError(deps.t(verdict === 'mismatch' ? 'auth.pinIncorrect' : 'offline.pinNeedsServer'));
-}
-
-async function unlockWithoutServer(deps: EnterSavedDeps, account: MobileAccount): Promise<void> {
+async function unlock(deps: EnterSavedDeps, account: MobileAccount): Promise<void> {
   const owner = ownerOf(account);
   const vaulted = await vaultedPin(deps, account);
   if (vaulted !== null && (await checkOfflinePin(owner, vaulted)) !== 'mismatch') {
-    await openOffline(deps, account, vaulted);
-    return;
-  }
-  if (await knowsOfflinePin(owner)) {
-    showPad(deps, account);
-    return;
-  }
-  deps.setBusy(null);
-  deps.setError(deps.t('offline.pinNeedsServer'));
-}
-
-async function enterWithoutServer(
-  deps: EnterSavedDeps,
-  { account, withPin }: Attempt,
-): Promise<void> {
-  if (!account.user.hasPin) {
-    await openOffline(deps, account);
-  } else if (withPin === undefined) {
-    await unlockWithoutServer(deps, account);
+    await openNow(deps, account, vaulted);
+  } else if (isOffline(deps, account) && !(await knowsOfflinePin(owner))) {
+    refuse(deps, deps.t('offline.pinNeedsServer'));
   } else {
-    await checkTypedPin(deps, account, withPin);
+    showPad(deps, account);
   }
 }
 
-async function afterRefusal(
-  deps: EnterSavedDeps,
-  { account, withPin }: Attempt,
-  err: KromaApiError,
-): Promise<void> {
-  if (PinGate.safeParse(err.body).success) {
-    await askForPin(deps, account);
-    return;
+const withoutServer = ({ t }: EnterSavedDeps, verdict: PinVerdict) =>
+  t(verdict === 'mismatch' ? 'auth.pinIncorrect' : 'offline.pinNeedsServer');
+
+function whyNot(deps: EnterSavedDeps, error: unknown, verdict: PinVerdict): string {
+  if (isUnreachable(error)) {
+    return withoutServer(deps, verdict);
   }
-  deps.setBusy(null);
-  if (withPin === undefined) {
-    fallBackToPassword(deps, account);
-    return;
-  }
-  deps.setPin('');
-  deps.setError(apiErrorText(err, deps.t('auth.pinIncorrect')));
+  return error instanceof KromaApiError
+    ? apiErrorText(error, deps.t('auth.pinIncorrect'))
+    : deps.t('auth.loginFailed');
 }
 
-async function enterWithServer(deps: EnterSavedDeps, attempt: Attempt): Promise<void> {
-  const { account, withPin } = attempt;
+async function askServer(deps: EnterSavedDeps, typed: Typed, verdict: PinVerdict): Promise<void> {
   try {
-    await deps.session.switchAccount(account, withPin);
-  } catch (err) {
-    if (isUnreachable(err)) {
-      await enterWithoutServer(deps, attempt);
-    } else if (err instanceof KromaApiError) {
-      await afterRefusal(deps, attempt, err);
+    await deps.session.switchAccount(typed.account, typed.pin);
+  } catch (error) {
+    if (apiErrorBody(error).tokenInvalid) {
+      fallBackToPassword(deps, typed.account);
     } else {
-      deps.setBusy(null);
-      deps.setError(deps.t('auth.loginFailed'));
+      refuse(deps, whyNot(deps, error, verdict));
     }
     return;
   }
-  if (withPin !== undefined) {
-    keepTypedPin(account, withPin);
-  }
+  keepTypedPin(typed);
   deps.enterApp();
 }
 
+async function checkTypedPin(deps: EnterSavedDeps, typed: Typed): Promise<void> {
+  const { account, pin } = typed;
+  const verdict = await checkOfflinePin(ownerOf(account), pin);
+  if (verdict === 'match') {
+    keepTypedPin(typed);
+    await openNow(deps, account, pin);
+  } else if (isOffline(deps, account)) {
+    refuse(deps, withoutServer(deps, verdict));
+  } else {
+    await askServer(deps, typed, verdict);
+  }
+}
+
+/** Opens a remembered profile on what the phone kept of it, behind its device
+ *  lock and its PIN. The server signs it in meanwhile, and is waited for only
+ *  to check a PIN that the phone does not know. */
 export async function enterSavedAccount(
   deps: EnterSavedDeps,
   account: MobileAccount,
@@ -192,15 +155,20 @@ export async function enterSavedAccount(
 ): Promise<void> {
   deps.setBusy(withPin === undefined ? keyOf(account) : 'pin');
   deps.setError(null);
-  const offline = deps.online(account.serverUrl) === false;
+  if (withPin !== undefined) {
+    await checkTypedPin(deps, { account, pin: withPin });
+    return;
+  }
   // The server keeps its PIN check on the credential, so a gate reached by a cold start still
   // holds a verified token: it is relocked before it is spent.
-  if (withPin === undefined && !offline) {
-    await deps.session.relockAccount(account).catch(() => undefined);
+  if (!isOffline(deps, account)) {
+    void deps.session.relockAccount(account).catch(() => undefined);
   }
   if (!(await passProfileBiometricGate(account, deps.t('auth.faceUnlock')))) {
     deps.setBusy(null);
-    return;
+  } else if (account.user.hasPin) {
+    await unlock(deps, account);
+  } else {
+    await openNow(deps, account);
   }
-  await (offline ? enterWithoutServer : enterWithServer)(deps, { account, withPin });
 }

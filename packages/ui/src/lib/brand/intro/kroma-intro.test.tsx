@@ -1,9 +1,9 @@
 import type { GlFilmViewProps } from '@kromatv/gl-film';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { AccessibilityInfo } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LENGTH, OPENS } from '#ui/lib/brand/light/score';
+import { LENGTH, OPENS, RESTS } from '#ui/lib/brand/light/score';
 import { layout } from '#ui/testing';
 import { fakeTimers, pass } from '#ui/timers.fixture';
 import { usePageShown } from './page-shown.hook';
@@ -211,7 +211,7 @@ describe('the brand film over the app', () => {
   });
 
   it('waits for the app, and may end shortly after it is ready', () => {
-    const { appIsReady } = begin();
+    const { onDone, appIsReady } = begin();
     pass(9000);
     const waiting = film.props?.mayEnd;
 
@@ -220,6 +220,7 @@ describe('the brand film over the app', () => {
 
     expect(waiting).toBe(false);
     expect(film.props?.mayEnd).toBe(true);
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('opens onto an app that is still not ready after twelve seconds', () => {
@@ -244,8 +245,11 @@ describe('the brand film over the app', () => {
     appIsReady();
 
     pass(400);
-    pass(LENGTH * 1000 + 1500);
+    pass(LENGTH * 1000 + 1400);
+    const early = onDone.mock.calls.length;
+    pass(100);
 
+    expect(early).toBe(0);
     expect(onDone).toHaveBeenCalledOnce();
   });
 });
@@ -293,6 +297,109 @@ describe('a device that cannot show the brand film', () => {
 
     expect([waiting, shown]).toEqual([0, 1]);
     expect(onDone).toHaveBeenCalledOnce();
+  });
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function openAgain() {
+  cleanup();
+  film.props = null;
+  const intro = open();
+  loaded();
+  pass(0);
+  return intro;
+}
+
+describe('the openings of a day', () => {
+  it('play the whole film once, then begin where the logo stands, in silence', () => {
+    begin();
+    pass(0);
+
+    openAgain();
+
+    expect(film.props?.begun).toBe(Date.now() - RESTS * 1000);
+    expect(play).toHaveBeenCalledOnce();
+    expect(audio?.preload).toBe('none');
+  });
+
+  it('play the whole film again the next day', () => {
+    begin();
+    pass(0);
+    vi.setSystemTime(NOW + DAY_MS);
+
+    openAgain();
+    const waiting = film.props?.begun;
+    hearing(0);
+
+    expect(waiting).toBeNull();
+    expect(film.props?.begun).toBe(Date.now());
+  });
+
+  it('keep the whole film for the next one when it never began', () => {
+    open();
+    pass(0);
+    press('Enter');
+
+    openAgain();
+
+    expect(film.props?.begun).toBeNull();
+  });
+
+  it('wait for the app at the logo', () => {
+    begin();
+    pass(0);
+    const { appIsReady } = openAgain();
+    pass(3000);
+    const waiting = film.props?.mayEnd;
+
+    appIsReady();
+    pass(400);
+
+    expect(waiting).toBe(false);
+    expect(film.props?.mayEnd).toBe(true);
+  });
+
+  it('open at once onto an app that was ready before the film', () => {
+    begin();
+    pass(0);
+    cleanup();
+    const { appIsReady } = open();
+
+    appIsReady();
+    pass(400);
+    const beforeTheFilm = film.props?.mayEnd;
+    loaded();
+    pass(0);
+
+    expect(beforeTheFilm).toBe(true);
+    expect(film.props?.begun).toBe(Date.now() - RESTS * 1000);
+  });
+
+  it('play the whole film on a device that keeps nothing', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('no storage');
+      },
+      setItem: () => {
+        throw new Error('no storage');
+      },
+    });
+    begin();
+    pass(0);
+
+    openAgain();
+
+    expect(film.props?.begun).toBeNull();
+  });
+
+  it('can be asked for one by one', () => {
+    render(<KromaIntro isWhole={false} isAppReady={false} onDone={vi.fn()} />);
+
+    loaded();
+    pass(0);
+
+    expect(film.props?.begun).toBe(NOW - RESTS * 1000);
   });
 });
 

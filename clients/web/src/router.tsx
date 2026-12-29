@@ -1,4 +1,5 @@
 import { commit, version } from 'virtual:build-info';
+import { i18n } from '@kromatv/core';
 import { createRouter as createTanStackRouter } from '@tanstack/react-router';
 import { openAtSignIn } from '#web/app/sign-in-ahead';
 import { NotFound, RouteError } from '#web/features/errors/error-page.component';
@@ -32,6 +33,8 @@ export async function getRouter() {
     defaultPendingMs: 150,
     defaultPendingMinMs: 0,
   });
+  router.subscribe('onBeforeNavigate', () => i18n.opening());
+  router.subscribe('onResolved', () => i18n.drawn());
   await nextTask();
   if (inBrowser) {
     openAtSignIn(router);
