@@ -4,17 +4,20 @@ import { prepareShaka } from '#web/features/playback/engine/shaka-engine';
 
 const SETTLED_MS = 3000;
 
-const PAGES = ['/movies/$id', '/shows/$id', '/watch/$id'] as const;
+const READER_PAGES = '/_app/';
 
-/** Fetches the code of the pages of a title and of the player once the page the
- * app opened on has settled, so that the first title opened waits for none of it. */
+/** Fetches the code of the reader's pages and of the player once the page the app
+ * opened on has settled, so that the first opening of each waits for none of it. */
 export function usePagesAtHand(): void {
   const router = useRouter();
   useEffect(() => {
     const timer = setTimeout(() => {
       prepareShaka();
-      for (const page of PAGES) {
-        void router.loadRouteChunk(router.routesByPath[page])?.catch(() => undefined);
+      const pages = Object.values(router.routesById).filter(({ id }) =>
+        id.startsWith(READER_PAGES),
+      );
+      for (const page of pages) {
+        void router.loadRouteChunk(page)?.catch(() => undefined);
       }
     }, SETTLED_MS);
     return () => clearTimeout(timer);
