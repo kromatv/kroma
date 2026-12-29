@@ -631,7 +631,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-79** (AGREED) - A file belongs to one source. A source whose folder holds a folder of <sub>[README.md](library/README.md)</sub>
 - **LIB-80** (SHIPPED) - In a show source, a name the `SxxEyy` and `NxNN` forms miss still <sub>[README.md](library/README.md)</sub>
 - **LIB-81** (SHIPPED) - In a show source, a file whose name carries no episode number is left <sub>[README.md](library/README.md)</sub>
-- **LIB-82** (SHIPPED) - A title's text is shown in the reader's language one field at a time. <sub>[README.md](library/README.md)</sub>
+- **LIB-82** (SHIPPED) - A title's text is shown in the reader's language one field at a time, <sub>[README.md](library/README.md)</sub>
 - **LIB-83** (SHIPPED) - A person who manages the library can write a film's or a show's name, <sub>[README.md](library/README.md)</sub>
 - **LIB-84** (SHIPPED) - A film or a show takes its name, summary, year and genres from the <sub>[README.md](library/README.md)</sub>
 - **LIB-85** (SHIPPED) - **A match named in the `.nfo` file.** A film's or a show's `.nfo` file <sub>[README.md](library/README.md)</sub>
@@ -678,6 +678,8 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-126** (SHIPPED) - A show's `tvshow.nfo` file (LIB-84) names its seasons in <sub>[README.md](library/README.md)</sub>
 - **LIB-127** (SHIPPED) - A film or a show shows the crew a person writes, its directors aside <sub>[README.md](library/README.md)</sub>
 - **LIB-128** (SHIPPED) - A title's page names the people behind it in one row, on every device: <sub>[README.md](library/README.md)</sub>
+- **LIB-129** (SHIPPED) - A person who manages the library can give each library a language, and <sub>[README.md](library/README.md)</sub>
+- **LIB-130** (SHIPPED) - A change to a library's languages shows at once. It fetches nothing <sub>[README.md](library/README.md)</sub>
 
 ## MEDIA - [media](media/)
 

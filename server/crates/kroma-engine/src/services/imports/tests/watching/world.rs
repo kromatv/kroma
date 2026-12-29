@@ -105,6 +105,7 @@ fn a_source(disk: &TempDir, folder: &str, kind: &str) -> LibraryDef {
         kind: kind.into(),
         folders: vec![at(disk, folder)],
         auto_scan: true,
+        languages: Default::default(),
     }
 }
 

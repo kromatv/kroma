@@ -2,6 +2,7 @@
   "error.librariesLeftOut": "In dieser Liste fehlen Bibliotheken dieses Servers: {libraries}. Lass jede davon mit der ID in Klammern in der Liste. Um eine Bibliothek zu entfernen, lösche sie.",
   "error.librariesNotAList": "Die Einstellung „libraries“ muss eine Liste von Bibliotheken sein.",
   "error.libraryFoldersShared": "Die Bibliothek {library} hat bereits Dateien in diesen Ordnern. Eine Datei gehört zu genau einer Bibliothek: Wähle andere Ordner oder ändere die von {library}.",
+  "error.libraryLanguageUnknown": "Titel können nicht in dieser Sprache angezeigt werden. Wähle eine aus der Liste.",
   "error.libraryListUnreadable": "KROMA kann die Bibliotheksliste dieses Servers nicht lesen. Speichere die Einstellung „libraries“ erneut, um fortzufahren.",
   "error.libraryListUnreadableKeep": "KROMA kann die Bibliotheksliste dieses Servers nicht lesen. Deine Bibliotheken bleiben unverändert. Speichere die Einstellung „libraries“ erneut und lass jede Bibliothek mit der ID in Klammern in der Liste: {libraries}.",
   "error.libraryNotFound": "Bibliothek nicht gefunden"

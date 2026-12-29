@@ -22,7 +22,8 @@ function useLibraries() {
     }
   };
   const manage = async (lib: AdminLibrary) => {
-    if (await ManageLibraryModal.call({ lib })) {
+    const languages = poll.data?.languages ?? [];
+    if (await ManageLibraryModal.call({ lib, languages })) {
       await reload();
     }
   };
