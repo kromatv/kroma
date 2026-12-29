@@ -5,49 +5,19 @@ on:
     branches: [ci/modules-cache-trial]
 
 permissions:
-  contents: read
+  actions: write
 
 jobs:
-  modules:
-    name: Trial (${{ matrix.legs }})
+  tidy:
+    name: Remove the trial's caches
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        legs: ['crates', 'components audit']
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          filter: blob:none
-          persist-credentials: false
-      - run: git clone --depth 1 https://github.com/kromatv/modules ../modules
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version-file: .bun-version
-          no-cache: true
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-      - run: bun install --frozen-lockfile
-      - run: bun run ci sdk stage --version 0.0.0-ci.${{ github.run_number }}
-      - run: echo "dir=$(realpath ../modules)" >> "$GITHUB_OUTPUT"
-        id: modules
-      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
-        with:
-          workspaces: ../modules/modules/lib
-          cache-directories: ${{ steps.modules.outputs.dir }}/target/kmod
-          cache-all-crates: true
-          shared-key: trial-${{ matrix.legs == 'crates' && 'crates' || 'components' }}
-      - name: Run
-        env:
-          LEGS: ${{ matrix.legs }}
-        run: |
-          for leg in $LEGS; do
-            s=$SECONDS
-            bun run ci sdk modules "$leg" --dir ../modules
-            echo "TRIAL $leg $((SECONDS - s)) s"
-            du -sh ../modules/target/kmod
+      - run: |
+          gh cache list --limit 100 --json key,ref,sizeInBytes,lastAccessedAt --jq '.[]|[(.sizeInBytes/1e6|floor),.key,.ref,.lastAccessedAt]|@tsv'
+          gh cache list --limit 100 --ref refs/heads/ci/modules-cache-trial --json id --jq '.[].id' | while read -r id; do
+            gh cache delete "$id"
           done
-          du -h --max-depth=3 ../modules/target/kmod | sort -h | tail -25
