@@ -2,6 +2,7 @@ use super::candidates::{Slot, CANDIDATES_FRESH_FOR_MS};
 use super::{Inputs, Key, Recalled, Shelf, Stamp, FRESH_FOR_MS, KEPT_FOR_MS};
 use crate::db::HomeActivity;
 use crate::services::sections::context::PartOfDay;
+use crate::services::sections::ArrangedHome;
 
 fn inputs() -> Inputs {
     Inputs {
@@ -17,7 +18,7 @@ fn inputs() -> Inputs {
         moved: 0,
         day: 0,
         part_of_day: PartOfDay::Morning,
-        show_recent: true,
+        rows: ArrangedHome::default(),
         thresholds: crate::model::WatchThresholds::default(),
     }
 }

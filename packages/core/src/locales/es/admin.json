@@ -359,7 +359,6 @@
   "admin.setupLineModules": "Elige los módulos que ejecuta este servidor.",
   "admin.setupLinePeople": "Invita a tu familia y a tus amigos.",
   "admin.setupLinePrivacy": "Elige si este servidor envía estadísticas anónimas.",
-  "admin.showRecentHome": "Mostrar lo último añadido en la pantalla de inicio",
   "admin.statAudioTrack": "Pista de audio",
   "admin.statBitrate": "Tasa de bits",
   "admin.statInvites": "Invitaciones",

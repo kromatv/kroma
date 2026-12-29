@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::model::{Layout, Section};
 
+use super::arranged::ArrangedHome;
 use super::board::{Board, Draft};
 use super::shelves;
 
@@ -18,12 +19,11 @@ use shapes::draw_each_shape_once;
 
 const MAX_SECTIONS: usize = 18;
 
-fn plan(board: &Board, show_recent: bool, named: Vec<Draft>) -> Vec<Draft> {
+fn plan(board: &Board, named: Vec<Draft>) -> Vec<Draft> {
     let mut because = board.because().into_iter();
     let mut genres = board.genres().into_iter();
     let mut people = board.people().into_iter();
     let mut themes = board.themes().into_iter();
-    let recent = |row: Option<Draft>| row.filter(|_| show_recent);
 
     let mut rows: Vec<Option<Draft>> = vec![
         board.hero(),
@@ -33,10 +33,10 @@ fn plan(board: &Board, show_recent: bool, named: Vec<Draft>) -> Vec<Draft> {
         board.trending(),
         genres.next(),
         board.spotlight(),
-        recent(board.recent_movies()),
+        board.recent_movies(),
         people.next(),
         themes.next(),
-        recent(board.recent_shows()),
+        board.recent_shows(),
         genres.next(),
         board.saved(),
     ];
@@ -188,12 +188,16 @@ impl<'a, 'b> Page<'a, 'b> {
 /// The ordered, de-duplicated page for one viewer. Infallible: a row that
 /// fails or comes up thin is simply not there.
 #[tracing::instrument(level = "trace", skip_all)]
-pub(super) fn compose(board: &Board, show_recent: bool) -> Vec<Section> {
-    let drafts = on_disk(board, plan(board, show_recent, named(board)));
-    let mut rows = in_order(board, Page::new(board).lay(&drafts));
+pub(super) fn compose(board: &Board, arranged: &ArrangedHome) -> Vec<Section> {
+    let drafts = on_disk(board, arranged.arrange(plan(board, named(board))));
+    let mut rows = Page::new(board).lay(&drafts);
+    if !arranged.is_ordered() {
+        rows = in_order(board, rows);
+    }
     rows.truncate(MAX_SECTIONS);
     let mut sections = hydrated(board, rows);
     draw_each_shape_once(&mut sections);
+    sections.extend(arranged.left_bare());
     sections
 }
 
@@ -211,7 +215,7 @@ fn in_order<'d>(board: &Board, rows: Vec<Row<'d>>) -> Vec<Row<'d>> {
 /// each its kind and the titles at its head. What nobody dated is left out: the
 /// rows written by hand, by a model or by a module.
 pub(super) fn past(board: &Board) -> Vec<(String, Vec<String>)> {
-    let mut drafts = plan(board, true, Vec::new());
+    let mut drafts = plan(board, Vec::new());
     for draft in &mut drafts {
         if let Some(show) = shelves::newest(&draft.id) {
             draft.ids = board.newest_then(show);

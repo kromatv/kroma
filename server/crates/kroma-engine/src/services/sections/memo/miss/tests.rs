@@ -1,6 +1,8 @@
 use super::super::store_tests::stamp;
 use super::super::{Inputs, Key, Recalled, Shelf, KEPT_FOR_MS};
 use super::Miss;
+use crate::modules::Arrangement;
+use crate::services::sections::ArrangedHome;
 
 fn base() -> Inputs {
     stamp(0).inputs
@@ -67,7 +69,10 @@ fn the_catalogue_alone_is_missed_as_catalogue_and_the_viewer_comes_first() {
 #[test]
 fn a_setting_alone_is_missed_as_settings() {
     let hidden = Inputs {
-        show_recent: false,
+        rows: ArrangedHome(Arrangement {
+            hidden: vec!["recent".into()],
+            ..Arrangement::default()
+        }),
         ..base()
     };
 

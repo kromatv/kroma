@@ -28,6 +28,7 @@ export type AdminPath =
   | '/admin/features'
   | '/admin/general'
   | '/admin/history'
+  | '/admin/home'
   | '/admin/import'
   | '/admin/jobs'
   | '/admin/libraries'

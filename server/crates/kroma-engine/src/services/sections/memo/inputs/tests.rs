@@ -86,5 +86,5 @@ fn a_recent_rows_setting_that_is_no_yes_or_no_reads_as_shown() {
 
     let inputs = Inputs::read(&state, &user, 0).unwrap();
 
-    assert!(inputs.show_recent);
+    assert_eq!(inputs.rows, ArrangedHome::default());
 }

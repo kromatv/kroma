@@ -46,10 +46,11 @@ pub fn note_shown(
     let head = head_of_for_you(sections);
     let day = now_ms().div_euclid(DAY_MS);
     let page = browse.map_or("home", Browse::name);
-    if sections.is_empty() || !state.home.noted.first_today((user_id, page), (day, &head)) {
+    let bare = sections.iter().all(|section| section.items.is_empty());
+    if bare || !state.home.noted.first_today((user_id, page), (day, &head)) {
         return None;
     }
-    let rows: Vec<RowHead> = sections.iter().map(row_of).collect();
+    let rows: Vec<RowHead> = sections.iter().filter(|section| !section.items.is_empty()).map(row_of).collect();
     let on = PageShown { user_id: user_id.to_string(), page: page.to_string(), day };
     let pool = state.db.clone();
     Some(tokio::task::spawn_blocking(move || {
