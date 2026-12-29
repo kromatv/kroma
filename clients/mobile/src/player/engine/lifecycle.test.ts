@@ -20,7 +20,7 @@ beforeEach(resetEngineFixture);
 describe('playback engine lifecycle', () => {
   it('ignores delayed native readiness and controls after shutdown', async () => {
     const { result } = open(60);
-    await waitFor(() => expect(player().replaceAsync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(player().currentTime).toBe(60));
     act(() => result.current.shutdown());
     await reachReady();
     act(() => {
@@ -35,7 +35,7 @@ describe('playback engine lifecycle', () => {
       player().emit('playToEnd', {});
     });
     expect(player().play).not.toHaveBeenCalled();
-    expect(player().currentTime).toBe(0);
+    expect(player().currentTime).toBe(60);
     expect(player().playbackRate).toBe(1);
     expect(player().muted).toBe(true);
     expect(player().staysActiveInBackground).toBe(false);

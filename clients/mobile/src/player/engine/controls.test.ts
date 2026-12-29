@@ -210,7 +210,7 @@ describe('choosing the sound of a stream', () => {
     act(() => result.current.setFilter('off'));
     await waitFor(() => expect(result.current.mode).toBe('direct'));
 
-    expect(log).toEqual(['open hls://itm_1@60', 'open stream://itm_1']);
+    expect(log).toEqual(['open hls://itm_1@60', 'open stream://itm_1', 'currentTime=900']);
     expect(result.current.filter).toBe('off');
   });
 
@@ -244,7 +244,7 @@ describe('choosing the quality of a stream', () => {
     act(() => result.current.setQuality('auto'));
     await waitFor(() => expect(result.current.mode).toBe('direct'));
 
-    expect(log).toEqual(['open hls://itm_1@60', 'open stream://itm_1']);
+    expect(log).toEqual(['open hls://itm_1@60', 'open stream://itm_1', 'currentTime=900']);
     expect([smaller, result.current.quality]).toEqual(['720p', 'auto']);
   });
 

@@ -4,11 +4,14 @@ import { listenToPlayback, removeAll, whileLive } from './listeners';
 import { isAtEnd, playedOn, STARTED_AFTER_SEC } from './native-clock';
 import { clockOf, type EngineRig, isLive, nativeTrackKey, patchCore, patchPlayer } from './types';
 
-function applyPendingSeek({ player, core }: EngineRig): void {
-  if (core.pendingSeek !== null) {
-    patchPlayer(player, { currentTime: core.pendingSeek });
-    patchCore(core, { elSec: core.pendingSeek, pendingSeek: null });
+function settlePendingSeek({ player, core }: EngineRig): void {
+  if (core.pendingSeek === null) {
+    return;
   }
+  if (player.currentTime < STARTED_AFTER_SEC) {
+    patchPlayer(player, { currentTime: core.pendingSeek });
+  }
+  patchCore(core, { elSec: core.pendingSeek, pendingSeek: null });
 }
 
 function resume({ player, core }: EngineRig): void {
@@ -25,7 +28,7 @@ function onReady(rig: EngineRig): void {
   if (localUri) {
     show({ localAudio: player.availableAudioTracks });
   }
-  applyPendingSeek(rig);
+  settlePendingSeek(rig);
   if (core.mode === 'direct' && player.duration > 0) {
     show({ dur: player.duration });
   }

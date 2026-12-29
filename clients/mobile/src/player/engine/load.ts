@@ -12,6 +12,7 @@ import {
   isLive,
   nextLoadId,
   patchCore,
+  patchPlayer,
   positionOf,
 } from './types';
 
@@ -60,6 +61,12 @@ async function settleStart({ core, show }: EngineRig, absSec: number, id: number
   }
 }
 
+function askForPlace({ player, core }: EngineRig): void {
+  if (core.pendingSeek !== null) {
+    patchPlayer(player, { currentTime: core.pendingSeek });
+  }
+}
+
 /** Opens the title at `absSec` in the mode the core holds. A master starts at
  * its real keyframe, resolved first, so the absolute clock stays honest. One the
  * server got ready opens while its start is resolved, which is known before its
@@ -91,6 +98,7 @@ export async function load(rig: EngineRig, absSec: number): Promise<void> {
   show({ mode, cur: at, buffered: at });
   void settleStart(rig, absSec, id);
   await attach(rig, uri, id);
+  askForPlace(rig);
 }
 
 /** Opens the title again where it stands, for a change only a new source brings. */
