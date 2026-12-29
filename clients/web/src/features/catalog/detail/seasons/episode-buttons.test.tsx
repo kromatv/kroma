@@ -148,4 +148,12 @@ describe("the buttons of an episode's row", () => {
     expect(onToggleWatched).toHaveBeenCalledOnce();
     expect(onPlay).not.toHaveBeenCalled();
   });
+
+  it('leaves that button out of a narrow window, where the menu holds it', () => {
+    windowWidth(390);
+    rowOf({ watched: true });
+
+    expect(screen.queryByRole('button', { name: 'Mark as unwatched' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'More actions' })).toBeTruthy();
+  });
 });
