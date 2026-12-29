@@ -51,7 +51,7 @@ run whisper sh -c "$F/ffmpeg -hide_banner -i demo2.mkv -vn -map 0:a:0 -ac 1 -ar 
 run hevc-decode $F/ffmpeg -hide_banner -f lavfi -i testsrc2=d=1 -f null -
 run av1-decode-lib sh -c "$F/ffmpeg -hide_banner -decoders | grep -q libdav1d"
 if [ "$ARCH" = x86_64 ]; then
-  run hw-encoders sh -c "$F/ffmpeg -hide_banner -encoders | grep -c 'h264_\(vaapi\|qsv\|nvenc\)' | grep -q 3"
+  run hw-encoders sh -c "$F/ffmpeg -hide_banner -encoders | grep -c ' \(h264\|hevc\)_\(vaapi\|qsv\|nvenc\) ' | grep -qx 6"
   run hwaccels sh -c "$F/ffmpeg -hide_banner -hwaccels | grep -q vaapi"
   run libva-api sh -c "grep -q vaMapBuffer2 $F/../lib/libva.so.2 && grep -q vaGetDisplayDRM $F/../lib/libva-drm.so.2"
 fi

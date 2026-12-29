@@ -1,18 +1,17 @@
-import type { DiscoverDetail, DiscoverType } from '@kromatv/client/discovery';
+import type { DiscoverType } from '@kromatv/client/discovery';
 import type {
   BandAsk,
   BandPage,
   ItemId,
   MediaItem,
-  Show,
-  ShowDetail,
   SectionLayoutRequest,
   ShowId,
-  UpNext,
 } from '@kromatv/client/media';
 import type { QueryClient } from '@kromatv/client/query';
-import { alikeShows, type HomeEntry, tmdbIdOf } from '@kromatv/core';
+import { type HomeEntry, tmdbIdOf } from '@kromatv/core';
 import { queryOptions } from '@tanstack/react-query';
+import { listedShows } from '#web/shared/lib/catalog/listed-shows';
+import { readShowBundle } from '#web/shared/lib/catalog/show-bundle';
 import {
   type MovieCardView,
   type ShowCardView,
@@ -21,20 +20,11 @@ import {
   toShowCardView,
 } from '#web/shared/lib/connection/api';
 
-/** Everything the show-detail page needs, in one cache entry. It's inherently
- * two-stage (the TMDB discover overlay keys off the show's tmdbId, known only
- * after the show loads) and conditional, so unlike the movie page it doesn't
- * decompose into independent `useSuspenseQuery` calls. */
-export interface ShowBundle {
-  detail: ShowDetail;
-  similarShows: Show[];
-  upNext: UpNext | null;
-  discover: DiscoverDetail | null;
-}
-
 /** Query factories capture the API client owned by this router. */
 export function createQueries(client: QueryClient) {
   const asFilm = (item: MediaItem) => toMovieView(client, item);
+  const homeOf = () => client.query.media.homeCards().queryKey;
+  const shows = ['shows', 'view'] as const;
 
   const catalogQueries = {
     moviesView: () =>
@@ -48,7 +38,7 @@ export function createQueries(client: QueryClient) {
 
     showsView: () =>
       queryOptions({
-        queryKey: ['shows', 'view'] as const,
+        queryKey: shows,
         queryFn: async (): Promise<ShowCardView[]> => {
           const c = client;
           return (await c.media.showCards()).map((s) => toShowCardView(c, s));
@@ -71,20 +61,11 @@ export function createQueries(client: QueryClient) {
     showBundle: (id: ShowId) =>
       queryOptions({
         queryKey: [...client.query.media.show(id).queryKey, 'bundle'],
-        queryFn: async (): Promise<ShowBundle> => {
-          const c = client;
-          const [detail, shows] = await Promise.all([c.media.show(id), c.media.showCards()]);
-          const show = detail.show;
-          const tmdbId = tmdbIdOf(show.metadata?.tmdbId);
-          // A viewer without `requests.create` gets a 403.
-          const [upNext, discover] = await Promise.all([
-            c.playback.upNext(show.id).catch(() => null),
-            tmdbId != null
-              ? c.discovery.detail('tv', tmdbId).catch(() => null)
-              : Promise.resolve(null),
-          ]);
-          const similarShows = alikeShows(shows, show);
-          return { detail, similarShows, upNext, discover };
+        queryFn: ({ client: cache }) => {
+          const listed = listedShows(cache, { shows, home: homeOf() }).find(
+            (show) => show.id === id,
+          );
+          return readShowBundle(client, { id, listedAs: tmdbIdOf(listed?.metadata?.tmdbId) });
         },
       }),
 
@@ -117,7 +98,7 @@ export function createQueries(client: QueryClient) {
   const userQueries = {
     home: (layouts: readonly SectionLayoutRequest[]) => client.query.media.homeCards({ layouts }),
 
-    homeOf: () => client.query.media.homeCards().queryKey,
+    homeOf,
 
     bands: (browse: BandPage, ask: BandAsk) => client.query.media.bandCards(browse, ask),
 
@@ -170,6 +151,9 @@ export function createQueries(client: QueryClient) {
     season: (tmdbId: number, season: number) => client.query.discovery.season(tmdbId, season),
 
     trending: (type: DiscoverType, page: number) => client.query.discovery.trending({ type, page }),
+
+    /** The films and the shows trending now, together. */
+    trendingNow: () => client.query.discovery.trending(),
   } as const;
 
   return { catalogQueries, userQueries, serverQueries, discoverQueries };

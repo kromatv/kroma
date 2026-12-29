@@ -63,6 +63,15 @@ describe('an answer asked for ahead', () => {
     expect(await read(HREF)).toBe('asked again');
   });
 
+  it('is held for as long as it was asked to be', async () => {
+    vi.useFakeTimers();
+    void askAhead(PATH, { keptMs: 8000 });
+
+    vi.advanceTimersByTime(8000);
+
+    expect(await read(HREF)).toBe('asked again');
+  });
+
   it.each([
     ['refused', async () => new Response('busy', { status: 503 })],
     ['lost on the way', async () => Promise.reject(new TypeError('Failed to fetch'))],

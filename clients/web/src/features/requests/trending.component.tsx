@@ -27,7 +27,7 @@ const s = styles({
   },
   fadeIn: {
     animationKeyframes: 'fade-in',
-    animationDuration: '300ms',
+    animationDuration: 'var(--dur-base)',
     animationTimingFunction: 'var(--ease-out)',
   },
 });

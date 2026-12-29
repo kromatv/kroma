@@ -22,7 +22,7 @@ const s = styles({
     minWidth: 0,
     pb: 80,
     animationKeyframes: 'fade-in',
-    animationDuration: '400ms',
+    animationDuration: 'var(--dur-base)',
     animationTimingFunction: 'ease',
   },
 });

@@ -5,7 +5,7 @@ import { browseSort, validateBrowseSearch } from '#web/features/catalog/browse/b
 import { placeBands } from '#web/features/catalog/browse/browse-bands';
 import { HomeSectionView } from '#web/features/catalog/home/home-sections.component';
 import { SpotlightInset } from '#web/features/catalog/home/spotlight-band.component';
-import type { GridInsert } from '#web/features/catalog/use-grid-inserts.hook';
+import type { GridInsert } from '#web/features/catalog/use-grid-breaks.hook';
 import { isAuthed } from '#web/shared/lib/connection/api';
 import type { WebRuntime } from '#web/shared/lib/providers/create-web-runtime';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
@@ -24,8 +24,8 @@ function bandsQuery(runtime: WebRuntime, page: BandPage, sort: SortMode) {
   return runtime.queries.userQueries.bands(page, { sort, day: viewerDay() });
 }
 
-/** Reads the titles of `page` before it opens, and its sections when the
- * server has any. */
+/** Reads the titles of `page` before it opens and works out what it shows of
+ * them, and reads its sections when the server has any. */
 export async function loadBrowse(
   runtime: WebRuntime,
   page: BandPage,
@@ -36,11 +36,17 @@ export async function loadBrowse(
   }
   const { queryClient, queries } = runtime;
   const { moviesView, showsView } = queries.catalogQueries;
-  const bands = bandsQuery(runtime, page, browseSort(validateBrowseSearch(search)));
+  const asked = validateBrowseSearch(search);
+  const bands = bandsQuery(runtime, page, browseSort(asked));
+  const ahead = import('#web/features/catalog/browse/browse-ahead');
   await Promise.all([
     page === 'movies'
-      ? queryClient.query({ ...moviesView(), staleTime: 'static' })
-      : queryClient.query({ ...showsView(), staleTime: 'static' }),
+      ? queryClient
+          .query({ ...moviesView(), staleTime: 'static' })
+          .then(async (films) => (await ahead).drawFilms(films, asked))
+      : queryClient
+          .query({ ...showsView(), staleTime: 'static' })
+          .then(async (shows) => (await ahead).drawShows(shows, asked)),
     queryClient.query(bands).catch(() => null),
   ]);
 }
