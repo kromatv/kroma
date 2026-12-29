@@ -23,8 +23,10 @@ describe('what else a director directed', () => {
     expect(others(film('heat'), film('ali'), produced)).toEqual(['ali']);
   });
 
-  it('keeps a title that says nothing of its crew', () => {
-    expect(others(film('thief', metadata({ crew: null })))).toEqual(['thief']);
+  it('keeps a title that says nothing of its crew, or nothing at all', () => {
+    const unknown: SearchHit = { type: 'movie', item: mediaItem('blackhat', { metadata: null }) };
+
+    expect(others(film('thief', metadata({ crew: null })), unknown)).toEqual(['thief', 'blackhat']);
   });
 
   it('takes in the series they directed, and none of their episodes', () => {
