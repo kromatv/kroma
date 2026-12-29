@@ -1,5 +1,5 @@
 import { SettingsSection } from '@kromatv/app';
-import { commitLabel, formatBuildDate, localeLabel, LOCALES, repoLabel } from '@kromatv/core';
+import { commitLabel, localeLabel, LOCALES, repoLabel } from '@kromatv/core';
 import { SettingLine } from '@kromatv/module-sdk';
 import { useFormat } from '@kromatv/ui';
 import { type IconName, ListRow, styles, Switch, ThemeSwitch } from '@kromatv/ui/kit';
@@ -8,6 +8,7 @@ import { useRouter } from 'expo-router';
 import { Alert, Linking, ScrollView } from 'react-native';
 import { AheadLine } from '#mobile/components/downloads/ahead-line.component';
 import { PageHeader } from '#mobile/components/page-header.component';
+import { TimeFormatLine } from '#mobile/components/settings/time-format-line.component';
 import { ValueRow } from '#mobile/components/settings/value-row.component';
 import { Screen } from '#mobile/components/ui';
 import { buildInfo } from '#mobile/lib/build-info';
@@ -81,6 +82,7 @@ function Preferences() {
         value={offered ? localeLabel(t, offered) : locale}
         onPress={() => router.push('/settings/language')}
       />
+      <TimeFormatLine />
       {user?.kids === true ? null : (
         <ListRow.Root onPress={() => router.push('/settings/notifications')}>
           <ListRow.Label>{t('notifications.settings')}</ListRow.Label>
@@ -176,13 +178,13 @@ const visit = (url: string) => () => void Linking.openURL(url).catch(() => undef
 
 function useBuildFacts(): Fact[] {
   const t = useT();
-  const { locale } = useI18n();
+  const format = useFormat();
   const { version, branch, buildDate, repository } = buildInfo;
   return [
     { label: t('about.appVersion'), value: `v${version}` },
     { label: t('about.commit'), value: commitLabel(buildInfo), mono: true },
     { label: t('about.branch'), value: branch, mono: true },
-    { label: t('about.buildDate'), value: formatBuildDate(buildDate, locale) },
+    { label: t('about.buildDate'), value: format.stamp(buildDate) },
     {
       label: t('about.repository'),
       value: repoLabel(repository),

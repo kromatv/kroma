@@ -1,7 +1,7 @@
 import type { BuildInfo } from 'virtual:build-info';
 import type { Health } from '@kromatv/client/media';
-import { commitLabel, formatBuildDate } from '@kromatv/core';
-import { useLocale, useT } from '@kromatv/ui';
+import { commitLabel } from '@kromatv/core';
+import { useFormat, useT } from '@kromatv/ui';
 import { Divider, Row, StatusDot, styles, Text } from '@kromatv/ui/kit';
 import type { ReactNode } from 'react';
 import { clientStamp, serverStamp, stampLabel } from '#web/shared/lib/device/version-stamp';
@@ -39,7 +39,7 @@ function InfoRow({ label, value }: Readonly<{ label: string; value: ReactNode }>
 /** The build this client runs: its version, its commit and when it was made. */
 export function ClientReport({ info }: Readonly<{ info: BuildInfo }>) {
   const t = useT();
-  const locale = useLocale();
+  const format = useFormat();
   const commit = (
     <Text variant="meta" font="mono">
       {commitLabel(info)} · {info.branch}
@@ -51,7 +51,7 @@ export function ClientReport({ info }: Readonly<{ info: BuildInfo }>) {
       <SectionHead title={t('nav.versionClient')} />
       <InfoRow label={t('settings.version')} value={stampLabel(clientStamp(info), t)} />
       <InfoRow label={t('settings.commit')} value={commit} />
-      <InfoRow label={t('settings.builtAt')} value={formatBuildDate(info.buildDate, locale)} />
+      <InfoRow label={t('settings.builtAt')} value={format.stamp(info.buildDate)} />
     </>
   );
 }

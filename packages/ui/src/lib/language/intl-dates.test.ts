@@ -1,18 +1,40 @@
 import { describe, expect, it, vi } from 'vitest';
-import { formatClock, formatElapsed, formatStamp } from './intl-dates';
+import { formatElapsed, formatStamp, formatTime } from './intl-dates';
 import { english, french } from './language.fixture';
 
 const NOW = Date.parse('2024-06-15T12:00:00Z');
 
-describe('formatClock', () => {
-  it('reads the time on a 24-hour clock, as toLocaleTimeString does', () => {
-    const evening = new Date(2024, 5, 15, 20, 5);
-    const morning = new Date(2024, 5, 15, 9, 7);
+const FRENCH = { locale: 'fr', timeFormat: null } as const;
+const ENGLISH = { locale: 'en', timeFormat: null } as const;
 
-    expect(formatClock(evening)).toBe(
-      evening.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false }),
-    );
-    expect(formatClock(morning)).toBe('09:07');
+describe('formatTime', () => {
+  it('writes the hour and the minute, and more when asked', () => {
+    const at = new Date(2024, 5, 15, 20, 5, 9).getTime();
+    const seconds = { hour: '2-digit', minute: '2-digit', second: '2-digit' } as const;
+
+    expect(formatTime(FRENCH, at)).toBe('20:05');
+    expect(formatTime(ENGLISH, new Date(at).toISOString())).toMatch(/^8:05\sPM$/);
+    expect(formatTime(FRENCH, at, seconds)).toBe('20:05:09');
+    expect(formatTime(FRENCH, at, { weekday: 'long', hour: 'numeric' })).toBe('samedi 20 h');
+  });
+
+  it.each([
+    ['fr', '09:07', '9:07 AM'],
+    ['de', '09:07', '9:07 AM'],
+    ['es', '9:07', '9:07 a. m.'],
+  ])('pads the hour in %s as the language does, and never before a.m.', (locale, own, twelve) => {
+    const at = new Date(2024, 5, 15, 9, 7).getTime();
+    const chosen = formatTime({ locale, timeFormat: '12h' }, at);
+    const stamped = formatStamp({ locale, timeFormat: '12h' }, at);
+
+    expect(formatTime({ locale, timeFormat: null }, at)).toBe(own);
+    expect(formatTime({ locale, timeFormat: '24h' }, at)).toBe(own);
+    expect(chosen?.replaceAll(/\s/g, ' ')).toBe(twelve);
+    expect(stamped?.replaceAll(/\s/g, ' ')).toContain(` ${twelve}`);
+  });
+
+  it.each([null, undefined, '', 'not-a-date'])('writes nothing for %j', (at) => {
+    expect(formatTime(FRENCH, at)).toBeNull();
   });
 });
 
@@ -80,15 +102,15 @@ describe('formatStamp', () => {
   it('writes the date and the time of day in the order of the locale', () => {
     const at = new Date(2024, 4, 6, 14, 5).getTime();
 
-    expect(formatStamp('fr', at)).toBe('6 mai 2024, 14:05');
-    expect(formatStamp('en', at)).toMatch(/^May 6, 2024, 2:05\sPM$/);
+    expect(formatStamp(FRENCH, at)).toBe('6 mai 2024, 14:05');
+    expect(formatStamp(ENGLISH, at)).toMatch(/^May 6, 2024, 2:05\sPM$/);
   });
 
   it('writes nothing for a moment it does not have or cannot read', () => {
-    expect(formatStamp('fr', null)).toBeNull();
-    expect(formatStamp('fr', undefined)).toBeNull();
-    expect(formatStamp('fr', '')).toBeNull();
-    expect(formatStamp('fr', 'not-a-date')).toBeNull();
+    expect(formatStamp(FRENCH, null)).toBeNull();
+    expect(formatStamp(FRENCH, undefined)).toBeNull();
+    expect(formatStamp(FRENCH, '')).toBeNull();
+    expect(formatStamp(FRENCH, 'not-a-date')).toBeNull();
   });
 });
 
@@ -132,8 +154,8 @@ describe('an engine without the Intl constructors', () => {
   it('falls back to plain ISO when no date formatter builds', async () => {
     await withBroken('DateTimeFormat', (dates) => {
       expect(dates.formatElapsed(french, '2024-05-06T12:00:00Z', NOW)).toBe('2024-05-06');
-      expect(dates.formatStamp('fr', '2024-05-06T12:00:00Z')).toBe('2024-05-06 12:00');
-      expect(dates.formatClock(new Date(2024, 5, 15, 9, 5))).toBe('09:05');
+      expect(dates.formatStamp(FRENCH, '2024-05-06T12:00:00Z')).toBe('2024-05-06 12:00');
+      expect(dates.formatTime(FRENCH, new Date(2024, 5, 15, 9, 5).getTime())).toBe('09:05');
     });
   });
 });

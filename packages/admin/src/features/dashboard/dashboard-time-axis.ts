@@ -1,6 +1,8 @@
 import { intlLocale, type Locale, type Translate } from '@kromatv/i18n';
+import type { Format } from '@kromatv/ui';
+import type { TimeShape } from '@kromatv/ui/intl';
 
-interface Language {
+interface Language extends Pick<Format, 'time'> {
   locale: Locale;
   t: Translate;
 }
@@ -8,13 +10,14 @@ interface Language {
 const MINUTE_SEC = 60;
 const DAY_MS = 86_400_000;
 
-const SPAN_STYLES: readonly { upToMs: number; style: Intl.DateTimeFormatOptions }[] = [
-  { upToMs: 2 * DAY_MS, style: { hour: 'numeric', minute: '2-digit' } },
-  { upToMs: 8 * DAY_MS, style: { weekday: 'short', hour: 'numeric', minute: '2-digit' } },
-  { upToMs: 400 * DAY_MS, style: { day: 'numeric', month: 'short' } },
+const CLOCK_SPANS: readonly { upToMs: number; shape: TimeShape }[] = [
+  { upToMs: 2 * DAY_MS, shape: { hour: 'numeric', minute: '2-digit' } },
+  { upToMs: 8 * DAY_MS, shape: { weekday: 'short', hour: 'numeric', minute: '2-digit' } },
 ];
 
-const YEARS_STYLE: Intl.DateTimeFormatOptions = { month: 'short', year: 'numeric' };
+const YEAR_SPAN_MS = 400 * DAY_MS;
+const DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
+const MONTH: Intl.DateTimeFormatOptions = { month: 'short', year: 'numeric' };
 
 function agoName(agoMs: number, t: Translate): string {
   const seconds = Math.round(agoMs / 1000);
@@ -24,8 +27,13 @@ function agoName(agoMs: number, t: Translate): string {
   return `−${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-function styleFor(spanMs: number): Intl.DateTimeFormatOptions {
-  return SPAN_STYLES.find((entry) => spanMs <= entry.upToMs)?.style ?? YEARS_STYLE;
+function writerFor(spanMs: number, { locale, time }: Language): (ms: number) => string {
+  const shape = CLOCK_SPANS.find((entry) => spanMs <= entry.upToMs)?.shape;
+  if (shape) {
+    return (ms) => time(ms, shape) ?? '';
+  }
+  const format = new Intl.DateTimeFormat(intlLocale(locale), spanMs <= YEAR_SPAN_MS ? DATE : MONTH);
+  return (ms) => format.format(ms);
 }
 
 /** What the bottom axis of a metrics chart calls each sample, from the epoch
@@ -35,12 +43,11 @@ function styleFor(spanMs: number): Intl.DateTimeFormatOptions {
 export function timeAxisNames(
   times: readonly number[],
   stepSec: number,
-  { locale, t }: Language,
+  language: Language,
 ): string[] {
   const newest = times.at(-1) ?? 0;
   if (stepSec < MINUTE_SEC) {
-    return times.map((ms) => agoName(newest - ms, t));
+    return times.map((ms) => agoName(newest - ms, language.t));
   }
-  const format = new Intl.DateTimeFormat(intlLocale(locale), styleFor(newest - (times[0] ?? 0)));
-  return times.map((ms) => format.format(ms));
+  return times.map(writerFor(newest - (times[0] ?? 0), language));
 }

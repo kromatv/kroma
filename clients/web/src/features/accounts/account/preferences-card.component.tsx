@@ -3,6 +3,7 @@ import { useLocale, useSetLocale, useT } from '@kromatv/ui';
 import { LanguagePicker, ListRow, Switch } from '@kromatv/ui/kit';
 import { NoteRow } from '#web/features/accounts/account/note-row.component';
 import { RatingsCountryRow } from '#web/features/accounts/account/ratings-country-row.component';
+import { TimeFormatRow } from '#web/features/accounts/account/time-format-row.component';
 import { TrackLanguageRow } from '#web/features/accounts/account/track-language-row.component';
 import { PrefRow, useSave } from '#web/features/accounts/account/ui';
 import { useBlurPreference } from '#web/shared/lib/settings/blur-pref';
@@ -44,14 +45,15 @@ function BlurRow() {
   );
 }
 
-/** The languages of the interface, of the sound and of the subtitles, whose age
- * ratings are shown, and the blur, which this device alone keeps. Each one is
- * saved the moment it is chosen. */
+/** The languages of the interface, of the sound and of the subtitles, the clock
+ * times are written on, whose age ratings are shown, and the blur, which this
+ * device alone keeps. Each one is saved the moment it is chosen. */
 export function PreferencesCard() {
   const save = useSave();
   return (
     <ListRow.Group>
       <InterfaceLanguageRow />
+      <TimeFormatRow save={save} />
       <BlurRow />
       <TrackLanguageRow track="audioLanguage" save={save} />
       <TrackLanguageRow track="subtitleLanguage" save={save} />

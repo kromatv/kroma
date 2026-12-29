@@ -50,6 +50,7 @@ export type {
   SubtitleGenerationsResult,
 } from './services/subtitle-generations.hook';
 export { useSubtitleGenerations } from './services/subtitle-generations.hook';
+export { TimeFormatProvider, type TimeFormatProviderProps } from './services/time-format';
 export type { ThemeAudio } from './services/theme-audio.hook';
 export { useThemeAudio } from './services/theme-audio.hook';
 export { useChapters } from './services/chapters.hook';

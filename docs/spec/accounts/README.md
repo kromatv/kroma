@@ -379,6 +379,11 @@ Continue Watching; personal preferences, meaning playback defaults, language, su
 and interface settings; and the device list. Two people on one server share nothing here, and
 library visibility (ACCT-20) applies per person on top.
 
+**ACCT-220** (SHIPPED) - A person chooses how every app they are signed in to writes a time of
+day: 12-hour, 24-hour, or automatic. Automatic is where an account starts. It follows the
+clock setting of the phone in hand, and elsewhere the habit of the person's language and
+region.
+
 **ACCT-25** (SHIPPED) - **Per-server**: the libraries and their contents, metadata and
 artwork, the set of installed modules, transcode and job policy, and every setting under
 [`admin/`](../admin/).

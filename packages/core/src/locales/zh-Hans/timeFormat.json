@@ -1,0 +1,7 @@
+{
+  "timeFormat.auto": "自动",
+  "timeFormat.desc": "所有设备上的时间显示方式。",
+  "timeFormat.title": "时间格式",
+  "timeFormat.twelveHour": "12 小时制（下午8:15）",
+  "timeFormat.twentyFourHour": "24 小时制（20:15）"
+}

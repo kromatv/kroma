@@ -1,8 +1,9 @@
-//! What a user chose: their avatar and their languages.
+//! What a user chose: their avatar, their languages and how they read a time.
 
 use std::collections::HashSet;
 
 use anyhow::Result;
+use kroma_domain::TimeFormat;
 use rusqlite::{params, Connection};
 
 use crate::{Pool, Statements};
@@ -49,6 +50,21 @@ pub fn set_user_subtitle_language(
     language: Option<&str>,
 ) -> Result<()> {
     pool.write(SET_SUBTITLE_LANGUAGE, params![user_id, language])
+}
+
+/// How this account reads a time of day, `None` for the way its language writes one.
+pub fn time_format(pool: &Pool, user_id: &str) -> Result<Option<TimeFormat>> {
+    let stored = pool.value::<Option<String>>(
+        "SELECT time_format FROM users WHERE id = ?1",
+        params![user_id],
+    )?;
+    Ok(stored.as_deref().and_then(TimeFormat::named))
+}
+
+const SET_TIME_FORMAT: &str = "UPDATE users SET time_format = ?2 WHERE id = ?1";
+
+pub fn set_time_format(pool: &Pool, user_id: &str, format: Option<TimeFormat>) -> Result<()> {
+    pool.write(SET_TIME_FORMAT, params![user_id, format.map(TimeFormat::as_str)])
 }
 
 /// The newest release whose notes this account has been shown, if any.
@@ -133,6 +149,21 @@ mod tests {
         assert_eq!(got.subtitle_language.as_deref(), Some("off"));
         set_user_language(&p, &u.id, None).unwrap();
         assert!(user_by_id(&p, &u.id).unwrap().unwrap().language.is_none());
+    }
+
+    #[test]
+    fn a_time_format_is_the_language_s_until_one_is_chosen_and_again_once_cleared() {
+        let p = pool();
+        let u = mk_user(&p, "a@b.c", "alice");
+        let asked = [None, Some(TimeFormat::TwentyFourHour), Some(TimeFormat::TwelveHour), None];
+
+        let mut read = vec![time_format(&p, &u.id).unwrap()];
+        for format in &asked[1..] {
+            set_time_format(&p, &u.id, *format).unwrap();
+            read.push(time_format(&p, &u.id).unwrap());
+        }
+
+        assert_eq!(read, asked);
     }
 
     #[test]

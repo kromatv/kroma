@@ -26,7 +26,7 @@ const INFO: BuildInfo = {
   commitFull: 'abc1234def',
   branch: 'main',
   dirty: true,
-  buildDate: 'not a date',
+  buildDate: '2026-03-04T09:05:00Z',
   repository: 'https://github.com/kromatv/kroma',
 };
 
@@ -60,14 +60,16 @@ describe('serverFacts', () => {
 
 describe('appFacts', () => {
   it('lists the build of this client, marking a dirty tree', () => {
-    const facts = appFacts(INFO, t, 'en');
+    const format = { stamp: () => '4 March, 09:05' };
+
+    const facts = appFacts(INFO, t, format);
 
     expect(facts).toEqual([
       { label: 'about.version', value: 'v0.1.39' },
       { label: 'about.build', value: 'about.localBuild' },
       { label: 'about.commit', value: 'abc1234-dirty', mono: true },
       { label: 'about.branch', value: 'main', mono: true },
-      { label: 'about.buildDate', value: 'not a date' },
+      { label: 'about.buildDate', value: '4 March, 09:05' },
       { label: 'about.repository', value: 'github.com/kromatv/kroma' },
     ]);
   });
