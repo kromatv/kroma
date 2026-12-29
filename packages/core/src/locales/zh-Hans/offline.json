@@ -26,6 +26,7 @@
   "offline.noticeEmptyHint": "无法访问服务器，也还没有可离线观看的下载内容。",
   "offline.noticeHint": "无法访问服务器。已下载的内容仍可观看。",
   "offline.noticeTitle": "离线模式",
+  "offline.noticeWifiHint": "无法访问服务器。如果服务器正在运行，可能是当前 Wi-Fi 屏蔽了它的地址，请尝试使用移动数据或其他网络。",
   "offline.ofSize": "{done} / {total}",
   "offline.onDevice": "在此设备上",
   "offline.onlyMyAudio": "仅保留我的音频语言",

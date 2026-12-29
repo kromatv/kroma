@@ -177,6 +177,26 @@ navigateur sur ce réseau, pour vérifier que le serveur est joignable depuis
 celui-ci. Pour accéder à KROMA hors de chez vous, consultez
 [HTTPS, reverse proxy et accès distant](network.md).
 
+## KROMA fonctionne avec les données mobiles, mais pas sur un Wi-Fi
+
+Beaucoup d'entreprises, d'écoles et d'hôtels filtrent Internet. Leur pare-feu
+bloque souvent une adresse qu'il n'a jamais vue, et celle de votre serveur ne
+reçoit que peu de visites. L'application dit alors que le serveur est
+injoignable, et un navigateur sur ce Wi-Fi affiche une page du pare-feu ou un
+avertissement sur le certificat. N'ignorez pas cet avertissement : c'est le
+pare-feu qui répond, pas votre serveur.
+
+1. Désactivez le Wi-Fi de votre téléphone et ouvrez KROMA avec les données
+   mobiles. Si KROMA fonctionne, c'est le Wi-Fi qui bloque l'adresse.
+2. Restez sur les données mobiles, ou partagez-les avec votre ordinateur ou votre
+   tablette.
+3. Si vous utilisez ce réseau tous les jours, demandez aux personnes qui le
+   gèrent d'autoriser l'adresse de votre serveur. Avec KROMA+, elle se termine
+   par `kroma.direct`. Si vous y avez associé votre propre domaine, donnez-leur
+   les deux.
+
+Un film déjà téléchargé sur votre téléphone se lit sur tous les réseaux.
+
 ## Un film ne se lit pas, ou s'arrête pour charger
 
 Un écran qui ne peut pas lire un fichier demande au serveur de le convertir.
