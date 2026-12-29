@@ -2,7 +2,6 @@ import { openingFrame, usePageWidth } from '@kromatv/app';
 import { posterColors, sizedImageUrl, titleLengthMs } from '@kromatv/core';
 import { useEndsAt, useT } from '@kromatv/ui';
 import { Box, classes, Img, PreviewClip, styles, Text } from '@kromatv/ui/kit';
-import type { ReactNode } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { heldTitle } from '#web/features/catalog/detail/held-title';
 import { DirectPlayNotice } from '#web/features/catalog/detail/hero/direct-play-notice.component';
@@ -64,13 +63,7 @@ function EndsAt({ view }: Readonly<{ view: TitleView }>) {
   ) : null;
 }
 
-interface OpeningArtProps {
-  view: TitleView;
-  /** Lies on the picture, under its shade. */
-  children: ReactNode;
-}
-
-function OpeningArt({ view: { backdrop, localId, title }, children }: Readonly<OpeningArtProps>) {
+function OpeningArt({ view: { backdrop, localId, title } }: Readonly<{ view: TitleView }>) {
   const { width } = useWindowDimensions();
   const colors = posterColors(localId ?? title).join(', ');
   return (
@@ -82,7 +75,6 @@ function OpeningArt({ view: { backdrop, localId, title }, children }: Readonly<O
         fill
         priority
       />
-      {children}
       <Box style={s.shade} />
     </>
   );
@@ -118,9 +110,10 @@ export function TitleOpening(props: HeroActionsProps) {
   });
   return (
     <div className={classes(s.frame)} style={{ minHeight: height }}>
-      <OpeningArt view={view}>
-        <PreviewClip {...clip} />
-      </OpeningArt>
+      <OpeningArt view={view} />
+      <PreviewClip {...clip}>
+        <Box style={s.shade} />
+      </PreviewClip>
       <HeroBack onBack={back} />
       <HeroSound themeUrl={view.themeUrl} clipShown={clipShown} />
       <div className={classes(page.gutter, s.foot)}>
