@@ -362,11 +362,13 @@ the Gradle home without writing a copy, and there is one Rust tree.
 
 ## codeql.yml and snyk.yml: the security scans
 
-`codeql.yml` runs on every push that is not prose, on a pull request that changes
-JS/TS, a workflow or a lockfile, and each Monday for advisories published against
-unchanged code. CodeQL reads the JS/TS
-and the workflows, `cargo audit` every shipped `Cargo.lock`, and `bun audit`
-the `bun.lock`.
+`codeql.yml` runs on a pull request that changes JS/TS, a workflow or a lockfile,
+and on main once a day, for advisories published against unchanged code. CodeQL
+reads the JS/TS and the workflows, `cargo audit` every shipped `Cargo.lock`, and
+`bun audit` the `bun.lock`. A push to main that is not prose runs the two audits
+alone: CodeQL read the same change in its pull request, and its six minutes on
+each of the 28 pushes of one afternoon kept other jobs waiting. An alert a merge
+fixed closes at the next daily scan, or when the workflow is run by hand.
 
 The two audits fail on different things. `cargo audit` fails on any advisory
 its known list does not name. `bun run ci advisories` fails only when `bun
