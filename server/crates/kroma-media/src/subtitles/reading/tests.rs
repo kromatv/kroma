@@ -17,9 +17,13 @@ struct Shown {
 impl Shown {
     /// A film of 70 seconds with the lines in two tracks.
     fn new(name: &str) -> Self {
+        Self::saying(name, LINES)
+    }
+
+    fn saying(name: &str, lines: &str) -> Self {
         let dir = temp_dir(name);
         let (srt, film) = (dir.path().join("lines.srt"), dir.path().join("film.mkv"));
-        std::fs::write(&srt, LINES).expect("the lines");
+        std::fs::write(&srt, lines).expect("the lines");
         let ran = Command::new("ffmpeg")
             .args(["-v", "error", "-nostdin", "-y"])
             .args(input::generated("testsrc=size=64x48:rate=5:duration=70"))
@@ -30,6 +34,19 @@ impl Shown {
             .expect("run ffmpeg");
         assert!(ran.success());
         Self { film, dir }
+    }
+
+    fn with_its_index_first(self) -> Self {
+        let film = self.dir.path().join("index-first.mkv");
+        let ran = Command::new("ffmpeg")
+            .args(["-v", "error", "-nostdin"])
+            .args(input::file(&self.film))
+            .args(["-map", "0", "-c", "copy", "-cues_to_front", "1"])
+            .arg(&film)
+            .status()
+            .expect("run ffmpeg");
+        assert!(ran.success());
+        Self { film, ..self }
     }
 
     fn read_by(&self, engine: VideoEngine, folder: &str) -> Result<Vec<String>, String> {
@@ -68,6 +85,32 @@ fn a_damaged_film_gives_the_lines_ffmpeg_finds_in_it() {
 
     assert_eq!(ours, theirs);
     assert!(!ours.unwrap().is_empty());
+}
+
+#[test]
+fn a_film_that_ends_in_the_middle_of_a_line_gives_the_lines_ffmpeg_finds_in_it() {
+    let shown = Shown::new("subtitles-cut-in-a-line").with_its_index_first();
+    let bytes = std::fs::read(&shown.film).unwrap();
+    let last = bytes.windows(9).rposition(|said| said == b"Au revoir").expect("the last line");
+    cut(&shown.film, last as u64 + 2);
+
+    let ours = shown.read_by(VideoEngine::Kv1, "ours");
+    let theirs = shown.read_by(VideoEngine::Ffmpeg, "theirs");
+
+    assert_eq!(ours, theirs);
+    assert!(!ours.unwrap().is_empty());
+}
+
+#[test]
+fn a_track_that_says_nothing_is_written_nowhere() {
+    let shown = Shown::saying("subtitles-silent", "1\n00:00:01,000 --> 00:00:02,500\n<i></i>\n\n");
+    let out = shown.dir.path().join("0.vtt");
+    let reading = Reading { engine: VideoEngine::Kv1, cancel: &|| false };
+
+    let ran = reading.write(&shown.film.to_string_lossy(), &[(0, out.clone())]);
+
+    assert_eq!(ran, Ok(0));
+    assert!(!out.exists());
 }
 
 #[test]
