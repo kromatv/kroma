@@ -53,6 +53,7 @@ pub fn compressed_once(body: Bytes, encoding: Encoding) -> Bytes {
 /// first time a client asks for it and kept beside it.
 pub struct SentJson {
     json: Bytes,
+    effort: &'static Effort,
     gzip: OnceLock<Bytes>,
     brotli: OnceLock<Bytes>,
 }
@@ -63,9 +64,20 @@ impl SentJson {
         Ok(Self::new(serde_json::to_vec(value)?))
     }
 
+    /// `value` as JSON, compressed like [`compressed_once`]: for a body made
+    /// again every few seconds while somebody plays a film.
+    pub fn soon_made_again(value: &impl Serialize) -> Result<Self> {
+        let effort = &PASSING;
+        Ok(Self {
+            effort,
+            ..Self::of(value)?
+        })
+    }
+
     pub fn new(json: Vec<u8>) -> Self {
         Self {
             json: Bytes::from(json),
+            effort: &HELD,
             gzip: OnceLock::new(),
             brotli: OnceLock::new(),
         }
@@ -76,8 +88,14 @@ impl SentJson {
     pub fn in_encoding(&self, encoding: Encoding) -> Bytes {
         match encoding {
             Encoding::Identity => self.json.clone(),
-            Encoding::Gzip => self.gzip.get_or_init(|| gzip(&self.json, &HELD)).clone(),
-            Encoding::Brotli => self.brotli.get_or_init(|| brotli(&self.json, &HELD)).clone(),
+            Encoding::Gzip => self
+                .gzip
+                .get_or_init(|| gzip(&self.json, self.effort))
+                .clone(),
+            Encoding::Brotli => self
+                .brotli
+                .get_or_init(|| brotli(&self.json, self.effort))
+                .clone(),
         }
     }
 

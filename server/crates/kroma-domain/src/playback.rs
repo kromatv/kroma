@@ -62,11 +62,12 @@ pub struct ProgressEntry {
     pub resumable: bool,
 }
 
-/// A "continue watching" entry: the resumable item plus where to resume from.
+/// A "continue watching" entry: the resumable item, in whatever form it is
+/// sent, plus where to resume from.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ContinueItem {
-    pub item: MediaItem,
+pub struct ContinueItem<T = MediaItem> {
+    pub item: T,
     pub position_ms: i64,
     pub duration_ms: Option<i64>,
     pub updated_at: String,

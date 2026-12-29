@@ -104,3 +104,21 @@ fn a_value_is_held_as_its_json() {
 
     assert_eq!(&sent.in_encoding(Encoding::Identity)[..], br#"["Heat","Alien"]"#);
 }
+
+#[test]
+fn a_body_soon_made_again_is_compressed_as_one_sent_once() {
+    let rows: Vec<String> = (0..2_000)
+        .map(|n| format!("title {}", n * 7 % 613))
+        .collect();
+
+    let sent = SentJson::soon_made_again(&rows).unwrap();
+
+    let json = sent.in_encoding(Encoding::Identity);
+    for encoding in [Encoding::Gzip, Encoding::Brotli] {
+        assert_eq!(
+            sent.in_encoding(encoding),
+            compressed_once(json.clone(), encoding)
+        );
+        assert!(sent.holds(encoding));
+    }
+}
