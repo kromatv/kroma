@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Animated } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { breakpoint } from '#ui/core/tokens';
 import { mouse } from '#ui/mouse.fixture';
@@ -59,6 +59,19 @@ describe('<Slideshow>', () => {
 
     expect(turned).toEqual(['Northern Pass']);
     expect(readAloud()).toEqual(['The Lighthouse']);
+  });
+
+  it('has nothing more to draw for the slide a finger lets go of until it is in place', () => {
+    const underWay = { start: () => undefined, stop: () => undefined, reset: () => undefined };
+    show();
+    vi.spyOn(Animated, 'timing').mockReturnValue(underWay);
+
+    swipe(-260);
+    const onItsWay = drawn();
+    swipe(-10);
+
+    expect(onItsWay).toEqual(['The Lighthouse', 'Northern Pass', 'The Last Train']);
+    expect(drawn()).toEqual(['The Lighthouse', 'Northern Pass', 'A Summer in Lisbon']);
   });
 
   it('goes on from the first slide to the last', () => {

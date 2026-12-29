@@ -12,16 +12,20 @@ export interface Settling {
   ms: number;
   easing: Ease;
   delay?: number;
+  /** It arrived, and was not stopped on its way. */
+  onRest?: () => void;
 }
 
 /** Takes `value` to a new place on the native driver, and starts nothing when it rests there already. */
-export function settle(value: Animated.Value, rest: Rest, { to, ms, easing, delay }: Settling) {
+export function settle(value: Animated.Value, rest: Rest, settling: Readonly<Settling>) {
+  const { to, ms, easing, delay, onRest } = settling;
   if (rest.current === to) {
     return undefined;
   }
   if (ms === 0) {
     rest.current = to;
     value.setValue(to);
+    onRest?.();
     return undefined;
   }
   rest.current = null;
@@ -34,6 +38,9 @@ export function settle(value: Animated.Value, rest: Rest, { to, ms, easing, dela
   });
   anim.start(({ finished }) => {
     rest.current = finished ? to : null;
+    if (finished) {
+      onRest?.();
+    }
   });
   return () => anim.stop();
 }
