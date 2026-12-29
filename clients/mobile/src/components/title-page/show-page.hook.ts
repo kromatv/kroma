@@ -4,6 +4,7 @@ import { useModuleEntries } from '#mobile/lib/module-entries.hook';
 import { useShowOrKept } from '#mobile/lib/offline/kept-title.hook';
 import { useClient } from '#mobile/lib/session';
 import { useChosenSeason } from './chosen-season.hook';
+import { useUpNext } from './up-next.hook';
 
 const NO_SEASONS: Season[] = [];
 
@@ -24,14 +25,15 @@ function useSeenEpisodes(): SeenEpisodes {
 }
 
 /** All that the page of a series reads, asked at once, and the season on
- *  screen. `detail` is the series to draw, which the phone may have kept. */
+ *  screen. `detail` is the series to draw, which the phone may have kept: without
+ *  a season while `isAwaited`, the server being asked for them. */
 export function useShowPage(id: ShowId) {
   const client = useClient();
   const lookup = useQuery(client.query.media.show(id));
-  const detail = useShowOrKept(id, lookup);
-  const upNext = useQuery({ ...client.query.playback.upNext(id), staleTime: 30_000 });
+  const { title: detail, isAwaited } = useShowOrKept(id, lookup);
+  const upNext = useUpNext(id);
   const seen = useSeenEpisodes();
   const modules = useModuleEntries('show', id);
   const seasons = useChosenSeason(detail?.seasons ?? NO_SEASONS);
-  return { lookup, detail, upNext: upNext.data, seen, modules, seasons };
+  return { lookup, detail, isAwaited, upNext, seen, modules, seasons };
 }

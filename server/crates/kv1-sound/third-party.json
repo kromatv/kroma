@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Opus reference code",
+    "version": "RFC 6716",
+    "license": "BSD-3-Clause",
+    "source": "https://www.rfc-editor.org/rfc/rfc6716",
+    "notice": "LICENSE-opus.txt"
+  }
+]

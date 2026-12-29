@@ -119,6 +119,7 @@ libmimalloc-sys = { version = "0.1.49", default-features = false, features = ["e
 # What a `module.json` declares, below the engine and what runs the modules.
 # Modules never depend on this directly.
 kroma-module-manifest = { path = "crates/kroma-module-manifest" }
+kroma-copy = { path = "crates/kroma-copy" }
 kroma-module-macros = { path = "crates/kroma-module-macros" }
 # The out-of-process module runtime (each module binary's serve() entrypoint).
 kroma-module-runtime = { path = "crates/kroma-module-runtime" }
@@ -149,6 +150,8 @@ kroma-i18n = { path = "crates/kroma-i18n" }
 # Reading and re-encoding one media input, below the engine. No database, so a
 # module links it without the core's forty tables.
 kroma-media = { path = "crates/kroma-media" }
+# The sound of a film as stereo AAC, made in this process with no ffmpeg.
+kv1-sound = { path = "crates/kv1-sound" }
 kroma-db = { path = "crates/kroma-db" }
 kroma-http = { path = "crates/kroma-http" }
 kroma-egress = { path = "crates/kroma-egress" }
@@ -185,6 +188,7 @@ default = []
 # a separately packed module links, so the flags only cost build time and bytes.
 
 [dependencies]
+kroma-copy = { workspace = true }
 # The binary is now a thin HTTP shell: the router + handlers (src/api) over the
 # business logic in kroma-engine. It pulls only what api/main touch directly.
 kroma-engine = { workspace = true }
@@ -348,6 +352,7 @@ cranelift-entity.opt-level = 3
 cranelift-frontend.opt-level = 3
 cranelift-native.opt-level = 3
 gimli.opt-level = 3
+kroma-copy.opt-level = 3
 libsqlite3-sys.opt-level = 3
 object.opt-level = 3
 realfft.opt-level = 3

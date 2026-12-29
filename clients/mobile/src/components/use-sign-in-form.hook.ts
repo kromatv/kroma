@@ -1,6 +1,8 @@
+import type { User } from '@kromatv/client/accounts';
 import { dropKidsProfileAsk } from '@kromatv/core';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useT } from '#mobile/lib/i18n';
 import type { Phase } from './sign-in-flow';
 
 /** What the sign-in screen holds: the step it is on, what was typed, what is
@@ -22,9 +24,22 @@ export interface SignInForm {
   back: (() => void) | null;
 }
 
-function useRoutedPhase() {
+interface FormStart {
+  gated: boolean;
+  expired: User | null;
+}
+
+function firstPhase(expired: User | null): Phase {
+  if (!expired) {
+    return { kind: 'gate' };
+  }
+  const { username, avatarUrl = null } = expired;
+  return { kind: 'password', username, avatarUrl };
+}
+
+function useRoutedPhase(expired: User | null) {
   const { phase: asked } = useLocalSearchParams<{ phase?: string }>();
-  const [phase, setPhase] = useState<Phase>({ kind: 'gate' });
+  const [phase, setPhase] = useState(() => firstPhase(expired));
   const [seen, setSeen] = useState<string>();
   if (seen !== asked) {
     setSeen(asked);
@@ -36,14 +51,16 @@ function useRoutedPhase() {
 }
 
 /** The form's own state. `gated` says whether the phone has profiles to go back
- *  to: a new one starts on its servers. */
-export function useSignInForm({ gated }: { gated: boolean }): SignInForm {
-  const { phase, setPhase } = useRoutedPhase();
+ *  to: a new one starts on its servers. It starts on the password of the profile
+ *  whose session just `expired`. */
+export function useSignInForm({ gated, expired }: FormStart): SignInForm {
+  const t = useT();
+  const { phase, setPhase } = useRoutedPhase(expired);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(() => (expired ? t('auth.sessionExpiredHint') : null));
 
   const leaveFor = (kind: 'gate' | 'server') => () => {
     setPhase({ kind });

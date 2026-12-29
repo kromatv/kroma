@@ -38,6 +38,13 @@ A crate none of these covers is a warning on a laptop and fails the build under
 CI. The fix is almost always the third case: add the SPDX text of the license
 it names to `spdx/` and to `TEXTS` in `spdx.rs`.
 
+A crate of this workspace that holds something others made, such as a table
+copied out of a reference implementation, names it in a `third-party.json`
+beside its `Cargo.toml`: the work, its version, license and source, and the file
+of the crate its license text is in. `server/crates/kv1-sound/third-party.json`
+lists the tables of Opus. A list that cannot be read, or a text that is missing,
+fails the build under CI like a crate with no license.
+
 `cargo metadata` reads the dev-dependencies of every member of the workspace,
 which `cargo build` never downloads. A build in a fresh cargo home, as in a
 container, runs `cargo fetch --locked` first, or the list comes out empty:

@@ -32,6 +32,7 @@ type ItemActionsProps = Readonly<{
   media: MediaItem;
   title: string;
   listed: MediaItem | undefined;
+  isAwaited: boolean;
   progress: ProgressEntry | null | undefined;
   mark: ItemPageProps['mark'];
 }>;
@@ -48,7 +49,7 @@ function ItemMeta({ media }: Readonly<{ media: MediaItem }>) {
   );
 }
 
-function ItemActions({ media, title, listed, progress, mark }: ItemActionsProps) {
+function ItemActions({ media, title, progress, mark, ...served }: ItemActionsProps) {
   const t = useT();
   const router = useRouter();
   const { play, device } = usePlay();
@@ -62,7 +63,7 @@ function ItemActions({ media, title, listed, progress, mark }: ItemActionsProps)
       onToggleWatched={mark.toggle}
       onReport={() => router.push(reportRoute(kind, media.id, title))}
       item={media}
-      listed={listed}
+      {...served}
     />
   );
 }

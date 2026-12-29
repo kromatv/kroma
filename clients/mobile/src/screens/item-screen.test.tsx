@@ -3,7 +3,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { episodeOf, movie } from '#mobile/lib/downloads/media-item.fixture';
-import { openPage, phone, resetPhone } from './title-screen.fixture';
+import { filmCard } from '#mobile/lib/offline/catalogue.fixture';
+import { answerLater, openPage, phone, resetPhone } from './title-screen.fixture';
 
 vi.mock('expo-router', async () => (await import('./title-screen.fixture')).routerStub);
 vi.mock('#mobile/lib/i18n', async () => (await import('./title-screen.fixture')).i18nStub);
@@ -151,6 +152,70 @@ describe('what the page of a film says', () => {
     await waitFor(() => expect(phone.asked).toContain('/items/i1/similar'));
 
     expect(screen.queryByText('content.similarTitles')).toBeNull();
+  });
+});
+
+describe('a film the phone holds the card of', () => {
+  const { media, playback } = phone.client.query;
+
+  const openedOnItsCard = () =>
+    openPage(<ItemRoute />, (queries) => {
+      queries.setQueryData(media.movieCards().queryKey, [filmCard('i1', 'Heat')]);
+      queries.setQueryData(playback.progress().queryKey, [
+        { ...saved(3_600_000), itemId: heat().id },
+      ]);
+    });
+
+  it('is drawn at once, then with its cast', async () => {
+    const { give } = answerLater('/items/i1', heat());
+
+    openedOnItsCard();
+
+    expect(screen.getByRole('heading', { name: 'Heat' })).toBeTruthy();
+    expect(screen.queryByText('content.cast')).toBeNull();
+    give();
+    expect(await screen.findByText('content.cast')).toBeTruthy();
+  });
+
+  it('offers to go on from the last place known', () => {
+    answerLater('/progress/i1', null);
+
+    openedOnItsCard();
+
+    expect(screen.getByText('player.resumeAt 1:00:00')).toBeTruthy();
+  });
+
+  it('is downloaded once its files are known', async () => {
+    const { give } = answerLater('/items/i1', heat());
+    openedOnItsCard();
+
+    fireEvent.click(screen.getByText('offline.download'));
+    expect(phone.chosen).not.toHaveBeenCalled();
+    give();
+
+    await waitFor(() =>
+      expect(phone.chosen).toHaveBeenCalledWith(expect.objectContaining({ year: 1995 })),
+    );
+  });
+
+  it('is not downloaded when the server does not answer', async () => {
+    const { give } = answerLater('/items/i1', undefined);
+    openedOnItsCard();
+
+    fireEvent.click(screen.getByText('offline.download'));
+    give();
+
+    expect(await screen.findByText('error.serverBody')).toBeTruthy();
+    expect(phone.chosen).not.toHaveBeenCalled();
+  });
+
+  it('shows the download the phone already holds', () => {
+    phone.held.add('i1');
+    answerLater('/items/i1', heat());
+
+    openedOnItsCard();
+
+    expect(screen.getByText('offline.downloaded')).toBeTruthy();
   });
 });
 

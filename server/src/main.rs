@@ -24,6 +24,8 @@ pub const BUILD: &str = env!("KROMA_BUILD");
 mod api;
 mod boot;
 
+use kroma_copy as _;
+
 // Only `api/test_support` reaches the config through the crate root.
 #[cfg(test)]
 use kroma_config as config;
