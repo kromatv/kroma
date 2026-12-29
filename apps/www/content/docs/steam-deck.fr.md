@@ -25,9 +25,8 @@ tactile, et se met à jour toute seule.
 2. Ouvrez Firefox depuis la barre en bas de l'écran. S'il n'est pas sur le
    Deck, la même icône l'installe d'abord.
 3. Ouvrez
-   [kroma.tv/fr/download?channel=canary](https://kroma.tv/fr/download?channel=canary).
-4. Dans la partie TV, sélectionnez **Steam Deck**, puis le bouton de
-   téléchargement.
+   [kroma.tv/fr/download#steam-deck](https://kroma.tv/fr/download#steam-deck).
+4. Sélectionnez le bouton de téléchargement.
 
 Le fichier s'appelle `KROMA-VERSION-x86_64.AppImage`. Il va dans le dossier des
 téléchargements.
