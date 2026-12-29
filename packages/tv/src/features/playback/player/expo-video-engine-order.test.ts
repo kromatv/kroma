@@ -77,13 +77,18 @@ function playing(over: Partial<EngineOptions>) {
 }
 
 describe('ExpoVideoEngine calls while opening', () => {
-  it('sets a file up, hands its picture to the surface, then plays it', () => {
+  it('sets a file up, hands its picture to the surface, then plays it from the resume point', () => {
     const { journal } = opened({ startSec: 30 });
 
-    expect(read(journal)).toEqual(['createVideoPlayer file', ...SET_UP, 'play()']);
+    expect(read(journal)).toEqual([
+      'createVideoPlayer file',
+      ...SET_UP,
+      'currentTime = 30',
+      'play()',
+    ]);
   });
 
-  it('picks the soundtrack and lands on the resume point before it says the file is ready', () => {
+  it('picks the soundtrack before it says the file is ready', () => {
     const { journal, emit } = opened({ startSec: 30 });
     read(journal);
 
@@ -94,7 +99,6 @@ describe('ExpoVideoEngine calls while opening', () => {
     expect(read(journal)).toEqual([
       'onWaiting',
       'audioTrack = {"id":"b","language":"fr"}',
-      'currentTime = 30',
       'onPlaying',
       'onReady',
       'playbackRate = 1',

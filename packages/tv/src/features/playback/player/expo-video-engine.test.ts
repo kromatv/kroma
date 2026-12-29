@@ -130,14 +130,32 @@ describe('ExpoVideoEngine construction', () => {
 });
 
 describe('ExpoVideoEngine resume seek', () => {
-  it('direct: holds the resume seek until the player reports ready', () => {
+  it('direct: asks for the resume point as it opens the file', () => {
     const { e, listeners } = make({ direct: true, startSec: 42 });
-    // AVFoundation drops a seek on a player with no duration.
-    expect(current(e).currentTime).toBe(0);
+
+    expect(current(e).currentTime).toBe(42);
     current(e).emit('statusChange', { status: 'readyToPlay' });
     expect(current(e).currentTime).toBe(42);
     expect(e.position()).toBe(42);
     expect(listeners.onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it('direct: asks again once ready, of a player that dropped the seek', () => {
+    const { e } = make({ direct: true, startSec: 42 });
+    current(e).currentTime = 0;
+
+    current(e).emit('statusChange', { status: 'readyToPlay' });
+
+    expect(current(e).currentTime).toBe(42);
+  });
+
+  it('direct: lets a player that landed on the picture before play on', () => {
+    const { e } = make({ direct: true, startSec: 42 });
+    current(e).currentTime = 38;
+
+    current(e).emit('statusChange', { status: 'readyToPlay' });
+
+    expect(current(e).currentTime).toBe(38);
   });
 
   it('master: nothing to seek, the server anchored it', () => {

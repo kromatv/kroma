@@ -74,6 +74,7 @@ export class FakeVideoPlayer {
       throw new Error('will not take a new source');
     }
     this.uri = source.uri;
+    this.currentTime = 0;
     this.replaced.push(source.uri);
   }
   addListener(event: string, handler: (payload: unknown) => void): { remove(): void } {
