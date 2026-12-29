@@ -7,9 +7,6 @@ bun.lockb
 
 # Written by the i18n Vite plugin from the catalog folder (bun run i18n:types).
 packages/core/src/locales/messages.d.ts
-modules/*/ui/src/messages.d.ts
-# Written by the kroma CLI from each module's module.json (kroma check, kroma dev).
-modules/*/ui/src/slots.d.ts
 
 # Builds
 dist/
@@ -30,21 +27,15 @@ build/
 
 # Rust
 server/target/
-# The shared build dir `kroma build` points every module workspace at
-# (KMOD_TARGET_DIR, see packages/cli).
+# The build dir `kroma build` gives a module of this checkout (KMOD_TARGET_DIR,
+# see packages/cli).
 /target/
-# Each module under modules/<id> is its own cargo workspace, so it builds into
-# its OWN target/ which the rule above does not cover. Its Cargo.lock IS
-# committed: a module ships as a compiled component in a `.kmod`, and a lock is
-# what makes that artifact reproducible. Plus the built frontend remote and the
-# staging dir `kroma build` assembles bundles in.
-modules/*/server/target/
-# The shared-library workspace (modules/lib) is one workspace, not one per crate.
-modules/lib/target/
-modules/*/dist/
+# A module tried on this checkout's own crates and packages. The official ones
+# are in kromatv/modules.
+/modules/*/
+!/modules/tv.kroma.trailers/
 # The Rust crates `bun run ci sdk stage` vendors into the SDK package for npm.
 packages/module-sdk/rust/
-modules/*/.bundle/
 server/data/
 # ts-rs generated TypeScript bindings (regenerated from #[derive(TS)], not committed)
 server/bindings/

@@ -107,7 +107,9 @@ describe('the page of a genre', () => {
     await genre({ name: '18' });
     press('nav.genres');
 
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Romance' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Romance, 1 title' }),
+    );
 
     expect(setParams).toHaveBeenCalledExactlyOnceWith({ name: '10749' });
     expect(screen.queryByRole('dialog')).toBeNull();

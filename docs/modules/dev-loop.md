@@ -9,11 +9,11 @@ server you keep, and what each save does.
 
 - A module project, such as the one [Write your first module](first-module.md)
   creates.
-- Docker, for the throwaway server outside the KROMA repository. Or a KROMA
+- Docker, for the throwaway server. Or a KROMA
   server on this computer or on your network, and an account on it with the
   `settings.manage` permission.
-- Inside the KROMA repository, every `bun run kroma` in this guide is
-  `bun run kroma`, run from the repository root with the module's folder:
+- In a repository that holds several modules, every command of this guide runs
+  from its root with the module's folder:
   `bun run kroma dev modules/tv.acme.notes`.
 
 ## Start the loop

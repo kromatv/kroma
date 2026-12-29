@@ -1,5 +1,3 @@
-import { SERVER, type Workspace } from './rust-workspaces';
-
 /** A slice of the server's tests: the ones that run WebAssembly components, or the rest. */
 export type TestPart = 'core' | 'host';
 
@@ -13,11 +11,8 @@ export const HOST_CRATES = [
   'kroma-wasm-test-runner',
 ];
 
-/** The packages cargo is pointed at in `ws`: every one, or one side of `part` in the server. */
-export function scope(ws: Workspace, part?: TestPart): string[] {
-  if (ws.id !== SERVER.id) {
-    return [];
-  }
+/** The packages cargo is pointed at: every one of the server's, or the ones of `part`. */
+export function scope(part?: TestPart): string[] {
   if (part === 'host') {
     return HOST_CRATES.flatMap((crate) => ['-p', crate]);
   }

@@ -8,7 +8,7 @@ const FFPROBE_COMMAND: &str = "Command::new(\"ffprobe\")";
 const HELPER_CALL: &str = "input::";
 const NO_INPUT_FLAG: &str = "\"-version\"";
 
-const SCANNED_ROOTS: [&str; 2] = ["server", "modules"];
+const SCANNED: [&str; 1] = ["server"];
 const EXEMPT: [&str; 6] = [
     "server/crates/kv1/benches/",
     "server/crates/kv1/tests/",
@@ -54,24 +54,18 @@ fn repo_root() -> PathBuf {
 
 #[test]
 fn every_ffmpeg_and_ffprobe_input_goes_through_the_input_helper() {
-    let found = findings(&repo_root(), &SCANNED_ROOTS, &EXEMPT, violations);
+    let found = findings(&repo_root(), &SCANNED, &EXEMPT, violations);
 
     assert!(found.is_empty(), "\n{}\n", found.join("\n"));
 }
 
 #[test]
-fn the_scan_covers_the_server_and_the_modules() {
-    let root = repo_root();
-
-    let sources: Vec<PathBuf> = SCANNED_ROOTS
-        .iter()
-        .flat_map(|top| rust_sources(&root.join(top)))
-        .collect();
+fn the_scan_covers_the_server_and_its_crates() {
+    let sources = rust_sources(&repo_root().join("server"));
 
     let reaches = |part: &str| sources.iter().any(|p| p.to_string_lossy().contains(part));
     assert!(reaches("server/src/api/stream.rs"));
     assert!(reaches("server/crates/kroma-engine/"));
-    assert!(reaches("modules/tv.kroma.whisper/server/src/lib.rs"));
 }
 
 #[test]

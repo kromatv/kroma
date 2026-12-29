@@ -99,8 +99,7 @@ if [[ "${SKIP_RUST:-}" != "1" ]]; then
   # No feature flags: transcription is the whisper module's, and its `.kmod`
   # picks the candle backend itself.
   # The WHOLE repo is mounted, not server/ alone: i18n.rs `include_str!`s the
-  # shared locale catalogs at ../../packages/core/src/locales/*.json, and the
-  # server path-deps three modules at ../modules/<id>/server — both outside
+  # shared locale catalogs at ../../packages/core/src/locales/*.json, outside
   # server/, so anything narrower leaves a path dangling.
   docker run --rm -v "$ROOT":/home/rust/repo -w /home/rust/repo/server \
     -v "$CACHE/cargo":/root/.cargo/registry \

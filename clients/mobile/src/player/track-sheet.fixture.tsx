@@ -108,5 +108,5 @@ export const rows = () => written().map((row) => row.textContent);
 
 export const chosen = () =>
   written()
-    .filter((row) => row.getAttribute('aria-selected') === 'true')
+    .filter((row) => row.getAttribute('aria-pressed') === 'true')
     .map((row) => row.textContent);

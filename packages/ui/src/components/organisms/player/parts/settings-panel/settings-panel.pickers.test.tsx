@@ -36,7 +36,7 @@ describe('a pick in the player settings', () => {
   it('changes the audio filter and returns to the menu', () => {
     const setAudioFilter = vi.fn();
     open({ initialView: 'audioFilter', controller: fakeController({ setAudioFilter }) });
-    expect(screen.getByLabelText('Off').getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByLabelText('Off').getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByLabelText('Night mode'));
 
@@ -67,7 +67,7 @@ describe('a pick in the player settings', () => {
   it('changes the speed and returns to the menu', () => {
     const setRate = vi.fn();
     open({ initialView: 'speed', controller: fakeController({ setRate }) });
-    expect(screen.getByLabelText('Normal').getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByLabelText('Normal').getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(screen.getByLabelText('0.75×'));
 

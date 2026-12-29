@@ -1,6 +1,5 @@
-/** The crates a module links, then the hosts `kroma audit` and `kroma test
- *  --component` run it on, closed over their dependencies on each other. */
-export const CLOSURE = [
+/** The crates a module links, closed over their dependencies on each other. */
+export const LINKED = [
   'kroma',
   'kroma-macros',
   'kroma-module-sdk',
@@ -22,6 +21,12 @@ export const CLOSURE = [
   'kroma-domain',
   'kroma-db',
   'kroma-requests',
+] as const;
+
+/** Every crate the SDK carries: the ones a module links, then the hosts `kroma
+ *  audit` and `kroma test --component` run it on. */
+export const CLOSURE = [
+  ...LINKED,
   'kroma-egress',
   'kroma-wasm-host',
   'kroma-module-supervisor',
