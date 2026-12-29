@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChannelBuild } from './channels.ts';
-import { canaryRelease, channelFromSearch } from './download-channel.ts';
+import { canaryRelease, channelFromSearch, offerFor } from './download-channel.ts';
 import type { SiteDownload } from './releases.ts';
 
 const file = (target: SiteDownload['target'], name: string): SiteDownload => ({
@@ -21,6 +21,15 @@ const build = (
   builtAt,
   downloads,
 });
+
+const having = (...targets: SiteDownload['target'][]) =>
+  canaryRelease([
+    build(
+      '0.1.41',
+      '2026-12-29T12:00:00Z',
+      targets.map((target) => file(target, target)),
+    ),
+  ]);
 
 describe('channelFromSearch', () => {
   it('reads canary from the query and stable from anything else', () => {
@@ -75,5 +84,23 @@ describe('canaryRelease', () => {
     ]);
 
     expect(release?.downloads.map((download) => download.name)).toEqual(['new.wgt']);
+  });
+});
+
+describe('offerFor', () => {
+  const channels = { stable: having('macos', 'tizen'), canary: having('macos', 'steamdeck') };
+
+  it.each([
+    ['macos', 'stable', 'stable'],
+    ['macos', 'canary', 'canary'],
+    ['steamdeck', 'stable', 'canary'],
+    ['tizen', 'canary', 'stable'],
+  ] as const)('gives %s to a reader on %s from %s', (target, chosen, from) => {
+    expect(offerFor(target, channels, chosen)).toMatchObject({ channel: from, file: { target } });
+  });
+
+  it('is null for a platform no channel has a file for', () => {
+    expect(offerFor('webos', channels, 'stable')).toBeNull();
+    expect(offerFor('macos', { stable: null, canary: null }, 'canary')).toBeNull();
   });
 });

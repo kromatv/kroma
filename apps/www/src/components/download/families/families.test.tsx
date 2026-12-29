@@ -4,20 +4,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { join } from '#site/components/download/links.component';
 import { TARGET_IDS, type TargetId } from '#site/lib/release-targets';
 import type { SiteRelease } from '#site/lib/releases';
+import { m } from '#site/paraglide/messages';
 import { DesktopFamily } from './desktop.component';
 import { MobileFamily } from './mobile.component';
 import { NasFamily } from './nas.component';
 import { TvFamily } from './tv.component';
 
-const page = vi.hoisted((): { release: SiteRelease | null; channel: string } => ({
-  release: null,
-  channel: 'stable',
+const page = vi.hoisted((): { stable: SiteRelease | null; canary: SiteRelease | null } => ({
+  stable: null,
+  canary: null,
 }));
 
-vi.mock('#site/components/download/channel', () => ({
-  useDownloadRelease: () => page.release,
-  useDownloadChannel: () => page.channel,
-}));
+vi.mock('#site/components/download/channel', async () => {
+  const { offerFor } = await import('#site/lib/download-channel');
+  return {
+    useDownloadRelease: () => page.stable,
+    useDownloadChannel: () => ({ channel: 'stable' }),
+    useOffer: (target: TargetId) => offerFor(target, page, 'stable'),
+  };
+});
 vi.mock('#site/components/download/image-channels.component', () => ({ IMAGE: 'kroma' }));
 vi.mock('#site/components/localized-link', () => ({
   L: ({ to, children }: Readonly<{ to: string; children: string }>) => <a href={to}>{children}</a>,
@@ -49,8 +54,8 @@ function choose(family: ReactElement, device: string) {
 }
 
 beforeEach(() => {
-  page.release = carrying(...TARGET_IDS);
-  page.channel = 'stable';
+  page.stable = carrying(...TARGET_IDS);
+  page.canary = null;
 });
 
 describe('the downloads of a device', () => {
@@ -98,7 +103,7 @@ describe('the server on a NAS', () => {
     [['synology'], 'DSM 7 · x86-64'],
     [['synology', 'synology-arm'], 'DSM 7 · x86-64 & ARM64'],
   ] as const)('offers the Synology packages the release has: %j', (targets, badge) => {
-    page.release = carrying(...targets);
+    page.stable = carrying(...targets);
 
     choose(<NasFamily />, 'Synology NAS');
 
@@ -118,7 +123,7 @@ describe('the server on a NAS', () => {
 
 describe('a file the release does not have', () => {
   it('is said to be missing, beside the older releases', () => {
-    page.release = carrying('windows-msi');
+    page.stable = carrying('windows-msi');
 
     render(<DesktopFamily platform="windows" />);
 
@@ -126,10 +131,22 @@ describe('a file the release does not have', () => {
   });
 
   it('is left out when another one stands before it', () => {
-    page.release = carrying('windows-exe');
+    page.stable = carrying('windows-exe');
 
     render(<DesktopFamily platform="windows" />);
 
     expect(new Set(links())).toEqual(new Set([...files('windows-exe'), '/docs/desktop']));
+  });
+
+  it('is offered from the canary channel, with the word on it, when only that one has it', () => {
+    page.stable = carrying('tizen');
+    page.canary = carrying('steamdeck');
+
+    choose(<TvFamily />, 'Steam Deck');
+
+    expect(links()).toContain(files('steamdeck')[0]);
+    expect(links()).not.toContain('/download/archive');
+    expect(screen.getByText('Canary · .AppImage · 0.0 MB')).toBeDefined();
+    expect(screen.getByText(m.download_only_canary({ platform: 'Steam Deck' }))).toBeDefined();
   });
 });
