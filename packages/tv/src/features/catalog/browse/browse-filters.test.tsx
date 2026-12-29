@@ -1,4 +1,5 @@
-import type { LanguageFilterControl } from '@kromatv/core';
+import { LibraryId } from '@kromatv/client/media';
+import type { LanguageFilterControl, LibraryFilterControl } from '@kromatv/core';
 import { typeSpec } from '@kromatv/ui/kit';
 import { declared, windowWidth } from '@kromatv/ui/testing';
 import { screen, within } from '@testing-library/react';
@@ -27,6 +28,20 @@ const FRENCH: LanguageFilterControl = {
   onValueChange: () => undefined,
 };
 
+const ONE_LIBRARY: LibraryFilterControl = {
+  shelves: [],
+  value: undefined,
+  onValueChange: () => undefined,
+};
+const LIBRARIES: LibraryFilterControl = {
+  ...ONE_LIBRARY,
+  shelves: ['Films', 'Kids'].map((name) => ({
+    id: LibraryId.parse(name),
+    name,
+    titles: [FILMS[0]],
+  })),
+};
+
 const onGenre = vi.fn();
 const onSort = vi.fn();
 
@@ -38,6 +53,7 @@ function open(section: Partial<BrowseFiltersProps> = {}, client = catalogClient(
       titles={FILMS}
       genre="horror"
       onGenre={onGenre}
+      library={ONE_LIBRARY}
       languages={[]}
       {...section}
     />
@@ -82,12 +98,13 @@ describe('the browse filters', () => {
     expect(onSort).toHaveBeenCalledWith('title');
   });
 
-  it('stop the remote on every chip in turn: genres, orders, languages', async () => {
-    await open({ languages: [FRENCH] });
+  it('stop the remote on every chip in turn: libraries, genres, orders, languages', async () => {
+    await open({ library: LIBRARIES, languages: [FRENCH] });
 
-    const walked = await walk(Array.from({ length: 6 }, () => 'ArrowRight'));
+    const walked = await walk(Array.from({ length: 7 }, () => 'ArrowRight'));
 
     expect(walked).toEqual([
+      'Library',
       'Horror',
       'Recently added',
       'Release date',

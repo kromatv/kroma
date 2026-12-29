@@ -1,8 +1,10 @@
+import { LibraryId } from '@kromatv/client/media';
 import { windowWidth } from '@kromatv/ui/testing';
 import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mediaCard, metadata, show } from '#tv/shared/media.fixtures';
 import {
+  catalogClient,
   focused,
   holdOk,
   openCatalog,
@@ -133,6 +135,76 @@ describe('a browse section', () => {
     await pick('Silo, Series');
 
     expect(nav().route).toEqual({ name: 'show', params: { show: SILO } });
+  });
+});
+
+const libraryOf = (id: string) => ({ library: LibraryId.parse(id) });
+
+describe('the libraries of a browse section', () => {
+  const DUNE = mediaCard({ id: 'm3', title: 'Dune', metadata: metadata({ genres: ['Horror'] }) });
+  const SPREAD = {
+    movies: [
+      { ...ALIEN, ...libraryOf('films') },
+      { ...UP, ...libraryOf('kids') },
+      { ...DUNE, ...libraryOf('films') },
+    ],
+    shows: [SILO],
+  };
+  const libraries = vi.fn(async () =>
+    ['films', 'kids'].map((id) => ({
+      id: LibraryId.parse(id),
+      name: `The ${id}`,
+      kind: 'movies' as const,
+      path: '/',
+      itemCount: 1,
+    })),
+  );
+
+  const openSpread = (kind: Kind) =>
+    openCatalog(
+      {
+        screens: { grid: TvGrid },
+        connection: SPREAD,
+        client: catalogClient({ media: { libraries } }),
+      },
+      (nav) => nav.go('grid', { kind }),
+    );
+
+  beforeEach(() => libraries.mockClear());
+
+  it('narrow it to the one picked, with the genres of that one', async () => {
+    await openSpread('films');
+
+    await pick('Library');
+    await pick(/The kids/, 'option');
+    await pick('Genres');
+
+    expect(tiles()).toEqual(['Up, Movie']);
+    expect(screen.queryByText('Horror')).toBeNull();
+    expect(screen.getByText('Movies').textContent).toBe('Movies · 1');
+  });
+
+  it('start with every genre, and so does the next section with every library', async () => {
+    const { go, nav } = await openSpread('films');
+    await pick('Genres');
+    await pick('Horror, 2 titles');
+
+    await pick('Library');
+    await pick(/The films/, 'option');
+    const picked = screen.queryByText('Genres');
+    await go(() => nav().swap('grid', { kind: 'series' }));
+
+    expect(picked).toBeTruthy();
+    expect(tiles()).toEqual(['Silo, Series']);
+  });
+
+  it.each(['series', 'mylist'] as const)('are not asked for in %s', async (kind) => {
+    marks.listed.add(ALIEN.id).add(UP.id);
+
+    await openSpread(kind);
+
+    expect(libraries).not.toHaveBeenCalled();
+    expect(screen.queryByText('Library')).toBeNull();
   });
 });
 

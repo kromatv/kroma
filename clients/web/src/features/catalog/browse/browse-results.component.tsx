@@ -1,5 +1,6 @@
 import { AlphabetRail } from '@kromatv/app';
-import type { BandPage } from '@kromatv/client/media';
+import type { BandPage, LibraryId } from '@kromatv/client/media';
+import type { Shelf } from '@kromatv/core';
 import type { MessageKey } from '@kromatv/i18n';
 import { useT } from '@kromatv/ui';
 import { Box, EmptyState } from '@kromatv/ui/kit';
@@ -17,6 +18,9 @@ export interface BrowseResultsProps<T extends Browsable> {
   /** Whose sections the grid lays across it. */
   page: BandPage;
   items: readonly T[];
+  /** The libraries the filter bar offers, and the one `items` are of. */
+  shelves: readonly Shelf[];
+  picked: LibraryId | undefined;
   search: BrowseSearch;
   onSearch: MoveSearch;
   renderGrid: (view: T[], inserts: (columns: number) => GridInsert[]) => ReactElement;

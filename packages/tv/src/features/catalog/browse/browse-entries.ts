@@ -1,4 +1,4 @@
-import type { MediaCard, ShowCard, SubjectId } from '@kromatv/client/media';
+import type { LibraryId, MediaCard, ShowCard, SubjectId } from '@kromatv/client/media';
 import {
   compareTitles,
   hasGenre,
@@ -19,6 +19,7 @@ export interface Library {
 export type LibraryEntry = { kind: 'movie'; item: MediaCard } | { kind: 'show'; item: ShowCard };
 
 interface Narrowing {
+  library?: LibraryId;
   genre: string | undefined;
   languages: LanguageFilter;
   sort: SortMode;
@@ -59,10 +60,12 @@ export function sortEntries(entries: readonly LibraryEntry[], sort: SortMode): L
  * ahead of its series. */
 export function narrowEntries(
   { movies, shows }: Library,
-  { genre, languages, sort }: Narrowing,
+  { library, genre, languages, sort }: Narrowing,
 ): LibraryEntry[] {
   const keeps = (item: MediaCard | ShowCard) =>
-    (!genre || hasGenre(item, genre)) && matchesLanguages(item, languages);
+    (!library || item.library === library) &&
+    (!genre || hasGenre(item, genre)) &&
+    matchesLanguages(item, languages);
   return libraryEntries({
     movies: sortTitles(movies.filter(keeps), sort),
     shows: sortTitles(shows.filter(keeps), sort),

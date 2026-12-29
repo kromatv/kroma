@@ -521,11 +521,14 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **BROWSE-142** (SHIPPED) - With the beta, the episodes of every season are one list: the next season <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-147** (AGREED) - The slideshow a home opens on plays the clip of the title in view. It <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 - **BROWSE-148** (AGREED) - A themed collection plays the clip of its first title over its picture. <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-150** (SHIPPED) - The Films and Series pages can be narrowed to one library, ahead of <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-151** (SHIPPED) - The library filter is there only when the titles on the page come from <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-152** (SHIPPED) - With the beta, what is like a film or a series is a slideshow: one title <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-155** (SHIPPED) - An admin can hide each kind of row the home has under its hero, and <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-156** (SHIPPED) - Until an admin arranges it, the home holds the rows it always did, in <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-157** (SHIPPED) - An order the admin chose stands for everyone, whatever the server <sub>[README.md](browse/README.md)</sub>
 - **BROWSE-158** (SHIPPED) - An app released before the home could be arranged follows the <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-159** (SHIPPED) - Once a library is picked, the page offers the genres and the languages <sub>[README.md](browse/README.md)</sub>
 
 ## DISC - [discovery](discovery/)
 
@@ -569,7 +572,7 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **LIB-1** (AGREED) - A **source** is a directory tree the server is told to watch, tagged <sub>[README.md](library/README.md)</sub>
 - **LIB-2** (AGREED) - A movie source never produces episodes and a show source never produces <sub>[README.md](library/README.md)</sub>
 - **LIB-3** (AGREED) - A server has zero or more sources, any number of them may point at the <sub>[README.md](library/README.md)</sub>
-- **LIB-4** (AGREED) - A source is an input, not a category a person browses by. Filtering the <sub>[README.md](library/README.md)</sub>
+- **LIB-4** (SHIPPED) - A source is an input, and never an entry of the main menu. The catalogue <sub>[README.md](library/README.md)</sub>
 - **LIB-5** (SHIPPED) - A source tree may be assembled from symlinks. A curated folder of links <sub>[README.md](library/README.md)</sub>
 - **LIB-6** (SHIPPED) - A link the server cannot resolve is reported, never silently skipped, <sub>[README.md](library/README.md)</sub>
 - **LIB-7** (AGREED) - A source records its mount path, its content kind and its scan schedule. <sub>[README.md](library/README.md)</sub>

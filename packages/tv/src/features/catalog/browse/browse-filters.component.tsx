@@ -1,4 +1,8 @@
-import { collectGenres, type LanguageFilterControl } from '@kromatv/core';
+import {
+  collectGenres,
+  type LanguageFilterControl,
+  type LibraryFilterControl,
+} from '@kromatv/core';
 import { useT } from '@kromatv/ui';
 import { Box, Chip, Divider, Rail } from '@kromatv/ui/kit';
 import { memo, useMemo } from 'react';
@@ -9,8 +13,10 @@ import {
 } from '#tv/features/catalog/browse/filter-chips';
 import { GenreChip, type GenreChipProps } from '#tv/features/catalog/browse/genre-chip.component';
 import { LanguageChip } from '#tv/features/catalog/browse/language-chip.component';
+import { LibraryChip } from '#tv/features/catalog/browse/library-chip.component';
 
 export interface BrowseFiltersProps extends SortPick, Omit<GenreChipProps, 'genres'> {
+  library: LibraryFilterControl;
   languages: readonly LanguageFilterControl[];
 }
 
@@ -39,14 +45,16 @@ function FilterDivider() {
 }
 
 function BrowseFiltersImpl(props: Readonly<BrowseFiltersProps>) {
-  const { languages, sort, onSort, ...picked } = props;
+  const { library, languages, sort, onSort, ...picked } = props;
   const t = useT();
   const genres = useMemo(() => collectGenres(picked.titles), [picked.titles]);
+  const several = library.shelves.length > 0;
   return (
     <Box z={1}>
       <Rail.Root gap={8} inset={64} grow={false}>
+        {several ? <LibraryChip key="libraries" {...library} /> : null}
         {genres.length > 0 ? <GenreChip key="genres" {...picked} genres={genres} /> : null}
-        {genres.length > 0 ? <FilterDivider key="orders" /> : null}
+        {several || genres.length > 0 ? <FilterDivider key="orders" /> : null}
         {sortChoices(t, { sort, onSort }).map((choice) => (
           <FilterChip key={choice.id} choice={choice} />
         ))}
@@ -59,7 +67,7 @@ function BrowseFiltersImpl(props: Readonly<BrowseFiltersProps>) {
   );
 }
 
-/** The strip over a browse grid: its genres, its orders, then its languages,
- * each chip one stop of the remote. Memoised, because the screen draws again on
+/** The strip over a browse grid: its libraries, its genres, its orders, then its
+ * languages, each chip one stop of the remote. Memoised, because the screen draws again on
  * every move of the focus. */
 export const BrowseFilters = memo(BrowseFiltersImpl);

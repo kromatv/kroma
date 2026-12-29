@@ -1,3 +1,4 @@
+import { LibraryId } from '@kromatv/client/media';
 import { color } from '@kromatv/ui/kit';
 import { declared, windowWidth } from '@kromatv/ui/testing';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
@@ -5,6 +6,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowseScreen } from '#web/features/catalog/browse/browse-screen.component';
 import type { BrowseSearch } from '#web/features/catalog/browse/browse-search';
+import { filmShelves } from '#web/features/catalog/browse/browse-shelves';
 import { filmsIn } from '#web/features/catalog/browse/browse-views';
 import {
   filmCard,
@@ -74,6 +76,7 @@ function Films({ films, start }: Readonly<{ films: MovieCardView[]; start: Brows
       page="movies"
       items={films}
       viewOf={filmsIn}
+      shelvesIn={filmShelves}
       search={search}
       onSearch={(next, opts) => {
         onSearch(next, opts);
@@ -198,6 +201,89 @@ describe('BrowseScreen', () => {
     await browse(ALPHABET, { sort: 'title' });
 
     await waitFor(() => expect(screen.getByRole('list').dataset.inserts).toBe('1'));
+  });
+});
+
+const library = (id: string, name: string) => ({
+  id: LibraryId.parse(id),
+  name,
+  kind: 'movies',
+  path: `/${id}`,
+  itemCount: 1,
+});
+
+const filters = () =>
+  screen.getAllByRole('combobox').map((select) => select.getAttribute('aria-label'));
+
+describe('the libraries of a browse page', () => {
+  const FILMS = [
+    { ...spoken('Alien', 'en', 'fr'), library: LibraryId.parse('films') },
+    { ...rated('Up', 8, ['Comedy']), library: LibraryId.parse('kids') },
+    { ...rated('Cars', 6, ['Family']), library: LibraryId.parse('kids') },
+  ];
+
+  async function browseNamed(start: BrowseSearch = {}) {
+    await browse(FILMS, start);
+    await screen.findByRole('combobox', { name: /^Library/ });
+  }
+
+  beforeEach(() => {
+    serveCatalog({ 'GET /libraries': [library('films', 'Films'), library('kids', 'Kids')] });
+  });
+
+  it('are offered ahead of the other filters once the titles come from several', async () => {
+    await browseNamed();
+
+    expect(filters()[0]).toBe('Library');
+  });
+
+  it('are not offered when one library holds every title', async () => {
+    const asked = serveCatalog({ 'GET /libraries': [library('kids', 'Kids')] });
+    await browse(FILMS.slice(1));
+    await waitFor(() => expect(asked).toHaveBeenCalledWith('GET /libraries', undefined));
+
+    expect(filters()).not.toContain('Library');
+  });
+
+  it('narrow the page, its count, its genres and its languages to the one picked', async () => {
+    await browseNamed();
+
+    await pick(/^Library/, /Kids/);
+
+    expect(drawn()).toEqual(['Cars', 'Up']);
+    expect(screen.getByText('2 movies')).toBeTruthy();
+    expect(screen.getByText('Comedy')).toBeTruthy();
+    expect(filters()).not.toContain('Audio language');
+  });
+
+  it('start with no genre and no language, and keep the order', async () => {
+    await browseNamed({ sort: 'title', genre: '35', audio: 'en' });
+
+    await pick(/^Library/, /Kids/);
+
+    expect(onSearch).toHaveBeenLastCalledWith(
+      { library: 'kids', genre: undefined, audio: undefined, subtitles: undefined },
+      undefined,
+    );
+    expect(drawn()).toEqual(['Cars', 'Up']);
+  });
+
+  it('are named over the heading, until a genre is', async () => {
+    await browseNamed({ library: LibraryId.parse('kids') });
+    const named = screen.getAllByText('Kids').length;
+
+    await press('Comedy');
+
+    expect(named).toBe(2);
+    expect(screen.getAllByText('Kids')).toHaveLength(1);
+    expect(drawn()).toEqual(['Up']);
+  });
+
+  it('show every title for one the server no longer has', async () => {
+    await browseNamed({ library: LibraryId.parse('gone') });
+
+    expect(drawn()).toHaveLength(3);
+    expect(filters()[0]).toBe('Library');
   });
 });
 
