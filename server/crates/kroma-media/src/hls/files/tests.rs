@@ -79,3 +79,19 @@ async fn a_part_ffmpeg_wrote_whole_and_a_file_that_is_no_segment_are_sent_as_wri
     assert_eq!(part.map(|(bytes, _)| bytes), Some(b"film".to_vec()));
     assert_eq!(other.map(|(bytes, _)| bytes), Some(b"fonts".to_vec()));
 }
+
+#[test]
+fn a_file_reaches_as_far_as_the_last_segment_in_it() {
+    let reached = [
+        ("seg_00007.m4s", Some(7)),
+        ("seg_00003-00007.m4s", Some(7)),
+        ("seg_00004.1of4.m4s", Some(4)),
+        ("seg_00005.2of4.rest.m4s", Some(5)),
+        ("init.mp4", None),
+        ("index.m3u8", None),
+    ];
+
+    for (name, last) in reached {
+        assert_eq!(last_segment_of(name), last, "{name}");
+    }
+}

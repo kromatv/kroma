@@ -134,3 +134,19 @@ fn a_block_that_says_how_long_it_is_sounds_the_same() {
 
     assert_eq!(heard(&[unit(true, &[blocks])]), [[5.0, 6.0]]);
 }
+
+#[test]
+fn a_unit_that_leaves_out_more_bits_than_its_samples_have_is_silent() {
+    let unused = [(1, 1), (4, 4), (4, 4)];
+    let three_bits = [(1, 1), (0, 3), (0, 2), (3, 5)];
+    let changes = [
+        &[(0b01, 2), (40, 9), (0, 2)][..],
+        &unused,
+        &three_bits,
+        &[(0, 1)],
+    ]
+    .concat();
+    let blocks = [begun(&stereo()), changes, plain(40, [5, 6]), vec![END]].concat();
+
+    assert_eq!(heard(&[unit(true, &[blocks])]), [[0.0, 0.0]]);
+}

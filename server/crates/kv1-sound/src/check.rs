@@ -54,4 +54,6 @@ pub(crate) fn check(bytes: &[u8]) -> u16 {
 }
 
 #[cfg(test)]
+pub(crate) mod testing;
+#[cfg(test)]
 mod tests;

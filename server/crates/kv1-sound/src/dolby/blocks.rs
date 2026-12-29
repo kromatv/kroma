@@ -225,3 +225,6 @@ fn flags(bits: &mut Bits<'_>, frame: &Frame, (is_told, usual): (bool, bool)) -> 
     }
     flags
 }
+
+#[cfg(test)]
+mod tests;

@@ -128,3 +128,24 @@ fn silence_takes_a_few_bytes() {
     assert!(frame.len() < 20, "{}", frame.len());
     assert_eq!(Frame::read(frame).lines.concat(), vec![0.0; 2 * LINES]);
 }
+
+#[test]
+fn a_frame_too_large_for_a_reader_is_coded_again_with_less_in_it() {
+    const MOST: usize = 12_000;
+    let mut encoder = Encoder::new(32_000, 1000.0);
+    let burst = |at: usize| {
+        if at % LINES < LINES / 2 {
+            8.0 * hiss(at)
+        } else {
+            0.0
+        }
+    };
+
+    let bits = (0..200).map(|frame| {
+        let sound = pairs(frame, |at| [burst(at), burst(at + 7 * LINES + 300)]);
+        encoder.frame(&sound).len() * 8
+    });
+
+    let most = bits.max().expect("a frame");
+    assert!((MOST / 2..=MOST).contains(&most), "{most}");
+}
