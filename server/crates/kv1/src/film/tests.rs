@@ -4,6 +4,7 @@ use super::*;
 use crate::matroska::testing::{block, cluster, element, value};
 
 const PICTURES: u8 = 1;
+const HEADERS_LEFT_OUT: u64 = 3;
 const SOUNDS: u8 = 2;
 const SETS_THEN_KEY: [u8; 12] = [0, 0, 0, 2, 0x67, 0, 0, 0, 0, 2, 0x65, 0];
 const KEY_ALONE: [u8; 6] = [0, 0, 0, 2, 0x65, 0];
@@ -22,7 +23,25 @@ fn track(number: u8, (kind, codec): (u64, &[u8]), config: &[u8]) -> Vec<u8> {
 // the sets all are decoded by.
 fn film(more: &[Vec<u8>]) -> (TempDir, Result<Arc<Film>, Unread>) {
     let picture = track(PICTURES, (1, b"V_MPEG4/ISO/AVC"), &[1, 0x64, 0, 0x28, 0xFF]);
-    let tracks = element(0x1654_AE6B, &[&picture, &more.concat()]);
+    film_of(&[&[picture], more].concat())
+}
+
+// The same film, whose file leaves `held` out at the start of every picture.
+fn film_without(held: &[u8]) -> Arc<Film> {
+    let told = [value(0x4254, HEADERS_LEFT_OUT), element(0x4255, &[held])].concat();
+    let entry = [
+        value(0xD7, PICTURES.into()),
+        value(0x83, 1),
+        element(0x86, &[b"V_MPEG4/ISO/AVC"]),
+        element(0x63A2, &[&[1, 0x64, 0, 0x28, 0xFF]]),
+        element(0x6D80, &[&element(0x6240, &[&element(0x5034, &[&told])])]),
+    ];
+    let (_dir, film) = film_of(&[element(0xAE, &[&entry.concat()])]);
+    film.expect("a film read here")
+}
+
+fn film_of(tracks: &[Vec<u8>]) -> (TempDir, Result<Arc<Film>, Unread>) {
+    let tracks = element(0x1654_AE6B, &[&tracks.concat()]);
     let info = element(
         0x1549_A966,
         &[&element(0x4489, &[&6000.0_f64.to_be_bytes()])],
@@ -61,6 +80,42 @@ fn a_film_no_later_picture_of_which_stands_alone_is_taken_up_at_the_nearest() {
     assert_eq!(showing.start(), 4.0);
     assert!(showing.leans_back(0).expect("read it"));
     assert!(film.sounds().is_empty());
+}
+
+fn pieces_twice(film: &Film) -> Vec<(Vec<u8>, Vec<u8>)> {
+    let spans = film.spans(0, 1);
+    let pieces = spans.iter().map(|span| {
+        let once = film.piece(*span).expect("read it");
+        let again = film.piece(*span).expect("read it again");
+        let all = once.all();
+        (once.finished(film, 7), again.written(film, (7, &all)))
+    });
+    pieces.collect()
+}
+
+#[test]
+fn a_piece_written_over_what_was_read_of_it_is_the_one_written_beside_it() {
+    let (_dir, film) = film(&[]);
+
+    let pieces = pieces_twice(&film.expect("a film read here"));
+
+    assert_eq!(pieces.len(), 3);
+    for (finished, written) in pieces {
+        assert_eq!(finished, written);
+    }
+}
+
+#[test]
+fn pictures_longer_than_the_file_has_them_are_written_beside_what_was_read() {
+    let left_out = [&70_000_u32.to_be_bytes()[..], &[0x0C; 70_000]].concat();
+
+    let pieces = pieces_twice(&film_without(&left_out));
+
+    assert_eq!(pieces.len(), 3);
+    for (finished, written) in pieces {
+        assert!(finished.len() > 70_000);
+        assert_eq!(finished, written);
+    }
 }
 
 #[test]

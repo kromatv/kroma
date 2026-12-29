@@ -3,7 +3,7 @@ use std::io;
 use kv1_sound::{Converter, Frames};
 
 use crate::film::Film;
-use crate::piece::{Heard, Piece};
+use crate::piece::{Heard, Piece, ROOM_FOR_HEADS};
 use crate::source::Span;
 use crate::track::{Key, PICTURE};
 use crate::wanted::Made;
@@ -40,7 +40,7 @@ impl Film {
 
     /// The piece of film `span` is, its sound as the file has it.
     pub(crate) fn piece(&self, span: Span) -> io::Result<Piece> {
-        let mut read = Vec::new();
+        let mut read = vec![0; ROOM_FOR_HEADS];
         let mut samples = self.read(span, &mut read)?;
         let sound = |of: usize| self.sounds().get(of.checked_sub(PICTURE + 1)?);
         samples.retain(|sample| {
