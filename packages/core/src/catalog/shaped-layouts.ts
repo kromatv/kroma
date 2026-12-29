@@ -17,9 +17,10 @@ export const SHAPED_LAYOUTS = [
 
 export type ShapedLayout = (typeof SHAPED_LAYOUTS)[number];
 
+const SHAPED: ReadonlySet<SectionLayout> = new Set(SHAPED_LAYOUTS);
+
 /** Whether `layout` is one of the {@link SHAPED_LAYOUTS}. */
-export const isShaped = (layout: SectionLayout): layout is ShapedLayout =>
-  SHAPED_LAYOUTS.some((shaped) => shaped === layout);
+export const isShaped = (layout: SectionLayout): layout is ShapedLayout => SHAPED.has(layout);
 
 /** `always` and the {@link SHAPED_LAYOUTS}, each once. */
 export const withShapes = (
