@@ -14,7 +14,9 @@ export function ShowColumns({
     return (
       <Box style={[s.split, gutters.style]}>
         <Box style={s.info}>{info}</Box>
-        <Box style={s.episodes}>{episodes}</Box>
+        <Box style={s.episodes}>
+          <Box style={s.list}>{episodes}</Box>
+        </Box>
       </Box>
     );
   }
@@ -30,5 +32,6 @@ const s = styles({
   stacked: { gap: spacing.md, pt: spacing.md },
   split: { row: true, align: 'flex-start', gap: spacing.lg, pt: spacing.md },
   info: { flex: 2, gap: spacing.md, maxW: contentWidth.form },
-  episodes: { flex: 3, maxW: contentWidth.list },
+  episodes: { flex: 3 },
+  list: { maxW: contentWidth.list },
 });
