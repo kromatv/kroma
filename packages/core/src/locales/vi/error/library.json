@@ -1,0 +1,8 @@
+{
+  "error.librariesLeftOut": "Danh sách này thiếu một số thư viện đang có trên máy chủ: {libraries}. Giữ lại từng thư viện với ID ghi trong ngoặc. Muốn bỏ thư viện nào, hãy xóa thư viện đó.",
+  "error.librariesNotAList": "Cài đặt “libraries” phải là một danh sách thư viện.",
+  "error.libraryFoldersShared": "Thư viện {library} đã có tệp trong các thư mục này. Mỗi tệp chỉ thuộc về một thư viện: hãy chọn thư mục khác hoặc đổi thư mục của {library}.",
+  "error.libraryListUnreadable": "KROMA không đọc được danh sách thư viện của máy chủ này. Lưu lại cài đặt “libraries” để tiếp tục.",
+  "error.libraryListUnreadableKeep": "KROMA không đọc được danh sách thư viện của máy chủ này. Các thư viện vẫn còn nguyên. Lưu lại cài đặt “libraries” và giữ từng thư viện với ID ghi trong ngoặc: {libraries}.",
+  "error.libraryNotFound": "Không tìm thấy thư viện"
+}

@@ -16,18 +16,25 @@ import {
 } from '@kromatv/ui/kit';
 import { type ErrorComponentProps, useRouter, useRouterState } from '@tanstack/react-router';
 import { useCallback, useState } from 'react';
+import { directAddress } from '#web/shared/lib/device/app-shell';
 import { useLater } from '#web/shared/lib/use-later.hook';
 import { PAGE_RADIAL } from '#web/shared/ui';
 import { RouteLink } from '#web/shared/ui/navigation/route-link.component';
 
-type Kind = 'notFound' | 'unauthorized' | 'forbidden' | 'server';
+type Kind = 'notFound' | 'unauthorized' | 'forbidden' | 'server' | 'unreachable';
 
-const COPY: Record<Kind, { code: string; title: MessageKey; body: MessageKey }> = {
+const COPY: Record<Kind, { code?: string; title: MessageKey; body: MessageKey }> = {
   notFound: { code: '404', title: 'error.notFoundTitle', body: 'error.notFoundBody' },
   unauthorized: { code: '401', title: 'error.unauthorizedTitle', body: 'error.unauthorizedBody' },
   forbidden: { code: '403', title: 'error.forbiddenTitle', body: 'error.forbiddenBody' },
   server: { code: '500', title: 'error.serverTitle', body: 'error.serverBody' },
+  unreachable: { title: 'error.unreachableTitle', body: 'error.unreachableBody' },
 };
+
+const NO_ANSWER = /fetch|load failed/i;
+
+const isUnanswered = (error: unknown) =>
+  error instanceof TypeError && NO_ANSWER.test(error.message);
 
 function kindOf(error: unknown): Kind {
   const status = error instanceof KromaApiError ? error.status : undefined;
@@ -40,7 +47,7 @@ function kindOf(error: unknown): Kind {
   if (status === 403) {
     return 'forbidden';
   }
-  return 'server';
+  return isUnanswered(error) ? 'unreachable' : 'server';
 }
 
 function ErrorScreen({
@@ -67,9 +74,11 @@ function ErrorScreen({
             <Logo size={20} />
           </Box>
 
-          <EmptyState.Media variant="plain">
-            <div className={classes(s.numeral)}>{code}</div>
-          </EmptyState.Media>
+          {code ? (
+            <EmptyState.Media variant="plain">
+              <div className={classes(s.numeral)}>{code}</div>
+            </EmptyState.Media>
+          ) : null}
 
           <Text variant="h2" level={1} textAlign="center">
             {t(title)}
@@ -147,13 +156,13 @@ export function RouteError({ error, reset }: Readonly<ErrorComponentProps>) {
   const href = useRouterState({ select: (state) => state.location.href });
   const kind = kindOf(error);
 
-  const onRetry =
-    kind === 'server'
-      ? () => {
-          reset();
-          void router.invalidate();
-        }
-      : undefined;
+  const retries: Partial<Record<Kind, () => void>> = {
+    server: () => {
+      reset();
+      void router.invalidate();
+    },
+    unreachable: () => location.assign(directAddress(location.href)),
+  };
 
   // After a 401 the account may still be cached, so the gate would not show.
   const signIn =
@@ -162,7 +171,13 @@ export function RouteError({ error, reset }: Readonly<ErrorComponentProps>) {
   const detail = kind === 'server' ? apiErrorText(error, '') || null : null;
   const trace = kind === 'server' ? traceOf(error) : null;
   return (
-    <ErrorScreen kind={kind} detail={detail} trace={trace} onRetry={onRetry} signIn={signIn} />
+    <ErrorScreen
+      kind={kind}
+      detail={detail}
+      trace={trace}
+      onRetry={retries[kind]}
+      signIn={signIn}
+    />
   );
 }
 

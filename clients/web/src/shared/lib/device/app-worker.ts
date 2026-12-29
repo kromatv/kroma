@@ -1,4 +1,4 @@
-import { forgetShell } from '#web/shared/lib/device/app-shell';
+import { forgetForNewest } from '#web/shared/lib/device/app-shell';
 
 const RELOADED = 'kroma.reloaded-for-build';
 const ONCE_MS = 60_000;
@@ -19,7 +19,7 @@ async function pageLoaded(): Promise<void> {
 /** Starts the app again from the server's current build, not from the one this
  *  browser keeps. */
 export async function startNewest(): Promise<void> {
-  await forgetShell().catch(() => undefined);
+  await forgetForNewest().catch(() => undefined);
   location.reload();
 }
 
