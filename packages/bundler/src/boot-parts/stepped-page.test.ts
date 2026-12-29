@@ -69,7 +69,7 @@ describe('steppedPage', () => {
   });
 
   describe('with an opening', () => {
-    const ahead = { scripts: ['/assets/login.js'], words: { fr: ['/assets/fr.js'] } };
+    const ahead = { login: { scripts: ['/assets/login.js'], words: { fr: ['/assets/fr.js'] } } };
     const opened = (script = 'open(PAGE_FILES)', html = page()) =>
       steppedPage(html, { parts: PARTS, opening: { script, ahead } });
 

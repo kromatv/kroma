@@ -9,5 +9,5 @@ export * from './rules';
 export { SavedServer } from './saved-servers';
 export * from './schemas';
 export * from './server-url';
-export { holdsSession, isSessionOf } from './session-key';
+export { accessTokenHere, holdsSession, isSessionOf } from './session-key';
 export type { StoredSession } from './stored-session';

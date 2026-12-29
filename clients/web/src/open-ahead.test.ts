@@ -6,11 +6,17 @@ import { viewer } from '#web/shared/lib/providers/viewer-ids.fixture';
 
 const PAGE_FILES = {
   boot: ['/assets/boot-0.js', '/assets/index.js'],
-  later: ['/assets/home.js'],
+  later: ['/assets/home.js', '/assets/toolbar.js'],
   sheet: '/assets/kit.css',
   ahead: {
-    scripts: ['/assets/login.js'],
-    words: { en: ['/assets/en.js'], fr: ['/assets/fr.js'] },
+    signIn: {
+      scripts: ['/assets/login.js'],
+      words: { en: ['/assets/en.js'], fr: ['/assets/fr.js'] },
+    },
+    home: {
+      scripts: ['/assets/home.js', '/assets/hero.js'],
+      words: { en: ['/assets/en-home.js'], fr: ['/assets/fr-home.js'] },
+    },
   },
 };
 
@@ -44,6 +50,7 @@ function writeInPage(content: string, draw?: string) {
 }
 
 beforeEach(() => {
+  window.kromaAnswers = undefined;
   server.mockClear();
   showLook.mockClear();
   decode.mockReset().mockResolvedValue(undefined);
@@ -100,7 +107,8 @@ describe('a visitor with no account', () => {
 
   it('asks for eight files of the sign-in page at a time', async () => {
     const scripts = Array.from({ length: 10 }, (_, at) => `/assets/login-${at}.js`);
-    vi.stubGlobal('PAGE_FILES', { ...PAGE_FILES, ahead: { scripts, words: {} } });
+    const signIn = { scripts, words: {} };
+    vi.stubGlobal('PAGE_FILES', { ...PAGE_FILES, ahead: { ...PAGE_FILES.ahead, signIn } });
     await openAt('/login');
 
     window.dispatchEvent(new Event('load'));
@@ -181,23 +189,65 @@ describe('a visitor with no account', () => {
 
 describe('anybody else', () => {
   it.each([
-    ['somebody signed in', '/', 'ada'],
-    ['a visitor of another page', '/join/abc', null],
-  ])('asks for the app and the home alone: %s', async (_, path, account) => {
-    if (account) {
-      saveSession({ accessToken: 'access-1', user: viewer(account) });
-    }
+    { who: 'somebody signed in', path: '/', account: 'ada', code: ['/assets/hero.js'] },
+    { who: 'somebody signed in, elsewhere', path: '/movies', account: 'ada', code: [] },
+    { who: 'a visitor of another page', path: '/join/abc', account: null, code: [] },
+  ])(
+    'asks for the app, its words and the code of the home when it opens on it: $who',
+    async ({ path, account, code }) => {
+      if (account) {
+        saveSession({ accessToken: 'access-1', user: viewer(account) });
+      }
+
+      await openAt(path);
+
+      await vi.waitFor(() => expect(asked()).toHaveLength(6 + code.length));
+      expect(asked().map(([href, priority]) => [href, priority || 'auto'])).toEqual([
+        ['/assets/kit.css', 'auto'],
+        ['/assets/boot-0.js', 'high'],
+        ['/assets/index.js', 'high'],
+        ...['/assets/home.js', '/assets/toolbar.js', ...code, '/assets/fr-home.js'].map((href) => [
+          href,
+          'low',
+        ]),
+      ]);
+    },
+  );
+
+  it('asks for no words the app has not got', async () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['tlh']);
+
+    await openAt('/join/abc');
+
+    await vi.waitFor(() => expect(asked()).toHaveLength(5));
+    expect(asked().at(-1)?.[0]).toBe('/assets/toolbar.js');
+  });
+
+  it.each([
+    ['/', ['/api/auth/token', '/api/home', '/api/continue']],
+    ['/movies', ['/api/auth/token']],
+  ])('opens the session kept on the device, then asks for what %s draws', async (path, paths) => {
+    saveSession({ accessToken: 'access-1', user: viewer('ada') });
+    server.mockImplementation(async () => Response.json({ token: 'bearer-1' }));
 
     await openAt(path);
 
+    await vi.waitFor(() => expect(server).toHaveBeenCalledTimes(paths.length));
+    const [first] = server.mock.calls;
+    expect([...(window.kromaAnswers?.keys() ?? [])].map((href) => new URL(href).pathname)).toEqual(
+      paths,
+    );
+    expect(first?.[1]).toEqual({
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': 'fr' },
+      body: JSON.stringify({ accessToken: 'access-1' }),
+    });
+  });
+
+  it('opens no session for a visitor who has none', async () => {
+    await openAt('/join/abc');
+
     expect(server).not.toHaveBeenCalled();
-    await vi.waitFor(() => expect(asked()).toHaveLength(4));
-    expect(asked().map(([href, priority]) => [href, priority || 'auto'])).toEqual([
-      ['/assets/kit.css', 'auto'],
-      ['/assets/boot-0.js', 'high'],
-      ['/assets/index.js', 'high'],
-      ['/assets/home.js', 'low'],
-    ]);
   });
 
   it('opens on the page as this browser last saw it', async () => {
