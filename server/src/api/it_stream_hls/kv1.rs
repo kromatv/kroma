@@ -5,10 +5,13 @@ use crate::api::test_support::{TestApp, demo_item_id, seed_playable_item, test_a
 use crate::model::flags::{Audience, Flag};
 use crate::services::flags;
 
-async fn is_played_by_kv1(t: &TestApp, title: &str) -> bool {
+fn clip() -> Vec<u8> {
     let dir = kroma_testing::temp_dir("it-kv1-clip");
-    let clip = std::fs::read(kroma_testing::clip(dir.path())).expect("read the fixture clip");
-    let id = seed_playable_item(&t.state, title, &clip);
+    std::fs::read(kroma_testing::clip(dir.path())).expect("read the fixture clip")
+}
+
+async fn is_played_by_kv1(t: &TestApp, title: &str) -> bool {
+    let id = seed_playable_item(&t.state, title, &clip());
     let uri = format!("/api/items/{id}/hls/copy/0/0/index.m3u8");
     let (status, headers, _) = t.owner().get_with(&uri, &[]).await;
     assert_eq!(status, StatusCode::OK);

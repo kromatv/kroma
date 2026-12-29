@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useT } from '#mobile/lib/i18n';
 import { readInvitation } from '#mobile/lib/invitation';
 import { agreeTo } from '#mobile/lib/links/agreed-servers';
+import { useMayBeBlocked } from '#mobile/lib/offline/blocked-address.hook';
 import { useSession } from '#mobile/lib/session';
 
 /** A server's address as it is typed, and the way to its sign-in form once it
@@ -30,6 +31,7 @@ export function useServerAddress(): ServerAddress {
   const t = useT();
   const router = useRouter();
   const { connect } = useSession();
+  const mayBeBlocked = useMayBeBlocked();
   const [address, setAddress] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export function useServerAddress(): ServerAddress {
     try {
       router.replace(await wayIn(typed, connect));
     } catch {
-      setError(t('connect.unreachable'));
+      setError(t(mayBeBlocked(typed) ? 'connect.unreachableOnWifi' : 'connect.unreachable'));
       setBusy(false);
     }
   };

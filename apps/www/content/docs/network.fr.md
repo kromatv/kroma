@@ -173,6 +173,10 @@ L'adresse a son propre état :
 | **Relais injoignable** | Votre serveur ne peut pas se connecter au relais. Vérifiez sa connexion à Internet, et que son pare-feu laisse sortir les connexions. |
 | **Refusé par le relais** | Le relais n'accepte pas la licence pour le moment, ou n'a plus de place. KROMA réessaie tout seul. |
 
+Si KROMA affiche **Joignable** et qu'une personne n'arrive pas à ouvrir l'adresse,
+son Wi-Fi la
+[bloque peut-être](troubleshooting.md#kroma-fonctionne-avec-les-données-mobiles-mais-pas-sur-un-wi-fi).
+
 Une licence ne sert qu'à un serveur à la fois. Pour la déplacer, sélectionnez
 **Ne plus l'utiliser ici**, gardez la clé que KROMA affiche et saisissez-la sur
 l'autre serveur. Pour pouvoir la déplacer même si ce serveur tombe en panne,

@@ -27,6 +27,7 @@
   "offline.noticeEmptyHint": "Não é possível acessar o servidor, e ainda não há downloads para assistir off-line.",
   "offline.noticeHint": "Não é possível acessar o servidor. Seus downloads continuam disponíveis.",
   "offline.noticeTitle": "Modo off-line",
+  "offline.noticeWifiHint": "Não é possível acessar o servidor. Se ele estiver funcionando, talvez esta rede Wi-Fi bloqueie o endereço: tente com os dados móveis ou em outra rede.",
   "offline.ofSize": "{done} de {total}",
   "offline.onDevice": "Neste dispositivo",
   "offline.onlyMyAudio": "Só meu idioma de áudio",

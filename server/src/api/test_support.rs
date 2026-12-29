@@ -476,6 +476,7 @@ pub fn seed_library_kind(state: &SharedState, name: &str, kind: &str) -> String 
         kind: kind.into(),
         folders: Vec::new(),
         auto_scan: true,
+        languages: Default::default(),
     });
     settings::set_library_defs(&state.settings, &state.db, &defs);
     id
@@ -492,6 +493,7 @@ pub fn seed_library(state: &SharedState, name: &str) -> String {
         kind: "movies".into(),
         folders: Vec::new(),
         auto_scan: true,
+        languages: Default::default(),
     });
     settings::set_library_defs(&state.settings, &state.db, &defs);
     id
