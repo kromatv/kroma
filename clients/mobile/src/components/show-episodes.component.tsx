@@ -22,10 +22,16 @@ interface EpisodeRowProps {
   watched: boolean;
 }
 
+const episodeFacts = (episode: MediaItem, t: Translate): string[] =>
+  [
+    episode.episode === null ? '' : t('content.episodeN', { n: episode.episode }),
+    titleRuntime(t, episode),
+  ].filter(Boolean);
+
 const spokenEpisode = ({ episode, watched }: EpisodeRowProps, t: Translate): string =>
   [
     episodeName(episode),
-    titleRuntime(t, episode),
+    ...episodeFacts(episode, t),
     watched ? t('content.watched') : '',
     episode.metadata?.overview,
   ]
@@ -69,8 +75,7 @@ function EpisodeThumb({ episode, progress }: Readonly<Omit<EpisodeRowProps, 'wat
 
 function EpisodeText({ episode, watched }: Readonly<{ episode: MediaItem; watched: boolean }>) {
   const t = useT();
-  const place = episode.episode === null ? null : t('content.episodeN', { n: episode.episode });
-  const facts = [place, titleRuntime(t, episode)].filter(Boolean).join(' · ');
+  const facts = episodeFacts(episode, t).join(' · ');
   const overview = episode.metadata?.overview;
   return (
     <Box style={s.epText}>

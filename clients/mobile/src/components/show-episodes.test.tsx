@@ -113,14 +113,14 @@ describe('an episode row on its show page', () => {
 
     expect(
       screen.getByRole('button', {
-        name: /^3\. In Perpetuity, .+, content\.watched, Mark finds a door\.$/,
+        name: /^In Perpetuity, content\.episodeN, .+, content\.watched, Mark finds a door\.$/,
       }),
     ).toBeTruthy();
   });
 
   it('keeps its download out of the row, where a screen reader can reach it', () => {
     render(<EpisodeRow episode={episode()} progress={undefined} watched={false} />);
-    const row = screen.getByRole('button', { name: /^3\. In Perpetuity/ });
+    const row = screen.getByRole('button', { name: /^In Perpetuity/ });
     const control = screen.getByRole('button', { name: 'offline.download' });
 
     fireEvent.click(control);
