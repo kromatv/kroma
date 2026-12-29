@@ -61,7 +61,11 @@ pub fn get_show(pool: &Pool, id: &str) -> Result<Option<ShowDetail>> {
     fill_seasons(pool, id, &mut seasons)?;
     show.season_count = seasons.len() as u32;
     show.video = representative_video(&conn, id)?;
-    Ok(Some(ShowDetail { show, seasons }))
+    Ok(Some(ShowDetail {
+        show,
+        seasons,
+        banner_url: None,
+    }))
 }
 
 fn episodes_on_disk(conn: &Connection, show_id: &str) -> Result<Vec<MediaItem>> {

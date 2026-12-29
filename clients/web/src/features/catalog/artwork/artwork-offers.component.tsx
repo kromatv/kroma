@@ -1,4 +1,4 @@
-import type { ArtOffer, ArtRole } from '@kromatv/client/media';
+import type { ArtOffer, ArtOffers } from '@kromatv/client/media';
 import { useT } from '@kromatv/ui';
 import {
   Box,
@@ -26,10 +26,12 @@ import type { Slots } from '#web/features/catalog/artwork/use-chosen-art.hook';
 
 const s = styles({ more: { self: 'center' } });
 
+type OfferedRole = keyof ArtOffers;
+
 const PAGE = 48;
 const WAITING = ['1', '2', '3', '4', '5', '6'];
 
-function Tiles({ role, children }: Readonly<{ role: ArtRole; children: ReactNode }>) {
+function Tiles({ role, children }: Readonly<{ role: OfferedRole; children: ReactNode }>) {
   const phone = useBreakpoint() === 'base';
   return (
     <Grid min={ART_SHAPE[role].tile} columns={phone ? 2 : undefined} gap={16} rowGap={20}>
@@ -62,7 +64,7 @@ function LanguageFilter({
   );
 }
 
-function Loading({ role }: Readonly<{ role: ArtRole }>) {
+function Loading({ role }: Readonly<{ role: OfferedRole }>) {
   return (
     <Tiles role={role}>
       {WAITING.map((one) => (
@@ -89,7 +91,7 @@ function NothingOffered({ choices }: Readonly<{ choices: ArtChoices }>) {
   );
 }
 
-type WallProps = Readonly<{ role: ArtRole; offers: readonly ArtOffer[]; slots: Slots }>;
+type WallProps = Readonly<{ role: OfferedRole; offers: readonly ArtOffer[]; slots: Slots }>;
 
 function stateOf(slots: Slots, file: string) {
   if (slots.busy === null) {
@@ -140,7 +142,7 @@ export function ArtworkOffers({
   role,
   choices,
   slots,
-}: Readonly<{ role: ArtRole; choices: ArtChoices; slots: Slots }>) {
+}: Readonly<{ role: OfferedRole; choices: ArtChoices; slots: Slots }>) {
   const t = useT();
   const [language, setLanguage] = useState(EVERY_LANGUAGE);
   const offers = choices.offers?.[role];
@@ -162,7 +164,7 @@ export function ArtworkOffers({
 }
 
 type BodyProps = Readonly<{
-  role: ArtRole;
+  role: OfferedRole;
   choices: ArtChoices;
   slots: Slots;
   language: string;

@@ -47,6 +47,8 @@ const gaps = () => screen.queryAllByRole('checkbox').map((row) => row.getAttribu
 const widths = () =>
   [...document.querySelectorAll('div')].map((element) => declared(element, 'width'));
 
+const banner = () => document.querySelector('img[src*="banner"]');
+
 beforeAll(() => import('#web/features/catalog/detail/report/report-panel.component'));
 beforeEach(() => {
   titleServer();
@@ -190,6 +192,22 @@ describe('the count over the list', () => {
 
     expect(screen.getByText('10 episodes')).toBeTruthy();
     expect(screen.getByText('1 episode')).toBeTruthy();
+  });
+});
+
+describe('the banner over the episodes', () => {
+  it('is there for a season that has one', async () => {
+    await show(heldShow({ seasons: [heldSeason(1, { bannerUrl: '/api/images/banner.webp' })] }));
+
+    const episode = screen.getByText('1. Part 1.1');
+    expect(banner()?.compareDocumentPosition(episode)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('is left out for a season that has none', async () => {
+    await show(heldShow());
+
+    expect(screen.getByText('1. Part 1.1')).toBeTruthy();
+    expect(banner()).toBeNull();
   });
 });
 

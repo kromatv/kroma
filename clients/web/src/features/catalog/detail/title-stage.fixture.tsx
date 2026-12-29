@@ -1,3 +1,5 @@
+import { AppPlatformContext } from '@kromatv/app';
+import { testPlatform } from '@kromatv/app/test';
 import { User } from '@kromatv/client/accounts';
 import type { MediaItem } from '@kromatv/client/media';
 import { Sidebar } from '@kromatv/ui/kit';
@@ -83,17 +85,20 @@ export function titleServer(answers: Record<string, unknown> = {}): Asked[] {
  * titles. Hands back the router, for where the page went. */
 export function showOnTitlePage(ui: ReactNode, auth: Partial<AuthValue> = {}) {
   const runtime = createWebTestRuntime({});
+  const platform = testPlatform({ client: runtime.client });
   return showOnStage(ui, {
     runtime,
     auth: { user: VIEWER, ...auth },
     around: (page) => (
-      <WatchedProvider>
-        <MyListProvider>
-          <ReactionsProvider>
-            <Sidebar.Root>{page}</Sidebar.Root>
-          </ReactionsProvider>
-        </MyListProvider>
-      </WatchedProvider>
+      <AppPlatformContext value={platform}>
+        <WatchedProvider>
+          <MyListProvider>
+            <ReactionsProvider>
+              <Sidebar.Root>{page}</Sidebar.Root>
+            </ReactionsProvider>
+          </MyListProvider>
+        </WatchedProvider>
+      </AppPlatformContext>
     ),
   });
 }
@@ -106,6 +111,7 @@ export function heldSeason(number: number, over: Partial<TitleSeason> = {}): Tit
     ownName: null,
     overview: null,
     poster: null,
+    bannerUrl: null,
     episodeCount: 1,
     episodesAvailable: 1,
     available: true,

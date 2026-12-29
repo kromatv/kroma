@@ -4,7 +4,6 @@ import type {
   BandPage,
   ItemId,
   MediaItem,
-  SectionLayoutRequest,
   Show,
   ShowDetail,
   ShowId,
@@ -13,6 +12,7 @@ import type {
 import type { QueryClient } from '@kromatv/client/query';
 import { genreSlugs, type HomeEntry, tmdbIdOf } from '@kromatv/core';
 import { queryOptions } from '@tanstack/react-query';
+import { HOME_LAYOUTS } from '#web/shared/lib/catalog/home-layouts';
 import {
   type MovieCardView,
   type ShowCardView,
@@ -31,14 +31,6 @@ export interface ShowBundle {
   upNext: UpNext | null;
   discover: DiscoverDetail | null;
 }
-
-const HOME_LAYOUTS: readonly SectionLayoutRequest[] = [
-  'hero',
-  'spotlight',
-  'collection',
-  'ranked',
-  'wide',
-];
 
 /** Query factories capture the API client owned by this router. */
 export function createQueries(client: QueryClient) {

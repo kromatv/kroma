@@ -35,19 +35,21 @@ function wordsOf(chunks: readonly Rolldown.OutputChunk[], base: string): PageFil
   return Object.fromEntries(words);
 }
 
-/** The files of a built client that the page declared in the module `page`
- *  loads: the code the router fetches for it, with all that code imports, and
+/** The files of a built client that a page loads, the modules of its `routes`
+ *  given from the outermost: the code the router fetches for them, with all that code imports, and
  *  the messages of both that code and the client itself. */
 export function pageFiles(
   bundle: Rolldown.OutputBundle,
-  page: string,
+  routes: readonly string[],
   { base, boot }: PageFilesOptions,
 ): PageFiles {
   const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
   const importsOf = new Map(chunks.map(({ fileName, imports }) => [fileName, imports]));
   const chunksOf = (names: readonly string[]) =>
     chunks.filter(({ fileName }) => names.includes(fileName));
-  const fetched = chunks.filter(({ facadeModuleId }) => facadeModuleId?.startsWith(`${page}?`));
+  const fetched = routes.flatMap((route) =>
+    chunks.filter(({ facadeModuleId }) => facadeModuleId?.startsWith(`${route}?`)),
+  );
   const loaded = runOrder([...boot, ...fetched.map(({ fileName }) => fileName)], (name) =>
     importsOf.get(name),
   );

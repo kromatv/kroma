@@ -1,19 +1,22 @@
 //! `/api/art/{kind}/{id}`: the poster, the backdrop and the logo an admin chose
 //! for a film (`item`) or a show (`show`), the thumbnail (`still`) of an
-//! episode (`item`) and the poster of a season (`season`, id `{show}:{number}`),
-//! behind `library.manage`. A change reaches clients through the `ItemUpdated` /
-//! `ShowUpdated` event, a season's through its show's.
+//! episode (`item`), the poster of a season (`season`, id `{show}:{number}`) and
+//! the `banner` of a show or a season, behind `library.manage`. A change reaches
+//! clients through the `ItemUpdated` / `ShowUpdated` event, a season's through
+//! its show's.
 //!
-//! - `GET /api/art/{kind}/{id}` → `{ poster, backdrop, logo, still, shown }`, the
-//!   URL of each picture an admin chose, or null, and in `shown`, under the same
-//!   four names, the URL of the one the title shows whoever chose it.
+//! - `GET /api/art/{kind}/{id}` → `{ poster, backdrop, logo, still, banner,
+//!   shown }`, the URL of each picture an admin chose, or null, and in `shown`,
+//!   under the same five names, the URL of the one the title shows whoever chose
+//!   it.
 //! - `GET /api/art/{kind}/{id}/offers` → `{ poster, backdrop, logo, still }`, the
 //!   pictures TMDB has for each: `[{ file, previewUrl, language, width, height,
 //!   current }]`, the reader's language first. Nothing for a title KROMA did not
-//!   recognize or without a TMDB key, 502 when TMDB did not answer.
+//!   recognize or without a TMDB key, 502 when TMDB did not answer. TMDB has no
+//!   banners.
 //! - `POST /api/art/{kind}/{id}/{role}` (raw `image/*` body, `role` is `poster`,
-//!   `backdrop`, `logo` or `still`, and only `poster` for a season) → `{ url }`,
-//!   where the title's picture is served now.
+//!   `backdrop`, `logo` or `still`, and `banner` for a show; `poster` or `banner`
+//!   for a season) → `{ url }`, where the title's picture is served now.
 //! - `POST /api/art/{kind}/{id}/{role}/link` with `{ url }`, an `http` or
 //!   `https` URL on the public internet → `{ url }` as for an upload, once the
 //!   server fetched the picture. 422 when nothing there can be fetched.
@@ -36,7 +39,7 @@ use crate::api::error::{json_error, lerr};
 use crate::api::managed_title::{not_found, Managed};
 use crate::api::util::{blocking, query};
 use crate::db;
-use crate::db::art_beside::{BACKDROP, LOGO, POSTER, SEASON, STILL};
+use crate::db::art_beside::{BACKDROP, BANNER, LOGO, POSTER, SEASON, STILL};
 use crate::db::art_chosen::Slot;
 use crate::db::metadata_core::{ITEM, SHOW};
 use crate::i18n::{self, AskedLocale, ContentLocale};
@@ -49,7 +52,7 @@ use crate::state::SharedState;
 
 const MAX_PICTURE_BYTES: usize = 32 * 1024 * 1024;
 const MAX_LINK_BYTES: usize = 4 * 1024;
-const ROLES: [&str; 4] = [POSTER, BACKDROP, LOGO, STILL];
+const ROLES: [&str; 5] = [POSTER, BACKDROP, LOGO, STILL, BANNER];
 const KINDS: [&str; 3] = [ITEM, SHOW, SEASON];
 
 pub fn routes() -> Router<SharedState> {
@@ -99,10 +102,10 @@ impl FromRequestParts<SharedState> for Pictured {
 }
 
 fn roles_of(kind: &str) -> &'static [&'static str] {
-    if kind == SEASON {
-        &[POSTER]
-    } else {
-        &ROLES
+    match kind {
+        SEASON => &[POSTER, BANNER],
+        SHOW => &ROLES,
+        _ => &[POSTER, BACKDROP, LOGO, STILL],
     }
 }
 

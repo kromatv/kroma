@@ -211,6 +211,10 @@ pub struct Season {
     pub episodes: Vec<MediaItem>,
     #[serde(rename = "posterUrl", default, skip_serializing_if = "Option::is_none")]
     pub poster_url: Option<String>,
+    /// The wide picture that heads the season's episodes: its own, else its
+    /// show's (MEDIA-62).
+    #[serde(rename = "bannerUrl", default, skip_serializing_if = "Option::is_none")]
+    pub banner_url: Option<String>,
     // Empty until enriched, or when the provider returned none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cast: Vec<CastMember>,
@@ -224,4 +228,7 @@ pub struct Season {
 pub struct ShowDetail {
     pub show: Show,
     pub seasons: Vec<Season>,
+    /// The show's own banner, for a season with nothing on disk (MEDIA-62).
+    #[serde(rename = "bannerUrl", default, skip_serializing_if = "Option::is_none")]
+    pub banner_url: Option<String>,
 }

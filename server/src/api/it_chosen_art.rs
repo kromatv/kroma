@@ -244,7 +244,38 @@ async fn a_season_poster_an_admin_uploads_shows_on_the_season() {
 }
 
 #[tokio::test]
-async fn a_season_takes_only_a_poster_and_only_with_an_episode_on_disk() {
+async fn a_shows_banner_heads_every_season_that_has_none_of_its_own() {
+    let t = test_app();
+    let (show, season) = first_season(&t).await;
+    let of_show = format!("/api/art/show/{}", demo_show_id("The Office"));
+
+    let (shows, _) = t
+        .owner()
+        .upload(&format!("{of_show}/banner"), PNG.to_vec())
+        .await;
+    let (_, chosen) = t.owner().get(&of_show).await;
+    let (_, inherited) = t.owner().get(&season).await;
+    let (_, before) = t.owner().get(&show).await;
+    let (seasons, _) = t
+        .owner()
+        .upload(&format!("{season}/banner"), PNG.to_vec())
+        .await;
+    let (_, own) = t.owner().get(&season).await;
+    let (_, after) = t.owner().get(&show).await;
+
+    assert_eq!((shows, seasons), (StatusCode::OK, StatusCode::OK));
+    assert!(chosen["banner"].is_string());
+    assert_eq!(chosen["shown"]["banner"], chosen["banner"]);
+    assert_eq!(inherited["banner"], json!(null));
+    assert_eq!(inherited["shown"]["banner"], chosen["banner"]);
+    assert!(own["banner"].is_string());
+    assert_eq!(before["seasons"][0]["bannerUrl"], chosen["banner"]);
+    assert_eq!(after["seasons"][0]["bannerUrl"], own["banner"]);
+    assert_eq!(after["bannerUrl"], chosen["banner"]);
+}
+
+#[tokio::test]
+async fn a_season_takes_no_backdrop_and_only_with_an_episode_on_disk() {
     let t = test_app();
     let (_, art) = first_season(&t).await;
     let show = demo_show_id("The Office");
@@ -286,7 +317,7 @@ async fn a_member_who_cannot_manage_the_library_cannot_choose_art() {
 }
 
 #[tokio::test]
-async fn a_picture_for_no_known_title_or_role_is_not_found() {
+async fn a_picture_for_no_known_title_or_role_is_not_found_nor_is_a_film_s_banner() {
     let t = test_app();
     let film = seed_playable_item(&t.state, "Heat", b"film");
 

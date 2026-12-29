@@ -3,7 +3,7 @@
 use anyhow::Result;
 use serde::Serialize;
 
-use crate::db::art_beside::{poster_of, season_of, SEASON};
+use crate::db::art_beside::{banner_of, poster_of, season_of, SEASON};
 use crate::db::metadata_core::{ITEM, SHOW};
 use crate::db::{self, localize, Pool};
 use crate::model::{Kind, MediaItem, Metadata};
@@ -14,12 +14,13 @@ pub struct Shown {
     pub poster: Option<String>,
     pub backdrop: Option<String>,
     pub logo: Option<String>,
+    pub banner: Option<String>,
     pub still: Option<String>,
 }
 
 /// The pictures the `kind` title `id` shows to a reader of `locale`: a poster
-/// alone for a season, a still alone for an episode, and none for a title that
-/// does not exist.
+/// and a banner for a season, a still alone for an episode, and none for a title
+/// that does not exist.
 pub fn shown(pool: &Pool, title: (&str, &str), locale: &str) -> Result<Shown> {
     let (kind, id) = title;
     match kind {
@@ -34,7 +35,11 @@ fn of_show(pool: &Pool, id: &str, locale: &str) -> Result<Shown> {
     if let Some(meta) = &mut meta {
         localize::overlay_show_metadata(pool, id, meta, locale)?;
     }
-    or_kept(pool, (SHOW, id), of_metadata(meta))
+    let shown = or_kept(pool, (SHOW, id), of_metadata(meta))?;
+    Ok(Shown {
+        banner: banner_of(pool, SHOW, id)?,
+        ..shown
+    })
 }
 
 fn of_season(pool: &Pool, id: &str, locale: &str) -> Result<Shown> {
@@ -49,13 +54,14 @@ fn of_season(pool: &Pool, id: &str, locale: &str) -> Result<Shown> {
         .seasons
         .into_iter()
         .find(|season| season.number == number)
-        .and_then(|season| season.poster_url);
-    let poster = match own {
+        .unwrap_or_default();
+    let poster = match own.poster_url {
         Some(poster) => Some(poster),
         None => of_show(pool, show, locale)?.poster,
     };
     Ok(Shown {
         poster,
+        banner: own.banner_url,
         ..Shown::default()
     })
 }
@@ -80,7 +86,7 @@ fn of_metadata(meta: Option<Metadata>) -> Shown {
         poster: meta.poster_url,
         backdrop: meta.backdrop_url,
         logo: meta.logo_url,
-        still: None,
+        ..Shown::default()
     })
 }
 

@@ -1,6 +1,6 @@
 //! The pictures a scan found beside each title's files, and the poster, the
-//! backdrop and the logo they put in front of fetched art, behind the ones an
-//! admin chose and before the ones found inside a video.
+//! backdrop, the logo and the banner they put in front of fetched art, behind
+//! the ones an admin chose and before the ones found inside a video.
 
 use std::collections::{HashMap, HashSet};
 
@@ -18,6 +18,8 @@ pub const POSTER: &str = "poster";
 pub const BACKDROP: &str = "backdrop";
 /// The role of a picture kept as a title's logo.
 pub const LOGO: &str = "logo";
+/// The role of a picture kept as the banner of a show or of one of its seasons.
+pub const BANNER: &str = "banner";
 /// The role of a picture kept as an episode's still, which travels as its
 /// backdrop.
 pub const STILL: &str = "still";
@@ -138,20 +140,31 @@ pub fn forget(pool: &Pool, url: &str) -> Result<usize> {
 /// The URL of the poster kept for the `kind` title `id`: the one an admin
 /// chose, else the one beside its files, else the one inside a video.
 pub fn poster_of(pool: &Pool, kind: &str, id: &str) -> Result<Option<String>> {
+    kept_as(pool, POSTER, (kind, id))
+}
+
+/// The URL of the banner kept for the `kind` title `id`: the one an admin
+/// chose, else the one beside its files.
+pub fn banner_of(pool: &Pool, kind: &str, id: &str) -> Result<Option<String>> {
+    kept_as(pool, BANNER, (kind, id))
+}
+
+fn kept_as(pool: &Pool, role: &str, (kind, id): (&str, &str)) -> Result<Option<String>> {
     pool.optional_value(
         "SELECT url FROM art_kept \
          WHERE subject_kind = ?1 AND subject_id = ?2 AND role = ?3 \
          ORDER BY precedence DESC LIMIT 1",
-        params![kind, id, POSTER],
+        params![kind, id, role],
     )
 }
 
-/// The poster, the backdrop and the logo of one title.
+/// The poster, the backdrop, the logo and the banner of one title.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Urls {
     pub poster: Option<String>,
     pub backdrop: Option<String>,
     pub logo: Option<String>,
+    pub banner: Option<String>,
 }
 
 impl Urls {
@@ -160,6 +173,7 @@ impl Urls {
             POSTER => self.poster = Some(url),
             BACKDROP | STILL => self.backdrop = Some(url),
             LOGO => self.logo = Some(url),
+            BANNER => self.banner = Some(url),
             _ => {}
         }
     }
@@ -222,6 +236,10 @@ impl Art {
 
     pub(crate) fn poster(&self, id: &str) -> Option<String> {
         self.0.get(id).and_then(|urls| urls.poster.clone())
+    }
+
+    pub(crate) fn banner(&self, id: &str) -> Option<String> {
+        self.0.get(id).and_then(|urls| urls.banner.clone())
     }
 
     pub(crate) fn paint_poster(&self, id: &str, meta: Option<&mut Metadata>) {
