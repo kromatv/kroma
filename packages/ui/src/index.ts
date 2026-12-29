@@ -28,9 +28,9 @@ export { useCastPosition } from './services/cast-position.hook';
 export type { DirectConnectionView, DirectPlatform } from './services/direct-connection.hook';
 export { useDirectConnection } from './services/direct-connection.hook';
 export { type Format, useFormat } from './services/format.hook';
+export { CLIP_MODE_LABEL } from './services/clip-mode-label';
 export type { ClipMode, PreviewClips, PreviewedTitle } from './services/preview-clips';
 export {
-  CLIP_MODE_LABEL,
   CLIP_MODES,
   PreviewClipsProvider,
   previewedTitle,

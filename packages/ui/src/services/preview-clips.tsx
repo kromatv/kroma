@@ -2,7 +2,6 @@ import type { KromaClient } from '@kromatv/client';
 import type { User, UserId } from '@kromatv/client/accounts';
 import type { ItemId, MediaCard, PreviewChoice, ShowId } from '@kromatv/client/media';
 import { useFlag } from '@kromatv/core/react';
-import type { MessageKey } from '@kromatv/i18n';
 import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
 import { z } from 'zod';
 import type { PreviewClipProps } from '#ui/components/atoms/preview-clip';
@@ -26,13 +25,6 @@ export function previewedTitle({
 /** How clips play for a profile: with their sound, without it, or not at all. */
 export const CLIP_MODES = ['sound', 'silent', 'off'] as const;
 export type ClipMode = (typeof CLIP_MODES)[number];
-
-/** What a settings row calls each way. */
-export const CLIP_MODE_LABEL = {
-  sound: 'settings.previewClipsWithSound',
-  silent: 'settings.previewClipsWithoutSound',
-  off: 'settings.previewClipsOff',
-} as const satisfies Record<ClipMode, MessageKey>;
 
 export interface PreviewClips {
   /** Whether the server has clips at all, which is when a profile is given the choice. */
