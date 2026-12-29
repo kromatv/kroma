@@ -24,6 +24,28 @@ describe('the in-memory session bearer', () => {
   });
 });
 
+describe('the age of the bearer', () => {
+  it('counts from the moment a new one is held', () => {
+    vi.useFakeTimers({ now: 0 });
+    const scope = createSessionScope();
+    scope.setSessionToken('first');
+
+    vi.advanceTimersByTime(3000);
+    scope.setSessionToken('first');
+    const kept = scope.bearerAge();
+    scope.setSessionToken('second');
+    vi.advanceTimersByTime(500);
+
+    expect([kept, scope.bearerAge()]).toEqual([3000, 500]);
+  });
+
+  it('is nothing without one', () => {
+    vi.useFakeTimers({ now: 5000 });
+
+    expect(createSessionScope().bearerAge()).toBe(0);
+  });
+});
+
 let resolveFn: (v: { token: string; user: unknown }) => void = () => {};
 
 let release: (v: { token: string; user: string }) => void = () => {};

@@ -1,4 +1,4 @@
-import type { Show, UpNext } from '@kromatv/client/media';
+import type { Show } from '@kromatv/client/media';
 import { type ActionEntry, playLabel } from '@kromatv/core';
 import { Button, type IconName } from '@kromatv/ui/kit';
 import { useRouter } from 'expo-router';
@@ -7,26 +7,29 @@ import { PlayRow } from '#mobile/components/play-row.component';
 import { MyListRound, RateRound, RoundRow } from '#mobile/components/secondary-actions.component';
 import { TrailerButton } from '#mobile/components/trailer-button.component';
 import { useT } from '#mobile/lib/i18n';
-import { usePlay } from '#mobile/lib/play.hook';
 import { reportRoute } from '#mobile/lib/report-route';
 import { useSharePage } from '#mobile/lib/share-page.hook';
+import type { NextEpisode } from './up-next.hook';
 
 type ShowActionsProps = Readonly<{
   show: Show;
   title: string;
-  upNext: UpNext | null | undefined;
+  upNext: NextEpisode;
   modules: ActionEntry<IconName>[];
 }>;
 
-function PlayNext({ upNext, title }: Readonly<{ upNext: UpNext; title: string }>) {
+function PlayNext({ upNext, title }: Readonly<{ upNext: NextEpisode; title: string }>) {
   const t = useT();
-  const { play } = usePlay();
+  const { next, isAwaited, play } = upNext;
+  if (!next && !isAwaited) {
+    return null;
+  }
   return (
-    <PlayRow item={upNext.item} title={title}>
+    <PlayRow item={next?.item} title={title}>
       <Button
         icon="player-play-filled"
-        label={playLabel(t, upNext)}
-        onPress={() => void play(upNext.item.id)}
+        label={next ? playLabel(t, next) : t('player.play')}
+        onPress={() => void play()}
       />
     </PlayRow>
   );
@@ -53,7 +56,7 @@ export function ShowActions({ show, title, upNext, modules }: ShowActionsProps) 
 
   return (
     <>
-      {upNext ? <PlayNext upNext={upNext} title={title} /> : null}
+      <PlayNext upNext={upNext} title={title} />
       <RoundRow>
         <MyListRound id={show.id} />
         <RateRound id={show.id} />

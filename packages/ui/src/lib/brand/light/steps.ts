@@ -1,14 +1,14 @@
 import type { FilmBlend, FilmBody, FilmStep } from '@kromatv/gl-film';
-import { streaks } from './beams';
+import { STREAK, streaks } from './beams';
 import type { Moment } from './film';
 import { letters } from './lettering';
-import { ring } from './lights';
-import { FLAT } from './mesh';
+import { RING, ring } from './lights';
+import { FLAT, unseen } from './mesh';
 import * as AIR from './shaders/air';
 import { BAND_FS, STREAK_VS } from './shaders/bands';
 import { DOOR_FS, LETTER_FS, LETTER_VS, WHEEL_FS, WHEEL_VS } from './shaders/logo';
 import { RING_VS, THREAD_VS } from './shaders/writing';
-import { threads } from './threads';
+import { THREAD, threads } from './threads';
 
 export const PROGRAMS = {
   streak: { vertex: STREAK_VS, fragment: BAND_FS },
@@ -32,6 +32,14 @@ export const BODIES = {
   threads,
   letters,
 } as const;
+
+/** The same bodies for the end of the film, where the light that writes the logo is gone. */
+export const STANDING: Readonly<Record<keyof typeof BODIES, () => FilmBody>> = {
+  ...BODIES,
+  streaks: () => unseen(STREAK),
+  ring: () => unseen(RING),
+  threads: () => unseen(THREAD),
+};
 
 /** The pictures whose size is the same on every screen. */
 export const PICTURES = { grain: 0, satin: 1 } as const;

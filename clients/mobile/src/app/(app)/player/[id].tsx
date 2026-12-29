@@ -19,6 +19,7 @@ import { isUnreachable } from '#mobile/lib/offline/reach';
 import { useOpeningPosition } from '#mobile/lib/progress';
 import { roomEntry, roomParam } from '#mobile/lib/room-routes';
 import { useClient } from '#mobile/lib/session';
+import { ReadyMeanwhile } from '#mobile/player/ahead/ready-meanwhile.component';
 import { OfflineScreen } from '#mobile/player/offline-screen.component';
 import { PlayerBody } from '#mobile/player/player-body.component';
 import { WaitingPlayer } from '#mobile/player/player-frame.component';
@@ -146,18 +147,26 @@ function useTitleToPlay(id: ItemId) {
   const download = useDownloads().stateFor(id);
   const offline = download.status === 'done' ? download.entry : undefined;
   const item = useQuery({ ...client.query.media.item(id), enabled: !offline });
-  const progress = useOpeningPosition(id);
+  const progress = useOpeningPosition(id, { isStreamed: !offline });
   const unreachable = useUnreachableBeforeStart({ item, progress });
   return { title: offline?.item ?? item.data, offline, item, progress, unreachable };
 }
 
 function waitingTitle(
-  { offline, ...streamed }: ReturnType<typeof useTitleToPlay>,
+  { title, offline, ...streamed }: ReturnType<typeof useTitleToPlay>,
   router: Router,
   t: Translate,
 ): ReactElement | null {
   if (!offline) {
-    return waitingScreen(streamed, router, t);
+    const waiting = waitingScreen(streamed, router, t);
+    return waiting && title ? (
+      <>
+        <ReadyMeanwhile item={title} />
+        {waiting}
+      </>
+    ) : (
+      waiting
+    );
   }
   return streamed.progress.isPending ? <LoadingTitle /> : null;
 }

@@ -1,6 +1,5 @@
-import { useDebouncedValue } from '@kromatv/core/react';
 import { Box, Field, styles, Text, typeSpec } from '@kromatv/ui/kit';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeptSearchResults } from '#mobile/components/kept-search-results.component';
 import { SearchIdle } from '#mobile/components/search/search-idle.component';
@@ -38,7 +37,7 @@ export default function SearchScreen() {
 }
 
 function Answer({ typed }: Readonly<{ typed: string }>) {
-  const query = useDebouncedValue(typed.trim(), 300);
+  const query = useDeferredValue(typed.trim());
   const search = useTitleSearch(query);
   const reachable = useServerReachable();
   if (query.length < SHORTEST_SEARCH) {

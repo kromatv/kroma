@@ -12,11 +12,7 @@ vi.mock('#mobile/components/title-menu/title-menu.component', () => ({
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@kromatv/app', () => ({ posterWidth: () => 120 }));
 vi.mock('#mobile/lib/i18n', () => ({ useT: () => (key: string) => key }));
-vi.mock('#mobile/lib/session', async () => {
-  const fixture = await import('#mobile/lib/offline/catalogue.fixture');
-  const { client } = fixture.catalogueClient();
-  return { useClient: () => client };
-});
+vi.mock('#mobile/lib/session', () => ({ useClient: () => client }));
 vi.mock('./poster-grid.component', () => ({
   PosterGrid: ({ cards, header }: { cards: CardModel[]; header?: ReactNode }) =>
     createElement('div', null, header, ...cards.map((card) => card.title)),
@@ -24,7 +20,15 @@ vi.mock('./poster-grid.component', () => ({
 
 const { KeptSearchResults } = await import('./kept-search-results.component');
 
-const { client } = catalogueClient();
+const { client, asked } = catalogueClient();
+
+function draw(queryClient: QueryClient, query: string) {
+  render(
+    <QueryClientProvider client={queryClient}>
+      <KeptSearchResults query={query} />
+    </QueryClientProvider>,
+  );
+}
 
 function searched(query: string) {
   const queryClient = new QueryClient();
@@ -32,11 +36,7 @@ function searched(query: string) {
   queryClient.setQueryData(client.query.media.showCards().queryKey, [
     seriesCard('s1', 'The Office'),
   ]);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <KeptSearchResults query={query} />
-    </QueryClientProvider>,
-  );
+  draw(queryClient, query);
 }
 
 describe('a search with the server out of reach', () => {
@@ -53,5 +53,12 @@ describe('a search with the server out of reach', () => {
 
     expect(screen.getByText('search.noResults')).toBeTruthy();
     expect(screen.getByText('offline.searchKept')).toBeTruthy();
+  });
+
+  it('asks the server nothing, even on a phone that kept nothing', () => {
+    draw(new QueryClient(), 'dune');
+
+    expect(screen.getByText('search.noResults')).toBeTruthy();
+    expect(asked).toEqual([]);
   });
 });

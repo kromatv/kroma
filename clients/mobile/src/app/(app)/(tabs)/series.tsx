@@ -8,12 +8,6 @@ export default function Series() {
   const client = useClient();
   const query = useQuery(client.query.media.showCards());
   return (
-    <CatalogueScreen
-      title={t('nav.series')}
-      entries={query.data}
-      kind="show"
-      lookup={query}
-      refreshing={query.isRefetching}
-    />
+    <CatalogueScreen title={t('nav.series')} entries={query.data} kind="show" lookup={query} />
   );
 }

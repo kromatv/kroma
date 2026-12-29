@@ -60,6 +60,8 @@ export interface EngineCore {
   terminal: boolean;
   sourceUri: string;
   mode: 'direct' | 'master';
+  // The source was opened before its start was known, which the server had promised to have ready.
+  wasReady: boolean;
   baseSec: number;
   elSec: number;
   bufSec: number;
@@ -107,6 +109,11 @@ export function isCurrent(core: EngineCore, id: number): boolean {
 /** Where playback stands in the title, whichever source plays it. */
 export function positionOf(core: EngineCore): number {
   return core.baseSec + core.elSec;
+}
+
+/** The playhead and the end of what is held ahead of it, as the screen shows them. */
+export function clockOf(core: EngineCore): Pick<EngineView, 'cur' | 'buffered'> {
+  return { cur: positionOf(core), buffered: core.baseSec + Math.max(core.elSec, core.bufSec) };
 }
 
 /** Stable identity for a native audio track, including same-language variants. */
