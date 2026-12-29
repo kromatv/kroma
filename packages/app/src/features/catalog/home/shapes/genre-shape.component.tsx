@@ -2,6 +2,7 @@ import { entryId, entryTitle, wholeGroupsOf } from '@kromatv/core';
 import { ArtScrim, Box, styles, Text } from '@kromatv/ui/kit';
 import type { RowEntry } from '../row-entry';
 import { TileArt, TitleTile } from '../title-tile.component';
+import { rowsFilled } from './rows-filled';
 import { SectionRoom } from './section-room.component';
 import type { ShapeProps } from './shape-props';
 import { ShapeRail } from './shape-rail.component';
@@ -18,9 +19,9 @@ const s = styles({
   words: { absolute: true, start: 14, end: 12, bottom: 12, gap: 2 },
 });
 
-function tileWidth(room: number): number {
+function tilesIn(room: number) {
   const across = Math.max(FEWEST, Math.floor(room / COMFORTABLE));
-  return Math.floor((room - NEXT_IN_VIEW - GAP * across) / across);
+  return { across, width: Math.floor((room - NEXT_IN_VIEW - GAP * across) / across) };
 }
 
 function Picture({ row, width }: Readonly<{ row: RowEntry; width: number }>) {
@@ -47,20 +48,20 @@ function Picture({ row, width }: Readonly<{ row: RowEntry; width: number }>) {
   );
 }
 
-/** A genre as a wall of its titles' pictures, all of one size, on two rows. */
+/** A genre as a wall of its titles' pictures, all of one size, on two rows when they fill both. */
 export function GenreShape({ renderHeading, entries }: Readonly<ShapeProps>) {
   return (
     <SectionRoom>
-      {({ width: room, across }) => {
-        const width = tileWidth(room);
+      {({ width: room, across: edges }) => {
+        const { across, width } = tilesIn(room);
         return (
           <>
             {renderHeading()}
             <ShapeRail
-              data={wholeGroupsOf(entries, ROWS)}
+              data={wholeGroupsOf(entries, rowsFilled(entries.length, across, ROWS))}
               tileWidth={width}
               gap={GAP}
-              edges={across}
+              edges={edges}
               renderItem={(rows) => (
                 <Box style={s.column}>
                   {rows.map((row) => (
