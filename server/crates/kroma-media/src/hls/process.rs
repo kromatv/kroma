@@ -33,12 +33,14 @@ mod signals {
         use std::os::unix::process::CommandExt;
         // SAFETY: the hook runs in the child between fork and exec, and makes one
         // async-signal-safe system call that reads no memory of ours.
-        unsafe {
-            program.pre_exec(|| {
-                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
-                Ok(())
-            });
-        }
+        unsafe { program.pre_exec(end_with_the_parent) };
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn end_with_the_parent() -> std::io::Result<()> {
+        // SAFETY: prctl takes two integers here and reads no memory of ours.
+        unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) };
+        Ok(())
     }
 
     #[cfg(not(target_os = "linux"))]
@@ -75,3 +77,6 @@ mod signals {
 
 pub(super) use signals::{apart, end};
 pub(crate) use signals::{pause, resume, tie};
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests;

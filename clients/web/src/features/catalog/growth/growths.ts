@@ -51,7 +51,7 @@ interface Follow {
   place: Place;
   way: Growth['way'];
   tile: TitleTile | null;
-  frame: AnchorRect | null;
+  frame: AnchorRect;
 }
 
 function titleAt({ pathname }: Place): TitleAddress | null {
@@ -63,7 +63,7 @@ const visitOf = ({ pathname, state: { __TSR_key: key } }: Place) => key ?? pathn
 
 function follow({ place, way, tile, frame }: Follow): Growth | null {
   const title = titleAt(place);
-  return title && tile && frame
+  return title && tile
     ? { visit: visitOf(place), way, title, tile, home: true, frame, landed: false }
     : null;
 }
@@ -87,7 +87,7 @@ function land(growth: Growth): Growth {
 }
 
 /** Reads each move for a picture to follow. `frameNow` measures where a title's page opens. */
-export function createGrowths(frameNow: () => AnchorRect | null): Growths {
+export function createGrowths(frameNow: () => AnchorRect): Growths {
   const tiles = new Map<string, TitleTile>();
   const { press, tile: pressed } = lastPress();
   let drawn = false;

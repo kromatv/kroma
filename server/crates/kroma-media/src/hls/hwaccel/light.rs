@@ -242,11 +242,7 @@ fn encodes_hevc(accel: HwAccel) -> bool {
     };
     let tested = run_capturing(test_encode(accel), VALIDATE_TIMEOUT);
     let refused = tested.err();
-    tracing::info!(
-        encoder,
-        ?refused,
-        "whether films are made light in H.265"
-    );
+    tracing::info!(encoder, ?refused, "whether films are made light in H.265");
     refused.is_none()
 }
 

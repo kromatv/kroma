@@ -1,3 +1,6 @@
+use std::sync::Barrier;
+
+use super::SearchEngine;
 use crate::db;
 use crate::state::SharedState;
 use crate::test_support::{seed_movie, test_state};
@@ -73,4 +76,25 @@ fn a_search_made_after_the_first_rebuild_does_not_wait_for_the_next() {
 
     assert!(found(&state, "Renamed").is_empty());
     assert_eq!(found(&state, "Title itm-1"), ["itm-1"]);
+}
+
+#[test]
+fn searches_made_together_as_the_server_starts_build_the_index_once() {
+    let state = test_state();
+    seed_movie(&state, "itm-1");
+    let search = SearchEngine::new().unwrap();
+    let together = Barrier::new(8);
+
+    std::thread::scope(|scope| {
+        for _ in 0..8 {
+            scope.spawn(|| {
+                together.wait();
+                search.ready(&state.db).unwrap();
+                rename(&state.db, "Renamed");
+            });
+        }
+    });
+
+    assert!(search.search("Renamed", 5).is_empty());
+    assert_eq!(search.search("Title itm-1", 5).len(), 1);
 }

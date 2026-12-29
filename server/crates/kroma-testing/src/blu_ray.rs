@@ -11,7 +11,7 @@ const PICTURE: &[u8] = &[
 
 /// Seventy seconds of colour bars at `<dir>/blu-ray.mkv` with the subtitles of a
 /// Blu-ray: a white picture of 4 by 2 pixels at (956, 900) of a frame of 1920 by
-/// 1080, from the first second to the third and from second 65 on.
+/// 1080, from the first second to the third and from second 65 on. The index comes first.
 pub fn blu_ray(dir: &Path) -> PathBuf {
     let (sup, at) = (dir.join("lines.sup"), dir.join("blu-ray.mkv"));
     let lines = [shown(1, 0), cleared(3, 1), shown(65, 2)].concat();
@@ -22,6 +22,7 @@ pub fn blu_ray(dir: &Path) -> PathBuf {
         .arg("-i")
         .arg(&sup)
         .args(["-map", "0", "-map", "1", "-c:v", "libx264", "-c:s", "copy"])
+        .args(["-cues_to_front", "1"])
         .arg(&at)
         .status()
         .expect("run ffmpeg");

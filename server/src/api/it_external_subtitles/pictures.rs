@@ -1,4 +1,5 @@
 use axum::http::StatusCode;
+use kroma_testing::TempDir;
 use serde_json::Value;
 
 use crate::api::test_support::{
@@ -9,8 +10,11 @@ use crate::services::flags;
 
 fn blu_ray(t: &TestApp) -> String {
     let dir = kroma_testing::temp_dir("it-blu-ray");
-    let film = std::fs::read(kroma_testing::blu_ray(dir.path())).expect("read the film");
-    seed_playable_item(&t.state, "Heat", &film)
+    seed_playable_item(&t.state, "Heat", &read(&dir))
+}
+
+fn read(dir: &TempDir) -> Vec<u8> {
+    std::fs::read(kroma_testing::blu_ray(dir.path())).expect("read the film")
 }
 
 async fn stretch(t: &TestApp, film: &str, asked: &str) -> (StatusCode, Value) {
@@ -54,4 +58,17 @@ async fn a_stretch_or_a_track_the_film_has_not_is_refused() {
 
     assert_eq!(before, StatusCode::BAD_REQUEST);
     assert_eq!(no_track, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn a_film_that_ends_in_the_middle_of_a_picture_could_not_be_read() {
+    let t = test_app();
+    flags::choose(&t.state, Flag::Kv1, &Audience::Everyone);
+    let whole = read(&kroma_testing::temp_dir("it-blu-ray-cut"));
+    let last = whole.windows(3).rposition(|kind| kind == [0x16, 0, 19]).expect("the last picture");
+    let film = seed_playable_item(&t.state, "Heat", &whole[..last + 8]);
+
+    let (status, _) = stretch(&t, &film, "0/pictures/60/1").await;
+
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
 }

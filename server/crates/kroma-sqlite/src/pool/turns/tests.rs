@@ -1,9 +1,9 @@
 use std::cell::Cell;
-use std::sync::Barrier;
+use std::sync::{Barrier, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use rusqlite::{ffi, Error, TransactionBehavior};
+use rusqlite::{ffi, Connection, Error, TransactionBehavior};
 
 use super::until_free;
 use crate::testing::{temp_pool, TempPool};
@@ -116,4 +116,16 @@ fn only_a_busy_database_is_asked_again() {
     let broken = asked(|| Error::SqliteFailure(ffi::Error::new(ffi::SQLITE_CORRUPT), None));
 
     assert_eq!((busy, broken), ((3, true), (1, false)));
+}
+
+#[test]
+fn a_write_whose_pool_is_gone_is_still_written() {
+    let dir = kroma_testing::temp_dir("turns-orphan");
+    let mut conn = Connection::open(dir.path().join("kept.db")).unwrap();
+    conn.pragma_update(None, "journal_mode", "WAL").unwrap();
+    super::take_turns(&mut conn, Weak::new()).unwrap();
+
+    conn.execute_batch("CREATE TABLE t (n INTEGER)").unwrap();
+
+    assert!(conn.table_exists(None, "t").unwrap());
 }

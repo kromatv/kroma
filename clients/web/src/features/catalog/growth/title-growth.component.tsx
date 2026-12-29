@@ -11,7 +11,7 @@ import {
   useSettledValue,
 } from '@kromatv/ui/kit';
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { TitleBackdrop } from '#web/features/catalog/detail/pages/title-backdrop.component';
 import { useWebRuntime } from '#web/shared/lib/providers/web-runtime';
 import type { Growth, TitleAddress } from './growths';
@@ -175,11 +175,11 @@ function GoingBack({ growth }: Readonly<{ growth: Growth }>) {
 /** The picture of a title that grows out of its tile into the title's own page, over the two pages,
  *  and goes back to it with the viewer. It stands where a page begins. */
 export function TitleGrowth() {
-  const stage = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState<HTMLElement | null>(null);
   const growth = useGrowth({ stage, coverMs: COVER_MS });
   const Way = growth?.way === 'in' ? GoingIn : GoingBack;
   return (
-    <div ref={stage}>
+    <div ref={setStage}>
       {growth ? <Way key={`${growth.way} ${growth.visit}`} growth={growth} /> : null}
     </div>
   );
