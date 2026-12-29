@@ -119,9 +119,8 @@ mod tests {
         let page = [NAVIGATION[0], HOUSE];
 
         for path in ["/", "/sw.js", "/assets/index-DXQwrN_7.js"] {
-            let (_, from_the_page, _) = raw(&t.app, "GET", path, None, None, &page).await;
-            let (status, from_the_worker, _) =
-                raw(&t.app, "GET", path, None, None, NAVIGATION).await;
+            let (_, from_the_page, _) = t.signed_out().get_with(path, &page).await;
+            let (status, from_the_worker, _) = t.signed_out().get_with(path, NAVIGATION).await;
 
             assert_eq!(status, StatusCode::OK, "{path}");
             assert_eq!(from_the_page, from_the_worker, "{path}");
@@ -135,7 +134,7 @@ mod tests {
         let t = test_app_with_web(&[("_shell.html", "<!doctype html><title>KROMA</title>")]);
 
         for path in ["/api/not-in-this-version", "/modules/tv.example.gone/remoteEntry.js"] {
-            let (status, headers, _) = raw(&t.app, "GET", path, None, None, &[HOUSE]).await;
+            let (status, headers, _) = t.signed_out().get_with(path, &[HOUSE]).await;
 
             assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
             assert_eq!(headers[ACCESS_CONTROL_ALLOW_ORIGIN], HOUSE.1, "{path}");

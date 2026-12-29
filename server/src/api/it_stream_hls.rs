@@ -1,5 +1,3 @@
-use std::sync::Arc;
-use std::time::Duration;
 
 use axum::body::Bytes;
 use axum::http::{HeaderMap, StatusCode};
@@ -185,13 +183,10 @@ async fn a_beginning_asked_for_ahead_of_play_never_costs_a_re_encode() {
 }
 
 async fn got_ready(t: &TestApp, uri: &str) -> usize {
-    let held = Arc::strong_count(&t.state);
-    let (status, _, body) = raw(&t.app, "POST", uri, None, None, &[("user-agent", TV)]).await;
+    let asking = raw(&t.app, "POST", uri, None, None, &[("user-agent", TV)]);
+    let (status, _, body) = t.settled(asking).await;
     assert_eq!(status, StatusCode::ACCEPTED);
     assert!(body.is_null());
-    while Arc::strong_count(&t.state) > held {
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
     t.state.hls.live().await.len()
 }
 

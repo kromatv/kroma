@@ -202,7 +202,7 @@ fn a_library_the_scan_could_not_read_keeps_the_seasons_it_named() {
 #[test]
 fn a_file_read_by_a_server_that_read_less_of_it_is_read_again() {
     let pool = temp_pool("text-beside");
-    replace(&pool, &[text("m1", "lib", "Tape")], &kept(&[])).unwrap();
+    replace(&pool, &[avatar("lib")], &kept(&[])).unwrap();
     pool.write("UPDATE text_beside SET reader = NULL", [])
         .unwrap();
 

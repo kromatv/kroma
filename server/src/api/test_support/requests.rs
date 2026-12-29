@@ -1,5 +1,9 @@
 //! Driving one request through the router under test, in-process.
 
+use std::future::Future;
+use std::sync::Arc;
+use std::time::Duration;
+
 use axum::Router;
 use axum::body::Body;
 use axum::extract::ConnectInfo;
@@ -190,6 +194,16 @@ pub struct Client<'a> {
 }
 
 impl TestApp {
+    /// Asks, then waits for what the answer left running behind it.
+    pub async fn settled<T>(&self, asking: impl Future<Output = T>) -> T {
+        let held = Arc::strong_count(&self.state);
+        let answer = asking.await;
+        while Arc::strong_count(&self.state) > held {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        answer
+    }
+
     pub fn owner(&self) -> Client<'_> {
         self.signed_in(&self.token)
     }
