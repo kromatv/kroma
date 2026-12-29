@@ -124,7 +124,7 @@ function CategoryTile({
   return (
     <Focusable
       {...focusProps}
-      label={label}
+      label={meta ? `${label}, ${meta}` : label}
       focusScale={focusScale}
       // No padding: the ring keeps its own gap (RING_GAP), and a second one would leave two
       // corners that do not nest.

@@ -71,8 +71,9 @@ server/
     kroma-wasm-host/    wasmtime and the WIT world every module is built against
 ```
 
-Modules are not here: each is its own cargo workspace under `modules/`, built into
-a WebAssembly component the supervisor runs.
+Modules are not here: they are in [kromatv/modules](https://github.com/kromatv/modules),
+each its own cargo workspace, built into a WebAssembly component the supervisor
+runs.
 
 **Dependency graph (acyclic, compiler-enforced):**
 

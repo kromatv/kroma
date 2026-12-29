@@ -74,7 +74,7 @@ function ModeTab({ mode, on, offered, label, hint, onPick }: Readonly<ModeTabPro
       disabled={!offered}
       accessibilityRole="button"
       accessibilityLabel={label}
-      {...a11yState({ selected: on, disabled: !offered })}
+      {...a11yState({ pressed: on, disabled: !offered })}
       style={[s.tab, s[look]]}
     >
       <Text style={text.strong} color={INK[look]}>

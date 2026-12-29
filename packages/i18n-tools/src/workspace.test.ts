@@ -10,7 +10,7 @@ describe('the catalogs of this repository', () => {
     expect(checkWorkspace(workspace())).toEqual([]);
   });
 
-  it('name the app first, then every module that ships messages, then the website', () => {
+  it('name the app first and the website last, all of the others written in English', () => {
     const [app, ...rest] = workspace();
 
     expect(app?.name).toBe('core');
@@ -35,25 +35,13 @@ describe('the catalogs of another tree', () => {
     writeFileSync(join(root, path), JSON.stringify(content));
   }
 
-  it('are the app’s alone where there is no module', () => {
+  it('are the app’s alone where there is no website', () => {
+    put('packages/plus/worker/mail/locales/en.json', {});
+
     expect(workspace(root).map((set) => set.name)).toEqual(['core']);
   });
 
-  it('are the app’s and the modules’ where there is no website', () => {
-    put('modules/tv.acme.zebra/locales/en.json', {});
-    put('modules/tv.acme.notes/locales/en.json', {});
-    put('modules/tv.acme.silent/module.json', {});
-    put('packages/plus/worker/mail/locales/en.json', {});
-
-    expect(workspace(root).map((set) => set.name)).toEqual([
-      'core',
-      'tv.acme.notes',
-      'tv.acme.zebra',
-    ]);
-  });
-
   it('end with the letters and the website, in the languages the website lists', () => {
-    put('modules/tv.acme.notes/locales/en.json', {});
     put('packages/plus/worker/mail/locales/en.json', {});
     put('apps/www/project.inlang/settings.json', { baseLocale: 'en', locales: ['en', 'fr', 'nl'] });
 
@@ -68,9 +56,8 @@ describe('the catalogs of another tree', () => {
   });
 
   it('are the website’s without the letters where nobody writes any', () => {
-    put('modules/tv.acme.notes/locales/en.json', {});
     put('apps/www/project.inlang/settings.json', { baseLocale: 'en', locales: ['en'] });
 
-    expect(workspace(root).map((set) => set.name)).toEqual(['core', 'tv.acme.notes', 'www']);
+    expect(workspace(root).map((set) => set.name)).toEqual(['core', 'www']);
   });
 });

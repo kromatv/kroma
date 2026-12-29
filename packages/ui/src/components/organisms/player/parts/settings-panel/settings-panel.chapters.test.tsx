@@ -72,8 +72,8 @@ describe('the chapter list in the player settings', () => {
   it('marks the chapter playing', () => {
     panel({ chapters: CHAPTERS, initialView: 'chapters' });
 
-    expect(screen.getByLabelText('The plan').getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByLabelText('The heist').getAttribute('aria-selected')).toBe('false');
+    expect(screen.getByLabelText('The plan').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByLabelText('The heist').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('goes to the chapter picked and closes the panel on the picture', () => {

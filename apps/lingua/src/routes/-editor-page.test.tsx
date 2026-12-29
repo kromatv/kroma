@@ -76,10 +76,10 @@ describe('the list of messages', () => {
     });
     getNamespace.mockResolvedValue(namespaceViewOf({ rows: [written] }));
 
-    await press('Missing');
+    await press('Missing, 1');
     await router.invalidate();
     await waitFor(() => expect(screen.getByText('Not sent')).toBeDefined());
-    await press('Missing');
+    await press('Missing, 0');
 
     expect(screen.getByText('Nothing left here')).toBeDefined();
   });

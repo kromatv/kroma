@@ -53,7 +53,7 @@ describe('GenreSelect', () => {
     const { onGenre } = select();
     open();
 
-    fireEvent.click(button('Comedy'));
+    fireEvent.click(button('Comedy, 1 title'));
 
     expect(onGenre).toHaveBeenCalledExactlyOnceWith(genreSegment('comedy'));
   });
@@ -62,7 +62,7 @@ describe('GenreSelect', () => {
     const { onClear, onGenre } = select({ genre: genreSegment('drama') });
     open();
 
-    fireEvent.click(button('All'));
+    fireEvent.click(button('All, 3 titles'));
 
     expect(onClear).toHaveBeenCalledOnce();
     expect(onGenre).not.toHaveBeenCalled();
@@ -83,8 +83,8 @@ describe('GenreSelect', () => {
     open();
 
     expect(button('Genres')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'All' })).toBeNull();
-    expect(button('Drama').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('button', { name: /^All/ })).toBeNull();
+    expect(button('Drama, 2 titles').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('puts behind a genre the picture of one of its titles', () => {
