@@ -5,8 +5,10 @@ use serde_json::json;
 use super::*;
 use crate::{LibraryScope, Permission};
 
-const THE_CLIENTS_LIST: &str =
-    include_str!("../../../../../packages/client/src/api/flags/flags.json");
+const THE_CLIENTS_LIST: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../packages/client/src/api/flags/flags.json"
+);
 
 fn someone(id: &str, permissions: Vec<Permission>) -> User {
     User {
@@ -33,7 +35,7 @@ fn chosen(ids: &[&str]) -> Audience {
 #[test]
 fn the_clients_list_the_same_flags_at_the_same_stage() {
     let listed: BTreeMap<String, serde_json::Value> =
-        serde_json::from_str(THE_CLIENTS_LIST).unwrap();
+        serde_json::from_slice(&std::fs::read(THE_CLIENTS_LIST).unwrap()).unwrap();
 
     let declared: BTreeMap<String, serde_json::Value> = Flag::ALL
         .iter()
