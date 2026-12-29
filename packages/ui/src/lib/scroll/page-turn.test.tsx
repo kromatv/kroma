@@ -4,7 +4,7 @@ import { Focusable } from '#ui/components/atoms/focusable';
 import { FocusScope } from '#ui/lib/focus/focus-scope.component';
 import { FocusScreen } from '#ui/lib/focus/focus-screen.component';
 import { press } from '#ui/remote-keys.fixture';
-import { wearsRing } from '#ui/testing';
+import { layout, wearsRing } from '#ui/testing';
 import { createInputTestHost } from '#ui/testing-input';
 import { fakeTimers, pass } from '#ui/timers.fixture';
 import { FocusScroll, FocusSlot } from './focus-scroll.component';
@@ -58,6 +58,17 @@ describe('the rows of a page while its screen comes in', () => {
 
     expect(drawn()).toEqual(['Opening']);
     expect(screen.queryByLabelText('New')).toBeNull();
+  });
+
+  it('go by the height a row had when it was last on the page', () => {
+    const view = render(page('still'));
+    const opening = screen.getByLabelText('Opening').parentElement ?? document.body;
+    layout(opening, { width: 1920, height: 1080 });
+    layout(opening, { width: 0, height: 0 });
+
+    view.rerender(page('in'));
+
+    expect(drawn()).toEqual(['Opening']);
   });
 
   it('are all there once it stands still, one after the other', () => {

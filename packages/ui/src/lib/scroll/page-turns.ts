@@ -39,17 +39,19 @@ export function createPageTurns({ lead, opening = UNMEASURED }: Readonly<PageSha
   };
 
   return {
-    measure: (at, height) => void heights.set(at, height),
+    measure: (at, height) => {
+      heights.set(at, height);
+    },
     heightOf: (at) => heights.get(at) ?? 0,
     reach: (at) => {
       focused = at;
-      for (const hear of heard) {
-        hear();
-      }
+      heard.forEach((hear) => hear());
     },
     onReach: (hear) => {
       heard.add(hear);
-      return () => void heard.delete(hear);
+      return () => {
+        heard.delete(hear);
+      };
     },
     inView: (at) => at >= focused && topOf(at) < CANVAS.height,
     turnOf: (at) => (at > focused ? 2 * (at - focused) - 1 : 2 * (focused - at) - 2),
