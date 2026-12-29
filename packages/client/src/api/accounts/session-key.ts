@@ -13,3 +13,9 @@ export function holdsSession(backend?: SessionStorage | null): boolean {
 export function isSessionOf(userId: string, backend?: SessionStorage | null): boolean {
   return readRaw(SESSION_KEY, backend)?.includes(JSON.stringify(userId)) ?? false;
 }
+
+/** The access token of the session kept on this device, found in it as text:
+ *  what a page can ask before its app has loaded. */
+export function accessTokenHere(backend?: SessionStorage | null): string | undefined {
+  return /"accessToken":"([^"\\]+)"/.exec(readRaw(SESSION_KEY, backend) ?? '')?.[1];
+}

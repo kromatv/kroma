@@ -4,8 +4,8 @@
 use axum::http::StatusCode;
 
 use crate::api::test_support::{
-    household_where_the_viewer_only_sees_films, raw, seed_access_token, seed_playable_item,
-    test_app, ticketed, FILM,
+    household_where_the_viewer_only_sees_films, seed_access_token, seed_playable_item, test_app,
+    ticketed, FILM,
 };
 use crate::services::jobs::now_secs;
 use crate::services::media_ticket;
@@ -15,15 +15,11 @@ async fn a_session_bearer_still_answers_for_the_bytes_it_may_see() {
     let h = household_where_the_viewer_only_sees_films();
     let granted = seed_playable_item(&h.app.state, "Granted", FILM);
 
-    let (status, _headers, _) = raw(
-        &h.app.app,
-        "GET",
-        &format!("/api/items/{granted}/stream"),
-        Some(&h.viewer),
-        None,
-        &[],
-    )
-    .await;
+    let (status, _) = h
+        .app
+        .signed_in(&h.viewer)
+        .get(&format!("/api/items/{granted}/stream"))
+        .await;
 
     assert_eq!(status, StatusCode::OK);
 }
@@ -33,15 +29,14 @@ async fn a_bearer_that_is_no_longer_a_session_is_refused_rather_than_read_as_ano
     let h = household_where_the_viewer_only_sees_films();
     let granted = seed_playable_item(&h.app.state, "Granted", FILM);
 
-    let (status, _headers, _) = raw(
-        &h.app.app,
-        "GET",
-        &ticketed(&format!("/api/items/{granted}/stream"), &h.ticket),
-        Some("not-a-session"),
-        None,
-        &[],
-    )
-    .await;
+    let (status, _) = h
+        .app
+        .signed_in("not-a-session")
+        .get(&ticketed(
+            &format!("/api/items/{granted}/stream"),
+            &h.ticket,
+        ))
+        .await;
 
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }

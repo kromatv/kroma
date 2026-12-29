@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use kroma_requests::testing::FakeTmdb;
 use serde_json::{json, Value};
 
-use crate::api::test_support::{raw, test_app_with_tmdb, TestApp};
+use crate::api::test_support::{test_app_with_tmdb, TestApp};
 
 fn film(n: u64) -> Value {
     json!({ "id": 9_000 + n, "title": format!("Film {n}"), "poster_path": format!("/{n}.jpg") })
@@ -120,7 +120,7 @@ fn severance() -> Value {
 
 async fn read_in_french(t: &TestApp, uri: &str) -> (StatusCode, Value) {
     let french = [("accept-language", "fr")];
-    let (status, _, body) = raw(&t.app, "GET", uri, Some(&t.token), None, &french).await;
+    let (status, _, body) = t.owner().get_with(uri, &french).await;
     (status, body)
 }
 

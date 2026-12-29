@@ -55,8 +55,11 @@ async function startOf(
     return { parts };
   }
   const script = await inlineScript(resolve(root, ahead.script));
-  const files = pageFiles(bundle, resolve(root, ahead.page), { base, boot });
-  return { parts, opening: { script, ahead: files } };
+  const files = Object.entries(ahead.pages).map(([name, routes]) => {
+    const modules = routes.map((route) => resolve(root, route));
+    return [name, pageFiles(bundle, modules, { base, boot })];
+  });
+  return { parts, opening: { script, ahead: Object.fromEntries(files) } };
 }
 
 async function stepPages({ root, build }: ResolvedConfig, start: PageStart): Promise<void> {
@@ -77,8 +80,10 @@ async function stepPages({ root, build }: ResolvedConfig, start: PageStart): Pro
 }
 
 export interface OpenAhead {
-  /** The module of the page to load ahead, from the client's root. */
-  page: string;
+  /** The pages to load ahead, by the name the script finds their files under:
+   *  for each, the modules of its routes from the outermost, from the client's
+   *  root. */
+  pages: Record<string, readonly string[]>;
   /** What runs before anything is drawn, from the client's root: a script that
    *  finds the files to ask for in `PAGE_FILES`, as {@link OpeningFiles}. */
   script: string;
@@ -92,7 +97,7 @@ export interface BootPartsOptions {
  * Starts a single-page app a part at a time. Its script is cut into chunks that
  * run one after the other, each in a task of its own, so the page answers and
  * draws while the app starts, on a phone too. With `ahead`, a script inside the
- * page asks for what it needs, and can ask for one of the app's pages before the
+ * page asks for what it needs, and can ask for some of the app's pages before the
  * app has loaded. Sorts before `finishBuild`, which compresses the pages this
  * writes.
  */

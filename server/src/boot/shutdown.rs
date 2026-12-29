@@ -1,5 +1,5 @@
-//! Stopping: what asks for it, the time the open connections and the running
-//! jobs are given to end, and what is written before the process goes.
+//! Stopping: what asks for it, the time the running jobs and the open
+//! connections are given to end, and what is written before the process goes.
 
 use std::future::{pending, Future, IntoFuture};
 use std::net::SocketAddr;
@@ -41,8 +41,8 @@ async fn terminated() {
     pending().await
 }
 
-/// Serves `app` on `listener` until `stop` resolves, then lets the requests in
-/// flight end, for ten seconds at most.
+/// Serves `app` on `listener` until `stop` resolves, then takes no other request
+/// and lets those in flight end, for ten seconds at most.
 pub async fn serve_until(
     listener: TcpListener,
     app: Router,
@@ -78,13 +78,12 @@ async fn until_drained(
 }
 
 /// Cancels the running jobs, gives them time to end, then stops every module,
-/// each running its own shutdown hooks, and every film being remuxed.
+/// each running its own shutdown hooks. Requests are still answered meanwhile.
 pub async fn stop_work(state: &SharedState, supervisor: Arc<Supervisor>) {
     info!("shutting down: cancelling running jobs + stopping modules");
     state.jobs.interrupt_all();
     until_idle(|| state.jobs.running_count()).await;
     let _ = tokio::task::spawn_blocking(move || supervisor.stop_all()).await;
-    state.hls.close().await;
 }
 
 async fn until_idle(running: impl Fn() -> usize) {

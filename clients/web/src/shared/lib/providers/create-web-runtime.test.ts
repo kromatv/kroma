@@ -29,7 +29,7 @@ describe('router-owned API state', () => {
 it('reads the answers asked for before the app had loaded', async () => {
   const server = vi.fn(async () => Response.json([]));
   vi.stubGlobal('fetch', server);
-  askAhead('/api/splash', { search: '?draw=7' });
+  void askAhead('/api/splash', { search: '?draw=7' });
 
   const covers = await createWebRuntime().client.media.splash();
 

@@ -39,7 +39,7 @@ export interface KromaOptions {
    *  has finished, every page preloads its entry script at high priority and
    *  the build exits. With `spa`, the script starts a part at a time. */
   start?: Parameters<typeof tanstackStart>[0];
-  /** With `spa`: a page to ask for before the app has loaded, and the script
+  /** With `spa`: the pages to ask for before the app has loaded, and the script
    *  that decides to. */
   ahead?: OpenAhead;
   /** With `start`: write a `.br` and a `.gz` beside the client's built assets,

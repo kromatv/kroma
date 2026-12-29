@@ -1,19 +1,20 @@
 import type { OpeningFiles } from '@kromatv/bundler/boot-parts';
 import { loadLocalePref } from '@kromatv/client';
-import { holdsSession } from '@kromatv/client/accounts';
+import { accessTokenHere, holdsSession } from '@kromatv/client/accounts';
 import { deviceLanguageTags, matchLocale } from '@kromatv/i18n/locales';
 import { splashPicture } from '#web/shared/lib/accounts/splash-picture';
+import { askHomeAhead } from '#web/shared/lib/catalog/home-ahead';
 import { askAhead } from '#web/shared/lib/connection/answers-ahead';
 import { showLook } from '#web/shared/lib/look/show-look';
 import { bootPictureCss } from '#web/shared/ui/page/boot-picture';
 
-declare const PAGE_FILES: OpeningFiles;
+declare const PAGE_FILES: OpeningFiles<'signIn' | 'home'>;
 
 const FILES_IN_ONE_STEP = 8;
 const AT_SIGN_IN = new Set(['/', '/login']);
 
 function readerLanguage(): string | undefined {
-  const offered = Object.keys(PAGE_FILES.ahead.words);
+  const offered = Object.keys(PAGE_FILES.ahead.signIn.words);
   const wanted = [loadLocalePref(), ...deviceLanguageTags()].flatMap((tag) => tag ?? []);
   return wanted.map((tag) => matchLocale(offered, tag)).find((code) => code !== null) ?? undefined;
 }
@@ -49,9 +50,14 @@ async function sharpen(src: string): Promise<void> {
   drawBehindLockup(src);
 }
 
+function inReaderLanguage(): Record<string, string> | undefined {
+  const language = readerLanguage();
+  return language ? { 'Accept-Language': language } : undefined;
+}
+
 function openSignIn(): void {
   const language = readerLanguage();
-  const headers = language ? { 'Accept-Language': language } : undefined;
+  const headers = inReaderLanguage();
   const glimpse = document.querySelector<HTMLMetaElement>('meta[name="opening"]');
   if (glimpse?.content) {
     drawBehindLockup(glimpse.content);
@@ -59,19 +65,41 @@ function openSignIn(): void {
   const draw = glimpse?.dataset.draw ?? crypto.getRandomValues(new Uint32Array(1))[0];
   const picture = splashPicture({ backdropUrl: `/api/images/splash/${draw}` });
   sharpen(picture).catch(() => undefined);
-  askAhead('/api/splash', { headers, search: `?draw=${draw}` });
-  askAhead('/api/auth/config', { headers });
+  void askAhead('/api/splash', { headers, search: `?draw=${draw}` });
+  void askAhead('/api/auth/config', { headers });
   preloadScripts(PAGE_FILES.boot, 'high');
-  const { scripts, words } = PAGE_FILES.ahead;
+  const { scripts, words } = PAGE_FILES.ahead.signIn;
   const files = [...scripts, ...(words[language ?? ''] ?? [])];
   window.addEventListener('load', () => preloadInSteps(files), { once: true });
+}
+
+function filesOfHome(): string[] {
+  const { scripts, words } = PAGE_FILES.ahead.home;
+  const code = location.pathname === '/' ? scripts : [];
+  return [...new Set([...PAGE_FILES.later, ...code, ...(words[readerLanguage() ?? ''] ?? [])])];
+}
+
+function openSession(accessToken: string): void {
+  const headers = inReaderLanguage();
+  const session = askAhead('/api/auth/token', { headers, body: { accessToken } });
+  if (location.pathname === '/') {
+    void askHomeAhead(session, headers);
+  }
+}
+
+function openSignedIn(): void {
+  preload({ rel: 'preload', as: 'style', href: PAGE_FILES.sheet });
+  void showLook(PAGE_FILES.sheet);
+  const accessToken = accessTokenHere();
+  if (accessToken) {
+    openSession(accessToken);
+  }
+  preloadScripts(PAGE_FILES.boot, 'high');
+  setTimeout(preloadScripts, 0, filesOfHome(), 'low');
 }
 
 if (AT_SIGN_IN.has(location.pathname) && !holdsSession()) {
   openSignIn();
 } else {
-  preload({ rel: 'preload', as: 'style', href: PAGE_FILES.sheet });
-  void showLook(PAGE_FILES.sheet);
-  preloadScripts(PAGE_FILES.boot, 'high');
-  setTimeout(preloadScripts, 0, PAGE_FILES.later, 'low');
+  openSignedIn();
 }

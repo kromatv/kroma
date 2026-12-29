@@ -5,8 +5,7 @@ use kroma_requests::testing::FakeTmdb;
 use serde_json::json;
 
 use crate::api::test_support::{
-    HeardCalls, TestApp, media_ticket_for, module_answering, raw, test_app, test_app_with_tmdb,
-    ticketed,
+    HeardCalls, TestApp, media_ticket_for, module_answering, test_app, test_app_with_tmdb, ticketed,
 };
 
 const STREAM: &str = "/api/trailers/movie/1061474/qu5n7RALVpE/stream";
@@ -76,15 +75,10 @@ async fn a_prepared_trailer_streams_in_ranges_to_a_media_ticket() {
     prepared(&t);
     let ticket = media_ticket_for(&t.state, &t.token);
 
-    let (status, headers, _) = raw(
-        &t.app,
-        "GET",
-        &ticketed(STREAM, &ticket),
-        None,
-        None,
-        &[("range", "bytes=0-9")],
-    )
-    .await;
+    let (status, headers, _) = t
+        .signed_out()
+        .get_with(&ticketed(STREAM, &ticket), &[("range", "bytes=0-9")])
+        .await;
 
     assert_eq!(status, StatusCode::PARTIAL_CONTENT);
     assert_eq!(headers["content-range"], "bytes 0-9/100");
@@ -96,7 +90,7 @@ async fn a_stream_with_no_credential_is_refused() {
     let t = test_app();
     prepared(&t);
 
-    let (status, _, _) = raw(&t.app, "GET", STREAM, None, None, &[]).await;
+    let (status, _) = t.signed_out().get(STREAM).await;
 
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
@@ -106,7 +100,7 @@ async fn a_trailer_never_prepared_is_a_404_even_with_a_ticket() {
     let t = test_app();
     let ticket = media_ticket_for(&t.state, &t.token);
 
-    let (status, _, _) = raw(&t.app, "GET", &ticketed(STREAM, &ticket), None, None, &[]).await;
+    let (status, _) = t.signed_out().get(&ticketed(STREAM, &ticket)).await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -194,8 +188,8 @@ async fn a_shows_trailer_streams_and_a_kind_nobody_knows_does_not() {
         )
     };
 
-    let (show, _, _) = raw(&t.app, "GET", &stream_of("tv"), None, None, &[]).await;
-    let (album, _, _) = raw(&t.app, "GET", &stream_of("album"), None, None, &[]).await;
+    let (show, _) = t.signed_out().get(&stream_of("tv")).await;
+    let (album, _) = t.signed_out().get(&stream_of("album")).await;
 
     assert_eq!(show, StatusCode::OK);
     assert_eq!(album, StatusCode::NOT_FOUND);

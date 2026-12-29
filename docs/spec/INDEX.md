@@ -726,6 +726,9 @@ The machine-readable source is [`requirements.json`](requirements.json).
 - **MEDIA-59** (SHIPPED) - A picture embedded in an episode's video file that is wider than
 - **MEDIA-60** (SHIPPED) - A picture embedded in a video file is read and kept when the file
 - **MEDIA-61** (SHIPPED) - A person who manages the library sees, for each picture they can
+- **MEDIA-62** (SHIPPED) - A series can have a **banner**, a picture about five times as
+- **MEDIA-63** (SHIPPED) - The banner of a show is a picture named `banner` in the show's
+- **MEDIA-64** (SHIPPED) - A person who manages the library can upload a banner for a show,
 
 ## MOD - [modules](modules/)
 

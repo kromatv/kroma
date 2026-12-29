@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use crate::api::test_support::{TestApp, installed_module, test_app, text};
+use crate::api::test_support::{TestApp, installed_module, test_app};
 
 const NOTES: &str = "com.example.notes";
 const NEEDS_NOTES: &str = r#", "dependencies": { "com.example.notes": "^1.0.0" }"#;
@@ -58,7 +58,7 @@ async fn a_module_that_is_not_installed_cannot_be_removed() {
     let t = test_app();
 
     let uri = format!("/api/admin/store/{NOTES}");
-    let (status, reason) = text(&t.app, "DELETE", &uri, Some(&t.token), None).await;
+    let (status, reason) = t.owner().text("DELETE", &uri, None).await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(reason.starts_with("uninstall failed: "), "{reason}");

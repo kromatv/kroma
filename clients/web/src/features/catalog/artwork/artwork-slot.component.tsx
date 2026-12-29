@@ -56,7 +56,7 @@ function WhereFrom({ role, slots }: Omit<SlotProps, 'onPick'>) {
     <Box gap={4}>
       <Text variant="label">{t(`artwork.${state}`)}</Text>
       <Text variant="meta" color="textDim">
-        {t(`artwork.${state}Hint`)}
+        {t(role === 'banner' ? 'artwork.bannerHint' : `artwork.${state}Hint`)}
       </Text>
     </Box>
   );

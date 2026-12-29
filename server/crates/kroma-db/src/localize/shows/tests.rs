@@ -1,5 +1,5 @@
 use super::*;
-use crate::art_beside::{POSTER, STILL};
+use crate::art_beside::{BANNER, POSTER, STILL};
 use crate::localize::overlay_section_items;
 use crate::localize::test_support::*;
 use crate::title_edits::Title;
@@ -86,6 +86,7 @@ fn overlay_show_detail_covers_show_episodes_and_season_cast() {
             }],
             ..Season::default()
         }],
+        banner_url: None,
     };
     overlay_show_detail(&p, &mut detail, "fr").unwrap();
 
@@ -161,6 +162,7 @@ fn two_seasons() -> ShowDetail {
                 ..Season::default()
             },
         ],
+        banner_url: None,
     }
 }
 
@@ -177,6 +179,27 @@ fn a_season_wears_the_poster_kept_beside_its_folder() {
         detail.seasons[1].poster_url.as_deref(),
         Some("/api/images/beside-s1:2-poster.webp")
     );
+}
+
+#[test]
+fn a_season_wears_its_own_banner_or_its_show_s() {
+    let p = pool();
+    keep_beside(
+        &p,
+        &[
+            (metadata_core::SHOW, "s1", BANNER),
+            (SEASON, "s1:2", BANNER),
+        ],
+    );
+    let mut detail = two_seasons();
+
+    overlay_show_detail(&p, &mut detail, "en").unwrap();
+
+    let banner = |at: usize| detail.seasons[at].banner_url.as_deref();
+    assert_eq!(banner(0), Some("/api/images/beside-s1-banner.webp"));
+    assert_eq!(detail.banner_url.as_deref(), banner(0));
+    assert_eq!(banner(1), Some("/api/images/beside-s1:2-banner.webp"));
+    assert_eq!(detail.seasons[1].poster_url, None);
 }
 
 #[test]

@@ -1,5 +1,6 @@
 use serde_json::json;
 
+use super::aside::{hide, sweep};
 use super::keep::keep;
 use super::*;
 use crate::services::updates::{recover, status, Channel, OPERATION_KEY};
@@ -76,6 +77,47 @@ fn the_kept_files_replace_the_last_ones_and_outlive_the_ones_they_came_from() {
 
     let kept = std::fs::read_to_string(releases.join(KEPT).join("bin/kroma-server"));
     assert_eq!(kept.unwrap(), "running");
+}
+
+#[test]
+fn a_replaced_build_is_hidden_when_it_stops_and_deleted_by_the_one_that_took_over() {
+    let (state, releases) = package();
+    let releases = releases.canonicalize().unwrap();
+    let running = payload(&releases.join("3600000"), "running");
+    payload(&releases.join(NEXT.to_string()), "next");
+    hand_over(&state, &releases, &next());
+
+    hide(&running, &releases);
+    let hidden = names_in(&releases);
+    sweep(&releases);
+
+    let replaced = format!(".replaced-{}", build_info().number);
+    assert_eq!(hidden, [NOTE, &replaced, &NEXT.to_string()]);
+    assert_eq!(names_in(&releases), [NOTE, &NEXT.to_string()]);
+}
+
+#[test]
+fn a_build_stays_in_place_when_none_is_there_to_take_over() {
+    let (state, releases) = package();
+    let releases = releases.canonicalize().unwrap();
+    let running = payload(&releases.join("3600000"), "running");
+
+    hide(&running, &releases);
+    hand_over(&state, &releases, &next());
+    hide(&running, &releases);
+
+    assert_eq!(names_in(&releases), [NOTE, "3600000"]);
+}
+
+#[test]
+fn a_server_that_runs_from_elsewhere_hides_nothing() {
+    let (state, releases) = package();
+    payload(&releases.join(NEXT.to_string()), "next");
+    hand_over(&state, &releases, &next());
+
+    step_aside(&state.config);
+
+    assert_eq!(names_in(&releases), [NOTE, &NEXT.to_string()]);
 }
 
 #[test]

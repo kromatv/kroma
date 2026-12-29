@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::api::test_support::{point_store_at, registry_serving, test_app, text};
+use crate::api::test_support::{point_store_at, registry_serving, test_app};
 
 #[tokio::test]
 async fn the_install_plan_pulls_dependencies_first_and_offers_the_rest() {
@@ -81,14 +81,14 @@ async fn planning_a_module_the_registry_does_not_offer_is_a_client_error() {
     let url = registry_serving(json!([]), &[]).await;
     point_store_at(&t, &url);
 
-    let (status, message) = text(
-        &t.app,
-        "POST",
-        "/api/admin/store/plan",
-        Some(&t.token),
-        Some(json!({ "schemaVersion": 3, "id": "tv.x.ghost" })),
-    )
-    .await;
+    let (status, message) = t
+        .owner()
+        .text(
+            "POST",
+            "/api/admin/store/plan",
+            json!({ "schemaVersion": 3, "id": "tv.x.ghost" }),
+        )
+        .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(message, "'tv.x.ghost' is not in the registry");
 }
@@ -98,14 +98,14 @@ async fn an_official_registry_that_is_down_stops_a_plan_rather_than_offering_les
     let t = test_app();
     point_store_at(&t, "http://127.0.0.1:9/none.json");
 
-    let (status, message) = text(
-        &t.app,
-        "POST",
-        "/api/admin/store/plan",
-        Some(&t.token),
-        Some(json!({ "schemaVersion": 3, "id": "tv.kroma.torrents" })),
-    )
-    .await;
+    let (status, message) = t
+        .owner()
+        .text(
+            "POST",
+            "/api/admin/store/plan",
+            json!({ "schemaVersion": 3, "id": "tv.kroma.torrents" }),
+        )
+        .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(message.contains("is unreachable"), "{message}");
 }
