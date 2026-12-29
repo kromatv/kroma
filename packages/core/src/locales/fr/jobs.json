@@ -72,6 +72,8 @@
   "jobs.pipeline.metadata.name": "Métadonnées TMDB",
   "jobs.pipeline.ratings.desc": "Récupère sur TMDB la classification d'âge, les genres et ce que lit « Pour vous ».",
   "jobs.pipeline.ratings.name": "Classifications et genres",
+  "jobs.pipeline.preview.desc": "Crée l'extrait qui se lance quand on s'arrête sur un titre. Attend que personne n'utilise KROMA.",
+  "jobs.pipeline.preview.name": "Extraits des titres",
   "jobs.pipeline.probe.desc": "Lit les codecs, la durée, les pistes et les chapitres des fichiers nouveaux ou modifiés.",
   "jobs.pipeline.probe.name": "Analyse des fichiers",
   "jobs.pipeline.storyboard.desc": "Prépare les vignettes affichées au survol de la barre de lecture.",

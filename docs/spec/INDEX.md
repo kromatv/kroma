@@ -400,94 +400,109 @@ The machine-readable source is [`requirements.json`](requirements.json).
 
 ## BROWSE - [browse](browse/)
 
-- **BROWSE-1** (SHIPPED) - The home is built for the account looking at it. Two people of one
-- **BROWSE-2** (SHIPPED) - A viewer with no history still opens on a full page: with nothing to
-- **BROWSE-3** (SHIPPED) - The home is the same on every surface: the same sections, in the same
-- **BROWSE-4** (SHIPPED) - The order of a row sways from one day to the next and holds still
-- **BROWSE-5** (SHIPPED) - Every section names one of six layouts: a **rail** of posters; a
-- **BROWSE-6** (SHIPPED) - A client is only sent the layouts it says it can draw. A layout it
-- **BROWSE-7** (SHIPPED) - An app released before a layout existed therefore keeps a home it can
-- **BROWSE-8** (SHIPPED) - A section may say one line about an entry: why it is offered to this
-- **BROWSE-9** (SHIPPED) - The hero holds at most five titles and takes a small share of a small
-- **BROWSE-10** (SHIPPED) - No recommendation repeats a title another recommendation on the same
-- **BROWSE-11** (SHIPPED) - A row that lists facts (what was added, what gained episodes, what
-- **BROWSE-12** (SHIPPED) - A title the library holds under two entries is recommended once.
-- **BROWSE-13** (SHIPPED) - A title the viewer finished, dropped, or has in progress is not
-- **BROWSE-14** (SHIPPED) - A row with too few titles to look like a row is not shown. A row is
-- **BROWSE-15** (SHIPPED) - A row that makes a claim about its members ("with this actor", "like
-- **BROWSE-16** (SHIPPED) - A taste is read from what the viewer did, never asked for. Finishing
-- **BROWSE-17** (SHIPPED) - A film left in its first minutes and not returned to counts against
-- **BROWSE-18** (SHIPPED) - A taste fades with time without vanishing: last week says more than
-- **BROWSE-19** (SHIPPED) - A title is described by its genres, the people in it and behind it,
-- **BROWSE-20** (SHIPPED) - One title is not a leaning. A genre or a person earns a row of its
-- **BROWSE-21** (SHIPPED) - Recommendations need no module. A module that embeds titles sharpens
-- **BROWSE-22** (SHIPPED) - "Because you watched X" holds only titles that share a genre with X
-- **BROWSE-23** (SHIPPED) - A genre row holds only titles of that genre, and a person's row only
-- **BROWSE-24** (SHIPPED) - A themed row is a rule before it is a ranking. A title is a member
-- **BROWSE-25** (SHIPPED) - A slasher set at Christmas is therefore not in the Christmas row, and
-- **BROWSE-26** (SHIPPED) - An embedding may order the members of a theme. It never admits one.
-- **BROWSE-27** (SHIPPED) - A theme that is only a mood, which no rule can check, is shown only
-- **BROWSE-28** (SHIPPED) - Themes follow the calendar and the clock: a season's themes in its
-- **BROWSE-29** (SHIPPED) - New films and new shows are two rows. A show is new by when its
-- **BROWSE-30** (SHIPPED) - "New episodes" lists the shows that were already in the library and
-- **BROWSE-31** (SHIPPED) - "Trending" is a ranked row of at most ten. A household of several
-- **BROWSE-32** (SHIPPED) - What the viewer saved and has not finished is a row of the home, the
-- **BROWSE-33** (SHIPPED) - An admin can turn the recently added rows off ([`admin/`](../admin/)).
-- **BROWSE-34** (SHIPPED) - Every word of a query has to land somewhere in a result: its title in
-- **BROWSE-35** (SHIPPED) - The last word may be unfinished, and a typo is forgiven in a title or
-- **BROWSE-36** (SHIPPED) - A query that is the whole title comes before the titles that only
-- **BROWSE-37** (SHIPPED) - A year beside a title is read as the release year and picks the film
-- **BROWSE-38** (SHIPPED) - An episode can be named by its number, however it is written
-- **BROWSE-39** (SHIPPED) - A sequel is found however its number is written: "2", "II" and "two"
-- **BROWSE-40** (SHIPPED) - A title written with a hyphen is found typed as one word, and the
-- **BROWSE-41** (SHIPPED) - A word naming a kind ("film", "series") beside a title favours that
-- **BROWSE-42** (SHIPPED) - A full name ranks the titles of that person above a title that merely
-- **BROWSE-43** (SHIPPED) - A query nothing answers in full is read again more loosely, in this
-- **BROWSE-44** (SHIPPED) - A query that matches a credited person's name answers with the
-- **BROWSE-45** (SHIPPED) - Search obeys visibility ([`accounts/`](../accounts/)): a title in a
-- **BROWSE-46** (SHIPPED) - A title the asker is in the middle of, or saved, comes before its
-- **BROWSE-47** (SHIPPED) - A show that matches is listed once, without its episodes. A show
-- **BROWSE-48** (SHIPPED) - A title the library holds under two entries is listed once, in
-- **BROWSE-49** (SHIPPED) - A person's page lists the titles of the library that credit them,
-- **BROWSE-50** (AGREED) - Under them it lists the rest of the person's filmography, the titles
-- **BROWSE-51** (SHIPPED) - A guest spot as oneself on a talk show is not part of a filmography.
-- **BROWSE-52** (SHIPPED) - A viewer can say they are not interested in a title from its menu on
-- **BROWSE-53** (SHIPPED) - The first home, Films page and Series page of each day are noted for
-- **BROWSE-54** (DESIGN, NOT IMPLEMENTED) - Themes read from the provider's keywords. The
-- **BROWSE-55** (SHIPPED) - What the world is watching this week, as the metadata provider ranks
-- **BROWSE-56** (SHIPPED) - The provider's ranking never delays the home. It is read in the
-- **BROWSE-57** (SHIPPED) - Nothing the home or the search recognises in text depends on one
-- **BROWSE-58** (SHIPPED) - Adding a language is adding its copy. Its words join the vocabulary
-- **BROWSE-59** (SHIPPED) - A synopsis shown on the home is cut by sentence, never by the box:
-- **BROWSE-60** (SHIPPED) - A rank is drawn as a shape in the display face, the same on a
-- **BROWSE-61** (SHIPPED) - While a scan runs, the home gains each title as the scan matches it,
-- **BROWSE-62** (SHIPPED) - The home, search and a person's page obey the viewer's maturity
-- **BROWSE-63** (SHIPPED) - Under a maturity ceiling, a person's page lists only the titles the
-- **BROWSE-64** (SHIPPED) - The Films and Series pages filter by audio language and by subtitle
-- **BROWSE-65** (SHIPPED) - A subtitle file beside a video, and a subtitle downloaded for it,
-- **BROWSE-66** (SHIPPED) - With both filters set, a series passes only when one of its episodes
-- **BROWSE-67** (SHIPPED) - A viewer who may request titles searches TMDB as well as the
-- **BROWSE-68** (SHIPPED) - A page features at most one collection: the season's theme while it
-- **BROWSE-69** (SHIPPED) - The Films page and the Series page lay sections across their grid,
-- **BROWSE-70** (SHIPPED) - A section is a title of that kind picked for the viewer, a collection
-- **BROWSE-71** (SHIPPED) - A section shows only titles the grid holds as filtered, none another
-- **BROWSE-72** (SHIPPED) - What the sections pick turns once a day, at the viewer's midnight, and
-- **BROWSE-73** (SHIPPED) - A title the viewer said they are not interested in is not recommended
-- **BROWSE-74** (SHIPPED) - Saying so counts against what the title is twice as much as dropping a
-- **BROWSE-75** (SHIPPED) - A viewer can rate a title from its page on every surface, and from its
-- **BROWSE-76** (SHIPPED) - A title the viewer likes counts for what it is as much as one they
-- **BROWSE-77** (SHIPPED) - A film's page offers the films to watch beside it. The other parts of
-- **BROWSE-78** (SHIPPED) - What the viewer has already watched or started comes after what they
-- **BROWSE-79** (SHIPPED) - A film the library holds twice is offered once, and never beside
-- **BROWSE-80** (SHIPPED) - How much each of these counts is learnt from what the viewers of the
-- **BROWSE-81** (SHIPPED) - Nothing learnt leaves the server, and learning needs no module and no
-- **BROWSE-82** (SHIPPED) - "For you" on a phone's search screen offers films in the order the
-- **BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the
-- **BROWSE-84** (SHIPPED) - Under the hero, the new episodes and "For you", the rows of a home
-- **BROWSE-85** (SHIPPED) - When the server has an AI model, a title's page also offers what the
-- **BROWSE-86** (SHIPPED) - The Films and Series pages offer every genre their titles carry in one
-- **BROWSE-87** (SHIPPED) - The list marks the genre that is set, and its first choice goes back to
-- **BROWSE-88** (SHIPPED) - On the web and on mobile, the page of a genre opens the same list, and
+- **BROWSE-1** (SHIPPED) - The home is built for the account looking at it. Two people of one <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-2** (SHIPPED) - A viewer with no history still opens on a full page: with nothing to <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-3** (SHIPPED) - The home is the same on every surface: the same sections, in the same <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-4** (SHIPPED) - The order of a row sways from one day to the next and holds still <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-5** (SHIPPED) - Every section names one of six layouts: a **rail** of posters; a <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-6** (SHIPPED) - A client is only sent the layouts it says it can draw. A layout it <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-7** (SHIPPED) - An app released before a layout existed therefore keeps a home it can <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-8** (SHIPPED) - A section may say one line about an entry: why it is offered to this <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-9** (SHIPPED) - The hero holds at most five titles and takes a small share of a small <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-10** (SHIPPED) - No recommendation repeats a title another recommendation on the same <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-11** (SHIPPED) - A row that lists facts (what was added, what gained episodes, what <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-12** (SHIPPED) - A title the library holds under two entries is recommended once. <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-13** (SHIPPED) - A title the viewer finished, dropped, or has in progress is not <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-14** (SHIPPED) - A row with too few titles to look like a row is not shown. A row is <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-15** (SHIPPED) - A row that makes a claim about its members ("with this actor", "like <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-16** (SHIPPED) - A taste is read from what the viewer did, never asked for. Finishing <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-17** (SHIPPED) - A film left in its first minutes and not returned to counts against <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-18** (SHIPPED) - A taste fades with time without vanishing: last week says more than <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-19** (SHIPPED) - A title is described by its genres, the people in it and behind it, <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-20** (SHIPPED) - One title is not a leaning. A genre or a person earns a row of its <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-21** (SHIPPED) - Recommendations need no module. A module that embeds titles sharpens <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-22** (SHIPPED) - "Because you watched X" holds only titles that share a genre with X <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-23** (SHIPPED) - A genre row holds only titles of that genre, and a person's row only <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-24** (SHIPPED) - A themed row is a rule before it is a ranking. A title is a member <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-25** (SHIPPED) - A slasher set at Christmas is therefore not in the Christmas row, and <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-26** (SHIPPED) - An embedding may order the members of a theme. It never admits one. <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-27** (SHIPPED) - A theme that is only a mood, which no rule can check, is shown only <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-28** (SHIPPED) - Themes follow the calendar and the clock: a season's themes in its <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-29** (SHIPPED) - New films and new shows are two rows. A show is new by when its <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-30** (SHIPPED) - "New episodes" lists the shows that were already in the library and <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-31** (SHIPPED) - "Trending" is a ranked row of at most ten. A household of several <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-32** (SHIPPED) - What the viewer saved and has not finished is a row of the home, the <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-33** (SHIPPED) - An admin can turn the recently added rows off ([`admin/`](../admin/)). <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-34** (SHIPPED) - Every word of a query has to land somewhere in a result: its title in <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-35** (SHIPPED) - The last word may be unfinished, and a typo is forgiven in a title or <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-36** (SHIPPED) - A query that is the whole title comes before the titles that only <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-37** (SHIPPED) - A year beside a title is read as the release year and picks the film <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-38** (SHIPPED) - An episode can be named by its number, however it is written <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-39** (SHIPPED) - A sequel is found however its number is written: "2", "II" and "two" <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-40** (SHIPPED) - A title written with a hyphen is found typed as one word, and the <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-41** (SHIPPED) - A word naming a kind ("film", "series") beside a title favours that <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-42** (SHIPPED) - A full name ranks the titles of that person above a title that merely <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-43** (SHIPPED) - A query nothing answers in full is read again more loosely, in this <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-44** (SHIPPED) - A query that matches a credited person's name answers with the <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-45** (SHIPPED) - Search obeys visibility ([`accounts/`](../accounts/)): a title in a <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-46** (SHIPPED) - A title the asker is in the middle of, or saved, comes before its <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-47** (SHIPPED) - A show that matches is listed once, without its episodes. A show <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-48** (SHIPPED) - A title the library holds under two entries is listed once, in <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-49** (SHIPPED) - A person's page lists the titles of the library that credit them, <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-50** (AGREED) - Under them it lists the rest of the person's filmography, the titles <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-51** (SHIPPED) - A guest spot as oneself on a talk show is not part of a filmography. <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-52** (SHIPPED) - A viewer can say they are not interested in a title from its menu on <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-53** (SHIPPED) - The first home, Films page and Series page of each day are noted for <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-54** (DESIGN, NOT IMPLEMENTED) - Themes read from the provider's keywords. The <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-55** (SHIPPED) - What the world is watching this week, as the metadata provider ranks <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-56** (SHIPPED) - The provider's ranking never delays the home. It is read in the <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-57** (SHIPPED) - Nothing the home or the search recognises in text depends on one <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-58** (SHIPPED) - Adding a language is adding its copy. Its words join the vocabulary <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-59** (SHIPPED) - A synopsis shown on the home is cut by sentence, never by the box: <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-60** (SHIPPED) - A rank is drawn as a shape in the display face, the same on a <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-61** (SHIPPED) - While a scan runs, the home gains each title as the scan matches it, <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-62** (SHIPPED) - The home, search and a person's page obey the viewer's maturity <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-63** (SHIPPED) - Under a maturity ceiling, a person's page lists only the titles the <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-64** (SHIPPED) - The Films and Series pages filter by audio language and by subtitle <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-65** (SHIPPED) - A subtitle file beside a video, and a subtitle downloaded for it, <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-66** (SHIPPED) - With both filters set, a series passes only when one of its episodes <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-67** (SHIPPED) - A viewer who may request titles searches TMDB as well as the <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-68** (SHIPPED) - A page features at most one collection: the season's theme while it <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-69** (SHIPPED) - The Films page and the Series page lay sections across their grid, <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-70** (SHIPPED) - A section is a title of that kind picked for the viewer, a collection <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-71** (SHIPPED) - A section shows only titles the grid holds as filtered, none another <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-72** (SHIPPED) - What the sections pick turns once a day, at the viewer's midnight, and <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-73** (SHIPPED) - A title the viewer said they are not interested in is not recommended <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-74** (SHIPPED) - Saying so counts against what the title is twice as much as dropping a <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-75** (SHIPPED) - A viewer can rate a title from its page on every surface, and from its <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-76** (SHIPPED) - A title the viewer likes counts for what it is as much as one they <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-77** (SHIPPED) - A film's page offers the films to watch beside it. The other parts of <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-78** (SHIPPED) - What the viewer has already watched or started comes after what they <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-79** (SHIPPED) - A film the library holds twice is offered once, and never beside <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-80** (SHIPPED) - How much each of these counts is learnt from what the viewers of the <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-81** (SHIPPED) - Nothing learnt leaves the server, and learning needs no module and no <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-82** (SHIPPED) - "For you" on a phone's search screen offers films in the order the <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-83** (SHIPPED) - What follows the time follows the viewer's own clock, wherever the <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-84** (SHIPPED) - Under the hero, the new episodes and "For you", the rows of a home <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-85** (SHIPPED) - When the server has an AI model, a title's page also offers what the <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-86** (SHIPPED) - The Films and Series pages offer every genre their titles carry in one <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-87** (SHIPPED) - The list marks the genre that is set, and its first choice goes back to <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-88** (SHIPPED) - On the web and on mobile, the page of a genre opens the same list, and <sub>[README.md](browse/README.md)</sub>
+- **BROWSE-120** (AGREED) - A clip is about fifteen seconds of the film itself: a few whole shots, <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-121** (AGREED) - The shots come from the first part of the film, after its opening and <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-122** (AGREED) - The shots chosen are bright, detailed and calm enough to read at the <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-123** (AGREED) - A title has a clip whatever its age rating. What a profile may open <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-124** (AGREED) - A title too short to spare fifteen seconds, or whose colours the <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-125** (AGREED) - The server makes the clips by itself, after a title's scrub bar <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-126** (AGREED) - Clips are made only while nobody uses the server. When somebody comes <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-127** (AGREED) - The clips of a title weigh one to two megabytes in all, so a thousand <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-128** (AGREED) - The owner decides whether the server has clips at all. They are off <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-129** (AGREED) - A clip starts about a second after a viewer stops on a title and <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-130** (AGREED) - One clip plays at a time on a page. A page whose picture changes by <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-131** (AGREED) - A viewer whose device asks for less motion sees the still picture only. <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-132** (AGREED) - A clip is seen only by a viewer who may open the title it comes from. <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-133** (AGREED) - The sound of a clip keeps one level from shot to shot and passes <sub>[preview-clips.md](browse/preview-clips.md)</sub>
+- **BROWSE-134** (AGREED) - A viewer hears the clip in the audio language of their profile, in the <sub>[preview-clips.md](browse/preview-clips.md)</sub>
 
 ## DISC - [discovery](discovery/)
 

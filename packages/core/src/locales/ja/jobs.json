@@ -72,6 +72,8 @@
   "jobs.pipeline.metadata.name": "TMDBメタデータ",
   "jobs.pipeline.ratings.desc": "TMDBから年齢制限、ジャンル、「おすすめ」に使う情報を取得します。",
   "jobs.pipeline.ratings.name": "年齢区分とジャンル",
+  "jobs.pipeline.preview.desc": "作品の上で止まると流れる短い動画を作ります。KROMAを誰も使っていない間だけ動きます。",
+  "jobs.pipeline.preview.name": "プレビュー動画",
   "jobs.pipeline.probe.desc": "新しいファイルと変更されたファイルのコーデック、長さ、トラック、チャプターを読み取ります。",
   "jobs.pipeline.probe.name": "ファイルの解析",
   "jobs.pipeline.storyboard.desc": "シークバーの上に表示するサムネイルを用意します。",

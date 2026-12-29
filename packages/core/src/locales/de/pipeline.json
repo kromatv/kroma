@@ -70,6 +70,7 @@
   "pipeline.t.embed": "Embedding",
   "pipeline.t.markers": "Intro/Abspann",
   "pipeline.t.metadata": "TMDB",
+  "pipeline.t.preview": "Clips",
   "pipeline.t.probe": "Datei",
   "pipeline.t.storyboard": "Vorschaubilder",
   "pipeline.t.subtitles": "Untertitel",

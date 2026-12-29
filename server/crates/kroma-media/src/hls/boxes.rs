@@ -1,30 +1,30 @@
 use std::ops::Range;
 
 #[derive(Clone, Copy)]
-pub(super) struct Child {
-    pub(super) kind: [u8; 4],
-    pub(super) start: usize,
-    pub(super) body: usize,
+pub(crate) struct Child {
+    pub(crate) kind: [u8; 4],
+    pub(crate) start: usize,
+    pub(crate) body: usize,
     end: usize,
 }
 
 impl Child {
-    pub(super) fn inner(&self) -> Range<usize> {
+    pub(crate) fn inner(&self) -> Range<usize> {
         self.body..self.end
     }
 
-    pub(super) fn version(&self, buf: &[u8]) -> u8 {
+    pub(crate) fn version(&self, buf: &[u8]) -> u8 {
         buf.get(self.body).copied().unwrap_or(0)
     }
 }
 
-pub(super) struct Children<'a> {
+pub(crate) struct Children<'a> {
     buf: &'a [u8],
     at: usize,
     end: usize,
 }
 
-pub(super) fn children(buf: &[u8], within: Range<usize>) -> Children<'_> {
+pub(crate) fn children(buf: &[u8], within: Range<usize>) -> Children<'_> {
     Children {
         buf,
         at: within.start,
@@ -32,15 +32,15 @@ pub(super) fn children(buf: &[u8], within: Range<usize>) -> Children<'_> {
     }
 }
 
-pub(super) fn top(buf: &[u8], kind: &[u8; 4]) -> Option<Child> {
+pub(crate) fn top(buf: &[u8], kind: &[u8; 4]) -> Option<Child> {
     children(buf, 0..buf.len()).find(|child| &child.kind == kind)
 }
 
-pub(super) fn first(buf: &[u8], parent: &Child, kind: &[u8; 4]) -> Option<Child> {
+pub(crate) fn first(buf: &[u8], parent: &Child, kind: &[u8; 4]) -> Option<Child> {
     children(buf, parent.inner()).find(|child| &child.kind == kind)
 }
 
-pub(super) fn sample_entries<'a>(buf: &'a [u8], trak: &Child) -> Option<Children<'a>> {
+pub(crate) fn sample_entries<'a>(buf: &'a [u8], trak: &Child) -> Option<Children<'a>> {
     let stsd = [b"mdia", b"minf", b"stbl", b"stsd"]
         .into_iter()
         .try_fold(*trak, |parent, kind| first(buf, &parent, kind))?;
@@ -82,22 +82,22 @@ fn read<const N: usize>(buf: &[u8], at: usize) -> Option<[u8; N]> {
     buf.get(at..)?.first_chunk().copied()
 }
 
-pub(super) fn read_u32(buf: &[u8], at: usize) -> Option<u32> {
+pub(crate) fn read_u32(buf: &[u8], at: usize) -> Option<u32> {
     read(buf, at).map(u32::from_be_bytes)
 }
 
-pub(super) fn read_u64(buf: &[u8], at: usize) -> Option<u64> {
+pub(crate) fn read_u64(buf: &[u8], at: usize) -> Option<u64> {
     read(buf, at).map(u64::from_be_bytes)
 }
 
-pub(super) fn read_time(buf: &[u8], at: usize, version: u8) -> Option<u64> {
+pub(crate) fn read_time(buf: &[u8], at: usize, version: u8) -> Option<u64> {
     match version {
         1 => read_u64(buf, at),
         _ => read_u32(buf, at).map(u64::from),
     }
 }
 
-pub(super) fn write_time(buf: &mut [u8], at: usize, version: u8, value: u64) {
+pub(crate) fn write_time(buf: &mut [u8], at: usize, version: u8, value: u64) {
     let wide = value.to_be_bytes();
     let narrow = u32::try_from(value).unwrap_or(u32::MAX).to_be_bytes();
     let bytes: &[u8] = if version == 1 { &wide } else { &narrow };
@@ -109,12 +109,12 @@ pub(super) fn write_time(buf: &mut [u8], at: usize, version: u8, value: u64) {
     }
 }
 
-pub(super) fn reduce<N: TryInto<u64>>(buf: &mut [u8], field: (usize, u8), by: N) {
+pub(crate) fn reduce<N: TryInto<u64>>(buf: &mut [u8], field: (usize, u8), by: N) {
     let by = by.try_into().unwrap_or(u64::MAX);
     adjust(buf, field, |value| value.saturating_sub(by));
 }
 
-pub(super) fn raise<N: TryInto<u64>>(buf: &mut [u8], field: (usize, u8), by: N) {
+pub(crate) fn raise<N: TryInto<u64>>(buf: &mut [u8], field: (usize, u8), by: N) {
     let by = by.try_into().unwrap_or(u64::MAX);
     adjust(buf, field, |value| value.saturating_add(by));
 }

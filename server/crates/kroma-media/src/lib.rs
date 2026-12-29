@@ -16,6 +16,7 @@ pub mod machine;
 pub mod offline;
 pub mod page_cache;
 pub mod playlist;
+pub mod preview;
 pub mod probe;
 pub mod program;
 pub mod storyboard;

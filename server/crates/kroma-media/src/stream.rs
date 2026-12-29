@@ -1,7 +1,7 @@
 //! HTTP range streaming of original media files. The server never transcodes
 //! it just serves bytes, honouring the `Range` header so clients can seek.
 
-use std::io::SeekFrom;
+use std::io::{Cursor, SeekFrom};
 use std::path::Path;
 use std::pin::Pin;
 use std::task::{Context, Poll};
@@ -111,10 +111,35 @@ async fn stream_as<M: ByteMeter>(
     let Ok((file, metadata)) = opened(path).await else {
         return json_error(StatusCode::NOT_FOUND, "media file not found on disk");
     };
-    let validators = Validators::of(&metadata, tag);
+    let body = (file, metadata.len(), content_type_for(path));
+    stream_validated((body, Validators::of(&metadata, tag)), req_headers, meter).await
+}
+
+/// [`stream_file`] for `bytes` made from the file at `path`, which gives them
+/// its type and its validators.
+pub async fn stream_made_from<M: ByteMeter>(
+    (path, bytes): (&Path, Vec<u8>),
+    req_headers: &HeaderMap,
+    meter: M,
+) -> Response {
+    let validators = tokio::fs::metadata(path).await.ok();
+    let validators = validators.and_then(|metadata| Validators::of(&metadata, None));
+    let len = bytes.len() as u64;
+    let body = (Cursor::new(bytes), len, content_type_for(path));
+    stream_validated((body, validators), req_headers, meter).await
+}
+
+async fn stream_validated<R, M>(
+    ((reader, len, content_type), validators): ((R, u64, &str), Option<Validators>),
+    req_headers: &HeaderMap,
+    meter: M,
+) -> Response
+where
+    R: AsyncRead + AsyncSeek + Unpin + Send + 'static,
+    M: ByteMeter,
+{
     let asked = honoured(req_headers, validators.as_ref());
-    let len = metadata.len();
-    let mut resp = stream_reader(file, len, content_type_for(path), &asked, meter).await;
+    let mut resp = stream_reader(reader, len, content_type, &asked, meter).await;
     if let Some(validators) = validators.filter(|_| resp.status().is_success()) {
         validators.stamp(resp.headers_mut());
     }
