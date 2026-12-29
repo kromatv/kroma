@@ -165,17 +165,27 @@ fn a_draft_that_is_not_the_database_any_more_is_not_kept() {
     assert_eq!(it.files(), ["notes.db"]);
 }
 
-#[test]
-fn a_log_that_cannot_be_read_leaves_no_copy() {
-    let it = to_copy("copy-log-refused");
-    let log = journal_of(&it.source, "-wal");
+fn refused_with_a_log(name: &str, unreadable: impl FnOnce(&Path) -> std::io::Result<()>) {
+    let it = to_copy(name);
     it.conn
         .query_row("PRAGMA journal_mode = DELETE", [], |_| Ok(()))
         .unwrap();
-    std::fs::create_dir(&log).unwrap();
+    unreadable(&journal_of(&it.source, "-wal")).unwrap();
 
     let refused = it.draft().map(drop);
 
     assert!(refused.is_err());
     assert!(!it.dir.path().join("notes.db.copying").exists());
+}
+
+#[test]
+fn a_log_that_cannot_be_read_leaves_no_copy() {
+    refused_with_a_log("copy-log-unread", |log| std::fs::create_dir(log));
+}
+
+#[test]
+fn a_log_that_cannot_be_opened_leaves_no_copy() {
+    refused_with_a_log("copy-log-unopened", |log| {
+        std::os::unix::fs::symlink(log, log)
+    });
 }

@@ -76,11 +76,11 @@ impl Draft {
     fn written(&self) -> io::Result<()> {
         let source = ManuallyDrop::new(File::open(&self.source)?);
         write_out(&source, &self.file)?;
-        match File::open(journal_of(&self.source, "-wal")) {
-            Ok(log) => write_out(&log, &journal_of(&self.file, "-wal")),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-            Err(error) => Err(error),
-        }
+        let log = match File::open(journal_of(&self.source, "-wal")) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+            log => log?,
+        };
+        write_out(&log, &journal_of(&self.file, "-wal"))
     }
 
     // A database that keeps a log puts one beside itself each time it is read, where only its
