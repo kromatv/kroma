@@ -185,6 +185,10 @@ Three things a browser does to that page:
   server lists others, those are loaded and the gone ones leave.
 - The service worker hands out the page it kept when the server has not answered
   within 50 ms.
+  It forgets that page only for a server that answers: one that is restarting, or
+  that a network blocks, leaves it in place. With nothing kept and no answer, it
+  sends the browser to the same address with `direct=1`, which it leaves alone, so
+  the browser shows its own error or the page of the network that blocks it.
 
 ## Which tool answers what
 
