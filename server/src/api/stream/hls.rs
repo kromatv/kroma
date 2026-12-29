@@ -26,8 +26,8 @@ const INIT: &str = "init.mp4";
 const FOR_A_TV: &str = "cast=1";
 
 /// `GET /api/items/:id/hls/:mode/:anchor/:audio/index.m3u8` (mode = an audio
-/// treatment `copy`|`aac`|`aac-standard`|`aac-night`, optionally prefixed `h264-`
-/// to re-encode the picture; anchor = start seconds for input `-ss`; audio =
+/// treatment `copy`|`aac`|`aac-standard`|`aac-night`|`aac-boost`, optionally prefixed
+/// `h264-` to re-encode the picture; anchor = start seconds for input `-ss`; audio =
 /// audio-relative track index) → one media playlist muxing video with that single
 /// audio track. Each (mode, anchor, audio) is its own session with its own child
 /// URLs, so switching language means reloading with a different `audio`. A Google

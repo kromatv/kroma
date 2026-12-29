@@ -1,7 +1,8 @@
 import type { MediaItem } from '@kromatv/client/media';
-import { isKnownFarAway, isPlayableAt } from '@kromatv/core';
+import { isKnownFarAway } from '@kromatv/core';
 import { useCallback, useEffect, useRef } from 'react';
 import { isWorthAsking } from '#web/features/playback/ahead/worth-asking';
+import { isWithinStream } from '#web/features/playback/element/seek-video';
 import { askAhead } from '#web/features/playback/stream/stream-ahead';
 import { streamUrls } from '#web/features/playback/stream/stream-urls';
 import type { AnchoredStream } from '#web/features/playback/stream/use-anchored-stream.hook';
@@ -13,7 +14,7 @@ const SPARE_SEC = 10;
 interface JumpAheadOptions {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   item: MediaItem;
-  stream: Pick<AnchoredStream, 'decision' | 'throughShaka' | 'audioIndex' | 'baseSec'>;
+  stream: Pick<AnchoredStream, 'decision' | 'throughShaka' | 'audioIndex' | 'baseSec' | 'isWhole'>;
   cur: number;
   bufEnd: number;
 }
@@ -36,7 +37,7 @@ export function useJumpAhead(options: JumpAheadOptions): (sec: number | null) =>
     isWorthAsking(item, stream.decision);
   const ask = (anchor: number) => {
     const video = videoRef.current;
-    return video && !video.paused && !isPlayableAt(video.buffered, anchor - stream.baseSec)
+    return video && !video.paused && !isWithinStream(video.buffered, stream, anchor)
       ? askAhead(streamUrls(media, { ...stream, itemId: item.id, anchor }))
       : nothing;
   };

@@ -13,7 +13,8 @@ export function echoClient(declared: HlsMasterDeclaration[] = []) {
       hlsMasterUrl: (...[id, aac = false, startSec = 0, audio = 0, declaration = {}]) => {
         declared.push(declaration);
         const filter = declaration.filter ? `:${declaration.filter}` : '';
-        return `master:${id}:${aac}:${startSec}:${audio}${filter}`;
+        const louder = declaration.louder ? ':louder' : '';
+        return `master:${id}:${aac}:${startSec}:${audio}${filter}${louder}`;
       },
     },
   });

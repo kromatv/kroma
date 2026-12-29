@@ -234,6 +234,49 @@ describe('choosing the sound of a stream', () => {
   });
 });
 
+describe('choosing the quality of a stream', () => {
+  it('takes the server copy for a smaller picture and the file back for its own', async () => {
+    const { result, log } = await playing();
+    act(() => result.current.setQuality('720p'));
+    await waitFor(() => expect(result.current.mode).toBe('master'));
+    const smaller = result.current.quality;
+
+    act(() => result.current.setQuality('auto'));
+    await waitFor(() => expect(result.current.mode).toBe('direct'));
+
+    expect(log).toEqual(['open hls://itm_1@60', 'open stream://itm_1']);
+    expect([smaller, result.current.quality]).toEqual(['720p', 'auto']);
+  });
+
+  it('keeps the smaller picture when a volume filter is taken off', async () => {
+    const { result, log } = await playing();
+    act(() => result.current.setQuality('720p'));
+    act(() => result.current.setFilter('night'));
+    act(() => result.current.setFilter('off'));
+
+    await waitFor(() => expect(log.at(-1)).toBe('open hls://itm_1@60'));
+
+    expect(result.current.mode).toBe('master');
+  });
+
+  it('does nothing for the quality already on', async () => {
+    const { result, log } = await playing();
+
+    act(() => result.current.setQuality('auto'));
+
+    expect(log).toEqual([]);
+  });
+
+  it('has none but its own for a download', async () => {
+    const { result, log } = await playing(FILE);
+
+    act(() => result.current.setQuality('720p'));
+
+    expect(log).toEqual([]);
+    expect(result.current.quality).toBe('auto');
+  });
+});
+
 describe('shutting the engine down', () => {
   it('silences the player before it lets the source go', async () => {
     const { result, log } = await playing();

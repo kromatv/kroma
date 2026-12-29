@@ -64,6 +64,7 @@ interface Subs {
   failed: ReadonlySet<number>;
   pick: (index: number | null) => void;
   cueAt: () => string;
+  pictures: null;
 }
 
 interface Surroundings {
@@ -95,6 +96,7 @@ const opening = (): Surroundings => ({
       trail.push(`subtitle ${index}`);
     },
     cueAt: () => 'a cue',
+    pictures: null,
   },
   presentation: { fullscreen: false, fold: null },
   following: () => Promise.resolve(null),

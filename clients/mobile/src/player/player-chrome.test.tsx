@@ -75,6 +75,15 @@ describe('what a film says over its picture', () => {
     expect(screen.getByText('Je suis seul.')).toBeTruthy();
   });
 
+  it('reads the pictures of a disc for the minute being played', () => {
+    const read = vi.fn(async () => '{"shown":[]}');
+    const track = { url: 'disc/{nth}', seconds: 60, read, onFailed: vi.fn() };
+
+    openChrome({ pictures: track });
+
+    expect(read).toHaveBeenCalledWith('disc/10');
+  });
+
   it('says the picture is on another screen', () => {
     openChrome({ external: true });
 

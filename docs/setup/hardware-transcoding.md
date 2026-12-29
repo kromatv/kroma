@@ -164,3 +164,7 @@ It is off until you turn it on under **Server** > **Features**, for yourself
 first or for everyone. It reads MKV and MP4 files with AAC, Dolby, DTS, TrueHD,
 FLAC or Opus sound. Any other file plays as before, and a picture that has to be
 converted still is on the hardware above.
+
+With it on, the players also show the subtitles of a Blu-ray or a DVD in an MKV
+file. Those are pictures rather than text, and without KV1 they are listed but
+cannot be chosen.

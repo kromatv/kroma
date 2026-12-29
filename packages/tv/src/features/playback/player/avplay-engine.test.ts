@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { wholeFilmFrom } from '#tv/features/playback/player/whole-film.fixture';
 import type { HlsMasterDeclaration } from '@kromatv/client/media';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AvplayEngine } from './avplay-engine';
@@ -478,6 +479,15 @@ describe('AvplayEngine transport', () => {
     expect(e.position()).toBe(40);
   });
 
+  it('a far seek in a master with the whole film stays in it', async () => {
+    vi.stubGlobal('fetch', wholeFilmFrom('0'));
+    const { e, names, lastArgs } = make({ direct: false, startSec: 0 });
+    await tick();
+    e.seekTo(600);
+    expect(lastArgs('seekTo')).toEqual([600000]);
+    expect(names().filter((name) => name === 'open')).toHaveLength(1);
+  });
+
   it('a far master seek re-anchors: stop, close, reopen at the new anchor', async () => {
     const { e, names, lastArgs } = make({ direct: false, startSec: 0 });
     e.seekTo(600);
@@ -653,6 +663,11 @@ describe('AvplayEngine audio filter (server-side remux)', () => {
   it('a persisted filter opens the FILTERED master even for a direct-playable file', () => {
     const { lastArgs } = make({ direct: true, startSec: 0, audioFilter: 'night' });
     expect(lastArgs('open')).toEqual(['master:sm1:false:0:0:night']);
+  });
+
+  it('a film too quiet is made louder by the server', () => {
+    const { lastArgs } = make({ direct: true, startSec: 0, audioFilter: 'boost' });
+    expect(lastArgs('open')).toEqual(['master:sm1:false:0:0:louder']);
   });
 
   it('enabling the filter mid-play moves a direct source onto the filtered master', async () => {

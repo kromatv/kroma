@@ -272,6 +272,11 @@ describe('the URL builders, which make no request', () => {
   it.each([
     ['streamUrl', client.media.streamUrl(spaced), '/items/i%201/stream'],
     ['subtitleUrl', client.media.subtitleUrl(spaced, 3), '/items/i%201/subtitles/3.vtt'],
+    [
+      'subtitlePicturesUrl',
+      client.media.subtitlePicturesUrl(spaced, 3, 60),
+      '/items/i%201/subtitles/3/pictures/60/{nth}',
+    ],
     ['storyboardUrl', client.media.storyboardUrl(spaced), '/items/i%201/storyboard'],
     ['posterUrl', client.media.artwork.posterUrl(spaced), '/items/i%201/poster'],
     ['showPosterUrl', client.media.artwork.showPosterUrl(show), '/shows/s1/poster'],
@@ -406,6 +411,18 @@ describe('the HLS master URL', () => {
   it('makes a loudness filter the mode segment, which forces the transcode path', () => {
     expect(url(item, false, 0, 0, { filter: 'night' })).toBe(
       '/items/i1/hls/aac-night/0/0/index.m3u8',
+    );
+  });
+
+  it('names what the device decodes beside a filter, for the server to keep the channels', () => {
+    expect(url(item, false, 0, 0, { filter: 'night', copyCodecs: ['ac3'] })).toBe(
+      '/items/i1/hls/aac-night/0/0/index.m3u8?copy=ac3',
+    );
+  });
+
+  it('asks for a louder film beside what is played, which a server without it plays as it is', () => {
+    expect(url(item, false, 0, 0, { louder: true, copyCodecs: ['ac3'] })).toBe(
+      '/items/i1/hls/copy/0/0/index.m3u8?copy=ac3&louder=1',
     );
   });
 

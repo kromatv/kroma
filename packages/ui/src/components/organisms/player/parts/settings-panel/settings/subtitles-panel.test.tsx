@@ -95,10 +95,24 @@ describe('SubtitlesPanel', () => {
         onBack={onBack}
       />,
     );
-    expect(screen.getByText(/HDMV_PGS_SUBTITLE/i)).toBeTruthy();
+    expect(screen.getByText(/^PGS/)).toBeTruthy();
     fireEvent.click(screen.getByText('English'));
     expect(onSelect).not.toHaveBeenCalled();
     expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it('names the subtitles of a DVD by the disc they come from', () => {
+    show(
+      <SubtitlesPanel
+        subs={[sub({ index: 1, codec: 'dvd_subtitle' })]}
+        current={null}
+        onSelect={vi.fn()}
+        gen={bundle()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('DVD')).toBeTruthy();
   });
 
   it('labels a generated track with its own name and marks it AI', () => {

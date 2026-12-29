@@ -19,6 +19,8 @@ export interface OfflineSub {
   forced?: boolean;
   ai?: boolean;
   path: string;
+  /** The track is the pictures of a disc: the seconds of the film `path` holds. */
+  pictures?: number;
 }
 
 /** The server and account a download was made for. */

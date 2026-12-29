@@ -1,44 +1,15 @@
 import type { KromaClient } from '@kromatv/client';
 import type { MediaItem } from '@kromatv/client/media';
-import { isTextSubtitle } from '@kromatv/core';
 import { keepsFilmFiles } from '../../../modules/film-file';
 import { mediaPath } from './paths';
 import { takeSmallFile } from './small-file';
 import type { DownloadEntry, OfflineSub } from './store';
+import { fetchSubtitles } from './subtitles';
 
 export interface Sidecars {
   posterPath?: string;
   subs: OfflineSub[];
   storyboard?: NonNullable<DownloadEntry['storyboard']>;
-}
-
-async function fetchSubs(client: KromaClient, item: MediaItem): Promise<OfflineSub[]> {
-  const subs: OfflineSub[] = [];
-  for (const [index, sub] of item.subtitles.entries()) {
-    // Image subtitles (PGS, DVD) have no text to take offline.
-    if (!isTextSubtitle(sub.codec)) {
-      continue;
-    }
-    const path = mediaPath(item.id, `e${index}.vtt`);
-    try {
-      await takeSmallFile(client.media.subtitleUrl(item.id, index), path);
-      subs.push({ index, language: sub.language, title: sub.title, forced: sub.forced, path });
-    } catch {
-      // Track unavailable offline.
-    }
-  }
-  try {
-    const generated = await client.subtitles.downloaded(item.id);
-    for (const [i, gen] of generated.entries()) {
-      const path = mediaPath(item.id, `g${i}.vtt`);
-      await takeSmallFile(client.media.artwork.resolve(gen.url) ?? gen.url, path);
-      // Past the embedded tracks, so the two sets of indices never collide.
-      subs.push({ index: 1000 + i, language: gen.language, label: gen.label, ai: true, path });
-    }
-  } catch {
-    // No generated subtitles offline.
-  }
-  return subs;
 }
 
 /** The pictures of a title's scrub bar, saved on the phone. Undefined while the
@@ -78,7 +49,7 @@ export async function fetchPoster(
 
 export async function fetchSidecars(client: KromaClient, item: MediaItem): Promise<Sidecars> {
   const [subs, storyboard, posterPath] = await Promise.all([
-    fetchSubs(client, item),
+    fetchSubtitles(client, item),
     fetchStoryboard(client, item),
     fetchPoster(client, item),
   ]);

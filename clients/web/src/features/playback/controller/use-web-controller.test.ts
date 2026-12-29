@@ -65,6 +65,18 @@ describe('useWebController controller mapping', () => {
   });
 });
 
+describe('useWebController picture quality', () => {
+  it('asks the engine for the quality that is picked, and for its own for one the film lacks', () => {
+    const { controller } = renderController().result.current;
+
+    controller.setQuality('auto');
+    controller.setQuality('720p');
+
+    expect(H.pb?.setPictureQuality).toHaveBeenNthCalledWith(1, 'auto');
+    expect(H.pb?.setPictureQuality).toHaveBeenNthCalledWith(2, 'auto');
+  });
+});
+
 describe('useWebController audio preference', () => {
   it("remembers the picked track's language, refined by the dub variant", () => {
     H.pb = makePb({

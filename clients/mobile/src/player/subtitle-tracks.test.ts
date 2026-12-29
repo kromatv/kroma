@@ -21,6 +21,7 @@ const generated = DownloadedSub.parse({
 const client = fakeClient({
   media: {
     subtitleUrl: (id, index) => `https://kroma.test/${id}/${index}.vtt`,
+    subtitlePicturesUrl: (id, index, sec) => `https://kroma.test/${id}/${index}/${sec}/{nth}`,
     artwork: { resolve: (url) => (url === '/subs/1.vtt' ? `https://kroma.test${url}` : null) },
   },
 });
@@ -43,6 +44,21 @@ describe('the subtitles of a streamed title', () => {
         generated: true,
         nativeSource: 'g:sub-1',
         url: 'https://kroma.test/subs/1.vtt',
+      },
+    ]);
+  });
+
+  it('have those of a disc too when the server gives their pictures', () => {
+    const disc = MediaItem.parse({ ...FILM, subtitles: [{ ...picture, pictures: true }] });
+
+    expect(streamedTracks(client, disc, [])).toEqual([
+      {
+        index: 0,
+        language: 'fr',
+        title: 'SDH',
+        forced: true,
+        url: 'https://kroma.test/i1/0/60/{nth}',
+        pictures: 60,
       },
     ]);
   });

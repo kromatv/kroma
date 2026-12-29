@@ -46,7 +46,6 @@
     "clients/mobile/src/player/use-physical-orientation.test.ts": 1
   },
   "eslint/no-await-in-loop": {
-    "clients/mobile/src/lib/downloads/sidecars.ts": 2,
     "clients/mobile/src/lib/notifications/use-push.test.ts": 1,
     "clients/mobile/src/lib/session/boot.test.ts": 1
   },

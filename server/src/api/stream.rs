@@ -33,6 +33,7 @@ mod it_previews;
 mod media_file;
 mod native_subtitles;
 mod preview;
+mod subtitle_pictures;
 mod subtitle_steps;
 mod subtitle_track;
 
@@ -74,6 +75,10 @@ pub fn routes() -> Router<SharedState> {
         .route("/items/{id}/preview", get(preview::item_preview))
         .route("/shows/{id}/preview", get(preview::show_preview))
         .route("/items/{id}/subtitles/{track}", get(subtitles))
+        .route(
+            "/items/{id}/subtitles/{track}/pictures/{seconds}/{nth}",
+            get(subtitle_pictures::subtitle_pictures),
+        )
         .route(
             "/items/{id}/subtitles/{track}/{duration}/{file}",
             get(native_subtitles::rendition),

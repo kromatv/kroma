@@ -155,6 +155,7 @@ mod tests {
             codec: "subrip".into(),
             title: None,
             forced: false,
+            pictures: false,
         }];
 
         let facts = file_facts(&subtitled, None);

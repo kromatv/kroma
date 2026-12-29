@@ -6887,7 +6887,7 @@
     "status": "AGREED",
     "text": "The **forced** disposition, only the foreign-language lines a",
     "file": "docs/spec/media/README.md",
-    "line": 165
+    "line": 170
   },
   {
     "id": "MEDIA-31",
@@ -6897,7 +6897,7 @@
     "status": "AGREED",
     "text": "**Burning in**, rendering a subtitle permanently into the video, is",
     "file": "docs/spec/media/README.md",
-    "line": 168
+    "line": 173
   },
   {
     "id": "MEDIA-32",
@@ -6907,7 +6907,7 @@
     "status": "SHIPPED",
     "text": "Every title carries a **poster**, a **backdrop**, a **logo** and, per",
     "file": "docs/spec/media/README.md",
-    "line": 178
+    "line": 183
   },
   {
     "id": "MEDIA-33",
@@ -6917,7 +6917,7 @@
     "status": "SHIPPED",
     "text": "Image sources rank by how deliberate they are: a person's",
     "file": "docs/spec/media/README.md",
-    "line": 181
+    "line": 186
   },
   {
     "id": "MEDIA-34",
@@ -6927,7 +6927,7 @@
     "status": "AGREED",
     "text": "KROMA derives a fixed set of sizes per image, a small grid",
     "file": "docs/spec/media/README.md",
-    "line": 270
+    "line": 275
   },
   {
     "id": "MEDIA-35",
@@ -6937,7 +6937,7 @@
     "status": "AGREED",
     "text": "Derived sizes are cached and served without re-deriving, and a",
     "file": "docs/spec/media/README.md",
-    "line": 273
+    "line": 278
   },
   {
     "id": "MEDIA-36",
@@ -6947,7 +6947,7 @@
     "status": "AGREED",
     "text": "Artwork is never a reason a title fails to appear. A title with no",
     "file": "docs/spec/media/README.md",
-    "line": 275
+    "line": 280
   },
   {
     "id": "MEDIA-37",
@@ -6957,7 +6957,7 @@
     "status": "SHIPPED",
     "text": "KROMA learns a file's streams by **probing** it once, when the",
     "file": "docs/spec/media/README.md",
-    "line": 282
+    "line": 287
   },
   {
     "id": "MEDIA-38",
@@ -6967,7 +6967,7 @@
     "status": "AGREED",
     "text": "A probe is the authoritative stream truth until the file's bytes",
     "file": "docs/spec/media/README.md",
-    "line": 292
+    "line": 297
   },
   {
     "id": "MEDIA-39",
@@ -6977,7 +6977,7 @@
     "status": "AGREED",
     "text": "When a direct play fails in a way that implicates the stream",
     "file": "docs/spec/media/README.md",
-    "line": 295
+    "line": 300
   },
   {
     "id": "MEDIA-40",
@@ -6987,7 +6987,7 @@
     "status": "AGREED",
     "text": "Trust is per-file and durable: a corrected probe is written back,",
     "file": "docs/spec/media/README.md",
-    "line": 300
+    "line": 305
   },
   {
     "id": "MEDIA-41",
@@ -6997,7 +6997,7 @@
     "status": "AGREED",
     "text": "A file whose container opens and whose streams enumerate, but which",
     "file": "docs/spec/media/README.md",
-    "line": 314
+    "line": 319
   },
   {
     "id": "MEDIA-42",
@@ -7007,7 +7007,7 @@
     "status": "AGREED",
     "text": "The title **appears** in the library with whatever *is* known. A",
     "file": "docs/spec/media/README.md",
-    "line": 318
+    "line": 323
   },
   {
     "id": "MEDIA-43",
@@ -7017,7 +7017,7 @@
     "status": "AGREED",
     "text": "The unknown stream is marked **undescribed** and carries its raw",
     "file": "docs/spec/media/README.md",
-    "line": 321
+    "line": 326
   },
   {
     "id": "MEDIA-44",
@@ -7027,7 +7027,7 @@
     "status": "SHIPPED",
     "text": "An undescribed stream is *not direct-playable*, because KROMA will",
     "file": "docs/spec/media/README.md",
-    "line": 323
+    "line": 328
   },
   {
     "id": "MEDIA-45",
@@ -7037,7 +7037,7 @@
     "status": "SHIPPED",
     "text": "A file that will not open at all, a truncated or corrupt container,",
     "file": "docs/spec/media/README.md",
-    "line": 326
+    "line": 331
   },
   {
     "id": "MEDIA-46",
@@ -7047,7 +7047,7 @@
     "status": "AGREED",
     "text": "Undescribed and unreadable are distinct states. The first is \"we",
     "file": "docs/spec/media/README.md",
-    "line": 329
+    "line": 334
   },
   {
     "id": "MEDIA-47",
@@ -7067,7 +7067,7 @@
     "status": "SHIPPED",
     "text": "The poster kept beside a title's files comes before a fetched",
     "file": "docs/spec/media/README.md",
-    "line": 185
+    "line": 190
   },
   {
     "id": "MEDIA-49",
@@ -7077,7 +7077,7 @@
     "status": "SHIPPED",
     "text": "The backdrop kept beside a matched title's files comes before a",
     "file": "docs/spec/media/README.md",
-    "line": 193
+    "line": 198
   },
   {
     "id": "MEDIA-50",
@@ -7087,7 +7087,7 @@
     "status": "SHIPPED",
     "text": "A person who manages the library can upload a poster for a film",
     "file": "docs/spec/media/README.md",
-    "line": 199
+    "line": 204
   },
   {
     "id": "MEDIA-51",
@@ -7097,7 +7097,7 @@
     "status": "SHIPPED",
     "text": "The logo kept beside a matched title's files, the title's name",
     "file": "docs/spec/media/README.md",
-    "line": 203
+    "line": 208
   },
   {
     "id": "MEDIA-52",
@@ -7107,7 +7107,7 @@
     "status": "SHIPPED",
     "text": "The thumbnail kept beside an episode's file comes before the",
     "file": "docs/spec/media/README.md",
-    "line": 208
+    "line": 213
   },
   {
     "id": "MEDIA-53",
@@ -7117,7 +7117,7 @@
     "status": "SHIPPED",
     "text": "A show's page draws its seasons as a row of posters, the one on",
     "file": "docs/spec/media/README.md",
-    "line": 212
+    "line": 217
   },
   {
     "id": "MEDIA-54",
@@ -7127,7 +7127,7 @@
     "status": "SHIPPED",
     "text": "A person who manages the library can upload a logo for a matched",
     "file": "docs/spec/media/README.md",
-    "line": 219
+    "line": 224
   },
   {
     "id": "MEDIA-55",
@@ -7137,7 +7137,7 @@
     "status": "SHIPPED",
     "text": "A person who manages the library can upload a thumbnail for an",
     "file": "docs/spec/media/README.md",
-    "line": 223
+    "line": 228
   },
   {
     "id": "MEDIA-56",
@@ -7147,7 +7147,7 @@
     "status": "SHIPPED",
     "text": "A person who manages the library can upload a poster for a season",
     "file": "docs/spec/media/README.md",
-    "line": 227
+    "line": 232
   },
   {
     "id": "MEDIA-57",
@@ -7157,7 +7157,7 @@
     "status": "SHIPPED",
     "text": "Each picture a person who manages the library can upload",
     "file": "docs/spec/media/README.md",
-    "line": 231
+    "line": 236
   },
   {
     "id": "MEDIA-58",
@@ -7167,7 +7167,7 @@
     "status": "SHIPPED",
     "text": "A picture embedded in a film's video file, a Matroska attachment",
     "file": "docs/spec/media/README.md",
-    "line": 235
+    "line": 240
   },
   {
     "id": "MEDIA-59",
@@ -7177,7 +7177,7 @@
     "status": "SHIPPED",
     "text": "A picture embedded in an episode's video file that is wider than",
     "file": "docs/spec/media/README.md",
-    "line": 245
+    "line": 250
   },
   {
     "id": "MEDIA-60",
@@ -7187,7 +7187,7 @@
     "status": "SHIPPED",
     "text": "A picture embedded in a video file is read and kept when the file",
     "file": "docs/spec/media/README.md",
-    "line": 248
+    "line": 253
   },
   {
     "id": "MEDIA-61",
@@ -7197,7 +7197,7 @@
     "status": "SHIPPED",
     "text": "A person who manages the library sees, for each picture they can",
     "file": "docs/spec/media/README.md",
-    "line": 252
+    "line": 257
   },
   {
     "id": "MEDIA-62",
@@ -7207,7 +7207,7 @@
     "status": "SHIPPED",
     "text": "A series can have a **banner**, a picture about five times as",
     "file": "docs/spec/media/README.md",
-    "line": 258
+    "line": 263
   },
   {
     "id": "MEDIA-63",
@@ -7217,7 +7217,7 @@
     "status": "SHIPPED",
     "text": "The banner of a show is a picture named `banner` in the show's",
     "file": "docs/spec/media/README.md",
-    "line": 261
+    "line": 266
   },
   {
     "id": "MEDIA-64",
@@ -7227,7 +7227,17 @@
     "status": "SHIPPED",
     "text": "A person who manages the library can upload a banner for a show,",
     "file": "docs/spec/media/README.md",
-    "line": 266
+    "line": 271
+  },
+  {
+    "id": "MEDIA-65",
+    "domain": "MEDIA",
+    "space": "media",
+    "number": 65,
+    "status": "SHIPPED",
+    "text": "The image subtitles of a Blu-ray or a DVD are drawn over the film by",
+    "file": "docs/spec/media/README.md",
+    "line": 165
   },
   {
     "id": "MOD-1",
@@ -8905,7 +8915,7 @@
     "space": "playback",
     "number": 19,
     "status": "AGREED",
-    "text": "KROMA ships no adaptive multi-bitrate ladder, no quality knobs and no",
+    "text": "KROMA ships no adaptive multi-bitrate ladder and no bandwidth-based",
     "file": "docs/spec/playback/README.md",
     "line": 90
   },
@@ -8917,7 +8927,7 @@
     "status": "SHIPPED",
     "text": "Any rung below direct play is a compromise, and the client always shows",
     "file": "docs/spec/playback/README.md",
-    "line": 98
+    "line": 101
   },
   {
     "id": "PLAY-21",
@@ -8927,7 +8937,7 @@
     "status": "AGREED",
     "text": "**Video transcode** and **subtitle burn-in** are shown as *reduced",
     "file": "docs/spec/playback/README.md",
-    "line": 102
+    "line": 105
   },
   {
     "id": "PLAY-22",
@@ -8937,7 +8947,7 @@
     "status": "SHIPPED",
     "text": "**Audio downmix** and **audio transcode** are shown as *audio",
     "file": "docs/spec/playback/README.md",
-    "line": 107
+    "line": 110
   },
   {
     "id": "PLAY-23",
@@ -8947,7 +8957,7 @@
     "status": "SHIPPED",
     "text": "**Remux** is shown as *repackaged*. Quality is untouched, so this is",
     "file": "docs/spec/playback/README.md",
-    "line": 109
+    "line": 112
   },
   {
     "id": "PLAY-24",
@@ -8957,7 +8967,7 @@
     "status": "SHIPPED",
     "text": "Direct play shows nothing. The absence of a notice *is* the signal",
     "file": "docs/spec/playback/README.md",
-    "line": 111
+    "line": 114
   },
   {
     "id": "PLAY-25",
@@ -8967,7 +8977,7 @@
     "status": "AGREED",
     "text": "KROMA never re-encodes video to save bandwidth unless the device",
     "file": "docs/spec/playback/README.md",
-    "line": 114
+    "line": 117
   },
   {
     "id": "PLAY-26",
@@ -8977,7 +8987,7 @@
     "status": "AGREED",
     "text": "KROMA never tone-maps HDR without saying so.",
     "file": "docs/spec/playback/README.md",
-    "line": 117
+    "line": 120
   },
   {
     "id": "PLAY-27",
@@ -8987,7 +8997,7 @@
     "status": "AGREED",
     "text": "KROMA never burns in subtitles the person did not ask to see.",
     "file": "docs/spec/playback/README.md",
-    "line": 119
+    "line": 122
   },
   {
     "id": "PLAY-28",
@@ -8997,7 +9007,7 @@
     "status": "AGREED",
     "text": "When the only playable path is one a person or an admin has disabled,",
     "file": "docs/spec/playback/README.md",
-    "line": 121
+    "line": 124
   },
   {
     "id": "PLAY-29",
@@ -9007,7 +9017,7 @@
     "status": "SHIPPED",
     "text": "Under **direct play and remux**, seeking is instant and exact. The",
     "file": "docs/spec/playback/README.md",
-    "line": 128
+    "line": 131
   },
   {
     "id": "PLAY-30",
@@ -9017,7 +9027,7 @@
     "status": "AGREED",
     "text": "Under **transcode**, the stream is produced live from a play position,",
     "file": "docs/spec/playback/README.md",
-    "line": 131
+    "line": 134
   },
   {
     "id": "PLAY-31",
@@ -9027,7 +9037,7 @@
     "status": "AGREED",
     "text": "KROMA anchors at the requested position rather than pre-producing the",
     "file": "docs/spec/playback/README.md",
-    "line": 134
+    "line": 137
   },
   {
     "id": "PLAY-32",
@@ -9037,7 +9047,7 @@
     "status": "AGREED",
     "text": "Seeking accuracy is never silently coarsened. A transcoded seek lands",
     "file": "docs/spec/playback/README.md",
-    "line": 137
+    "line": 140
   },
   {
     "id": "PLAY-33",
@@ -9047,7 +9057,7 @@
     "status": "SHIPPED",
     "text": "Progress is **per person, per media version**, stored on the server. It",
     "file": "docs/spec/playback/README.md",
-    "line": 245
+    "line": 248
   },
   {
     "id": "PLAY-34",
@@ -9057,7 +9067,7 @@
     "status": "SHIPPED",
     "text": "The playing client reports position on a steady heartbeat while",
     "file": "docs/spec/playback/README.md",
-    "line": 249
+    "line": 252
   },
   {
     "id": "PLAY-35",
@@ -9067,7 +9077,7 @@
     "status": "AGREED",
     "text": "The write is idempotent on the person, the version, the position and",
     "file": "docs/spec/playback/README.md",
-    "line": 255
+    "line": 258
   },
   {
     "id": "PLAY-36",
@@ -9077,7 +9087,7 @@
     "status": "SHIPPED",
     "text": "Reopening a title in progress offers *Resume* from the stored position",
     "file": "docs/spec/playback/README.md",
-    "line": 258
+    "line": 261
   },
   {
     "id": "PLAY-37",
@@ -9087,7 +9097,7 @@
     "status": "SHIPPED",
     "text": "A title is **watched** at a credits or end marker where the media has",
     "file": "docs/spec/playback/README.md",
-    "line": 266
+    "line": 269
   },
   {
     "id": "PLAY-38",
@@ -9097,7 +9107,7 @@
     "status": "SHIPPED",
     "text": "At the watched threshold, continue-watching drops the title and, for",
     "file": "docs/spec/playback/README.md",
-    "line": 275
+    "line": 278
   },
   {
     "id": "PLAY-39",
@@ -9107,7 +9117,7 @@
     "status": "AGREED",
     "text": "Between the resume threshold and the watched threshold, progress is",
     "file": "docs/spec/playback/README.md",
-    "line": 278
+    "line": 281
   },
   {
     "id": "PLAY-40",
@@ -9117,7 +9127,7 @@
     "status": "AGREED",
     "text": "Starting a watched title again resets it to unwatched and clears the",
     "file": "docs/spec/playback/README.md",
-    "line": 293
+    "line": 296
   },
   {
     "id": "PLAY-41",
@@ -9127,7 +9137,7 @@
     "status": "SHIPPED",
     "text": "A device watching offline queues its unsent progress reports and, on",
     "file": "docs/spec/playback/README.md",
-    "line": 296
+    "line": 299
   },
   {
     "id": "PLAY-42",
@@ -9137,7 +9147,7 @@
     "status": "AGREED",
     "text": "When queued reports from two offline sessions land for the same person",
     "file": "docs/spec/playback/README.md",
-    "line": 305
+    "line": 308
   },
   {
     "id": "PLAY-43",
@@ -9147,7 +9157,7 @@
     "status": "AGREED",
     "text": "An explicit **reset to start**, from finishing a title or choosing",
     "file": "docs/spec/playback/README.md",
-    "line": 311
+    "line": 314
   },
   {
     "id": "PLAY-44",
@@ -9157,7 +9167,7 @@
     "status": "AGREED",
     "text": "If either device crossed the watched threshold, the title is watched.",
     "file": "docs/spec/playback/README.md",
-    "line": 315
+    "line": 318
   },
   {
     "id": "PLAY-45",
@@ -9167,7 +9177,7 @@
     "status": "AGREED",
     "text": "One account may play on several clients at once. KROMA enforces no",
     "file": "docs/spec/playback/README.md",
-    "line": 321
+    "line": 324
   },
   {
     "id": "PLAY-46",
@@ -9177,7 +9187,7 @@
     "status": "AGREED",
     "text": "Each playing client is an independent session with its own fallback",
     "file": "docs/spec/playback/README.md",
-    "line": 325
+    "line": 328
   },
   {
     "id": "PLAY-47",
@@ -9187,7 +9197,7 @@
     "status": "AGREED",
     "text": "Sessions interleave into one continue-watching state under the",
     "file": "docs/spec/playback/README.md",
-    "line": 329
+    "line": 332
   },
   {
     "id": "PLAY-48",
@@ -9197,7 +9207,7 @@
     "status": "AGREED",
     "text": "Outside watching together (PLAY-137), KROMA does not hand off an active",
     "file": "docs/spec/playback/README.md",
-    "line": 332
+    "line": 335
   },
   {
     "id": "PLAY-49",
@@ -9207,7 +9217,7 @@
     "status": "AGREED",
     "text": "When a stream dies mid-playback, whether the network drops, a transcode",
     "file": "docs/spec/playback/README.md",
-    "line": 343
+    "line": 346
   },
   {
     "id": "PLAY-50",
@@ -9217,7 +9227,7 @@
     "status": "AGREED",
     "text": "A **transient** failure, a network drop or a brief server hiccup, is",
     "file": "docs/spec/playback/README.md",
-    "line": 348
+    "line": 351
   },
   {
     "id": "PLAY-51",
@@ -9227,7 +9237,7 @@
     "status": "SHIPPED",
     "text": "A **fatal** failure, a source gone, a transcode that cannot start, or",
     "file": "docs/spec/playback/README.md",
-    "line": 351
+    "line": 354
   },
   {
     "id": "PLAY-52",
@@ -9237,7 +9247,7 @@
     "status": "SHIPPED",
     "text": "When a television's older decoder cannot play a file a modern phone",
     "file": "docs/spec/playback/README.md",
-    "line": 359
+    "line": 362
   },
   {
     "id": "PLAY-53",
@@ -9247,7 +9257,7 @@
     "status": "AGREED",
     "text": "A settled seek also reports, so jumping and then losing the client does",
     "file": "docs/spec/playback/README.md",
-    "line": 252
+    "line": 255
   },
   {
     "id": "PLAY-54",
@@ -9257,7 +9267,7 @@
     "status": "SHIPPED",
     "text": "A detail page offers a trailer button only when the server can play the",
     "file": "docs/spec/playback/README.md",
-    "line": 377
+    "line": 380
   },
   {
     "id": "PLAY-55",
@@ -9267,7 +9277,7 @@
     "status": "SHIPPED",
     "text": "The trailer offered is the best one for the viewer's language: spoken in",
     "file": "docs/spec/playback/README.md",
-    "line": 381
+    "line": 384
   },
   {
     "id": "PLAY-56",
@@ -9277,7 +9287,7 @@
     "status": "SHIPPED",
     "text": "The button says when the trailer is not spoken in the viewer's language:",
     "file": "docs/spec/playback/README.md",
-    "line": 385
+    "line": 388
   },
   {
     "id": "PLAY-57",
@@ -9287,7 +9297,7 @@
     "status": "SHIPPED",
     "text": "A trailer never plays an AI-dubbed audio track. It plays the track its",
     "file": "docs/spec/playback/README.md",
-    "line": 388
+    "line": 391
   },
   {
     "id": "PLAY-58",
@@ -9297,7 +9307,7 @@
     "status": "SHIPPED",
     "text": "The first play of a trailer may wait while the server fetches it, and the",
     "file": "docs/spec/playback/README.md",
-    "line": 391
+    "line": 394
   },
   {
     "id": "PLAY-59",
@@ -9307,7 +9317,7 @@
     "status": "SHIPPED",
     "text": "A trailer saves no progress, marks nothing watched and offers no next",
     "file": "docs/spec/playback/README.md",
-    "line": 395
+    "line": 398
   },
   {
     "id": "PLAY-60",
@@ -9317,7 +9327,7 @@
     "status": "SHIPPED",
     "text": "When a trailer cannot be fetched, the player says so plainly. Where the",
     "file": "docs/spec/playback/README.md",
-    "line": 398
+    "line": 401
   },
   {
     "id": "PLAY-61",
@@ -9327,7 +9337,7 @@
     "status": "SHIPPED",
     "text": "A position short of the **resume threshold** does not resume: the title",
     "file": "docs/spec/playback/README.md",
-    "line": 281
+    "line": 284
   },
   {
     "id": "PLAY-62",
@@ -9337,7 +9347,7 @@
     "status": "SHIPPED",
     "text": "Both thresholds judge the stored position each time it is read, so",
     "file": "docs/spec/playback/README.md",
-    "line": 289
+    "line": 292
   },
   {
     "id": "PLAY-63",
@@ -9347,7 +9357,7 @@
     "status": "SHIPPED",
     "text": "When a title's file marks two chapters or more, the progress bar is cut",
     "file": "docs/spec/playback/README.md",
-    "line": 147
+    "line": 150
   },
   {
     "id": "PLAY-64",
@@ -9357,7 +9367,7 @@
     "status": "SHIPPED",
     "text": "Hovering or scrubbing the bar names the chapter at that point, above the",
     "file": "docs/spec/playback/README.md",
-    "line": 150
+    "line": 153
   },
   {
     "id": "PLAY-65",
@@ -9367,7 +9377,7 @@
     "status": "SHIPPED",
     "text": "A chapter the file leaves unnamed, or names only with a number or a",
     "file": "docs/spec/playback/README.md",
-    "line": 153
+    "line": 156
   },
   {
     "id": "PLAY-66",
@@ -9377,7 +9387,7 @@
     "status": "SHIPPED",
     "text": "The intro and the credits are named as such and drawn in their own tint",
     "file": "docs/spec/playback/README.md",
-    "line": 156
+    "line": 159
   },
   {
     "id": "PLAY-67",
@@ -9387,7 +9397,7 @@
     "status": "SHIPPED",
     "text": "A title whose file marks fewer than two chapters has its bar cut only",
     "file": "docs/spec/playback/README.md",
-    "line": 159
+    "line": 162
   },
   {
     "id": "PLAY-68",
@@ -9397,7 +9407,7 @@
     "status": "SHIPPED",
     "text": "On the web and on a television, the player's settings list every",
     "file": "docs/spec/playback/README.md",
-    "line": 162
+    "line": 165
   },
   {
     "id": "PLAY-69",
@@ -9407,7 +9417,7 @@
     "status": "SHIPPED",
     "text": "Picking a chapter in that list plays from its start and closes the",
     "file": "docs/spec/playback/README.md",
-    "line": 165
+    "line": 168
   },
   {
     "id": "PLAY-70",
@@ -9417,7 +9427,7 @@
     "status": "SHIPPED",
     "text": "Where there is a pointer, the chapter's name next to the time opens the",
     "file": "docs/spec/playback/README.md",
-    "line": 168
+    "line": 171
   },
   {
     "id": "PLAY-71",
@@ -9427,7 +9437,7 @@
     "status": "SHIPPED",
     "text": "Chapters show for files that were in the library before KROMA read",
     "file": "docs/spec/playback/README.md",
-    "line": 171
+    "line": 174
   },
   {
     "id": "PLAY-72",
@@ -9437,7 +9447,7 @@
     "status": "SHIPPED",
     "text": "While an episode plays inside its intro, the player offers *Skip intro*.",
     "file": "docs/spec/playback/README.md",
-    "line": 182
+    "line": 185
   },
   {
     "id": "PLAY-73",
@@ -9447,7 +9457,7 @@
     "status": "SHIPPED",
     "text": "The intro is the title sequence an episode shares with the other",
     "file": "docs/spec/playback/README.md",
-    "line": 186
+    "line": 189
   },
   {
     "id": "PLAY-74",
@@ -9457,7 +9467,7 @@
     "status": "SHIPPED",
     "text": "A chapter the file names as the intro or the opening is the intro only",
     "file": "docs/spec/playback/README.md",
-    "line": 189
+    "line": 192
   },
   {
     "id": "PLAY-75",
@@ -9467,7 +9477,7 @@
     "status": "SHIPPED",
     "text": "A recap is never the intro. A chapter named *Recap*, *Previously on*,",
     "file": "docs/spec/playback/README.md",
-    "line": 193
+    "line": 196
   },
   {
     "id": "PLAY-76",
@@ -9477,7 +9487,7 @@
     "status": "SHIPPED",
     "text": "A title sequence cut to a different length in some episodes, or with",
     "file": "docs/spec/playback/README.md",
-    "line": 196
+    "line": 199
   },
   {
     "id": "PLAY-77",
@@ -9487,7 +9497,7 @@
     "status": "SHIPPED",
     "text": "The intro is looked for in the first third of an episode, up to fifteen",
     "file": "docs/spec/playback/README.md",
-    "line": 199
+    "line": 202
   },
   {
     "id": "PLAY-78",
@@ -9497,7 +9507,7 @@
     "status": "SHIPPED",
     "text": "An episode alone in its season on disk, or whose title sequence runs",
     "file": "docs/spec/playback/README.md",
-    "line": 202
+    "line": 205
   },
   {
     "id": "PLAY-79",
@@ -9507,7 +9517,7 @@
     "status": "DRAFT",
     "text": "On pause, and on request while playing, the player lists the cast members",
     "file": "docs/spec/playback/README.md",
-    "line": 214
+    "line": 217
   },
   {
     "id": "PLAY-80",
@@ -9517,7 +9527,7 @@
     "status": "DRAFT",
     "text": "Picking a cast member opens their page. Coming back plays on from where the",
     "file": "docs/spec/playback/README.md",
-    "line": 218
+    "line": 221
   },
   {
     "id": "PLAY-81",
@@ -9527,7 +9537,7 @@
     "status": "DRAFT",
     "text": "The song playing at that moment is named, with its artist, when KROMA",
     "file": "docs/spec/playback/README.md",
-    "line": 221
+    "line": 224
   },
   {
     "id": "PLAY-82",
@@ -9537,7 +9547,7 @@
     "status": "DRAFT",
     "text": "A cast member is named only when the server is sure. A face it cannot",
     "file": "docs/spec/playback/README.md",
-    "line": 224
+    "line": 227
   },
   {
     "id": "PLAY-83",
@@ -9547,7 +9557,7 @@
     "status": "DRAFT",
     "text": "Faces are recognised only once an admin turns recognition on, and only on",
     "file": "docs/spec/playback/README.md",
-    "line": 228
+    "line": 231
   },
   {
     "id": "PLAY-84",
@@ -9557,7 +9567,7 @@
     "status": "DRAFT",
     "text": "Naming a song takes an outside recognition service. It is off until an",
     "file": "docs/spec/playback/README.md",
-    "line": 234
+    "line": 237
   },
   {
     "id": "PLAY-85",
@@ -9567,7 +9577,7 @@
     "status": "DRAFT",
     "text": "The server reads a title for its cast and songs in the background, and",
     "file": "docs/spec/playback/README.md",
-    "line": 238
+    "line": 241
   },
   {
     "id": "PLAY-86",
@@ -9577,7 +9587,7 @@
     "status": "DRAFT",
     "text": "No frame, and nothing computed from a face, ever leaves the server. Only",
     "file": "docs/spec/playback/README.md",
-    "line": 231
+    "line": 234
   },
   {
     "id": "PLAY-87",
@@ -10387,7 +10397,7 @@
     "status": "SHIPPED",
     "text": "On a phone, a title opens on the audio track and the subtitle the person",
     "file": "docs/spec/playback/README.md",
-    "line": 262
+    "line": 265
   },
   {
     "id": "PLAY-170",
@@ -10408,6 +10418,16 @@
     "text": "KV1, KROMA's own video engine, does rungs 2 and 3 for the accounts the",
     "file": "docs/spec/playback/README.md",
     "line": 73
+  },
+  {
+    "id": "PLAY-172",
+    "domain": "PLAY",
+    "space": "playback",
+    "number": 172,
+    "status": "SHIPPED",
+    "text": "A person can ask for a smaller picture while they watch, 1080p or",
+    "file": "docs/spec/playback/README.md",
+    "line": 93
   },
   {
     "id": "SURF-1",

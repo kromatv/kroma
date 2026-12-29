@@ -6,8 +6,8 @@ import type { MediaItem } from '@kromatv/client/media';
 import {
   AT_FILM_START_SEC,
   attachDirectPlay,
-  isPlayableAt,
   itemBufferPlan,
+  type PlaybackCapabilities,
   reachableBufferEnd,
   restartBudget,
   STALL_NUDGE_SEC,
@@ -24,6 +24,7 @@ export interface HtmlOptions {
   video: HTMLVideoElement;
   client: KromaClient;
   item: MediaItem;
+  capabilities?: PlaybackCapabilities;
   direct: boolean;
   /** Request the AAC renditions of the master (MSE can't decode AC3). */
   masterAac: boolean;
@@ -118,8 +119,8 @@ export class HtmlEngine implements TvEngine {
   private attachMaster(): void {
     // Without the anchor in the URL the server starts at 0 and the picture ignores every seek.
     const { baseSec: startSec, rendition } = this;
-    const { client, item, masterAac: isAac } = this.opts;
-    const url = pageMasterUrl({ client, item, startSec, rendition, isAac });
+    const { client, item, capabilities, masterAac: isAac } = this.opts;
+    const url = pageMasterUrl({ client, item, startSec, rendition, capabilities, isAac });
     // The stream starts at the keyframe before the anchor: X-Hls-Start keeps the clock and the
     // subtitles from drifting.
     this.stream.openMaster(url, this.baseSec, (realSec) => {
@@ -183,7 +184,7 @@ export class HtmlEngine implements TvEngine {
     }
     this.stream.dropLanding();
     const rel = absSec - this.baseSec;
-    if (rel >= 0 && isPlayableAt(this.v.buffered, rel)) {
+    if (this.stream.reaches(rel)) {
       this.v.currentTime = rel;
       return;
     }

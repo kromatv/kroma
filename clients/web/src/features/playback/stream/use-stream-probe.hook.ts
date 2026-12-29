@@ -21,6 +21,7 @@ interface ProbeInput extends StreamChoice {
 
 export interface StreamProbe {
   baseSec: number;
+  isWhole: boolean;
   srcReady: boolean;
   serverDurSec: number;
   /** The master as the server answered it, for the engine not to ask again. */
@@ -54,19 +55,24 @@ function useMoved(probe: Probe): boolean {
   return true;
 }
 
-type AnsweredStream = Pick<StreamProbe, 'baseSec' | 'srcReady' | 'serverDurSec' | 'master'> & {
+type AnsweredStream = Pick<
+  StreamProbe,
+  'baseSec' | 'isWhole' | 'srcReady' | 'serverDurSec' | 'master'
+> & {
   start: (clock: StreamClock, master: ReadMaster | null) => void;
   startOver: () => void;
 };
 
 function useAnsweredStream({ kind }: EngineDecision): AnsweredStream {
   const [baseSec, setBaseSec] = useState(0);
+  const [isWhole, setIsWhole] = useState(false);
   const [srcReady, setSrcReady] = useState(false);
   const [serverDurSec, setServerDurSec] = useState(0);
   const [master, setMaster] = useState<ReadMaster | null>(null);
   const start = (clock: StreamClock, read: ReadMaster | null) => {
     setMaster(read);
     setBaseSec(clock.baseSec);
+    setIsWhole(clock.isWhole);
     setServerDurSec((known) => clock.durationSec ?? known);
     setSrcReady(true);
   };
@@ -76,7 +82,7 @@ function useAnsweredStream({ kind }: EngineDecision): AnsweredStream {
       setBaseSec(0);
     }
   };
-  return { baseSec, srcReady, serverDurSec, master, start, startOver };
+  return { baseSec, isWhole, srcReady, serverDurSec, master, start, startOver };
 }
 
 interface Listener extends Pick<AnsweredStream, 'start'> {
@@ -138,7 +144,7 @@ export function useStreamProbe({ restartAt, ...input }: ProbeInput): StreamProbe
     const asking = new AbortController();
     const { signal } = asking;
     openStream(urls(), signal, { anchor, refused, accepted, start }).catch(
-      () => !signal.aborted && start({ baseSec: anchor, durationSec: null }, null),
+      () => !signal.aborted && start({ baseSec: anchor, durationSec: null, isWhole: false }, null),
     );
     return () => asking.abort();
   }, [urls, decision, anchor, booted, openings, renewals, refused, accepted, start]);

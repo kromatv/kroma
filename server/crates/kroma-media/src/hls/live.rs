@@ -74,7 +74,7 @@ pub struct Transcode {
     pub audio_track: u32,
     /// `copy` | `h264` | `h264-1080` | `h264-720`.
     pub video: String,
-    /// `copy` | `aac` | `aac-standard` | `aac-night`.
+    /// `copy` | `aac` | `aac-standard` | `aac-night` | `aac-boost`.
     pub audio: String,
     /// Whether the picture is being re-encoded, which is the expensive axis.
     pub transcodes_video: bool,

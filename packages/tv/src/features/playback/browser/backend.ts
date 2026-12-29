@@ -1,6 +1,7 @@
 import type { MediaItem } from '@kromatv/client/media';
 import {
   avplayDirectPlayable,
+  beyondDecoder,
   type PlaybackCapabilities,
   type PlayEnv,
   selectEngine,
@@ -51,6 +52,7 @@ export interface EnginePlan {
   surface: Surface;
   useMpv: boolean;
   useAvplay: boolean;
+  mpvDirect: boolean;
   avplayDirect: boolean;
   direct: boolean;
   masterAac: boolean;
@@ -58,6 +60,12 @@ export interface EnginePlan {
   playbackMode: 'direct' | 'remux' | 'transcode';
   deviceLabel: string;
   rebuildKey: string;
+}
+
+// Safari would load a container it cannot open for ever.
+function openable(eng: Engine, { item, fits }: { item: MediaItem; fits: boolean }): Engine {
+  const opens = eng !== 'video-direct' || (fits && webviewCanDirectPlay(item));
+  return opens ? eng : 'video-remux';
 }
 
 /** Resolve the concrete backend decision for an item + environment + user pref. */
@@ -68,15 +76,13 @@ export function planEngine(
   capabilities?: PlaybackCapabilities,
 ): EnginePlan {
   const decision = selectEngine(item, env);
-  const autoDirect = decision.kind === 'direct' || tvDirectPlay(item, capabilities);
-  let eng = resolveEngine(pref, env, autoDirect);
-  // Safari would load a container it cannot open for ever.
-  if (eng === 'video-direct' && !webviewCanDirectPlay(item)) {
-    eng = 'video-remux';
-  }
+  const fits = beyondDecoder(item, capabilities) === null;
+  const opensAlone = decision.kind === 'direct' || tvDirectPlay(item, capabilities);
+  const eng = openable(resolveEngine(pref, env, opensAlone), { item, fits });
   const useMpv = eng === 'mpv';
   const useAvplay = eng === 'avplay';
-  const avplayDirect = useAvplay && avplayDirectPlayable(item, capabilities);
+  const mpvDirect = useMpv && fits;
+  const avplayDirect = useAvplay && fits && avplayDirectPlayable(item, capabilities);
   const direct = eng === 'video-direct';
   // Shaka wherever it ships; only the `remux` preference keeps hls.js.
   const masterShaka = shakaAvailable() && pref !== 'remux';
@@ -85,6 +91,7 @@ export function planEngine(
     surface: surfaceFor(useMpv, useAvplay),
     useMpv,
     useAvplay,
+    mpvDirect,
     avplayDirect,
     direct,
     // Safari's HLS decodes AC3 and E-AC3, so its master is copied; Chromium and webOS cannot, and
@@ -93,6 +100,7 @@ export function planEngine(
     masterShaka,
     playbackMode: playbackModeFor({
       useMpv,
+      mpvDirect,
       useAvplay,
       avplayDirect,
       direct,
@@ -100,7 +108,7 @@ export function planEngine(
     }),
     deviceLabel: deviceLabelFor(useMpv),
     // Every flag an engine's constructor gets, so it is rebuilt for those and nothing else.
-    rebuildKey: [eng, direct, avplayDirect, decision.aacMaster, masterShaka].join(':'),
+    rebuildKey: [eng, direct, mpvDirect, avplayDirect, decision.aacMaster, masterShaka].join(':'),
   };
 }
 
@@ -108,7 +116,7 @@ export function planEngine(
  * in-page `<video>` surface isn't mounted yet (the caller retries next render); the
  * native-plane engines are always constructed. */
 export function createTvEngine({
-  plan: { eng, avplayDirect, direct, masterAac, masterShaka },
+  plan: { eng, mpvDirect, avplayDirect, direct, masterAac, masterShaka },
   rendition: initialRendition,
   dom: { video, nativeHls: forceNativeHls },
   capabilities,
@@ -118,7 +126,7 @@ export function createTvEngine({
   const planned = { ...rest, initialRendition };
   if (eng === 'mpv') {
     // mpv opens the original file; a file it cannot open falls back to the master.
-    const engine = new MpvEngine({ ...planned, capabilities, audioFilter, direct: true });
+    const engine = new MpvEngine({ ...planned, capabilities, audioFilter, direct: mpvDirect });
     engine.start();
     return engine;
   }
@@ -128,7 +136,15 @@ export function createTvEngine({
   if (!video) {
     return null;
   }
-  return new HtmlEngine({ ...planned, video, direct, masterAac, masterShaka, forceNativeHls });
+  return new HtmlEngine({
+    ...planned,
+    video,
+    capabilities,
+    direct,
+    masterAac,
+    masterShaka,
+    forceNativeHls,
+  });
 }
 
 /** The master the engine of `plan` opens a title at, or null where it opens the

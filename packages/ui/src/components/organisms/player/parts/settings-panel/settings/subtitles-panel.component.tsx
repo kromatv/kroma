@@ -46,7 +46,7 @@ export function SubtitlesPanel({ subs, gen, ref, ...picking }: Readonly<Subtitle
         <Box mt={12}>
           <GenerateWizard
             caps={gen.caps}
-            sources={subs.filter((track) => track.url)}
+            sources={subs.filter((track) => track.url && !track.pictures)}
             onStart={gen.onStart}
             onClose={wizard.hide}
           />

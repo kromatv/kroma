@@ -25,8 +25,8 @@ import { type Chapter, ChapterList, type HlsAudioFilter, StoryboardManifest } fr
  *
  * `copyCodecs` names the audio and `videoCodecs` the video, letting the server
  * override a stream copy it would play silent or black; omitted means no
- * declaration, an empty array means none. `copyCodecs` is read only for a copy
- * request, `videoCodecs` for every mode. `maxFrame` is the largest picture this
+ * declaration, an empty array means none. `copyCodecs` is not sent with
+ * an `aac` request, `videoCodecs` is with every one. `maxFrame` is the largest picture this
  * decoder accepts: a bigger source is fitted inside the nearest rung under it.
  * Both axes, because a scope frame breaks the width limit while clearing the
  * height one.
@@ -36,6 +36,9 @@ import { type Chapter, ChapterList, type HlsAudioFilter, StoryboardManifest } fr
  * is read as the 8-bit 4:2:0 profile. */
 export interface HlsMasterDeclaration {
   filter?: HlsAudioFilter;
+  /** Asks for more sound than the film has. A server that cannot make it louder
+   * plays it as it is. */
+  louder?: boolean;
   subtitle?: string;
   copyCodecs?: string[];
   videoCodecs?: string[];
@@ -70,9 +73,10 @@ export function streamQuery({ copyCodecs, videoCodecs, maxFrame }: HlsMasterDecl
 }
 
 const forMode = (mode: string, declaration: HlsMasterDeclaration) =>
-  mode === 'copy' ? declaration : { ...declaration, copyCodecs: undefined };
+  mode === 'aac' ? { ...declaration, copyCodecs: undefined } : declaration;
 
-const flags = ({ ahead, cast }: HlsMasterDeclaration): Query => ({
+const flags = ({ louder, ahead, cast }: HlsMasterDeclaration): Query => ({
+  louder: louder ? 1 : undefined,
   ahead: ahead ? 1 : undefined,
   cast: cast ? 1 : undefined,
 });
@@ -238,6 +242,14 @@ export default function mediaApi(ctx: RequestContext) {
     /** Text subtitles only, extracted when asked. */
     subtitleUrl: (id: ItemId, index: number) =>
       ctx.url('/items/:id/subtitles/:index.vtt', { params: { id, index }, query: ticket(ctx) }),
+
+    /** The subtitles of a disc, which are pictures: one answer holds `seconds` of
+     * the film, and `{nth}` stands for which of them. */
+    subtitlePicturesUrl: (id: ItemId, index: number, seconds: number) =>
+      ctx.url('/items/:id/subtitles/:index/pictures/:seconds/{nth}', {
+        params: { id, index, seconds },
+        query: ticket(ctx),
+      }),
 
     /** Empty when the file has none. */
     chapters: async (id: ItemId): Promise<Chapter[]> => {

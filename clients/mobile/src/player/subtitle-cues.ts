@@ -3,8 +3,9 @@ import * as FileSystem from 'expo-file-system/legacy';
 
 const MAX_VTT_BYTES = 8 * 1024 * 1024;
 
-// React Native's fetch cannot read a file:// address.
-async function readText(url: string): Promise<string> {
+/** The text at `url`, a file of the phone included, which React Native's fetch
+ * cannot read. */
+export async function readText(url: string): Promise<string> {
   if (url.startsWith('file:')) {
     return FileSystem.readAsStringAsync(url);
   }

@@ -4,6 +4,7 @@
 mod entry;
 mod places;
 mod runs;
+mod shape;
 mod walk;
 
 use std::fs::File;
@@ -18,6 +19,7 @@ use crate::track::Key;
 use entry::Entry;
 use places::Place;
 use runs::Reads;
+use shape::Shape;
 use walk::Walk;
 
 const NANOSECONDS: i64 = 1_000_000;
@@ -30,6 +32,7 @@ pub(crate) struct Written {
     keys: Vec<Key>,
     clock: Clock,
     entries: Vec<Entry>,
+    shape: Shape,
 }
 
 /// How a tick of the file comes to milliseconds since the film began.
@@ -74,6 +77,7 @@ impl Written {
             },
             keys: film.head.keys,
             entries,
+            shape: Shape::of(&found.tracks),
         }))
     }
 
@@ -83,6 +87,11 @@ impl Written {
 
     pub(crate) fn config(&self, nth: usize) -> &[u8] {
         self.entries.get(nth).map_or(&[], |entry| &entry.config)
+    }
+
+    /// Width over height of a frame of `size` pixels laid over the film.
+    pub(crate) fn ratio(&self, size: (u16, u16)) -> f64 {
+        self.shape.ratio(size)
     }
 
     /// Whether the index names the places of the track, and what it holds can be
