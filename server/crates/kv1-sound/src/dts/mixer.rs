@@ -40,7 +40,7 @@ impl<const SPEAKERS: usize> Mixer<SPEAKERS> {
         let (all, _) = sound[from..].as_chunks_mut::<SPEAKERS>();
         for (speaker, gains) in gains::<SPEAKERS>(frame).iter().enumerate() {
             let bands = bands(samples, gains);
-            for (bands, all) in bands.iter().zip(all.chunks_exact_mut(BANDS)) {
+            for (bands, all) in bands.iter().zip(all.as_chunks_mut::<BANDS>().0) {
                 let heard = self.banks[speaker].put_together(bands, frame.is_exact);
                 for (all, heard) in all.iter_mut().zip(heard) {
                     all[speaker] = heard;

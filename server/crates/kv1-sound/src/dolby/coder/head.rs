@@ -91,7 +91,7 @@ const fn before(bits: usize) -> u16 {
     let mut number = 1u32;
     let mut at = 0;
     while at < bits {
-        number = (number ^ (number & 1) * POLYNOMIAL) >> 1;
+        number = (number ^ ((number & 1) * POLYNOMIAL)) >> 1;
         at += 1;
     }
     number as u16
@@ -101,7 +101,7 @@ const fn before(bits: usize) -> u16 {
 fn times(one: u16, other: u16) -> u16 {
     const POLYNOMIAL: u16 = 0x8005;
     (0..CHECK).rev().fold(0, |product: u16, bit| {
-        let doubled = product << 1 ^ (product >> 15) * POLYNOMIAL;
-        doubled ^ (other >> bit & 1) * one
+        let doubled = (product << 1) ^ ((product >> 15) * POLYNOMIAL);
+        doubled ^ (((other >> bit) & 1) * one)
     })
 }
