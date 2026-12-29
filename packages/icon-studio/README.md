@@ -15,7 +15,7 @@ page. In this repository it serves the page's source through Vite. The published
 SDK carries it built, in `studio/`.
 
 ```bash
-bun run kroma icon modules/tv.kroma.torrents       # the studio, on a module
+bun run kroma icon modules/tv.acme.notes           # the studio, on a module
 bun run --filter '@kromatv/icon-studio' build      # the page as the SDK ships it
 bun run --filter '@kromatv/icon-studio' letters    # the outlines of the letters, from the kit's font
 ```

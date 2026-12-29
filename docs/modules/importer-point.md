@@ -80,7 +80,8 @@ no server and types the address. Looking needs a `net.connect` entry with a
 { "purpose": "discovery", "to": ["lan"], "ports": [7359], "proto": ["udp"] }
 ```
 
-`modules/lib/lan-probe` sends one question to a broadcast address or a
+[`lan-probe`](https://github.com/kromatv/modules/tree/main/modules/lib/lan-probe),
+a crate of kromatv/modules, sends one question to a broadcast address or a
 multicast group and collects the answers until the wait runs out. Take the
 answer's host from the address it came from rather than from what it says, so
 a device on the network cannot point the owner's password somewhere else.

@@ -8,7 +8,9 @@ interface Block extends HeldGroup {
   lines: HeldLine[];
 }
 
-const block = (label?: string): Block => ({ label, lines: [] });
+const PLAIN: Omit<HeldGroup, 'lines'> = { label: undefined, row: false };
+
+const block = (heading: Omit<HeldGroup, 'lines'>): Block => ({ ...heading, lines: [] });
 
 function rowsIn(entries: readonly MenuEntry[]): number[] {
   return entries.flatMap((entry) => {
@@ -37,10 +39,10 @@ function lineOf(row: MenuRowSpec, choices: MenuChoices): HeldLine {
 /** A level as the blocks a system's menu lists: one for each group, and one for
  *  the rows between two separators. */
 function heldGroups(level: MenuLevel, choices: MenuChoices): readonly HeldGroup[] {
-  let current = block();
+  let current = block(PLAIN);
   const blocks = [current];
-  const start = (label?: string) => {
-    current = block(label);
+  const start = (heading = PLAIN) => {
+    current = block(heading);
     blocks.push(current);
   };
   const add = (entry: MenuEntry) => {
@@ -50,7 +52,7 @@ function heldGroups(level: MenuLevel, choices: MenuChoices): readonly HeldGroup[
   };
   for (const entry of level.entries) {
     if (entry.kind === 'group') {
-      start(entry.name);
+      start({ label: entry.name, row: entry.row });
       add(entry);
       start();
     } else if (entry.kind === 'row') {

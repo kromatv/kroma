@@ -57,7 +57,7 @@ describe('the genre picker', () => {
   it('hands back the genre pressed', () => {
     const onPick = sheet();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Science Fiction' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Science Fiction, 1 title' }));
 
     expect(onPick).toHaveBeenCalledExactlyOnceWith('science-fiction');
   });
@@ -66,7 +66,7 @@ describe('the genre picker', () => {
     const onClear = vi.fn();
     const onPick = sheet({ genre: 'crime', onClear });
 
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.click(screen.getByRole('button', { name: 'All, 2 titles' }));
 
     expect(tiles()[0]).toBe('All2 titles');
     expect(onClear).toHaveBeenCalledOnce();
@@ -74,8 +74,12 @@ describe('the genre picker', () => {
   });
 
   it.each([
-    ['the genre of the page', { genre: 'crime' }, ['Crime']],
-    ['all of them, on a page that is not narrowed', { onClear: () => undefined }, ['All']],
+    ['the genre of the page', { genre: 'crime' }, ['Crime, 1 title']],
+    [
+      'all of them, on a page that is not narrowed',
+      { onClear: () => undefined },
+      ['All, 2 titles'],
+    ],
     ['none, where no genre is open', {}, []],
   ])('lights %s', (_what, props, lit) => {
     sheet(props);

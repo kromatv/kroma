@@ -107,6 +107,38 @@ fn names_a_crate_left_without_any_text() {
     assert!(texts_of_entry(&collected, "odd").is_empty());
 }
 
+const TABLES: &str = r#"[{
+    "name": "Tables", "version": "2.0", "license": "BSD-3-Clause",
+    "source": "https://example.com/tables", "notice": "LICENSE-tables.txt"
+}]"#;
+
+#[test]
+fn lists_what_its_own_crate_holds_of_others() {
+    let (root, metadata) = world(&[Crate { name: "itoa", license: "MIT", repository: None, file: Some("itoa terms") }]);
+    fs::write(root.path().join("third-party.json"), TABLES).unwrap();
+    fs::write(root.path().join("LICENSE-tables.txt"), "tables terms\n").unwrap();
+
+    let collected = notices(&metadata);
+
+    assert_eq!(texts_of_entry(&collected, "Tables"), vec!["tables terms"]);
+    assert_eq!(collected.manifest.entries.len(), 2);
+    assert!(collected.unresolved.is_empty());
+}
+
+#[test]
+fn names_a_held_work_without_its_text_and_a_list_that_cannot_be_read() {
+    let (root, metadata) = world(&[]);
+    let list = root.path().join("third-party.json");
+
+    fs::write(&list, TABLES).unwrap();
+    let untold = notices(&metadata).unresolved;
+    fs::write(&list, "[{}]").unwrap();
+    let unread = notices(&metadata).unresolved;
+
+    assert_eq!(untold, vec!["Tables 2.0"]);
+    assert_eq!(unread, vec!["app/third-party.json"]);
+}
+
 #[test]
 fn keeps_only_a_web_address_as_the_source() {
     let (_root, metadata) = world(&[

@@ -21,8 +21,6 @@ const run = vi.hoisted((): Run => ({
     'server:kroma-module-sdk': [],
     'server:kroma-wasm-test-runner': [],
     'server:kroma-module-audit': ['server:kroma-module-sdk'],
-    'tv.kroma.vpn': ['server:kroma-module-sdk'],
-    'tv.kroma.scene': [],
   },
   sources: {
     'packages/tv/src/home.ts': '',
@@ -71,7 +69,7 @@ afterEach(() => {
 
 describe('--lane', () => {
   it('prints one lane and exits non-zero when the change is not in it', async () => {
-    run.files = ['modules/tv.kroma.vpn/server/src/lib.rs'];
+    run.files = ['server/crates/kroma-module-sdk/src/lib.rs'];
 
     await main(['--lane', 'rust']);
     const rust = process.exitCode;
@@ -99,14 +97,8 @@ describe('--json', () => {
       files: run.files,
       lanes: { rust: true },
       tests: [],
-      rust: [
-        { name: 'server' },
-        { name: 'module host' },
-        { name: 'server clippy' },
-        { name: 'modules', workspaces: ['tv.kroma.vpn'] },
-      ],
-      components: ['tv.kroma.vpn'],
-      audit: ['tv.kroma.vpn', 'tv.kroma.scene'],
+      rust: [{ name: 'server' }, { name: 'module host' }, { name: 'server clippy' }],
+      modules: ['pages', 'crates', 'components', 'audit'],
     });
   });
 });
@@ -114,19 +106,29 @@ describe('--json', () => {
 describe('step outputs', () => {
   it('writes every lane and the Rust jobs, and sums them up on the run page', async () => {
     const files = outputs();
-    run.files = ['modules/tv.kroma.vpn/server/src/lib.rs'];
+    run.files = ['server/crates/kroma-module-sdk/src/lib.rs'];
 
     await main([]);
 
     const output = read(files.output);
     expect(output).toContain('rust=true\n');
     expect(output).toContain('android=false\n');
-    expect(output).toContain('components=true\ncomponents_only=tv.kroma.vpn\n');
-    expect(output).toContain('audit=true\naudit_only=tv.kroma.vpn\n');
+    expect(output).toContain('rust_shards=[{"name":"server","part":"core"}');
+    expect(output).toContain('modules=true\nmodule_legs=["pages","crates","components","audit"]\n');
     const summary = read(files.summary);
     expect(summary).toMatch(/^\*\*Lanes\*\* \(1 file\(s\) changed\): .*rust/);
-    expect(summary).toContain('- modules: tv.kroma.vpn');
-    expect(summary).toContain('- module audit: tv.kroma.vpn');
+    expect(summary).toContain('**Rust jobs**: server, module host, server clippy');
+    expect(summary).toContain('**kromatv/modules on this SDK**: pages, crates, components, audit');
+  });
+
+  it('names the one check of kromatv/modules a change to the kit runs', async () => {
+    const files = outputs();
+    run.files = ['packages/ui/src/index.ts'];
+
+    await main([]);
+
+    expect(read(files.output)).toContain('modules=true\nmodule_legs=["pages"]\n');
+    expect(read(files.summary)).toContain('**kromatv/modules on this SDK**: pages\n');
   });
 
   it('runs the unit tests the change reaches, on as many machines as they fill', async () => {
@@ -158,7 +160,7 @@ describe('step outputs', () => {
 
     const summary = read(files.summary);
     expect(summary).toContain('**Lanes** (every file changed)');
-    expect(summary).toContain('- modules as components: tv.kroma.vpn, tv.kroma.scene');
+    expect(summary).toContain('**Rust jobs**: server, module host, server clippy');
   });
 
   it('leaves the Rust jobs off the run page when the change reaches none', async () => {
@@ -169,7 +171,7 @@ describe('step outputs', () => {
 
     const output = read(files.output);
     expect(output).toContain('rust_shards=[]\n');
-    expect(output).toContain('components=false\n');
+    expect(output).toContain('modules=false\nmodule_legs=[]\n');
     expect(read(files.summary)).toBe('**Lanes** (1 file(s) changed): none\n');
   });
 });

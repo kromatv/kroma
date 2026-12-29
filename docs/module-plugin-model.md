@@ -466,7 +466,7 @@ and reporting itself healthy.
 ## What changed, and what has not
 
 Phases 1 through 5 have landed. Each was green on `cargo clippy --workspace`,
-`cargo test --workspace`, `bun run modules:clippy` and `bun run modules:test`.
+`cargo test --workspace`, and clippy and the tests of every module.
 
 1. **Resolution, done.** `HostCtx::contributions(point) -> Vec<Contribution>`
    replaced `port_endpoint`, which answered with the FIRST manifest that matched
@@ -479,10 +479,9 @@ Phases 1 through 5 have landed. Each was green on `cargo clippy --workspace`,
    describing what six modules were for. Each module declares the structs it
    reads, calls a peer by point name, and serves its own `/_port/<point>/<method>`
    routes. The naming engine and the release parser became libraries under
-   `modules/lib/`, because a function called once per imported file or once per
+   `modules/lib/` of [kromatv/modules](https://github.com/kromatv/modules), because a function called once per imported file or once per
    scored release is not an extension point.
-3. **The core stops naming modules.** `server/Cargo.toml` deps no crate under
-   `modules/`. `api/requests/acquisition.rs` forwards opaque JSON to whatever
+3. **The core stops naming modules.** `server/Cargo.toml` deps no module. `api/requests/acquisition.rs` forwards opaque JSON to whatever
    answers `acquisition`; `boot/embedder.rs` and `boot/transcriber.rs` resolve by
    point name. `kroma-whisper` and `kroma-vector` left the binary
    along with `semantic-embeddings` and the four `whisper-*` features, which had
@@ -585,7 +584,7 @@ is now true out of process: a `.kmod` contributing `tv.kroma.torrents/client`
 under a new id is picked up by the download module at runtime, and neither the
 core nor the download module is edited to accept it.
 
-Mechanically, today: `server/Cargo.toml` deps no crate under `modules/`; no crate
+Mechanically, today: `server/Cargo.toml` deps no module; no crate
 under `server/` names a module's domain in a type, trait or function; the eight
 point names the core holds, `acquisition`, `transcriber`, `embedder`, `network`,
 `network-policy`, `trailer`, `importer` and `home-row`, are bare capability names in its own route table and composition root. The remaining

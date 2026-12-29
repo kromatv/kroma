@@ -1,12 +1,14 @@
-//! The license notices of every third-party crate a program links, read at
-//! build time from `cargo metadata` and the crates' own license files, and
-//! written as the JSON the server serves at `GET /api/licenses`.
+//! The license notices of every third-party crate a program links and of what
+//! our own crates hold of others, read at build time from `cargo metadata` and
+//! the files beside each crate, and written as the JSON the server serves at
+//! `GET /api/licenses`.
 
 mod build_script;
 mod files;
 mod manifest;
 mod metadata;
 mod spdx;
+mod works;
 
 use std::fmt;
 
@@ -43,27 +45,34 @@ pub struct Collected {
 
 /// Every crate the root links with its texts: its own license files, else
 /// those of a crate from the same repository under the same license, else
-/// the SPDX texts of the license it declares.
+/// the SPDX texts of the license it declares. A crate of this workspace adds
+/// what its `third-party.json` names.
 pub fn notices(metadata: &Metadata) -> Collected {
     let mut unresolved = Vec::new();
-    let notices: Vec<Notice> = metadata
+    let mut notices: Vec<Notice> = metadata
         .linked()
         .into_iter()
-        .map(|pkg| {
-            let texts = texts_of(pkg, &metadata.packages);
-            if texts.is_empty() {
-                unresolved.push(format!("{} {}", pkg.name, pkg.version));
-            }
-            Notice {
-                name: pkg.name.clone(),
-                version: pkg.version.clone(),
-                license: pkg.license.clone(),
-                source: source_of(pkg),
-                texts,
-            }
-        })
+        .map(|pkg| notice_of(pkg, &metadata.packages))
         .collect();
+    for own in metadata.own() {
+        match works::held_by(own) {
+            Some(held) => notices.extend(held),
+            None => unresolved.push(format!("{}/{}", own.name, works::FILE)),
+        }
+    }
+    let untold = notices.iter().filter(|notice| notice.texts.is_empty());
+    unresolved.extend(untold.map(|notice| format!("{} {}", notice.name, notice.version)));
     Collected { manifest: Manifest::from(notices), unresolved }
+}
+
+fn notice_of(pkg: &Package, all: &[Package]) -> Notice {
+    Notice {
+        name: pkg.name.clone(),
+        version: pkg.version.clone(),
+        license: pkg.license.clone(),
+        source: source_of(pkg),
+        texts: texts_of(pkg, all),
+    }
 }
 
 fn texts_of(pkg: &Package, all: &[Package]) -> Vec<String> {
