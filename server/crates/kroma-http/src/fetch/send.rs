@@ -73,7 +73,7 @@ impl<'a> Call<'a> {
 
     fn bytes_in(&self, response: &Response) -> u64 {
         match self.output {
-            Some(path) => std::fs::metadata(path).map_or(0, |meta| meta.len()),
+            Some(path) => std::fs::metadata(path).map_or_default(|meta| meta.len()),
             None => response.body.len() as u64,
         }
     }
@@ -106,7 +106,7 @@ impl Fetch {
             Ok(proxy) => proxy,
             Err(reason) => {
                 let refused = Err(anyhow!("{BLOCKED}: {reason}"));
-                self.report(sent, Route::Blocked, url, &refused);
+                self.report(sent, Route::Blocked, &refused);
                 return refused;
             }
         };
@@ -122,12 +122,11 @@ impl Fetch {
         if let Some(proxy) = &proxy {
             config.push_str(&proxy_lines(proxy));
         }
-        let url = sent.url;
         let outcome = self
-            .pinned(url, config)
+            .pinned(sent.url, config)
             .and_then(|config| (sent.call.runner)(config, self.held_limit()));
         let route = proxy.map_or(Route::Direct, |_| Route::Proxy);
-        self.report(sent, route, url, &outcome);
+        self.report(sent, route, &outcome);
         outcome
     }
 
@@ -138,10 +137,10 @@ impl Fetch {
         Ok(config)
     }
 
-    fn report(&self, sent: Sent<'_>, route: Route, url: &str, outcome: &Result<Response>) {
+    fn report(&self, sent: Sent<'_>, route: Route, outcome: &Result<Response>) {
         let (host, port) = sent
             .target
-            .map_or((String::new(), 0), |target| (target.host, target.port));
+            .map_or_default(|target| (target.host, target.port));
         let delivered = route != Route::Blocked;
         egress::record(Exchange {
             purpose: self.purpose,
@@ -149,13 +148,13 @@ impl Fetch {
             status: outcome.as_ref().ok().map(|response| response.status),
             bytes_in: outcome
                 .as_ref()
-                .map_or(0, |response| sent.call.bytes_in(response)),
+                .map_or_default(|response| sent.call.bytes_in(response)),
             bytes_out: if delivered { sent.call.payload.size() } else { 0 },
             duration_ms: u64::try_from(sent.started.elapsed().as_millis()).unwrap_or(u64::MAX),
             error: outcome
                 .as_ref()
                 .err()
-                .map(|error| scrubbed(&format!("{error:#}"), url, &host)),
+                .map(|error| scrubbed(&format!("{error:#}"), sent.url, &host)),
             rule: sent.rule,
             route,
             host,

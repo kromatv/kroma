@@ -98,6 +98,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(req.url, "https://push.example/wpush/v2/abc123");
+        assert!(!req.http2);
         let header = |name: &str| {
             req.headers
                 .iter()

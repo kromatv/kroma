@@ -463,6 +463,28 @@ fn words_filed_under_something_that_is_not_a_language_are_dropped() {
 }
 
 #[test]
+fn a_language_tag_is_read_up_to_35_letters() {
+    let longest = "fr-abcdefgh-abcdefgh-abcdefgh-abcde";
+    let longer = format!("{longest}f");
+
+    let read = [longest, &longer].map(super::words::is_language);
+
+    assert_eq!(read, [true, false]);
+}
+
+#[test]
+fn a_row_is_a_library_only_when_it_says_so_and_its_picture_is_an_inline_one_of_a_sane_size() {
+    let picture = |letters: usize| format!("data:image/png;base64,{}", "A".repeat(letters - 22));
+    let icon = |icon: String| worded(json!({ "icon": icon })).icon;
+
+    assert!(!worded(json!({})).library);
+    assert!(worded(json!({ "library": true })).library);
+    assert!(icon(picture(MAX_ICON_LEN)).is_some());
+    assert_eq!(icon(picture(MAX_ICON_LEN + 1)), None);
+    assert_eq!(icon("https://x/icon.png".into()), None);
+}
+
+#[test]
 fn a_word_past_its_bound_or_not_a_string_reads_as_not_said() {
     let long = "x".repeat(1001);
     let m = worded(json!({
@@ -470,6 +492,9 @@ fn a_word_past_its_bound_or_not_a_string_reads_as_not_said() {
         "translations": { "fr": { "name": 7, "tagline": "  " }, "de": { "name": "Fernzugriff", "tagline": long } }
     }));
 
+    let longest = worded(json!({ "tagline": "x".repeat(1000) }));
+
+    assert!(longest.tagline.is_some());
     assert_eq!(m.tagline, None);
     assert!(!m.translations.contains_key("fr"));
     assert_eq!(m.translations["de"].tagline, None);
@@ -506,4 +531,11 @@ fn a_descriptor_offers_the_setup_each_module_once_in_its_order() {
 
     assert_eq!(super::words::setup(&descriptor), ["b", "a"]);
     assert!(super::words::setup(&json!({ "setup": "a" })).is_empty());
+}
+
+#[test]
+fn a_descriptor_offers_32_modules_at_most() {
+    let ids: Vec<String> = (0..40).map(|n| format!("m{n}")).collect();
+
+    assert_eq!(super::words::setup(&json!({ "setup": ids })), ids[..32]);
 }

@@ -145,6 +145,13 @@ mod tests {
     }
 
     #[test]
+    fn an_account_whose_avatar_is_worn_starts_with_the_one_after_it() {
+        let worn = HashSet::from([avatar_url("clap")]);
+
+        assert_eq!(first_avatar_url("a", &worn), avatar_url("hurray"));
+    }
+
+    #[test]
     fn a_household_of_twelve_never_shares_an_avatar() {
         let mut worn = HashSet::new();
 
@@ -152,6 +159,7 @@ mod tests {
             assert!(worn.insert(first_avatar_url("same seed", &worn)));
         }
 
-        assert!(worn.contains(&first_avatar_url("same seed", &worn)));
+        let shared = first_avatar_url("same seed", &worn);
+        assert_eq!(shared, first_avatar_url("same seed", &HashSet::new()));
     }
 }

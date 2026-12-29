@@ -64,10 +64,7 @@ pub fn encrypt_with(
 
     // RFC 8291 §3.4: the auth secret is the HKDF *salt*, and both public keys
     // go in the info so a message can't be replayed at another subscriber.
-    let mut key_info = Vec::with_capacity(14 + P256_POINT_LEN * 2);
-    key_info.extend_from_slice(b"WebPush: info\0");
-    key_info.extend_from_slice(ua_public);
-    key_info.extend_from_slice(as_public);
+    let key_info = [b"WebPush: info\0", ua_public, as_public].concat();
     let ikm: [u8; 32] = expanded(&Hkdf::new(Some(auth_secret), ecdh_secret), &key_info)?;
 
     // RFC 8188 §2.2: content key + nonce come from the record salt and that IKM.
@@ -77,21 +74,21 @@ pub fn encrypt_with(
 
     // A single record, so the delimiter is 0x02 ("last record"). 0x01 here would
     // make the browser wait for a continuation that never comes.
-    let mut plaintext = Vec::with_capacity(payload.len() + 1);
-    plaintext.extend_from_slice(payload);
-    plaintext.push(0x02);
+    let plaintext = [payload, &[0x02]].concat();
 
     let sealed = Aes128Gcm::new(&cek.into()).encrypt(&Nonce::from(nonce), plaintext.as_ref());
     let ciphertext = sealed.map_err(|_| anyhow!("AES-128-GCM encryption failed"))?;
 
     // RFC 8188 §2.1 header, then the record.
-    let mut body = Vec::with_capacity(21 + P256_POINT_LEN + ciphertext.len());
-    body.extend_from_slice(salt);
-    body.extend_from_slice(&RECORD_SIZE.to_be_bytes());
-    body.push(P256_POINT_LEN as u8);
-    body.extend_from_slice(as_public);
-    body.extend_from_slice(&ciphertext);
-    Ok(body)
+    let key_len = [P256_POINT_LEN as u8];
+    Ok([
+        salt,
+        RECORD_SIZE.to_be_bytes().as_slice(),
+        &key_len,
+        as_public,
+        &ciphertext,
+    ]
+    .concat())
 }
 
 fn expanded<const N: usize>(secret: &Hkdf<Sha256>, info: &[u8]) -> Result<[u8; N]> {

@@ -60,6 +60,10 @@ impl FakeAuthority {
         fake::serve(
             &origin,
             Arc::new(move |received| {
+                assert!(
+                    received.header("user-agent").is_some(),
+                    "RFC 8555 asks for a user agent"
+                );
                 let mut state = answering.lock().expect("the authority");
                 state
                     .answer(&at, received)

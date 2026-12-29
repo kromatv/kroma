@@ -92,6 +92,7 @@ fn a_blocked_call_fails_before_curl_and_is_recorded_without_its_path() {
     );
     assert_eq!(exchange.rule.as_deref(), Some("r-block"));
     assert_eq!(exchange.status, None);
+    assert_eq!((exchange.bytes_in, exchange.bytes_out), (0, 0));
     assert!(!exchange.error.unwrap().contains("s3cret"));
 }
 

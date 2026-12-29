@@ -10,6 +10,7 @@ bun run kit:stage --version 0.1.0   # assemble packages/ui/dist
 bun run kit:smoke                   # install the tarball outside the repo and build it
 ```
 
+`ci.yml`'s **SDK package** job runs both on a pull request that touches the kit.
 `release.yml`'s **Design system** job runs both on every push and uploads the
 tarball as the `kroma-ui` artifact. The **npm packages** job publishes it:
 `X.Y.Z-canary.<build>` under the `canary` dist-tag from a push to `main`, and

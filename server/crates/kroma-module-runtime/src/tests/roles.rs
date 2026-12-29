@@ -1,12 +1,13 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use kroma_module_host::{ServerModule, async_trait};
+use kroma_module_host::{Audience, HostCtx, NotificationSpec, ServerModule, async_trait};
 use kroma_module_wire::{Api, JobSpec, Role};
 
 use crate::RemoteHost;
 use crate::env::Startup;
 use crate::lifecycle::declared;
+use crate::serve::Modules;
 
 struct Counted(Arc<AtomicUsize>);
 
@@ -38,7 +39,7 @@ impl ServerModule<RemoteHost> for Described {
     }
 }
 
-fn enabled_as(startup: Startup) -> usize {
+fn started_as(startup: Startup, modules: Modules) -> anyhow::Result<()> {
     let dir = super::scratch("roles");
     let mut env = super::env(
         dir.path(),
@@ -46,19 +47,18 @@ fn enabled_as(startup: Startup) -> usize {
         &dir.path().join("no-core.sock"),
     );
     env.startup = startup;
-    let enabled = Arc::new(AtomicUsize::new(0));
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .expect("runtime");
 
-    rt.block_on(crate::serve::started(
-        env,
-        |_| axum::Router::new(),
-        vec![Box::new(Counted(enabled.clone()))],
-    ))
-    .map(|_| ())
-    .expect("started");
+    rt.block_on(crate::serve::started(env, |_| axum::Router::new(), modules)).map(|_| ())
+}
+
+fn enabled_as(startup: Startup) -> usize {
+    let enabled = Arc::new(AtomicUsize::new(0));
+
+    started_as(startup, vec![Box::new(Counted(enabled.clone()))]).expect("started");
 
     enabled.load(Ordering::SeqCst)
 }
@@ -85,7 +85,7 @@ fn a_role_the_runtime_does_not_know_is_refused() {
 
 #[test]
 fn the_lifecycle_names_every_job_and_topic_once() {
-    let modules: Vec<Box<dyn ServerModule<RemoteHost>>> = vec![Box::new(super::Demo)];
+    let modules: Modules = vec![Box::new(super::Demo)];
 
     let lifecycle = declared(&modules).unwrap();
 
@@ -102,10 +102,22 @@ fn the_lifecycle_names_every_job_and_topic_once() {
     assert_eq!(lifecycle.migrations, None);
 }
 
+#[test]
+fn a_module_whose_core_does_not_answer_tells_nobody_and_counts_as_enabled() {
+    let dir = super::scratch("no-core");
+    let env = super::env(dir.path(), "tv.kroma.alone", &dir.path().join("no-core.sock"));
+    let host = RemoteHost::new(&env).unwrap();
+
+    let told = host.notify(&Audience::Everyone, &NotificationSpec::declared("alone.said"));
+
+    assert_eq!(told, 0);
+    assert!(host.module_enabled("tv.kroma.alone"));
+}
+
 #[cfg(not(feature = "storage"))]
 #[test]
 fn a_schema_is_not_declared_without_the_storage_capability() {
-    let modules: Vec<Box<dyn ServerModule<RemoteHost>>> = vec![Box::new(super::NeedsSchema)];
+    let modules: Modules = vec![Box::new(super::NeedsSchema)];
 
     let refused = declared(&modules).unwrap_err();
 
@@ -139,7 +151,7 @@ fn a_schema_is_declared_as_the_sql_the_host_applies() {
         run: kroma_sqlite::Run::Sql("ALTER TABLE notes ADD COLUMN pinned INTEGER"),
         rebuilds: true,
     }];
-    let modules: Vec<Box<dyn ServerModule<RemoteHost>>> = vec![Box::new(Stepped(STEPS))];
+    let modules: Modules = vec![Box::new(Stepped(STEPS))];
 
     let migrations = declared(&modules).unwrap().migrations.unwrap();
 
@@ -165,7 +177,7 @@ fn a_step_that_runs_code_is_refused_by_name() {
         run: kroma_sqlite::Run::Code(|_| Ok(())),
         rebuilds: false,
     }];
-    let modules: Vec<Box<dyn ServerModule<RemoteHost>>> = vec![Box::new(Stepped(STEPS))];
+    let modules: Modules = vec![Box::new(Stepped(STEPS))];
 
     let refused = declared(&modules).unwrap_err();
 
@@ -196,8 +208,19 @@ impl ServerModule<RemoteHost> for StepsOnly {
 
 #[cfg(feature = "storage")]
 #[test]
+fn only_an_instance_that_runs_its_own_startup_writes_the_schema_and_two_are_refused() {
+    let two = || -> Modules { vec![Box::new(Stepped(&[])), Box::new(StepsOnly)] };
+
+    let refused = started_as(Startup::Own, two()).unwrap_err();
+
+    assert!(refused.to_string().contains("2 modules declare one"), "{refused:#}");
+    assert!(started_as(Startup::Run(Role::Worker), two()).is_ok());
+}
+
+#[cfg(feature = "storage")]
+#[test]
 fn a_module_whose_schema_starts_with_a_step_still_declares_it() {
-    let modules: Vec<Box<dyn ServerModule<RemoteHost>>> = vec![Box::new(StepsOnly)];
+    let modules: Modules = vec![Box::new(StepsOnly)];
 
     let migrations = declared(&modules).unwrap().migrations.unwrap();
 
@@ -207,7 +230,7 @@ fn a_module_whose_schema_starts_with_a_step_still_declares_it() {
 
 #[test]
 fn the_lifecycle_carries_the_routes_a_module_describes() {
-    let modules: Vec<Box<dyn ServerModule<RemoteHost>>> = vec![Box::new(super::Demo), Box::new(Described)];
+    let modules: Modules = vec![Box::new(super::Demo), Box::new(Described)];
 
     let lifecycle = declared(&modules).unwrap();
 
@@ -216,7 +239,7 @@ fn the_lifecycle_carries_the_routes_a_module_describes() {
 
 #[test]
 fn a_module_that_describes_no_routes_declares_no_api() {
-    let modules: Vec<Box<dyn ServerModule<RemoteHost>>> = vec![Box::new(super::Demo)];
+    let modules: Modules = vec![Box::new(super::Demo)];
 
     let lifecycle = declared(&modules).unwrap();
 

@@ -1,5 +1,5 @@
 use super::{
-    install_verified, may_reinstall, reinstall, run_unattended, Asked, Chosen, Terms,
+    install_verified, may_reinstall, reinstall, run_unattended, Asked, Chosen, Terms, Told, KIB,
 };
 use crate::artifact::Verified;
 use crate::catalog::{CatalogModule, Declaration};
@@ -126,6 +126,46 @@ fn an_install_nobody_is_looking_at_takes_no_more_than_is_installed_and_its_row_s
     let accepted = Asked::ByNobody.terms("a").accept(Declared::default());
 
     assert!(matches!(accepted, Accept::NoWider(Some(_))));
+}
+
+fn told(total: Option<u64>, received: &[u64]) -> Vec<u64> {
+    let told = Told::default();
+    let due = received.iter().filter(|count| told.is_due(**count, total));
+    due.copied().collect()
+}
+
+#[test]
+fn a_download_is_told_every_hundredth_and_at_its_last_byte() {
+    let hundredth = 1024 * KIB;
+    let counts = [
+        0,
+        hundredth - 1,
+        hundredth,
+        hundredth + 1,
+        2 * hundredth,
+        100 * hundredth - 1,
+        100 * hundredth,
+    ];
+
+    let told = told(Some(100 * hundredth), &counts);
+
+    assert_eq!(
+        told,
+        [
+            hundredth,
+            2 * hundredth,
+            100 * hundredth - 1,
+            100 * hundredth
+        ]
+    );
+}
+
+#[test]
+fn a_small_download_is_told_every_64_kib_and_one_of_unknown_size_every_512() {
+    let counts = [64 * KIB - 1, 64 * KIB, 512 * KIB - 1, 512 * KIB];
+
+    assert_eq!(told(Some(1024 * KIB), &counts), [64 * KIB, 512 * KIB - 1]);
+    assert_eq!(told(None, &counts), [512 * KIB]);
 }
 
 #[test]

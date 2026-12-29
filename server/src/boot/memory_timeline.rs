@@ -58,7 +58,7 @@ mod tests {
     #[test]
     fn the_modules_count_as_one_and_each_large_one_by_its_name() {
         let modules = vec![
-            module("tv.kroma.vector", 108_199_936),
+            module("tv.kroma.vector", 16_777_216),
             module("tv.kroma.indexer", 2_818_048),
         ];
 
@@ -68,8 +68,8 @@ mod tests {
             held,
             vec![
                 ("sqlite".to_string(), 26_000_000),
-                ("modules".to_string(), 111_017_984),
-                ("tv.kroma.vector".to_string(), 108_199_936),
+                ("modules".to_string(), 19_595_264),
+                ("tv.kroma.vector".to_string(), 16_777_216),
             ]
         );
     }
