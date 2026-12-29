@@ -1,0 +1,53 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { List } from './fold-rail.fixtures';
+
+export const story = defineStory({
+  group: 'Media',
+  aka: ['Accordion rail', 'Expanding cards'],
+  width: { min: 360, max: 1200 },
+  component: List,
+  args: { open: 440, slice: 170, gap: 12, height: 255 },
+  controls: {
+    open: { min: 260, max: 700, step: 20 },
+    slice: { min: 40, max: 240, step: 10 },
+    gap: { min: 4, max: 24, step: 2 },
+    height: { min: 160, max: 420, step: 5 },
+  },
+});
+
+A row where one item is open and the others are folded beside it. **Root** holds which one is open, and the sizes: an item is as wide as `open`, and is cut down to `slice` while it is folded. **Item** is one item, around the control it is. **Frame** is what is seen of it, with the focus ring. In the Frame, **Picture** keeps its middle in view, **Folded** takes its place while the item is folded, and **Words** are read over it while it is open.
+
+```tsx
+<FoldRail.Root count={films.length} page={page} onPageChange={setPage} open={440} slice={170} gap={12} height={255}>
+  {films.map((film, index) => (
+    <FoldRail.Item key={film.id} index={index}>
+      <Focusable label={film.title} onPress={() => open(film)}>
+        <FoldRail.Frame>
+          <FoldRail.Picture><Img src={film.backdrop} fill /></FoldRail.Picture>
+          <FoldRail.Folded><Img src={film.poster} fill /></FoldRail.Folded>
+          <FoldRail.Words style={s.words}><Text variant="title" onArt>{film.title}</Text></FoldRail.Words>
+        </FoldRail.Frame>
+      </Focusable>
+    </FoldRail.Item>
+  ))}
+</FoldRail.Root>
+```
+
+A press on a folded item opens it, and so does a pointer that stops on it, the focus, or a swipe. The control inside answers a press only while its item is open. Every item is a stop for a keyboard, a remote and a screen reader, whatever is seen of it.
+
+Nothing is laid out again while the row moves: the items are drawn once, at their open width, and slide under their frames. A row longer than its page slides along as it is turned, and its last item ends at the edge. With Reduce Motion on, an item opens at once.
+
+<Scene name="Slices">
+  A narrow `slice` shows a strip of each poster, for a long list in a small room.
+
+  <List open={320} slice={48} gap={8} height={220} />
+</Scene>
+
+<Do>
+- Leave the open item most of the room: it is the one that says something.
+- Say the item's name and facts in the control's `label`. The words are drawn only while it is open.
+</Do>
+
+<Dont>
+- Use it for a row people scan for one title. A `<Rail>` shows more at once.
+</Dont>

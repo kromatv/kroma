@@ -90,6 +90,8 @@ export type {
 export { ConfirmDialog, ConfirmHost, Dialog, useConfirm } from './dialog';
 export type { DrawerBandProps, DrawerCloseProps, DrawerRootProps, DrawerSide } from './drawer';
 export { Drawer } from './drawer';
+export type { FoldRailFrameProps, FoldRailItemProps, FoldRailRootProps } from './fold-rail';
+export { FoldRail } from './fold-rail';
 export type { GalleryItemProps, GalleryRootProps } from './gallery';
 export { Gallery } from './gallery';
 export type {
@@ -238,6 +240,13 @@ export type {
   SidebarView,
 } from './sidebar';
 export { Sidebar, useSidebar } from './sidebar';
+export type {
+  SlideshowDriftProps,
+  SlideshowPicturesProps,
+  SlideshowRootProps,
+  SlideshowWordsProps,
+} from './slideshow';
+export { Slideshow } from './slideshow';
 export type { SplashBackdropProps, SplashCover } from './splash-backdrop';
 export { SplashBackdrop } from './splash-backdrop';
 export type {

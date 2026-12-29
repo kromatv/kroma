@@ -1,0 +1,52 @@
+import { defineStory } from '@kromatv/workbench/story';
+import { Films } from './slideshow.fixtures';
+
+export const story = defineStory({
+  group: 'Media',
+  aka: ['Hero', 'Carousel', 'Parallax'],
+  width: { min: 360, max: 1200 },
+  component: Films,
+  args: { slides: 4, height: 320 },
+  controls: {
+    slides: { min: 1, max: 4, step: 1 },
+    height: { min: 200, max: 520, step: 20 },
+  },
+});
+
+Large pictures that turn into one another. **Root** holds the page and the swipe. **Pictures** draws the picture of each slide and moves it slower than the finger. **Words** draws what is written over it, and each **Drift** in it travels at a speed of its own. Everything else in the Root stays where it is: the buttons, the dots, a shade over the picture.
+
+```tsx
+<Slideshow.Root count={films.length} page={page} onPageChange={setPage}>
+  <Slideshow.Pictures onPress={() => open(films[page])}>
+    {(index) => <Img src={films[index].backdrop} fill />}
+  </Slideshow.Pictures>
+  <Slideshow.Words style={s.words}>
+    {(index) => (
+      <Slideshow.Drift speed={1.2}>
+        <Text variant="title" onArt>{films[index].title}</Text>
+      </Slideshow.Drift>
+    )}
+  </Slideshow.Words>
+  <Dots page={page} onSelect={setPage} />
+</Slideshow.Root>
+```
+
+After the last slide comes the first. Three pictures are in the page at a time: the one in view and the one on each side.
+
+A picture comes over the one before it with an edge that fades over most of the page, so no line crosses the screen. Where a mask that large costs too much, on Android and on a television, the picture fades in place. With Reduce Motion on, that fade is short and nothing travels.
+
+<Scene name="A lone slide">
+  One film has nothing to turn to, and a swipe gives way and comes back.
+
+  <Films slides={1} />
+</Scene>
+
+<Do>
+- Keep the buttons out of `Words`: a button that moves is a button people miss.
+- Give the row a way to stop if it turns by itself.
+</Do>
+
+<Dont>
+- Put more than six slides in it. Nobody sees the seventh.
+- Write the text into the picture. It is not read aloud, and it does not travel.
+</Dont>
